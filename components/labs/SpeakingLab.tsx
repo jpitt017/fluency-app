@@ -72,7 +72,9 @@ export default function SpeakingLab({
 
   useEffect(
     () => () => {
-      if (recordingUrl) URL.revokeObjectURL(recordingUrl);
+      if (recordingUrl && typeof URL !== 'undefined' && typeof URL.revokeObjectURL === 'function') {
+        URL.revokeObjectURL(recordingUrl);
+      }
     },
     [recordingUrl],
   );
@@ -184,7 +186,9 @@ export default function SpeakingLab({
         const recordedBlob = new Blob(chunksRef.current, {
           type: recorder.mimeType || 'audio/webm',
         });
-        setRecordingUrl(URL.createObjectURL(recordedBlob));
+        if (typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {
+          setRecordingUrl(URL.createObjectURL(recordedBlob));
+        }
         await evaluateAudio(recordedBlob);
       };
       recorder.start();

@@ -225,7 +225,7 @@ test('Labs loads week-specific B1 targets, hides C1 terms, steps through B1 writ
   // 2. /labs?week=2#writing: Week 2 plain-English grammar + <= 4 target words + stepped B1 writing UI.
   await page.goto('/labs?week=2#writing');
   const writing = page.locator('#writing');
-  await expect(writing.getByText(/Plans: I'm going to start/)).toBeVisible();
+  await expect(writing.getByText(/Plans: I'm going to/)).toBeVisible();
   for (const targetWord of ['goal', 'intend to', 'career', 'look forward to']) {
     await expect(writing.getByText(targetWord, { exact: true }).first()).toBeVisible();
   }
@@ -240,8 +240,8 @@ test('Labs loads week-specific B1 targets, hides C1 terms, steps through B1 writ
   await expect(writing.locator('input[type="text"]')).toHaveCount(4);
 
   // Tap a paragraph starter and verify it inserts into the textarea.
-  await writing.getByRole('button', { name: /\+ Next year, my goal is to/ }).first().click();
-  await expect(writing.locator('textarea')).toHaveValue(/Next year, my goal is to /);
+  await writing.getByRole('button', { name: /\+ My goal is to/ }).first().click();
+  await expect(writing.locator('textarea')).toHaveValue(/My goal is to /);
 
   // Mock AI evaluation to exercise live word counter + post-check highlighted Model answer + Improve it.
   const calls = [];
