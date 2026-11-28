@@ -772,6 +772,17 @@ test('Labs targets load plain-English grammar with examples and <= 4 target word
       assert.ok(wk.writing.modelAnswer.includes(h.substring));
       assert.ok(h.explanation.length > 5);
     }
+    if (wk.number === 3) {
+      const w3Substrings = modelHighlights.map((h) => h.substring);
+      assert.deepEqual(w3Substrings, [
+        'We have to take the bins out',
+        "You mustn't leave food in the living room",
+        "On the other hand, you don't have to come to the Friday dinners",
+        'Apart from that, make yourself at home',
+        'get on with each other',
+        'you should get a bus pass',
+      ]);
+    }
   }
 });
 
