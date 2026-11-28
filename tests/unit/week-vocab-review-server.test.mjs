@@ -66,7 +66,8 @@ function setup({ cards = [], items = null, failRpc = false } = {}) {
       if (name === 'server-only') return {};
       if (name === './fsrs') return { scheduleFsrsReview: () => {
         scheduleCount += 1;
-        return { due_at: '2030-01-01T00:00:00Z', interval_days: 0, stability: 1, difficulty: 5, fsrs_state: 1, learning_steps: 1, reps: 2, lapses: 1 };
+        return { due_at: '2030-01-01T00:00:00Z', interval_days: 0, stability: 1, difficulty: 5, fsrs_state: 1,
+          learning_steps: 1, reps: 2, lapses: 1, check_due_at: null, finished: false, repeat_in_session: false };
       } };
       throw new Error(`Unexpected dependency: ${name}`);
     },
@@ -116,4 +117,26 @@ test('marking still grades the existing card, while an inexact database match is
   const notFound = await inexact.update(inexact.admin, 'learner', 'look_forward', false, at, { ensureOnly: true });
   assert.equal(notFound.updated, false);
   assert.equal(inexact.tables.vocab_cards.length, 0);
+});
+
+test('a finished word card is not graded again, and stays finished', async () => {
+  // Easy (or a passed one-more check) takes a card out of Review for good. A
+  // weekly answer after that must not resurrect it.
+  const card = { id: 'done', user_id: 'learner', vocab_item_id: 'weekly-word', card_kind: 'definition',
+    due_at: '2030-02-01T00:00:00Z', suspended: false, reps: 7, finished_at: '2030-01-01T00:00:00Z' };
+  const fixture = setup({ cards: [card] });
+  const result = await fixture.update(fixture.admin, 'learner', 'challenge', true, at);
+  assert.equal(result.updated, false);
+  assert.equal(result.dueAt, card.due_at, 'the due date is untouched');
+  assert.deepEqual(fixture.counts(), { rpcCount: 0, scheduleCount: 0 });
+});
+
+test('a weekly answer is graded through the scheduling RPC, not the bare FSRS one', async () => {
+  // One implementation decides the check date and "finished": the RPC the
+  // Review page uses. apply_fsrs_review alone cannot express either.
+  const source = readFileSync(new URL('../../lib/b1b2/week-vocab-review.ts', import.meta.url), 'utf8');
+  assert.match(source, /rpc\('apply_review_grade'/);
+  assert.doesNotMatch(source, /rpc\('apply_fsrs_review'/);
+  assert.match(source, /p_check_due_at: next\.check_due_at/);
+  assert.match(source, /p_finished: next\.finished/);
 });

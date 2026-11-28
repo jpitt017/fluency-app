@@ -8,6 +8,7 @@ import { fluencyFromWhisper, soundTips } from '@/lib/b1b2/speaking-feedback.mjs'
 import { logAiRequest } from '@/lib/b1b2/observability';
 import { providerFailureResponse } from '@/lib/b1b2/provider-failure-response';
 import { loadLearnerWeek } from '@/lib/curriculum/learner-week';
+import { getWeek } from '@/lib/curriculum/syllabus';
 import { speakingSupportConfig } from '@/lib/curriculum/week-speaking-support';
 import { recordWeekSubmission } from '@/lib/curriculum/week-models';
 import { sanitizeLearnerText } from '@/lib/b1b2/prompt-guard';
@@ -148,9 +149,12 @@ export async function POST(req: NextRequest) {
           if (Array.isArray(badgeCodes)) newBadges = badgeCodes.filter((c): c is string => typeof c === 'string');
         }
       }
+      // The week's grammar gets the first new Review card (requirement 3b).
       await persistLearnerErrors(supabase, {
         userId: guard.userId, sourceType: 'speaking', sourceId: savedAttemptId,
-        lessonId: lessonId || null, sourceText: transcript, sourceWordCount: wordCount, corrections: validated.corrections,
+        lessonId: lessonId || null, sourceText: transcript, sourceWordCount: wordCount,
+        weekGrammar: weekNumber ? getWeek(weekNumber)?.mainGrammar ?? null : null,
+        corrections: validated.corrections,
       });
     }
 

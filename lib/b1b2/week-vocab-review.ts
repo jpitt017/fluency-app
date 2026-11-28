@@ -81,7 +81,7 @@ export async function updateReviewFromWeeklyPractice(
 
     const { data: card, error: cardReadError } = await admin
       .from('vocab_cards')
-      .select('id, due_at, suspended, interval_days, stability, difficulty, fsrs_state, learning_steps, reps, lapses, last_review_at')
+      .select('id, due_at, suspended, interval_days, stability, difficulty, fsrs_state, learning_steps, reps, lapses, last_review_at, check_due_at, finished_at')
       .eq('user_id', userId)
       .eq('vocab_item_id', item.id)
       .eq('card_kind', 'definition')
@@ -94,13 +94,17 @@ export async function updateReviewFromWeeklyPractice(
     // not available in the Review queue and must not be claimed as ready.
     if (options.ensureOnly) return { updated: !card.suspended, dueAt: card.due_at };
 
+    // Grading a finished card again must not resurrect it: Easy, or a passed
+    // one-more check, took it out of Review for good.
+    if (card.finished_at) return { updated: false, dueAt: card.due_at };
+
     const grade = correct ? 'good' : 'again';
     const next = scheduleFsrsReview(card, grade, now);
 
     // Through the same RPC the Review page uses, so the history row in
-    // vocab_reviews and the FSRS fields stay consistent with a card graded by
-    // hand.
-    const { data: client, error: rpcError } = await admin.rpc('apply_fsrs_review', {
+    // vocab_reviews, the FSRS fields, the one-more check and "finished" stay
+    // consistent with a card graded by hand.
+    const { data: client, error: rpcError } = await admin.rpc('apply_review_grade', {
       p_card_type: 'vocab',
       p_card_id: card.id,
       p_grade: grade,
@@ -112,6 +116,9 @@ export async function updateReviewFromWeeklyPractice(
       p_learning_steps: next.learning_steps,
       p_reps: next.reps,
       p_lapses: next.lapses,
+      p_check_due_at: next.check_due_at,
+      p_finished: next.finished,
+      p_seconds: null,
     });
 
     if (rpcError) {
@@ -130,6 +137,8 @@ export async function updateReviewFromWeeklyPractice(
           reps: next.reps,
           lapses: next.lapses,
           last_review_at: now.toISOString(),
+          check_due_at: next.check_due_at,
+          finished_at: next.finished ? now.toISOString() : null,
           updated_at: now.toISOString(),
         })
         .eq('id', card.id)

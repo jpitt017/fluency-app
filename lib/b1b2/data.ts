@@ -2,7 +2,7 @@ import { createServerSupabase } from '@/utils/supabase/server';
 import { createAdminSupabase } from '@/utils/supabase/admin';
 import { ERROR_CATEGORY_LABELS } from './feedback-schema';
 import { weekSpeakingAttemptRecordings, weekSpeakingTakeRecording } from './week-speaking-recordings.mjs';
-import { orderQueue, planQueue } from './review-queue.mjs';
+import { planQueue } from './review-queue.mjs';
 import { enrichErrorReviewCard, enrichVocabReviewCard } from '@/lib/curriculum/review-enrichment';
 import type {
   AiObservabilitySummary,
@@ -15,6 +15,7 @@ import type {
   RecurringErrorTag,
   ReviewQueueCard,
   TeacherRosterLearner,
+  VocabCardState,
   VocabDueRow,
   XpEventRow,
 } from './types';
@@ -333,45 +334,61 @@ export async function loadHeaderSummary(): Promise<HeaderSummary> {
  *
  * Two card types share one daily allowance: error-repair cards from the learner's
  * own mistakes, and vocabulary cards fed by the weekly steps. They are fetched
- * as two due lists, merged, ordered (most overdue first, then most often missed)
- * and cut at the cap.
+ * as two due lists, merged, ordered and cut at the day's limits by
+ * `planQueue()`: due mistake cards first, then due word cards, then new cards.
  *
  * The count of what has already been reviewed today is read here rather than in
- * the browser, so reloading the page does not hand out twenty more cards.
+ * the browser, so reloading the page does not hand out twenty more cards; the
+ * same is true of today's new cards, which is what the 10-a-day limit counts.
+ *
  * Quiz cards (error repair) also carry whether they have a typed answer:
- * requirement 1 says a card with no typed answer keeps its four self-rating
- * buttons, and a vocabulary card is answered by recall, so it is self-rated.
+ * a card with no typed answer keeps its four self-rating buttons, and a
+ * vocabulary card is answered by recall, so it is self-rated.
  */
 export async function loadReviewQueue(options: { ignoreCap?: boolean } = {}): Promise<{
   signedIn: boolean;
   queue: ReturnType<typeof planQueue> & { cards: ReviewQueueCard[] };
   totalDue: number;
   reviewedToday: number;
+  newToday: number;
+  /** Cards waiting beyond today's allowance, for the staff view. */
+  waiting: { due: number; new: number };
 }> {
   const empty = planQueue([]);
+  const signedOut = {
+    signedIn: false,
+    queue: { ...empty, cards: [] },
+    totalDue: 0,
+    reviewedToday: 0,
+    newToday: 0,
+    waiting: { due: 0, new: 0 },
+  };
   const supabase = await createServerSupabase();
-  if (!supabase) return { signedIn: false, queue: { ...empty, cards: [] }, totalDue: 0, reviewedToday: 0 };
+  if (!supabase) return signedOut;
 
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return { signedIn: false, queue: { ...empty, cards: [] }, totalDue: 0, reviewedToday: 0 };
+  if (!user) return signedOut;
 
   const now = new Date();
+  // The same day boundary the database uses: apply_fsrs_review() stamps
+  // last_reviewed_on with current_date, and this has to count the same stamp.
   const today = now.toISOString().slice(0, 10);
 
   // Every due card, not only the first 20: the page has to know how many are
   // left over to decide whether "Review more" is worth offering. One row per
   // learner-day cap keeps this small in practice.
-  const [errorResult, vocabResult, errorToday, vocabToday] = await Promise.all([
+  const [errorResult, vocabResult, errorToday, vocabToday, newErrorToday, newVocabToday] = await Promise.all([
     supabase
       .from('error_review_cards')
       .select(
-        'id, category, prompt_sentence, corrected_sentence, context_sentence, normalized_key, card_format, occurrence_count, mastered, explanation, due_at, interval_days, stability, difficulty, fsrs_state, learning_steps, reps, lapses, last_review_at, last_reviewed_on',
+        'id, category, prompt_sentence, corrected_sentence, context_sentence, normalized_key, card_format, occurrence_count, mastered, explanation, due_at, interval_days, stability, difficulty, fsrs_state, learning_steps, reps, lapses, last_review_at, last_reviewed_on, check_due_at, finished_at',
       )
       .eq('user_id', user.id)
       .eq('suspended', false)
       .eq('mastered', false)
+      .is('finished_at', null)
       .lte('due_at', now.toISOString())
       .order('due_at', { ascending: true })
       .limit(200),
@@ -386,10 +403,36 @@ export async function loadReviewQueue(options: { ignoreCap?: boolean } = {}): Pr
       .select('id', { count: 'exact', head: true })
       .eq('user_id', user.id)
       .gte('reviewed_at', `${today}T00:00:00.000Z`),
+    // A card "entered Review" on the day it was first graded (reps 0 -> 1).
+    // This is what the 10-new-cards-a-day limit counts.
+    supabase
+      .from('error_review_cards')
+      .select('id', { count: 'exact', head: true })
+      .eq('user_id', user.id)
+      .eq('first_reviewed_on', today),
+    supabase
+      .from('vocab_cards')
+      .select('id', { count: 'exact', head: true })
+      .eq('user_id', user.id)
+      .eq('first_reviewed_on', today),
   ]);
 
   const errorCards = (errorResult.data as (ErrorReviewCardRow & { normalized_key?: string | null })[] | null) ?? [];
   const vocabRows = (vocabResult.data as VocabDueRow[] | null) ?? [];
+
+  // get_due_cards() returns what the card *is*, not where it is in the schedule,
+  // so the card's own FSRS state is read here. Without it every word card would
+  // look brand new (reps null) and the new-card limit would count it again
+  // every day, and the page could not know a card was at its one-more check.
+  const vocabState = new Map<string, VocabCardState>();
+  if (vocabRows.length) {
+    const { data: states } = await supabase
+      .from('vocab_cards')
+      .select('id, reps, lapses, interval_days, stability, difficulty, fsrs_state, learning_steps, last_review_at, check_due_at, first_reviewed_on')
+      .eq('user_id', user.id)
+      .in('id', vocabRows.map((row) => row.card_id));
+    for (const row of (states ?? []) as VocabCardState[]) vocabState.set(row.id, row);
+  }
 
   const cards: ReviewQueueCard[] = [
     ...errorCards.map((card) => {
@@ -408,6 +451,7 @@ export async function loadReviewQueue(options: { ignoreCap?: boolean } = {}): Pr
     }),
     ...vocabRows.map((row) => {
       const vocabMeta = enrichVocabReviewCard(row);
+      const state = vocabState.get(row.card_id);
       return {
         type: 'vocab' as const,
         id: row.card_id,
@@ -418,15 +462,17 @@ export async function loadReviewQueue(options: { ignoreCap?: boolean } = {}): Pr
         part_of_speech: row.part_of_speech,
         translation_es: vocabMeta.es,
         due_at: row.due_at,
-        interval_days: null,
-        stability: null,
-        difficulty: null,
-        fsrs_state: null,
-        learning_steps: null,
-        reps: null,
-        lapses: null,
-        last_review_at: null,
+        interval_days: state?.interval_days ?? null,
+        stability: state?.stability ?? null,
+        difficulty: state?.difficulty ?? null,
+        fsrs_state: state?.fsrs_state ?? null,
+        learning_steps: state?.learning_steps ?? null,
+        reps: state?.reps ?? 0,
+        lapses: state?.lapses ?? 0,
+        last_review_at: state?.last_review_at ?? null,
         last_reviewed_on: null,
+        check_due_at: state?.check_due_at ?? null,
+        first_reviewed_on: state?.first_reviewed_on ?? null,
         hasTypedAnswer: false as const,
         vocabMeta,
       };
@@ -434,16 +480,25 @@ export async function loadReviewQueue(options: { ignoreCap?: boolean } = {}): Pr
   ];
 
   const reviewedToday = (errorToday.count ?? 0) + (vocabToday.count ?? 0);
-  const plan = planQueue(cards, { reviewedToday });
-  // planQueue orders and counts; the slice keeps the order it decided on.
-  // "Review more" asks for everything still due, so it passes ignoreCap.
-  const ordered = orderQueue(cards) as ReviewQueueCard[];
-  const queue = {
-    ...plan,
-    cards: options.ignoreCap ? ordered : ordered.slice(0, plan.shown),
-  };
+  const newToday = (newErrorToday.count ?? 0) + (newVocabToday.count ?? 0);
+  // "Review more" lifts the card cap for this sitting; the 15 minutes stay.
+  const plan = planQueue(cards, { reviewedToday, newToday, wantMore: options.ignoreCap });
+  // planQueue decided both the order and which cards fit; take exactly its list
+  // rather than re-slicing the order, or a new card held back for the 10-a-day
+  // limit would slide a later card into the gap.
+  const queue = { ...plan, cards: plan.cards as ReviewQueueCard[] };
 
-  return { signedIn: true, queue, totalDue: cards.length, reviewedToday };
+  return {
+    signedIn: true,
+    queue,
+    totalDue: cards.length,
+    reviewedToday,
+    newToday,
+    waiting: {
+      due: plan.remaining,
+      new: plan.newWaiting,
+    },
+  };
 }
 
 export async function loadObservabilitySummary(days = 7): Promise<AiObservabilitySummary | null> {
@@ -622,11 +677,64 @@ export async function loadTeacherRoster(): Promise<{
     }
   }
 
+  // Review load per learner (requirement 3e): how many cards are due now, and
+  // how many are waiting beyond today's allowance. The roster RPC is already
+  // staff-gated; these counts are read through the service-role client when it
+  // is available so the staff view does not depend on learner RLS.
+  const reviewByUser = new Map<string, TeacherRosterLearner['review']>();
+  if (roster.length > 0) {
+    const reviewClient = createAdminSupabase() ?? supabase;
+    const ids = roster.map((learner) => learner.user_id);
+    const [dueErrors, dueWords, newErrors, newWords, today] = await Promise.all([
+      reviewClient
+        .from('error_review_cards')
+        .select('user_id')
+        .in('user_id', ids)
+        .eq('suspended', false)
+        .eq('mastered', false)
+        .lte('due_at', new Date().toISOString()),
+      reviewClient
+        .from('vocab_cards')
+        .select('user_id')
+        .in('user_id', ids)
+        .eq('suspended', false)
+        .lte('due_at', new Date().toISOString()),
+      reviewClient.from('error_review_cards').select('user_id').in('user_id', ids).is('first_reviewed_on', null),
+      reviewClient.from('vocab_cards').select('user_id').in('user_id', ids).is('first_reviewed_on', null),
+      reviewClient
+        .from('error_review_cards')
+        .select('user_id')
+        .in('user_id', ids)
+        .eq('last_reviewed_on', new Date().toISOString().slice(0, 10)),
+    ]);
+    const failed = [dueErrors, dueWords, newErrors, newWords, today].find((result) => result.error);
+    if (failed?.error) {
+      console.error('teacher review load failed:', failed.error.message);
+    } else {
+      for (const learner of roster) {
+        const due =
+          (dueErrors.data ?? []).filter((row) => row.user_id === learner.user_id).length +
+          (dueWords.data ?? []).filter((row) => row.user_id === learner.user_id).length;
+        // "Waiting" is every unfinished card, due or not: the backlog the daily
+        // allowance is working through.
+        const waiting =
+          (newErrors.data ?? []).filter((row) => row.user_id === learner.user_id).length +
+          (newWords.data ?? []).filter((row) => row.user_id === learner.user_id).length;
+        reviewByUser.set(learner.user_id, {
+          due,
+          waiting,
+          finished_today: (today.data ?? []).filter((row) => row.user_id === learner.user_id).length,
+        });
+      }
+    }
+  }
+
   const learners = roster.map((learner) => ({
     ...learner,
     pilot: pilotRes.error ? null : (pilotRes.data ?? []).some((row) => row.user_id === learner.user_id),
     mediation_attempts: attemptsByUser.get(learner.user_id) ?? [],
     weekly_recordings: recordingsByUser.get(learner.user_id) ?? [],
+    review: reviewByUser.get(learner.user_id) ?? { due: 0, waiting: 0, finished_today: 0 },
   }));
 
   return { signedIn: true, authorized: true, learners };

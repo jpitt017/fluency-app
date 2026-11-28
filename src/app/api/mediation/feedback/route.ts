@@ -9,6 +9,7 @@ import {
   type CorrectionItem,
 } from '@/lib/b1b2/feedback-schema';
 import { MEDIATION_FEEDBACK_UNITS, buildMediationAttempt } from '@/lib/b1b2/mediation';
+import { getWeek } from '@/lib/curriculum/syllabus';
 import { logAiRequest } from '@/lib/b1b2/observability';
 import { providerFailureResponse, reportProviderFailure } from '@/lib/b1b2/provider-failure-response';
 import { UNTRUSTED_DATA_SYSTEM_RULE, sanitizeLearnerText, wrapLearnerSubmission } from '@/lib/b1b2/prompt-guard';
@@ -278,6 +279,7 @@ export async function POST(req: NextRequest) {
         sourceId: inserted.id,
         sourceText: submission,
         sourceWordCount: submission.split(/\s+/).length,
+        weekGrammar: getWeek(week)?.mainGrammar ?? null,
         corrections,
       });
     }

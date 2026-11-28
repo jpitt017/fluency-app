@@ -183,7 +183,9 @@ test.describe('with a signed-in learner', () => {
       await page.getByLabel('Your corrected sentence').fill("I'm visiting my parents.");
       await checkInReview(page);
       await expect(page.getByText(/Well done! You fixed it without help/)).toBeVisible({ timeout: 20_000 });
-      await page.getByRole('button', { name: 'Next card →' }).click();
+      // Marking decides the grade; the learner still presses it, and the card
+      // moves on rather than disappearing.
+      await gradeInReview(page, /^Good/);
 
       await expect(page.getByText('Context:', { exact: false })).toContainText('Put the words in order: What time / you / usually / do / get home?');
       await expect(page.getByText('What time you usually do get home?', { exact: false })).toBeVisible();
@@ -212,20 +214,23 @@ test.describe('with a signed-in learner', () => {
       await signIn(page, user);
       await page.goto('/review');
 
-      // The line at the top: 20 cards, about 7 minutes (20 seconds a card). The
-      // match anchors at the start of the line: the queue may also hold vocabulary
-      // cards the app gave this learner, which correctly makes the count larger,
-      // but the number offered from the twenty seeded here must still be twenty.
-      // The page shows the same line twice: once as the header, once as the plan
-      // summary beside it. Either is fine, so take the first.
-      await expect(page.getByText(/^Today's review: 2\d cards, about \d+ minutes?$/).first()).toBeVisible();
-      const heading = await page.getByText(/^Today's review:/).first().innerText();
+      // The line at the top: the whole backlog waiting, and how much of it a day
+      // contains (a 15-minute sitting, not a card count). The match anchors at
+      // the start of the line: the queue may also hold vocabulary cards the app
+      // gave this learner, which correctly makes the count larger, but the
+      // twenty-three cards seeded here must all be in it.
+      await expect(page.getByText(/^You have \d+ cards waiting\. We.ll show you about 15 minutes a day\.$/)).toBeVisible();
+      const heading = await page.getByText(/^You have \d+ cards waiting/).innerText();
       // Plain JS, so no non-null assertion: .mjs is parsed by Node, not tsc.
-      const offeredMatch = heading.match(/(\d+) cards/);
-      expect(offeredMatch, `no card count in "${heading}"`).not.toBeNull();
-      const offered = Number(offeredMatch[1]);
-      expect(offered).toBeGreaterThanOrEqual(20);
+      const waitingMatch = heading.match(/(\d+) cards/);
+      expect(waitingMatch, `no card count in "${heading}"`).not.toBeNull();
+      const waiting = Number(waitingMatch[1]);
+      expect(waiting).toBeGreaterThanOrEqual(23);
+
+      // The sitting itself is time-boxed: 20 sentence cards at 45 seconds is
+      // exactly the 15 minutes, so today's slice stops at 20 of the 23.
       await expect(page.getByText(/^Card 1 \//)).toBeVisible();
+      await expect(page.getByText(/^Card 1 \/ 20$/)).toBeVisible();
 
       // Reaching the end offers the rest.
       const plan = await page.evaluate(async () => {

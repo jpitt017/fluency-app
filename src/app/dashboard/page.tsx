@@ -7,7 +7,15 @@ import RefreshCurrentWeekOnVisit from '@/components/b1b2/RefreshCurrentWeekOnVis
 import { currentLearnerWeek } from '@/lib/curriculum/current-week';
 import { learnerWeekFromParam, loadSyllabusContent } from '@/lib/curriculum/syllabus';
 import { loadWeekProgress } from '@/lib/curriculum/week-progress';
+
 import { ensureWeeklyPracticeSummary } from '@/lib/curriculum/week-practice-auto-finish';
+
+/** "Review · about 8 minutes", or an honest line when nothing is due. */
+function reviewLabel(review: { totalDue: number; queue: { minutes: number } }) {
+  if (review.totalDue === 0) return 'Review · nothing due';
+  const minutes = Math.max(1, review.queue.minutes || 1);
+  return `Review · about ${minutes} ${minutes === 1 ? 'minute' : 'minutes'}`;
+}
 
 export const dynamic = 'force-dynamic';
 type DashboardProps = { searchParams: Promise<{ week?: string | string[] }> };
@@ -41,7 +49,14 @@ export default async function DashboardPage({ searchParams }: DashboardProps) {
     </section>
     <section className="rounded-2xl border border-stone-200 bg-white p-6">
       <h2 className="font-serif text-2xl font-semibold">Review</h2>
-      <p className="mt-2">{review.totalDue} cards due today · {review.reviewedToday} cards finished today</p>
+      {/* The dashboard promise (requirement 3d): how long today's review is,
+          from the cards that will actually be shown, not from the backlog. */}
+      <p className="mt-2 font-semibold" data-testid="dashboard-review-time">
+        {reviewLabel(review)}
+      </p>
+      <p className="mt-1 text-sm">
+        {review.totalDue} cards due today · {review.reviewedToday} cards finished today
+      </p>
       <Link href="/review" className="mt-3 inline-block font-semibold text-indigo-700">Practise your mistakes →</Link>
     </section>
     <section className="rounded-2xl border border-stone-200 bg-white p-6">
