@@ -43,6 +43,7 @@ export default function SpeakingLab({
   const [isStarting, setIsStarting] = useState(false);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [feedback, setFeedback] = useState<SpeakingFeedback | null>(null);
+  const [recordingUrl, setRecordingUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -68,6 +69,13 @@ export default function SpeakingLab({
       audioContextRef.current = null;
     };
   }, []);
+
+  useEffect(
+    () => () => {
+      if (recordingUrl) URL.revokeObjectURL(recordingUrl);
+    },
+    [recordingUrl],
+  );
 
   function drawVisualizer(analyser: AnalyserNode) {
     const canvas = canvasRef.current;
@@ -173,7 +181,11 @@ export default function SpeakingLab({
         if (mediaRecorderRef.current === recorder) mediaRecorderRef.current = null;
         stopVisualizer();
         if (!mountedRef.current) return;
-        await evaluateAudio(new Blob(chunksRef.current, { type: recorder.mimeType || 'audio/webm' }));
+        const recordedBlob = new Blob(chunksRef.current, {
+          type: recorder.mimeType || 'audio/webm',
+        });
+        setRecordingUrl(URL.createObjectURL(recordedBlob));
+        await evaluateAudio(recordedBlob);
       };
       recorder.start();
       setIsRecording(true);
@@ -318,23 +330,36 @@ export default function SpeakingLab({
               We could not count this for Week {lessonContext.weekNumber}. Please try again.
             </p>
           )}
+          {recordingUrl && (
+            <div className="space-y-1 rounded-xl border border-stone-200 bg-white p-3">
+              <p className="text-sm font-semibold text-stone-900">Your recording</p>
+              <audio
+                controls
+                src={recordingUrl}
+                aria-label="Your recording"
+                className="w-full max-w-full"
+              />
+            </div>
+          )}
           <SpeakingFeedbackDetails
             feedback={feedback}
             showImprovedInline
             ttsKind="attempt"
             ttsId={feedback.attemptId ?? null}
+            afterNextStep={
+              !isRecording && !isAnalyzing && !isStarting ? (
+                <div className="pt-1">
+                  <button
+                    type="button"
+                    onClick={startRecording}
+                    className="min-h-11 rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-800"
+                  >
+                    Record again
+                  </button>
+                </div>
+              ) : null
+            }
           />
-          {!isRecording && !isAnalyzing && !isStarting && (
-            <div className="pt-1">
-              <button
-                type="button"
-                onClick={startRecording}
-                className="min-h-11 rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-800"
-              >
-                Record again
-              </button>
-            </div>
-          )}
         </div>
       )}
 

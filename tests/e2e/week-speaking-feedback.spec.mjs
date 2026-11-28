@@ -239,7 +239,7 @@ test('saved recordings recover from quota, provider and retry-check errors after
   } finally { await deleteTestUser(admin, learner.id); }
 });
 
-test('the speaking lab offers one sentence point, transcript-based fluency and neutral sound practice', async ({ page }) => {
+test('the speaking lab shows recording, improved answer, one next step, Record again, and folded sound tips + transcript', async ({ page }) => {
   test.skip(!canUseFixture, 'Isolated E2E Supabase admin credentials are unavailable.');
   test.setTimeout(120_000);
   const target = assertE2ESupabaseApiTarget();
@@ -250,9 +250,12 @@ test('the speaking lab offers one sentence point, transcript-based fluency and n
     await signInExistingLearner(page, learner);
     let transcriptions = 0;
     await page.route('**/api/speaking/evaluate', (route) => route.fulfill({ status: 200, json: {
-      transcript: 'I moved to a new city.', score: 78,
-      structure: { original: 'I moved to a new city.', upgraded: 'Although I was nervous, I moved to a new city.', explanation: 'Use although to show a contrast.', structure: 'although' },
-      fluency: { wordCount: 6, seconds: 10, wordsPerMinute: 36, pauses: 1 },
+      transcript: 'I moved to a new city last year.',
+      improvedResponse: 'Although I was nervous, I moved to a new city last year.',
+      highlights: [
+        { substring: 'Although I was nervous', label: 'Contrast linker', explanation: 'Adds a clear contrast with although.' },
+      ],
+      nextStep: 'Use although to join two contrasting ideas in one sentence.',
       soundTips: [{ word: 'moved', label: 'Past ending /d/', tip: 'The -ed ending sounds like /d/.' }, { word: 'city', label: 'A sound to practise', tip: 'Listen and compare.' }],
     } }));
     await page.route('**/api/speaking/transcribe', (route) => { transcriptions++; return route.fulfill({ status: 200, json: { transcript: 'Although I was nervous, I moved to a new city.' } }); });
@@ -260,18 +263,19 @@ test('the speaking lab offers one sentence point, transcript-based fluency and n
     const lab = page.locator('#speaking');
     await lab.getByRole('button', { name: 'Start recording' }).click();
     await lab.getByRole('button', { name: 'Stop recording' }).click();
-    await expect(lab.getByRole('heading', { name: 'Build a better sentence' })).toHaveCount(1);
-    await expect(lab.getByText('About 36 words a minute.', { exact: false })).toBeVisible();
-    await expect(lab.getByText(/1 pause over one second/)).toBeVisible();
-    await record(page, 'Say it again');
-    await expect(lab.getByText(/We found although in your transcript/)).toBeVisible();
-    expect(transcriptions).toBe(1);
+    await expect(lab.getByLabel('Your recording')).toBeVisible();
+    await expect(lab.getByRole('heading', { name: 'Your answer, improved' })).toBeVisible();
+    await expect(lab.getByText('Adds a clear contrast with although.')).toBeVisible();
+    await expect(lab.getByRole('heading', { name: 'One thing to try next time' })).toBeVisible();
+    await expect(lab.getByRole('button', { name: 'Record again' })).toBeVisible();
+    await expect(lab.getByRole('heading', { name: 'Build a better sentence' })).toHaveCount(0);
+    await expect(lab.getByText(/We do not know how you pronounced them/)).toHaveCount(0);
+    await expect(lab.locator('summary').filter({ hasText: 'Your transcript' })).toBeVisible();
     await lab.getByText('Practise these sounds', { exact: true }).click();
-    await expect(lab.getByText(/We do not know how you pronounced them/)).toBeVisible();
     await expect(lab.getByRole('button', { name: 'Listen to moved' })).toBeVisible();
     await lab.getByRole('button', { name: 'Record moved' }).click();
     await lab.getByRole('button', { name: 'Stop recording' }).click();
     await expect(lab.getByLabel('Your recording of moved')).toBeVisible();
-    expect(transcriptions).toBe(1); // sound comparison stays on-device
+    expect(transcriptions).toBe(0); // sound comparison stays on-device
   } finally { await deleteTestUser(admin, learner.id); }
 });

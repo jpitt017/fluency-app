@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { speakPhrase } from '@/lib/b1b2/speech';
 import type { ShortSpeakingFeedback } from '@/lib/b1b2/speaking-feedback.mjs';
 import ImprovedAnswerCard from './ImprovedAnswerCard';
@@ -184,11 +184,13 @@ export default function SpeakingFeedbackDetails({
   showImprovedInline = false,
   ttsKind,
   ttsId,
+  afterNextStep,
 }: {
   feedback: ShortSpeakingFeedback;
   showImprovedInline?: boolean;
   ttsKind?: 'attempt' | 'take';
   ttsId?: string | null;
+  afterNextStep?: ReactNode;
 }) {
   const areas = feedback.areas;
   const teacherMarks = feedback.teacherAreaMarks;
@@ -222,6 +224,8 @@ export default function SpeakingFeedbackDetails({
           <p className="text-stone-800">{oneThingToTry}</p>
         </section>
       )}
+
+      {afterNextStep}
 
       {(feedback.usedHighlights?.length ?? 0) > 0 && (
         <section
