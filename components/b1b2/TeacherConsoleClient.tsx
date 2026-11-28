@@ -111,7 +111,11 @@ export default function TeacherConsoleClient({ learners }: { learners: TeacherRo
                   <span>·</span>
                   <span>{learner.recent_speaking.length} spk · {learner.recent_writing.length} wrt</span>
                   <span>·</span>
-                  <span>{learner.review?.due ?? 0} review due</span>
+                  {/* Requirement 3e: both numbers, so a teacher can see the
+                      backlog the daily limit is holding back, not just today. */}
+                  <span>
+                    {learner.review?.due ?? 0} due · {learner.review?.waiting ?? 0} waiting
+                  </span>
                 </div>
               </button>
             );

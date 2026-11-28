@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import {
   DAILY_CAP,
   NEW_CARDS_PER_DAY,
@@ -325,4 +326,32 @@ test('Again puts the card back a few places later, not immediately', () => {
 test('Again at the end of the queue leaves the card last', () => {
   const cards = ['a', 'b'].map((id) => mistake(id, '2026-01-01T00:00:00Z'));
   assert.deepEqual(requeueAfterAgain(cards, 1, 3).map((entry) => entry.id), ['a', 'b']);
+});
+
+// --- The two surfaces that promise a length of time (3c, 3d, 3e) ----------
+
+const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
+
+test('the review page states the backlog and the daily sitting, not a card count', () => {
+  const page = read('src/app/review/page.tsx');
+  assert.match(page, /waiting\. We&rsquo;ll show you about/);
+  assert.match(page, /SESSION_MINUTES/);
+  assert.match(page, /initialCards=\{queue\.cards\}/, 'the plan slice is what the studio shows');
+  assert.match(page, /plan=\{queue\}/);
+});
+
+test('the dashboard says how many minutes review is, from the plan', () => {
+  const dashboard = read('src/app/dashboard/page.tsx');
+  assert.match(dashboard, /Review · about \$\{minutes\}/);
+  assert.match(dashboard, /data-testid="dashboard-review-time"/);
+  assert.match(dashboard, /review\.queue\.minutes/, 'the minutes must come from the planned sitting');
+});
+
+test('staff see both what is due and what the daily limit is holding back', () => {
+  const teacher = read('components/b1b2/TeacherConsoleClient.tsx');
+  assert.match(teacher, /review\?\.due/, 'due count is missing');
+  assert.match(teacher, /review\?\.waiting/, 'waiting count is missing');
+  assert.match(teacher, /review\?\.finished_today/);
+  const data = read('lib/b1b2/data.ts');
+  assert.match(data, /finished_today/);
 });
