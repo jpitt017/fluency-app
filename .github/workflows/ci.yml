@@ -35,6 +35,9 @@ jobs:
       # duration, and the 3-new-cards-per-task rule.
       - run: node --experimental-strip-types --test tests/unit/review-scheduling.test.mjs
       - run: node --test tests/unit/review-queue.test.mjs tests/unit/review-session.test.mjs tests/unit/review-new-cards.test.mjs
+      # The 0070 live apply is printed, never executed: one atomic statement with
+      # the numeric history row, aborts if live has moved on since the capture.
+      - run: node --test tests/unit/review-schedule-rollout.test.mjs
       - run: node --test tests/unit/placement.test.mjs
       - run: node --test tests/unit/learner-wording.test.mjs
       - run: node --test tests/unit/learner-errors.test.mjs

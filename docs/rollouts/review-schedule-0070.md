@@ -76,10 +76,27 @@ the live grants on the guard are preserved.
 
 ## Apply procedure (needs the owner's approval first)
 
-Per [`docs/CONTENT_PIPELINE.md`](../CONTENT_PIPELINE.md) §3.1, in **one**
-`execute_query`: the reviewed file's SQL, followed by the numeric history row
-`('0070', 'review_schedule_and_time', statements)`. Never a timestamp version,
-never a later hand correction.
+Per [`docs/CONTENT_PIPELINE.md`](../CONTENT_PIPELINE.md) §3.1, the live apply is
+one `execute_query` statement — the reviewed file's SQL and the numeric history
+row `('0070', 'review_schedule_and_time', statements)` together, as printed by
+the helper above. Never a timestamp version, never a later hand correction, and
+never a probe: connector SQL commits immediately.
+
+## Printing the apply statement
+
+`scripts/prepare-review-schedule-0070-rollout.mjs` prints the one statement to
+send — it never connects to Supabase and never executes. It wraps the reviewed
+file in a single `do $fluency_migration_0070$ … $fluency_migration_0070$;` block
+(the connector does not preserve an interactive transaction), pins the live
+`apply_fsrs_review()` and `verify_app_schema()` definitions by MD5 against
+[`review-schedule-0070-live-before.json`](review-schedule-0070-live-before.json),
+aborts if a `0070` history row, `apply_review_grade()` or any of the four columns
+already exists, and records the numeric history row in the same block with the
+applied SQL kept in `statements`.
+
+```bash
+node scripts/prepare-review-schedule-0070-rollout.mjs
+```
 
 ## Verification after the apply
 
