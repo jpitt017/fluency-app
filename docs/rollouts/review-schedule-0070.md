@@ -53,6 +53,27 @@ The live definition of `apply_fsrs_review` captured before the apply, and what
 each object looked like, is in
 [`review-schedule-0070-live-before.md`](review-schedule-0070-live-before.md).
 
+## Patch safety, checked read-only
+
+The guard patch (`substring(... from 'error_review_cards=([^;']*)')`, then one
+`replace()`) is only safe if each group string occurs exactly once in the live
+`verify_app_schema()` definition. Checked read-only against
+`ebzmkhrssgnzmixfsuso`:
+
+```
+err_count = 1, voc_count = 1
+```
+
+So the replacement touches the inventory entry and nothing else. If a future
+edit made either string appear twice, the guard block at the end of the
+migration would still pass (the columns would be declared) but the wrong
+occurrence could be edited; re-run that count before applying if
+`verify_app_schema()` has changed since this note.
+
+`create or replace function` keeps the function's owner and grants, and this
+migration grants nothing on `verify_app_schema()` (it is unchanged there), so
+the live grants on the guard are preserved.
+
 ## Apply procedure (needs the owner's approval first)
 
 Per [`docs/CONTENT_PIPELINE.md`](../CONTENT_PIPELINE.md) §3.1, in **one**
