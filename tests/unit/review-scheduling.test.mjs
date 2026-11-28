@@ -204,3 +204,38 @@ test('every grade is written through apply_review_grade, which reuses apply_fsrs
   // and only the first time.
   assert.match(migration, /if p_card_type = 'error' and p_finished and v_prev_finished is null then/);
 });
+
+test('migration 0070 extends the schema guard instead of rewriting it', () => {
+  const migration = read('supabase-b1-b2/migrations/0070_review_schedule_and_time.sql');
+  // Replacing verify_app_schema() wholesale is how one branch silently drops
+  // another branch's inventory, so this migration patches the live definition.
+  assert.doesNotMatch(migration, /create or replace function public\.verify_app_schema/);
+  assert.match(migration, /select pg_get_functiondef\('public\.verify_app_schema\(\)'::regprocedure\) into v_definition/);
+  assert.match(migration, /execute v_definition/);
+  // apply_fsrs_review stays at eleven arguments: verify_app_schema() pins it.
+  assert.doesNotMatch(migration, /create or replace function public\.apply_fsrs_review/);
+  // The new columns and the wrapper are declared to the guard.
+  for (const column of ['check_due_at', 'finished_at', 'first_reviewed_on', 'review_seconds']) {
+    assert.match(migration, new RegExp(`'${column}'`), `${column} is missing from the guard patch`);
+  }
+  assert.match(migration, /apply_review_grade\|14/);
+});
+
+test('migration 0070 does not rewrite learner data', () => {
+  const migration = read('supabase-b1-b2/migrations/0070_review_schedule_and_time.sql');
+  // Only the function body updates cards (and only the card being graded), so
+  // no top-level statement touches a row.
+  assert.doesNotMatch(migration, /^update public\.(error_review_cards|vocab_cards)/mi, 'a backfill would change cards mid-schedule');
+  assert.doesNotMatch(migration, /^delete from/mi);
+  // The new columns are nullable, which reads as "on normal spacing, not
+  // finished, never counted as new".
+  assert.match(migration, /add column if not exists check_due_at\s+timestamptz/);
+});
+
+test('the live-state capture for 0070 records the function it must not break', () => {
+  const notes = read('docs/rollouts/review-schedule-0070-live-before.md');
+  assert.match(notes, /apply_fsrs_review\(p_card_type text/);
+  assert.match(notes, /last_reviewed_on = current_date/);
+  // Applying must follow the numeric-version rule, in one statement.
+  assert.match(notes, /CONTENT_PIPELINE\.md` §3\.1/);
+});

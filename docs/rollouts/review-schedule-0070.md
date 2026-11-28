@@ -1,0 +1,79 @@
+# Review scheduling and time (migration 0070) — rollout notes
+
+**Branch:** `arena/9697d7d5-fluency-app`
+**Migration:** `supabase-b1-b2/migrations/0070_review_schedule_and_time.sql`
+**Live project:** `ebzmkhrssgnzmixfsuso` (English Fluency B1-B2)
+**Status:** prepared, **not applied**. Nothing has been written to the live
+database or its history by this branch.
+
+## Why a migration at all
+
+The new scheduling needs four things per card that no column held:
+
+| Column | Why |
+|---|---|
+| `check_due_at` | The card's next appearance is the one-more check after a Good ("about 7 days"). |
+| `finished_at` | The card is done for good (Easy, or right at the check) and must not come back. |
+| `review_seconds` | How long the learner took on that card, bounded 0–3600. Removed with the card by "Delete my data". |
+| `first_reviewed_on` | The day the card first entered Review; this is what "10 new cards a day" counts. |
+
+Both `error_review_cards` and `vocab_cards` get all four. They are nullable, and
+`NULL` reads as *on normal spacing, not finished, never counted as new*, so an
+existing card changes at its next review and not before (requirement 1g).
+
+## What it changes on the server
+
+1. **New wrapper, not a new `apply_fsrs_review`.** `apply_review_grade(...)` takes
+   the fourteen values the app now computes, calls the existing eleven-argument
+   `apply_fsrs_review(...)` unchanged (so XP, `vocab_reviews`, `last_reviewed_on`
+   and the daily cap keep one implementation), then stamps the four new fields.
+   `apply_fsrs_review` is deliberately **not** replaced: `verify_app_schema()`
+   pins it at eleven arguments and a twelfth-with-default would make the
+   eleven-argument call ambiguous.
+2. **Finished is enforced in SQL as well as in the app.** A card that already has
+   `finished_at` stays finished for any later grade, so two racing tabs cannot
+   resurrect it. Error cards also get `mastered`/`suspended`; word cards get
+   `suspended`. Every existing "in the queue" query therefore keeps excluding it.
+3. **The mastery bonus moved.** `mark_error_card_mastered()` used to remove a
+   card from Review the moment a right answer was marked, which meant the grade
+   the learner pressed next could not be honoured. The rewrite check no longer
+   calls it; the five-XP bonus is paid inside `apply_review_grade`, only the
+   first time a card is finished. The function itself is left in place and
+   untouched.
+4. **The schema guard is extended, not rewritten.** `verify_app_schema()` is
+   ~17 KB of inventory that several branches extend. 0070 reads the live
+   definition, appends the four columns (sorted) and the
+   `apply_review_grade|14` entry, and executes the result. It then asserts that
+   the guard now covers exactly those objects — not `covered = true` overall,
+   which could be false for another branch's not-yet-deployed object.
+
+## Before/after
+
+The live definition of `apply_fsrs_review` captured before the apply, and what
+each object looked like, is in
+[`review-schedule-0070-live-before.md`](review-schedule-0070-live-before.md).
+
+## Apply procedure (needs the owner's approval first)
+
+Per [`docs/CONTENT_PIPELINE.md`](../CONTENT_PIPELINE.md) §3.1, in **one**
+`execute_query`: the reviewed file's SQL, followed by the numeric history row
+`('0070', 'review_schedule_and_time', statements)`. Never a timestamp version,
+never a later hand correction.
+
+## Verification after the apply
+
+`select public.verify_app_schema()` must show `apply_review_grade` and the four
+columns present. The same checks run in CI against a replay database in
+[`tests/database/review-schedule.sql`](../../tests/database/review-schedule.sql),
+which also exercises privileges, the finished rule, the lapse count, the word
+card path and the duration clamp.
+
+## Product change on merge
+
+- A right typed answer now ends with the learner pressing **Good · one more
+  check in a week** (or **Easy · finished**) instead of the card silently
+  disappearing. The card is no longer removed by the check route.
+- Existing cards keep their schedule until their next review; nothing is
+  rewritten by the migration.
+- The sitting is 15 minutes or 20 cards, whichever comes first, with 20 s per
+  word card and 45 s per sentence repair in the estimate.

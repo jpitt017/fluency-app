@@ -113,15 +113,16 @@ begin
     raise exception 'the test wrote another learner''s card';
   end if;
 
-  -- The duration is bounded: a buggy client cannot write a deadline.
-  begin
-    perform public.apply_review_grade(
-      'error', c, 'hard', now() + interval '1 day', 1, 1, 6, 1::smallint, 0::smallint, 5, 0,
-      null, false, 99999);
-    raise exception 'an absurd duration was accepted';
-  exception when check_violation then
-    null;
-  end;
+  -- The duration is bounded: a buggy client cannot write a deadline. The
+  -- function clamps rather than failing, so a slow but honest answer is still
+  -- saved instead of being thrown away.
+  perform public.apply_review_grade(
+    'error', c, 'hard', now() + interval '1 day', 1, 1, 6, 1::smallint, 0::smallint, 5, 0,
+    null, false, 99999);
+  select * into card from public.error_review_cards where id = c;
+  if card.review_seconds <> 3600 then
+    raise exception 'an absurd duration was stored as %', card.review_seconds;
+  end if;
 
   raise notice 'review scheduling fixture passed';
 end $$;

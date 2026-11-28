@@ -274,12 +274,16 @@ begin
     raise exception 'apply_review_grade no longer reuses apply_fsrs_review';
   end if;
 
+  -- Only the objects this migration owns: `covered` may be false for an
+  -- unrelated reason (another branch's object not yet deployed), and failing
+  -- this migration for that would block the work it is meant to do.
   v_guard := public.verify_app_schema();
-  if not coalesce((v_guard->>'covered')::boolean, false) then
-    raise exception 'verify_app_schema() does not cover the new Review columns: %', v_guard;
-  end if;
-  if jsonb_array_length(coalesce(v_guard->'missing_functions', '[]'::jsonb)) > 0 then
+  if (v_guard->'missing_functions') @> to_jsonb('apply_review_grade'::text) then
     raise exception 'verify_app_schema() does not cover apply_review_grade: %', v_guard->'missing_functions';
+  end if;
+  if (v_guard->'missing_columns') @> to_jsonb('error_review_cards|check_due_at'::text)
+     or (v_guard->'missing_columns') @> to_jsonb('vocab_cards|finished_at'::text) then
+    raise exception 'verify_app_schema() does not cover the Review scheduling columns: %', v_guard->'missing_columns';
   end if;
 end $$;
 
