@@ -82,6 +82,41 @@ row `('0070', 'review_schedule_and_time', statements)` together, as printed by
 the helper above. Never a timestamp version, never a later hand correction, and
 never a probe: connector SQL commits immediately.
 
+## Re-capture after 0081 (#113) lands — required before the apply
+
+0081 changes `verify_app_schema()` (and possibly `apply_fsrs_review()`), and 0070
+pins both by MD5. So the sequence after #113 is:
+
+1. Update from `main` and confirm the newest migration number is still free.
+2. Read both definitions **read-only** from live and save them to files:
+
+   ```sql
+   -- run one at a time; read-only
+   select pg_get_functiondef('public.apply_fsrs_review(text, uuid, review_grade, timestamptz, int, numeric, numeric, smallint, smallint, int, int)'::regprocedure) as def;
+   select pg_get_functiondef('public.verify_app_schema()'::regprocedure) as def;
+   ```
+
+   The connector returns JSON; extract the `def` string *exactly* (trailing
+   newline included — the digests are over the raw text).
+
+3. Re-capture and check the anchors the guard patch depends on:
+
+   ```bash
+   node scripts/recapture-review-schedule-0070.mjs --fsrs fsrs.txt --guard guard.txt        # prints, writes nothing
+   node scripts/recapture-review-schedule-0070.mjs --fsrs fsrs.txt --guard guard.txt --write # only after reviewing the output
+   node --test tests/unit/review-schedule-rollout.test.mjs
+   ```
+
+   The helper refuses the capture — and the tests fail — if either definition
+   moved in a way 0070 cannot survive: `apply_fsrs_review` no longer 11
+   arguments, no longer stamping `last_reviewed_on`, or `verify_app_schema`
+   missing/duplicating any patch anchor (`error_review_cards=`, `vocab_cards=`,
+   `apply_fsrs_review|11,`), or already naming the 0070 columns or
+   `apply_review_grade` (which would mean 0070 is already applied).
+
+4. If the anchors moved, **stop and rewrite the migration's guard patch**, not
+   the capture: the pin exists to catch exactly that.
+
 ## Printing the apply statement
 
 `scripts/prepare-review-schedule-0070-rollout.mjs` prints the one statement to
@@ -95,10 +130,48 @@ already exists, and records the numeric history row in the same block with the
 applied SQL kept in `statements`.
 
 ```bash
-node scripts/prepare-review-schedule-0070-rollout.mjs
+node scripts/prepare-review-schedule-0070-rollout.mjs > /var/tmp/0070-apply.sql
 ```
 
-## Verification after the apply
+### Check the text before it is sent
+
+The apply tool takes SQL as **typed text**, and a copied statement can be
+truncated or edited in transit — that is what went wrong with 0081. The
+statement is therefore hashed, and the text about to be pasted can be checked
+against it before it is sent:
+
+```bash
+node scripts/prepare-review-schedule-0070-rollout.mjs --digest          # SHA-256 of the exact statement
+node scripts/prepare-review-schedule-0070-rollout.mjs --verify <paste>  # hashes what you are about to send
+```
+
+`--verify` prints `OK <sha256>` and exits 0 only on an exact match; otherwise it
+prints `MISMATCH`, both hashes, and exits 1 — do not apply on a mismatch, re-print
+and copy again. The same value can be checked by hand with
+`sha256sum /var/tmp/0070-apply.sql`. If the paste cannot be verified, use the
+general `.github/workflows/apply-live-migration.yml` path instead of hand-typing.
+
+The statement is ~15 KB, which is why the guard blocks inside it (the idempotence
+checks and the MD5 pins) matter: a truncated paste that happens to parse would
+still abort before changing anything.
+
+## Verification after the apply (read-only)
+
+Run these read-only checks, in this order, and keep the output with the rollout
+notes:
+
+1. `select version, name, statements is not null from supabase_migrations.schema_migrations where version = '0070';`
+   → exactly one row, `review_schedule_and_time`, `statements` present; and no
+   new timestamp-format row appeared.
+2. `select public.verify_app_schema();` → `covered = true`, and the
+   `missing_columns`/`missing_functions` arrays empty. This is the guard 0070
+   patched, so it is also the check that the patch landed.
+3. `select column_name from information_schema.columns where table_schema = 'public' and table_name in ('error_review_cards','vocab_cards') and column_name in ('check_due_at','finished_at','review_seconds','first_reviewed_on') order by 1;`
+   → eight rows.
+4. `select proname, pronargs from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and proname in ('apply_review_grade','apply_fsrs_review');`
+   → `apply_review_grade` with 14 arguments and `apply_fsrs_review` still with 11.
+5. `select public.verify_delete_my_learning_data_coverage();` → still covered
+   (0070 adds no table and no `user_id` column).
 
 `select public.verify_app_schema()` must show `apply_review_grade` and the four
 columns present. The same checks run in CI against a replay database in

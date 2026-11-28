@@ -79,6 +79,25 @@ Rollout notes and the live `apply_fsrs_review` definition captured before the
 change: `docs/rollouts/review-schedule-0070.md` and
 `docs/rollouts/review-schedule-0070-live-before.md`.
 
+### Applying 0070 (after #113)
+
+`scripts/prepare-review-schedule-0070-rollout.mjs` prints — never runs — one
+atomic statement: the reviewed file, MD5 pins on the live `apply_fsrs_review()`
+and `verify_app_schema()` definitions captured beforehand, refusals if 0070 looks
+already applied, and the numeric history row
+`('0070', 'review_schedule_and_time', statements)` in the same block.
+
+Because 0081 rewrites the guard (and may touch `apply_fsrs_review`), the capture
+is refreshed after #113 with `scripts/recapture-review-schedule-0070.mjs`, which
+refuses any definition the guard patch could not survive — a moved or duplicated
+anchor, a changed arity, a dropped `last_reviewed_on` stamp, or a guard that
+already names the new columns.
+
+The statement is checked before it is sent, since the apply tool takes typed
+text: `--digest` prints its SHA-256 and `--verify <file>` hashes the text about
+to be pasted, exiting non-zero on any difference. A ~15 KB statement is exactly
+the size where a silent truncation is possible.
+
 ### Tests
 
 - `tests/unit/review-scheduling.test.mjs` (20): every grade on a new card and on
@@ -93,6 +112,9 @@ change: `docs/rollouts/review-schedule-0070.md` and
 - `tests/database/review-schedule.sql`: replay-database fixture for 0070 —
   privileges, the finished rule (including that a later grade cannot resurrect a
   finished card), the lapse count, the word-card path, the duration clamp.
+- `tests/unit/review-schedule-rollout.test.mjs` (9): the capture's digests, the
+  single atomic statement, the numeric history row, the abort conditions, the
+  re-capture checks and the paste hash.
 - `tests/e2e/review-daily-cap.spec.mjs` updated: the top line is the waiting
   backlog and the 15-minute sitting, and a correct answer now ends with the Good
   press rather than a vanishing card.

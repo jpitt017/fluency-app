@@ -92,3 +92,65 @@ test('the rollout notes say what to verify after the apply', () => {
   assert.match(notes, /needs the owner's approval first/);
   assert.match(notes, /one\s+`execute_query`/);
 });
+
+// --- Re-capturing after another change lands (e.g. 0081) -------------------
+
+import { buildCapture, inspect } from '../../scripts/recapture-review-schedule-0070.mjs';
+import { rolloutSha256 } from '../../scripts/prepare-review-schedule-0070-rollout.mjs';
+
+test('the capture round-trips, so a re-capture keeps the same digests', () => {
+  const again = buildCapture({
+    applyFsrsReview: captured.apply_fsrs_review,
+    verifyAppSchema: captured.verify_app_schema,
+    capturedAt: captured.captured_at,
+    projectRef: captured.project_ref,
+  });
+  assert.equal(again.apply_fsrs_review_md5, captured.apply_fsrs_review_md5);
+  assert.equal(again.verify_app_schema_md5, captured.verify_app_schema_md5);
+  assert.equal(again.verify_app_schema_length, captured.verify_app_schema_length);
+  assert.deepEqual(inspect(captured), []);
+});
+
+test('a re-capture refuses a definition the 0070 patch could not survive', () => {
+  // 0081-style guard rewrite that drops a patch anchor.
+  assert.match(
+    inspect({ ...captured, verify_app_schema: captured.verify_app_schema.replace('vocab_cards=', 'vocab_cards_x=') }).join(),
+    /anchor "vocab_cards=" appears 0 times/,
+  );
+  // An anchor that occurs twice would let the patch edit the wrong occurrence.
+  assert.match(
+    inspect({ ...captured, verify_app_schema: `${captured.verify_app_schema}\n-- vocab_cards= again` }).join(),
+    /anchor "vocab_cards=" appears 2 times/,
+  );
+  // A twelve-argument apply_fsrs_review breaks the wrapper's call and the guard.
+  assert.match(
+    inspect({ ...captured, apply_fsrs_review: captured.apply_fsrs_review.replace('p_lapses integer', 'p_lapses integer, p_extra int') }).join(),
+    /arity changed/,
+  );
+  // The guard already naming these means 0070 is applied and must not be re-run.
+  const applied = captured.verify_app_schema.replace('verify_app_schema|0,', 'verify_app_schema|0,apply_review_grade|14,');
+  assert.match(inspect({ ...captured, verify_app_schema: applied }).join(), /already names apply_review_grade/);
+  assert.match(
+    inspect({ ...captured, verify_app_schema: captured.verify_app_schema.replace('category,context_sentence', 'category,check_due_at,context_sentence') }).join(),
+    /already names the 0070 columns/,
+  );
+  // A dropped daily-cap stamp would make the wrapper's reuse wrong.
+  assert.match(
+    inspect({ ...captured, apply_fsrs_review: captured.apply_fsrs_review.replace('last_reviewed_on = current_date', 'last_reviewed_on = now()') }).join(),
+    /no longer stamps last_reviewed_on/,
+  );
+});
+
+test('the statement can be identified before it is pasted into the apply tool', () => {
+  // The apply tool takes SQL as typed text; a truncated paste would otherwise
+  // run happily. Same convention as the PR-117 cleanup helper: `--digest`.
+  const output = prepareRollout(migration, captured);
+  const digest = rolloutSha256(output);
+  assert.match(digest, /^[0-9a-f]{64}$/);
+  assert.equal(digest, createHash('sha256').update(output).digest('hex'));
+  assert.equal(execFileSync(process.execPath, ['scripts/prepare-review-schedule-0070-rollout.mjs', '--digest'], { encoding: 'utf8' }), `${digest}\n`);
+  // A pasted copy can be checked against it, without touching live: the
+  // helper's `--verify` hashes the file that is about to be sent.
+  assert.notEqual(rolloutSha256(output.slice(0, -40)), digest, 'a truncated paste must not hash the same');
+  assert.notEqual(rolloutSha256(output.replace("'0070'", "'0071'")), digest, 'an edited statement must not hash the same');
+});

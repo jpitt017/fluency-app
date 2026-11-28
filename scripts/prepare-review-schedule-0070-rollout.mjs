@@ -101,8 +101,48 @@ end ${delimiter};
 `;
 }
 
+/**
+ * SHA-256 of the exact statement to send.
+ *
+ * The apply tool takes SQL as typed text, and a mis-paste is silent: the
+ * connector would happily run a truncated statement. So the statement is hashed
+ * here and can be compared with the hash of whatever was actually pasted
+ * (`--verify <file>`), the same way the PR-117 cleanup helper does it.
+ */
+export function rolloutSha256(output) {
+  return createHash('sha256').update(output).digest('hex');
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   const migration = readFileSync(MIGRATION_PATH, 'utf8');
   const captured = JSON.parse(readFileSync(CAPTURED_PATH, 'utf8'));
-  process.stdout.write(prepareRollout(migration, captured));
+  const output = prepareRollout(migration, captured);
+  const digest = rolloutSha256(output);
+
+  const verifyAt = process.argv.indexOf('--verify');
+  if (process.argv.includes('--digest')) {
+    // Just the hash: paste-safe, one line, nothing to truncate.
+    process.stdout.write(`${digest}\n`);
+  } else if (verifyAt !== -1) {
+    // Hash the text that is about to be pasted into the apply tool. A mismatch
+    // means it was edited, truncated or taken from a stale capture: do not send.
+    const pastedPath = process.argv[verifyAt + 1];
+    if (!pastedPath) {
+      process.stderr.write('Usage: --verify <file-with-the-sql-you-are-about-to-paste>\n');
+      process.exit(2);
+    }
+    const pasted = readFileSync(pastedPath, 'utf8');
+    const pastedDigest = rolloutSha256(pasted);
+    if (pastedDigest !== digest) {
+      process.stderr.write(
+        `MISMATCH: pasted ${pastedDigest}\n`
+        + `expected     ${digest}\n`
+        + 'Do not apply this. Re-print the statement and copy it again.\n',
+      );
+      process.exit(1);
+    }
+    process.stdout.write(`OK ${digest}\n`);
+  } else {
+    process.stdout.write(output);
+  }
 }
