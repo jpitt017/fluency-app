@@ -124,6 +124,10 @@ begin
     raise exception 'an absurd duration was stored as %', card.review_seconds;
   end if;
 
+  -- The duration lives on the card row, so "Delete my data" (which deletes the
+  -- card; see delete-learning-data.sql) removes it too: nothing is stored in a
+  -- separate table the deletion ledger would have to learn about.
+
   raise notice 'review scheduling fixture passed';
 end $$;
 rollback;

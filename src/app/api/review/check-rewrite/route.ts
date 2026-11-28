@@ -230,10 +230,10 @@ export async function POST(request: NextRequest) {
     // so "Good · one more check in a week" would describe a card that had
     // already gone. A right typed answer is Good (or Easy, if they say so), and
     // the grade saved by /api/srs/review is what schedules it — Good brings it
-    // back once in about a week, Easy finishes it. The mastery bonus is awarded
-    // there instead, when the card is actually finished.
-    // Only the attempt text is recorded here. Nothing leaves the queue: the
-    // learner still has to press the grade the mark earned.
+    // back once in about a week, Easy finishes it, and the mastery bonus is
+    // awarded there, the moment the card is actually finished.
+    //
+    // So only the attempt text is recorded here; nothing leaves the queue.
     await supabase
       .from('error_review_cards')
       .update({ last_attempt_text: rawRewrite })
