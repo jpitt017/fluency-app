@@ -275,21 +275,23 @@ test('Labs loads week-specific B1 targets, hides C1 terms, steps through B1 writ
   await writing.getByRole('button', { name: 'Evaluate writing' }).click();
 
   // Highlighted Model answer unlocks after first check and reveals 1-line B1 reason on tap.
-  await expect(writing.getByText('Model answer', { exact: true })).toBeVisible();
-  await writing.getByRole('button', { name: /my goal is to/i }).first().click();
-  await expect(writing.getByText('States your main goal clearly at the start.')).toBeVisible();
+  const modelSection = writing.getByRole('region', { name: 'Model answer' });
+  await expect(modelSection).toBeVisible();
+  await modelSection.getByRole('button', { name: /my goal is to/i }).first().click();
+  await expect(modelSection.getByText('States your main goal clearly at the start.')).toBeVisible();
 
   // "Improve it" lets the learner revise once and links revisedFrom to the first submission.
-  await writing.getByRole('button', { name: 'Improve it' }).click();
+  await modelSection.getByRole('button', { name: 'Improve it' }).click();
   await writing.locator('textarea').fill(`${details.weeks[1].writing.modelAnswer} Talk soon!`);
   await writing.getByRole('button', { name: 'Check improved draft' }).click();
-  expect(calls).toHaveLength(2);
+  await expect.poll(() => calls.length).toBe(2);
   expect(calls[1].revisedFrom).toBe('sub-first-1');
 
   // 3. 375px mobile viewport check on /week/1 and /labs?week=1#writing (zero horizontal overflow).
   await page.setViewportSize({ width: 375, height: 812 });
   for (const path of ['/week/1', '/week/1#speaking-practice', '/labs?week=1#writing']) {
     await page.goto(path);
+    await expect(page.locator('main')).toBeVisible();
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - window.innerWidth,
     );
