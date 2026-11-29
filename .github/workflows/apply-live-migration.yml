@@ -63,6 +63,8 @@ jobs:
     timeout-minutes: 10
     environment:
       name: production
+    env:
+      PGSSLROOTCERT: ${{ github.workspace }}/.github/certs/supabase-prod-ca-2021.crt
     steps:
       - name: Check out reviewed main workflow
         uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
@@ -77,6 +79,14 @@ jobs:
           persist-credentials: false
       - name: Require psql
         run: command -v psql && psql --version
+      - name: Check connection and migration history read-only
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REVIEWED_COMMIT: ${{ inputs.reviewed_commit }}
+          EXPECTED_CACHE_ROWS: ${{ inputs.expected_cache_rows }}
+          CONFIRM_APPLY: ${{ inputs.confirm_apply }}
+          LIVE_DATABASE_URL: ${{ secrets.LIVE_DATABASE_URL }}
+        run: node .github/scripts/apply-live-migration-0081.mjs check-connection
       - name: Recheck the approval and apply exact repository file atomically
         env:
           GH_TOKEN: ${{ github.token }}
