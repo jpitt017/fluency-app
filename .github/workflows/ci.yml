@@ -26,6 +26,8 @@ jobs:
       - run: npm ci
       - run: npm run validate:syllabus
       - run: npm run validate:details
+      # The manual 0081 workflow and bootstrap E2E AI guard must fail closed.
+      - run: node --test tests/unit/apply-live-migration-0081.test.mjs tests/unit/e2e-ai-bootstrap-guard.test.mjs
       - run: npm run lint
       - run: npm run eval:prompts -- --offline
       - run: npm run test:mediation
@@ -242,6 +244,17 @@ jobs:
           E2E_USER_PASSWORD: ${{ secrets.E2E_USER_PASSWORD }}
         run: node scripts/seed-e2e-supabase.mjs
       - run: npx playwright install --with-deps chromium
+      - name: Initialize browser network audit
+        id: init_e2e_audit
+        env:
+          E2E_NETWORK_AUDIT_FILE: ${{ runner.temp }}/e2e-live-host-requests.jsonl
+          E2E_AI_MOCK_AUDIT_FILE: ${{ runner.temp }}/e2e-ai-provider-audit.txt
+          E2E_AI_LOG_TIMING_FILE: ${{ runner.temp }}/e2e-ai-logging-timings.jsonl
+        run: |
+          mkdir -p "$(dirname "$E2E_NETWORK_AUDIT_FILE")"
+          : > "$E2E_NETWORK_AUDIT_FILE"
+          : > "$E2E_AI_MOCK_AUDIT_FILE"
+          : > "$E2E_AI_LOG_TIMING_FILE"
       - name: Build against the verified isolated E2E project
         env:
           E2E_SUPABASE_PROJECT_REF: frkciyjvjlnqpaifkwtz
@@ -267,6 +280,10 @@ jobs:
           npm run test:e2e -- --reporter=line,github
         env:
           E2E_NETWORK_AUDIT_FILE: ${{ runner.temp }}/e2e-live-host-requests.jsonl
+          E2E_AI_MOCK_AUDIT_FILE: ${{ runner.temp }}/e2e-ai-provider-audit.txt
+          E2E_AI_LOG_TIMING_FILE: ${{ runner.temp }}/e2e-ai-logging-timings.jsonl
+          GROQ_BASE_URL: http://127.0.0.1:1
+          NODE_OPTIONS: --require=${{ github.workspace }}/tests/e2e/helpers/mock-ai-provider.cjs
           NEXT_PUBLIC_SUPABASE_URL: ${{ vars.E2E_SUPABASE_URL }}
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.E2E_SUPABASE_ANON_KEY }}
           E2E_RUN_ID: ${{ github.run_id }}
@@ -285,7 +302,10 @@ jobs:
         if: always() && steps.verify_e2e_target.outcome == 'success' && steps.apply_e2e_migrations.outcome == 'success' && steps.run_e2e.outcome != 'skipped'
         env:
           E2E_NETWORK_AUDIT_FILE: ${{ runner.temp }}/e2e-live-host-requests.jsonl
-        run: node scripts/report-e2e-network-audit.mjs
+          E2E_AI_MOCK_AUDIT_FILE: ${{ runner.temp }}/e2e-ai-provider-audit.txt
+        run: |
+          node scripts/report-e2e-network-audit.mjs
+          node .github/scripts/report-e2e-ai-audit.mjs
 
       - name: Delete this run's isolated E2E learner
         if: always() && steps.verify_e2e_target.outcome == 'success' && steps.apply_e2e_migrations.outcome == 'success'
