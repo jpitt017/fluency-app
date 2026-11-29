@@ -1,13 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
+import { createHash, X509Certificate } from 'node:crypto';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 import YAML from 'yaml';
 import {
-  CONFIRMATION, MIGRATION_SHA256, OWNER_ID, PAYLOAD_COMMIT, PROJECT_REF, REPOSITORY, WRAPPER_SHA256,
-  psqlInvocation, selectSuccessfulCI, validateApproval, validateCIJobs, validateContext, validateDatabaseUrl,
-  validatePayloadContent, validatePRContainsMain, validateProtection, validatePullRequest, validateRun,
+  CA_PATH, CA_SHA256, CONFIRMATION, MIGRATION_SHA256, OWNER_ID, PAYLOAD_COMMIT, PROJECT_REF, REPOSITORY, WRAPPER_SHA256,
+  connectionCheckInvocation, psqlInvocation, runConnectionCheck, selectSuccessfulCI, validateApproval, validateCIJobs,
+  validateConnectionCheckResult, validateContext, validateDatabaseUrl, validatePayloadContent, validatePRContainsMain,
+  validateProtection, validatePullRequest, validateRun,
 } from '../../.github/scripts/apply-live-migration-0081.mjs';
 
 const sha = '1'.repeat(40);
@@ -15,7 +18,7 @@ const context = {
   GITHUB_ACTIONS: 'true', GITHUB_REPOSITORY: REPOSITORY, GITHUB_EVENT_NAME: 'workflow_dispatch',
   GITHUB_REF: 'refs/heads/main', GITHUB_WORKFLOW_REF: `${REPOSITORY}/.github/workflows/apply-live-migration.yml@refs/heads/main`,
   GITHUB_SHA: sha, REVIEWED_COMMIT: sha, GITHUB_RUN_ID: '12345', GITHUB_RUN_ATTEMPT: '1',
-  CONFIRM_APPLY: CONFIRMATION, EXPECTED_CACHE_ROWS: '24',
+  CONFIRM_APPLY: CONFIRMATION, EXPECTED_CACHE_ROWS: '24', PGSSLROOTCERT: resolve(CA_PATH),
 };
 const owner = { id: OWNER_ID, login: 'jpitt017' };
 const environment = {
@@ -44,12 +47,20 @@ test('workflow is manual only, uses a protected environment and never passes a s
   assert.equal(workflow.jobs.apply['runs-on'], 'ubuntu-26.04');
   assert.equal(workflow.jobs.apply.needs, 'review');
   assert.equal(workflow.jobs.apply.environment.name, 'production');
+  assert.equal(workflow.jobs.apply.env.PGSSLROOTCERT, '${{ github.workspace }}/.github/certs/supabase-prod-ca-2021.crt');
   const review = JSON.stringify(workflow.jobs.review);
   const apply = JSON.stringify(workflow.jobs.apply);
   assert.ok(!review.includes('secrets.'));
   assert.match(apply, /secrets\.LIVE_DATABASE_URL/);
+  const checkStep = workflow.jobs.apply.steps.find((step) => step.run === 'node .github/scripts/apply-live-migration-0081.mjs check-connection');
   const applyStep = workflow.jobs.apply.steps.find((step) => step.run === 'node .github/scripts/apply-live-migration-0081.mjs apply');
+  assert.ok(checkStep && applyStep);
+  assert.ok(workflow.jobs.apply.steps.indexOf(checkStep) < workflow.jobs.apply.steps.indexOf(applyStep));
+  assert.equal(checkStep.env.LIVE_DATABASE_URL, '${{ secrets.LIVE_DATABASE_URL }}');
   assert.equal(applyStep.env.LIVE_DATABASE_URL, '${{ secrets.LIVE_DATABASE_URL }}');
+  // The default success condition must stop the apply step if the check fails.
+  assert.equal(checkStep.if, undefined);
+  assert.equal(applyStep.if, undefined);
   assert.match(review, /apply-live-migration-0081\.mjs preflight/);
   assert.match(apply, /apply-live-migration-0081\.mjs apply/);
   for (const job of [workflow.jobs.review, workflow.jobs.apply]) {
@@ -62,6 +73,20 @@ test('workflow is manual only, uses a protected environment and never passes a s
     assert.equal(checkouts[1].with.ref, PAYLOAD_COMMIT);
     assert.equal(checkouts[1].with.path, 'reviewed-0081');
   }
+});
+
+test('the supplied public Supabase root certificate is byte-pinned and self-signed', () => {
+  const pem = readFileSync(CA_PATH);
+  assert.equal(createHash('sha256').update(pem).digest('hex'), CA_SHA256);
+  assert.equal(CA_SHA256, '700723581420dd1ac98fd7e9ac529f0ef210eadcaf87fc868a3ad7d114c2f3b7');
+  assert.equal((pem.toString('utf8').match(/-----BEGIN CERTIFICATE-----/g) ?? []).length, 1);
+  assert.doesNotMatch(pem.toString('utf8'), /PRIVATE KEY/);
+  const cert = new X509Certificate(pem);
+  assert.equal(cert.ca, true);
+  assert.equal(cert.subject, cert.issuer);
+  assert.match(cert.subject, /CN=Supabase Root 2021 CA/);
+  assert.equal(cert.fingerprint256, '80:70:25:AD:50:D4:ED:21:9D:2C:9C:7D:29:9C:00:4F:82:4E:B0:0C:F7:F6:5A:FE:F6:07:D0:7B:72:E6:CA:FA');
+  assert.equal(cert.verify(cert.publicKey), true);
 });
 
 test('context refuses automatic events, wrong refs, ambiguous counts, unreviewed commits and reruns', () => {
@@ -176,7 +201,8 @@ test('target parser pins the production project, session port and TLS options ou
 test('psql receives the exact files atomically and no URL, GitHub token or inherited PG options', () => {
   const target = validateDatabaseUrl(`postgres://postgres.${PROJECT_REF}:synthetic@aws-0-eu-west-1.pooler.supabase.com:5432/postgres`);
   const { args, childEnv } = psqlInvocation(target, { ...context, GH_TOKEN: 'not-forwarded',
-    LIVE_DATABASE_URL: 'not-forwarded', PGOPTIONS: 'not-forwarded', PGSERVICE: 'not-forwarded' });
+    LIVE_DATABASE_URL: 'not-forwarded', PGOPTIONS: 'not-forwarded', PGSERVICE: 'not-forwarded',
+    PGSSLMODE: 'disable', PGHOSTADDR: 'not-forwarded' });
   assert.deepEqual(args, ['-X', '--no-password', '--set=ON_ERROR_STOP=1', '--set=approved_cache_rows=24',
     '--single-transaction', '--file=.github/rollouts/retryable-deletion-0081-preflight.sql',
     '--file=reviewed-0081/docs/rollouts/retryable-data-deletion-0081-apply.sql',
@@ -185,22 +211,99 @@ test('psql receives the exact files atomically and no URL, GitHub token or inher
   assert.equal(childEnv.PGPASSWORD, 'synthetic');
   assert.equal(childEnv.PGHOST, target.host);
   assert.equal(childEnv.PGSSLMODE, 'verify-full');
+  assert.equal(childEnv.PGSSLROOTCERT, resolve(CA_PATH));
   assert.equal(childEnv.PGGSSENCMODE, 'disable');
   assert.equal(childEnv.PGPASSFILE, '/dev/null');
-  for (const key of ['GH_TOKEN', 'LIVE_DATABASE_URL', 'PGOPTIONS', 'PGSERVICE']) {
+  for (const key of ['GH_TOKEN', 'LIVE_DATABASE_URL', 'PGOPTIONS', 'PGSERVICE', 'PGHOSTADDR']) {
     assert.equal(childEnv[key], undefined);
+  }
+  assert.throws(() => psqlInvocation(target, { ...context, PGSSLROOTCERT: '/tmp/unreviewed-ca.crt' }), /reviewed Supabase root CA/);
+  assert.throws(() => psqlInvocation(target, { ...context, PGSSLROOTCERT: '' }), /reviewed Supabase root CA/);
+});
+
+test('connection check uses a read-only transaction, pinned TLS and only the two fixed queries', () => {
+  const target = validateDatabaseUrl(`postgres://postgres.${PROJECT_REF}:synthetic@aws-0-eu-west-1.pooler.supabase.com:5432/postgres`);
+  const { args, childEnv } = connectionCheckInvocation(target, { ...context, GH_TOKEN: 'not-forwarded',
+    LIVE_DATABASE_URL: 'not-forwarded', PGSSLMODE: 'require', PGOPTIONS: 'not-forwarded' });
+  assert.deepEqual(args, ['-X', '--no-password', '--set=ON_ERROR_STOP=1', '--quiet', '--tuples-only', '--no-align',
+    '--command=BEGIN TRANSACTION READ ONLY', '--command=SELECT 1',
+    "--command=SELECT max(version) FROM supabase_migrations.schema_migrations WHERE version ~ '^[0-9]{4}$'",
+    '--command=ROLLBACK']);
+  assert.equal(childEnv.PGSSLMODE, 'verify-full');
+  assert.equal(childEnv.PGSSLROOTCERT, resolve(CA_PATH));
+  assert.equal(childEnv.PGGSSENCMODE, 'disable');
+  assert.equal(childEnv.GH_TOKEN, undefined);
+  assert.equal(childEnv.LIVE_DATABASE_URL, undefined);
+  assert.equal(childEnv.PGOPTIONS, undefined);
+  assert.ok(!args.some((arg) => arg.includes('synthetic')));
+  assert.throws(() => connectionCheckInvocation(target, { ...context, PGSSLROOTCERT: '/tmp/untrusted.crt' }));
+});
+
+test('read-only connection check fails closed on errors or unexpected history without exposing secrets', () => {
+  const good = { status: 0, stdout: '1\n0080\n', stderr: '', signal: null };
+  assert.equal(validateConnectionCheckResult(good), '0080');
+  for (const invalid of [{ ...good, stdout: '1\n0081\n' }, { ...good, stdout: '1\n' },
+    { ...good, stdout: '0\n0080\n' }, { ...good, stdout: '1\n0080\nextra\n' },
+    { ...good, status: 1 }, { ...good, signal: 'SIGTERM' }, { ...good, error: new Error('timeout') }]) {
+    assert.throws(() => validateConnectionCheckResult(invalid));
+  }
+  assert.throws(() => validateConnectionCheckResult({ ...good, status: 1,
+    stderr: 'certificate verify failed synthetic-private-value' }), (error) => {
+    assert.match(error.message, /TLS certificate verification failed/);
+    assert.doesNotMatch(error.message, /synthetic-private-value/);
+    return true;
+  });
+});
+
+test('the check invokes psql with sanitized environment and stops before apply on failure', () => {
+  const dir = mkdtempSync(join(tmpdir(), '0081-connection-check-'));
+  const fake = join(dir, 'psql');
+  const observed = join(dir, 'observed.json');
+  const target = validateDatabaseUrl(`postgres://postgres.${PROJECT_REF}:synthetic@aws-0-eu-west-1.pooler.supabase.com:5432/postgres`);
+  const env = { ...context, PATH: `${dir}:${process.env.PATH}`, GH_TOKEN: 'must-not-leak', LIVE_DATABASE_URL: 'must-not-leak' };
+  const writeFake = (stdout, stderr = '', exit = 0) => {
+    writeFileSync(fake, `#!${process.execPath}\nconst fs = require('node:fs');\n`
+      + `fs.writeFileSync(${JSON.stringify(observed)}, JSON.stringify({args: process.argv.slice(2), mode: process.env.PGSSLMODE, `
+      + `ca: process.env.PGSSLROOTCERT, gh: process.env.GH_TOKEN || null, url: process.env.LIVE_DATABASE_URL || null}));\n`
+      + `process.stdout.write(${JSON.stringify(stdout)}); process.stderr.write(${JSON.stringify(stderr)}); process.exit(${exit});\n`);
+    chmodSync(fake, 0o700);
+  };
+  try {
+    writeFake('1\n0080\n');
+    runConnectionCheck(target, env);
+    const result = JSON.parse(readFileSync(observed, 'utf8'));
+    assert.deepEqual(result.args, connectionCheckInvocation(target, env).args);
+    assert.equal(result.mode, 'verify-full');
+    assert.equal(result.ca, resolve(CA_PATH));
+    assert.equal(result.gh, null);
+    assert.equal(result.url, null);
+    writeFake('', 'certificate verify failed synthetic-private-value', 1);
+    assert.throws(() => runConnectionCheck(target, env), (error) => {
+      assert.match(error.message, /TLS certificate verification failed/);
+      assert.doesNotMatch(error.message, /synthetic-private-value/);
+      return true;
+    });
+    writeFake('1\n0081\n');
+    assert.throws(() => runConnectionCheck(target, env), /not 0080/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
   }
 });
 
 test('invalid execution fails before accessing or printing a connection secret', () => {
   const secret = 'postgresql://postgres:synthetic-private-value@db.example.invalid/postgres';
-  const result = spawnSync(process.execPath, ['.github/scripts/apply-live-migration-0081.mjs', 'apply'], {
-    env: { ...process.env, GITHUB_ACTIONS: 'false', LIVE_DATABASE_URL: secret }, encoding: 'utf8',
-  });
-  assert.equal(result.status, 1);
-  assert.doesNotMatch(result.stdout + result.stderr, /synthetic-private-value/);
+  for (const mode of ['check-connection', 'apply']) {
+    const result = spawnSync(process.execPath, ['.github/scripts/apply-live-migration-0081.mjs', mode], {
+      env: { ...process.env, GITHUB_ACTIONS: 'false', LIVE_DATABASE_URL: secret }, encoding: 'utf8',
+    });
+    assert.equal(result.status, 1);
+    assert.doesNotMatch(result.stdout + result.stderr, /synthetic-private-value/);
+  }
   const source = readFileSync('.github/scripts/apply-live-migration-0081.mjs', 'utf8');
   assert.ok(source.includes(WRAPPER_SHA256) && source.includes(MIGRATION_SHA256));
+  assert.match(source, /githubEvidence\(env, mode !== 'preflight'\)/);
+  assert.ok(source.indexOf('await githubEvidence(env, mode !== \'preflight\')') < source.indexOf('validateDatabaseUrl(env.LIVE_DATABASE_URL)'));
+  assert.match(source, /checkedFile\(CA_PATH, CA_SHA256\)/);
   assert.match(source, /validateDatabaseUrl\(env\.LIVE_DATABASE_URL\)/);
   assert.match(source, /PGSSLMODE: 'verify-full'/);
   assert.match(source, /PGGSSENCMODE: 'disable'/);
