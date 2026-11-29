@@ -69,6 +69,12 @@ function setup({ cards = [], items = null, failRpc = false } = {}) {
         return { due_at: '2030-01-01T00:00:00Z', interval_days: 0, stability: 1, difficulty: 5, fsrs_state: 1,
           learning_steps: 1, reps: 2, lapses: 1, check_due_at: null, finished: false, repeat_in_session: false };
       } };
+      if (name === './schema-compat.mjs') return {
+        // The fixture is the new schema: no column is missing, and the wrapper
+        // exists. The old-schema path is covered by review-schedule-compat.
+        isMissingColumn: () => false,
+        isMissingFunction: () => false,
+      };
       throw new Error(`Unexpected dependency: ${name}`);
     },
     console: { error() {} },

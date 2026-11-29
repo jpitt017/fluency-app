@@ -1,5 +1,6 @@
 import { createServerSupabase } from '@/utils/supabase/server';
 import { createAdminSupabase } from '@/utils/supabase/admin';
+import { reviewSchemaSupports0070 } from './schema-compat.mjs';
 import { ERROR_CATEGORY_LABELS } from './feedback-schema';
 import { weekSpeakingAttemptRecordings, weekSpeakingTakeRecording } from './week-speaking-recordings.mjs';
 import { planQueue } from './review-queue.mjs';
@@ -376,19 +377,29 @@ export async function loadReviewQueue(options: { ignoreCap?: boolean } = {}): Pr
   // last_reviewed_on with current_date, and this has to count the same stamp.
   const today = now.toISOString().slice(0, 10);
 
+  // 0070 adds check_due_at/finished_at/first_reviewed_on. During a rolling
+  // deployment the new app can serve against the old database for a few minutes,
+  // so the read has to degrade to 0080's columns instead of 400-ing.
+  const hasReviewSchedule = await reviewSchemaSupports0070(supabase);
+  const cardColumns = hasReviewSchedule
+    ? 'id, category, prompt_sentence, corrected_sentence, context_sentence, normalized_key, card_format, occurrence_count, mastered, explanation, due_at, interval_days, stability, difficulty, fsrs_state, learning_steps, reps, lapses, last_review_at, last_reviewed_on, check_due_at, finished_at'
+    : 'id, category, prompt_sentence, corrected_sentence, context_sentence, normalized_key, card_format, occurrence_count, mastered, explanation, due_at, interval_days, stability, difficulty, fsrs_state, learning_steps, reps, lapses, last_review_at, last_reviewed_on';
+  const vocabStateColumns = hasReviewSchedule
+    ? 'id, reps, lapses, interval_days, stability, difficulty, fsrs_state, learning_steps, last_review_at, check_due_at, first_reviewed_on'
+    : 'id, reps, lapses, interval_days, stability, difficulty, fsrs_state, learning_steps, last_review_at';
+
   // Every due card, not only the first 20: the page has to know how many are
   // left over to decide whether "Review more" is worth offering. One row per
   // learner-day cap keeps this small in practice.
   const [errorResult, vocabResult, errorToday, vocabToday, newErrorToday, newVocabToday] = await Promise.all([
     supabase
       .from('error_review_cards')
-      .select(
-        'id, category, prompt_sentence, corrected_sentence, context_sentence, normalized_key, card_format, occurrence_count, mastered, explanation, due_at, interval_days, stability, difficulty, fsrs_state, learning_steps, reps, lapses, last_review_at, last_reviewed_on, check_due_at, finished_at',
-      )
+      // The cast is type-only: the client's generated types need a literal
+      // select string, and the columns differ per schema at runtime.
+      .select(cardColumns as '*')
       .eq('user_id', user.id)
       .eq('suspended', false)
       .eq('mastered', false)
-      .is('finished_at', null)
       .lte('due_at', now.toISOString())
       .order('due_at', { ascending: true })
       .limit(200),
@@ -404,20 +415,31 @@ export async function loadReviewQueue(options: { ignoreCap?: boolean } = {}): Pr
       .eq('user_id', user.id)
       .gte('reviewed_at', `${today}T00:00:00.000Z`),
     // A card "entered Review" on the day it was first graded (reps 0 -> 1).
-    // This is what the 10-new-cards-a-day limit counts.
-    supabase
-      .from('error_review_cards')
-      .select('id', { count: 'exact', head: true })
-      .eq('user_id', user.id)
-      .eq('first_reviewed_on', today),
-    supabase
-      .from('vocab_cards')
-      .select('id', { count: 'exact', head: true })
-      .eq('user_id', user.id)
-      .eq('first_reviewed_on', today),
+    // This is what the 10-new-cards-a-day limit counts. Before 0070 there is no
+    // such column, and the limit simply has no history to count: 0080 graded a
+    // card with the same function that stamped last_reviewed_on, so on the old
+    // schema today's first reviews are already counted by the daily cap above.
+    hasReviewSchedule
+      ? supabase
+        .from('error_review_cards')
+        .select('id', { count: 'exact', head: true })
+        .eq('user_id', user.id)
+        .eq('first_reviewed_on', today)
+      : Promise.resolve({ count: 0, error: null }),
+    hasReviewSchedule
+      ? supabase
+        .from('vocab_cards')
+        .select('id', { count: 'exact', head: true })
+        .eq('user_id', user.id)
+        .eq('first_reviewed_on', today)
+      : Promise.resolve({ count: 0, error: null }),
   ]);
 
-  const errorCards = (errorResult.data as (ErrorReviewCardRow & { normalized_key?: string | null })[] | null) ?? [];
+  const errorRows = (errorResult.data as (ErrorReviewCardRow & { normalized_key?: string | null })[] | null) ?? [];
+  // Finished cards never come back, whatever their due date says. This is
+  // filtered here rather than in the query so the read also works on 0080,
+  // where `finished_at` does not exist yet.
+  const errorCards = errorRows.filter((card) => !card.finished_at);
   const vocabRows = (vocabResult.data as VocabDueRow[] | null) ?? [];
 
   // get_due_cards() returns what the card *is*, not where it is in the schedule,
@@ -428,7 +450,7 @@ export async function loadReviewQueue(options: { ignoreCap?: boolean } = {}): Pr
   if (vocabRows.length) {
     const { data: states } = await supabase
       .from('vocab_cards')
-      .select('id, reps, lapses, interval_days, stability, difficulty, fsrs_state, learning_steps, last_review_at, check_due_at, first_reviewed_on')
+      .select(vocabStateColumns as '*')
       .eq('user_id', user.id)
       .in('id', vocabRows.map((row) => row.card_id));
     for (const row of (states ?? []) as VocabCardState[]) vocabState.set(row.id, row);
@@ -696,6 +718,9 @@ export async function loadTeacherRoster(): Promise<{
   if (roster.length > 0) {
     const reviewClient = createAdminSupabase() ?? supabase;
     const ids = roster.map((learner) => learner.user_id);
+    // Same rolling-deploy tolerance as the learner queue: on 0080 there is no
+    // first_reviewed_on, so "waiting" is counted from the due date alone.
+    const hasReviewSchedule = await reviewSchemaSupports0070(reviewClient);
     const [dueErrors, dueWords, newErrors, newWords, today] = await Promise.all([
       reviewClient
         .from('error_review_cards')
@@ -710,8 +735,12 @@ export async function loadTeacherRoster(): Promise<{
         .in('user_id', ids)
         .eq('suspended', false)
         .lte('due_at', new Date().toISOString()),
-      reviewClient.from('error_review_cards').select('user_id').in('user_id', ids).is('first_reviewed_on', null),
-      reviewClient.from('vocab_cards').select('user_id').in('user_id', ids).is('first_reviewed_on', null),
+      hasReviewSchedule
+        ? reviewClient.from('error_review_cards').select('user_id').in('user_id', ids).is('first_reviewed_on', null)
+        : reviewClient.from('error_review_cards').select('user_id').in('user_id', ids),
+      hasReviewSchedule
+        ? reviewClient.from('vocab_cards').select('user_id').in('user_id', ids).is('first_reviewed_on', null)
+        : reviewClient.from('vocab_cards').select('user_id').in('user_id', ids),
       reviewClient
         .from('error_review_cards')
         .select('user_id')

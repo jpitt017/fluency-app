@@ -98,6 +98,32 @@ text: `--digest` prints its SHA-256 and `--verify <file>` hashes the text about
 to be pasted, exiting non-zero on any difference. A ~15 KB statement is exactly
 the size where a silent truncation is possible.
 
+### Rolling deployment (both directions)
+
+The repository requires every migration to survive a rolling deploy in both
+directions, and this one adds objects rather than changing them:
+
+- **Old app, new schema.** Nothing it uses changes. `apply_fsrs_review()` keeps
+  its eleven-argument signature and body, the four columns are nullable with no
+  backfill, and `verify_app_schema()` is patched by appending objects, so an old
+  app's guard call still answers the same. No column is dropped or renamed and no
+  grant is revoked.
+- **New app, old schema.** `lib/b1b2/schema-compat.mjs` asks once whether
+  `check_due_at`/`finished_at`/`first_reviewed_on` exist. If they do not, the
+  Review queue, `POST /api/srs/review` and the weekly vocabulary helper read and
+  write only 0080's columns, and a grade goes through the old
+  `apply_fsrs_review()`. Two features are simply absent for those minutes: the
+  one-more check and "finished" (a Good on the old schema returns on its FSRS
+  date, and the five-XP mastery bonus waits for the wrapper), and per-card
+  seconds. With no `first_reviewed_on` the 10-new-cards limit has no history to
+  count; the daily cap still applies. A missing *wrapper* with the columns
+  present falls back the same way, and any error that is not "missing column" or
+  "missing function" is still a failure — degraded, never silently "saved".
+
+`tests/unit/review-schedule-compat.test.mjs` exercises that path: the queue, the
+grade route and the weekly helper against a schema without 0070. Both directions
+are registered in `tests/migration-compatibility.json`, which CI runs.
+
 ### Tests
 
 - `tests/unit/review-scheduling.test.mjs` (20): every grade on a new card and on
@@ -112,6 +138,9 @@ the size where a silent truncation is possible.
 - `tests/database/review-schedule.sql`: replay-database fixture for 0070 —
   privileges, the finished rule (including that a later grade cannot resurrect a
   finished card), the lapse count, the word-card path, the duration clamp.
+- `tests/unit/review-schedule-compat.test.mjs` (7): the overlap — old-schema
+  grading through `apply_fsrs_review`, the wrapper-missing fallback, the probe's
+  narrow error matching, and that a real failure is still a failure.
 - `tests/unit/review-schedule-rollout.test.mjs` (9): the capture's digests, the
   single atomic statement, the numeric history row, the abort conditions, the
   re-capture checks and the paste hash.

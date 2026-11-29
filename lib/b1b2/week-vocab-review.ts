@@ -1,6 +1,7 @@
 import 'server-only';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { scheduleFsrsReview } from './fsrs';
+import { isMissingColumn, isMissingFunction } from './schema-compat.mjs';
 
 /**
  * Feed a weekly vocabulary answer into Review.
@@ -79,13 +80,24 @@ export async function updateReviewFromWeeklyPractice(
       return { updated: false, dueAt: null };
     }
 
-    const { data: card, error: cardReadError } = await admin
+    // 0070's columns; on the old schema they do not exist yet, so the same read
+    // is retried without them rather than failing the learner's answer.
+    let { data: card, error: cardReadError } = await admin
       .from('vocab_cards')
       .select('id, due_at, suspended, interval_days, stability, difficulty, fsrs_state, learning_steps, reps, lapses, last_review_at, check_due_at, finished_at')
       .eq('user_id', userId)
       .eq('vocab_item_id', item.id)
       .eq('card_kind', 'definition')
       .maybeSingle();
+    if (cardReadError && isMissingColumn(cardReadError)) {
+      ({ data: card, error: cardReadError } = await admin
+        .from('vocab_cards')
+        .select('id, due_at, suspended, interval_days, stability, difficulty, fsrs_state, learning_steps, reps, lapses, last_review_at')
+        .eq('user_id', userId)
+        .eq('vocab_item_id', item.id)
+        .eq('card_kind', 'definition')
+        .maybeSingle());
+    }
     if (cardReadError || !card) return { updated: false, dueAt: null };
 
     // The marking route already graded this answer. Finishing again must not
@@ -125,7 +137,9 @@ export async function updateReviewFromWeeklyPractice(
       // apply_fsrs_review keys off auth.uid(), which a service-role call does not
       // have. The card fields are updated directly in that case: the learner
       // still gets the new due date, which is what requirement 2 is about.
-      const { error: directError } = await admin
+      // On the old schema the update leaves out 0070's columns; a missing
+      // apply_review_grade is handled by the same fallback.
+      const directUpdate = (withSchedule: boolean) => admin
         .from('vocab_cards')
         .update({
           due_at: next.due_at,
@@ -137,12 +151,17 @@ export async function updateReviewFromWeeklyPractice(
           reps: next.reps,
           lapses: next.lapses,
           last_review_at: now.toISOString(),
-          check_due_at: next.check_due_at,
-          finished_at: next.finished ? now.toISOString() : null,
+          ...(withSchedule
+            ? { check_due_at: next.check_due_at, finished_at: next.finished ? now.toISOString() : null }
+            : {}),
           updated_at: now.toISOString(),
         })
         .eq('id', card.id)
         .eq('user_id', userId);
+      let { error: directError } = await directUpdate(!isMissingFunction(rpcError));
+      if (directError && isMissingColumn(directError)) {
+        ({ error: directError } = await directUpdate(false));
+      }
       if (directError) {
         console.error('[weekly-review] Could not update the card:', directError.message);
         return { updated: false, dueAt: null };

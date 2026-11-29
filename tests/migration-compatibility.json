@@ -15,5 +15,16 @@
       "tests/unit/teacher-deletion-generation.test.mjs"
     ],
     "overlap_notes": "The owner accepted legacy key-reuse/new-work-loss risk only during overlap, conditional on fresh new-app keys, fence and sweep before pilot, and evidence old clients cannot upload. Both schema versions issue disjoint, database-sequenced UUIDv8 keys for new-app recordings; 0080 consumes its existing AI-log identity via a temporary ownerless row. Verify its definition and grants before deployment and protect both sequences across recovery. See docs/rollouts/retryable-data-deletion-0081.md."
+  },
+  "0070_review_schedule_and_time.sql": {
+    "old_app_new_schema": [
+      "tests/unit/review-scheduling.test.mjs",
+      "tests/unit/review-queue.test.mjs"
+    ],
+    "new_app_old_schema": [
+      "tests/unit/review-schedule-compat.test.mjs",
+      "tests/unit/review-scheduling.test.mjs"
+    ],
+    "overlap_notes": "0070 only adds objects: four nullable columns on error_review_cards and vocab_cards (no backfill, no default rewrite) and a new apply_review_grade() wrapper; apply_fsrs_review() keeps its eleven-argument signature and its body, and verify_app_schema() is patched by appending the new objects, so an old app keeps its guard result and its RPC. The new app tolerates the old schema: lib/b1b2/schema-compat.mjs detects a missing check_due_at/finished_at/first_reviewed_on (42703/PGRST204) and the Review queue, the grade route and the weekly vocabulary helper then read and write only 0080's columns, grading through apply_fsrs_review. Two features are unavailable during overlap and degrade rather than fail: the one-more check and \"finished\" (a card graded Good on the old schema comes back on its FSRS date, and the five-XP mastery bonus is not paid until the wrapper exists), and per-card seconds. A missing first_reviewed_on means the 10-new-cards limit has no history to count during overlap; the daily cap still applies. No column is ever dropped or renamed and no grant is revoked, so the contract step can wait until every instance runs the new app."
   }
 }
