@@ -1,0 +1,87 @@
+# Manual, one-time 0081 rollout only. This workflow never runs on push, PR,
+# schedule, or another workflow. Merely naming an environment is not a
+# protection: create and configure production BEFORE dispatching this file.
+name: Apply reviewed migration 0081
+run-name: Review 0081 on main ${{ inputs.reviewed_commit }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      reviewed_commit:
+        description: 'Full current main commit SHA reviewed for this workflow'
+        required: true
+        type: string
+      expected_cache_rows:
+        description: 'Exact shared-cache row count from the fresh read-only preflight'
+        required: true
+        type: string
+      confirm_apply:
+        description: 'Type APPLY 0081 AND PURGE CACHE'
+        required: true
+        type: string
+
+permissions:
+  actions: read
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: production-migration-0081
+  cancel-in-progress: false
+
+jobs:
+  review:
+    name: Verify review evidence before requesting approval
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out reviewed main workflow
+        uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Check out the immutable reviewed 0081 payload
+        uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        with:
+          ref: 971f5e06bd270a957b597315127e435576abfa99
+          path: reviewed-0081
+          persist-credentials: false
+      - name: Require psql
+        run: command -v psql && psql --version
+      - name: Check GitHub protections, both CI results and exact file hashes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REVIEWED_COMMIT: ${{ inputs.reviewed_commit }}
+          EXPECTED_CACHE_ROWS: ${{ inputs.expected_cache_rows }}
+          CONFIRM_APPLY: ${{ inputs.confirm_apply }}
+        run: node .github/scripts/apply-live-migration-0081.mjs preflight
+
+  apply:
+    name: Apply only after owner approval
+    needs: review
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    environment:
+      name: production
+    steps:
+      - name: Check out reviewed main workflow
+        uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Check out the immutable reviewed 0081 payload
+        uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        with:
+          ref: 971f5e06bd270a957b597315127e435576abfa99
+          path: reviewed-0081
+          persist-credentials: false
+      - name: Require psql
+        run: command -v psql && psql --version
+      - name: Recheck the approval and apply exact repository file atomically
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REVIEWED_COMMIT: ${{ inputs.reviewed_commit }}
+          EXPECTED_CACHE_ROWS: ${{ inputs.expected_cache_rows }}
+          CONFIRM_APPLY: ${{ inputs.confirm_apply }}
+          LIVE_DATABASE_URL: ${{ secrets.LIVE_DATABASE_URL }}
+        run: node .github/scripts/apply-live-migration-0081.mjs apply
