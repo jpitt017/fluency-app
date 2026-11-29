@@ -4,7 +4,7 @@
 // This file deliberately accepts no arbitrary SQL, target, ref, or API URL.
 import { createHash } from 'node:crypto';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { appendFileSync, existsSync, lstatSync, readFileSync } from 'node:fs';
+import { appendFileSync, lstatSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -13,6 +13,8 @@ export const OWNER_ID = 356572118;
 export const PAYLOAD_COMMIT = '971f5e06bd270a957b597315127e435576abfa99';
 export const WRAPPER_SHA256 = '27841dc084ee957a02118beaab0921c8780622eaa5055270d18e1ee1617b9f5d';
 export const MIGRATION_SHA256 = 'e58e84dee0fd7b7375040f7626cfc53c319664cf8066fad27d66b84ad61c1cfe';
+export const CA_PATH = '.github/certs/supabase-prod-ca-2021.crt';
+export const CA_SHA256 = '700723581420dd1ac98fd7e9ac529f0ef210eadcaf87fc868a3ad7d114c2f3b7';
 export const PROJECT_REF = 'ebzmkhrssgnzmixfsuso';
 export const CONFIRMATION = 'APPLY 0081 AND PURGE CACHE';
 const WORKFLOW_PATH = '.github/workflows/apply-live-migration.yml';
@@ -171,6 +173,7 @@ function validateCheckout(env) {
     'The workflow or payload checkout is not the reviewed commit');
   checkedFile(WRAPPER, WRAPPER_SHA256);
   checkedFile(MIGRATION, MIGRATION_SHA256);
+  checkedFile(CA_PATH, CA_SHA256);
   for (const path of [PREFLIGHT, POSTFLIGHT]) requireThat(lstatSync(path).isFile(), `Missing SQL guard: ${path}`);
 }
 
@@ -249,7 +252,9 @@ function report(env, ci) {
     `- Current PR #113 head: \`${ci.prHead}\` (CI run ${ci.currentCI}); includes reviewed main and matches payload bytes`,
     `- Wrapper SHA-256: \`${WRAPPER_SHA256}\``,
     `- Migration SHA-256: \`${MIGRATION_SHA256}\``,
+    `- Supabase root CA PEM SHA-256: \`${CA_SHA256}\``,
     `- Approved shared-cache rows to discard: **${env.EXPECTED_CACHE_ROWS}**`,
+    '- After approval, a read-only connection and numeric-history check runs before the apply step.',
     '- This is a real production migration, not a dry run. Both safety flags remain off.',
     '- Fresh separately authorized read-only preflight and owner approval are required. Do not bypass protection.',
     '- If the result is ambiguous, stop and inspect history/state read-only before any new dispatch.',
@@ -259,23 +264,63 @@ function report(env, ci) {
   if (env.GITHUB_STEP_SUMMARY) appendFileSync(env.GITHUB_STEP_SUMMARY, summary);
 }
 
-export function psqlInvocation(target, env) {
-  const childEnv = {
+function psqlEnvironment(target, env) {
+  const caPath = resolve(CA_PATH);
+  requireThat(env.PGSSLROOTCERT === caPath, 'PGSSLROOTCERT must name the reviewed Supabase root CA');
+  return {
     PATH: env.PATH || '/usr/bin:/bin', HOME: env.HOME || '/tmp', LANG: 'C.UTF-8',
     PGHOST: target.host, PGPORT: target.port, PGUSER: target.user, PGPASSWORD: target.password,
-    PGDATABASE: 'postgres', PGSSLMODE: 'verify-full', PGSSLROOTCERT: '/etc/ssl/certs/ca-certificates.crt',
+    PGDATABASE: 'postgres', PGSSLMODE: 'verify-full', PGSSLROOTCERT: caPath,
     PGGSSENCMODE: 'disable', PGPASSFILE: '/dev/null', PGCONNECT_TIMEOUT: '15',
     PGAPPNAME: `fluency-0081-run-${env.GITHUB_RUN_ID}`,
   };
+}
+
+export function psqlInvocation(target, env) {
+  const childEnv = psqlEnvironment(target, env);
   const args = ['-X', '--no-password', '--set=ON_ERROR_STOP=1',
     `--set=approved_cache_rows=${env.EXPECTED_CACHE_ROWS}`, '--single-transaction',
     `--file=${PREFLIGHT}`, `--file=${WRAPPER}`, `--file=${POSTFLIGHT}`];
   return { args, childEnv };
 }
 
+export function connectionCheckInvocation(target, env) {
+  const childEnv = psqlEnvironment(target, env);
+  const args = ['-X', '--no-password', '--set=ON_ERROR_STOP=1', '--quiet', '--tuples-only', '--no-align',
+    '--command=BEGIN TRANSACTION READ ONLY', '--command=SELECT 1',
+    "--command=SELECT max(version) FROM supabase_migrations.schema_migrations WHERE version ~ '^[0-9]{4}$'",
+    '--command=ROLLBACK'];
+  return { args, childEnv };
+}
+
+export function validateConnectionCheckResult(result) {
+  if (result.status !== 0 || result.error || result.signal) {
+    const stderr = typeof result.stderr === 'string' ? result.stderr : '';
+    const detail = /certificate verify failed/i.test(stderr) ? 'TLS certificate verification failed'
+      : /password authentication failed/i.test(stderr) ? 'database authentication failed'
+        : /timeout|timed out/i.test(stderr) ? 'the database connection timed out' : 'the connection or read-only query failed';
+    throw new Error(`Read-only connection check failed: ${detail}. The apply step was not attempted`);
+  }
+  const lines = typeof result.stdout === 'string' ? result.stdout.trim().split(/\r?\n/) : [];
+  requireThat(lines.length === 2 && lines[0] === '1' && /^[0-9]{4}$/.test(lines[1]),
+    'Read-only connection check returned unexpected output; the apply step was not attempted');
+  requireThat(lines[1] === '0080',
+    `Read-only connection check found numeric migration ${lines[1]}, not 0080; the apply step was not attempted`);
+  return lines[1];
+}
+
+export function runConnectionCheck(target, env) {
+  checkedFile(CA_PATH, CA_SHA256);
+  const { args, childEnv } = connectionCheckInvocation(target, env);
+  const result = spawnSync('psql', args, { env: childEnv, stdio: ['ignore', 'pipe', 'pipe'],
+    encoding: 'utf8', timeout: 30000, maxBuffer: 65536 });
+  const version = validateConnectionCheckResult(result);
+  console.log(`Read-only connection succeeded; current numeric migration version: ${version}.`);
+}
+
 function runPsql(target, env) {
+  checkedFile(CA_PATH, CA_SHA256);
   const { args, childEnv } = psqlInvocation(target, env);
-  requireThat(existsSync(childEnv.PGSSLROOTCERT), 'The system CA bundle required for verify-full is missing');
   console.log('Applying the verified repo wrapper through psql with TLS verify-full and one transaction.');
   const result = spawnSync('psql', args, { env: childEnv, stdio: ['ignore', 'inherit', 'inherit'], timeout: 360000 });
   requireThat(result.status === 0 && !result.error && !result.signal,
@@ -284,14 +329,15 @@ function runPsql(target, env) {
 }
 
 async function main(mode, env) {
-  requireThat(mode === 'preflight' || mode === 'apply', 'Expected preflight or apply mode');
+  requireThat(['preflight', 'check-connection', 'apply'].includes(mode), 'Expected preflight, check-connection or apply mode');
   validateContext(env);
   validateCheckout(env);
-  const ci = await githubEvidence(env, mode === 'apply');
+  const ci = await githubEvidence(env, mode !== 'preflight');
   if (mode === 'preflight') return report(env, ci);
   // Do not read, parse or pass the secret to a subprocess until AFTER all
   // protection, review, commit, CI and exact-byte checks above have passed.
   const target = validateDatabaseUrl(env.LIVE_DATABASE_URL);
+  if (mode === 'check-connection') return runConnectionCheck(target, env);
   runPsql(target, env);
 }
 
