@@ -1,0 +1,1305 @@
+diff --git a/.github/rollouts/retryable-deletion-0081-postflight.sql b/.github/rollouts/retryable-deletion-0081-postflight.sql
+new file mode 100644
+index 0000000000000000000000000000000000000000..d0ec0891cdd3568ba8c7e0e4596e10958ec91c48
+--- /dev/null
++++ b/.github/rollouts/retryable-deletion-0081-postflight.sql
+@@ -0,0 +1,43 @@
++-- Still inside the same psql --single-transaction as preflight and the exact
++-- repository wrapper. Any failure here rolls back its DDL, cache purge, NOTIFY,
++-- and numeric history row together.
++do $postflight_0081$
++begin
++  if (select count(*) from supabase_migrations.schema_migrations
++      where version = '0081' and name = 'retryable_learning_data_deletion'
++        and cardinality(statements) = 1
++        and encode(sha256(convert_to(statements[1], 'UTF8')), 'hex') =
++          'e58e84dee0fd7b7375040f7626cfc53c319664cf8066fad27d66b84ad61c1cfe') <> 1 then
++    raise exception 'The exact 0081 migration was not recorded in numeric history';
++  end if;
++  if to_regclass('public.data_deletion_safety_config') is null
++     or to_regclass('public.recording_key_sequence') is null
++     or to_regclass('public.ai_evaluation_cache_owner_idx') is null
++     or (select count(*) from information_schema.columns where table_schema = 'public' and (
++       (table_name = 'profiles' and column_name in ('data_deletion_generation', 'data_deletion_completed_at'))
++       or (table_name = 'issue_reports' and column_name = 'data_deletion_generation')
++       or (table_name = 'ai_evaluation_cache' and column_name = 'cache_owner_id')
++       or (table_name = 'week_speaking_deletion_locks' and column_name = 'retry_claim'))) <> 5 then
++    raise exception 'An expected 0081 relation or column is missing';
++  end if;
++  if (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
++      where n.nspname = 'public' and p.proname in (
++        'allocate_recording_key', 'protect_data_deletion_profile_marker', 'promote_retryable_data_deletion',
++        'claim_retryable_data_deletion', 'release_retryable_data_deletion', 'guard_pending_data_deletion_row',
++        'teacher_get_data_deletion_generations', 'scope_ai_evaluation_cache', 'get_owned_ai_eval_cache',
++        'set_owned_ai_eval_cache', 'guard_issue_deletion_generation', 'guard_pending_data_deletion_storage',
++        'list_retryable_deletion_files', 'finish_retryable_data_deletion', 'list_late_deletion_files')) <> 15 then
++    raise exception 'An expected 0081 function is missing or duplicated';
++  end if;
++  if (select count(*) from public.data_deletion_safety_config) <> 1
++     or not exists (select 1 from public.data_deletion_safety_config
++       where singleton and not enforce_legacy_fence and not sweep_enabled)
++     or exists (select 1 from public.ai_evaluation_cache where cache_owner_id is null) then
++    raise exception 'Safety flags or cache state do not match the reviewed rollout';
++  end if;
++  if (public.verify_app_schema()->>'covered')::boolean is distinct from true
++     or (public.verify_delete_my_learning_data_coverage()->>'covered')::boolean is distinct from true then
++    raise exception 'A schema or deletion coverage verifier failed after 0081';
++  end if;
++  raise notice '0081 postflight passed; flags remain off and exact numeric history is recorded';
++end $postflight_0081$;
+diff --git a/.github/rollouts/retryable-deletion-0081-preflight.sql b/.github/rollouts/retryable-deletion-0081-preflight.sql
+new file mode 100644
+index 0000000000000000000000000000000000000000..8fdba1433e2fa775c4e68b25bb4bc3ba33a786b5
+--- /dev/null
++++ b/.github/rollouts/retryable-deletion-0081-preflight.sql
+@@ -0,0 +1,110 @@
++-- Only for the reviewed 0081 workflow. psql must run this, the exact checked-in
++-- wrapper, and postflight in the SAME --single-transaction invocation.
++-- The environment approval and fresh external read-only preflight are separate.
++set local lock_timeout = '10s';
++set local statement_timeout = '5min';
++set local idle_in_transaction_session_timeout = '6min';
++select set_config('fluency.approved_0081_cache_rows', :'approved_cache_rows', true) as configured \gset
++
++-- Coordinate 0081 runners, prevent a concurrent migration-history insert, and
++-- freeze the cache count and active weekly work while this transaction applies.
++select pg_advisory_xact_lock(hashtext('fluency-migration-0081'));
++lock table supabase_migrations.schema_migrations in share row exclusive mode;
++lock table public.ai_evaluation_cache in access exclusive mode;
++lock table public.week_speaking_flows, public.week_speaking_deletion_locks in share row exclusive mode;
++
++do $preflight_0081$
++declare
++  actual_history text;
++  actual_cache_rows bigint;
++  expected_cache_rows text := current_setting('fluency.approved_0081_cache_rows', true);
++  item record;
++begin
++  if current_database() <> 'postgres' or current_user <> 'postgres'
++     or current_setting('server_version_num')::integer < 170000
++     or current_setting('server_version_num')::integer >= 180000 then
++    raise exception 'Unexpected database, database user or PostgreSQL major version';
++  end if;
++
++  -- Fingerprint every recorded version, name and statement from the reviewed
++  -- read-only snapshot. Unexpected history, including timestamped migrations,
++  -- requires a new review; it is not silently skipped.
++  select encode(sha256(convert_to(coalesce(jsonb_agg(jsonb_build_array(version, name, statements)
++    order by version)::text, '[]'), 'UTF8')), 'hex') into actual_history
++    from supabase_migrations.schema_migrations;
++  if actual_history <> 'b816dc3344fabef66b8d7611f49b2886bb32fb8089ceefc43cea1674da796fa3'
++     or (select max(version) from supabase_migrations.schema_migrations where version ~ '^[0-9]{4}$')
++       is distinct from '0080'
++     or not exists (select 1 from supabase_migrations.schema_migrations
++       where version = '0080' and name = 'week_speaking_feedback' and cardinality(statements) = 1
++         and encode(sha256(convert_to(statements[1], 'UTF8')), 'hex') =
++           '42e0a581e9faafe5b2ca05f3ce794c870095a0f79d6a8a6a26165ec05232c178')
++     or exists (select 1 from supabase_migrations.schema_migrations
++       where version = '0081' or name = 'retryable_learning_data_deletion') then
++    raise exception 'Migration history differs from the reviewed 0080 snapshot';
++  end if;
++
++  if exists (select 1 from pg_class c join pg_namespace n on n.oid = c.relnamespace
++      where n.nspname = 'public' and c.relname in ('data_deletion_safety_config',
++        'data_deletion_safety_config_pkey', 'recording_key_sequence', 'ai_evaluation_cache_owner_idx'))
++     or exists (select 1 from information_schema.columns where table_schema = 'public' and (
++       (table_name = 'profiles' and column_name in ('data_deletion_generation', 'data_deletion_completed_at'))
++       or (table_name = 'issue_reports' and column_name = 'data_deletion_generation')
++       or (table_name = 'ai_evaluation_cache' and column_name = 'cache_owner_id')
++       or (table_name = 'week_speaking_deletion_locks' and column_name = 'retry_claim')))
++     or exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
++       where n.nspname = 'public' and p.proname in (
++         'allocate_recording_key', 'protect_data_deletion_profile_marker', 'promote_retryable_data_deletion',
++         'claim_retryable_data_deletion', 'release_retryable_data_deletion', 'guard_pending_data_deletion_row',
++         'teacher_get_data_deletion_generations', 'scope_ai_evaluation_cache', 'get_owned_ai_eval_cache',
++         'set_owned_ai_eval_cache', 'guard_issue_deletion_generation', 'guard_pending_data_deletion_storage',
++         'list_retryable_deletion_files', 'finish_retryable_data_deletion', 'list_late_deletion_files'))
++     or exists (select 1 from pg_trigger t join pg_class c on c.oid = t.tgrelid
++       join pg_namespace n on n.oid = c.relnamespace where not t.tgisinternal
++         and n.nspname in ('public', 'storage') and t.tgname in (
++           'protect_data_deletion_profile_marker', 'guard_pending_data_deletion', 'a_scope_ai_evaluation_cache',
++           'guard_issue_deletion_generation', 'guard_pending_data_deletion_storage')) then
++    raise exception 'A new 0081 object already exists; review live state first';
++  end if;
++
++  for item in select * from (values
++    ('public.delete_my_learning_data()', '75a7e808db9ce87dcd131ea8b9e70d1eb75af0342312e9c4a95895c660282365'),
++    ('public.finish_week_speaking_deletion(uuid,uuid)', '1dd7c261593beb988bacdcdd7b8dc80668487926a102985b522e766dfe1d340d'),
++    ('public.get_ai_eval_cache(text)', 'e44587fb9941fe37e52dcde3024b17a61dd23ec41826b9e98752e6707d0aa0ae'),
++    ('public.set_ai_eval_cache(text,text,text,jsonb)', 'e60fbc1cf15e329cddd5f5c6dca1d91101d78ea8b878a69e021b17bc6e5a26b1')
++  ) as expected(signature, sha256) loop
++    if encode(sha256(convert_to(pg_get_functiondef(to_regprocedure(item.signature)), 'UTF8')), 'hex')
++       is distinct from item.sha256 then
++      raise exception 'A captured function changed: %', item.signature;
++    end if;
++  end loop;
++
++  if not has_table_privilege('service_role', 'public.ai_request_logs', 'select')
++     or not has_table_privilege('service_role', 'public.ai_request_logs', 'insert')
++     or not has_table_privilege('service_role', 'public.ai_request_logs', 'delete') then
++    raise exception 'The 0080 recording-key compatibility grants are missing';
++  end if;
++  if (public.verify_app_schema()->>'covered')::boolean is distinct from true
++     or (public.verify_delete_my_learning_data_coverage()->>'covered')::boolean is distinct from true then
++    raise exception 'An existing schema or deletion coverage verifier failed';
++  end if;
++  if (select count(*) from storage.buckets where id in ('speaking-recordings', 'issue-attachments')
++      and public is false) <> 2 then
++    raise exception 'Required Storage buckets are missing or not private';
++  end if;
++  if exists (select 1 from public.week_speaking_flows
++      where active_upload_id is not null or active_check_id is not null)
++     or exists (select 1 from public.week_speaking_deletion_locks where expires_at > clock_timestamp()) then
++    raise exception 'Weekly work or a deletion lock is active; obtain a fresh preflight';
++  end if;
++
++  if expected_cache_rows is null or expected_cache_rows !~ '^(0|[1-9][0-9]{0,11})$' then
++    raise exception 'The approved cache count is missing or invalid';
++  end if;
++  select count(*) into actual_cache_rows from public.ai_evaluation_cache;
++  if actual_cache_rows <> expected_cache_rows::bigint then
++    raise exception 'The shared cache count changed: approved %, actual %; do not apply',
++      expected_cache_rows, actual_cache_rows;
++  end if;
++  raise notice '0081 preflight passed. Approved shared cache rows to discard: %', actual_cache_rows;
++end $preflight_0081$;
+diff --git a/.github/scripts/apply-live-migration-0081.mjs b/.github/scripts/apply-live-migration-0081.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..78a63538ab32ad5756d41ce3bf775ff11f5b4ee6
+--- /dev/null
++++ b/.github/scripts/apply-live-migration-0081.mjs
+@@ -0,0 +1,304 @@
++#!/usr/bin/env node
++// One-purpose, manual 0081 workflow. No production connection occurs before
++// the protected environment has been approved and GitHub evidence rechecked.
++// This file deliberately accepts no arbitrary SQL, target, ref, or API URL.
++import { createHash } from 'node:crypto';
++import { execFileSync, spawnSync } from 'node:child_process';
++import { appendFileSync, existsSync, lstatSync, readFileSync } from 'node:fs';
++import { resolve } from 'node:path';
++import { pathToFileURL } from 'node:url';
++
++export const REPOSITORY = 'jpitt017/fluency-app';
++export const OWNER_ID = 356572118;
++export const PAYLOAD_COMMIT = '971f5e06bd270a957b597315127e435576abfa99';
++export const WRAPPER_SHA256 = '27841dc084ee957a02118beaab0921c8780622eaa5055270d18e1ee1617b9f5d';
++export const MIGRATION_SHA256 = 'e58e84dee0fd7b7375040f7626cfc53c319664cf8066fad27d66b84ad61c1cfe';
++export const PROJECT_REF = 'ebzmkhrssgnzmixfsuso';
++export const CONFIRMATION = 'APPLY 0081 AND PURGE CACHE';
++const WORKFLOW_PATH = '.github/workflows/apply-live-migration.yml';
++const WRAPPER = 'reviewed-0081/docs/rollouts/retryable-data-deletion-0081-apply.sql';
++const MIGRATION = 'reviewed-0081/supabase-b1-b2/migrations/0081_retryable_learning_data_deletion.sql';
++const PREFLIGHT = '.github/rollouts/retryable-deletion-0081-preflight.sql';
++const POSTFLIGHT = '.github/rollouts/retryable-deletion-0081-postflight.sql';
++const REQUIRED_CI_JOBS = ['build-and-offline-evals', 'playwright-e2e', 'rls-isolation', 'Isolated migration and learner-data deletion'];
++
++function requireThat(condition, message) {
++  if (!condition) throw new Error(message);
++}
++
++export function validateContext(env) {
++  requireThat(env.GITHUB_ACTIONS === 'true' && env.GITHUB_REPOSITORY === REPOSITORY
++    && env.GITHUB_EVENT_NAME === 'workflow_dispatch' && env.GITHUB_REF === 'refs/heads/main'
++    && env.GITHUB_WORKFLOW_REF === `${REPOSITORY}/${WORKFLOW_PATH}@refs/heads/main`,
++  'Only a manual dispatch of this workflow on main in the intended repository is allowed');
++  requireThat(/^[0-9a-f]{40}$/.test(env.GITHUB_SHA ?? '') && env.REVIEWED_COMMIT === env.GITHUB_SHA,
++    'Enter the exact full current main commit that was reviewed');
++  // The review-history endpoint is per run, not per attempt. A new dispatch
++  // is required for every attempt so an older approval cannot authorize a rerun.
++  requireThat(env.GITHUB_RUN_ATTEMPT === '1' && /^[1-9][0-9]*$/.test(env.GITHUB_RUN_ID ?? ''),
++    'Reruns are refused; create a new dispatch and obtain a new approval');
++  requireThat(env.CONFIRM_APPLY === CONFIRMATION, 'The explicit cache-purge acknowledgement is missing');
++  requireThat(/^(0|[1-9][0-9]{0,11})$/.test(env.EXPECTED_CACHE_ROWS ?? ''),
++    'Enter the exact nonnegative cache count from the fresh read-only preflight');
++}
++
++export function validateProtection(environment, policies, branch, mainRef, expectedSha) {
++  requireThat(environment?.name === 'production' && Number.isSafeInteger(environment.id) && environment.id > 0,
++    'The production environment must already exist');
++  requireThat(environment.can_admins_bypass === false,
++    'Disable administrator bypass on the production environment');
++  const required = environment.protection_rules?.filter((rule) => rule.type === 'required_reviewers');
++  requireThat(required?.length === 1 && required[0].reviewers?.length === 1
++    && required[0].reviewers[0].type === 'User'
++    && required[0].reviewers[0].reviewer?.id === OWNER_ID
++    && required[0].reviewers[0].reviewer?.login === 'jpitt017',
++  'Configure the repository owner as the sole required production reviewer');
++  requireThat(environment.deployment_branch_policy?.protected_branches === false
++    && environment.deployment_branch_policy?.custom_branch_policies === true
++    && policies?.total_count === 1 && policies.branch_policies?.length === 1
++    && policies.branch_policies[0].name === 'main' && policies.branch_policies[0].type === 'branch',
++  'Configure production to allow only the main branch');
++  requireThat(branch?.name === 'main' && branch.protected === true
++    && mainRef?.ref === 'refs/heads/main' && mainRef.object?.sha === expectedSha,
++  'Main is unprotected or has advanced since the reviewed dispatch');
++}
++
++export function validateRun(run, env) {
++  requireThat(run?.id === Number(env.GITHUB_RUN_ID) && run.run_attempt === 1
++    && run.path === WORKFLOW_PATH && run.event === 'workflow_dispatch'
++    && run.head_branch === 'main' && run.head_sha === env.GITHUB_SHA
++    && run.head_repository?.full_name === REPOSITORY,
++  'The workflow run does not match the reviewed main dispatch');
++}
++
++export function validateApproval(approvals, environment) {
++  requireThat(Array.isArray(approvals), 'Could not verify production approval history');
++  const reviews = approvals.filter((entry) => Array.isArray(entry.environments)
++    && entry.environments.some((item) => item.id === environment.id && item.name === 'production'));
++  requireThat(reviews.length === 1 && reviews[0].state === 'approved'
++    && reviews[0].user?.id === OWNER_ID && reviews[0].user?.login === 'jpitt017',
++  'This run needs its own explicit production approval by the repository owner');
++}
++
++export function validatePullRequest(pr) {
++  requireThat(pr?.number === 113 && pr.state === 'open' && pr.base?.ref === 'main'
++    && pr.base?.repo?.full_name === REPOSITORY && pr.head?.repo?.full_name === REPOSITORY
++    && pr.head?.ref === 'arena/97601329-fluency-app' && /^[0-9a-f]{40}$/.test(pr.head?.sha ?? ''),
++  'PR #113 is not the expected open pull request into main');
++  return pr.head.sha;
++}
++
++export function validatePayloadContent(file, expectedPath, expectedSha) {
++  requireThat(file?.path === expectedPath && file.encoding === 'base64' && typeof file.content === 'string'
++    && Number.isSafeInteger(file.size), 'Could not verify the current PR payload');
++  const bytes = Buffer.from(file.content.replace(/\s/g, ''), 'base64');
++  requireThat(bytes.length === file.size && createHash('sha256').update(bytes).digest('hex') === expectedSha,
++    'The current PR payload differs from the approved 0081 bytes');
++}
++
++export function selectSuccessfulCI(result, sha, event, branch) {
++  requireThat(Number.isSafeInteger(result?.total_count) && result.total_count > 0 && result.total_count <= 100
++    && Array.isArray(result.workflow_runs) && result.workflow_runs.length === result.total_count,
++  'Could not establish the latest CI result for a reviewed commit');
++  const runs = result.workflow_runs.filter((run) => run.head_sha === sha && run.event === event
++    && run.head_branch === branch && run.path === '.github/workflows/ci.yml');
++  requireThat(runs.length === result.total_count, 'GitHub returned an unexpected CI run');
++  runs.sort((a, b) => b.id - a.id);
++  const latest = runs[0];
++  requireThat(Number.isSafeInteger(latest.id) && Number.isSafeInteger(latest.run_attempt)
++    && latest.run_attempt > 0 && latest.status === 'completed' && latest.conclusion === 'success',
++  'The latest CI run for a reviewed commit has not passed');
++  return latest;
++}
++
++// A run's pull_requests field reflects current PR refs, not necessarily the
++// refs present when that run executed. Require the reviewed main commit to be
++// an ancestor of the immutable CI head instead of trusting that mutable field.
++export function validatePRContainsMain(comparison, headSha, baseSha) {
++  requireThat(comparison?.status === 'ahead' && comparison.behind_by === 0
++    && Number.isSafeInteger(comparison.ahead_by) && comparison.ahead_by > 0 && comparison.ahead_by <= 250
++    && comparison.total_commits === comparison.ahead_by
++    && comparison.base_commit?.sha === baseSha && comparison.merge_base_commit?.sha === baseSha
++    && Array.isArray(comparison.commits) && comparison.commits.length === comparison.ahead_by
++    && comparison.commits.some((commit) => commit.sha === headSha),
++  'PR #113 must include the reviewed current main commit; update the PR and rerun CI');
++}
++
++export function validateCIJobs(result, requireLiveSchema) {
++  requireThat(Number.isSafeInteger(result?.total_count) && result.total_count <= 100
++    && Array.isArray(result.jobs) && result.jobs.length === result.total_count,
++  'Could not verify every CI job');
++  const names = [...REQUIRED_CI_JOBS, ...(requireLiveSchema ? ['live-schema-check'] : [])];
++  for (const name of names) {
++    const matches = result.jobs.filter((job) => job.name === name);
++    requireThat(matches.length === 1 && matches[0].conclusion === 'success', `Required CI job did not pass: ${name}`);
++  }
++}
++
++// Accept only this project's direct connection or its eu-west-1 *session*
++// pooler on 5432. TLS verification and all libpq options are set by this code,
++// not taken from a secret URL or inherited PG variables. Never print the URL.
++export function validateDatabaseUrl(raw) {
++  let url;
++  try { url = new URL(raw); } catch { throw new Error('The production database secret is not a valid connection URL'); }
++  let username;
++  let password;
++  try { username = decodeURIComponent(url.username); password = decodeURIComponent(url.password); }
++  catch { throw new Error('The production database secret has invalid URL encoding'); }
++  const direct = url.hostname === `db.${PROJECT_REF}.supabase.co` && username === 'postgres';
++  const pooler = /^aws-[0-9]+-eu-west-1\.pooler\.supabase\.com$/.test(url.hostname)
++    && username === `postgres.${PROJECT_REF}`;
++  requireThat(['postgres:', 'postgresql:'].includes(url.protocol) && (direct || pooler)
++    && ['', '5432'].includes(url.port) && url.pathname === '/postgres' && !url.search && !url.hash
++    && password.length > 0 && !/[\u0000-\u001f\u007f]/.test(password),
++  'The database secret must be the pinned production project direct or session-pooler URL on port 5432, without URL options');
++  return { host: url.hostname, port: '5432', user: username, password };
++}
++
++function gitHead(path) {
++  try { return execFileSync('git', ['-C', path, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(); }
++  catch { throw new Error('Could not verify checked-out commit'); }
++}
++
++function checkedFile(path, expected) {
++  requireThat(lstatSync(path).isFile(), `Reviewed file is not a regular file: ${path}`);
++  const digest = createHash('sha256').update(readFileSync(path)).digest('hex');
++  requireThat(digest === expected, `Reviewed file SHA-256 differs: ${path}`);
++}
++
++function validateCheckout(env) {
++  requireThat(gitHead('.') === env.GITHUB_SHA && gitHead('reviewed-0081') === PAYLOAD_COMMIT,
++    'The workflow or payload checkout is not the reviewed commit');
++  checkedFile(WRAPPER, WRAPPER_SHA256);
++  checkedFile(MIGRATION, MIGRATION_SHA256);
++  for (const path of [PREFLIGHT, POSTFLIGHT]) requireThat(lstatSync(path).isFile(), `Missing SQL guard: ${path}`);
++}
++
++async function getApi(path, token) {
++  let response;
++  try {
++    response = await fetch(`https://api.github.com/repos/${REPOSITORY}${path}`, {
++      headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' },
++      signal: AbortSignal.timeout(15000),
++    });
++  } catch { throw new Error('Could not reach the GitHub API to verify protections'); }
++  requireThat(response.ok, `GitHub evidence request failed (HTTP ${response.status})`);
++  try { return await response.json(); } catch { throw new Error('GitHub returned invalid evidence'); }
++}
++
++async function githubEvidence(env, needsApproval) {
++  requireThat(Boolean(env.GH_TOKEN), 'A read-only GitHub Actions token is required');
++  const get = (path) => getApi(path, env.GH_TOKEN);
++  const [environment, policies, branch, mainRef, run, pr, mainRuns, payloadRuns] = await Promise.all([
++    get('/environments/production'),
++    get('/environments/production/deployment-branch-policies?per_page=100'),
++    get('/branches/main'),
++    get('/git/ref/heads/main'),
++    get(`/actions/runs/${env.GITHUB_RUN_ID}`),
++    get('/pulls/113'),
++    get(`/actions/workflows/ci.yml/runs?head_sha=${env.GITHUB_SHA}&event=push&branch=main&per_page=100`),
++    get(`/actions/workflows/ci.yml/runs?head_sha=${PAYLOAD_COMMIT}&event=pull_request&per_page=100`),
++  ]);
++  validateProtection(environment, policies, branch, mainRef, env.GITHUB_SHA);
++  validateRun(run, env);
++  const prHead = validatePullRequest(pr);
++  requireThat(pr.base.sha === env.GITHUB_SHA, 'PR #113 does not target the reviewed current main commit');
++  const mainCI = selectSuccessfulCI(mainRuns, env.GITHUB_SHA, 'push', 'main');
++  const payloadCI = selectSuccessfulCI(payloadRuns, PAYLOAD_COMMIT, 'pull_request', 'arena/97601329-fluency-app');
++  const wrapperPath = 'docs/rollouts/retryable-data-deletion-0081-apply.sql';
++  const migrationPath = 'supabase-b1-b2/migrations/0081_retryable_learning_data_deletion.sql';
++  const [mainJobs, payloadJobs, approvals, wrapper, migration, currentRuns, comparison] = await Promise.all([
++    get(`/actions/runs/${mainCI.id}/attempts/${mainCI.run_attempt}/jobs?per_page=100`),
++    get(`/actions/runs/${payloadCI.id}/attempts/${payloadCI.run_attempt}/jobs?per_page=100`),
++    needsApproval ? get(`/actions/runs/${env.GITHUB_RUN_ID}/approvals`) : Promise.resolve(null),
++    get(`/contents/${wrapperPath}?ref=${prHead}`),
++    get(`/contents/${migrationPath}?ref=${prHead}`),
++    prHead === PAYLOAD_COMMIT ? Promise.resolve(payloadRuns)
++      : get(`/actions/workflows/ci.yml/runs?head_sha=${prHead}&event=pull_request&per_page=100`),
++    get(`/compare/${env.GITHUB_SHA}...${prHead}`),
++  ]);
++  validateCIJobs(mainJobs, true);
++  validateCIJobs(payloadJobs, false);
++  validatePayloadContent(wrapper, wrapperPath, WRAPPER_SHA256);
++  validatePayloadContent(migration, migrationPath, MIGRATION_SHA256);
++  const currentCI = selectSuccessfulCI(currentRuns, prHead, 'pull_request', 'arena/97601329-fluency-app');
++  validatePRContainsMain(comparison, prHead, env.GITHUB_SHA);
++  if (currentCI.id !== payloadCI.id || currentCI.run_attempt !== payloadCI.run_attempt) {
++    validateCIJobs(await get(`/actions/runs/${currentCI.id}/attempts/${currentCI.run_attempt}/jobs?per_page=100`), false);
++  }
++  if (needsApproval) validateApproval(approvals, environment);
++  // Review may have taken time; fail rather than apply if either ref or the
++  // environment changed while evidence was being gathered.
++  const [latestEnvironment, latestPolicies, latestMain, latestPr] = await Promise.all([
++    get('/environments/production'), get('/environments/production/deployment-branch-policies?per_page=100'),
++    get('/git/ref/heads/main'), get('/pulls/113'),
++  ]);
++  validateProtection(latestEnvironment, latestPolicies, branch, latestMain, env.GITHUB_SHA);
++  requireThat(latestEnvironment.id === environment.id && validatePullRequest(latestPr) === prHead
++    && latestPr.base.sha === env.GITHUB_SHA,
++  'Production environment or PR #113 changed during the review');
++  if (needsApproval) validateApproval(approvals, latestEnvironment);
++  return { mainCI: mainCI.id, payloadCI: payloadCI.id, prHead, currentCI: currentCI.id };
++}
++
++function report(env, ci) {
++  const lines = [
++    '## Review before approving production 0081',
++    `- Main workflow commit: \`${env.GITHUB_SHA}\` (CI run ${ci.mainCI})`,
++    `- Immutable reviewed payload: \`${PAYLOAD_COMMIT}\` (CI run ${ci.payloadCI})`,
++    `- Current PR #113 head: \`${ci.prHead}\` (CI run ${ci.currentCI}); includes reviewed main and matches payload bytes`,
++    `- Wrapper SHA-256: \`${WRAPPER_SHA256}\``,
++    `- Migration SHA-256: \`${MIGRATION_SHA256}\``,
++    `- Approved shared-cache rows to discard: **${env.EXPECTED_CACHE_ROWS}**`,
++    '- This is a real production migration, not a dry run. Both safety flags remain off.',
++    '- Fresh separately authorized read-only preflight and owner approval are required. Do not bypass protection.',
++    '- If the result is ambiguous, stop and inspect history/state read-only before any new dispatch.',
++  ];
++  const summary = `${lines.join('\n')}\n`;
++  console.log(summary);
++  if (env.GITHUB_STEP_SUMMARY) appendFileSync(env.GITHUB_STEP_SUMMARY, summary);
++}
++
++export function psqlInvocation(target, env) {
++  const childEnv = {
++    PATH: env.PATH || '/usr/bin:/bin', HOME: env.HOME || '/tmp', LANG: 'C.UTF-8',
++    PGHOST: target.host, PGPORT: target.port, PGUSER: target.user, PGPASSWORD: target.password,
++    PGDATABASE: 'postgres', PGSSLMODE: 'verify-full', PGSSLROOTCERT: '/etc/ssl/certs/ca-certificates.crt',
++    PGGSSENCMODE: 'disable', PGPASSFILE: '/dev/null', PGCONNECT_TIMEOUT: '15',
++    PGAPPNAME: `fluency-0081-run-${env.GITHUB_RUN_ID}`,
++  };
++  const args = ['-X', '--no-password', '--set=ON_ERROR_STOP=1',
++    `--set=approved_cache_rows=${env.EXPECTED_CACHE_ROWS}`, '--single-transaction',
++    `--file=${PREFLIGHT}`, `--file=${WRAPPER}`, `--file=${POSTFLIGHT}`];
++  return { args, childEnv };
++}
++
++function runPsql(target, env) {
++  const { args, childEnv } = psqlInvocation(target, env);
++  requireThat(existsSync(childEnv.PGSSLROOTCERT), 'The system CA bundle required for verify-full is missing');
++  console.log('Applying the verified repo wrapper through psql with TLS verify-full and one transaction.');
++  const result = spawnSync('psql', args, { env: childEnv, stdio: ['ignore', 'inherit', 'inherit'], timeout: 360000 });
++  requireThat(result.status === 0 && !result.error && !result.signal,
++    'psql did not report success. The outcome may be ambiguous: stop and inspect production read-only before any retry');
++  console.log('psql reported a committed 0081 transaction. Perform separately approved read-only verification.');
++}
++
++async function main(mode, env) {
++  requireThat(mode === 'preflight' || mode === 'apply', 'Expected preflight or apply mode');
++  validateContext(env);
++  validateCheckout(env);
++  const ci = await githubEvidence(env, mode === 'apply');
++  if (mode === 'preflight') return report(env, ci);
++  // Do not read, parse or pass the secret to a subprocess until AFTER all
++  // protection, review, commit, CI and exact-byte checks above have passed.
++  const target = validateDatabaseUrl(env.LIVE_DATABASE_URL);
++  runPsql(target, env);
++}
++
++if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
++  main(process.argv[2], process.env).catch((error) => {
++    // Neither the connection string nor a raw GitHub response is ever logged.
++    console.error(`Refused or failed: ${error.message}`);
++    process.exitCode = 1;
++  });
++}
+diff --git a/.github/scripts/report-e2e-ai-audit.mjs b/.github/scripts/report-e2e-ai-audit.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..d5af45e6c8cbe1fa829e100ce11e9d02e1ee573f
+--- /dev/null
++++ b/.github/scripts/report-e2e-ai-audit.mjs
+@@ -0,0 +1,15 @@
++import { readFileSync } from 'node:fs';
++
++const file = process.env.E2E_AI_MOCK_AUDIT_FILE;
++if (!file) throw new Error('Missing E2E_AI_MOCK_AUDIT_FILE; refusing to skip the AI network audit.');
++
++const events = readFileSync(file, 'utf8').split('\n').filter(Boolean);
++if (events.some((event) => event !== 'mock' && event !== 'blocked')) {
++  throw new Error('The E2E AI network audit contains an unknown event.');
++}
++if (events.includes('blocked')) throw new Error('An E2E process attempted to contact a live AI provider.');
++const mocked = events.filter((event) => event === 'mock').length;
++if (process.argv.includes('--require-mock') && mocked === 0) {
++  throw new Error('The AI logging test did not exercise the offline provider mock.');
++}
++console.log(`E2E AI provider audit: ${mocked} mocked request(s), 0 live-provider attempts.`);
+diff --git a/.github/workflows/apply-live-migration.yml b/.github/workflows/apply-live-migration.yml
+new file mode 100644
+index 0000000000000000000000000000000000000000..179fd402a0d5d1b769060fab3acb07002556523c
+--- /dev/null
++++ b/.github/workflows/apply-live-migration.yml
+@@ -0,0 +1,87 @@
++# Manual, one-time 0081 rollout only. This workflow never runs on push, PR,
++# schedule, or another workflow. Merely naming an environment is not a
++# protection: create and configure production BEFORE dispatching this file.
++name: Apply reviewed migration 0081
++run-name: Review 0081 on main ${{ inputs.reviewed_commit }}
++
++on:
++  workflow_dispatch:
++    inputs:
++      reviewed_commit:
++        description: 'Full current main commit SHA reviewed for this workflow'
++        required: true
++        type: string
++      expected_cache_rows:
++        description: 'Exact shared-cache row count from the fresh read-only preflight'
++        required: true
++        type: string
++      confirm_apply:
++        description: 'Type APPLY 0081 AND PURGE CACHE'
++        required: true
++        type: string
++
++permissions:
++  actions: read
++  contents: read
++  pull-requests: read
++
++concurrency:
++  group: production-migration-0081
++  cancel-in-progress: false
++
++jobs:
++  review:
++    name: Verify review evidence before requesting approval
++    runs-on: ubuntu-26.04
++    timeout-minutes: 10
++    steps:
++      - name: Check out reviewed main workflow
++        uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
++        with:
++          ref: ${{ github.sha }}
++          persist-credentials: false
++      - name: Check out the immutable reviewed 0081 payload
++        uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
++        with:
++          ref: 971f5e06bd270a957b597315127e435576abfa99
++          path: reviewed-0081
++          persist-credentials: false
++      - name: Require psql
++        run: command -v psql && psql --version
++      - name: Check GitHub protections, both CI results and exact file hashes
++        env:
++          GH_TOKEN: ${{ github.token }}
++          REVIEWED_COMMIT: ${{ inputs.reviewed_commit }}
++          EXPECTED_CACHE_ROWS: ${{ inputs.expected_cache_rows }}
++          CONFIRM_APPLY: ${{ inputs.confirm_apply }}
++        run: node .github/scripts/apply-live-migration-0081.mjs preflight
++
++  apply:
++    name: Apply only after owner approval
++    needs: review
++    runs-on: ubuntu-26.04
++    timeout-minutes: 10
++    environment:
++      name: production
++    steps:
++      - name: Check out reviewed main workflow
++        uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
++        with:
++          ref: ${{ github.sha }}
++          persist-credentials: false
++      - name: Check out the immutable reviewed 0081 payload
++        uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
++        with:
++          ref: 971f5e06bd270a957b597315127e435576abfa99
++          path: reviewed-0081
++          persist-credentials: false
++      - name: Require psql
++        run: command -v psql && psql --version
++      - name: Recheck the approval and apply exact repository file atomically
++        env:
++          GH_TOKEN: ${{ github.token }}
++          REVIEWED_COMMIT: ${{ inputs.reviewed_commit }}
++          EXPECTED_CACHE_ROWS: ${{ inputs.expected_cache_rows }}
++          CONFIRM_APPLY: ${{ inputs.confirm_apply }}
++          LIVE_DATABASE_URL: ${{ secrets.LIVE_DATABASE_URL }}
++        run: node .github/scripts/apply-live-migration-0081.mjs apply
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+index c975cee8c970181ab681bdbef727ad02873b5d15..4c85bbfc6e2fddb0ac7d640e09b1a785818303f0 100644
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -26,6 +26,8 @@ jobs:
+       - run: npm ci
+       - run: npm run validate:syllabus
+       - run: npm run validate:details
++      # The manual 0081 workflow and bootstrap E2E AI guard must fail closed.
++      - run: node --test tests/unit/apply-live-migration-0081.test.mjs tests/unit/e2e-ai-bootstrap-guard.test.mjs
+       - run: npm run lint
+       - run: npm run eval:prompts -- --offline
+       - run: npm run test:mediation
+@@ -234,6 +236,17 @@ jobs:
+           E2E_USER_PASSWORD: ${{ secrets.E2E_USER_PASSWORD }}
+         run: node scripts/seed-e2e-supabase.mjs
+       - run: npx playwright install --with-deps chromium
++      - name: Initialize browser network audit
++        id: init_e2e_audit
++        env:
++          E2E_NETWORK_AUDIT_FILE: ${{ runner.temp }}/e2e-live-host-requests.jsonl
++          E2E_AI_MOCK_AUDIT_FILE: ${{ runner.temp }}/e2e-ai-provider-audit.txt
++          E2E_AI_LOG_TIMING_FILE: ${{ runner.temp }}/e2e-ai-logging-timings.jsonl
++        run: |
++          mkdir -p "$(dirname "$E2E_NETWORK_AUDIT_FILE")"
++          : > "$E2E_NETWORK_AUDIT_FILE"
++          : > "$E2E_AI_MOCK_AUDIT_FILE"
++          : > "$E2E_AI_LOG_TIMING_FILE"
+       - name: Build against the verified isolated E2E project
+         env:
+           E2E_SUPABASE_PROJECT_REF: frkciyjvjlnqpaifkwtz
+@@ -259,6 +272,10 @@ jobs:
+           npm run test:e2e -- --reporter=line,github
+         env:
+           E2E_NETWORK_AUDIT_FILE: ${{ runner.temp }}/e2e-live-host-requests.jsonl
++          E2E_AI_MOCK_AUDIT_FILE: ${{ runner.temp }}/e2e-ai-provider-audit.txt
++          E2E_AI_LOG_TIMING_FILE: ${{ runner.temp }}/e2e-ai-logging-timings.jsonl
++          GROQ_BASE_URL: http://127.0.0.1:1
++          NODE_OPTIONS: --require=${{ github.workspace }}/tests/e2e/helpers/mock-ai-provider.cjs
+           NEXT_PUBLIC_SUPABASE_URL: ${{ vars.E2E_SUPABASE_URL }}
+           NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.E2E_SUPABASE_ANON_KEY }}
+           E2E_RUN_ID: ${{ github.run_id }}
+@@ -277,7 +294,10 @@ jobs:
+         if: always() && steps.verify_e2e_target.outcome == 'success' && steps.apply_e2e_migrations.outcome == 'success' && steps.run_e2e.outcome != 'skipped'
+         env:
+           E2E_NETWORK_AUDIT_FILE: ${{ runner.temp }}/e2e-live-host-requests.jsonl
+-        run: node scripts/report-e2e-network-audit.mjs
+-
++          E2E_AI_MOCK_AUDIT_FILE: ${{ runner.temp }}/e2e-ai-provider-audit.txt
++        run: |
++          node scripts/report-e2e-network-audit.mjs
++          node .github/scripts/report-e2e-ai-audit.mjs
++
+       - name: Delete this run's isolated E2E learner
+         if: always() && steps.verify_e2e_target.outcome == 'success' && steps.apply_e2e_migrations.outcome == 'success'
+diff --git a/docs/rollouts/retryable-data-deletion-0081-workflow.md b/docs/rollouts/retryable-data-deletion-0081-workflow.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..e795f30a874c9506254c7c3f0794a0747a26809f
+--- /dev/null
++++ b/docs/rollouts/retryable-data-deletion-0081-workflow.md
+@@ -0,0 +1,164 @@
++# Manual 0081 migration workflow
++
++**Manual procedure; this document is not approval to apply.** This workflow
++never runs on a push, PR, schedule or workflow call. It does not make the
++migration live until the owner explicitly approves a particular
++protected-environment run. Applying it purges the shared, ownerless AI evaluation
++cache. Deployment, fence activation, the sweep and any production probes must
++remain within the owner's explicitly approved scope.
++
++The SQL Editor attempt was rejected by the wrapper's embedded checksum. The
++exact cause of that rejection has not been established. Do not repeat the
++paste or disable/normalize the checksum as a production experiment. The checked-in
++wrapper has been exercised with `psql` on disposable PostgreSQL 17.12 using the
++reviewed function snapshot; edited payload, late failure, postflight failure
++and duplicate attempts rolled back. That local test is not a GitHub production
++approval test.
++
++## Important sequencing prerequisite
++
++GitHub only enables a new `workflow_dispatch` workflow once its file exists on
++the default branch. Until this workflow is independently installed on `main`,
++it cannot be dispatched. **Do not merge #113 just to activate it**, because the
++requested sequence applies 0081 before the #113 app deploy. Arrange a separately
++reviewed workflow/CI-only change on `main` first, without merging #113 or its
++application changes. The independently portable bundle is:
++
++- `.github/workflows/apply-live-migration.yml`
++- `.github/scripts/apply-live-migration-0081.mjs`
++- `.github/rollouts/retryable-deletion-0081-preflight.sql` and
++  `.github/rollouts/retryable-deletion-0081-postflight.sql`
++- `tests/unit/apply-live-migration-0081.test.mjs`, and a CI line running it
++  (port the line into **main's** CI; do not copy the entire #113 CI).
++- The CI-only AI-provider guard for the bootstrap CI run:
++  `tests/e2e/helpers/mock-ai-provider.cjs` and `isolated-test.mjs` from #113,
++  `.github/scripts/report-e2e-ai-audit.mjs`,
++  `tests/unit/e2e-ai-bootstrap-guard.test.mjs`, and the corresponding main-CI
++  wiring. This keeps E2E provider traffic mocked/blocked even before #113 is
++  merged; do not supply a real AI key. The guard blocks known AI hosts, not all
++  network access.
++- The workflow-only case in `tests/unit/vercel-ignore-build.test.mjs`, and these
++  instructions, if useful for the review.
++
++The workflow checks out its own reviewed `main` commit and separately checks out
++immutable payload commit `971f5e06bd270a957b597315127e435576abfa99`, so the
++workflow-only change does not need to introduce the 0081 app or migration onto
++main. It also verifies that current open PR #113 still has the same wrapper and
++migration bytes, that its exact CI-tested head contains the reviewed main
++commit, and that CI for that head passed. It checks commit ancestry rather than
++relying on a historical run's mutable `pull_requests` refs. The payload's
++completed CI is run `46187980715`. After the workflow-only change advances
++main, update PR #113 to include that commit and obtain a fresh passing CI run
++before dispatch; an old CI run against the former base is not enough.
++
++The manual workflow uses GitHub's `ubuntu-26.04` runner, whose published image
++includes PostgreSQL 18, and checks that `psql` is available in both jobs. The
++transaction tests were exercised locally with `psql` 18.4 against PostgreSQL
++17.12; actual hosted-runner availability and behavior still need validation.
++
++These workflow-only paths are normally skipped by the repository's Vercel
++ignored-build step. That step deliberately **builds** if it cannot find the
++last-deployed base or the diff is uncertain, and other changes in the same push
++may also cause a build. Verify the actual deployment settings and obtain any
++needed separate approval before merging a workflow-only PR; a GitHub merge is
++not proof that no production deployment will occur. The PR and main CI also
++use the shared isolated E2E project, so coordinate and authorize those runs
++before starting them.
++
++## Configure the environment and secret
++
++A GitHub repository administrator must configure **Settings → Environments →
++production** before dispatch. At the last check no GitHub environment existed;
++naming `production` in YAML by itself would create an unprotected environment.
++
++1. Create the exact environment name `production`. Make **jpitt017** the sole
++   required reviewer. Disable administrator bypass of protection rules. Use a
++   custom deployment branch policy allowing the **branch `main` only**, and
++   confirm `main` itself is protected. A different reviewer, another allowed
++   branch, an absent rule, enabled admin bypass or missing owner approval fails
++   the workflow's checks. The workflow verifies the environment's reported
++   `can_admins_bypass` setting, but only checks that main is marked protected;
++   an administrator must review the detailed main branch rules in the UI.
++2. If the owner both dispatches and approves, GitHub's **Prevent self-review**
++   must be off. Alternatively leave it on and have another trusted collaborator
++   dispatch while the owner separately approves. In either case the workflow
++   verifies that the owner actually approved this run, not just that a reviewer
++   was configured. Reruns of the same run ID are refused; a new dispatch and
++   new approval are required.
++3. Add one **environment secret**, named exactly **`LIVE_DATABASE_URL`**, under
++   `production`. Do not add a repository/organization secret with the same name,
++   and never paste its value into chat or logs. The owner supplies the live
++   database connection string. No secret was created or inspected by this session.
++   The generic secret name can be reused, but this workflow is pinned to 0081;
++   any later migration requires separately reviewed workflow changes and approval.
++
++The accepted value is the production project's Supabase **session pooler** URL
++(port 5432, region eu-west-1, user `postgres.ebzmkhrssgnzmixfsuso`, database
++`postgres`), or its direct database URL (port 5432, user `postgres`). Use the
++actual pooler hostname from the Supabase dashboard; direct database access may
++require IPv6. Percent-encode special password characters. Omit all URL query
++parameters and fragments: the workflow independently enforces TLS
++`verify-full`, the system CA bundle and GSS encryption off. Transaction pooler
++port 6543, other projects, other regions and additional connection options are
++rejected. If the platform's certificate is not verifiable using the runner's
++system CA bundle, the connection fails; do not weaken TLS to make it pass.
++
++## Dispatch and approval
++
++Only after the workflow-only change is reviewed, present on `main`, and its
++latest main CI and PR #113 CI have passed:
++
++1. Obtain a fresh, separately authorized read-only production preflight as in
++   the main rollout notes. Recheck history and the complete live function
++   definitions, bucket/versioning and recovery assumptions, active operations,
++   and the current count of shared cache rows. Never print learner data. The
++   last observed count was 24, but it is not a future approval or guarantee.
++2. In GitHub Actions choose **Apply reviewed migration 0081**, select `main`,
++   and enter the full current, reviewed **main workflow commit** in
++   `reviewed_commit`, the freshly checked cache count in `expected_cache_rows`,
++   and `APPLY 0081 AND PURGE CACHE` in `confirm_apply`.
++3. The secret-free review job checks the existing environment, its sole owner
++   reviewer, main-only policy, protected/current main, PR #113, both relevant CI
++   results and the two SHA-256 hashes. Inspect its run summary. The apply job
++   then waits for the owner to explicitly approve **this run** in the protected
++   environment. Approving it authorizes real DDL and loss of the counted cache.
++   Do not bypass protection. If anything changes or is unclear, reject/stop.
++   An abandoned pending approval can hold the concurrency group; reject or
++   cancel an obsolete request before making another, never bypass the gate.
++4. After approval, the job rechecks the evidence and approval history before
++   using the environment secret. It runs `psql -X --no-password` with
++   `ON_ERROR_STOP=1` and `--single-transaction`: preflight SQL, the exact
++   repository wrapper with `-f`, then postflight SQL. No connection URL is put
++   in command arguments. The wrapper's embedded checksum is retained.
++
++The additional SQL guards pin the full reviewed migration-history fingerprint,
++0080 statement hash, four function SHA-256 fingerprints, absence of all new
++0081 objects, grants, verifiers, private buckets and no active weekly flows or
++unexpired deletion locks. They lock the migration history, cache and weekly
++coordination tables while running, enforce a 10-second lock timeout, and require
++that the locked cache count equals the approved count. The migration's DDL also
++locks other affected tables and may briefly block app requests; choose the
++window accordingly. Unexpected drift or a changed count aborts and needs a
++fresh review; it is not automatically fixed.
++Postflight checks the exact embedded migration in numeric history `0081`, the
++new objects, both verification functions, and both flags remaining off. The
++migration, cache purge, `NOTIFY` and history insert commit together or roll back.
++The history fingerprint also covers timestamped rows, not only four-digit
++versions; legitimate intervening migrations require a reviewed guard update.
++
++If `psql`, the runner or the network reports a failure or loses the response,
++**do not rerun automatically**. A commit can be ambiguous even if the client
++reports an error. Obtain separate approval for read-only inspection of history,
++objects and any still-running transaction before deciding on another dispatch.
++
++## After a successful run
++
++After approval of the intended rollout, Session A should verify numeric history,
++objects, flags and coverage; review and merge #113; deploy; inspect count-only
++sweep candidates; enable the fence and then the sweep; verify and report; and
++stop. Follow the prerequisite checks in the main rollout notes and stop on
++unexpected state, missing authorization or a failed check rather than continuing.
++The production browser CORS question remains open: after deployment, the owner
++will record a speaking answer on a phone to check the actual path. A local psql
++test does not prove production CORS, Storage behavior or GitHub environment
++configuration.
+diff --git a/tests/e2e/helpers/isolated-test.mjs b/tests/e2e/helpers/isolated-test.mjs
+index dd46942bd0850b0a5886ebe12dda6e9cfacba603..48fb4e9c20970d938e631555a3fa6e0e9cf2f3b5 100644
+--- a/tests/e2e/helpers/isolated-test.mjs
++++ b/tests/e2e/helpers/isolated-test.mjs
+@@ -5,41 +5,43 @@ import { LIVE_PROJECT_REF } from '../../../scripts/assert-e2e-supabase-target.mj
+ export { expect };
+-
++
+ const liveOrigin = `https://${LIVE_PROJECT_REF}.supabase.co`;
+-
+-// Every browser test blocks and audits requests to the production Supabase host.
+-// The app's server-side and admin clients separately use only E2E_* settings.
++const aiDomains = ['groq.com', 'openai.com', 'anthropic.com'];
++
++// Browser tests block and audit production Supabase and live AI-provider URLs.
++// The app's server-side clients use the isolated E2E target and AI preload.
+ export const test = base.extend({
+   page: async ({ page, context }, use, testInfo) => {
+     const blockedRequests = [];
+     const recordedRequests = new WeakSet();
+-    const recordLiveRequest = (request) => {
++    const recordBlockedRequest = (request) => {
+       let url;
+       try {
+         url = new URL(request.url());
+       } catch {
+         return null;
+       }
+-      if (url.origin !== liveOrigin) return null;
++      const liveSupabase = url.origin === liveOrigin;
++      const liveAi = aiDomains.some((domain) => url.hostname === domain || url.hostname.endsWith(`.${domain}`));
++      if (!liveSupabase && !liveAi) return null;
+       if (!recordedRequests.has(request)) {
+-        const event = {
+-          test: testInfo.title,
+-          method: request.method(),
+-          origin: url.origin,
+-          pathname: url.pathname,
+-        };
+         recordedRequests.add(request);
+-        blockedRequests.push(event);
+-        const auditFile = process.env.E2E_NETWORK_AUDIT_FILE;
+-        if (auditFile) appendFileSync(auditFile, `${JSON.stringify(event)}\n`);
++        blockedRequests.push(request);
++        if (liveSupabase && process.env.E2E_NETWORK_AUDIT_FILE) {
++          appendFileSync(process.env.E2E_NETWORK_AUDIT_FILE, `${JSON.stringify({
++            test: testInfo.title, method: request.method(), origin: url.origin, pathname: url.pathname,
++          })}\n`);
++        }
++        // Do not record AI URLs, headers, prompts or responses.
++        if (liveAi && process.env.E2E_AI_MOCK_AUDIT_FILE) appendFileSync(process.env.E2E_AI_MOCK_AUDIT_FILE, 'blocked\n');
+       }
+       return url;
+     };
+-
++
+     // Observe request events as well as routing, including requests originating
+     // in service workers (which Playwright routing does not intercept).
+-    context.on('request', recordLiveRequest);
++    context.on('request', recordBlockedRequest);
+     await context.route('**/*', async (route) => {
+       const request = route.request();
+-      if (!recordLiveRequest(request)) return route.continue();
++      if (!recordBlockedRequest(request)) return route.continue();
+       return route.abort('blockedbyclient');
+     });
+@@ -48,7 +50,7 @@ export const test = base.extend({
+     // eslint-disable-next-line react-hooks/rules-of-hooks
+     await use(page);
+     if (blockedRequests.length > 0) {
+-      throw new Error(`Blocked ${blockedRequests.length} browser request(s) to the live Supabase project.`);
++      throw new Error(`Blocked ${blockedRequests.length} browser request(s) to production Supabase or a live AI provider.`);
+     }
+   },
+ });
+diff --git a/tests/e2e/helpers/mock-ai-provider.cjs b/tests/e2e/helpers/mock-ai-provider.cjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..3b814cbef9b9c82c2e64290c8b47b5824d362c91
+--- /dev/null
++++ b/tests/e2e/helpers/mock-ai-provider.cjs
+@@ -0,0 +1,51 @@
++'use strict';
++
++// Preloaded only by the isolated E2E jobs. The real app and database routes
++// still run; only calls to the paid AI provider are replaced. A loopback-only
++// base URL is a second fail-closed layer if the fetch hook is ever bypassed.
++// Node's --require preload must be CommonJS and load before the SDK.
++// eslint-disable-next-line @typescript-eslint/no-require-imports
++const { appendFileSync } = require('node:fs');
++
++const MOCK_ORIGIN = 'http://127.0.0.1:1';
++const MOCK_KEY = 'e2e-mock-only';
++const auditFile = process.env.E2E_AI_MOCK_AUDIT_FILE;
++if (process.env.GROQ_BASE_URL !== MOCK_ORIGIN || !auditFile) {
++  throw new Error('E2E AI mocking requires its loopback-only URL and audit file');
++}
++if (process.env.GROQ_API_KEY && process.env.GROQ_API_KEY !== MOCK_KEY) {
++  throw new Error('A real AI provider key must never be used by E2E');
++}
++
++const originalFetch = globalThis.fetch;
++if (typeof originalFetch !== 'function') throw new Error('E2E AI mocking requires fetch');
++
++function isLiveAiHost(hostname) {
++  return ['groq.com', 'openai.com', 'anthropic.com'].some(
++    (domain) => hostname === domain || hostname.endsWith(`.${domain}`),
++  );
++}
++
++// Audit only the event type, never request bodies, paths, or credentials.
++function record(event) {
++  appendFileSync(auditFile, `${event}\n`);
++}
++
++globalThis.fetch = async function e2eMockAiFetch(input, init) {
++  const raw = typeof input === 'string' || input instanceof URL ? input : input?.url;
++  let url;
++  try { url = new URL(raw); } catch { return originalFetch(input, init); }
++
++  if (url.origin === MOCK_ORIGIN) {
++    record('mock');
++    return new Response(JSON.stringify({ error: { message: 'Synthetic E2E provider failure', type: 'mock_error' } }), {
++      status: 401,
++      headers: { 'content-type': 'application/json', 'x-should-retry': 'false' },
++    });
++  }
++  if (isLiveAiHost(url.hostname)) {
++    record('blocked');
++    throw new Error('Live AI provider network access is blocked during E2E');
++  }
++  return originalFetch(input, init);
++};
+diff --git a/tests/unit/apply-live-migration-0081.test.mjs b/tests/unit/apply-live-migration-0081.test.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..7d870488fa9928e3857caaae348c49653fbaf909
+--- /dev/null
++++ b/tests/unit/apply-live-migration-0081.test.mjs
+@@ -0,0 +1,208 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import { readFileSync } from 'node:fs';
++import { spawnSync } from 'node:child_process';
++import { createHash } from 'node:crypto';
++import YAML from 'yaml';
++import {
++  CONFIRMATION, MIGRATION_SHA256, OWNER_ID, PAYLOAD_COMMIT, PROJECT_REF, REPOSITORY, WRAPPER_SHA256,
++  psqlInvocation, selectSuccessfulCI, validateApproval, validateCIJobs, validateContext, validateDatabaseUrl,
++  validatePayloadContent, validatePRContainsMain, validateProtection, validatePullRequest, validateRun,
++} from '../../.github/scripts/apply-live-migration-0081.mjs';
++
++const sha = '1'.repeat(40);
++const context = {
++  GITHUB_ACTIONS: 'true', GITHUB_REPOSITORY: REPOSITORY, GITHUB_EVENT_NAME: 'workflow_dispatch',
++  GITHUB_REF: 'refs/heads/main', GITHUB_WORKFLOW_REF: `${REPOSITORY}/.github/workflows/apply-live-migration.yml@refs/heads/main`,
++  GITHUB_SHA: sha, REVIEWED_COMMIT: sha, GITHUB_RUN_ID: '12345', GITHUB_RUN_ATTEMPT: '1',
++  CONFIRM_APPLY: CONFIRMATION, EXPECTED_CACHE_ROWS: '24',
++};
++const owner = { id: OWNER_ID, login: 'jpitt017' };
++const environment = {
++  id: 42, name: 'production', can_admins_bypass: false,
++  protection_rules: [{ type: 'required_reviewers', reviewers: [{ type: 'User', reviewer: owner }] }],
++  deployment_branch_policy: { protected_branches: false, custom_branch_policies: true },
++};
++const policies = { total_count: 1, branch_policies: [{ name: 'main', type: 'branch' }] };
++const branch = { name: 'main', protected: true };
++const mainRef = { ref: 'refs/heads/main', object: { sha } };
++const run = { id: 12345, run_attempt: 1, path: '.github/workflows/apply-live-migration.yml',
++  event: 'workflow_dispatch', head_branch: 'main', head_sha: sha, head_repository: { full_name: REPOSITORY } };
++const approval = [{ state: 'approved', user: owner, environments: [{ id: 42, name: 'production' }] }];
++const ciRun = { id: 500, run_attempt: 1, path: '.github/workflows/ci.yml', head_sha: sha,
++  head_branch: 'main', event: 'push', status: 'completed', conclusion: 'success' };
++const jobs = { total_count: 5, jobs: ['build-and-offline-evals', 'playwright-e2e', 'rls-isolation',
++  'Isolated migration and learner-data deletion', 'live-schema-check'].map((name) => ({ name, conclusion: 'success' })) };
++
++test('workflow is manual only, uses a protected environment and never passes a secret to preflight', () => {
++  const workflow = YAML.parse(readFileSync('.github/workflows/apply-live-migration.yml', 'utf8'));
++  assert.deepEqual(Object.keys(workflow.on), ['workflow_dispatch']);
++  assert.deepEqual(Object.keys(workflow.on.workflow_dispatch.inputs).sort(), ['confirm_apply', 'expected_cache_rows', 'reviewed_commit']);
++  assert.deepEqual(workflow.permissions, { actions: 'read', contents: 'read', 'pull-requests': 'read' });
++  assert.equal(workflow.concurrency['cancel-in-progress'], false);
++  assert.equal(workflow.jobs.review['runs-on'], 'ubuntu-26.04');
++  assert.equal(workflow.jobs.apply['runs-on'], 'ubuntu-26.04');
++  assert.equal(workflow.jobs.apply.needs, 'review');
++  assert.equal(workflow.jobs.apply.environment.name, 'production');
++  const review = JSON.stringify(workflow.jobs.review);
++  const apply = JSON.stringify(workflow.jobs.apply);
++  assert.ok(!review.includes('secrets.'));
++  assert.match(apply, /secrets\.LIVE_DATABASE_URL/);
++  const applyStep = workflow.jobs.apply.steps.find((step) => step.run === 'node .github/scripts/apply-live-migration-0081.mjs apply');
++  assert.equal(applyStep.env.LIVE_DATABASE_URL, '${{ secrets.LIVE_DATABASE_URL }}');
++  assert.match(review, /apply-live-migration-0081\.mjs preflight/);
++  assert.match(apply, /apply-live-migration-0081\.mjs apply/);
++  for (const job of [workflow.jobs.review, workflow.jobs.apply]) {
++    assert.ok(job.steps.some((step) => step.name === 'Require psql'
++      && step.run === 'command -v psql && psql --version'));
++    const checkouts = job.steps.filter((step) => step.uses);
++    assert.equal(checkouts.length, 2);
++    assert.ok(checkouts.every((step) => step.uses === 'actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8'));
++    assert.ok(checkouts.every((step) => step.with['persist-credentials'] === false));
++    assert.equal(checkouts[1].with.ref, PAYLOAD_COMMIT);
++    assert.equal(checkouts[1].with.path, 'reviewed-0081');
++  }
++});
++
++test('context refuses automatic events, wrong refs, ambiguous counts, unreviewed commits and reruns', () => {
++  validateContext(context);
++  for (const patch of [
++    { GITHUB_ACTIONS: 'false' }, { GITHUB_REPOSITORY: 'example/other' }, { GITHUB_EVENT_NAME: 'push' },
++    { GITHUB_REF: 'refs/heads/feature' }, { GITHUB_WORKFLOW_REF: 'other' }, { GITHUB_SHA: '123' },
++    { REVIEWED_COMMIT: '2'.repeat(40) }, { GITHUB_RUN_ATTEMPT: '2' }, { GITHUB_RUN_ID: '0' },
++    { CONFIRM_APPLY: 'yes' }, { EXPECTED_CACHE_ROWS: '-1' }, { EXPECTED_CACHE_ROWS: '01' },
++    { EXPECTED_CACHE_ROWS: '24;select 1' }, { EXPECTED_CACHE_ROWS: '1000000000000' },
++  ]) assert.throws(() => validateContext({ ...context, ...patch }));
++  validateContext({ ...context, EXPECTED_CACHE_ROWS: '0' });
++});
++
++test('production must already have exactly the owner reviewer and only main, which must still be protected/current', () => {
++  validateProtection(environment, policies, branch, mainRef, sha);
++  const other = structuredClone(environment);
++  other.protection_rules[0].reviewers[0].reviewer.id++;
++  const additionalReviewer = structuredClone(environment);
++  additionalReviewer.protection_rules[0].reviewers.push({ type: 'Team', reviewer: { id: 3 } });
++  for (const invalid of [null, { ...environment, protection_rules: [] }, other, additionalReviewer,
++    { ...environment, can_admins_bypass: true }, { ...environment, can_admins_bypass: undefined },
++    { ...environment, deployment_branch_policy: null }]) {
++    assert.throws(() => validateProtection(invalid, policies, branch, mainRef, sha));
++  }
++  for (const invalid of [null, { total_count: 0, branch_policies: [] },
++    { total_count: 1, branch_policies: [{ name: '*' }] },
++    { total_count: 1, branch_policies: [{ name: 'main' }] },
++    { total_count: 1, branch_policies: [{ name: 'main', type: 'tag' }] },
++    { total_count: 2, branch_policies: [{ name: 'main' }, { name: 'dev' }] }]) {
++    assert.throws(() => validateProtection(environment, invalid, branch, mainRef, sha));
++  }
++  assert.throws(() => validateProtection(environment, policies, { ...branch, protected: false }, mainRef, sha));
++  assert.throws(() => validateProtection(environment, policies, branch, { ...mainRef, object: { sha: '2'.repeat(40) } }, sha));
++});
++
++test('only the owner approval for this exact run and environment is accepted', () => {
++  validateRun(run, context);
++  validateApproval(approval, environment);
++  for (const patch of [{ run_attempt: 2 }, { head_sha: '2'.repeat(40) }, { event: 'push' },
++    { path: '.github/workflows/ci.yml' }, { head_repository: { full_name: 'other/repo' } }]) {
++    assert.throws(() => validateRun({ ...run, ...patch }, context));
++  }
++  for (const invalid of [[], null, [{ ...approval[0], state: 'bypassed' }],
++    [{ ...approval[0], user: { id: 99, login: 'someone' } }],
++    [{ ...approval[0], environments: [{ id: 43, name: 'production' }] }],
++    [approval[0], approval[0]]]) assert.throws(() => validateApproval(invalid, environment));
++});
++
++test('PR #113 remains open and its current payload matches the reviewed bytes', () => {
++  const pr = { number: 113, state: 'open', head: { sha, ref: 'arena/97601329-fluency-app', repo: { full_name: REPOSITORY } },
++    base: { ref: 'main', repo: { full_name: REPOSITORY } } };
++  assert.equal(validatePullRequest(pr), sha);
++  for (const invalid of [{ ...pr, state: 'closed' }, { ...pr, number: 114 },
++    { ...pr, head: { ...pr.head, sha: 'bad' } }, { ...pr, base: { ...pr.base, ref: 'other' } }]) {
++    assert.throws(() => validatePullRequest(invalid));
++  }
++  const bytes = Buffer.from('reviewed synthetic bytes\n');
++  const expected = createHash('sha256').update(bytes).digest('hex');
++  const file = { path: 'reviewed.sql', encoding: 'base64', size: bytes.length, content: bytes.toString('base64') };
++  validatePayloadContent(file, 'reviewed.sql', expected);
++  assert.throws(() => validatePayloadContent({ ...file, content: Buffer.from('altered').toString('base64') }, 'reviewed.sql', expected));
++  assert.throws(() => validatePayloadContent({ ...file, path: 'other.sql' }, 'reviewed.sql', expected));
++  assert.throws(() => validatePayloadContent({ ...file, encoding: 'none' }, 'reviewed.sql', expected));
++});
++
++test('latest CI and every required job must succeed for both reviewed commits', () => {
++  assert.equal(selectSuccessfulCI({ total_count: 1, workflow_runs: [ciRun] }, sha, 'push', 'main').id, 500);
++  const base = '2'.repeat(40);
++  const comparison = { status: 'ahead', ahead_by: 2, behind_by: 0, total_commits: 2,
++    base_commit: { sha: base }, merge_base_commit: { sha: base }, commits: [{ sha: '3'.repeat(40) }, { sha }] };
++  validatePRContainsMain(comparison, sha, base);
++  validatePRContainsMain({ ...comparison, commits: [...comparison.commits].reverse() }, sha, base);
++  for (const invalid of [null, { ...comparison, status: 'diverged' }, { ...comparison, behind_by: 1 },
++    { ...comparison, merge_base_commit: { sha: '4'.repeat(40) } }, { ...comparison, base_commit: { sha } },
++    { ...comparison, ahead_by: 251 }, { ...comparison, total_commits: 3 },
++    { ...comparison, commits: [{ sha: '3'.repeat(40) }] },
++    { ...comparison, commits: [{ sha: '3'.repeat(40) }, { sha: base }] }]) {
++    assert.throws(() => validatePRContainsMain(invalid, sha, base));
++  }
++  // GitHub's run.pull_requests refs can reflect today's PR, even on an old run.
++  // They cannot make a successful run for a different immutable head acceptable.
++  assert.throws(() => selectSuccessfulCI({ total_count: 1, workflow_runs: [{ ...ciRun,
++    head_sha: '5'.repeat(40), pull_requests: [{ number: 113, head: { sha }, base: { sha: base } }] }] }, sha, 'push', 'main'));
++  validateCIJobs(jobs, true);
++  assert.throws(() => selectSuccessfulCI({ total_count: 0, workflow_runs: [] }, sha, 'push', 'main'));
++  assert.throws(() => selectSuccessfulCI({ total_count: 1, workflow_runs: [{ ...ciRun, conclusion: 'failure' }] }, sha, 'push', 'main'));
++  assert.throws(() => selectSuccessfulCI({ total_count: 2, workflow_runs: [ciRun,
++    { ...ciRun, id: 501, conclusion: 'failure' }] }, sha, 'push', 'main'));
++  assert.throws(() => selectSuccessfulCI({ total_count: 1, workflow_runs: [{ ...ciRun, head_sha: '2'.repeat(40) }] }, sha, 'push', 'main'));
++  assert.throws(() => validateCIJobs({ ...jobs, jobs: jobs.jobs.map((job) =>
++    job.name === 'playwright-e2e' ? { ...job, conclusion: 'skipped' } : job) }, true));
++  assert.throws(() => validateCIJobs({ total_count: 4, jobs: jobs.jobs.slice(0, 4) }, true));
++  validateCIJobs({ total_count: 4, jobs: jobs.jobs.slice(0, 4) }, false);
++});
++
++test('target parser pins the production project, session port and TLS options outside the URL', () => {
++  const direct = `postgresql://postgres:synthetic%40pass@db.${PROJECT_REF}.supabase.co:5432/postgres`;
++  const pooler = `postgres://postgres.${PROJECT_REF}:synthetic@aws-0-eu-west-1.pooler.supabase.com:5432/postgres`;
++  assert.deepEqual(validateDatabaseUrl(direct), { host: `db.${PROJECT_REF}.supabase.co`, port: '5432', user: 'postgres', password: 'synthetic@pass' });
++  assert.equal(validateDatabaseUrl(pooler).user, `postgres.${PROJECT_REF}`);
++  for (const invalid of [undefined, '', 'not-a-url', direct.replace(PROJECT_REF, 'wrongproject'),
++    direct.replace('.supabase.co:', '.supabase.co.evil.invalid:'), direct.replace('postgres:', 'attacker:'),
++    direct.replace(':5432/', ':6543/'), `${direct}?sslmode=disable`, `${direct}#fragment`,
++    direct.replace('/postgres', '/other'), direct.replace('synthetic%40pass', ''),
++    direct.replace('synthetic%40pass', 'abc%0Adef'), pooler.replace('eu-west-1', 'us-east-1'),
++    pooler.replace(`postgres.${PROJECT_REF}`, 'postgres.wrong')]) {
++    assert.throws(() => validateDatabaseUrl(invalid));
++  }
++});
++
++test('psql receives the exact files atomically and no URL, GitHub token or inherited PG options', () => {
++  const target = validateDatabaseUrl(`postgres://postgres.${PROJECT_REF}:synthetic@aws-0-eu-west-1.pooler.supabase.com:5432/postgres`);
++  const { args, childEnv } = psqlInvocation(target, { ...context, GH_TOKEN: 'not-forwarded',
++    LIVE_DATABASE_URL: 'not-forwarded', PGOPTIONS: 'not-forwarded', PGSERVICE: 'not-forwarded' });
++  assert.deepEqual(args, ['-X', '--no-password', '--set=ON_ERROR_STOP=1', '--set=approved_cache_rows=24',
++    '--single-transaction', '--file=.github/rollouts/retryable-deletion-0081-preflight.sql',
++    '--file=reviewed-0081/docs/rollouts/retryable-data-deletion-0081-apply.sql',
++    '--file=.github/rollouts/retryable-deletion-0081-postflight.sql']);
++  assert.ok(!args.some((arg) => arg.includes('synthetic')));
++  assert.equal(childEnv.PGPASSWORD, 'synthetic');
++  assert.equal(childEnv.PGHOST, target.host);
++  assert.equal(childEnv.PGSSLMODE, 'verify-full');
++  assert.equal(childEnv.PGGSSENCMODE, 'disable');
++  assert.equal(childEnv.PGPASSFILE, '/dev/null');
++  for (const key of ['GH_TOKEN', 'LIVE_DATABASE_URL', 'PGOPTIONS', 'PGSERVICE']) {
++    assert.equal(childEnv[key], undefined);
++  }
++});
++
++test('invalid execution fails before accessing or printing a connection secret', () => {
++  const secret = 'postgresql://postgres:synthetic-private-value@db.example.invalid/postgres';
++  const result = spawnSync(process.execPath, ['.github/scripts/apply-live-migration-0081.mjs', 'apply'], {
++    env: { ...process.env, GITHUB_ACTIONS: 'false', LIVE_DATABASE_URL: secret }, encoding: 'utf8',
++  });
++  assert.equal(result.status, 1);
++  assert.doesNotMatch(result.stdout + result.stderr, /synthetic-private-value/);
++  const source = readFileSync('.github/scripts/apply-live-migration-0081.mjs', 'utf8');
++  assert.ok(source.includes(WRAPPER_SHA256) && source.includes(MIGRATION_SHA256));
++  assert.match(source, /validateDatabaseUrl\(env\.LIVE_DATABASE_URL\)/);
++  assert.match(source, /PGSSLMODE: 'verify-full'/);
++  assert.match(source, /PGGSSENCMODE: 'disable'/);
++  assert.match(source, /'--single-transaction'/);
++});
+diff --git a/tests/unit/e2e-ai-bootstrap-guard.test.mjs b/tests/unit/e2e-ai-bootstrap-guard.test.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..e8297bc18cf604f65129dc7021984ab7a5e57ab2
+--- /dev/null
++++ b/tests/unit/e2e-ai-bootstrap-guard.test.mjs
+@@ -0,0 +1,104 @@
++import assert from 'node:assert/strict';
++import { spawnSync } from 'node:child_process';
++import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
++import { tmpdir } from 'node:os';
++import { join, resolve } from 'node:path';
++import test from 'node:test';
++import YAML from 'yaml';
++
++const preload = resolve('tests/e2e/helpers/mock-ai-provider.cjs');
++const reporter = resolve('.github/scripts/report-e2e-ai-audit.mjs');
++
++function runNode(args, audit, overrides = {}) {
++  return spawnSync(process.execPath, args, {
++    env: {
++      ...process.env,
++      NODE_OPTIONS: '',
++      GROQ_BASE_URL: 'http://127.0.0.1:1',
++      GROQ_API_KEY: 'e2e-mock-only',
++      E2E_AI_MOCK_AUDIT_FILE: audit,
++      MOCK_PRELOAD: preload,
++      ...overrides,
++    },
++    encoding: 'utf8',
++    timeout: 15_000,
++  });
++}
++
++test('bootstrap E2E CI preloads the offline AI guard, uses no real key and checks the audit', () => {
++  const workflow = YAML.parse(readFileSync('.github/workflows/ci.yml', 'utf8'));
++  const steps = workflow.jobs['playwright-e2e'].steps;
++  const browser = steps.find((step) => step.name === 'Run Playwright E2E tests');
++  assert.ok(browser);
++  assert.equal(browser.env.GROQ_API_KEY, '');
++  assert.equal(browser.env.GROQ_BASE_URL, 'http://127.0.0.1:1');
++  assert.match(browser.env.NODE_OPTIONS, /--require=.*mock-ai-provider\.cjs/);
++  assert.ok(browser.env.E2E_AI_MOCK_AUDIT_FILE);
++  const priorSteps = steps.slice(0, steps.indexOf(browser) + 1);
++  assert.ok(priorSteps.some((step) => step.env?.E2E_AI_MOCK_AUDIT_FILE === browser.env.E2E_AI_MOCK_AUDIT_FILE
++    && /: > "\$E2E_AI_MOCK_AUDIT_FILE"/.test(step.run ?? '')), 'initialize the AI audit before browser processes start');
++  const audit = steps.find((step) => step.name === 'Verify no browser requests reached the live Supabase project');
++  assert.match(audit.if, /always\(\)/);
++  assert.equal(audit.env.E2E_AI_MOCK_AUDIT_FILE, browser.env.E2E_AI_MOCK_AUDIT_FILE);
++  assert.match(audit.run, /report-e2e-ai-audit\.mjs/);
++  const browserGuard = readFileSync('tests/e2e/helpers/isolated-test.mjs', 'utf8');
++  for (const host of ['groq.com', 'openai.com', 'anthropic.com']) assert.ok(browserGuard.includes(host));
++});
++
++test('the Groq SDK gets a synthetic response and known live hosts are blocked without any real network', () => {
++  const dir = mkdtempSync(join(tmpdir(), 'bootstrap-e2e-ai-'));
++  const audit = join(dir, 'audit.txt');
++  try {
++    const code = `
++      import assert from 'node:assert/strict';
++      import { createRequire } from 'node:module';
++      globalThis.fetch = async () => { throw new Error('unexpected network'); };
++      createRequire(import.meta.url)(process.env.MOCK_PRELOAD);
++      const { default: Groq } = await import('groq-sdk');
++      const client = new Groq({ apiKey: process.env.GROQ_API_KEY, maxRetries: 0 });
++      await assert.rejects(client.chat.completions.create({ model: 'fake', messages: [] }),
++        (error) => error.status === 401 && /Synthetic E2E provider failure/.test(error.message));
++      for (const host of ['api.groq.com', 'api.openai.com', 'api.anthropic.com']) {
++        await assert.rejects(fetch('https://' + host + '/synthetic'), /blocked during E2E/);
++      }
++      await assert.rejects(fetch('https://not-an-ai-host.invalid/'), /unexpected network/);
++    `;
++    const result = runNode(['--input-type=module', '--eval', code], audit);
++    assert.equal(result.status, 0, `${result.stdout}\n${result.stderr}`);
++    assert.deepEqual(readFileSync(audit, 'utf8').trim().split('\n'), ['mock', 'blocked', 'blocked', 'blocked']);
++  } finally {
++    rmSync(dir, { recursive: true, force: true });
++  }
++});
++
++test('the preload rejects an unapproved key, non-loopback provider URL and a missing audit', () => {
++  const audit = join(tmpdir(), 'unused-bootstrap-ai-audit');
++  for (const [overrides, message] of [
++    [{ GROQ_API_KEY: 'not-an-e2e-mock-key' }, /real AI provider key/],
++    [{ GROQ_BASE_URL: 'https://api.groq.com' }, /loopback-only URL/],
++    [{ E2E_AI_MOCK_AUDIT_FILE: '' }, /audit file/],
++  ]) {
++    const result = runNode(['--require', preload, '--eval', ''], audit, overrides);
++    assert.notEqual(result.status, 0);
++    assert.match(result.stderr, message);
++  }
++});
++
++test('the audit reporter refuses blocked or unexpected provider events', () => {
++  const dir = mkdtempSync(join(tmpdir(), 'bootstrap-e2e-audit-'));
++  const audit = join(dir, 'audit.txt');
++  const report = (args = []) => runNode([reporter, ...args], audit);
++  try {
++    writeFileSync(audit, '');
++    assert.equal(report().status, 0);
++    assert.notEqual(report(['--require-mock']).status, 0);
++    writeFileSync(audit, 'mock\n');
++    assert.equal(report(['--require-mock']).status, 0);
++    writeFileSync(audit, 'mock\nblocked\n');
++    assert.notEqual(report().status, 0);
++    writeFileSync(audit, 'unexpected\n');
++    assert.notEqual(report().status, 0);
++  } finally {
++    rmSync(dir, { recursive: true, force: true });
++  }
++});
+diff --git a/tests/unit/vercel-ignore-build.test.mjs b/tests/unit/vercel-ignore-build.test.mjs
+index bb7b0fa52f256dd2756ec95b32d54923f3dd4a51..103cf9786415b2656529197ccac38f3d26a89135 100644
+--- a/tests/unit/vercel-ignore-build.test.mjs
++++ b/tests/unit/vercel-ignore-build.test.mjs
+@@ -88,6 +88,29 @@ test('tests-only pushes skip the deployment', () => {
+   }
+ });
+-
++
++test('the 0081 workflow-only bootstrap skips only with a known deployed base', () => {
++  const { repo, deployed } = makeRepo();
++  try {
++    commit(repo, {
++      '.github/workflows/apply-live-migration.yml': 'name: manual\n',
++      '.github/workflows/ci.yml': 'name: CI\n',
++      '.github/scripts/apply-live-migration-0081.mjs': '// workflow\n',
++      '.github/scripts/report-e2e-ai-audit.mjs': '// CI audit\n',
++      '.github/rollouts/retryable-deletion-0081-preflight.sql': '-- preflight\n',
++      '.github/rollouts/retryable-deletion-0081-postflight.sql': '-- postflight\n',
++      'tests/e2e/helpers/mock-ai-provider.cjs': '// CI mock\n',
++      'tests/e2e/helpers/isolated-test.mjs': '// browser guard\n',
++      'tests/unit/apply-live-migration-0081.test.mjs': '// test\n',
++      'tests/unit/e2e-ai-bootstrap-guard.test.mjs': '// CI test\n',
++      'docs/rollouts/retryable-data-deletion-0081-workflow.md': 'review\n',
++    }, 'workflow-only');
++    assert.equal(run(repo, deployed).code, SKIP);
++    assert.equal(run(repo, undefined).code, BUILD, 'a missing deploy base must still build');
++  } finally {
++    rmSync(repo, { recursive: true, force: true });
++  }
++});
++
+ test('content-review bookkeeping skips, but app content never does', () => {
+   const { repo, deployed } = makeRepo();
+   try {
