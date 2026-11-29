@@ -660,6 +660,8 @@ export interface TeacherRosterLearner {
   pilot: boolean | null;
   /** Review load, so staff can see who is falling behind (requirement 3e). */
   review?: { due: number; waiting: number; finished_today: number };
+  /** Opaque target version captured before loading the roster; absent on 0080. */
+  deletion_generation?: string | null;
   user_id: string;
   full_name: string;
   email: string | null;
