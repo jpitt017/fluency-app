@@ -82,10 +82,21 @@ row `('0070', 'review_schedule_and_time', statements)` together, as printed by
 the helper above. Never a timestamp version, never a later hand correction, and
 never a probe: connector SQL commits immediately.
 
-## Re-capture after 0081 (#113) lands — required before the apply
+## Re-capture after 0081 (#113) landed — done, nothing changed
 
 0081 changes `verify_app_schema()` (and possibly `apply_fsrs_review()`), and 0070
-pins both by MD5. So the sequence after #113 is:
+pins both by MD5. #113 merged on 2026-11-29 (`83a7fe9`); 0081 is a migration the
+owner applies by hand, and it does not touch the guard, `apply_fsrs_review` or
+`review_seconds`, so the pins are still the ones in
+[`review-schedule-0070-live-before.json`](review-schedule-0070-live-before.json)
+(`apply_fsrs_review` `971318cb672b7ef01de8a407d12de849`, `verify_app_schema`
+`b0582a06e0ff5692a0a504e179d528ef`, 16 787 bytes), and the rollout statement's
+SHA-256 is still
+`348a555cb23a3b2bf1747a0adfa9e6f51715c250f10a34ad6f98fe605939510e`.
+
+**Before the apply, re-run the same capture anyway** — the point of the pin is
+to catch a guard that moved between now and then (an 0081 apply, for instance).
+The sequence is:
 
 1. Update from `main` and confirm the newest migration number is still free.
 2. Read both definitions **read-only** from live and save them to files:
@@ -116,6 +127,21 @@ pins both by MD5. So the sequence after #113 is:
 
 4. If the anchors moved, **stop and rewrite the migration's guard patch**, not
    the capture: the pin exists to catch exactly that.
+
+## Rolling deployment
+
+0070 only adds objects, so the old app keeps its guard result and its
+`apply_fsrs_review()` while the new schema rolls out. The other direction is
+handled in code: `lib/b1b2/schema-compat.mjs` recognises a missing
+`check_due_at`/`finished_at`/`first_reviewed_on` (or a missing
+`apply_review_grade`) and the queue, the grade route and the weekly vocabulary
+helper then use 0080's columns and `apply_fsrs_review()`. During that window a
+card cannot finish and does not get its one-more check, per-card seconds are not
+stored, and the 10-new-cards limit has no history to count — the daily cap still
+applies. Anything that is not "missing column/function" is still an error, and a
+degraded write is never reported as a saved one. Evidence:
+`tests/unit/review-schedule-compat.test.mjs`, registered for both directions in
+`tests/migration-compatibility.json`.
 
 ## Printing the apply statement
 
