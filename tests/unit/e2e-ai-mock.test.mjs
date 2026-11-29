@@ -6,7 +6,7 @@ import path from 'node:path';
 import test from 'node:test';
 
 const preload = path.resolve('tests/e2e/helpers/mock-ai-provider.cjs');
-const report = path.resolve('scripts/report-e2e-ai-audit.mjs');
+const report = path.resolve('.github/scripts/report-e2e-ai-audit.mjs');
 const timingReport = path.resolve('scripts/report-e2e-ai-timings.mjs');
 
 function child(audit, code, overrides = {}) {

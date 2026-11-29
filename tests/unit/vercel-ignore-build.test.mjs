@@ -96,6 +96,29 @@ test('tests-only pushes skip the deployment', () => {
   }
 });
 
+test('the 0081 workflow-only bootstrap skips only with a known deployed base', () => {
+  const { repo, deployed } = makeRepo();
+  try {
+    commit(repo, {
+      '.github/workflows/apply-live-migration.yml': 'name: manual\n',
+      '.github/workflows/ci.yml': 'name: CI\n',
+      '.github/scripts/apply-live-migration-0081.mjs': '// workflow\n',
+      '.github/scripts/report-e2e-ai-audit.mjs': '// CI audit\n',
+      '.github/rollouts/retryable-deletion-0081-preflight.sql': '-- preflight\n',
+      '.github/rollouts/retryable-deletion-0081-postflight.sql': '-- postflight\n',
+      'tests/e2e/helpers/mock-ai-provider.cjs': '// CI mock\n',
+      'tests/e2e/helpers/isolated-test.mjs': '// browser guard\n',
+      'tests/unit/apply-live-migration-0081.test.mjs': '// test\n',
+      'tests/unit/e2e-ai-bootstrap-guard.test.mjs': '// CI test\n',
+      'docs/rollouts/retryable-data-deletion-0081-workflow.md': 'review\n',
+    }, 'workflow-only');
+    assert.equal(run(repo, deployed).code, SKIP);
+    assert.equal(run(repo, undefined).code, BUILD, 'a missing deploy base must still build');
+  } finally {
+    rmSync(repo, { recursive: true, force: true });
+  }
+});
+
 test('content-review bookkeeping skips, but app content never does', () => {
   const { repo, deployed } = makeRepo();
   try {

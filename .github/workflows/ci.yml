@@ -32,6 +32,8 @@ jobs:
       - run: node --test tests/unit/migration-compatibility-contract.test.mjs tests/unit/deletion-cors.test.mjs tests/unit/retryable-deletion-rollout.test.mjs
       - run: npm run validate:syllabus
       - run: npm run validate:details
+      # The manual 0081 workflow and bootstrap E2E AI guard must fail closed.
+      - run: node --test tests/unit/apply-live-migration-0081.test.mjs tests/unit/e2e-ai-bootstrap-guard.test.mjs
       - run: npm run lint
       - run: npm run eval:prompts -- --offline
       - run: npm run test:mediation
@@ -254,17 +256,6 @@ jobs:
           E2E_USER_PASSWORD: ${{ secrets.E2E_USER_PASSWORD }}
         run: node scripts/seed-e2e-supabase.mjs
       - run: npx playwright install --with-deps chromium
-      - name: Build against the verified isolated E2E project
-        env:
-          E2E_SUPABASE_PROJECT_REF: frkciyjvjlnqpaifkwtz
-          E2E_SUPABASE_URL: ${{ vars.E2E_SUPABASE_URL }}
-          E2E_SUPABASE_ANON_KEY: ${{ vars.E2E_SUPABASE_ANON_KEY }}
-          NEXT_PUBLIC_SUPABASE_URL: ${{ vars.E2E_SUPABASE_URL }}
-          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.E2E_SUPABASE_ANON_KEY }}
-        run: |
-          test -n "$E2E_SUPABASE_URL"
-          test -n "$E2E_SUPABASE_ANON_KEY"
-          npm run build
       - name: Initialize browser network audit
         id: init_e2e_audit
         env:
@@ -276,6 +267,17 @@ jobs:
           : > "$E2E_NETWORK_AUDIT_FILE"
           : > "$E2E_AI_MOCK_AUDIT_FILE"
           : > "$E2E_AI_LOG_TIMING_FILE"
+      - name: Build against the verified isolated E2E project
+        env:
+          E2E_SUPABASE_PROJECT_REF: frkciyjvjlnqpaifkwtz
+          E2E_SUPABASE_URL: ${{ vars.E2E_SUPABASE_URL }}
+          E2E_SUPABASE_ANON_KEY: ${{ vars.E2E_SUPABASE_ANON_KEY }}
+          NEXT_PUBLIC_SUPABASE_URL: ${{ vars.E2E_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.E2E_SUPABASE_ANON_KEY }}
+        run: |
+          test -n "$E2E_SUPABASE_URL"
+          test -n "$E2E_SUPABASE_ANON_KEY"
+          npm run build
       - name: Test new app against 0080 on isolated Supabase
         if: steps.apply_e2e_migrations.outputs.staged_0081 == 'true'
         env:
@@ -357,7 +359,7 @@ jobs:
           # The fake key is scoped to this invocation; the preload and loopback
           # URL ensure it cannot send a request to a paid provider.
           GROQ_API_KEY=e2e-mock-only npm run test:e2e -- tests/e2e/ai-request-logging.spec.mjs --reporter=line,github
-          node scripts/report-e2e-ai-audit.mjs --require-mock
+          node .github/scripts/report-e2e-ai-audit.mjs --require-mock
           # Run deletion and recording cases early, then every remaining test.
           npm run test:e2e -- 'week-speaking-feedback\.spec\.mjs|retryable-data-deletion\.spec\.mjs' --reporter=line,github
           npm run test:e2e -- --grep-invert 'week-speaking-feedback\.spec\.mjs|retryable-data-deletion\.spec\.mjs|ai-request-logging\.spec\.mjs' --reporter=line,github
@@ -452,7 +454,7 @@ jobs:
           E2E_AI_MOCK_AUDIT_FILE: ${{ runner.temp }}/e2e-ai-provider-audit.txt
         run: |
           node scripts/report-e2e-network-audit.mjs
-          node scripts/report-e2e-ai-audit.mjs
+          node .github/scripts/report-e2e-ai-audit.mjs
 
       - name: Delete this run's isolated E2E learner
         if: always() && steps.verify_e2e_target.outcome == 'success' && steps.apply_e2e_migrations.outcome == 'success'
