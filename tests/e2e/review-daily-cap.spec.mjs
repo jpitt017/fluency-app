@@ -15,6 +15,7 @@ import { practiceErrorCard } from '../../lib/curriculum/week-practice-review.mjs
 const url = process.env.E2E_SUPABASE_URL;
 const key = process.env.E2E_SUPABASE_SERVICE_ROLE_KEY;
 const details = JSON.parse(readFileSync(new URL('../../supabase-b1-b2/content/curriculum/weeks-01-04-details.json', import.meta.url)));
+const DAY_MS = 86_400_000;
 
 async function signIn(page, user) {
   await page.goto('/login');
@@ -284,7 +285,7 @@ test.describe('with a signed-in learner', () => {
     }
   });
 
-  test('a weekly mistake makes the word due sooner, without a duplicate card', async ({ page }) => {
+  test('a weekly mistake is back tomorrow, and a right answer a week later, without a duplicate card', async ({ page }) => {
     test.setTimeout(180_000);
     const admin = createClient(url, key, { auth: { persistSession: false } });
     const user = await createTestUser(admin, 'week-review');
@@ -315,10 +316,15 @@ test.describe('with a signed-in learner', () => {
       const first = cards.data[0];
       const dueAfterMiss = new Date(first.due_at).getTime();
       expect(first.reps, 'the miss is recorded on the card').toBeGreaterThan(0);
-      // Again means it comes back very soon: within the hour, not in days.
-      // (A first-ever Again is 1 minute, so the lapses counter stays at 0: it
-      // counts forgetting a card that had been learned, which is not this.)
-      expect(dueAfterMiss - Date.now()).toBeLessThan(60 * 60_000);
+      // Again means the card comes back tomorrow, not in minutes: the sitting
+      // itself requeues it ("Again · later today") and the stored date is the
+      // next day's. So the first return is about 24 hours away, not hours.
+      const daysAfterMiss = (dueAfterMiss - Date.now()) / DAY_MS;
+      expect(daysAfterMiss).toBeGreaterThan(0.9);
+      expect(daysAfterMiss).toBeLessThan(1.1);
+      // A first-ever Again is a lapse of nothing: the counter only moves for a
+      // card that had been learned and then forgotten.
+      expect(first.lapses).toBe(0);
       expect(first.reps).toBe(1);
 
       // Answering the same word right must not create a second card.
@@ -336,8 +342,11 @@ test.describe('with a signed-in learner', () => {
       if (after.error) throw after.error;
       expect(after.data?.length, 'no duplicate card for the same word').toBe(1);
       expect(after.data[0].reps).toBeGreaterThan(first.reps);
-      // Good pushes it further out than Again did.
-      expect(new Date(after.data[0].due_at).getTime()).toBeGreaterThan(dueAfterMiss);
+      // Good pushes it further out than Again did: the miss is back tomorrow,
+      // the right answer leaves one more check about a week away.
+      const dueAfterRight = new Date(after.data[0].due_at).getTime();
+      expect(dueAfterRight).toBeGreaterThan(dueAfterMiss);
+      expect((dueAfterRight - Date.now()) / DAY_MS).toBeGreaterThan(6);
     } finally {
       await deleteTestUser(admin, user.id);
     }
