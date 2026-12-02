@@ -43,6 +43,65 @@ test('the capture is self-consistent and pins the live definitions', () => {
   assert.doesNotMatch(captured.verify_app_schema, /check_due_at/);
 });
 
+/**
+ * Postgres does not parse inside a dollar-quoted string: it ends at the first
+ * occurrence of the *same* tag. So quoting the payload with the block's own tag
+ * terminates the block early and leaves raw SQL dangling after it:
+ *
+ *   do $t$ ... body := $t$alter table ...$t$; ... end $t$;
+ *
+ * The block's body is everything up to the second `$t$` — the string
+ * "...body := " — and `alter table ...` is then loose at top level: a syntax
+ * error at `alter` (42601), which is exactly how the first apply of this
+ * migration was rejected, before anything ran. Nesting only works with a
+ * different tag, because the inner tag is not special to the outer string.
+ *
+ * So: the block tag must appear exactly twice (open, close), the payload tag
+ * exactly twice (both inside), and the payload between its tags must be the
+ * reviewed file byte for byte.
+ */
+function dollarQuoteTags(sql) {
+  return [...sql.matchAll(/\$(\w*)\$/g)].map((match) => ({ tag: match[1], at: match.index, text: match[0] }));
+}
+
+test('the block and the payload it quotes use different dollar-quote tags', () => {
+  const output = prepareRollout(migration, captured);
+  const tags = dollarQuoteTags(output);
+
+  // The statement opens with the block, and the payload is the first thing it
+  // quotes inside.
+  assert.match(output, /^do \$\w+\$/);
+  const blockTag = tags[0].tag;
+  assert.equal(blockTag, 'fluency_migration_0070');
+  const payloadTag = tags[1].tag;
+  assert.notEqual(payloadTag, blockTag, 'the payload reuses the block tag, which is a syntax error at the payload');
+
+  // A dollar-quoted string ends at the first repeat of its own tag, so each tag
+  // may appear exactly twice: the block, and the payload it assigns.
+  for (const tag of [blockTag, payloadTag]) {
+    const count = tags.filter((entry) => entry.tag === tag).length;
+    assert.equal(count, 2, `tag ${tag} appears ${count} times; a re-used block tag ends the block early`);
+  }
+
+  // The block's own body runs to the second occurrence of its tag, and the
+  // payload (and its closing tag) must be inside it.
+  const blockClose = tags.filter((entry) => entry.tag === blockTag)[1];
+  const payloadClose = tags.filter((entry) => entry.tag === payloadTag)[1];
+  assert.ok(tags[1].at > tags[0].at && tags[1].at < blockClose.at, 'the payload must sit inside the block');
+  assert.ok(payloadClose.at < blockClose.at, 'the payload must close before the block does');
+
+  // Everything between the payload's tags is the reviewed file, unchanged.
+  assert.equal(output.slice(tags[1].at + tags[1].text.length, payloadClose.at), migration);
+  // And no SQL escapes the block: the only thing after the payload closes is the
+  // rest of the DO body, then `end $block$;`.
+  assert.match(output.slice(payloadClose.at + payloadClose.text.length), /^;\s*existing_columns text;[\s\S]*end \$\w+\$;\s*$/);
+});
+
+test('a payload that already contains either tag is refused', () => {
+  assert.throws(() => prepareRollout(`${migration}\n-- $fluency_migration_0070$ injected`, captured), /delimiter/);
+  assert.throws(() => prepareRollout(`${migration}\n-- $fluency_migration_0070_body$ injected`, captured), /delimiter/);
+});
+
 test('one atomic statement: the reviewed file, the digests, and the numeric history row', () => {
   const output = prepareRollout(migration, captured);
   assert.match(output, /^do \$fluency_migration_0070\$/);

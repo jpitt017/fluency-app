@@ -32,10 +32,18 @@ export const FSRS_SIGNATURE = 'public.apply_fsrs_review(text, uuid, review_grade
 export const GUARD_SIGNATURE = 'public.verify_app_schema()';
 
 const delimiter = '$fluency_migration_0070$';
+// The body is a dollar-quoted literal *inside* the outer block, so it needs its
+// own tag. Reusing the outer tag is a syntax error — `do $t$ … $t$ … $t$` ends
+// the block at the second `$t$` and leaves raw SQL dangling after it — which is
+// exactly how the first attempt at this apply was rejected by Postgres with
+// 42601 at `alter table`. Nested different-tag quoting is valid.
+const bodyDelimiter = '$fluency_migration_0070_body$';
 
 export function prepareRollout(migration, captured) {
-  if (typeof migration !== 'string' || !migration.trim() || migration.includes(delimiter)) {
-    throw new Error('Invalid migration body or SQL delimiter');
+  for (const tag of [delimiter, bodyDelimiter]) {
+    if (typeof migration !== 'string' || !migration.trim() || migration.includes(tag)) {
+      throw new Error('Invalid migration body or SQL delimiter');
+    }
   }
 
   const md5 = (value) => createHash('md5').update(value).digest('hex');
@@ -56,7 +64,7 @@ export function prepareRollout(migration, captured) {
 
   return `do ${delimiter}
 declare
-  migration_sql text := ${delimiter}${migration}${delimiter};
+  migration_sql text := ${bodyDelimiter}${migration}${bodyDelimiter};
   existing_columns text;
 begin
   perform pg_advisory_xact_lock(hashtext('fluency-migration-0070'));

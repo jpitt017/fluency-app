@@ -92,7 +92,7 @@ owner applies by hand, and it does not touch the guard, `apply_fsrs_review` or
 (`apply_fsrs_review` `971318cb672b7ef01de8a407d12de849`, `verify_app_schema`
 `b0582a06e0ff5692a0a504e179d528ef`, 16 787 bytes), and the rollout statement's
 SHA-256 is still
-`348a555cb23a3b2bf1747a0adfa9e6f51715c250f10a34ad6f98fe605939510e`.
+`ebaed30f14463fff16838e8b8cba9153b95d37afb69d7805f9f7e226f550f64d`.
 
 **Before the apply, re-run the same capture anyway** — the point of the pin is
 to catch a guard that moved between now and then (an 0081 apply, for instance).
@@ -127,6 +127,37 @@ The sequence is:
 
 4. If the anchors moved, **stop and rewrite the migration's guard patch**, not
    the capture: the pin exists to catch exactly that.
+
+## A dollar-quote bug that stopped the first apply
+
+The first attempt to apply 0070 was rejected by Postgres with
+`42601: syntax error at or near "alter"`, and **nothing was applied** (the whole
+payload is one statement, and it never ran). The cause was in the wrapper, not
+the reviewed file: it quoted the payload with the *same* tag as the enclosing
+block,
+
+```sql
+do $fluency_migration_0070$
+declare
+  migration_sql text := $fluency_migration_0070$ alter table … $fluency_migration_0070$;
+```
+
+Postgres does not parse inside a dollar-quoted string — it ends at the first
+repeat of the same tag — so the block's body stopped at the second tag and the
+rest was loose SQL. A different tag for the payload fixes it
+(`$fluency_migration_0070_body$`), which nested quoting supports because the
+inner tag is not special to the outer string.
+
+`tests/unit/review-schedule-rollout.test.mjs` now checks the generated statement
+that way: the block tag appears exactly twice, the payload tag exactly twice and
+inside it, and the payload between them is the reviewed file byte for byte. The
+test fails against the old generator.
+
+**The fix changes the statement's SHA-256** — the SQL inside is identical, only
+the wrapper differs — so the printed digest is now
+`ebaed30f…` above, not the `348a555…` recorded before. Do not trust a digest
+remembered from an earlier session; print it with `--digest` and check the text
+you are about to send with `--verify`.
 
 ## Rolling deployment
 
