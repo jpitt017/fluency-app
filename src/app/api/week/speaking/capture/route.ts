@@ -50,10 +50,22 @@ export async function POST(req: NextRequest) {
     try { parsedPhrases = JSON.parse(String(form.get('phrases') || '[]')); } catch { /* rejected below */ }
     const notes = kind === 'first' ? validSupportNotes(parsedNotes, config.planNotes) : [];
     if (!notes || !Array.isArray(parsedPhrases) || parsedPhrases.length > 2
-      || parsedPhrases.some((phrase) => typeof phrase !== 'string' || !config.noticePhrases.includes(phrase))
+      || parsedPhrases.some((phrase) => typeof phrase !== 'string' || !phrase.trim())
       || new Set(parsedPhrases).size !== parsedPhrases.length
       || (kind !== 'retry' && parsedPhrases.length > 0)) {
       return NextResponse.json({ error: 'Please check your notes and selected phrases.' }, { status: 400, headers: NO_STORE });
+    }
+    // Only server-stored highlights from this learner's first take for this week
+    // can expand the predefined phrase list; client-provided text is never trusted.
+    const allowedPhrases = new Set<string>(config.noticePhrases);
+    if (kind === 'retry' && parsedPhrases.some((phrase) => !allowedPhrases.has(phrase))) {
+      if (!UUID.test(sourceTakeId)) return NextResponse.json({ error: 'Please check your notes and selected phrases.' }, { status: 400, headers: NO_STORE });
+      const source = await admin.from('week_speaking_takes').select('feedback')
+        .eq('id', sourceTakeId).eq('user_id', user.id).eq('week_number', week).eq('kind', 'first').eq('status', 'checked').maybeSingle();
+      if (source.error || !source.data) return NextResponse.json({ error: 'Please check your notes and selected phrases.' }, { status: 400, headers: NO_STORE });
+      const highlights = Array.isArray(source.data.feedback?.highlights) ? source.data.feedback.highlights : [];
+      for (const item of highlights) if (typeof item?.substring === 'string' && item.substring.trim()) allowedPhrases.add(item.substring.trim());
+      if (parsedPhrases.some((phrase) => !allowedPhrases.has(phrase))) return NextResponse.json({ error: 'Please check your notes and selected phrases.' }, { status: 400, headers: NO_STORE });
     }
     const takeId = await freshRecordingKeyId(admin, generation);
     const { data, error: reserveError } = await admin.rpc('reserve_week_speaking_take', {

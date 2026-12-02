@@ -6,11 +6,12 @@ import { randomUUID } from 'node:crypto';
 import ts from 'typescript';
 import { validSupportNotes } from '../../lib/curriculum/speaking-support.mjs';
 import { parseWeekSpeakingTakePath } from '../../lib/b1b2/week-speaking-recordings.mjs';
+import * as speakingFeedbackAll from '../../lib/b1b2/speaking-feedback.mjs';
 import { hasExplicitUploadGeneration, readDeletionGeneration } from '../../lib/b1b2/deletion-generation.mjs';
 import { freshRecordingKeyId } from '../../lib/b1b2/recording-key.mjs';
 import { legacyRecordingKeyFixture } from '../helpers/legacy-recording-key-fixture.mjs';
-import { fluencyFromWhisper, soundTips, structureUsed } from '../../lib/b1b2/speaking-feedback.mjs';
 
+const details = JSON.parse(readFileSync('supabase-b1-b2/content/curriculum/weeks-01-04-details.json'));
 const support = JSON.parse(readFileSync('supabase-b1-b2/content/curriculum/speaking-support-weeks-01-04.json')).weeks[0];
 const USER = '11111111-1111-4111-8111-111111111111';
 const OTHER = '22222222-2222-4222-8222-222222222222';
@@ -94,7 +95,7 @@ function fixture(options = {}) {
       assert.equal(table, 'week_speaking_takes');
       const filters = {};
       const query = { select() { return query; }, eq(key, value) { filters[key] = value; return query; },
-        async maybeSingle() { const row = takes.get(filters.id); return { data: row?.user_id === filters.user_id ? row : null, error: null }; } };
+        async maybeSingle() { const row = takes.get(filters.id); return { data: row && Object.entries(filters).every(([key, value]) => row[key] === value) ? row : null, error: null }; } };
       return query;
     },
   };
@@ -109,6 +110,7 @@ function fixture(options = {}) {
   const modules = {
     'next/server': { NextResponse: { json: (body, init = {}) => ({ body, status: init.status ?? 200, headers: init.headers ?? {} }) } },
     'groq-sdk': FakeGroq,
+    '../../../../../supabase-b1-b2/content/curriculum/weeks-01-04-details.json': details,
     '@/utils/supabase/server': { createServerSupabase: async () => auth },
     '@/utils/supabase/admin': { createAdminSupabase: () => admin },
     '@/lib/b1b2/deletion-generation.mjs': { hasExplicitUploadGeneration, readDeletionGeneration },
@@ -122,9 +124,33 @@ function fixture(options = {}) {
     } },
     '@/lib/b1b2/speaking-evaluation': { evaluateSpeakingTranscript: async (params) => {
       events.push(['evaluate', params.weekNumber, params.cueLabels]);
-      return { validated: { score: 75, feedback: 'Good ideas.' }, structure: { original: 'I moved to a new city, which was exciting.', upgraded: 'Although I was nervous, I moved.', explanation: 'Use although for a contrast.', structure: 'although' }, cuePoints: [{ label: 'The change', quote: 'I moved' }], cacheHit: false, promptTokens: 1, completionTokens: 2 };
+      return {
+        validated: {
+          feedback: 'Good ideas.',
+          improvedResponse: 'I moved to a new city, which was exciting.',
+          highlights: [{ text: "Since then, I've", label: 'Present perfect', explanation: 'Links past to now.' }],
+          showExampleFirst: false,
+          examplePromptMessage: null,
+          areas: {
+            grammar_and_vocabulary: { mark: 4, strength: 'Clear past verbs.', improvement: 'Add a time linker.' },
+            discourse_management: { mark: 4, strength: 'Clear order.', improvement: 'Connect ideas.' },
+            pronunciation: null,
+            interactive_communication: null,
+          },
+          corrections: [],
+          tips: [],
+          errorPatterns: [],
+          strengths: ['Clear past verbs.'],
+          improvements: ['Add a time linker.'],
+        },
+        structure: { original: 'I moved to a new city, which was exciting.', upgraded: 'Although I was nervous, I moved.', explanation: 'Use although for a contrast.', structure: 'although' },
+        cuePoints: [{ label: 'The change', quote: 'I moved' }],
+        cacheHit: false,
+        promptTokens: 1,
+        completionTokens: 2,
+      };
     } },
-    '@/lib/b1b2/speaking-feedback.mjs': { fluencyFromWhisper, soundTips, structureUsed },
+    '@/lib/b1b2/speaking-feedback.mjs': speakingFeedbackAll,
     '@/lib/b1b2/prompt-guard': { sanitizeLearnerText: (value, max) => ({ text: String(value ?? '').trim().slice(0, max) }) },
     '@/lib/b1b2/provider-failure-response': { providerFailureResponse: async () => ({ status: 503, errorMessage: 'redacted', response: { status: 503, body: { error: 'Please try again.' } } }) },
     '@/lib/b1b2/observability': { logAiRequest: async () => {} },
@@ -324,4 +350,15 @@ test('upload finalisation distinguishes a rejection from an uncertain acknowledg
   assert.equal((await closeUncertain.capture(captureRequest())).status, 503);
   assert.equal(closeUncertain.objects.size, 1);
   assert.ok(!closeUncertain.events.some((event) => Array.isArray(event) && event[0] === 'remove'), 'keep the ledger while closing is uncertain');
+});
+
+ test('retry permits only predefined phrases or highlights saved on the learner’s own checked first take', async () => {
+  const f = fixture(); const first = await f.capture(captureRequest());
+  const row = f.takes.get(first.body.takeId); row.status = 'checked';
+  row.feedback = { highlights: [{ substring: 'a new beginning' }] };
+  assert.equal((await f.capture(captureRequest('retry', { sourceTakeId: row.id, phrases: ['a new beginning'] }))).status, 200);
+  assert.equal((await f.capture(captureRequest('retry', { sourceTakeId: row.id, phrases: ['made up'] }))).status, 400);
+  row.user_id = OTHER;
+  assert.equal((await f.capture(captureRequest('retry', { sourceTakeId: row.id, phrases: ['a new beginning'] }))).status, 400);
+  assert.equal((await f.capture(captureRequest('retry', { phrases: [support.noticePhrases[0]] }))).status, 200);
 });

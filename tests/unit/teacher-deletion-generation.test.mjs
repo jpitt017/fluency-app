@@ -4,6 +4,7 @@ import test from 'node:test';
 import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
 import * as epoch from '../../lib/b1b2/deletion-epoch.mjs';
+import * as ttsConfig from '../../lib/b1b2/improved-tts-config.mjs';
 
 const STAFF = '11111111-1111-4111-8111-111111111111';
 const LEARNER = '22222222-2222-4222-8222-222222222222';
@@ -52,6 +53,7 @@ function rosterFixture(generationResult) {
     '@/utils/supabase/admin': { createAdminSupabase: () => null },
     './feedback-schema': { ERROR_CATEGORY_LABELS: {} },
     './week-speaking-recordings.mjs': { weekSpeakingAttemptRecordings: () => [], weekSpeakingTakeRecording: () => null },
+    './improved-tts-config.mjs': ttsConfig,
     './review-queue.mjs': { orderQueue() {}, planQueue() {} },
     // The roster asks whether 0070's columns exist. This fixture is the schema
     // without them, which is exactly the overlap case it is testing.

@@ -35,6 +35,7 @@ export default async function PrivacyPage() {
               <li><strong>Supabase:</strong> Database hosting, private storage buckets, and user authentication.</li>
               <li><strong>Groq:</strong> Turns speech into text and provides feedback.</li>
               <li><strong>OpenAI:</strong> Pre-generated curriculum audio synthesis (TTS, no learner PII).</li>
+              <li><strong>ElevenLabs:</strong> Optional improved-answer speech synthesis (when enabled); the improved answer is sent to generate audio.</li>
               <li><strong>Stripe:</strong> Payment processing, customer records, and subscription billing.</li>
               <li><strong>Resend:</strong> Sends an alert when a user reports a broken feature.</li>
               <li><strong>Vercel:</strong> Hosts the app and runs scheduled data deletion.</li>

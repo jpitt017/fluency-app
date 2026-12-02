@@ -7,17 +7,13 @@ import type { ShortSpeakingFeedback } from '@/lib/b1b2/speaking-feedback.mjs';
 import { browserDeletionGeneration, DELETION_EPOCH_HEADER } from '@/lib/b1b2/deletion-epoch.mjs';
 
 interface SpeakingFeedback extends ShortSpeakingFeedback {
+  attemptId?: string | null;
   transcript?: string;
   improvedResponse?: string;
   feedback?: string;
   tips?: string[];
-  pragmaticsFeedback?: string[];
   transcriptionNote?: string;
-  score?: number;
   passed?: boolean;
-  mastery?: number;
-  rubric?: Record<string, unknown>;
-  reviewDeck?: string[];
   modelAnswer?: string | null;
   weekRecorded?: boolean | null;
 }
@@ -30,6 +26,8 @@ interface SpeakingLabProps {
   lessonContext?: LessonLabContext;
   unlockedModel?: string | null;
   grammarWeek?: number;
+  partType?: 'questions_about_you' | 'long_turn' | 'follow_up';
+  recordButtonLabel?: string;
 }
 
 export default function SpeakingLab({
@@ -39,11 +37,21 @@ export default function SpeakingLab({
   lessonContext,
   unlockedModel = null,
   grammarWeek,
+  partType,
+  recordButtonLabel = 'Start recording',
 }: SpeakingLabProps) {
   const [isRecording, setIsRecording] = useState(false);
   const [isStarting, setIsStarting] = useState(false);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [feedback, setFeedback] = useState<SpeakingFeedback | null>(null);
+  const [hasSeenFeedback, setHasSeenFeedback] = useState(false);
+  const feedbackStartRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (!feedback) return;
+    feedbackStartRef.current?.scrollIntoView({ block: 'start', behavior: 'instant' });
+    feedbackStartRef.current?.focus({ preventScroll: true });
+  }, [feedback]);
+  const [recordingUrl, setRecordingUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -70,6 +78,15 @@ export default function SpeakingLab({
     };
   }, []);
 
+  useEffect(
+    () => () => {
+      if (recordingUrl && typeof URL !== 'undefined' && typeof URL.revokeObjectURL === 'function') {
+        URL.revokeObjectURL(recordingUrl);
+      }
+    },
+    [recordingUrl],
+  );
+
   function drawVisualizer(analyser: AnalyserNode) {
     const canvas = canvasRef.current;
     const context = canvas?.getContext('2d');
@@ -82,7 +99,12 @@ export default function SpeakingLab({
       const width = canvas.width / data.length;
       data.forEach((value, index) => {
         context.fillStyle = '#059669';
-        context.fillRect(index * width, canvas.height - (value / 255) * canvas.height, Math.max(1, width - 1), (value / 255) * canvas.height);
+        context.fillRect(
+          index * width,
+          canvas.height - (value / 255) * canvas.height,
+          Math.max(1, width - 1),
+          (value / 255) * canvas.height,
+        );
       });
     };
     draw();
@@ -104,21 +126,23 @@ export default function SpeakingLab({
       form.set('audio', blob, 'lesson-recording.webm');
       if (lessonContext?.weekNumber) form.set('weekNumber', String(lessonContext.weekNumber));
       if (grammarWeek) form.set('grammarWeek', String(grammarWeek));
-      form.set('prompt', lessonContext?.prompt ?? speakingFocus ?? 'General B1 → B2 English speaking practice');
+      if (partType) form.set('partType', partType);
+      form.set(
+        'prompt',
+        lessonContext?.prompt ?? speakingFocus ?? 'General B1 → B2 English speaking practice',
+      );
       form.set('targetPhrase', [...(lessonContext?.targetGrammar ?? []), ...languages].join(', '));
       const response = await fetch('/api/speaking/evaluate', { method: 'POST', headers: { [DELETION_EPOCH_HEADER]: generation }, body: form });
       const data = (await response.json().catch(() => null)) as (SpeakingFeedback & { error?: string }) | null;
       if (!response.ok || !data) {
-        // The server's own message is already written for a B1 learner (daily
-        // limit, provider outage); anything else stays in the log.
         console.error('[speaking] evaluation failed:', data?.error ?? response.status);
         setError(data?.error || 'We could not check your work. Please try again.');
         return;
       }
       setFeedback(data);
-      lessonContext?.onComplete?.({ transcript: data.transcript, score: data.score });
+      setHasSeenFeedback(true);
+      lessonContext?.onComplete?.({ transcript: data.transcript, passed: data.passed });
     } catch (caught) {
-      // A network or parsing fault is technical: log it, show one B1 line.
       console.error('[speaking] evaluation failed:', caught);
       setError('We could not check your work. Please try again.');
     } finally {
@@ -132,14 +156,19 @@ export default function SpeakingLab({
     setError(null);
     setFeedback(null);
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
-      setError('Audio recording is not supported in this browser. Try a current desktop or mobile browser.');
+      setError(
+        'Audio recording is not supported in this browser. Try a current desktop or mobile browser.',
+      );
       return;
     }
     startingRef.current = true;
     setIsStarting(true);
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      if (!mountedRef.current) { stream.getTracks().forEach((track) => track.stop()); return; }
+      if (!mountedRef.current) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
       streamRef.current = stream;
       const audio = new AudioContext();
       audioContextRef.current = audio;
@@ -161,9 +190,14 @@ export default function SpeakingLab({
         if (streamRef.current === stream) streamRef.current = null;
         if (mediaRecorderRef.current === recorder) mediaRecorderRef.current = null;
         stopVisualizer();
-        // Navigating away must stop the microphone, not submit a partial take.
         if (!mountedRef.current) return;
-        await evaluateAudio(new Blob(chunksRef.current, { type: recorder.mimeType || 'audio/webm' }), deletionEpoch);
+        const recordedBlob = new Blob(chunksRef.current, {
+          type: recorder.mimeType || 'audio/webm',
+        });
+        if (typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {
+          setRecordingUrl(URL.createObjectURL(recordedBlob));
+        }
+        await evaluateAudio(recordedBlob, deletionEpoch);
       };
       recorder.start();
       setIsRecording(true);
@@ -171,7 +205,9 @@ export default function SpeakingLab({
       streamRef.current?.getTracks().forEach((track) => track.stop());
       streamRef.current = null;
       mediaRecorderRef.current = null;
-      if (mountedRef.current) setError('Microphone access denied or unavailable. Check your browser permissions.');
+      if (mountedRef.current) {
+        setError('Microphone access denied or unavailable. Check your browser permissions.');
+      }
       stopVisualizer();
     } finally {
       startingRef.current = false;
@@ -186,6 +222,9 @@ export default function SpeakingLab({
       setIsRecording(false);
     }
   }
+
+  const exampleText = feedback?.modelAnswer || unlockedModel;
+  const showExampleFirst = Boolean(feedback?.showExampleFirst && exampleText);
 
   return (
     <div className="space-y-4">
@@ -205,18 +244,23 @@ export default function SpeakingLab({
               <strong>Pronunciation tip:</strong> {pronunciationFocus}
             </p>
           )}
-          <p className="text-[11px] text-emerald-900/80">
-            The AI reads what you said and checks your ideas, grammar and words. To practise pronunciation, use Pronunciation practice.
-          </p>
           {(lessonContext?.targetGrammar?.length ?? 0) > 0 && (
-            <p className="text-xs text-stone-700">
-              <strong>Target grammar:</strong> {lessonContext?.targetGrammar?.join(' · ')}
-            </p>
+            <div className="space-y-1 text-xs text-stone-700">
+              <strong>Grammar to try:</strong>
+              <ul className="list-disc space-y-0.5 pl-4">
+                {lessonContext?.targetGrammar?.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+            </div>
           )}
           {languages.length > 0 && (
             <div className="flex flex-wrap gap-1.5">
               {languages.map((item) => (
-                <span key={item} className="rounded-full border border-emerald-200 bg-white px-2.5 py-0.5 text-xs text-emerald-900">
+                <span
+                  key={item}
+                  className="rounded-full border border-emerald-200 bg-white px-2.5 py-0.5 text-xs text-emerald-900"
+                >
                   {item}
                 </span>
               ))}
@@ -226,41 +270,49 @@ export default function SpeakingLab({
       )}
 
       {lessonContext?.durationSeconds && (
-        <p className="text-xs text-stone-500">Suggested speaking time: {lessonContext.durationSeconds} seconds.</p>
+        <p className="text-xs text-stone-500">
+          Suggested speaking time: {lessonContext.durationSeconds} seconds.
+        </p>
       )}
 
-      <div className="flex flex-wrap items-center gap-4">
-        {!isRecording ? (
-          <button
-            type="button"
-            onClick={startRecording}
-            disabled={isAnalyzing || isStarting}
-            className="rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-800 disabled:opacity-50"
-          >
-            {isStarting ? 'Starting microphone…' : isAnalyzing ? 'Transcribing & analysing…' : 'Start recording'}
-          </button>
-        ) : (
-          <button
-            type="button"
-            onClick={stopRecording}
-            className="animate-pulse rounded-xl bg-rose-600 px-4 py-2.5 text-sm font-semibold text-white"
-          >
-            Stop recording
-          </button>
-        )}
-        <canvas
-          ref={canvasRef}
-          width={160}
-          height={36}
-          aria-label="Live audio waveform"
-          className={`rounded-lg border border-stone-700 bg-stone-900 ${isRecording ? 'opacity-100' : 'opacity-40'}`}
-        />
-        {isRecording && (
-          <span aria-live="polite" className="text-xs font-medium text-rose-600">
-            Recording live…
-          </span>
-        )}
-      </div>
+      {(!feedback || isRecording || isAnalyzing || isStarting) && (
+        <div className={`flex flex-wrap items-center gap-4 ${hasSeenFeedback ? 'max-sm:hidden' : ''}`}>
+          {!isRecording ? (
+            <button
+              type="button"
+              onClick={startRecording}
+              disabled={isAnalyzing || isStarting}
+              className="rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-800 disabled:opacity-50"
+            >
+              {isStarting
+                ? 'Starting microphone…'
+                : isAnalyzing
+                  ? 'Transcribing & analysing…'
+                  : recordButtonLabel}
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={stopRecording}
+              className="animate-pulse rounded-xl bg-rose-600 px-4 py-2.5 text-sm font-semibold text-white"
+            >
+              Stop recording
+            </button>
+          )}
+          <canvas
+            ref={canvasRef}
+            width={160}
+            height={36}
+            aria-label="Live audio waveform"
+            className={`rounded-lg border border-stone-700 bg-stone-900 ${isRecording ? 'opacity-100' : 'opacity-40'}`}
+          />
+          {isRecording && (
+            <span aria-live="polite" className="text-xs font-medium text-rose-600">
+              Recording live…
+            </span>
+          )}
+        </div>
+      )}
 
       {error && (
         <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">
@@ -268,14 +320,74 @@ export default function SpeakingLab({
         </p>
       )}
 
-      {(feedback?.modelAnswer || unlockedModel) && <section className="rounded-xl border border-emerald-200 p-4"><h3 className="font-semibold">Model answer</h3><p className="mt-2 whitespace-pre-line text-sm">{feedback?.modelAnswer || unlockedModel}</p></section>}
+      {exampleText && showExampleFirst && (
+        <details className="space-y-2 rounded-xl border border-emerald-200 bg-emerald-50/50 p-4">
+          <summary className="font-semibold">Another example</summary>
+          {feedback?.examplePromptMessage && (
+            <p className="text-xs font-semibold text-amber-900">{feedback.examplePromptMessage}</p>
+          )}
+          <p className="whitespace-pre-line text-sm">{exampleText}</p>
+        </details>
+      )}
 
       {feedback && (
         <div className="space-y-3 rounded-xl border border-stone-200 bg-stone-50 p-4">
-          {lessonContext?.weekNumber && feedback.weekRecorded === true && <p role="status" className="font-semibold text-emerald-800">This counts for Week {lessonContext.weekNumber}.</p>}
-          {lessonContext?.weekNumber && feedback.weekRecorded === false && <p role="alert" className="font-semibold text-rose-700">We could not count this for Week {lessonContext.weekNumber}. Please try again.</p>}
-          <SpeakingFeedbackDetails feedback={feedback} />
+          {lessonContext?.weekNumber && feedback.weekRecorded === true && (
+            <p role="status" className="font-semibold text-emerald-800">
+              This counts for Week {lessonContext.weekNumber}.
+            </p>
+          )}
+          {lessonContext?.weekNumber && feedback.weekRecorded === false && (
+            <p role="alert" className="font-semibold text-rose-700">
+              We could not count this for Week {lessonContext.weekNumber}. Please try again.
+            </p>
+          )}
+          {recordingUrl && (
+            <div className="space-y-1 rounded-xl border border-stone-200 bg-white p-3">
+              <p className="text-sm font-semibold text-stone-900">Your recording</p>
+              <audio
+                controls
+                src={recordingUrl}
+                aria-label="Your recording"
+                className="w-full max-w-full"
+              />
+            </div>
+          )}
+          <div ref={feedbackStartRef} tabIndex={-1} className="scroll-mt-2 outline-none">
+          <SpeakingFeedbackDetails
+            feedback={feedback}
+            showImprovedInline
+            ttsKind="attempt"
+            ttsId={feedback.attemptId ?? null}
+            afterNextStep={
+              !isRecording && !isAnalyzing && !isStarting ? (
+                <div className="hidden pt-1 sm:block">
+                  <button
+                    type="button"
+                    onClick={startRecording}
+                    className="min-h-11 rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-800"
+                  >
+                    Record again
+                  </button>
+                </div>
+              ) : null
+            }
+          />
+          </div>
         </div>
+      )}
+
+      {hasSeenFeedback && (
+        <div className="fixed inset-x-0 bottom-0 z-50 border-t border-stone-200 bg-white px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-lg sm:hidden">
+          <button type="button" onClick={isRecording ? stopRecording : startRecording} disabled={isAnalyzing || isStarting} className="min-h-11 rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{isRecording ? 'Stop recording' : isAnalyzing ? 'Checking…' : isStarting ? 'Starting…' : 'Record again'}</button>
+        </div>
+      )}
+
+      {exampleText && !showExampleFirst && (
+        <details className="rounded-xl border border-emerald-200 p-4">
+          <summary className="cursor-pointer font-semibold">Another example</summary>
+          <p className="mt-2 whitespace-pre-line text-sm">{exampleText}</p>
+        </details>
       )}
     </div>
   );

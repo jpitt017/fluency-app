@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Trash2 } from 'lucide-react';
 import { clearGrammarPositions } from '@/lib/curriculum/grammar-practice-position.mjs';
+import { clearImprovedAnswerTtsCache } from '@/lib/b1b2/speech';
 
 export default function DeleteDataButton({ userId }: { userId: string | null }) {
   const [confirming, setConfirming] = useState(false);
@@ -59,6 +60,7 @@ export default function DeleteDataButton({ userId }: { userId: string | null }) 
       if (!data.alreadyCompleted) {
         try {
           clearGrammarPositions(window.localStorage, userId);
+          clearImprovedAnswerTtsCache();
         } catch {
           // Server deletion is complete even if browser storage is unavailable.
         }
