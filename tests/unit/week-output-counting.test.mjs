@@ -129,6 +129,7 @@ function setup({ noAdmin = false, failWrite = false, throwWrite = false, failRef
     '@/supabase-b1-b2/content/curriculum/weeks-01-04-details.json': testDetails,
     '@/utils/supabase/server': server,
     '@/utils/supabase/admin': { createAdminSupabase: () => admin },
+    '@/lib/b1b2/deletion-generation.mjs': { requireUploadEpochForFencedRequest: async () => {} },
     '@/lib/curriculum/speaking-support.mjs': { validSupportNotes },
     '@/lib/curriculum/week-speaking-support': { speakingSupportLabels: (week) => week === 1 ? supportLabels : null, speakingSupportConfig: (week) => week >= 1 && week <= 4 ? {} : null },
     '@/lib/b1b2/week-speaking-recordings.mjs': {
@@ -148,6 +149,9 @@ function setup({ noAdmin = false, failWrite = false, throwWrite = false, failRef
     '@/lib/b1b2/speaking-feedback.mjs': { cueChecklistFromEvidence, fluencyFromWhisper, soundTips },
     '@/lib/b1b2/observability': { logAiRequest: async () => {} },
     '@/lib/b1b2/provider-failure-response': { providerFailureResponse: async ({ error }) => { throw error; } },
+    // The routes read this week's grammar so a new Review card can lead with it;
+    // no week is needed for the counting behaviour under test.
+    '@/lib/curriculum/syllabus': { getWeek: () => null },
     '@/lib/curriculum/learner-week': { loadLearnerWeek: async (number) => number === 1 ? {
       writingPrompt: week1.writing.prompt, speakingPrompt: week1.speaking.prompt,
     } : number === 5 ? { speakingPrompt: laterWeek.speaking.prompt } : null },

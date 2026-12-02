@@ -2,8 +2,9 @@
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { speakPhrase } from '@/lib/b1b2/speech';
-import type { ShortSpeakingFeedback } from '@/lib/b1b2/speaking-feedback.mjs';
 import ImprovedAnswerCard from './ImprovedAnswerCard';
+import { browserDeletionGeneration } from '@/lib/b1b2/deletion-epoch.mjs';
+import type { ShortSpeakingFeedback } from '@/lib/b1b2/speaking-feedback.mjs';
 
 const SPEAKING_AREAS_META = [
   {
@@ -33,15 +34,7 @@ const SPEAKING_AREAS_META = [
 ];
 
 /** One browser recording. Nothing leaves the device until onRecorded is called. */
-export function RecordButton({
-  label,
-  disabled,
-  onRecorded,
-}: {
-  label: string;
-  disabled?: boolean;
-  onRecorded: (blob: Blob) => void;
-}) {
+export function RecordButton({ label, disabled, onRecorded }: { label: string; disabled?: boolean; onRecorded: (blob: Blob, generation: string) => void }) {
   const [recording, setRecording] = useState(false);
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState('');
@@ -64,6 +57,9 @@ export function RecordButton({
   }, []);
   async function start() {
     if (startingRef.current || recorder.current?.state === 'recording') return;
+    // Keep the recording's starting epoch even if another tab deletes data
+    // while the microphone permission dialog or recording is open.
+    const deletionEpoch = browserDeletionGeneration();
     setError('');
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
       setError('Audio recording is not supported in this browser.');
@@ -94,7 +90,7 @@ export function RecordButton({
         if (!mounted.current) return;
         setRecording(false);
         const blob = new Blob(chunks, { type: next.mimeType || 'audio/webm' });
-        if (blob.size) recorded.current(blob);
+        if (blob.size) recorded.current(blob, deletionEpoch);
         else setError('No recording was made. Please try again.');
       };
       next.start();
@@ -228,13 +224,13 @@ export default function SpeakingFeedbackDetails({
       {afterNextStep}
 
       {(feedback.usedHighlights?.length ?? 0) > 0 && (
-        <section
+        <details
           aria-label="Highlighted structures used"
           className="space-y-2 rounded-lg border border-indigo-200 bg-indigo-50/60 p-3"
         >
-          <p className="text-xs font-bold uppercase text-indigo-900">
+          <summary className="cursor-pointer font-semibold text-indigo-900">
             Structures from your improved answer
-          </p>
+          </summary>
           <ul className="space-y-1 text-sm">
             {feedback.usedHighlights?.map((item) => (
               <li key={item.substring} className="flex items-center gap-2 text-stone-800">
@@ -251,7 +247,7 @@ export default function SpeakingFeedbackDetails({
               </li>
             ))}
           </ul>
-        </section>
+        </details>
       )}
 
       {/* 3. Practise these sounds (folded, <= 2 common B1-B2 wordlist words) */}

@@ -1,21 +1,26 @@
 'use client';
 
-import { useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { CheckCircle2, RotateCcw, Sparkles } from 'lucide-react';
+import { CheckCircle2, Clock, RotateCcw, Sparkles } from 'lucide-react';
 import { computeWordDiff, type DiffToken } from '@/lib/b1b2/diff';
-import { previewFsrsIntervals, type ReviewGrade } from '@/lib/b1b2/fsrs';
-import { canUpgradeToEasy, gradeForTypedAnswer, type planQueue } from '@/lib/b1b2/review-queue.mjs';
+import { gradeLabel, type ReviewGrade } from '@/lib/b1b2/fsrs';
+import {
+  SESSION_END_MESSAGE,
+  SESSION_SECONDS,
+  canUpgradeToEasy,
+  finishedLabel,
+  gradeForTypedAnswer,
+  requeueAfterAgain,
+  timeLeftLabel,
+  type planQueue,
+} from '@/lib/b1b2/review-queue.mjs';
+import { cardSeconds as clockCardSeconds, hasSessionEnded, nowMs, secondsSince } from '@/lib/b1b2/review-clock.mjs';
 import { REVIEW_QUESTION_PREFIX } from '@/lib/b1b2/review-card-format.mjs';
 import type { ReviewQueueCard } from '@/lib/b1b2/types';
 import ReviewExtraPractice, { HighlightedCollocation } from './ReviewExtraPractice';
 
-const SELF_GRADES: { grade: ReviewGrade; label: string }[] = [
-  { grade: 'again', label: 'Again' },
-  { grade: 'hard', label: 'Hard' },
-  { grade: 'good', label: 'Good' },
-  { grade: 'easy', label: 'Easy' },
-];
+const SELF_GRADES: ReviewGrade[] = ['again', 'hard', 'good', 'easy'];
 
 type Plan = ReturnType<typeof planQueue>;
 
@@ -34,6 +39,12 @@ interface CheckRewriteResponse {
   error?: string;
 }
 
+interface GradeResponse {
+  finished?: boolean;
+  repeatInSession?: boolean;
+  error?: string;
+}
+
 /**
  * The Review page.
  *
@@ -41,11 +52,15 @@ interface CheckRewriteResponse {
  * something to mark:
  *
  * - a wrong typed answer is Again, and there is no way to upgrade it;
- * - a right typed answer is Good, and Easy is offered as a deliberate choice;
+ * - a right typed answer is Good ("one more check in a week"), and Easy
+ *   ("finished") is offered as a deliberate choice;
  * - a card with no typed answer keeps all four buttons.
  *
- * The daily allowance is decided on the server and passed in, so a reload does
- * not hand out a fresh twenty. "Review more" lifts the cap for this sitting.
+ * The sitting has three limits, all decided on the server and passed in as
+ * `plan`: 20 cards a day, 10 new cards a day, and 15 minutes. The 15 minutes are
+ * real elapsed time: at the mark the learner finishes the card in front of them
+ * and then the sitting ends, whatever the estimate said. Cards not reached keep
+ * their due date, so nothing is penalised.
  */
 export default function ErrorReviewStudio({
   initialCards,
@@ -61,22 +76,41 @@ export default function ErrorReviewStudio({
   const [revealed, setRevealed] = useState(false);
   const [checkResult, setCheckResult] = useState<CheckRewriteResponse | null>(null);
   const [checking, setChecking] = useState(false);
-  const [reviewed, setReviewed] = useState(0);
-  const [masteredCount, setMasteredCount] = useState(0);
+  // Cards graded today, from the server's count plus this sitting.
+  const [finishedCount, setFinishedCount] = useState(plan.reviewedToday);
+  // Cards that will not come back: Easy, or Good at the one-more check.
+  const [doneForGood, setDoneForGood] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [reviewMore, setReviewMore] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
+  const [elapsed, setElapsed] = useState(0);
+  const [endedByTime, setEndedByTime] = useState(false);
 
-  const finished = index >= cards.length;
+  // The sitting starts when the first card is on screen. The refs are filled in
+  // by the effect below, never during render: reading the wall clock while
+  // rendering is what makes a component's output unstable.
+  const startedAt = useRef<number>(0);
+  const cardShownAt = useRef<number>(0);
+  const completed = index >= cards.length;
 
-  /**
-   * Lift the daily cap for this sitting.
-   *
-   * The cap is a server decision, so this re-requests the queue with the
-   * allowance waived rather than trusting a browser flag.
-   */
-  async function loadMore() {
+  useEffect(() => {
+    if (completed || endedByTime) return;
+    if (startedAt.current === 0) {
+      startedAt.current = nowMs();
+      cardShownAt.current = startedAt.current;
+    }
+    const timer = setInterval(() => {
+      setElapsed(secondsSince(startedAt.current));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [completed, endedByTime]);
+
+  const secondsLeft = Math.max(0, SESSION_SECONDS - elapsed);
+  const timeUp = elapsed >= SESSION_SECONDS;
+
+  /** Lift the daily cap for this sitting. The 15 minutes still apply. */
+  const loadMore = useCallback(async () => {
     setLoadingMore(true);
     setError('');
     try {
@@ -89,39 +123,46 @@ export default function ErrorReviewStudio({
         return;
       }
       const extra = data.cards ?? [];
+      setReviewMore(true);
       if (extra.length === 0) {
-        setReviewMore(true);
         router.refresh();
         return;
       }
       setCards(extra);
       setIndex(0);
-      setReviewMore(true);
+      startedAt.current = nowMs();
+      cardShownAt.current = startedAt.current;
+      setElapsed(0);
+      setEndedByTime(false);
     } catch (err) {
       console.error('[review] load more failed:', err);
       setError('We could not load your cards. Please try again.');
     } finally {
       setLoadingMore(false);
     }
-  }
+  }, [router]);
 
-  // Done for today: either the cap is reached, or the queue is empty.
-  if (finished) {
-    const cappedOut = plan.capReached || plan.remaining > 0;
+  // Done: the cards are used up, the 15 minutes are gone, or there was nothing
+  // to do in the first place.
+  if (completed || endedByTime) {
+    const moreWaiting = plan.remaining > 0;
     return (
       <section className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-6 text-center">
         <CheckCircle2 className="mx-auto h-7 w-7 text-emerald-700" />
         <h3 className="mt-2 font-serif text-lg font-bold text-emerald-950">
-          Well done! That&rsquo;s today&rsquo;s review.
+          {endedByTime ? 'Good work!' : 'Well done! That\u2019s today\u2019s review.'}
         </h3>
         <p className="mt-1 text-sm text-emerald-800">
-          {reviewed > 0
-            ? `You reviewed ${reviewed} card${reviewed === 1 ? '' : 's'}${masteredCount ? ` and mastered ${masteredCount}` : ''}. The rest will come back another day.`
-            : cappedOut
-              ? 'You have already done your cards today. Anything still due will be waiting tomorrow.'
-              : 'Nothing to practise today. Come back tomorrow!'}
+          {endedByTime
+            ? SESSION_END_MESSAGE
+            : finishedCount > 0
+              ? `You finished ${finishedCount} card${finishedCount === 1 ? '' : 's'} today${doneForGood > 0 ? `, and ${doneForGood} ${doneForGood === 1 ? 'is' : 'are'} done for good` : ''}. The rest will come back another day.`
+              : moreWaiting
+                ? 'You have already done your cards today. Anything still due will be waiting tomorrow.'
+                : 'Nothing to practise today. Come back tomorrow!'}
         </p>
-        {plan.canReviewMore && !reviewMore && (
+        <p className="mt-2 text-xs font-semibold text-emerald-900">{finishedLabel(finishedCount)}</p>
+        {plan.canReviewMore && !reviewMore && !timeUp && (
           <button
             type="button"
             disabled={loadingMore}
@@ -137,10 +178,31 @@ export default function ErrorReviewStudio({
   }
 
   const card = cards[index];
-  const hints = previewFsrsIntervals(card);
+  const atCheck = Boolean(card.check_due_at);
   // A reveal has no mark to report; a real attempt does. `fixed` is the field the
   // route actually sends, so it is what decides whether marking sets the rating.
   const typedResult = Boolean(checkResult && 'fixed' in checkResult);
+
+  /** Seconds spent on the card in front of the learner. */
+  function elapsedOnCard() {
+    return clockCardSeconds(cardShownAt.current);
+  }
+
+  function resetCardClock() {
+    cardShownAt.current = nowMs();
+  }
+
+  /**
+   * The learner always finishes the card in front of them; then the clock wins.
+   * Returns true when the sitting is over, so the caller can stop advancing.
+   */
+  function endIfTimeUp() {
+    if (startedAt.current > 0 && hasSessionEnded(startedAt.current)) {
+      setEndedByTime(true);
+      return true;
+    }
+    return false;
+  }
 
   async function revealWithoutTrying() {
     setError('');
@@ -189,7 +251,6 @@ export default function ErrorReviewStudio({
       }
 
       setCheckResult(data);
-      if (data.mastered) setMasteredCount((n) => n + 1);
       setRevealed(true);
     } catch (err) {
       console.error('[review] check failed:', err);
@@ -200,30 +261,60 @@ export default function ErrorReviewStudio({
     }
   }
 
-  function advanceNext() {
-    setReviewed((n) => n + 1);
-    setIndex((i) => i + 1);
+  function clearCardState() {
     setAttempt('');
     setRevealed(false);
     setCheckResult(null);
     setError('');
+    resetCardClock();
+  }
+
+  /** Move to the next card, ending the sitting if the 15 minutes are up. */
+  function advanceNext() {
+    // The card just answered is done; the next one only appears if there is
+    // time left, which is what "finish the current card, then stop" means.
+    const over = endIfTimeUp();
+    clearCardState();
+    if (!over) setIndex((i) => i + 1);
   }
 
   async function gradeCard(grade: ReviewGrade) {
     setBusy(true);
     setError('');
+    const seconds = elapsedOnCard();
     try {
       const res = await fetch('/api/srs/review', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ cardId: card.id, cardType: card.type, grade }),
+        body: JSON.stringify({ cardId: card.id, cardType: card.type, grade, seconds }),
       });
-      const data = (await res.json().catch(() => ({}))) as { error?: string };
+      const data = (await res.json().catch(() => ({}))) as GradeResponse;
       if (!res.ok) {
         console.error('[review] save failed:', data.error ?? res.status);
         setError(data.error || 'We could not check your answer. Please try again.');
         return;
       }
+
+      setFinishedCount((n) => n + 1);
+
+      // A finished card leaves the sitting for good; it does not come back.
+      if (data.finished) {
+        setDoneForGood((n) => n + 1);
+        setCards((current) => current.filter((_, position) => position !== index));
+        clearCardState();
+        // The next card slides into this index; if there is none, the sitting
+        // ends and the completed branch renders.
+        endIfTimeUp();
+        return;
+      }
+
+      // Again brings the same card back later in this sitting, a few cards on.
+      if (data.repeatInSession) {
+        setCards((current) => requeueAfterAgain(current, index) as ReviewQueueCard[]);
+        clearCardState();
+        return;
+      }
+
       advanceNext();
     } catch (err) {
       console.error('[review] save failed:', err);
@@ -250,8 +341,7 @@ export default function ErrorReviewStudio({
     card.type === 'error' ? computeWordDiff(card.prompt_sentence, card.corrected_sentence) : [];
 
   const checkedTarget = checkResult ? checkResult.correctedSentence : '';
-  const displayTargetSentence =
-    card.type === 'error' ? (checkedTarget || card.corrected_sentence) : '';
+  const displayTargetSentence = card.type === 'error' ? (checkedTarget || card.corrected_sentence) : '';
   const displayExplanation =
     card.type === 'error' ? (errorMeta?.rule?.reason || checkResult?.explanation || card.explanation) : '';
   const ruleExamples = errorMeta?.rule?.examples ?? [];
@@ -275,6 +365,8 @@ export default function ErrorReviewStudio({
         ? 'Complete the sentence without hints:'
         : 'Fix this sentence without hints:';
 
+  const buttonLabel = (grade: ReviewGrade) => gradeLabel(grade, { atCheck });
+
   return (
     <section className="rounded-2xl border border-indigo-200 bg-white p-6 shadow-2xs">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -288,11 +380,23 @@ export default function ErrorReviewStudio({
               {isQuestion ? 'Question' : hasChoices ? 'Choose the right form' : card.card_format === 'cloze' ? 'Complete the sentence' : 'Sentence fix'}
             </span>
           )}
+          {atCheck && (
+            <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold uppercase text-amber-900">
+              One more check
+            </span>
+          )}
           <span className="text-xs text-stone-500">
             Card {index + 1} / {cards.length}
           </span>
         </div>
-        <span className="text-xs text-stone-500">{plan.summary}</span>
+        <div className="flex flex-wrap items-center gap-2 text-xs text-stone-500">
+          <span className="inline-flex items-center gap-1 font-semibold text-stone-700">
+            <Clock className="h-3.5 w-3.5" />
+            {timeLeftLabel(secondsLeft)}
+          </span>
+          <span aria-hidden>·</span>
+          <span>{finishedLabel(finishedCount)}</span>
+        </div>
       </div>
 
       <div className="mt-4 space-y-3 rounded-xl border border-stone-200 bg-stone-50/70 p-4">
@@ -448,32 +552,20 @@ export default function ErrorReviewStudio({
               </>
             )}
 
-            {card.type === 'error' && checkResult?.fixed && checkResult.mastered && (
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-900">
+            {card.type === 'error' && checkResult?.fixed && (
+              <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-900">
                 <span className="inline-flex items-center gap-1.5">
                   <Sparkles className="h-3.5 w-3.5 text-emerald-700" />
                   <span>
-                    {isQuestion ? 'Well done! You answered without help.' : 'Well done! You fixed it without help.'} This card is finished (+{checkResult.xpAwarded} XP).
+                    {isQuestion ? 'Well done! You answered without help.' : 'Well done! You fixed it without help.'}
                     {checkResult.reason ? ` ${checkResult.reason}` : ''}
                   </span>
                 </span>
-                <button
-                  type="button"
-                  onClick={advanceNext}
-                  className="rounded-lg bg-emerald-700 px-3 py-1 text-xs font-semibold text-white hover:bg-emerald-800"
-                >
-                  Next card →
-                </button>
               </div>
             )}
 
-            {card.type === 'error' && !(checkResult?.fixed && checkResult.mastered) && (
+            {card.type === 'error' && !checkResult?.fixed && (
               <>
-                {checkResult?.blockedByRecentReveal && (
-                  <p className="text-xs font-semibold text-amber-800">
-                    You used a hint, so this one is not mastered yet.
-                  </p>
-                )}
                 {attempt.trim() && (
                   <p className="text-xs font-semibold text-amber-800">
                     Your answer: &ldquo;{attempt.trim()}&rdquo;
@@ -562,13 +654,17 @@ export default function ErrorReviewStudio({
               - typed and marked: Again (wrong) or Good/Easy (right). No Hard,
                 and no way up from a wrong answer.
               - not typed, or answered only by recall: the four self-ratings.
+              Each button says what happens next, in plain words.
             */}
             {card.type === 'error' && typedResult ? (
               <div>
                 {checkResult?.fixed ? (
                   <>
                     <p className="mb-2 text-sm font-semibold text-emerald-900">
-                      That is right. This card moves on as <strong>Good</strong>.
+                      That is right.{' '}
+                      {atCheck
+                        ? 'This was your one more check, so the card is finished.'
+                        : 'This card comes back once more in about a week.'}
                     </p>
                     <div className="flex flex-wrap gap-2">
                       <button
@@ -577,7 +673,7 @@ export default function ErrorReviewStudio({
                         onClick={() => void gradeFromMarking(false)}
                         className="rounded-xl bg-indigo-700 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-800 disabled:opacity-50"
                       >
-                        Good · {hints.good}
+                        {buttonLabel('good')}
                       </button>
                       {canUpgradeToEasy({ correct: true }) && (
                         <button
@@ -586,7 +682,7 @@ export default function ErrorReviewStudio({
                           onClick={() => void gradeFromMarking(true)}
                           className="rounded-xl border border-indigo-300 bg-white px-4 py-2 text-xs font-semibold text-indigo-800 hover:bg-indigo-50 disabled:opacity-50"
                         >
-                          Easy · {hints.easy}
+                          {buttonLabel('easy')}
                         </button>
                       )}
                     </div>
@@ -594,7 +690,7 @@ export default function ErrorReviewStudio({
                 ) : (
                   <>
                     <p className="mb-2 text-sm font-semibold text-amber-900">
-                      Not this time. This card comes back as <strong>Again</strong>.
+                      Not this time. This card comes back later today.
                     </p>
                     <button
                       type="button"
@@ -602,38 +698,40 @@ export default function ErrorReviewStudio({
                       onClick={() => void gradeFromMarking(false)}
                       className="rounded-xl bg-indigo-700 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-800 disabled:opacity-50"
                     >
-                      Again · {hints.again}
+                      {buttonLabel('again')}
                     </button>
                   </>
                 )}
               </div>
             ) : (
-              !(card.type === 'error' && checkResult?.fixed && checkResult.mastered) && (
-                <div>
-                  <p className="mb-2 text-sm font-semibold">
-                    How well did you remember it? Again = I forgot. Easy = I knew it at once.
-                  </p>
-                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                    {SELF_GRADES.map((g) => (
-                      <button
-                        key={g.grade}
-                        type="button"
-                        disabled={busy}
-                        onClick={() => void gradeCard(g.grade)}
-                        className="rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs font-semibold text-stone-800 transition hover:border-indigo-500 hover:bg-indigo-50 disabled:opacity-50"
-                      >
-                        {g.label}
-                        <span className="mt-0.5 block text-[10px] font-normal text-stone-500">{hints[g.grade]}</span>
-                      </button>
-                    ))}
-                  </div>
+              <div>
+                <p className="mb-2 text-sm font-semibold">
+                  How well did you remember it? Again = I forgot. Easy = I knew it at once.
+                </p>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  {SELF_GRADES.map((grade) => (
+                    <button
+                      key={grade}
+                      type="button"
+                      disabled={busy}
+                      onClick={() => void gradeCard(grade)}
+                      className="rounded-xl border border-stone-200 bg-white px-3 py-2 text-left text-xs font-semibold text-stone-800 transition hover:border-indigo-500 hover:bg-indigo-50 disabled:opacity-50"
+                    >
+                      {buttonLabel(grade)}
+                    </button>
+                  ))}
                 </div>
-              )
+              </div>
             )}
           </div>
         )}
       </div>
 
+      {timeUp && !busy && (
+        <p className="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-900">
+          That&rsquo;s the 15 minutes. Finish this card and the rest will wait for tomorrow.
+        </p>
+      )}
       {error && <p className="mt-3 text-xs font-medium text-rose-700">{error}</p>}
     </section>
   );

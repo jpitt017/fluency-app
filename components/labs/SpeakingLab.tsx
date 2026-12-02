@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { LessonLabContext } from './LessonLabContext';
 import SpeakingFeedbackDetails from '@/components/b1b2/SpeakingFeedbackDetails';
 import type { ShortSpeakingFeedback } from '@/lib/b1b2/speaking-feedback.mjs';
+import { browserDeletionGeneration, DELETION_EPOCH_HEADER } from '@/lib/b1b2/deletion-epoch.mjs';
 
 interface SpeakingFeedback extends ShortSpeakingFeedback {
   attemptId?: string | null;
@@ -43,6 +44,13 @@ export default function SpeakingLab({
   const [isStarting, setIsStarting] = useState(false);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [feedback, setFeedback] = useState<SpeakingFeedback | null>(null);
+  const [hasSeenFeedback, setHasSeenFeedback] = useState(false);
+  const feedbackStartRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (!feedback) return;
+    feedbackStartRef.current?.scrollIntoView({ block: 'start' });
+    feedbackStartRef.current?.focus({ preventScroll: true });
+  }, [feedback]);
   const [recordingUrl, setRecordingUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
@@ -110,7 +118,7 @@ export default function SpeakingLab({
     audioContextRef.current = null;
   }
 
-  async function evaluateAudio(blob: Blob) {
+  async function evaluateAudio(blob: Blob, generation: string) {
     setIsAnalyzing(true);
     setError(null);
     try {
@@ -124,16 +132,15 @@ export default function SpeakingLab({
         lessonContext?.prompt ?? speakingFocus ?? 'General B1 → B2 English speaking practice',
       );
       form.set('targetPhrase', [...(lessonContext?.targetGrammar ?? []), ...languages].join(', '));
-      const response = await fetch('/api/speaking/evaluate', { method: 'POST', body: form });
-      const data = (await response.json().catch(() => null)) as
-        | (SpeakingFeedback & { error?: string })
-        | null;
+      const response = await fetch('/api/speaking/evaluate', { method: 'POST', headers: { [DELETION_EPOCH_HEADER]: generation }, body: form });
+      const data = (await response.json().catch(() => null)) as (SpeakingFeedback & { error?: string }) | null;
       if (!response.ok || !data) {
         console.error('[speaking] evaluation failed:', data?.error ?? response.status);
         setError(data?.error || 'We could not check your work. Please try again.');
         return;
       }
       setFeedback(data);
+      setHasSeenFeedback(true);
       lessonContext?.onComplete?.({ transcript: data.transcript, passed: data.passed });
     } catch (caught) {
       console.error('[speaking] evaluation failed:', caught);
@@ -145,6 +152,7 @@ export default function SpeakingLab({
 
   async function startRecording() {
     if (startingRef.current || mediaRecorderRef.current?.state === 'recording') return;
+    const deletionEpoch = browserDeletionGeneration();
     setError(null);
     setFeedback(null);
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
@@ -189,7 +197,7 @@ export default function SpeakingLab({
         if (typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {
           setRecordingUrl(URL.createObjectURL(recordedBlob));
         }
-        await evaluateAudio(recordedBlob);
+        await evaluateAudio(recordedBlob, deletionEpoch);
       };
       recorder.start();
       setIsRecording(true);
@@ -268,7 +276,7 @@ export default function SpeakingLab({
       )}
 
       {(!feedback || isRecording || isAnalyzing || isStarting) && (
-        <div className="flex flex-wrap items-center gap-4">
+        <div className={`flex flex-wrap items-center gap-4 ${hasSeenFeedback ? 'max-sm:hidden' : ''}`}>
           {!isRecording ? (
             <button
               type="button"
@@ -313,13 +321,13 @@ export default function SpeakingLab({
       )}
 
       {exampleText && showExampleFirst && (
-        <section className="space-y-2 rounded-xl border border-emerald-200 bg-emerald-50/50 p-4">
-          <h3 className="font-semibold">Another example</h3>
+        <details className="space-y-2 rounded-xl border border-emerald-200 bg-emerald-50/50 p-4">
+          <summary className="font-semibold">Another example</summary>
           {feedback?.examplePromptMessage && (
             <p className="text-xs font-semibold text-amber-900">{feedback.examplePromptMessage}</p>
           )}
           <p className="whitespace-pre-line text-sm">{exampleText}</p>
-        </section>
+        </details>
       )}
 
       {feedback && (
@@ -345,6 +353,7 @@ export default function SpeakingLab({
               />
             </div>
           )}
+          <div ref={feedbackStartRef} tabIndex={-1} className="scroll-mt-2 outline-none">
           <SpeakingFeedbackDetails
             feedback={feedback}
             showImprovedInline
@@ -352,7 +361,7 @@ export default function SpeakingLab({
             ttsId={feedback.attemptId ?? null}
             afterNextStep={
               !isRecording && !isAnalyzing && !isStarting ? (
-                <div className="pt-1">
+                <div className="hidden pt-1 sm:block">
                   <button
                     type="button"
                     onClick={startRecording}
@@ -364,6 +373,13 @@ export default function SpeakingLab({
               ) : null
             }
           />
+          </div>
+        </div>
+      )}
+
+      {hasSeenFeedback && (
+        <div className="fixed inset-x-0 bottom-0 z-50 border-t border-stone-200 bg-white px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-lg sm:hidden">
+          <button type="button" onClick={isRecording ? stopRecording : startRecording} disabled={isAnalyzing || isStarting} className="min-h-11 rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{isRecording ? 'Stop recording' : isAnalyzing ? 'Checking…' : isStarting ? 'Starting…' : 'Record again'}</button>
         </div>
       )}
 

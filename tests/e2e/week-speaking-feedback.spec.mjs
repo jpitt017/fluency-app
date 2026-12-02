@@ -36,6 +36,7 @@ async function fakeMicrophone(page) {
 
 /** Keep real capture, storage, RLS and SQL; stub only the paid provider check. */
 async function fakeChecks(page, admin, userId, responses = []) {
+  const diagnostics = [];
   await page.route('**/api/week/speaking/check', async (route) => {
     const { takeId } = route.request().postDataJSON();
     const next = responses.shift();
@@ -44,7 +45,10 @@ async function fakeChecks(page, admin, userId, responses = []) {
     if (take.error) throw take.error;
     const checkId = randomUUID();
     const reserved = await admin.rpc('reserve_week_speaking_check', { p_user_id: userId, p_take_id: takeId, p_check_id: checkId });
-    if (reserved.error) return route.fulfill({ status: 409, json: { error: 'No checks remain.' } });
+    if (reserved.error) {
+      diagnostics.push({ step: 'reserve-check', code: reserved.error.code, message: reserved.error.message });
+      return route.fulfill({ status: 409, json: { error: 'No checks remain.' } });
+    }
     if (next === 'failed') {
       const failed = await admin.rpc('finish_week_speaking_check', {
         p_user_id: userId, p_check_id: checkId, p_status: 'failed', p_transcript: null, p_feedback: null,
@@ -83,6 +87,7 @@ async function fakeChecks(page, admin, userId, responses = []) {
     if (finished.error || !finished.data) throw finished.error || new Error('Could not finish the fake check');
     await route.fulfill({ status: 200, json: { ...feedback, takeId, weekRecorded: take.data.kind === 'first' ? true : null } });
   });
+  return diagnostics;
 }
 
 async function record(page, buttonName) {
@@ -99,7 +104,11 @@ test('weekly versions, model, phrase card, three comparisons and deletion surviv
   try {
     await fakeMicrophone(page);
     await signInExistingLearner(page, learner);
-    await fakeChecks(page, admin, learner.id);
+    const checkDiagnostics = await fakeChecks(page, admin, learner.id);
+    const captureStatuses = [];
+    page.on('response', (response) => {
+      if (response.url().endsWith('/api/week/speaking/capture')) captureStatuses.push(response.status());
+    });
     await page.goto('/week/1');
     await openWeekTask(page, 'speaking-practice');
     await expect(page.getByRole('heading', { name: '3. Your answer, improved' })).toHaveCount(0);
@@ -152,8 +161,16 @@ test('weekly versions, model, phrase card, three comparisons and deletion surviv
 
     for (const index of [1, 2, 3]) {
       await record(page, `Record try ${index}`);
-      await expect(page.getByRole('heading', { name: `Try ${index}`, exact: true })).toBeVisible();
+      try {
+        await expect(page.getByRole('heading', { name: `Try ${index}`, exact: true })).toBeVisible();
+      } catch (error) {
+        const takes = await admin.from('week_speaking_takes').select('kind,sequence,status').eq('user_id', learner.id);
+        const flows = await admin.from('week_speaking_flows').select('retry_count,checks_used,active_upload_id,active_check_id').eq('user_id', learner.id);
+        const alerts = await page.getByRole('alert').allTextContents();
+        throw new Error(`Try ${index} unavailable; takes=${JSON.stringify(takes.data)}, flows=${JSON.stringify(flows.data)}, alerts=${JSON.stringify(alerts)}, captureStatuses=${JSON.stringify(captureStatuses)}, checkErrors=${JSON.stringify(checkDiagnostics)}`, { cause: error });
+      }
       const comparison = page.getByLabel(`Compare try ${index} with the previous recording`);
+      await comparison.locator('summary').click();
       const previousPhrase = index === 1 ? 'none found' : index === 2 ? "Since then, I've" : "Since then, I've · When I look back on";
       const nextPhrase = index === 2 ? "Since then, I've · When I look back on" : "Since then, I've";
       const previousSeconds = index === 1 ? 33 : 30 + index - 1;
@@ -168,7 +185,7 @@ test('weekly versions, model, phrase card, three comparisons and deletion surviv
     await expect(page.getByText('You have recorded all three tries.')).toBeVisible();
     await page.reload();
     await openWeekTask(page, 'speaking-practice');
-    await expect(page.getByText('Checks left: 1')).toBeVisible();
+    await expect(page.getByText('Checks left: 1').first()).toBeVisible();
     const allTakes = await admin.from('week_speaking_takes').select('id,recording_path,kind').eq('user_id', learner.id);
     expect(allTakes.data).toHaveLength(6);
     const html = await page.content();
@@ -212,16 +229,16 @@ test('saved recordings recover from quota, provider and retry-check errors after
 
     await page.getByRole('button', { name: 'Keep and check this recording' }).click();
     await expect(page.getByRole('alert').filter({ hasText: 'Daily practice limit reached.' })).toBeVisible();
-    await expect(page.getByText('Checks left: 5')).toBeVisible();
+    await expect(page.getByText('Checks left: 5').first()).toBeVisible();
     await page.reload();
     await openWeekTask(page, 'speaking-practice');
     await expect(page.getByRole('button', { name: 'Keep and check this recording' })).toBeEnabled();
     await page.getByRole('button', { name: 'Keep and check this recording' }).click();
     await expect(page.getByRole('alert').filter({ hasText: 'The check is unavailable.' })).toBeVisible();
-    await expect(page.getByText('Checks left: 4')).toBeVisible();
+    await expect(page.getByText('Checks left: 4').first()).toBeVisible();
     await page.getByRole('button', { name: 'Keep and check this recording' }).click();
     await expect(page.getByText('Your kept first recording counts for Week 1.')).toBeVisible();
-    await expect(page.getByText('Checks left: 3')).toBeVisible();
+    await expect(page.getByText('Checks left: 3').first()).toBeVisible();
 
     failCapture = true;
     await record(page, 'Record try 1');
@@ -230,12 +247,12 @@ test('saved recordings recover from quota, provider and retry-check errors after
     responses.push('failed');
     await record(page, 'Record try 1');
     await expect(page.getByRole('button', { name: 'Check your saved try' })).toBeVisible();
-    await expect(page.getByText('Checks left: 2')).toBeVisible();
+    await expect(page.getByText('Checks left: 2').first()).toBeVisible();
     await page.reload();
     await openWeekTask(page, 'speaking-practice');
     await page.getByRole('button', { name: 'Check your saved try' }).click();
     await expect(page.getByRole('heading', { name: 'Try 1', exact: true })).toBeVisible();
-    await expect(page.getByText('Checks left: 1')).toBeVisible();
+    await expect(page.getByText('Checks left: 1').first()).toBeVisible();
   } finally { await deleteTestUser(admin, learner.id); }
 });
 
@@ -277,5 +294,45 @@ test('the speaking lab shows recording, improved answer, one next step, Record a
     await lab.getByRole('button', { name: 'Stop recording' }).click();
     await expect(lab.getByLabel('Your recording of moved')).toBeVisible();
     expect(transcriptions).toBe(0); // sound comparison stays on-device
+  } finally { await deleteTestUser(admin, learner.id); }
+});
+
+test('phone feedback gets focus and keeps retry controls visible at 375px', async ({ page }) => {
+  test.skip(!canUseFixture, 'Isolated E2E Supabase admin credentials are unavailable.');
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width: 375, height: 812 });
+  const target = assertE2ESupabaseApiTarget();
+  const admin = createClient(target.projectUrl, target.serviceRoleKey, { auth: { persistSession: false } });
+  const learner = await createTestUser(admin, 'phone-speaking-feedback');
+  try {
+    await fakeMicrophone(page);
+    await signInExistingLearner(page, learner);
+    await fakeChecks(page, admin, learner.id);
+    await page.goto('/week/1');
+    await openWeekTask(page, 'speaking-practice');
+    await record(page, 'Start recording');
+    await expect(page.getByRole('button', { name: 'Keep and check this recording' })).toBeVisible();
+    await page.getByRole('button', { name: 'Keep and check this recording' }).click();
+    const card = page.getByTestId('improved-answer-card').first();
+    await expect(card).toBeVisible();
+    await expect.poll(() => card.evaluate((el) => el.closest('[tabindex="-1"]') === document.activeElement)).toBe(true);
+    const rect = await card.boundingBox();
+    expect(rect.y).toBeGreaterThanOrEqual(0);
+    expect(rect.y).toBeLessThan(40);
+    await expect(page.getByRole('heading', { name: 'One thing to try next time' }).first()).toBeVisible();
+    for (const text of ['Practise these sounds', 'Your transcript']) {
+      const details = page.locator('details').filter({ has: page.locator('summary', { hasText: text }) }).first();
+      await expect(details).not.toHaveAttribute('open', '');
+    }
+    const controls = page.getByLabel('Speaking recording controls');
+    await expect(controls.getByText('Checks left: 4')).toBeVisible();
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await expect(controls.getByRole('button', { name: 'Record again' })).toBeVisible();
+    const bar = await controls.boundingBox();
+    expect(bar.y + bar.height).toBeLessThanOrEqual(812);
+    await controls.getByRole('button', { name: 'Record again' }).click();
+    await controls.getByRole('button', { name: 'Stop recording' }).click();
+    await expect(page.getByRole('heading', { name: 'Try 1', exact: true })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   } finally { await deleteTestUser(admin, learner.id); }
 });

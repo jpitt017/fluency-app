@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { ACTION_BUTTON_CLASS } from '@/lib/curriculum/week-tasks.mjs';
@@ -10,6 +10,7 @@ import { OptionalPart1Questions, OptionalPart3And4 } from './WeekSpeakingParts';
 import WeekSpeakingRecordings, { type WeekSpeakingRecordingLink } from './WeekSpeakingRecordings';
 import { phrasesUsed, splitHighlightedText } from '@/lib/curriculum/speaking-support.mjs';
 import type { SpeakingParts } from '@/lib/curriculum/details';
+import { browserDeletionGeneration, DELETION_EPOCH_HEADER } from '@/lib/b1b2/deletion-epoch.mjs';
 import type { ModelPart, WeekTake } from '@/lib/curriculum/week-speaking-support';
 
 type Model = { text: string; audioUrl: string | null; parts: ModelPart[] };
@@ -75,11 +76,11 @@ function Comparison({
       ? take.feedback.cuePoints.map((item) => item.label).join(' · ') || 'none found'
       : 'not available';
   return (
-    <div
+    <details
       className="space-y-1 rounded-lg bg-indigo-50 p-3 text-sm"
       aria-label={`Compare try ${after.sequence} with the previous recording`}
     >
-      <p className="font-semibold">Compared with your previous recording</p>
+      <summary className="cursor-pointer font-semibold">Compared with your previous recording</summary>
       <p>
         <strong>Phrases found:</strong> {listPhrases(before)} → {listPhrases(after)}
       </p>
@@ -89,19 +90,17 @@ function Comparison({
       <p>
         <strong>Cue-card points found:</strong> {points(before)} → {points(after)}
       </p>
-    </div>
+    </details>
   );
 }
 
 function AnotherExampleBlock({
   model,
   usefulPhrases,
-  expandedFirst,
   promptMessage,
 }: {
   model: Model;
   usefulPhrases: string[];
-  expandedFirst: boolean;
   promptMessage?: string | null;
 }) {
   const [scriptShown, setScriptShown] = useState(false);
@@ -143,15 +142,6 @@ function AnotherExampleBlock({
     </div>
   );
 
-  if (expandedFirst) {
-    return (
-      <div className="space-y-2 rounded-xl border border-emerald-200 bg-emerald-50/60 p-4">
-        <h4 className="font-semibold text-emerald-950">Another example</h4>
-        {inner}
-      </div>
-    );
-  }
-
   return (
     <details className="rounded-xl border border-emerald-200 bg-emerald-50/40 p-4">
       <summary className="cursor-pointer text-sm font-semibold text-emerald-950">
@@ -185,24 +175,32 @@ export default function WeekSpeakingSupport(props: Props) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const router = useRouter();
+  const latestChecked = [...props.tries].reverse().find((take) => take.feedback) ?? (props.first?.feedback ? props.first : null);
+  const latestFeedbackKey = latestChecked?.id ?? null;
+  const previousFeedbackKey = useRef(latestFeedbackKey);
+  const feedbackStartRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (latestFeedbackKey && previousFeedbackKey.current !== latestFeedbackKey) {
+      feedbackStartRef.current?.scrollIntoView({ block: 'start' });
+      feedbackStartRef.current?.focus({ preventScroll: true });
+    }
+    previousFeedbackKey.current = latestFeedbackKey;
+  }, [latestFeedbackKey]);
   const checksRemaining = Math.max(0, 5 - props.checksUsed);
   const blocked = busy || props.pending || !signedIn || !props.available;
 
   const firstHighlights = first?.feedback?.highlights ?? [];
-  const takeWithYouChoices: Array<{ value: string; label: string }> =
-    firstHighlights.length > 0
-      ? firstHighlights.map((h) => ({
-          value: h.substring,
-          label: `${h.substring} (${h.label})`,
-        }))
-      : usefulPhrases.map((phrase) => ({ value: phrase, label: phrase }));
+  const takeWithYouChoices: Array<{ value: string; label: string }> = [
+    ...firstHighlights.map((h) => ({ value: h.substring, label: `${h.substring} (${h.label})` })),
+    ...usefulPhrases.filter((phrase) => !firstHighlights.some((h) => h.substring === phrase)).map((phrase) => ({ value: phrase, label: phrase })),
+  ];
   const comparisonPhrases =
     firstHighlights.length > 0 ? firstHighlights.map((h) => h.substring) : usefulPhrases;
 
-  async function check(takeId: string) {
+  async function check(takeId: string, generation = browserDeletionGeneration()) {
     const response = await fetch('/api/week/speaking/check', {
       method: 'POST',
-      headers: { 'content-type': 'application/json' },
+      headers: { 'content-type': 'application/json', [DELETION_EPOCH_HEADER]: generation },
       body: JSON.stringify({ takeId }),
     });
     const data = (await response.json()) as {
@@ -217,7 +215,8 @@ export default function WeekSpeakingSupport(props: Props) {
   async function save(
     blob: Blob,
     kind: 'first' | 'retry' | 'structure',
-    sourceTakeId?: string,
+    sourceTakeId: string | undefined,
+    generation: string,
   ): Promise<PracticeResult | null> {
     setBusy(true);
     setError('');
@@ -236,13 +235,13 @@ export default function WeekSpeakingSupport(props: Props) {
       );
       form.set('phrases', JSON.stringify(kind === 'retry' ? selected.filter(Boolean) : []));
       if (sourceTakeId) form.set('sourceTakeId', sourceTakeId);
-      const response = await fetch('/api/week/speaking/capture', { method: 'POST', body: form });
+      const response = await fetch('/api/week/speaking/capture', { method: 'POST', headers: { [DELETION_EPOCH_HEADER]: generation }, body: form });
       const data = (await response.json()) as { takeId?: string; error?: string };
       if (!response.ok || !data.takeId) {
         throw new Error(data.error || 'We could not save your recording.');
       }
       if (kind !== 'first') {
-        const checked = await check(data.takeId);
+        const checked = await check(data.takeId, generation);
         if (kind === 'structure' && checked.transcript && typeof checked.used === 'boolean') {
           return { transcript: checked.transcript, used: checked.used };
         }
@@ -294,12 +293,11 @@ export default function WeekSpeakingSupport(props: Props) {
   const needsCheck = lastTry?.status === 'ready' || lastTry?.status === 'checking';
   const chosen = selected.filter(Boolean);
   const showExampleFirst = Boolean(first?.feedback?.showExampleFirst);
-  const improvedResponse = first?.feedback?.improvedResponse;
 
   return (
     <section
       id="speaking-practice"
-      className="space-y-5 rounded-2xl border border-indigo-200 bg-white p-5 shadow-sm target:scroll-mt-20"
+      className="space-y-5 rounded-2xl border border-indigo-200 bg-white p-5 pb-24 shadow-sm target:scroll-mt-20 sm:pb-5"
       aria-labelledby="week-speaking-title"
     >
       <div>
@@ -387,7 +385,7 @@ export default function WeekSpeakingSupport(props: Props) {
                     : 'Start recording'
                 }
                 disabled={blocked || props.firstVersions >= 3 || !checksRemaining}
-                onRecorded={(blob) => void save(blob, 'first')}
+                onRecorded={(blob, generation) => void save(blob, 'first', undefined, generation)}
               />
               {first?.id && ['ready', 'checking'].includes(first.status) && (
                 <button
@@ -438,27 +436,31 @@ export default function WeekSpeakingSupport(props: Props) {
                 <AnotherExampleBlock
                   model={model}
                   usefulPhrases={usefulPhrases}
-                  expandedFirst
                   promptMessage={
                     first?.feedback?.examplePromptMessage ||
                     'Try again using this example to help you.'
                   }
                 />
-                {first && details(first, true)}
+                {first && <div ref={latestFeedbackKey === first.id ? feedbackStartRef : undefined} tabIndex={-1} className="scroll-mt-2 outline-none">{details(first, true)}</div>}
               </>
             ) : (
               <>
-                {first && details(first, true)}
+                {first && <div ref={latestFeedbackKey === first.id ? feedbackStartRef : undefined} tabIndex={-1} className="scroll-mt-2 outline-none">{details(first, true)}</div>}
                 <AnotherExampleBlock
                   model={model}
                   usefulPhrases={usefulPhrases}
-                  expandedFirst={!improvedResponse}
                 />
               </>
             )}
           </section>
         )}
 
+        {model && first?.feedback && (
+          <div className="fixed inset-x-0 bottom-0 z-50 flex items-center justify-between gap-3 border-t border-stone-200 bg-white px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-lg sm:hidden" aria-label="Speaking recording controls">
+            <span className="text-sm font-semibold">Checks left: {checksRemaining}</span>
+            <RecordButton label="Record again" disabled={blocked || !checksRemaining || props.retryCount >= 3 || Boolean(needsCheck && !lastTry?.canMoveOn)} onRecorded={(blob, generation) => void save(blob, 'retry', first.id ?? undefined, generation)} />
+          </div>
+        )}
         {model && (
           <section className="space-y-4 rounded-xl border border-amber-200 bg-amber-50/60 p-4">
             <h3 className="font-semibold">4. Record again · optional</h3>
@@ -523,11 +525,11 @@ export default function WeekSpeakingSupport(props: Props) {
                     <p className="text-sm">
                       The check failed. You can check this recording again, or record the next try. The unchecked recording stays saved.
                     </p>
-                    <RecordButton
+                    <div className="hidden sm:block"><RecordButton
                       label={`Record try ${props.retryCount + 1}`}
                       disabled={blocked}
-                      onRecorded={(blob) => void save(blob, 'retry', first?.id ?? undefined)}
-                    />
+                      onRecorded={(blob, generation) => void save(blob, 'retry', first?.id ?? undefined, generation)}
+                    /></div>
                   </>
                 )}
                 {!checksRemaining && (
@@ -535,11 +537,11 @@ export default function WeekSpeakingSupport(props: Props) {
                 )}
               </div>
             ) : props.retryCount < 3 && checksRemaining > 0 ? (
-              <RecordButton
+              <div className="hidden sm:block"><RecordButton
                 label={`Record try ${props.retryCount + 1}`}
                 disabled={blocked}
-                onRecorded={(blob) => void save(blob, 'retry', first?.id ?? undefined)}
-              />
+                onRecorded={(blob, generation) => void save(blob, 'retry', first?.id ?? undefined, generation)}
+              /></div>
             ) : (
               <p className="text-sm">
                 {checksRemaining === 0
@@ -553,7 +555,7 @@ export default function WeekSpeakingSupport(props: Props) {
                 {take.status !== 'checked' && (
                   <p className="text-sm">This saved recording has not been checked yet.</p>
                 )}
-                {take.feedback && details(take, true)}
+                {take.feedback && <div ref={latestFeedbackKey === take.id ? feedbackStartRef : undefined} tabIndex={-1} className="scroll-mt-2 outline-none">{details(take, true)}</div>}
                 {index === 0
                   ? first && (
                       <Comparison before={first} after={take} phrases={comparisonPhrases} />

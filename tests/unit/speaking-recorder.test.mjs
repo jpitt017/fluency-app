@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
+import * as deletionEpoch from '../../lib/b1b2/deletion-epoch.mjs';
 
 // Exercise the real component handlers with lightweight hooks and media fakes.
 // Permission promises can resolve after a user leaves; no browser or remote
@@ -66,6 +67,7 @@ function fixture(kind, { constructorFails = false } = {}) {
     'react/jsx-runtime': { jsx, jsxs: jsx, Fragment: Symbol('Fragment') },
     '@/lib/b1b2/speech': { speakPhrase() {}, playImprovedAnswerTts: async () => {} },
     '@/lib/b1b2/speaking-feedback.mjs': { structureUsed: () => false, cueChecklistFromEvidence: () => [] },
+    '@/lib/b1b2/deletion-epoch.mjs': deletionEpoch,
     '@/components/b1b2/SpeakingFeedbackDetails': { __esModule: true, default() {} },
     '@/components/b1b2/ImprovedAnswerCard': { __esModule: true, default() {} },
     './ImprovedAnswerCard': { __esModule: true, default() {} },

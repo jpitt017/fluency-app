@@ -1,3 +1,5 @@
+import { browserDeletionGeneration, DELETION_EPOCH_HEADER } from './deletion-epoch.mjs';
+
 export type AccentPreference = 'auto' | 'en-GB' | 'en-US' | 'en-AU';
 
 const ACCENT_TOKENS: { match: RegExp; lang: string; label: string }[] = [
@@ -160,6 +162,7 @@ export async function playImprovedAnswerTts(params: {
     try {
       const res = await fetch(
         `/api/speaking/improved-tts?kind=${encodeURIComponent(kind)}&id=${encodeURIComponent(id)}`,
+        { headers: { [DELETION_EPOCH_HEADER]: browserDeletionGeneration() }, cache: 'no-store' },
       );
       if (res.status === 200) {
         const blob = await res.blob();

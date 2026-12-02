@@ -15,6 +15,7 @@ import { practiceErrorCard } from '../../lib/curriculum/week-practice-review.mjs
 const url = process.env.E2E_SUPABASE_URL;
 const key = process.env.E2E_SUPABASE_SERVICE_ROLE_KEY;
 const details = JSON.parse(readFileSync(new URL('../../supabase-b1-b2/content/curriculum/weeks-01-04-details.json', import.meta.url)));
+const DAY_MS = 86_400_000;
 
 async function signIn(page, user) {
   await page.goto('/login');
@@ -183,7 +184,9 @@ test.describe('with a signed-in learner', () => {
       await page.getByLabel('Your corrected sentence').fill("I'm visiting my parents.");
       await checkInReview(page);
       await expect(page.getByText(/Well done! You fixed it without help/)).toBeVisible({ timeout: 20_000 });
-      await page.getByRole('button', { name: 'Next card →' }).click();
+      // Marking decides the grade; the learner still presses it, and the card
+      // moves on rather than disappearing.
+      await gradeInReview(page, /^Good/);
 
       await expect(page.getByText('Context:', { exact: false })).toContainText('Put the words in order: What time / you / usually / do / get home?');
       await expect(page.getByText('What time you usually do get home?', { exact: false })).toBeVisible();
@@ -212,20 +215,23 @@ test.describe('with a signed-in learner', () => {
       await signIn(page, user);
       await page.goto('/review');
 
-      // The line at the top: 20 cards, about 7 minutes (20 seconds a card). The
-      // match anchors at the start of the line: the queue may also hold vocabulary
-      // cards the app gave this learner, which correctly makes the count larger,
-      // but the number offered from the twenty seeded here must still be twenty.
-      // The page shows the same line twice: once as the header, once as the plan
-      // summary beside it. Either is fine, so take the first.
-      await expect(page.getByText(/^Today's review: 2\d cards, about \d+ minutes?$/).first()).toBeVisible();
-      const heading = await page.getByText(/^Today's review:/).first().innerText();
+      // The line at the top: the whole backlog waiting, and how much of it a day
+      // contains (a 15-minute sitting, not a card count). The match anchors at
+      // the start of the line: the queue may also hold vocabulary cards the app
+      // gave this learner, which correctly makes the count larger, but the
+      // twenty-three cards seeded here must all be in it.
+      await expect(page.getByText(/^You have \d+ cards waiting\. We.ll show you about 15 minutes a day\.$/)).toBeVisible();
+      const heading = await page.getByText(/^You have \d+ cards waiting/).innerText();
       // Plain JS, so no non-null assertion: .mjs is parsed by Node, not tsc.
-      const offeredMatch = heading.match(/(\d+) cards/);
-      expect(offeredMatch, `no card count in "${heading}"`).not.toBeNull();
-      const offered = Number(offeredMatch[1]);
-      expect(offered).toBeGreaterThanOrEqual(20);
+      const waitingMatch = heading.match(/(\d+) cards/);
+      expect(waitingMatch, `no card count in "${heading}"`).not.toBeNull();
+      const waiting = Number(waitingMatch[1]);
+      expect(waiting).toBeGreaterThanOrEqual(23);
+
+      // The sitting itself is time-boxed: 20 sentence cards at 45 seconds is
+      // exactly the 15 minutes, so today's slice stops at 20 of the 23.
       await expect(page.getByText(/^Card 1 \//)).toBeVisible();
+      await expect(page.getByText(/^Card 1 \/ 20$/)).toBeVisible();
 
       // Reaching the end offers the rest.
       const plan = await page.evaluate(async () => {
@@ -279,7 +285,7 @@ test.describe('with a signed-in learner', () => {
     }
   });
 
-  test('a weekly mistake makes the word due sooner, without a duplicate card', async ({ page }) => {
+  test('a weekly mistake is back tomorrow, and a right answer a week later, without a duplicate card', async ({ page }) => {
     test.setTimeout(180_000);
     const admin = createClient(url, key, { auth: { persistSession: false } });
     const user = await createTestUser(admin, 'week-review');
@@ -310,10 +316,15 @@ test.describe('with a signed-in learner', () => {
       const first = cards.data[0];
       const dueAfterMiss = new Date(first.due_at).getTime();
       expect(first.reps, 'the miss is recorded on the card').toBeGreaterThan(0);
-      // Again means it comes back very soon: within the hour, not in days.
-      // (A first-ever Again is 1 minute, so the lapses counter stays at 0: it
-      // counts forgetting a card that had been learned, which is not this.)
-      expect(dueAfterMiss - Date.now()).toBeLessThan(60 * 60_000);
+      // Again means the card comes back tomorrow, not in minutes: the sitting
+      // itself requeues it ("Again · later today") and the stored date is the
+      // next day's. So the first return is about 24 hours away, not hours.
+      const daysAfterMiss = (dueAfterMiss - Date.now()) / DAY_MS;
+      expect(daysAfterMiss).toBeGreaterThan(0.9);
+      expect(daysAfterMiss).toBeLessThan(1.1);
+      // A first-ever Again is a lapse of nothing: the counter only moves for a
+      // card that had been learned and then forgotten.
+      expect(first.lapses).toBe(0);
       expect(first.reps).toBe(1);
 
       // Answering the same word right must not create a second card.
@@ -331,8 +342,11 @@ test.describe('with a signed-in learner', () => {
       if (after.error) throw after.error;
       expect(after.data?.length, 'no duplicate card for the same word').toBe(1);
       expect(after.data[0].reps).toBeGreaterThan(first.reps);
-      // Good pushes it further out than Again did.
-      expect(new Date(after.data[0].due_at).getTime()).toBeGreaterThan(dueAfterMiss);
+      // Good pushes it further out than Again did: the miss is back tomorrow,
+      // the right answer leaves one more check about a week away.
+      const dueAfterRight = new Date(after.data[0].due_at).getTime();
+      expect(dueAfterRight).toBeGreaterThan(dueAfterMiss);
+      expect((dueAfterRight - Date.now()) / DAY_MS).toBeGreaterThan(6);
     } finally {
       await deleteTestUser(admin, user.id);
     }

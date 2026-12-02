@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createServerSupabase } from '@/utils/supabase/server';
 import { createAdminSupabase } from '@/utils/supabase/admin';
+import { requireUploadEpochForFencedRequest } from '@/lib/b1b2/deletion-generation.mjs';
 import { logAiRequest } from '@/lib/b1b2/observability';
 import {
   DAILY_TTS_LIMIT,
@@ -14,11 +15,10 @@ import {
 } from '@/lib/b1b2/improved-tts-config.mjs';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const BUCKET = 'speaking-recordings';
 const NO_STORE = { 'cache-control': 'private, no-store' };
 
 /**
- * Serves or generates-once British English TTS for a learner's saved
+ * Streams British English TTS for a learner's saved
  * "Your answer, improved", gated behind `IMPROVED_ANSWER_TTS_ENABLED` (off by default).
  *
  * - When `IMPROVED_ANSWER_TTS_ENABLED` is unset or not `'true'`/`'1'`, returns 204
@@ -58,6 +58,9 @@ export async function GET(req: NextRequest) {
     });
   }
 
+  try { await requireUploadEpochForFencedRequest(admin, req.headers); }
+  catch { return NextResponse.json({ error: 'Please refresh the page before playing audio.' }, { status: 409, headers: NO_STORE }); }
+
   const table = kind === 'attempt' ? 'speaking_attempts' : 'week_speaking_takes';
   const { data: row, error: readErr } = await admin
     .from(table)
@@ -78,27 +81,6 @@ export async function GET(req: NextRequest) {
     typeof feedback.improvedResponse === 'string' ? feedback.improvedResponse.trim() : '';
   if (!improvedResponse) {
     return new NextResponse(null, { status: 204, headers: NO_STORE });
-  }
-
-  const expectedPath = `${user.id}/tts/${kind}/${id}.mp3`;
-  const existingPath =
-    typeof feedback.ttsAudioPath === 'string' && feedback.ttsAudioPath === expectedPath
-      ? feedback.ttsAudioPath
-      : null;
-
-  if (existingPath) {
-    const cached = await admin.storage.from(BUCKET).download(existingPath);
-    if (!cached.error && cached.data) {
-      return new NextResponse(await cached.data.arrayBuffer(), {
-        status: 200,
-        headers: {
-          'content-type': 'audio/mpeg',
-          'cache-control': 'private, max-age=3600',
-          'X-TTS-Cache': 'HIT',
-          'X-TTS-Daily-Limit': String(DAILY_TTS_LIMIT),
-        },
-      });
-    }
   }
 
   const elevenKey = process.env.ELEVENLABS_API_KEY;
@@ -204,18 +186,6 @@ export async function GET(req: NextRequest) {
       return new NextResponse(null, { status: 204, headers: NO_STORE });
     }
 
-    const uploaded = await admin.storage.from(BUCKET).upload(expectedPath, mp3Bytes, {
-      contentType: 'audio/mpeg',
-      upsert: true,
-    });
-    if (!uploaded.error) {
-      await admin
-        .from(table)
-        .update({ feedback: { ...feedback, ttsAudioPath: expectedPath } })
-        .eq('id', id)
-        .eq('user_id', user.id);
-    }
-
     await logAiRequest(supabase, {
       endpoint: IMPROVED_TTS_ENDPOINT,
       model: ELEVEN_TTS_MODEL_ID,
@@ -231,8 +201,7 @@ export async function GET(req: NextRequest) {
       status: 200,
       headers: {
         'content-type': 'audio/mpeg',
-        'cache-control': 'private, max-age=3600',
-        'X-TTS-Cache': 'MISS',
+        ...NO_STORE,
         'X-TTS-Daily-Limit': String(DAILY_TTS_LIMIT),
         'X-TTS-Remaining-Day': String(remainingToday),
         'X-TTS-Monthly-Char-Limit': String(monthlyLimit),

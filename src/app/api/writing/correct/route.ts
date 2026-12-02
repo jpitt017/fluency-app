@@ -15,6 +15,7 @@ import { createGroqJsonCompletion } from '@/lib/b1b2/groq-json';
 import { logAiRequest } from '@/lib/b1b2/observability';
 import { providerFailureResponse } from '@/lib/b1b2/provider-failure-response';
 import { loadLearnerWeek, type LearnerWeek } from '@/lib/curriculum/learner-week';
+import { getWeek } from '@/lib/curriculum/syllabus';
 import { recordWeekSubmission } from '@/lib/curriculum/week-models';
 import { sanitizeLearnerText, wrapLearnerSubmission } from '@/lib/b1b2/prompt-guard';
 
@@ -265,6 +266,10 @@ ${wrapLearnerSubmission(text)}`;
         }
       }
 
+      // The week's grammar gets the first new Review card (requirement 3b).
+      const weekGrammar = Number.isInteger(body.weekNumber) && body.weekNumber
+        ? getWeek(body.weekNumber)?.mainGrammar ?? null
+        : null;
       await persistLearnerErrors(supabase, {
         userId: guard.userId,
         sourceType: 'writing',
@@ -272,6 +277,7 @@ ${wrapLearnerSubmission(text)}`;
         lessonId: lessonId || null,
         sourceText: text,
         sourceWordCount: wordCount,
+        weekGrammar,
         corrections: validated.corrections,
       });
     }

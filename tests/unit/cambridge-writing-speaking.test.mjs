@@ -10,6 +10,7 @@ import * as speakingFeedback from '../../lib/b1b2/speaking-feedback.mjs';
 import * as improvedTtsConfig from '../../lib/b1b2/improved-tts-config.mjs';
 import * as weekWritingSupport from '../../lib/curriculum/week-writing-support.mjs';
 import * as aiReviewCardFilter from '../../lib/b1b2/ai-review-card-filter.mjs';
+import * as reviewNewCards from '../../lib/curriculum/review-new-cards.mjs';
 import * as diffModule from '../../lib/b1b2/diff.ts';
 import { B1_SPEECH_RATE, SPEAKER_VOICES, VOICE_SETTINGS } from '../../scripts/lib/course-audio/tts.mjs';
 import { BENCHMARK_SENTENCES, LIVE_GROQ_MODEL, runLiveGroqSuite } from '../../scripts/eval-prompts.mjs';
@@ -52,6 +53,7 @@ const promptGuard = transpileLoad('lib/b1b2/prompt-guard.ts', {});
 const feedbackSchema = transpileLoad('lib/b1b2/feedback-schema.ts', {
   zod: require('zod'),
   './diff': diffModule,
+  '../curriculum/review-new-cards.mjs': reviewNewCards,
   './ai-review-card-filter.mjs': aiReviewCardFilter,
   './prompt-guard': promptGuard,
   './level-guard.mjs': levelGuard,
@@ -311,6 +313,7 @@ test('improved-tts is feature-flagged OFF by default, enforces 2/day and 40k/mon
   const fetchedUrls = [];
   const fetchedBodies = [];
   let countShouldError = false;
+  let epochRejected = false;
   const envVars = { ELEVENLABS_API_KEY: 'fake-eleven-key' };
 
   const supabase = {
@@ -368,38 +371,11 @@ test('improved-tts is feature-flagged OFF by default, enforces 2/day and 40k/mon
             ? { data: { id: targetId, user_id: userId, feedback }, error: null }
             : { data: null, error: null };
         },
-        update(patch) {
-          return {
-            eq(_c1, idVal) {
-              return {
-                eq: async () => {
-                  takes.set(idVal, patch.feedback);
-                  return { error: null };
-                },
-              };
-            },
-          };
-        },
+        update() { throw new Error('TTS must not write feedback or a database cache'); },
       };
       return chain;
     },
-    storage: {
-      from(bucket) {
-        assert.equal(bucket, 'speaking-recordings');
-        return {
-          async download(path) {
-            const bytes = storedObjects.get(path);
-            return bytes
-              ? { data: new Blob([bytes], { type: 'audio/mpeg' }), error: null }
-              : { data: null, error: { message: 'not found' } };
-          },
-          async upload(path, body) {
-            storedObjects.set(path, body);
-            return { error: null };
-          },
-        };
-      },
-    },
+    storage: { from() { throw new Error('TTS must not access Storage'); } },
   };
 
   const proxySource = read('src/proxy.ts');
@@ -424,6 +400,7 @@ test('improved-tts is feature-flagged OFF by default, enforces 2/day and 40k/mon
       },
       '@/utils/supabase/server': { createServerSupabase: async () => supabase },
       '@/utils/supabase/admin': { createAdminSupabase: () => admin },
+      '@/lib/b1b2/deletion-generation.mjs': { requireUploadEpochForFencedRequest: async () => { if (epochRejected) throw new Error('stale'); } },
       '@/lib/b1b2/observability': {
         async logAiRequest(_client, entry, isSignedIn) {
           assert.equal(isSignedIn, true);
@@ -460,7 +437,9 @@ test('improved-tts is feature-flagged OFF by default, enforces 2/day and 40k/mon
     assert.equal(res.status, 200);
     assert.equal(res.headers['X-TTS-Daily-Limit'], '2');
     assert.equal(res.headers['X-TTS-Remaining-Day'], String(2 - i));
-    assert.equal(takes.get(id).ttsAudioPath, `${userId}/tts/take/${id}.mp3`);
+    assert.equal(takes.get(id).ttsAudioPath, undefined);
+    assert.equal(res.headers['cache-control'], 'private, no-store');
+    assert.equal(storedObjects.size, 0);
   }
   assert.equal(fetchedUrls.length, 2);
   assert.ok(
@@ -481,10 +460,9 @@ test('improved-tts is feature-flagged OFF by default, enforces 2/day and 40k/mon
   assert.equal(third.headers['X-TTS-Remaining-Day'], '0');
   assert.equal(fetchedUrls.length, 2);
 
-  // Cached replay still succeeds even after hitting 2/day!
+  // A server replay also consumes the daily budget: only the browser keeps a transient Blob.
   const cachedReplay = await route.GET({ url: `https://example.test/api/speaking/improved-tts?kind=take&id=${firstId}` });
-  assert.equal(cachedReplay.status, 200);
-  assert.equal(cachedReplay.headers['X-TTS-Cache'], 'HIT');
+  assert.equal(cachedReplay.status, 429);
   assert.equal(fetchedUrls.length, 2);
 
   // Monthly total character cap (default 40,000, configurable via ELEVENLABS_MONTHLY_CHAR_LIMIT):
@@ -496,6 +474,12 @@ test('improved-tts is feature-flagged OFF by default, enforces 2/day and 40k/mon
   assert.equal(monthBlocked.body.reason, 'monthly_char_limit');
   assert.equal(monthBlocked.headers['X-TTS-Monthly-Char-Limit'], '100');
   assert.equal(fetchedUrls.length, 2);
+
+  epochRejected = true;
+  const stale = await route.GET({ url: `https://example.test/api/speaking/improved-tts?kind=take&id=${thirdId}` });
+  assert.equal(stale.status, 409);
+  assert.equal(storedObjects.size, 0);
+  epochRejected = false;
 
   // DB count failure fails closed with 204 so browser Web Speech takes over safely.
   countShouldError = true;

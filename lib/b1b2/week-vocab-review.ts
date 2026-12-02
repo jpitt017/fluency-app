@@ -1,6 +1,7 @@
 import 'server-only';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { scheduleFsrsReview } from './fsrs';
+import { isMissingColumn, isMissingFunction } from './schema-compat.mjs';
 
 /**
  * Feed a weekly vocabulary answer into Review.
@@ -79,13 +80,24 @@ export async function updateReviewFromWeeklyPractice(
       return { updated: false, dueAt: null };
     }
 
-    const { data: card, error: cardReadError } = await admin
+    // 0070's columns; on the old schema they do not exist yet, so the same read
+    // is retried without them rather than failing the learner's answer.
+    let { data: card, error: cardReadError } = await admin
       .from('vocab_cards')
-      .select('id, due_at, suspended, interval_days, stability, difficulty, fsrs_state, learning_steps, reps, lapses, last_review_at')
+      .select('id, due_at, suspended, interval_days, stability, difficulty, fsrs_state, learning_steps, reps, lapses, last_review_at, check_due_at, finished_at')
       .eq('user_id', userId)
       .eq('vocab_item_id', item.id)
       .eq('card_kind', 'definition')
       .maybeSingle();
+    if (cardReadError && isMissingColumn(cardReadError)) {
+      ({ data: card, error: cardReadError } = await admin
+        .from('vocab_cards')
+        .select('id, due_at, suspended, interval_days, stability, difficulty, fsrs_state, learning_steps, reps, lapses, last_review_at')
+        .eq('user_id', userId)
+        .eq('vocab_item_id', item.id)
+        .eq('card_kind', 'definition')
+        .maybeSingle());
+    }
     if (cardReadError || !card) return { updated: false, dueAt: null };
 
     // The marking route already graded this answer. Finishing again must not
@@ -94,13 +106,17 @@ export async function updateReviewFromWeeklyPractice(
     // not available in the Review queue and must not be claimed as ready.
     if (options.ensureOnly) return { updated: !card.suspended, dueAt: card.due_at };
 
+    // Grading a finished card again must not resurrect it: Easy, or a passed
+    // one-more check, took it out of Review for good.
+    if (card.finished_at) return { updated: false, dueAt: card.due_at };
+
     const grade = correct ? 'good' : 'again';
     const next = scheduleFsrsReview(card, grade, now);
 
     // Through the same RPC the Review page uses, so the history row in
-    // vocab_reviews and the FSRS fields stay consistent with a card graded by
-    // hand.
-    const { data: client, error: rpcError } = await admin.rpc('apply_fsrs_review', {
+    // vocab_reviews, the FSRS fields, the one-more check and "finished" stay
+    // consistent with a card graded by hand.
+    const { data: client, error: rpcError } = await admin.rpc('apply_review_grade', {
       p_card_type: 'vocab',
       p_card_id: card.id,
       p_grade: grade,
@@ -112,13 +128,18 @@ export async function updateReviewFromWeeklyPractice(
       p_learning_steps: next.learning_steps,
       p_reps: next.reps,
       p_lapses: next.lapses,
+      p_check_due_at: next.check_due_at,
+      p_finished: next.finished,
+      p_seconds: null,
     });
 
     if (rpcError) {
       // apply_fsrs_review keys off auth.uid(), which a service-role call does not
       // have. The card fields are updated directly in that case: the learner
       // still gets the new due date, which is what requirement 2 is about.
-      const { error: directError } = await admin
+      // On the old schema the update leaves out 0070's columns; a missing
+      // apply_review_grade is handled by the same fallback.
+      const directUpdate = (withSchedule: boolean) => admin
         .from('vocab_cards')
         .update({
           due_at: next.due_at,
@@ -130,10 +151,17 @@ export async function updateReviewFromWeeklyPractice(
           reps: next.reps,
           lapses: next.lapses,
           last_review_at: now.toISOString(),
+          ...(withSchedule
+            ? { check_due_at: next.check_due_at, finished_at: next.finished ? now.toISOString() : null }
+            : {}),
           updated_at: now.toISOString(),
         })
         .eq('id', card.id)
         .eq('user_id', userId);
+      let { error: directError } = await directUpdate(!isMissingFunction(rpcError));
+      if (directError && isMissingColumn(directError)) {
+        ({ error: directError } = await directUpdate(false));
+      }
       if (directError) {
         console.error('[weekly-review] Could not update the card:', directError.message);
         return { updated: false, dueAt: null };

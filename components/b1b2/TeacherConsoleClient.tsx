@@ -86,9 +86,8 @@ export default function TeacherConsoleClient({ learners }: { learners: TeacherRo
     setFeedbackBanner('');
     try {
       const response = await fetch('/api/teacher/pilot', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ userId, enabled }),
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId, enabled, deletionGeneration: selected?.deletion_generation ?? null }),
       });
       const body = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(body.error || 'Could not update pilot access.');
@@ -195,8 +194,12 @@ export default function TeacherConsoleClient({ learners }: { learners: TeacherRo
                 <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-stone-600">
                   <span>{learner.learner_band.replace(/_/g, ' ')}</span>
                   <span>·</span>
+                  <span>{learner.recent_speaking.length} spk · {learner.recent_writing.length} wrt</span>
+                  <span>·</span>
+                  {/* Requirement 3e: both numbers, so a teacher can see the
+                      backlog the daily limit is holding back, not just today. */}
                   <span>
-                    {learner.recent_speaking.length} spk · {learner.recent_writing.length} wrt
+                    {learner.review?.due ?? 0} due · {learner.review?.waiting ?? 0} waiting
                   </span>
                 </div>
               </button>
@@ -240,6 +243,18 @@ export default function TeacherConsoleClient({ learners }: { learners: TeacherRo
                   Streak: {selected.streak_days}d
                 </span>
               </div>
+            </div>
+
+            {/* Review load (requirement 3e): due now, and how much is waiting. */}
+            <div className="mt-5 border-t border-stone-100 pt-4">
+              <p className="text-xs font-bold uppercase tracking-wider text-stone-500">Review</p>
+              <p className="mt-1 text-sm">
+                <span className="font-semibold">{selected.review?.due ?? 0}</span> cards due now ·{' '}
+                <span className="font-semibold">{selected.review?.waiting ?? 0}</span> waiting
+              </p>
+              <p className="mt-0.5 text-xs text-stone-600">
+                {selected.review?.finished_today ?? 0} finished today
+              </p>
             </div>
 
             <div className="mt-5 border-t border-stone-100 pt-4">

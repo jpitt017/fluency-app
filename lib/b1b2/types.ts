@@ -475,9 +475,35 @@ export interface ErrorReviewCardRow {
   last_review_at: string | null;
   /** The local date of the last grading; counts against the daily cap. */
   last_reviewed_on?: string | null;
+  /** Set when the next appearance is the one-more check after a Good. */
+  check_due_at?: string | null;
+  /** Set once the card is finished: it does not come back. */
+  finished_at?: string | null;
+  /** The day the card first entered Review; counts against the 10-a-day limit. */
+  first_reviewed_on?: string | null;
 }
 
 /** One row from get_due_cards(): a vocabulary card the learner owes a review. */
+/**
+ * A vocabulary card's own scheduling state.
+ *
+ * get_due_cards() projects the word (term, definition, example); the schedule
+ * lives on vocab_cards, so the queue reads it separately rather than guessing.
+ */
+export interface VocabCardState {
+  id: string;
+  reps: number | null;
+  lapses: number | null;
+  interval_days: number | null;
+  stability: number | null;
+  difficulty: number | null;
+  fsrs_state: number | null;
+  learning_steps: number | null;
+  last_review_at: string | null;
+  check_due_at: string | null;
+  first_reviewed_on: string | null;
+}
+
 export interface VocabDueRow {
   card_id: string;
   vocab_item_id: string;
@@ -555,6 +581,8 @@ export type ReviewQueueCard =
       lapses: number | null;
       last_review_at: string | null;
       last_reviewed_on: string | null;
+      check_due_at?: string | null;
+      first_reviewed_on?: string | null;
       hasTypedAnswer: false;
       vocabMeta?: VocabReviewMeta;
     };
@@ -632,6 +660,10 @@ export interface MissedPracticeItem {
 
 export interface TeacherRosterLearner {
   pilot: boolean | null;
+  /** Review load, so staff can see who is falling behind (requirement 3e). */
+  review?: { due: number; waiting: number; finished_today: number };
+  /** Opaque target version captured before loading the roster; absent on 0080. */
+  deletion_generation?: string | null;
   user_id: string;
   full_name: string;
   email: string | null;
