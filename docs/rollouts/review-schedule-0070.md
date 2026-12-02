@@ -82,6 +82,27 @@ row `('0070', 'review_schedule_and_time', statements)` together, as printed by
 the helper above. Never a timestamp version, never a later hand correction, and
 never a probe: connector SQL commits immediately.
 
+## Applied to live on 2026-11-29 — verified
+
+0070 is applied to `ebzmkhrssgnzmixfsuso`. The statement sent was
+`ebaed30f14463fff16838e8b8cba9153b95d37afb69d7805f9f7e226f550f64d` (15 138
+bytes), checked against the printed digest before it was sent.
+
+Verification after the apply, all read-only:
+
+| Check | Result |
+|---|---|
+| `verify_app_schema()` | `covered = true`, `missing_columns = []`, `missing_functions = []` |
+| `apply_review_grade` arity | 14 |
+| `apply_fsrs_review` arity | 11, md5 still `971318cb672b7ef01de8a407d12de849` |
+| history row | `0070 / review_schedule_and_time`, one row, `statements` length 1 |
+| timestamp rows | 39 before, 39 after — none added |
+| columns | all 8 (`check_due_at`, `finished_at`, `first_reviewed_on`, `review_seconds` on both card tables) |
+| `verify_delete_my_learning_data_coverage()` | `covered = true`, nothing missing |
+
+No probe or trial SQL was run against live at any point of the rollout: the
+only writes were this one statement, and it left nothing but 0070.
+
 ## Re-capture after 0081 (#113) landed — done, nothing changed
 
 0081 changes `verify_app_schema()` (and possibly `apply_fsrs_review()`), and 0070
