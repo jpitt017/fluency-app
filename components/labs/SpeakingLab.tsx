@@ -48,7 +48,7 @@ export default function SpeakingLab({
   const feedbackStartRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
     if (!feedback) return;
-    feedbackStartRef.current?.scrollIntoView({ block: 'start' });
+    feedbackStartRef.current?.scrollIntoView({ block: 'start', behavior: 'instant' });
     feedbackStartRef.current?.focus({ preventScroll: true });
   }, [feedback]);
   const [recordingUrl, setRecordingUrl] = useState<string | null>(null);

@@ -181,7 +181,7 @@ export default function WeekSpeakingSupport(props: Props) {
   const feedbackStartRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
     if (latestFeedbackKey && previousFeedbackKey.current !== latestFeedbackKey) {
-      feedbackStartRef.current?.scrollIntoView({ block: 'start' });
+      feedbackStartRef.current?.scrollIntoView({ block: 'start', behavior: 'instant' });
       feedbackStartRef.current?.focus({ preventScroll: true });
     }
     previousFeedbackKey.current = latestFeedbackKey;
