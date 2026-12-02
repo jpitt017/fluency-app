@@ -224,28 +224,27 @@ export async function POST(request: NextRequest) {
       errorMessage = 'Semantic checker is not configured';
     }
 
-    let mastered = Boolean(card.mastered);
-    let xpAwarded = 0;
-    let blockedByRecentReveal = false;
+    // Marking does not decide the card's fate. A right answer used to call
+    // mark_error_card_mastered() here, which removed the card from Review
+    // immediately: the grade the learner then pressed could never be honoured,
+    // so "Good · one more check in a week" would describe a card that had
+    // already gone. A right typed answer is Good (or Easy, if they say so), and
+    // the grade saved by /api/srs/review is what schedules it — Good brings it
+    // back once in about a week, Easy finishes it, and the mastery bonus is
+    // awarded there, the moment the card is actually finished.
+    //
+    // So only the attempt text is recorded here; nothing leaves the queue.
+    await supabase
+      .from('error_review_cards')
+      .update({ last_attempt_text: rawRewrite })
+      .eq('id', card.id)
+      .eq('user_id', user.id);
 
-    if (fixed && !mastered) {
-      const { data: masteryRes } = await supabase.rpc('mark_error_card_mastered', {
-        p_card_id: card.id,
-        p_attempt_text: rawRewrite,
-      });
-      const resObj = masteryRes as { mastered?: boolean; xp?: number; reason?: string } | null;
-      mastered = Boolean(resObj?.mastered);
-      xpAwarded = Number(resObj?.xp ?? 0);
-      if (!mastered && resObj?.reason === 'revealed_recently') {
-        blockedByRecentReveal = true;
-      }
-    } else {
-      await supabase
-        .from('error_review_cards')
-        .update({ last_attempt_text: rawRewrite })
-        .eq('id', card.id)
-        .eq('user_id', user.id);
-    }
+    // Whether the card is finished is the grade's decision, so these describe
+    // the card as it stands: not mastered by marking.
+    const mastered = Boolean(card.mastered);
+    const xpAwarded = 0;
+    const blockedByRecentReveal = false;
 
     return NextResponse.json(
       {

@@ -29,6 +29,9 @@ function rosterFixture(generationResult) {
     const builder = {
       select: () => builder, eq: () => builder, order: () => builder,
       limit: () => builder, in: () => builder,
+      // The roster also counts due and finished cards, which filter on dates.
+      lte: () => builder, gte: () => builder, lt: () => builder, gt: () => builder,
+      is: () => builder, not: () => builder,
       maybeSingle: async () => result,
       then: (resolve, reject) => Promise.resolve(result).then(resolve, reject),
     };
@@ -50,6 +53,9 @@ function rosterFixture(generationResult) {
     './feedback-schema': { ERROR_CATEGORY_LABELS: {} },
     './week-speaking-recordings.mjs': { weekSpeakingAttemptRecordings: () => [], weekSpeakingTakeRecording: () => null },
     './review-queue.mjs': { orderQueue() {}, planQueue() {} },
+    // The roster asks whether 0070's columns exist. This fixture is the schema
+    // without them, which is exactly the overlap case it is testing.
+    './schema-compat.mjs': { reviewSchemaSupports0070: async () => false },
     // The roster does not use review-card enrichment, but data.ts imports it.
     // Fail if this unrelated dependency is ever called in this fixture.
     '@/lib/curriculum/review-enrichment': {

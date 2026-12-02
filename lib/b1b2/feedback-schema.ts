@@ -1,6 +1,12 @@
 import { z } from 'zod';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { normalizeSentenceForCompare } from './diff';
+import {
+  NEW_CARDS_PER_TASK,
+  findDuplicateCard,
+  matchesWeekGrammar,
+  orderCorrectionsForCards,
+} from '../curriculum/review-new-cards.mjs';
 import { evaluateAiCorrectionForCard } from './ai-review-card-filter.mjs';
 import { UNTRUSTED_DATA_SYSTEM_RULE } from './prompt-guard';
 
@@ -410,17 +416,6 @@ export function validateSpeakingFeedback(rawJson: unknown, fallbackTranscript: s
   return SpeakingFeedbackSchema.parse(candidate);
 }
 
-function tokenJaccardSimilarity(a: string, b: string): number {
-  const setA = new Set(normalizeSentenceForCompare(a).split(' ').filter(Boolean));
-  const setB = new Set(normalizeSentenceForCompare(b).split(' ').filter(Boolean));
-  if (!setA.size || !setB.size) return 0;
-  let intersection = 0;
-  for (const w of setA) {
-    if (setB.has(w)) intersection++;
-  }
-  return intersection / (setA.size + setB.size - intersection);
-}
-
 function findContainingSentence(fullText: string | undefined, fragment: string): string | null {
   if (!fullText) return null;
   const sentences = fullText
@@ -436,14 +431,6 @@ function findContainingSentence(fullText: string | undefined, fragment: string):
   return null;
 }
 
-const DAILY_NEW_ERROR_CARD_CAP = 5;
-
-const SEVERITY_PRIORITY: Record<ErrorSeverity, number> = {
-  major: 3,
-  moderate: 2,
-  minor: 1,
-};
-
 export async function persistLearnerErrors(
   supabase: SupabaseClient,
   params: {
@@ -453,6 +440,8 @@ export async function persistLearnerErrors(
     lessonId?: string | null;
     sourceText?: string;
     sourceWordCount?: number;
+    /** This week's main grammar point, so it gets the first card. */
+    weekGrammar?: string | null;
     corrections: CorrectionItem[];
   },
 ): Promise<void> {
@@ -482,34 +471,20 @@ export async function persistLearnerErrors(
     return;
   }
 
-  // Build quality-checked, deduplicated, daily-capped error review cards
-  const startOfUtcDay = new Date();
-  startOfUtcDay.setUTCHours(0, 0, 0, 0);
+  // Build quality-checked, deduplicated error review cards.
+  //
+  // No daily cap here any more: the 10-new-cards-a-day limit belongs to the
+  // Review queue (review-queue.mjs), which owns "how much new work is shown".
+  // Putting a second, different cap on creation would mean a card that exists
+  // but is invisible, and the queue could not explain the gap.
+  const { data: existingOpen } = await supabase
+    .from('error_review_cards')
+    .select('id, category, prompt_sentence, corrected_sentence, normalized_key, occurrence_count')
+    .eq('user_id', params.userId)
+    .eq('mastered', false)
+    .order('created_at', { ascending: false })
+    .limit(60);
 
-  const [{ count: createdToday }, { count: queuedFuture }, { data: existingOpen }] = await Promise.all([
-    supabase
-      .from('error_review_cards')
-      .select('id', { count: 'exact', head: true })
-      .eq('user_id', params.userId)
-      .gte('created_at', startOfUtcDay.toISOString())
-      .lt('due_at', new Date(startOfUtcDay.getTime() + 24 * 60 * 60 * 1000).toISOString()),
-    supabase
-      .from('error_review_cards')
-      .select('id', { count: 'exact', head: true })
-      .eq('user_id', params.userId)
-      .eq('mastered', false)
-      .gte('due_at', new Date(startOfUtcDay.getTime() + 24 * 60 * 60 * 1000).toISOString()),
-    supabase
-      .from('error_review_cards')
-      .select('id, category, prompt_sentence, corrected_sentence, normalized_key, occurrence_count')
-      .eq('user_id', params.userId)
-      .eq('mastered', false)
-      .order('created_at', { ascending: false })
-      .limit(60),
-  ]);
-
-  let remainingDailySlots = Math.max(0, DAILY_NEW_ERROR_CARD_CAP - (createdToday ?? 0));
-  let overflowQueuedCount = queuedFuture ?? 0;
   const openCards = (existingOpen ?? []) as {
     id: string;
     category: string;
@@ -519,11 +494,26 @@ export async function persistLearnerErrors(
     occurrence_count: number | null;
   }[];
 
-  const sortedErrors = [...(insertedErrors ?? [])].sort((a, b) => {
-    const sa = SEVERITY_PRIORITY[coerceSeverity(a.severity)];
-    const sb = SEVERITY_PRIORITY[coerceSeverity(b.severity)];
-    return sb - sa;
-  });
+  // The week's grammar first, then the most serious error (requirement 3b).
+  // `orderCorrectionsForCards` decides the order; this loop only asks whether
+  // each one is about the grammar point this week is teaching.
+  type InsertedError = NonNullable<typeof insertedErrors>[number];
+  const sortedErrors: InsertedError[] = orderCorrectionsForCards(
+    (insertedErrors ?? []).map((row) => ({
+      ...row,
+      severity: coerceSeverity(row.severity),
+      weekGrammarMatch: params.weekGrammar
+        ? matchesWeekGrammar(
+          { rule: row.category, other_label: row.other_label, explanation: row.explanation },
+          params.weekGrammar,
+        )
+        : false,
+    })),
+  ) as InsertedError[];
+
+  // At most three new mistake cards from one task. A duplicate does not count
+  // against the three, because no card was added for it.
+  let createdCount = 0;
 
   for (const row of sortedErrors) {
     const containingSentence = findContainingSentence(params.sourceText, row.original);
@@ -556,17 +546,24 @@ export async function persistLearnerErrors(
     const normKey = normalizeSentenceForCompare(promptSentence);
     if (!normKey) continue;
 
-    // Deduplicate against existing open cards (same category near-identical, or
-    // identical prompt+correction across categories so one sentence doesn't spawn duplicates).
-    const normCorrected = normalizeSentenceForCompare(correctedSentence);
-    const duplicate = openCards.find(
-      (c) =>
-        (c.category === row.category &&
-          (c.normalized_key === normKey || tokenJaccardSimilarity(c.prompt_sentence, promptSentence) >= 0.85))
-        || (c.normalized_key === normKey && normalizeSentenceForCompare(c.corrected_sentence ?? '') === normCorrected),
+    // Deduplicate against existing open cards: same category and near-identical
+    // prompt, or the identical prompt *and* correction across categories, so one
+    // sentence cannot spawn two cards. The rule lives in review-new-cards.mjs so
+    // it can be tested on its own.
+    const duplicate = findDuplicateCard(
+      {
+        category: row.category,
+        prompt_sentence: promptSentence,
+        normalized_key: normKey,
+        normalized_corrected: normalizeSentenceForCompare(correctedSentence),
+      },
+      openCards,
     );
 
     if (duplicate) {
+      // The same mistake again is not a second card: the card already holds the
+      // rule and the correction. Counting it here is what makes "you have made
+      // this mistake four times" visible to the learner and to staff.
       await supabase
         .from('error_review_cards')
         .update({
@@ -574,24 +571,15 @@ export async function persistLearnerErrors(
           due_at: new Date().toISOString(),
         })
         .eq('id', duplicate.id);
+      duplicate.occurrence_count = (duplicate.occurrence_count ?? 1) + 1;
       continue;
     }
 
-    // Overflow beyond the 5-card daily cap is queued onto future days (5/day) rather than dropped
-    let dueAtIso: string;
-    if (remainingDailySlots > 0) {
-      remainingDailySlots--;
-      dueAtIso = new Date().toISOString();
-    } else {
-      const overflowIdx = overflowQueuedCount++;
-      const futureDays = 1 + Math.floor(overflowIdx / DAILY_NEW_ERROR_CARD_CAP);
-      const futureDate = new Date(startOfUtcDay.getTime() + futureDays * 24 * 60 * 60 * 1000);
-      futureDate.setUTCHours(8, 0, 0, 0);
-      dueAtIso = futureDate.toISOString();
-    }
+    if (createdCount >= NEW_CARDS_PER_TASK) continue;
+    const dueAtIso = new Date().toISOString();
 
     const cardFormat = 'fix_sentence';
-    const { data: created, error: cardErr } = await supabase
+    const { data: createdCard, error: cardErr } = await supabase
       .from('error_review_cards')
       .upsert(
         {
@@ -611,8 +599,9 @@ export async function persistLearnerErrors(
       .select('id, category, prompt_sentence, corrected_sentence, normalized_key, occurrence_count')
       .maybeSingle();
 
-    if (!cardErr && created) {
-      openCards.push(created);
+    if (!cardErr && createdCard) {
+      createdCount += 1;
+      openCards.push(createdCard);
     }
   }
 }

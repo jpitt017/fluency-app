@@ -171,6 +171,7 @@ test('transient speaking endpoints reject old tabs before reading audio or charg
     '@/lib/b1b2/observability': { logAiRequest: async () => {} },
     '@/lib/b1b2/provider-failure-response': { providerFailureResponse: async ({ error }) => { throw error; } },
     '@/lib/curriculum/learner-week': {},
+    '@/lib/curriculum/syllabus': { getWeek: () => null },
     '@/lib/curriculum/week-speaking-support': {},
     '@/lib/curriculum/week-models': {},
     '@/lib/b1b2/prompt-guard': { sanitizeLearnerText: () => ({ text: '' }) },

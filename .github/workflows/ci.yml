@@ -38,6 +38,17 @@ jobs:
       - run: npm run eval:prompts -- --offline
       - run: npm run test:mediation
       - run: node --experimental-strip-types --test tests/unit/mediation-fallback.test.mjs
+      # Review scheduling and time: every grade on a new card and on its
+      # one-more check, the 20-card/10-new-card/15-minute limits, the card
+      # duration, and the 3-new-cards-per-task rule.
+      - run: node --experimental-strip-types --test tests/unit/review-scheduling.test.mjs
+      - run: node --test tests/unit/review-queue.test.mjs tests/unit/review-session.test.mjs tests/unit/review-new-cards.test.mjs
+      # The 0070 live apply is printed, never executed: one atomic statement with
+      # the numeric history row, aborts if live has moved on since the capture.
+      - run: node --test tests/unit/review-schedule-rollout.test.mjs
+      # The overlap half: the new app against the pre-0070 schema still grades,
+      # still builds the queue, and never writes a column that is not there.
+      - run: node --test tests/unit/review-schedule-compat.test.mjs
       - run: node --test tests/unit/placement.test.mjs
       - run: node --test tests/unit/learner-wording.test.mjs
       - run: node --test tests/unit/learner-errors.test.mjs
@@ -597,6 +608,9 @@ jobs:
           done
 
           psql "$db" -v ON_ERROR_STOP=1 -f tests/database/verify-replay-schema.sql
+          # 0070: the one-more check, "finished", the card duration and the
+          # first-review date, through the function the app really calls.
+          psql "$db" -v ON_ERROR_STOP=1 -f tests/database/review-schedule.sql
           psql "$db" -v ON_ERROR_STOP=1 -f tests/database/week-sentence-practice.sql
           psql "$db" -v ON_ERROR_STOP=1 -f tests/database/delete-learning-data.sql
           TEST_DATABASE_URL="$db" node tests/database/week-speaking-concurrency.mjs

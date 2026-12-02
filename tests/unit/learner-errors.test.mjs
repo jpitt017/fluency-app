@@ -22,6 +22,9 @@ function reviewRoute(createServerSupabase, logs) {
     zod: require('zod'),
     '@/utils/supabase/server': { createServerSupabase },
     '@/lib/b1b2/fsrs': { scheduleFsrsReview: () => ({ due_at: '2026-11-25T00:00:00Z' }) },
+    // The route asks whether the database already has 0070's columns; these
+    // tests are about error handling, so the new schema is assumed.
+    '@/lib/b1b2/schema-compat.mjs': { isMissingFunction: () => false, reviewSchemaSupports0070: async () => true },
   };
   runInNewContext(compiled, {
     exports,
