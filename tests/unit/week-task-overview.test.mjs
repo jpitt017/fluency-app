@@ -5,6 +5,7 @@ import {
   WEEK_TASKS,
   WEEK_OVERVIEW_ANCHOR,
   nextWeekTask,
+  shouldScrollToTask,
   weekTaskMinutesText,
   ACTION_BUTTON_CLASS,
 } from '../../lib/curriculum/week-tasks.mjs';
@@ -26,6 +27,12 @@ test('the overview lists the six tasks in tour order, with the dashboard anchors
     assert.ok(task.minutes > 0, `${task.key} needs minutes`);
   }
   assert.equal(weekTaskMinutesText(10), '10 min');
+});
+
+test('a server refresh does not scroll an already-open task', () => {
+  assert.equal(shouldScrollToTask(null, 'speaking'), true, 'a deep link opens and scrolls');
+  assert.equal(shouldScrollToTask('grammar', 'speaking'), true, 'a real task change scrolls');
+  assert.equal(shouldScrollToTask('speaking', 'speaking'), false, 'a refresh must not pull the learner away from feedback');
 });
 
 test('every task ends with "Next: … →", and the tour agrees with the finish buttons', () => {
