@@ -142,6 +142,8 @@ jobs:
       - run: node --test tests/unit/deploy-version.test.mjs
       - run: node --experimental-strip-types --test tests/unit/listening-trial.test.mjs
       - run: node --test tests/unit/e2e-supabase-target.test.mjs tests/unit/e2e-supabase-seed.test.mjs tests/unit/e2e-ai-mock.test.mjs tests/unit/placement-request-filter.test.mjs
+      # CI queue/affected-scope/stale-fixture helpers and workflow invariants.
+      - run: node --test tests/unit/ci-workflow-queue.test.mjs tests/unit/e2e-job-lock.test.mjs tests/unit/affected-e2e-specs.test.mjs tests/unit/e2e-stale-users.test.mjs
       # The cross-branch E2E lock, PR spec selection, stale-fixture cleanup and
       # the workflow shape that keeps one branch from cancelling another.
       - run: node --test tests/unit/e2e-job-lock.test.mjs tests/unit/affected-e2e-specs.test.mjs tests/unit/e2e-stale-users.test.mjs tests/unit/ci-workflow-queue.test.mjs

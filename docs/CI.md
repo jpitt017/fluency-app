@@ -54,13 +54,15 @@ deletion fence and several fixtures mutate global state. Parallel Playwright
 shards would therefore race the schema reset and each other, so PRs do not
 shard. Instead `scripts/select-e2e-specs.mjs` builds a dependency graph for each
 spec (its imports, then the App Router entries for every URL it visits) and runs
-only the specs whose graph contains a changed file. A change to shared CI,
-migrations, curriculum content, `public/`, test helpers, or a file that cannot
-be attributed to any spec falls back to the full suite. Pushes to `main`, the
-nightly schedule and manual dispatches always run all specs. The deletion-fence
-contract is also selected by dependency, but always runs for a full suite; the
-AI-limit, issue-alert and RLS/Storage scripts remain unconditional because they
-are not Playwright specs.
+only the specs whose graph contains a changed file. A change to migrations,
+curriculum content, `public/`, Playwright helpers/configuration, or an
+application file that cannot be attributed to any spec falls back to the full
+suite. Workflow, documentation and standalone CI scripts are not app code: they
+run no browser specs unless a spec imports the changed script, in which case
+the graph selects it normally. Pushes to `main`, the nightly schedule and manual
+dispatches always run all specs. The deletion-fence contract is also selected
+by dependency, but always runs for a full suite; the AI-limit, issue-alert and
+RLS/Storage scripts remain unconditional because they are not Playwright specs.
 
 ## Caches and stale fixtures
 
@@ -75,9 +77,11 @@ from the isolated project only. `scripts/cleanup-stale-e2e-users.mjs` requires
 the same pinned-project guard as the rest of E2E and only selects the reserved
 `e2e-<run>-<attempt>@example.invalid` seed accounts or
 `e2e-fixture-…@example.test` accounts carrying the server-controlled fixture
-metadata. It can never select a normal learner, and it runs after the lock so it
-cannot see another active run's users. The existing end-of-run cleanup still
-removes the current run's fixtures.
+metadata. The cross-run predicate lives in
+`scripts/lib/stale-e2e-fixtures.mjs`, separate from the current-run scope used
+by the seed and final cleanup. It can never select a normal learner, and it runs
+after the lock so it cannot see another active run's users. The existing
+end-of-run cleanup still removes the current run's fixtures.
 
 `production-*` jobs only run on manual dispatch with their input ticked, and
 `live-prompt-evals` only runs on manual dispatch with its input ticked. They are

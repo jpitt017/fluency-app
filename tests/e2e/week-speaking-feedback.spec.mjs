@@ -301,7 +301,6 @@ test('phone feedback gets focus and keeps retry controls visible at 375px', asyn
   test.skip(!canUseFixture, 'Isolated E2E Supabase admin credentials are unavailable.');
   test.setTimeout(180_000);
   await page.setViewportSize({ width: 375, height: 812 });
-  await page.addInitScript(() => { window.__scrollDebug = []; });
   const target = assertE2ESupabaseApiTarget();
   const admin = createClient(target.projectUrl, target.serviceRoleKey, { auth: { persistSession: false } });
   const learner = await createTestUser(admin, 'phone-speaking-feedback');
@@ -318,19 +317,9 @@ test('phone feedback gets focus and keeps retry controls visible at 375px', asyn
     await expect(card).toBeVisible();
     await expect.poll(() => card.evaluate((el) => el.closest('[tabindex="-1"]') === document.activeElement)).toBe(true);
     await expect.poll(async () => {
-      const y = (await card.boundingBox())?.y ?? -1;
-      if (y < 0 || y >= 40) {
-        const debug = await page.evaluate(() => ({
-          hash: location.hash,
-          scrollY: Math.round(scrollY),
-          sectionY: Math.round(document.getElementById('speaking-practice')?.getBoundingClientRect().top ?? -1),
-          cardY: Math.round(document.querySelector('[data-testid="improved-answer-card"]')?.getBoundingClientRect().top ?? -1),
-          events: window.__scrollDebug ?? [],
-        }));
-        throw new Error(`card y=${Math.round(y)} ${JSON.stringify(debug)}`);
-      }
-      return y;
-    }).toBeLessThan(40);
+      const rect = await card.boundingBox();
+      return rect && rect.y >= 0 && rect.y < 40;
+    }).toBe(true);
     await expect(page.getByRole('heading', { name: 'One thing to try next time' }).first()).toBeVisible();
     for (const text of ['Practise these sounds', 'Your transcript']) {
       const details = page.locator('details').filter({ has: page.locator('summary', { hasText: text }) }).first();

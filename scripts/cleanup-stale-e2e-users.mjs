@@ -2,7 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 import { pathToFileURL } from 'node:url';
 import { assertE2ESupabaseTarget } from './assert-e2e-supabase-target.mjs';
 import { deleteTestUser } from './lib/test-user.mjs';
-import { selectStaleE2EFixtures } from './lib/e2e-fixture-scope.mjs';
+import { selectStaleE2EFixtures } from './lib/stale-e2e-fixtures.mjs';
 
 /**
  * Delete fixture users left behind by earlier failed or cancelled E2E runs.

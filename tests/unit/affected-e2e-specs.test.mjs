@@ -59,9 +59,8 @@ test('a changed spec runs itself', () => {
   assert.deepEqual(result.specs, ['tests/e2e/review-daily-cap.spec.mjs']);
 });
 
-test('shared CI, migration, content and helper changes run the full suite', () => {
+test('shared migration, content and helper changes run the full suite', () => {
   for (const file of [
-    '.github/workflows/ci.yml',
     'supabase-b1-b2/migrations/0082_example.sql',
     'supabase-b1-b2/content/curriculum/two-stage-syllabus.json',
     'tests/e2e/helpers/isolated-test.mjs',
@@ -72,6 +71,19 @@ test('shared CI, migration, content and helper changes run the full suite', () =
     assert.equal(result.full, true, file);
     assert.equal(result.specs.length, specFiles.length, file);
   }
+});
+
+test('CI-only changes run no browser specs, but scripts imported by specs still select them', () => {
+  for (const file of ['.github/workflows/ci.yml', 'scripts/ci-e2e-lock.mjs', 'scripts/cleanup-stale-e2e-users.mjs']) {
+    const result = select([file]);
+    assert.equal(result.full, false, file);
+    assert.deepEqual(result.specs, [], file);
+  }
+
+  const helper = select(['scripts/lib/test-user.mjs']);
+  assert.equal(helper.full, false);
+  assert.ok(helper.specs.includes('tests/e2e/week-speaking-feedback.spec.mjs'));
+  assert.ok(helper.specs.includes('tests/e2e/retryable-data-deletion.spec.mjs'));
 });
 
 test('a route change selects the specs that visit that route', () => {

@@ -14,8 +14,6 @@ import path from 'node:path';
  */
 
 export const FULL_SUITE_PREFIXES = [
-  '.github/',
-  'scripts/',
   'supabase-b1-b2/migrations/',
   'supabase-b1-b2/content/',
   'tests/e2e/helpers/',
@@ -40,10 +38,16 @@ export const FULL_SUITE_FILES = new Set([
 ]);
 
 export const IGNORED_PREFIXES = [
+  '.github/',
   'docs/',
   'tests/unit/',
   'supabase-b1-b2/scripts/',
 ];
+
+// CI-only files may be imported by a spec (test helpers), in which case the
+// dependency graph selects it. When they are not imported they must not force
+// the full suite: a workflow or cleanup-script change does not alter the app.
+export const CI_ONLY_PREFIXES = ['.github/', 'scripts/'];
 
 export const IGNORED_FILES = new Set([
   '.gitignore',
@@ -306,11 +310,14 @@ export function selectAffectedE2ESpecs({
   }
 
   const unmatched = relevant.filter((file) => !matchedRelevant.has(file));
-  if (unmatched.length) {
+  const appUnmatched = unmatched.filter(
+    (file) => !CI_ONLY_PREFIXES.some((prefix) => file.startsWith(prefix)),
+  );
+  if (appUnmatched.length) {
     return {
       full: true,
       specs,
-      reason: `changed file is not in any E2E dependency graph: ${unmatched.join(', ')}`,
+      reason: `changed file is not in any E2E dependency graph: ${appUnmatched.join(', ')}`,
       matched: [...matchedRelevant],
     };
   }

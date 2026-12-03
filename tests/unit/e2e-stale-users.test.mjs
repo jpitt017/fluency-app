@@ -4,7 +4,7 @@ import {
   e2eFixtureIdentity,
   isStaleE2EFixture,
   selectStaleE2EFixtures,
-} from '../../scripts/lib/e2e-fixture-scope.mjs';
+} from '../../scripts/lib/stale-e2e-fixtures.mjs';
 import { cleanupStaleE2EUsers } from '../../scripts/cleanup-stale-e2e-users.mjs';
 
 const NOW = Date.parse('2026-12-03T12:00:00Z');
