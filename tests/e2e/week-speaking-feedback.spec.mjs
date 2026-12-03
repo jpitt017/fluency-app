@@ -12,6 +12,33 @@ const expect = baseExpect.configure({ timeout: 20_000 });
 // Every fixture is synthetic and requires the explicitly pinned E2E project.
 const canUseFixture = Boolean(process.env.E2E_SUPABASE_URL && process.env.E2E_SUPABASE_SERVICE_ROLE_KEY && canUseReadingGateFixture);
 
+/**
+ * Wait until the page has stopped scrolling, then let the caller assert the
+ * final resting position. A smooth scroll from another component can start
+ * just after the feedback's instant scroll; asserting the first position the
+ * card reaches would miss that competing scroll.
+ */
+async function waitForScrollToSettle(page) {
+  await page.evaluate(() => new Promise((resolve) => {
+    let lastY = window.scrollY;
+    let stableSince = performance.now();
+    const deadline = stableSince + 5000;
+    const tick = () => {
+      const now = performance.now();
+      if (window.scrollY !== lastY) {
+        lastY = window.scrollY;
+        stableSince = now;
+      }
+      if (now - stableSince >= 500 || now >= deadline) {
+        resolve(true);
+        return;
+      }
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }));
+}
+
 async function fakeMicrophone(page) {
   await page.addInitScript(() => {
     Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: { getUserMedia: async () => ({ getTracks: () => [{ stop() {} }] }) } });
@@ -316,6 +343,13 @@ test('phone feedback gets focus and keeps retry controls visible at 375px', asyn
     const card = page.getByTestId('improved-answer-card').first();
     await expect(card).toBeVisible();
     await expect.poll(() => card.evaluate((el) => el.closest('[tabindex="-1"]') === document.activeElement)).toBe(true);
+    await expect.poll(async () => {
+      const rect = await card.boundingBox();
+      return rect && rect.y >= 0 && rect.y < 40;
+    }).toBe(true);
+    // The task accordion also reacts to the server refresh. Wait for any
+    // competing scroll to finish before asserting where the card finally is.
+    await waitForScrollToSettle(page);
     await expect.poll(async () => {
       const rect = await card.boundingBox();
       return rect && rect.y >= 0 && rect.y < 40;
