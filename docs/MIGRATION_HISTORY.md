@@ -78,7 +78,7 @@ Live rows for 0042–0046 and 20261122190000/20261122190100 have `statements = n
 
 This is a forward-looking rule, not a cleanup or renumbering of the historical rows above. In particular, leave the existing 0038/0039, 0041, and 0047/0048 history entries exactly as documented here: do not edit, rename, replace, or normalize those rows as part of adopting the convention. Any separate reconciliation plan remains subject to explicit approval.
 
-Follow [`docs/CONTENT_PIPELINE.md`](CONTENT_PIPELINE.md) §3.1, "Applying a migration to live with a numeric history row", so the numeric version is recorded from the start. Any later correction to a live history row needs the owner's approval first (see the 0061 note above).
+Follow [`docs/CONTENT_PIPELINE.md`](CONTENT_PIPELINE.md) §3.1, "Applying a migration to live with a numeric history row": the **Apply reviewed migration** workflow records the numeric version and the exact file from the start. Any later correction to a live history row needs the owner's approval first (see the 0061 note above).
 
 Before adding a new migration, check the newest number on `main`, live history, and open PRs that touch `supabase-b1-b2/migrations/`; the numeric version must be unique across all three.
 

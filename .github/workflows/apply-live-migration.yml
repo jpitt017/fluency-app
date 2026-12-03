@@ -1,22 +1,26 @@
-# Manual, one-time 0081 rollout only. This workflow never runs on push, PR,
-# schedule, or another workflow. Merely naming an environment is not a
-# protection: create and configure production BEFORE dispatching this file.
-name: Apply reviewed migration 0081
-run-name: Review 0081 on main ${{ inputs.reviewed_commit }}
+# Manual, general live-migration apply. Never runs on push, PR, schedule or
+# another workflow. Merely naming an environment is not a protection: the
+# `production` environment must already require the owner as its sole reviewer.
+name: Apply reviewed migration
+run-name: Apply ${{ inputs.migration_path }} @ ${{ inputs.reviewed_commit }}
 
 on:
   workflow_dispatch:
     inputs:
-      reviewed_commit:
-        description: 'Full current main commit SHA reviewed for this workflow'
+      migration_path:
+        description: 'Reviewed migration path on main (supabase-b1-b2/migrations/NNNN_name.sql)'
         required: true
         type: string
-      expected_cache_rows:
-        description: 'Exact shared-cache row count from the fresh read-only preflight'
+      migration_sha256:
+        description: 'Lowercase SHA-256 of the exact reviewed migration file'
+        required: true
+        type: string
+      reviewed_commit:
+        description: 'Full current main commit SHA that was reviewed'
         required: true
         type: string
       confirm_apply:
-        description: 'Type APPLY 0081 AND PURGE CACHE'
+        description: 'Type APPLY REVIEWED MIGRATION'
         required: true
         type: string
 
@@ -26,7 +30,7 @@ permissions:
   pull-requests: read
 
 concurrency:
-  group: production-migration-0081
+  group: production-migration
   cancel-in-progress: false
 
 jobs:
@@ -40,21 +44,16 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
-      - name: Check out the immutable reviewed 0081 payload
-        uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
-        with:
-          ref: 971f5e06bd270a957b597315127e435576abfa99
-          path: reviewed-0081
-          persist-credentials: false
       - name: Require psql
         run: command -v psql && psql --version
-      - name: Check GitHub protections, both CI results and exact file hashes
+      - name: Check GitHub protections, main CI and exact migration bytes
         env:
           GH_TOKEN: ${{ github.token }}
+          MIGRATION_PATH: ${{ inputs.migration_path }}
+          MIGRATION_SHA256: ${{ inputs.migration_sha256 }}
           REVIEWED_COMMIT: ${{ inputs.reviewed_commit }}
-          EXPECTED_CACHE_ROWS: ${{ inputs.expected_cache_rows }}
           CONFIRM_APPLY: ${{ inputs.confirm_apply }}
-        run: node .github/scripts/apply-live-migration-0081.mjs preflight
+        run: node .github/scripts/apply-live-migration.mjs preflight
 
   apply:
     name: Apply only after owner approval
@@ -71,27 +70,23 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
-      - name: Check out the immutable reviewed 0081 payload
-        uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
-        with:
-          ref: 971f5e06bd270a957b597315127e435576abfa99
-          path: reviewed-0081
-          persist-credentials: false
       - name: Require psql
         run: command -v psql && psql --version
-      - name: Check connection and migration history read-only
+      - name: Check connection and migration preconditions read-only
         env:
           GH_TOKEN: ${{ github.token }}
+          MIGRATION_PATH: ${{ inputs.migration_path }}
+          MIGRATION_SHA256: ${{ inputs.migration_sha256 }}
           REVIEWED_COMMIT: ${{ inputs.reviewed_commit }}
-          EXPECTED_CACHE_ROWS: ${{ inputs.expected_cache_rows }}
           CONFIRM_APPLY: ${{ inputs.confirm_apply }}
           LIVE_DATABASE_URL: ${{ secrets.LIVE_DATABASE_URL }}
-        run: node .github/scripts/apply-live-migration-0081.mjs check-connection
-      - name: Recheck the approval and apply exact repository file atomically
+        run: node .github/scripts/apply-live-migration.mjs check-connection
+      - name: Recheck approval and apply the exact migration atomically
         env:
           GH_TOKEN: ${{ github.token }}
+          MIGRATION_PATH: ${{ inputs.migration_path }}
+          MIGRATION_SHA256: ${{ inputs.migration_sha256 }}
           REVIEWED_COMMIT: ${{ inputs.reviewed_commit }}
-          EXPECTED_CACHE_ROWS: ${{ inputs.expected_cache_rows }}
           CONFIRM_APPLY: ${{ inputs.confirm_apply }}
           LIVE_DATABASE_URL: ${{ secrets.LIVE_DATABASE_URL }}
-        run: node .github/scripts/apply-live-migration-0081.mjs apply
+        run: node .github/scripts/apply-live-migration.mjs apply

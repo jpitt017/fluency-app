@@ -52,53 +52,98 @@ supabase db push
 
 ### 3.1 Applying a migration to live with a numeric history row
 
-**Live target:** `ebzmkhrssgnzmixfsuso`. Do **not** use `supabase db push` or the
-connector's `create_migration` tool against it: those apply paths write a
-**timestamp** version into `supabase_migrations.schema_migrations`, which then
-has to be corrected by hand. That is exactly what happened with `0061`
-([record](MIGRATION_HISTORY.md#0061-apply-record-2026-11-26)). A hand correction
-is a live history write, and therefore needs the owner's approval first.
+**Live target:** `ebzmkhrssgnzmixfsuso`. **Live migrations go through the
+manual `Apply reviewed migration` workflow, never typed SQL.** Do not use
+`supabase db push`, the connector's `create_migration` or `execute_query`, the
+SQL editor, or an ad-hoc `psql` against live. Those paths either write a
+**timestamp** version into `supabase_migrations.schema_migrations` or send a
+hand-copied payload that can be truncated or edited in transit. That is what
+forced the `0061` history correction
+([record](MIGRATION_HISTORY.md#0061-apply-record-2026-11-26)), and a `begin;` /
+`rollback;` paste is not a safe alternative because connector SQL commits
+immediately (see [`AGENTS.md`](../AGENTS.md)).
 
-The way to get the numeric version straight away is to apply the **reviewed
-migration file's SQL** and record its history row in the **same** reviewed
-`execute_query` statement. That path does not generate a version of its own, so
-the only row created is the numeric one we write:
+The workflow
+([`.github/workflows/apply-live-migration.yml`](../.github/workflows/apply-live-migration.yml))
+runs the **reviewed migration file itself** and inserts its numeric history row
+in one `psql --single-transaction`, with `sslmode=verify-full` and the pinned
+Supabase root CA. The history row stores the exact file bytes in `statements`,
+so there is no typed payload and no timestamp to correct afterwards.
+
+#### Before dispatching
 
 1. Check the number is unique on `main`, in live
-   `supabase_migrations.schema_migrations`, and in every open PR touching
-   `supabase-b1-b2/migrations/`. Use numeric `NNNN_name.sql`; never edit an
-   already-applied file.
-2. If the migration replaces a function, capture the live
+   `supabase_migrations.schema_migrations` (read-only `list_migrations` is
+   enough), and in every open PR touching `supabase-b1-b2/migrations/`. Use
+   numeric `NNNN_name.sql`; never edit an already-applied file.
+2. Merge the reviewed migration to `main` and wait for the latest main CI run
+   to pass. The workflow only applies a file that is on the current `main`
+   commit, and it rechecks that CI passed for that exact commit.
+3. If the migration replaces a function, capture the live
    `pg_get_functiondef(...)` output first and keep it with the rollout notes.
-3. Send **one** reviewed statement to the live project via `execute_query`:
-   the migration file's SQL verbatim, followed by the history row. Example
-   shape (fill in from the actual file; review every line before sending):
+4. Compute the file's lowercase SHA-256 and the full `main` commit:
 
-   ```sql
-   -- 1. The contents of 0062_example_name.sql, unchanged.
-   --    ... reviewed DDL / DML ...
-
-   -- 2. Record the same numeric version the repo file uses.
-   insert into supabase_migrations.schema_migrations
-     (version, name, statements)
-   values
-     ('0062', 'example_name', null)
-   on conflict (version) do nothing;
+   ```bash
+   git fetch origin main
+   git rev-parse origin/main
+   sha256sum supabase-b1-b2/migrations/NNNN_name.sql   # shasum -a 256 on macOS
    ```
 
-   Use `array['...']::text[]` for `statements` when the reviewed SQL should be
-   kept in history; `null` matches several existing numeric rows. Never wrap
-   this in `begin;` / `rollback;` expecting a dry run: connector SQL commits
-   immediately (see [`AGENTS.md`](../AGENTS.md), "Never send trial SQL to the
-   live project").
-4. Verify read-only: query `version, name` for the new number, confirm no new
-   timestamp row appeared, and confirm the fresh replay in CI still matches. Do
-   not update, rename or delete any other history row.
+   The migration must be plain SQL. The workflow rejects transaction-control
+   statements (`BEGIN;`, `COMMIT;`, `ROLLBACK;`, `ABORT;`,
+   `START TRANSACTION;`, `PREPARE TRANSACTION;`, `COMMIT PREPARED;`,
+   `ROLLBACK PREPARED;`) and psql meta-commands, because it supplies the single
+   transaction itself.
+
+#### Dispatch and approval
+
+1. In GitHub Actions choose **Apply reviewed migration**, select `main`, and
+   enter:
+   - `migration_path` — e.g. `supabase-b1-b2/migrations/NNNN_name.sql`;
+   - `migration_sha256` — the lowercase hash from step 4;
+   - `reviewed_commit` — the full current `main` commit from step 4;
+   - `confirm_apply` — `APPLY REVIEWED MIGRATION`.
+2. The secret-free `review` job checks the `production` environment, its sole
+   owner reviewer, the main-only branch policy, protected/current `main`, the
+   exact file bytes, and the required CI jobs for that commit. Inspect its run
+   summary. It does not connect to the database.
+3. The `apply` job then waits for the owner to approve **that run** in the
+   protected `production` environment. Approving authorizes the real migration.
+   Do not bypass protection; reject or cancel an obsolete request instead.
+4. After approval, the job rechecks the evidence and approval history, then
+   runs a **read-only connection and precondition check**: TLS `verify-full`,
+   the expected database/user/PostgreSQL major version, and confirmation that
+   neither the numeric version nor the migration name is already recorded.
+   Any mismatch stops the job before the apply step.
+5. The apply step repeats that read-only check and then runs one transaction:
+   the precondition locks migration history, records the transaction identity
+   and rechecks the version/name; the exact reviewed file is executed; the
+   numeric history row is inserted with the file in `statements`; and a
+   postcondition verifies the stored SHA-256. A transaction-identity guard
+   refuses to write history if the migration somehow ended the transaction
+   (for example with `END;`). Any error rolls the whole transaction back.
+
+The precondition is **absence**, not `max(version) + 1`: a migration may be
+applied after a higher-numbered one when sessions hold separate number ranges.
+Its author must therefore ensure it is safe against the current live schema,
+not just against the point where it sorts in a fresh replay. The CI replay and
+the migration-compatibility tests remain required evidence.
+
+If `psql`, the runner or the network reports a failure or loses the response,
+**do not rerun automatically**. A commit can be ambiguous even when the client
+reports an error. Obtain separate approval for read-only inspection of history
+and objects before deciding on another dispatch.
+
+#### After a successful run
+
+Verify read-only: `list_migrations` shows the new numeric `version` and `name`,
+no timestamp row appeared, and the fresh replay in CI still matches. Do not
+update, rename or delete any other history row.
 
 **Approval:** the reviewed migration apply itself follows the usual PR/owner
 process, but **any change to existing live migration history — including a
 version/name correction like 0061's — needs the owner's explicit approval
-before it is made.** If an apply tool does write a timestamp row, stop and ask
+before it is made.** If an apply path ever writes a timestamp row, stop and ask
 rather than correcting it.
 
 ## 4. Author Weeks 1–4 detail and assessments
