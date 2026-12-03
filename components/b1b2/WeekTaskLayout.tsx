@@ -64,6 +64,8 @@ export default function WeekTaskLayout({ tasks }: { tasks: WeekTaskEntry[] }) {
       requestAnimationFrame(() => {
         const section = document.getElementById(match.anchor);
         const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+        const debug = (window as typeof window & { __scrollDebug?: unknown[] }).__scrollDebug;
+        debug?.push({ kind: 'task-scroll', anchor: match.anchor, t: Math.round(performance.now()), scrollY: Math.round(scrollY), y: Math.round(section?.getBoundingClientRect().top ?? -1) });
         section?.scrollIntoView({ behavior: reducedMotion ? 'instant' : 'smooth', block: 'start' });
       });
     }

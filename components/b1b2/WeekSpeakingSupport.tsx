@@ -181,8 +181,13 @@ export default function WeekSpeakingSupport(props: Props) {
   const feedbackStartRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
     if (latestFeedbackKey && previousFeedbackKey.current !== latestFeedbackKey) {
-      feedbackStartRef.current?.scrollIntoView({ block: 'start', behavior: 'instant' });
-      feedbackStartRef.current?.focus({ preventScroll: true });
+      const el = feedbackStartRef.current;
+      const debug = (window as typeof window & { __scrollDebug?: unknown[] }).__scrollDebug;
+      const before = { t: Math.round(performance.now()), scrollY: Math.round(scrollY), y: Math.round(el?.getBoundingClientRect().top ?? -1) };
+      el?.scrollIntoView({ block: 'start', behavior: 'instant' });
+      const after = { t: Math.round(performance.now()), scrollY: Math.round(scrollY), y: Math.round(el?.getBoundingClientRect().top ?? -1) };
+      el?.focus({ preventScroll: true });
+      debug?.push({ kind: 'feedback', key: latestFeedbackKey, before, after });
     }
     previousFeedbackKey.current = latestFeedbackKey;
   }, [latestFeedbackKey]);
