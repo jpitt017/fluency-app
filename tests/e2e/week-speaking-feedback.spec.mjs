@@ -316,10 +316,8 @@ test('phone feedback gets focus and keeps retry controls visible at 375px', asyn
     const card = page.getByTestId('improved-answer-card').first();
     await expect(card).toBeVisible();
     await expect.poll(() => card.evaluate((el) => el.closest('[tabindex="-1"]') === document.activeElement)).toBe(true);
-    await expect.poll(async () => {
-      const rect = await card.boundingBox();
-      return rect && rect.y >= 0 && rect.y < 40;
-    }).toBe(true);
+    await expect.poll(async () => (await card.boundingBox())?.y ?? -1).toBeGreaterThanOrEqual(0);
+    await expect.poll(async () => (await card.boundingBox())?.y ?? Number.POSITIVE_INFINITY).toBeLessThan(40);
     await expect(page.getByRole('heading', { name: 'One thing to try next time' }).first()).toBeVisible();
     for (const text of ['Practise these sounds', 'Your transcript']) {
       const details = page.locator('details').filter({ has: page.locator('summary', { hasText: text }) }).first();
