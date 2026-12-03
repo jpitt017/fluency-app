@@ -782,14 +782,46 @@
           "Now: one sentence about today"
         ],
         "usefulLanguage": [
-          "When I..., I had never... before",
-          "I used to... / We would...",
-          "The biggest challenge I faced was...",
-          "It took me a while to get used to...",
-          "Eventually,...",
-          "Since then, I’ve...",
-          "I’ve been ...ing for...",
-          "Now..."
+          {
+            "phrase": "When I..., I had never... before",
+            "paragraph": 1,
+            "example": "When I moved to Madrid, I had never lived in a big city before."
+          },
+          {
+            "phrase": "I used to... / We would...",
+            "paragraph": 1,
+            "example": "I used to walk to school, and we would play in the street after dinner."
+          },
+          {
+            "phrase": "The biggest challenge I faced was...",
+            "paragraph": 2,
+            "example": "The biggest challenge I faced was speaking Spanish at work."
+          },
+          {
+            "phrase": "It took me a while to get used to...",
+            "paragraph": 2,
+            "example": "It took me a while to get used to the noise at night."
+          },
+          {
+            "phrase": "Eventually,...",
+            "paragraph": 3,
+            "example": "Eventually, I found a good language exchange."
+          },
+          {
+            "phrase": "Since then, I've...",
+            "paragraph": 3,
+            "example": "Since then, I've made friends from all over the world."
+          },
+          {
+            "phrase": "I've been ...ing for...",
+            "paragraph": 3,
+            "example": "I've been going to the same gym for two years."
+          },
+          {
+            "phrase": "Now...",
+            "paragraph": 4,
+            "example": "Now I can't imagine living anywhere else."
+          }
         ],
         "onTarget": "covers every required point; uses the past perfect or past continuous once and the present perfect once; uses two featured items; organises the story in a clear order.",
         "correctionPriority": "1) past simple vs present perfect with time words (I have moved in 2020); 2) would with states (would live); 3) the -ing form after get used to.",
@@ -1657,15 +1689,51 @@
           "Your worry, one question for Sam, and a close"
         ],
         "usefulLanguage": [
-          "My goal is to...",
-          "I intend to...",
-          "I’m going to... in order to...",
-          "I’m meeting / starting... on...",
-          "When I finish..., I’ll...",
-          "If I don’t..., I’ll...",
-          "I’m looking forward to..., but I’m worried about...",
-          "Should I...?",
-          "Thanks,"
+          {
+            "phrase": "My goal is to...",
+            "paragraph": 1,
+            "example": "My goal is to become a nurse."
+          },
+          {
+            "phrase": "I intend to...",
+            "paragraph": 1,
+            "example": "I intend to study part-time while I work."
+          },
+          {
+            "phrase": "I'm meeting / starting... on...",
+            "paragraph": 2,
+            "example": "I'm starting a first-aid course on 3 March."
+          },
+          {
+            "phrase": "I'm going to... in order to...",
+            "paragraph": 2,
+            "example": "I'm going to save some money every month in order to pay for the course."
+          },
+          {
+            "phrase": "When I finish..., I'll...",
+            "paragraph": 3,
+            "example": "When I finish the course, I'll apply for jobs in hospitals."
+          },
+          {
+            "phrase": "If I don't..., I'll...",
+            "paragraph": 3,
+            "example": "If I don't get a job straight away, I'll volunteer at a clinic."
+          },
+          {
+            "phrase": "I'm looking forward to..., but I'm worried about...",
+            "paragraph": 4,
+            "example": "I'm looking forward to the course, but I'm worried about the exams."
+          },
+          {
+            "phrase": "Should I...?",
+            "paragraph": 4,
+            "example": "Should I tell my boss now?"
+          },
+          {
+            "phrase": "Thanks,",
+            "paragraph": 4,
+            "example": "Thanks, Marta"
+          }
         ],
         "onTarget": "covers every required point; uses at least two future forms correctly; uses a first or second conditional; uses two featured items; ends with one clear question for Sam; has a greeting and close that suit an advice column.",
         "correctionPriority": "1) will after when, as soon as or if (when I will finish); 2) going to vs present continuous for fixed arrangements; 3) look forward to + -ing.",
@@ -2533,21 +2601,61 @@
           "Friendly close, or a question for them"
         ],
         "usefulLanguage": [
-          "Welcome to the flat!",
-          "We have to...",
-          "You mustn’t... because...",
-          "You don’t have to..., but...",
-          "You should...",
-          "On the other hand,...",
-          "In fact,...",
-          "Apart from that,...",
-          "We all get on with each other...",
-          "See you on...!"
+          {
+            "phrase": "Welcome to the flat!",
+            "paragraph": 1,
+            "example": "Welcome to the flat! We're happy you're moving in."
+          },
+          {
+            "phrase": "We have to...",
+            "paragraph": 2,
+            "example": "We have to clean the bathroom once a week."
+          },
+          {
+            "phrase": "You mustn't... because...",
+            "paragraph": 2,
+            "example": "You mustn't use the washing machine after 10 p.m. because it's very loud."
+          },
+          {
+            "phrase": "You don't have to..., but...",
+            "paragraph": 3,
+            "example": "You don't have to cook with us, but you're always welcome."
+          },
+          {
+            "phrase": "You should...",
+            "paragraph": 3,
+            "example": "You should buy a bike, because the shops are quite far."
+          },
+          {
+            "phrase": "On the other hand,...",
+            "paragraph": 3,
+            "example": "The flat is far from the centre. On the other hand, the park is very close."
+          },
+          {
+            "phrase": "In fact,...",
+            "paragraph": 3,
+            "example": "Your room is small. In fact, it's the smallest in the flat, but it's very sunny."
+          },
+          {
+            "phrase": "Apart from that,...",
+            "paragraph": 3,
+            "example": "Apart from that, the flat is very quiet."
+          },
+          {
+            "phrase": "We all get on with each other...",
+            "paragraph": 4,
+            "example": "We all get on with each other really well."
+          },
+          {
+            "phrase": "See you on...!",
+            "paragraph": 4,
+            "example": "See you on Saturday!"
+          }
         ],
         "onTarget": "covers every required point; uses have to, mustn’t and don’t have to correctly between them; gives advice with should; uses one of the week’s linkers; uses two featured items.",
         "correctionPriority": "1) mustn’t vs don’t have to; 2) to after a modal (you must to); 3) -s after a modal (she can speaks).",
         "reviseAndRetryFocus": "Check that each rule uses the right modal for its meaning (required, forbidden, optional), and add a linker where two ideas contrast.",
-        "modelAnswer": "Hi Alex,\n\nWelcome to the flat! We're really pleased you're moving in on Saturday. Here are a few things to know.\n\nWe have to take the bins out on Thursday evenings, so check the list on the kitchen door. You mustn't leave food in the living room, because we've had mice!\n\nOn the other hand, you don't have to come to the Friday dinners. They're fun, but everyone has different routines. Apart from that, make yourself at home. We all get on with each other really well.\n\nFor your first week, you should get a bus pass, because the bus stop is right outside. What time are you arriving on Saturday?\n\nSee you soon!\nElena",
+        "modelAnswer": "Hi Alex,\n\nWelcome to the flat, and we're really pleased you're moving in on Saturday. Here are a few things to know.\n\nWe have to take the bins out on Thursday evenings, so check the list on the kitchen door. You mustn't leave food in the living room, because we've had mice!\n\nOn the other hand, you don't have to come to the Friday dinners. They're fun, but everyone has different routines. Apart from that, make yourself at home. We all get on with each other really well, and we often help each other out.\n\nFor your first week, you should get a bus pass, because the bus stop is right outside. What time are you arriving on Saturday?\n\nSee you soon!\nElena",
         "delayedRecall": "Tell a new colleague one thing they need to do, one thing they mustn't do and one thing that's optional.",
         "pairedReading": "\"Welcome to 14 Park Road!\" (email)",
         "inputEmail": {
@@ -3415,15 +3523,51 @@
           "All in all: recommendation and one tip"
         ],
         "usefulLanguage": [
-          "Last month I spent... in...",
-          "To begin with, we visited...",
-          "It was built in... / ... is held every...",
-          "..., which was...,",
-          "a place where...",
-          "It’s quieter / busier than...",
-          "It’s one of the most...",
-          "All in all,...",
-          "If you go, set off early..."
+          {
+            "phrase": "Last month I spent... in...",
+            "paragraph": 1,
+            "example": "Last month I spent three days in Seville."
+          },
+          {
+            "phrase": "To begin with, we visited...",
+            "paragraph": 2,
+            "example": "To begin with, we visited the cathedral."
+          },
+          {
+            "phrase": "It was built in... / ... is held every...",
+            "paragraph": 2,
+            "example": "It was built in the 15th century. A market is held near it every Sunday."
+          },
+          {
+            "phrase": "..., which was...,",
+            "paragraph": 2,
+            "example": "We saw the Alcázar, which was amazing, and then had lunch nearby."
+          },
+          {
+            "phrase": "a place where...",
+            "paragraph": 3,
+            "example": "Triana is a place where you can hear flamenco at night."
+          },
+          {
+            "phrase": "It's quieter / busier than...",
+            "paragraph": 3,
+            "example": "The river is quieter than the city centre."
+          },
+          {
+            "phrase": "It's one of the most...",
+            "paragraph": 3,
+            "example": "It's one of the most beautiful cities in Spain."
+          },
+          {
+            "phrase": "All in all,...",
+            "paragraph": 4,
+            "example": "All in all, it was a great trip."
+          },
+          {
+            "phrase": "If you go, set off early...",
+            "paragraph": 4,
+            "example": "If you go, set off early to avoid the heat."
+          }
         ],
         "onTarget": "covers every required point; uses at least one present or past passive correctly; uses a comparative or superlative; uses to begin with and all in all; uses two featured items.",
         "correctionPriority": "1) be + past participle (was build, is visit); 2) irregular participles (held, built, taken); 3) comparative forms (more quiet, the most big).",

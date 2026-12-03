@@ -4,9 +4,11 @@ import { useState } from 'react';
 import { Eye, EyeOff, PenLine, Sparkles } from 'lucide-react';
 import WritingTaskInputs from '@/components/b1b2/WritingTaskInputs';
 import type { WritingDetail, WritingSpec as WritingSpecDoc } from '@/lib/curriculum/details';
+import { normalizeUsefulLanguage } from '@/lib/curriculum/week-writing-support.mjs';
 
 export default function WritingSpec({ writing, spec }: { writing: WritingDetail; spec: WritingSpecDoc }) {
   const [showModel, setShowModel] = useState(false);
+  const usefulLanguage = normalizeUsefulLanguage(writing.usefulLanguage);
 
   return (
     <section className="space-y-3" aria-label="Full writing task spec">
@@ -69,7 +71,14 @@ export default function WritingSpec({ writing, spec }: { writing: WritingDetail;
         <div className="space-y-2 rounded-xl border border-stone-200 bg-white p-4 text-[11px] leading-5">
           <p className="text-xs font-bold text-stone-900">Useful language · hidden until the plan is done</p>
           <ul className="space-y-1 text-stone-600">
-            {writing.usefulLanguage.map((phrase) => <li key={phrase}>• {phrase}</li>)}
+            {usefulLanguage.map((entry) => (
+              <li key={entry.phrase}>
+                • {entry.phrase}
+                {entry.example && (
+                  <span className="block pl-3 text-stone-500">{entry.example}</span>
+                )}
+              </li>
+            ))}
           </ul>
           <p className="border-t border-stone-100 pt-2 text-stone-700">
             <strong className="font-semibold text-stone-900">On target:</strong> {writing.onTarget}

@@ -5,6 +5,7 @@ import readingSupportContent from '../../supabase-b1-b2/content/curriculum/readi
 import vocabularyMeanings from './vocabulary-meanings.json';
 import { projectSupport } from './listening-support.mjs';
 import { projectReadingSupport } from './reading-support.mjs';
+import type { UsefulLanguageEntry } from './week-writing-support.mjs';
 import { createServerSupabase } from '@/utils/supabase/server';
 import { projectInputQuestions } from './input-marking.mjs';
 import {
@@ -82,7 +83,7 @@ export type LearnerWeek = {
   shadowingChunks: { text: string; note: string; audioUrl: string | null }[];
   writingPrompt: string;
   writingPlanFrame: string[];
-  writingUsefulLanguage: string[];
+  writingUsefulLanguage: UsefulLanguageEntry[];
   writingFeaturedWords: string[];
   writingLinkers: string[];
   writingGrammar: string;
@@ -190,7 +191,9 @@ export async function loadLearnerWeek(number: number): Promise<LearnerWeek | nul
     speakingParts: rawWeekSpeaking.parts ?? null,
     writingPrompt: week.writing.prompt,
     writingPlanFrame: Array.isArray(week.writing.planFrame) ? [...week.writing.planFrame] : [],
-    writingUsefulLanguage: Array.isArray(week.writing.usefulLanguage) ? [...week.writing.usefulLanguage] : [],
+    writingUsefulLanguage: Array.isArray(week.writing.usefulLanguage)
+      ? ([...week.writing.usefulLanguage] as UsefulLanguageEntry[])
+      : [],
     writingFeaturedWords: Array.isArray(week.writing.featuredWords) ? [...week.writing.featuredWords] : [],
     writingLinkers: Array.isArray(week.writing.linkers) ? [...week.writing.linkers] : [],
     writingGrammar: typeof week.writing.grammar === 'string' ? week.writing.grammar : '',
