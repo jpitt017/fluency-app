@@ -127,7 +127,9 @@ test('the Playwright workflow has no live-project fallback', () => {
   assert.match(job, /supabase --workdir .* db push/);
   assert.match(job, /node scripts\/seed-e2e-supabase\.mjs/);
   assert.match(job, /node scripts\/cleanup-e2e-supabase\.mjs/);
-  assert.match(job, /group: e2e-isolated\n\s+cancel-in-progress: false/);
+  assert.doesNotMatch(job, /group: e2e-isolated/);
+  assert.match(job, /node scripts\/ci-e2e-lock\.mjs/);
+  assert.match(job, /node scripts\/cleanup-stale-e2e-users\.mjs/);
   assert.match(job, /E2E_USER_EMAIL: e2e-\$\{\{ github\.run_id \}\}-\$\{\{ github\.run_attempt \}\}@example\.invalid/);
   assert.match(job, /E2E_SUPABASE_SERVICE_ROLE_KEY: \$\{\{ secrets\.E2E_SUPABASE_SERVICE_ROLE_KEY \}\}/);
   assert.doesNotMatch(job, /secrets\.E2E_USER_EMAIL|secrets\.NEXT_PUBLIC_SUPABASE_URL|secrets\.SUPABASE_SERVICE_ROLE_KEY/);
@@ -182,7 +184,8 @@ test('RLS and real Storage tests run under the same lock as the rebuilt E2E sche
   assert.ok(e2eStart >= 0 && e2eEnd > e2eStart && rlsStart > e2eEnd);
   const e2e = workflow.slice(e2eStart, e2eEnd);
   const rls = workflow.slice(rlsStart);
-  assert.match(e2e, /group: e2e-isolated\n\s+cancel-in-progress: false/);
+  assert.doesNotMatch(e2e, /group: e2e-isolated/);
+  assert.match(e2e, /node scripts\/ci-e2e-lock\.mjs/);
   const rebuild = e2e.indexOf('Apply repository migrations to the isolated E2E project');
   const browser = e2e.indexOf('Run Playwright E2E tests');
   const cleanup = e2e.indexOf('Delete this run\'s isolated E2E learner');

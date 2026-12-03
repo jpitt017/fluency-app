@@ -17,24 +17,71 @@ pinned, isolated E2E Supabase project; they never use the live service-role key.
 | `playwright-e2e` | rebuilds the isolated schema, runs browser tests and the AI, alert, RLS and real-Storage isolation fixtures, then cleans up this run's test users |
 | `rls-isolation` | preserves the required check name and succeeds only after `playwright-e2e` has passed its RLS and Storage fixtures |
 
-The schema rebuild and all tests using it share one `e2e-isolated` job lock.
-Splitting RLS into a later independently locked job would allow another run to
-rebuild the database between the browser and isolation phases. The required
-`rls-isolation` gate runs even if its prerequisite fails, is skipped or is
-cancelled, and explicitly fails unless that job succeeded. This matters because
-GitHub can otherwise accept a skipped required check. An entirely cancelled
-workflow is still cancelled, not proof that any fixture passed. The critical
-deletion and weekly-recording browser cases run first; the remaining invocation
-excludes those files but runs the rest of the suite. While 0081 is still absent
-from main, CI first runs the new production build against hosted 0080, applies
-0081, and runs the archived pre-0081 production build against it. These two
-isolated browser tests use the real Supabase API and Storage, but the app servers
-run on the CI runner; they are not Vercel or production-deployment evidence.
-All phases hold the same lock and use run-tagged fixtures. Before the reset,
-the target guard requires the pinned project's exact direct host or Supabase
-session-pooler tenant and rejects connection-parameter overrides. An unfamiliar
-connection string fails closed and must be reviewed, not bypassed. The live
-schema check is a separate main/schedule/dispatch job, not a PR build check.
+The schema rebuild and all tests using it share one in-job lock on the isolated
+E2E project. It is a lock *step*, not a workflow-level `concurrency` group:
+GitHub keeps only one pending run per concurrency group, so a third branch used
+to cancel the branch that was already waiting. `scripts/ci-e2e-lock.mjs` now
+waits for older running `playwright-e2e` jobs instead. Different branches never
+cancel each other; the workflow-level group is scoped to
+`github.workflow + github.ref + github.event_name`, so pushing a new commit only
+cancels superseded runs of that same branch. The lock step runs before the
+schema rebuild, stale-fixture cleanup, seed, browser tests, deletion fence and
+RLS/Storage phases, and the job holds it until those phases finish. Splitting
+RLS into a later independently locked job would allow another run to rebuild the
+database between the browser and isolation phases.
+
+The required `rls-isolation` gate runs even if its prerequisite fails, is
+skipped or is cancelled, and explicitly fails unless that job succeeded. This
+matters because GitHub can otherwise accept a skipped required check. An
+entirely cancelled workflow is still cancelled, not proof that any fixture
+passed. The critical deletion and weekly-recording browser cases run first; the
+remaining invocation excludes those files but runs the rest of the selected
+scope. While 0081 is still absent from main, CI first runs the new production
+build against hosted 0080, applies 0081, and runs the archived pre-0081
+production build against it. These two isolated browser tests use the real
+Supabase API and Storage, but the app servers run on the CI runner; they are not
+Vercel or production-deployment evidence. All phases hold the same lock and use
+run-tagged fixtures. Before the reset, the target guard requires the pinned
+project's exact direct host or Supabase session-pooler tenant and rejects
+connection-parameter overrides. An unfamiliar connection string fails closed
+and must be reviewed, not bypassed. The live schema check is a separate
+main/schedule/dispatch job, not a PR build check.
+
+## PR scope: affected specs, not parallel shards
+
+The shared E2E project is rebuilt from `main + this PR` on every run, and the
+deletion fence and several fixtures mutate global state. Parallel Playwright
+shards would therefore race the schema reset and each other, so PRs do not
+shard. Instead `scripts/select-e2e-specs.mjs` builds a dependency graph for each
+spec (its imports, then the App Router entries for every URL it visits) and runs
+only the specs whose graph contains a changed file. A change to migrations,
+curriculum content, `public/`, Playwright helpers/configuration, or an
+application file that cannot be attributed to any spec falls back to the full
+suite. Workflow, documentation and standalone CI scripts are not app code: they
+run no browser specs unless a spec imports the changed script, in which case
+the graph selects it normally. Pushes to `main`, the nightly schedule and manual
+dispatches always run all specs. The deletion-fence contract is also selected
+by dependency, but always runs for a full suite; the AI-limit, issue-alert and
+RLS/Storage scripts remain unconditional because they are not Playwright specs.
+
+## Caches and stale fixtures
+
+Every job that installs npm dependencies keeps both the npm download cache
+(`actions/setup-node` with `cache: npm`) and an exact `node_modules` cache keyed
+by the lockfile and `package.json`. An exact hit skips `npm ci`; any manifest or
+lockfile change misses and reinstalls. The E2E job also caches
+`~/.cache/ms-playwright` and only downloads Chromium on a miss.
+
+After taking the lock, each E2E run deletes fixture users older than two hours
+from the isolated project only. `scripts/cleanup-stale-e2e-users.mjs` requires
+the same pinned-project guard as the rest of E2E and only selects the reserved
+`e2e-<run>-<attempt>@example.invalid` seed accounts or
+`e2e-fixture-…@example.test` accounts carrying the server-controlled fixture
+metadata. The cross-run predicate lives in
+`scripts/lib/stale-e2e-fixtures.mjs`, separate from the current-run scope used
+by the seed and final cleanup. It can never select a normal learner, and it runs
+after the lock so it cannot see another active run's users. The existing
+end-of-run cleanup still removes the current run's fixtures.
 
 `production-*` jobs only run on manual dispatch with their input ticked, and
 `live-prompt-evals` only runs on manual dispatch with its input ticked. They are
