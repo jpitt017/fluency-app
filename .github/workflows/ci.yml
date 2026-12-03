@@ -14,6 +14,14 @@ on:
         type: boolean
         default: false
 
+# Cancel superseded commits on the same branch/event only. Different branches
+# never share a group, so one branch cannot cancel another's run. The shared
+# isolated E2E project is serialised separately by the in-job lock step: a
+# global concurrency group would keep only one pending run and cancel the rest.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: true
+
 jobs:
   build-and-offline-evals:
     runs-on: ubuntu-latest
@@ -25,7 +33,13 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      - uses: actions/cache@v4
+        id: node-modules
+        with:
+          path: node_modules
+          key: ${{ runner.os }}-node-22-modules-${{ hashFiles('package-lock.json', 'package.json') }}
       - run: npm ci
+        if: steps.node-modules.cache-hit != 'true'
       - name: Check rolling migration compatibility evidence
         if: github.event_name == 'pull_request'
         run: node scripts/check-migration-compatibility.mjs "${{ github.event.pull_request.base.sha }}"
@@ -128,6 +142,9 @@ jobs:
       - run: node --test tests/unit/deploy-version.test.mjs
       - run: node --experimental-strip-types --test tests/unit/listening-trial.test.mjs
       - run: node --test tests/unit/e2e-supabase-target.test.mjs tests/unit/e2e-supabase-seed.test.mjs tests/unit/e2e-ai-mock.test.mjs tests/unit/placement-request-filter.test.mjs
+      # The cross-branch E2E lock, PR spec selection, stale-fixture cleanup and
+      # the workflow shape that keeps one branch from cancelling another.
+      - run: node --test tests/unit/e2e-job-lock.test.mjs tests/unit/affected-e2e-specs.test.mjs tests/unit/e2e-stale-users.test.mjs tests/unit/ci-workflow-queue.test.mjs
       - run: node --test tests/unit/listening-gloss-save.test.mjs
       - run: node --test tests/unit/listening-audio-pipeline.test.mjs
       - run: node --test tests/unit/listening-audio-delete.test.mjs
@@ -157,7 +174,13 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      - uses: actions/cache@v4
+        id: node-modules
+        with:
+          path: node_modules
+          key: ${{ runner.os }}-node-22-modules-${{ hashFiles('package-lock.json', 'package.json') }}
       - run: npm ci
+        if: steps.node-modules.cache-hit != 'true'
       - name: Check live Supabase schema
         run: npm run check:live-schema
         env:
@@ -166,16 +189,25 @@ jobs:
 
   playwright-e2e:
     runs-on: ubuntu-latest
-    concurrency:
-      group: e2e-isolated
-      cancel-in-progress: false
+    timeout-minutes: 120
+    permissions:
+      contents: read
+      actions: read
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
+      - uses: actions/cache@v4
+        id: node-modules
+        with:
+          path: node_modules
+          key: ${{ runner.os }}-node-22-modules-${{ hashFiles('package-lock.json', 'package.json') }}
       - run: npm ci
+        if: steps.node-modules.cache-hit != 'true'
       - uses: supabase/setup-cli@v3
         with:
           version: 3.2.0
@@ -198,6 +230,39 @@ jobs:
         env:
           E2E_SUPABASE_URL: ${{ vars.E2E_SUPABASE_URL }}
         run: node scripts/check-e2e-deletion-cors.mjs
+      - uses: actions/cache@v4
+        id: playwright-browsers
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ hashFiles('package-lock.json') }}
+      - name: Install Playwright Chromium
+        run: |
+          if [ "${{ steps.playwright-browsers.cache-hit }}" = "true" ]; then
+            npx playwright install-deps chromium
+          else
+            npx playwright install --with-deps chromium
+          fi
+      - name: Wait for the shared E2E project
+        id: e2e_lock
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          E2E_LOCK_JOB_NAME: playwright-e2e
+          E2E_LOCK_WORKFLOW_FILE: ci.yml
+          E2E_LOCK_POLL_SECONDS: '45'
+          E2E_LOCK_TIMEOUT_SECONDS: '5400'
+        run: node scripts/ci-e2e-lock.mjs
+      - name: Delete stale isolated E2E fixture users
+        env:
+          E2E_SUPABASE_PROJECT_REF: frkciyjvjlnqpaifkwtz
+          E2E_SUPABASE_URL: ${{ vars.E2E_SUPABASE_URL }}
+          E2E_SUPABASE_ANON_KEY: ${{ vars.E2E_SUPABASE_ANON_KEY }}
+          E2E_SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.E2E_SUPABASE_SERVICE_ROLE_KEY }}
+          E2E_SUPABASE_DB_URL: ${{ secrets.E2E_SUPABASE_DB_URL }}
+          E2E_RUN_ID: ${{ github.run_id }}
+          E2E_RUN_ATTEMPT: ${{ github.run_attempt }}
+          E2E_USER_EMAIL: e2e-${{ github.run_id }}-${{ github.run_attempt }}@example.invalid
+          E2E_USER_PASSWORD: ${{ secrets.E2E_USER_PASSWORD }}
+        run: node scripts/cleanup-stale-e2e-users.mjs
       - name: Apply repository migrations to the isolated E2E project
         id: apply_e2e_migrations
         shell: bash
@@ -267,7 +332,6 @@ jobs:
           E2E_USER_EMAIL: e2e-${{ github.run_id }}-${{ github.run_attempt }}@example.invalid
           E2E_USER_PASSWORD: ${{ secrets.E2E_USER_PASSWORD }}
         run: node scripts/seed-e2e-supabase.mjs
-      - run: npx playwright install --with-deps chromium
       - name: Initialize browser network audit
         id: init_e2e_audit
         env:
@@ -358,6 +422,13 @@ jobs:
           E2E_RUN_ATTEMPT: ${{ github.run_attempt }}
           GROQ_API_KEY: ''
         run: npx playwright test -c playwright-rollout.config.mjs --reporter=line,github
+      - name: Select Playwright scope
+        id: e2e_scope
+        env:
+          E2E_EVENT_NAME: ${{ github.event_name }}
+          E2E_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          E2E_HEAD_SHA: ${{ github.sha }}
+        run: node scripts/select-e2e-specs.mjs
       # Every user these tests sign in as is created with
       # auth.admin.createUser({ email_confirm: true }); the guard earlier in this
       # job fails the build if a test ever goes back to an email-sending flow.
@@ -367,15 +438,32 @@ jobs:
         # the writing step on a phone viewport, the writing-step word counter and
         # hint, both request timeouts, and the service-worker install.
         run: |
-          # Exercise the actual logging routes against a synthetic AI response.
-          # The fake key is scoped to this invocation; the preload and loopback
-          # URL ensure it cannot send a request to a paid provider.
-          GROQ_API_KEY=e2e-mock-only npm run test:e2e -- tests/e2e/ai-request-logging.spec.mjs --reporter=line,github
-          node .github/scripts/report-e2e-ai-audit.mjs --require-mock
-          # Run deletion and recording cases early, then every remaining test.
-          npm run test:e2e -- 'week-speaking-feedback\.spec\.mjs|retryable-data-deletion\.spec\.mjs' --reporter=line,github
-          npm run test:e2e -- --grep-invert 'week-speaking-feedback\.spec\.mjs|retryable-data-deletion\.spec\.mjs|ai-request-logging\.spec\.mjs' --reporter=line,github
+          set -euo pipefail
+          run_playwright() { npx playwright test "$@" --reporter=line,github; }
+          if [ "$E2E_FULL" = "true" ]; then
+            # Exercise the actual logging routes against a synthetic AI response.
+            # The fake key is scoped to this invocation; the preload and loopback
+            # URL ensure it cannot send a request to a paid provider.
+            GROQ_API_KEY=e2e-mock-only npm run test:e2e -- tests/e2e/ai-request-logging.spec.mjs --reporter=line,github
+            node .github/scripts/report-e2e-ai-audit.mjs --require-mock
+            # Run deletion and recording cases early, then every remaining test.
+            npm run test:e2e -- 'week-speaking-feedback\.spec\.mjs|retryable-data-deletion\.spec\.mjs' --reporter=line,github
+            npm run test:e2e -- --grep-invert 'week-speaking-feedback\.spec\.mjs|retryable-data-deletion\.spec\.mjs|ai-request-logging\.spec\.mjs' --reporter=line,github
+          else
+            ai_specs=$(printf '%s\n' $E2E_SPECS | grep 'ai-request-logging\.spec\.mjs' || true)
+            early_specs=$(printf '%s\n' $E2E_SPECS | grep -E 'week-speaking-feedback\.spec\.mjs|retryable-data-deletion\.spec\.mjs' || true)
+            rest_specs=$(printf '%s\n' $E2E_SPECS | grep -v -E 'ai-request-logging\.spec\.mjs|week-speaking-feedback\.spec\.mjs|retryable-data-deletion\.spec\.mjs' || true)
+            if [ -n "$ai_specs" ]; then
+              GROQ_API_KEY=e2e-mock-only run_playwright $ai_specs
+              node .github/scripts/report-e2e-ai-audit.mjs --require-mock
+            fi
+            if [ -n "$early_specs" ]; then run_playwright $early_specs; fi
+            if [ -n "$rest_specs" ]; then run_playwright $rest_specs; fi
+            if [ -z "$E2E_SPECS" ]; then echo "No Playwright specs are affected by this PR."; fi
+          fi
         env:
+          E2E_FULL: ${{ steps.e2e_scope.outputs.full }}
+          E2E_SPECS: ${{ steps.e2e_scope.outputs.specs }}
           E2E_NETWORK_AUDIT_FILE: ${{ runner.temp }}/e2e-live-host-requests.jsonl
           E2E_AI_MOCK_AUDIT_FILE: ${{ runner.temp }}/e2e-ai-provider-audit.txt
           E2E_AI_LOG_TIMING_FILE: ${{ runner.temp }}/e2e-ai-logging-timings.jsonl
@@ -405,6 +493,7 @@ jobs:
       # browser/server and Storage against both deletion states, then resets it.
       # It runs alone under the same project lock, never alongside other tests.
       - name: Verify post-overlap upload fence on isolated E2E project
+        if: steps.e2e_scope.outputs.run_deletion_fence == 'true'
         env:
           E2E_OLD_APP_DIR: ${{ steps.apply_e2e_migrations.outputs.staged_0081 == 'true' && format('{0}/fluency-pre-0081', runner.temp) || '' }}
           E2E_NETWORK_AUDIT_FILE: ${{ runner.temp }}/e2e-live-host-requests.jsonl
@@ -526,8 +615,14 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - run: npm ci
+      - uses: actions/cache@v4
         if: steps.check.outputs.available == 'true'
+        id: node-modules
+        with:
+          path: node_modules
+          key: ${{ runner.os }}-node-22-modules-${{ hashFiles('package-lock.json', 'package.json') }}
+      - run: npm ci
+        if: steps.check.outputs.available == 'true' && steps.node-modules.cache-hit != 'true'
       - name: Run 62-case live Groq prompt accuracy & safety gate
         if: steps.check.outputs.available == 'true'
         run: node scripts/eval-prompts.mjs --live
@@ -544,7 +639,13 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      - uses: actions/cache@v4
+        id: node-modules
+        with:
+          path: node_modules
+          key: ${{ runner.os }}-node-22-modules-${{ hashFiles('package-lock.json', 'package.json') }}
       - run: npm ci
+        if: steps.node-modules.cache-hit != 'true'
       - uses: supabase/setup-cli@v3
         with:
           version: 3.2.0

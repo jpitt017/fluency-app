@@ -24,3 +24,37 @@ export function isE2EFixture(user, scope) {
     && user.app_metadata?.arena_e2e_run_id === scope.runId
     && user.app_metadata?.arena_e2e_run_attempt === scope.runAttempt;
 }
+
+const SEED_EMAIL = /^e2e-([0-9]+)-([1-9][0-9]*)@example\.invalid$/;
+const TAGGED_FIXTURE_EMAIL = /^e2e-fixture-([a-z0-9-]{1,24})-([1-9][0-9]{0,3})-([0-9]{13})-([0-9a-f]{8})@example\.test$/;
+
+/**
+ * Identify a fixture from *any* CI run, not just the current one. This is the
+ * only predicate allowed to select users for stale-fixture cleanup, so it
+ * requires the reserved example domain and, for tagged fixtures, the
+ * server-controlled metadata written by createTestUser().
+ */
+export function e2eFixtureIdentity(user) {
+  const email = typeof user?.email === 'string' ? user.email.toLowerCase() : '';
+  const seed = email.match(SEED_EMAIL);
+  if (seed) return { kind: 'seed', runId: seed[1], runAttempt: seed[2] };
+
+  const tagged = email.match(TAGGED_FIXTURE_EMAIL);
+  if (!tagged) return null;
+  if (user?.app_metadata?.arena_e2e_fixture !== true) return null;
+  if (user.app_metadata?.arena_e2e_run_id !== tagged[1]) return null;
+  if (user.app_metadata?.arena_e2e_run_attempt !== tagged[2]) return null;
+  return { kind: 'tagged', runId: tagged[1], runAttempt: tagged[2] };
+}
+
+/** A fixture is stale only when it is positively identified and older than maxAgeMs. */
+export function isStaleE2EFixture(user, { now = Date.now(), maxAgeMs = 2 * 60 * 60 * 1000 } = {}) {
+  if (!e2eFixtureIdentity(user)) return false;
+  const createdAt = Date.parse(user?.created_at ?? '');
+  if (!Number.isFinite(createdAt)) return false;
+  return now - createdAt > maxAgeMs;
+}
+
+export function selectStaleE2EFixtures(users, options) {
+  return (Array.isArray(users) ? users : []).filter((user) => isStaleE2EFixture(user, options));
+}
