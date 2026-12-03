@@ -1,8 +1,8 @@
 'use client';
 
-import { useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { focusNextTask } from '@/components/b1b2/usePracticeNavigation';
-import { WEEK_OVERVIEW_ANCHOR, nextWeekTask, weekTaskMinutesText, ACTION_BUTTON_CLASS } from '@/lib/curriculum/week-tasks.mjs';
+import { WEEK_OVERVIEW_ANCHOR, nextWeekTask, shouldScrollToTask, weekTaskMinutesText, ACTION_BUTTON_CLASS } from '@/lib/curriculum/week-tasks.mjs';
 
 /**
  * The learner layout of /week/[n]: a six-card overview over an accordion that
@@ -45,11 +45,19 @@ export default function WeekTaskLayout({ tasks }: { tasks: WeekTaskEntry[] }) {
   // The first paint shows every task closed, so a deep link scrolls to a stable
   // layout; the effect below then opens the hash's task (or the first one).
   const [openKey, setOpenKey] = useState<string | null>(null);
+  // `tasks` is rebuilt by the server on every router.refresh(). The effect
+  // below therefore re-runs after actions such as checking a recording; it
+  // must not scroll the learner away from the feedback they just received.
+  const openKeyRef = useRef<string | null>(null);
+  const selectTask = useCallback((key: string | null) => {
+    openKeyRef.current = key;
+    setOpenKey(key);
+  }, []);
 
   // Opening a task records it in the hash (without scrolling on its own), so a
   // reload or a shared link comes back to the same task.
   const openTask = (task: WeekTaskEntry) => {
-    setOpenKey(task.key);
+    selectTask(task.key);
     if (!window.location.hash.includes(`#${task.anchor}`)) {
       window.history.replaceState(null, '', `#${task.anchor}`);
     }
@@ -57,7 +65,9 @@ export default function WeekTaskLayout({ tasks }: { tasks: WeekTaskEntry[] }) {
 
   useEffect(() => {
     function openWithScroll(match: WeekTaskEntry) {
-      setOpenKey(match.key);
+      const shouldScroll = shouldScrollToTask(openKeyRef.current, match.key);
+      selectTask(match.key);
+      if (!shouldScroll) return;
       // Opening a task changes the heights above the target, so the browser's
       // (or FocusWeekSection's) scroll can land short. Scroll again once the
       // open state has rendered, at a stable layout.
@@ -73,7 +83,7 @@ export default function WeekTaskLayout({ tasks }: { tasks: WeekTaskEntry[] }) {
       // Anything that isn't a task anchor (or no hash at all) opens the first
       // task, so the page never arrives with every row collapsed.
       if (match) openWithScroll(match);
-      else setOpenKey(tasks[0]?.key ?? null);
+      else selectTask(tasks[0]?.key ?? null);
     }
     function syncFromHash() {
       const id = window.location.hash.slice(1);
@@ -83,7 +93,7 @@ export default function WeekTaskLayout({ tasks }: { tasks: WeekTaskEntry[] }) {
     function onOpenEvent(event: Event) {
       const anchor = (event as CustomEvent<string>).detail;
       const match = tasks.find((task) => task.anchor === anchor);
-      if (match) setOpenKey(match.key);
+      if (match) selectTask(match.key);
     }
     arrive();
     window.addEventListener('hashchange', syncFromHash);
@@ -92,7 +102,7 @@ export default function WeekTaskLayout({ tasks }: { tasks: WeekTaskEntry[] }) {
       window.removeEventListener('hashchange', syncFromHash);
       window.removeEventListener('week-task:open', onOpenEvent);
     };
-  }, [tasks]);
+  }, [tasks, selectTask]);
 
   return (
     <div className="space-y-4">
