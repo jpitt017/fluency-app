@@ -12,6 +12,7 @@ import {
 } from '@/lib/curriculum/week-writing-support.mjs';
 import WritingTaskInputs from '@/components/b1b2/WritingTaskInputs';
 import type { WritingCallForArticles, WritingInputEmail } from '@/lib/curriculum/details';
+import type { UsefulLanguageEntry } from '@/lib/curriculum/week-writing-support.mjs';
 import type { LessonLabContext } from './LessonLabContext';
 
 export interface WritingScaffold {
@@ -30,7 +31,7 @@ export interface WritingLabProps {
   /** Corrected personal sentences from this exact week's grammar practice. */
   grammarIdeas?: string[];
   planFrame?: string[];
-  usefulLanguage?: string[];
+  usefulLanguage?: UsefulLanguageEntry[];
   linkers?: string[];
   wordRange?: [number, number];
   inputEmail?: WritingInputEmail | null;
@@ -325,26 +326,6 @@ export default function WritingLab({
 
       <WritingTaskInputs inputEmail={inputEmail} callForArticles={callForArticles} />
 
-      {/* 3c. Useful phrases from usefulLanguage */}
-      {usefulLanguage.length > 0 && (
-        <section className="space-y-2 rounded-xl border border-indigo-200 bg-indigo-50/60 p-3.5">
-          <h3 className="text-sm font-semibold text-indigo-950">Useful phrases</h3>
-          <p className="text-sm text-stone-700">Tap any phrase to add it to your writing.</p>
-          <div className="flex flex-wrap gap-1.5">
-            {usefulLanguage.map((phrase) => (
-              <button
-                key={phrase}
-                type="button"
-                onClick={() => insertStarter(phrase, false)}
-                className="min-h-9 max-w-full rounded-lg border border-indigo-200 bg-white px-2.5 py-1.5 text-left text-sm font-medium text-indigo-950 transition hover:bg-indigo-100"
-              >
-                + {phrase}
-              </button>
-            ))}
-          </div>
-        </section>
-      )}
-
       {/* Matching grammar-practice sentences, folded away */}
       {matchingGrammarIdeas.length > 0 && (
         <details className="rounded-xl border border-stone-200 bg-stone-50 p-3.5">
@@ -396,7 +377,7 @@ export default function WritingLab({
         </section>
       )}
 
-      {/* 3b. Write step: paragraph prompts with 2–3 tap-to-insert starters + writing box + live word count */}
+      {/* 3b. Write step: paragraph prompts with their useful-phrase starters + writing box + live word count */}
       <div className="space-y-3">
         {paragraphPrompts.length > 0 && (
           <section aria-label="Paragraph prompts and starters" className="space-y-2">
@@ -417,18 +398,47 @@ export default function WritingLab({
                       <em>Note:</em> {planNotes[idx]}
                     </p>
                   )}
-                  {item.starters.length > 0 && (
-                    <div className="flex flex-wrap gap-1.5">
-                      {item.starters.map((starter) => (
-                        <button
-                          key={starter}
-                          type="button"
-                          onClick={() => insertStarter(starter, item.paragraph > 1)}
-                          className="min-h-9 max-w-full rounded-md border border-indigo-200 bg-white px-2 py-1 text-left text-xs font-medium text-indigo-900 transition hover:bg-indigo-50"
-                        >
-                          + {starter}
-                        </button>
-                      ))}
+                  {item.entries.length > 0 && (
+                    <div
+                      role="group"
+                      aria-label={`Paragraph ${item.paragraph} useful phrases`}
+                      className="space-y-1.5"
+                    >
+                      {item.entries.map((entry) =>
+                        entry.example ? (
+                          <div
+                            key={entry.phrase}
+                            className="min-w-0 rounded-md border border-indigo-200 bg-white p-2"
+                          >
+                            <div className="flex items-start justify-between gap-2">
+                              <span className="min-w-0 break-words text-xs font-medium text-indigo-900">
+                                {entry.phrase}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => insertStarter(entry.phrase, item.paragraph > 1)}
+                                aria-label={`Use ${entry.phrase}`}
+                                className="min-h-9 shrink-0 rounded-md border border-indigo-300 bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-900 transition hover:bg-indigo-100"
+                              >
+                                Use
+                              </button>
+                            </div>
+                            <p className="mt-1 break-words text-xs leading-5 text-stone-500">
+                              {entry.example}
+                            </p>
+                          </div>
+                        ) : (
+                          // Legacy string form: keep the original one-tap starter.
+                          <button
+                            key={entry.phrase}
+                            type="button"
+                            onClick={() => insertStarter(entry.phrase, item.paragraph > 1)}
+                            className="min-h-9 max-w-full rounded-md border border-indigo-200 bg-white px-2 py-1 text-left text-xs font-medium text-indigo-900 transition hover:bg-indigo-50"
+                          >
+                            + {entry.phrase}
+                          </button>
+                        ),
+                      )}
                     </div>
                   )}
                 </div>

@@ -6,6 +6,7 @@
  * `syllabus_assessments`; the bundled copies keep the app working offline.
  */
 import { createServerSupabase } from '@/utils/supabase/server';
+import type { UsefulLanguageEntry } from './week-writing-support.mjs';
 import detailsJson from '../../supabase-b1-b2/content/curriculum/weeks-01-04-details.json';
 import assessmentsJson from '../../supabase-b1-b2/content/curriculum/assessments.json';
 
@@ -163,7 +164,8 @@ export interface WritingDetail {
   readerAndPurpose: string;
   requiredPoints: string[];
   planFrame: string[];
-  usefulLanguage: string[];
+  /** Authored phrase objects, or legacy plain strings for older content. */
+  usefulLanguage: UsefulLanguageEntry[];
   onTarget: string;
   correctionPriority: string;
   reviseAndRetryFocus: string;

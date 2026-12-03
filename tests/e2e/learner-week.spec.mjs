@@ -196,6 +196,37 @@ for (const [placement, score, target, label] of [
   });
 }
 
+test('week and labs writing show each useful phrase once under its paragraph with a grey example at 375px', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  const example = "You mustn't use the washing machine after 10 p.m. because it's very loud.";
+
+  for (const target of [
+    { path: '/week/3#writing-practice', section: '#writing-practice' },
+    { path: '/labs?week=3#writing', section: '#writing' },
+  ]) {
+    await page.goto(target.path);
+    const writing = page.locator(target.section);
+    await expect(writing).toBeVisible();
+    await expect(writing.getByRole('heading', { name: 'Useful phrases' })).toHaveCount(0);
+
+    const paragraphTwo = writing.getByRole('group', { name: 'Paragraph 2 useful phrases' });
+    await expect(paragraphTwo).toBeVisible();
+    await expect(paragraphTwo.getByText("You mustn't... because...", { exact: true })).toBeVisible();
+    const exampleText = paragraphTwo.getByText(example, { exact: true });
+    await expect(exampleText).toBeVisible();
+    await expect(exampleText).toHaveClass(/text-stone-500/);
+    await expect(writing.getByText("You mustn't... because...", { exact: true })).toHaveCount(1);
+
+    await paragraphTwo.getByRole('button', { name: "Use You mustn't... because..." }).click();
+    await expect(writing.locator('textarea')).toHaveValue("You mustn't because ");
+
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    );
+    expect(overflow, `Expected no horizontal overflow at 375px on ${target.path}`).toBeLessThanOrEqual(1);
+  }
+});
+
 test('learner navigation remembers the last opened week and hides staff links', async ({ page }) => {
   await page.goto('/week/4#speaking-practice');
   const nav = page.getByRole('navigation', { name: 'Main navigation' });
@@ -236,12 +267,18 @@ test('Labs loads week-specific B1 targets, hides C1 terms, steps through B1 writ
 
   await expect(writing.getByText('1. Plan your 4 paragraphs')).toBeVisible();
   await expect(writing.getByText('2. Write (100–120 words)')).toBeVisible();
-  await expect(writing.getByRole('heading', { name: 'Useful phrases' })).toBeVisible();
+  await expect(writing.getByRole('heading', { name: 'Useful phrases' })).toHaveCount(0);
   await expect(writing.locator('input[type="text"]')).toHaveCount(4);
 
-  // Tap a paragraph starter and verify it inserts into the textarea.
-  await writing.getByRole('button', { name: /\+ My goal is to/ }).first().click();
-  await expect(writing.locator('textarea')).toHaveValue(/My goal is to /);
+  // Each authored phrase appears once, under its own paragraph, with the grey
+  // example underneath. Use inserts only the phrase start, never the example.
+  const paragraphOne = writing.getByRole('group', { name: 'Paragraph 1 useful phrases' });
+  await expect(paragraphOne.getByText('My goal is to...', { exact: true })).toBeVisible();
+  await expect(paragraphOne.getByText('My goal is to become a nurse.', { exact: true })).toBeVisible();
+  await expect(paragraphOne.getByText('I intend to...', { exact: true })).toBeVisible();
+  await expect(writing.getByText('My goal is to...', { exact: true })).toHaveCount(1);
+  await paragraphOne.getByRole('button', { name: 'Use My goal is to...' }).click();
+  await expect(writing.locator('textarea')).toHaveValue('My goal is to ');
 
   // Mock AI evaluation to exercise live word counter + post-check highlighted Model answer + Improve it.
   const calls = [];

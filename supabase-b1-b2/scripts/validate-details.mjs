@@ -13,6 +13,7 @@ import {
 import { markLearnerGrammarAnswer } from '../../lib/curriculum/learner-grammar-marking.mjs';
 import { findCollocationSpan } from '../../lib/b1b2/collocation-highlight.mjs';
 import { answersEquivalent } from '../../lib/b1b2/contractions.mjs';
+import { normalizeUsefulLanguage, repeatedModelSentences } from '../../lib/curriculum/week-writing-support.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const content = join(here, '..', 'content', 'curriculum');
@@ -121,6 +122,36 @@ details.weeks?.forEach((week, index) => {
   check(writing?.requiredPoints?.length === [5, 6, 5, 5][index], `week ${index + 1} needs the revised number of required points`);
   check(writing?.planFrame?.length === 4, `week ${index + 1} needs a four-step plan frame`);
   check(writing?.usefulLanguage?.length >= 5, `week ${index + 1} needs useful language`);
+  const usefulLanguage = Array.isArray(writing?.usefulLanguage) ? writing.usefulLanguage : [];
+  usefulLanguage.forEach((entry, phraseIndex) => {
+    const label = `week ${index + 1} useful phrase ${phraseIndex + 1}`;
+    check(
+      Boolean(entry) && typeof entry === 'object' && !Array.isArray(entry),
+      `${label} must be an object with phrase, paragraph and example`,
+    );
+    if (!entry || typeof entry !== 'object' || Array.isArray(entry)) return;
+    check(typeof entry.phrase === 'string' && Boolean(entry.phrase.trim()), `${label} needs a phrase`);
+    check(
+      Number.isInteger(entry.paragraph) && entry.paragraph >= 1 && entry.paragraph <= 4,
+      `${label} needs a paragraph from 1 to 4`,
+    );
+    check(
+      typeof entry.example === 'string' && Boolean(entry.example.trim()),
+      `${label} needs an example sentence`,
+    );
+    if (typeof entry.example === 'string' && entry.example.trim()) {
+      const repeated = repeatedModelSentences(entry.example, writing?.modelAnswer ?? '');
+      check(
+        repeated.length === 0,
+        `${label} example repeats a model-answer sentence: ${repeated.join(' ')}`,
+      );
+    }
+  });
+  const normalizedUsefulLanguage = normalizeUsefulLanguage(usefulLanguage);
+  check(
+    normalizedUsefulLanguage.length === usefulLanguage.length,
+    `week ${index + 1} useful language must not repeat a phrase`,
+  );
   check(Boolean(writing?.readerAndPurpose?.trim()), `week ${index + 1} needs a reader and purpose`);
   check(Boolean(writing?.onTarget?.trim()), `week ${index + 1} needs on-target criteria`);
   check(Boolean(writing?.correctionPriority?.trim()), `week ${index + 1} needs correction priorities`);

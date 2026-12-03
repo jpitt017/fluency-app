@@ -735,7 +735,8 @@ test('Labs targets load plain-English grammar with examples and <= 4 target word
     }
   }
 
-  // B1 writing helpers: 4 paragraph prompts with 2-3 starters each, task-matching grammar filter, and model highlights.
+  // B1 writing helpers: 4 paragraph prompts, each authored phrase once under
+  // its own paragraph, with the grey example and the legacy string fallback.
   for (const wk of details.weeks) {
     const paraPrompts = weekWritingSupport.buildParagraphPlanPrompts(
       wk.writing.planFrame,
@@ -743,9 +744,20 @@ test('Labs targets load plain-English grammar with examples and <= 4 target word
       wk.number,
     );
     assert.equal(paraPrompts.length, 4);
+    const shown = [];
     for (const p of paraPrompts) {
-      assert.ok(p.starters.length >= 2 && p.starters.length <= 3);
+      assert.deepEqual(p.starters, p.entries.map((entry) => entry.phrase));
+      for (const entry of p.entries) {
+        assert.equal(entry.paragraph, p.paragraph, `${entry.phrase} sits under paragraph ${p.paragraph}`);
+        assert.ok(entry.example.length > 0, `${entry.phrase} needs its grey example`);
+        shown.push(entry.phrase);
+      }
     }
+    assert.deepEqual(
+      shown.slice().sort(),
+      wk.writing.usefulLanguage.map((entry) => entry.phrase).sort(),
+      `week ${wk.number} shows every useful phrase exactly once`,
+    );
     const modelHighlights = weekWritingSupport.highlightModelAnswer(
       wk.writing.modelAnswer,
       wk.number,
@@ -768,6 +780,73 @@ test('Labs targets load plain-English grammar with examples and <= 4 target word
       ]);
     }
   }
+});
+
+test('useful language accepts authored objects and legacy strings, shows each phrase once, and inserts only the phrase start', () => {
+  const normalized = weekWritingSupport.normalizeUsefulLanguage([
+    { phrase: '  You should...  ', paragraph: 3, example: '  You should buy a bike.  ' },
+    'Now...',
+    { phrase: 'You should...', paragraph: 2, example: 'Duplicate is ignored.' },
+    null,
+    { paragraph: 2, example: 'Missing phrase is ignored.' },
+  ]);
+  assert.deepEqual(normalized, [
+    { phrase: 'You should...', paragraph: 3, example: 'You should buy a bike.' },
+    { phrase: 'Now...', paragraph: null, example: '' },
+  ]);
+
+  const week3 = details.weeks.find((week) => week.number === 3);
+  const prompts = weekWritingSupport.buildParagraphPlanPrompts(
+    week3.writing.planFrame,
+    week3.writing.usefulLanguage,
+    3,
+  );
+  const shown = prompts.flatMap((prompt) => prompt.entries.map((entry) => entry.phrase));
+  assert.equal(shown.length, week3.writing.usefulLanguage.length);
+  assert.equal(new Set(shown).size, shown.length);
+  const mustnT = prompts
+    .find((prompt) => prompt.paragraph === 2)
+    .entries.find((entry) => entry.phrase === "You mustn't... because...");
+  assert.equal(mustnT.paragraph, 2);
+  assert.match(mustnT.example, /washing machine/);
+
+  // The old string form still gets the original authored/bucket starters.
+  const legacy = weekWritingSupport.buildParagraphPlanPrompts(
+    week3.writing.planFrame,
+    ['Welcome to the flat!', 'We have to...'],
+    3,
+  );
+  assert.equal(legacy.length, 4);
+  assert.deepEqual(legacy[0].starters, ['Welcome to the flat!', 'We all get on with each other…']);
+  assert.ok(legacy.every((prompt) => prompt.entries.every((entry) => entry.example === '')));
+
+  const snippet = weekWritingSupport.starterInsertText(mustnT.phrase);
+  assert.equal(snippet, "You mustn't because ");
+  assert.doesNotMatch(snippet, /washing machine/);
+});
+
+test('Weeks 1-4 useful language has a paragraph and example, and no example repeats the model answer', () => {
+  for (const week of details.weeks) {
+    for (const entry of week.writing.usefulLanguage) {
+      assert.equal(typeof entry, 'object');
+      assert.ok(entry.phrase.trim().length > 0);
+      assert.ok(Number.isInteger(entry.paragraph) && entry.paragraph >= 1 && entry.paragraph <= 4);
+      assert.ok(entry.example.trim().length > 0);
+      assert.deepEqual(
+        weekWritingSupport.repeatedModelSentences(entry.example, week.writing.modelAnswer),
+        [],
+        `week ${week.number}: ${entry.phrase}`,
+      );
+    }
+  }
+
+  assert.deepEqual(
+    weekWritingSupport.repeatedModelSentences(
+      'We all get on with each other really well.',
+      'Hi Alex,\n\nWe all get on with each other really well.',
+    ),
+    ['We all get on with each other really well.'],
+  );
 });
 
 test('teacher review route lets teachers override 0-5 area marks including Pronunciation and rejects invalid marks', async () => {
