@@ -301,6 +301,7 @@ test('phone feedback gets focus and keeps retry controls visible at 375px', asyn
   test.skip(!canUseFixture, 'Isolated E2E Supabase admin credentials are unavailable.');
   test.setTimeout(180_000);
   await page.setViewportSize({ width: 375, height: 812 });
+  await page.addInitScript(() => { (window as typeof window & { __scrollDebug?: unknown[] }).__scrollDebug = []; });
   const target = assertE2ESupabaseApiTarget();
   const admin = createClient(target.projectUrl, target.serviceRoleKey, { auth: { persistSession: false } });
   const learner = await createTestUser(admin, 'phone-speaking-feedback');
@@ -324,6 +325,7 @@ test('phone feedback gets focus and keeps retry controls visible at 375px', asyn
           scrollY: Math.round(scrollY),
           sectionY: Math.round(document.getElementById('speaking-practice')?.getBoundingClientRect().top ?? -1),
           cardY: Math.round(document.querySelector('[data-testid="improved-answer-card"]')?.getBoundingClientRect().top ?? -1),
+          events: (window as typeof window & { __scrollDebug?: unknown[] }).__scrollDebug ?? [],
         }));
         throw new Error(`card y=${Math.round(y)} ${JSON.stringify(debug)}`);
       }
