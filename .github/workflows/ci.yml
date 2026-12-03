@@ -46,8 +46,8 @@ jobs:
       - run: node --test tests/unit/migration-compatibility-contract.test.mjs tests/unit/deletion-cors.test.mjs tests/unit/retryable-deletion-rollout.test.mjs
       - run: npm run validate:syllabus
       - run: npm run validate:details
-      # The manual 0081 workflow and bootstrap E2E AI guard must fail closed.
-      - run: node --test tests/unit/apply-live-migration-0081.test.mjs tests/unit/e2e-ai-bootstrap-guard.test.mjs
+      # The manual live-migration workflow and bootstrap E2E AI guard must fail closed.
+      - run: node --test tests/unit/apply-live-migration.test.mjs tests/unit/e2e-ai-bootstrap-guard.test.mjs
       - run: npm run lint
       - run: npm run eval:prompts -- --offline
       - run: npm run test:mediation
@@ -712,6 +712,9 @@ jobs:
           done
 
           psql "$db" -v ON_ERROR_STOP=1 -f tests/database/verify-replay-schema.sql
+          # The general live-migration workflow's generated guards: exact
+          # bytes, one transaction, and no re-application or drift.
+          TEST_DATABASE_URL="$db" node tests/database/apply-live-migration-workflow.mjs
           # 0070: the one-more check, "finished", the card duration and the
           # first-review date, through the function the app really calls.
           psql "$db" -v ON_ERROR_STOP=1 -f tests/database/review-schedule.sql

@@ -84,11 +84,32 @@ To check what SQL will do, use one of these instead:
    only read. This is how to discover the real constraint name *without*
    changing it.
 
-Then apply the reviewed migration file itself, once, after telling the owner the
-plan, and record it in `supabase_migrations.schema_migrations` so a fresh replay
-and live agree.
+Then apply the reviewed migration file itself through the **Apply reviewed
+migration** workflow, once, after telling the owner the plan. The workflow
+records it in `supabase_migrations.schema_migrations` so a fresh replay and live
+agree.
 
 If you are unsure whether a statement is read-only, it is not.
+
+## Live migrations go through the workflow, never typed SQL
+
+The only way to change the live schema is the manual **Apply reviewed migration**
+workflow ([`.github/workflows/apply-live-migration.yml`](.github/workflows/apply-live-migration.yml)).
+Its inputs are the migration file path on `main`, the file's SHA-256, the
+reviewed `main` commit and a confirmation phrase. It checks the protected
+`production` environment, the owner's approval, main CI and the exact bytes; runs
+a read-only connection and precondition check; then applies the file and its
+numeric history row in one `psql --single-transaction` with
+`sslmode=verify-full` and the pinned Supabase root CA. See
+[`docs/CONTENT_PIPELINE.md`](docs/CONTENT_PIPELINE.md) §3.1.
+
+**Never apply a live migration by typed or pasted SQL.** That means no
+Supabase connector `execute_query` or `create_migration`, no SQL editor paste,
+no `supabase db push`, and no ad-hoc local `psql` against the live project. The
+migration is reviewed in a PR, merged to `main`, and applied from that exact
+`main` commit by the workflow. Typed SQL is how `0061` acquired a timestamp
+version and how a `begin;`/`rollback;` probe committed by accident; the workflow
+removes both the hand-typed payload and the hand-written history row.
 
 ## Backwards-compatible database migrations
 
@@ -127,7 +148,7 @@ Storage, deletion and operational rollback explicitly as well.
   across all three. Two migrations once claimed `0040` (`ai_failure_alerts`
   and `vocabulary_attempts`): live could record only one, so a fresh replay
   could never reproduce it. `ai_failure_alerts` is now `0045`.
-- **For every new migration, use numeric `NNNN_name` and record it in live `supabase_migrations.schema_migrations` under the same numeric version (e.g. `0050`), never a timestamp; leave existing history rows unchanged.** Apply live migrations with the procedure in [`docs/CONTENT_PIPELINE.md`](docs/CONTENT_PIPELINE.md) §3.1: the reviewed file SQL and the numeric history row go in one `execute_query` statement, so no apply tool writes a timestamp that needs a hand correction. Never edit an applied migration file (`0020` is the frozen example).
+- **For every new migration, use numeric `NNNN_name` and record it in live `supabase_migrations.schema_migrations` under the same numeric version (e.g. `0050`), never a timestamp; leave existing history rows unchanged.** Apply it only through the **Apply reviewed migration** workflow, following [`docs/CONTENT_PIPELINE.md`](docs/CONTENT_PIPELINE.md) §3.1: the workflow runs the reviewed file and its numeric history row in one psql transaction, so no apply tool writes a timestamp that needs a hand correction. Never edit an applied migration file (`0020` is the frozen example).
 - **Any future change to live migration history — a version/name correction, a backfill, a deletion or a rename — requires the owner's explicit approval first.** Read-only checks (`list_migrations`, `information_schema`) are fine; a write to `supabase_migrations.schema_migrations` is not fine without approval. Migration 0061's apply tool wrote a timestamp and the row was corrected by hand to `0061`; that incident is recorded in [`docs/MIGRATION_HISTORY.md`](docs/MIGRATION_HISTORY.md) §"0061 apply record" and must not be repeated.
 - **Before applying a migration that replaces a function, save the live
   `pg_get_functiondef(...)` output for comparison.** Capture it before the

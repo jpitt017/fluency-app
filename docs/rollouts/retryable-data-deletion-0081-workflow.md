@@ -1,4 +1,11 @@
-# Manual 0081 migration workflow
+# Manual 0081 migration workflow (historical record)
+
+> **0081 is applied and this 0081-specific workflow has been retired.** Future
+> live migrations use the general **Apply reviewed migration** workflow; see
+> [`docs/CONTENT_PIPELINE.md`](../CONTENT_PIPELINE.md) §3.1. The 0081-only
+> script, test and `.github/rollouts` guards were removed after the rollout;
+> this document and the `retryable-data-deletion-0081-*` artifacts remain as
+> the record of how 0081 was applied.
 
 **Manual procedure; this document is not approval to apply.** This workflow
 never runs on a push, PR, schedule or workflow call. It does not make the
