@@ -85,7 +85,8 @@ test('weekly writing shows useful phrases and folded matching grammar sentences 
   assert.match(labs, /selectedWeek && viewer\.signedIn/);
   assert.match(labs, /grammarWritingIdeas\(await loadWeekSentencePractice\(weekNumber\), weekNumber\)/);
   assert.match(labs, /grammarIdeas=\{grammarIdeas\}/);
-  assert.match(ui, /Useful phrases/);
+  assert.match(ui, /aria-label=\{`Paragraph \$\{item\.paragraph\} useful phrases`\}/);
+  assert.match(ui, />\s*Use\s*<\/button>/);
   assert.doesNotMatch(ui, /Ideas from your grammar practice/);
   assert.match(ui, /<details[\s\S]*?Your grammar-practice sentences/);
 });
