@@ -316,8 +316,19 @@ test('phone feedback gets focus and keeps retry controls visible at 375px', asyn
     const card = page.getByTestId('improved-answer-card').first();
     await expect(card).toBeVisible();
     await expect.poll(() => card.evaluate((el) => el.closest('[tabindex="-1"]') === document.activeElement)).toBe(true);
-    await expect.poll(async () => (await card.boundingBox())?.y ?? -1).toBeGreaterThanOrEqual(0);
-    await expect.poll(async () => (await card.boundingBox())?.y ?? Number.POSITIVE_INFINITY).toBeLessThan(40);
+    await expect.poll(async () => {
+      const y = (await card.boundingBox())?.y ?? -1;
+      if (y < 0 || y >= 40) {
+        const debug = await page.evaluate(() => ({
+          hash: location.hash,
+          scrollY: Math.round(scrollY),
+          sectionY: Math.round(document.getElementById('speaking-practice')?.getBoundingClientRect().top ?? -1),
+          cardY: Math.round(document.querySelector('[data-testid="improved-answer-card"]')?.getBoundingClientRect().top ?? -1),
+        }));
+        throw new Error(`card y=${Math.round(y)} ${JSON.stringify(debug)}`);
+      }
+      return y;
+    }).toBeLessThan(40);
     await expect(page.getByRole('heading', { name: 'One thing to try next time' }).first()).toBeVisible();
     for (const text of ['Practise these sounds', 'Your transcript']) {
       const details = page.locator('details').filter({ has: page.locator('summary', { hasText: text }) }).first();
