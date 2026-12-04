@@ -125,8 +125,10 @@ export function validateCIJobs(result) {
 // pooler on 5432. TLS verification and all libpq options are set by this code,
 // not taken from a secret URL or inherited PG variables. Never print the URL.
 export function validateDatabaseUrl(raw) {
+  requireThat(typeof raw === 'string' && raw.trim().length > 0,
+    'LIVE_DATABASE_URL is missing from the production environment (no secret was provided)');
   let url;
-  try { url = new URL(raw); } catch { throw new Error('The production database secret is not a valid connection URL'); }
+  try { url = new URL(raw); } catch { throw new Error('LIVE_DATABASE_URL is not a valid connection URL'); }
   let username;
   let password;
   try { username = decodeURIComponent(url.username); password = decodeURIComponent(url.password); }
@@ -274,10 +276,27 @@ export function connectionCheckInvocation(target, env, identity) {
 
 export function validateConnectionCheckResult(result, identity) {
   if (result.status !== 0 || result.error || result.signal) {
-    const stderr = typeof result.stderr === 'string' ? result.stderr : '';
-    const detail = /certificate verify failed/i.test(stderr) ? 'TLS certificate verification failed'
-      : /password authentication failed/i.test(stderr) ? 'database authentication failed'
-        : /timeout|timed out/i.test(stderr) ? 'the database connection timed out' : 'the connection or read-only query failed';
+    // Inspect diagnostics only to choose a safe category. Never echo libpq's
+    // raw stderr/error text, which can contain host or connection details.
+    const diagnostics = [
+      typeof result.stderr === 'string' ? result.stderr : '',
+      typeof result.error?.code === 'string' ? result.error.code : '',
+      typeof result.error?.message === 'string' ? result.error.message : '',
+      typeof result.signal === 'string' ? result.signal : '',
+    ].join(' ');
+    const detail = /password authentication failed|authentication failed|no password supplied|role .+ does not exist/i.test(diagnostics)
+      ? 'authentication failed'
+      : /certificate verify failed|ssl|tls|certificate|root certificate/i.test(diagnostics)
+        ? 'TLS/SSL verification failed'
+        : /could not translate host name|could not resolve|name or service not known|temporary failure in name resolution|no address associated with hostname|getaddrinfo|enotfound|eai_again/i.test(diagnostics)
+          ? 'DNS resolution failed'
+          : /timeout|timed out|etimedout/i.test(diagnostics)
+            ? 'connection timed out'
+            : /econnrefused|connection refused|no route to host|network is unreachable/i.test(diagnostics)
+              ? 'network connection failed'
+              : /enoent/i.test(diagnostics)
+                ? 'psql client is unavailable'
+                : 'connection or read-only query failed';
     throw new Error(`Read-only connection check failed: ${detail}. The apply step was not attempted`);
   }
   const lines = typeof result.stdout === 'string' ? result.stdout.trim().split(/\r?\n/) : [];
