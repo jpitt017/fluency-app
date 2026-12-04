@@ -289,12 +289,13 @@ test('connection check uses a read-only transaction, pinned TLS and the target i
   const target = validateDatabaseUrl(`postgres://postgres.${PROJECT_REF}:synthetic@aws-0-eu-west-1.pooler.supabase.com:5432/postgres`);
   const { args, childEnv } = connectionCheckInvocation(target, { ...context, GH_TOKEN: 'not-forwarded',
     LIVE_DATABASE_URL: 'not-forwarded', PGSSLMODE: 'require', PGOPTIONS: 'not-forwarded' }, identity);
-  assert.deepEqual(args.slice(0, 9), ['-X', '--no-password', '--set=ON_ERROR_STOP=1', '--quiet', '--tuples-only', '--no-align',
-    '--set=target_version=0071', '--set=target_name=example_name', '--command=BEGIN TRANSACTION READ ONLY']);
-  assert.equal(args[9], '--command=SELECT 1');
-  assert.match(args[10], /target_version_rows/);
-  assert.match(args[10], /target_name_rows/);
-  assert.equal(args[11], '--command=ROLLBACK');
+  assert.deepEqual(args.slice(0, 10), ['-X', '--no-password', '--set=ON_ERROR_STOP=1', '--set=VERBOSITY=verbose',
+    '--quiet', '--tuples-only', '--no-align', '--set=target_version=0071', '--set=target_name=example_name',
+    '--command=BEGIN TRANSACTION READ ONLY']);
+  assert.equal(args[10], '--command=SELECT 1');
+  assert.match(args[11], /target_version_rows/);
+  assert.match(args[11], /target_name_rows/);
+  assert.equal(args[12], '--command=ROLLBACK');
   assert.equal(childEnv.PGSSLMODE, 'verify-full');
   assert.equal(childEnv.PGSSLROOTCERT, resolve(CA_PATH));
   assert.equal(childEnv.PGGSSENCMODE, 'disable');
@@ -330,15 +331,60 @@ test('read-only connection check fails closed on errors, drift or an existing ve
   assert.throws(() => validateConnectionCheckResult({ ...good, stdout: `1\n${JSON.stringify({ ...state, target_name_rows: 1 })}\n` }, identity),
     /example_name is already recorded/);
   const safeCategories = [
-    ['password authentication failed; postgres://db.example.invalid:5432/postgres password=private-value', /authentication failed/],
-    ['certificate verify failed; root certificate private-value', /TLS\/SSL verification failed/],
-    ['could not translate host name "db.example.invalid" to address: Name or service not known', /DNS resolution failed/],
-    ['connection timed out; host=db.example.invalid password=private-value', /connection timed out/],
-    ['unclassified error; postgres://db.example.invalid password=private-value', /connection or read-only query failed/],
+    {
+      stderr: 'FATAL:  28P01: password authentication failed; postgres://db.example.invalid:5432/postgres password=private-value',
+      stdout: '', status: 2,
+      expected: ['stage=connection', 'category=authentication failed', 'PostgreSQL SQLSTATE=28P01', 'psql exit code=2'],
+    },
+    {
+      stderr: 'FATAL:  42501: permission denied for database postgres; private-value',
+      stdout: '', status: 2,
+      expected: ['stage=connection', 'category=database connection permission denied', 'PostgreSQL SQLSTATE=42501', 'psql exit code=2'],
+    },
+    {
+      stderr: 'certificate verify failed; root certificate private-value; host=db.example.invalid',
+      stdout: '', status: 2,
+      expected: ['stage=connection', 'category=TLS/SSL verification failed', 'PostgreSQL SQLSTATE=unavailable', 'psql exit code=2'],
+    },
+    {
+      stderr: 'could not translate host name "db.example.invalid" to address: Name or service not known',
+      stdout: '', status: 2,
+      expected: ['stage=connection', 'category=DNS resolution failed', 'PostgreSQL SQLSTATE=unavailable', 'psql exit code=2'],
+    },
+    {
+      stderr: 'connection timed out; host=db.example.invalid password=private-value',
+      stdout: '', status: 2,
+      expected: ['stage=connection', 'category=connection timed out', 'PostgreSQL SQLSTATE=unavailable', 'psql exit code=2'],
+    },
+    {
+      stderr: '', stdout: '', status: null, error: Object.assign(new Error('spawnSync psql ETIMEDOUT'), { code: 'ETIMEDOUT' }),
+      signal: 'SIGTERM',
+      expected: ['stage=unknown', 'category=connection or read-only query timed out', 'PostgreSQL SQLSTATE=unavailable', 'psql exit code=unavailable'],
+    },
+    {
+      stderr: 'ERROR:  42501: permission denied for table supabase_migrations.schema_migrations; password=private-value',
+      stdout: '1\n', status: 3,
+      expected: ['stage=read-only-query', 'category=read-only query permission denied', 'PostgreSQL SQLSTATE=42501', 'psql exit code=3'],
+    },
+    {
+      stderr: 'ERROR:  42P01: relation "supabase_migrations.schema_migrations" does not exist; postgres://db.example.invalid',
+      stdout: '1\n', status: 3,
+      expected: ['stage=read-only-query', 'category=read-only query references a missing table', 'PostgreSQL SQLSTATE=42P01', 'psql exit code=3'],
+    },
+    {
+      stderr: 'ERROR:  57014: canceling statement due to statement timeout; private-value',
+      stdout: '1\n', status: 3,
+      expected: ['stage=read-only-query', 'category=read-only query timed out or was canceled', 'PostgreSQL SQLSTATE=57014', 'psql exit code=3'],
+    },
+    {
+      stderr: 'unclassified error; postgres://db.example.invalid password=private-value',
+      stdout: '', status: 1,
+      expected: ['stage=unknown', 'category=connection or read-only query failed', 'PostgreSQL SQLSTATE=unavailable', 'psql exit code=1'],
+    },
   ];
-  for (const [stderr, category] of safeCategories) {
-    assert.throws(() => validateConnectionCheckResult({ ...good, status: 1, stderr }, identity), (error) => {
-      assert.match(error.message, category);
+  for (const failure of safeCategories) {
+    assert.throws(() => validateConnectionCheckResult({ ...good, ...failure }, identity), (error) => {
+      for (const expected of failure.expected) assert.ok(error.message.includes(expected), error.message);
       assert.doesNotMatch(error.message, /db\.example\.invalid|private-value|postgres:\/\//);
       return true;
     });
@@ -372,6 +418,15 @@ test('the check invokes psql with sanitized environment and stops before apply o
     writeFake('', 'certificate verify failed synthetic-private-value', 1);
     assert.throws(() => runConnectionCheck(target, env, identity), (error) => {
       assert.match(error.message, /TLS\/SSL verification failed/);
+      assert.doesNotMatch(error.message, /synthetic-private-value/);
+      return true;
+    });
+    writeFake('1\n', 'ERROR:  42501: permission denied for supabase_migrations.schema_migrations; synthetic-private-value', 3);
+    assert.throws(() => runConnectionCheck(target, env, identity), (error) => {
+      assert.match(error.message, /stage=read-only-query/);
+      assert.match(error.message, /category=read-only query permission denied/);
+      assert.match(error.message, /PostgreSQL SQLSTATE=42501/);
+      assert.match(error.message, /psql exit code=3/);
       assert.doesNotMatch(error.message, /synthetic-private-value/);
       return true;
     });

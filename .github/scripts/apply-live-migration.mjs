@@ -267,37 +267,109 @@ const CONNECTION_STATE_QUERY = `SELECT json_build_object(
 
 export function connectionCheckInvocation(target, env, identity) {
   const childEnv = psqlEnvironment(target, env, identity);
-  const args = ['-X', '--no-password', '--set=ON_ERROR_STOP=1', '--quiet', '--tuples-only', '--no-align',
+  const args = ['-X', '--no-password', '--set=ON_ERROR_STOP=1', '--set=VERBOSITY=verbose', '--quiet', '--tuples-only', '--no-align',
     `--set=target_version=${identity.version}`, `--set=target_name=${identity.name}`,
     '--command=BEGIN TRANSACTION READ ONLY', '--command=SELECT 1',
     `--command=${CONNECTION_STATE_QUERY}`, '--command=ROLLBACK'];
   return { args, childEnv };
 }
 
+function extractPostgresError(stderr) {
+  if (typeof stderr !== 'string') return { severity: null, sqlState: null };
+  // VERBOSITY=verbose produces, for example, "ERROR:  42P01: ...". Keep
+  // only severity and protocol code; never include the server message in logs.
+  const match = /\b(ERROR|FATAL|PANIC):\s+([0-9A-Z]{5})(?::|\s|$)/i.exec(stderr);
+  return { severity: match?.[1]?.toUpperCase() ?? null, sqlState: match?.[2] ?? null };
+}
+
+function connectionProbeSucceeded(stdout) {
+  if (typeof stdout !== 'string') return false;
+  return stdout.trimStart().split(/\r?\n/, 1)[0]?.trim() === '1';
+}
+
+function isConnectionStartupSqlState(sqlState) {
+  return sqlState?.startsWith('08') || sqlState?.startsWith('28')
+    || ['3D000', '53300', '57P01', '57P02', '57P03'].includes(sqlState);
+}
+
+function connectionCheckFailureStage(result, severity, sqlState, diagnostics) {
+  // The first result is SELECT 1. Its presence proves that psql connected and
+  // completed its read-only probe before the migration-history query failed.
+  if (connectionProbeSucceeded(result.stdout)) return 'read-only-query';
+  if (severity === 'FATAL' || severity === 'PANIC') return 'connection';
+  if (sqlState?.startsWith('28')
+    || /password authentication failed|authentication failed|no password supplied|role .+ does not exist/i.test(diagnostics)) {
+    return 'connection';
+  }
+  if (isConnectionStartupSqlState(sqlState)) return 'connection';
+  if (/certificate verify failed|ssl|tls|certificate|root certificate|could not translate host name|could not resolve|name or service not known|temporary failure in name resolution|no address associated with hostname|getaddrinfo|enotfound|eai_again|econnrefused|connection refused|no route to host|network is unreachable|could not connect to server|connection timed out/i.test(diagnostics)) {
+    return 'connection';
+  }
+  if (sqlState || /permission denied|insufficient privilege|relation .+ does not exist|undefined table|function .+ does not exist|undefined function|schema .+ does not exist|invalid schema name|statement timeout|canceling statement due to statement timeout/i.test(diagnostics)) {
+    return 'read-only-query';
+  }
+  return 'unknown';
+}
+
+function connectionCheckFailureCategory(diagnostics, sqlState, stage) {
+  if (sqlState?.startsWith('28')
+    || /password authentication failed|authentication failed|no password supplied|role .+ does not exist/i.test(diagnostics)) {
+    return 'authentication failed';
+  }
+  if (/certificate verify failed|ssl|tls|certificate|root certificate/i.test(diagnostics)) {
+    return 'TLS/SSL verification failed';
+  }
+  if (/could not translate host name|could not resolve|name or service not known|temporary failure in name resolution|no address associated with hostname|getaddrinfo|enotfound|eai_again/i.test(diagnostics)) {
+    return 'DNS resolution failed';
+  }
+  if (sqlState === '42501' || /permission denied|insufficient privilege/i.test(diagnostics)) {
+    return stage === 'connection' ? 'database connection permission denied' : 'read-only query permission denied';
+  }
+  if (sqlState === '42P01' || /relation .+ does not exist|undefined table/i.test(diagnostics)) {
+    return 'read-only query references a missing table';
+  }
+  if (sqlState === '42883' || /function .+ does not exist|undefined function/i.test(diagnostics)) {
+    return 'read-only query references a missing function';
+  }
+  if (sqlState === '3F000' || /schema .+ does not exist|invalid schema name/i.test(diagnostics)) {
+    return 'read-only query references a missing schema';
+  }
+  if (sqlState === '57014' || /canceling statement due to statement timeout|statement timeout/i.test(diagnostics)) {
+    return 'read-only query timed out or was canceled';
+  }
+  if (/timeout|timed out|etimedout/i.test(diagnostics)) {
+    if (stage === 'read-only-query') return 'read-only query timed out';
+    if (stage === 'connection') return 'connection timed out';
+    return 'connection or read-only query timed out';
+  }
+  if (/econnrefused|connection refused|no route to host|network is unreachable/i.test(diagnostics)) {
+    return 'network connection failed';
+  }
+  if (/enoent/i.test(diagnostics)) return 'psql client is unavailable';
+  if (sqlState?.startsWith('08')) {
+    return stage === 'read-only-query' ? 'database connection lost during read-only query' : 'database connection failed';
+  }
+  if (stage === 'read-only-query') return 'read-only query failed';
+  if (stage === 'connection') return 'database connection failed';
+  return 'connection or read-only query failed';
+}
+
 export function validateConnectionCheckResult(result, identity) {
   if (result.status !== 0 || result.error || result.signal) {
-    // Inspect diagnostics only to choose a safe category. Never echo libpq's
-    // raw stderr/error text, which can contain host or connection details.
+    // Inspect diagnostics only to choose a safe stage, category and SQLSTATE.
+    // Never echo libpq's raw stderr/error text, which can contain host details.
+    const stderr = typeof result.stderr === 'string' ? result.stderr : '';
+    const { severity, sqlState } = extractPostgresError(stderr);
     const diagnostics = [
-      typeof result.stderr === 'string' ? result.stderr : '',
+      stderr,
       typeof result.error?.code === 'string' ? result.error.code : '',
       typeof result.error?.message === 'string' ? result.error.message : '',
       typeof result.signal === 'string' ? result.signal : '',
     ].join(' ');
-    const detail = /password authentication failed|authentication failed|no password supplied|role .+ does not exist/i.test(diagnostics)
-      ? 'authentication failed'
-      : /certificate verify failed|ssl|tls|certificate|root certificate/i.test(diagnostics)
-        ? 'TLS/SSL verification failed'
-        : /could not translate host name|could not resolve|name or service not known|temporary failure in name resolution|no address associated with hostname|getaddrinfo|enotfound|eai_again/i.test(diagnostics)
-          ? 'DNS resolution failed'
-          : /timeout|timed out|etimedout/i.test(diagnostics)
-            ? 'connection timed out'
-            : /econnrefused|connection refused|no route to host|network is unreachable/i.test(diagnostics)
-              ? 'network connection failed'
-              : /enoent/i.test(diagnostics)
-                ? 'psql client is unavailable'
-                : 'connection or read-only query failed';
-    throw new Error(`Read-only connection check failed: ${detail}. The apply step was not attempted`);
+    const stage = connectionCheckFailureStage(result, severity, sqlState, diagnostics);
+    const category = connectionCheckFailureCategory(diagnostics, sqlState, stage);
+    const exitCode = Number.isInteger(result.status) ? result.status : 'unavailable';
+    throw new Error(`Read-only connection check failed: stage=${stage}; category=${category}; PostgreSQL SQLSTATE=${sqlState ?? 'unavailable'}; psql exit code=${exitCode}. The apply step was not attempted`);
   }
   const lines = typeof result.stdout === 'string' ? result.stdout.trim().split(/\r?\n/) : [];
   requireThat(lines.length === 2 && lines[0] === '1',
