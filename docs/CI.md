@@ -45,7 +45,13 @@ run-tagged fixtures. Before the reset, the target guard requires the pinned
 project's exact direct host or Supabase session-pooler tenant and rejects
 connection-parameter overrides. An unfamiliar connection string fails closed
 and must be reviewed, not bypassed. The live schema check is a separate
-main/schedule/dispatch job, not a PR build check.
+main/schedule/dispatch job, not a PR build check. It runs only from `main` and
+requires the dedicated GitHub Actions secret
+`SUPABASE_LIVE_SCHEMA_CHECK_SERVICE_ROLE_KEY` for the `verify_app_schema()` RPC;
+that secret is passed to that call only. The placement safe-view row counts
+continue to use the read-only anon key. The live service-role secret is not
+exposed to pull-request or E2E jobs, and the script fails closed if it is
+missing.
 
 ## PR scope: affected specs, not parallel shards
 

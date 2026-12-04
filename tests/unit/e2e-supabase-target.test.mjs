@@ -157,7 +157,8 @@ test('the live schema check is absent on PR builds and runs only on main push, s
   const build = workflow.slice(buildStart, liveStart);
   const live = workflow.slice(liveStart, e2eStart);
   assert.doesNotMatch(build, /check:live-schema/);
-  assert.match(live, /github\.event_name == 'push'.*refs\/heads\/main/);
+  assert.match(live, /github\.ref == 'refs\/heads\/main'/);
+  assert.match(live, /github\.event_name == 'push'/);
   assert.match(live, /github\.event_name == 'schedule'/);
   assert.match(live, /github\.event_name == 'workflow_dispatch'/);
   assert.doesNotMatch(live, new RegExp(LIVE_PROJECT_REF));
@@ -168,6 +169,8 @@ test('the live schema check is absent on PR builds and runs only on main push, s
   assert.doesNotMatch(workflow, /ebzmkhrssgnzmixfsuso/);
   assert.equal((workflow.match(/secrets\.SUPABASE_SERVICE_ROLE_KEY/g) ?? []).length, 0, 'CI jobs never receive the production service-role key');
   assert.match(live, /SUPABASE_LIVE_ANON_KEY/);
+  assert.match(live, /SUPABASE_LIVE_SCHEMA_CHECK_SERVICE_ROLE_KEY/);
+  assert.equal((live.match(/secrets\.SUPABASE_LIVE_SCHEMA_CHECK_SERVICE_ROLE_KEY/g) ?? []).length, 1);
   assert.doesNotMatch(live, /SUPABASE_SERVICE_ROLE_KEY/);
   for (const script of ['test-ai-limits.mjs', 'test-issue-alert-grouping.mjs', 'test-rls.mjs']) {
     const content = readFileSync(new URL(`../../scripts/${script}`, import.meta.url), 'utf8');
@@ -237,11 +240,15 @@ test('RLS and real Storage tests run under the same lock as the rebuilt E2E sche
   }
 });
 
-test('the live-schema script has no app-URL fallback', () => {
+test('the live-schema script keeps the service-role secret isolated to the schema RPC', () => {
   const script = readFileSync(new URL('../../scripts/check-live-schema.mjs', import.meta.url), 'utf8');
-  assert.match(script, /const url = process\.env\.SUPABASE_LIVE_URL;/);
-  assert.match(script, /const apiKey = process\.env\.SUPABASE_LIVE_ANON_KEY;/);
-  assert.doesNotMatch(script, /NEXT_PUBLIC_SUPABASE_URL|SUPABASE_SERVICE_ROLE_KEY/);
+  assert.match(script, /const url = env\.SUPABASE_LIVE_URL;/);
+  assert.match(script, /const anonKey = env\.SUPABASE_LIVE_ANON_KEY;/);
+  assert.match(script, /const schemaCheckServiceRoleKey = env\.SUPABASE_LIVE_SCHEMA_CHECK_SERVICE_ROLE_KEY;/);
+  assert.match(script, /const schemaClient = createClient\(url, schemaCheckServiceRoleKey\);/);
+  assert.match(script, /const anonClient = createClient\(url, anonKey\);/);
+  assert.match(script, /await schemaClient\.rpc\('verify_app_schema'\)/);
+  assert.doesNotMatch(script, /NEXT_PUBLIC_SUPABASE_URL|process\.env\.SUPABASE_SERVICE_ROLE_KEY/);
 });
 
 test('Supabase CLI action uses the Node 24-compatible composite v3 release', () => {
