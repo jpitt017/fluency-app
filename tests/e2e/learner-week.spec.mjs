@@ -138,6 +138,7 @@ test('checked reading answers are saved and Finish records the week', async ({ p
       await expect(questionsRegion.getByRole('heading', { name: `Question ${index + 1} of ${count}` })).toBeVisible();
       const panel = questionsRegion.getByRole('tabpanel');
       const question = bank[index];
+      const typed = question.options.length === 0;
       if (isShortOptionSet(question.options)) {
         await panel.getByRole('button', { name: question.options[0], exact: true }).click();
       } else if (question.options.length) {
@@ -146,6 +147,13 @@ test('checked reading answers are saved and Finish records the week', async ({ p
         await panel.locator('input:not([type="radio"])').fill('My answer');
       }
       await panel.getByRole('button', { name: 'Check', exact: true }).click();
+      if (typed) {
+        // Typed recall has a quiet first retry: finish the second check so the
+        // answer is saved as a final attempt before moving on.
+        await expect(panel.getByRole('status')).toContainText('Not quite. Try again.');
+        await panel.locator('input:not([type="radio"])').fill(question.key);
+        await panel.getByRole('button', { name: 'Check', exact: true }).click();
+      }
       await expect(panel.getByRole('status')).toContainText(/Correct|Not quite/);
       if (index < count - 1) await questionsRegion.getByRole('button', { name: 'Next', exact: true }).click();
     }

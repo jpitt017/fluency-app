@@ -240,9 +240,9 @@ function PracticeQuestion({
     finally { setBusy(false); onCheckingChange(question.id, false); }
   }
 
-  // A correct answer locks. A wrong choice stays open so the learner can
-  // change it and check again; typed recall locks after its second try.
-  const resolved = Boolean(result && (result.correct || (typedRecall && !result.retry)));
+  // Typed recall locks after its second try. Choice answers stay open so a
+  // learner can change a mark and check it again (the saved row is replaced).
+  const resolved = Boolean(result && typedRecall && !result.retry);
   const shownAnswer = result?.answer ?? answer;
   const correctText = result?.correctSentence || result?.correctAnswer || null;
   const prompt = (

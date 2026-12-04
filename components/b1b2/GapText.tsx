@@ -303,10 +303,6 @@ export default function GapText({
   }
 
   const rightCount = text.items.filter((item) => marks[item.gap]?.correct).length;
-  const allResolved = text.items.every((item) => {
-    const mark = marks[item.gap];
-    return mark && !mark.retry;
-  });
   const boxId = 'gap-word-box';
 
   return (
@@ -330,7 +326,7 @@ export default function GapText({
                     gapButtons.current.set(gap, element);
                   }}
                   data-testid={`gap-button-${gap}`}
-                  disabled={busy || Boolean(mark?.correct)}
+                  disabled={busy}
                   aria-expanded={open}
                   aria-controls={open ? boxId : undefined}
                   aria-describedby={mark || error ? resultId : undefined}
@@ -472,7 +468,7 @@ export default function GapText({
         <button
           type="button"
           data-testid="gap-check"
-          disabled={!signedIn || busy || finishing || !allFilled || allResolved}
+          disabled={!signedIn || busy || finishing || !allFilled}
           onClick={checkAll}
           className={ACTION_BUTTON_CLASS}
         >

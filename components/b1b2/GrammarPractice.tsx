@@ -161,9 +161,6 @@ function Item({
   }
 
   const isChoice = item.options.length > 0;
-  // A right grammar answer locks; a wrong one stays checkable so the learner
-  // can try another option. Vocabulary has its own two-try component.
-  const resolved = Boolean(marked?.correct);
   const shownAnswer = marked?.answer ?? saved?.answer ?? (item.blankCount > 1 ? answer.join(' ... ') : answer[0]);
 
   async function check() {
@@ -266,7 +263,7 @@ function Item({
       <div className="flex flex-wrap items-center gap-3">
         <button
           type="button"
-          disabled={!signedIn || busy || finishing || answer.every((part) => !part.trim()) || resolved}
+          disabled={!signedIn || busy || finishing || answer.every((part) => !part.trim())}
           onClick={check}
           className="rounded-lg bg-indigo-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
         >
