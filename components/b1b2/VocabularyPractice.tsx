@@ -140,10 +140,24 @@ function PracticeQuestion({
 }) {
   const [answer, setAnswer] = useState(saved?.answer ?? '');
   const [tries, setTries] = useState(saved?.tries ?? 0);
+  // The typed word exercise is the only one with a quiet first retry. Every
+  // choice-based exercise restores its one-check feedback, right or wrong.
+  const typedRecall = !question.options;
   // The saved reason is the authored feedback for this item; the sentence it
   // belongs to is the one they read when they checked, so the restore is whole.
   const [result, setResult] = useState<Result | null>(() => {
     if (!saved) return null;
+    if (saved.retry) {
+      return {
+        correct: false,
+        verdict: 'retry',
+        retry: true,
+        feedback: 'Not quite. Try again.',
+        tries: saved.tries ?? 1,
+        answer: saved.answer,
+        hint: saved.hint ?? null,
+      };
+    }
     if (saved.correct) {
       return {
         correct: true,
@@ -161,33 +175,22 @@ function PracticeQuestion({
         collocation: saved.collocation,
       };
     }
-    if ((saved.tries ?? 0) >= 2) {
-      return {
-        correct: false,
-        verdict: 'wrong',
-        feedback: saved.reason ?? 'Not quite.',
-        reason: saved.reason,
-        tries: 2,
-        answer: saved.answer,
-        correctAnswer: saved.correctAnswer,
-        correctSentence: saved.correctSentence,
-        answerSentence: saved.answerSentence,
-        whyNot: saved.whyNot,
-        meaning: saved.meaning,
-        example: saved.example,
-        pattern: saved.pattern,
-        word: saved.word,
-        collocation: saved.collocation,
-      };
-    }
     return {
       correct: false,
-      verdict: 'retry',
-      retry: true,
-      feedback: 'Not quite. Try again.',
+      verdict: 'wrong',
+      feedback: saved.reason ?? 'Not quite.',
+      reason: saved.reason,
       tries: saved.tries ?? 1,
       answer: saved.answer,
-      hint: saved.hint ?? null,
+      correctAnswer: saved.correctAnswer,
+      correctSentence: saved.correctSentence,
+      answerSentence: saved.answerSentence,
+      whyNot: saved.whyNot,
+      meaning: saved.meaning,
+      example: saved.example,
+      pattern: saved.pattern,
+      word: saved.word,
+      collocation: saved.collocation,
     };
   });
   const [error, setError] = useState('');
@@ -216,6 +219,7 @@ function PracticeQuestion({
           correct: data.correct,
           reason: data.reason ?? data.feedback,
           tries: data.tries,
+          retry: data.retry,
           withHelp: data.withHelp,
           correctAnswer: data.correctAnswer,
           correctSentence: data.correctSentence,
@@ -236,7 +240,9 @@ function PracticeQuestion({
     finally { setBusy(false); onCheckingChange(question.id, false); }
   }
 
-  const resolved = Boolean(result && !result.retry);
+  // A correct answer locks. A wrong choice stays open so the learner can
+  // change it and check again; typed recall locks after its second try.
+  const resolved = Boolean(result && (result.correct || (typedRecall && !result.retry)));
   const shownAnswer = result?.answer ?? answer;
   const correctText = result?.correctSentence || result?.correctAnswer || null;
   const prompt = (
@@ -276,7 +282,7 @@ function PracticeQuestion({
     </>}
     <div className="flex flex-wrap items-center gap-3">
       <button type="button" disabled={!signedIn || !answer.trim() || busy || finishing || resolved} onClick={check} className={ACTION_BUTTON_CLASS}>{busy ? 'Checking…' : 'Check'}</button>
-      {!resolved && <TryLabel tries={tries + 1} />}
+      {typedRecall && !resolved && <TryLabel tries={tries + 1} />}
     </div>
     {result && <div role="status" className={result.correct ? 'text-emerald-800' : 'text-amber-900'}>
       {result.retry ? (
@@ -288,9 +294,8 @@ function PracticeQuestion({
         </div>
       ) : result.correct ? (
         <div className="space-y-1">
-          <p><strong>{result.withHelp ? '✓ Correct with help' : '✓ Correct'}</strong></p>
+          <p><strong>{result.withHelp ? 'Correct with help! ' : 'Correct! '}</strong>{result.reason ?? result.feedback}</p>
           {result.spelling && shownAnswer && <p>Your answer: {shownAnswer}</p>}
-          {result.reason && <p>{result.reason}</p>}
           {result.meaning && <p><span className="font-semibold">Meaning: </span>{result.meaning}</p>}
           {result.example && (
             <p><span className="font-semibold">Example: </span>
@@ -440,10 +445,16 @@ export default function VocabularyPractice({
 
   const [results, setResults] = useState<Record<string, boolean>>(() => {
     const restored: Record<string, boolean> = {};
-    for (const [id, saved] of Object.entries(progress?.answers ?? {})) restored[id] = saved.correct;
+    for (const [id, saved] of Object.entries(progress?.answers ?? {})) {
+      if (!saved.retry) restored[id] = saved.correct;
+    }
     return restored;
   });
   const [savedAnswers, setSavedAnswers] = useState<Record<string, SavedAnswer>>(progress?.answers ?? {});
+  // A first typed try is restored on its own item, but it is not answered yet.
+  const settledAnswers = Object.fromEntries(
+    Object.entries(savedAnswers).filter(([, saved]) => !saved.retry),
+  );
   const [summary, setSummary] = useState(progress?.summary ?? null);
   const { sectionRef, stepHeadingRef, focusStep } = usePracticeNavigation();
   const wordsRef = useRef<HTMLDivElement>(null);
@@ -571,7 +582,7 @@ export default function VocabularyPractice({
     {[3, 4, 5].map((stepIndex) => <div key={steps[stepIndex]} hidden={step !== stepIndex}>
       <PracticeItemPager
         label={`Vocabulary ${steps[stepIndex]}`}
-        initiallyAnswered={progress?.answers ?? {}}
+        initiallyAnswered={settledAnswers}
         items={groups[stepIndex].map((q) => ({
           id: q.id,
           content: <PracticeQuestion key={q.id} question={q} week={exercises.week} signedIn={signedIn}
@@ -588,7 +599,7 @@ export default function VocabularyPractice({
     <div hidden={step !== 6}>
       <PracticeItemPager
         label="Vocabulary Your sentences"
-        initiallyAnswered={progress?.answers ?? {}}
+        initiallyAnswered={settledAnswers}
         items={exercises.yourSentence.map((q) => ({
           id: q.id,
           content: <PersonalSentenceBox key={q.id} week={exercises.week} id={q.id} prompt={q.prompt} signedIn={signedIn}

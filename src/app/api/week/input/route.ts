@@ -30,9 +30,10 @@ export async function POST(request: Request) {
   }
 
   // Read the actual answers recorded by /mark, not placeholder answers or a
-  // completion count from the browser. Wrong answers count as checked too.
+  // completion count from the browser. A wrong choice is checked immediately;
+  // a typed gap counts once it is right or has had its second check.
   const { data: answers, error: readError } = await client.from('week_input_answers')
-    .select('item_id, correct, created_at, updated_at')
+    .select('item_id,correct,created_at,updated_at')
     .eq('user_id', user.id)
     .eq('week_number', weekNumber)
     .eq('skill', body.skill);
@@ -40,8 +41,9 @@ export async function POST(request: Request) {
     console.error('[input] Could not read checked answers:', readError);
     return NextResponse.json({ error: 'We could not save your answers. Please try again.' }, { status: 503 });
   }
+  const typed = new Set(task.questions.filter((question) => question.options.length === 0).map((question) => question.id));
   const checked = new Set((answers ?? [])
-    .filter((answer) => isFinalInputAttempt(answer))
+    .filter((answer) => isFinalInputAttempt(answer, typed.has(answer.item_id)))
     .map((answer) => answer.item_id as string));
   if (!task.questions.every((question) => checked.has(question.id))) {
     return NextResponse.json({ error: 'Please check every answer first.' }, { status: 400 });

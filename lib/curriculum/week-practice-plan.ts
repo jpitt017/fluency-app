@@ -44,6 +44,8 @@ export type PlannedItem = {
   /** An explicitly authored sentence to fix, when the task has more context. */
   reviewPrompt?: string;
   reviewContext?: string;
+  /** Typed recall gets a quiet first retry before its answer is revealed. */
+  typedRecall?: boolean;
 };
 
 export type PlannedStep = { index: number; title: string; items: PlannedItem[] };
@@ -112,6 +114,7 @@ export function vocabularyPlan(week: number): PracticePlan | null {
       options: choice ? [...choice.options] : [],
       reason,
       feedback: reason,
+      typedRecall: index === 5,
     };
   };
 

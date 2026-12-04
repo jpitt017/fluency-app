@@ -24,7 +24,7 @@ import { FinishSummary, SavedTick, type PracticeSummary } from './PracticeFeedba
 import { focusNextTask, usePracticeNavigation } from './usePracticeNavigation';
 import { ACTION_BUTTON_CLASS } from '@/lib/curriculum/week-tasks.mjs';
 import { usePendingChecks } from './usePendingChecks';
-import { ContractionText, DiffSentence, FormBox, NextItemButton, SayItBox, TryLabel } from './FeedbackBits';
+import { ContractionText, DiffSentence, FormBox, NextItemButton, SayItBox } from './FeedbackBits';
 import type { PerfectFormBox } from '@/lib/curriculum/form-box';
 
 type Marked = {
@@ -109,12 +109,13 @@ function Item({
     }
     return [saved.answer];
   });
-  const [tries, setTries] = useState(saved?.tries ?? 0);
   const [marked, setMarked] = useState<Marked | null>(() => {
     if (!saved) return null;
+    // Fixed grammar feedback is one-check: a saved wrong answer is final and
+    // keeps its authored reason. AI-marked Rewrite/Use it boxes have their own
+    // two-try flow in SentenceBox and PersonalSentenceBox.
     if (saved.correct) return { ...saved, verdict: 'correct' };
-    if ((saved.tries ?? 0) >= 2) return { ...saved, verdict: saved.reason ? 'wrong' : 'retry' };
-    return { correct: false, retry: true, reason: null, tries: saved.tries ?? 1, hint: saved.hint ?? null };
+    return { ...saved, verdict: 'wrong' };
   });
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -160,7 +161,9 @@ function Item({
   }
 
   const isChoice = item.options.length > 0;
-  const resolved = Boolean(marked && !marked.retry && (marked.correct || (marked.tries ?? tries) >= 2));
+  // A right grammar answer locks; a wrong one stays checkable so the learner
+  // can try another option. Vocabulary has its own two-try component.
+  const resolved = Boolean(marked?.correct);
   const shownAnswer = marked?.answer ?? saved?.answer ?? (item.blankCount > 1 ? answer.join(' ... ') : answer[0]);
 
   async function check() {
@@ -182,7 +185,6 @@ function Item({
         return;
       }
       setMarked(data);
-      setTries(data.tries ?? 1);
       setSavedAt(true);
       if (!data.retry) {
         onMarked(item.id, {
@@ -270,7 +272,6 @@ function Item({
         >
           {busy ? 'Checking…' : 'Check'}
         </button>
-        {!marked?.correct && tries < 2 && <TryLabel tries={tries + 1} />}
         <SavedTick saved={savedAt} error={error || undefined} saving={busy} />
       </div>
       {marked && (

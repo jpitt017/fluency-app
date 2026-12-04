@@ -138,21 +138,26 @@ export async function finishPractice({
     list.push(row);
     byItem.set(row.item_id, list);
   }
+  const typedRecall = new Set(
+    skill === 'vocabulary'
+      ? plan.items.filter((item) => item.typedRecall).map((item) => item.id)
+      : [],
+  );
   for (const [id, attempts] of byItem) {
     const row = attempts[attempts.length - 1];
     const correct = skill === 'grammar'
       ? effectiveGrammarMark(week, id, row.answer, row.correct)
       : row.correct;
-    // A first wrong try is not a finished answer: wait for the second check
-    // before counting it or making a Review card.
-    if (!correct && attempts.length < 2) continue;
+    // Only typed recall waits for its second try. A wrong choice or gap is
+    // already a checked answer and belongs in the score and Review.
+    if (typedRecall.has(id) && !correct && attempts.length < 2) continue;
     results[id] = correct;
     answers[id] = row.answer;
     const first = attempts[0];
     const firstCorrect = skill === 'grammar'
       ? effectiveGrammarMark(week, id, first.answer, first.correct)
       : first.correct;
-    if (correct && attempts.length >= 2 && firstCorrect === false) {
+    if (typedRecall.has(id) && correct && attempts.length >= 2 && firstCorrect === false) {
       helped.add(id);
       reviewAnswers[id] = first.answer;
     }

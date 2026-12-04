@@ -44,6 +44,9 @@ export async function POST(request: Request) {
   }
   const week = bank.weeks.find(entry => entry.week === body.week);
   if (!week) return NextResponse.json({ error: 'This activity is not available.' }, { status: 404 });
+  // Typed recall is the one exercise where the first wrong try waits for a
+  // second attempt. Choices and gaps teach immediately and allow a repair.
+  const typedRecall = week.typeTheWord.items.some((entry) => entry.id === body.id);
   const currentWeek = await readStoredCurrentWeek(client, user.id);
   if (currentWeek === null) return NextResponse.json({ error: 'Could not check your progress.' }, { status: 503 });
   if (week.week > currentWeek) return NextResponse.json({ error: 'This week is not open yet.' }, { status: 403 });
@@ -54,13 +57,15 @@ export async function POST(request: Request) {
   if (!admin) return NextResponse.json({ error: 'Could not save your answer.' }, { status: 503 });
 
   const attempts = await readAttempts(admin, user.id, week.week, body.id);
-  const tries = Math.min(attempts.length + 1, MAX_TRIES);
+  const tries = typedRecall ? Math.min(attempts.length + 1, MAX_TRIES) : 1;
+  const maxTries = typedRecall ? MAX_TRIES : 1;
   const firstWasWrong = attempts[0]?.correct === false;
-  // A spelling slip is a correct answer with help, not a wrong one.
-  const withHelp = Boolean(result.spelling) || (tries === 2 && firstWasWrong);
+  // A spelling slip is a correct answer with help, not a wrong one. Only the
+  // typed two-try exercise uses the help label; choice rechecks stay neutral.
+  const withHelp = typedRecall && (Boolean(result.spelling) || (tries === 2 && firstWasWrong));
   const hint = hintFor(week, body.id);
 
-  if (attempts.length >= MAX_TRIES) {
+  if (typedRecall && attempts.length >= MAX_TRIES) {
     const last = attempts[attempts.length - 1];
     const lastAnswer = typeof last?.answer === 'string' ? last.answer : '';
     const correct = last?.correct === true;
@@ -77,7 +82,7 @@ export async function POST(request: Request) {
       verdict: correct ? 'correct' : 'wrong',
       retry: false,
       tries: MAX_TRIES,
-      maxTries: MAX_TRIES,
+      maxTries,
       withHelp: correct && (spelling || firstWasWrong),
       answer: lastAnswer,
       feedback: correct ? lastResult.feedback : reveal?.reason ?? 'Not quite.',
@@ -117,7 +122,7 @@ export async function POST(request: Request) {
       verdict: 'correct',
       retry: false,
       tries,
-      maxTries: MAX_TRIES,
+      maxTries,
       withHelp,
       spelling,
       answer: body.answer,
@@ -136,14 +141,14 @@ export async function POST(request: Request) {
     }, { headers: { 'Cache-Control': 'no-store' } });
   }
 
-  if (tries === 1) {
+  if (typedRecall && tries === 1) {
     return NextResponse.json({
       correct: false,
       nearly: false,
       verdict: 'retry',
       retry: true,
       tries: 1,
-      maxTries: MAX_TRIES,
+      maxTries,
       withHelp: false,
       answer: body.answer,
       feedback: 'Not quite. Try again.',
@@ -169,7 +174,7 @@ export async function POST(request: Request) {
     verdict: 'wrong',
     retry: false,
     tries,
-    maxTries: MAX_TRIES,
+    maxTries,
     withHelp: false,
     answer: body.answer,
     feedback: result.feedback,

@@ -41,6 +41,8 @@ export type SavedAnswer = {
   reason: string | null;
   /** Server-side try counter, capped at two. */
   tries?: number;
+  /** Typed recall only: the first wrong try is still waiting for its retry. */
+  retry?: boolean;
   /** A second-try success after a first wrong answer. */
   withHelp?: boolean;
   /** Only present once the answer/explanation may be revealed. */
@@ -224,11 +226,23 @@ function progressFor({
     const correct = skill === 'grammar'
       ? effectiveGrammarMark(week, id, row.answer, row.correct)
       : row.correct;
-    const tries = Math.min(attempts.length, 2);
+    // Fixed grammar, choices and gaps show their teaching immediately. The
+    // two-try reveal belongs to typed vocabulary recall and to the AI-marked
+    // grammar boxes, whose keys and corrections must stay hidden until the
+    // second check.
+    const weekBank = skill === 'vocabulary'
+      ? vocabularyBank.weeks.find((entry) => entry.week === week)
+      : null;
+    const typedRecall = Boolean(weekBank?.typeTheWord.items.some((entry) => entry.id === id));
+    const planItem = plan.items.find((entry) => entry.id === id);
+    const aiGrammar = skill === 'grammar'
+      && (planItem?.step === 'Rewrite' || planItem?.step === 'Use it');
+    const twoTry = typedRecall || aiGrammar;
+    const retry = twoTry && !correct && attempts.length < 2;
+    const tries = (skill === 'vocabulary' || aiGrammar) ? Math.min(attempts.length, 2) : undefined;
     // A small spelling slip is stored as correct, so reconstruct its
     // "with help" state rather than losing it on reload.
-    const spelling = skill === 'vocabulary' && correct && (() => {
-      const weekBank = vocabularyBank.weeks.find((entry) => entry.week === week);
+    const spelling = typedRecall && correct && (() => {
       if (!weekBank) return false;
       try {
         return Boolean(markVocabularyAnswer(weekBank, id, answer).spelling);
@@ -236,8 +250,9 @@ function progressFor({
         return false;
       }
     })();
-    const withHelp = correct && (spelling || (tries === 2 && attempts[0]?.correct === false));
-    const mayReveal = correct || tries >= 2;
+    const withHelp = twoTry && correct
+      && (spelling || (attempts.length >= 2 && attempts[0]?.correct === false));
+    const mayReveal = !retry;
     // The hint belongs to the first retry, so it is the one piece of feedback
     // that is available before the answer itself may be revealed.
     const hint = revealFor?.(id, answer)?.hint ?? null;
@@ -249,15 +264,18 @@ function progressFor({
     answers[id] = {
       answer,
       correct,
-      // Never send an explanation or the key for a first wrong try.
+      // Never send an explanation or the key while a typed retry is pending.
       reason: mayReveal ? spellingReason ?? reveal?.reason ?? authoredReason : null,
       tries,
+      retry,
       withHelp,
       spelling,
-      correctAnswer: !correct && tries >= 2 ? reveal?.correctAnswer ?? null : null,
-      correctSentence: !correct && tries >= 2 ? reveal?.correctSentence ?? null : null,
+      correctAnswer: mayReveal && !correct ? reveal?.correctAnswer ?? null : null,
+      // A correct typed answer can still show the learner's full sentence;
+      // keys and explanations for a wrong answer wait for the final check.
+      correctSentence: mayReveal ? reveal?.correctSentence ?? null : null,
       answerSentence: reveal?.answerSentence ?? null,
-      whyNot: !correct && tries >= 2 ? reveal?.whyNot ?? null : null,
+      whyNot: mayReveal && !correct ? reveal?.whyNot ?? null : null,
       meaning: reveal?.meaning ?? null,
       example: reveal?.example ?? null,
       pattern: reveal?.pattern ?? null,
@@ -267,11 +285,11 @@ function progressFor({
       formBox: reveal?.formBox ?? null,
     };
   }
-  // A first wrong try is saved for the retry, but it is not a finished answer:
-  // completion, adaptive branches and the score wait for the second check.
+  // A checked non-typed answer counts even when it is wrong. Only a typed
+  // recall first try is waiting for its retry before it becomes an answer.
   const results = Object.fromEntries(
     Object.entries(answers)
-      .filter(([, saved]) => saved.correct || (saved.tries ?? 0) >= 2)
+      .filter(([, saved]) => !saved.retry)
       .map(([id, saved]) => [id, saved.correct]),
   ) as Record<string, boolean>;
   const remaining = unmarkedRequired(plan.items, results).length;

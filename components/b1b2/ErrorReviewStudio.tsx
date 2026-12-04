@@ -563,10 +563,11 @@ export default function ErrorReviewStudio({
                     <Sparkles className="h-3.5 w-3.5 text-emerald-700" />
                     <span>
                       {isQuestion
-                        ? '✓ Correct.'
-                        : `✓ Correct. Full sentence: ${displayTargetSentence}`}
+                        ? 'Well done! You answered without help.'
+                        : 'Well done! You fixed it without help.'}
                     </span>
                   </p>
+                  {!isQuestion && <p>Full sentence: {displayTargetSentence}</p>}
                   {isQuestion && <p>Answer: {displayTargetSentence}</p>}
                   {checkResult.reason && <p className="font-normal">{checkResult.reason}</p>}
                 </div>

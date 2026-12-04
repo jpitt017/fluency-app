@@ -224,6 +224,21 @@ function cardMeanings(weekNumber: number, words: string[]): Record<string, strin
 }
 
 /**
+ * The saved input answers that are finished. Choices finish on their one check;
+ * a typed gap finishes when it is right or has had its second check. Keep this
+ * shared by the reading and listening gates so neither unlocks early.
+ */
+function finalInputIds(
+  rows: { item_id?: unknown; correct?: unknown; created_at?: string; updated_at?: string }[],
+  questions: LearnerQuestion[],
+): Set<string> {
+  const typed = new Set(questions.filter((question) => question.options.length === 0).map((question) => question.id));
+  return new Set(rows
+    .filter((row) => typeof row.item_id === 'string' && isFinalInputAttempt(row, typed.has(row.item_id)))
+    .map((row) => row.item_id as string));
+}
+
+/**
  * Build reading support and gate only card-word definitions and the optional
  * check on saved, server-checked answers to every reading question.
  */
@@ -241,15 +256,11 @@ async function loadReadingSupport(
     if (client && user) {
       const saved = await client
         .from('week_input_answers')
-        .select('item_id, correct, created_at, updated_at')
+        .select('item_id,correct,created_at,updated_at')
         .eq('user_id', user.id)
         .eq('week_number', weekNumber)
         .eq('skill', 'reading');
-      if (!saved.error && saved.data) {
-        answeredIds = new Set(saved.data
-          .filter((row) => isFinalInputAttempt(row))
-          .map((row) => row.item_id as string));
-      }
+      if (!saved.error && saved.data) answeredIds = finalInputIds(saved.data, questions);
     }
   } catch {
     // Signed out or a failed query: keep the meanings and optional check locked.
@@ -305,15 +316,11 @@ async function loadListeningSupport(
     if (client && user) {
       const saved = await client
         .from('week_input_answers')
-        .select('item_id, correct, created_at, updated_at')
+        .select('item_id,correct,created_at,updated_at')
         .eq('user_id', user.id)
         .eq('week_number', weekNumber)
         .eq('skill', 'listening');
-      if (!saved.error && saved.data) {
-        answeredIds = new Set(saved.data
-          .filter((row) => isFinalInputAttempt(row))
-          .map((row) => row.item_id as string));
-      }
+      if (!saved.error && saved.data) answeredIds = finalInputIds(saved.data, questions);
     }
   } catch {
     // Signed out or offline: the transcript stays closed, as it should.

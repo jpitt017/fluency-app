@@ -5,8 +5,8 @@ import { markInputAnswer } from '@/lib/curriculum/input-marking.mjs';
 import { createServerSupabase } from '@/utils/supabase/server';
 import { readStoredCurrentWeek } from '@/lib/curriculum/stored-current-week';
 import { createAdminSupabase } from '@/utils/supabase/admin';
-import { isFinalInputAttempt } from '@/lib/curriculum/input-attempts.mjs';
 import { inputReviewCard } from '@/lib/curriculum/week-practice-review.mjs';
+import { isFinalInputAttempt } from '@/lib/curriculum/input-attempts.mjs';
 
 type Skill = 'reading' | 'listening';
 type Item = {
@@ -88,9 +88,10 @@ async function addInputReviewCard({
 /**
  * Mark one reading or listening answer.
  *
- * There are two tries. The first wrong check returns only a retry instruction;
- * the second returns the answer and teaching. The one saved row is also the
- * server-side try counter: its timestamp changes only on the second check.
+ * Typed gaps have two tries: the first wrong check returns only a retry
+ * instruction, and the second returns the answer and teaching. Choice
+ * questions keep their one-check feedback, so a saved choice is a finished
+ * answer straight away. Every check is still saved.
  */
 export async function POST(request: Request) {
   const client = await createServerSupabase();
@@ -138,8 +139,10 @@ export async function POST(request: Request) {
     // A read failure must not block saving this check; treat it as try one.
   }
 
-  const previousFinal = previous ? isFinalInputAttempt(previous) : false;
-  const tries = previous ? MAX_TRIES : 1;
+  const typed = item.options.length === 0;
+  // A choice has one check. A typed gap uses the saved row as its try counter.
+  const tries = typed ? (previous ? MAX_TRIES : 1) : 1;
+  const previousFinal = previous ? isFinalInputAttempt(previous, typed) : false;
   const reviewed = (reasons.items as { week: number; skill: Skill; id: string; reason?: string; sourceLine?: string }[])
     .find((entry) => entry.week === weekNumber && entry.skill === skill && entry.id === item.id);
   const authoredReason = reviewed?.reason ?? null;
@@ -161,7 +164,7 @@ export async function POST(request: Request) {
         verdict: 'correct',
         retry: false,
         tries: finalTries,
-        maxTries: MAX_TRIES,
+        maxTries: typed ? MAX_TRIES : 1,
         withHelp,
         answer: shownAnswer,
         reason,
@@ -169,14 +172,14 @@ export async function POST(request: Request) {
         addedToReview,
       };
     }
-    if (finalTries === 1) {
+    if (finalTries === 1 && item.options.length === 0) {
       return {
         correct: false,
         nearly: false,
         verdict: 'retry',
         retry: true,
         tries: 1,
-        maxTries: MAX_TRIES,
+        maxTries: typed ? MAX_TRIES : 1,
         withHelp: false,
         answer: shownAnswer,
         reason: null,
@@ -193,8 +196,8 @@ export async function POST(request: Request) {
       nearly: Boolean(marked.nearly),
       verdict: marked.nearly ? 'nearly' : 'wrong',
       retry: false,
-      tries: MAX_TRIES,
-      maxTries: MAX_TRIES,
+      tries: finalTries,
+      maxTries: typed ? MAX_TRIES : 1,
       withHelp: false,
       answer: shownAnswer,
       correctAnswer: revealedAnswer(item),
@@ -208,9 +211,13 @@ export async function POST(request: Request) {
     };
   };
 
-  // A finished item keeps its saved feedback; a third check cannot replace it
-  // or spend another try.
-  if (previousFinal && previous) {
+  // A correct answer is locked, and a typed gap locks after its second check.
+  // A wrong choice stays open so the learner can change it and check again.
+  // Never replace a finished answer with a different one from a stale tab.
+  // Timestamp-less rows are legacy/fixture data: they still count as answered,
+  // but they must not block the second check this rule is meant to allow.
+  const previousHasClock = Boolean(previous?.created_at && previous?.updated_at);
+  if (previous && (previous.correct === true || (typed && previousHasClock && previousFinal))) {
     const savedAnswer = typeof previous.answer === 'string' ? previous.answer : '';
     let savedMarked: { correct: boolean; nearly?: boolean; reason: string | null };
     try {
@@ -218,8 +225,12 @@ export async function POST(request: Request) {
     } catch {
       savedMarked = { correct: previous.correct === true, reason: null };
     }
+    const created = previous.created_at ? Date.parse(previous.created_at) : NaN;
+    const updated = previous.updated_at ? Date.parse(previous.updated_at) : NaN;
+    const savedWithHelp = typed && previous.correct === true
+      && Number.isFinite(created) && Number.isFinite(updated) && updated > created;
     return NextResponse.json(
-      feedbackFor(savedMarked, savedAnswer, MAX_TRIES, previous.correct === true, false),
+      feedbackFor(savedMarked, savedAnswer, typed ? MAX_TRIES : 1, savedWithHelp, false),
       { headers: { 'Cache-Control': 'no-store' } },
     );
   }
@@ -231,14 +242,13 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Please check your answer.' }, { status: 400 });
   }
 
-  const withHelp = tries === 2 && previous?.correct === false;
-  const secondTryTimestamp = (() => {
-    const created = previous?.created_at ? Date.parse(previous.created_at) : NaN;
-    const earliest = Number.isFinite(created) ? created + 1 : Date.now();
-    return new Date(Math.max(Date.now(), earliest)).toISOString();
-  })();
+  const withHelp = typed && tries === 2 && previous?.correct === false;
 
   try {
+    // The row's created_at/updated_at are the try counter: the insert gets the
+    // same default for both, and the touch trigger moves updated_at on the
+    // second check. isFinalInputAttempt reads that pair; this route must not
+    // write timestamps itself, or a failed read could reset the counter.
     const { error } = await admin.from('week_input_answers').upsert(
       {
         user_id: user.id,
@@ -247,8 +257,6 @@ export async function POST(request: Request) {
         item_id: item.id,
         answer: body.answer,
         correct: marked.correct,
-        // Only the second check moves updated_at; the row is the try counter.
-        ...(tries === 2 ? { updated_at: secondTryTimestamp } : {}),
       },
       { onConflict: 'user_id,week_number,skill,item_id' },
     );
@@ -268,8 +276,13 @@ export async function POST(request: Request) {
         console.error('[input] Could not verify saved answers for completion:', readError);
         return NextResponse.json({ error: completionFailure }, { status: 503 });
       }
+      const typedIds = new Set(weekQuestions
+        .filter((question) => question.options.length === 0)
+        .map((question) => question.id));
       const savedIds = new Set((savedAnswers ?? [])
-        .filter((row: { correct?: boolean; created_at?: string; updated_at?: string }) => isFinalInputAttempt(row))
+        .filter((row: { item_id: string; correct?: boolean; created_at?: string; updated_at?: string }) => (
+          isFinalInputAttempt(row, typedIds.has(row.item_id))
+        ))
         .map((row: { item_id: string }) => row.item_id));
       if (weekQuestions.every((question) => savedIds.has(question.id))) {
         const { error: completionError } = await admin.from('week_input_submissions').upsert(
@@ -291,7 +304,8 @@ export async function POST(request: Request) {
   }
 
   let addedToReview = false;
-  if (tries === 2 && (!marked.correct || withHelp)) {
+  const finalWrong = !marked.correct && (!typed || tries === 2);
+  if (finalWrong || withHelp) {
     addedToReview = await addInputReviewCard({
       admin,
       userId: user.id,

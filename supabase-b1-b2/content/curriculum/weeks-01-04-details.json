@@ -299,7 +299,7 @@
               ],
               "key": "moved",
               "accepted": [],
-              "reason": "We use the past simple with a finished time like three years ago.",
+              "reason": "\"Three years ago\" is a finished time. Use the past simple.",
               "rule": "past-simple-finished",
               "whyNot": {
                 "have moved": "We don't use the present perfect with a finished time like \"three years ago\"."
@@ -316,7 +316,7 @@
               ],
               "key": "have made",
               "accepted": [],
-              "reason": "Since then means from that time until now, so use the present perfect.",
+              "reason": "\"Since then\" means up to now. Use the present perfect.",
               "rule": "present-perfect-experience",
               "whyNot": {
                 "made": "\"Since then\" means from then until now, so use the present perfect."

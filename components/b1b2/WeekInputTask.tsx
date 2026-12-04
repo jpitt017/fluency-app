@@ -52,7 +52,9 @@ function Question({
   const [busy, setBusy] = useState(false);
   const shortOptions = isShortOptionSet(question.options);
   const typed = question.options.length === 0;
-  const resolved = Boolean(marked && !marked.retry);
+  // A correct answer locks. A wrong choice can be changed and checked again;
+  // only a typed gap waits for its second try before locking.
+  const resolved = Boolean(marked && (marked.correct || (typed && !marked.retry)));
 
   function choose(value: string) {
     if (resolved) return;
@@ -151,7 +153,7 @@ function Question({
         >
           {busy ? 'Checking…' : 'Check'}
         </button>
-        {!resolved && <TryLabel tries={tries + 1} />}
+        {typed && !resolved && <TryLabel tries={tries + 1} />}
       </div>
       {marked && (
         <div role="status" className={marked.correct ? 'mt-2 text-emerald-800' : 'mt-2 text-amber-900'}>
@@ -162,7 +164,7 @@ function Question({
             </div>
           ) : marked.correct ? (
             <div className="space-y-1">
-              <p><strong>{marked.withHelp ? '✓ Correct with help' : '✓ Correct'}</strong></p>
+              <p><strong>{marked.withHelp ? 'Correct with help. ' : 'Correct. '}</strong></p>
               {marked.reason && <p>{marked.reason}</p>}
               {marked.sourceLine && <p className="text-sm italic text-stone-600">“{marked.sourceLine}”</p>}
             </div>

@@ -7,17 +7,12 @@ import { fullSentenceFor, missingOrExtraWord } from '@/lib/curriculum/answer-fee
 import {
   partialFixFeedback,
   participleErrorFeedback,
-  participleGroupHint,
   wrongPhraseFeedback,
 } from '@/lib/curriculum/fix-feedback.mjs';
 import type { PerfectFormBox } from '@/lib/curriculum/form-box';
 import { createServerSupabase } from '@/utils/supabase/server';
 import { readStoredCurrentWeek } from '@/lib/curriculum/stored-current-week';
 import { createAdminSupabase } from '@/utils/supabase/admin';
-import type { SupabaseClient } from '@supabase/supabase-js';
-
-const MAX_TRIES = 2;
-type AttemptRow = { answer: unknown; correct: boolean };
 
 function answerText(answer: unknown): string {
   return Array.isArray(answer) ? answer.join(' ... ') : typeof answer === 'string' ? answer : '';
@@ -29,29 +24,10 @@ function answerSentenceFor(item: { prompt: string }, answer: unknown): string | 
   return full && !/_{2,}/.test(full) ? full : null;
 }
 
-/** Server-side try counter; a missing history is treated as the first try. */
-async function readAttempts(admin: SupabaseClient, userId: string, week: number, id: string): Promise<AttemptRow[]> {
-  try {
-    const table = admin.from('week_grammar_attempts');
-    if (!table || typeof table.select !== 'function') return [];
-    const { data, error } = await table
-      .select('answer, correct, created_at')
-      .eq('user_id', userId)
-      .eq('week_number', week)
-      .eq('item_id', id)
-      .order('created_at', { ascending: true });
-    return error || !Array.isArray(data) ? [] : (data as AttemptRow[]);
-  } catch {
-    return [];
-  }
-}
-
 function payload({
   item,
   answer,
   correct,
-  tries,
-  withHelp,
   verdict,
   reveal,
   missingWord,
@@ -63,8 +39,6 @@ function payload({
   item: { id: string; reason?: string; whyNot?: Record<string, string | undefined>; hint?: string };
   answer: string;
   correct: boolean;
-  tries: number;
-  withHelp: boolean;
   verdict: 'correct' | 'nearly' | 'wrong';
   reveal: ReturnType<typeof grammarReveal>;
   missingWord?: string;
@@ -78,14 +52,14 @@ function payload({
     nearly: verdict === 'nearly',
     verdict,
     retry: false,
-    tries,
-    maxTries: MAX_TRIES,
-    withHelp,
+    // Grammar is checked one answer at a time: the reason and any correction
+    // are available immediately, and changing the answer checks it again.
+    tries: 1,
+    maxTries: 1,
+    withHelp: false,
     answer,
     answerSentence: answerSentence ?? null,
     correctAnswer: correct ? null : reveal?.correctAnswer ?? null,
-    // A correct typed answer can be shown as a full sentence too; this is the
-    // learner's own sentence, not a revealed key.
     correctSentence: reveal?.correctSentence ?? null,
     reason: correct
       ? learnerGrammarReason(item)
@@ -104,95 +78,66 @@ export async function POST(request: Request) {
   if (!client || !user) return NextResponse.json({ error: 'Sign in to check your answer.' }, { status: 401 });
   const body = await request.json().catch(() => null) as { week?: unknown; id?: unknown; answer?: unknown } | null;
   const answer = body?.answer;
-  const validAnswer = typeof answer === 'string' ? answer.length <= 500 : Array.isArray(answer) && answer.length > 0 && answer.length <= 5 && answer.every(part => typeof part === 'string' && part.length <= 500);
-  if (!body || !Number.isInteger(body.week) || typeof body.id !== 'string' || !validAnswer) return NextResponse.json({ error: 'Please check your answer.' }, { status: 400 });
-  const week = details.weeks.find(entry => entry.number === body.week);
-  const item = week?.grammar.practice.items.find(entry => entry.id === body.id);
-  if (!week || !item || item.step === 'Use it') return NextResponse.json({ error: 'This question is not available.' }, { status: 404 });
+  const validAnswer = typeof answer === 'string'
+    ? answer.length <= 500
+    : Array.isArray(answer) && answer.length > 0 && answer.length <= 5
+      && answer.every((part) => typeof part === 'string' && part.length <= 500);
+  if (!body || !Number.isInteger(body.week) || typeof body.id !== 'string' || !validAnswer) {
+    return NextResponse.json({ error: 'Please check your answer.' }, { status: 400 });
+  }
+  const week = details.weeks.find((entry) => entry.number === body.week);
+  const item = week?.grammar.practice.items.find((entry) => entry.id === body.id);
+  if (!week || !item || item.step === 'Use it') {
+    return NextResponse.json({ error: 'This question is not available.' }, { status: 404 });
+  }
   const currentWeek = await readStoredCurrentWeek(client, user.id);
   if (currentWeek === null) return NextResponse.json({ error: 'Could not check your progress.' }, { status: 503 });
   if (week.number > currentWeek) return NextResponse.json({ error: 'This week is not open yet.' }, { status: 403 });
+
   const admin = createAdminSupabase();
   if (!admin) return NextResponse.json({ error: 'Could not save your answer.' }, { status: 503 });
 
-  const text = answerText(answer);
-  const attempts = await readAttempts(admin, user.id, week.number, item.id);
-  const tries = Math.min(attempts.length + 1, MAX_TRIES);
-  const firstWasWrong = attempts[0]?.correct === false;
-  const withHelp = tries === 2 && firstWasWrong;
-
-  if (attempts.length >= MAX_TRIES) {
-    const last = attempts[attempts.length - 1];
-    const lastAnswer = answerText(last?.answer);
-    const correct = last?.correct === true;
-    const reveal = grammarReveal(week.number, item.id, lastAnswer);
-    const near = correct ? null : missingOrExtraWord(lastAnswer, [reveal?.correctAnswer ?? '', reveal?.correctSentence ?? '']);
-    return NextResponse.json(payload({
-      item,
-      answer: lastAnswer,
-      correct,
-      tries: MAX_TRIES,
-      withHelp: correct && firstWasWrong,
-      verdict: correct ? 'correct' : near ? 'nearly' : 'wrong',
-      reveal,
-      missingWord: near?.kind === 'missing' ? near.word : undefined,
-      extraWord: near?.kind === 'extra' ? near.word : undefined,
-      formBox: reveal?.formBox ?? null,
-      answerSentence: answerSentenceFor(item, last?.answer),
-    }), { headers: { 'Cache-Control': 'no-store' } });
+  let correct: boolean;
+  try {
+    correct = markLearnerGrammarAnswer(item, answer);
+  } catch {
+    return NextResponse.json({ error: 'Please check your answer.' }, { status: 400 });
   }
 
-  let correct: boolean;
-  try { correct = markLearnerGrammarAnswer(item, answer); }
-  catch { return NextResponse.json({ error: 'Please check your answer.' }, { status: 400 }); }
+  // Keep every check: a learner can change a choice or repair a typed answer
+  // and check again. The latest saved attempt is the one progress uses.
   const { error } = await admin.from('week_grammar_attempts').insert({
     user_id: user.id, week_number: week.number, item_id: item.id, answer, correct,
   });
   if (error) return NextResponse.json({ error: 'Could not save your answer. Please try again.' }, { status: 503 });
 
+  const text = answerText(answer);
+  const reveal = grammarReveal(week.number, item.id, text);
+  const formBox = reveal?.formBox ?? null;
   if (correct) {
     return NextResponse.json(payload({
       item,
       answer: text,
       correct: true,
-      tries,
-      withHelp,
       verdict: 'correct',
-      reveal: grammarReveal(week.number, item.id, text),
-      formBox: grammarReveal(week.number, item.id, text)?.formBox ?? null,
+      reveal,
+      formBox,
       answerSentence: answerSentenceFor(item, answer),
     }), { headers: { 'Cache-Control': 'no-store' } });
   }
 
   const nearlyFeedback = nearlyRightGrammarFeedback(item, answer);
-  if (tries === 1) {
-    return NextResponse.json({
-      correct: false,
-      nearly: false,
-      verdict: 'retry',
-      retry: true,
-      tries: 1,
-      maxTries: MAX_TRIES,
-      withHelp: false,
-      answer: text,
-      correctAnswer: null,
-      correctSentence: null,
-      reason: null,
-      whyNot: null,
-      hint: (item as { hint?: string }).hint
-        ?? ((item as { formBox?: PerfectFormBox }).formBox
-          ? participleGroupHint((item as { formBox: PerfectFormBox }).formBox.verb)
-          : null),
-    }, { headers: { 'Cache-Control': 'no-store' } });
-  }
-
-  const reveal = grammarReveal(week.number, item.id, text);
-  const near = missingOrExtraWord(text, [reveal?.correctAnswer ?? '', reveal?.correctSentence ?? '']);
-  const formBox = reveal?.formBox ?? null;
-  const participle = formBox
+  // Choice questions keep the simple right/wrong feedback they have always
+  // had. The extra diagnostics belong to typed repairs, where they describe
+  // what the learner actually wrote.
+  const typed = item.options.length === 0;
+  const near = typed
+    ? missingOrExtraWord(text, [reveal?.correctAnswer ?? '', reveal?.correctSentence ?? ''])
+    : null;
+  const participle = typed && formBox
     ? participleErrorFeedback({ verb: formBox.verb, tense: formBox.tense, attempt: text })
     : null;
-  const wrongPhrase = item.step === 'Fix' && reveal?.correctSentence
+  const wrongPhrase = typed && item.step === 'Fix' && reveal?.correctSentence
     ? wrongPhraseFeedback(
       item.prompt,
       reveal.correctSentence,
@@ -201,20 +146,19 @@ export async function POST(request: Request) {
       learnerGrammarReason(item) ?? item.reason,
     )
     : null;
-  const partial = item.step === 'Fix' && reveal?.correctSentence
+  const partial = typed && item.step === 'Fix' && reveal?.correctSentence
     ? partialFixFeedback(item.prompt, reveal.correctSentence, text)
     : null;
   const feedbackMessage = participle
     ?? wrongPhrase
     ?? partial
     ?? (nearlyFeedback ? nearlyFeedback.replace(/^Good English!\s*/i, '') : null);
+  const nearly = Boolean(participle || partial || nearlyFeedback || near);
   return NextResponse.json(payload({
     item,
     answer: text,
     correct: false,
-    tries,
-    withHelp: false,
-    verdict: participle || partial || nearlyFeedback || near ? 'nearly' : 'wrong',
+    verdict: nearly ? 'nearly' : 'wrong',
     reveal,
     missingWord: near?.kind === 'missing' ? near.word : undefined,
     extraWord: near?.kind === 'extra' ? near.word : undefined,
