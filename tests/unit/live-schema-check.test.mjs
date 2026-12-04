@@ -105,7 +105,8 @@ test('the workflow exposes the dedicated secret only to the main/schedule/manual
     job.if,
     "github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')",
   );
-  assert.equal(job.env, undefined, 'the secret is not available to every step in the job');
+  assert.equal(job.environment.name, 'live-schema-check', 'the dedicated secret is environment-scoped');
+  assert.equal(job.env, undefined, 'the key is not available to every step in the job');
   const step = job.steps.find(({ name }) => name === 'Check live Supabase schema');
   assert.ok(step);
   assert.equal(
