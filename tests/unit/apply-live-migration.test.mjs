@@ -218,6 +218,13 @@ test('target parser pins the production project, session port and TLS options ou
   const pooler = `postgres://postgres.${PROJECT_REF}:synthetic@aws-0-eu-west-1.pooler.supabase.com:5432/postgres`;
   assert.deepEqual(validateDatabaseUrl(direct), { host: `db.${PROJECT_REF}.supabase.co`, port: '5432', user: 'postgres', password: 'synthetic@pass' });
   assert.equal(validateDatabaseUrl(pooler).user, `postgres.${PROJECT_REF}`);
+  for (const missing of [undefined, '']) {
+    assert.throws(() => validateDatabaseUrl(missing), (error) => {
+      assert.match(error.message, /LIVE_DATABASE_URL is missing.*no secret/i);
+      assert.doesNotMatch(error.message, /synthetic|postgresql:\/\//);
+      return true;
+    });
+  }
   for (const invalid of [undefined, '', 'not-a-url', direct.replace(PROJECT_REF, 'wrongproject'),
     direct.replace('.supabase.co:', '.supabase.co.evil.invalid:'), direct.replace('postgres:', 'attacker:'),
     direct.replace(':5432/', ':6543/'), `${direct}?sslmode=disable`, `${direct}#fragment`,
@@ -322,12 +329,20 @@ test('read-only connection check fails closed on errors, drift or an existing ve
     /0071 is already recorded/);
   assert.throws(() => validateConnectionCheckResult({ ...good, stdout: `1\n${JSON.stringify({ ...state, target_name_rows: 1 })}\n` }, identity),
     /example_name is already recorded/);
-  assert.throws(() => validateConnectionCheckResult({ ...good, status: 1,
-    stderr: 'certificate verify failed synthetic-private-value' }, identity), (error) => {
-    assert.match(error.message, /TLS certificate verification failed/);
-    assert.doesNotMatch(error.message, /synthetic-private-value/);
-    return true;
-  });
+  const safeCategories = [
+    ['password authentication failed; postgres://db.example.invalid:5432/postgres password=private-value', /authentication failed/],
+    ['certificate verify failed; root certificate private-value', /TLS\/SSL verification failed/],
+    ['could not translate host name "db.example.invalid" to address: Name or service not known', /DNS resolution failed/],
+    ['connection timed out; host=db.example.invalid password=private-value', /connection timed out/],
+    ['unclassified error; postgres://db.example.invalid password=private-value', /connection or read-only query failed/],
+  ];
+  for (const [stderr, category] of safeCategories) {
+    assert.throws(() => validateConnectionCheckResult({ ...good, status: 1, stderr }, identity), (error) => {
+      assert.match(error.message, category);
+      assert.doesNotMatch(error.message, /db\.example\.invalid|private-value|postgres:\/\//);
+      return true;
+    });
+  }
 });
 
 test('the check invokes psql with sanitized environment and stops before apply on failure', () => {
@@ -356,7 +371,7 @@ test('the check invokes psql with sanitized environment and stops before apply o
     assert.equal(result.url, null);
     writeFake('', 'certificate verify failed synthetic-private-value', 1);
     assert.throws(() => runConnectionCheck(target, env, identity), (error) => {
-      assert.match(error.message, /TLS certificate verification failed/);
+      assert.match(error.message, /TLS\/SSL verification failed/);
       assert.doesNotMatch(error.message, /synthetic-private-value/);
       return true;
     });
