@@ -46,8 +46,9 @@ jobs:
       - run: node --test tests/unit/migration-compatibility-contract.test.mjs tests/unit/deletion-cors.test.mjs tests/unit/retryable-deletion-rollout.test.mjs
       - run: npm run validate:syllabus
       - run: npm run validate:details
-      # The manual live-migration workflow and bootstrap E2E AI guard must fail closed.
+      # The manual live-migration workflow, live-schema credential split and E2E AI guard fail closed.
       - run: node --test tests/unit/apply-live-migration.test.mjs tests/unit/e2e-ai-bootstrap-guard.test.mjs
+      - run: node --test tests/unit/live-schema-check.test.mjs tests/unit/verify-app-schema-access.test.mjs
       - run: npm run lint
       - run: npm run eval:prompts -- --offline
       - run: npm run test:mediation
@@ -168,7 +169,10 @@ jobs:
           NEXT_PUBLIC_SUPABASE_ANON_KEY: placeholder-anon-key
 
   live-schema-check:
-    if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+    # Store the key as this environment's secret and restrict its branches to main.
+    environment:
+      name: live-schema-check
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -188,6 +192,8 @@ jobs:
         env:
           SUPABASE_LIVE_URL: ${{ secrets.SUPABASE_LIVE_URL || secrets.NEXT_PUBLIC_SUPABASE_URL }}
           SUPABASE_LIVE_ANON_KEY: ${{ secrets.SUPABASE_LIVE_ANON_KEY || secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+          # A dedicated key, passed only to the live-schema step and used only for verify_app_schema().
+          SUPABASE_LIVE_SCHEMA_CHECK_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_LIVE_SCHEMA_CHECK_SERVICE_ROLE_KEY }}
 
   playwright-e2e:
     runs-on: ubuntu-latest

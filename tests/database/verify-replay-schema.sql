@@ -20,6 +20,16 @@ begin
     raise exception 'Fresh replay: % is not empty: %', broken, actual->broken;
   end loop;
 
+  if has_function_privilege('anon', 'public.verify_app_schema()', 'EXECUTE') then
+    raise exception 'Fresh replay still allows anon to call verify_app_schema()';
+  end if;
+  if has_function_privilege('authenticated', 'public.verify_app_schema()', 'EXECUTE') then
+    raise exception 'Fresh replay still allows authenticated to call verify_app_schema()';
+  end if;
+  if not has_function_privilege('service_role', 'public.verify_app_schema()', 'EXECUTE') then
+    raise exception 'Fresh replay does not allow service_role to call verify_app_schema()';
+  end if;
+
   -- The two tables this branch adds must exist *and* be counted by the guard,
   -- otherwise "covered" could still be true while the guard never looked.
   if to_regclass('public.week_vocabulary_attempts') is null
