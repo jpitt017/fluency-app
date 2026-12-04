@@ -3,9 +3,35 @@ import bank from '@/supabase-b1-b2/content/curriculum/vocabulary-exercises-weeks
 import { markVocabularyAnswer } from '@/lib/curriculum/vocabulary-marking.mjs';
 import { termForExercise } from '@/lib/curriculum/vocabulary-review-link.mjs';
 import { updateReviewFromWeeklyPractice } from '@/lib/b1b2/week-vocab-review';
+import { vocabularyReveal } from '@/lib/curriculum/fixed-answer-feedback';
 import { createServerSupabase } from '@/utils/supabase/server';
 import { readStoredCurrentWeek } from '@/lib/curriculum/stored-current-week';
 import { createAdminSupabase } from '@/utils/supabase/admin';
+import type { SupabaseClient } from '@supabase/supabase-js';
+
+const MAX_TRIES = 2;
+type AttemptRow = { answer: unknown; correct: boolean };
+
+async function readAttempts(admin: SupabaseClient, userId: string, week: number, id: string): Promise<AttemptRow[]> {
+  try {
+    const table = admin.from('week_vocabulary_attempts');
+    if (!table || typeof table.select !== 'function') return [];
+    const { data, error } = await table
+      .select('answer, correct, created_at')
+      .eq('user_id', userId)
+      .eq('week_number', week)
+      .eq('item_id', id)
+      .order('created_at', { ascending: true });
+    return error || !Array.isArray(data) ? [] : (data as AttemptRow[]);
+  } catch {
+    return [];
+  }
+}
+
+function hintFor(week: (typeof bank.weeks)[number], id: string): string | null {
+  const typed = week.typeTheWord.items.find((entry) => entry.id === id);
+  return typed?.hint ?? null;
+}
 
 /** The answer bank remains server-side; only the checked item's feedback is returned. */
 export async function POST(request: Request) {
@@ -21,11 +47,54 @@ export async function POST(request: Request) {
   const currentWeek = await readStoredCurrentWeek(client, user.id);
   if (currentWeek === null) return NextResponse.json({ error: 'Could not check your progress.' }, { status: 503 });
   if (week.week > currentWeek) return NextResponse.json({ error: 'This week is not open yet.' }, { status: 403 });
-  let result: { correct: boolean; feedback: string; nearly?: boolean };
+  let result: { correct: boolean; feedback: string; nearly?: boolean; spelling?: boolean };
   try { result = markVocabularyAnswer(week, body.id, body.answer); }
   catch { return NextResponse.json({ error: 'Please check your answer.' }, { status: 400 }); }
   const admin = createAdminSupabase();
   if (!admin) return NextResponse.json({ error: 'Could not save your answer.' }, { status: 503 });
+
+  const attempts = await readAttempts(admin, user.id, week.week, body.id);
+  const tries = Math.min(attempts.length + 1, MAX_TRIES);
+  const firstWasWrong = attempts[0]?.correct === false;
+  // A spelling slip is a correct answer with help, not a wrong one.
+  const withHelp = Boolean(result.spelling) || (tries === 2 && firstWasWrong);
+  const hint = hintFor(week, body.id);
+
+  if (attempts.length >= MAX_TRIES) {
+    const last = attempts[attempts.length - 1];
+    const lastAnswer = typeof last?.answer === 'string' ? last.answer : '';
+    const correct = last?.correct === true;
+    const reveal = vocabularyReveal(week.week, body.id, lastAnswer);
+    let lastResult = result;
+    if (lastAnswer !== body.answer) {
+      try { lastResult = markVocabularyAnswer(week, body.id, lastAnswer); } catch { /* keep the current mark */ }
+    }
+    const spelling = Boolean(correct && lastResult.spelling);
+    return NextResponse.json({
+      correct,
+      nearly: spelling,
+      spelling,
+      verdict: correct ? 'correct' : 'wrong',
+      retry: false,
+      tries: MAX_TRIES,
+      maxTries: MAX_TRIES,
+      withHelp: correct && (spelling || firstWasWrong),
+      answer: lastAnswer,
+      feedback: correct ? lastResult.feedback : reveal?.reason ?? 'Not quite.',
+      reason: spelling ? lastResult.feedback : correct ? null : reveal?.reason ?? null,
+      correctAnswer: correct ? null : reveal?.correctAnswer ?? null,
+      correctSentence: correct ? null : reveal?.correctSentence ?? null,
+      answerSentence: reveal?.answerSentence ?? null,
+      whyNot: null,
+      meaning: reveal?.meaning ?? null,
+      example: reveal?.example ?? null,
+      pattern: reveal?.pattern ?? null,
+      word: reveal?.word ?? null,
+      collocation: reveal?.collocation ?? null,
+      hint,
+    }, { headers: { 'Cache-Control': 'no-store' } });
+  }
+
   const { error } = await admin.from('week_vocabulary_attempts').insert({
     user_id: user.id, week_number: week.week, item_id: body.id, answer: body.answer.trim(), correct: result.correct,
   });
@@ -40,5 +109,81 @@ export async function POST(request: Request) {
   const term = termForExercise(week, body.id);
   if (term) await updateReviewFromWeeklyPractice(admin, user.id, term, result.correct);
 
-  return NextResponse.json(result, { headers: { 'Cache-Control': 'no-store' } });
+  if (result.correct) {
+    const reveal = vocabularyReveal(week.week, body.id, body.answer);
+    const spelling = Boolean(result.spelling);
+    return NextResponse.json({
+      ...result,
+      verdict: 'correct',
+      retry: false,
+      tries,
+      maxTries: MAX_TRIES,
+      withHelp,
+      spelling,
+      answer: body.answer,
+      // A spelling slip is correct with help and says exactly what to check.
+      reason: spelling ? result.feedback : null,
+      correctAnswer: null,
+      correctSentence: null,
+      answerSentence: null,
+      whyNot: null,
+      meaning: reveal?.meaning ?? null,
+      example: reveal?.example ?? null,
+      pattern: reveal?.pattern ?? null,
+      word: reveal?.word ?? null,
+      collocation: reveal?.collocation ?? null,
+      hint,
+    }, { headers: { 'Cache-Control': 'no-store' } });
+  }
+
+  if (tries === 1) {
+    return NextResponse.json({
+      correct: false,
+      nearly: false,
+      verdict: 'retry',
+      retry: true,
+      tries: 1,
+      maxTries: MAX_TRIES,
+      withHelp: false,
+      answer: body.answer,
+      feedback: 'Not quite. Try again.',
+      reason: null,
+      correctAnswer: null,
+      correctSentence: null,
+      answerSentence: null,
+      whyNot: null,
+      meaning: null,
+      example: null,
+      pattern: null,
+      word: null,
+      collocation: null,
+      hint,
+    }, { headers: { 'Cache-Control': 'no-store' } });
+  }
+
+  const reveal = vocabularyReveal(week.week, body.id, body.answer);
+  return NextResponse.json({
+    correct: false,
+    nearly: false,
+    spelling: false,
+    verdict: 'wrong',
+    retry: false,
+    tries,
+    maxTries: MAX_TRIES,
+    withHelp: false,
+    answer: body.answer,
+    feedback: result.feedback,
+    // The component adds the "Not quite." prefix; never repeat it here.
+    reason: reveal?.reason ?? null,
+    correctAnswer: reveal?.correctAnswer ?? null,
+    correctSentence: reveal?.correctSentence ?? null,
+    answerSentence: reveal?.answerSentence ?? null,
+    whyNot: reveal?.whyNot ?? null,
+    meaning: reveal?.meaning ?? null,
+    example: reveal?.example ?? null,
+    pattern: reveal?.pattern ?? null,
+    word: reveal?.word ?? null,
+    collocation: reveal?.collocation ?? null,
+    hint,
+  }, { headers: { 'Cache-Control': 'no-store' } });
 }

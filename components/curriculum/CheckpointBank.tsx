@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react';
 import { Eye, EyeOff, Filter } from 'lucide-react';
 import type { AssessmentItem } from '@/lib/curriculum/details';
+import { FormBox } from '@/components/b1b2/FeedbackBits';
 
 export default function CheckpointBank({ items }: { items: AssessmentItem[] }) {
   const [week, setWeek] = useState<'all' | '1' | '2' | '3' | '4'>('all');
@@ -97,10 +98,13 @@ export default function CheckpointBank({ items }: { items: AssessmentItem[] }) {
                   {isRevealed ? 'Hide key' : 'Show key'}
                 </button>
                 {isRevealed && (
-                  <p className="flex-1 text-[11px] leading-5 text-stone-700">
-                    <strong className="font-semibold text-emerald-800">Key:</strong> {item.key}{' '}
-                    <span className="text-stone-500">— {item.reason}</span>
-                  </p>
+                  <div className="flex-1 space-y-2">
+                    <p className="text-[11px] leading-5 text-stone-700">
+                      <strong className="font-semibold text-emerald-800">Key:</strong> {item.key}{' '}
+                      <span className="text-stone-500">— {item.reason}</span>
+                    </p>
+                    {item.formBox && <FormBox formBox={item.formBox} />}
+                  </div>
                 )}
               </div>
             </div>

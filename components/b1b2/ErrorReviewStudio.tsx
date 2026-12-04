@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { CheckCircle2, Clock, RotateCcw, Sparkles } from 'lucide-react';
-import { computeWordDiff, type DiffToken } from '@/lib/b1b2/diff';
+import { computeWordDiff, hasRealChanges, type DiffToken } from '@/lib/b1b2/diff';
 import { gradeLabel, type ReviewGrade } from '@/lib/b1b2/fsrs';
 import {
   SESSION_END_MESSAGE,
@@ -19,6 +19,8 @@ import { cardSeconds as clockCardSeconds, hasSessionEnded, nowMs, secondsSince }
 import { REVIEW_QUESTION_PREFIX } from '@/lib/b1b2/review-card-format.mjs';
 import type { ReviewQueueCard } from '@/lib/b1b2/types';
 import ReviewExtraPractice, { HighlightedCollocation } from './ReviewExtraPractice';
+import { FormBox } from './FeedbackBits';
+import type { PerfectFormBox } from '@/lib/curriculum/form-box';
 
 const SELF_GRADES: ReviewGrade[] = ['again', 'hard', 'good', 'easy'];
 
@@ -36,6 +38,7 @@ interface CheckRewriteResponse {
   diffToTarget: DiffToken[];
   correctedSentence: string;
   explanation: string;
+  formBox?: PerfectFormBox | null;
   error?: string;
 }
 
@@ -335,6 +338,7 @@ export default function ErrorReviewStudio({
   const isQuestion = card.type === 'error' && card.prompt_sentence.startsWith(REVIEW_QUESTION_PREFIX);
   const errorMeta = card.type === 'error' ? card.reviewMeta : undefined;
   const vocabMeta = card.type === 'vocab' ? card.vocabMeta : undefined;
+  const formBox = checkResult?.formBox ?? errorMeta?.formBox ?? null;
   const hasChoices = Boolean(errorMeta && errorMeta.options.length >= 2);
   const isGapCard = Boolean(errorMeta?.kind === 'gap' || (card.type === 'error' && /_{2,}/.test(card.prompt_sentence)));
   const fallbackDiff =
@@ -553,15 +557,46 @@ export default function ErrorReviewStudio({
             )}
 
             {card.type === 'error' && checkResult?.fixed && (
-              <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-900">
-                <span className="inline-flex items-center gap-1.5">
-                  <Sparkles className="h-3.5 w-3.5 text-emerald-700" />
-                  <span>
-                    {isQuestion ? 'Well done! You answered without help.' : 'Well done! You fixed it without help.'}
-                    {checkResult.reason ? ` ${checkResult.reason}` : ''}
-                  </span>
-                </span>
-              </div>
+              <>
+                <div className="space-y-1 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-900">
+                  <p className="inline-flex items-center gap-1.5">
+                    <Sparkles className="h-3.5 w-3.5 text-emerald-700" />
+                    <span>
+                      {isQuestion
+                        ? '✓ Correct.'
+                        : `✓ Correct. Full sentence: ${displayTargetSentence}`}
+                    </span>
+                  </p>
+                  {isQuestion && <p>Answer: {displayTargetSentence}</p>}
+                  {checkResult.reason && <p className="font-normal">{checkResult.reason}</p>}
+                </div>
+                {!isQuestion && hasRealChanges(diffTokens) && (
+                  <div className="rounded-lg border border-stone-200 bg-white p-3 text-xs">
+                    <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wide text-stone-500">
+                      The changes (original → correct answer)
+                    </p>
+                    <div className="leading-7">
+                      {diffTokens.map((tok, i) => (
+                        <span key={i}>
+                          {i > 0 && ' '}
+                          <span
+                            className={
+                              tok.type === 'removed'
+                                ? 'rounded bg-rose-100 px-1 text-rose-800 line-through'
+                                : tok.type === 'added'
+                                  ? 'rounded bg-emerald-100 px-1 font-semibold text-emerald-900'
+                                  : 'text-stone-800'
+                            }
+                          >
+                            {tok.text}
+                          </span>
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                {formBox && <FormBox formBox={formBox} />}
+              </>
             )}
 
             {card.type === 'error' && !checkResult?.fixed && (
@@ -572,24 +607,26 @@ export default function ErrorReviewStudio({
                     {checkResult?.reason ? ` — ${checkResult.reason}` : ' — compare your answer below.'}
                   </p>
                 )}
-                {!isQuestion && diffTokens.length > 0 && (
+                {!isQuestion && hasRealChanges(diffTokens) && (
                   <div className="rounded-lg border border-stone-200 bg-white p-3 text-xs">
                     <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wide text-stone-500">
                       {diffLabel}
                     </p>
-                    <div className="flex flex-wrap gap-1 leading-6">
+                    <div className="leading-7">
                       {diffTokens.map((tok, i) => (
-                        <span
-                          key={i}
-                          className={
-                            tok.type === 'removed'
-                              ? 'rounded bg-rose-100 px-1 text-rose-800 line-through'
-                              : tok.type === 'added'
-                                ? 'rounded bg-emerald-100 px-1 font-semibold text-emerald-900'
-                                : 'text-stone-800'
-                          }
-                        >
-                          {tok.text}
+                        <span key={i}>
+                          {i > 0 && ' '}
+                          <span
+                            className={
+                              tok.type === 'removed'
+                                ? 'rounded bg-rose-100 px-1 text-rose-800 line-through'
+                                : tok.type === 'added'
+                                  ? 'rounded bg-emerald-100 px-1 font-semibold text-emerald-900'
+                                  : 'text-stone-800'
+                            }
+                          >
+                            {tok.text}
+                          </span>
                         </span>
                       ))}
                     </div>
@@ -638,6 +675,8 @@ export default function ErrorReviewStudio({
                     </p>
                   )}
                 </div>
+
+                {formBox && <FormBox formBox={formBox} />}
 
                 {errorMeta && errorMeta.practiceItems.length > 0 && (
                   <ReviewExtraPractice

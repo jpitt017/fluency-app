@@ -8,6 +8,7 @@ import { projectReadingSupport } from './reading-support.mjs';
 import type { UsefulLanguageEntry } from './week-writing-support.mjs';
 import { createServerSupabase } from '@/utils/supabase/server';
 import { projectInputQuestions } from './input-marking.mjs';
+import { isFinalInputAttempt } from './input-attempts.mjs';
 import {
   getCachedSafeInputItems,
   getCachedSafeWeekDetails,
@@ -240,11 +241,15 @@ async function loadReadingSupport(
     if (client && user) {
       const saved = await client
         .from('week_input_answers')
-        .select('item_id')
+        .select('item_id, correct, created_at, updated_at')
         .eq('user_id', user.id)
         .eq('week_number', weekNumber)
         .eq('skill', 'reading');
-      if (!saved.error && saved.data) answeredIds = new Set(saved.data.map((row) => row.item_id as string));
+      if (!saved.error && saved.data) {
+        answeredIds = new Set(saved.data
+          .filter((row) => isFinalInputAttempt(row))
+          .map((row) => row.item_id as string));
+      }
     }
   } catch {
     // Signed out or a failed query: keep the meanings and optional check locked.
@@ -300,11 +305,15 @@ async function loadListeningSupport(
     if (client && user) {
       const saved = await client
         .from('week_input_answers')
-        .select('item_id')
+        .select('item_id, correct, created_at, updated_at')
         .eq('user_id', user.id)
         .eq('week_number', weekNumber)
         .eq('skill', 'listening');
-      if (!saved.error && saved.data) answeredIds = new Set(saved.data.map((row) => row.item_id as string));
+      if (!saved.error && saved.data) {
+        answeredIds = new Set(saved.data
+          .filter((row) => isFinalInputAttempt(row))
+          .map((row) => row.item_id as string));
+      }
     }
   } catch {
     // Signed out or offline: the transcript stays closed, as it should.

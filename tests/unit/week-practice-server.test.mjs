@@ -9,6 +9,8 @@ import * as learnerGrammarMarking from '../../lib/curriculum/learner-grammar-mar
 import * as vocabularyProjection from '../../lib/curriculum/vocabulary-exercise-projection.mjs';
 import * as vocabularyLinks from '../../lib/curriculum/vocabulary-review-link.mjs';
 import * as review from '../../lib/curriculum/week-practice-review.mjs';
+import * as answerFeedback from '../../lib/curriculum/answer-feedback.mjs';
+import * as vocabularyMarking from '../../lib/curriculum/vocabulary-marking.mjs';
 
 const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
 const details = JSON.parse(read('supabase-b1-b2/content/curriculum/weeks-01-04-details.json'));
@@ -117,11 +119,24 @@ function setup({ failReview = false, failCard = false, failCompletion = false, f
       return { updated: !failReview };
     } },
   }, logs);
+  const learnerReasons = { learnerGrammarReason: (item) => item.reason ?? null };
+  const fixedFeedback = load('lib/curriculum/fixed-answer-feedback.ts', {
+    'server-only': {},
+    '../../supabase-b1-b2/content/curriculum/weeks-01-04-details.json': details,
+    '../../supabase-b1-b2/content/curriculum/vocabulary-exercises-weeks-01-04-v2.json': vocabularyBank,
+    './vocabulary-meanings.json': JSON.parse(read('lib/curriculum/vocabulary-meanings.json')),
+    './learner-grammar-reasons.mjs': learnerReasons,
+    './vocabulary-review-link.mjs': vocabularyLinks,
+    './answer-feedback.mjs': answerFeedback,
+  }, logs);
   const progress = load('lib/curriculum/week-practice-progress.ts', {
     'server-only': {}, '../../supabase-b1-b2/content/curriculum/weeks-01-04-details.json': details,
+    '../../supabase-b1-b2/content/curriculum/vocabulary-exercises-weeks-01-04-v2.json': vocabularyBank,
+    './vocabulary-marking.mjs': vocabularyMarking,
     '@/utils/supabase/server': { createServerSupabase: async () => db },
     './learner-grammar': grammar, './learner-vocabulary-exercises': vocabulary,
-    './learner-grammar-reasons.mjs': { learnerGrammarReason: (item) => item.reason ?? null },
+    './learner-grammar-reasons.mjs': learnerReasons,
+    './fixed-answer-feedback': fixedFeedback,
     './week-practice-plan': plan, './week-practice-attempts': attempts, './week-grammar-saved-mark': savedMark,
     './week-practice.mjs': rules,
   }, logs);
@@ -155,6 +170,8 @@ test('Finish fails closed when stored progress is unavailable or the week is loc
 test('Week 2 sentence repair and Week 3 word order produce clear, answerable Review cards', async () => {
   const fixture = setup({ currentWeek: 3 });
   fixture.addAttempt('week_grammar_attempts', 'W2-F2', 'I will visit my parents.', false, 'learner', 2);
+  fixture.addAttempt('week_grammar_attempts', 'W2-F2', 'I will visit my parents.', false, 'learner', 2);
+  fixture.addAttempt('week_grammar_attempts', 'W3-L1', 'What time you usually do get home?', false, 'learner', 3);
   fixture.addAttempt('week_grammar_attempts', 'W3-L1', 'What time you usually do get home?', false, 'learner', 3);
 
   assert.equal((await fixture.finish(request('grammar', { week: 2 }))).status, 200);
@@ -180,6 +197,8 @@ function sevenGrammarAnswers(fixture) {
     ['W1-C5', 'Did ... live', false],
   ];
   for (const [id, answer, correct] of values) fixture.addAttempt('week_grammar_attempts', id, answer, correct);
+  // A wrong item is final only after its second check.
+  fixture.addAttempt('week_grammar_attempts', 'W1-C1', 'have moved', false);
 }
 
 test('real finish route counts seven checked questions, adds only the wrong one, and reloads the same snapshot', async () => {
@@ -234,7 +253,10 @@ test('vocabulary wrong answers use real word cards or a repair card, never an in
   const fixture = setup();
   fixture.addAttempt('week_vocabulary_attempts', 'V1-M1', 'a meaning', true);
   fixture.addAttempt('week_vocabulary_attempts', 'V1-T1', 'challenge', false);
+  fixture.addAttempt('week_vocabulary_attempts', 'V1-T1', 'challenge', false);
   fixture.addAttempt('week_vocabulary_attempts', 'V1-C1', 'made', false);
+  fixture.addAttempt('week_vocabulary_attempts', 'V1-C1', 'made', false);
+  fixture.addAttempt('week_vocabulary_attempts', 'V1-F1', 'decisive', false);
   fixture.addAttempt('week_vocabulary_attempts', 'V1-F1', 'decisive', false);
   fixture.addAttempt('week_vocabulary_attempts', 'V1-S1', 'optional sentence', false);
   const response = await fixture.finish(request('vocabulary'));
@@ -335,7 +357,10 @@ test('Review, completion and attempt-read failures do not claim a successful fin
     [{ failRead: true }, 'grammar', ['W1-M1', 'No', true]],
   ]) {
     const fixture = setup(config);
-    fixture.addAttempt(skill === 'grammar' ? 'week_grammar_attempts' : 'week_vocabulary_attempts', ...item);
+    const table = skill === 'grammar' ? 'week_grammar_attempts' : 'week_vocabulary_attempts';
+    fixture.addAttempt(table, ...item);
+    // Wrong answers only become final, and trigger the Review write, on try two.
+    if (item[2] === false) fixture.addAttempt(table, ...item);
     const response = await fixture.finish(request(skill));
     assert.equal(response.status, 503);
     assert.equal(fixture.tables.week_skill_completions.length, 0);

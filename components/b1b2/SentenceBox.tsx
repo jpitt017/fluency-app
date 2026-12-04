@@ -2,16 +2,38 @@
 
 import { ACTION_BUTTON_CLASS } from '@/lib/curriculum/week-tasks.mjs';
 import { useState } from 'react';
+import type { SayItEntry } from '@/lib/curriculum/say-it';
+import type { PerfectFormBox } from '@/lib/curriculum/form-box';
+import { ContractionText, DiffSentence, FormBox, NextItemButton, TryLabel } from './FeedbackBits';
 
-type Feedback = { onTarget: boolean; good: string; corrected: string; tip: string; addedToReview: boolean };
+type Feedback = {
+  onTarget: boolean;
+  correct?: boolean;
+  verdict?: 'correct' | 'nearly' | 'wrong' | 'retry';
+  retry?: boolean;
+  tries?: number;
+  maxTries?: number;
+  withHelp?: boolean;
+  answer?: string;
+  corrected: string;
+  reason?: string | null;
+  whyNot?: string | null;
+  note?: string | null;
+  good: string;
+  tip: string;
+  missingWord?: string | null;
+  extraWord?: string | null;
+  hint?: string | null;
+  formBox?: PerfectFormBox | null;
+  addedToReview: boolean;
+};
 
 /**
- * The answer box shared by the three places on /week/[n] that ask the learner to
- * write their own sentence: grammar "Fix it" rewrites, grammar "Use it", and
- * vocabulary step 7.
+ * The answer box shared by the places on /week/[n] that ask the learner to
+ * write their own sentence: grammar "Fix it" rewrites and vocabulary step 7.
  *
  * It only ever receives `week` and `id`; the target form and the answer key stay
- * on the server.
+ * on the server until the second check.
  */
 export default function SentenceBox({
   week,
@@ -22,7 +44,9 @@ export default function SentenceBox({
   rows = 2,
   onChecked,
   initialAnswer,
+  initialTries = 0,
   freezeWhileChecking = false,
+  sayIt,
 }: {
   week: number;
   id: string;
@@ -30,7 +54,7 @@ export default function SentenceBox({
   label?: string;
   signedIn: boolean;
   rows?: number;
-  onChecked?: (onTarget: boolean, answer: string) => void;
+  onChecked?: (onTarget: boolean, answer: string, feedback?: Feedback) => void;
   /** Prevent a result for an older draft appearing beside an edited sentence. */
   freezeWhileChecking?: boolean;
   /**
@@ -39,9 +63,13 @@ export default function SentenceBox({
    * back with the next check.
    */
   initialAnswer?: string;
+  /** Server-side try counter, so a reload returns to "Try 2 of 2". */
+  initialTries?: number;
+  sayIt?: SayItEntry[];
 }) {
   const [answer, setAnswer] = useState(initialAnswer ?? '');
   const [feedback, setFeedback] = useState<Feedback | null>(null);
+  const [tries, setTries] = useState(initialTries);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -61,7 +89,8 @@ export default function SentenceBox({
         return;
       }
       setFeedback(data);
-      onChecked?.(data.onTarget, answer);
+      setTries(data.tries ?? 1);
+      if (!data.retry) onChecked?.(data.onTarget, answer, data);
     } catch (err) {
       console.error('[sentence] check failed:', err);
       setError('We could not check your answer. Please try again.');
@@ -71,11 +100,13 @@ export default function SentenceBox({
   }
 
   const inputId = `sentence-${id}`;
+  const wrongResolved = Boolean(feedback && !feedback.retry && !feedback.onTarget);
+  const showTry = !feedback?.onTarget && (feedback?.tries ?? tries) < 2;
 
   return (
     <div className="space-y-2 rounded-xl bg-stone-50 p-4">
       <label htmlFor={inputId} className="block font-medium">
-        {prompt}
+        <ContractionText text={prompt} sayIt={sayIt} />
       </label>
       <textarea
         id={inputId}
@@ -94,22 +125,53 @@ export default function SentenceBox({
       <p id={`${inputId}-help`} className="text-sm text-stone-600">
         Write your sentences and press Check. The app will give you feedback.
       </p>
-      <button
-        type="button"
-        disabled={!signedIn || busy || !answer.trim()}
-        onClick={check}
-        className={ACTION_BUTTON_CLASS}
-      >
-        {busy ? 'Checking…' : 'Check'}
-      </button>
+      <div className="flex flex-wrap items-center gap-3">
+        <button
+          type="button"
+          disabled={!signedIn || busy || !answer.trim() || (wrongResolved && (feedback?.tries ?? 0) >= 2)}
+          onClick={check}
+          className={ACTION_BUTTON_CLASS}
+        >
+          {busy ? 'Checking…' : 'Check'}
+        </button>
+        {showTry && <TryLabel tries={tries + 1} />}
+      </div>
       {feedback && (
-        <div role="status" className="space-y-1 rounded-lg bg-white p-3 text-sm">
-          <p className="text-emerald-800">{feedback.good}</p>
-          <p>
-            <span className="font-semibold">Corrected sentence: </span>
-            {feedback.corrected}
-          </p>
-          <p className="text-stone-700">{feedback.tip}</p>
+        <div role="status" className={`space-y-1 rounded-lg bg-white p-3 text-sm ${feedback.onTarget ? 'text-emerald-800' : 'text-amber-900'}`}>
+          {feedback.retry ? (
+            <>
+              <p><strong>Not quite. Try again.</strong></p>
+              {feedback.hint && <p>{feedback.hint}</p>}
+            </>
+          ) : feedback.onTarget ? (
+            <>
+              <p className="font-semibold">✓ Correct{feedback.withHelp ? ' with help' : ''}</p>
+              <p>{feedback.answer || answer}</p>
+              {feedback.note && <p className="text-stone-700">{feedback.note}</p>}
+              {feedback.formBox && <FormBox formBox={feedback.formBox} />}
+            </>
+          ) : (
+            <>
+              <p>
+                <strong>{feedback.verdict === 'nearly' ? 'Nearly!' : 'Not quite.'}</strong>
+                {feedback.missingWord && <> You missed one word: <strong>{feedback.missingWord}</strong>.</>}
+                {feedback.extraWord && <> You added one word: <strong>{feedback.extraWord}</strong>.</>}
+              </p>
+              <p><span className="font-semibold">Your answer:</span> {feedback.answer || answer}</p>
+              {feedback.corrected && (
+                <p>
+                  <span className="font-semibold">Better:</span>{' '}
+                  <DiffSentence original={feedback.answer || answer} corrected={feedback.corrected} />
+                </p>
+              )}
+              {feedback.reason && <p>{feedback.reason}</p>}
+              {feedback.whyNot && <p>{feedback.whyNot}</p>}
+              {feedback.good && <p className="text-stone-700">{feedback.good}</p>}
+              {feedback.tip && <p className="text-stone-700">{feedback.tip}</p>}
+              {feedback.formBox && <FormBox formBox={feedback.formBox} />}
+              <NextItemButton id={id} />
+            </>
+          )}
           {feedback.addedToReview && (
             <p className="text-stone-600">I added this to your Review cards so you can practise it again.</p>
           )}

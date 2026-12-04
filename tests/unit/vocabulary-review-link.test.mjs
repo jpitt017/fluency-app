@@ -152,7 +152,7 @@ test('a failed review update cannot fail the learner’s answer', () => {
   const route = read('src/app/api/week/vocabulary/mark/route.ts');
   const call = route.slice(route.indexOf('updateReviewFromWeeklyPractice'));
   // The attempt and the feedback are returned regardless of what the card did.
-  assert.ok(call.indexOf('return NextResponse.json(result') > -1);
+  assert.ok(call.indexOf('return NextResponse.json({') > -1 && call.includes('...result'));
   const reviewModule = read('lib/b1b2/week-vocab-review.ts');
   assert.match(reviewModule, /catch \(error\)/);
 });

@@ -229,7 +229,21 @@
               ],
               "key": "No",
               "accepted": [],
-              "reason": "The past perfect describes the situation before the move."
+              "reason": "The past perfect describes the situation before the move.",
+              "whyNot": {
+                "Yes": "\"Had never lived\" means it didn't happen before the move."
+              },
+              "formBox": {
+                "verb": "live",
+                "tense": "past",
+                "continuous": false,
+                "pattern": "had + past participle",
+                "forms": "live → lived → lived",
+                "example": "I had lived / I'd lived",
+                "line": "had + past participle · live → lived → lived · I had lived / I'd lived",
+                "sayIt": null,
+                "like": null
+              }
             },
             {
               "id": "W1-M2",
@@ -242,7 +256,10 @@
               ],
               "key": "waiting",
               "accepted": [],
-              "reason": "The past continuous sets the scene; the past simple is the event."
+              "reason": "The past continuous sets the scene; the past simple is the event.",
+              "whyNot": {
+                "chatting": "Chatting is the main event. The background is the longer action: was waiting."
+              }
             },
             {
               "id": "W1-M3",
@@ -255,7 +272,21 @@
               ],
               "key": "Yes",
               "accepted": [],
-              "reason": "The present perfect connects the past to now."
+              "reason": "The present perfect connects the past to now.",
+              "whyNot": {
+                "No": "\"Have lived … for three years\" started in the past and is still true now."
+              },
+              "formBox": {
+                "verb": "live",
+                "tense": "present",
+                "continuous": false,
+                "pattern": "have/has + past participle",
+                "forms": "live → lived → lived",
+                "example": "I have lived / I've lived",
+                "line": "have/has + past participle · live → lived → lived · I have lived / I've lived",
+                "sayIt": null,
+                "like": null
+              }
             },
             {
               "id": "W1-C1",
@@ -268,8 +299,11 @@
               ],
               "key": "moved",
               "accepted": [],
-              "reason": "\"Three years ago\" is a finished time.",
-              "rule": "past-simple-finished"
+              "reason": "We use the past simple with a finished time like three years ago.",
+              "rule": "past-simple-finished",
+              "whyNot": {
+                "have moved": "We don't use the present perfect with a finished time like \"three years ago\"."
+              }
             },
             {
               "id": "W1-C2",
@@ -282,8 +316,25 @@
               ],
               "key": "have made",
               "accepted": [],
-              "reason": "\"Since then\" means up to now.",
-              "rule": "present-perfect-experience"
+              "reason": "Since then means from that time until now, so use the present perfect.",
+              "rule": "present-perfect-experience",
+              "whyNot": {
+                "made": "\"Since then\" means from then until now, so use the present perfect."
+              },
+              "formBox": {
+                "verb": "make",
+                "tense": "present",
+                "continuous": false,
+                "pattern": "have/has + past participle",
+                "forms": "make → made → made",
+                "example": "I have made / I've made",
+                "line": "have/has + past participle · make → made → made · I have made / I've made",
+                "sayIt": {
+                  "written": "I've made",
+                  "ipa": "/aɪv meɪd/"
+                },
+                "like": "buy → bought → bought"
+              }
             },
             {
               "id": "W1-C3",
@@ -296,8 +347,25 @@
               ],
               "key": "had left",
               "accepted": [],
-              "reason": "It left before I arrived.",
-              "rule": "past-perfect"
+              "reason": "We use the past perfect (had + past participle) for the earlier action: the train left first, then I arrived.",
+              "rule": "past-perfect",
+              "whyNot": {
+                "left": "\"Left\" would mean it left when I arrived. Use \"had left\" for the earlier action."
+              },
+              "formBox": {
+                "verb": "leave",
+                "tense": "past",
+                "continuous": false,
+                "pattern": "had + past participle",
+                "forms": "leave → left → left",
+                "example": "I had left / I'd left",
+                "line": "had + past participle · leave → left → left · I had left / I'd left",
+                "sayIt": {
+                  "written": "I'd left",
+                  "ipa": "/aɪd left/"
+                },
+                "like": "buy → bought → bought"
+              }
             },
             {
               "id": "W1-C4",
@@ -311,7 +379,10 @@
               "key": "was cooking",
               "accepted": [],
               "reason": "A longer action interrupted by a short one.",
-              "rule": "past-continuous"
+              "rule": "past-continuous",
+              "whyNot": {
+                "cooked": "\"Cooked\" is a finished action. Here the cooking was in progress when the phone rang."
+              }
             },
             {
               "id": "W1-C5",
@@ -331,7 +402,21 @@
                 []
               ],
               "reason": "\"Ever\" asks about life experience up to now.",
-              "rule": "present-perfect-experience"
+              "rule": "present-perfect-experience",
+              "whyNot": {
+                "Did ... live": "\"Did\" needs a finished time (for example \"last year\"). With \"ever\" and no time, use the present perfect."
+              },
+              "formBox": {
+                "verb": "live",
+                "tense": "present",
+                "continuous": false,
+                "pattern": "have/has + past participle",
+                "forms": "live → lived → lived",
+                "example": "I have lived / I've lived",
+                "line": "have/has + past participle · live → lived → lived · I have lived / I've lived",
+                "sayIt": null,
+                "like": null
+              }
             },
             {
               "id": "W1-C6",
@@ -344,8 +429,11 @@
               ],
               "key": "left",
               "accepted": [],
-              "reason": "\"Last month\" is a finished time.",
-              "rule": "past-simple-finished"
+              "reason": "Last month is a finished time, so use the past simple here.",
+              "rule": "past-simple-finished",
+              "whyNot": {
+                "has left": "We don't use the present perfect with \"last month\", a finished time."
+              }
             },
             {
               "id": "W1-G1",
@@ -355,7 +443,7 @@
               "options": [],
               "key": "were driving",
               "accepted": [],
-              "reason": "Background action.",
+              "reason": "Use the past continuous (was/were + -ing) for the longer background action; the rain is the shorter action that interrupted it.",
               "rule": "past-continuous"
             },
             {
@@ -366,8 +454,22 @@
               "options": [],
               "key": "had gone",
               "accepted": [],
-              "reason": "They left before I arrived.",
-              "rule": "past-perfect"
+              "reason": "Use the past perfect for the earlier action: people went home before I got to the party.",
+              "rule": "past-perfect",
+              "formBox": {
+                "verb": "go",
+                "tense": "past",
+                "continuous": false,
+                "pattern": "had + past participle",
+                "forms": "go → went → gone",
+                "example": "I had gone / I'd gone",
+                "line": "had + past participle · go → went → gone · I had gone / I'd gone",
+                "sayIt": {
+                  "written": "I'd gone",
+                  "ipa": "/aɪd ɡɒn/"
+                },
+                "like": "be → was / were → been"
+              }
             },
             {
               "id": "W1-G3",
@@ -378,7 +480,21 @@
               "key": "have known",
               "accepted": [],
               "reason": "Up to now with \"since\"; know is not used in the continuous.",
-              "rule": "present-perfect-experience"
+              "rule": "present-perfect-experience",
+              "formBox": {
+                "verb": "know",
+                "tense": "present",
+                "continuous": false,
+                "pattern": "have/has + past participle",
+                "forms": "know → knew → known",
+                "example": "I have known / I've known",
+                "line": "have/has + past participle · know → knew → known · I have known / I've known",
+                "sayIt": {
+                  "written": "I've known",
+                  "ipa": "/aɪv nəʊn/"
+                },
+                "like": "grow → grew → grown"
+              }
             },
             {
               "id": "W1-G4",
@@ -388,7 +504,7 @@
               "options": [],
               "key": "spent",
               "accepted": [],
-              "reason": "Finished time.",
+              "reason": "\"Last summer\" is a finished time, so we use the past simple, not the present perfect.",
               "rule": "past-simple-finished"
             },
             {
@@ -401,8 +517,22 @@
               "accepted": [
                 "had not slept"
               ],
-              "reason": "Earlier than the moment she was tired.",
-              "rule": "past-perfect"
+              "reason": "She was tired because she had not slept the night before.",
+              "rule": "past-perfect",
+              "formBox": {
+                "verb": "sleep",
+                "tense": "past",
+                "continuous": false,
+                "pattern": "had + past participle",
+                "forms": "sleep → slept → slept",
+                "example": "I had slept / I'd slept",
+                "line": "had + past participle · sleep → slept → slept · I had slept / I'd slept",
+                "sayIt": {
+                  "written": "I'd slept",
+                  "ipa": "/aɪd slept/"
+                },
+                "like": "buy → bought → bought"
+              }
             },
             {
               "id": "W1-F1",
@@ -423,8 +553,19 @@
               "options": [],
               "key": "When I got home, my flatmate had already cooked dinner.",
               "accepted": [],
-              "reason": "Cooking happened before I got home.",
-              "rule": "past-perfect"
+              "reason": "The cooking happened before I got home, so use the past perfect.",
+              "rule": "past-perfect",
+              "formBox": {
+                "verb": "cook",
+                "tense": "past",
+                "continuous": false,
+                "pattern": "had + past participle",
+                "forms": "cook → cooked → cooked",
+                "example": "I had cooked / I'd cooked",
+                "line": "had + past participle · cook → cooked → cooked · I had cooked / I'd cooked",
+                "sayIt": null,
+                "like": null
+              }
             },
             {
               "id": "W1-F3",
@@ -436,8 +577,25 @@
               "accepted": [
                 "I knew her for years before we worked together."
               ],
-              "reason": "Know is a state verb, and this happened before the other past event.",
-              "rule": "past-perfect"
+              "reason": "Know is a state verb, so we don't say 'was knowing'. To show something started before another past action, use had + past participle: I had known her for years before we worked together. You can also say I knew her for years — the meaning is almost the same.",
+              "rule": "past-perfect",
+              "acceptedWhy": {
+                "I knew her for years before we worked together.": "You can also say I knew her for years."
+              },
+              "formBox": {
+                "verb": "know",
+                "tense": "past",
+                "continuous": false,
+                "pattern": "had + past participle",
+                "forms": "know → knew → known",
+                "example": "I had known / I'd known",
+                "line": "had + past participle · know → knew → known · I had known / I'd known",
+                "sayIt": {
+                  "written": "I'd known",
+                  "ipa": "/aɪd nəʊn/"
+                },
+                "like": "grow → grew → grown"
+              }
             },
             {
               "id": "W1-R1",
@@ -449,8 +607,22 @@
               "accepted": [
                 "I have been learning English since 2020."
               ],
-              "reason": "An activity that continues up to now.",
-              "rule": "present-perfect-continuous"
+              "reason": "The activity started in the past and continues up to now.",
+              "rule": "present-perfect-continuous",
+              "formBox": {
+                "verb": "learn",
+                "tense": "present",
+                "continuous": true,
+                "pattern": "have/has been + -ing",
+                "forms": "learn → learnt / learned → learnt / learned",
+                "example": "I have been learning / I've been learning",
+                "line": "have/has been + -ing · learn → learnt / learned → learnt / learned · I have been learning / I've been learning",
+                "sayIt": {
+                  "written": "I've been learning",
+                  "ipa": "/aɪv bɪn/"
+                },
+                "like": "buy → bought → bought"
+              }
             },
             {
               "id": "W1-R2",
@@ -462,8 +634,22 @@
               "accepted": [
                 "The film had already started when we arrived."
               ],
-              "reason": "The past perfect shows which happened first.",
-              "rule": "past-perfect"
+              "reason": "The past perfect shows that the film started before we arrived. You can also put the when clause first: When we arrived, the film had already started.",
+              "rule": "past-perfect",
+              "acceptedWhy": {
+                "The film had already started when we arrived.": "You can also put the when clause first."
+              },
+              "formBox": {
+                "verb": "start",
+                "tense": "past",
+                "continuous": false,
+                "pattern": "had + past participle",
+                "forms": "start → started → started",
+                "example": "I had started / I'd started",
+                "line": "had + past participle · start → started → started · I had started / I'd started",
+                "sayIt": null,
+                "like": null
+              }
             },
             {
               "id": "W1-R3",
@@ -475,7 +661,7 @@
               "accepted": [
                 "I saw an accident while I was walking home."
               ],
-              "reason": "Background plus event.",
+              "reason": "\"While\" + past continuous for the longer background action; past simple for the short event.",
               "rule": "past-continuous"
             },
             {
@@ -492,7 +678,10 @@
                 "lived"
               ],
               "reason": "Live is a state, so would is not possible.",
-              "rule": "used-to-would"
+              "rule": "used-to-would",
+              "whyNot": {
+                "would live": "\"Would\" is only for repeated actions, not states like live, have or love."
+              }
             },
             {
               "id": "W1-L2",
@@ -508,8 +697,11 @@
                 "used to take",
                 "took"
               ],
-              "reason": "A repeated action in the past.",
-              "rule": "used-to-would"
+              "reason": "Would take describes a repeated action in the past.",
+              "rule": "used-to-would",
+              "whyNot": {
+                "has taken": "\"Has taken\" connects to now. This is a finished habit from the past."
+              }
             },
             {
               "id": "W1-L3",
@@ -523,7 +715,24 @@
               "key": "'ve been studying",
               "accepted": [],
               "reason": "An activity up to now with a result you can see.",
-              "rule": "present-perfect-continuous"
+              "rule": "present-perfect-continuous",
+              "whyNot": {
+                "study": "\"I study\" is a general habit. You're tired because of the activity up to now."
+              },
+              "formBox": {
+                "verb": "study",
+                "tense": "present",
+                "continuous": true,
+                "pattern": "have/has been + -ing",
+                "forms": "study → studied → studied",
+                "example": "I have been studying / I've been studying",
+                "line": "have/has been + -ing · study → studied → studied · I have been studying / I've been studying",
+                "sayIt": {
+                  "written": "I've been studying",
+                  "ipa": "/aɪv bɪn/"
+                },
+                "like": null
+              }
             },
             {
               "id": "W1-U1",
@@ -543,7 +752,18 @@
               "options": [],
               "key": "Any correct sentence with the present perfect and since",
               "accepted": [],
-              "reason": "AI checks the form and gives one correction."
+              "reason": "AI checks the form and gives one correction.",
+              "formBox": {
+                "verb": "live",
+                "tense": "present",
+                "continuous": false,
+                "pattern": "have/has + past participle",
+                "forms": "live → lived → lived",
+                "example": "I have lived / I've lived",
+                "line": "have/has + past participle · live → lived → lived · I have lived / I've lived",
+                "sayIt": null,
+                "like": null
+              }
             },
             {
               "id": "W1-V1",
@@ -556,8 +776,11 @@
               ],
               "key": "walk",
               "accepted": [],
-              "reason": "A usual habit uses the present simple.",
-              "rule": "present-simple-habit"
+              "reason": "A usual habit uses the present simple: I walk to work.",
+              "rule": "present-simple-habit",
+              "whyNot": {
+                "am walking": "\"I'm walking\" is for now or a temporary situation. \"Usually\" means a habit."
+              }
             },
             {
               "id": "W1-V2",
@@ -570,8 +793,11 @@
               ],
               "key": "an",
               "accepted": [],
-              "reason": "Use an before a vowel sound.",
-              "rule": "articles-a-an"
+              "reason": "Engineer starts with a vowel sound, so use an engineer.",
+              "rule": "articles-a-an",
+              "whyNot": {
+                "a": "\"Engineer\" starts with a vowel sound /e/, so use \"an\"."
+              }
             },
             {
               "id": "W1-E1",
@@ -581,7 +807,7 @@
               "options": [],
               "key": "were watching",
               "accepted": [],
-              "reason": "Background action interrupted.",
+              "reason": "Past continuous for the action in progress (watching TV); the lights going out interrupted it.",
               "rule": "past-continuous"
             },
             {
@@ -592,8 +818,22 @@
               "options": [],
               "key": "had never seen",
               "accepted": [],
-              "reason": "Before another past event.",
-              "rule": "past-perfect"
+              "reason": "Past perfect with \"never\" for something that hadn't happened before another past event (moving to Canada).",
+              "rule": "past-perfect",
+              "formBox": {
+                "verb": "see",
+                "tense": "past",
+                "continuous": false,
+                "pattern": "had + past participle",
+                "forms": "see → saw → seen",
+                "example": "I had seen / I'd seen",
+                "line": "had + past participle · see → saw → seen · I had seen / I'd seen",
+                "sayIt": {
+                  "written": "I'd seen",
+                  "ipa": "/aɪd siːn/"
+                },
+                "like": "be → was / were → been"
+              }
             },
             {
               "id": "W1-E3",
@@ -605,8 +845,22 @@
               "accepted": [
                 "has been working"
               ],
-              "reason": "Up to now with \"since\"; both forms are correct.",
-              "rule": "present-perfect-experience"
+              "reason": "Up to now with 'since'; both forms are correct: has worked and has been working.",
+              "rule": "present-perfect-experience",
+              "acceptedWhy": {
+                "has been working": "has been working"
+              },
+              "formBox": {
+                "verb": "work",
+                "tense": "present",
+                "continuous": false,
+                "pattern": "have/has + past participle",
+                "forms": "work → worked → worked",
+                "example": "I have worked / I've worked",
+                "line": "have/has + past participle · work → worked → worked · I have worked / I've worked",
+                "sayIt": null,
+                "like": null
+              }
             }
           ]
         },
@@ -643,7 +897,54 @@
             "He's an actor and she's a nurse.",
             "I waited for an hour outside the station."
           ]
-        }
+        },
+        "sayIt": [
+          {
+            "written": "I'd never lived abroad.",
+            "said": "/aɪd ˈnevə/",
+            "tip": "\"I'd\" = I had. The /d/ is very short, so listen carefully."
+          },
+          {
+            "written": "I was waiting for the bus.",
+            "said": "/wəz/",
+            "tip": "\"was\" is weak and short in a sentence: /wəz/, not /wɒz/."
+          },
+          {
+            "written": "They were late.",
+            "said": "/wə/",
+            "tip": "\"were\" is weak: /wə/."
+          },
+          {
+            "written": "moved · worked · started",
+            "said": "/muːvd/ · /wɜːkt/ · /ˈstɑːtɪd/",
+            "tip": "Only add an extra syllable /ɪd/ after t or d. Say \"workt\", not \"work-ed\"."
+          },
+          {
+            "written": "I've made new friends.",
+            "said": "/aɪv/",
+            "tip": "\"I've\" = I have. Say the /v/, or the meaning becomes past simple."
+          },
+          {
+            "written": "She's left her job.",
+            "said": "/ʃiːz/",
+            "tip": "Here \"she's\" = she has (left is a past participle)."
+          },
+          {
+            "written": "I used to live in Madrid.",
+            "said": "/ˈjuːstə/",
+            "tip": "One quick group: \"yoosta\". The s is /s/, not /z/."
+          },
+          {
+            "written": "We'd go to the beach.",
+            "said": "/wiːd/",
+            "tip": "\"We'd\" = we would (a past habit)."
+          },
+          {
+            "written": "I've been studying.",
+            "said": "/aɪv bɪn/",
+            "tip": "\"been\" is often short: /bɪn/."
+          }
+        ]
       },
       "speaking": {
         "status": "pilot draft — pending second-teacher review",
@@ -1123,7 +1424,10 @@
               ],
               "key": "arrangement",
               "accepted": [],
-              "reason": "The present continuous is used for fixed arrangements."
+              "reason": "The present continuous is used for fixed arrangements.",
+              "whyNot": {
+                "decision now": "A decision made now usually uses \"I'll\". \"I'm meeting … on Tuesday\" is already planned."
+              }
             },
             {
               "id": "W2-M2",
@@ -1136,7 +1440,10 @@
               ],
               "key": "future",
               "accepted": [],
-              "reason": "After when, use the present simple for the future."
+              "reason": "After when, use the present simple for the future.",
+              "whyNot": {
+                "present": "After \"when\" we use the present simple, but it's about the future."
+              }
             },
             {
               "id": "W2-M3",
@@ -1149,7 +1456,10 @@
               ],
               "key": "No",
               "accepted": [],
-              "reason": "The second conditional describes an imagined situation."
+              "reason": "The second conditional describes an imagined situation that is not true now.",
+              "whyNot": {
+                "Yes": "\"If I had\" imagines something that isn't true now."
+              }
             },
             {
               "id": "W2-C1",
@@ -1163,7 +1473,10 @@
               "key": "'s going to",
               "accepted": [],
               "reason": "A prediction based on what you can see now.",
-              "rule": "going-to-plan-prediction"
+              "rule": "going-to-plan-prediction",
+              "whyNot": {
+                "'s raining": "It isn't raining yet. You can see the clouds, so it's a prediction: going to."
+              }
             },
             {
               "id": "W2-C2",
@@ -1178,8 +1491,11 @@
               "accepted": [
                 "'m going to have"
               ],
-              "reason": "A fixed arrangement.",
-              "rule": "present-continuous-arrangement"
+              "reason": "The lunch is booked, so it's a fixed arrangement. We use the present continuous for arrangements.",
+              "rule": "present-continuous-arrangement",
+              "whyNot": {
+                "have": "\"I have lunch\" is a habit. For a fixed plan tomorrow, use the present continuous."
+              }
             },
             {
               "id": "W2-C3",
@@ -1194,8 +1510,11 @@
               "accepted": [
                 "is leaving"
               ],
-              "reason": "Timetables use the present simple.",
-              "rule": "present-simple-timetable"
+              "reason": "Flight times are timetables. We use the present simple for timetables, even in the future.",
+              "rule": "present-simple-timetable",
+              "whyNot": {
+                "is leave": "\"Is leave\" isn't correct. Timetables use the present simple: leaves."
+              }
             },
             {
               "id": "W2-C4",
@@ -1208,8 +1527,11 @@
               ],
               "key": "'ll pay",
               "accepted": [],
-              "reason": "An offer or decision made while speaking.",
-              "rule": "will-offer-opinion"
+              "reason": "An offer made while speaking uses will: I'll pay.",
+              "rule": "will-offer-opinion",
+              "whyNot": {
+                "pay": "\"I pay\" is a habit. An offer made at the moment of speaking uses \"I'll\"."
+              }
             },
             {
               "id": "W2-C5",
@@ -1223,7 +1545,10 @@
               "key": "get",
               "accepted": [],
               "reason": "After as soon as, use the present simple for the future.",
-              "rule": "time-clauses-present-simple"
+              "rule": "time-clauses-present-simple",
+              "whyNot": {
+                "will get": "We don't use \"will\" after \"as soon as\" or \"when\", even for the future."
+              }
             },
             {
               "id": "W2-C6",
@@ -1236,8 +1561,11 @@
               ],
               "key": "'m going to",
               "accepted": [],
-              "reason": "An intention with no fixed arrangement yet.",
-              "rule": "going-to-plan-prediction"
+              "reason": "This is an intention for the future, with no fixed arrangement yet.",
+              "rule": "going-to-plan-prediction",
+              "whyNot": {
+                "'m starting": "\"I'm starting\" needs a fixed arrangement with a date. \"One day\" is just an intention."
+              }
             },
             {
               "id": "W2-G1",
@@ -1250,7 +1578,7 @@
                 "are moving",
                 "are going to move"
               ],
-              "reason": "A fixed arrangement.",
+              "reason": "The contract is signed, so it's a fixed arrangement: use the present continuous.",
               "rule": "present-continuous-arrangement"
             },
             {
@@ -1264,7 +1592,7 @@
                 "will enjoy",
                 "are going to enjoy"
               ],
-              "reason": "A prediction based on opinion.",
+              "reason": "\"I'm sure\" shows an opinion about the future, so we use will (not going to or the present).",
               "rule": "will-offer-opinion"
             },
             {
@@ -1289,7 +1617,7 @@
                 "am not coming",
                 "am not going to come"
               ],
-              "reason": "A fixed arrangement.",
+              "reason": "The dentist appointment is arranged, so use the present continuous negative: I'm not coming.",
               "rule": "present-continuous-arrangement"
             },
             {
@@ -1302,7 +1630,7 @@
               "accepted": [
                 "will help"
               ],
-              "reason": "An offer made while speaking.",
+              "reason": "An offer you decide at the moment of speaking uses will: I'll help you.",
               "rule": "will-offer-opinion"
             },
             {
@@ -1326,8 +1654,11 @@
               "accepted": [
                 "I can't come on Saturday. I'm visiting my parents. We arranged it last week."
               ],
-              "reason": "It was arranged, so use the present continuous.",
-              "rule": "present-continuous-arrangement"
+              "reason": "We arranged it last week, so it's a fixed plan. For arrangements with other people, use the present continuous (am/is/are + -ing): I'm visiting my parents. 'Will' is for decisions you make now.",
+              "rule": "present-continuous-arrangement",
+              "acceptedWhy": {
+                "I can't come on Saturday. I'm visiting my parents. We arranged it last week.": "The full answer with the other two sentences is also correct."
+              }
             },
             {
               "id": "W2-F3",
@@ -1337,7 +1668,7 @@
               "options": [],
               "key": "We're going to the cinema tonight.",
               "accepted": [],
-              "reason": "The present continuous needs the -ing form.",
+              "reason": "The present continuous needs be plus the -ing form: are going.",
               "rule": "present-continuous-arrangement"
             },
             {
@@ -1348,7 +1679,7 @@
               "options": [],
               "key": "I'm going to find a new flat.",
               "accepted": [],
-              "reason": "An intention.",
+              "reason": "It's a plan you've already decided, but nothing is booked, so use going to.",
               "rule": "going-to-plan-prediction"
             },
             {
@@ -1378,7 +1709,7 @@
                 "I'm meeting Ana on Thursday at 3pm.",
                 "I'm meeting Ana on Thursday at 3 pm."
               ],
-              "reason": "A fixed arrangement.",
+              "reason": "The meeting is booked with a day and time, so it's a fixed arrangement: present continuous.",
               "rule": "present-continuous-arrangement"
             },
             {
@@ -1392,8 +1723,11 @@
               ],
               "key": "melts",
               "accepted": [],
-              "reason": "Zero conditional: always true.",
-              "rule": "conditionals-0-2"
+              "reason": "It's always true (a fact), so use the zero conditional: if + present, present.",
+              "rule": "conditionals-0-2",
+              "whyNot": {
+                "would melt": "\"Would\" is for imagined situations. This is always true, so use the present simple."
+              }
             },
             {
               "id": "W2-L2",
@@ -1406,8 +1740,11 @@
               ],
               "key": "rains",
               "accepted": [],
-              "reason": "First conditional: present simple after if.",
-              "rule": "conditionals-0-2"
+              "reason": "In a first conditional, use the present simple after if, not will.",
+              "rule": "conditionals-0-2",
+              "whyNot": {
+                "will rain": "We don't use \"will\" after \"if\" in the first conditional."
+              }
             },
             {
               "id": "W2-L3",
@@ -1422,8 +1759,11 @@
               "accepted": [
                 "was"
               ],
-              "reason": "Second conditional: an imagined situation.",
-              "rule": "conditionals-0-2"
+              "reason": "Second conditional for an imagined situation: if + past. With \"I\", we usually say \"If I were you\".",
+              "rule": "conditionals-0-2",
+              "whyNot": {
+                "am": "\"If I am you\" isn't possible. It's imagined, so use \"were\"."
+              }
             },
             {
               "id": "W2-U1",
@@ -1458,8 +1798,25 @@
               "accepted": [
                 "'ve been living"
               ],
-              "reason": "Up to now with since.",
-              "rule": "present-perfect-experience"
+              "reason": "\"Since 2021\" means from then until now, so use the present perfect, not the past simple.",
+              "rule": "present-perfect-experience",
+              "whyNot": {
+                "lived": "\"Lived\" would mean you don't live there now. With \"since\", use the present perfect."
+              },
+              "acceptedWhy": {
+                "'ve been living": "The present perfect continuous is also correct: 've been living."
+              },
+              "formBox": {
+                "verb": "live",
+                "tense": "present",
+                "continuous": false,
+                "pattern": "have/has + past participle",
+                "forms": "live → lived → lived",
+                "example": "I have lived / I've lived",
+                "line": "have/has + past participle · live → lived → lived · I have lived / I've lived",
+                "sayIt": null,
+                "like": null
+              }
             },
             {
               "id": "W2-V2",
@@ -1473,7 +1830,10 @@
               "key": "used to",
               "accepted": [],
               "reason": "Love is a state, so would is not possible.",
-              "rule": "used-to-would"
+              "rule": "used-to-would",
+              "whyNot": {
+                "would": "\"Would\" isn't used with states like love. Use \"used to\"."
+              }
             },
             {
               "id": "W2-E1",
@@ -1486,7 +1846,7 @@
                 "am seeing",
                 "'m going to see"
               ],
-              "reason": "A fixed arrangement.",
+              "reason": "\"It's booked\" shows a fixed arrangement, so use the present continuous: I'm seeing the doctor.",
               "rule": "present-continuous-arrangement"
             },
             {
@@ -1500,7 +1860,7 @@
                 "will be",
                 "'s going to be"
               ],
-              "reason": "A prediction based on opinion.",
+              "reason": "\"I think\" shows an opinion about the future, so we use will.",
               "rule": "will-offer-opinion"
             },
             {
@@ -1514,7 +1874,18 @@
                 "'ve landed"
               ],
               "reason": "After after, use the present simple for the future.",
-              "rule": "time-clauses-present-simple"
+              "rule": "time-clauses-present-simple",
+              "formBox": {
+                "verb": "land",
+                "tense": "present",
+                "continuous": false,
+                "pattern": "have/has + past participle",
+                "forms": "land → landed → landed",
+                "example": "I have landed / I've landed",
+                "line": "have/has + past participle · land → landed → landed · I have landed / I've landed",
+                "sayIt": null,
+                "like": null
+              }
             }
           ]
         },
@@ -1551,7 +1922,49 @@
             "When I was a teenager, I used to play the guitar.",
             "She used to live near the sea."
           ]
-        }
+        },
+        "sayIt": [
+          {
+            "written": "I'm going to call her.",
+            "said": "/ˈɡəʊɪŋ tə/",
+            "tip": "\"to\" is weak: /tə/. In fast speech you may hear \"gonna\" /ˈɡʌnə/, but always write \"going to\"."
+          },
+          {
+            "written": "I'll pay. · We'll see. · It'll rain.",
+            "said": "/aɪl/ · /wiːl/ · /ˈɪtl/",
+            "tip": "'ll is very short. Listen for the /l/: \"I'll pay\" (future) vs \"I pay\" (habit)."
+          },
+          {
+            "written": "I won't go. / I want to go.",
+            "said": "/wəʊnt/ / /wɒnt/",
+            "tip": "Different vowels: \"won't\" rhymes with \"don't\"."
+          },
+          {
+            "written": "I'm meeting her at six.",
+            "said": "/aɪm/",
+            "tip": "Use \"I'm\", not \"I am\", in normal speech."
+          },
+          {
+            "written": "We're having lunch.",
+            "said": "/wɪə/",
+            "tip": "\"We're\" sounds like \"weer\"."
+          },
+          {
+            "written": "If I had time, I'd go.",
+            "said": "/aɪd/",
+            "tip": "\"I'd\" = I would here."
+          },
+          {
+            "written": "If I were you, …",
+            "said": "/wə/",
+            "tip": "\"were\" is weak: /wə/."
+          },
+          {
+            "written": "When I finish, I'll call.",
+            "said": "–",
+            "tip": "No 'll after \"when\": say \"when I finish\", not \"when I'll finish\"."
+          }
+        ]
       },
       "speaking": {
         "status": "pilot draft — pending second-teacher review",
@@ -2037,7 +2450,11 @@
               ],
               "key": "optional",
               "accepted": [],
-              "reason": "Don't have to means it isn't necessary."
+              "reason": "Do not have to means something is not necessary; you can choose.",
+              "whyNot": {
+                "required": "\"Required\" would be \"you have to\". \"Don't have to\" means you can choose.",
+                "not allowed": "\"Not allowed\" is \"mustn't\". \"Don't have to\" only means it isn't necessary."
+              }
             },
             {
               "id": "W3-M2",
@@ -2050,7 +2467,10 @@
               ],
               "key": "not allowed",
               "accepted": [],
-              "reason": "Mustn't means it is forbidden."
+              "reason": "\"Mustn't\" means it's forbidden: you can't do it. It is not optional.",
+              "whyNot": {
+                "optional": "\"Optional\" is \"don't have to\". \"Mustn't\" means you can't do it."
+              }
             },
             {
               "id": "W3-M3",
@@ -2063,7 +2483,10 @@
               ],
               "key": "ability",
               "accepted": [],
-              "reason": "Here can describes what Tom is able to do."
+              "reason": "Here can describes what Tom is able to do.",
+              "whyNot": {
+                "permission": "Permission is \"You can use my phone\". Here \"can fix\" means he is able to."
+              }
             },
             {
               "id": "W3-C1",
@@ -2078,8 +2501,11 @@
               "accepted": [
                 "must"
               ],
-              "reason": "A rule, not just advice.",
-              "rule": "obligation-have-to-must"
+              "reason": "It's the law, so it's a rule, not advice. Use have to for rules and obligations.",
+              "rule": "obligation-have-to-must",
+              "whyNot": {
+                "should": "\"Should\" is only advice. A law is an obligation: have to."
+              }
             },
             {
               "id": "W3-C2",
@@ -2092,8 +2518,11 @@
               ],
               "key": "don't have to",
               "accepted": [],
-              "reason": "Paying isn't necessary, but it isn't forbidden.",
-              "rule": "no-obligation-dont-have-to"
+              "reason": "Paying is not necessary, but it is not forbidden either.",
+              "rule": "no-obligation-dont-have-to",
+              "whyNot": {
+                "mustn't": "\"Mustn't\" means it's forbidden. Here paying isn't necessary, but you can."
+              }
             },
             {
               "id": "W3-C3",
@@ -2106,8 +2535,11 @@
               ],
               "key": "should",
               "accepted": [],
-              "reason": "Advice, not a rule.",
-              "rule": "advice-should"
+              "reason": "This is friendly advice, not a rule, so use should.",
+              "rule": "advice-should",
+              "whyNot": {
+                "have to": "\"Have to\" is a rule. This is friendly advice: should."
+              }
             },
             {
               "id": "W3-C4",
@@ -2123,8 +2555,11 @@
                 "Can",
                 "May"
               ],
-              "reason": "Asking for permission.",
-              "rule": "permission-can-could"
+              "reason": "To ask politely for permission, use Could I…? (or Can I…?).",
+              "rule": "permission-can-could",
+              "whyNot": {
+                "Must": "\"Must I …?\" asks if it's an obligation. To ask politely for permission, use Could or Can."
+              }
             },
             {
               "id": "W3-C5",
@@ -2139,8 +2574,11 @@
               "accepted": [
                 "was able to"
               ],
-              "reason": "General ability in the past.",
-              "rule": "ability-can-could"
+              "reason": "For general ability in the past, use could: When I was ten, I could swim.",
+              "rule": "ability-can-could",
+              "whyNot": {
+                "can": "\"Can\" is for now. For ability in the past, use \"could\"."
+              }
             },
             {
               "id": "W3-C6",
@@ -2156,8 +2594,11 @@
                 "can't",
                 "aren't allowed to"
               ],
-              "reason": "It is forbidden.",
-              "rule": "prohibition-mustnt"
+              "reason": "Using phones during take-off is forbidden, so use mustn't.",
+              "rule": "prohibition-mustnt",
+              "whyNot": {
+                "don't have to": "\"Don't have to\" means it's optional. Using phones during take-off is forbidden."
+              }
             },
             {
               "id": "W3-G1",
@@ -2169,7 +2610,7 @@
               "accepted": [
                 "'ll have to work"
               ],
-              "reason": "A requirement.",
+              "reason": "It's something your job requires, so use have to + verb.",
               "rule": "obligation-have-to-must"
             },
             {
@@ -2180,7 +2621,7 @@
               "options": [],
               "key": "don't have to bring",
               "accepted": [],
-              "reason": "Not necessary.",
+              "reason": "\"Don't have to\" means it isn't necessary: you can bring something, but you don't need to. Remember \"don't\": You don't have to…",
               "rule": "no-obligation-dont-have-to"
             },
             {
@@ -2193,7 +2634,7 @@
               "accepted": [
                 "cannot hear"
               ],
-              "reason": "Ability, negative.",
+              "reason": "The negative of can is can't (cannot) + verb, with no \"to\": I can't hear you.",
               "rule": "ability-can-could"
             },
             {
@@ -2204,7 +2645,7 @@
               "options": [],
               "key": "should talk",
               "accepted": [],
-              "reason": "Advice.",
+              "reason": "Should + verb (no \"to\") gives advice: You should talk to your manager.",
               "rule": "advice-should"
             },
             {
@@ -2215,7 +2656,7 @@
               "options": [],
               "key": "Can I borrow",
               "accepted": [],
-              "reason": "A permission question: can before the subject.",
+              "reason": "This is a permission question: put can before the subject.",
               "rule": "permission-can-could"
             },
             {
@@ -2228,8 +2669,11 @@
               "accepted": [
                 "You have to show your ticket."
               ],
-              "reason": "Modals are followed by the verb without to.",
-              "rule": "obligation-have-to-must"
+              "reason": "Modals are followed by the verb without to. Have to also works here because showing your ticket is a rule.",
+              "rule": "obligation-have-to-must",
+              "acceptedWhy": {
+                "You have to show your ticket.": "Have to also works here"
+              }
             },
             {
               "id": "W3-F2",
@@ -2239,7 +2683,7 @@
               "options": [],
               "key": "She can speak three languages.",
               "accepted": [],
-              "reason": "No -s after a modal.",
+              "reason": "After a modal (can, must, should), use the base verb: no -s and no \"to\".",
               "rule": "ability-can-could"
             },
             {
@@ -2253,8 +2697,12 @@
                 "Could I leave early today?",
                 "May I leave early today?"
               ],
-              "reason": "Modals make questions without do.",
-              "rule": "permission-can-could"
+              "reason": "Modals make questions without do: put the modal first. Can I…? not Do I can…?",
+              "rule": "permission-can-could",
+              "acceptedWhy": {
+                "Could I leave early today?": "Could I…? is also a polite way to ask for permission.",
+                "May I leave early today?": "May I…? is also a polite way to ask for permission."
+              }
             },
             {
               "id": "W3-R1",
@@ -2266,7 +2714,7 @@
               "accepted": [
                 "We don't have to book a table."
               ],
-              "reason": "Not necessary.",
+              "reason": "\"It isn't necessary\" = don't have to. The restaurant has space, so booking is optional.",
               "rule": "no-obligation-dont-have-to"
             },
             {
@@ -2279,7 +2727,7 @@
               "accepted": [
                 "We mustn't smoke here."
               ],
-              "reason": "Forbidden.",
+              "reason": "\"Not allowed\" means it is forbidden, so we use mustn't + the base form: You mustn't smoke here.",
               "rule": "prohibition-mustnt"
             },
             {
@@ -2292,7 +2740,7 @@
               "accepted": [
                 "Could I sit here, please?"
               ],
-              "reason": "A polite permission question.",
+              "reason": "Could I…? is a polite way to ask for permission.",
               "rule": "permission-can-could"
             },
             {
@@ -2303,7 +2751,7 @@
               "options": [],
               "key": "What time do you usually get home?",
               "accepted": [],
-              "reason": "Auxiliary before the subject in questions.",
+              "reason": "Put the auxiliary before the subject in questions: do you get.",
               "rule": "question-word-order"
             },
             {
@@ -2317,8 +2765,11 @@
               ],
               "key": "Who takes",
               "accepted": [],
-              "reason": "Who is the subject, so no do.",
-              "rule": "question-word-order"
+              "reason": "Who is the subject here, so we do not use do.",
+              "rule": "question-word-order",
+              "whyNot": {
+                "Who does take": "When \"who\" is the subject, we don't use do or does."
+              }
             },
             {
               "id": "W3-L3",
@@ -2333,8 +2784,11 @@
               "accepted": [
                 "However"
               ],
-              "reason": "It introduces a contrasting point.",
-              "rule": "contrast-linkers"
+              "reason": "We use on the other hand to add a contrasting point: small (bad) but close to the station (good).",
+              "rule": "contrast-linkers",
+              "whyNot": {
+                "Apart from that": "\"Apart from that\" adds a similar point. \"Small\" and \"close to the station\" contrast."
+              }
             },
             {
               "id": "W3-U1",
@@ -2370,7 +2824,10 @@
                 "get"
               ],
               "reason": "After when, use the present simple for the future.",
-              "rule": "time-clauses-present-simple"
+              "rule": "time-clauses-present-simple",
+              "whyNot": {
+                "will arrive": "We don't use \"will\" after \"when\" for the future."
+              }
             },
             {
               "id": "W3-V2",
@@ -2383,8 +2840,22 @@
               ],
               "key": "had closed",
               "accepted": [],
-              "reason": "It closed before we arrived.",
-              "rule": "past-perfect"
+              "reason": "Past perfect for the earlier action: the shop closed before we got there.",
+              "rule": "past-perfect",
+              "whyNot": {
+                "has closed": "\"By the time we got there\" is in the past, so the earlier action uses the past perfect."
+              },
+              "formBox": {
+                "verb": "close",
+                "tense": "past",
+                "continuous": false,
+                "pattern": "had + past participle",
+                "forms": "close → closed → closed",
+                "example": "I had closed / I'd closed",
+                "line": "had + past participle · close → closed → closed · I had closed / I'd closed",
+                "sayIt": null,
+                "like": null
+              }
             },
             {
               "id": "W3-E1",
@@ -2394,7 +2865,7 @@
               "options": [],
               "key": "don't have to",
               "accepted": [],
-              "reason": "It isn't required.",
+              "reason": "Uniforms aren't required at this school, so use don't have to (not mustn't).",
               "rule": "no-obligation-dont-have-to"
             },
             {
@@ -2405,7 +2876,7 @@
               "options": [],
               "key": "mustn't touch",
               "accepted": [],
-              "reason": "It is forbidden.",
+              "reason": "Touching the paintings is forbidden, so use mustn't + verb.",
               "rule": "prohibition-mustnt"
             },
             {
@@ -2416,7 +2887,7 @@
               "options": [],
               "key": "Could I ask",
               "accepted": [],
-              "reason": "A polite permission question.",
+              "reason": "Could I + verb is a polite way to ask for permission.",
               "rule": "permission-can-could"
             }
           ]
@@ -2462,7 +2933,49 @@
             "When we arrived, everyone had gone home.",
             "She had already left when I called."
           ]
-        }
+        },
+        "sayIt": [
+          {
+            "written": "I have to work.",
+            "said": "/ˈhæftə/",
+            "tip": "In \"have to\", the v sounds like f: \"hafta\"."
+          },
+          {
+            "written": "She has to go. · I had to wait.",
+            "said": "/ˈhæstə/ · /ˈhættə/",
+            "tip": "\"hasta\", \"hatta\"."
+          },
+          {
+            "written": "You mustn't smoke.",
+            "said": "/ˈmʌsnt/",
+            "tip": "The first t is silent: \"mussnt\"."
+          },
+          {
+            "written": "You don't have to pay.",
+            "said": "/ˈdəʊnt hæftə/",
+            "tip": "Stress \"don't\": it changes the meaning."
+          },
+          {
+            "written": "I can swim. / I can't swim.",
+            "said": "/kən ˈswɪm/ / /ˈkɑːnt swɪm/",
+            "tip": "\"can\" is weak and unstressed; \"can't\" is long and stressed. The stress tells you which one it is."
+          },
+          {
+            "written": "You should rest. · You shouldn't worry.",
+            "said": "/ʃəd/ · /ˈʃʊdnt/",
+            "tip": "The l in should, could, would is silent."
+          },
+          {
+            "written": "Could I sit here? · I couldn't sleep.",
+            "said": "/kəd/ · /ˈkʊdnt/",
+            "tip": "–"
+          },
+          {
+            "written": "What time do you get up?",
+            "said": "/djə/",
+            "tip": "\"do you\" joins together: \"djuh\"."
+          }
+        ]
       },
       "speaking": {
         "status": "pilot draft — pending second-teacher review",
@@ -2985,7 +3498,10 @@
               ],
               "key": "the marzipan",
               "accepted": [],
-              "reason": "The passive puts the focus on the thing, not the person doing the action."
+              "reason": "The passive puts the focus on the thing, not the person doing the action.",
+              "whyNot": {
+                "the people who make it": "The people aren't the subject. The passive puts the marzipan first."
+              }
             },
             {
               "id": "W4-M2",
@@ -2998,7 +3514,10 @@
               ],
               "key": "past",
               "accepted": [],
-              "reason": "Was + past participle is the past simple passive."
+              "reason": "Was + past participle is the past simple passive.",
+              "whyNot": {
+                "present": "\"Was started\" uses \"was\", so it's past. The present would be \"is started\"."
+              }
             },
             {
               "id": "W4-M3",
@@ -3011,7 +3530,10 @@
               ],
               "key": "the viewpoint",
               "accepted": [],
-              "reason": "Where introduces information about a place."
+              "reason": "Where introduces information about a place, the viewpoint here.",
+              "whyNot": {
+                "the city": "\"Where\" follows \"a viewpoint\", so it tells us about the viewpoint."
+              }
             },
             {
               "id": "W4-C1",
@@ -3025,7 +3547,10 @@
               "key": "is spoken",
               "accepted": [],
               "reason": "The language is the focus; people speak it.",
-              "rule": "present-simple-passive"
+              "rule": "present-simple-passive",
+              "whyNot": {
+                "speaks": "\"English speaks\" would mean the language speaks! People speak it, so use the passive."
+              }
             },
             {
               "id": "W4-C2",
@@ -3038,8 +3563,11 @@
               ],
               "key": "was built",
               "accepted": [],
-              "reason": "Past time, passive.",
-              "rule": "past-simple-passive"
+              "reason": "\"In 1890\" is past, and we care about the bridge, not who built it: past passive (was + past participle).",
+              "rule": "past-simple-passive",
+              "whyNot": {
+                "is built": "\"In 1890\" is in the past, so use \"was\", not \"is\"."
+              }
             },
             {
               "id": "W4-C3",
@@ -3052,8 +3580,11 @@
               ],
               "key": "are cleaned",
               "accepted": [],
-              "reason": "Rooms don't clean; someone cleans them.",
-              "rule": "present-simple-passive"
+              "reason": "The rooms do not clean themselves; someone cleans them, so use the passive.",
+              "rule": "present-simple-passive",
+              "whyNot": {
+                "are cleaning": "\"Are cleaning\" means the rooms do the cleaning. Someone cleans them: passive."
+              }
             },
             {
               "id": "W4-C4",
@@ -3067,7 +3598,10 @@
               "key": "were caught",
               "accepted": [],
               "reason": "The police did the action; the thieves received it.",
-              "rule": "past-simple-passive"
+              "rule": "past-simple-passive",
+              "whyNot": {
+                "caught": "\"The thieves caught\" means they caught someone. The police caught them: passive."
+              }
             },
             {
               "id": "W4-C5",
@@ -3080,8 +3614,11 @@
               ],
               "key": "was stolen",
               "accepted": [],
-              "reason": "Someone stole it; we don't know who.",
-              "rule": "past-simple-passive"
+              "reason": "Someone stole the bike; we do not know who, so use the passive.",
+              "rule": "past-simple-passive",
+              "whyNot": {
+                "stole": "\"My bike stole\" means the bike did the stealing. Someone stole it: passive."
+              }
             },
             {
               "id": "W4-C6",
@@ -3096,8 +3633,11 @@
               "accepted": [
                 "is served"
               ],
-              "reason": "Someone serves the paella.",
-              "rule": "present-simple-passive"
+              "reason": "Paella doesn't serve itself; people serve it. Use the present passive: is (usually) served.",
+              "rule": "present-simple-passive",
+              "whyNot": {
+                "usually serves": "Paella doesn't serve anything. People serve it: passive."
+              }
             },
             {
               "id": "W4-G1",
@@ -3107,7 +3647,7 @@
               "options": [],
               "key": "is held",
               "accepted": [],
-              "reason": "Present passive; hold, held, held.",
+              "reason": "It happens every year (present), and the festival is the focus: present passive. Hold → held.",
               "rule": "present-simple-passive"
             },
             {
@@ -3118,7 +3658,7 @@
               "options": [],
               "key": "were delivered",
               "accepted": [],
-              "reason": "Past passive, plural subject.",
+              "reason": "\"Yesterday\" is past and \"letters\" is plural, so use were + past participle.",
               "rule": "past-simple-passive"
             },
             {
@@ -3129,7 +3669,7 @@
               "options": [],
               "key": "were taken",
               "accepted": [],
-              "reason": "Past passive; take, took, taken.",
+              "reason": "Past passive with a plural subject: were + taken (take, took, taken).",
               "rule": "past-simple-passive"
             },
             {
@@ -3142,7 +3682,7 @@
               "accepted": [
                 "is not included"
               ],
-              "reason": "Present passive, negative.",
+              "reason": "Present passive negative: isn't + past participle. The price doesn't include breakfast.",
               "rule": "present-simple-passive"
             },
             {
@@ -3159,7 +3699,7 @@
                 [],
                 []
               ],
-              "reason": "Past passive question.",
+              "reason": "Past passive question: Where was your car made? (was + subject + past participle).",
               "rule": "past-simple-passive"
             },
             {
@@ -3170,7 +3710,7 @@
               "options": [],
               "key": "The museum was built in 1920.",
               "accepted": [],
-              "reason": "The passive needs the past participle.",
+              "reason": "The passive needs be plus the past participle: was built.",
               "rule": "past-simple-passive"
             },
             {
@@ -3181,7 +3721,7 @@
               "options": [],
               "key": "The windows are cleaned every week.",
               "accepted": [],
-              "reason": "Someone cleans them: use the past participle.",
+              "reason": "Someone cleans the windows: use are plus the past participle cleaned.",
               "rule": "present-simple-passive"
             },
             {
@@ -3192,7 +3732,7 @@
               "options": [],
               "key": "The castle is visited by thousands of tourists every year.",
               "accepted": [],
-              "reason": "The passive needs be.",
+              "reason": "The passive needs be + past participle: is visited.",
               "rule": "present-simple-passive"
             },
             {
@@ -3205,7 +3745,7 @@
               "accepted": [
                 "The castle was built in the twelfth century."
               ],
-              "reason": "The castle is the focus.",
+              "reason": "In the passive, the castle (the focus) comes first: was built.",
               "rule": "past-simple-passive"
             },
             {
@@ -3216,7 +3756,7 @@
               "options": [],
               "key": "Oranges are grown in this region.",
               "accepted": [],
-              "reason": "\"People\" adds nothing, so leave it out.",
+              "reason": "People adds nothing here, so leave it out and use the passive.",
               "rule": "present-simple-passive"
             },
             {
@@ -3227,7 +3767,7 @@
               "options": [],
               "key": "My wallet was stolen on the train.",
               "accepted": [],
-              "reason": "We don't know who did it.",
+              "reason": "We do not know who did it, so the passive is the natural choice.",
               "rule": "past-simple-passive"
             },
             {
@@ -3244,7 +3784,10 @@
                 "in which"
               ],
               "reason": "Where for a place followed by a full clause.",
-              "rule": "relative-clauses"
+              "rule": "relative-clauses",
+              "whyNot": {
+                "which": "\"Which\" needs a missing object (\"the restaurant which we liked\"). Here the clause is complete, so use \"where\"."
+              }
             },
             {
               "id": "W4-L2",
@@ -3259,8 +3802,11 @@
               "accepted": [
                 "that"
               ],
-              "reason": "Who for people.",
-              "rule": "relative-clauses"
+              "reason": "We use who for people (or that). Which is for things.",
+              "rule": "relative-clauses",
+              "whyNot": {
+                "which": "\"Which\" is for things. For people, use \"who\" (or \"that\")."
+              }
             },
             {
               "id": "W4-L3",
@@ -3273,8 +3819,11 @@
               ],
               "key": "more beautiful than",
               "accepted": [],
-              "reason": "Comparing two places.",
-              "rule": "comparatives"
+              "reason": "For long adjectives, use more + adjective + than to compare two things.",
+              "rule": "comparatives",
+              "whyNot": {
+                "the most beautiful": "\"The most\" compares three or more. With two places and \"than\", use \"more … than\"."
+              }
             },
             {
               "id": "W4-U1",
@@ -3307,8 +3856,11 @@
               ],
               "key": "don't have to",
               "accepted": [],
-              "reason": "Not necessary, but not forbidden.",
-              "rule": "no-obligation-dont-have-to"
+              "reason": "It's free, so paying isn't necessary: don't have to. (Mustn't would mean it's forbidden.)",
+              "rule": "no-obligation-dont-have-to",
+              "whyNot": {
+                "mustn't": "\"Mustn't\" means it's forbidden. It's free, so paying isn't necessary."
+              }
             },
             {
               "id": "W4-V2",
@@ -3321,8 +3873,11 @@
               ],
               "key": "had",
               "accepted": [],
-              "reason": "Second conditional.",
-              "rule": "conditionals-0-2"
+              "reason": "Second conditional for an imagined situation: if + past simple (had), then would ('d) + verb.",
+              "rule": "conditionals-0-2",
+              "whyNot": {
+                "have": "\"If I have\" is a real possibility. With \"I'd\", use the past: had."
+              }
             },
             {
               "id": "W4-E1",
@@ -3332,7 +3887,7 @@
               "options": [],
               "key": "is grown",
               "accepted": [],
-              "reason": "Present passive for a general fact.",
+              "reason": "Use the present passive for a general fact: coffee is grown.",
               "rule": "present-simple-passive"
             },
             {
@@ -3343,7 +3898,7 @@
               "options": [],
               "key": "was directed",
               "accepted": [],
-              "reason": "Past passive with by.",
+              "reason": "Past passive with by: was directed by + the person who did it.",
               "rule": "past-simple-passive"
             },
             {
@@ -3354,7 +3909,7 @@
               "options": [],
               "key": "was turned",
               "accepted": [],
-              "reason": "Past passive.",
+              "reason": "Past passive: the station didn't change itself; someone turned it into a museum in 2005.",
               "rule": "past-simple-passive"
             }
           ]
@@ -3384,7 +3939,54 @@
             "If it were sunny, we'd go to the beach.",
             "If I were you, I'd take the train."
           ]
-        }
+        },
+        "sayIt": [
+          {
+            "written": "It's held every Saturday.",
+            "said": "/ɪts ˈheld/",
+            "tip": "\"is\" often becomes 's: \"it's held\"."
+          },
+          {
+            "written": "The rooms are cleaned daily.",
+            "said": "/ə ˈkliːnd/",
+            "tip": "\"are\" is weak: /ə/. \"cleaned\" ends in /d/."
+          },
+          {
+            "written": "It was built in 1890.",
+            "said": "/wəz ˈbɪlt/",
+            "tip": "Weak \"was\"; stress the main verb: BUILT."
+          },
+          {
+            "written": "They were caught.",
+            "said": "/wə ˈkɔːt/",
+            "tip": "\"caught\" rhymes with \"short\"."
+          },
+          {
+            "written": "spoken · stolen · built · held",
+            "said": "/ˈspəʊkən/ · /ˈstəʊlən/ · /bɪlt/ · /held/",
+            "tip": "Common irregular past participles."
+          },
+          {
+            "written": "It's quieter than the centre.",
+            "said": "/ˈkwaɪətə ðən/",
+            "tip": "\"-er\" is /ə/; \"than\" is weak: /ðən/. Don't confuse it with \"then\" /ðen/."
+          },
+          {
+            "written": "It's busier at weekends.",
+            "said": "/ˈbɪziə/",
+            "tip": "\"busy\" is /ˈbɪzi/, like \"bizzy\"."
+          },
+          {
+            "written": "the place where we met",
+            "said": "/weə/",
+            "tip": "\"where\" /weə/ and \"were\" /wɜː/ sound different."
+          },
+          {
+            "written": "It's the most beautiful street.",
+            "said": "/ðə ˈməʊst/",
+            "tip": "Stress \"most\"."
+          }
+        ]
       },
       "speaking": {
         "status": "pilot draft — pending second-teacher review",

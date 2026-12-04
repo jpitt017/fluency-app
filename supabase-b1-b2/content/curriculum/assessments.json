@@ -228,7 +228,7 @@
           "have visited"
         ],
         "key": "visited",
-        "reason": "'In 2019' is a finished time."
+        "reason": "In 2019 is a finished time, so use the past simple."
       },
       {
         "id": "CP1-02",
@@ -240,7 +240,21 @@
           "has had"
         ],
         "key": "has had",
-        "reason": "'Since he left' connects the past to now."
+        "reason": "'Since he left' connects the past to now.",
+        "formBox": {
+          "verb": "have",
+          "tense": "present",
+          "continuous": false,
+          "pattern": "have/has + past participle",
+          "forms": "have → had → had",
+          "example": "I have had / I've had",
+          "line": "have/has + past participle · have → had → had · I have had / I've had",
+          "sayIt": {
+            "written": "I've had",
+            "ipa": "/aɪv hæd/"
+          },
+          "like": "buy → bought → bought"
+        }
       },
       {
         "id": "CP1-03",
@@ -249,7 +263,7 @@
         "prompt": "The sun ___ (shine) when we left the hotel.",
         "options": [],
         "key": "was shining",
-        "reason": "Background to the main event."
+        "reason": "Past continuous (was + -ing) for the background: the sun was shining while the main event (we left) happened."
       },
       {
         "id": "CP1-04",
@@ -258,7 +272,21 @@
         "prompt": "When I opened the fridge, I realised someone ___ (eat) my cake.",
         "options": [],
         "key": "had eaten",
-        "reason": "It happened before I opened the fridge."
+        "reason": "The cake had been eaten before I opened the fridge, so it is the earlier action.",
+        "formBox": {
+          "verb": "eat",
+          "tense": "past",
+          "continuous": false,
+          "pattern": "had + past participle",
+          "forms": "eat → ate → eaten",
+          "example": "I had eaten / I'd eaten",
+          "line": "had + past participle · eat → ate → eaten · I had eaten / I'd eaten",
+          "sayIt": {
+            "written": "I'd eaten",
+            "ipa": "/aɪd ˈiːtn/"
+          },
+          "like": "be → was / were → been"
+        }
       },
       {
         "id": "CP1-05",
@@ -282,7 +310,7 @@
           "'m visiting"
         ],
         "key": "'m going to",
-        "reason": "An intention with nothing arranged yet."
+        "reason": "This is an intention for the future, with nothing arranged yet."
       },
       {
         "id": "CP1-07",
@@ -291,7 +319,7 @@
         "prompt": "We ___ (fly) to Lisbon on Friday. The tickets are in my bag.",
         "options": [],
         "key": "'re flying (are flying)",
-        "reason": "A fixed arrangement."
+        "reason": "The tickets are bought, so it's a fixed arrangement: use the present continuous for the future."
       },
       {
         "id": "CP1-08",
@@ -324,7 +352,7 @@
           "win"
         ],
         "key": "won",
-        "reason": "Second conditional: an imagined situation."
+        "reason": "Second conditional for an imagined situation: if + past simple (won), then would ('d) + verb."
       },
       {
         "id": "CP1-11",
@@ -336,7 +364,7 @@
           "don't have to"
         ],
         "key": "have to",
-        "reason": "It is a rule."
+        "reason": "Driving on the left is a rule (the law), so use have to."
       },
       {
         "id": "CP1-12",
@@ -348,7 +376,7 @@
           "mustn't"
         ],
         "key": "should",
-        "reason": "Advice."
+        "reason": "This is advice, not a rule, so use should + verb."
       },
       {
         "id": "CP1-13",
@@ -357,7 +385,7 @@
         "prompt": "My grandmother ___ (can / not / use) a smartphone, so we phone her.",
         "options": [],
         "key": "can't use (cannot use)",
-        "reason": "Ability, negative."
+        "reason": "The negative of can is can't (cannot) + verb, with no \"to\": she can't use a smartphone."
       },
       {
         "id": "CP1-14",
@@ -369,7 +397,7 @@
           "Must"
         ],
         "key": "Can (Could)",
-        "reason": "Asking for permission."
+        "reason": "To ask for permission, use Can I…? or, more politely, Could I…?"
       },
       {
         "id": "CP1-15",
@@ -378,7 +406,7 @@
         "prompt": "Put the words in order: Where / you / do / work?",
         "options": [],
         "key": "Where do you work?",
-        "reason": "Auxiliary before the subject."
+        "reason": "In questions, put the auxiliary (do) before the subject (you): Where do you work?"
       },
       {
         "id": "CP1-16",
@@ -399,7 +427,7 @@
           "power"
         ],
         "key": "are powered",
-        "reason": "Something powers the buses."
+        "reason": "The buses don't power themselves; electricity powers them. Present passive: are + past participle."
       },
       {
         "id": "CP1-18",
@@ -408,7 +436,7 @@
         "prompt": "The first email ___ (send) in 1971.",
         "options": [],
         "key": "was sent",
-        "reason": "Past passive."
+        "reason": "\"In 1971\" is past, and the email is the focus: past passive, was + past participle (send, sent, sent)."
       },
       {
         "id": "CP1-19",
@@ -420,7 +448,7 @@
           "cancelled"
         ],
         "key": "was cancelled",
-        "reason": "The airline cancelled it."
+        "reason": "The flight didn't cancel itself; the airline cancelled it. Past passive: was cancelled."
       },
       {
         "id": "CP1-20",
@@ -443,7 +471,21 @@
         "prompt": "I ___ (not / see) her since the wedding.",
         "options": [],
         "key": "haven't seen (have not seen)",
-        "reason": "Up to now with since."
+        "reason": "\"Since the wedding\" means from then until now, so use the present perfect: I haven't seen her.",
+        "formBox": {
+          "verb": "see",
+          "tense": "present",
+          "continuous": false,
+          "pattern": "have/has + past participle",
+          "forms": "see → saw → seen",
+          "example": "I have seen / I've seen",
+          "line": "have/has + past participle · see → saw → seen · I have seen / I've seen",
+          "sayIt": {
+            "written": "I've seen",
+            "ipa": "/aɪv siːn/"
+          },
+          "like": "be → was / were → been"
+        }
       },
       {
         "id": "CP1-R2",
@@ -461,7 +503,7 @@
         "prompt": "You ___ (not / have to) come to the party if you're tired.",
         "options": [],
         "key": "don't have to",
-        "reason": "It isn't necessary."
+        "reason": "It isn't necessary to come, but you can if you want: don't have to (not mustn't)."
       },
       {
         "id": "CP1-R4",
@@ -470,7 +512,7 @@
         "prompt": "The Alhambra ___ (visit) by millions of people every year.",
         "options": [],
         "key": "is visited",
-        "reason": "Present passive with by."
+        "reason": "It happens every year and the Alhambra is the focus: present passive, is visited by + people."
       }
     ],
     "reserveUse": "Reserves replace an item that pilot data shows is unclear, or form a retake for learners repeating the checkpoint.",

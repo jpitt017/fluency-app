@@ -4,6 +4,8 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
 import { markInputAnswer } from '../../lib/curriculum/input-marking.mjs';
+import { isFinalInputAttempt } from '../../lib/curriculum/input-attempts.mjs';
+import * as reviewCards from '../../lib/curriculum/week-practice-review.mjs';
 
 const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
 const details = JSON.parse(read('supabase-b1-b2/content/curriculum/weeks-01-04-details.json'));
@@ -22,6 +24,8 @@ function route(path, dependencies, logs) {
     '@/supabase-b1-b2/content/curriculum/weeks-01-04-details.json': details,
     '@/lib/curriculum/input-reasons.json': reasons,
     '@/lib/curriculum/input-marking.mjs': { markInputAnswer },
+    '@/lib/curriculum/input-attempts.mjs': { isFinalInputAttempt },
+    '@/lib/curriculum/week-practice-review.mjs': reviewCards,
     ...dependencies,
   };
   runInNewContext(compiled, {
@@ -228,4 +232,34 @@ test('listening completion uses the same approved-audio gate as the page', async
   const result = await approved.finish(request({ week: 1, skill: 'listening' }));
   assert.equal(result.status, 200);
   assert.equal(approved.completions[0].skill, 'listening');
+});
+
+test('typed reading gaps show only a retry first, then You wrote and the highlighted source sentence', async () => {
+  const fixture = setup();
+  const body = { week: 1, skill: 'reading', id: 'R1-X3', answer: 'quickly' };
+  const first = await fixture.mark(request(body));
+  assert.equal(first.status, 200);
+  assert.equal(first.body.retry, true);
+  assert.equal(first.body.correctAnswer, null);
+  assert.equal(first.body.correctSentence, null);
+  assert.equal(first.body.reason, null);
+  assert.equal(first.body.sourceLine, null);
+
+  const second = await fixture.mark(request(body));
+  assert.equal(second.status, 200);
+  assert.equal(second.body.retry, false);
+  assert.equal(second.body.tries, 2);
+  assert.equal(second.body.correct, false);
+  assert.equal(second.body.answer, 'quickly');
+  assert.equal(second.body.correctAnswer, 'gradually');
+  assert.equal(second.body.correctSentence, 'Gradually, Manchester has started to feel like home.');
+  assert.match(second.body.reason, /Gradually means slowly over time/);
+  assert.equal(second.body.whyNot, null);
+});
+
+test('the typed reading feedback renders You wrote, a diff and a next-item control', () => {
+  const source = read('components/b1b2/WeekInputTask.tsx');
+  assert.match(source, /typed && marked\.answer && <p>You wrote: \{marked\.answer\}<\/p>/);
+  assert.match(source, /<DiffSentence/);
+  assert.match(source, /marked\.whyNot/);
 });

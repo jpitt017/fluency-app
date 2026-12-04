@@ -7,6 +7,12 @@ import { z } from 'zod';
 import * as sentenceMarking from '../../lib/curriculum/free-text-marking.mjs';
 import * as grammarMarking from '../../lib/curriculum/grammar-marking.mjs';
 import * as copyChecks from '../../lib/curriculum/week-sentence-copy.mjs';
+import * as answerFeedback from '../../lib/curriculum/answer-feedback.mjs';
+import * as rewriteFeedback from '../../lib/curriculum/rewrite-feedback.mjs';
+import * as rewriteRequirements from '../../lib/curriculum/rewrite-requirements.mjs';
+import * as fixFeedback from '../../lib/curriculum/fix-feedback.mjs';
+import * as contractions from '../../lib/b1b2/contractions.mjs';
+import * as vocabularyTarget from '../../lib/curriculum/vocabulary-target-check.mjs';
 
 const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
 const details = JSON.parse(read('supabase-b1-b2/content/curriculum/weeks-01-04-details.json'));
@@ -82,7 +88,24 @@ function setup({ result = null, hasKey = true, failure = false, signedIn = true,
       }
       throw new Error(`Unexpected RPC ${name}`);
     },
-    from: (table) => ({ insert: async (row) => { tables[table].push(row); return { error: null }; } }),
+    from(table) {
+      const filters = {};
+      const chain = {
+        select() { return chain; },
+        eq(field, value) { filters[field] = value; return chain; },
+        async order() {
+          const rows = (tables[table] ?? []).filter((row) =>
+            Object.entries(filters).every(([field, value]) => row[field] === value));
+          return { data: rows, error: null };
+        },
+        async insert(row) {
+          if (!tables[table]) throw new Error(`Unexpected table ${table}`);
+          tables[table].push(row);
+          return { error: null };
+        },
+      };
+      return chain;
+    },
   };
   async function checkModel(kind, context, answer, previous) {
     calls.model.push({ kind, context, answer, previous });
@@ -122,6 +145,12 @@ function setup({ result = null, hasKey = true, failure = false, signedIn = true,
     },
     '@/lib/curriculum/free-text-marking.mjs': sentenceMarking,
     '@/lib/curriculum/grammar-marking.mjs': grammarMarking,
+    '@/lib/curriculum/answer-feedback.mjs': answerFeedback,
+    '@/lib/curriculum/rewrite-feedback.mjs': rewriteFeedback,
+    '@/lib/curriculum/rewrite-requirements.mjs': rewriteRequirements,
+    '@/lib/curriculum/fix-feedback.mjs': fixFeedback,
+    '@/lib/b1b2/contractions.mjs': contractions,
+    '@/lib/curriculum/vocabulary-target-check.mjs': vocabularyTarget,
   }, hasKey);
   const post = (id, answer, version, week = 1) => route.POST({ json: async () => ({ week, id, answer, version }) });
   return { post, tables, rows, calls, counts: () => ({ guardCalls: calls.guard.length, modelCalls: calls.model.length }) };
@@ -370,4 +399,251 @@ test('the real model-response schema requires a boolean verdict', async () => {
   assert.equal(await sentenceModule.sentenceFeedback(context, 'I used to play.', 'fake'), null);
   delete modelResponse.onTarget;
   assert.equal(await sentenceModule.sentenceFeedback(context, 'I used to play.', 'fake'), null);
+});
+
+test('W3-R1 capitals only: correct, with one capital note and no correction or praise', async () => {
+  const fixture = setup({ currentWeek: 3 });
+  const response = await fixture.post('W3-R1', "you don't have to book a table", 1, 3);
+  assert.equal(response.status, 200);
+  assert.equal(response.body.onTarget, true);
+  assert.equal(response.body.verdict, 'correct');
+  assert.equal(response.body.note, 'Start with a capital letter: You.');
+  assert.equal(response.body.corrected, "You don't have to book a table.");
+  assert.equal(response.body.reason, null);
+  assert.equal(response.body.tip, '');
+  assert.equal(response.body.addedToReview, false);
+  assert.equal(fixture.tables.error_review_cards.length, 0);
+  assert.deepEqual(fixture.counts(), { guardCalls: 0, modelCalls: 0 });
+});
+
+test('W3-R3 capitals only: correct, and the note names both Could and I', async () => {
+  const fixture = setup({ currentWeek: 3 });
+  const response = await fixture.post('W3-R3', 'could i sit here?', 1, 3);
+  assert.equal(response.status, 200);
+  assert.equal(response.body.onTarget, true);
+  assert.equal(response.body.note, 'Use capital letters: Could, I.');
+  assert.equal(response.body.corrected, 'Could I sit here?');
+  assert.deepEqual(fixture.counts(), { guardCalls: 0, modelCalls: 0 });
+});
+
+test('W2-R3 stays present continuous and never becomes will', async () => {
+  const fixture = setup({ currentWeek: 2 });
+  const response = await fixture.post('W2-R3', "i'm meeting Ana on Thursday at 3pm", 1, 2);
+  assert.equal(response.status, 200);
+  assert.equal(response.body.onTarget, true);
+  assert.equal(response.body.corrected, "I'm meeting Ana on Thursday at 3 p.m.");
+  assert.doesNotMatch(response.body.corrected, /\bwill\b/i);
+  assert.equal(response.body.note, null);
+  assert.deepEqual(fixture.counts(), { guardCalls: 0, modelCalls: 0 });
+});
+
+test('a first wrong Rewrite is retry-only and leaves no answer in Review', async () => {
+  const fixture = setup({
+    currentWeek: 3,
+    // Off-key correction: the route must discard it and use the authored key.
+    result: feedback(false, 'You can smoke here.'),
+  });
+  const first = await fixture.post('W3-R2', 'You can smoke here.', 1, 3);
+  assert.equal(first.status, 200);
+  assert.equal(first.body.retry, true);
+  assert.equal(first.body.verdict, 'retry');
+  assert.equal(first.body.corrected, '');
+  assert.equal(first.body.reason, null);
+  assert.equal(first.body.whyNot, null);
+  assert.equal(first.body.addedToReview, false);
+  assert.equal(fixture.tables.error_review_cards.length, 0, 'the key is not readable in Review yet');
+
+  const second = await fixture.post('W3-R2', 'You can smoke here.', 1, 3);
+  assert.equal(second.status, 200);
+  assert.equal(second.body.retry, false);
+  assert.equal(second.body.tries, 2);
+  assert.equal(second.body.correct, false);
+  assert.equal(second.body.corrected, "You mustn't smoke here.");
+  assert.equal(second.body.reason, `"Not allowed" means it is forbidden, so we use mustn't + the base form: You mustn't smoke here.`);
+  assert.equal(second.body.addedToReview, true);
+  assert.equal(fixture.tables.error_review_cards.length, 1);
+});
+
+test('a one-word omission is Nearly on try two, with the full sentence and no praise', async () => {
+  const fixture = setup({ currentWeek: 3 });
+  const answer = "you mustn't smoke";
+  const first = await fixture.post('W3-R2', answer, 1, 3);
+  assert.equal(first.body.retry, true);
+  assert.equal(first.body.missingWord, undefined);
+  assert.deepEqual(fixture.counts(), { guardCalls: 0, modelCalls: 0 });
+
+  const second = await fixture.post('W3-R2', answer, 1, 3);
+  assert.equal(second.status, 200);
+  assert.equal(second.body.verdict, 'nearly');
+  assert.equal(second.body.missingWord, 'here');
+  assert.equal(second.body.corrected, "You mustn't smoke here.");
+  assert.equal(second.body.reason, `"Not allowed" means it is forbidden, so we use mustn't + the base form: You mustn't smoke here.`);
+  assert.equal(second.body.good, '');
+  assert.equal(second.body.tip, '');
+  assert.doesNotMatch(JSON.stringify(second.body), /Good job|Good English/i);
+});
+
+test('wrong Rewrite feedback never shows Good job or another praise line', async () => {
+  const fixture = setup({
+    currentWeek: 3,
+    result: {
+      onTarget: false,
+      feedback: {
+        good: 'Good job! You wrote a clear sentence.',
+        corrected: "You mustn't smoke here.",
+        tip: 'Good job! Use the required form.',
+      },
+      promptTokens: 1,
+      completionTokens: 1,
+    },
+  });
+  await fixture.post('W3-R2', 'You can smoke here.', 1, 3);
+  const second = await fixture.post('W3-R2', 'You can smoke here.', 1, 3);
+  assert.equal(second.body.correct, false);
+  assert.doesNotMatch(second.body.good, /good job/i);
+  assert.doesNotMatch(second.body.tip, /good job/i);
+  assert.equal(second.body.good, 'Your sentence needs one change.');
+  assert.equal(second.body.tip, 'Your sentence needs one change.');
+});
+
+test('every yourSentence item is decided by its target check before AI when the target is missing', async () => {
+  const missingTarget = {
+    'V1-S1': 'It was difficult at first, but I kept trying.',
+    'V1-S2': 'I made an important decision last year.',
+    'V2-S1': 'I will take an English exam in June.',
+    'V2-S2': 'I am excited about visiting my cousins in May.',
+    'V3-S1': 'We should clean the kitchen every Saturday.',
+    'V3-S2': 'I like my neighbours and we often chat.',
+    'V4-S1': 'People sell fresh fish at the local market every morning.',
+    'V4-S2': 'People in my town are friendly and welcoming.',
+  };
+  for (const week of vocabularyBank.weeks) {
+    for (const item of week.yourSentence) {
+      const answer = missingTarget[item.id];
+      // The model would accept it: the deterministic target check must not.
+      const fixture = setup({ currentWeek: week.week, result: feedback(true, answer) });
+      const response = await fixture.post(item.id, answer, 1, week.week);
+      assert.equal(response.status, 200, item.id);
+      assert.equal(response.body.onTarget, false, item.id);
+      assert.equal(response.body.first.feedback.verdict, 'nearly', item.id);
+      assert.match(response.body.first.feedback.good, /Now add /, item.id);
+      assert.deepEqual(fixture.counts(), { guardCalls: 0, modelCalls: 0 }, item.id);
+    }
+  }
+});
+
+test('V3-S1 checks onTargetWhen before AI: a missing arrange or routine is Nearly with one-sentence guidance', async () => {
+  const answer = 'we should all cook. we have to make house rules';
+  const fixture = setup({ currentWeek: 3, result: feedback(true, answer) });
+  const response = await fixture.post('V3-S1', answer, 1, 3);
+  assert.equal(response.status, 200);
+  const version = response.body.first;
+  assert.equal(version.onTarget, false);
+  assert.equal(version.feedback.verdict, 'nearly');
+  assert.equal(
+    version.feedback.good,
+    'Good: you used should and have to correctly. Now add arrange or routine, e.g. We should arrange a time to cook together.',
+  );
+  assert.equal(
+    version.feedback.tip,
+    'The task asks for one sentence. Choose your best one and add arrange or routine.',
+  );
+  assert.equal(version.feedback.corrected, answer, 'no corrected-sentence section is offered');
+  assert.equal(version.feedback.note, 'Remember: start each sentence with a capital letter.');
+  assert.deepEqual(fixture.counts(), { guardCalls: 0, modelCalls: 0 });
+  assert.equal(fixture.tables.error_review_cards.length, 0);
+});
+
+test('V3-S1 model answer is correct without a model call', async () => {
+  const model = vocabularyBank.weeks[2].yourSentence.find((item) => item.id === 'V3-S1').model;
+  const fixture = setup({ currentWeek: 3, result: feedback(false, 'A different sentence.') });
+  const response = await fixture.post('V3-S1', model, 1, 3);
+  assert.equal(response.status, 200);
+  assert.equal(response.body.onTarget, true);
+  assert.equal(response.body.first.feedback.verdict, 'correct');
+  assert.equal(response.body.first.feedback.good, '✓ Your sentence is correct.');
+  assert.equal(response.body.first.feedback.corrected, model);
+  assert.deepEqual(fixture.counts(), { guardCalls: 0, modelCalls: 0 });
+});
+
+test('a wrong modal is Nearly and keeps the concrete correction, not generic advice', async () => {
+  const answer = 'We must arrange a cleaning routine.';
+  const corrected = 'We should arrange a cleaning routine.';
+  const fixture = setup({ currentWeek: 3, result: feedback(false, corrected) });
+  const response = await fixture.post('V3-S1', answer, 1, 3);
+  assert.equal(response.status, 200);
+  const version = response.body.first;
+  assert.equal(version.onTarget, false);
+  assert.equal(version.feedback.verdict, 'nearly');
+  assert.equal(version.feedback.corrected, corrected);
+  assert.match(version.feedback.good, /Now add have to, don't have to or should/);
+  assert.doesNotMatch(version.feedback.tip, /Read your sentence again|Keep it short/);
+  assert.deepEqual(fixture.counts(), { guardCalls: 0, modelCalls: 0 });
+});
+
+test('a model correction that drops the required target is not shown', async () => {
+  const answer = 'We should arrange a cleaning routine.';
+  const fixture = setup({ currentWeek: 3, result: feedback(false, 'We should clean the kitchen.') });
+  const response = await fixture.post('V3-S1', answer, 1, 3);
+  assert.equal(response.status, 200);
+  const version = response.body.first;
+  assert.equal(version.feedback.verdict, 'nearly');
+  assert.equal(version.feedback.corrected, answer);
+  assert.equal(response.body.addedToReview, false);
+  assert.equal(fixture.tables.error_review_cards.length, 0);
+});
+
+test('a capital-only model correction does not decide a writing verdict', async () => {
+  const answer = 'we should arrange a cleaning routine.';
+  const fixture = setup({ currentWeek: 3, result: feedback(false, 'We should arrange a cleaning routine.') });
+  const response = await fixture.post('V3-S1', answer, 1, 3);
+  assert.equal(response.status, 200);
+  const version = response.body.first;
+  assert.equal(version.onTarget, true);
+  assert.equal(version.feedback.verdict, 'correct');
+  assert.equal(version.feedback.note, 'Remember: start each sentence with a capital letter.');
+  assert.equal(version.feedback.corrected, answer);
+  assert.equal(fixture.tables.error_review_cards.length, 0);
+});
+
+test('one-sentence guidance is shown when the target is present but several sentences were written', async () => {
+  const answer = 'We should arrange a cleaning routine. We have to wash the dishes.';
+  const fixture = setup({ currentWeek: 3, result: feedback(true, answer) });
+  const response = await fixture.post('V3-S1', answer, 1, 3);
+  assert.equal(response.status, 200);
+  const version = response.body.first;
+  assert.equal(version.onTarget, false);
+  assert.equal(version.feedback.verdict, 'nearly');
+  assert.equal(version.feedback.tip, 'The task asks for one sentence. Choose your best one.');
+  assert.deepEqual(fixture.counts(), { guardCalls: 0, modelCalls: 0 });
+});
+
+test('grammar Use it also treats a capital-only correction as correct with a note', async () => {
+  const answer = 'i used to play football. now i go swimming.';
+  const corrected = 'I used to play football. Now I go swimming.';
+  const fixture = setup({ currentWeek: 1, result: feedback(false, corrected) });
+  const response = await fixture.post('W1-U1', answer, 1, 1);
+  assert.equal(response.status, 200);
+  const version = response.body.first;
+  assert.equal(version.onTarget, true);
+  assert.equal(version.feedback.verdict, 'correct');
+  assert.equal(version.feedback.corrected, answer);
+  assert.equal(version.feedback.note, 'Remember: start each sentence with a capital letter.');
+  assert.equal(response.body.addedToReview, false);
+});
+
+test('a writing capitalisation note never becomes a Review fix-the-sentence explanation', async () => {
+  const answer = 'we must arrange a cleaning routine.';
+  const fixture = setup({ currentWeek: 3 });
+  const response = await fixture.post('V3-S1', answer, 1, 3);
+  assert.equal(response.status, 200);
+  const version = response.body.first;
+  assert.equal(version.feedback.verdict, 'nearly');
+  assert.equal(version.feedback.corrected, 'we should arrange a cleaning routine.');
+  assert.equal(version.feedback.note, 'Remember: start each sentence with a capital letter.');
+  assert.equal(response.body.addedToReview, true);
+  assert.equal(fixture.tables.error_review_cards.length, 1);
+  const card = fixture.tables.error_review_cards[0];
+  assert.doesNotMatch(card.explanation, /capital|full stop|punctuation/i);
+  assert.doesNotMatch(card.corrected_sentence, /Remember:/);
 });

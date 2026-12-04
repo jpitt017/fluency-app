@@ -4,10 +4,46 @@ import { ACTION_BUTTON_CLASS } from '@/lib/curriculum/week-tasks.mjs';
 import { useEffect, useRef, useState } from 'react';
 import { parseGapText, gapsCoverItems } from '@/lib/curriculum/vocabulary-gap-text.mjs';
 import { SavedTick } from './PracticeFeedback';
+import { DiffSentence, ExampleWithWord, NextItemButton, TryLabel } from './FeedbackBits';
 
 type GapItem = { id: string; gap: number };
-type Mark = { correct: boolean; feedback: string };
-type Saved = { answer: string; correct: boolean; reason: string | null };
+type Mark = {
+  correct: boolean;
+  feedback: string;
+  nearly?: boolean;
+  verdict?: 'correct' | 'nearly' | 'wrong' | 'retry';
+  retry?: boolean;
+  tries?: number;
+  withHelp?: boolean;
+  answer?: string;
+  correctAnswer?: string | null;
+  correctSentence?: string | null;
+  reason?: string | null;
+  whyNot?: string | null;
+  meaning?: string | null;
+  example?: string | null;
+  pattern?: string | null;
+  word?: string | null;
+  collocation?: string | null;
+  hint?: string | null;
+  addedToReview?: boolean;
+};
+type Saved = {
+  answer: string;
+  correct: boolean;
+  reason: string | null;
+  tries?: number;
+  withHelp?: boolean;
+  correctAnswer?: string | null;
+  correctSentence?: string | null;
+  whyNot?: string | null;
+  meaning?: string | null;
+  example?: string | null;
+  pattern?: string | null;
+  word?: string | null;
+  collocation?: string | null;
+  hint?: string | null;
+};
 
 const CHECK_ERROR = 'We could not check your answer. Please try again.';
 
@@ -61,12 +97,56 @@ export default function GapText({
     const restored: Record<number, Mark> = {};
     for (const item of text.items) {
       const entry = saved?.[item.id];
-      if (entry?.answer) {
+      if (!entry?.answer) continue;
+      if (entry.correct) {
         restored[item.gap] = {
-          correct: entry.correct,
-          feedback: entry.reason ?? (entry.correct ? 'That is right.' : 'Not quite. Try again.'),
+          correct: true,
+          verdict: 'correct',
+          feedback: entry.reason ?? 'That is right.',
+          reason: entry.reason,
+          tries: entry.tries ?? 1,
+          withHelp: entry.withHelp,
+          answer: entry.answer,
+          meaning: entry.meaning,
+          example: entry.example,
+          word: entry.word,
+          collocation: entry.collocation,
+        };
+      } else if ((entry.tries ?? 0) >= 2) {
+        restored[item.gap] = {
+          correct: false,
+          verdict: 'wrong',
+          feedback: entry.reason ?? 'Not quite.',
+          reason: entry.reason,
+          tries: 2,
+          answer: entry.answer,
+          correctAnswer: entry.correctAnswer,
+          correctSentence: entry.correctSentence,
+          whyNot: entry.whyNot,
+          meaning: entry.meaning,
+          example: entry.example,
+          word: entry.word,
+          collocation: entry.collocation,
+        };
+      } else {
+        restored[item.gap] = {
+          correct: false,
+          verdict: 'retry',
+          retry: true,
+          feedback: 'Not quite. Try again.',
+          tries: entry.tries ?? 1,
+          answer: entry.answer,
+          hint: entry.hint,
         };
       }
+    }
+    return restored;
+  });
+  const [tries, setTries] = useState<Record<number, number>>(() => {
+    const restored: Record<number, number> = {};
+    for (const item of text.items) {
+      const count = saved?.[item.id]?.tries;
+      if (count) restored[item.gap] = count;
     }
     return restored;
   });
@@ -174,10 +254,14 @@ export default function GapText({
   async function checkSelectedGaps() {
     setSavedTick(false);
     setErrors({});
-    // One request per gap through the same marking route as every other step:
-    // the answer bank stays on the server and each attempt is saved there.
+    const pending = text.items.filter((item) => {
+      const mark = marks[item.gap];
+      return !mark || (!mark.correct && (mark.tries ?? tries[item.gap] ?? 0) < 2);
+    });
+    // One request per unfinished gap through the same marking route as every
+    // other step: the answer bank stays on the server and each attempt is saved.
     const results = await Promise.all(
-      text.items.map(async (item) => {
+      pending.map(async (item) => {
         try {
           const response = await fetch('/api/week/vocabulary/mark', {
             method: 'POST',
@@ -185,38 +269,54 @@ export default function GapText({
             body: JSON.stringify({ week, id: item.id, answer: choices[item.gap] }),
           });
           const data = (await response.json().catch(() => null)) as
-            | { correct: boolean; feedback: string; error?: string }
+            | (Mark & { error?: string })
             | null;
           if (!response.ok || !data) {
             console.error('[vocabulary] gap check failed:', item.id, data?.error ?? response.status);
             return { item, error: data?.error || CHECK_ERROR };
           }
-          return { item, mark: { correct: data.correct, feedback: data.feedback } };
+          return { item, data };
         } catch (err) {
           console.error('[vocabulary] gap check failed:', item.id, err);
           return { item, error: CHECK_ERROR };
         }
       }),
     );
-    const nextMarks: Record<number, Mark> = {};
+    const nextMarks: Record<number, Mark> = { ...marks };
+    const nextTries: Record<number, number> = { ...tries };
     const nextErrors: Record<number, string> = {};
     let failures = 0;
     for (const result of results) {
-      if (result.mark) {
-        nextMarks[result.item.gap] = result.mark;
-        onAnswered(result.item.id, result.mark.correct);
+      if (result.data) {
+        const data = result.data;
+        nextMarks[result.item.gap] = {
+          ...data,
+          feedback: data.feedback ?? data.reason ?? (data.correct ? 'That is right.' : 'Not quite.'),
+        };
+        nextTries[result.item.gap] = data.tries ?? 1;
+        if (!data.retry) onAnswered(result.item.id, data.correct);
       } else {
         failures += 1;
         nextErrors[result.item.gap] = result.error as string;
       }
     }
     setMarks(nextMarks);
+    setTries(nextTries);
     setErrors(nextErrors);
     setSavedTick(failures === 0);
-    setChecked(failures === 0);
+    const allResolved = text.items.every((item) => {
+      const mark = nextMarks[item.gap];
+      return mark && !mark.retry && (mark.correct || (mark.tries ?? 0) >= 2);
+    });
+    setChecked(failures === 0 && allResolved);
   }
 
   const rightCount = text.items.filter((item) => marks[item.gap]?.correct).length;
+  const allResolved = text.items.every((item) => {
+    const mark = marks[item.gap];
+    return mark && !mark.retry && (mark.correct || (mark.tries ?? 0) >= 2);
+  });
+  const nextTry = Math.min(2, Math.max(0, ...Object.values(tries)) + 1);
   const boxId = 'gap-word-box';
 
   return (
@@ -240,7 +340,7 @@ export default function GapText({
                     gapButtons.current.set(gap, element);
                   }}
                   data-testid={`gap-button-${gap}`}
-                  disabled={busy}
+                  disabled={busy || Boolean(mark && !mark.retry && (mark.correct || (mark.tries ?? 0) >= 2))}
                   aria-expanded={open}
                   aria-controls={open ? boxId : undefined}
                   aria-describedby={mark || error ? resultId : undefined}
@@ -328,14 +428,50 @@ export default function GapText({
                 <span
                   id={resultId}
                   data-testid={`gap-result-${gap}`}
-                  className={`ml-1 text-sm ${error ? 'text-red-700' : mark?.correct ? 'text-emerald-800' : 'text-amber-900'}`}
+                  className={`mt-1 block text-sm ${error ? 'text-red-700' : mark?.correct ? 'text-emerald-800' : 'text-amber-900'}`}
                 >
-                  {error ?? (
-                    <>
-                      <strong>{mark?.correct ? 'Correct! ' : 'Not quite. '}</strong>
-                      {mark?.feedback}
-                    </>
-                  )}
+                  {error ?? (mark?.retry ? (
+                    <span>
+                      <strong>Not quite. Try again.</strong>
+                      {mark.hint && <span className="block">{mark.hint}</span>}
+                    </span>
+                  ) : mark?.correct ? (
+                    <span>
+                      <strong>{mark.withHelp ? '✓ Correct with help. ' : '✓ Correct. '}</strong>
+                      {mark.feedback}
+                      {mark.example && (
+                        <span className="block">
+                          Example: {mark.word
+                            ? <ExampleWithWord example={mark.example} word={mark.word} />
+                            : mark.example}
+                        </span>
+                      )}
+                      {mark.pattern && <span className="block">Pattern: ({mark.pattern})</span>}
+                    </span>
+                  ) : (
+                    <span className="block space-y-1">
+                      <strong>{mark?.verdict === 'nearly' ? 'Nearly!' : 'Not quite.'}</strong>
+                      {mark?.correctAnswer && (
+                        <span className="block">
+                          <span className="font-semibold">Correct: </span>
+                          {mark.correctSentence
+                            ? <DiffSentence original={choices[gap] ?? ''} corrected={mark.correctSentence} />
+                            : mark.correctAnswer}
+                        </span>
+                      )}
+                      {mark?.whyNot && <span className="block">{mark.whyNot}</span>}
+                      {mark?.reason && <span className="block">{mark.reason}</span>}
+                      {mark?.example && (
+                        <span className="block">
+                          Example: {mark.word
+                            ? <ExampleWithWord example={mark.example} word={mark.word} />
+                            : mark.example}
+                        </span>
+                      )}
+                      {mark?.pattern && <span className="block">Pattern: ({mark.pattern})</span>}
+                      <NextItemButton id={text.items.find((item) => item.gap === gap)?.id ?? String(gap)} />
+                    </span>
+                  ))}
                 </span>
               )}
             </span>
@@ -346,12 +482,13 @@ export default function GapText({
         <button
           type="button"
           data-testid="gap-check"
-          disabled={!signedIn || busy || finishing || !allFilled}
+          disabled={!signedIn || busy || finishing || !allFilled || allResolved}
           onClick={checkAll}
           className={ACTION_BUTTON_CLASS}
         >
           {busy ? 'Checking…' : 'Check'}
         </button>
+        {!allResolved && <TryLabel tries={nextTry} />}
         <SavedTick saved={savedTick} saving={busy} />
         {signedIn && !allFilled && (
           <span className="text-sm text-stone-600">Choose a word for every gap to check.</span>
@@ -360,7 +497,7 @@ export default function GapText({
       {checked && (
         <p role="status" data-testid="gap-summary" className="text-sm font-medium text-stone-800">
           You got {rightCount} of {text.items.length} right.
-          {rightCount < text.items.length && ' Change a word and check again.'}
+          {!allResolved && rightCount < text.items.length && ' Change a word and check again.'}
         </p>
       )}
     </div>

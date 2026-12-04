@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import details from '@/supabase-b1-b2/content/curriculum/weeks-01-04-details.json';
 import content from '@/supabase-b1-b2/content/curriculum/reading-support-weeks-01-04.json';
 import { markReadingGloss } from '@/lib/curriculum/reading-support.mjs';
+import { isFinalInputAttempt } from '@/lib/curriculum/input-attempts.mjs';
 import { createServerSupabase } from '@/utils/supabase/server';
 import { readStoredCurrentWeek } from '@/lib/curriculum/stored-current-week';
 import { createAdminSupabase } from '@/utils/supabase/admin';
@@ -37,12 +38,14 @@ export async function POST(request: Request) {
   if (questionIds.length === 0) return NextResponse.json({ error: 'This check is not available.' }, { status: 404 });
   const saved = await client
     .from('week_input_answers')
-    .select('item_id')
+    .select('item_id, correct, created_at, updated_at')
     .eq('user_id', user.id)
     .eq('week_number', week)
     .eq('skill', 'reading');
   if (saved.error) return NextResponse.json({ error: 'Could not check your reading progress.' }, { status: 503 });
-  const savedIds = new Set((saved.data ?? []).map((row) => row.item_id as string));
+  const savedIds = new Set((saved.data ?? [])
+    .filter((row) => isFinalInputAttempt(row))
+    .map((row) => row.item_id as string));
   if (!questionIds.every((id) => savedIds.has(id))) {
     return NextResponse.json({ error: 'Answer the reading questions first.' }, { status: 403 });
   }

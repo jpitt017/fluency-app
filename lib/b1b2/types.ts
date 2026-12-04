@@ -539,6 +539,8 @@ export interface ErrorReviewMeta {
   extraExample: string | null;
   practiceItems: ReviewPracticeItem[];
   displayCorrectedSentence: string;
+  /** Past/present perfect form box, when this card practises one. */
+  formBox?: import('../curriculum/form-box').PerfectFormBox | null;
 }
 
 export interface VocabReviewMeta {

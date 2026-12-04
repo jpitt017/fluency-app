@@ -18,9 +18,41 @@ import GapText from './GapText';
 import { FinishSummary, SavedTick, type PracticeSummary } from './PracticeFeedback';
 import { focusNextTask, usePracticeNavigation } from './usePracticeNavigation';
 import { usePendingChecks } from './usePendingChecks';
+import { DiffSentence, ExampleWithWord, NextItemButton, TryLabel } from './FeedbackBits';
 
-type Question = { id: string; prompt: string; options?: string[] };
-type Result = { correct: boolean; feedback: string };
+type Question = {
+  id: string;
+  prompt: string;
+  options?: string[];
+  /** Matching-only context, shown under the word. */
+  word?: string;
+  example?: string;
+};
+type Result = {
+  correct: boolean;
+  feedback: string;
+  nearly?: boolean;
+  verdict?: 'correct' | 'nearly' | 'wrong' | 'retry';
+  retry?: boolean;
+  tries?: number;
+  maxTries?: number;
+  withHelp?: boolean;
+  answer?: string;
+  correctAnswer?: string | null;
+  correctSentence?: string | null;
+  answerSentence?: string | null;
+  reason?: string | null;
+  whyNot?: string | null;
+  meaning?: string | null;
+  example?: string | null;
+  pattern?: string | null;
+  word?: string | null;
+  collocation?: string | null;
+  hint?: string | null;
+  /** A one/two-letter or missing-word slip counted as correct with help. */
+  spelling?: boolean;
+  addedToReview?: boolean;
+};
 
 /** One short B1 instruction per step: what to do now, nothing else. */
 const STEP_INSTRUCTIONS = [
@@ -107,11 +139,57 @@ function PracticeQuestion({
   onCheckingChange: (id: string, checking: boolean) => void;
 }) {
   const [answer, setAnswer] = useState(saved?.answer ?? '');
+  const [tries, setTries] = useState(saved?.tries ?? 0);
   // The saved reason is the authored feedback for this item; the sentence it
   // belongs to is the one they read when they checked, so the restore is whole.
-  const [result, setResult] = useState<Result | null>(
-    saved ? { correct: saved.correct, feedback: saved.reason ?? (saved.correct ? 'That is right.' : 'Not quite. Try again.') } : null,
-  );
+  const [result, setResult] = useState<Result | null>(() => {
+    if (!saved) return null;
+    if (saved.correct) {
+      return {
+        correct: true,
+        verdict: 'correct',
+        feedback: saved.reason ?? 'That is right.',
+        reason: saved.reason,
+        tries: saved.tries ?? 1,
+        withHelp: saved.withHelp,
+        answer: saved.answer,
+        spelling: saved.spelling,
+        meaning: saved.meaning,
+        example: saved.example,
+        pattern: saved.pattern,
+        word: saved.word,
+        collocation: saved.collocation,
+      };
+    }
+    if ((saved.tries ?? 0) >= 2) {
+      return {
+        correct: false,
+        verdict: 'wrong',
+        feedback: saved.reason ?? 'Not quite.',
+        reason: saved.reason,
+        tries: 2,
+        answer: saved.answer,
+        correctAnswer: saved.correctAnswer,
+        correctSentence: saved.correctSentence,
+        answerSentence: saved.answerSentence,
+        whyNot: saved.whyNot,
+        meaning: saved.meaning,
+        example: saved.example,
+        pattern: saved.pattern,
+        word: saved.word,
+        collocation: saved.collocation,
+      };
+    }
+    return {
+      correct: false,
+      verdict: 'retry',
+      retry: true,
+      feedback: 'Not quite. Try again.',
+      tries: saved.tries ?? 1,
+      answer: saved.answer,
+      hint: saved.hint ?? null,
+    };
+  });
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [savedAt, setSavedAt] = useState(false);
@@ -130,8 +208,27 @@ function PracticeQuestion({
         return;
       }
       setResult(data);
+      setTries(data.tries ?? 1);
       setSavedAt(true);
-      onAnswered(question.id, { answer, correct: data.correct, reason: data.feedback });
+      if (!data.retry) {
+        onAnswered(question.id, {
+          answer,
+          correct: data.correct,
+          reason: data.reason ?? data.feedback,
+          tries: data.tries,
+          withHelp: data.withHelp,
+          correctAnswer: data.correctAnswer,
+          correctSentence: data.correctSentence,
+          answerSentence: data.answerSentence,
+          whyNot: data.whyNot,
+          spelling: data.spelling,
+          meaning: data.meaning,
+          example: data.example,
+          pattern: data.pattern,
+          word: data.word,
+          collocation: data.collocation,
+        });
+      }
     } catch (err) {
       console.error('[vocabulary] check failed:', err);
       setError('We could not check your answer. Please try again.');
@@ -139,14 +236,33 @@ function PracticeQuestion({
     finally { setBusy(false); onCheckingChange(question.id, false); }
   }
 
+  const resolved = Boolean(result && !result.retry);
+  const shownAnswer = result?.answer ?? answer;
+  const correctText = result?.correctSentence || result?.correctAnswer || null;
+  const prompt = (
+    <span className="block">
+      <span className="block font-medium">{question.prompt}</span>
+      {question.example && question.word && (
+        <span className="mt-1 block text-sm font-normal italic text-stone-600">
+          <ExampleWithWord example={question.example} word={question.word} />
+        </span>
+      )}
+    </span>
+  );
+
   return <div className="space-y-2 rounded-xl bg-stone-50 p-4">
     {largeOptions && question.options ? (
       <fieldset>
         <legend className="font-medium">{question.prompt}</legend>
+        {question.example && question.word && (
+          <p className="mt-1 text-sm italic text-stone-600">
+            <ExampleWithWord example={question.example} word={question.word} />
+          </p>
+        )}
         <div className="mt-2 space-y-2">
           {question.options.map((option) => (
             <label key={option} className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-lg border px-4 py-3 text-base focus-within:ring-2 focus-within:ring-indigo-600 ${answer === option ? 'border-indigo-600 bg-indigo-50' : 'border-stone-300 bg-white'}`}>
-              <input type="radio" name={`${question.id}-options`} value={option} checked={answer === option} disabled={busy}
+              <input type="radio" name={`${question.id}-options`} value={option} checked={answer === option} disabled={busy || resolved}
                 onChange={() => { setAnswer(option); setResult(null); setSavedAt(false); }} />
               {option}
             </label>
@@ -154,15 +270,67 @@ function PracticeQuestion({
         </div>
       </fieldset>
     ) : <>
-      <label htmlFor={question.id} className="block font-medium">{question.prompt}</label>
-      {question.options ? <select id={question.id} value={answer} disabled={largeOptions && busy} onChange={e => { setAnswer(e.target.value); setResult(null); setSavedAt(false); }} className="w-full rounded-lg border border-stone-300 bg-white p-2"><option value="">Choose an answer</option>{question.options.map(option => <option key={option} value={option}>{option}</option>)}</select>
-        : <input id={question.id} value={answer} disabled={largeOptions && busy} onChange={e => { setAnswer(e.target.value); setResult(null); setSavedAt(false); }} maxLength={500} className={`w-full rounded-lg border border-stone-300 bg-white p-2 ${largeOptions ? 'min-h-12' : ''}`} />}
+      <label htmlFor={question.id} className="block font-medium">{prompt}</label>
+      {question.options ? <select id={question.id} value={answer} disabled={busy || resolved} onChange={e => { setAnswer(e.target.value); setResult(null); setSavedAt(false); }} className="w-full rounded-lg border border-stone-300 bg-white p-2"><option value="">Choose an answer</option>{question.options.map(option => <option key={option} value={option}>{option}</option>)}</select>
+        : <input id={question.id} value={answer} disabled={busy || resolved} onChange={e => { setAnswer(e.target.value); setResult(null); setSavedAt(false); }} maxLength={500} className={`w-full rounded-lg border border-stone-300 bg-white p-2 ${largeOptions ? 'min-h-12' : ''}`} />}
     </>}
     <div className="flex flex-wrap items-center gap-3">
-      <button type="button" disabled={!signedIn || !answer.trim() || busy || finishing} onClick={check} className={ACTION_BUTTON_CLASS}>{busy ? 'Checking…' : 'Check'}</button>
-      <SavedTick saved={savedAt} error={error || undefined} saving={busy} />
+      <button type="button" disabled={!signedIn || !answer.trim() || busy || finishing || resolved} onClick={check} className={ACTION_BUTTON_CLASS}>{busy ? 'Checking…' : 'Check'}</button>
+      {!resolved && <TryLabel tries={tries + 1} />}
     </div>
-    {result && <div role="status" className={result.correct ? 'text-emerald-800' : 'text-amber-900'}><strong>{result.correct ? 'Correct! ' : 'Not quite. '}</strong>{result.feedback}</div>}
+    {result && <div role="status" className={result.correct ? 'text-emerald-800' : 'text-amber-900'}>
+      {result.retry ? (
+        <div className="space-y-1">
+          <p><strong>Not quite. Try again.</strong></p>
+          {/* The typed prompt already carries the first letters; do not
+              repeat the hint underneath the one retry message. */}
+          {result.hint && !question.prompt.includes(result.hint) && <p>{result.hint}</p>}
+        </div>
+      ) : result.correct ? (
+        <div className="space-y-1">
+          <p><strong>{result.withHelp ? '✓ Correct with help' : '✓ Correct'}</strong></p>
+          {result.spelling && shownAnswer && <p>Your answer: {shownAnswer}</p>}
+          {result.reason && <p>{result.reason}</p>}
+          {result.meaning && <p><span className="font-semibold">Meaning: </span>{result.meaning}</p>}
+          {result.example && (
+            <p><span className="font-semibold">Example: </span>
+              {result.word
+                ? <ExampleWithWord example={result.example} word={result.word} />
+                : result.example}
+            </p>
+          )}
+          {result.pattern && <p><span className="font-semibold">Pattern: </span>({result.pattern})</p>}
+        </div>
+      ) : (
+        <div className="space-y-1">
+          <p><strong>Not quite.</strong></p>
+          {!question.options && shownAnswer && <p>Your answer: {shownAnswer}</p>}
+          {correctText && (
+            <p>
+              <span className="font-semibold">Correct: </span>
+              {result.correctSentence
+                ? <DiffSentence original={result.answerSentence || shownAnswer} corrected={result.correctSentence} />
+                : result.correctAnswer}
+            </p>
+          )}
+          {result.reason && <p>{result.reason}</p>}
+          {result.whyNot && <p>{result.whyNot}</p>}
+          {result.meaning && <p><span className="font-semibold">Meaning: </span>{result.meaning}</p>}
+          {result.example && (
+            <p><span className="font-semibold">Example: </span>
+              {result.word
+                ? <ExampleWithWord example={result.example} word={result.word} />
+                : result.example}
+            </p>
+          )}
+          {result.pattern && <p><span className="font-semibold">Pattern: </span>({result.pattern})</p>}
+          <NextItemButton id={question.id} />
+        </div>
+      )}
+      {result.addedToReview && <p className="mt-1 text-stone-600">I added this to your Review cards so you can practise it again.</p>}
+    </div>}
+    {/* Saving is quiet and belongs below the feedback, not beside Check. */}
+    <SavedTick saved={savedAt} saving={busy} />
     {error && <p role="alert" className="text-red-700">{error}</p>}
   </div>;
 }
@@ -262,7 +430,7 @@ export default function VocabularyPractice({
   sentencePractice?: SentencePracticeByItem;
 }) {
   const steps = ['Words', 'Match', 'Complete the text', 'Choose the verb', 'Word forms', 'Type the word', 'Your sentences'];
-  const groups: Question[][] = [[], exercises.match.words.map(q => ({ id: q.id, prompt: q.word, options: exercises.match.meanings })), exercises.text.items.map(q => ({ id: q.id, prompt: `Gap ${q.gap}`, options: exercises.text.wordBox })), exercises.chooseVerb.map(q => ({ id: q.id, prompt: q.question, options: q.options })), exercises.wordForms.map(q => ({ id: q.id, prompt: q.question, options: q.options })), exercises.typeTheWord.items.map(q => ({ id: q.id, prompt: `${q.meaning} (${q.hint})` }))];
+  const groups: Question[][] = [[], exercises.match.words.map(q => ({ id: q.id, prompt: q.word, options: exercises.match.meanings, word: q.word, example: q.example })), exercises.text.items.map(q => ({ id: q.id, prompt: `Gap ${q.gap}`, options: exercises.text.wordBox })), exercises.chooseVerb.map(q => ({ id: q.id, prompt: q.question, options: q.options })), exercises.wordForms.map(q => ({ id: q.id, prompt: q.question, options: q.options })), exercises.typeTheWord.items.map(q => ({ id: q.id, prompt: `${q.meaning} (${q.hint})` }))];
 
   // The inline gap text needs every bank item to have its marker in the body.
   const gapTextReady = useMemo(

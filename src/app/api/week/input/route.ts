@@ -4,6 +4,7 @@ import { readStoredCurrentWeek } from '@/lib/curriculum/stored-current-week';
 import { createAdminSupabase } from '@/utils/supabase/admin';
 import { loadLearnerWeek } from '@/lib/curriculum/learner-week';
 import { loadPlayableTrialAudio } from '@/lib/curriculum/load-listening-audio';
+import { isFinalInputAttempt } from '@/lib/curriculum/input-attempts.mjs';
 
 /** Save completion only after every question has a saved, server-checked answer. */
 export async function POST(request: Request) {
@@ -31,7 +32,7 @@ export async function POST(request: Request) {
   // Read the actual answers recorded by /mark, not placeholder answers or a
   // completion count from the browser. Wrong answers count as checked too.
   const { data: answers, error: readError } = await client.from('week_input_answers')
-    .select('item_id')
+    .select('item_id, correct, created_at, updated_at')
     .eq('user_id', user.id)
     .eq('week_number', weekNumber)
     .eq('skill', body.skill);
@@ -39,7 +40,9 @@ export async function POST(request: Request) {
     console.error('[input] Could not read checked answers:', readError);
     return NextResponse.json({ error: 'We could not save your answers. Please try again.' }, { status: 503 });
   }
-  const checked = new Set((answers ?? []).map((answer) => answer.item_id as string));
+  const checked = new Set((answers ?? [])
+    .filter((answer) => isFinalInputAttempt(answer))
+    .map((answer) => answer.item_id as string));
   if (!task.questions.every((question) => checked.has(question.id))) {
     return NextResponse.json({ error: 'Please check every answer first.' }, { status: 400 });
   }

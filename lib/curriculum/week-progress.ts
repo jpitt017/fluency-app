@@ -3,6 +3,7 @@ import details from '../../supabase-b1-b2/content/curriculum/weeks-01-04-details
 import { createServerSupabase } from '@/utils/supabase/server';
 import { practicePlan } from './week-practice-plan';
 import { makeWeekProgress } from './week-progress-shape.mjs';
+import { isFinalInputAttempt } from './input-attempts.mjs';
 
 export type WeekTaskKey = 'grammar' | 'vocabulary' | 'reading' | 'listening' | 'speaking' | 'writing';
 export type WeekTaskProgress = { done: boolean; itemsAnswered: number; minutes: number };
@@ -33,10 +34,10 @@ export async function loadWeekProgress(userId: string | null, week: number): Pro
       speakingAttemptResult,
       writingResult,
     ] = await Promise.all([
-      client.from('week_grammar_attempts').select('item_id').eq('user_id', userId).eq('week_number', week),
-      client.from('week_vocabulary_attempts').select('item_id').eq('user_id', userId).eq('week_number', week),
+      client.from('week_grammar_attempts').select('item_id, correct').eq('user_id', userId).eq('week_number', week),
+      client.from('week_vocabulary_attempts').select('item_id, correct').eq('user_id', userId).eq('week_number', week),
       client.from('week_input_submissions').select('skill').eq('user_id', userId).eq('week_number', week),
-      client.from('week_input_answers').select('skill,item_id').eq('user_id', userId).eq('week_number', week),
+      client.from('week_input_answers').select('skill, item_id, correct, created_at, updated_at').eq('user_id', userId).eq('week_number', week),
       client.from('week_output_submissions').select('skill').eq('user_id', userId).eq('week_number', week),
       client.from('week_speaking_takes').select('kind,status').eq('user_id', userId).eq('week_number', week),
       client.from('week_speaking_attempts').select('first_recording_path,second_recording_path').eq('user_id', userId).eq('week_number', week),
@@ -57,18 +58,33 @@ export async function loadWeekProgress(userId: string | null, week: number): Pro
     const vocabularyQuestions = practicePlan('vocabulary', week)?.items.filter((item) => item.counted) ?? [];
     const grammarTotal = grammarQuestions.length;
     const vocabularyTotal = vocabularyQuestions.length;
+    // A first wrong try is saved so the learner can retry, but it is not a
+    // finished answer. An item counts once it is correct or has had two tries.
+    const finishedPracticeIds = (rows: { item_id?: unknown; correct?: unknown }[]) => {
+      const byItem = new Map<string, boolean[]>();
+      for (const row of rows) {
+        if (typeof row.item_id !== 'string' || typeof row.correct !== 'boolean') continue;
+        const marks = byItem.get(row.item_id) ?? [];
+        marks.push(row.correct);
+        byItem.set(row.item_id, marks);
+      }
+      return [...byItem]
+        .filter(([, marks]) => marks.some(Boolean) || marks.length >= 2)
+        .map(([id]) => id);
+    };
+    const inputAnswers = (inputAnswerResult.data ?? []).filter((row) => isFinalInputAttempt(row));
     const speakingTakes = (speakingTakeResult.data ?? []) as { kind: string; status: string }[];
     const legacySpeaking = (speakingAttemptResult.data ?? []) as { first_recording_path: string | null; second_recording_path: string | null }[];
     const keptRecordings = speakingTakes.filter((take) => ['first', 'retry'].includes(take.kind) && take.status === 'ready').length
       + legacySpeaking.reduce((count, row) => count + Number(Boolean(row.first_recording_path)) + Number(Boolean(row.second_recording_path)), 0);
 
     return makeWeekProgress({
-      grammarItemIds: (grammarResult.data ?? []).map((row) => row.item_id),
-      vocabularyItemIds: (vocabularyResult.data ?? []).map((row) => row.item_id),
+      grammarItemIds: finishedPracticeIds(grammarResult.data ?? []),
+      vocabularyItemIds: finishedPracticeIds(vocabularyResult.data ?? []),
       grammarQuestionIds: grammarQuestions.map((item) => item.id),
       vocabularyQuestionIds: vocabularyQuestions.map((item) => item.id),
       inputSubmissions: inputCompletionResult.data ?? [],
-      inputAnswers: inputAnswerResult.data ?? [],
+      inputAnswers,
       outputSubmissions: outputResult.data ?? [],
       speakingRecordings: keptRecordings,
       writingSubmissions: writingResult.data?.length ?? 0,

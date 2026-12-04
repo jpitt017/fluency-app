@@ -24,8 +24,28 @@ import { FinishSummary, SavedTick, type PracticeSummary } from './PracticeFeedba
 import { focusNextTask, usePracticeNavigation } from './usePracticeNavigation';
 import { ACTION_BUTTON_CLASS } from '@/lib/curriculum/week-tasks.mjs';
 import { usePendingChecks } from './usePendingChecks';
+import { ContractionText, DiffSentence, FormBox, NextItemButton, SayItBox, TryLabel } from './FeedbackBits';
+import type { PerfectFormBox } from '@/lib/curriculum/form-box';
 
-type Marked = { correct: boolean; nearly?: boolean; reason: string | null };
+type Marked = {
+  correct: boolean;
+  nearly?: boolean;
+  reason: string | null;
+  verdict?: 'correct' | 'nearly' | 'wrong' | 'retry';
+  retry?: boolean;
+  tries?: number;
+  maxTries?: number;
+  withHelp?: boolean;
+  answer?: string;
+  answerSentence?: string | null;
+  correctAnswer?: string | null;
+  correctSentence?: string | null;
+  whyNot?: string | null;
+  missingWord?: string | null;
+  extraWord?: string | null;
+  hint?: string | null;
+  formBox?: PerfectFormBox | null;
+};
 
 const NO_ANSWERS: Record<string, SavedAnswer> = {};
 
@@ -71,7 +91,7 @@ function Item({
   week: number;
   signedIn: boolean;
   /** The saved answer from the server, when there is one. */
-  saved?: Marked & { answer: string };
+  saved?: SavedAnswer;
   personal?: SentencePractice;
   largeOptions?: boolean;
   finishing?: boolean;
@@ -89,7 +109,13 @@ function Item({
     }
     return [saved.answer];
   });
-  const [marked, setMarked] = useState<Marked | null>(saved ? { correct: saved.correct, reason: saved.reason } : null);
+  const [tries, setTries] = useState(saved?.tries ?? 0);
+  const [marked, setMarked] = useState<Marked | null>(() => {
+    if (!saved) return null;
+    if (saved.correct) return { ...saved, verdict: 'correct' };
+    if ((saved.tries ?? 0) >= 2) return { ...saved, verdict: saved.reason ? 'wrong' : 'retry' };
+    return { correct: false, retry: true, reason: null, tries: saved.tries ?? 1, hint: saved.hint ?? null };
+  });
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [savedAt, setSavedAt] = useState(false);
@@ -112,16 +138,30 @@ function Item({
         signedIn={signedIn}
         rows={item.step === 'Use it' ? 3 : 2}
         initialAnswer={saved?.answer}
+        initialTries={saved?.tries ?? 0}
         freezeWhileChecking={largeOptions}
-        onChecked={(onTarget, answer) => {
+        sayIt={item.sayIt}
+        onChecked={(onTarget, answer, feedback) => {
           setSavedAt(true);
-          onMarked(item.id, { answer, correct: onTarget, reason: null });
+          onMarked(item.id, {
+            answer,
+            correct: onTarget,
+            reason: feedback?.reason ?? null,
+            tries: feedback?.tries,
+            withHelp: feedback?.withHelp,
+            correctAnswer: feedback?.corrected ?? null,
+            correctSentence: feedback?.corrected ?? null,
+            answerSentence: feedback?.answer ?? null,
+            whyNot: feedback?.whyNot ?? null,
+          });
         }}
       />
     );
   }
 
   const isChoice = item.options.length > 0;
+  const resolved = Boolean(marked && !marked.retry && (marked.correct || (marked.tries ?? tries) >= 2));
+  const shownAnswer = marked?.answer ?? saved?.answer ?? (item.blankCount > 1 ? answer.join(' ... ') : answer[0]);
 
   async function check() {
     setError('');
@@ -142,12 +182,21 @@ function Item({
         return;
       }
       setMarked(data);
+      setTries(data.tries ?? 1);
       setSavedAt(true);
-      onMarked(item.id, {
-        answer: Array.isArray(value) ? value.join(' ... ') : value,
-        correct: data.correct,
-        reason: data.reason,
-      });
+      if (!data.retry) {
+        onMarked(item.id, {
+          answer: Array.isArray(value) ? value.join(' ... ') : value,
+          correct: data.correct,
+          reason: data.reason,
+          tries: data.tries,
+          withHelp: data.withHelp,
+          correctAnswer: data.correctAnswer,
+          correctSentence: data.correctSentence,
+          answerSentence: data.answerSentence,
+          whyNot: data.whyNot,
+        });
+      }
     } catch (err) {
       console.error('[grammar] check failed:', err);
       setError('We could not check your answer. Please try again.');
@@ -157,9 +206,14 @@ function Item({
     }
   }
 
+  const correctText = marked?.correctSentence || marked?.correctAnswer || null;
+  const typed = !isChoice;
+
   return (
     <div className="space-y-2 rounded-xl bg-stone-50 p-4">
-      <p id={`${item.id}-prompt`} className="font-medium">{item.prompt}</p>
+      <p id={`${item.id}-prompt`} className="font-medium">
+        <ContractionText text={item.prompt} sayIt={item.sayIt} />
+      </p>
       {isChoice ? (
         <div
           role={largeOptions ? 'radiogroup' : undefined}
@@ -181,7 +235,7 @@ function Item({
                   setSavedAt(false);
                 }}
               />
-              {option}
+              <ContractionText text={option} sayIt={item.sayIt} />
             </label>
           ))}
         </div>
@@ -210,18 +264,49 @@ function Item({
       <div className="flex flex-wrap items-center gap-3">
         <button
           type="button"
-          disabled={!signedIn || busy || finishing || answer.every((part) => !part.trim())}
+          disabled={!signedIn || busy || finishing || answer.every((part) => !part.trim()) || resolved}
           onClick={check}
           className="rounded-lg bg-indigo-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
         >
           {busy ? 'Checking…' : 'Check'}
         </button>
+        {!marked?.correct && tries < 2 && <TryLabel tries={tries + 1} />}
         <SavedTick saved={savedAt} error={error || undefined} saving={busy} />
       </div>
       {marked && (
         <div role="status" className={marked.correct ? 'text-emerald-800' : 'text-amber-900'}>
-          <strong>{marked.correct ? 'Correct! ' : marked.nearly ? '' : 'Not quite. '}</strong>
-          {marked.reason}
+          {marked.retry ? (
+            <div className="space-y-1">
+              <p><strong>Not quite. Try again.</strong></p>
+              {marked.hint && <p className="text-sm">{marked.hint}</p>}
+            </div>
+          ) : marked.correct ? (
+            <div className="space-y-1">
+              <p><strong>{marked.withHelp ? 'Correct with help!' : 'Correct! '}</strong></p>
+              {typed && correctText && <p>Full sentence: {correctText}</p>}
+              {marked.reason && <p>{marked.reason}</p>}
+              {marked.formBox && <FormBox formBox={marked.formBox} />}
+            </div>
+          ) : (
+            <div className="space-y-1">
+              <p>
+                <strong>{marked.nearly ? 'Nearly! ' : 'Not quite. '}</strong>
+                {marked.missingWord && <>You missed one word: <strong>{marked.missingWord}</strong>.</>}
+                {marked.extraWord && <>You added one word: <strong>{marked.extraWord}</strong>.</>}
+              </p>
+              {typed && shownAnswer && <p>You wrote: {shownAnswer}</p>}
+              {correctText && (
+                <p>
+                  <span className="font-semibold">Correct: </span>
+                  <DiffSentence original={marked.answerSentence || shownAnswer || ''} corrected={correctText} />
+                </p>
+              )}
+              {marked.reason && <p>{marked.reason}</p>}
+              {marked.whyNot && <p>{marked.whyNot}</p>}
+              {marked.formBox && <FormBox formBox={marked.formBox} />}
+              <NextItemButton id={item.id} />
+            </div>
+          )}
         </div>
       )}
       {error && (
@@ -379,7 +464,10 @@ export default function GrammarPractice({
         />
       )}
       {current.title === 'See it' && (
-        <p ref={examplesRef} id="grammar-examples" tabIndex={-1} className="scroll-mt-20 whitespace-pre-line rounded-xl bg-indigo-50 p-4 text-sm leading-7">{grammar.notice}</p>
+        <div className="space-y-3">
+          <p ref={examplesRef} id="grammar-examples" tabIndex={-1} className="scroll-mt-20 whitespace-pre-line rounded-xl bg-indigo-50 p-4 text-sm leading-7">{grammar.notice}</p>
+          <SayItBox entries={grammar.sayIt} />
+        </div>
       )}
       {current.title === 'Use it' && grammar.useItModel && (
         <div className="rounded-xl bg-indigo-50 p-4 text-sm leading-7">
