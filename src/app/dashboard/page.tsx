@@ -5,7 +5,7 @@ import { loadDashboard, loadHeaderSummary, loadObservabilitySummary, loadReviewQ
 import AiUsageDisclosure from '@/components/b1b2/AiUsageDisclosure';
 import RefreshCurrentWeekOnVisit from '@/components/b1b2/RefreshCurrentWeekOnVisit';
 import { currentLearnerWeek } from '@/lib/curriculum/current-week';
-import { canViewWeek, clampToReadyWeek, isStaffRole } from '@/lib/curriculum/week-content-status';
+import { canViewWeek, clampToLearnerVisibleWeek, isStaffRole } from '@/lib/curriculum/week-content-status';
 import { learnerWeekFromParam, loadSyllabusContent } from '@/lib/curriculum/syllabus';
 import { loadWeekProgress } from '@/lib/curriculum/week-progress';
 
@@ -28,7 +28,7 @@ export default async function DashboardPage({ searchParams }: DashboardProps) {
   ]);
   const staff = isStaffRole(summary.role);
   const requestedWeek = param && (summary.role === 'admin' || !summary.signedIn) ? learnerWeekFromParam(param) : currentWeek;
-  const weekNumber = canViewWeek(summary.role, requestedWeek) ? requestedWeek : clampToReadyWeek(requestedWeek);
+  const weekNumber = canViewWeek(summary.role, requestedWeek) ? requestedWeek : clampToLearnerVisibleWeek(requestedWeek);
   const syllabus = await loadSyllabusContent(weekNumber);
   if (data.userId) await ensureWeeklyPracticeSummary(weekNumber);
   const [review, weekProgress] = await Promise.all([

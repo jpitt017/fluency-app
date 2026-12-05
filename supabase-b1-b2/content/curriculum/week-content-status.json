@@ -1,10 +1,10 @@
 {
   "version": 1,
   "weeks": [
-    { "week": 1, "status": "draft" },
-    { "week": 2, "status": "draft" },
-    { "week": 3, "status": "draft" },
-    { "week": 4, "status": "draft" },
+    { "week": 1, "status": "pilot" },
+    { "week": 2, "status": "pilot" },
+    { "week": 3, "status": "pilot" },
+    { "week": 4, "status": "pilot" },
     { "week": 5, "status": "draft" },
     { "week": 6, "status": "draft" },
     { "week": 7, "status": "draft" },

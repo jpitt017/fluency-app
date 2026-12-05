@@ -157,7 +157,8 @@ all questions.
 
 - Follow [`docs/WEEK_CONTENT_CHECKLIST.md`](docs/WEEK_CONTENT_CHECKLIST.md) for
   course-content completeness and learner visibility. No week may be marked
-  `ready` unless `node scripts/check-week-content.mjs` passes for it; draft
+  `ready` unless `node scripts/check-week-content.mjs` passes for it; pilot
+  weeks are learner-visible and report gaps as warnings; draft
   weeks stay hidden from learner routes.
 - Read the Next.js guidance block below before writing app code; this Next.js
   version differs from most training data.

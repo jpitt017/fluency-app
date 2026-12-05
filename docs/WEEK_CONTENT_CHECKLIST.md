@@ -3,10 +3,11 @@
 This is the authoring and learner-visibility checklist for **all 32 weeks**.
 The machine-readable status for each week is
 [`week-content-status.json`](../supabase-b1-b2/content/curriculum/week-content-status.json):
-Weeks 1–4 are marked `ready`; Weeks 5–32 are `draft`. A status is not proof of
-completeness: **a week may not be made ready for learners unless the week-content
-CI check passes for it.** The check fails a ready week with any missing item and
-lists draft gaps as warnings. It does not repair or waive missing content.
+Weeks 1–4 are marked `pilot` and remain visible to learners while their gaps
+are tracked as CI warnings; Weeks 5–32 are `draft`. A status is not proof of
+completeness: `ready` is reserved for verified weeks. The check fails a ready
+week with any missing item and lists pilot and draft gaps as warnings. It does
+not repair or waive missing content.
 
 Run it locally with:
 
@@ -18,7 +19,7 @@ It writes `.arena-work/week-content-report.md`; CI attaches the same report as
 the `week-content-report` artifact and copies the complete report into the job
 summary. Each finding includes a week, checklist section, authored item ID (or
 stable `W<n>-…` ID when a whole section has not yet been authored), and a short
-reason. A ready-week finding is a CI failure; a draft-week finding is a warning.
+reason. A ready-week finding is a CI failure; pilot/draft findings are warnings.
 
 ## Weeks 1–4: authored content inventory
 
@@ -46,7 +47,7 @@ writing/speaking rubric and checkpoint material is in
 | Speaking | Each week has a four-turn conversation map with partner prompt, learner task, and follow-up, in addition to the speaking prompt, cue card, phrase bank, model, and practice guidance. | Four complete turns are required. |
 | Cambridge writing frame | Weekly planning frames and the checkpoint writing prompts/conditions are authored in the details and assessment documents. | The weekly frame must contain four usable prompts; the detail validator covers the Cambridge checkpoint blueprint and conditions. |
 | Rewrite evaluation | Grammar practice includes Rewrite items; the existing Rewrite evaluation regression suite is run by the gate. | A missing Rewrite item or failing evaluation is reported and blocks ready status. |
-| Natural-speed audio | Audio-generation and speaking/listening notes describe the intended natural pace. A note or speed-control feature is not itself a delivered recording. Unapproved listening trials remain unreleased; this check never changes or probes live audio state. | Requires a linked natural-speed speaking recording asset. No live release action is part of this check. |
+| Natural-speed audio | Audio-generation and speaking/listening notes describe the intended natural pace. A note or speed-control feature is not itself a delivered recording. Unapproved listening trials remain unreleased; this check never changes or probes live audio state. | Pending dependency B4; report as pending work, not a readiness failure. No live release action is part of the check. |
 
 The report is the source of truth for exact outstanding IDs. In particular, do
 not remove or relax a check to make Weeks 1–4 pass: add the missing authored
@@ -54,16 +55,16 @@ content, then rerun the same gate.
 
 ## Status policy and learner access
 
-- `ready` is the only status learner routes may display. It is also the only
-  status used for learner-facing dashboard selection, Review week context, and
-  week-specific Labs.
+- `pilot` and `ready` weeks are visible to learners and count in learner-facing
+  Dashboard, Review, Labs, and week-page selection. Pilot gaps are warnings;
+  ready-week gaps fail CI.
 - `draft` weeks are invisible to learner accounts and guests: draft week URLs
-  return not-found, and a learner's current week is clamped to the latest ready
+  return not-found, and learner navigation is clamped to the latest pilot/ready
   week. Teacher- and admin-role accounts can inspect drafts.
-- Every week remains `draft` until its checklist is complete and this check
-  passes. Weeks 1–4 currently have unresolved checklist gaps, so none are marked
-  ready; Weeks 5–32 remain drafts pending authoring and review. Adding a syllabus
-  theme alone does not make a week available.
+- Weeks 1–4 are `pilot` for the learner pilot; Weeks 5–32 remain `draft` pending
+  post-pilot authoring. After the outstanding pilot content is written and
+  verified, Weeks 1–4 can move to `ready`, making any new gap a CI failure.
+  Adding a syllabus theme alone does not make a week available.
 - The readiness status is bundled application content; it does not require a
   database migration. Do not change a live audio release flag as part of a
   content-readiness check.

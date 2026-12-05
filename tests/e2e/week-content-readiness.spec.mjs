@@ -6,7 +6,7 @@ import { signInExistingLearner } from './helpers/reading-gate.mjs';
 const url = process.env.E2E_SUPABASE_URL;
 const key = process.env.E2E_SUPABASE_SERVICE_ROLE_KEY;
 
-test('draft week pages, Review and Labs are hidden from learners but available to staff', async ({ page }) => {
+test('pilot weeks remain learner-visible while draft weeks are staff-only', async ({ page }) => {
   test.skip(!url || !key, 'This access test needs a confirmed learner in the isolated E2E project');
   test.setTimeout(120_000);
   const admin = createClient(url, key, { auth: { persistSession: false } });
@@ -20,8 +20,8 @@ test('draft week pages, Review and Labs are hidden from learners but available t
       const response = await page.goto(path);
       expect(response?.status(), `learner must not access ${path}`).toBe(404);
     }
-    const unverifiedWeek = await page.goto('/week/4');
-    expect(unverifiedWeek?.status()).toBe(404);
+    const pilotWeek = await page.goto('/week/4');
+    expect(pilotWeek?.status()).toBe(200);
 
     const teacherRole = await admin.from('profiles').update({ role: 'teacher' }).eq('id', user.id).select('id').single();
     if (teacherRole.error) throw teacherRole.error;

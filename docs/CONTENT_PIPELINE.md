@@ -164,7 +164,7 @@ The source documents retain their human-review labels (for example, “pilot
 draft — pending second-teacher review”). Learner visibility is controlled
 separately by
 [`week-content-status.json`](../supabase-b1-b2/content/curriculum/week-content-status.json):
-only a week marked `ready` is available to learners, and a week must not be
+a week marked `pilot` or `ready` is available to learners; a week must not be
 marked ready unless the complete checklist and CI audit pass. See
 [`docs/WEEK_CONTENT_CHECKLIST.md`](WEEK_CONTENT_CHECKLIST.md) for the complete
 content inventory, the 32-week status policy, and the report workflow. The item
@@ -223,8 +223,10 @@ Placement answers are checked server-side with `SUPABASE_SERVICE_ROLE_KEY`;
 
 Use [`WEEK_CONTENT_CHECKLIST.md`](WEEK_CONTENT_CHECKLIST.md) as the authoring
 contract. [`week-content-status.json`](../supabase-b1-b2/content/curriculum/week-content-status.json)
-classifies every syllabus week as `ready` or `draft`; a week must stay draft
-until the content check passes. Run:
+classifies every syllabus week as `ready`, `pilot`, or `draft`. Pilot is
+learner-visible while gaps warn; a week must stay draft until it is approved for
+learner use. A week moves from pilot to ready only after its checklist passes.
+Run:
 
 ```bash
 npm run check:week-content
@@ -233,11 +235,12 @@ npm run check:week-content
 The single CI gate calls the existing vocabulary-example check,
 `validate:details`, and the target/reason and Rewrite regression tests, then
 writes an itemized report. CI publishes it as an artifact and job summary. A
-missing item in a `ready` week fails the gate; a gap in a `draft` week is an
-explicit warning. Do not downgrade, bypass, or weaken an existing validator to
-clear a readiness failure.
+missing item in a `ready` week fails the gate; gaps in `pilot` and `draft`
+weeks are explicit warnings. Do not downgrade, bypass, or weaken an existing
+validator to clear a readiness failure.
 
-Learner-facing dashboard/week/Review/Labs routes only serve ready weeks. Draft
+Learner-facing dashboard/week/Review/Labs routes serve `pilot` and `ready`
+weeks. Draft
 URLs return not-found for learners and guests; teacher- and admin-role
 accounts may inspect draft weeks. The route guard is driven by the bundled status manifest, not live SQL,
 so this feature needs no migration. The status manifest never releases audio;

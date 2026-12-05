@@ -5,7 +5,7 @@ import { loadDashboard, loadHeaderSummary, loadReviewQueue } from '@/lib/b1b2/da
 import { SESSION_MINUTES } from '@/lib/b1b2/review-queue.mjs';
 import { currentLearnerWeek } from '@/lib/curriculum/current-week';
 import { learnerWeekFromParam, loadSyllabusContent } from '@/lib/curriculum/syllabus';
-import { canViewWeek, clampToReadyWeek } from '@/lib/curriculum/week-content-status';
+import { canViewWeek, clampToLearnerVisibleWeek } from '@/lib/curriculum/week-content-status';
 import { notFound } from 'next/navigation';
 import RefreshCurrentWeekOnVisit from '@/components/b1b2/RefreshCurrentWeekOnVisit';
 
@@ -18,7 +18,7 @@ export default async function AdaptiveReviewPage({ searchParams }: ReviewProps) 
   const requestedWeek = weekParam ? learnerWeekFromParam(weekParam) : await currentLearnerWeek();
   const { role } = await loadHeaderSummary();
   if (weekParam && !canViewWeek(role, requestedWeek)) notFound();
-  const weekNumber = canViewWeek(role, requestedWeek) ? requestedWeek : clampToReadyWeek(requestedWeek);
+  const weekNumber = canViewWeek(role, requestedWeek) ? requestedWeek : clampToLearnerVisibleWeek(requestedWeek);
   const [{ queue, signedIn, totalDue }, { telemetry }, syllabusContent] = await Promise.all([
     loadReviewQueue(),
     loadDashboard(),

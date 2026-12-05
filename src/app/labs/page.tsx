@@ -12,7 +12,7 @@ import { loadWeekSpeakingSupport, speakingSupportConfig } from '@/lib/curriculum
 import { loadLearnerWeek } from '@/lib/curriculum/learner-week';
 import { currentLearnerWeek } from '@/lib/curriculum/current-week';
 import { learnerWeekFromParam, phaseForWeek } from '@/lib/curriculum/syllabus';
-import { canViewWeek, clampToReadyWeek } from '@/lib/curriculum/week-content-status';
+import { canViewWeek, clampToLearnerVisibleWeek } from '@/lib/curriculum/week-content-status';
 import { grammarWritingIdeas, loadWeekSentencePractice } from '@/lib/curriculum/week-sentence-practice';
 import {
   plainGrammarTargetsForWeek,
@@ -28,7 +28,7 @@ export default async function LabsPage({ searchParams }: LabsProps) {
   const weekParam = (await searchParams).week;
   const requestedWeek = weekParam ? learnerWeekFromParam(weekParam) : await currentLearnerWeek();
   if (weekParam && !canViewWeek(viewer.role, requestedWeek)) notFound();
-  const weekNumber = canViewWeek(viewer.role, requestedWeek) ? requestedWeek : clampToReadyWeek(requestedWeek);
+  const weekNumber = canViewWeek(viewer.role, requestedWeek) ? requestedWeek : clampToLearnerVisibleWeek(requestedWeek);
   // The current week's pronunciation clips also belong in free practice. Keep
   // writing/speaking free unless the learner opened a specific weekly task.
   const pronunciationWeek = await loadLearnerWeek(weekNumber);

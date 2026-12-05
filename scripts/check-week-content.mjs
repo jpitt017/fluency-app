@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
  * Whole-course readiness gate. A ready week must satisfy the authored-content
- * checklist; draft weeks are reported as warnings so authors can see the work
- * remaining without blocking unrelated course development.
+ * checklist; pilot and draft gaps are reported as warnings so authors can see
+ * remaining work without blocking the learner pilot or unrelated development.
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -39,6 +39,10 @@ const CHECKLIST_SECTIONS = [
 
 function addMissing(missing, week, section, itemId, detail) {
   missing.push({ week, section, itemId: itemId || `W${week}-section`, detail });
+}
+
+function addPending(pending, week, section, itemId, dependency, detail) {
+  pending.push({ week, section, itemId: itemId || `W${week}-section`, dependency, detail });
 }
 
 function checkItemReason(item, week, section, missing) {
@@ -92,6 +96,7 @@ function checkAnsweredItem(item, week, section, missing, { requireAccepted = fal
 /** Audit an already-loaded course bundle; exported for fast unit tests. */
 export function auditWeekContent({ syllabus, statuses, details, vocabulary, reading, listening, writingSupport, speakingSupport, vocabReview, vocabSentences, inputReasons }) {
   const missing = [];
+  const pending = [];
   const errors = [];
   const statusRows = Array.isArray(statuses?.weeks) ? statuses.weeks : [];
   const syllabusWeeks = Array.isArray(syllabus?.weeks) ? syllabus.weeks : [];
@@ -99,7 +104,7 @@ export function auditWeekContent({ syllabus, statuses, details, vocabulary, read
   const seen = new Set();
 
   for (const row of statusRows) {
-    if (!Number.isInteger(row?.week) || !['ready', 'draft'].includes(row?.status)) {
+    if (!Number.isInteger(row?.week) || !['ready', 'pilot', 'draft'].includes(row?.status)) {
       errors.push(`Invalid week-content status row: ${JSON.stringify(row)}`);
       continue;
     }
@@ -107,7 +112,7 @@ export function auditWeekContent({ syllabus, statuses, details, vocabulary, read
     if (seen.has(row.week)) errors.push(`Duplicate status for week ${row.week}`);
     seen.add(row.week);
   }
-  for (const week of knownWeeks) if (!seen.has(week)) errors.push(`Week ${week} has no ready/draft status`);
+  for (const week of knownWeeks) if (!seen.has(week)) errors.push(`Week ${week} has no ready/pilot/draft status`);
   for (const week of seen) if (!knownWeeks.has(week)) errors.push(`Status exists for unknown week ${week}`);
 
   const detailWeeks = new Map((details?.weeks ?? []).map((week) => [week.number, week]));
@@ -263,11 +268,11 @@ export function auditWeekContent({ syllabus, statuses, details, vocabulary, read
       ...((speakingConfig?.modelParts ?? []).map((part) => part.audioUrl)),
     ].filter(hasText);
     const localAudioExists = audioCandidates.some((url) => url.startsWith('/') && existsSync(resolve(ROOT, `public${url}`)));
-    if (!localAudioExists) addMissing(missing, week, 'natural-speed audio', `W${week}-natural-audio`, 'no authored natural-speed speaking audio asset is linked; an unreleased trial does not count');
+    if (!localAudioExists) addPending(pending, week, 'natural-speed audio', `W${week}-natural-audio`, 'B4', 'awaiting the natural-speed audio work; an unreleased trial does not count');
 
   }
 
-  return { missing, errors, statuses: statusRows, knownWeeks: [...knownWeeks].sort((a, b) => a - b) };
+  return { missing, pending, errors, statuses: statusRows, knownWeeks: [...knownWeeks].sort((a, b) => a - b) };
 }
 
 export function hasReadyWeekFailures(audit, checkResults = []) {
@@ -280,16 +285,20 @@ export function hasReadyWeekFailures(audit, checkResults = []) {
 export function formatWeekContentReport(audit, checkResults = []) {
   const statusByWeek = new Map(audit.statuses.map(({ week, status }) => [week, status]));
   const ready = audit.knownWeeks.filter((week) => statusByWeek.get(week) === 'ready');
+  const pilot = audit.knownWeeks.filter((week) => statusByWeek.get(week) === 'pilot');
   const drafts = audit.knownWeeks.filter((week) => statusByWeek.get(week) === 'draft');
   const readyMissing = audit.missing.filter(({ week }) => statusByWeek.get(week) === 'ready');
+  const pilotMissing = audit.missing.filter(({ week }) => statusByWeek.get(week) === 'pilot');
   const draftMissing = audit.missing.filter(({ week }) => statusByWeek.get(week) === 'draft');
   const lines = [
     '# Week content readiness report',
     '',
     `Generated: ${new Date().toISOString()}`,
     '',
-    `- Ready weeks: ${ready.length}; missing checklist items: ${readyMissing.length}.`,
+    `- Ready weeks: ${ready.length}; missing checklist items (failures): ${readyMissing.length}.`,
+    `- Pilot weeks: ${pilot.length}; missing checklist items (warnings): ${pilotMissing.length}.`,
     `- Draft weeks: ${drafts.length}; missing checklist items (warnings): ${draftMissing.length}.`,
+    `- Pending dependencies (not failures): ${audit.pending.length}.`,
     `- Status/data errors: ${audit.errors.length}.`,
     '',
     '## Missing items by week, section and item ID',
@@ -299,9 +308,20 @@ export function formatWeekContentReport(audit, checkResults = []) {
   for (const week of audit.knownWeeks) {
     const weekMissing = audit.missing.filter((item) => item.week === week);
     if (!weekMissing.length) continue;
-    lines.push(`### Week ${week} — ${statusByWeek.get(week) ?? 'unclassified'}${statusByWeek.get(week) === 'draft' ? ' (warning)' : ''}`);
+    const status = statusByWeek.get(week) ?? 'unclassified';
+    lines.push(`### Week ${week} — ${status}${status === 'draft' || status === 'pilot' ? ' (warning)' : ''}`);
     for (const item of weekMissing) lines.push('- **' + item.section + '** · `' + item.itemId + '` — ' + item.detail);
     lines.push('');
+  }
+  if (audit.pending.length) {
+    lines.push('## Pending work (not failures)', '');
+    for (const week of audit.knownWeeks) {
+      const weekPending = audit.pending.filter((item) => item.week === week);
+      if (!weekPending.length) continue;
+      lines.push(`### Week ${week}`);
+      for (const item of weekPending) lines.push(`- **${item.section}** · \`${item.itemId}\` — pending: ${item.dependency}; ${item.detail}`);
+      lines.push('');
+    }
   }
   if (audit.errors.length) {
     lines.push('## Status/data errors', '', ...audit.errors.map((error) => `- ${error}`), '');
@@ -350,10 +370,13 @@ function runReusedChecks() {
 function writeSummary(report, reportPath, audit, checkResults) {
   const summaryPath = process.env.GITHUB_STEP_SUMMARY;
   if (!summaryPath) return;
-  const readyCount = audit.knownWeeks.filter((week) => audit.statuses.find((row) => row.week === week)?.status === 'ready').length;
-  const readyFailures = audit.missing.filter(({ week }) => audit.statuses.find((row) => row.week === week)?.status === 'ready').length;
-  const draftWarnings = audit.missing.filter(({ week }) => audit.statuses.find((row) => row.week === week)?.status === 'draft').length;
-  const overview = `## Week content check\n\n- Ready weeks: ${readyCount}\n- Missing ready-week items: ${readyFailures}\n- Draft warnings: ${draftWarnings}\n- Reused checks passed: ${checkResults.filter((check) => check.ok).length}/${checkResults.length}\n- Full report artifact: ${reportPath}\n\n`;
+  const countStatus = (status) => audit.knownWeeks.filter((week) => audit.statuses.find((row) => row.week === week)?.status === status).length;
+  const countMissing = (status) => audit.missing.filter(({ week }) => audit.statuses.find((row) => row.week === week)?.status === status).length;
+  const readyCount = countStatus('ready');
+  const readyFailures = countMissing('ready');
+  const pilotWarnings = countMissing('pilot');
+  const draftWarnings = countMissing('draft');
+  const overview = `## Week content check\n\n- Ready weeks: ${readyCount}\n- Missing ready-week items (failures): ${readyFailures}\n- Pilot warnings: ${pilotWarnings}\n- Draft warnings: ${draftWarnings}\n- Pending dependencies (not failures): ${audit.pending.length}\n- Reused checks passed: ${checkResults.filter((check) => check.ok).length}/${checkResults.length}\n- Full report artifact: ${reportPath}\n\n`;
   writeFileSync(summaryPath, `${overview}${report}`, { flag: 'a' });
 }
 
@@ -366,8 +389,10 @@ function run() {
   writeFileSync(reportPath, report);
   writeSummary(report, reportPath.replace(`${ROOT}/`, ''), audit, checkResults);
   console.log(`Week content report: ${reportPath}`);
-  console.log(`Ready weeks with missing items: ${audit.missing.filter(({ week }) => audit.statuses.find((row) => row.week === week)?.status === 'ready').length}`);
+  console.log(`Ready-week failures: ${audit.missing.filter(({ week }) => audit.statuses.find((row) => row.week === week)?.status === 'ready').length}`);
+  console.log(`Pilot warnings: ${audit.missing.filter(({ week }) => audit.statuses.find((row) => row.week === week)?.status === 'pilot').length}`);
   console.log(`Draft warnings: ${audit.missing.filter(({ week }) => audit.statuses.find((row) => row.week === week)?.status === 'draft').length}`);
+  console.log(`Pending dependencies (not failures): ${audit.pending.length}`);
   for (const check of checkResults) console.log(`${check.ok ? 'PASS' : 'FAIL'} ${check.label}`);
   if (audit.errors.length) for (const error of audit.errors) console.error(`ERROR ${error}`);
   if (hasReadyWeekFailures(audit, checkResults)) process.exitCode = 1;
