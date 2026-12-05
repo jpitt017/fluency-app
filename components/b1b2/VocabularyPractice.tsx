@@ -78,6 +78,10 @@ function sentenceForGap(body: string, gap: number): string {
   return sentences.find((part) => part.includes('_____')) ?? normalized;
 }
 
+function cleanTypeWordSentence(sentence: string): string {
+  return sentence.replace(/\s*\(=\s*[^)]+\)\s*$/, '').trim();
+}
+
 /** One short B1 instruction per step: what to do now, nothing else. */
 const STEP_INSTRUCTIONS = [
   'Read the new words for this week. Tap Listen to hear each one.',
@@ -85,7 +89,7 @@ const STEP_INSTRUCTIONS = [
   'Choose a word for each gap in the text.',
   'Choose the verb that fits the sentence.',
   'Choose the right form of the word.',
-  'Type the word that matches the meaning.',
+  'Complete the sentence. The first letters are given.',
   'Write your own sentences about your life.',
 ];
 
@@ -281,9 +285,9 @@ function PracticeQuestion({
   const prompt = (
     <span className="block">
       <span className="block font-medium">{question.prompt}</span>
-      {question.sentence && (
-        <span className="mt-1.5 block rounded-lg bg-white p-3 text-sm font-normal text-stone-900">
-          {question.sentence}
+      {question.meaning && (
+        <span className="mt-1 block text-sm font-normal text-stone-600">
+          ({question.meaning})
         </span>
       )}
       {question.example && question.word && (
@@ -511,9 +515,9 @@ export default function VocabularyPractice({
     exercises.wordForms.map((q) => ({ id: q.id, prompt: q.question, options: q.options })),
     exercises.typeTheWord.items.map((q) => ({
       id: q.id,
-      prompt: q.sentence ? q.meaning : `${q.meaning} (${q.hint})`,
+      prompt: q.sentence ? cleanTypeWordSentence(q.sentence) : `${q.meaning} (${q.hint})`,
       sentence: q.sentence,
-      meaning: q.meaning,
+      meaning: q.sentence ? q.meaning : undefined,
     })),
   ], [exercises]);
 
@@ -641,8 +645,8 @@ export default function VocabularyPractice({
           id: q.id,
           kind: 'type-word',
           stepTitle: 'Type the word',
-          prompt: q.meaning,
-          sentence: q.sentence,
+          prompt: q.sentence ? cleanTypeWordSentence(q.sentence) : q.meaning,
+          meaning: q.sentence ? q.meaning : undefined,
           hint: q.sentence ? undefined : q.hint,
         });
       }
@@ -786,7 +790,7 @@ export default function VocabularyPractice({
       onSelectStep={(stepIdx) => changeStep(stepIdx)}
     />
     <StepProgress current={step + 1} total={steps.length} label={steps[step]} headingRef={stepHeadingRef} />
-    <p className="text-sm text-stone-600">{STEP_INSTRUCTIONS[step]} This practice does not affect week unlocking.</p>
+    <p className="text-sm text-stone-600">{STEP_INSTRUCTIONS[step]}</p>
     {finishError && <p role="alert" className="text-sm text-red-700">{finishError}</p>}
     {displayedSummary && (
       <div className="space-y-3">
@@ -866,8 +870,7 @@ export default function VocabularyPractice({
     {step === 2 && !gapTextReady && <><p>{exercises.text.instruction}</p><p className="leading-7">{exercises.text.body}</p><p className="text-sm">Word box: {exercises.text.wordBox.join(' · ')}</p></>}
     {step === 5 && (
       <div className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-sm text-stone-600">{exercises.typeTheWord.instruction}</p>
+        <div className="flex flex-wrap items-center justify-end gap-2">
           <button
             type="button"
             aria-expanded={wordListOpen}

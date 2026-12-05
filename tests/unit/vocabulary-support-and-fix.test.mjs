@@ -207,3 +207,13 @@ test('fixPracticeAttempt marks deterministically without AI and records fix:<id>
   assert.match(wrongVocab.result.correctSentence, /take up/);
   assert.equal(attempts.week_vocabulary_attempts[0].item_id, 'fix:V1-R1');
 });
+
+test('Type the word uses one instruction across all weeks and removes week unlocking copy', () => {
+  const vocabComponent = read('components/b1b2/VocabularyPractice.tsx');
+  assert.doesNotMatch(vocabComponent, /does not affect week unlocking/i);
+  assert.match(vocabComponent, /Complete the sentence\. The first letters are given\./);
+  assert.doesNotMatch(vocabComponent, /exercises\.typeTheWord\.instruction/);
+  for (const week of bank.weeks) {
+    assert.equal(week.typeTheWord.instruction, 'Complete the sentence. The first letters are given.');
+  }
+});

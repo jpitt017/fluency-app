@@ -66,6 +66,13 @@ test('phone: step menu, missed-question note, touch targets, and sticky-header-c
   // Switching week tasks scrolls the opened task below the sticky header.
   await openWeekTask(page, 'vocabulary-practice');
   await expectClearOfStickyHeader(page, page.locator('#vocabulary-practice'));
+  const vocabulary = page.getByRole('region', { name: 'Vocabulary practice', exact: true });
+  await expect(vocabulary.getByText(/does not affect week unlocking/i)).toHaveCount(0);
+  await goToStep(vocabulary, 6);
+  await expect(vocabulary.getByText('Complete the sentence. The first letters are given.', { exact: true })).toHaveCount(1);
+  await expect(vocabulary.getByText('Type the word or phrase from its meaning.')).toHaveCount(0);
+  await expect(vocabulary.getByText('I want to t___ u_ yoga this year.', { exact: true })).toBeVisible();
+  await expect(vocabulary.getByText('(start a new hobby or activity)', { exact: true })).toBeVisible();
   await expectNoOverflow(page);
 });
 

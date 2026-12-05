@@ -168,7 +168,7 @@
         }
       ],
       "typeTheWord": {
-        "instruction": "Type the word or phrase from its meaning. The first letters are given.",
+        "instruction": "Complete the sentence. The first letters are given.",
         "items": [
           {
             "id": "V1-R1",
@@ -384,7 +384,7 @@
         }
       ],
       "typeTheWord": {
-        "instruction": "Type the word or phrase from its meaning. The first letters are given.",
+        "instruction": "Complete the sentence. The first letters are given.",
         "items": [
           {
             "id": "V2-R1",
@@ -597,7 +597,7 @@
         }
       ],
       "typeTheWord": {
-        "instruction": "Type the word or phrase from its meaning. The first letters are given.",
+        "instruction": "Complete the sentence. The first letters are given.",
         "items": [
           {
             "id": "V3-R1",
@@ -808,7 +808,7 @@
         }
       ],
       "typeTheWord": {
-        "instruction": "Type the word or phrase from its meaning. The first letters are given.",
+        "instruction": "Complete the sentence. The first letters are given.",
         "items": [
           {
             "id": "V4-R1",

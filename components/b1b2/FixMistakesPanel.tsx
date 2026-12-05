@@ -134,7 +134,7 @@ export default function FixMistakesPanel({
           <p className="rounded-lg bg-white p-3 text-sm text-stone-800">{current.sentence}</p>
         )}
         {current.meaning && (
-          <p className="text-sm text-stone-700">Meaning: {current.meaning}</p>
+          <p className="text-sm text-stone-600">({current.meaning})</p>
         )}
         {current.hint && (
           <p className="text-sm text-stone-600">Letters: {current.hint}</p>
