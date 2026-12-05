@@ -90,6 +90,14 @@ begin
     -- cover it like any other row here.
     execute 'insert into public.week_input_answers(user_id,week_number,skill,item_id,answer,correct) values ($1,1,''listening'',''gloss-1-1'',''suddenly understood'',true)' using u;
   end if;
+  -- 0090: a draft belongs to the account like any other learner row. Without a
+  -- fixture here the coverage sweep below would reject the new table, which is
+  -- the point: every learner-owned table must be exercised by this test.
+  if to_regclass('public.writing_drafts') is not null then
+    execute 'insert into public.writing_drafts(user_id,week_number,source,text) values ($1,4,''week'',''a saved draft'')' using u;
+    execute 'insert into public.writing_drafts(user_id,week_number,source,text) values ($1,NULL,'''',''free draft'')' using u;
+    execute 'insert into public.writing_drafts(user_id,week_number,source,text) values ($1,4,''week'',''another learner keeps this'')' using other_user;
+  end if;
   -- Fail if schema gains a learner-owned table for which this test has no fixture.
   for t in select c.table_name from information_schema.columns c join information_schema.tables tb using (table_schema,table_name)
     where c.table_schema='public' and c.column_name='user_id' and tb.table_type='BASE TABLE' loop
@@ -122,6 +130,10 @@ begin
   end loop;
   if not exists (select 1 from public.week_sentence_practice where user_id=other_user and first_answer='other learner') then
     raise exception 'Deleting one learner removed another learner’s sentence';
+  end if;
+  if to_regclass('public.writing_drafts') is not null
+     and not exists (select 1 from public.writing_drafts where user_id=other_user and text='another learner keeps this') then
+    raise exception 'Deleting one learner removed another learner’s draft';
   end if;
   if not exists (select 1 from public.profiles where id=u and role='learner' and xp_total=0 and longest_streak=0 and placement_result is null and not onboarding_completed) then raise exception 'Profile not reset'; end if;
   if not (public.verify_delete_my_learning_data_coverage()->>'covered')::boolean then raise exception 'Coverage check failed: %',public.verify_delete_my_learning_data_coverage(); end if;
