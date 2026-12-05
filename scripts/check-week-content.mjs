@@ -1,0 +1,377 @@
+#!/usr/bin/env node
+/**
+ * Whole-course readiness gate. A ready week must satisfy the authored-content
+ * checklist; draft weeks are reported as warnings so authors can see the work
+ * remaining without blocking unrelated course development.
+ */
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const CURRICULUM = resolve(ROOT, 'supabase-b1-b2/content/curriculum');
+const DEFAULT_REPORT = resolve(ROOT, '.arena-work/week-content-report.md');
+const loadJson = (name) => JSON.parse(readFileSync(resolve(CURRICULUM, name), 'utf8'));
+const words = (value) => typeof value === 'string' ? value.trim().split(/\s+/).filter(Boolean).length : 0;
+const hasText = (value) => typeof value === 'string' && value.trim().length > 0;
+
+const CHECKLIST_SECTIONS = [
+  'grammar sayIt',
+  'grammar whyNot',
+  'grammar ruleExamples',
+  'Spanish collocation contrasts',
+  'vocabulary match examples',
+  'reading and listening glosses',
+  'reading and listening gloss-check reasons',
+  'vocabulary gap-fill examples and useful patterns',
+  'authored Type-the-word sentences',
+  'item reasons of at least eight words',
+  'accepted answers consistent with reasons and exclusions',
+  'perfect-tense form boxes',
+  'yourSentence onTargetWhen targets',
+  'writing phrase / paragraph / example entries',
+  'four speaking parts',
+  'Cambridge writing frame',
+  'Rewrite evaluation cases',
+  'natural-speed audio',
+];
+
+function addMissing(missing, week, section, itemId, detail) {
+  missing.push({ week, section, itemId: itemId || `W${week}-section`, detail });
+}
+
+function checkItemReason(item, week, section, missing) {
+  if (!hasText(item?.reason) || words(item.reason) < 8) {
+    addMissing(missing, week, section, item?.id, 'reason is missing or shorter than eight words');
+  }
+}
+
+function checkAnsweredItem(item, week, section, missing, { requireAccepted = false, checkWhyNot = false } = {}) {
+  checkItemReason(item, week, section, missing);
+  const options = Array.isArray(item?.options) ? item.options : [];
+  const key = item?.key ?? (Number.isInteger(item?.answer_index) ? options[item.answer_index] : undefined);
+  const accepted = item?.accepted ?? item?.accept;
+  if (requireAccepted && key !== undefined && !Array.isArray(accepted)) {
+    addMissing(missing, week, section, item?.id, 'accepted answers must be an explicit list');
+  }
+  const keys = Array.isArray(key) ? key.flat(Infinity) : [key];
+  const acceptedValues = Array.isArray(accepted) ? accepted.flat(Infinity) : [];
+  const answerMatchesOption = (option) => {
+    if (Array.isArray(key)) {
+      const parts = String(option).split(/\s*\.\.\.\s*/).map((part) => part.trim().toLocaleLowerCase());
+      return parts.length === key.length && parts.every((part, index) => {
+        const keyPart = key[index];
+        const acceptedPart = Array.isArray(accepted?.[index]) ? accepted[index] : [];
+        return [keyPart, ...acceptedPart].some((answer) => typeof answer === 'string' && answer.trim().toLocaleLowerCase() === part);
+      });
+    }
+    return [key, ...acceptedValues].some((answer) => typeof answer === 'string' && answer.trim().toLocaleLowerCase() === String(option).trim().toLocaleLowerCase());
+  };
+  const wrongOptions = checkWhyNot ? options.filter((option) => !answerMatchesOption(option)) : [];
+  const whyNot = item?.whyNot && typeof item.whyNot === 'object' && !Array.isArray(item.whyNot) ? item.whyNot : {};
+  for (const option of wrongOptions) {
+    if (!hasText(whyNot[option])) {
+      addMissing(missing, week, section, item?.id, `whyNot explanation is missing for option “${option}”`);
+    }
+  }
+  for (const answer of [...keys, ...acceptedValues]) {
+    if (typeof answer === 'string' && Object.hasOwn(whyNot, answer)) {
+      addMissing(missing, week, section, item?.id, `accepted answer “${answer}” is also listed as whyNot`);
+    }
+  }
+  // The reason must actually refer to the authored answer, not merely be long.
+  // For multi-part keys, each answer must be supported by the per-gap key/reason
+  // content in the authoring source; this reports absent authored rationale and
+  // leaves semantic review of paraphrases to the existing marking/eval tests.
+  if (keys.some((answer) => typeof answer !== 'string' || !hasText(answer))) {
+    addMissing(missing, week, section, item?.id, 'answer key is empty, so its reason cannot support it');
+  }
+}
+
+/** Audit an already-loaded course bundle; exported for fast unit tests. */
+export function auditWeekContent({ syllabus, statuses, details, vocabulary, reading, listening, writingSupport, speakingSupport, vocabReview, vocabSentences, inputReasons }) {
+  const missing = [];
+  const errors = [];
+  const statusRows = Array.isArray(statuses?.weeks) ? statuses.weeks : [];
+  const syllabusWeeks = Array.isArray(syllabus?.weeks) ? syllabus.weeks : [];
+  const knownWeeks = new Set(syllabusWeeks.map((week) => week.number));
+  const seen = new Set();
+
+  for (const row of statusRows) {
+    if (!Number.isInteger(row?.week) || !['ready', 'draft'].includes(row?.status)) {
+      errors.push(`Invalid week-content status row: ${JSON.stringify(row)}`);
+      continue;
+    }
+    if (!knownWeeks.has(row.week)) errors.push(`Status exists for unknown week ${row.week}`);
+    if (seen.has(row.week)) errors.push(`Duplicate status for week ${row.week}`);
+    seen.add(row.week);
+  }
+  for (const week of knownWeeks) if (!seen.has(week)) errors.push(`Week ${week} has no ready/draft status`);
+  for (const week of seen) if (!knownWeeks.has(week)) errors.push(`Status exists for unknown week ${week}`);
+
+  const detailWeeks = new Map((details?.weeks ?? []).map((week) => [week.number, week]));
+  const vocabularyWeeks = new Map((vocabulary?.weeks ?? []).map((week) => [week.week, week]));
+  const readingWeeks = new Map((reading?.weeks ?? []).map((week) => [week.week, week]));
+  const listeningWeeks = new Map((listening?.weeks ?? []).map((week) => [week.week, week]));
+  const speakingWeeks = new Map((speakingSupport?.weeks ?? []).map((week) => [week.week, week]));
+  const inputReasonById = new Map((inputReasons?.items ?? []).map((item) => [item.id, item]));
+
+  for (const week of [...knownWeeks].sort((a, b) => a - b)) {
+    const detail = detailWeeks.get(week);
+    const vocab = vocabularyWeeks.get(week);
+    if (!detail || !vocab) {
+      const absent = [];
+      if (!detail) absent.push('week detail bundle');
+      if (!vocab) absent.push('vocabulary exercise bundle');
+      for (const section of CHECKLIST_SECTIONS) {
+        const slug = section.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+        addMissing(missing, week, section, `W${week}-${slug}`, `${absent.join(' and ')} is not authored; this checklist section has no items yet`);
+      }
+      // Future weeks have not been authored yet; one stable section-level ID
+      // per criterion makes the remaining work visible without inventing item IDs.
+      continue;
+    }
+
+    const practice = detail.grammar?.practice;
+    const sayIt = detail.grammar?.sayIt;
+    if (!Array.isArray(sayIt) || !sayIt.length) {
+      addMissing(missing, week, 'grammar sayIt', `W${week}-sayIt`, 'no pronunciation entries are authored');
+    } else {
+      sayIt.forEach((entry, index) => {
+        if (!hasText(entry?.written) || !hasText(entry?.said) || !hasText(entry?.tip)) {
+          addMissing(missing, week, 'grammar sayIt', entry.id || `W${week}-sayIt-${index + 1}`, 'written form, pronunciation and tip are all required');
+        }
+      });
+    }
+    const grammarItems = practice?.items ?? [];
+    for (const item of grammarItems) {
+      checkAnsweredItem(item, week, 'grammar whyNot / reason / accepted-answer consistency', missing, { requireAccepted: true, checkWhyNot: item.step === 'Choose' });
+      const perfectItem = /(?:present|past)-perfect/i.test(item.rule ?? '');
+      if (perfectItem && !hasText(item.formBox?.pattern)) {
+        addMissing(missing, week, 'perfect-tense form boxes', item.id, 'perfect-tense item needs a form box with its pattern');
+      }
+    }
+    const rules = detail.grammar?.ruleExamples;
+    if (!rules || typeof rules !== 'object' || Array.isArray(rules) || !Object.keys(rules).length) {
+      addMissing(missing, week, 'grammar ruleExamples', `W${week}-ruleExamples`, 'no grammar rule examples are authored');
+    } else {
+      for (const [rule, examples] of Object.entries(rules)) {
+        if (!Array.isArray(examples) || !examples.length || !examples.every(hasText)) {
+          addMissing(missing, week, 'grammar ruleExamples', rule, 'each grammar rule needs usable example sentences');
+        }
+      }
+    }
+
+    for (const [index, entry] of (detail.vocabulary?.collocations ?? []).entries()) {
+      if (!hasText(entry.es)) addMissing(missing, week, 'Spanish collocation contrasts', entry.target || `W${week}-COL${index + 1}`, 'Spanish equivalent or contrast is missing');
+    }
+    for (const item of vocab.match?.items ?? []) {
+      if (!hasText(item.example)) addMissing(missing, week, 'vocabulary match examples', item.id, 'matching word needs an example');
+      // Matching cards are not answer-graded; their example and definition are
+      // the teaching rationale, while scored items below require an eight-word reason.
+    }
+
+    for (const [sectionName, rows] of [['reading glosses', readingWeeks.get(week)?.glosses], ['listening glosses', listeningWeeks.get(week)?.glosses]]) {
+      if (!Array.isArray(rows) || !rows.length) addMissing(missing, week, 'reading and listening glosses', `W${week}-${sectionName.replaceAll(' ', '-')}`, `${sectionName} are missing`);
+      for (const [index, gloss] of (rows ?? []).entries()) {
+        if (!hasText(gloss.tap) || !hasText(gloss.meaning) || !hasText(gloss.es)) addMissing(missing, week, 'reading and listening glosses', gloss.tap || `W${week}-GLOSS-${index + 1}`, 'gloss needs its highlighted term, meaning and Spanish equivalent');
+      }
+    }
+    for (const [mode, supportWeek] of [['reading', readingWeeks.get(week)], ['listening', listeningWeeks.get(week)]]) {
+      for (const [index, item] of (supportWeek?.glossCheck ?? []).entries()) {
+        if (!hasText(item.feedback) || words(item.feedback) < 8) {
+          addMissing(missing, week, 'reading and listening gloss-check reasons', `W${week}-${mode}-glossCheck-${index + 1}`, 'answer feedback is missing or shorter than eight words');
+        }
+        if (!Array.isArray(item.options) || !Number.isInteger(item.answerIndex) || item.answerIndex < 0 || item.answerIndex >= item.options.length) {
+          addMissing(missing, week, 'reading and listening gloss-check reasons', `W${week}-${mode}-glossCheck-${index + 1}`, 'answer index does not point to an authored option');
+        }
+      }
+    }
+    for (const mode of ['reading', 'listening']) {
+      const inputWeek = details?.[mode]?.weeks?.find((entry) => entry.week === week);
+      for (const question of inputWeek?.questions ?? []) {
+        const authored = inputReasonById.get(question.id);
+        if (!hasText(authored?.reason) || words(authored.reason) < 8) {
+          addMissing(missing, week, `${mode} item reasons of at least eight words`, question.id, 'answer explanation is missing or shorter than eight words');
+        }
+        if (!authored || authored.key !== question.key) {
+          addMissing(missing, week, `${mode} accepted-answer/reason consistency`, question.id, 'authored rationale key does not match the question key');
+        }
+      }
+    }
+
+    for (const [sectionName, items] of [['vocabulary gap-fill', vocab.text?.items], ['Type-the-word', vocab.typeTheWord?.items]]) {
+      for (const item of items ?? []) {
+        if (!hasText(item.example)) addMissing(missing, week, 'vocabulary gap-fill examples', item.id, `${sectionName} example is missing`);
+        if (String(item.key ?? '').trim().includes(' ') && !hasText(item.pattern)) addMissing(missing, week, 'vocabulary gap-fill patterns', item.id, 'multiword answer needs a useful pattern');
+        if (sectionName === 'Type-the-word' && !hasText(item.sentence)) addMissing(missing, week, 'authored Type-the-word sentences', item.id, 'authored learner-facing sentence is missing');
+        checkAnsweredItem(item, week, `${sectionName} item reason / accepted-answer consistency`, missing, { requireAccepted: sectionName === 'Type-the-word' });
+      }
+    }
+    for (const sectionName of ['chooseVerb', 'wordForms']) {
+      for (const item of vocab[sectionName] ?? []) checkAnsweredItem(item, week, `${sectionName} item reason / accepted-answer consistency`, missing);
+    }
+    for (const item of vocab.yourSentence ?? []) {
+      if (!hasText(item.onTargetWhen)) addMissing(missing, week, 'yourSentence onTargetWhen targets', item.id, 'observable on-target target is missing');
+    }
+    for (const item of vocabReview?.items?.filter((row) => row.week === week) ?? []) checkAnsweredItem(item, week, 'vocabulary review item reason / accepted-answer consistency', missing);
+    for (const item of vocabSentences?.items?.filter((row) => row.id?.startsWith(`V${week}-`)) ?? []) {
+      if (!hasText(item.pattern) || !hasText(item.prompt) || !item.examples?.some(hasText)) addMissing(missing, week, 'vocabulary sentence support', item.id, 'needs prompt, pattern and example');
+    }
+
+    for (const [index, entry] of (detail.writing?.usefulLanguage ?? []).entries()) {
+      const id = `W${week}-writing-phrase-${index + 1}`;
+      for (const field of ['phrase', 'paragraph', 'example']) {
+        if (field === 'paragraph' ? !Number.isInteger(entry?.paragraph) || entry.paragraph < 1 || entry.paragraph > 4 : !hasText(entry?.[field])) {
+          addMissing(missing, week, 'writing phrase / paragraph / example', id, `${field} is missing or invalid`);
+        }
+      }
+    }
+    if (!Array.isArray(detail.writing?.planFrame) || detail.writing.planFrame.length < 4 || !detail.writing.planFrame.every(hasText)) {
+      addMissing(missing, week, 'weekly writing plan frame', `W${week}-writing-frame`, 'needs four usable planning-frame prompts');
+    }
+    if (week === 1) {
+      const examWriting = writingSupport?.checkpoint1?.writing;
+      if (!Array.isArray(examWriting?.prompts) || examWriting.prompts.length < 2 || !examWriting.prompts.every((prompt) => hasText(prompt.label) && hasText(prompt.text))
+          || !examWriting.conditions?.some((condition) => /30 minutes/i.test(condition.value ?? ''))
+          || !examWriting.conditions?.some((condition) => /pasting disabled/i.test(condition.value ?? ''))
+          || !examWriting.conditions?.some((condition) => /one submission/i.test(condition.value ?? ''))) {
+        addMissing(missing, week, 'Cambridge writing frame', 'checkpoint1-writing-frame', 'needs two authored exam prompts and the 30-minute, no-pasting, one-submission conditions');
+      }
+    }
+
+    // Four Cambridge-style speaking parts are authored as the four-turn
+    // conversation prompt sequence; this is also pinned by validate:details.
+    const speakingParts = detail.speaking?.conversation?.turns;
+    if (speakingParts?.length !== 4 || !speakingParts.every((part) => hasText(part.partner) && hasText(part.learner) && hasText(part.followUp))) {
+      addMissing(missing, week, 'four speaking parts', `W${week}-speaking`, 'needs four authored turns, each with partner prompt, learner task and follow-up');
+    }
+
+    // This is a separate source-level evaluation suite, called by runChecks().
+    // Mark the criterion complete in the per-week audit when its authored
+    // Rewrite items exist; a failing shared suite is separately reported.
+    const rewriteItems = grammarItems.filter((item) => item.step === 'Rewrite');
+    if (!rewriteItems.length) addMissing(missing, week, 'Rewrite evaluation cases', `W${week}-rewrite`, 'no Rewrite item is available for the shared evaluation cases');
+
+    // A natural-speed recording is an actual authored/reviewed asset, not a
+    // speed-control setting or an unreleased production trial. Never query or
+    // change the live audio release state from this check.
+    const speakingConfig = speakingWeeks.get(week);
+    const audioCandidates = [
+      detail.speaking?.audioUrl,
+      ...((speakingConfig?.modelParts ?? []).map((part) => part.audioUrl)),
+    ].filter(hasText);
+    const localAudioExists = audioCandidates.some((url) => url.startsWith('/') && existsSync(resolve(ROOT, `public${url}`)));
+    if (!localAudioExists) addMissing(missing, week, 'natural-speed audio', `W${week}-natural-audio`, 'no authored natural-speed speaking audio asset is linked; an unreleased trial does not count');
+
+  }
+
+  return { missing, errors, statuses: statusRows, knownWeeks: [...knownWeeks].sort((a, b) => a - b) };
+}
+
+export function hasReadyWeekFailures(audit, checkResults = []) {
+  const statusByWeek = new Map(audit.statuses.map(({ week, status }) => [week, status]));
+  return audit.errors.length > 0
+    || audit.missing.some(({ week }) => statusByWeek.get(week) === 'ready')
+    || checkResults.some((check) => !check.ok);
+}
+
+export function formatWeekContentReport(audit, checkResults = []) {
+  const statusByWeek = new Map(audit.statuses.map(({ week, status }) => [week, status]));
+  const ready = audit.knownWeeks.filter((week) => statusByWeek.get(week) === 'ready');
+  const drafts = audit.knownWeeks.filter((week) => statusByWeek.get(week) === 'draft');
+  const readyMissing = audit.missing.filter(({ week }) => statusByWeek.get(week) === 'ready');
+  const draftMissing = audit.missing.filter(({ week }) => statusByWeek.get(week) === 'draft');
+  const lines = [
+    '# Week content readiness report',
+    '',
+    `Generated: ${new Date().toISOString()}`,
+    '',
+    `- Ready weeks: ${ready.length}; missing checklist items: ${readyMissing.length}.`,
+    `- Draft weeks: ${drafts.length}; missing checklist items (warnings): ${draftMissing.length}.`,
+    `- Status/data errors: ${audit.errors.length}.`,
+    '',
+    '## Missing items by week, section and item ID',
+    '',
+  ];
+  if (!audit.missing.length) lines.push('No checklist items are missing.');
+  for (const week of audit.knownWeeks) {
+    const weekMissing = audit.missing.filter((item) => item.week === week);
+    if (!weekMissing.length) continue;
+    lines.push(`### Week ${week} — ${statusByWeek.get(week) ?? 'unclassified'}${statusByWeek.get(week) === 'draft' ? ' (warning)' : ''}`);
+    for (const item of weekMissing) lines.push('- **' + item.section + '** · `' + item.itemId + '` — ' + item.detail);
+    lines.push('');
+  }
+  if (audit.errors.length) {
+    lines.push('## Status/data errors', '', ...audit.errors.map((error) => `- ${error}`), '');
+  }
+  if (checkResults.length) {
+    lines.push('## Reused checks', '');
+    for (const check of checkResults) lines.push('- ' + (check.ok ? 'PASS' : 'FAIL') + ' — `' + check.label + '`' + (check.ok ? '' : `\n  ${check.output.trim().replaceAll('\n', '\n  ')}`));
+    lines.push('');
+  }
+  lines.push('## Checklist sections', '', ...CHECKLIST_SECTIONS.map((section) => `- ${section}`), '');
+  return lines.join('\n');
+}
+
+function getData() {
+  return {
+    syllabus: loadJson('two-stage-syllabus.json'),
+    statuses: loadJson('week-content-status.json'),
+    details: loadJson('weeks-01-04-details.json'),
+    vocabulary: loadJson('vocabulary-exercises-weeks-01-04-v2.json'),
+    reading: loadJson('reading-support-weeks-01-04.json'),
+    listening: loadJson('listening-support-weeks-01-04.json'),
+    writingSupport: loadJson('assessments.json'),
+    speakingSupport: loadJson('speaking-support-weeks-01-04.json'),
+    vocabReview: loadJson('vocab-review-practice-weeks-01-04.json'),
+    vocabSentences: loadJson('vocab-sentence-support-weeks-01-04.json'),
+    inputReasons: JSON.parse(readFileSync(resolve(ROOT, 'lib/curriculum/input-reasons.json'), 'utf8')),
+  };
+}
+
+function runReusedChecks() {
+  const checks = [
+    { label: 'check-vocabulary-examples', command: process.execPath, args: ['scripts/check-vocabulary-examples.mjs'] },
+    { label: 'validate:details', command: 'npm', args: ['run', 'validate:details'] },
+    { label: '#129 target/reason checks and Rewrite eval cases', command: process.execPath, args: ['--test', 'tests/unit/vocabulary-exercises.test.mjs', 'tests/unit/vocabulary-target-check.test.mjs', 'tests/unit/review-fix-feedback.test.mjs', 'tests/unit/rewrite-feedback-evals.test.mjs'] },
+  ];
+  return checks.map(({ label, command, args }) => {
+    try {
+      const output = execFileSync(command, args, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+      return { label, ok: true, output };
+    } catch (error) {
+      return { label, ok: false, output: `${error.stdout ?? ''}${error.stderr ?? ''}${error.message ?? ''}` };
+    }
+  });
+}
+
+function writeSummary(report, reportPath, audit, checkResults) {
+  const summaryPath = process.env.GITHUB_STEP_SUMMARY;
+  if (!summaryPath) return;
+  const readyCount = audit.knownWeeks.filter((week) => audit.statuses.find((row) => row.week === week)?.status === 'ready').length;
+  const readyFailures = audit.missing.filter(({ week }) => audit.statuses.find((row) => row.week === week)?.status === 'ready').length;
+  const draftWarnings = audit.missing.filter(({ week }) => audit.statuses.find((row) => row.week === week)?.status === 'draft').length;
+  const overview = `## Week content check\n\n- Ready weeks: ${readyCount}\n- Missing ready-week items: ${readyFailures}\n- Draft warnings: ${draftWarnings}\n- Reused checks passed: ${checkResults.filter((check) => check.ok).length}/${checkResults.length}\n- Full report artifact: ${reportPath}\n\n`;
+  writeFileSync(summaryPath, `${overview}${report}`, { flag: 'a' });
+}
+
+function run() {
+  const reportPath = resolve(ROOT, process.argv[2] ?? DEFAULT_REPORT);
+  const audit = auditWeekContent(getData());
+  const checkResults = runReusedChecks();
+  const report = formatWeekContentReport(audit, checkResults);
+  mkdirSync(dirname(reportPath), { recursive: true });
+  writeFileSync(reportPath, report);
+  writeSummary(report, reportPath.replace(`${ROOT}/`, ''), audit, checkResults);
+  console.log(`Week content report: ${reportPath}`);
+  console.log(`Ready weeks with missing items: ${audit.missing.filter(({ week }) => audit.statuses.find((row) => row.week === week)?.status === 'ready').length}`);
+  console.log(`Draft warnings: ${audit.missing.filter(({ week }) => audit.statuses.find((row) => row.week === week)?.status === 'draft').length}`);
+  for (const check of checkResults) console.log(`${check.ok ? 'PASS' : 'FAIL'} ${check.label}`);
+  if (audit.errors.length) for (const error of audit.errors) console.error(`ERROR ${error}`);
+  if (hasReadyWeekFailures(audit, checkResults)) process.exitCode = 1;
+}
+
+const invoked = process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href;
+if (invoked) run();

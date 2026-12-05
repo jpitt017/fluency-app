@@ -23,6 +23,7 @@ import { loadWeekPracticeProgress } from '@/lib/curriculum/week-practice-progres
 import { ensureWeeklyPracticeSummary } from '@/lib/curriculum/week-practice-auto-finish';
 import { loadWeekProgress } from '@/lib/curriculum/week-progress';
 import { loadWeekSpeakingSupport } from '@/lib/curriculum/week-speaking-support';
+import { canViewWeek } from '@/lib/curriculum/week-content-status';
 import { grammarWritingIdeas, loadWeekSentencePractice } from '@/lib/curriculum/week-sentence-practice';
 import {
   plainGrammarTargetsForWeek,
@@ -37,10 +38,11 @@ export default async function LearnerWeekPage({ params }: { params: Promise<{ n:
   const { n } = await params;
   if (!/^(?:[1-9]|[12][0-9]|3[0-2])$/.test(n)) notFound();
   const number = Number(n);
-  const [details, syllabus, viewer, trialAudio, speakingSupport, sentencePractice] = await Promise.all([
+  const viewer = await getViewer();
+  if (!canViewWeek(viewer.role, number)) notFound();
+  const [details, syllabus, trialAudio, speakingSupport, sentencePractice] = await Promise.all([
     loadLearnerWeek(number),
     loadSyllabusContent(),
-    getViewer(),
     loadPlayableTrialAudio(number),
     loadWeekSpeakingSupport(number),
     loadWeekSentencePractice(number),

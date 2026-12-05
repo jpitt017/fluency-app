@@ -160,10 +160,17 @@ Two more JSON documents sit alongside the syllabus:
   four criteria, the 24-question placement blueprint, and the 20 + 4 reserve-item
   Checkpoint 1 question bank plus its writing and speaking conditions
 
-All pilot documents are marked as draft until a second teacher completes the
-review checklist. The item bank keeps the IDs from the source document (for
-example `W1-L3`, `W1-C5`, `W4-G5`) and stores accepted variants in their own
-`accepted` list; two-gap items store one key and one variants list per gap.
+The source documents retain their human-review labels (for example, “pilot
+draft — pending second-teacher review”). Learner visibility is controlled
+separately by
+[`week-content-status.json`](../supabase-b1-b2/content/curriculum/week-content-status.json):
+only a week marked `ready` is available to learners, and a week must not be
+marked ready unless the complete checklist and CI audit pass. See
+[`docs/WEEK_CONTENT_CHECKLIST.md`](WEEK_CONTENT_CHECKLIST.md) for the complete
+content inventory, the 32-week status policy, and the report workflow. The item
+bank keeps the IDs from the source document (for example `W1-L3`, `W1-C5`,
+`W4-G5`) and stores accepted variants in their own `accepted` list; two-gap
+items store one key and one variants list per gap.
 
 Validate any edit to those files:
 
@@ -211,6 +218,30 @@ tables and grants `select` only to authenticated teachers/admins via
 `accepted`, `reason`, `model`, `modelAnswer` and `answer_index` recursively.
 Placement answers are checked server-side with `SUPABASE_SERVICE_ROLE_KEY`;
 `npm run test:rls` verifies both the lock and the safe views.
+
+### 4.2 Week readiness and learner visibility
+
+Use [`WEEK_CONTENT_CHECKLIST.md`](WEEK_CONTENT_CHECKLIST.md) as the authoring
+contract. [`week-content-status.json`](../supabase-b1-b2/content/curriculum/week-content-status.json)
+classifies every syllabus week as `ready` or `draft`; a week must stay draft
+until the content check passes. Run:
+
+```bash
+npm run check:week-content
+```
+
+The single CI gate calls the existing vocabulary-example check,
+`validate:details`, and the target/reason and Rewrite regression tests, then
+writes an itemized report. CI publishes it as an artifact and job summary. A
+missing item in a `ready` week fails the gate; a gap in a `draft` week is an
+explicit warning. Do not downgrade, bypass, or weaken an existing validator to
+clear a readiness failure.
+
+Learner-facing dashboard/week/Review/Labs routes only serve ready weeks. Draft
+URLs return not-found for learners, guests, and teacher-role accounts; only
+admins may inspect draft weeks. The route guard is driven by the bundled status manifest, not live SQL,
+so this feature needs no migration. The status manifest never releases audio;
+production audio remains controlled by the separate approval process in §6.
 
 ## 5. Render in the app
 

@@ -1,0 +1,75 @@
+# Week content checklist and readiness
+
+This is the authoring and learner-visibility checklist for **all 32 weeks**.
+The machine-readable status for each week is
+[`week-content-status.json`](../supabase-b1-b2/content/curriculum/week-content-status.json):
+Weeks 1–4 are marked `ready`; Weeks 5–32 are `draft`. A status is not proof of
+completeness: **a week may not be made ready for learners unless the week-content
+CI check passes for it.** The check fails a ready week with any missing item and
+lists draft gaps as warnings. It does not repair or waive missing content.
+
+Run it locally with:
+
+```bash
+node scripts/check-week-content.mjs
+```
+
+It writes `.arena-work/week-content-report.md`; CI attaches the same report as
+the `week-content-report` artifact and copies the complete report into the job
+summary. Each finding includes a week, checklist section, authored item ID (or
+stable `W<n>-…` ID when a whole section has not yet been authored), and a short
+reason. A ready-week finding is a CI failure; a draft-week finding is a warning.
+
+## Weeks 1–4: authored content inventory
+
+The four detailed weeks are in
+[`weeks-01-04-details.json`](../supabase-b1-b2/content/curriculum/weeks-01-04-details.json).
+Their grammar/vocabulary exercises are in
+[`vocabulary-exercises-weeks-01-04-v2.json`](../supabase-b1-b2/content/curriculum/vocabulary-exercises-weeks-01-04-v2.json).
+Input support is in the listening/reading support JSONs in the same directory;
+writing/speaking rubric and checkpoint material is in
+[`assessments.json`](../supabase-b1-b2/content/curriculum/assessments.json).
+
+| Checklist area | What is authored for Weeks 1–4 | CI audit |
+| --- | --- | --- |
+| Grammar `sayIt` | Written form, pronunciation rendering, and a short tip in each week's grammar bank. | Every entry needs all three fields. |
+| `whyNot` | Rejection explanations for incorrect options in fixed-choice grammar items. | Every incorrect option needs a matching explanation; an accepted answer must not also be rejected. |
+| `ruleExamples` | Example sentence arrays keyed by grammar rule in every week. | Every rule key must have at least one non-empty example. |
+| Collocations and Spanish contrast | Week detail collocation banks (6, 6, 5, and 5 entries); Spanish notes use contrast/equivalence wording where authored. | Each collocation is checked separately for its Spanish contrast. |
+| Match examples | Three example sentences per week in the vocabulary matching task. | Each match item must retain its own example and stable ID. |
+| Glosses and gloss checks | Reading and listening vocabulary support includes highlighted terms, English meanings, Spanish equivalents, and four check questions per week. | Every gloss needs term, meaning, and Spanish equivalent; each check needs a valid answer index and feedback of at least eight words. |
+| Vocabulary gap-fills | Five text gaps per week and three Type-the-word prompts per week, each with example sentences; multiword answers also need a useful pattern. | Every gap-fill is checked by item ID. Type-the-word additionally requires its authored learner-facing `sentence`. |
+| Reasons and answer alternatives | Grammar practice has 30 items per week with separate `key`, `accepted`, and reason fields. Scored vocabulary and vocabulary-review prompts carry keys/reasons and answer alternatives where their format supports them. | Reasons must be at least eight words. Existing detail validation and marking/evaluation checks verify accepted answers actually mark correctly; answer exclusions may not contradict accepted answers. |
+| Perfect-tense forms | Grammar items use `formBox` to show form/pattern information for perfect-tense targets. | Perfect-tense prompts/keys need a non-empty form pattern. |
+| Personal vocabulary sentences | Two `yourSentence` targets per week have observable `onTargetWhen` criteria. | The existing #129 target checks run as part of the same gate. |
+| Writing phrases | Each weekly writing task includes useful-language entries shaped as `phrase`, paragraph number, and an authored example. | Every entry is checked for all three parts and a valid paragraph number. |
+| Speaking | Each week has a four-turn conversation map with partner prompt, learner task, and follow-up, in addition to the speaking prompt, cue card, phrase bank, model, and practice guidance. | Four complete turns are required. |
+| Cambridge writing frame | Weekly planning frames and the checkpoint writing prompts/conditions are authored in the details and assessment documents. | The weekly frame must contain four usable prompts; the detail validator covers the Cambridge checkpoint blueprint and conditions. |
+| Rewrite evaluation | Grammar practice includes Rewrite items; the existing Rewrite evaluation regression suite is run by the gate. | A missing Rewrite item or failing evaluation is reported and blocks ready status. |
+| Natural-speed audio | Audio-generation and speaking/listening notes describe the intended natural pace. A note or speed-control feature is not itself a delivered recording. Unapproved listening trials remain unreleased; this check never changes or probes live audio state. | Requires a linked natural-speed speaking recording asset. No live release action is part of this check. |
+
+The report is the source of truth for exact outstanding IDs. In particular, do
+not remove or relax a check to make Weeks 1–4 pass: add the missing authored
+content, then rerun the same gate.
+
+## Status policy and learner access
+
+- `ready` is the only status learner routes may display. It is also the only
+  status used for learner-facing dashboard selection, Review week context, and
+  week-specific Labs.
+- `draft` weeks are invisible to learner accounts, guests, and teacher-role
+  accounts: draft week URLs return not-found, and a learner's current week is
+  clamped to the latest ready week. Only admin-role accounts can inspect drafts.
+- Weeks 5–32 remain explicitly `draft` until their content is authored and this
+  check passes. Adding a syllabus theme alone does not make a week available.
+- The readiness status is bundled application content; it does not require a
+  database migration. Do not change a live audio release flag as part of a
+  content-readiness check.
+
+## Checks reused by the readiness gate
+
+`scripts/check-week-content.mjs` calls, rather than reimplements, the existing
+checks for vocabulary-gap examples, `validate:details`, the #129 target/reason
+regressions, and Rewrite evaluations. Its additional audit supplies a single
+week/section/item report across all 32 week statuses. CI uploads the report even
+when a ready-week failure stops the job.

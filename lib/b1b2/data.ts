@@ -56,13 +56,16 @@ export function formatBandLabel(band?: string | null): string {
 
 export async function getViewer() {
   const supabase = await createServerSupabase();
-  if (!supabase) return { user: null, signedIn: false };
+  if (!supabase) return { user: null, signedIn: false, role: null };
 
   const {
     data: { user },
   } = await supabase.auth.getUser();
+  if (!user) return { user: null, signedIn: false, role: null };
 
-  return { user, signedIn: Boolean(user) };
+  const { data: profile } = await supabase.from('profiles').select('role').eq('id', user.id).maybeSingle();
+  const role = profile?.role === 'teacher' || profile?.role === 'admin' ? profile.role : 'learner';
+  return { user, signedIn: true, role };
 }
 
 export async function loadDashboard(): Promise<{
