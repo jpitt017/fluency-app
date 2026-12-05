@@ -60,8 +60,10 @@ content, then rerun the same gate.
 - `draft` weeks are invisible to learner accounts and guests: draft week URLs
   return not-found, and a learner's current week is clamped to the latest ready
   week. Teacher- and admin-role accounts can inspect drafts.
-- Weeks 5–32 remain explicitly `draft` until their content is authored and this
-  check passes. Adding a syllabus theme alone does not make a week available.
+- Every week remains `draft` until its checklist is complete and this check
+  passes. Weeks 1–4 currently have unresolved checklist gaps, so none are marked
+  ready; Weeks 5–32 remain drafts pending authoring and review. Adding a syllabus
+  theme alone does not make a week available.
 - The readiness status is bundled application content; it does not require a
   database migration. Do not change a live audio release flag as part of a
   content-readiness check.

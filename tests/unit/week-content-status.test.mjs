@@ -32,20 +32,19 @@ const data = {
 
  test('the content-status manifest covers all course weeks and fails closed for unknown weeks', () => {
   assert.equal(data.statuses.weeks.length, 32);
-  assert.deepEqual(data.statuses.weeks.slice(0, 4).map(({ status }) => status), ['ready', 'ready', 'ready', 'ready']);
-  assert.ok(data.statuses.weeks.slice(4).every(({ status }) => status === 'draft'));
-  assert.equal(getWeekContentStatus(1), 'ready');
+  assert.ok(data.statuses.weeks.every(({ status }) => status === 'draft'));
+  assert.equal(getWeekContentStatus(1), 'draft');
   assert.equal(getWeekContentStatus(5), 'draft');
   assert.equal(getWeekContentStatus(33), 'draft');
-  assert.equal(isReadyWeek(4), true);
+  assert.equal(isReadyWeek(4), false);
   assert.equal(isReadyWeek(5), false);
-  assert.equal(lastReadyWeek(), 4);
-  assert.equal(clampToReadyWeek(5), 4);
-  assert.equal(clampToReadyWeek(2), 2);
+  assert.equal(lastReadyWeek(), 1);
+  assert.equal(clampToReadyWeek(5), 1);
+  assert.equal(clampToReadyWeek(2), 1);
 });
 
 test('only ready weeks are visible to learners; teacher and admin roles may inspect drafts', () => {
-  assert.equal(canViewWeek('learner', 4), true);
+  assert.equal(canViewWeek('learner', 4), false);
   assert.equal(canViewWeek('learner', 5), false);
   assert.equal(canViewWeek(null, 5), false);
   assert.equal(canViewWeek('teacher', 5), true);
@@ -60,9 +59,9 @@ test('the readiness audit reports every missing item with week, section and stab
   assert.ok(audit.missing.some((entry) => entry.week === 1 && entry.section === 'natural-speed audio' && entry.itemId === 'W1-natural-audio'));
   assert.ok(audit.missing.some((entry) => entry.week === 2 && entry.section === 'Spanish collocation contrasts'));
   assert.ok(audit.missing.some((entry) => entry.week === 5 && entry.section === 'grammar sayIt' && entry.itemId === 'W5-grammar-sayit'));
-  assert.equal(hasReadyWeekFailures(audit), true);
+  assert.equal(hasReadyWeekFailures(audit), false);
   const report = formatWeekContentReport(audit, [{ label: 'existing-validator', ok: true }]);
-  assert.match(report, /Week 1 — ready/);
+  assert.match(report, /Week 1 — draft \(warning\)/);
   assert.match(report, /Week 5 — draft \(warning\)/);
   assert.match(report, /VR-W1-adapt-1/);
   assert.match(report, /existing-validator/);
