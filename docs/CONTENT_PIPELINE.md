@@ -196,17 +196,21 @@ and nothing re-reads it:
   `conversation`, `writing`, `checkpoint1`. It has no `listening` key: the
   listening dialogues exist only in `weeks-01-04-details.json` and are read
   from there by `scripts/lib/course-audio/listening-trial.mjs`.
-- `syllabus_input_items` stores the comprehension **questions** (`id`, `step`,
-  `question`, `options`, `key`), never the moved script or its speaker lines.
+- `syllabus_input_items` stores a frozen copy of the comprehension questions
+  (`id`, `step`, `question`, `options`, `key`), never the moved script or its
+  speaker lines. For Weeks 1–4, the learner page and mark route use the bundled
+  `weeks-01-04-details.json` questions as their shared source of truth; the
+  frozen database rows may lag after an authored content replacement and must
+  not override the current learner-facing options.
 
 So a change to a listening line reaches learners through the JSON and the
-regenerated audio, not through a migration. If a future edit does change
-seeded week-detail content that the database copy must match, add a **new**
-migration that `update`s the affected row; never rewrite the one that created
-it. Note also that `0020` is stale relative to its generator: regenerating from
-the current `HEAD` JSON does not reproduce the committed file (the
-`syllabus_week_details` insert would gain `cefr` blocks). That drift is a
-separate cleanup, not something to fix by regenerating.
+regenerated audio, not through a migration. If a future edit changes seeded
+week-detail metadata that the database copy must match, add a **new** migration
+that updates the affected row; never rewrite the one that created it. Note also
+that `0020` is stale relative to its generator: regenerating from the current
+`HEAD` JSON does not reproduce the committed file (the `syllabus_week_details`
+insert would gain `cefr` blocks). That drift is a separate cleanup, not
+something to fix by regenerating.
 
 Cut scores and thresholds are provisional until the pilot calibrates them.
 
