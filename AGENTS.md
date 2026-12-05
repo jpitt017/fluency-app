@@ -135,6 +135,24 @@ The PR CI check runs those tests; it verifies evidence exists, not that the
 chosen tests cover every relevant behavior. Review the migration, permissions,
 Storage, deletion and operational rollback explicitly as well.
 
+## Choice answers are final on the first check; typed answers get two tries
+
+**Fixed-choice items are final on their first Check: show the answer, the
+authored reason and `whyNot` straight away, and count the item as answered even
+when it is wrong. Typed items keep two tries.** This applies to grammar and
+vocabulary choices and gaps, reading/listening choices, and the gloss checks.
+
+For a choice item there is no retry-only state and no second-check gate in the
+browser, saved-answer restoration, progress counts, task completion, adaptive
+branches or Review. For a typed item, the first wrong Check returns only the
+retry instruction and hint; the second Check reveals the answer and teaching.
+A typed item is final when it is correct or has had that second Check.
+
+Keep the client, marking routes, saved-answer gates and finish/progress logic on
+the same rule, and test both paths: a wrong choice is final immediately, while
+a wrong typed first try is not. Do not reintroduce a generic two-try rule for
+all questions.
+
 ## This repo's other standing rules
 
 - Read the Next.js guidance block below before writing app code; this Next.js
