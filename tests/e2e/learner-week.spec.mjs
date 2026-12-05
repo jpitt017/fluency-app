@@ -155,7 +155,13 @@ test('checked reading answers are saved and Finish records the week', async ({ p
         await panel.getByRole('button', { name: 'Check', exact: true }).click();
       }
       if (index < count - 1) {
-        await expect(panel.getByRole('status')).toContainText(/Correct|Not quite/, { timeout: 30_000 });
+        const answerOutcome = panel.getByRole('status').filter({ hasText: /Correct|Not quite/ });
+        const answerError = panel.getByRole('alert');
+        await expect.poll(async () => {
+          if (await answerOutcome.count()) return 'feedback';
+          if (await answerError.count()) return `error: ${await answerError.textContent()}`;
+          return 'pending';
+        }, { timeout: 30_000 }).toBe('feedback');
         await questionsRegion.getByRole('button', { name: 'Next', exact: true }).click();
       } else {
         // The last saved answer refreshes the server tree and replaces its

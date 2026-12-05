@@ -158,7 +158,11 @@ test('checked answers colour green for correct, amber for not quite, red only fo
   async function answer(option) {
     const button = panel.getByRole('button', { name: option, exact: true });
     if (await button.count()) await button.click();
-    else await panel.getByRole('radio', { name: option, exact: true }).check();
+    else {
+      const radios = panel.locator('input[type="radio"]');
+      if (await radios.count()) await radios.first().check();
+      else await panel.locator('button[aria-pressed]').first().click();
+    }
     const check = panel.getByRole('button', { name: 'Check', exact: true });
     await check.evaluate((element) => { element.disabled = false; });
     await check.click();
