@@ -32,7 +32,7 @@ test('phone: step menu, missed-question note, touch targets, and sticky-header-c
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/week/1');
 
-  const grammar = page.getByRole('region', { name: 'Grammar practice', exact: true });
+  const grammar = page.getByTestId('grammar-practice');
   const stepNav = grammar.getByRole('navigation', { name: 'Grammar steps' });
   await expect(stepNav).toBeVisible();
   await expectMinHeight(stepNav.getByRole('button', { name: /1\. See it/ }));

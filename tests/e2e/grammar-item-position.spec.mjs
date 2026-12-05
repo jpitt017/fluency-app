@@ -35,7 +35,7 @@ for (const width of [375, 1280]) {
       if (message.type() === 'error' && /hydration|did not match/i.test(message.text())) hydrationErrors.push(message.text());
     });
     await page.goto('/week/1');
-    const grammar = page.getByRole('region', { name: 'Grammar practice', exact: true });
+    const grammar = page.getByTestId('grammar-practice');
 
     // The original See it presentation and Use it boxes are not paginated.
     await expect(grammar.getByRole('heading', { name: 'Step 1 of 5: See it' })).toBeVisible();
@@ -98,13 +98,13 @@ for (const width of [375, 1280]) {
 
     // A signed-out position cannot become a different learner's position.
     await page.goto('/week/1');
-    let grammar = page.getByRole('region', { name: 'Grammar practice', exact: true });
+    let grammar = page.getByTestId('grammar-practice');
     await advanceStep(grammar);
     await tab(grammar, 6, 11).click();
     const { admin, user } = await createReadingLearner(page, `grammar-position-${width}`);
     try {
       await page.goto('/week/1');
-      grammar = page.getByRole('region', { name: 'Grammar practice', exact: true });
+      grammar = page.getByTestId('grammar-practice');
       await expect(grammar.getByRole('heading', { name: 'Step 1 of 5: See it' })).toBeVisible();
       // No local position yet: the server's saved answers open Practise. Its
       // initially selected question must stay selected after it is checked.
@@ -174,7 +174,7 @@ for (const width of [375, 1280]) {
 test('invalid stored positions fall back safely, and blocked storage still allows navigation', async ({ page }) => {
   const key = grammarPositionKey(1, null);
   await page.goto('/week/1');
-  const grammar = page.getByRole('region', { name: 'Grammar practice', exact: true });
+  const grammar = page.getByTestId('grammar-practice');
   await page.evaluate((storageKey) => localStorage.setItem(storageKey, '{not json'), key);
   await page.reload();
   await expect(grammar.getByRole('heading', { name: 'Step 1 of 5: See it' })).toBeVisible();
@@ -204,7 +204,7 @@ test('an adaptive hidden rewrite returns to the remembered item when its branch 
   const { admin, user } = await createReadingLearner(page, 'grammar-position-adaptive');
   try {
     await page.goto('/week/1');
-    const grammar = page.getByRole('region', { name: 'Grammar practice', exact: true });
+    const grammar = page.getByTestId('grammar-practice');
     await advanceStep(grammar);
     await goToStep(grammar, 3);
     await tab(grammar, 5, 6).click(); // W1-R2, an optional rewrite.
@@ -242,7 +242,7 @@ test('successful data deletion clears only this learner’s browser positions', 
   const { admin, user } = await createReadingLearner(page, 'grammar-position-delete');
   try {
     await page.goto('/week/1');
-    const grammar = page.getByRole('region', { name: 'Grammar practice', exact: true });
+    const grammar = page.getByTestId('grammar-practice');
     await advanceStep(grammar);
     await tab(grammar, 3, 11).click();
     const own = grammarPositionKey(1, user.id);

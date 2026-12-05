@@ -23,7 +23,7 @@ const key = process.env.E2E_SUPABASE_SERVICE_ROLE_KEY;
  * step it was looking for -- which is how this skipped "Fix it" and hung.
  */
 async function openGrammarStep(page, title) {
-  const grammar = page.getByRole('region', { name: 'Grammar practice' });
+  const grammar = page.getByTestId('grammar-practice');
   await expect(grammar.getByText(/Step \d of 5: /)).toBeVisible();
   for (let i = 0; i < 5; i += 1) {
     if (await grammar.getByText(new RegExp(`Step \\d of 5: ${title}`)).isVisible()) return grammar;

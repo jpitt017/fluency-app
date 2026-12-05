@@ -127,7 +127,7 @@ async function answerVocabulary(page) {
 
 test('signed out, the last grammar step offers Finish rather than a dead Next', async ({ page }) => {
   await page.goto('/week/1');
-  const grammar = page.getByRole('region', { name: 'Grammar practice', exact: true });
+  const grammar = page.getByTestId('grammar-practice');
   await expect(grammar.getByText(/Step \d of 5: /)).toBeVisible();
 
   for (let step = 1; step < 5; step += 1) {
@@ -169,7 +169,7 @@ test.describe('with a signed-in learner', () => {
       if (beforeFinish.error) throw beforeFinish.error;
       expect(beforeFinish.data).toEqual([], 'saving every required answer must not depend on the Finish summary action');
       await page.goto('/week/1');
-      const grammar = page.getByRole('region', { name: 'Grammar practice', exact: true });
+      const grammar = page.getByTestId('grammar-practice');
       const expectedGrammarSentence =
         "You answered 22 of 22. 21 were right. Great work! You know this grammar well. Your 1 mistake is now in Review. You'll see it again in a few days.";
       await expect(grammar.getByRole('status').filter({ hasText: 'You answered' })).toHaveText(expectedGrammarSentence);
@@ -223,7 +223,7 @@ test.describe('with a signed-in learner', () => {
 
       // Reload: the answers and the summary are still there, from the server.
       await page.reload();
-      const reloaded = page.getByRole('region', { name: 'Grammar practice', exact: true });
+      const reloaded = page.getByTestId('grammar-practice');
       await expect(
         reloaded.getByRole('status').filter({ hasText: 'You answered' }),
       ).toHaveText(expectedGrammarSentence);
@@ -275,7 +275,7 @@ test.describe('with a signed-in learner', () => {
 
       // Fix the single mistake via "Fix your mistakes", then verify ✓ appears.
       await page.goto('/week/1');
-      const forFix = page.getByRole('region', { name: 'Grammar practice', exact: true });
+      const forFix = page.getByTestId('grammar-practice');
       await forFix.getByRole('button', { name: 'Fix your mistakes', exact: true }).click();
       const fixPanel = forFix.getByTestId('fix-mistakes-panel');
       await expect(fixPanel.getByRole('heading', { name: 'Mistake 1 of 1' })).toBeVisible();
@@ -421,7 +421,7 @@ test.describe('with a signed-in learner', () => {
       }
 
       await page.goto('/week/1');
-      const grammar = page.getByRole('region', { name: 'Grammar practice', exact: true });
+      const grammar = page.getByTestId('grammar-practice');
       await expect(grammar.getByRole('heading', { name: 'Step 2 of 5: Practise' })).toBeVisible();
       for (let step = 2; step < 5; step += 1) {
         await advanceStep(grammar);
@@ -433,8 +433,12 @@ test.describe('with a signed-in learner', () => {
       const grammarSummary = "You answered 7 of 22. 6 were right. Great work! You know this grammar well. You can come back and finish the other questions. Your 1 mistake is now in Review. You'll see it again in a few days.";
       await expect(grammar.getByRole('status').filter({ hasText: 'You answered' })).toHaveText(grammarSummary);
       await expect(grammar.getByRole('heading', { name: 'Step 5 of 5: Remember' })).toBeFocused();
+      // The scroll target is the task panel, not the component inside it.
       await expect.poll(async () => {
-        const [box, header] = await Promise.all([grammar.boundingBox(), page.locator('header').first().boundingBox()]);
+        const [box, header] = await Promise.all([
+          page.locator('#grammar-practice').boundingBox(),
+          page.locator('header').first().boundingBox(),
+        ]);
         return Boolean(box && header && box.y >= header.y + header.height - 2 && box.y < header.y + header.height + 80);
       }).toBe(true);
       expect((await page.evaluate(() => window.practiceScrolls)).filter((call) => call.id === 'grammar-practice').at(-1)?.behavior).toBe('instant');

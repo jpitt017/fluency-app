@@ -600,7 +600,7 @@ export default function GrammarPractice({
   );
 
   return (
-    <section ref={(node) => { sectionRef.current = node?.closest<HTMLElement>('section[id]') ?? node; }} className="scroll-mt-20 space-y-4">
+    <section data-testid="grammar-practice" ref={(node) => { sectionRef.current = node?.closest<HTMLElement>('section[id]') ?? node; }} className="scroll-mt-20 space-y-4">
       <PracticeStepMenu
         label="Grammar steps"
         steps={stepMenuItems}
