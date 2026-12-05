@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { LearnerQuestion } from '@/lib/curriculum/learner-week';
 import PracticeItemPager from './PracticeItemPager';
-import { inputSummary, isShortOptionSet } from '@/lib/curriculum/week-input-ui.mjs';
+import { inputSummary, isInputQuestionResolved, isShortOptionSet, seededOptionRandom, shuffleInputOptions } from '@/lib/curriculum/week-input-ui.mjs';
 import { DiffSentence, NextItemButton, TryLabel } from './FeedbackBits';
 
 type Marked = {
@@ -50,11 +50,10 @@ function Question({
   const [tries, setTries] = useState(0);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const shortOptions = isShortOptionSet(question.options);
+  const [displayOptions] = useState(() => shuffleInputOptions(question.options, seededOptionRandom(question.id)));
+  const shortOptions = isShortOptionSet(displayOptions);
   const typed = question.options.length === 0;
-  // A correct answer locks. A wrong choice can be changed and checked again;
-  // only a typed gap waits for its second try before locking.
-  const resolved = Boolean(marked && (marked.correct || (typed && !marked.retry)));
+  const resolved = isInputQuestionResolved(marked, typed);
 
   function choose(value: string) {
     if (resolved) return;
@@ -100,7 +99,7 @@ function Question({
           // tells a screen reader which one is chosen; a real button keeps Enter,
           // Space and focus handling for free.
           <div className="mt-3 grid grid-cols-2 gap-3">
-            {question.options.map((option) => (
+            {displayOptions.map((option) => (
               <button
                 key={option}
                 type="button"
@@ -119,7 +118,7 @@ function Question({
           </div>
         ) : question.options.length ? (
           <div className="mt-2 space-y-1">
-            {question.options.map((option) => (
+            {displayOptions.map((option) => (
               <label key={option} className="flex gap-2 text-sm text-stone-700">
                 <input
                   type="radio"

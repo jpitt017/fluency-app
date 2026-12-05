@@ -116,13 +116,14 @@ function setup({ noAdmin = false, writeError = null, throwWrite = false, readErr
 
 test('an input mark succeeds only after the answer is saved', async () => {
   const first = questions.reading[0];
+  const wrongChoice = first.options.find((option) => option !== first.key);
   for (const config of [
     { noAdmin: true },
     { writeError: 'private SQL failure' },
     { throwWrite: true },
   ]) {
     const fixture = setup(config);
-    const result = await fixture.mark(request({ week: 1, skill: 'reading', id: first.id, answer: first.options[0] }));
+    const result = await fixture.mark(request({ week: 1, skill: 'reading', id: first.id, answer: wrongChoice }));
     assert.equal(result.status, 503);
     assert.equal(result.body.error, 'We could not save your answer. Please try again.');
     assert.equal(fixture.attempts.length, 0);
@@ -130,11 +131,32 @@ test('an input mark succeeds only after the answer is saved', async () => {
     assert.doesNotMatch(JSON.stringify(result.body), /SQL|private|admin/i);
   }
   const fixture = setup();
-  const result = await fixture.mark(request({ week: 1, skill: 'reading', id: first.id, answer: first.options[0] }));
+  const result = await fixture.mark(request({ week: 1, skill: 'reading', id: first.id, answer: wrongChoice }));
   assert.equal(result.status, 200);
   assert.equal(result.body.correct, false);
   assert.equal(fixture.attempts.length, 1);
   assert.equal(fixture.attempts[0].item_id, first.id);
+});
+
+test('a wrong fixed-choice gist answer is final on the first check and immediately shows its reason', async () => {
+  const question = questions.reading.find((item) => item.id === 'R1-G1');
+  const expectedReason = reasons.items.find((item) => item.id === question.id).reason;
+  const wrong = question.options.find((option) => option !== question.key);
+  const fixture = setup();
+  const first = await fixture.mark(request({ week: 1, skill: 'reading', id: question.id, answer: wrong }));
+  assert.equal(first.status, 200);
+  assert.equal(first.body.correct, false);
+  assert.equal(first.body.answer, wrong);
+  assert.equal(first.body.reason, expectedReason);
+  assert.equal(first.body.maxTries, 1);
+  assert.equal(fixture.attempts.length, 1);
+
+  const second = await fixture.mark(request({ week: 1, skill: 'reading', id: question.id, answer: question.key }));
+  assert.equal(second.status, 200);
+  assert.equal(second.body.correct, false, 'the saved first choice remains final');
+  assert.equal(second.body.answer, wrong);
+  assert.equal(second.body.reason, expectedReason);
+  assert.equal(fixture.attempts.length, 1, 'a later request cannot replace the saved choice');
 });
 
 test('a completed input answer reports completion read or write failures so the learner can retry', async () => {

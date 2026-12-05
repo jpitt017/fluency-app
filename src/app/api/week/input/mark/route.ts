@@ -39,9 +39,9 @@ function revealedAnswer(item: Item): string {
 }
 
 /**
- * A wrong second try, or a first wrong try that becomes right with help, leaves
- * something to practise. A duplicate card is success too: it is already in
- * Review. This must never fail the learner's checked answer.
+ * A wrong final try, or a first wrong typed try that becomes right with help,
+ * leaves something to practise. A duplicate card is success too: it is already
+ * in Review. This must never fail the learner's checked answer.
  */
 async function addInputReviewCard({
   admin,
@@ -211,13 +211,12 @@ export async function POST(request: Request) {
     };
   };
 
-  // A correct answer is locked, and a typed gap locks after its second check.
-  // A wrong choice stays open so the learner can change it and check again.
-  // Never replace a finished answer with a different one from a stale tab.
+  // Every choice is final after its first check; a typed gap locks after its
+  // second check. Never replace a finished answer with a stale tab's answer.
   // Timestamp-less rows are legacy/fixture data: they still count as answered,
   // but they must not block the second check this rule is meant to allow.
   const previousHasClock = Boolean(previous?.created_at && previous?.updated_at);
-  if (previous && (previous.correct === true || (typed && previousHasClock && previousFinal))) {
+  if (previous && (!typed || previous.correct === true || (previousHasClock && previousFinal))) {
     const savedAnswer = typeof previous.answer === 'string' ? previous.answer : '';
     let savedMarked: { correct: boolean; nearly?: boolean; reason: string | null };
     try {

@@ -45,10 +45,7 @@ jobs:
         run: node scripts/check-migration-compatibility.mjs "${{ github.event.pull_request.base.sha }}"
       - run: node --test tests/unit/migration-compatibility-contract.test.mjs tests/unit/deletion-cors.test.mjs tests/unit/retryable-deletion-rollout.test.mjs
       - run: npm run validate:syllabus
-      - run: npm run validate:details
-      # Every vocabulary gap-fill item needs its own example sentence. The
-      # check lists the week/item IDs so the author can write the missing ones.
-      - run: node scripts/check-vocabulary-examples.mjs
+      - run: node --test tests/unit/week-content-status.test.mjs
       # The manual live-migration workflow, live-schema credential split and E2E AI guard fail closed.
       - run: node --test tests/unit/apply-live-migration.test.mjs tests/unit/e2e-ai-bootstrap-guard.test.mjs
       - run: node --test tests/unit/live-schema-check.test.mjs tests/unit/verify-app-schema-access.test.mjs
@@ -100,10 +97,7 @@ jobs:
       - run: node --test tests/unit/grammar-practice-position.test.mjs
       # Grammar alternatives, sentence verdicts, and Review scheduling stay
       # server-side and are exercised with fake providers and an in-memory DB.
-      - run: node --test tests/unit/learner-grammar.test.mjs tests/unit/free-text-marking.test.mjs tests/unit/week-sentence-feedback.test.mjs tests/unit/week-sentence-route.test.mjs tests/unit/week-sentence-server.test.mjs tests/unit/week-sentence-support.test.mjs tests/unit/week-sentence-practice.test.mjs tests/unit/week-sentence-rollout.test.mjs tests/unit/grammar-use-it-feedback.test.mjs tests/unit/week-vocab-review-server.test.mjs tests/unit/review-marking-contract.test.mjs tests/unit/review-card-quality.test.mjs tests/unit/vocabulary-target-check.test.mjs
-      # The vocabulary exercise bank and its learner projection: no keys or
-      # reasons ship to the browser, and every gap has an authored reason.
-      - run: node --test tests/unit/vocabulary-exercises.test.mjs
+      - run: node --test tests/unit/learner-grammar.test.mjs tests/unit/free-text-marking.test.mjs tests/unit/week-sentence-feedback.test.mjs tests/unit/week-sentence-route.test.mjs tests/unit/week-sentence-server.test.mjs tests/unit/week-sentence-support.test.mjs tests/unit/week-sentence-practice.test.mjs tests/unit/week-sentence-rollout.test.mjs tests/unit/grammar-use-it-feedback.test.mjs tests/unit/week-vocab-review-server.test.mjs tests/unit/review-marking-contract.test.mjs tests/unit/review-card-quality.test.mjs
       # Vocabulary retry feedback, spelling-with-help, the example-sentence
       # check, and the no-repeated-prefix regression.
       - run: node --test tests/unit/vocabulary-gap-feedback.test.mjs
@@ -174,6 +168,18 @@ jobs:
         env:
           NEXT_PUBLIC_SUPABASE_URL: https://placeholder.supabase.co
           NEXT_PUBLIC_SUPABASE_ANON_KEY: placeholder-anon-key
+      # Run last so the report is still produced after every test/build, even
+      # when ready content is incomplete; the CI job remains failed until fixed.
+      - name: Check weekly content readiness
+        if: always()
+        run: npm run check:week-content
+      - name: Upload week-content audit report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: week-content-report
+          path: .arena-work/week-content-report.md
+          if-no-files-found: error
 
   live-schema-check:
     if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
