@@ -4,6 +4,7 @@ import { markVocabularyAnswer } from '@/lib/curriculum/vocabulary-marking.mjs';
 import { termForExercise } from '@/lib/curriculum/vocabulary-review-link.mjs';
 import { updateReviewFromWeeklyPractice } from '@/lib/b1b2/week-vocab-review';
 import { vocabularyReveal } from '@/lib/curriculum/fixed-answer-feedback';
+import { revealOneLetterHint } from '@/lib/curriculum/vocabulary-hint.mjs';
 import { createServerSupabase } from '@/utils/supabase/server';
 import { readStoredCurrentWeek } from '@/lib/curriculum/stored-current-week';
 import { createAdminSupabase } from '@/utils/supabase/admin';
@@ -33,15 +34,21 @@ function hintFor(week: (typeof bank.weeks)[number], id: string): string | null {
   return typed?.hint ?? null;
 }
 
+function letterHintFor(week: (typeof bank.weeks)[number], id: string): string | null {
+  const typed = week.typeTheWord.items.find((entry) => entry.id === id);
+  return typed ? revealOneLetterHint(typed) : null;
+}
+
 /** The answer bank remains server-side; only the checked item's feedback is returned. */
 export async function POST(request: Request) {
   const client = await createServerSupabase();
   const user = client ? (await client.auth.getUser()).data.user : null;
   if (!client || !user) return NextResponse.json({ error: 'Sign in to check your answer.' }, { status: 401 });
-  const body = await request.json().catch(() => null) as { week?: unknown; id?: unknown; answer?: unknown } | null;
+  const body = await request.json().catch(() => null) as { week?: unknown; id?: unknown; answer?: unknown; usedWordList?: unknown } | null;
   if (!body || !Number.isInteger(body.week) || typeof body.id !== 'string' || typeof body.answer !== 'string' || body.answer.length > 500) {
     return NextResponse.json({ error: 'Please check your answer.' }, { status: 400 });
   }
+  const usedWordList = body.usedWordList === true;
   const week = bank.weeks.find(entry => entry.week === body.week);
   if (!week) return NextResponse.json({ error: 'This activity is not available.' }, { status: 404 });
   // Typed recall is the one exercise where the first wrong try waits for a
@@ -60,10 +67,10 @@ export async function POST(request: Request) {
   const tries = typedRecall ? Math.min(attempts.length + 1, MAX_TRIES) : 1;
   const maxTries = typedRecall ? MAX_TRIES : 1;
   const firstWasWrong = attempts[0]?.correct === false;
-  // A spelling slip is a correct answer with help, not a wrong one. Only the
-  // typed two-try exercise uses the help label; choice rechecks stay neutral.
-  const withHelp = typedRecall && (Boolean(result.spelling) || (tries === 2 && firstWasWrong));
+  // A spelling slip or opening the Word list counts as "with help".
+  const withHelp = typedRecall && (Boolean(result.spelling) || (tries === 2 && firstWasWrong) || usedWordList);
   const hint = hintFor(week, body.id);
+  const letterHint = typedRecall ? letterHintFor(week, body.id) : null;
 
   if (typedRecall && attempts.length >= MAX_TRIES) {
     const last = attempts[attempts.length - 1];
@@ -106,6 +113,14 @@ export async function POST(request: Request) {
   if (error) {
     console.error('[vocabulary] Failed to save attempt:', error.message);
     return NextResponse.json({ error: 'Could not save your answer. Please try again.' }, { status: 503 });
+  }
+  if (typedRecall && usedWordList) {
+    const helpInsert = await admin.from('week_vocabulary_attempts').insert({
+      user_id: user.id, week_number: week.week, item_id: `help:${body.id}`, answer: 'word_list', correct: true,
+    });
+    if (helpInsert.error) {
+      console.error('[vocabulary] Failed to save word list help:', helpInsert.error.message);
+    }
   }
 
   // Weekly practice feeds Review: a wrong answer makes the word due again soon,
@@ -163,6 +178,7 @@ export async function POST(request: Request) {
       word: null,
       collocation: null,
       hint,
+      letterHint,
     }, { headers: { 'Cache-Control': 'no-store' } });
   }
 

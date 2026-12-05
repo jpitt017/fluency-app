@@ -332,12 +332,13 @@ test('Again at the end of the queue leaves the card last', () => {
 
 const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
 
-test('the review page states the backlog and the daily sitting, not a card count', () => {
+test('the review page passes the daily slice and plan from the same source', () => {
   const page = read('src/app/review/page.tsx');
-  assert.match(page, /waiting\. We&rsquo;ll show you about/);
-  assert.match(page, /SESSION_MINUTES/);
   assert.match(page, /initialCards=\{queue\.cards\}/, 'the plan slice is what the studio shows');
   assert.match(page, /plan=\{queue\}/);
+  const studio = read('components/b1b2/ErrorReviewStudio.tsx');
+  assert.match(studio, /Today: \{sessionTotal\}/);
+  assert.match(studio, /waiting for tomorrow/);
 });
 
 test('the dashboard says how many minutes review is, from the plan', () => {

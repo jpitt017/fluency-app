@@ -1,0 +1,149 @@
+{
+  "description": "Offline eval set of real AI-generated Review card cases. Add every card reported via 'Report this card' here. CI fails if any known-bad case passes or any valid case is dropped.",
+  "cases": [
+    {
+      "id": "bad-meaning-job-full",
+      "original": "I missed my family and the job was difficult.",
+      "corrected": "I missed my family and finding a new job was difficult.",
+      "category": "collocation",
+      "explanation": "Use 'finding a new job' to show the action you struggled with.",
+      "expectOk": false,
+      "note": "Adds brand-new meaning ('finding a new'); never create a card."
+    },
+    {
+      "id": "bad-meaning-job-short",
+      "original": "the job was difficult",
+      "corrected": "finding a new job was difficult",
+      "category": "collocation",
+      "explanation": "Use 'finding a new job' to make the sentence clearer.",
+      "expectOk": false,
+      "note": "Adds brand-new content words ('finding', 'new')."
+    },
+    {
+      "id": "bad-already-correct",
+      "original": "I moved to Leeds in 2023.",
+      "corrected": "I moved to Leeds in 2023.",
+      "category": "tense",
+      "explanation": "Use the past simple for a finished time.",
+      "expectOk": false,
+      "note": "Already correct sentence must never create a card."
+    },
+    {
+      "id": "bad-style-only-more-natural",
+      "original": "The food was good at the hotel.",
+      "corrected": "The food at the hotel was delicious.",
+      "category": "collocation",
+      "explanation": "This sounds more natural.",
+      "expectOk": false,
+      "note": "Style preference with no B1 rule must be discarded."
+    },
+    {
+      "id": "bad-added-intensifier",
+      "original": "I liked the film yesterday.",
+      "corrected": "I really liked the film yesterday.",
+      "category": "collocation",
+      "explanation": "Add 'really' to sound stronger.",
+      "expectOk": false,
+      "note": "Adds unrequested meaning/style word."
+    },
+    {
+      "id": "bad-generic-advice-only",
+      "original": "I use to play football.",
+      "corrected": "I used to play football.",
+      "category": "tense",
+      "explanation": "Read your sentence again.",
+      "expectOk": false,
+      "note": "Generic advice without a specific B1 rule must be discarded."
+    },
+    {
+      "id": "bad-generic-target-boilerplate",
+      "original": "I use to play football.",
+      "corrected": "I used to play football.",
+      "category": "tense",
+      "explanation": "Use the target form here: used to or would.",
+      "expectOk": false,
+      "note": "Generic boilerplate without a real rule must be discarded."
+    },
+    {
+      "id": "bad-punctuation-only",
+      "original": "Yesterday I went to the park",
+      "corrected": "Yesterday I went to the park.",
+      "category": "spelling",
+      "explanation": "Add a full stop at the end.",
+      "expectOk": false,
+      "note": "Surface punctuation only must never create a card."
+    },
+    {
+      "id": "bad-multi-point-rewrite",
+      "original": "I enjoy to swim and I was knowing him.",
+      "corrected": "I enjoy swimming and I knew him.",
+      "category": "tense",
+      "explanation": "Fix the verb forms.",
+      "expectOk": false,
+      "note": "Multi-point rewrite stays in feedback only."
+    },
+    {
+      "id": "good-spanish-camping",
+      "original": "We stayed in a camping 30 minutes from the city.",
+      "corrected": "We stayed in a campsite 30 minutes from the city.",
+      "category": "collocation",
+      "explanation": "Use \"campsite\" instead of \"camping\" as a noun.",
+      "expectOk": true,
+      "expectedCorrected": "We stayed in a campsite 30 minutes from the city.",
+      "expectedSpanishWord": "un camping",
+      "note": "Real error from Spanish false friend 'un camping'."
+    },
+    {
+      "id": "good-spanish-move-house",
+      "original": "I changed my house",
+      "corrected": "I moved houses",
+      "category": "collocation",
+      "explanation": "‘Move’ is the usual verb for changing houses.",
+      "expectOk": true,
+      "expectedCorrected": "I moved house.",
+      "expectedSpanishWord": "cambiar de casa",
+      "acceptedVariants": ["I moved house", "I moved", "I moved home", "I moved houses"],
+      "note": "Normalised to British English 'I moved house.' with Spanish note."
+    },
+    {
+      "id": "good-british-gotten-fix",
+      "original": "She have got a new job.",
+      "corrected": "She has gotten a new job.",
+      "category": "subject_verb",
+      "explanation": "After she/he/it, use has instead of have.",
+      "expectOk": true,
+      "expectedCorrected": "She has got a new job.",
+      "note": "US 'gotten' in AI output is normalised to British 'got'."
+    },
+    {
+      "id": "good-go-to-school",
+      "original": "Today I went school",
+      "corrected": "Today I went to school",
+      "category": "preposition",
+      "explanation": "After the verb \"go\" you need the preposition \"to\" before a place.",
+      "expectOk": true,
+      "expectedCorrected": "Today I went to school",
+      "note": "Missing required preposition with a specific B1 rule."
+    },
+    {
+      "id": "good-enjoy-ing",
+      "original": "I enjoy swim in the sea.",
+      "corrected": "I enjoy swimming in the sea.",
+      "category": "tense",
+      "explanation": "After 'enjoy', use -ing: I enjoy swimming.",
+      "expectOk": true,
+      "expectedCorrected": "I enjoy swimming in the sea.",
+      "note": "Valid minimal 1-word fix with a specific B1 rule."
+    },
+    {
+      "id": "good-leeds-2023",
+      "original": "I have moved to Leeds in 2023.",
+      "corrected": "I moved to Leeds in 2023.",
+      "category": "tense",
+      "explanation": "\"In 2023\" is a finished time, so use the past simple.",
+      "expectOk": true,
+      "expectedCorrected": "I moved to Leeds in 2023.",
+      "note": "Valid minimal tense fix with a specific B1 rule."
+    }
+  ]
+}

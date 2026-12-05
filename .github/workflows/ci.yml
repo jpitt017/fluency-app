@@ -49,6 +49,9 @@ jobs:
       # Every vocabulary gap-fill item needs its own example sentence. The
       # check lists the week/item IDs so the author can write the missing ones.
       - run: node scripts/check-vocabulary-examples.mjs
+      # Every vocabulary gap-fill word must appear earlier in that week, and
+      # every "Type the word" item must have an authored sentence.
+      - run: node scripts/check-vocabulary-support.mjs
       # The manual live-migration workflow, live-schema credential split and E2E AI guard fail closed.
       - run: node --test tests/unit/apply-live-migration.test.mjs tests/unit/e2e-ai-bootstrap-guard.test.mjs
       - run: node --test tests/unit/live-schema-check.test.mjs tests/unit/verify-app-schema-access.test.mjs
@@ -100,7 +103,7 @@ jobs:
       - run: node --test tests/unit/grammar-practice-position.test.mjs
       # Grammar alternatives, sentence verdicts, and Review scheduling stay
       # server-side and are exercised with fake providers and an in-memory DB.
-      - run: node --test tests/unit/learner-grammar.test.mjs tests/unit/free-text-marking.test.mjs tests/unit/week-sentence-feedback.test.mjs tests/unit/week-sentence-route.test.mjs tests/unit/week-sentence-server.test.mjs tests/unit/week-sentence-support.test.mjs tests/unit/week-sentence-practice.test.mjs tests/unit/week-sentence-rollout.test.mjs tests/unit/grammar-use-it-feedback.test.mjs tests/unit/week-vocab-review-server.test.mjs tests/unit/review-marking-contract.test.mjs tests/unit/review-card-quality.test.mjs tests/unit/vocabulary-target-check.test.mjs
+      - run: node --test tests/unit/learner-grammar.test.mjs tests/unit/free-text-marking.test.mjs tests/unit/week-sentence-feedback.test.mjs tests/unit/week-sentence-route.test.mjs tests/unit/week-sentence-server.test.mjs tests/unit/week-sentence-support.test.mjs tests/unit/week-sentence-practice.test.mjs tests/unit/week-sentence-rollout.test.mjs tests/unit/grammar-use-it-feedback.test.mjs tests/unit/week-vocab-review-server.test.mjs tests/unit/review-marking-contract.test.mjs tests/unit/review-card-quality.test.mjs tests/unit/ai-review-card-eval.test.mjs tests/unit/vocabulary-target-check.test.mjs
       # The vocabulary exercise bank and its learner projection: no keys or
       # reasons ship to the browser, and every gap has an authored reason.
       - run: node --test tests/unit/vocabulary-exercises.test.mjs
@@ -110,6 +113,7 @@ jobs:
       # Real vocabulary route: repeated option marks and failure paths cannot
       # turn a rejected save or progress check into an incorrect result.
       - run: node --test tests/unit/week-vocab-mark-server.test.mjs
+      - run: node --test tests/unit/vocabulary-support-and-fix.test.mjs
       # A manually requested Review-card cleanup must require consent, the
       # correct owner and unchanged, unreviewed IDs, never a broad deletion.
       - run: node --test tests/unit/approved-review-removal.test.mjs tests/unit/review-cards-cleanup-pr117.test.mjs

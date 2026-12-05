@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { ACTION_BUTTON_CLASS } from '@/lib/curriculum/week-tasks.mjs';
 
 type Page = { id: string; content: ReactNode };
 
@@ -17,6 +18,7 @@ export default function PracticeItemPager({
   visibleIds,
   selectedItemId,
   onSelectItem,
+  onPositionChange,
   unit = 'Item',
   previousLabel,
   nextLabel,
@@ -30,6 +32,7 @@ export default function PracticeItemPager({
   /** Optional controlled selection for a caller that remembers its position. */
   selectedItemId?: string;
   onSelectItem?: (id: string) => void;
+  onPositionChange?: (position: { index: number; total: number; isLast: boolean }) => void;
   /** "Item" for grammar/vocabulary, "Question" for input, "Word" for the check. */
   unit?: string;
   previousLabel?: string;
@@ -49,6 +52,11 @@ export default function PracticeItemPager({
   const [focusRequest, setFocusRequest] = useState(0);
   const selectedIndex = Math.max(0, visible.findIndex((item) => item.id === (selectedItemId ?? localSelectedId)));
   const total = visible.length;
+  const isLast = total === 0 || selectedIndex >= total - 1;
+
+  useEffect(() => {
+    onPositionChange?.({ index: selectedIndex, total, isLast });
+  }, [onPositionChange, selectedIndex, total, isLast]);
 
   // Only an explicit Previous/Next item action moves focus or scrolls. Entering
   // a step still follows the existing step-heading navigation and ordinary
@@ -78,8 +86,18 @@ export default function PracticeItemPager({
       const index = visible.findIndex((item) => item.id === id);
       if (index >= 0 && index < visible.length - 1) show(index + 1, true);
     }
+    function onSelect(event: Event) {
+      const detail = (event as CustomEvent<{ id?: string; focus?: boolean }>).detail;
+      if (!detail?.id) return;
+      const index = visible.findIndex((item) => item.id === detail.id);
+      if (index >= 0) show(index, detail.focus ?? true);
+    }
     window.addEventListener('practice:next-item', onNextItem);
-    return () => window.removeEventListener('practice:next-item', onNextItem);
+    window.addEventListener('practice:select-item', onSelect);
+    return () => {
+      window.removeEventListener('practice:next-item', onNextItem);
+      window.removeEventListener('practice:select-item', onSelect);
+    };
   });
 
   // The progress bar is a real tab list: one tab stop, arrow keys to move, and
@@ -172,9 +190,11 @@ export default function PracticeItemPager({
           )}
           <button
             type="button"
-            disabled={selectedIndex === total - 1}
+            disabled={isLast}
             onClick={() => show(selectedIndex + 1, true)}
-            className="min-h-11 rounded-lg border border-indigo-300 px-4 py-2 text-sm font-semibold text-indigo-700 disabled:opacity-40"
+            className={isLast
+              ? 'min-h-11 rounded-lg border border-stone-300 px-4 py-2 text-sm font-semibold text-stone-500 disabled:opacity-40'
+              : ACTION_BUTTON_CLASS}
           >
             {nextText}
           </button>

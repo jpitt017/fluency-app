@@ -2,7 +2,6 @@ import Link from 'next/link';
 import ErrorReviewStudio from '@/components/b1b2/ErrorReviewStudio';
 import MediationTask from '@/components/b1b2/MediationTask';
 import { loadDashboard, loadReviewQueue } from '@/lib/b1b2/data';
-import { SESSION_MINUTES } from '@/lib/b1b2/review-queue.mjs';
 import { currentLearnerWeek } from '@/lib/curriculum/current-week';
 import { learnerWeekFromParam, loadSyllabusContent } from '@/lib/curriculum/syllabus';
 import RefreshCurrentWeekOnVisit from '@/components/b1b2/RefreshCurrentWeekOnVisit';
@@ -14,7 +13,7 @@ type ReviewProps = { searchParams: Promise<{ week?: string | string[] }> };
 export default async function AdaptiveReviewPage({ searchParams }: ReviewProps) {
   const weekParam = (await searchParams).week;
   const weekNumber = weekParam ? learnerWeekFromParam(weekParam) : await currentLearnerWeek();
-  const [{ queue, signedIn, totalDue }, { telemetry }, syllabusContent] = await Promise.all([
+  const [{ queue, signedIn }, { telemetry }, syllabusContent] = await Promise.all([
     loadReviewQueue(),
     loadDashboard(),
     loadSyllabusContent(weekNumber),
@@ -98,21 +97,6 @@ export default async function AdaptiveReviewPage({ searchParams }: ReviewProps) 
       )}
 
       {week?.mediation && <MediationTask weekNumber={weekNumber} task={week.mediation} />}
-
-      {/* What is waiting, above the cards: the whole backlog, and how much of it
-          a day contains. Suppressed when nothing is due, where it would say
-          nothing useful. */}
-      {totalDue > 0 && (
-        <div className="space-y-1 rounded-xl bg-stone-100 px-4 py-2">
-          <p className="text-sm font-semibold text-stone-800">
-            You have {totalDue} {totalDue === 1 ? 'card' : 'cards'} waiting. We&rsquo;ll show you about{' '}
-            {SESSION_MINUTES} minutes a day.
-          </p>
-          <p className="text-xs text-stone-600">
-            {queue.finished} · {queue.timeLeft}
-          </p>
-        </div>
-      )}
 
       <ErrorReviewStudio initialCards={queue.cards} plan={queue} />
     </main>

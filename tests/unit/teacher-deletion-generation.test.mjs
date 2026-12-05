@@ -55,6 +55,7 @@ function rosterFixture(generationResult) {
     './week-speaking-recordings.mjs': { weekSpeakingAttemptRecordings: () => [], weekSpeakingTakeRecording: () => null },
     './improved-tts-config.mjs': ttsConfig,
     './review-queue.mjs': { orderQueue() {}, planQueue() {} },
+    './diff': { normalizeSentenceForCompare: (text) => String(text ?? '').trim().toLowerCase() },
     // The roster asks whether 0070's columns exist. This fixture is the schema
     // without them, which is exactly the overlap case it is testing.
     './schema-compat.mjs': { reviewSchemaSupports0070: async () => false },

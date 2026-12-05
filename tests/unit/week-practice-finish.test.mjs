@@ -113,16 +113,16 @@ test('score bands use checked answers and the exact 50% and 80% thresholds', () 
 test('grammar and vocabulary summaries keep counts, give the matching advice, and mention unanswered items', () => {
   assert.equal(
     summarySentence({ answered: 100, correct: 49, total: 100, skill: 'grammar' }),
-    "You answered 100 of 100. 49 were right. This grammar is new for you. That's OK! Read the examples again, then practise the questions you got wrong.",
+    "You answered 100 of 100. 49 were right. This grammar is new for you. That's OK! Read the examples again, then practise the questions you got wrong. Your 51 mistakes are now in Review. You'll see them again in a few days.",
   );
   assert.equal(
     summarySentence({ answered: 5, correct: 0, total: 16, skill: 'vocabulary' }),
-    "You answered 5 of 16. 0 were right. These words are new for you. That's OK! Look at the words again, then practise them. You can come back and finish the other questions.",
+    "You answered 5 of 16. 0 were right. These words are new for you. That's OK! Look at the words again, then practise them. You can come back and finish the other questions. Your 5 mistakes are now in Review. You'll see them again in a few days.",
   );
   for (const skill of ['grammar', 'vocabulary']) {
     assert.equal(
       summarySentence({ answered: 2, correct: 1, total: 22, skill }),
-      'You answered 2 of 22. 1 was right. Good effort! Your mistakes are in Review, so you can practise them. You can come back and finish the other questions.',
+      "You answered 2 of 22. 1 was right. Good effort! You can come back and finish the other questions. Your 1 mistake is now in Review. You'll see it again in a few days.",
     );
     assert.match(summarySentence({ answered: 100, correct: 79, total: 100, skill }), /Good effort!/);
     assert.match(summarySentence({ answered: 4, correct: 3, total: 4, skill, reviewReady: false }),
@@ -132,7 +132,7 @@ test('grammar and vocabulary summaries keep counts, give the matching advice, an
   }
   assert.equal(
     summarySentence({ answered: 5, correct: 4, total: 22, skill: 'grammar' }),
-    'You answered 5 of 22. 4 were right. Great work! You know this grammar well. You can come back and finish the other questions.',
+    "You answered 5 of 22. 4 were right. Great work! You know this grammar well. You can come back and finish the other questions. Your 1 mistake is now in Review. You'll see it again in a few days.",
   );
   assert.equal(
     summarySentence({ answered: 16, correct: 16, total: 16, skill: 'vocabulary' }),
@@ -339,8 +339,8 @@ test('the components finish rather than disabling Next on the last step', () => 
     assert.match(file, /\/api\/week\/practice\/finish/, `${file} does not call the finish route`);
   }
   // Neither one shows a summary before a completion exists.
-  assert.match(grammar, /\{summary && \(/);
-  assert.match(vocabulary, /\{summary && \(/);
+  assert.match(grammar, /\{displayedSummary && \(/);
+  assert.match(vocabulary, /\{displayedSummary && \(/);
 });
 
 test('a checked answer says it was saved, in both sections', () => {

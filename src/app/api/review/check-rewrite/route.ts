@@ -6,6 +6,8 @@ import { enforceAiUsage } from '@/lib/b1b2/ai-guard';
 import { computeWordDiff, normalizeSentenceForCompare } from '@/lib/b1b2/diff';
 import { checkReviewCardAnswer, enrichErrorReviewCard } from '@/lib/curriculum/review-enrichment';
 import { aiReasonIsOnlySuperficial, safeAiReviewReason, safeReviewReason } from '@/lib/curriculum/fix-feedback.mjs';
+import { participleCardBase } from '@/lib/curriculum/participle-practice.mjs';
+import { reviewRetryHint } from '@/lib/b1b2/review-card-format.mjs';
 import { createGroqJsonCompletion } from '@/lib/b1b2/groq-json';
 import { MAX_B1B2_SENTENCE_WORDS, simplifyToB1B2 } from '@/lib/b1b2/level-guard.mjs';
 import { logAiRequest } from '@/lib/b1b2/observability';
@@ -27,6 +29,7 @@ const CheckRewriteSchema = z.union([
     cardId: z.string().uuid(),
     revealOnly: z.literal(false).optional(),
     rewrite: z.string().trim().min(1).max(600),
+    attempt: z.number().int().min(1).max(2).optional(),
   }),
 ]);
 
@@ -174,13 +177,14 @@ export async function POST(request: NextRequest) {
         fixed: false,
         nearly: false,
         sameAsOriginal: true,
+        retry: true,
         mastered: Boolean(card.mastered),
         xpAwarded: 0,
         reason: "That's the same as the original. Change the mistake first.",
         diffFromOriginal,
-        diffToTarget,
-        correctedSentence: effectiveTarget,
-        explanation: displayExplanation,
+        diffToTarget: [],
+        correctedSentence: null,
+        explanation: '',
       });
     }
 
@@ -265,11 +269,51 @@ export async function POST(request: NextRequest) {
     const xpAwarded = 0;
     const blockedByRecentReveal = false;
 
+    const isChoiceCard = enriched.options.length >= 2;
+    const maxTries = isChoiceCard ? 1 : 2;
+    const attemptNumber = isChoiceCard ? 1 : (parsed.data.attempt ?? 1);
+    const isFirstWrongTypedTry = !fixed && !isChoiceCard && attemptNumber < maxTries;
+
+    if (isFirstWrongTypedTry) {
+      const retryHint = reviewRetryHint({
+        hint: enriched.hint ?? null,
+        explanation: displayExplanation,
+        prompt: card.prompt_sentence,
+        corrected: effectiveTarget,
+        participleBase: participleCardBase(card),
+      });
+      return NextResponse.json(
+        {
+          cardId: card.id,
+          fixed,
+          nearly,
+          retry: true,
+          tries: attemptNumber,
+          maxTries,
+          hint: retryHint,
+          mastered,
+          blockedByRecentReveal,
+          xpAwarded,
+          reason: null,
+          diffFromOriginal,
+          diffToTarget: [],
+          correctedSentence: null,
+          explanation: '',
+          formBox: null,
+        },
+        { headers: responseHeaders },
+      );
+    }
+
     return NextResponse.json(
       {
         cardId: card.id,
         fixed,
         nearly,
+        retry: false,
+        tries: attemptNumber,
+        maxTries,
+        hint: null,
         mastered,
         blockedByRecentReveal,
         xpAwarded,
