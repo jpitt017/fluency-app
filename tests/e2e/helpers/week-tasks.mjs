@@ -25,16 +25,19 @@ export async function advanceStep(region) {
   const stepHeading = region.locator('[data-practice-step-heading]');
   const beforeHeading = (await stepHeading.textContent()) ?? '';
   const nextStep = region.getByRole('button', { name: 'Next step →', exact: true });
-  if (!(await nextStep.isVisible())) {
-    const visibleTablists = region.locator('[role="tablist"]:visible');
-    const tablistCount = await visibleTablists.count();
-    const tabs = tablistCount > 0
-      ? visibleTablists.last().getByRole('tab')
-      : region.getByRole('tab');
-    const count = await tabs.count();
-    if (count > 0) await tabs.nth(count - 1).click();
-    await expect(nextStep).toBeVisible();
+  const visibleTablists = region.locator('[role="tablist"]:visible');
+  const tablistCount = await visibleTablists.count();
+  const tabs = tablistCount > 0
+    ? visibleTablists.last().getByRole('tab')
+    : region.getByRole('tab');
+  const count = await tabs.count();
+  if (count > 0) {
+    const lastTab = tabs.nth(count - 1);
+    if ((await lastTab.getAttribute('aria-selected')) !== 'true') {
+      await lastTab.click();
+    }
   }
+  await expect(nextStep).toBeVisible();
   await nextStep.click();
   const continueAnyway = region.getByRole('button', { name: 'Continue anyway', exact: true });
   await expect.poll(async () => {

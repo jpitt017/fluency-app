@@ -277,7 +277,8 @@ test.describe('with a signed-in learner', () => {
       await page.goto('/review');
 
       // The cap is used up: the page says so and offers the button.
-      await expect(page.getByText(/Done for today ✓/)).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Done for today ✓' })).toBeVisible();
+      await expect(page.getByText(/Done for today ✓ — \d+ cards\. Next review: tomorrow\./)).toBeVisible();
       const more = page.getByRole('button', { name: 'Review more' });
       await expect(more).toBeVisible();
 
