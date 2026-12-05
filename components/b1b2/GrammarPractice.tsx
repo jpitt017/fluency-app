@@ -191,7 +191,7 @@ function Item({
       const data = (await response.json()) as Marked & { error?: string };
       if (!response.ok) {
         console.error('[grammar] check failed:', data.error ?? response.status);
-        setError(data.error || 'We could not check your answer. Please try again.');
+        setError("Sorry, we couldn't save that. Please try again.");
         return;
       }
       setMarked(data);
@@ -211,7 +211,7 @@ function Item({
       }
     } catch (err) {
       console.error('[grammar] check failed:', err);
-      setError('We could not check your answer. Please try again.');
+      setError("Sorry, we couldn't save that. Please try again.");
     } finally {
       setBusy(false);
       onCheckingChange?.(item.id, false);
@@ -319,11 +319,6 @@ function Item({
             </div>
           )}
         </div>
-      )}
-      {error && (
-        <p role="alert" className="text-red-700">
-          {error}
-        </p>
       )}
     </div>
   );

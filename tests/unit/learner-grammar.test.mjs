@@ -59,6 +59,15 @@ test('fixed questions accept their keys and alternatives and reject wrong answer
   }
 });
 
+test('Week 4 past passive question has two blanks and accepts was made', () => {
+  const item = details.weeks[3].grammar.practice.items.find((entry) => entry.id === 'W4-G5');
+  assert.ok(item);
+  assert.equal(item.prompt, 'Where ___ your car ___ (make)?');
+  assert.deepEqual(item.key, ['was', 'made']);
+  assert.deepEqual(item.accepted, [[], []]);
+  assert.equal(markLearnerGrammarAnswer(item, ['was', 'made']), true);
+});
+
 test('learner alternatives are explicit, grammatical answers to the specified ambiguous questions', () => {
   assert.deepEqual(LEARNER_GRAMMAR_ALTERNATIVES, {
     'W1-C3': ['left'],
