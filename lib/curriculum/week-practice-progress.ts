@@ -58,6 +58,23 @@ export type SavedAnswer = {
   word?: string | null;
   collocation?: string | null;
   hint?: string | null;
+  letterHint?: string | null;
+  formBox?: PerfectFormBox | null;
+};
+
+export type FixSavedAnswer = {
+  answer: string;
+  correct: boolean;
+  message?: string;
+  reason?: string | null;
+  correctAnswer?: string | null;
+  correctSentence?: string | null;
+  answerSentence?: string | null;
+  whyNot?: string | null;
+  meaning?: string | null;
+  example?: string | null;
+  pattern?: string | null;
+  word?: string | null;
   formBox?: PerfectFormBox | null;
 };
 
@@ -86,6 +103,8 @@ export type PracticeProgress = {
   remaining: number;
   /** Null unless a completion record exists for this learner and week. */
   summary: CompletionSummary | null;
+  /** Mistakes that have already been through "Fix your mistakes". */
+  fixAnswers?: Record<string, FixSavedAnswer>;
 };
 
 export type WeekPracticeProgress = {
@@ -210,13 +229,27 @@ function progressFor({
 }): PracticeProgress {
   const known = new Set(plan.items.map((item) => item.id));
   const byItem = new Map<string, PracticeAttempt[]>();
+  const fixByItem = new Map<string, PracticeAttempt>();
+  const helpByItem = new Set<string>();
   for (const row of rows) {
-    if (!known.has(row.item_id) || typeof row.correct !== 'boolean') continue;
+    if (typeof row.correct !== 'boolean') continue;
+    if (row.item_id.startsWith('fix:')) {
+      const targetId = row.item_id.slice(4);
+      if (known.has(targetId)) fixByItem.set(targetId, row);
+      continue;
+    }
+    if (row.item_id.startsWith('help:')) {
+      const targetId = row.item_id.slice(5);
+      if (known.has(targetId) && row.answer === 'word_list') helpByItem.add(targetId);
+      continue;
+    }
+    if (!known.has(row.item_id)) continue;
     const list = byItem.get(row.item_id) ?? [];
     list.push(row);
     byItem.set(row.item_id, list);
   }
   const answers: Record<string, SavedAnswer> = {};
+  const fixAnswers: Record<string, FixSavedAnswer> = {};
   for (const [id, attempts] of byItem) {
     // Ascending order, so the last attempt is what the learner last answered.
     const row = attempts[attempts.length - 1];
@@ -250,13 +283,16 @@ function progressFor({
         return false;
       }
     })();
+    const usedWordList = typedRecall && helpByItem.has(id);
     const withHelp = twoTry && correct
-      && (spelling || (attempts.length >= 2 && attempts[0]?.correct === false));
+      && (spelling || (attempts.length >= 2 && attempts[0]?.correct === false) || usedWordList);
     const mayReveal = !retry;
     // The hint belongs to the first retry, so it is the one piece of feedback
     // that is available before the answer itself may be revealed.
-    const hint = revealFor?.(id, answer)?.hint ?? null;
-    const reveal = mayReveal ? revealFor?.(id, answer) ?? null : null;
+    const hintReveal = revealFor?.(id, answer) ?? null;
+    const hint = hintReveal?.hint ?? null;
+    const letterHint = retry ? (hintReveal?.letterHint ?? null) : null;
+    const reveal = mayReveal ? hintReveal : null;
     const authoredReason = reasons?.get(id) ?? feedback?.get(id) ?? null;
     const spellingReason = spelling && reveal?.correctAnswer
       ? `Nearly — check the spelling: ${reveal.correctAnswer}.`
@@ -282,8 +318,37 @@ function progressFor({
       word: reveal?.word ?? null,
       collocation: reveal?.collocation ?? null,
       hint,
+      letterHint,
       formBox: reveal?.formBox ?? null,
     };
+
+    if (!retry && !correct) {
+      const fixRow = fixByItem.get(id);
+      if (fixRow && Date.parse(fixRow.created_at) >= Date.parse(row.created_at)) {
+        const fixAnswer = Array.isArray(fixRow.answer)
+          ? fixRow.answer.filter((part): part is string => typeof part === 'string').join(' ... ')
+          : typeof fixRow.answer === 'string' ? fixRow.answer : '';
+        const fixCorrect = skill === 'grammar'
+          ? effectiveGrammarMark(week, id, fixRow.answer, fixRow.correct)
+          : fixRow.correct;
+        const fixReveal = revealFor?.(id, fixAnswer) ?? null;
+        fixAnswers[id] = {
+          answer: fixAnswer,
+          correct: fixCorrect,
+          message: fixCorrect ? '✓ Well done' : undefined,
+          reason: reasons?.get(id) ?? feedback?.get(id) ?? fixReveal?.reason ?? null,
+          correctAnswer: fixCorrect ? null : fixReveal?.correctAnswer ?? null,
+          correctSentence: fixReveal?.correctSentence ?? null,
+          answerSentence: fixReveal?.answerSentence ?? null,
+          whyNot: fixCorrect ? null : fixReveal?.whyNot ?? null,
+          meaning: fixReveal?.meaning ?? null,
+          example: fixReveal?.example ?? null,
+          pattern: fixReveal?.pattern ?? null,
+          word: fixReveal?.word ?? null,
+          formBox: fixReveal?.formBox ?? null,
+        };
+      }
+    }
   }
   // A checked non-typed answer counts even when it is wrong. Only a typed
   // recall first try is waiting for its retry before it becomes an answer.
@@ -311,6 +376,7 @@ function progressFor({
     step: resumeStep(plan.steps, results),
     canFinish: canFinish(plan.items, results),
     remaining,
+    fixAnswers,
     summary: completion && counts
       ? {
           ...counts,

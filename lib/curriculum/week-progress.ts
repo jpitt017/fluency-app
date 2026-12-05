@@ -2,6 +2,7 @@ import 'server-only';
 import details from '../../supabase-b1-b2/content/curriculum/weeks-01-04-details.json';
 import { createServerSupabase } from '@/utils/supabase/server';
 import { practicePlan } from './week-practice-plan';
+import { effectiveGrammarMark } from './week-grammar-saved-mark';
 import { isFinalInputAttempt } from './input-attempts.mjs';
 import { makeWeekProgress } from './week-progress-shape.mjs';
 
@@ -34,8 +35,18 @@ export async function loadWeekProgress(userId: string | null, week: number): Pro
       speakingAttemptResult,
       writingResult,
     ] = await Promise.all([
-      client.from('week_grammar_attempts').select('item_id').eq('user_id', userId).eq('week_number', week),
-      client.from('week_vocabulary_attempts').select('item_id,correct').eq('user_id', userId).eq('week_number', week),
+      client.from('week_grammar_attempts')
+        .select('item_id,answer,correct,created_at')
+        .eq('user_id', userId)
+        .eq('week_number', week)
+        .order('created_at', { ascending: true })
+        .order('id', { ascending: true }),
+      client.from('week_vocabulary_attempts')
+        .select('item_id,correct,created_at')
+        .eq('user_id', userId)
+        .eq('week_number', week)
+        .order('created_at', { ascending: true })
+        .order('id', { ascending: true }),
       client.from('week_input_submissions').select('skill').eq('user_id', userId).eq('week_number', week),
       client.from('week_input_answers').select('skill,item_id,correct,created_at,updated_at').eq('user_id', userId).eq('week_number', week),
       client.from('week_output_submissions').select('skill').eq('user_id', userId).eq('week_number', week),
@@ -59,23 +70,83 @@ export async function loadWeekProgress(userId: string | null, week: number): Pro
     const grammarTotal = grammarQuestions.length;
     const vocabularyTotal = vocabularyQuestions.length;
 
+    const grammarCountedIds = new Set(grammarQuestions.map((item) => item.id));
+    const grammarRows = (grammarResult.data ?? []) as {
+      item_id?: unknown;
+      answer?: unknown;
+      correct?: unknown;
+      created_at?: string;
+    }[];
+    const grammarAttempts = new Map<string, { answer: unknown; correct: boolean; created_at: string }[]>();
+    const grammarFixes = new Map<string, { created_at: string }>();
+    for (const row of grammarRows) {
+      if (typeof row.item_id !== 'string' || typeof row.correct !== 'boolean') continue;
+      if (row.item_id.startsWith('fix:')) {
+        const targetId = row.item_id.slice(4);
+        if (grammarCountedIds.has(targetId)) {
+          grammarFixes.set(targetId, { created_at: row.created_at ?? '' });
+        }
+        continue;
+      }
+      if (!grammarCountedIds.has(row.item_id)) continue;
+      const list = grammarAttempts.get(row.item_id) ?? [];
+      list.push({ answer: row.answer, correct: row.correct, created_at: row.created_at ?? '' });
+      grammarAttempts.set(row.item_id, list);
+    }
+    const grammarIds = [...grammarAttempts.keys()];
+    let grammarUnfixedMistakes = 0;
+    for (const [id, rows] of grammarAttempts) {
+      const latest = rows[rows.length - 1];
+      const correct = effectiveGrammarMark(week, id, latest.answer, latest.correct);
+      if (correct) continue;
+      const fix = grammarFixes.get(id);
+      if (!fix || Date.parse(fix.created_at) < Date.parse(latest.created_at)) {
+        grammarUnfixedMistakes += 1;
+      }
+    }
+
     // A checked choice is a finished answer; typed answers still need their
     // second check before they count as answered. Keep the dashboard's numbers
     // aligned with the practice pages and their completion gates.
+    const vocabularyCountedIds = new Set(vocabularyQuestions.map((item) => item.id));
     const typedVocabulary = new Set(
       vocabularyQuestions.filter((item) => item.typedRecall).map((item) => item.id),
     );
-    const vocabularyRows = (vocabularyResult.data ?? []) as { item_id?: unknown; correct?: unknown }[];
-    const vocabularyAttempts = new Map<string, { correct: boolean }[]>();
+    const vocabularyRows = (vocabularyResult.data ?? []) as {
+      item_id?: unknown;
+      correct?: unknown;
+      created_at?: string;
+    }[];
+    const vocabularyAttempts = new Map<string, { correct: boolean; created_at: string }[]>();
+    const vocabularyFixes = new Map<string, { created_at: string }>();
     for (const row of vocabularyRows) {
       if (typeof row.item_id !== 'string' || typeof row.correct !== 'boolean') continue;
+      if (row.item_id.startsWith('help:')) continue;
+      if (row.item_id.startsWith('fix:')) {
+        const targetId = row.item_id.slice(4);
+        if (vocabularyCountedIds.has(targetId)) {
+          vocabularyFixes.set(targetId, { created_at: row.created_at ?? '' });
+        }
+        continue;
+      }
+      if (!vocabularyCountedIds.has(row.item_id)) continue;
       const rows = vocabularyAttempts.get(row.item_id) ?? [];
-      rows.push({ correct: row.correct });
+      rows.push({ correct: row.correct, created_at: row.created_at ?? '' });
       vocabularyAttempts.set(row.item_id, rows);
     }
     const vocabularyIds = [...vocabularyAttempts]
       .filter(([id, rows]) => !typedVocabulary.has(id) || rows.some((row) => row.correct) || rows.length >= 2)
       .map(([id]) => id);
+    let vocabularyUnfixedMistakes = 0;
+    for (const id of vocabularyIds) {
+      const rows = vocabularyAttempts.get(id) ?? [];
+      const latest = rows[rows.length - 1];
+      if (!latest || latest.correct) continue;
+      const fix = vocabularyFixes.get(id);
+      if (!fix || Date.parse(fix.created_at) < Date.parse(latest.created_at)) {
+        vocabularyUnfixedMistakes += 1;
+      }
+    }
 
     const typedInputIds = (skill: 'reading' | 'listening') => new Set(
       (skill === 'reading' ? readingDetails : listeningDetails)?.questions
@@ -102,7 +173,7 @@ export async function loadWeekProgress(userId: string | null, week: number): Pro
       + legacySpeaking.reduce((count, row) => count + Number(Boolean(row.first_recording_path)) + Number(Boolean(row.second_recording_path)), 0);
 
     return makeWeekProgress({
-      grammarItemIds: (grammarResult.data ?? []).map((row) => row.item_id),
+      grammarItemIds: grammarIds,
       vocabularyItemIds: vocabularyIds,
       grammarQuestionIds: grammarQuestions.map((item) => item.id),
       vocabularyQuestionIds: vocabularyQuestions.map((item) => item.id),
@@ -117,6 +188,8 @@ export async function loadWeekProgress(userId: string | null, week: number): Pro
       listeningTotal: listeningDetails?.questions.length ?? 0,
       grammarTotal,
       vocabularyTotal,
+      grammarUnfixedMistakes,
+      vocabularyUnfixedMistakes,
     }) as WeekProgress;
   } catch (error) {
     console.error('[week-progress] Could not load weekly progress:', error);

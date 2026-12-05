@@ -1,0 +1,196 @@
+import 'server-only';
+import type { SupabaseClient } from '@supabase/supabase-js';
+import details from '../../supabase-b1-b2/content/curriculum/weeks-01-04-details.json';
+import vocabularyBank from '../../supabase-b1-b2/content/curriculum/vocabulary-exercises-weeks-01-04-v2.json';
+import { markLearnerGrammarAnswer } from './learner-grammar-marking.mjs';
+import { learnerGrammarReason } from './learner-grammar-reasons.mjs';
+import { markVocabularyAnswer } from './vocabulary-marking.mjs';
+import { grammarReveal, vocabularyReveal } from './fixed-answer-feedback';
+import { practicePlan } from './week-practice-plan';
+import type { FinishSkill } from './week-practice-finish';
+import { readStoredCurrentWeek } from './stored-current-week';
+import type { PerfectFormBox } from './form-box';
+
+export type FixMistakeResponse = {
+  correct: boolean;
+  message?: string;
+  spelling?: boolean;
+  answer: string;
+  answerSentence?: string | null;
+  correctAnswer?: string | null;
+  correctSentence?: string | null;
+  reason?: string | null;
+  whyNot?: string | null;
+  meaning?: string | null;
+  example?: string | null;
+  pattern?: string | null;
+  word?: string | null;
+  formBox?: PerfectFormBox | null;
+};
+
+export type FixMistakeResult =
+  | { ok: true; result: FixMistakeResponse }
+  | { ok: false; status: number; error: string };
+
+/**
+ * Deterministic one-more-try check inside "Fix your mistakes".
+ * No AI is used (choice and typed fixed items alike). Records a `fix:<id>`
+ * attempt so original score and Review cards remain intact while completion (✓)
+ * knows every mistake has been through "Fix your mistakes".
+ */
+export async function fixPracticeAttempt({
+  admin,
+  client,
+  userId,
+  week,
+  skill,
+  id,
+  answer,
+}: {
+  admin: SupabaseClient;
+  client: SupabaseClient;
+  userId: string;
+  week: number;
+  skill: FinishSkill;
+  id: string;
+  answer: unknown;
+}): Promise<FixMistakeResult> {
+  const plan = practicePlan(skill, week);
+  const planned = plan?.items.find((entry) => entry.id === id && entry.counted);
+  if (!planned) {
+    return { ok: false, status: 404, error: 'This question is not available.' };
+  }
+
+  const currentWeek = await readStoredCurrentWeek(client, userId);
+  if (currentWeek === null) return { ok: false, status: 503, error: 'Could not check your progress.' };
+  if (week > currentWeek) return { ok: false, status: 403, error: 'This week is not open yet.' };
+
+  if (skill === 'grammar') {
+    const item = details.weeks
+      .find((entry) => entry.number === week)
+      ?.grammar.practice.items.find((entry) => entry.id === id);
+    if (!item || item.step === 'Use it' || item.step === 'Rewrite') {
+      return { ok: false, status: 404, error: 'This question is not available.' };
+    }
+    const validAnswer = typeof answer === 'string'
+      ? answer.trim().length > 0 && answer.length <= 500
+      : Array.isArray(answer) && answer.length > 0 && answer.length <= 5
+        && answer.every((part) => typeof part === 'string' && part.trim().length > 0 && part.length <= 500);
+    if (!validAnswer) return { ok: false, status: 400, error: 'Please check your answer.' };
+
+    let correct: boolean;
+    try {
+      correct = markLearnerGrammarAnswer(item, answer);
+    } catch {
+      return { ok: false, status: 400, error: 'Please check your answer.' };
+    }
+
+    const { error } = await admin.from('week_grammar_attempts').insert({
+      user_id: userId,
+      week_number: week,
+      item_id: `fix:${id}`,
+      answer,
+      correct,
+    });
+    if (error) {
+      return { ok: false, status: 503, error: 'Could not save your answer. Please try again.' };
+    }
+
+    const text = Array.isArray(answer) ? answer.join(' ... ') : (answer as string);
+    const reveal = grammarReveal(week, id, text);
+    const reason = learnerGrammarReason(item) ?? reveal?.reason ?? null;
+
+    if (correct) {
+      return {
+        ok: true,
+        result: {
+          correct: true,
+          message: '✓ Well done',
+          answer: text,
+          correctAnswer: reveal?.correctAnswer ?? null,
+          correctSentence: reveal?.correctSentence ?? null,
+          reason,
+          whyNot: null,
+          formBox: reveal?.formBox ?? null,
+        },
+      };
+    }
+
+    return {
+      ok: true,
+      result: {
+        correct: false,
+        answer: text,
+        answerSentence: reveal?.answerSentence ?? null,
+        correctAnswer: reveal?.correctAnswer ?? null,
+        correctSentence: reveal?.correctSentence ?? null,
+        reason,
+        whyNot: reveal?.whyNot ?? null,
+        formBox: reveal?.formBox ?? null,
+      },
+    };
+  }
+
+  // Vocabulary
+  if (typeof answer !== 'string' || !answer.trim() || answer.length > 500) {
+    return { ok: false, status: 400, error: 'Please check your answer.' };
+  }
+  const bankWeek = vocabularyBank.weeks.find((entry) => entry.week === week);
+  if (!bankWeek) return { ok: false, status: 404, error: 'This activity is not available.' };
+
+  let marked: { correct: boolean; feedback: string; nearly?: boolean; spelling?: boolean };
+  try {
+    marked = markVocabularyAnswer(bankWeek, id, answer);
+  } catch {
+    return { ok: false, status: 400, error: 'Please check your answer.' };
+  }
+
+  const { error } = await admin.from('week_vocabulary_attempts').insert({
+    user_id: userId,
+    week_number: week,
+    item_id: `fix:${id}`,
+    answer: answer.trim(),
+    correct: marked.correct,
+  });
+  if (error) {
+    return { ok: false, status: 503, error: 'Could not save your answer. Please try again.' };
+  }
+
+  const reveal = vocabularyReveal(week, id, answer);
+  if (marked.correct) {
+    return {
+      ok: true,
+      result: {
+        correct: true,
+        message: '✓ Well done',
+        spelling: Boolean(marked.spelling),
+        answer: answer.trim(),
+        correctAnswer: reveal?.correctAnswer ?? null,
+        correctSentence: reveal?.correctSentence ?? null,
+        reason: marked.spelling ? marked.feedback : reveal?.reason ?? null,
+        whyNot: null,
+        meaning: reveal?.meaning ?? null,
+        example: reveal?.example ?? null,
+        pattern: reveal?.pattern ?? null,
+        word: reveal?.word ?? null,
+      },
+    };
+  }
+
+  return {
+    ok: true,
+    result: {
+      correct: false,
+      answer: answer.trim(),
+      answerSentence: reveal?.answerSentence ?? null,
+      correctAnswer: reveal?.correctAnswer ?? null,
+      correctSentence: reveal?.correctSentence ?? null,
+      reason: reveal?.reason ?? null,
+      whyNot: reveal?.whyNot ?? null,
+      meaning: reveal?.meaning ?? null,
+      example: reveal?.example ?? null,
+      pattern: reveal?.pattern ?? null,
+      word: reveal?.word ?? null,
+    },
+  };
+}
