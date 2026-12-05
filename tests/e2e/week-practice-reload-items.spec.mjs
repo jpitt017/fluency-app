@@ -21,7 +21,7 @@ test('phone: real marks, optional rewrite and partial Finish survive reload on t
   const { admin, user } = await createReadingLearner(page, 'item-reload');
   try {
     await page.goto('/week/1');
-    const grammar = page.getByRole('region', { name: 'Grammar practice', exact: true });
+    const grammar = page.getByTestId('grammar-practice');
     const vocabulary = page.getByRole('region', { name: 'Vocabulary practice', exact: true });
 
     await step(grammar, 'Next').click();

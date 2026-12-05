@@ -19,7 +19,7 @@ for (const [motion, behavior] of [['no-preference', 'smooth'], ['reduce', 'insta
     });
     await page.goto('/week/1');
     expect(await page.evaluate(() => window.practiceScrolls)).toEqual([]);
-    const grammar = page.getByRole('region', { name: 'Grammar practice', exact: true });
+    const grammar = page.getByTestId('grammar-practice');
 
     async function activate(button) {
       await button.focus();

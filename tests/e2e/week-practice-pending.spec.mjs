@@ -24,7 +24,7 @@ test('phone: counted grammar and gap checks finish after leaving their steps', a
       await route.fulfill({ status: 200, json: { correct: true, feedback: 'That is right.' } });
     });
     await page.goto('/week/1');
-    const grammar = page.getByRole('region', { name: 'Grammar practice', exact: true });
+    const grammar = page.getByTestId('grammar-practice');
     await step(grammar, 'Next').click();
     await grammar.getByRole('radio', { name: 'moved', exact: true }).check();
     await grammar.getByRole('button', { name: 'Check', exact: true }).click();

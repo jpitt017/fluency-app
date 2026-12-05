@@ -446,7 +446,7 @@ export default function GrammarPractice({
   }
 
   return (
-    <section ref={(node) => { sectionRef.current = node?.closest<HTMLElement>('section[id]') ?? node; }} className="space-y-4">
+    <section data-testid="grammar-practice" ref={(node) => { sectionRef.current = node?.closest<HTMLElement>('section[id]') ?? node; }} className="space-y-4">
       <ProgressBar current={current.number} total={steps.length} title={current.title} headingRef={stepHeadingRef} />
       <p className="text-sm text-stone-600">{current.instruction}</p>
       {finishError && <p role="alert" className="text-sm text-red-700">{finishError}</p>}

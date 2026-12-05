@@ -107,7 +107,7 @@ for (const { label, width, height, motion, behavior } of [
       // Grammar below 50%: a checked wrong answer is a valid partial finish.
       await mark(page, 'grammar', 'W1-C1', 'have moved', false);
       await page.goto('/week/1');
-      const grammar = page.getByRole('region', { name: 'Grammar practice', exact: true });
+      const grammar = page.getByTestId('grammar-practice');
       await finish(page, grammar, 'grammar');
       let panel = await expectAdvice(grammar, 'grammar', 'low', grammarLow);
       await activateWithKeyboard(page, panel.getByRole('button', { name: 'Read the examples again' }));

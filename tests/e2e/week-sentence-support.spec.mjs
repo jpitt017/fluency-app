@@ -13,7 +13,7 @@ const vocabularyExample1 = 'It took me a few weeks to get used to working from h
 const vocabularyExample2 = 'It took me a long time to get used to the cold weather.';
 
 async function openGrammarUseIt(page) {
-  const grammar = page.getByRole('region', { name: 'Grammar practice' });
+  const grammar = page.getByTestId('grammar-practice');
   await expect(grammar.getByText(/Step \d of 5:/)).toBeVisible();
   for (let i = 0; i < 5; i += 1) {
     if (await grammar.getByText('Step 4 of 5: Use it').isVisible()) break;
@@ -71,7 +71,7 @@ test('each of Weeks 2–4 shows its own imaginary learner model', async ({ page 
   ];
   for (let week = 2; week <= 4; week += 1) {
     await page.goto(`/week/${week}`);
-    const grammar = page.getByRole('region', { name: 'Grammar practice' });
+    const grammar = page.getByTestId('grammar-practice');
     for (let step = 0; step < 3; step += 1) await grammar.getByRole('button', { name: 'Next step', exact: true }).click();
     await expect(grammar.getByText('An example by an imaginary learner')).toBeVisible();
     await expect(grammar.getByText(models[week - 2], { exact: true })).toBeVisible();
