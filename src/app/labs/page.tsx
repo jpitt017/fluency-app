@@ -3,6 +3,7 @@ import WritingLab from '@/components/labs/WritingLab';
 import SpeakingLab from '@/components/labs/SpeakingLab';
 import ConversationalSpeakingLab from '@/components/labs/ConversationalSpeakingLab';
 import ShadowingLab from '@/components/b1b2/ShadowingLab';
+import ParticipleLabs from '@/components/b1b2/ParticipleLabs';
 import type { LessonLabContext } from '@/components/labs/LessonLabContext';
 import RefreshCurrentWeekOnVisit from '@/components/b1b2/RefreshCurrentWeekOnVisit';
 import { getViewer } from '@/lib/b1b2/data';
@@ -188,6 +189,10 @@ export default async function LabsPage({ searchParams }: LabsProps) {
             },
           ]}
         />
+      </section>
+
+      <section id="verb-forms" className="rounded-2xl border border-stone-200 bg-white p-6 shadow-xs">
+        <ParticipleLabs signedIn={viewer.signedIn} week={weekNumber} />
       </section>
 
       <section className="rounded-2xl border border-stone-200 bg-white p-6 shadow-xs">
