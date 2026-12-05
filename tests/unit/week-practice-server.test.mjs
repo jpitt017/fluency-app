@@ -11,6 +11,7 @@ import * as vocabularyLinks from '../../lib/curriculum/vocabulary-review-link.mj
 import * as review from '../../lib/curriculum/week-practice-review.mjs';
 import * as answerFeedback from '../../lib/curriculum/answer-feedback.mjs';
 import * as vocabularyMarking from '../../lib/curriculum/vocabulary-marking.mjs';
+import * as vocabularyHints from '../../lib/curriculum/vocabulary-hint.mjs';
 
 const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
 const details = JSON.parse(read('supabase-b1-b2/content/curriculum/weeks-01-04-details.json'));
@@ -128,6 +129,7 @@ function setup({ failReview = false, failCard = false, failCompletion = false, f
     './learner-grammar-reasons.mjs': learnerReasons,
     './vocabulary-review-link.mjs': vocabularyLinks,
     './answer-feedback.mjs': answerFeedback,
+    './vocabulary-hint.mjs': vocabularyHints,
   }, logs);
   const progress = load('lib/curriculum/week-practice-progress.ts', {
     'server-only': {}, '../../supabase-b1-b2/content/curriculum/weeks-01-04-details.json': details,
@@ -214,7 +216,10 @@ test('real finish route counts seven checked questions, adds only the wrong one,
   const summary = plain(response.body.summary);
   assert.deepEqual({ total: summary.total, answered: summary.answered, correct: summary.correct, wrong: summary.wrong },
     { total: 22, answered: 7, correct: 6, wrong: 1 });
-  assert.equal(summary.sentence, 'You answered 7 of 22. 6 were right. Great work! You know this grammar well. You can come back and finish the other questions.');
+  assert.equal(
+    summary.sentence,
+    "You answered 7 of 22. 6 were right. Great work! You know this grammar well. You can come back and finish the other questions. Your 1 mistake is now in Review. You'll see it again in a few days.",
+  );
   assert.equal(fixture.tables.error_review_cards.length, 1);
   assert.equal(fixture.tables.error_review_cards[0].prompt_sentence, 'I ___ to Bristol three years ago.');
   assert.equal(fixture.tables.error_review_cards[0].corrected_sentence, 'I moved to Bristol three years ago.');

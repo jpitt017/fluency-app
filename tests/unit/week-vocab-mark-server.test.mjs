@@ -5,6 +5,7 @@ import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
 import * as marking from '../../lib/curriculum/vocabulary-marking.mjs';
 import * as links from '../../lib/curriculum/vocabulary-review-link.mjs';
+import * as hints from '../../lib/curriculum/vocabulary-hint.mjs';
 
 const source = readFileSync(new URL('../../src/app/api/week/vocabulary/mark/route.ts', import.meta.url), 'utf8');
 const bank = JSON.parse(readFileSync(new URL('../../supabase-b1-b2/content/curriculum/vocabulary-exercises-weeks-01-04-v2.json', import.meta.url)));
@@ -48,6 +49,7 @@ function setup({ signedIn = true, progressError = false, currentWeek = 1, adminA
     '@/supabase-b1-b2/content/curriculum/vocabulary-exercises-weeks-01-04-v2.json': bank,
     '@/lib/curriculum/vocabulary-marking.mjs': marking,
     '@/lib/curriculum/vocabulary-review-link.mjs': links,
+    '@/lib/curriculum/vocabulary-hint.mjs': hints,
     '@/lib/curriculum/fixed-answer-feedback': {
       vocabularyReveal: (weekNumber, id) => {
         const week = bank.weeks.find((entry) => entry.week === weekNumber);

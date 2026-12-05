@@ -13,3 +13,31 @@ export async function openWeekTask(page, anchor) {
   await toggle.click();
   await expect(toggle).toHaveAttribute('aria-expanded', 'true');
 }
+
+/**
+ * Advance one step inside Grammar or Vocabulary practice:
+ * - On paged steps, `Next step →` appears only on the last item, so select the
+ *   last item tab first when needed.
+ * - If unanswered required items prompt the inline missed-questions note,
+ *   click `Continue anyway`.
+ */
+export async function advanceStep(region) {
+  const nextStep = region.getByRole('button', { name: 'Next step →', exact: true });
+  if (!(await nextStep.isVisible())) {
+    const tabs = region.locator('[role="tabpanel"]:not([hidden])').count()
+      ? region.locator('[role="tablist"]:visible').last().getByRole('tab')
+      : region.getByRole('tab');
+    const count = await tabs.count();
+    if (count > 0) await tabs.nth(count - 1).click();
+  }
+  await nextStep.click();
+  const continueAnyway = region.getByRole('button', { name: 'Continue anyway', exact: true });
+  if (await continueAnyway.isVisible().catch(() => false)) {
+    await continueAnyway.click();
+  }
+}
+
+export async function goToStep(region, stepNumber) {
+  const nav = region.getByRole('navigation');
+  await nav.getByRole('button').nth(stepNumber - 1).click();
+}

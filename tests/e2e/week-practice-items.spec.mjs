@@ -1,9 +1,9 @@
-import { openWeekTask } from './helpers/week-tasks.mjs';
+import { advanceStep, goToStep, openWeekTask } from './helpers/week-tasks.mjs';
 import { test, expect } from './helpers/isolated-test.mjs';
 import { canUseReadingGateFixture, createReadingLearner, removeReadingLearner } from './helpers/reading-gate.mjs';
 
 const phone = { width: 375, height: 667 };
-const step = (region, direction) => region.getByRole('button', { name: `${direction} step`, exact: true });
+const prevStep = (region) => region.getByRole('button', { name: 'Previous step', exact: true });
 const item = (region, direction) => region.getByRole('button', { name: `${direction} item`, exact: true });
 const tab = (region, position, total) => region.getByRole('tab', { name: `Go to item ${position} of ${total}`, exact: true });
 
@@ -33,7 +33,7 @@ test('phone: grammar items, keyboard progress and unchanged See it/Use it', asyn
   await expect(grammar.locator('p.whitespace-pre-line')).toBeVisible();
   await expect(grammar.getByRole('radio')).toHaveCount(6);
   await expect(grammar.getByRole('tablist')).toHaveCount(0);
-  await step(grammar, 'Next').click();
+  await advanceStep(grammar);
 
   await assertPosition(grammar, 'Grammar Practise', 1, 11);
   await expect(item(grammar, 'Previous')).toBeDisabled();
@@ -64,30 +64,30 @@ test('phone: grammar items, keyboard progress and unchanged See it/Use it', asyn
   await expect(grammar.getByRole('heading', { name: 'Item 11 of 11' })).toBeFocused();
   await expect(grammar.getByRole('textbox', { name: 'Your answer' })).toHaveValue('a draft');
 
-  await step(grammar, 'Next').click();
+  await advanceStep(grammar);
   await assertPosition(grammar, 'Grammar Fix it', 1, 6);
   await grammar.getByRole('textbox', { name: 'Your answer' }).fill('repair draft');
   await tab(grammar, 4, 6).click();
   await grammar.getByRole('textbox').fill('rewrite draft');
-  await step(grammar, 'Next').click();
+  await goToStep(grammar, 4);
   // Use it is still the original two sentences together, not a pager.
   await expect(grammar.getByRole('heading', { name: 'Step 4 of 5: Use it' })).toBeVisible();
   await expect(grammar.getByRole('textbox')).toHaveCount(2);
   await expect(grammar.getByRole('tablist')).toHaveCount(0);
-  await step(grammar, 'Previous').click();
+  await prevStep(grammar).click();
   await assertPosition(grammar, 'Grammar Fix it', 4, 6);
   await expect(grammar.getByRole('textbox')).toHaveValue('rewrite draft');
   await tab(grammar, 1, 6).click();
   await expect(grammar.getByRole('textbox', { name: 'Your answer' })).toHaveValue('repair draft');
-  await step(grammar, 'Previous').click();
+  await prevStep(grammar).click();
   await assertPosition(grammar, 'Grammar Practise', 11, 11);
   await expect(grammar.getByRole('textbox', { name: 'Your answer' })).toHaveValue('a draft');
   await tab(grammar, 1, 11).click();
   await expect(option).toBeChecked();
 
-  await step(grammar, 'Next').click();
-  await step(grammar, 'Next').click();
-  await step(grammar, 'Next').click();
+  await goToStep(grammar, 3);
+  await advanceStep(grammar);
+  await advanceStep(grammar);
   await assertPosition(grammar, 'Grammar Remember', 1, 5);
   await tab(grammar, 5, 5).click();
   await assertPosition(grammar, 'Grammar Remember', 5, 5);
@@ -106,16 +106,16 @@ test('phone: vocabulary keeps Steps 1–3 and pages Steps 4–7', async ({ page 
   await expect(vocabulary.locator('article:visible')).toHaveCount(4);
   await vocabulary.getByRole('button', { name: 'Next words →' }).click();
   await expect(vocabulary.getByText('Page 2 of 4')).toBeVisible();
-  await step(vocabulary, 'Next').click();
+  await advanceStep(vocabulary);
   await expect(vocabulary.getByRole('heading', { name: 'Step 2 of 7: Match' })).toBeVisible();
   await expect(vocabulary.getByRole('combobox')).toHaveCount(3);
   await expect(vocabulary.getByRole('tablist')).toHaveCount(0);
-  await step(vocabulary, 'Next').click();
+  await advanceStep(vocabulary);
   await expect(vocabulary.getByRole('heading', { name: 'Step 3 of 7: Complete the text' })).toBeVisible();
   await expect(vocabulary.getByTestId('gap-text-body').getByRole('button')).toHaveCount(5);
   await expect(vocabulary.getByRole('tablist')).toHaveCount(0);
 
-  await step(vocabulary, 'Next').click();
+  await advanceStep(vocabulary);
   await assertPosition(vocabulary, 'Vocabulary Choose the verb', 1, 3);
   await expect(vocabulary.getByRole('radio')).toHaveCount(4);
   const took = vocabulary.getByRole('radio', { name: 'took', exact: true });
@@ -129,30 +129,30 @@ test('phone: vocabulary keeps Steps 1–3 and pages Steps 4–7', async ({ page 
   await tab(vocabulary, 3, 3).click();
   await expect(item(vocabulary, 'Next')).toBeDisabled();
 
-  await step(vocabulary, 'Next').click();
+  await advanceStep(vocabulary);
   await assertPosition(vocabulary, 'Vocabulary Word forms', 1, 2);
   await expect(vocabulary.getByRole('radio')).toHaveCount(4);
   await vocabulary.getByRole('radio', { name: 'indecisive', exact: true }).check();
-  await step(vocabulary, 'Next').click();
+  await advanceStep(vocabulary);
   await assertPosition(vocabulary, 'Vocabulary Type the word', 1, 3);
   await vocabulary.getByRole('textbox').fill('unfinished word');
   await item(vocabulary, 'Next').click();
   await vocabulary.getByRole('textbox').fill('second draft');
-  await step(vocabulary, 'Next').click();
+  await goToStep(vocabulary, 7);
   await assertPosition(vocabulary, 'Vocabulary Your sentences', 1, 2);
   await vocabulary.getByRole('textbox').fill('My first sentence.');
   await item(vocabulary, 'Next').click();
   await vocabulary.getByRole('textbox').fill('My second sentence.');
   await item(vocabulary, 'Previous').click();
   await expect(vocabulary.getByRole('textbox')).toHaveValue('My first sentence.');
-  await step(vocabulary, 'Previous').click();
+  await prevStep(vocabulary).click();
   await assertPosition(vocabulary, 'Vocabulary Type the word', 2, 3);
   await expect(vocabulary.getByRole('textbox')).toHaveValue('second draft');
   await tab(vocabulary, 1, 3).click();
   await expect(vocabulary.getByRole('textbox')).toHaveValue('unfinished word');
-  await step(vocabulary, 'Previous').click();
+  await prevStep(vocabulary).click();
   await expect(vocabulary.getByRole('radio', { name: 'indecisive', exact: true })).toBeChecked();
-  await step(vocabulary, 'Previous').click();
+  await prevStep(vocabulary).click();
   await assertPosition(vocabulary, 'Vocabulary Choose the verb', 3, 3);
   await tab(vocabulary, 1, 3).click();
   await expect(took).toBeChecked();
@@ -165,24 +165,24 @@ for (const week of [2, 3, 4]) {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto(`/week/${week}`);
     const grammar = page.getByRole('region', { name: 'Grammar practice', exact: true });
-    await step(grammar, 'Next').click();
+    await advanceStep(grammar);
     await assertPosition(grammar, 'Grammar Practise', 1, 11);
-    await step(grammar, 'Next').click();
+    await advanceStep(grammar);
     await assertPosition(grammar, 'Grammar Fix it', 1, 6);
-    await step(grammar, 'Next').click();
+    await advanceStep(grammar);
     await expect(grammar.getByRole('textbox')).toHaveCount(2);
-    await step(grammar, 'Next').click();
+    await advanceStep(grammar);
     await assertPosition(grammar, 'Grammar Remember', 1, 5);
 
     await openWeekTask(page, 'vocabulary-practice');
     const vocabulary = page.getByRole('region', { name: 'Vocabulary practice', exact: true });
-    for (let n = 0; n < 3; n += 1) await step(vocabulary, 'Next').click();
+    for (let n = 0; n < 3; n += 1) await advanceStep(vocabulary);
     await assertPosition(vocabulary, 'Vocabulary Choose the verb', 1, 3);
-    await step(vocabulary, 'Next').click();
+    await advanceStep(vocabulary);
     await assertPosition(vocabulary, 'Vocabulary Word forms', 1, 2);
-    await step(vocabulary, 'Next').click();
+    await advanceStep(vocabulary);
     await assertPosition(vocabulary, 'Vocabulary Type the word', 1, 3);
-    await step(vocabulary, 'Next').click();
+    await advanceStep(vocabulary);
     await assertPosition(vocabulary, 'Vocabulary Your sentences', 1, 2);
     await noHorizontalOverflow(page);
   });
@@ -219,7 +219,7 @@ test('phone: an in-flight vocabulary check survives navigation and Finish waits'
     });
     await page.goto('/week/1#vocabulary-practice');
     const vocabulary = page.getByRole('region', { name: 'Vocabulary practice', exact: true });
-    for (let n = 0; n < 3; n += 1) await step(vocabulary, 'Next').click();
+    for (let n = 0; n < 3; n += 1) await advanceStep(vocabulary);
     await vocabulary.getByRole('radio', { name: 'took', exact: true }).check();
     await vocabulary.getByRole('button', { name: 'Check', exact: true }).click();
     await expect(vocabulary.getByRole('button', { name: 'Checking…' })).toBeDisabled();
@@ -229,41 +229,40 @@ test('phone: an in-flight vocabulary check survives navigation and Finish waits'
     await vocabulary.getByRole('button', { name: 'Check', exact: true }).click();
     await expect(vocabulary.getByRole('status').filter({ hasText: 'Correct!' })).toBeVisible();
 
-    await step(vocabulary, 'Next').click();
+    await goToStep(vocabulary, 5);
     await vocabulary.getByRole('radio', { name: 'indecisive', exact: true }).check();
     await vocabulary.getByRole('button', { name: 'Check', exact: true }).click();
     await expect(vocabulary.getByText('We could not check your answer. Please try again.', { exact: true })).toBeVisible();
-    await step(vocabulary, 'Next').click();
-    await step(vocabulary, 'Next').click();
+    await goToStep(vocabulary, 7);
     const finish = vocabulary.getByRole('button', { name: 'Finish vocabulary' });
     await expect(finish).toBeDisabled();
     await expect(vocabulary.getByRole('status').filter({ hasText: 'Please wait to finish' })).toBeVisible();
     release();
     await expect(finish).toBeEnabled();
 
-    await step(vocabulary, 'Previous').click();
-    await step(vocabulary, 'Previous').click();
+    await prevStep(vocabulary).click();
+    await prevStep(vocabulary).click();
     await expect(vocabulary.getByText('We could not check your answer. Please try again.', { exact: true })).toBeVisible();
     await expect(vocabulary.getByRole('radio', { name: 'indecisive', exact: true })).toBeChecked();
     await vocabulary.getByRole('button', { name: 'Check', exact: true }).click();
     await expect(vocabulary.getByRole('status').filter({ hasText: 'Correct!' })).toBeVisible();
-    await step(vocabulary, 'Previous').click();
+    await prevStep(vocabulary).click();
     await tab(vocabulary, 1, 3).click();
     await expect(vocabulary.getByRole('radio', { name: 'took', exact: true })).toBeChecked();
     await expect(vocabulary.getByRole('status').filter({ hasText: 'Correct! That is right.' })).toBeVisible();
     expect(posted).toEqual(expect.arrayContaining([
-      { week: 1, id: 'V1-C1', answer: 'took' },
-      { week: 1, id: 'V1-C2', answer: 'making' },
-      { week: 1, id: 'V1-F1', answer: 'indecisive' },
+      { week: 1, id: 'V1-C1', answer: 'took', usedWordList: false },
+      { week: 1, id: 'V1-C2', answer: 'making', usedWordList: false },
+      { week: 1, id: 'V1-F1', answer: 'indecisive', usedWordList: false },
     ]));
 
     // The reverse race is blocked too: no counted check can start while a
     // Finish snapshot is being saved, even after navigating to another step.
-    for (let n = 0; n < 3; n += 1) await step(vocabulary, 'Next').click();
+    await goToStep(vocabulary, 7);
     await finish.click();
     await expect(vocabulary.getByRole('button', { name: 'Saving…' })).toBeDisabled();
-    await step(vocabulary, 'Previous').click();
-    await step(vocabulary, 'Previous').click();
+    await prevStep(vocabulary).click();
+    await prevStep(vocabulary).click();
     await expect(vocabulary.getByRole('button', { name: 'Check', exact: true })).toBeDisabled();
     releaseFinish();
     await expect(vocabulary.getByRole('button', { name: 'Check', exact: true })).toBeEnabled();
@@ -295,15 +294,15 @@ test('phone: adaptive grammar pages keep a pending rewrite when the branch chang
     });
     await page.goto('/week/1');
     const grammar = page.getByRole('region', { name: 'Grammar practice', exact: true });
-    await step(grammar, 'Next').click();
-    await step(grammar, 'Next').click();
+    await advanceStep(grammar);
+    await advanceStep(grammar);
     await tab(grammar, 4, 6).click();
     await grammar.getByRole('textbox').fill('A sentence while the check is pending.');
     await grammar.getByRole('button', { name: 'Check', exact: true }).click();
     await expect(grammar.getByRole('button', { name: 'Checking…' })).toBeDisabled();
 
     // Complete all eleven core items: at >=90%, rewrites are hidden.
-    await step(grammar, 'Previous').click();
+    await prevStep(grammar).click();
     for (let n = 1; n <= 11; n += 1) {
       await tab(grammar, n, 11).click();
       if (n <= 6) await grammar.getByRole('radio').first().check();
@@ -311,11 +310,10 @@ test('phone: adaptive grammar pages keep a pending rewrite when the branch chang
       await grammar.getByRole('button', { name: 'Check', exact: true }).click();
       await expect(grammar.getByRole('status').filter({ hasText: 'Correct!' })).toBeVisible();
     }
-    await step(grammar, 'Next').click();
+    await advanceStep(grammar);
     await assertPosition(grammar, 'Grammar Fix it', 1, 3);
     await expect(grammar.getByRole('tab')).toHaveCount(3);
-    await step(grammar, 'Next').click();
-    await step(grammar, 'Next').click();
+    await goToStep(grammar, 5);
     await assertPosition(grammar, 'Grammar Remember', 1, 5);
     const finish = grammar.getByRole('button', { name: 'Finish grammar' });
     // An optional rewrite never blocks finishing the counted questions.
@@ -324,32 +322,28 @@ test('phone: adaptive grammar pages keep a pending rewrite when the branch chang
 
     // Two changed marks reopen rewrites. The hidden request completed and its
     // draft and feedback must still be there on the same item.
-    await step(grammar, 'Previous').click();
-    await step(grammar, 'Previous').click();
-    await step(grammar, 'Previous').click();
+    await goToStep(grammar, 2);
     for (let n = 1; n <= 2; n += 1) {
       wrong.add(`W1-C${n}`);
       await tab(grammar, n, 11).click();
       await grammar.getByRole('button', { name: 'Check', exact: true }).click();
       await expect(grammar.getByRole('status').filter({ hasText: 'Not quite.' })).toBeVisible();
     }
-    await step(grammar, 'Next').click();
+    await goToStep(grammar, 3);
     await assertPosition(grammar, 'Grammar Fix it', 4, 6);
     await expect(grammar.getByRole('textbox')).toHaveValue('A sentence while the check is pending.');
     await expect(grammar.getByRole('status').filter({ hasText: 'Nice work.' })).toBeVisible();
 
     // Five wrong core answers are below 60%: three Extra items become separate
     // pages in Remember. A draft also survives leaving and returning to it.
-    await step(grammar, 'Previous').click();
+    await prevStep(grammar).click();
     for (let n = 3; n <= 5; n += 1) {
       wrong.add(`W1-C${n}`);
       await tab(grammar, n, 11).click();
       await grammar.getByRole('button', { name: 'Check', exact: true }).click();
       await expect(grammar.getByRole('status').filter({ hasText: 'Not quite.' })).toBeVisible();
     }
-    await step(grammar, 'Next').click();
-    await step(grammar, 'Next').click();
-    await step(grammar, 'Next').click();
+    await goToStep(grammar, 5);
     await assertPosition(grammar, 'Grammar Remember', 1, 8);
     await tab(grammar, 6, 8).click();
     await expect(grammar.getByText('We ___ (watch) TV when the lights went out.')).toBeVisible();

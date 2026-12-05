@@ -26,14 +26,21 @@ for (const [motion, behavior] of [['no-preference', 'smooth'], ['reduce', 'insta
       await page.keyboard.press('Enter');
     }
     async function atTop(section) {
-      await expect.poll(async () => Math.abs((await section.boundingBox()).y), { timeout: 8000 }).toBeLessThan(16);
+      await expect.poll(async () => {
+        const [box, header] = await Promise.all([section.boundingBox(), page.locator('header').first().boundingBox()]);
+        if (!box || !header) return false;
+        const headerBottom = header.y + header.height;
+        return box.y >= headerBottom - 2 && box.y < headerBottom + 80;
+      }, { timeout: 8000 }).toBe(true);
     }
     async function lastScroll(id) {
       const calls = await page.evaluate(() => window.practiceScrolls);
       return calls.filter((call) => call.id === id).at(-1);
     }
 
-    await activate(grammar.getByRole('button', { name: 'Next step', exact: true }));
+    await activate(grammar.getByRole('button', { name: 'Next step →', exact: true }));
+    const continueAnyway = grammar.getByRole('button', { name: 'Continue anyway', exact: true });
+    if (await continueAnyway.isVisible().catch(() => false)) await activate(continueAnyway);
     await expect(grammar.getByRole('heading', { name: 'Step 2 of 5: Practise' })).toBeFocused();
     await atTop(grammar);
     expect(await lastScroll('grammar-practice')).toEqual({ id: 'grammar-practice', behavior, block: 'start' });
@@ -74,7 +81,12 @@ for (const [motion, behavior] of [['no-preference', 'smooth'], ['reduce', 'insta
         await page.keyboard.press('Enter');
       }
       async function atTop() {
-        await expect.poll(async () => Math.abs((await vocabulary.boundingBox()).y), { timeout: 8000 }).toBeLessThan(16);
+        await expect.poll(async () => {
+          const [box, header] = await Promise.all([vocabulary.boundingBox(), page.locator('header').first().boundingBox()]);
+          if (!box || !header) return false;
+          const headerBottom = header.y + header.height;
+          return box.y >= headerBottom - 2 && box.y < headerBottom + 80;
+        }, { timeout: 8000 }).toBe(true);
       }
       async function lastScroll() {
         const calls = await page.evaluate(() => window.practiceScrolls);
@@ -89,7 +101,7 @@ for (const [motion, behavior] of [['no-preference', 'smooth'], ['reduce', 'insta
       await page.keyboard.press('Tab');
       await expect(vocabulary.getByRole('button', { name: /Listen/ }).first()).toBeFocused();
 
-      await activate(vocabulary.getByRole('button', { name: 'Next step', exact: true }));
+      await activate(vocabulary.getByRole('button', { name: 'Next step →', exact: true }));
       await expect(vocabulary.getByRole('heading', { name: 'Step 2 of 7: Match' })).toBeFocused();
       await atTop();
       expect(await lastScroll()).toEqual({ id: 'vocabulary-practice', behavior, block: 'start' });

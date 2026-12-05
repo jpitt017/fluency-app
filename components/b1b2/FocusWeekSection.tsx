@@ -16,6 +16,9 @@ export default function FocusWeekSection({ week }: { week: number }) {
       activeTarget = null;
       const id = window.location.hash.slice(1);
       if (!SECTION_IDS.has(id)) return;
+      // When the week accordion is mounted, WeekTaskLayout opens the task and
+      // performs the single post-layout scroll+focus so two callers never race.
+      if (document.getElementById('week-overview')) return;
       const section = document.getElementById(id);
       // Later weeks do not have activities yet. Land on their explanation
       // instead of silently leaving the learner at the top of the page.

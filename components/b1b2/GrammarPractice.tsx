@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
+import { useRouter } from 'next/navigation';
 import type { LearnerGrammar, LearnerGrammarItem, LearnerGrammarStep } from '@/lib/curriculum/learner-grammar';
 import { visibleItems } from '@/lib/curriculum/grammar-branch.mjs';
 import {
@@ -12,17 +13,29 @@ import {
 import {
   canFinish as canFinishRule,
   finishHint,
+  missedInStep,
+  missingItemsByStep,
   nextTaskAfter,
+  practiceCounts,
   resumeStep,
+  summarySentence,
 } from '@/lib/curriculum/week-practice.mjs';
-import type { PracticeProgress, SavedAnswer } from '@/lib/curriculum/week-practice-progress';
+import type { FixSavedAnswer, PracticeProgress, SavedAnswer } from '@/lib/curriculum/week-practice-progress';
 import type { SentencePractice, SentencePracticeByItem } from '@/lib/curriculum/week-sentence-practice';
 import SentenceBox from './SentenceBox';
 import PersonalSentenceBox from './PersonalSentenceBox';
 import PracticeItemPager from './PracticeItemPager';
-import { FinishSummary, SavedTick, type PracticeSummary } from './PracticeFeedback';
+import FixMistakesPanel, { type FixMistakeItem } from './FixMistakesPanel';
+import {
+  FinishSummary,
+  MissedQuestionsNote,
+  MissingQuestionsList,
+  PracticeStepMenu,
+  SavedTick,
+  type PracticeSummary,
+} from './PracticeFeedback';
 import { focusNextTask, usePracticeNavigation } from './usePracticeNavigation';
-import { ACTION_BUTTON_CLASS } from '@/lib/curriculum/week-tasks.mjs';
+import { ACTION_BUTTON_CLASS, SECONDARY_ACTION_BUTTON_CLASS } from '@/lib/curriculum/week-tasks.mjs';
 import { usePendingChecks } from './usePendingChecks';
 import { ContractionText, DiffSentence, FormBox, NextItemButton, SayItBox } from './FeedbackBits';
 import type { PerfectFormBox } from '@/lib/curriculum/form-box';
@@ -209,7 +222,7 @@ function Item({
   const typed = !isChoice;
 
   return (
-    <div className="space-y-2 rounded-xl bg-stone-50 p-4">
+    <div id={`practice-item-${item.id}`} tabIndex={-1} className="scroll-mt-20 space-y-2 rounded-xl bg-stone-50 p-4">
       <p id={`${item.id}-prompt`} className="font-medium">
         <ContractionText text={item.prompt} sayIt={item.sayIt} />
       </p>
@@ -265,7 +278,7 @@ function Item({
           type="button"
           disabled={!signedIn || busy || finishing || answer.every((part) => !part.trim())}
           onClick={check}
-          className="rounded-lg bg-indigo-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+          className={ACTION_BUTTON_CLASS}
         >
           {busy ? 'Checking…' : 'Check'}
         </button>
@@ -335,6 +348,7 @@ export default function GrammarPractice({
   sentencePractice?: SentencePracticeByItem;
   hasVocabulary?: boolean;
 }) {
+  const router = useRouter();
   const steps = grammar.steps;
   const restored = useMemo<Record<string, boolean>>(() => {
     const results: Record<string, boolean> = {};
@@ -354,13 +368,21 @@ export default function GrammarPractice({
   const [results, setResults] = useState<Record<string, boolean>>(restored);
   // Preserve checked answers when a learner goes back to an earlier step.
   const [savedAnswers, setSavedAnswers] = useState<Record<string, SavedAnswer>>(initialAnswers);
+  const [fixAnswers, setFixAnswers] = useState<Record<string, FixSavedAnswer>>(progress?.fixAnswers ?? {});
+  const [fixOpen, setFixOpen] = useState(false);
   const [summary, setSummary] = useState(progress?.summary ?? null);
   const { sectionRef, stepHeadingRef, focusStep } = usePracticeNavigation();
   const examplesRef = useRef<HTMLParagraphElement>(null);
   const { checking, setChecking } = usePendingChecks();
   const [busy, setBusy] = useState(false);
   const [finishError, setFinishError] = useState('');
+  const [stepLastItem, setStepLastItem] = useState<Record<number, boolean>>({});
+  const [missedNote, setMissedNote] = useState<{ stepIndex: number; items: { id: string; number: number }[] } | null>(null);
   const current: LearnerGrammarStep = steps[Math.min(index, steps.length - 1)];
+
+  const handleStepPositionChange = useCallback((stepIndex: number, isLast: boolean) => {
+    setStepLastItem((prev) => (prev[stepIndex] === isLast ? prev : { ...prev, [stepIndex]: isLast }));
+  }, []);
 
   // If saved answers initially open a paged step, record the visible item even
   // before the learner moves. Otherwise checking that item and reloading would
@@ -395,6 +417,88 @@ export default function GrammarPractice({
       })),
     [allItems],
   );
+  const stepPlans = useMemo(
+    () =>
+      steps.map((step) => ({
+        title: step.title,
+        items: step.items.map((item) => ({
+          id: item.id,
+          optional: item.needsAi || item.target === 'Extra',
+        })),
+      })),
+    [steps],
+  );
+  const liveCounts = useMemo(() => practiceCounts(planned, results), [planned, results]);
+  const missingSteps = useMemo(() => missingItemsByStep(stepPlans, results), [stepPlans, results]);
+  const remainingCount = useMemo(
+    () => missingSteps.reduce((sum, group) => sum + group.items.length, 0),
+    [missingSteps],
+  );
+  const mistakeItems = useMemo<FixMistakeItem[]>(() => {
+    const list: FixMistakeItem[] = [];
+    for (const step of steps) {
+      for (const item of step.items) {
+        if (item.needsAi || item.target === 'Extra') continue;
+        if (results[item.id] !== false) continue;
+        if (item.options.length > 0) {
+          list.push({
+            id: item.id,
+            kind: 'choice',
+            stepTitle: step.title,
+            prompt: item.prompt,
+            options: item.options,
+          });
+        } else if (item.blankCount > 1) {
+          list.push({
+            id: item.id,
+            kind: 'multi-gap',
+            stepTitle: step.title,
+            prompt: item.prompt,
+            blanks: item.blankCount,
+          });
+        } else {
+          list.push({
+            id: item.id,
+            kind: 'text',
+            stepTitle: step.title,
+            prompt: item.prompt,
+          });
+        }
+      }
+    }
+    return list;
+  }, [steps, results]);
+  const unfixedCount = useMemo(
+    () => mistakeItems.filter((item) => !fixAnswers[item.id]).length,
+    [mistakeItems, fixAnswers],
+  );
+
+  const displayedSummary = useMemo(() => {
+    if (!summary) return null;
+    if (
+      liveCounts.answered === summary.answered &&
+      liveCounts.correct === summary.correct &&
+      liveCounts.total === summary.total
+    ) {
+      return summary;
+    }
+    const reviewReady = !summary.scoreNeedsRefresh && summary.reviewMistakes >= liveCounts.wrong;
+    return {
+      ...summary,
+      answered: liveCounts.answered,
+      correct: liveCounts.correct,
+      wrong: liveCounts.wrong,
+      total: liveCounts.total,
+      sentence: summarySentence({ ...liveCounts, skill: 'grammar', reviewReady }),
+    };
+  }, [summary, liveCounts]);
+
+  const currentShown = useMemo(
+    () => visibleItems(current, steps, results) as LearnerGrammarItem[],
+    [current, steps, results],
+  );
+  const currentPaged = current.title === 'Practise' || current.title === 'Fix it' || current.title === 'Remember';
+  const showNextStepButton = !currentPaged || stepLastItem[index] === true;
   const lastStep = index === steps.length - 1;
   const next = nextTaskAfter('grammar', { hasVocabulary });
 
@@ -417,6 +521,7 @@ export default function GrammarPractice({
         return;
       }
       setSummary({ ...data.summary, next: hasVocabulary ? 'vocabulary' : 'reading' });
+      router.refresh();
     } catch (err) {
       console.error('[grammar] finish failed:', err);
       setFinishError('We could not save your progress. Please try again.');
@@ -431,8 +536,10 @@ export default function GrammarPractice({
   }
 
   function changeStep(nextIndex: number, target?: RefObject<HTMLElement | null>) {
-    const nextStep = steps[Math.max(0, Math.min(steps.length - 1, nextIndex))];
+    const clamped = Math.max(0, Math.min(steps.length - 1, nextIndex));
+    const nextStep = steps[clamped];
     if (!nextStep) return;
+    setMissedNote(null);
     positionStore.update((previous) => {
       const items = { ...previous?.items };
       if (remembersItems(nextStep.title)) {
@@ -445,21 +552,101 @@ export default function GrammarPractice({
     focusStep(target);
   }
 
+  function jumpToItem(stepIndex: number, itemId: string) {
+    setMissedNote(null);
+    const targetStep = steps[stepIndex];
+    if (!targetStep) return;
+    const isPaged = targetStep.title === 'Practise' || targetStep.title === 'Fix it' || targetStep.title === 'Remember';
+    positionStore.update((previous) => ({
+      step: targetStep.title,
+      items: isPaged ? { ...previous?.items, [targetStep.title]: itemId } : { ...previous?.items },
+    }));
+    if (stepIndex !== index) focusStep();
+    requestAnimationFrame(() => {
+      if (isPaged) {
+        window.dispatchEvent(new CustomEvent('practice:select-item', { detail: { id: itemId, focus: true } }));
+      } else {
+        const el = document.getElementById(`practice-item-${itemId}`);
+        if (el) {
+          el.focus({ preventScroll: true });
+          const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+          el.scrollIntoView({ behavior: reducedMotion ? 'instant' : 'smooth', block: 'start' });
+        }
+      }
+    });
+  }
+
+  function tryAdvanceStep() {
+    const requiredForStep = currentShown.map((item) => ({
+      id: item.id,
+      optional: item.needsAi || item.target === 'Extra',
+    }));
+    const missed = missedInStep(requiredForStep, results);
+    if (missed.length) {
+      setMissedNote({ stepIndex: index, items: missed });
+      return;
+    }
+    changeStep(index + 1);
+  }
+
+  const stepMenuItems = useMemo(
+    () =>
+      steps.map((step) => {
+        const required = step.items.filter((item) => !item.needsAi && item.target !== 'Extra');
+        const complete = required.length > 0 && required.every((item) => typeof results[item.id] === 'boolean');
+        return { title: step.title, complete };
+      }),
+    [steps, results],
+  );
+
   return (
-    <section ref={(node) => { sectionRef.current = node?.closest<HTMLElement>('section[id]') ?? node; }} className="space-y-4">
+    <section ref={(node) => { sectionRef.current = node?.closest<HTMLElement>('section[id]') ?? node; }} className="scroll-mt-20 space-y-4">
+      <PracticeStepMenu
+        label="Grammar steps"
+        steps={stepMenuItems}
+        currentStep={index}
+        onSelectStep={(stepIdx) => changeStep(stepIdx)}
+      />
       <ProgressBar current={current.number} total={steps.length} title={current.title} headingRef={stepHeadingRef} />
       <p className="text-sm text-stone-600">{current.instruction}</p>
       {finishError && <p role="alert" className="text-sm text-red-700">{finishError}</p>}
-      {summary && (
-        <FinishSummary
-          title="Grammar practice finished"
-          skill="grammar"
-          summary={summary}
-          nextLabel={next.label}
-          nextHref={next.href}
-          onRevisit={() => changeStep(0, examplesRef)}
-          onNext={goToNextTask}
-        />
+      {displayedSummary && (
+        <div className="space-y-3">
+          <FinishSummary
+            title="Grammar practice finished"
+            skill="grammar"
+            summary={displayedSummary}
+            nextLabel={next.label}
+            nextHref={next.href}
+            mistakesCount={mistakeItems.length}
+            unfixedCount={unfixedCount}
+            onOpenFix={() => setFixOpen((open) => !open)}
+            onRevisit={() => changeStep(0, examplesRef)}
+            onNext={goToNextTask}
+          />
+          {missingSteps.length > 0 && (
+            <MissingQuestionsList
+              skill="grammar"
+              missingSteps={missingSteps}
+              remaining={remainingCount}
+              onGoToMissing={(stepIdx, itemId) => jumpToItem(stepIdx, itemId)}
+            />
+          )}
+          {fixOpen && mistakeItems.length > 0 && (
+            <FixMistakesPanel
+              week={week}
+              skill="grammar"
+              items={mistakeItems}
+              fixAnswers={fixAnswers}
+              signedIn={signedIn}
+              onFixed={(id, res) => {
+                setFixAnswers((prev) => ({ ...prev, [id]: res }));
+                router.refresh();
+              }}
+              onClose={() => setFixOpen(false)}
+            />
+          )}
+        </div>
       )}
       {current.title === 'See it' && (
         <div className="space-y-3">
@@ -496,6 +683,12 @@ export default function GrammarPractice({
             onMarked={(id, saved) => {
               setResults((prev) => ({ ...prev, [id]: saved.correct }));
               setSavedAnswers((prev) => ({ ...prev, [id]: saved }));
+              setMissedNote((prev) => (prev && prev.stepIndex === stepIndex
+                ? (() => {
+                    const remaining = prev.items.filter((entry) => entry.id !== id);
+                    return remaining.length ? { ...prev, items: remaining } : null;
+                  })()
+                : prev));
               if (!item.needsAi && item.target !== 'Extra') {
                 setSummary((prev) => prev ? { ...prev, scoreNeedsRefresh: true } : prev);
               }
@@ -516,6 +709,7 @@ export default function GrammarPractice({
               visibleIds={new Set(shown.map((item) => item.id))}
               initiallyAnswered={initialAnswers}
               selectedItemId={selectedItemId}
+              onPositionChange={({ isLast }) => handleStepPositionChange(stepIndex, isLast)}
               onSelectItem={rememberedTitle ? (id) => positionStore.update((previous) => ({
                 step: rememberedTitle,
                 items: { ...previous?.items, [rememberedTitle]: id },
@@ -525,12 +719,19 @@ export default function GrammarPractice({
         }
         return <div key={step.number} hidden={stepIndex !== index} className="space-y-3">{pages.map((page) => page.content)}</div>;
       })}
-      <div className="flex justify-between gap-2">
+      {missedNote && missedNote.stepIndex === index && (
+        <MissedQuestionsNote
+          missed={missedNote.items}
+          onGoToItem={(itemId) => jumpToItem(index, itemId)}
+          onContinueAnyway={() => changeStep(index + 1)}
+        />
+      )}
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-2">
         <button
           type="button"
           disabled={index === 0}
           onClick={() => changeStep(index - 1)}
-          className="rounded-lg border border-stone-300 px-4 py-2 text-sm disabled:opacity-40"
+          className="min-h-11 rounded-lg border border-stone-300 px-4 py-2 text-sm font-semibold disabled:opacity-40"
         >
           Previous step
         </button>
@@ -550,15 +751,15 @@ export default function GrammarPractice({
               <span className="text-sm text-stone-600">{finishHint(planned, results)}</span>
             )}
           </div>
-        ) : (
+        ) : showNextStepButton ? (
           <button
             type="button"
-            onClick={() => changeStep(index + 1)}
-            className={ACTION_BUTTON_CLASS}
+            onClick={tryAdvanceStep}
+            className={SECONDARY_ACTION_BUTTON_CLASS}
           >
-            Next step
+            Next step →
           </button>
-        )}
+        ) : null}
       </div>
     </section>
   );

@@ -381,7 +381,7 @@ export default function GapText({
                             disabled={usedIn !== null}
                             aria-pressed={selected}
                             onClick={() => choose(word)}
-                            className={`block w-full rounded-lg border px-3 py-2 text-left text-sm font-medium ${
+                            className={`block min-h-11 w-full rounded-lg border px-3 py-2 text-left text-sm font-medium ${
                               usedIn !== null
                                 ? 'cursor-not-allowed border-stone-200 bg-stone-50 text-stone-600'
                                 : selected
@@ -402,7 +402,7 @@ export default function GapText({
                         type="button"
                         data-testid="gap-remove-word"
                         onClick={removeWord}
-                        className="mt-2 text-sm font-semibold text-indigo-700 underline"
+                        className="mt-2 min-h-11 px-2 text-sm font-semibold text-indigo-700 underline"
                       >
                         Remove word
                       </button>

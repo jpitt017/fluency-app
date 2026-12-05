@@ -200,7 +200,8 @@
             "hint": "m___ p_______",
             "key": "make progress",
             "accept": [
-              "make progress"
+              "make progress",
+              "making progress"
             ],
             "example": "Your speaking is much better — you've made a lot of progress this month.",
             "pattern": "make progress (not do progress); progress has no plural",
@@ -404,7 +405,9 @@
             "key": "work towards",
             "accept": [
               "work towards",
-              "work toward"
+              "work toward",
+              "working towards",
+              "working toward"
             ],
             "example": "She's working towards her driving licence: she has lessons twice a week.",
             "pattern": "work towards + a goal",
