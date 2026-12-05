@@ -11,6 +11,9 @@ import * as vocabularyLinks from '../../lib/curriculum/vocabulary-review-link.mj
 import * as review from '../../lib/curriculum/week-practice-review.mjs';
 import * as answerFeedback from '../../lib/curriculum/answer-feedback.mjs';
 import * as vocabularyMarking from '../../lib/curriculum/vocabulary-marking.mjs';
+import * as vocabularyHints from '../../lib/curriculum/vocabulary-hint.mjs';
+import * as participlePractice from '../../lib/curriculum/participle-practice.mjs';
+import * as participleReviewCard from '../../lib/curriculum/participle-review-card.mjs';
 
 const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
 const details = JSON.parse(read('supabase-b1-b2/content/curriculum/weeks-01-04-details.json'));
@@ -67,11 +70,30 @@ function setup({ failReview = false, failCard = false, failCompletion = false, f
           const rows = tables[table].filter((row) => Object.entries(filters).every(([key, value]) => row[key] === value));
           return Promise.resolve({ data: rows, error: null }).then(resolve, reject);
         },
+        maybeSingle() {
+          const rows = tables[table].filter((row) => Object.entries(filters).every(([key, value]) => row[key] === value));
+          return Promise.resolve({ data: rows[0] ?? null, error: null });
+        },
+        update(patch) {
+          const updater = {
+            eq(key, value) { filters[key] = value; return updater; },
+            then(resolve, reject) {
+              for (const row of tables[table]) {
+                if (Object.entries(filters).every(([key, value]) => row[key] === value)) Object.assign(row, patch);
+              }
+              return Promise.resolve({ error: null }).then(resolve, reject);
+            },
+          };
+          return updater;
+        },
         async insert(row) {
           if (failCard) return { error: { code: 'XX999', message: 'private card failure' } };
           const duplicate = tables[table].some((existing) => existing.user_id === row.user_id
             && existing.category === row.category && existing.normalized_key === row.normalized_key);
           if (duplicate) return { error: { code: '23505', message: 'duplicate' } };
+          // Real inserts get a generated id; the fake mirrors that so
+          // follow-up updates by id match exactly one row.
+          if (!row.id) row.id = `row-${tables[table].length}`;
           tables[table].push(row);
           return { error: null };
         },
@@ -114,6 +136,8 @@ function setup({ failReview = false, failCard = false, failCompletion = false, f
     './stored-current-week': { readStoredCurrentWeek: async () => currentWeek },
     './week-grammar-saved-mark': savedMark,
     './week-practice-review.mjs': review, './week-practice.mjs': rules,
+    './participle-practice.mjs': participlePractice,
+    './participle-review-card.mjs': participleReviewCard,
     '@/lib/b1b2/week-vocab-review': { updateReviewFromWeeklyPractice: async (_db, userId, term, correct, _now, options) => {
       reviewUpdates.push({ userId, term, correct, ensureOnly: options?.ensureOnly });
       return { updated: !failReview };
@@ -128,6 +152,7 @@ function setup({ failReview = false, failCard = false, failCompletion = false, f
     './learner-grammar-reasons.mjs': learnerReasons,
     './vocabulary-review-link.mjs': vocabularyLinks,
     './answer-feedback.mjs': answerFeedback,
+    './vocabulary-hint.mjs': vocabularyHints,
   }, logs);
   const progress = load('lib/curriculum/week-practice-progress.ts', {
     'server-only': {}, '../../supabase-b1-b2/content/curriculum/weeks-01-04-details.json': details,
@@ -214,7 +239,10 @@ test('real finish route counts seven checked questions, adds only the wrong one,
   const summary = plain(response.body.summary);
   assert.deepEqual({ total: summary.total, answered: summary.answered, correct: summary.correct, wrong: summary.wrong },
     { total: 22, answered: 7, correct: 6, wrong: 1 });
-  assert.equal(summary.sentence, 'You answered 7 of 22. 6 were right. Great work! You know this grammar well. You can come back and finish the other questions.');
+  assert.equal(
+    summary.sentence,
+    "You answered 7 of 22. 6 were right. Great work! You know this grammar well. You can come back and finish the other questions. Your 1 mistake is now in Review. You'll see it again in a few days.",
+  );
   assert.equal(fixture.tables.error_review_cards.length, 1);
   assert.equal(fixture.tables.error_review_cards[0].prompt_sentence, 'I ___ to Bristol three years ago.');
   assert.equal(fixture.tables.error_review_cards[0].corrected_sentence, 'I moved to Bristol three years ago.');
@@ -377,4 +405,30 @@ test('old completion records do not count optional answers as mistakes on reload
   assert.equal(loaded.grammar.summary.correct, 6);
   assert.equal(loaded.grammar.summary.wrong, 16);
   assert.match(loaded.grammar.summary.sentence, /6 were right\./);
+});
+
+test('a participle slip in grammar practice creates that verb\'s one Review card, not a one-off sentence card', async () => {
+  const fixture = setup();
+  // "have know" (base after have) and "had went" (past simple after had) are
+  // participle slips for shared-list verbs; both are final wrong answers.
+  fixture.addAttempt('week_grammar_attempts', 'W1-G3', 'have know', false);
+  fixture.addAttempt('week_grammar_attempts', 'W1-G2', 'had went', false);
+
+  const response = await fixture.finish(request('grammar'));
+  assert.equal(response.status, 200);
+  assert.equal(fixture.tables.error_review_cards.length, 2);
+  const keys = fixture.tables.error_review_cards.map((card) => card.normalized_key).sort();
+  assert.deepEqual(keys, ['participle:go', 'participle:know']);
+  const know = fixture.tables.error_review_cards.find((card) => card.normalized_key === 'participle:know');
+  assert.equal(know.corrected_sentence, "I'd known her for years before we worked together.");
+  assert.equal(know.prompt_sentence, "I'd ___ (know) her for years before we worked together.");
+  assert.equal(know.card_format, 'cloze');
+  assert.match(know.explanation, /past participle: known/);
+
+  // Finishing again finds the same per-verb cards: no duplicates, and the
+  // repeat mistake raises occurrence_count on the existing card.
+  const repeat = await fixture.finish(request('grammar'));
+  assert.equal(repeat.status, 200);
+  assert.equal(fixture.tables.error_review_cards.length, 2, 're-Finish dedupes by verb');
+  assert.equal(know.occurrence_count, 2);
 });

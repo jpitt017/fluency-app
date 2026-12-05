@@ -1,4 +1,4 @@
-import { openWeekTask } from './helpers/week-tasks.mjs';
+import { goToStep, openWeekTask } from './helpers/week-tasks.mjs';
 import { test, expect } from './helpers/isolated-test.mjs';
 import { canUseReadingGateFixture, createReadingLearner, removeReadingLearner } from './helpers/reading-gate.mjs';
 
@@ -13,12 +13,9 @@ const vocabularyExample1 = 'It took me a few weeks to get used to working from h
 const vocabularyExample2 = 'It took me a long time to get used to the cold weather.';
 
 async function openGrammarUseIt(page) {
-  const grammar = page.getByRole('region', { name: 'Grammar practice' });
+  const grammar = page.getByTestId('grammar-practice');
   await expect(grammar.getByText(/Step \d of 5:/)).toBeVisible();
-  for (let i = 0; i < 5; i += 1) {
-    if (await grammar.getByText('Step 4 of 5: Use it').isVisible()) break;
-    await grammar.getByRole('button', { name: 'Next step', exact: true }).click();
-  }
+  await goToStep(grammar, 4);
   await expect(grammar.getByText('Step 4 of 5: Use it')).toBeVisible();
   return { grammar, item: grammar.getByText(grammarPrompt, { exact: true }).locator('..') };
 }
@@ -27,10 +24,7 @@ async function openVocabularySentences(page, prompt = vocabularyPrompt) {
   await openWeekTask(page, 'vocabulary-practice');
   const vocabulary = page.getByRole('region', { name: 'Vocabulary practice' });
   await expect(vocabulary.getByText(/Step \d of 7:/)).toBeVisible();
-  for (let i = 0; i < 6; i += 1) {
-    if (await vocabulary.getByText('Step 7 of 7: Your sentences').isVisible()) break;
-    await vocabulary.getByRole('button', { name: 'Next step', exact: true }).click();
-  }
+  await goToStep(vocabulary, 7);
   await expect(vocabulary.getByText('Step 7 of 7: Your sentences')).toBeVisible();
   return { vocabulary, item: vocabulary.getByText(prompt, { exact: true }).locator('..') };
 }
@@ -71,8 +65,8 @@ test('each of Weeks 2–4 shows its own imaginary learner model', async ({ page 
   ];
   for (let week = 2; week <= 4; week += 1) {
     await page.goto(`/week/${week}`);
-    const grammar = page.getByRole('region', { name: 'Grammar practice' });
-    for (let step = 0; step < 3; step += 1) await grammar.getByRole('button', { name: 'Next step', exact: true }).click();
+    const grammar = page.getByTestId('grammar-practice');
+    await goToStep(grammar, 4);
     await expect(grammar.getByText('An example by an imaginary learner')).toBeVisible();
     await expect(grammar.getByText(models[week - 2], { exact: true })).toBeVisible();
     await expect(grammar.getByText(/Pattern:/).first()).toBeVisible();

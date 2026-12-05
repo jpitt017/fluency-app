@@ -9,7 +9,7 @@ export type VocabularyExercises = {
   text: { instruction: string; body: string; wordBox: string[]; items: { id: string; gap: number }[] };
   chooseVerb: { id: string; question: string; options: string[] }[];
   wordForms: { id: string; question: string; options: string[] }[];
-  typeTheWord: { instruction: string; items: { id: string; meaning: string; hint: string }[] };
+  typeTheWord: { instruction: string; items: { id: string; meaning: string; hint: string; sentence?: string }[] };
   yourSentence: { id: string; prompt: string; pattern?: string; starter?: string }[];
 };
 

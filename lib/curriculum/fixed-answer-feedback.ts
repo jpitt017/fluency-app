@@ -5,6 +5,7 @@ import vocabularyMeanings from './vocabulary-meanings.json';
 import { learnerGrammarReason } from './learner-grammar-reasons.mjs';
 import { termForExercise } from './vocabulary-review-link.mjs';
 import { fullSentenceFor } from './answer-feedback.mjs';
+import { fillTypeWordSentence, revealOneLetterHint } from './vocabulary-hint.mjs';
 import type { PerfectFormBox } from './form-box';
 
 export type FixedReveal = {
@@ -21,6 +22,7 @@ export type FixedReveal = {
   word?: string | null;
   collocation?: string | null;
   hint?: string | null;
+  letterHint?: string | null;
   formBox?: PerfectFormBox | null;
 };
 
@@ -129,13 +131,13 @@ export function vocabularyReveal(weekNumber: number, id: string, _answer: unknow
     };
   }
   const typed = week.typeTheWord.items.find((entry) => entry.id === id) as
-    | (WithExample<(typeof week.typeTheWord.items)[number]> & { pattern?: string })
+    | (WithExample<(typeof week.typeTheWord.items)[number]> & { pattern?: string; sentence?: string; accept?: string[] })
     | undefined;
   if (typed) {
     const term = termForExercise(week, id);
     return {
       correctAnswer: typed.key,
-      correctSentence: null,
+      correctSentence: fillTypeWordSentence(typed),
       // The answer line itself is enough; an extra "The answer is…" would
       // repeat it beside the example and pattern.
       reason: null,
@@ -146,6 +148,7 @@ export function vocabularyReveal(weekNumber: number, id: string, _answer: unknow
       word: typed.key,
       collocation: term,
       hint: typed.hint ?? null,
+      letterHint: revealOneLetterHint(typed),
     };
   }
   return null;

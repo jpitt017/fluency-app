@@ -1,0 +1,219 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
+import ts from 'typescript';
+import {
+  findGapFillOrderViolations,
+  findMissingTypeWordSentences,
+  formatVocabularySupportReport,
+} from '../../scripts/check-vocabulary-support.mjs';
+import {
+  extractSentenceMask,
+  fillTypeWordSentence,
+  matchingTargetForSentence,
+  revealOneLetterHint,
+} from '../../lib/curriculum/vocabulary-hint.mjs';
+import {
+  formatMissedQuestionsNote,
+  missedInStep,
+  missingItemsByStep,
+  summarySentence,
+} from '../../lib/curriculum/week-practice.mjs';
+import { makeWeekProgress } from '../../lib/curriculum/week-progress-shape.mjs';
+import * as grammarMarking from '../../lib/curriculum/grammar-marking.mjs';
+import * as learnerGrammarMarking from '../../lib/curriculum/learner-grammar-marking.mjs';
+import * as vocabularyMarking from '../../lib/curriculum/vocabulary-marking.mjs';
+import * as vocabularyProjection from '../../lib/curriculum/vocabulary-exercise-projection.mjs';
+import * as vocabularyLinks from '../../lib/curriculum/vocabulary-review-link.mjs';
+import * as answerFeedback from '../../lib/curriculum/answer-feedback.mjs';
+import * as rules from '../../lib/curriculum/week-practice.mjs';
+
+const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
+const details = JSON.parse(read('supabase-b1-b2/content/curriculum/weeks-01-04-details.json'));
+const bank = JSON.parse(read('supabase-b1-b2/content/curriculum/vocabulary-exercises-weeks-01-04-v2.json'));
+const grammarSupport = JSON.parse(read('supabase-b1-b2/content/curriculum/grammar-use-it-support-weeks-01-04.json'));
+const vocabSupport = JSON.parse(read('supabase-b1-b2/content/curriculum/vocab-sentence-support-weeks-01-04.json'));
+
+function loadTs(path, modules) {
+  const compiled = ts.transpileModule(read(path), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true },
+  }).outputText;
+  const exports = {};
+  runInNewContext(compiled, {
+    exports,
+    require(name) {
+      if (!(name in modules)) throw new Error(`Unexpected dependency: ${name}`);
+      return modules[name];
+    },
+    console: { error() {} },
+  });
+  return exports;
+}
+
+test('vocabulary support check passes on real weeks 1-4 content and catches missing words or sentences', () => {
+  assert.deepEqual(findGapFillOrderViolations(bank, details), []);
+  assert.deepEqual(findMissingTypeWordSentences(bank), []);
+
+  const brokenBank = {
+    weeks: [{
+      week: 9,
+      match: { items: [{ id: 'V9-M1', word: 'introduced' }] },
+      text: { items: [{ id: 'V9-T1', key: 'missingword' }] },
+      typeTheWord: { items: [{ id: 'V9-R1', key: 'introduced', sentence: '' }] },
+    }],
+  };
+  const brokenDetails = { weeks: [{ number: 9, vocabulary: { core: [], collocations: [], optional: [] } }] };
+  const orderViolations = findGapFillOrderViolations(brokenBank, brokenDetails);
+  const missingSentences = findMissingTypeWordSentences(brokenBank);
+  assert.equal(orderViolations.length, 1);
+  assert.equal(orderViolations[0].id, 'V9-T1');
+  assert.equal(missingSentences.length, 1);
+  assert.equal(missingSentences[0].id, 'V9-R1');
+  const report = formatVocabularySupportReport(orderViolations, missingSentences);
+  assert.match(report, /V9-T1/);
+  assert.match(report, /Week 9/);
+});
+
+test('vocabulary hints reveal one extra letter without leaking the whole answer and fill sentences accurately', () => {
+  for (const week of bank.weeks) {
+    for (const item of week.typeTheWord.items) {
+      const mask = extractSentenceMask(item);
+      assert.ok(mask.includes('_'), `${item.id} needs a sentence mask`);
+      const target = matchingTargetForSentence(item);
+      assert.ok(target.length > 0, `${item.id} needs a matching target`);
+      const hint = revealOneLetterHint(item);
+      assert.ok(hint && hint !== mask, `${item.id} hint should reveal one letter`);
+      const filled = fillTypeWordSentence(item);
+      assert.ok(filled && !filled.includes('___'), `${item.id} filled sentence should have no blanks`);
+    }
+  }
+  assert.equal(
+    revealOneLetterHint({ sentence: 'There is a c_____ o_ getting lost.', accept: ['chance of'] }),
+    'ch____ o_',
+  );
+});
+
+test('missed-question notes, missing-items lists, and Review mistake tails format cleanly', () => {
+  const missed = missedInStep([{ id: 'a' }, { id: 'b' }, { id: 'c', optional: true }, { id: 'd' }], { a: true });
+  assert.deepEqual(missed, [{ id: 'b', number: 2 }, { id: 'd', number: 4 }]);
+  assert.equal(formatMissedQuestionsNote(missed), 'You missed 2 questions: 2 and 4.');
+
+  const missing = missingItemsByStep(
+    [
+      { title: 'See it', items: [{ id: 'g1', optional: false }] },
+      { title: 'Practise', items: [{ id: 'g2', optional: false }, { id: 'g3', optional: false }] },
+    ],
+    { g1: true, g2: false },
+  );
+  assert.equal(missing.length, 1);
+  assert.equal(missing[0].stepTitle, 'Practise');
+  assert.deepEqual(missing[0].items.map((entry) => entry.label), ['Item 2']);
+
+  assert.match(
+    summarySentence({ answered: 10, correct: 5, total: 10, skill: 'grammar' }),
+    /Your 5 mistakes are now in Review\. You'll see them again in a few days\.$/,
+  );
+  assert.match(
+    summarySentence({ answered: 10, correct: 9, total: 10, skill: 'vocabulary' }),
+    /Your 1 mistake is now in Review\. You'll see it again in a few days\.$/,
+  );
+});
+
+test('week progress marks grammar/vocab done only when every mistake has been fixed', () => {
+  const blocked = makeWeekProgress({
+    grammarItemIds: ['g1', 'g2'],
+    grammarQuestionIds: ['g1', 'g2'],
+    grammarTotal: 2,
+    grammarUnfixedMistakes: 1,
+    vocabularyItemIds: ['v1'],
+    vocabularyQuestionIds: ['v1'],
+    vocabularyTotal: 1,
+    vocabularyUnfixedMistakes: 0,
+  });
+  assert.equal(blocked.grammar.done, false);
+  assert.equal(blocked.vocabulary.done, true);
+});
+
+test('fixPracticeAttempt marks deterministically without AI and records fix:<id> without touching original score', async () => {
+  const attempts = { week_grammar_attempts: [], week_vocabulary_attempts: [] };
+  const admin = {
+    from(table) {
+      return {
+        insert: async (row) => {
+          attempts[table].push(row);
+          return { error: null };
+        },
+      };
+    },
+  };
+  const grammar = loadTs('lib/curriculum/learner-grammar.ts', {
+    'server-only': {},
+    '../../supabase-b1-b2/content/curriculum/weeks-01-04-details.json': details,
+    './grammar-marking.mjs': grammarMarking,
+    './week-sentence-support': { grammarUseItSupport: (w) => grammarSupport.weeks.find((e) => e.week === w) ?? null },
+  });
+  const vocabulary = loadTs('lib/curriculum/learner-vocabulary-exercises.ts', {
+    'server-only': {},
+    '../../supabase-b1-b2/content/curriculum/vocabulary-exercises-weeks-01-04-v2.json': bank,
+    '../../supabase-b1-b2/content/curriculum/vocab-sentence-support-weeks-01-04.json': vocabSupport,
+    './vocabulary-exercise-projection.mjs': vocabularyProjection,
+  });
+  const plan = loadTs('lib/curriculum/week-practice-plan.ts', {
+    'server-only': {},
+    '../../supabase-b1-b2/content/curriculum/weeks-01-04-details.json': details,
+    '../../supabase-b1-b2/content/curriculum/vocabulary-exercises-weeks-01-04-v2.json': bank,
+    './learner-grammar': grammar,
+    './learner-vocabulary-exercises': vocabulary,
+    './vocabulary-review-link.mjs': vocabularyLinks,
+    './week-practice.mjs': rules,
+  });
+  const learnerReasons = { learnerGrammarReason: (item) => item.reason ?? null };
+  const fixedFeedback = loadTs('lib/curriculum/fixed-answer-feedback.ts', {
+    'server-only': {},
+    '../../supabase-b1-b2/content/curriculum/weeks-01-04-details.json': details,
+    '../../supabase-b1-b2/content/curriculum/vocabulary-exercises-weeks-01-04-v2.json': bank,
+    './vocabulary-meanings.json': JSON.parse(read('lib/curriculum/vocabulary-meanings.json')),
+    './learner-grammar-reasons.mjs': learnerReasons,
+    './vocabulary-review-link.mjs': vocabularyLinks,
+    './answer-feedback.mjs': answerFeedback,
+    './vocabulary-hint.mjs': { extractSentenceMask, fillTypeWordSentence, matchingTargetForSentence, revealOneLetterHint },
+  });
+  const fixMod = loadTs('lib/curriculum/week-practice-fix.ts', {
+    'server-only': {},
+    '../../supabase-b1-b2/content/curriculum/weeks-01-04-details.json': details,
+    '../../supabase-b1-b2/content/curriculum/vocabulary-exercises-weeks-01-04-v2.json': bank,
+    './learner-grammar-marking.mjs': learnerGrammarMarking,
+    './learner-grammar-reasons.mjs': learnerReasons,
+    './vocabulary-marking.mjs': vocabularyMarking,
+    './fixed-answer-feedback': fixedFeedback,
+    './week-practice-plan': plan,
+    './stored-current-week': { readStoredCurrentWeek: async () => 1 },
+  });
+
+  const rightGrammar = await fixMod.fixPracticeAttempt({
+    admin, client: {}, userId: 'u1', week: 1, skill: 'grammar', id: 'W1-C1', answer: 'moved',
+  });
+  assert.equal(rightGrammar.ok, true);
+  assert.equal(rightGrammar.result.correct, true);
+  assert.equal(rightGrammar.result.message, '✓ Well done');
+  assert.equal(attempts.week_grammar_attempts[0].item_id, 'fix:W1-C1');
+
+  const wrongVocab = await fixMod.fixPracticeAttempt({
+    admin, client: {}, userId: 'u1', week: 1, skill: 'vocabulary', id: 'V1-R1', answer: 'wrong guess',
+  });
+  assert.equal(wrongVocab.ok, true);
+  assert.equal(wrongVocab.result.correct, false);
+  assert.match(wrongVocab.result.correctSentence, /take up/);
+  assert.equal(attempts.week_vocabulary_attempts[0].item_id, 'fix:V1-R1');
+});
+
+test('Type the word uses one instruction across all weeks and removes week unlocking copy', () => {
+  const vocabComponent = read('components/b1b2/VocabularyPractice.tsx');
+  assert.doesNotMatch(vocabComponent, /does not affect week unlocking/i);
+  assert.match(vocabComponent, /Complete the sentence\. The first letters are given\./);
+  assert.doesNotMatch(vocabComponent, /exercises\.typeTheWord\.instruction/);
+  for (const week of bank.weeks) {
+    assert.equal(week.typeTheWord.instruction, 'Complete the sentence. The first letters are given.');
+  }
+});

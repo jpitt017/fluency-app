@@ -458,9 +458,17 @@ async function checkPersonalSentence({
 
     let addedToReview = false;
     if (!result.onTarget) {
+      const ruleExplanation = 'otherPoints' in result.feedback
+        ? (result.feedback.otherPoints[0] ?? result.feedback.stillToFix ?? '')
+        : (result.feedback.tip || result.feedback.good);
       const card = reviewCardFor({
-        kind: 'use-it', prompt: answer, answer, corrected: result.feedback.corrected,
-        target: item.context.target, category: item.category,
+        kind: item.context.kind === 'grammar-use-it' ? 'use-it' : 'vocabulary-sentence',
+        prompt: answer,
+        answer,
+        corrected: result.feedback.corrected,
+        target: item.context.target,
+        category: item.category,
+        explanation: ruleExplanation,
       });
       if (card) {
         const { error: cardError } = await admin.from('error_review_cards').insert({ user_id: userId, ...card });
@@ -634,6 +642,7 @@ async function addRewriteReviewCard({
     corrected,
     target: item.context.target,
     category: item.category,
+    explanation: item.reason ?? '',
   });
   if (!card) return false;
   const { error } = await admin.from('error_review_cards').insert({ user_id: userId, ...card });

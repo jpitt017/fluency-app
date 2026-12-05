@@ -168,7 +168,7 @@
         }
       ],
       "typeTheWord": {
-        "instruction": "Type the word or phrase from its meaning. The first letters are given.",
+        "instruction": "Complete the sentence. The first letters are given.",
         "items": [
           {
             "id": "V1-R1",
@@ -202,7 +202,8 @@
             "hint": "m___ p_______",
             "key": "make progress",
             "accept": [
-              "make progress"
+              "make progress",
+              "making progress"
             ],
             "example": "Your speaking is much better — you've made a lot of progress this month.",
             "pattern": "make progress (not do progress); progress has no plural",
@@ -386,7 +387,7 @@
         }
       ],
       "typeTheWord": {
-        "instruction": "Type the word or phrase from its meaning. The first letters are given.",
+        "instruction": "Complete the sentence. The first letters are given.",
         "items": [
           {
             "id": "V2-R1",
@@ -408,7 +409,9 @@
             "key": "work towards",
             "accept": [
               "work towards",
-              "work toward"
+              "work toward",
+              "working towards",
+              "working toward"
             ],
             "example": "She's working towards her driving licence: she has lessons twice a week.",
             "pattern": "work towards + a goal",
@@ -600,7 +603,7 @@
         }
       ],
       "typeTheWord": {
-        "instruction": "Type the word or phrase from its meaning. The first letters are given.",
+        "instruction": "Complete the sentence. The first letters are given.",
         "items": [
           {
             "id": "V3-R1",
@@ -814,7 +817,7 @@
         }
       ],
       "typeTheWord": {
-        "instruction": "Type the word or phrase from its meaning. The first letters are given.",
+        "instruction": "Complete the sentence. The first letters are given.",
         "items": [
           {
             "id": "V4-R1",

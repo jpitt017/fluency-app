@@ -183,13 +183,13 @@ export default function PersonalSentenceBox({
     </div>
     <div className="flex flex-wrap gap-2">
       <button type="button" onClick={showExample} disabled={exampleBusy || examples.length >= maxExamples}
-        className="rounded-lg border border-indigo-300 bg-white px-3 py-2 text-sm font-semibold text-indigo-800 disabled:opacity-50">
+        className="min-h-11 rounded-lg border border-indigo-300 bg-white px-3 py-2 text-sm font-semibold text-indigo-800 disabled:opacity-50">
         {exampleBusy ? 'Loading…' : 'Show an example'}
       </button>
       {editing && <button type="button" onClick={() => kind === 'vocabulary-sentence' && guidance.starter
         ? insertStarter(guidance.starter) : setShowStarters((value) => !value)}
         aria-expanded={kind === 'grammar-use-it' ? showStarters : undefined}
-        className="rounded-lg border border-indigo-300 bg-white px-3 py-2 text-sm font-semibold text-indigo-800">
+        className="min-h-11 rounded-lg border border-indigo-300 bg-white px-3 py-2 text-sm font-semibold text-indigo-800">
         Help me start
       </button>}
     </div>
@@ -201,7 +201,7 @@ export default function PersonalSentenceBox({
       <p>Choose a start, then add your own ideas:</p>
       <div className="flex flex-wrap gap-2">
         {guidance.starters.map((starter) => <button type="button" key={starter} onClick={() => insertStarter(starter)}
-          className="rounded-lg border border-stone-300 bg-white px-3 py-2 text-left text-indigo-800">{starter}</button>)}
+          className="min-h-11 rounded-lg border border-stone-300 bg-white px-3 py-2 text-left text-indigo-800">{starter}</button>)}
       </div>
     </div>}
 

@@ -55,10 +55,11 @@ test('the sitting is planned as 15 minutes of cards, whatever the count', () => 
   assert.equal(plan.timeLeft, 'About 15 minutes left');
 });
 
-test('the page says how much time is left and how many cards are done', () => {
+test('the page says how much time is left and shows one progress line and Done for today', () => {
   const studio = read('components/b1b2/ErrorReviewStudio.tsx');
-  assert.match(studio, /timeLeftLabel\(/);
-  assert.match(studio, /finishedLabel\(/);
+  assert.match(studio, /minutesLabel\(/);
+  assert.match(studio, /Card \{currentCardNumber\} of \{/);
+  assert.match(studio, /Done for today ✓/);
   assert.match(studio, /SESSION_END_MESSAGE/);
 });
 

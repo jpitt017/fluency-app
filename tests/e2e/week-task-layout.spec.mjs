@@ -55,11 +55,18 @@ for (const [width, height] of [[375, 667], [1280, 800]]) {
     await expect(page.locator('#reading-practice h2')).toBeFocused();
     await expect(page).toHaveURL(/#reading-practice$/);
 
-    // The row toggle opens a task without any scrolling.
+    // The row toggle opens a task and brings it cleanly below the sticky header.
     await page.locator('#listening-practice-toggle').click();
     await expect(page.locator('#listening-practice-body')).toBeVisible();
     await expect(page.locator('#reading-practice-body')).toBeHidden();
     await expect(page.locator('#listening-practice-toggle')).toHaveAttribute('aria-expanded', 'true');
+    await expect.poll(async () => {
+      const [box, header] = await Promise.all([
+        page.locator('#listening-practice').boundingBox(),
+        page.locator('header').first().boundingBox(),
+      ]);
+      return Boolean(box && header && box.y >= header.y + header.height - 2);
+    }).toBe(true);
 
     // Every task ends with "Next: … →", and pressing it opens the next task
     // and focuses its heading. The last task points back at the overview.

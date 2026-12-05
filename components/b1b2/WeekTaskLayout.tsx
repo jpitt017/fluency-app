@@ -54,13 +54,27 @@ export default function WeekTaskLayout({ tasks }: { tasks: WeekTaskEntry[] }) {
     setOpenKey(key);
   }, []);
 
+  const scrollToTask = useCallback((anchor: string, focusHeading = false) => {
+    requestAnimationFrame(() => {
+      const section = document.getElementById(anchor);
+      if (!section) return;
+      if (focusHeading) {
+        section.querySelector<HTMLElement>('h2')?.focus({ preventScroll: true });
+      }
+      const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      section.scrollIntoView({ behavior: reducedMotion ? 'instant' : 'smooth', block: 'start' });
+    });
+  }, []);
+
   // Opening a task records it in the hash (without scrolling on its own), so a
   // reload or a shared link comes back to the same task.
   const openTask = (task: WeekTaskEntry) => {
+    const shouldScroll = shouldScrollToTask(openKeyRef.current, task.key);
     selectTask(task.key);
     if (!window.location.hash.includes(`#${task.anchor}`)) {
       window.history.replaceState(null, '', `#${task.anchor}`);
     }
+    if (shouldScroll) scrollToTask(task.anchor, false);
   };
 
   useEffect(() => {
@@ -68,14 +82,9 @@ export default function WeekTaskLayout({ tasks }: { tasks: WeekTaskEntry[] }) {
       const shouldScroll = shouldScrollToTask(openKeyRef.current, match.key);
       selectTask(match.key);
       if (!shouldScroll) return;
-      // Opening a task changes the heights above the target, so the browser's
-      // (or FocusWeekSection's) scroll can land short. Scroll again once the
-      // open state has rendered, at a stable layout.
-      requestAnimationFrame(() => {
-        const section = document.getElementById(match.anchor);
-        const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-        section?.scrollIntoView({ behavior: reducedMotion ? 'instant' : 'smooth', block: 'start' });
-      });
+      // Opening a task changes the heights above the target, so scroll and
+      // focus only after the open state has rendered at a stable layout.
+      scrollToTask(match.anchor, true);
     }
     function arrive() {
       const id = window.location.hash.slice(1);
@@ -87,6 +96,10 @@ export default function WeekTaskLayout({ tasks }: { tasks: WeekTaskEntry[] }) {
     }
     function syncFromHash() {
       const id = window.location.hash.slice(1);
+      if (id === WEEK_OVERVIEW_ANCHOR) {
+        scrollToTask(WEEK_OVERVIEW_ANCHOR, false);
+        return;
+      }
       const match = tasks.find((task) => task.anchor === id);
       if (match) openWithScroll(match);
     }
@@ -102,19 +115,33 @@ export default function WeekTaskLayout({ tasks }: { tasks: WeekTaskEntry[] }) {
       window.removeEventListener('hashchange', syncFromHash);
       window.removeEventListener('week-task:open', onOpenEvent);
     };
-  }, [tasks, selectTask]);
+  }, [tasks, selectTask, scrollToTask]);
 
   return (
     <div className="space-y-4">
-      <section id={WEEK_OVERVIEW_ANCHOR} className="rounded-2xl border border-indigo-200 bg-white p-5 shadow-sm">
+      <section id={WEEK_OVERVIEW_ANCHOR} className="scroll-mt-20 rounded-2xl border border-indigo-200 bg-white p-5 shadow-sm">
         <h2 className="text-xl font-semibold">This week&apos;s tasks</h2>
         <ul className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
           {tasks.map((task) => (
             <li key={task.key}>
               <a
                 href={`#${task.anchor}`}
-                onClick={() => setOpenKey(task.key)}
-                className="flex items-center justify-between gap-2 rounded-xl border border-stone-200 bg-stone-50 px-4 py-3 hover:border-indigo-300"
+                onClick={(event) => {
+                  event.preventDefault();
+                  const shouldScroll = shouldScrollToTask(openKeyRef.current, task.key);
+                  selectTask(task.key);
+                  if (!window.location.hash.includes(`#${task.anchor}`)) {
+                    window.history.replaceState(null, '', `#${task.anchor}`);
+                  }
+                  if (shouldScroll) scrollToTask(task.anchor, true);
+                  else {
+                    requestAnimationFrame(() => {
+                      document.getElementById(task.anchor)?.querySelector<HTMLElement>('h2')?.focus({ preventScroll: true });
+                      scrollToTask(task.anchor, true);
+                    });
+                  }
+                }}
+                className="flex min-h-11 items-center justify-between gap-2 rounded-xl border border-stone-200 bg-stone-50 px-4 py-3 hover:border-indigo-300"
               >
                 <span>
                   <span className="block text-sm font-semibold">{task.label}</span>
@@ -141,7 +168,7 @@ export default function WeekTaskLayout({ tasks }: { tasks: WeekTaskEntry[] }) {
             key={task.key}
             id={task.anchor}
             aria-label={task.regionLabel}
-            className="space-y-4 rounded-xl border border-stone-200 bg-white p-5 shadow-sm target:scroll-mt-20"
+            className="scroll-mt-20 space-y-4 rounded-xl border border-stone-200 bg-white p-5 shadow-sm"
           >
             <div className="flex items-baseline justify-between gap-3">
               <h2 tabIndex={-1} className="text-xl font-semibold">
@@ -151,7 +178,7 @@ export default function WeekTaskLayout({ tasks }: { tasks: WeekTaskEntry[] }) {
                   aria-expanded={open}
                   aria-controls={bodyId}
                   onClick={() => openTask(task)}
-                  className="text-left"
+                  className="min-h-11 text-left"
                 >
                   {task.heading}
                 </button>

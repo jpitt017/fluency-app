@@ -6,6 +6,8 @@ import { readStoredCurrentWeek } from './stored-current-week';
 import { effectiveGrammarMark } from './week-grammar-saved-mark';
 import { updateReviewFromWeeklyPractice } from '@/lib/b1b2/week-vocab-review';
 import { practiceErrorCard } from './week-practice-review.mjs';
+import { participleMistakeEntry } from './participle-practice.mjs';
+import { ensureParticipleReviewCard } from './participle-review-card.mjs';
 import { canFinish, practiceCounts, summarySentence, unmarkedRequired } from './week-practice.mjs';
 
 /**
@@ -40,6 +42,13 @@ const TABLES: Record<FinishSkill, PracticeAttemptTable> = {
  * it is not another mistake or another new card. Vocabulary questions tied to
  * an authored word use that word's card. Verb/word-form questions have no such
  * term, so they get sentence-repair cards rather than guessed vocabulary aliases.
+ *
+ * A grammar mistake that is a participle slip for a shared-list verb (the
+ * base or past simple after have/had, a regularised form, "gotten") gets
+ * that verb's one participle Review card instead of a one-off sentence
+ * card, so the same verb practised in any week or surface is the same
+ * card. New participle cards are capped at three per Finish, like every
+ * other new-card task.
  */
 async function addMistakesToReview({
   admin,
@@ -67,6 +76,7 @@ async function addMistakesToReview({
   const helpedItems = plan.items.filter((item) => item.counted && results[item.id] !== false && helped.has(item.id));
   const mistakes = [...wrong, ...helpedItems];
   const updatedTerms = new Set<string>();
+  let newParticipleCards = 0;
 
   for (const item of mistakes) {
     if (skill === 'vocabulary' && item.term) {
@@ -90,6 +100,22 @@ async function addMistakesToReview({
       // do not become one-word Review cards; log and skip cleanly.
       console.error('[week-finish] Skipped Review card (no full sentence):', item.id);
       continue;
+    }
+    if (skill === 'grammar') {
+      const slipAnswer = reviewAnswers[item.id] ?? answers[item.id];
+      const entry = participleMistakeEntry(slipAnswer, card.corrected_sentence);
+      if (entry) {
+        const outcome = await ensureParticipleReviewCard(admin, userId, entry, {
+          newCardsInSession: newParticipleCards,
+          answer: slipAnswer,
+        });
+        if (outcome.error) {
+          console.error('[week-finish] Could not add the participle to Review:', outcome.error.message);
+          return false;
+        }
+        if (outcome.created) newParticipleCards += 1;
+        continue;
+      }
     }
     const { error } = await admin.from('error_review_cards').insert(card);
     if (error && error.code !== '23505') {
