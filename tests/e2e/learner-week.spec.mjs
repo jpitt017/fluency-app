@@ -154,8 +154,14 @@ test('checked reading answers are saved and Finish records the week', async ({ p
         await panel.locator('input:not([type="radio"])').fill(question.key);
         await panel.getByRole('button', { name: 'Check', exact: true }).click();
       }
-      await expect(panel.getByRole('status')).toContainText(/Correct|Not quite/);
-      if (index < count - 1) await questionsRegion.getByRole('button', { name: 'Next', exact: true }).click();
+      if (index < count - 1) {
+        await expect(panel.getByRole('status')).toContainText(/Correct|Not quite/);
+        await questionsRegion.getByRole('button', { name: 'Next', exact: true }).click();
+      } else {
+        // The last saved answer refreshes the server tree and replaces its
+        // per-item status with the authoritative completion summary.
+        await expect(section.getByText(/You answered 10 of 10\. \d+ (?:was|were) right\./)).toBeVisible();
+      }
     }
     const finish = section.getByRole('button', { name: 'Finish and save' });
     await expect(finish).toBeVisible();
@@ -168,7 +174,7 @@ test('checked reading answers are saved and Finish records the week', async ({ p
     await first.getByRole('radio').nth(1).check();
     await expect(finish).toHaveCount(0);
     await first.getByRole('button', { name: 'Check', exact: true }).click();
-    await expect(first.getByRole('status')).toContainText(/Correct|Not quite/);
+    await expect(section.getByText(/You answered 10 of 10\. \d+ (?:was|were) right\./)).toBeVisible();
     await expect(finish).toBeVisible();
     await finish.click();
     await expect(section.getByRole('status').filter({ hasText: 'Your answers are saved.' })).toBeVisible();

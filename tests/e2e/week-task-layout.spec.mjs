@@ -133,8 +133,29 @@ test('checked answers colour green for correct, amber for not quite, red only fo
   test.setTimeout(240_000);
   const { admin, user } = await createReadingLearner(page, 'week-task-colours');
   try {
-    await page.goto('/week/1#reading-practice');
     const questions = details.reading.weeks[0].questions;
+    // This spec verifies feedback styling only; the marking contract is covered
+    // separately. Stub the endpoint so a Supabase write cannot make a layout
+    // assertion wait on shared E2E database latency.
+    await page.route('**/api/week/input/mark', async (route) => {
+      const body = route.request().postDataJSON();
+      const correct = body.id === questions[1].id;
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          correct,
+          verdict: correct ? 'correct' : 'wrong',
+          retry: false,
+          tries: 1,
+          maxTries: 1,
+          reason: 'This response is only for the UI colour assertion.',
+          correctAnswer: correct ? undefined : questions[0].key,
+          addedToReview: false,
+        }),
+      });
+    });
+    await page.goto('/week/1#reading-practice');
     const clickable = (question) => question?.options && question.options.length >= 2;
     test.skip(!clickable(questions[0]) || !clickable(questions[1]), 'The first two questions need options to click');
     const panel = page.locator('#reading-questions').getByRole('tabpanel');

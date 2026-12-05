@@ -41,13 +41,10 @@ test('week links focus each section on a phone and respect reduced motion', asyn
   await page.evaluate(() => { window.location.hash = '#writing-practice'; });
   await expectSection(page, 'writing-practice');
 
-  // A future week has no authored sections yet: a deep link lands on the
-  // "coming soon" explanation, rather than leaving focus at page top.
-  await page.goto('/week/5#grammar-practice');
-  const unavailable = page.locator('#week-activities-unavailable h2');
-  await expect(unavailable).toHaveText('Week 5 activities are coming soon');
-  await expect(unavailable).toBeFocused();
-  await expect(unavailable).toBeInViewport();
+  // Draft weeks are hidden from learners: a deep link must fail closed rather
+  // than exposing a future week's content or its activity placeholder.
+  const draftResponse = await page.goto('/week/5#grammar-practice');
+  expect(draftResponse?.status()).toBe(404);
 
   // A normal visit has no forced focus, and other existing hashes are untouched.
   await page.goto('/week/1');

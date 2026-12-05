@@ -15,10 +15,13 @@ const hasRealSupabase = Boolean(
 
 test.describe('B1 -> B2 Core Learning Loop', () => {
   test('unreleased speaking audio uses the temporary computer voice fallback', async ({ page }) => {
-    // Week 32 has no authored/released audio, so the studio must show its
-    // browser-voice fallback regardless of live release state for Weeks 1–4.
-    await page.goto('/labs?week=32');
-    await expect(page.getByText(/Temporary computer voice/i).first()).toBeVisible();
+    // Draft weeks are not learner-visible. The accessible free-practice lab
+    // keeps its fallback label attached to the Listen action instead.
+    await page.goto('/labs');
+    const listen = page.getByRole('button', { name: 'Listen to the sentence', exact: true });
+    await listen.click();
+    await expect(listen).toHaveAttribute('aria-describedby', 'shadowing-temporary-voice');
+    await expect(page.locator('#shadowing-temporary-voice')).toHaveText('Temporary computer voice');
   });
 
   test('public routes, privacy controls, and labs render cleanly', async ({ page }) => {
