@@ -10,6 +10,7 @@ import * as speakingFeedback from '../../lib/b1b2/speaking-feedback.mjs';
 import * as improvedTtsConfig from '../../lib/b1b2/improved-tts-config.mjs';
 import * as weekWritingSupport from '../../lib/curriculum/week-writing-support.mjs';
 import * as aiReviewCardFilter from '../../lib/b1b2/ai-review-card-filter.mjs';
+import * as britishEnglish from '../../lib/b1b2/british-english.mjs';
 import * as reviewNewCards from '../../lib/curriculum/review-new-cards.mjs';
 import * as diffModule from '../../lib/b1b2/diff.ts';
 import { B1_SPEECH_RATE, SPEAKER_VOICES, VOICE_SETTINGS } from '../../scripts/lib/course-audio/tts.mjs';
@@ -55,6 +56,7 @@ const feedbackSchema = transpileLoad('lib/b1b2/feedback-schema.ts', {
   './diff': diffModule,
   '../curriculum/review-new-cards.mjs': reviewNewCards,
   './ai-review-card-filter.mjs': aiReviewCardFilter,
+  './british-english.mjs': britishEnglish,
   './prompt-guard': promptGuard,
   './level-guard.mjs': levelGuard,
   './speaking-feedback.mjs': speakingFeedback,

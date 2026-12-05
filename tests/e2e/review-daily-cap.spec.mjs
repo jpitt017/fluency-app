@@ -95,14 +95,17 @@ test.describe('with a signed-in learner', () => {
       await checkInReview(page);
 
       // Marking decides: Good is offered, and Easy as a deliberate upgrade.
-      await expect(page.getByText(/That is right/i)).toBeVisible({ timeout: 20_000 });
-      await expect(page.getByRole('button', { name: /^Good/ })).toBeVisible();
-      await expect(page.getByRole('button', { name: /^Easy/ })).toBeVisible();
+      await expect(page.getByText('✓ Correct')).toBeVisible({ timeout: 20_000 });
+      await expect(page.getByText('How easy was it?')).toBeVisible();
+      await expect(page.getByText(/This card comes back once more/)).toHaveCount(0);
+      await expect(page.getByRole('button', { name: 'Good — see it once more in about a week' })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Easy — I know it, finish this card' })).toBeVisible();
       // Hard is not part of marking.
       await expect(page.getByRole('button', { name: /^Hard/ })).toHaveCount(0);
 
       const before = await admin.from('error_review_cards').select('reps, due_at').eq('user_id', user.id).single();
       await gradeInReview(page, /^Good/);
+      await expect(page.getByText('See you in a week')).toBeVisible();
 
       const after = await admin.from('error_review_cards').select('reps, due_at, last_reviewed_on').eq('user_id', user.id).single();
       if (after.error) throw after.error;
@@ -128,7 +131,16 @@ test.describe('with a signed-in learner', () => {
       await page.getByLabel('Your corrected sentence').fill('I have moved to Leeds in 2023, yesterday.');
       await checkInReview(page);
 
-      await expect(page.getByText(/Not this time/i)).toBeVisible({ timeout: 20_000 });
+      // 1st wrong try on a typed card: retry hint, no answer revealed yet.
+      await expect(page.getByText('Not quite. Try again.')).toBeVisible({ timeout: 20_000 });
+      await expect(page.getByRole('button', { name: /^Again/ })).toHaveCount(0);
+
+      // 2nd wrong try: Your answer -> Better, reason, and Again.
+      await page.getByLabel('Your corrected sentence').fill('I was moving to Leeds in 2023.');
+      await checkInReview(page);
+
+      await expect(page.getByText('Your answer → Better')).toBeVisible({ timeout: 20_000 });
+      await expect(page.getByText(/Not this time/i)).toBeVisible();
       await expect(page.getByRole('button', { name: /^Again/ })).toBeVisible();
       // The upgrade path must be absent, not merely disabled.
       await expect(page.getByRole('button', { name: /^Easy/ })).toHaveCount(0);
@@ -183,7 +195,7 @@ test.describe('with a signed-in learner', () => {
       await expect(page.getByText('Context:', { exact: false })).toContainText('We arranged it last week.');
       await page.getByLabel('Your corrected sentence').fill("I'm visiting my parents.");
       await checkInReview(page);
-      await expect(page.getByText(/Well done! You fixed it without help/)).toBeVisible({ timeout: 20_000 });
+      await expect(page.getByText('✓ Correct')).toBeVisible({ timeout: 20_000 });
       // Marking decides the grade; the learner still presses it, and the card
       // moves on rather than disappearing.
       await gradeInReview(page, /^Good/);
@@ -192,7 +204,7 @@ test.describe('with a signed-in learner', () => {
       await expect(page.getByText('What time you usually do get home?', { exact: false })).toBeVisible();
       await page.getByLabel('Your corrected sentence').fill('What time do you usually get home?');
       await checkInReview(page);
-      await expect(page.getByText(/Well done! You fixed it without help/)).toBeVisible({ timeout: 20_000 });
+      await expect(page.getByText('✓ Correct')).toBeVisible({ timeout: 20_000 });
     } finally {
       await deleteTestUser(admin, user.id);
     }
@@ -215,23 +227,17 @@ test.describe('with a signed-in learner', () => {
       await signIn(page, user);
       await page.goto('/review');
 
-      // The line at the top: the whole backlog waiting, and how much of it a day
-      // contains (a 15-minute sitting, not a card count). The match anchors at
-      // the start of the line: the queue may also hold vocabulary cards the app
-      // gave this learner, which correctly makes the count larger, but the
-      // twenty-three cards seeded here must all be in it.
-      await expect(page.getByText(/^You have \d+ cards waiting\. We.ll show you about 15 minutes a day\.$/)).toBeVisible();
-      const heading = await page.getByText(/^You have \d+ cards waiting/).innerText();
+      await expect(page.getByText(/^Today: \d+ cards · about \d+ minutes?$/)).toBeVisible();
+      await expect(page.getByText(/^\d+ more (?:is|are) waiting for tomorrow\.$/)).toBeVisible();
+      const heading = await page.getByText(/^Today: \d+ cards/).innerText();
       // Plain JS, so no non-null assertion: .mjs is parsed by Node, not tsc.
-      const waitingMatch = heading.match(/(\d+) cards/);
-      expect(waitingMatch, `no card count in "${heading}"`).not.toBeNull();
-      const waiting = Number(waitingMatch[1]);
-      expect(waiting).toBeGreaterThanOrEqual(23);
+      const shownMatch = heading.match(/(\d+) cards/);
+      expect(shownMatch, `no card count in "${heading}"`).not.toBeNull();
+      expect(Number(shownMatch[1])).toBe(20);
 
       // The sitting itself is time-boxed: 20 sentence cards at 45 seconds is
       // exactly the 15 minutes, so today's slice stops at 20 of the 23.
-      await expect(page.getByText(/^Card 1 \//)).toBeVisible();
-      await expect(page.getByText(/^Card 1 \/ 20$/)).toBeVisible();
+      await expect(page.getByText(/^Card 1 of 20 · about 15 minutes left$/)).toBeVisible();
 
       // Reaching the end offers the rest.
       const plan = await page.evaluate(async () => {
@@ -271,14 +277,14 @@ test.describe('with a signed-in learner', () => {
       await page.goto('/review');
 
       // The cap is used up: the page says so and offers the button.
-      await expect(page.getByText(/Well done!/)).toBeVisible();
+      await expect(page.getByText(/Done for today ✓/)).toBeVisible();
       const more = page.getByRole('button', { name: 'Review more' });
       await expect(more).toBeVisible();
 
       await more.click();
       // And pressing it hands over the card the cap held back, alongside anything
       // else still due (see the note in the cap test above).
-      await expect(page.getByText(/^Card 1 \//)).toBeVisible({ timeout: 20_000 });
+      await expect(page.getByText(/^Card 1 of /)).toBeVisible({ timeout: 20_000 });
       await expect(page.getByText(/Test sentence 0/)).toBeVisible();
     } finally {
       await deleteTestUser(admin, user.id);

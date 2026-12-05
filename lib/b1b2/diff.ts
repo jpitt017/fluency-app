@@ -37,6 +37,34 @@ function sameWord(a: ComparableWord, b: ComparableWord): boolean {
 }
 
 /**
+ * Ensure within every contiguous non-'same' hunk, all 'removed' tokens appear
+ * before all 'added' tokens so old and new words are never mixed together.
+ */
+function groupHunkTokens(tokens: DiffToken[]): DiffToken[] {
+  const result: DiffToken[] = [];
+  let removed: DiffToken[] = [];
+  let added: DiffToken[] = [];
+  const flush = () => {
+    if (removed.length) result.push(...removed);
+    if (added.length) result.push(...added);
+    removed = [];
+    added = [];
+  };
+  for (const token of tokens) {
+    if (token.type === 'same') {
+      flush();
+      result.push(token);
+    } else if (token.type === 'removed') {
+      removed.push(token);
+    } else {
+      added.push(token);
+    }
+  }
+  flush();
+  return result;
+}
+
+/**
  * Word-level LCS diff. Capitals, final punctuation and contractions are
  * equivalent. Output text uses the revised wording, so the changes shown to a
  * learner are the words they need to write.
@@ -81,7 +109,7 @@ export function computeWordDiff(original: string, revised: string): DiffToken[] 
     tokens.push({ type: 'added', text: b[j].text });
     j += 1;
   }
-  return tokens;
+  return groupHunkTokens(tokens);
 }
 
 /** True only when the diff contains a real addition or removal. */

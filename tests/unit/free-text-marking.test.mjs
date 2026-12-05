@@ -111,10 +111,12 @@ test("a learner's own sentence becomes a cloze card", () => {
     answer: 'I use to play football.',
     corrected: 'I used to play football.',
     target: 'used to or would',
+    explanation: "Use 'used to' for past habits, not 'use to'.",
   });
   assert.equal(card.card_format, 'cloze');
   assert.equal(card.context_sentence, 'I use to play football.');
   assert.equal(card.category, 'tense');
+  assert.match(card.explanation, /used to/);
 });
 
 test('no card is created for an empty answer or an uncorrected sentence', () => {

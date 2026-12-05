@@ -9,6 +9,7 @@ import {
   resolveMonthlyTtsCharLimit,
 } from './improved-tts-config.mjs';
 import { planQueue } from './review-queue.mjs';
+import { normalizeSentenceForCompare } from './diff';
 import { participleSecurityLabel } from '@/lib/curriculum/participle-practice.mjs';
 import { enrichErrorReviewCard, enrichVocabReviewCard } from '@/lib/curriculum/review-enrichment';
 import type {
@@ -467,8 +468,13 @@ export async function loadReviewQueue(options: { ignoreCap?: boolean } = {}): Pr
       const reviewMeta = enrichErrorReviewCard(card);
       const { normalized_key: _unusedKey, ...rest } = card;
       void _unusedKey;
+      const contextSentence = card.context_sentence
+        && normalizeSentenceForCompare(card.context_sentence) !== normalizeSentenceForCompare(card.prompt_sentence)
+        ? card.context_sentence
+        : null;
       return {
         ...rest,
+        context_sentence: contextSentence,
         corrected_sentence: reviewMeta.displayCorrectedSentence || card.corrected_sentence,
         explanation: reviewMeta.rule?.reason || card.explanation,
         type: 'error' as const,

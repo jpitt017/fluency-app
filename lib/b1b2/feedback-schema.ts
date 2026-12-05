@@ -8,6 +8,7 @@ import {
   orderCorrectionsForCards,
 } from '../curriculum/review-new-cards.mjs';
 import { evaluateAiCorrectionForCard } from './ai-review-card-filter.mjs';
+import { normalizeAiReviewCard, toBritishEnglish } from './british-english.mjs';
 import { UNTRUSTED_DATA_SYSTEM_RULE } from './prompt-guard';
 import {
   LEVEL_RULES_PROMPT_BLOCK,
@@ -422,11 +423,11 @@ ${STRETCH_MARKING_RULE}- Write every "strength", "improvement", "explanation", a
 - If the learner's text has NO errors, return "corrections": [] and "errorPatterns": []. Keep clear, correct sentences exactly as they are.
 - Return AT MOST 3 items in "corrections", putting mistakes with this week's grammar first.
 - Every item in "corrections" MUST include:
-  - "original": the full clause or sentence containing the error (not an isolated 1-word fragment)
-  - "corrected_sentence": the clean B1–B2 rewrite of that clause/sentence (at most 20 words, B1–B2 words only, different from "original"). The corrected sentence must keep the learner's ideas. Don't add new information or phrases.
+  - "original": the full clause or sentence containing a real language error (not an isolated 1-word fragment, and NEVER a sentence that is already grammatically and lexically correct)
+  - "corrected_sentence": the clean B1–B2 rewrite of that clause/sentence changing as few words as possible (at most 20 words, B1–B2 words only, different from "original"). Use British English (e.g. "move house", not "move houses"; "got", not "gotten"; "learnt" or "learned" are both fine). The corrected sentence must keep the learner's ideas. Don't add new information or phrases. Never make style-only or meaning-changing rewrites.
   - "error_category": ONE of ${CATEGORY_LIST_PROMPT}
   - "other_label": ONLY when error_category is "other"
-  - "explanation": 1 plain B1 sentence explaining WHY and HOW to fix it
+  - "explanation": 1 plain B1 sentence naming the specific rule in B1 words (e.g. "After 'enjoy', use -ing: I enjoy swimming."). Where a mistake comes from Spanish interference or a false friend, name the Spanish word (e.g. "In English we say move house, not change my house. Careful: Spanish cambiar de casa = move house.")
   - "severity": "minor" | "moderate" | "major"
   - "rule": optional short pattern name
 
@@ -526,8 +527,9 @@ ${weekStructures.map((s) => `    * ${s}`).join('\n')}
 - Set "offTopic": true ONLY if the learner's transcript has nothing to do with the prompt.
 
 CORRECTIONS:
+- Only report real language errors; never rewrite an already-correct sentence or make style-only/meaning-changing edits.
 - Return AT MOST 3 items in "corrections", putting mistakes with this week's grammar first (never include speech-to-text transcription slips).
-- Each correction needs "original", "corrected_sentence" (<= 20 words, B1–B2 words only), "error_category" (${CATEGORY_LIST_PROMPT}), "explanation" (1 plain B1 sentence), and "severity".
+- Each correction needs "original", "corrected_sentence" (<= 20 words, B1–B2 British English such as "move house" not "move houses" and "got" not "gotten"; keep the learner's meaning and change as few words as possible), "error_category" (${CATEGORY_LIST_PROMPT}), "explanation" (1 plain B1 sentence naming the specific rule, and naming the Spanish word if the mistake comes from Spanish), and "severity".
 
 Return ONLY valid JSON with this exact structure (no overall score, no pronunciation field):
 {
@@ -596,11 +598,11 @@ function sanitizeCorrections(
       continue;
     }
 
-    const corrected_sentence = simplifyToB1B2(rawCorrected, {
+    const corrected_sentence = toBritishEnglish(simplifyToB1B2(rawCorrected, {
       weekNumber: options.weekNumber,
       learnerText: options.learnerText,
       maxSentenceWords: MAX_B1B2_SENTENCE_WORDS,
-    });
+    }));
     const explanation = oneB1Sentence(rawExplanation, 'Use this clearer B1 form here.', {
       weekNumber: options.weekNumber,
       stripPronunciation: options.stripPronunciation,
@@ -1094,19 +1096,30 @@ export async function persistLearnerErrors(
 
     // Requirement 7a/7b: only create a Review card for a single-point grammar
     // or vocabulary fix (<= 4 changed words, original <= 25 words, not
-    // coherence/organisation/style). Multi-point rewrites stay in feedback only.
+    // coherence/organisation/style, meaning-preserving, specific B1 rule).
+    // Multi-point rewrites and style edits stay in feedback only.
+    const normalizedCard = normalizeAiReviewCard({
+      promptSentence: rawOriginal,
+      correctedSentence: toBritishEnglish(
+        simplifyToB1B2(rawCorrected, { learnerText: params.sourceText, maxSentenceWords: MAX_B1B2_SENTENCE_WORDS }),
+      ),
+      explanation: row.explanation,
+    });
     const filtered = evaluateAiCorrectionForCard({
       original: rawOriginal,
-      corrected: simplifyToB1B2(rawCorrected, { learnerText: params.sourceText, maxSentenceWords: MAX_B1B2_SENTENCE_WORDS }),
+      corrected: normalizedCard.correctedSentence,
       category: row.category,
       otherLabel: row.other_label ?? null,
       contextSentence: containingSentence && containingSentence !== rawOriginal ? containingSentence : null,
+      explanation: normalizedCard.explanation,
+      requireExplanation: true,
     });
     if (!filtered.ok) continue;
 
     const promptSentence = filtered.promptSentence;
     const correctedSentence = filtered.correctedSentence;
     const contextSentence = filtered.contextSentence;
+    const explanation = normalizedCard.explanation || row.explanation;
 
     const normKey = normalizeSentenceForCompare(promptSentence);
     if (!normKey) continue;
@@ -1156,7 +1169,7 @@ export async function persistLearnerErrors(
           context_sentence: contextSentence,
           card_format: cardFormat,
           normalized_key: normKey,
-          explanation: row.explanation,
+          explanation,
           due_at: dueAtIso,
         },
         { onConflict: 'user_id,category,normalized_key' },
