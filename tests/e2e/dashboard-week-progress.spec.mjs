@@ -45,6 +45,13 @@ test('the dashboard reload reflects completion records for all six weekly tasks'
       admin.from('week_speaking_attempts').insert({
         id: crypto.randomUUID(), user_id: user.id, week_number: 1, first_recording_path: `${user.id}/week-1/first.webm`,
       }),
+      // A finished weekly writing now leaves both a submitted version (the work
+      // itself) and the completion marker the app has always written. The page
+      // must count it because the submission exists, not because of the marker.
+      admin.from('writing_submissions').insert({
+        user_id: user.id, week_number: 1, source: 'week', body: 'A saved Week 1 answer.',
+        word_count: 5, status: 'evaluated', feedback: { summary: 'Saved.', areas: {} },
+      }),
       admin.from('week_output_submissions').insert({ user_id: user.id, week_number: 1, skill: 'writing' }),
     ]);
     for (const result of writes) if (result.error) throw result.error;
@@ -65,6 +72,16 @@ test('the dashboard reload reflects completion records for all six weekly tasks'
       await expect(link).toContainText('✓');
     }
     await expect(page.getByText(/cards due today · \d+ cards finished/)).toBeVisible();
+
+    // The false tick this branch fixes: a completion marker with nothing saved
+    // behind it must not count. Removing only the submitted version leaves the
+    // marker in place, exactly like the live Week 4 row.
+    const removed = await admin.from('writing_submissions').delete().eq('user_id', user.id);
+    if (removed.error) throw removed.error;
+    await page.reload();
+    await expect(page.getByText('5 of 6 tasks done')).toBeVisible({ timeout: 30_000 });
+    const writingLink = page.getByRole('link', { name: /^Writing\b/ });
+    await expect(writingLink).not.toContainText('✓');
   } finally {
     await deleteTestUser(admin, user.id);
   }

@@ -103,6 +103,12 @@ test('portfolio errors stay simple and keep the database detail in the log', asy
       auth: { getUser: async () => ({ data: { user: { id: 'user' } }, error: null }) },
       from: () => { throw new Error('private portfolio database detail'); },
     }) },
+    // The route now reads both speaking sources through the shared loader. The
+    // loader fails the same way the query builder does, so the route's own
+    // error handling is what this test is about.
+    '@/lib/curriculum/work-storage': {
+      loadPortfolio: async () => { throw new Error('private portfolio database detail'); },
+    },
   };
   runInNewContext(compiled, {
     exports, require: (name) => modules[name],

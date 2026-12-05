@@ -248,12 +248,22 @@ export async function POST(req: NextRequest) {
     let newBadges: string[] = [];
 
     if (supabase && guard.userId) {
-      if (taskId) {
+      // Labs speaking used to be stored only when the request carried an
+      // old-course `task_id`, which the UI never sent — so a completed Labs
+      // take left no trace in the learner's account. 0090 lets the row carry a
+      // syllabus week and a source instead, and this keeps every signed-in take.
+      const savedWeek = typeof effectiveWeek === 'number' && Number.isInteger(effectiveWeek)
+        && effectiveWeek >= 1 && effectiveWeek <= 32
+        ? effectiveWeek
+        : null;
+      const savedSource = 'labs';
+      if (taskId || savedWeek) {
         const { data: inserted, error: insertError } = await supabase
           .from('speaking_attempts')
           .insert({
             user_id: guard.userId,
-            task_id: taskId,
+            ...(taskId ? { task_id: taskId } : {}),
+            ...(savedWeek ? { week_number: savedWeek, source: savedSource } : {}),
             lesson_id: lessonId || null,
             audio_path: audioPath || null,
             mime_type: mimeType || null,

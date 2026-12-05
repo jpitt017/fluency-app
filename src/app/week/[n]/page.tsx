@@ -13,6 +13,8 @@ import WeekSpeakingSupport from '@/components/b1b2/WeekSpeakingSupport';
 import WritingLab from '@/components/labs/WritingLab';
 import WeekTaskLayout, { type WeekTaskEntry } from '@/components/b1b2/WeekTaskLayout';
 import { getViewer } from '@/lib/b1b2/data';
+import { loadDraft, loadWritings, loadRecordings } from '@/lib/curriculum/work-storage';
+import { createServerSupabase } from '@/utils/supabase/server';
 import { notFound } from 'next/navigation';
 import { loadLearnerWeek } from '@/lib/curriculum/learner-week';
 import { loadPlayableTrialAudio } from '@/lib/curriculum/load-listening-audio';
@@ -34,6 +36,29 @@ import { WEEK_TASKS, ACTION_BUTTON_CLASS } from '@/lib/curriculum/week-tasks.mjs
 import RefreshCurrentWeekOnVisit from '@/components/b1b2/RefreshCurrentWeekOnVisit';
 
 export const dynamic = 'force-dynamic';
+
+/**
+ * The learner's own saved draft and work for this week, read through their
+ * authenticated client so RLS decides what they may see. Both are empty for a
+ * signed-out visitor and on a schema without 0090.
+ */
+async function loadSavedDraft(week: number) {
+  const client = await createServerSupabase();
+  const user = client ? (await client.auth.getUser()).data.user : null;
+  if (!client || !user) return null;
+  return loadDraft(client, user.id, { source: 'week', weekNumber: week });
+}
+
+async function loadSavedWork(week: number) {
+  const client = await createServerSupabase();
+  const user = client ? (await client.auth.getUser()).data.user : null;
+  if (!client || !user) return { writing: [], recordings: [] as Awaited<ReturnType<typeof loadRecordings>> };
+  const [writings, recordings] = await Promise.all([
+    loadWritings(client, user.id, { weekNumber: week, limit: 10 }),
+    loadRecordings(client, user.id, { weekNumber: week, limit: 20 }),
+  ]);
+  return { writing: writings, recordings };
+}
 
 export default async function LearnerWeekPage({ params }: { params: Promise<{ n: string }> }) {
   const { n } = await params;
@@ -59,10 +84,12 @@ export default async function LearnerWeekPage({ params }: { params: Promise<{ n:
     <section id="week-activities-unavailable" className="scroll-mt-20 rounded-xl border border-stone-200 p-5"><h2 tabIndex={-1} className="font-semibold">Week {number} activities are coming soon</h2><p className="mt-2 text-sm">This week&apos;s tasks aren&apos;t ready yet. You can practise in Practice.</p><Link className="mt-3 inline-block text-indigo-700 underline" href="/labs">Free practice</Link></section>
   </main>;
   if (viewer.user?.id) await ensureWeeklyPracticeSummary(number);
-  const [practice, weekProgress, unlockedModels] = await Promise.all([
+  const [practice, weekProgress, unlockedModels, writingDraft, savedWork] = await Promise.all([
     loadWeekPracticeProgress(number),
     loadWeekProgress(viewer.user?.id ?? null, number),
     viewer.signedIn ? loadUnlockedModels(number) : Promise.resolve(null),
+    loadSavedDraft(number),
+    loadSavedWork(number),
   ]);
   const weekGrammarIdeas = viewer.signedIn ? grammarWritingIdeas(sentencePractice, number) : [];
   const grammar = learnerGrammar(number);
@@ -187,6 +214,9 @@ export default async function LearnerWeekPage({ params }: { params: Promise<{ n:
       progressMinutes: weekProgress.writing.minutes,
       body: <div className="space-y-4">
         <WritingLab
+          initialDraft={writingDraft}
+          savedCount={savedWork.writing.length}
+          signedIn={viewer.signedIn}
           unlockedModel={unlockedModels?.writing ?? null}
           grammarIdeas={weekGrammarIdeas}
           planFrame={details.writingPlanFrame}
