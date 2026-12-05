@@ -208,16 +208,23 @@ test('week and labs writing show each useful phrase once under its paragraph wit
   await page.setViewportSize({ width: 375, height: 812 });
   const example = "You mustn't use the washing machine after 10 p.m. because it's very loud.";
 
+  // Both URLs are the same Week 3 writing task and therefore the same draft, and
+  // this visitor is signed out, so the only copy is the local backup. Start every
+  // navigation with empty storage, like a learner opening the second page on a
+  // fresh device, so the first page's text is not carried into the editor.
+  await page.addInitScript(() => {
+    try {
+      window.localStorage.clear();
+    } catch {
+      /* storage unavailable: nothing to carry over anyway */
+    }
+  });
+
   for (const target of [
     { path: '/week/3#writing-practice', section: '#writing-practice' },
     { path: '/labs?week=3#writing', section: '#writing' },
   ]) {
-    // Both URLs are the same Week 3 writing task and therefore the same draft.
-    // This visitor is signed out, so the only copy is the local backup: clear it
-    // so each page starts with an empty editor instead of the other page's text.
     await page.goto(target.path);
-    await page.evaluate(() => window.localStorage.clear());
-    await page.reload();
     const writing = page.locator(target.section);
     await expect(writing).toBeVisible();
     await expect(writing.getByRole('heading', { name: 'Useful phrases' })).toHaveCount(0);
