@@ -11,11 +11,15 @@ import { useCallback, useEffect, useRef, useState } from 'react';
  * only an offline backup — a crash, a closed tab or a lost connection keeps the
  * words, and the backup is re-sent to the server as soon as one is available.
  *
- * The indicator reports the real state:
- *   'saved'   → "Saved ✓ (hh:mm)"          server confirmed
+ * The indicator reports the real state, and only claims what it knows:
+ *   'idle'    → nothing                      nothing typed yet
  *   'saving'  → "Saving…"
- *   'offline' → "Not saved yet — check your connection"
+ *   'saved'   → "Saved ✓ (hh:mm)"            server confirmed
+ *   'offline' → "Not saved yet — check your connection"   a save failed
  *   'signed-out' → "Not saved — sign in to keep this on your other devices"
+ *
+ * "Check your connection" belongs to a failed save only. Before any save has
+ * happened there is nothing to blame the connection for, so the label is blank.
  */
 
 export type DraftFocus = 'week' | 'labs' | 'lesson' | 'free';
@@ -189,6 +193,9 @@ export function useWorkDraft({
 }
 
 export function saveLabel(state: SaveState, savedAt: string | null): string {
+  // Nothing typed yet: say nothing rather than warn about a connection that has
+  // not been used.
+  if (state === 'idle') return '';
   if (state === 'saving') return 'Saving…';
   if (state === 'saved') {
     if (!savedAt) return 'Saved ✓';

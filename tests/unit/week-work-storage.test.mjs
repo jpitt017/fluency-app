@@ -244,6 +244,11 @@ test('the save label only says Saved when the server has the words', () => {
   assert.match(label, /Not saved yet — check your connection/);
   assert.match(label, /Not saved — sign in to keep this on your other devices/);
   assert.match(label, /Saved ✓ \(\$\{hh\}:\$\{mm\}\)/);
+  // "Check your connection" is only for a failed save. Before the first save
+  // there is nothing to warn about, so the label is blank.
+  assert.match(label, /if \(state === 'idle'\) return '';/);
+  const idleBranch = label.slice(label.indexOf("if (state === 'idle')"), label.indexOf("if (state === 'saving')"));
+  assert.doesNotMatch(idleBranch, /connection/);
   // A signed-in learner with no saved draft starts idle, not 'saved': the first
   // paint must not show a tick before any request has succeeded.
   assert.match(source, /signedIn \? \(initialDraft \? 'saved' : 'idle'\) : 'signed-out'/);

@@ -531,7 +531,7 @@ export default function WritingLab({
             {!wordStatus.meetsMinimum && text.trim() && wordCount >= rules.capUnder && (
               <span className="text-stone-600">{wordStatus.message}</span>
             )}
-            {text.trim() && (
+            {text.trim() && saveLabel(draft.state, draft.savedAt) && (
               <span
                 data-testid="draft-save-status"
                 aria-live="polite"
