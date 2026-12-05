@@ -124,9 +124,10 @@ function Item({
   });
   const [marked, setMarked] = useState<Marked | null>(() => {
     if (!saved) return null;
-    // Fixed grammar feedback is one-check: a saved wrong answer is final and
-    // keeps its authored reason. AI-marked Rewrite/Use it boxes have their own
-    // two-try flow in SentenceBox and PersonalSentenceBox.
+    // Fixed answers retain saved feedback; gap-fill Complete items restore a
+    // pending first-try retry without revealing the key. AI-marked Rewrite/Use it
+    // boxes have their own two-try flow in SentenceBox and PersonalSentenceBox.
+    if (saved.retry) return { ...saved, verdict: 'retry', retry: true };
     if (saved.correct) return { ...saved, verdict: 'correct' };
     return { ...saved, verdict: 'wrong' };
   });
@@ -196,19 +197,19 @@ function Item({
       }
       setMarked(data);
       setSavedAt(true);
-      if (!data.retry) {
-        onMarked(item.id, {
-          answer: Array.isArray(value) ? value.join(' ... ') : value,
-          correct: data.correct,
-          reason: data.reason,
-          tries: data.tries,
-          withHelp: data.withHelp,
-          correctAnswer: data.correctAnswer,
-          correctSentence: data.correctSentence,
-          answerSentence: data.answerSentence,
-          whyNot: data.whyNot,
-        });
-      }
+      onMarked(item.id, {
+        answer: Array.isArray(value) ? value.join(' ... ') : value,
+        correct: data.correct,
+        reason: data.reason,
+        tries: data.tries,
+        retry: data.retry,
+        withHelp: data.withHelp,
+        correctAnswer: data.correctAnswer,
+        correctSentence: data.correctSentence,
+        answerSentence: data.answerSentence,
+        whyNot: data.whyNot,
+        hint: data.hint,
+      });
     } catch (err) {
       console.error('[grammar] check failed:', err);
       setError("Sorry, we couldn't save that. Please try again.");
@@ -220,6 +221,8 @@ function Item({
 
   const correctText = marked?.correctSentence || marked?.correctAnswer || null;
   const typed = !isChoice;
+  const isGapFill = item.step === 'Complete' && !isChoice;
+  const resolved = isGapFill && Boolean(marked && !marked.retry);
 
   return (
     <div id={`practice-item-${item.id}`} tabIndex={-1} className="scroll-mt-20 space-y-2 rounded-xl bg-stone-50 p-4">
@@ -260,7 +263,7 @@ function Item({
               maxLength={500}
               aria-label={item.blankCount > 1 ? `Blank ${index + 1}` : 'Your answer'}
               aria-describedby={largeOptions ? `${item.id}-prompt` : undefined}
-              disabled={largeOptions && busy}
+              disabled={(largeOptions && busy) || resolved}
               onChange={(event) => {
                 const next = [...answer];
                 next[index] = event.target.value;
@@ -276,7 +279,7 @@ function Item({
       <div className="flex flex-wrap items-center gap-3">
         <button
           type="button"
-          disabled={!signedIn || busy || finishing || answer.every((part) => !part.trim())}
+          disabled={!signedIn || busy || finishing || resolved || answer.every((part) => !part.trim())}
           onClick={check}
           className={ACTION_BUTTON_CLASS}
         >
@@ -305,7 +308,7 @@ function Item({
                 {marked.missingWord && <>You missed one word: <strong>{marked.missingWord}</strong>.</>}
                 {marked.extraWord && <>You added one word: <strong>{marked.extraWord}</strong>.</>}
               </p>
-              {typed && shownAnswer && <p>You wrote: {shownAnswer}</p>}
+              {typed && shownAnswer && <p>You wrote: {marked.answerSentence || shownAnswer}</p>}
               {correctText && (
                 <p>
                   <span className="font-semibold">Correct: </span>
@@ -347,7 +350,9 @@ export default function GrammarPractice({
   const steps = grammar.steps;
   const restored = useMemo<Record<string, boolean>>(() => {
     const results: Record<string, boolean> = {};
-    for (const [id, saved] of Object.entries(progress?.answers ?? {})) results[id] = saved.correct;
+    for (const [id, saved] of Object.entries(progress?.answers ?? {})) {
+      if (!saved.retry) results[id] = saved.correct;
+    }
     return results;
   }, [progress]);
   // Without a browser position (first visit, another device, or blocked
@@ -676,15 +681,22 @@ export default function GrammarPractice({
             finishing={!item.needsAi && item.target !== 'Extra' && busy}
             onCheckingChange={!item.needsAi && item.target !== 'Extra' ? setChecking : undefined}
             onMarked={(id, saved) => {
-              setResults((prev) => ({ ...prev, [id]: saved.correct }));
+              setResults((prev) => {
+                const next = { ...prev };
+                if (saved.retry) delete next[id];
+                else next[id] = saved.correct;
+                return next;
+              });
               setSavedAnswers((prev) => ({ ...prev, [id]: saved }));
-              setMissedNote((prev) => (prev && prev.stepIndex === stepIndex
-                ? (() => {
-                    const remaining = prev.items.filter((entry) => entry.id !== id);
-                    return remaining.length ? { ...prev, items: remaining } : null;
-                  })()
-                : prev));
-              if (!item.needsAi && item.target !== 'Extra') {
+              if (!saved.retry) {
+                setMissedNote((prev) => (prev && prev.stepIndex === stepIndex
+                  ? (() => {
+                      const remaining = prev.items.filter((entry) => entry.id !== id);
+                      return remaining.length ? { ...prev, items: remaining } : null;
+                    })()
+                  : prev));
+              }
+              if (!saved.retry && !item.needsAi && item.target !== 'Extra') {
                 setSummary((prev) => prev ? { ...prev, scoreNeedsRefresh: true } : prev);
               }
             }}

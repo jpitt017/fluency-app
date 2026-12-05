@@ -289,6 +289,13 @@ test('Week 4 two-blank grammar answer is checked and saved', async ({ page }) =>
     await expect(grammar.getByText('Where ___ your car ___ (make)?')).toBeVisible();
     const firstBlank = grammar.getByRole('textbox', { name: 'Blank 1' });
     const secondBlank = grammar.getByRole('textbox', { name: 'Blank 2' });
+    await firstBlank.fill('is');
+    await secondBlank.fill('make');
+    await grammar.getByRole('button', { name: 'Check', exact: true }).click();
+    await expect(grammar.getByRole('status').filter({ hasText: 'Not quite. Try again.' })).toBeVisible();
+    await expect(grammar.getByText('Check the subject and tense, using the verb in brackets.')).toBeVisible();
+    await expect(grammar.getByText('Where was your car made?')).toHaveCount(0);
+
     await firstBlank.fill('was');
     await secondBlank.fill('made');
     await grammar.getByRole('button', { name: 'Check', exact: true }).click();
@@ -302,7 +309,7 @@ test('Week 4 two-blank grammar answer is checked and saved', async ({ page }) =>
     await tab(reloaded, 11, 11).click();
     await expect(reloaded.getByRole('textbox', { name: 'Blank 1' })).toHaveValue('was');
     await expect(reloaded.getByRole('textbox', { name: 'Blank 2' })).toHaveValue('made');
-    await expect(reloaded.getByRole('status').filter({ hasText: 'Correct!' })).toBeVisible();
+    await expect(reloaded.getByRole('status').filter({ hasText: 'Correct with help!' })).toBeVisible();
   } finally {
     await removeReadingLearner(admin, user);
   }
