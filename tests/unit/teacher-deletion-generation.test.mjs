@@ -55,9 +55,15 @@ function rosterFixture(generationResult) {
     './week-speaking-recordings.mjs': { weekSpeakingAttemptRecordings: () => [], weekSpeakingTakeRecording: () => null },
     './improved-tts-config.mjs': ttsConfig,
     './review-queue.mjs': { orderQueue() {}, planQueue() {} },
+    './diff': { normalizeSentenceForCompare: (text) => String(text ?? '').trim().toLowerCase() },
     // The roster asks whether 0070's columns exist. This fixture is the schema
     // without them, which is exactly the overlap case it is testing.
     './schema-compat.mjs': { reviewSchemaSupports0070: async () => false },
+    // The roster does not use the participle security label, but data.ts
+    // imports it for the learner dashboard. Fail if it is ever called here.
+    '@/lib/curriculum/participle-practice.mjs': {
+      participleSecurityLabel() { throw new Error('Unexpected participle label in teacher roster'); },
+    },
     // The roster does not use review-card enrichment, but data.ts imports it.
     // Fail if this unrelated dependency is ever called in this fixture.
     '@/lib/curriculum/review-enrichment': {

@@ -156,9 +156,9 @@ function setup({ result = null, hasKey = true, failure = false, signedIn = true,
   return { post, tables, rows, calls, counts: () => ({ guardCalls: calls.guard.length, modelCalls: calls.model.length }) };
 }
 
-const feedback = (onTarget, corrected) => ({
+const feedback = (onTarget, corrected, tip = "Use 'used to' for past habits.") => ({
   onTarget,
-  feedback: { good: 'You used a clear sentence.', corrected, tip: 'Read your sentence again.' },
+  feedback: { good: 'You used a clear sentence.', corrected, tip },
   promptTokens: 10,
   completionTokens: 10,
 });

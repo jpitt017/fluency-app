@@ -193,7 +193,7 @@ export default function ReviewExtraPractice({
                     }`}
                   >
                     <p className="font-semibold">
-                      {result.correct ? 'Correct! ' : result.nearly ? '' : 'Not quite. '}
+                      {result.correct ? '✓ Correct. ' : result.nearly ? '' : 'Not quite. '}
                       <span className="font-normal">{result.feedback}</span>
                     </p>
                     {!result.correct && (

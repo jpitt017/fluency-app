@@ -1,4 +1,4 @@
-import { openWeekTask } from './helpers/week-tasks.mjs';
+import { advanceStep, openWeekTask } from './helpers/week-tasks.mjs';
 import { expect, test } from './helpers/isolated-test.mjs';
 import { canUseReadingGateFixture, createReadingLearner, removeReadingLearner } from './helpers/reading-gate.mjs';
 
@@ -27,7 +27,7 @@ async function mark(page, skill, id, answer, correct) {
 async function finish(page, region, skill) {
   const button = region.getByRole('button', { name: `Finish ${skill}`, exact: true });
   for (let step = 0; step < 7 && !(await button.isVisible()); step += 1) {
-    await activateWithKeyboard(page, region.getByRole('button', { name: 'Next step', exact: true }));
+    await advanceStep(region);
   }
   await expect(button).toBeEnabled();
   await button.focus();
@@ -73,12 +73,12 @@ async function expectFocusedAndScrolled(page, target, id, behavior) {
   }, { timeout: 10_000 }).toBe(true);
 }
 
-const grammarLow = "You answered 1 of 22. 0 were right. This grammar is new for you. That's OK! Read the examples again, then practise the questions you got wrong. You can come back and finish the other questions.";
-const grammarMiddle = 'You answered 2 of 22. 1 was right. Good effort! Your mistakes are in Review, so you can practise them. You can come back and finish the other questions.';
-const grammarHigh = 'You answered 5 of 22. 4 were right. Great work! You know this grammar well. You can come back and finish the other questions.';
-const vocabularyLow = "You answered 1 of 16. 0 were right. These words are new for you. That's OK! Look at the words again, then practise them. You can come back and finish the other questions.";
-const vocabularyMiddle = 'You answered 2 of 16. 1 was right. Good effort! Your mistakes are in Review, so you can practise them. You can come back and finish the other questions.';
-const vocabularyHigh = 'You answered 5 of 16. 4 were right. Great work! You know these words well. You can come back and finish the other questions.';
+const grammarLow = "You answered 1 of 22. 0 were right. This grammar is new for you. That's OK! Read the examples again, then practise the questions you got wrong. You can come back and finish the other questions. Your 1 mistake is now in Review. You'll see it again in a few days.";
+const grammarMiddle = "You answered 2 of 22. 1 was right. Good effort! You can come back and finish the other questions. Your 1 mistake is now in Review. You'll see it again in a few days.";
+const grammarHigh = "You answered 5 of 22. 4 were right. Great work! You know this grammar well. You can come back and finish the other questions. Your 1 mistake is now in Review. You'll see it again in a few days.";
+const vocabularyLow = "You answered 1 of 16. 0 were right. These words are new for you. That's OK! Look at the words again, then practise them. You can come back and finish the other questions. Your 1 mistake is now in Review. You'll see it again in a few days.";
+const vocabularyMiddle = "You answered 2 of 16. 1 was right. Good effort! You can come back and finish the other questions. Your 1 mistake is now in Review. You'll see it again in a few days.";
+const vocabularyHigh = "You answered 5 of 16. 4 were right. Great work! You know these words well. You can come back and finish the other questions. Your 1 mistake is now in Review. You'll see it again in a few days.";
 
 for (const { label, width, height, motion, behavior } of [
   { label: 'phone', width: 375, height: 667, motion: 'reduce', behavior: 'instant' },
@@ -107,7 +107,7 @@ for (const { label, width, height, motion, behavior } of [
       // Grammar below 50%: a checked wrong answer is a valid partial finish.
       await mark(page, 'grammar', 'W1-C1', 'have moved', false);
       await page.goto('/week/1');
-      const grammar = page.getByRole('region', { name: 'Grammar practice', exact: true });
+      const grammar = page.getByTestId('grammar-practice');
       await finish(page, grammar, 'grammar');
       let panel = await expectAdvice(grammar, 'grammar', 'low', grammarLow);
       await activateWithKeyboard(page, panel.getByRole('button', { name: 'Read the examples again' }));

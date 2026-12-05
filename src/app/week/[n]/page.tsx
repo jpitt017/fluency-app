@@ -1,5 +1,7 @@
 import Link from 'next/link';
 import GrammarPractice from '@/components/b1b2/GrammarPractice';
+import ParticipleSession from '@/components/b1b2/ParticipleSession';
+import { participleCheckForWeek } from '@/lib/curriculum/participle-check';
 import FocusWeekSection from '@/components/b1b2/FocusWeekSection';
 import { ListeningAfterQuestions, ListeningBeforePlayer } from '@/components/b1b2/ListeningSupport';
 import { ReadingAfterQuestions, ReadingBeforeQuestions, ReadingPracticeLayout, ReadingText } from '@/components/b1b2/ReadingSupport';
@@ -93,6 +95,23 @@ export default async function LearnerWeekPage({ params }: { params: Promise<{ n:
   const grammar = learnerGrammar(number);
   const cards = learnerVocabulary(number);
   const vocabulary = learnerVocabularyExercises(number);
+  // The five-item participle check sits after the grammar practice it builds
+  // on (present/past perfect forms), with this week's verbs first. It is
+  // built from the same authored items, so every week with grammar practice
+  // gets one — today Weeks 1–4, and any future week the same way.
+  const participleItems = grammar ? participleCheckForWeek(number) : null;
+  const grammarBody = grammar ? (
+    <>
+      <GrammarPractice key={`${number}:${viewer.user?.id ?? 'guest'}`} grammar={grammar} week={number} signedIn={viewer.signedIn} userId={viewer.user?.id ?? null} progress={practice.grammar} sentencePractice={sentencePractice} hasVocabulary={Boolean(cards && vocabulary)} />
+      {participleItems && (
+        <section aria-label="Participle check" className="space-y-3">
+          <h3 className="font-serif text-xl font-semibold">Participle check</h3>
+          <p className="text-sm text-stone-600">Five irregular verbs, in context. Mistakes you make here come back in your Review.</p>
+          <ParticipleSession items={participleItems} source="grammar" week={number} signedIn={viewer.signedIn} />
+        </section>
+      )}
+    </>
+  ) : null;
   const readingText = details.readingSupport.support
     ? <ReadingText support={details.readingSupport.support} />
     : <p className="whitespace-pre-line leading-7">{details.reading.text}</p>;
@@ -114,7 +133,7 @@ export default async function LearnerWeekPage({ params }: { params: Promise<{ n:
         itemsAnswered: weekProgress.grammar.itemsAnswered,
 
         progressMinutes: weekProgress.grammar.minutes,
-        body: <GrammarPractice key={`${number}:${viewer.user?.id ?? 'guest'}`} grammar={grammar} week={number} signedIn={viewer.signedIn} userId={viewer.user?.id ?? null} progress={practice.grammar} sentencePractice={sentencePractice} hasVocabulary={Boolean(cards && vocabulary)} />,
+        body: grammarBody,
       }];
     }
     if (task.key === 'vocabulary' && cards && vocabulary) {
