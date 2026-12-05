@@ -2,7 +2,7 @@ import { expect, test } from './helpers/isolated-test.mjs';
 import { randomUUID } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 import { weekSpeakingRecordingPath } from '../../lib/b1b2/week-speaking-recordings.mjs';
-import { createTestUser, deleteTestUser } from '../../scripts/lib/test-user.mjs';
+import { acquireTestUser, releaseTestUser } from '../../scripts/lib/e2e-user-pool.mjs';
 import { canUseReadingGateFixture, signInExistingLearner } from './helpers/reading-gate.mjs';
 
 const url = process.env.E2E_SUPABASE_URL;
@@ -16,9 +16,9 @@ async function fixture({ withTeacher = false } = {}) {
   let other = null;
   let teacher = null;
   try {
-    learner = await createTestUser(admin, 'week-rec-owner');
-    other = await createTestUser(admin, 'week-rec-other');
-    teacher = withTeacher ? await createTestUser(admin, 'week-rec-teacher') : null;
+    learner = await acquireTestUser(admin, 'week-rec-owner');
+    other = await acquireTestUser(admin, 'week-rec-other');
+    teacher = withTeacher ? await acquireTestUser(admin, 'week-rec-teacher') : null;
     const ownerAttemptId = randomUUID();
     const otherAttemptId = randomUUID();
     const ownerTakeId = randomUUID();
@@ -81,7 +81,7 @@ async function fixture({ withTeacher = false } = {}) {
     const failures = [error];
     for (const user of [teacher, learner, other]) {
       if (!user) continue;
-      try { await deleteTestUser(admin, user.id); } catch (cleanupError) { failures.push(cleanupError); }
+      try { await releaseTestUser(admin, user.id); } catch (cleanupError) { failures.push(cleanupError); }
     }
     if (failures.length > 1) throw new AggregateError(failures, 'Recording fixture setup and cleanup failed');
     throw error;
@@ -93,7 +93,7 @@ async function cleanup(data) {
   const failures = [];
   for (const user of [data.teacher, data.learner, data.other]) {
     if (!user) continue;
-    try { await deleteTestUser(data.admin, user.id); } catch (error) { failures.push(error); }
+    try { await releaseTestUser(data.admin, user.id); } catch (error) { failures.push(error); }
   }
   if (failures.length) throw new AggregateError(failures, 'Could not clean every recording fixture');
 }

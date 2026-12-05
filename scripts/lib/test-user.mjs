@@ -1,4 +1,5 @@
-import { clearUserStorage } from '../../lib/b1b2/delete-user-storage.mjs';
+import { randomUUID } from 'node:crypto';
+import { clearUsersStorage } from '../../lib/b1b2/delete-user-storage.mjs';
 import { assertE2ESupabaseApiTarget } from '../assert-e2e-supabase-target.mjs';
 import { e2eFixtureScope, newE2EFixtureEmail } from './e2e-fixture-scope.mjs';
 
@@ -17,6 +18,12 @@ import { e2eFixtureScope, newE2EFixtureEmail } from './e2e-fixture-scope.mjs';
  *    sends mail: magic link, recovery, invite). Tests sign in with a password,
  *    which sends nothing. `no-auth-email.test.mjs` fails the build if a test or
  *    a check ever calls one of those again.
+ *
+ * Isolated-E2E browser tests do not create/delete an auth user per test any
+ * more: they borrow from the fixed pool in `./e2e-user-pool.mjs`
+ * (`acquireTestUser`/`releaseTestUser`), which resets the borrower's data with
+ * `resetTestUsersData` below. `createTestUser`/`deleteTestUser` remain for
+ * production checks and one-off scripts that must own a whole auth account.
  */
 
 /** Every auth flow that sends an email. Kept here so the guard and the docs agree. */
@@ -65,8 +72,73 @@ const USER_TABLES = [
   'issue_reports',
   'issue_report_attempts',
   'writing_submissions',
+  'writing_drafts',
   'xp_events',
 ];
+
+const STORAGE_BUCKETS = ['issue-attachments', 'speaking-recordings'];
+
+/** Tables/columns that legitimately do not exist on older schemas (rollout pairs). */
+function isMissingSchemaError(error) {
+  if (!error) return false;
+  if (['42P01', 'PGRST205'].includes(error.code)) return true;
+  return /does not exist|could not find the table/i.test(error.message ?? '');
+}
+
+function isMissingColumnError(error) {
+  if (!error) return false;
+  if (['42703', 'PGRST204'].includes(error.code)) return true;
+  return /column .* does not exist|could not find the .* column/i.test(error.message ?? '');
+}
+
+function chunks(values, size) {
+  const out = [];
+  for (let i = 0; i < values.length; i += size) out.push(values.slice(i, i + size));
+  return out;
+}
+
+/** Run async work over items with a small concurrency cap; preserves order of results. */
+async function mapLimit(items, limit, fn) {
+  const results = new Array(items.length);
+  let next = 0;
+  async function worker() {
+    while (next < items.length) {
+      const index = next;
+      next += 1;
+      results[index] = await fn(items[index], index);
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, () => worker()));
+  return results;
+}
+
+/**
+ * Belt and braces: `email_confirm: true` is supposed to queue nothing, so
+ * check the user really came back confirmed and with no send timestamp. If
+ * the admin API ever changes behaviour, the caller fails before mail can bounce.
+ */
+export function assertUserConfirmedWithoutEmail(user, email) {
+  if (!user?.email_confirmed_at) {
+    throw new Error(`Test user ${email} was created without email_confirmed_at; refusing to leave an unconfirmed, email-sending account behind.`);
+  }
+  if (user.confirmation_sent_at || user.invited_at || user.recovery_sent_at) {
+    throw new Error(`Test user ${email} had an auth email queued (confirmation/invite/recovery); the bounce would hit the sending domain. Check auth.admin.createUser settings.`);
+  }
+}
+
+/** Every auth user on the client, collected before any deletion shifts pages. */
+export async function listAllAuthUsers(admin) {
+  const users = [];
+  for (let page = 1; ; page += 1) {
+    const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 1000 });
+    if (error || !Array.isArray(data?.users)) {
+      throw new Error(`Could not enumerate auth users: ${error?.message ?? 'invalid response'}`);
+    }
+    users.push(...data.users);
+    if (data.users.length < 1000) return users;
+    if (page >= 1000) throw new Error('Too many auth users to safely enumerate');
+  }
+}
 
 /**
  * Provision a throwaway learner the admin way: confirmed on creation, so no
@@ -98,47 +170,194 @@ export async function createTestUser(admin, prefix, env = process.env) {
     ...(appMetadata ? { app_metadata: appMetadata } : {}),
   });
   if (error || !data.user) throw new Error(`Could not create ${email}: ${error?.message ?? 'no user returned'}`);
-  // Belt and braces: `email_confirm: true` is supposed to queue nothing, so
-  // check the user really came back confirmed and with no send timestamp. If
-  // the admin API ever changes behaviour, the test fails before mail can bounce.
   const user = data.user;
-  if (!user.email_confirmed_at) {
-    throw new Error(`Test user ${email} was created without email_confirmed_at; refusing to leave an unconfirmed, email-sending account behind.`);
-  }
-  if (user.confirmation_sent_at || user.invited_at || user.recovery_sent_at) {
-    throw new Error(`Test user ${email} had an auth email queued (confirmation/invite/recovery); the bounce would hit the sending domain. Check auth.admin.createUser settings.`);
-  }
+  assertUserConfirmedWithoutEmail(user, email);
   return { id: user.id, email, password };
 }
 
-/** Remove every row linked to a test user, then delete the auth user itself. */
-export async function deleteTestUser(admin, id, { strict = process.env.E2E_TAG_TEST_USERS === 'true' } = {}) {
-  if (!id) return;
+/**
+ * The `handle_new_user` trigger defaults for a profiles row. Pool reset
+ * restores these (for columns the current schema actually has) instead of
+ * deleting the row, because the app reads profiles on every signed-in page
+ * and nothing recreates a deleted profile for an existing auth user.
+ */
+function profileTriggerDefaults(email) {
+  return {
+    email,
+    full_name: null,
+    avatar_url: null,
+    learner_band: 'B1_low',
+    target_band: 'B2_solid',
+    xp_total: 0,
+    streak_days: 0,
+    longest_streak: 0,
+    last_active_on: null,
+    daily_word_goal: 10,
+    timezone: 'Europe/Madrid',
+    onboarding_completed: false,
+    placement_result: null,
+    role: 'learner',
+    current_week: 1,
+    stripe_customer_id: null,
+    stripe_subscription_id: null,
+    subscription_status: null,
+    current_period_end: null,
+    data_deletion_generation: randomUUID(),
+    data_deletion_completed_at: null,
+  };
+}
+
+const CORE_PROFILE_COLUMNS = [
+  'email', 'full_name', 'avatar_url', 'learner_band', 'target_band', 'xp_total',
+  'streak_days', 'longest_streak', 'last_active_on', 'daily_word_goal', 'timezone',
+  'onboarding_completed', 'placement_result', 'role', 'current_week',
+];
+
+async function restoreProfiles(admin, ids, emailsById, report) {
+  for (const chunk of chunks(ids, 100)) {
+    const { data: rows, error } = await admin.from('profiles').select('*').in('id', chunk);
+    if (error) {
+      report(`Could not read profiles for test user(s) ${chunk.join(', ')}: ${error.message}`);
+      continue;
+    }
+    const byId = new Map((rows ?? []).map((row) => [row.id, row]));
+    for (const id of chunk) {
+      const existing = byId.get(id);
+      const email = existing?.email ?? emailsById?.[id];
+      const defaults = profileTriggerDefaults(email);
+      if (existing) {
+        // Only columns this schema has, so the same reset works against the
+        // pre-0081 schema in the rollout pair and the current schema.
+        const payload = Object.fromEntries(
+          Object.entries(defaults).filter(([column]) => column in existing),
+        );
+        const { error: updateError } = await admin.from('profiles').update(payload).eq('id', id);
+        if (updateError) report(`Could not reset the profile for test user ${id}: ${updateError.message}`);
+        continue;
+      }
+      if (!email) {
+        report(`Could not reset the profile for test user ${id}: no profile row and no known email to recreate it with`);
+        continue;
+      }
+      let insert = await admin.from('profiles').insert({ id, ...defaults });
+      if (insert.error && isMissingColumnError(insert.error)) {
+        const core = Object.fromEntries(CORE_PROFILE_COLUMNS.map((column) => [column, defaults[column]]));
+        insert = await admin.from('profiles').insert({ id, ...core });
+      }
+      if (insert.error) report(`Could not recreate the profile for test user ${id}: ${insert.error.message}`);
+    }
+  }
+}
+
+/**
+ * Restore the trigger-created rows the table sweep deletes (`skill_levels`,
+ * the default enrollment), so a reused pool user is indistinguishable from a
+ * freshly created one. Best-effort on schemas without those tables.
+ */
+async function restoreTriggerRows(admin, ids, report) {
+  const skills = ['grammar', 'vocabulary', 'listening', 'reading', 'speaking', 'writing'];
+  for (const chunk of chunks(ids, 100)) {
+    const skillRows = chunk.flatMap((userId) => skills.map((skill) => ({ user_id: userId, skill })));
+    try {
+      const { error } = await admin.from('skill_levels')
+        .upsert(skillRows, { onConflict: 'user_id,skill', ignoreDuplicates: true });
+      if (error && !isMissingSchemaError(error)) report(`Could not restore skill levels for test user(s) ${chunk.join(', ')}: ${error.message}`);
+    } catch (error) {
+      report(`Could not restore skill levels for test user(s) ${chunk.join(', ')}: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
+  let course = null;
+  try {
+    const { data, error } = await admin.from('courses').select('id').eq('published', true)
+      .order('total_hours', { ascending: false }).limit(1).maybeSingle();
+    if (error && !isMissingSchemaError(error)) report(`Could not look up the default course for test-user reset: ${error.message}`);
+    course = data?.id ?? null;
+  } catch (error) {
+    report(`Could not look up the default course for test-user reset: ${error instanceof Error ? error.message : String(error)}`);
+  }
+  if (!course) return;
+  for (const chunk of chunks(ids, 100)) {
+    const rows = chunk.map((userId) => ({ user_id: userId, course_id: course }));
+    try {
+      const { error } = await admin.from('enrollments')
+        .upsert(rows, { onConflict: 'user_id,course_id', ignoreDuplicates: true });
+      if (error && !isMissingSchemaError(error)) report(`Could not restore the default enrollment for test user(s) ${chunk.join(', ')}: ${error.message}`);
+    } catch (error) {
+      report(`Could not restore the default enrollment for test user(s) ${chunk.join(', ')}: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
+}
+
+/**
+ * Remove every row and private file linked to the given test users, in
+ * batches: one known-prefix Storage listing per owner per bucket with shared
+ * remove batches, and one `.in()` delete per table per 100 owners.
+ *
+ * `profileMode: 'delete'` (the pre-auth-deletion path) removes profile rows.
+ * `profileMode: 'restore-defaults'` (the pool path) resets profiles and the
+ * trigger-created rows to fresh-account defaults so the auth user can be
+ * borrowed again. In strict mode any failure throws after all work was
+ * attempted, so callers can leave the auth account discoverable for a retry.
+ */
+export async function resetTestUsersData(admin, idsInput, {
+  strict = process.env.E2E_TAG_TEST_USERS === 'true',
+  profileMode = 'delete',
+  emailsById = {},
+} = {}) {
+  const ids = [...new Set((Array.isArray(idsInput) ? idsInput : [idsInput]).filter((id) => typeof id === 'string' && id))];
+  if (!ids.length) return { cleared: 0 };
   const failures = [];
   const report = (message) => {
     if (strict) failures.push(message);
     else console.warn(message);
   };
+
   // Weekly takes are nested under <user id>/week-speaking/...; clear both
-  // private buckets recursively so a failed test leaves no orphaned audio.
-  for (const bucket of ['issue-attachments', 'speaking-recordings']) {
+  // private buckets so a failed test leaves no orphaned audio.
+  for (const bucket of STORAGE_BUCKETS) {
     try {
-      await clearUserStorage(admin.storage, bucket, id);
+      await clearUsersStorage(admin.storage, bucket, ids);
     } catch (error) {
-      report(`Could not clear ${bucket} for test user ${id}: ${error instanceof Error ? error.message : String(error)}`);
+      report(`Could not clear ${bucket} for test user(s) ${ids.join(', ')}: ${error instanceof Error ? error.message : String(error)}`);
     }
   }
-  for (const table of USER_TABLES) {
-    // Some deployments may not have every optional table; ignore "not found".
-    const { error } = await admin.from(table).delete().eq('user_id', id);
-    if (error && !/does not exist|could not find the table/i.test(error.message)) {
-      report(`Could not clear ${table} for test user ${id}: ${error.message}`);
+
+  await mapLimit(USER_TABLES, 8, async (table) => {
+    for (const chunk of chunks(ids, 100)) {
+      try {
+        const { error } = await admin.from(table).delete().in('user_id', chunk);
+        // Some deployments may not have every optional table; ignore "not found".
+        if (error && !isMissingSchemaError(error)) {
+          report(`Could not clear ${table} for test user(s) ${chunk.join(', ')}: ${error.message}`);
+        }
+      } catch (error) {
+        report(`Could not clear ${table} for test user(s) ${chunk.join(', ')}: ${error instanceof Error ? error.message : String(error)}`);
+      }
+    }
+  });
+
+  if (profileMode === 'restore-defaults') {
+    await restoreProfiles(admin, ids, emailsById, report);
+    await restoreTriggerRows(admin, ids, report);
+  } else {
+    for (const chunk of chunks(ids, 100)) {
+      try {
+        const { error } = await admin.from('profiles').delete().in('id', chunk);
+        if (error) report(`Could not clear the profile for test user(s) ${chunk.join(', ')}: ${error.message}`);
+      } catch (error) {
+        report(`Could not clear the profile for test user(s) ${chunk.join(', ')}: ${error instanceof Error ? error.message : String(error)}`);
+      }
     }
   }
-  const { error: profileError } = await admin.from('profiles').delete().eq('id', id);
-  if (profileError) report(`Could not clear the profile for test user ${id}: ${profileError.message}`);
-  // Keep the tagged auth user discoverable if Storage or row cleanup failed.
+
   if (failures.length) throw new Error(failures.join('; '));
+  return { cleared: ids.length };
+}
+
+/** Remove every row linked to a test user, then delete the auth user itself. */
+export async function deleteTestUser(admin, id, { strict = process.env.E2E_TAG_TEST_USERS === 'true' } = {}) {
+  if (!id) return;
+  await resetTestUsersData(admin, [id], { strict, profileMode: 'delete' });
   const { error } = await admin.auth.admin.deleteUser(id);
   if (error) throw new Error(`Could not delete test user ${id}: ${error.message}`);
 }

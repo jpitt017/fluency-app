@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { pathToFileURL } from 'node:url';
 import { assertE2ESupabaseTarget } from './assert-e2e-supabase-target.mjs';
+import { ensureE2EUserPool } from './lib/e2e-user-pool.mjs';
 
 /**
  * Prepare only disposable fixtures after migrations have been applied. The
@@ -83,6 +84,13 @@ export async function seedE2ESupabase({ admin, env = process.env }) {
     });
     if (taskInsertError) throw new Error(`Could not create the minimal E2E writing-task fixture: ${taskInsertError.message}`);
   }
+
+  // Ensure the fixed reusable pool exists (created once for the project,
+  // then reused by every later run). The counts make per-run auth-user
+  // creation visible in the CI log: steady state creates only the seeded
+  // learner above, never pool accounts.
+  const pool = await ensureE2EUserPool(admin, env);
+  console.log(`Isolated E2E user pool ready: ${pool.created} created, ${pool.reused} reused (${pool.users.length} slots).`);
 
   console.log('Isolated E2E learner and minimal writing-task fixture are ready.');
 }

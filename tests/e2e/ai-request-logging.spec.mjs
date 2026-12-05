@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { appendFileSync } from 'node:fs';
 import { createClient } from '@supabase/supabase-js';
 import { assertE2ESupabaseApiTarget } from '../../scripts/assert-e2e-supabase-target.mjs';
-import { createTestUser, deleteTestUser } from '../../scripts/lib/test-user.mjs';
+import { acquireTestUser, releaseTestUser } from '../../scripts/lib/e2e-user-pool.mjs';
 import { expect, test } from './helpers/isolated-test.mjs';
 
 const ROUTE_ENDPOINTS = [
@@ -101,7 +101,7 @@ test('0061 denies anon RPC, attributes signed-in requests, and preserves API rou
   expect(anonymousCall.error.message.toLowerCase()).toContain('permission denied');
 
   try {
-    testUser = await timed('create isolated test user', () => createTestUser(admin, 'ai-request-logging'));
+    testUser = await timed('acquire isolated pooled test user', () => acquireTestUser(admin, 'ai-request-logging'));
     userId = testUser.id;
     // The logging contract deliberately exercises more than five AI routes in
     // one minute. Give only this tagged fixture the normal pilot allowance;
@@ -223,6 +223,6 @@ test('0061 denies anon RPC, attributes signed-in requests, and preserves API rou
     expect(anonymousLogs.error).toBeNull();
     expect(anonymousLogs.data.length).toBeGreaterThan(0);
   } finally {
-    if (userId) await timed('remove isolated test user', () => deleteTestUser(admin, userId));
+    if (userId) await timed('release isolated pooled test user', () => releaseTestUser(admin, userId));
   }
 });

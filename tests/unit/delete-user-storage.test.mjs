@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { clearUserStorage } from '../../lib/b1b2/delete-user-storage.mjs';
+import { clearUserStorage, clearUsersStorage } from '../../lib/b1b2/delete-user-storage.mjs';
 
 function fakeStorage(initial) {
   const objects = new Set(initial);
@@ -33,6 +33,30 @@ test('checks the claim after listing and before deleting a snapshot', async () =
     beforeDelete: async () => { throw new Error('expired'); },
   }), /expired/);
   assert.deepEqual([...fake.objects], ['user/old.wav', 'user/sub/old.webm']);
+});
+
+test('batch clearing lists each known owner prefix once and removes across owners in batches', async () => {
+  const paths = [
+    ...Array.from({ length: 120 }, (_, i) => `user-a/${i}.wav`),
+    'user-a/sub/one.wav',
+    'user-b/week-speaking/1/attempt/one.webm',
+    'someone/recording.wav',
+  ];
+  const fake = fakeStorage(paths);
+  const listedPrefixes = [];
+  const baseFrom = fake.storage.from;
+  fake.storage.from = (bucket) => {
+    const client = baseFrom(bucket);
+    return {
+      ...client,
+      list: async (prefix, options) => { listedPrefixes.push(prefix); return client.list(prefix, options); },
+    };
+  };
+  assert.equal(await clearUsersStorage(fake.storage, 'speaking-recordings', ['user-a', 'user-b']), 122);
+  assert.deepEqual([...fake.objects], ['someone/recording.wav']);
+  // Exactly one listing per owner prefix (plus the nested folder under it):
+  // no bucket-wide scan and no repeated per-owner searches.
+  assert.deepEqual(listedPrefixes.sort(), ['user-a', 'user-a/sub', 'user-b', 'user-b/week-speaking', 'user-b/week-speaking/1', 'user-b/week-speaking/1/attempt']);
 });
 
 test('fails closed on storage listing or deletion errors', async () => {

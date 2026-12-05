@@ -85,35 +85,60 @@ test('stale cleanup deletes only old fixture users and clears their deletion bar
     E2E_USER_EMAIL: 'e2e-123-1@example.invalid',
     E2E_USER_PASSWORD: 'pw',
   };
+  const poolUser = {
+    id: 'pool-id',
+    email: 'e2e-pool-3@example.invalid',
+    created_at: hoursAgo(72),
+    app_metadata: { arena_e2e_pool: true, arena_e2e_pool_slot: 3 },
+  };
   const users = [
     seedUser(),
     taggedUser(),
     seedUser({ id: 'fresh', email: 'e2e-999-1@example.invalid', created_at: hoursAgo(1) }),
     { id: 'real', email: 'person@example.com', created_at: hoursAgo(24) },
+    poolUser,
   ];
   const deleted = [];
-  const barriers = [];
+  const barrierChunks = [];
+  const tableDeletes = [];
+  const storageLists = [];
   const admin = {
     supabaseUrl: env.E2E_SUPABASE_URL,
-    auth: { admin: { listUsers: async () => ({ data: { users }, error: null }) } },
+    auth: {
+      admin: {
+        listUsers: async () => ({ data: { users }, error: null }),
+        deleteUser: async (id) => { deleted.push(id); return { error: null }; },
+      },
+    },
+    storage: {
+      from: () => ({
+        list: async (prefix) => { storageLists.push(prefix); return { data: [], error: null }; },
+        remove: async (paths) => ({ data: paths.map((name) => ({ name })), error: null }),
+      }),
+    },
     from: (table) => ({
       delete: () => ({
-        eq: async (column, value) => {
-          assert.equal(table, 'week_speaking_deletion_locks');
-          assert.equal(column, 'user_id');
-          barriers.push(value);
+        in: async (column, values) => {
+          if (table === 'week_speaking_deletion_locks') barrierChunks.push([column, [...values]]);
+          else tableDeletes.push([table, column, [...values]]);
           return { error: null };
         },
+        eq: async () => { throw new Error('batched cleanup must use .in(), not per-user .eq()'); },
       }),
     }),
   };
-  const result = await cleanupStaleE2EUsers({
-    admin,
-    env,
-    now: NOW,
-    cleanupUser: async (_admin, id) => { deleted.push(id); },
-  });
+  const result = await cleanupStaleE2EUsers({ admin, env, now: NOW });
+  // Only the two legacy per-run fixtures are deleted; the fresh seed, the
+  // real learner and the (old but reusable) pool account are untouched.
   assert.deepEqual(deleted.sort(), ['seed-id', 'tagged-id']);
-  assert.deepEqual(barriers.sort(), ['seed-id', 'tagged-id']);
-  assert.deepEqual(result, { scanned: 4, deleted: 2 });
+  // Barriers cleared in one batched .in() delete for all stale accounts
+  // (the table sweep in the batched reset clears the same table again).
+  assert.deepEqual(barrierChunks[0], ['user_id', ['seed-id', 'tagged-id']]);
+  assert.ok(barrierChunks.every(([, values]) => values.every((id) => ['seed-id', 'tagged-id'].includes(id))));
+  // Every user table cleared with a single batched .in() delete, profiles too.
+  assert.equal(tableDeletes.filter(([table]) => table === 'profiles').length, 1);
+  assert.ok(tableDeletes.some(([table, column, values]) => table === 'learner_errors' && column === 'user_id' && values.length === 2));
+  // Storage listed once per known owner prefix per bucket (two buckets).
+  assert.deepEqual(storageLists.sort(), ['seed-id', 'seed-id', 'tagged-id', 'tagged-id']);
+  assert.deepEqual(result, { scanned: 5, deleted: 2 });
 });

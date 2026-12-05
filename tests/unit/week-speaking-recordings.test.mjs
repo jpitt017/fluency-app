@@ -194,7 +194,8 @@ test('the live rollout helper prints but never executes SQL', () => {
 
 test('isolated E2E cleanup clears nested weekly recordings', () => {
   const source = readFileSync('scripts/lib/test-user.mjs', 'utf8');
-  assert.match(source, /clearUserStorage\(admin\.storage, bucket, id\)/);
+  // Batched across owners: one known-prefix listing per owner per bucket.
+  assert.match(source, /clearUsersStorage\(admin\.storage, bucket, ids\)/);
   assert.match(source, /'speaking-recordings'/);
   assert.match(source, /'week_speaking_attempts'/);
 });
@@ -214,8 +215,12 @@ test('E2E RLS checks cover foreign weekly files, anon links and staff playback',
 
 test('CI runs the new unit checks and applies migrations only to the isolated E2E target', () => {
   const ci = readFileSync('.github/workflows/ci.yml', 'utf8');
+  const applyScript = readFileSync('scripts/apply-e2e-migrations.mjs', 'utf8');
   assert.match(ci, /node --test tests\/unit\/week-speaking-recordings\.test\.mjs/);
-  assert.match(ci, /db push --db-url "\$E2E_SUPABASE_DB_URL" --include-all --yes/);
+  assert.match(ci, /node scripts\/apply-e2e-migrations\.mjs --workdir "\$workdir" --migrations-dir "\$workdir\/supabase\/migrations"/);
+  // The db push itself lives in the apply script, pinned to the E2E database URL.
+  assert.match(applyScript, /'db', 'push', '--db-url', dbUrl, '--include-all', '--yes'/);
+  assert.doesNotMatch(applyScript, /SUPABASE_LIVE|ebzmkhrssgnzmixfsuso/);
   assert.doesNotMatch(ci, /db push[^\n]*--include-all[^\n]*SUPABASE_LIVE/);
   // PR #105 is merged into main: the real 0059 file is now in the repo, so
   // the earlier CI-only ledger shim must be gone and no history repair is used.
@@ -226,22 +231,20 @@ test('CI runs the new unit checks and applies migrations only to the isolated E2
   assert.doesNotMatch(ci, /migration repair --status reverted 0059/);
 });
 
-test('CI rebuilds the shared E2E schema from main plus this PR every run', () => {
+test('CI applies migrations incrementally to the shared E2E schema from main plus this PR', () => {
   const ci = readFileSync('.github/workflows/ci.yml', 'utf8');
-  // The E2E run resets the shared test schema and its migration history, then
-  // re-applies main's migrations plus this PR's own files. One branch's
-  // migration can then never affect another branch's tests.
-  assert.match(ci, /drop schema if exists public cascade/);
-  assert.match(ci, /drop schema if exists supabase_migrations cascade/);
-  // the rebuild restores the standard Supabase default grants on public, so
-  // the migrations that rely on them (profiles et al) keep working.
-  assert.match(ci, /alter default privileges in schema public grant all on tables to postgres, anon, authenticated, service_role/);
+  // The E2E run must never drop/rebuild the shared schema: full replays run
+  // only on the disposable Postgres in the isolated-deletion job. CI stages
+  // main's migrations plus this PR's files and pushes only unrecorded
+  // versions; the apply script fails on content drift instead.
+  assert.doesNotMatch(ci, /drop schema/);
+  assert.doesNotMatch(ci, /psql "\$E2E_SUPABASE_DB_URL"/);
+  assert.match(ci, /node scripts\/apply-e2e-migrations\.mjs/);
   assert.match(ci, /git archive origin\/main supabase-b1-b2\/migrations/);
-  assert.match(ci, /cp supabase-b1-b2\/migrations\/\*\.sql/);
-  // The rebuild and push only ever target the isolated E2E project, never
-  // live, and the temporary placeholder workaround is gone entirely.
-  assert.match(ci, /Refusing to rebuild anything except the isolated E2E project/);
-  assert.match(ci, /psql "\$E2E_SUPABASE_DB_URL"/);
+  assert.match(ci, /cp supabase-b1-b2\/migrations\/\*.sql/);
+  // The apply only ever targets the isolated E2E project, never live, and
+  // the temporary placeholder workaround is gone entirely.
+  assert.match(ci, /Refusing to apply migrations anywhere except the isolated E2E project/);
   assert.doesNotMatch(ci, /shared_project_history/);
   assert.doesNotMatch(ci, /No-op placeholder/);
   // the 0059-specific shim and history repair stay gone (see test above).

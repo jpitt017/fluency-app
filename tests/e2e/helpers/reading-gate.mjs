@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { createClient } from '@supabase/supabase-js';
-import { createTestUser, deleteTestUser } from '../../../scripts/lib/test-user.mjs';
+import { acquireTestUser, releaseTestUser } from '../../../scripts/lib/e2e-user-pool.mjs';
 
 const url = process.env.E2E_SUPABASE_URL;
 const key = process.env.E2E_SUPABASE_SERVICE_ROLE_KEY;
@@ -20,12 +20,12 @@ export async function signInExistingLearner(page, user) {
 /** Create a confirmed test learner and sign in without sending auth email. */
 export async function createReadingLearner(page, prefix) {
   const admin = createClient(url, key, { auth: { persistSession: false } });
-  const user = await createTestUser(admin, prefix);
+  const user = await acquireTestUser(admin, prefix);
   try {
     await signInExistingLearner(page, user);
     return { admin, user };
   } catch (error) {
-    await deleteTestUser(admin, user.id);
+    await releaseTestUser(admin, user.id);
     throw error;
   }
 }
@@ -45,5 +45,5 @@ export async function answerReadingAndFinish(page, week = 1) {
 }
 
 export async function removeReadingLearner(admin, user) {
-  if (admin && user) await deleteTestUser(admin, user.id);
+  if (admin && user) await releaseTestUser(admin, user.id);
 }

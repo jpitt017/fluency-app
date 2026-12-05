@@ -1,6 +1,6 @@
 import { test, expect } from './helpers/isolated-test.mjs';
 import { createClient } from '@supabase/supabase-js';
-import { createTestUser, deleteTestUser } from '../../scripts/lib/test-user.mjs';
+import { acquireTestUser, releaseTestUser } from '../../scripts/lib/e2e-user-pool.mjs';
 
 const sections = [
   ['Reading', 'reading-practice'],
@@ -78,7 +78,7 @@ test('signed-in dashboard cards open the matching section of the current week', 
   await page.setViewportSize({ width: 375, height: 667 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const admin = createClient(url, key, { auth: { persistSession: false } });
-  const user = await createTestUser(admin, 'dashboard-week-links');
+  const user = await acquireTestUser(admin, 'dashboard-week-links');
   try {
     await page.goto('/login');
     await page.getByLabel(/Email/i).fill(user.email);
@@ -103,6 +103,6 @@ test('signed-in dashboard cards open the matching section of the current week', 
     // Review and free-practice destinations still exist separately.
     await expect(page.getByRole('link', { name: /Practise your mistakes/ }).first()).toHaveAttribute('href', '/review');
   } finally {
-    await deleteTestUser(admin, user.id);
+    await releaseTestUser(admin, user.id);
   }
 });

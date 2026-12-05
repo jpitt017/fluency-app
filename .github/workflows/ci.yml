@@ -158,6 +158,10 @@ jobs:
       - run: node --test tests/unit/deploy-version.test.mjs
       - run: node --experimental-strip-types --test tests/unit/listening-trial.test.mjs
       - run: node --test tests/unit/e2e-supabase-target.test.mjs tests/unit/e2e-supabase-seed.test.mjs tests/unit/e2e-ai-mock.test.mjs tests/unit/placement-request-filter.test.mjs
+      # The shared E2E project is migrated incrementally (never dropped or
+      # rebuilt there) and browser tests borrow from the fixed user pool
+      # instead of creating/deleting auth users per test.
+      - run: node --test tests/unit/apply-e2e-migrations.test.mjs tests/unit/e2e-user-pool.test.mjs
       # CI queue/affected-scope/stale-fixture helpers and workflow invariants.
       - run: node --test tests/unit/ci-workflow-queue.test.mjs tests/unit/e2e-job-lock.test.mjs tests/unit/affected-e2e-specs.test.mjs tests/unit/e2e-stale-users.test.mjs
       # The cross-branch E2E lock, PR spec selection, stale-fixture cleanup and
@@ -285,6 +289,7 @@ jobs:
           E2E_RUN_ATTEMPT: ${{ github.run_attempt }}
           E2E_USER_EMAIL: e2e-${{ github.run_id }}-${{ github.run_attempt }}@example.invalid
           E2E_USER_PASSWORD: ${{ secrets.E2E_USER_PASSWORD }}
+          E2E_POOL_LEASE_DIR: ${{ runner.temp }}/e2e-pool-leases
         run: node scripts/cleanup-stale-e2e-users.mjs
       - name: Apply repository migrations to the isolated E2E project
         id: apply_e2e_migrations
@@ -292,41 +297,32 @@ jobs:
         env:
           E2E_SUPABASE_PROJECT_REF: frkciyjvjlnqpaifkwtz
           E2E_SUPABASE_DB_URL: ${{ secrets.E2E_SUPABASE_DB_URL }}
+          E2E_RUN_ID: ${{ github.run_id }}
+          E2E_RUN_ATTEMPT: ${{ github.run_attempt }}
+          E2E_USER_EMAIL: e2e-${{ github.run_id }}-${{ github.run_attempt }}@example.invalid
+          E2E_USER_PASSWORD: ${{ secrets.E2E_USER_PASSWORD }}
         run: |
           set -euo pipefail
-          # Rebuild the shared test schema at the start of every E2E run so
-          # one branch's migration can never affect another branch's tests.
-          # The reset and the push below only ever target the isolated E2E
-          # project: the verify step above refuses every non-E2E target and
-          # this guard refuses anything but the pinned project. None of it may
-          # ever run against live.
+          # Apply new migrations incrementally. The shared E2E schema is
+          # NEVER dropped or rebuilt here: full replays belong to the
+          # disposable local Postgres in the isolated-deletion job. The push
+          # below only ever targets the isolated E2E project: the verify step
+          # above refuses every non-E2E target, this guard refuses anything
+          # but the pinned project, and apply-e2e-migrations.mjs re-validates
+          # the database URL shape. None of it may ever run against live.
           if [ "$E2E_SUPABASE_PROJECT_REF" != "frkciyjvjlnqpaifkwtz" ]; then
-            echo "Refusing to rebuild anything except the isolated E2E project." >&2
+            echo "Refusing to apply migrations anywhere except the isolated E2E project." >&2
             exit 1
           fi
-          # Drop every object in public and start the migration history over.
-          # The schema itself and its grants stay, so the rebuild sees the
-          # same defaults this project already applies. Triggers and policies
-          # on storage.objects that call public functions go with the cascade;
-          # storage-internal triggers are left alone.
-          psql "$E2E_SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -q <<'SQL'
-          drop schema if exists public cascade;
-          create schema public;
-          grant usage on schema public to public, postgres, anon, authenticated, service_role;
-          grant usage, create on schema public to pg_database_owner;
-          alter default privileges in schema public grant all on tables to postgres, anon, authenticated, service_role, supabase_admin;
-          alter default privileges in schema public grant all on functions to postgres, anon, authenticated, service_role, supabase_admin;
-          alter default privileges in schema public grant all on sequences to postgres, anon, authenticated, service_role, supabase_admin;
-          drop schema if exists supabase_migrations cascade;
-          SQL
           workdir="$RUNNER_TEMP/e2e-supabase"
           mkdir -p "$workdir/supabase/migrations"
           cat > "$workdir/supabase/config.toml" <<EOF
           project_id = "$E2E_SUPABASE_PROJECT_REF"
           EOF
-          # Rebuild from main's migrations plus this PR's own files on top, so
-          # the shared schema is exactly main + this PR regardless of what any
-          # other branch pushed before.
+          # Stage main's migrations plus this PR's own files on top. The
+          # apply script pushes only versions the shared schema has not
+          # recorded yet (and fails if a staged file differs from the hash
+          # recorded when its version was applied).
           git fetch origin +refs/heads/main:refs/remotes/origin/main
           mkdir -p "$workdir/from-main"
           git archive origin/main supabase-b1-b2/migrations | tar -x -C "$workdir/from-main"
@@ -334,7 +330,7 @@ jobs:
           cp supabase-b1-b2/migrations/*.sql "$workdir/supabase/migrations/"
           # While 0081 is still a proposed expansion, first run the new app on
           # 0080, then apply 0081 and run the archived old app. Once 0081 is on
-          # main, normal CI rebuilds the complete current schema in one pass.
+          # main, it is part of the normal incremental apply below.
           migration='supabase-b1-b2/migrations/0081_retryable_learning_data_deletion.sql'
           if [ -f "$migration" ] && ! git cat-file -e "origin/main:$migration" 2>/dev/null; then
             rm "$workdir/supabase/migrations/0081_retryable_learning_data_deletion.sql"
@@ -342,7 +338,7 @@ jobs:
           else
             echo 'staged_0081=false' >> "$GITHUB_OUTPUT"
           fi
-          supabase --workdir "$workdir" db push --db-url "$E2E_SUPABASE_DB_URL" --include-all --yes
+          node scripts/apply-e2e-migrations.mjs --workdir "$workdir" --migrations-dir "$workdir/supabase/migrations"
       - name: Seed isolated E2E learner and minimal fixture
         env:
           E2E_SUPABASE_PROJECT_REF: frkciyjvjlnqpaifkwtz
@@ -354,6 +350,7 @@ jobs:
           E2E_RUN_ATTEMPT: ${{ github.run_attempt }}
           E2E_USER_EMAIL: e2e-${{ github.run_id }}-${{ github.run_attempt }}@example.invalid
           E2E_USER_PASSWORD: ${{ secrets.E2E_USER_PASSWORD }}
+          E2E_POOL_LEASE_DIR: ${{ runner.temp }}/e2e-pool-leases
         run: node scripts/seed-e2e-supabase.mjs
       - name: Initialize browser network audit
         id: init_e2e_audit
@@ -392,6 +389,8 @@ jobs:
           E2E_SUPABASE_ANON_KEY: ${{ vars.E2E_SUPABASE_ANON_KEY }}
           E2E_SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.E2E_SUPABASE_SERVICE_ROLE_KEY }}
           E2E_TAG_TEST_USERS: 'true'
+          E2E_USER_PASSWORD: ${{ secrets.E2E_USER_PASSWORD }}
+          E2E_POOL_LEASE_DIR: ${{ runner.temp }}/e2e-pool-leases
           E2E_RUN_ID: ${{ github.run_id }}
           E2E_RUN_ATTEMPT: ${{ github.run_attempt }}
           GROQ_API_KEY: ''
@@ -401,12 +400,16 @@ jobs:
         env:
           E2E_SUPABASE_PROJECT_REF: frkciyjvjlnqpaifkwtz
           E2E_SUPABASE_DB_URL: ${{ secrets.E2E_SUPABASE_DB_URL }}
+          E2E_RUN_ID: ${{ github.run_id }}
+          E2E_RUN_ATTEMPT: ${{ github.run_attempt }}
+          E2E_USER_EMAIL: e2e-${{ github.run_id }}-${{ github.run_attempt }}@example.invalid
+          E2E_USER_PASSWORD: ${{ secrets.E2E_USER_PASSWORD }}
         run: |
           set -euo pipefail
           test "$E2E_SUPABASE_PROJECT_REF" = frkciyjvjlnqpaifkwtz
           workdir="$RUNNER_TEMP/e2e-supabase"
           cp supabase-b1-b2/migrations/0081_retryable_learning_data_deletion.sql "$workdir/supabase/migrations/"
-          supabase --workdir "$workdir" db push --db-url "$E2E_SUPABASE_DB_URL" --include-all --yes
+          node scripts/apply-e2e-migrations.mjs --workdir "$workdir" --migrations-dir "$workdir/supabase/migrations"
       - name: Build the pre-0081 app for the isolated rollout test
         if: steps.apply_e2e_migrations.outputs.staged_0081 == 'true'
         env:
@@ -441,6 +444,8 @@ jobs:
           E2E_SUPABASE_ANON_KEY: ${{ vars.E2E_SUPABASE_ANON_KEY }}
           E2E_SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.E2E_SUPABASE_SERVICE_ROLE_KEY }}
           E2E_TAG_TEST_USERS: 'true'
+          E2E_USER_PASSWORD: ${{ secrets.E2E_USER_PASSWORD }}
+          E2E_POOL_LEASE_DIR: ${{ runner.temp }}/e2e-pool-leases
           E2E_RUN_ID: ${{ github.run_id }}
           E2E_RUN_ATTEMPT: ${{ github.run_attempt }}
           GROQ_API_KEY: ''
@@ -500,6 +505,7 @@ jobs:
           E2E_USER_PASSWORD: ${{ secrets.E2E_USER_PASSWORD }}
           E2E_STUB_LLM: 'true'
           E2E_TAG_TEST_USERS: 'true'
+          E2E_POOL_LEASE_DIR: ${{ runner.temp }}/e2e-pool-leases
           E2E_SUPABASE_PROJECT_REF: frkciyjvjlnqpaifkwtz
           E2E_SUPABASE_URL: ${{ vars.E2E_SUPABASE_URL }}
           E2E_SUPABASE_ANON_KEY: ${{ vars.E2E_SUPABASE_ANON_KEY }}
@@ -530,14 +536,16 @@ jobs:
           E2E_SUPABASE_ANON_KEY: ${{ vars.E2E_SUPABASE_ANON_KEY }}
           E2E_SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.E2E_SUPABASE_SERVICE_ROLE_KEY }}
           E2E_TAG_TEST_USERS: 'true'
+          E2E_USER_PASSWORD: ${{ secrets.E2E_USER_PASSWORD }}
+          E2E_POOL_LEASE_DIR: ${{ runner.temp }}/e2e-pool-leases
           E2E_RUN_ID: ${{ github.run_id }}
           E2E_RUN_ATTEMPT: ${{ github.run_attempt }}
           GROQ_API_KEY: ''
         run: npx playwright test -c playwright-deletion-fence.config.mjs --reporter=line,github
 
-      # Keep schema rebuild, browser tests and RLS/Storage tests in the same
+      # Keep the schema apply, browser tests and RLS/Storage tests in the same
       # e2e-isolated job lock. A second job would release the lock between the
-      # browser and RLS phases and another run could rebuild a different schema.
+      # browser and RLS phases and another run could apply different migrations.
       # Tag every synthetic user so the same-run final cleanup also finds a
       # fixture if an integration process exits before its own finally block.
       - name: Verify AI limits and pilot access on isolated E2E project
@@ -547,6 +555,8 @@ jobs:
           E2E_SUPABASE_ANON_KEY: ${{ vars.E2E_SUPABASE_ANON_KEY }}
           E2E_SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.E2E_SUPABASE_SERVICE_ROLE_KEY }}
           E2E_TAG_TEST_USERS: 'true'
+          E2E_USER_PASSWORD: ${{ secrets.E2E_USER_PASSWORD }}
+          E2E_POOL_LEASE_DIR: ${{ runner.temp }}/e2e-pool-leases
           E2E_RUN_ID: ${{ github.run_id }}
           E2E_RUN_ATTEMPT: ${{ github.run_attempt }}
         run: node scripts/test-ai-limits.mjs
@@ -557,6 +567,8 @@ jobs:
           E2E_SUPABASE_ANON_KEY: ${{ vars.E2E_SUPABASE_ANON_KEY }}
           E2E_SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.E2E_SUPABASE_SERVICE_ROLE_KEY }}
           E2E_TAG_TEST_USERS: 'true'
+          E2E_USER_PASSWORD: ${{ secrets.E2E_USER_PASSWORD }}
+          E2E_POOL_LEASE_DIR: ${{ runner.temp }}/e2e-pool-leases
           E2E_RUN_ID: ${{ github.run_id }}
           E2E_RUN_ATTEMPT: ${{ github.run_attempt }}
         run: node scripts/test-issue-alert-grouping.mjs
@@ -567,6 +579,8 @@ jobs:
           E2E_SUPABASE_ANON_KEY: ${{ vars.E2E_SUPABASE_ANON_KEY }}
           E2E_SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.E2E_SUPABASE_SERVICE_ROLE_KEY }}
           E2E_TAG_TEST_USERS: 'true'
+          E2E_USER_PASSWORD: ${{ secrets.E2E_USER_PASSWORD }}
+          E2E_POOL_LEASE_DIR: ${{ runner.temp }}/e2e-pool-leases
           E2E_RUN_ID: ${{ github.run_id }}
           E2E_RUN_ATTEMPT: ${{ github.run_attempt }}
         run: node scripts/test-rls.mjs
@@ -580,7 +594,7 @@ jobs:
           node scripts/report-e2e-network-audit.mjs
           node .github/scripts/report-e2e-ai-audit.mjs
 
-      - name: Delete this run's isolated E2E learner
+      - name: Delete this run's isolated E2E learner and reset the user pool
         if: always() && steps.verify_e2e_target.outcome == 'success' && steps.apply_e2e_migrations.outcome == 'success'
         env:
           E2E_SUPABASE_PROJECT_REF: frkciyjvjlnqpaifkwtz
@@ -592,6 +606,7 @@ jobs:
           E2E_RUN_ATTEMPT: ${{ github.run_attempt }}
           E2E_USER_EMAIL: e2e-${{ github.run_id }}-${{ github.run_attempt }}@example.invalid
           E2E_USER_PASSWORD: ${{ secrets.E2E_USER_PASSWORD }}
+          E2E_POOL_LEASE_DIR: ${{ runner.temp }}/e2e-pool-leases
         run: node scripts/cleanup-e2e-supabase.mjs
 
       - name: Turn the Playwright report into readable annotations

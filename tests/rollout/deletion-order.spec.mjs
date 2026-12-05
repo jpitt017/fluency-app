@@ -4,7 +4,7 @@ import { createClient } from '@supabase/supabase-js';
 import { test, expect as baseExpect } from '../e2e/helpers/isolated-test.mjs';
 import { signInExistingLearner } from '../e2e/helpers/reading-gate.mjs';
 import { assertE2ESupabaseApiTarget } from '../../scripts/assert-e2e-supabase-target.mjs';
-import { createTestUser, deleteTestUser } from '../../scripts/lib/test-user.mjs';
+import { acquireTestUser, releaseTestUser } from '../../scripts/lib/e2e-user-pool.mjs';
 
 const expect = baseExpect.configure({ timeout: 20_000 });
 const pair = process.env.E2E_ROLLOUT_PAIR;
@@ -62,8 +62,8 @@ test('learning-data deletion survives the staged application/schema order', asyn
       expect(flags.data).toEqual({ enforce_legacy_fence: false, sweep_enabled: false });
     }
 
-    owner = await createTestUser(admin, `rollout-${pair}-owner`);
-    other = await createTestUser(admin, `rollout-${pair}-other`);
+    owner = await acquireTestUser(admin, `rollout-${pair}-owner`);
+    other = await acquireTestUser(admin, `rollout-${pair}-other`);
     const issue = `${owner.id}/rollout-screenshot.png`;
     const audio = `${owner.id}/week-speaking/rollout-recording.webm`;
     const otherIssue = `${other.id}/rollout-other.png`;
@@ -224,7 +224,7 @@ test('learning-data deletion survives the staged application/schema order', asyn
       if (cache.error) failures.push(cache.error);
     }
     for (const user of [owner, other]) if (user) {
-      try { await deleteTestUser(admin, user.id, { strict: true }); } catch (error) { failures.push(error); }
+      try { await releaseTestUser(admin, user.id, { strict: true }); } catch (error) { failures.push(error); }
     }
     if (failures.length) throw new AggregateError(failure ? [failure, ...failures] : failures, 'Could not clean the isolated rollout fixtures');
   }

@@ -1,6 +1,6 @@
 import { test, expect } from './helpers/isolated-test.mjs';
 import { createClient } from '@supabase/supabase-js';
-import { createTestUser, deleteTestUser } from '../../scripts/lib/test-user.mjs';
+import { acquireTestUser, releaseTestUser } from '../../scripts/lib/e2e-user-pool.mjs';
 import { canUseReadingGateFixture, createReadingLearner, removeReadingLearner } from './helpers/reading-gate.mjs';
 import { advanceStep, goToStep } from './helpers/week-tasks.mjs';
 
@@ -140,7 +140,7 @@ test('the sentence route accepts an authored answer, saves it, and deletion clea
   // Sign-in plus several round trips to live Supabase.
   test.setTimeout(150_000);
   const admin = createClient(url, key, { auth: { persistSession: false } });
-  const user = await createTestUser(admin, 'sentence-api');
+  const user = await acquireTestUser(admin, 'sentence-api');
   try {
     // The route reads the session from cookies, as every server component does,
     // so it has to be signed in through the browser. page.request shares the
@@ -240,7 +240,7 @@ test('the sentence route accepts an authored answer, saves it, and deletion clea
       expect(left.data?.length, `${table} still has rows after deletion`).toBe(0);
     }
   } finally {
-    await deleteTestUser(admin, user.id);
+    await releaseTestUser(admin, user.id);
   }
 });
 

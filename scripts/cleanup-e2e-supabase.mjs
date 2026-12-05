@@ -1,25 +1,30 @@
 import { createClient } from '@supabase/supabase-js';
 import { pathToFileURL } from 'node:url';
 import { assertE2ESupabaseTarget } from './assert-e2e-supabase-target.mjs';
-import { deleteTestUser } from './lib/test-user.mjs';
+import { clearAllLeases, poolIdentity } from './lib/e2e-user-pool.mjs';
+import { deleteTestUser, listAllAuthUsers, resetTestUsersData } from './lib/test-user.mjs';
 import { e2eFixtureScope, isE2EFixture } from './lib/e2e-fixture-scope.mjs';
 
-/** Delete the seeded learner and tagged fixtures from this exact isolated run. */
-export async function cleanupE2ESupabase({ admin, env = process.env, cleanupUser = deleteTestUser }) {
+/**
+ * Delete the seeded learner and any run-tagged fixtures from this exact
+ * isolated run, then reset the reusable pool accounts' data (they are never
+ * deleted) and clear pool leases. Pool accounts carry no run scope, so the
+ * candidate filter below can never select them.
+ */
+export async function cleanupE2ESupabase({
+  admin,
+  env = process.env,
+  cleanupUser = deleteTestUser,
+  resetUsersData = resetTestUsersData,
+  sweepLeases = null,
+} = {}) {
   const target = assertE2ESupabaseTarget(env);
   if (admin.supabaseUrl !== target.projectUrl) throw new Error('Refusing cleanup on a different Supabase client');
   const scope = e2eFixtureScope(env);
   const seedEmail = env.E2E_USER_EMAIL.toLowerCase();
-  const users = [];
   // Collect all candidates before deleting; deleting while paginating can
   // shift later users onto earlier pages and leave fixtures behind.
-  for (let page = 1; ; page += 1) {
-    const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 1000 });
-    if (error || !Array.isArray(data?.users)) throw new Error(`Could not locate isolated E2E users: ${error?.message ?? 'invalid response'}`);
-    users.push(...data.users);
-    if (data.users.length < 1000) break;
-    if (page >= 1000) throw new Error('Too many E2E users to safely enumerate');
-  }
+  const users = await listAllAuthUsers(admin);
   const candidates = users.filter((user) => user.email?.toLowerCase() === seedEmail || isE2EFixture(user, scope));
   const failures = [];
   for (const user of candidates) {
@@ -40,8 +45,27 @@ export async function cleanupE2ESupabase({ admin, env = process.env, cleanupUser
       failures.push(error instanceof Error ? error.message : String(error));
     }
   }
+
+  // Reset (never delete) the pooled accounts so the next run borrows clean
+  // slots even if a test was cancelled mid-flight. Batched into one `.in()`
+  // delete per table for the whole pool.
+  const poolUsers = users.filter((user) => poolIdentity(user));
+  if (poolUsers.length) {
+    try {
+      await resetUsersData(admin, poolUsers.map((user) => user.id), {
+        strict: true,
+        profileMode: 'restore-defaults',
+        emailsById: Object.fromEntries(poolUsers.map((user) => [user.id, user.email])),
+      });
+    } catch (error) {
+      failures.push(error instanceof Error ? error.message : String(error));
+    }
+  }
+  if (sweepLeases) await sweepLeases(env);
+
   if (failures.length) throw new Error(`Could not clean ${failures.length} isolated E2E user(s): ${failures.join('; ')}`);
-  console.log(`Cleaned ${candidates.length} isolated E2E user(s) for run ${scope.runId}, attempt ${scope.runAttempt}.`);
+  console.log(`Cleaned ${candidates.length} isolated E2E user(s) for run ${scope.runId}, attempt ${scope.runAttempt}; reset ${poolUsers.length} pooled user(s).`);
+  return { deleted: candidates.length, poolReset: poolUsers.length };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
@@ -50,7 +74,12 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     const admin = createClient(target.projectUrl, process.env.E2E_SUPABASE_SERVICE_ROLE_KEY, {
       auth: { autoRefreshToken: false, persistSession: false },
     });
-    await cleanupE2ESupabase({ admin });
+    await cleanupE2ESupabase({
+      admin,
+      // Only sweep the runner-local lease directory when CI pinned one;
+      // unit tests and ad-hoc invocations leave the local tmpdir alone.
+      sweepLeases: process.env.E2E_POOL_LEASE_DIR ? (env) => clearAllLeases(env) : null,
+    });
   } catch (error) {
     console.error(`::error title=E2E Supabase cleanup::${error.message}`);
     process.exitCode = 1;

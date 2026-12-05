@@ -89,11 +89,13 @@ export function assertE2ESupabaseTarget(env = process.env) {
   } catch {
     throw new Error('E2E_SUPABASE_DB_URL must be a valid Postgres URL');
   }
-  // The E2E workflow resets public and migration history. A substring match is
-  // not enough: a live/foreign host could be paired with the E2E ref in the
-  // username, or a libpq query parameter could override a verified host/user.
-  // Accept only Supabase's direct project host or its shared session pooler
-  // with this exact project as tenant. Unknown shapes fail closed.
+  // The E2E workflow applies migrations incrementally to this project (it
+  // never resets the schema; full replays run only on disposable local
+  // Postgres). A substring match is not enough: a live/foreign host could be
+  // paired with the E2E ref in the username, or a libpq query parameter could
+  // override a verified host/user. Accept only Supabase's direct project host
+  // or its shared session pooler with this exact project as tenant. Unknown
+  // shapes fail closed.
   const username = decodeURIComponent(parsedDatabaseUrl.username);
   const hostname = parsedDatabaseUrl.hostname.toLowerCase();
   const direct = hostname === `db.${projectRef}.supabase.co` && username === 'postgres';

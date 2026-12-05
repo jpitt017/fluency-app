@@ -4,7 +4,7 @@ import { createClient } from '@supabase/supabase-js';
 import { test, expect } from '../e2e/helpers/isolated-test.mjs';
 import { signInExistingLearner } from '../e2e/helpers/reading-gate.mjs';
 import { assertE2ESupabaseApiTarget } from '../../scripts/assert-e2e-supabase-target.mjs';
-import { createTestUser, deleteTestUser } from '../../scripts/lib/test-user.mjs';
+import { acquireTestUser, releaseTestUser } from '../../scripts/lib/e2e-user-pool.mjs';
 
 const notes = JSON.parse(readFileSync('supabase-b1-b2/content/curriculum/speaking-support-weeks-01-04.json', 'utf8'))
   .weeks[0].planNotes.map((label) => ({ label, note: '' }));
@@ -51,7 +51,7 @@ test('contract fence blocks old servers, stale tabs, direct and signed uploads f
       throw new Error('The isolated contract must begin with both flags off');
     }
     for (const deleted of [false, true]) {
-      const user = await createTestUser(admin, deleted ? 'fence-deleted' : 'fence-never-deleted');
+      const user = await acquireTestUser(admin, deleted ? 'fence-deleted' : 'fence-never-deleted');
       const fixture = { user, deleted };
       fixtures.push(fixture);
       if (deleted) {
@@ -225,7 +225,7 @@ test('contract fence blocks old servers, stale tabs, direct and signed uploads f
       try {
         const unlocked = await admin.from('week_speaking_deletion_locks').delete().eq('user_id', user.id);
         if (unlocked.error) throw unlocked.error;
-        await deleteTestUser(admin, user.id, { strict: true });
+        await releaseTestUser(admin, user.id, { strict: true });
       } catch (error) { cleanupErrors.push(error); }
     }
   }

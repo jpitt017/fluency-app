@@ -1,6 +1,6 @@
 import { expect, test } from './helpers/isolated-test.mjs';
 import { createClient } from '@supabase/supabase-js';
-import { createTestUser, deleteTestUser } from '../../scripts/lib/test-user.mjs';
+import { acquireTestUser, releaseTestUser } from '../../scripts/lib/e2e-user-pool.mjs';
 
 /**
  * The bug this pins: Week 4 writing and speaking were completed on a phone; after
@@ -30,7 +30,7 @@ test.setTimeout(120_000);
 test('a Week 4 draft saved on one device is on the account on a second device', async ({ page, browser }) => {
   test.skip(!url || !key, 'the isolated E2E project is required');
   const admin = createClient(url, key, { auth: { persistSession: false } });
-  const user = await createTestUser(admin, 'week-work-draft');
+  const user = await acquireTestUser(admin, 'week-work-draft');
 
   try {
     // Device one: write in the Week 4 writing task.
@@ -71,15 +71,15 @@ test('a Week 4 draft saved on one device is on the account on a second device', 
       .toHaveValue(WEEK_4_TEXT, { timeout: 30_000 });
     await second.close();
   } finally {
-    await deleteTestUser(admin, user.id);
+    await releaseTestUser(admin, user.id);
   }
 });
 
 test('submitted writing from every week and Lab is on My work after signing in elsewhere', async ({ page }) => {
   test.skip(!url || !key, 'the isolated E2E project is required');
   const admin = createClient(url, key, { auth: { persistSession: false } });
-  const user = await createTestUser(admin, 'week-work-portfolio');
-  const other = await createTestUser(admin, 'week-work-other');
+  const user = await acquireTestUser(admin, 'week-work-portfolio');
+  const other = await acquireTestUser(admin, 'week-work-other');
   const weekText = 'Dear Sir or Madam, I am writing about the new timetable and my morning classes.';
 
   try {
@@ -137,7 +137,7 @@ test('submitted writing from every week and Lab is on My work after signing in e
       expect(await audio.getAttribute('src')).toMatch(/^\/api\//);
     }
   } finally {
-    await deleteTestUser(admin, user.id);
-    await deleteTestUser(admin, other.id);
+    await releaseTestUser(admin, user.id);
+    await releaseTestUser(admin, other.id);
   }
 });
