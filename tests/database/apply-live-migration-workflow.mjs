@@ -1,15 +1,16 @@
-// Exercises the general live-migration workflow's generated SQL against the
-// disposable local replay database only. It never connects to a live project.
-// The workflow itself applies the reviewed file; this test proves the guard
-// and history statements are atomic, exact and refuse re-application.
+// Runs the exact connection-check and apply psql invocations against the
+// disposable local Postgres 17 replay database only. It never connects live.
+// It also exercises generated guards, exact migration bytes and rollback.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import pg from 'pg';
-import { buildGuardedSql } from '../../.github/scripts/apply-live-migration.mjs';
+import {
+  CA_PATH, buildGuardedSql, connectionCheckInvocation, psqlInvocation, validateConnectionCheckResult,
+} from '../../.github/scripts/apply-live-migration.mjs';
 
 const rawUrl = process.env.TEST_DATABASE_URL;
 if (!rawUrl) throw new Error('TEST_DATABASE_URL is required for the disposable local database.');
@@ -20,15 +21,46 @@ if (!['postgres:', 'postgresql:'].includes(parsed.protocol)
   throw new Error('Refusing to test the live-migration workflow against a non-local database.');
 }
 
+const target = {
+  host: parsed.hostname.replace(/^\[|\]$/g, ''),
+  port: parsed.port || '5432',
+  user: decodeURIComponent(parsed.username),
+  password: decodeURIComponent(parsed.password),
+};
+const workflowEnv = {
+  PATH: process.env.PATH || '/usr/bin:/bin',
+  HOME: process.env.HOME || '/tmp',
+  PGSSLROOTCERT: resolve(CA_PATH),
+  GITHUB_RUN_ID: '999999999',
+};
 const client = new pg.Client({ connectionString: rawUrl });
 const directory = mkdtempSync(join(tmpdir(), 'fluency-migration-workflow-'));
 const sha256 = (value) => createHash('sha256').update(value).digest('hex');
-const versions = ['9997', '9998', '9999'];
-const names = ['workflow_probe', 'workflow_probe_fail', 'workflow_probe_end'];
+const versions = ['9996', '9997', '9998', '9999'];
+const names = ['workflow_probe_0071', 'workflow_probe', 'workflow_probe_fail', 'workflow_probe_end'];
+
+function localChildEnvironment(childEnv) {
+  const env = { ...childEnv, PGSSLMODE: 'disable' };
+  delete env.PGSSLROOTCERT;
+  return env;
+}
+
+function runPsql(args, childEnv, timeout = 60000) {
+  return spawnSync('psql', args, {
+    env: localChildEnvironment(childEnv),
+    stdio: ['ignore', 'pipe', 'pipe'],
+    encoding: 'utf8', timeout, maxBuffer: 65536,
+  });
+}
 
 async function cleanup() {
   await client.query('delete from supabase_migrations.schema_migrations where version = any($1) or name = any($2)', [versions, names]).catch(() => {});
   await client.query('drop table if exists public.workflow_probe_9999, public.workflow_probe_9998, public.workflow_probe_9997').catch(() => {});
+}
+
+function checkConnection(identity) {
+  const { args, childEnv } = connectionCheckInvocation(target, workflowEnv, identity);
+  return runPsql(args, childEnv, 30000);
 }
 
 function apply(identity, sql) {
@@ -42,9 +74,8 @@ function apply(identity, sql) {
   writeFileSync(files.precondition, precondition);
   writeFileSync(files.migration, migration);
   writeFileSync(files.history, history);
-  return spawnSync('psql', [rawUrl, '-X', '--no-password', '--set=ON_ERROR_STOP=1', '--single-transaction',
-    `--file=${files.precondition}`, `--file=${files.migration}`, `--file=${files.history}`],
-  { encoding: 'utf8', timeout: 60000 });
+  const { args, childEnv } = psqlInvocation(target, workflowEnv, identity, files);
+  return runPsql(args, childEnv);
 }
 
 await client.connect();
@@ -52,9 +83,27 @@ try {
   await client.query('create schema if not exists supabase_migrations');
   await client.query('create table if not exists supabase_migrations.schema_migrations(version text primary key, name text, statements text[])');
   await cleanup();
-  const sql = 'create table public.workflow_probe_9999 (id integer);\ninsert into public.workflow_probe_9999 values (1);\n';
   const identity = { version: '9999', name: 'workflow_probe' };
+  const connectionCheck = checkConnection(identity);
+  assert.equal(connectionCheck.status, 0, connectionCheck.stderr);
+  validateConnectionCheckResult(connectionCheck, identity);
 
+  // Run the exact production psql argv for the connection check, including
+  // -X, --set flags, explicit BEGIN READ ONLY, SELECT 1, the state query and
+  // ROLLBACK, against the disposable Postgres 17 replay database. Only the
+  // TLS environment is overridden because this local service has no live CA.
+  // The apply() helper uses the production --single-transaction/--file argv;
+  // exercise it with the exact 0071 bytes under a disposable history identity.
+  const migration0071 = readFileSync('supabase-b1-b2/migrations/0071_restrict_verify_app_schema.sql', 'utf8');
+  const migration0071Identity = { version: '9996', name: 'workflow_probe_0071' };
+  const migration0071Applied = apply(migration0071Identity, migration0071);
+  assert.equal(migration0071Applied.status, 0, migration0071Applied.stderr);
+  const migration0071Row = (await client.query(
+    "select name, statements from supabase_migrations.schema_migrations where version = '9996'")).rows[0];
+  assert.equal(migration0071Row.name, migration0071Identity.name);
+  assert.deepEqual(migration0071Row.statements, [migration0071], 'apply must execute and record the exact 0071 bytes');
+
+  const sql = 'create table public.workflow_probe_9999 (id integer);\ninsert into public.workflow_probe_9999 values (1);\n';
   const applied = apply(identity, sql);
   assert.equal(applied.status, 0, applied.stderr);
   const row = (await client.query(
@@ -95,7 +144,7 @@ try {
   assert.equal((await client.query(
     "select count(*)::int as n from supabase_migrations.schema_migrations where version = '9997'")).rows[0].n, 0);
 
-  console.log('PASS: generated live-migration guards apply exact bytes atomically and refuse drift or re-application.');
+  console.log('PASS: exact read-only/apply psql invocations work on disposable Postgres 17; guards apply exact bytes and refuse re-application.');
 } finally {
   await cleanup();
   await client.end().catch(() => {});

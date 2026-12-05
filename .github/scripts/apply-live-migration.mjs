@@ -257,20 +257,26 @@ function psqlEnvironment(target, env, identity) {
   };
 }
 
-const CONNECTION_STATE_QUERY = `SELECT json_build_object(
+function connectionStateQuery(identity) {
+  // The identity originates in a validated numeric migration path. Embed these
+  // restricted literals so the -c query is complete SQL and does not depend on
+  // psql variable interpolation inside a command string.
+  requireThat(/^[0-9]{4}$/.test(identity?.version ?? '') && identity.version !== '0000'
+    && /^[a-z0-9]+(?:_[a-z0-9]+)*$/.test(identity?.name ?? ''), 'Invalid migration identity');
+  return `SELECT json_build_object(
   'database', current_database(),
   'user', current_user,
   'server_version_num', current_setting('server_version_num')::integer,
   'max_numeric_version', (SELECT max(version) FROM supabase_migrations.schema_migrations WHERE version ~ '^[0-9]{4}$'),
-  'target_version_rows', (SELECT count(*) FROM supabase_migrations.schema_migrations WHERE version = :'target_version'),
-  'target_name_rows', (SELECT count(*) FROM supabase_migrations.schema_migrations WHERE name = :'target_name')`;
+  'target_version_rows', (SELECT count(*) FROM supabase_migrations.schema_migrations WHERE version = '${identity.version}'),
+  'target_name_rows', (SELECT count(*) FROM supabase_migrations.schema_migrations WHERE name = '${identity.name}'))`;
+}
 
 export function connectionCheckInvocation(target, env, identity) {
   const childEnv = psqlEnvironment(target, env, identity);
   const args = ['-X', '--no-password', '--set=ON_ERROR_STOP=1', '--set=VERBOSITY=verbose', '--quiet', '--tuples-only', '--no-align',
-    `--set=target_version=${identity.version}`, `--set=target_name=${identity.name}`,
     '--command=BEGIN TRANSACTION READ ONLY', '--command=SELECT 1',
-    `--command=${CONNECTION_STATE_QUERY}`, '--command=ROLLBACK'];
+    `--command=${connectionStateQuery(identity)}`, '--command=ROLLBACK'];
   return { args, childEnv };
 }
 

@@ -289,13 +289,15 @@ test('connection check uses a read-only transaction, pinned TLS and the target i
   const target = validateDatabaseUrl(`postgres://postgres.${PROJECT_REF}:synthetic@aws-0-eu-west-1.pooler.supabase.com:5432/postgres`);
   const { args, childEnv } = connectionCheckInvocation(target, { ...context, GH_TOKEN: 'not-forwarded',
     LIVE_DATABASE_URL: 'not-forwarded', PGSSLMODE: 'require', PGOPTIONS: 'not-forwarded' }, identity);
-  assert.deepEqual(args.slice(0, 10), ['-X', '--no-password', '--set=ON_ERROR_STOP=1', '--set=VERBOSITY=verbose',
-    '--quiet', '--tuples-only', '--no-align', '--set=target_version=0071', '--set=target_name=example_name',
-    '--command=BEGIN TRANSACTION READ ONLY']);
-  assert.equal(args[10], '--command=SELECT 1');
-  assert.match(args[11], /target_version_rows/);
-  assert.match(args[11], /target_name_rows/);
-  assert.equal(args[12], '--command=ROLLBACK');
+  assert.deepEqual(args.slice(0, 8), ['-X', '--no-password', '--set=ON_ERROR_STOP=1', '--set=VERBOSITY=verbose',
+    '--quiet', '--tuples-only', '--no-align', '--command=BEGIN TRANSACTION READ ONLY']);
+  assert.equal(args[8], '--command=SELECT 1');
+  assert.match(args[9], /target_version_rows/);
+  assert.match(args[9], /target_name_rows/);
+  assert.match(args[9], /WHERE version = '0071'/);
+  assert.match(args[9], /WHERE name = 'example_name'\)\)$/);
+  assert.doesNotMatch(args[9], /:'target_(?:version|name)'/);
+  assert.equal(args[10], '--command=ROLLBACK');
   assert.equal(childEnv.PGSSLMODE, 'verify-full');
   assert.equal(childEnv.PGSSLROOTCERT, resolve(CA_PATH));
   assert.equal(childEnv.PGGSSENCMODE, 'disable');
@@ -304,6 +306,8 @@ test('connection check uses a read-only transaction, pinned TLS and the target i
   assert.equal(childEnv.PGOPTIONS, undefined);
   assert.ok(!args.some((arg) => arg.includes('synthetic')));
   assert.throws(() => connectionCheckInvocation(target, { ...context, PGSSLROOTCERT: '/tmp/untrusted.crt' }, identity));
+  assert.throws(() => connectionCheckInvocation(target, context, { version: '0071', name: "bad'; select 1; --" }),
+    /Invalid migration identity/);
 });
 
 test('read-only connection check fails closed on errors, drift or an existing version/name without exposing secrets', () => {
