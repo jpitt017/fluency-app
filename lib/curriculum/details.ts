@@ -7,6 +7,8 @@
  */
 import { createServerSupabase } from '@/utils/supabase/server';
 import type { UsefulLanguageEntry } from './week-writing-support.mjs';
+import type { SayItEntry } from './say-it';
+import type { PerfectFormBox } from './form-box';
 import detailsJson from '../../supabase-b1-b2/content/curriculum/weeks-01-04-details.json';
 import assessmentsJson from '../../supabase-b1-b2/content/curriculum/assessments.json';
 
@@ -31,6 +33,7 @@ export interface SampleItem {
   options: string[];
   key: string;
   reason: string;
+  whyNot?: Record<string, string>;
 }
 
 export interface GrammarItem {
@@ -42,6 +45,14 @@ export interface GrammarItem {
   key: string | string[];
   accepted: string[] | string[][];
   reason: string;
+  /** Optional first-try hint; the answer and whyNot stay server-side until try two. */
+  hint?: string;
+  /** Why each wrong option is wrong, keyed by the option text. */
+  whyNot?: Record<string, string>;
+  /** Past/present perfect form box shown after the answer. */
+  formBox?: PerfectFormBox;
+  /** Accepted alternatives and the phrase in the reason that explains them. */
+  acceptedWhy?: Record<string, string>;
 }
 
 export interface GrammarPractice {
@@ -197,6 +208,8 @@ export interface WeekDetail {
     light: string;
     sampleItems: SampleItem[];
     authoringNote: string;
+    /** Optional pronunciation teaching for this week's grammar explanation. */
+    sayIt?: SayItEntry[];
     practice: GrammarPractice;
   };
   speaking: SpeakingDetail;
@@ -244,6 +257,8 @@ export interface AssessmentItem {
   options: string[];
   key: string;
   reason: string;
+  /** Past/present perfect form box shown with the answer. */
+  formBox?: PerfectFormBox;
 }
 
 export interface DescriptorCriterion {
@@ -349,6 +364,7 @@ export function redactDetailedContent(content: DetailedContent): DetailedContent
         const safe = { ...item };
         delete (safe as Partial<SampleItem>).key;
         delete (safe as Partial<SampleItem>).reason;
+        delete (safe as Partial<SampleItem>).whyNot;
         return safe;
       }) as SampleItem[],
         practice: {
@@ -358,6 +374,7 @@ export function redactDetailedContent(content: DetailedContent): DetailedContent
             delete (safe as Partial<GrammarItem>).key;
             delete (safe as Partial<GrammarItem>).accepted;
             delete (safe as Partial<GrammarItem>).reason;
+            delete (safe as Partial<GrammarItem>).whyNot;
             return safe;
           }) as GrammarItem[],
         },

@@ -10,7 +10,7 @@ const source = readFileSync(new URL('../../src/app/api/week/vocabulary/mark/rout
 const bank = JSON.parse(readFileSync(new URL('../../supabase-b1-b2/content/curriculum/vocabulary-exercises-weeks-01-04-v2.json', import.meta.url)));
 
 /** Execute the real marking route with a deterministic in-memory database. */
-function setup({ signedIn = true, progressError = false, currentWeek = 1, adminAvailable = true, insertError = false } = {}) {
+function setup({ signedIn = true, progressError = false, currentWeek = 1, adminAvailable = true, insertError = false, history = false } = {}) {
   const attempts = [];
   const reviewUpdates = [];
   const client = {
@@ -20,11 +20,27 @@ function setup({ signedIn = true, progressError = false, currentWeek = 1, adminA
   const admin = {
     from(table) {
       assert.equal(table, 'week_vocabulary_attempts');
-      return { insert: async (row) => {
-        if (insertError) return { error: { message: 'private storage failure' } };
-        attempts.push(row);
-        return { error: null };
-      } };
+      return {
+        insert: async (row) => {
+          if (insertError) return { error: { message: 'private storage failure' } };
+          attempts.push(row);
+          return { error: null };
+        },
+        select() {
+          const filters = {};
+          const chain = {
+            eq(field, value) { filters[field] = value; return chain; },
+            async order() {
+              if (!history) return { data: [], error: null };
+              const rows = attempts
+                .filter((row) => Object.entries(filters).every(([field, value]) => row[field] === value))
+                .map((row) => ({ answer: row.answer, correct: row.correct, created_at: row.created_at ?? '' }));
+              return { data: rows, error: null };
+            },
+          };
+          return chain;
+        },
+      };
     },
   };
   const modules = {
@@ -32,6 +48,26 @@ function setup({ signedIn = true, progressError = false, currentWeek = 1, adminA
     '@/supabase-b1-b2/content/curriculum/vocabulary-exercises-weeks-01-04-v2.json': bank,
     '@/lib/curriculum/vocabulary-marking.mjs': marking,
     '@/lib/curriculum/vocabulary-review-link.mjs': links,
+    '@/lib/curriculum/fixed-answer-feedback': {
+      vocabularyReveal: (weekNumber, id) => {
+        const week = bank.weeks.find((entry) => entry.week === weekNumber);
+        const typed = week?.typeTheWord.items.find((entry) => entry.id === id);
+        if (!typed) return null;
+        return {
+          correctAnswer: typed.key,
+          correctSentence: null,
+          answerSentence: null,
+          reason: null,
+          whyNot: null,
+          meaning: typed.meaning,
+          example: typed.example,
+          pattern: typed.pattern,
+          word: typed.key,
+          collocation: null,
+          hint: typed.hint,
+        };
+      },
+    },
     '@/lib/b1b2/week-vocab-review': { updateReviewFromWeeklyPractice: async (_admin, user, term, correct) => {
       reviewUpdates.push({ user, term, correct });
       return { updated: true };
@@ -56,6 +92,18 @@ function setup({ signedIn = true, progressError = false, currentWeek = 1, adminA
 }
 
 const answer = (value) => ({ week: 1, id: 'V1-F1', answer: value });
+
+function firstSentence(text) {
+  const clean = String(text ?? '').trim();
+  const match = /^[\s\S]*?[.!?](?:\s|$)/.exec(clean);
+  return match ? match[0].trim() : clean;
+}
+
+function repeatsFirstSentence(text) {
+  const clean = String(text ?? '').trim();
+  const first = firstSentence(clean);
+  return Boolean(first) && clean.slice(first.length).includes(first);
+}
 
 test('V1-F1 is deterministic for every option and the saved mark matches the response', async () => {
   const fixture = setup();
@@ -103,4 +151,72 @@ test('a linked word is reviewed only after its actual mark is saved', async () =
   assert.equal(response.body.correct, true);
   assert.equal(fixture.attempts[0].correct, true);
   assert.deepEqual(fixture.reviewUpdates, [{ user: 'learner', term: word.word, correct: true }]);
+});
+
+
+test('typed recall has two tries: retry first, then the answer, never a repeated prefix', async () => {
+  const fixture = setup({ history: true, currentWeek: 3 });
+  const body = { week: 3, id: 'V3-R1', answer: 'have nothing in common' };
+  const first = await fixture.post(body);
+  assert.equal(first.status, 200);
+  assert.equal(first.body.retry, true);
+  assert.equal(first.body.tries, 1);
+  assert.equal(first.body.feedback, 'Not quite. Try again.');
+  assert.equal(first.body.correctAnswer, null);
+  assert.equal(first.body.correctSentence, null);
+  assert.equal(first.body.example, null);
+  assert.equal(first.body.reason, null);
+  assert.equal(first.body.hint, 'h___ a l__ i_ c_____');
+
+  const second = await fixture.post(body);
+  assert.equal(second.status, 200);
+  assert.equal(second.body.retry, false);
+  assert.equal(second.body.tries, 2);
+  assert.equal(second.body.correct, false);
+  assert.equal(second.body.answer, 'have nothing in common');
+  assert.equal(second.body.correctAnswer, 'have a lot in common');
+  assert.equal(second.body.reason, null);
+  assert.equal(second.body.example, 'My sister and I have a lot in common — we both love hiking.');
+  assert.equal(second.body.pattern, 'have a lot / nothing / something in common with someone');
+  assert.equal(fixture.attempts.length, 2);
+
+  // The exact bug: the component supplied "Not quite." and the old server
+  // feedback supplied it again. This is the text the learner now sees.
+  const visible = [
+    'Not quite.',
+    `Your answer: ${second.body.answer}`,
+    `Correct: ${second.body.correctAnswer}`,
+    second.body.reason,
+    second.body.meaning && `Meaning: ${second.body.meaning}`,
+    second.body.example && `Example: ${second.body.example}`,
+    second.body.pattern && `Pattern: (${second.body.pattern})`,
+  ].filter(Boolean).join(' ');
+  assert.equal(repeatsFirstSentence(visible), false, visible);
+  assert.doesNotMatch(visible, /Not quite\. Not quite\./);
+  assert.match(visible, /My sister and I have a lot in common — we both love hiking\./);
+  assert.match(visible, /\(have a lot \/ nothing \/ something in common with someone\)/);
+});
+
+test('a one- or two-letter slip is correct with help on the first check', async () => {
+  for (const answer of ['have a lot in comon', 'have a lot in comman', 'have a lot common']) {
+    const fixture = setup({ currentWeek: 3 });
+    const response = await fixture.post({ week: 3, id: 'V3-R1', answer });
+    assert.equal(response.status, 200, answer);
+    assert.equal(response.body.correct, true, answer);
+    assert.equal(response.body.spelling, true, answer);
+    assert.equal(response.body.withHelp, true, answer);
+    assert.equal(response.body.verdict, 'correct', answer);
+    assert.equal(response.body.reason, 'Nearly — check the spelling: have a lot in common.', answer);
+    assert.equal(fixture.attempts[0].correct, true, answer);
+  }
+});
+
+test('a second-try exact answer is correct with help after a first wrong try', async () => {
+  const fixture = setup({ history: true, currentWeek: 3 });
+  await fixture.post({ week: 3, id: 'V3-R1', answer: 'have nothing in common' });
+  const response = await fixture.post({ week: 3, id: 'V3-R1', answer: 'have a lot in common' });
+  assert.equal(response.body.correct, true);
+  assert.equal(response.body.withHelp, true);
+  assert.equal(response.body.spelling, false);
+  assert.equal(response.body.reason, null);
 });

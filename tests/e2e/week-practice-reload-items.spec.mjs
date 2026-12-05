@@ -32,7 +32,7 @@ test('phone: real marks, optional rewrite and partial Finish survive reload on t
     await tab(grammar, 4, 6).click();
     await grammar.getByRole('textbox').fill("I've been learning English since 2020.");
     await submit(page, grammar.getByRole('button', { name: 'Check', exact: true }), '/api/week/sentence');
-    await expect(grammar.getByRole('status').filter({ hasText: 'Corrected sentence:' })).toBeVisible();
+    await expect(grammar.getByRole('status').filter({ hasText: '✓ Correct' })).toBeVisible();
     await step(grammar, 'Next').click();
     await step(grammar, 'Next').click();
     await submit(page, grammar.getByRole('button', { name: 'Finish grammar' }), '/api/week/practice/finish');

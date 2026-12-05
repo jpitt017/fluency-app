@@ -70,6 +70,18 @@ export default function PracticeItemPager({
     if (focusHeading) setFocusRequest((value) => value + 1);
   }
 
+  // Feedback's "Next item" button belongs to a question, not to the pager.
+  // Only the pager that contains that question moves.
+  useEffect(() => {
+    function onNextItem(event: Event) {
+      const id = (event as CustomEvent<{ id?: string }>).detail?.id;
+      const index = visible.findIndex((item) => item.id === id);
+      if (index >= 0 && index < visible.length - 1) show(index + 1, true);
+    }
+    window.addEventListener('practice:next-item', onNextItem);
+    return () => window.removeEventListener('practice:next-item', onNextItem);
+  });
+
   // The progress bar is a real tab list: one tab stop, arrow keys to move, and
   // Home/End to jump. A mouse or touch user can tap any segment directly.
   function onTabKeyDown(event: KeyboardEvent<HTMLButtonElement>, index: number) {

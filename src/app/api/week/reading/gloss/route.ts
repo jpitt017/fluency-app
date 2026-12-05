@@ -5,6 +5,7 @@ import { markReadingGloss } from '@/lib/curriculum/reading-support.mjs';
 import { createServerSupabase } from '@/utils/supabase/server';
 import { readStoredCurrentWeek } from '@/lib/curriculum/stored-current-week';
 import { createAdminSupabase } from '@/utils/supabase/admin';
+import { isFinalInputAttempt } from '@/lib/curriculum/input-attempts.mjs';
 
 /** Optional reading gloss practice, available only after all checked reading answers are saved. */
 export async function POST(request: Request) {
@@ -37,12 +38,19 @@ export async function POST(request: Request) {
   if (questionIds.length === 0) return NextResponse.json({ error: 'This check is not available.' }, { status: 404 });
   const saved = await client
     .from('week_input_answers')
-    .select('item_id')
+    .select('item_id,correct,created_at,updated_at')
     .eq('user_id', user.id)
     .eq('week_number', week)
     .eq('skill', 'reading');
   if (saved.error) return NextResponse.json({ error: 'Could not check your reading progress.' }, { status: 503 });
-  const savedIds = new Set((saved.data ?? []).map((row) => row.item_id as string));
+  // The bank decides which answers are typed, even when the safe projection
+  // supplies the question list.
+  const typed = new Set(fallbackQuestions
+    .filter((question) => question.options.length === 0)
+    .map((question) => question.id));
+  const savedIds = new Set((saved.data ?? [])
+    .filter((row) => typeof row.item_id === 'string' && isFinalInputAttempt(row, typed.has(row.item_id)))
+    .map((row) => row.item_id as string));
   if (!questionIds.every((id) => savedIds.has(id))) {
     return NextResponse.json({ error: 'Answer the reading questions first.' }, { status: 403 });
   }

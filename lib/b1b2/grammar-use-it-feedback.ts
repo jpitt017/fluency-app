@@ -11,6 +11,9 @@ export type GrammarUseItFeedback = {
   corrected: string;
   improved?: string;
   stillToFix?: string;
+  /** Deterministic verdict and small capitalisation note for writing tasks. */
+  verdict?: 'correct' | 'nearly' | 'wrong';
+  note?: string | null;
 };
 
 const Schema = z.object({

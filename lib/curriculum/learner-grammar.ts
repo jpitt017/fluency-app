@@ -2,6 +2,7 @@ import 'server-only';
 import details from '../../supabase-b1-b2/content/curriculum/weeks-01-04-details.json';
 import { projectLearnerGrammar } from './grammar-marking.mjs';
 import { grammarUseItSupport } from './week-sentence-support';
+import type { SayItEntry } from './say-it';
 
 /**
  * The learner's grammar practice: five steps instead of the teacher page's nine.
@@ -33,6 +34,8 @@ export type LearnerGrammarItem = {
   needsAi: boolean;
   /** Learner-facing guidance only; the examples arrive one at a time. */
   useItSupport?: { pattern: string; starters: string[] };
+  /** Pronunciation lines for contractions in this week's practice items. */
+  sayIt?: SayItEntry[];
 };
 
 export type LearnerGrammarStep = {
@@ -48,6 +51,8 @@ export type LearnerGrammar = {
   notice: string;
   /** A short example by an imaginary learner, shown before the Use it boxes. */
   useItModel: string | null;
+  /** Pronunciation teaching shown in the explanation step. */
+  sayIt: SayItEntry[];
   steps: LearnerGrammarStep[];
 };
 
@@ -77,8 +82,9 @@ const LEARNER_STEPS: { number: number; title: LearnerGrammarStep['title']; match
  * course grammar.
  */
 export function learnerGrammar(weekNumber: number): LearnerGrammar | null {
-  const practice = details.weeks.find((week) => week.number === weekNumber)?.grammar.practice;
-  if (!practice) return null;
+  const grammar = details.weeks.find((week) => week.number === weekNumber)?.grammar;
+  const practice = grammar?.practice;
+  if (!practice || !grammar) return null;
   const projected = projectLearnerGrammar(practice) as {
     notice: string;
     items: Omit<LearnerGrammarItem, 'target' | 'needsAi'>[];
@@ -102,6 +108,7 @@ export function learnerGrammar(weekNumber: number): LearnerGrammar | null {
           needsAi: step === 'Rewrite' || step === 'Use it',
           // Never serialize the example list in the initial page payload.
           useItSupport: support ? { pattern: support.pattern, starters: [...support.starters] } : undefined,
+          sayIt: grammar.sayIt ? [...grammar.sayIt] : [],
         };
       });
     const adaptive: LearnerGrammarStep['adaptive'] | undefined =
@@ -122,5 +129,10 @@ export function learnerGrammar(weekNumber: number): LearnerGrammar | null {
     const lost = projected.items.filter((item) => !known.has(item.id)).map((item) => `${item.id} (${item.step})`);
     throw new Error(`Grammar step mapping dropped ${lost.length} item(s): ${lost.join(', ')}`);
   }
-  return { notice: projected.notice, useItModel: useItSupport?.model ?? null, steps };
+  return {
+    notice: projected.notice,
+    useItModel: useItSupport?.model ?? null,
+    sayIt: grammar.sayIt ? [...grammar.sayIt] : [],
+    steps,
+  };
 }

@@ -6,8 +6,25 @@ import { useRouter } from 'next/navigation';
 import type { LearnerQuestion } from '@/lib/curriculum/learner-week';
 import PracticeItemPager from './PracticeItemPager';
 import { inputSummary, isShortOptionSet } from '@/lib/curriculum/week-input-ui.mjs';
+import { DiffSentence, NextItemButton, TryLabel } from './FeedbackBits';
 
-type Marked = { correct: boolean; nearly?: boolean; reason: string | null; sourceLine?: string | null };
+type Marked = {
+  correct: boolean;
+  nearly?: boolean;
+  reason: string | null;
+  sourceLine?: string | null;
+  verdict?: 'correct' | 'nearly' | 'wrong' | 'retry';
+  retry?: boolean;
+  tries?: number;
+  maxTries?: number;
+  withHelp?: boolean;
+  answer?: string;
+  correctAnswer?: string | null;
+  correctSentence?: string | null;
+  hint?: string | null;
+  whyNot?: string | null;
+  addedToReview?: boolean;
+};
 
 function Question({
   week,
@@ -30,11 +47,17 @@ function Question({
 }) {
   const [answer, setAnswer] = useState('');
   const [marked, setMarked] = useState<Marked | null>(null);
+  const [tries, setTries] = useState(0);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const shortOptions = isShortOptionSet(question.options);
+  const typed = question.options.length === 0;
+  // A correct answer locks. A wrong choice can be changed and checked again;
+  // only a typed gap waits for its second try before locking.
+  const resolved = Boolean(marked && (marked.correct || (typed && !marked.retry)));
 
   function choose(value: string) {
+    if (resolved) return;
     setAnswer(value);
     setMarked(null);
     onChanged(question.id);
@@ -56,7 +79,8 @@ function Question({
         return;
       }
       setMarked(data);
-      onAnswered(question.id, data.correct);
+      setTries(data.tries ?? 1);
+      if (!data.retry) onAnswered(question.id, data.correct);
     } catch (err) {
       console.error('[week-input] check failed:', err);
       setError('We could not check your answer. Please try again.');
@@ -81,7 +105,7 @@ function Question({
                 key={option}
                 type="button"
                 aria-pressed={answer === option}
-                disabled={busy || finishing}
+                disabled={busy || finishing || resolved}
                 onClick={() => choose(option)}
                 className={`min-h-14 rounded-xl border-2 px-3 py-3 text-base font-semibold disabled:opacity-50 ${
                   answer === option
@@ -102,7 +126,7 @@ function Question({
                   name={question.id}
                   value={option}
                   checked={answer === option}
-                  disabled={busy || finishing}
+                  disabled={busy || finishing || resolved}
                   onChange={() => choose(option)}
                 />
                 {option}
@@ -114,25 +138,67 @@ function Question({
             aria-label={`Answer to question ${index + 1}`}
             maxLength={500}
             value={answer}
-            disabled={busy || finishing}
+            disabled={busy || finishing || resolved}
             onChange={(event) => choose(event.target.value)}
             className="mt-2 w-full rounded border border-stone-300 bg-white p-2"
           />
         )}
       </fieldset>
-      <button
-        type="button"
-        disabled={!signedIn || busy || finishing || !answer.trim()}
-        onClick={check}
-        className={`mt-3 ${ACTION_BUTTON_CLASS}`}
-      >
-        {busy ? 'Checking…' : 'Check'}
-      </button>
+      <div className="mt-3 flex flex-wrap items-center gap-3">
+        <button
+          type="button"
+          disabled={!signedIn || busy || finishing || resolved || !answer.trim()}
+          onClick={check}
+          className={ACTION_BUTTON_CLASS}
+        >
+          {busy ? 'Checking…' : 'Check'}
+        </button>
+        {typed && !resolved && <TryLabel tries={tries + 1} />}
+      </div>
       {marked && (
         <div role="status" className={marked.correct ? 'mt-2 text-emerald-800' : 'mt-2 text-amber-900'}>
-          <strong>{marked.correct ? 'Correct. ' : marked.nearly ? 'Almost! ' : 'Not quite. '}</strong>
-          {marked.reason}
-          {marked.sourceLine && <p className="mt-1 text-sm italic text-stone-600">“{marked.sourceLine}”</p>}
+          {marked.retry ? (
+            <div className="space-y-1">
+              <p><strong>Not quite. Try again.</strong></p>
+              {marked.hint && <p>{marked.hint}</p>}
+            </div>
+          ) : marked.correct ? (
+            <div className="space-y-1">
+              <p><strong>{marked.withHelp ? 'Correct with help. ' : 'Correct. '}</strong></p>
+              {marked.reason && <p>{marked.reason}</p>}
+              {marked.sourceLine && <p className="text-sm italic text-stone-600">“{marked.sourceLine}”</p>}
+            </div>
+          ) : (
+            <div className="space-y-1">
+              <p><strong>{marked.verdict === 'nearly' ? 'Nearly!' : 'Not quite.'}</strong></p>
+              {typed && marked.answer && <p>You wrote: {marked.answer}</p>}
+              {typed ? (
+                (marked.correctSentence || marked.correctAnswer) && (
+                  <p>
+                    <span className="font-semibold">Correct: </span>
+                    <DiffSentence
+                      original={marked.answer ?? ''}
+                      corrected={marked.correctSentence || marked.correctAnswer || ''}
+                    />
+                  </p>
+                )
+              ) : (
+                <>
+                  {marked.correctAnswer && (
+                    <p><span className="font-semibold">Correct answer: </span>{marked.correctAnswer}</p>
+                  )}
+                  {marked.correctSentence && <p><span className="font-semibold">Correct: </span>{marked.correctSentence}</p>}
+                </>
+              )}
+              {marked.reason && <p>{marked.reason}</p>}
+              {marked.whyNot && <p>{marked.whyNot}</p>}
+              {!typed && marked.sourceLine && <p className="text-sm italic text-stone-600">“{marked.sourceLine}”</p>}
+              <NextItemButton id={question.id} />
+            </div>
+          )}
+          {marked.addedToReview && (
+            <p className="mt-1 text-stone-600">I added this to your Review cards so you can practise it again.</p>
+          )}
         </div>
       )}
       {error && (

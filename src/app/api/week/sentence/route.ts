@@ -7,12 +7,31 @@ import { createAdminSupabase } from '@/utils/supabase/admin';
 import { enforceAiUsage } from '@/lib/b1b2/ai-guard';
 import { logAiRequest } from '@/lib/b1b2/observability';
 import { providerFailureResponse } from '@/lib/b1b2/provider-failure-response';
-import { sentenceFeedback, SENTENCE_MODEL_ID, type SentenceContext } from '@/lib/b1b2/week-sentence-feedback';
+import { sentenceFeedback, SENTENCE_MODEL_ID, type SentenceContext, type SentenceFeedback } from '@/lib/b1b2/week-sentence-feedback';
 import { normaliseFeedback, praiseFor, reviewCardFor } from '@/lib/curriculum/free-text-marking.mjs';
-import { matchesGrammarAnswer } from '@/lib/curriculum/grammar-marking.mjs';
+import {
+  capitalisationNote,
+  missingOrExtraWord,
+  neutralWrongFeedback,
+  onlySurfaceDifference,
+  specificWritingTip,
+  writingCapitalisationNote,
+} from '@/lib/curriculum/answer-feedback.mjs';
+import { requiredFormFor } from '@/lib/curriculum/rewrite-requirements.mjs';
+import { answersEquivalent } from '@/lib/b1b2/contractions.mjs';
+import { participleErrorFeedback } from '@/lib/curriculum/fix-feedback.mjs';
+import type { PerfectFormBox } from '@/lib/curriculum/form-box';
+import { correctionMatchesKey, correctSentenceFor, matchesRewriteAnswer } from '@/lib/curriculum/rewrite-feedback.mjs';
 import { copiesExample, grammarSentenceCount, hasUnfilledStarter } from '@/lib/curriculum/week-sentence-copy.mjs';
 import { sentenceExamples, sentenceSupport } from '@/lib/curriculum/week-sentence-support';
-import { grammarUseItFeedback } from '@/lib/b1b2/grammar-use-it-feedback';
+import { grammarUseItFeedback, type GrammarUseItFeedback } from '@/lib/b1b2/grammar-use-it-feedback';
+import {
+  checkVocabularyTarget,
+  oneSentenceGuidance,
+  repairVocabularyTarget,
+  targetExample,
+  targetFeedbackMessage,
+} from '@/lib/curriculum/vocabulary-target-check.mjs';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 /**
@@ -46,19 +65,37 @@ type Resolved = {
    * only way to judge the sentence is to read it.
    */
   accepted: string[];
+  /** Full authored item data used only after the second check. */
+  key?: string;
+  reason?: string;
+  whyNot?: Record<string, string>;
+  hint?: string;
+  formBox?: PerfectFormBox;
+  /** Authored model sentence for a vocabulary item, used for target checks. */
+  model?: string;
 };
 
 function resolveItem(week: number, id: string): Resolved | null {
   const grammarWeek = details.weeks.find((entry) => entry.number === week);
   const grammarItem = grammarWeek?.grammar.practice.items.find((entry) => entry.id === id) as
-    | { id: string; step: string; prompt: string; target?: string }
+    | {
+        id: string;
+        step: string;
+        prompt: string;
+        target?: string;
+        key?: unknown;
+        accepted?: unknown;
+        reason?: unknown;
+        whyNot?: Record<string, string>;
+        hint?: unknown;
+        formBox?: PerfectFormBox;
+      }
     | undefined;
 
   if (grammarItem && (grammarItem.step === 'Rewrite' || grammarItem.step === 'Use it')) {
-    const full = grammarItem as unknown as { key?: unknown; accepted?: unknown };
-    const key = typeof full.key === 'string' ? full.key : '';
-    const acceptedList = Array.isArray(full.accepted)
-      ? full.accepted.filter((value): value is string => typeof value === 'string')
+    const key = typeof grammarItem.key === 'string' ? grammarItem.key : '';
+    const acceptedList = Array.isArray(grammarItem.accepted)
+      ? grammarItem.accepted.filter((value): value is string => typeof value === 'string')
       : [];
 
     // A prose key ("Any correct sentence with used to or would") is an
@@ -66,6 +103,9 @@ function resolveItem(week: number, id: string): Resolved | null {
     const isProseKey = /^(any|correct|a correct|two |one )/i.test(key.trim());
     const concrete = grammarItem.step === 'Rewrite' && !isProseKey ? [key, ...acceptedList].filter(Boolean) : [];
 
+    const requiredForm = grammarItem.step === 'Rewrite'
+      ? requiredFormFor(grammarItem.id, grammarWeek?.grammar.main ?? 'the grammar from this week')
+      : undefined;
     return {
       context: {
         prompt: grammarItem.prompt,
@@ -73,9 +113,17 @@ function resolveItem(week: number, id: string): Resolved | null {
         // week's secondary form); a week-wide label is not specific enough.
         target: grammarItem.step === 'Use it' && key ? key : grammarWeek?.grammar.main ?? 'the grammar from this week',
         kind: grammarItem.step === 'Rewrite' ? 'grammar-rewrite' : 'grammar-use-it',
+        key: grammarItem.step === 'Rewrite' ? key : undefined,
+        accepted: grammarItem.step === 'Rewrite' ? acceptedList : undefined,
+        requiredForm,
       },
       category: 'tense',
       accepted: concrete,
+      key: grammarItem.step === 'Rewrite' ? key : undefined,
+      reason: typeof grammarItem.reason === 'string' ? grammarItem.reason : undefined,
+      whyNot: grammarItem.whyNot,
+      hint: typeof grammarItem.hint === 'string' ? grammarItem.hint : undefined,
+      formBox: grammarItem.formBox,
     };
   }
 
@@ -93,18 +141,163 @@ function resolveItem(week: number, id: string): Resolved | null {
       },
       category: 'word_choice',
       accepted: [],
+      model: sentence.model,
     };
   }
 
   return null;
 }
 
-/** Which week attempt table stores this answer; the optional checks also use it for progress. */
-function attemptTable(kind: SentenceContext['kind']): 'week_grammar_attempts' | 'week_vocabulary_attempts' {
-  return kind === 'vocabulary-sentence' ? 'week_vocabulary_attempts' : 'week_grammar_attempts';
+type Claim = { status?: string; claimToken?: string; version?: number; previous?: { answer?: string } | null };
+
+type TargetCheck = ReturnType<typeof checkVocabularyTarget>;
+type CheckedResult = {
+  onTarget: boolean;
+  feedback: SentenceFeedback | GrammarUseItFeedback;
+  promptTokens: number;
+  completionTokens: number;
+  /** Built by the authored target check, so its wording must not be re-filtered. */
+  deterministic?: boolean;
+};
+
+/** A deterministic result for a vocabulary sentence whose target is observable. */
+function deterministicVocabularyResult({
+  id, model, answer, check, sentenceCount, note,
+}: {
+  id: string;
+  model?: string;
+  answer: string;
+  check: TargetCheck;
+  sentenceCount: number;
+  note: string | null;
+}): CheckedResult {
+  const example = targetExample(id, model);
+  if (check.modelAnswer || (check.met && sentenceCount === 1)) {
+    return {
+      onTarget: true,
+      feedback: {
+        good: '✓ Your sentence is correct.',
+        corrected: answer,
+        tip: '',
+        verdict: 'correct',
+        note,
+      },
+      promptTokens: 0,
+      completionTokens: 0,
+      deterministic: true,
+    };
+  }
+
+  const repair = check.needsAiCorrection ? repairVocabularyTarget({ id, answer }) : null;
+  const corrected = repair && !answersEquivalent(answer, repair) ? repair : answer;
+  const good = check.met
+    ? 'Your sentence needs one change.'
+    : targetFeedbackMessage(check, example) || 'Your sentence needs one change.';
+  const tip = sentenceCount > 1 ? oneSentenceGuidance(check) : '';
+  return {
+    onTarget: false,
+    feedback: {
+      good,
+      corrected,
+      tip,
+      verdict: 'nearly',
+      note,
+    },
+    promptTokens: 0,
+    completionTokens: 0,
+    deterministic: true,
+  };
 }
 
-type Claim = { status?: string; claimToken?: string; version?: number; previous?: { answer?: string } | null };
+/**
+ * The target check is decided before the model is trusted. The model can still
+ * supply a natural correction, but it cannot turn a missing required word into
+ * a green tick, and a correction that changes nothing is never shown as one.
+ */
+function applyVocabularyFeedbackRules({
+  id, model, onTargetWhen, answer, check, note, result,
+}: {
+  id: string;
+  model?: string;
+  onTargetWhen: string;
+  answer: string;
+  check: TargetCheck;
+  note: string | null;
+  result: CheckedResult;
+}): CheckedResult {
+  // Authored-target feedback is already specific and final. Running it through
+  // the AI filters would drop the one-sentence guidance and could turn a
+  // deliberate Nearly back into a green tick.
+  if (result.deterministic) return result;
+  const ai = result.feedback as SentenceFeedback;
+  const rawCorrected = typeof ai.corrected === 'string' ? ai.corrected.trim() : '';
+  const equivalent = Boolean(rawCorrected) && answersEquivalent(answer, rawCorrected);
+
+  if (check.checked && !check.met) {
+    let corrected = '';
+    if (rawCorrected && !equivalent) {
+      const correctedCheck = checkVocabularyTarget({ id, onTargetWhen, answer: rawCorrected, model });
+      if (correctedCheck.met || !check.needsAiCorrection) corrected = rawCorrected;
+    }
+    if (!corrected && check.needsAiCorrection) {
+      const repair = repairVocabularyTarget({ id, answer });
+      if (repair && !answersEquivalent(answer, repair)) corrected = repair;
+    }
+    if (!corrected) corrected = answer;
+    const good = targetFeedbackMessage(check, targetExample(id, model)) || neutralWrongFeedback(ai.good);
+    const tip = specificWritingTip(ai.tip, { answer, corrected, targetTerms: check.targetTerms });
+    return {
+      ...result,
+      onTarget: false,
+      feedback: { ...ai, good, corrected, tip, verdict: 'nearly', note },
+    };
+  }
+
+  // A capital or final-full-stop difference must not decide the verdict. Do
+  // not extend that to a same-words correction: the model may still have
+  // rejected the personal meaning without managing to rewrite it.
+  const surfaceOnly = check.checked && check.met && rawCorrected
+    && onlySurfaceDifference(answer, rawCorrected);
+  if (result.onTarget || surfaceOnly) {
+    return {
+      ...result,
+      onTarget: true,
+      feedback: {
+        ...ai,
+        good: '✓ Your sentence is correct.',
+        corrected: answer,
+        tip: '',
+        verdict: 'correct',
+        note,
+      },
+    };
+  }
+
+  let corrected = rawCorrected || answer;
+  // A correction is only useful if it still does the task. If the model
+  // removed the required language, fall back to the learner's own words (or a
+  // deterministic form repair) rather than teaching the wrong target.
+  if (check.checked && corrected && !answersEquivalent(answer, corrected)) {
+    const correctedCheck = checkVocabularyTarget({ id, onTargetWhen, answer: corrected, model });
+    if (!correctedCheck.met) {
+      const repair = repairVocabularyTarget({ id, answer });
+      corrected = repair && !answersEquivalent(answer, repair) ? repair : answer;
+    }
+  }
+  return {
+    ...result,
+    onTarget: false,
+    feedback: {
+      ...ai,
+      good: neutralWrongFeedback(ai.good),
+      corrected,
+      tip: specificWritingTip(ai.tip, { answer, corrected, targetTerms: check.targetTerms }),
+      verdict: 'nearly',
+      note,
+    },
+  };
+}
+
 
 /** Personal items have a durable, server-enforced two-check limit per item. */
 async function checkPersonalSentence({
@@ -124,7 +317,13 @@ async function checkPersonalSentence({
   if (!examples.length) return NextResponse.json({ error: 'This sentence is not available.' }, { status: 503 });
   // This is feedback, not a failed mark: do not charge, save a Review card, or
   // use up either of the learner's checks for a copied teaching example.
-  if (copiesExample(answer, examples)) {
+  // The authored model answer is itself a valid answer, so reproducing it is
+  // allowed. Other copies (including a model answer with changed casing or an
+  // added sentence) still get the copy reminder.
+  const isAuthoredModel = item.context.kind === 'vocabulary-sentence'
+    && typeof item.model === 'string'
+    && answer.trim() === item.model.trim();
+  if (!isAuthoredModel && copiesExample(answer, examples)) {
     return NextResponse.json({ copiedExample: true, message: 'Try to write about your own life.' }, { headers: { 'Cache-Control': 'no-store' } });
   }
   if (hasUnfilledStarter(answer)) {
@@ -161,43 +360,92 @@ async function checkPersonalSentence({
     if (requestedVersion === 2 && typeof claim.previous?.answer !== 'string') {
       return NextResponse.json({ error: 'Could not load your first answer. Please try again.' }, { status: 503 });
     }
-    if (!process.env.GROQ_API_KEY) {
-      await logAiRequest(client, {
-        endpoint: LOG_ENDPOINT, model: MODEL_ID, statusCode: 503, latencyMs: Date.now() - startedAt,
-        inputChars: answer.length, errorMessage: 'AI checker is not configured',
-      }, true);
-      return NextResponse.json({ error: 'We could not check your sentence. Please try again.' }, { status: 503 });
-    }
-    const guard = await enforceAiUsage(client, '/api/review/check-rewrite', 1);
-    headers = guard.headers;
-    if (!guard.allowed && guard.response) return guard.response;
+    const isVocabulary = item.context.kind === 'vocabulary-sentence';
+    const sentenceCount = isVocabulary ? grammarSentenceCount(answer) : 0;
+    const capitalNote = writingCapitalisationNote(answer);
+    const targetCheck = isVocabulary
+      ? checkVocabularyTarget({ id, onTargetWhen: item.context.target, answer, model: item.model })
+      : null;
+    // The authored target is checked before the model is called. A missing
+    // required word or form, a copied model answer, or a one-sentence task with
+    // several sentences is decided here and never depends on a friendly AI
+    // verdict. The model is only asked about the personal meaning when the
+    // observable target is present.
+    const targetDecides = Boolean(
+      isVocabulary && targetCheck?.checked && (
+        targetCheck.modelAnswer || !targetCheck.met || sentenceCount !== 1
+      ),
+    );
 
-    let result;
-    try {
-      result = item.context.kind === 'grammar-use-it'
-        ? await grammarUseItFeedback(item.context, answer, claim.previous?.answer)
-        : await sentenceFeedback(item.context, answer);
-    } catch (err) {
-      const failure = await providerFailureResponse({
-        admin: client, endpoint: LOG_ENDPOINT, model: MODEL_ID, error: err, workSaved: true,
+    let result: CheckedResult | null;
+    let usedAi = false;
+    if (targetDecides && targetCheck) {
+      result = deterministicVocabularyResult({ id, model: item.model, answer, check: targetCheck, sentenceCount, note: capitalNote });
+    } else {
+      if (!process.env.GROQ_API_KEY) {
+        await logAiRequest(client, {
+          endpoint: LOG_ENDPOINT, model: MODEL_ID, statusCode: 503, latencyMs: Date.now() - startedAt,
+          inputChars: answer.length, errorMessage: 'AI checker is not configured',
+        }, true);
+        return NextResponse.json({ error: 'We could not check your sentence. Please try again.' }, { status: 503 });
+      }
+      const guard = await enforceAiUsage(client, '/api/review/check-rewrite', 1);
+      headers = guard.headers;
+      if (!guard.allowed && guard.response) return guard.response;
+
+      try {
+        result = item.context.kind === 'grammar-use-it'
+          ? await grammarUseItFeedback(item.context, answer, claim.previous?.answer)
+          : await sentenceFeedback(item.context, answer);
+        usedAi = true;
+      } catch (err) {
+        const failure = await providerFailureResponse({
+          admin: client, endpoint: LOG_ENDPOINT, model: MODEL_ID, error: err, workSaved: true,
+        });
+        await logAiRequest(client, {
+          endpoint: LOG_ENDPOINT, model: MODEL_ID, statusCode: failure.status, latencyMs: Date.now() - startedAt,
+          inputChars: answer.length, errorMessage: failure.errorMessage,
+        }, true);
+        return failure.response;
+      }
+      if (!result) {
+        await logAiRequest(client, {
+          endpoint: LOG_ENDPOINT, model: MODEL_ID, statusCode: 503, latencyMs: Date.now() - startedAt,
+          inputChars: answer.length, errorMessage: 'AI checker returned no verdict',
+        }, true);
+        return NextResponse.json({ error: 'We could not check your sentence. Please try again.' }, { status: 503, headers });
+      }
+    }
+    if (isVocabulary && targetCheck) {
+      result = applyVocabularyFeedbackRules({
+        id, model: item.model, onTargetWhen: item.context.target, answer, check: targetCheck,
+        note: capitalNote, result,
       });
-      await logAiRequest(client, {
-        endpoint: LOG_ENDPOINT, model: MODEL_ID, statusCode: failure.status, latencyMs: Date.now() - startedAt,
-        inputChars: answer.length, errorMessage: failure.errorMessage,
-      }, true);
-      return failure.response;
+    } else if (item.context.kind === 'grammar-use-it') {
+      const grammar = result.feedback as GrammarUseItFeedback;
+      // Case and final punctuation never decide a writing verdict. Use the
+      // strict surface comparison so a same-words rejection of the learner's
+      // meaning is not accidentally turned into a green tick.
+      const surfaceOnly = onlySurfaceDifference(answer, grammar.corrected);
+      const onTarget = result.onTarget || surfaceOnly;
+      result = {
+        ...result,
+        onTarget,
+        feedback: {
+          ...grammar,
+          corrected: onTarget ? answer : grammar.corrected,
+          verdict: onTarget ? 'correct' : 'nearly',
+          note: capitalNote,
+        },
+      };
     }
-    if (!result) {
+
+    if (usedAi) {
       await logAiRequest(client, {
-        endpoint: LOG_ENDPOINT, model: MODEL_ID, statusCode: 503, latencyMs: Date.now() - startedAt,
-        inputChars: answer.length, errorMessage: 'AI checker returned no verdict',
+        endpoint: LOG_ENDPOINT, model: MODEL_ID, statusCode: 200, latencyMs: Date.now() - startedAt,
+        inputChars: answer.length, promptTokens: result.promptTokens, completionTokens: result.completionTokens,
       }, true);
-      return NextResponse.json({ error: 'We could not check your sentence. Please try again.' }, { status: 503, headers });
     }
-    await logAiRequest(client, {
-      endpoint: LOG_ENDPOINT, model: MODEL_ID, statusCode: 200, latencyMs: Date.now() - startedAt,
-      inputChars: answer.length, promptTokens: result.promptTokens, completionTokens: result.completionTokens,
-    }, true);
 
     const { data: saved, error: saveError } = await admin.rpc('finish_week_sentence_check', {
       p_user_id: userId, p_week_number: week, p_item_id: id, p_claim_token: token,
@@ -224,7 +472,7 @@ async function checkPersonalSentence({
       onTarget: result.onTarget,
       corrected: result.feedback.corrected,
       addedToReview,
-      checkedWith: 'model',
+      checkedWith: usedAi ? 'model' : 'target-form',
       version: saved.version,
       first: saved.first,
       second: saved.second,
@@ -241,6 +489,159 @@ async function checkPersonalSentence({
       }
     }
   }
+}
+
+const MAX_TRIES = 2;
+
+type AttemptRow = { answer: unknown; correct: boolean; created_at?: string };
+
+function answerText(answer: unknown): string {
+  return Array.isArray(answer) ? answer.join(' ... ') : typeof answer === 'string' ? answer : '';
+}
+
+/**
+ * The attempt history is the server's try counter. A fake or a failed read must
+ * not turn into a free third try, so callers treat an unavailable history as
+ * the first try and the UI still asks the server again after a retry.
+ */
+/** Which week attempt table stores this answer; the optional checks also use it for progress. */
+function attemptTable(kind: SentenceContext['kind']): 'week_grammar_attempts' | 'week_vocabulary_attempts' {
+  return kind === 'vocabulary-sentence' ? 'week_vocabulary_attempts' : 'week_grammar_attempts';
+}
+
+async function readRewriteAttempts(
+  admin: SupabaseClient,
+  userId: string,
+  week: number,
+  id: string,
+  table: 'week_grammar_attempts' | 'week_vocabulary_attempts',
+): Promise<AttemptRow[]> {
+  try {
+    const attempts = admin.from(table);
+    if (!attempts || typeof attempts.select !== 'function') return [];
+    const { data, error } = await attempts
+      .select('answer, correct, created_at')
+      .eq('user_id', userId)
+      .eq('week_number', week)
+      .eq('item_id', id)
+      .order('created_at', { ascending: true });
+    if (error || !Array.isArray(data)) return [];
+    return data as AttemptRow[];
+  } catch {
+    return [];
+  }
+}
+
+function baseRewritePayload({
+  item,
+  answer,
+  tries,
+  withHelp,
+  verdict,
+  corrected,
+  reason,
+  whyNot,
+  note,
+  good,
+  tip,
+  addedToReview,
+  checkedWith,
+  missingWord,
+  extraWord,
+  formBox,
+}: {
+  item: Resolved;
+  answer: string;
+  tries: number;
+  withHelp: boolean;
+  verdict: 'correct' | 'nearly' | 'wrong';
+  corrected: string;
+  reason: string | null;
+  whyNot: string | null;
+  note: string | null;
+  good: string;
+  tip: string;
+  addedToReview: boolean;
+  checkedWith: string;
+  missingWord?: string;
+  extraWord?: string;
+  formBox?: PerfectFormBox | null;
+}) {
+  return {
+    onTarget: verdict === 'correct',
+    correct: verdict === 'correct',
+    verdict,
+    retry: false,
+    tries,
+    maxTries: MAX_TRIES,
+    withHelp,
+    answer,
+    corrected,
+    reason,
+    whyNot,
+    note,
+    good,
+    tip,
+    missingWord: missingWord ?? null,
+    extraWord: extraWord ?? null,
+    addedToReview,
+    checkedWith,
+    hint: item.hint ?? null,
+    formBox: formBox ?? null,
+  };
+}
+
+function firstTryPayload(item: Resolved, answer: string, addedToReview: boolean) {
+  return {
+    onTarget: false,
+    correct: false,
+    verdict: 'retry',
+    retry: true,
+    tries: 1,
+    maxTries: MAX_TRIES,
+    withHelp: false,
+    answer,
+    corrected: '',
+    reason: null,
+    whyNot: null,
+    note: null,
+    good: '',
+    tip: '',
+    addedToReview,
+    checkedWith: 'target-form',
+    hint: item.hint ?? null,
+    formBox: null,
+  };
+}
+
+async function addRewriteReviewCard({
+  admin,
+  userId,
+  item,
+  answer,
+  corrected,
+}: {
+  admin: SupabaseClient;
+  userId: string;
+  item: Resolved;
+  answer: string;
+  corrected: string;
+}): Promise<boolean> {
+  const card = reviewCardFor({
+    kind: 'rewrite',
+    prompt: item.context.prompt,
+    answer,
+    corrected,
+    target: item.context.target,
+    category: item.category,
+  });
+  if (!card) return false;
+  const { error } = await admin.from('error_review_cards').insert({ user_id: userId, ...card });
+  if (error && error.code !== '23505') {
+    console.error('[week-sentence] Failed to add review card:', error.message);
+    return false;
+  }
+  return !error;
 }
 
 export async function POST(request: Request) {
@@ -280,24 +681,82 @@ export async function POST(request: Request) {
     return checkPersonalSentence({ client, admin, userId: user.id, week, id: body.id, answer, item, version: body.version, startedAt });
   }
 
-  // Deterministic first: an answer that matches one of the authored correct
-  // answers is accepted without a model call, so it costs no AI units. Anything
-  // else is judged by the model, which is what lets a differently-worded but
-  // correct sentence through -- the point of not marking against one key.
-  let onTarget = item.accepted.some((candidate) => matchesGrammarAnswer(candidate, answer, true));
+  const table = attemptTable(item.context.kind);
+  const attempts = await readRewriteAttempts(admin, user.id, week, body.id, table);
+  const priorTries = attempts.length;
+  const tries = Math.min(priorTries + 1, MAX_TRIES);
+  const firstWasWrong = attempts[0]?.correct === false;
+  const withHelp = tries === 2 && firstWasWrong;
+  const candidates = [item.key, ...item.accepted].filter((value): value is string => Boolean(value));
+  const authoredCorrect = correctSentenceFor(item);
 
-  let feedback = normaliseFeedback(null, {
-    good: praiseFor(item.context.target, true) ?? 'You wrote a clear sentence.',
-    corrected: answer,
-    tip: 'Check the word order once more before you send it.',
-  });
+  // After two tries the answer is already on screen. Do not create a third
+  // attempt or call the model again: repeat the final feedback.
+  if (priorTries >= MAX_TRIES) {
+    const last = attempts[attempts.length - 1];
+    const lastAnswer = answerText(last?.answer) || answer;
+    const lastCorrect = last?.correct === true;
+    if (lastCorrect) {
+      return NextResponse.json(baseRewritePayload({
+        item,
+        answer: lastAnswer,
+        tries: MAX_TRIES,
+        withHelp: firstWasWrong,
+        verdict: 'correct',
+        corrected: authoredCorrect || lastAnswer,
+        reason: null,
+        whyNot: null,
+        note: null,
+        good: praiseFor(item.context.target, true) ?? 'You wrote a clear sentence.',
+        tip: '',
+        addedToReview: false,
+        checkedWith: 'target-form',
+        formBox: item.formBox ?? null,
+      }), { headers: { 'Cache-Control': 'no-store' } });
+    }
+    const near = missingOrExtraWord(lastAnswer, candidates);
+    return NextResponse.json(baseRewritePayload({
+      item,
+      answer: lastAnswer,
+      tries: MAX_TRIES,
+      withHelp: false,
+      verdict: near ? 'nearly' : 'wrong',
+      corrected: authoredCorrect || lastAnswer,
+      reason: item.reason ?? null,
+      whyNot: item.whyNot?.[lastAnswer] ?? null,
+      note: null,
+      good: '',
+      tip: '',
+      addedToReview: false,
+      checkedWith: 'target-form',
+      missingWord: near?.kind === 'missing' ? near.word : undefined,
+      extraWord: near?.kind === 'extra' ? near.word : undefined,
+      formBox: item.formBox ?? null,
+    }), { headers: { 'Cache-Control': 'no-store' } });
+  }
+
+  // Deterministic first: an answer that matches one of the authored correct
+  // answers is accepted without a model call, so it costs no AI units. Phrase
+  // order (on Thursday at 3pm / at 3pm on Thursday) is also equivalent.
+  const matchedCandidate = candidates.find((candidate) => matchesRewriteAnswer([candidate], answer));
+  let onTarget = Boolean(matchedCandidate);
+  let corrected = matchedCandidate ?? authoredCorrect;
+  let note = matchedCandidate ? capitalisationNote(answer, matchedCandidate) : null;
+  const near = onTarget ? null : missingOrExtraWord(answer, candidates);
 
   let usedLlm = false;
   let promptTokens = 0;
   let completionTokens = 0;
   let headers: Record<string, string> = {};
+  let modelFeedback = normaliseFeedback(null, {
+    good: praiseFor(item.context.target, true) ?? 'You wrote a clear sentence.',
+    corrected: authoredCorrect || answer,
+    tip: 'Check the word order once more before you send it.',
+  });
 
-  if (!onTarget) {
+  // A one-word omission is "Nearly", not a wrong-form guess for the model. The
+  // full answer stays hidden until the second check.
+  if (!onTarget && !near) {
     // Do not charge a learner or invent a wrong mark if there is no checker.
     if (!process.env.GROQ_API_KEY) {
       await logAiRequest(client, {
@@ -333,7 +792,25 @@ export async function POST(request: Request) {
       promptTokens = result.promptTokens;
       completionTokens = result.completionTokens;
       onTarget = result.onTarget;
-      feedback = result.feedback;
+      modelFeedback = result.feedback;
+      if (!onTarget) {
+        // The model may reject a sentence, but it may not invent a new answer
+        // form. Keep its correction only when it matches the key or an
+        // authored equivalent; otherwise fall back to the teacher's answer.
+        if (!correctionMatchesKey(item, modelFeedback.corrected)) {
+          console.error('[week-sentence] Rejected off-key AI correction:', JSON.stringify({
+            itemId: body.id,
+            answer,
+            corrected: modelFeedback.corrected,
+          }));
+          corrected = authoredCorrect || answer;
+        } else {
+          corrected = modelFeedback.corrected;
+        }
+      } else {
+        corrected = modelFeedback.corrected || authoredCorrect;
+        note = capitalisationNote(answer, corrected);
+      }
       await logAiRequest(client, {
         endpoint: LOG_ENDPOINT,
         model: MODEL_ID,
@@ -365,7 +842,6 @@ export async function POST(request: Request) {
     }
   }
 
-  const table = attemptTable(item.context.kind);
   const { error: attemptError } = await admin.from(table).insert({
     user_id: user.id,
     week_number: week,
@@ -378,49 +854,92 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Could not save your answer. Please try again.' }, { status: 503 });
   }
 
-  // A sentence that missed the target becomes a Review card. The card is a
-  // repair for a rewrite item and a cloze for the learner's own sentence, which
-  // is what reviewCardFor decides.
   let addedToReview = false;
-  if (!onTarget) {
-    const card = reviewCardFor({
-      kind: item.context.kind === 'grammar-rewrite' ? 'rewrite' : 'use-it',
-      prompt: item.context.kind === 'grammar-rewrite' ? item.context.prompt : answer,
+  // The first wrong check is only a retry: no Review card yet, so the answer
+  // cannot be read from another page before the learner's second try.
+  if (!onTarget && tries >= MAX_TRIES) {
+    addedToReview = await addRewriteReviewCard({
+      admin,
+      userId: user.id,
+      item,
       answer,
-      corrected: feedback.corrected || answer,
-      target: item.context.target,
-      category: item.category,
+      corrected: corrected || authoredCorrect || answer,
     });
-    if (card) {
-      const { error: cardError } = await admin.from('error_review_cards').insert({
-        user_id: user.id,
-        ...card,
+  } else if (onTarget && withHelp && firstWasWrong) {
+    // A second-try success still leaves the first wrong answer worth reviewing.
+    const firstAnswer = answerText(attempts[0]?.answer);
+    if (firstAnswer && !answersEquivalentSafe(firstAnswer, authoredCorrect)) {
+      addedToReview = await addRewriteReviewCard({
+        admin,
+        userId: user.id,
+        item,
+        answer: firstAnswer,
+        corrected: authoredCorrect || corrected,
       });
-      // A duplicate (same category and normalised prompt) is not an error worth
-      // telling the learner about; the card already exists.
-      addedToReview = !cardError;
-      if (cardError && cardError.code !== '23505') {
-        console.error('[week-sentence] Failed to add review card:', cardError.message);
-      }
     }
   }
 
+  const responseHeaders = {
+    ...headers,
+    'Cache-Control': 'no-store',
+    'X-Check-Latency-Ms': String(Date.now() - startedAt),
+  };
 
-  return NextResponse.json(
-    {
-      onTarget,
-      good: feedback.good,
-      corrected: feedback.corrected,
-      tip: feedback.tip,
+  if (!onTarget && tries === 1) {
+    return NextResponse.json(firstTryPayload(item, answer, addedToReview), { headers: responseHeaders });
+  }
+
+  if (onTarget) {
+    return NextResponse.json(baseRewritePayload({
+      item,
+      answer,
+      tries,
+      withHelp,
+      verdict: 'correct',
+      corrected: corrected || authoredCorrect || answer,
+      reason: null,
+      whyNot: null,
+      note,
+      good: praiseFor(item.context.target, true) ?? 'You wrote a clear sentence.',
+      tip: '',
       addedToReview,
       checkedWith: usedLlm ? 'model' : 'target-form',
-    },
-    {
-      headers: {
-        ...headers,
-        'Cache-Control': 'no-store',
-        'X-Check-Latency-Ms': String(Date.now() - startedAt),
-      },
-    },
-  );
+      formBox: item.formBox ?? null,
+    }), { headers: responseHeaders });
+  }
+
+  const participle = item.formBox
+    ? participleErrorFeedback({ verb: item.formBox.verb, tense: item.formBox.tense, attempt: answer })
+    : null;
+  const reason = participle ?? item.reason ?? modelFeedback.tip;
+  const whyNot = item.whyNot?.[answer] ?? null;
+  return NextResponse.json(baseRewritePayload({
+    item,
+    answer,
+    tries,
+    withHelp: false,
+    verdict: participle || near ? 'nearly' : 'wrong',
+    corrected: corrected || authoredCorrect || answer,
+    reason,
+    whyNot,
+    note: null,
+    good: near || participle ? '' : neutralWrongFeedback(modelFeedback.good),
+    // A tip is teaching, not praise: strip any congratulatory wording before
+    // it appears beside a correction.
+    tip: near || participle ? '' : neutralWrongFeedback(modelFeedback.tip),
+    addedToReview,
+    checkedWith: usedLlm ? 'model' : 'target-form',
+    missingWord: near?.kind === 'missing' ? near.word : undefined,
+    extraWord: near?.kind === 'extra' ? near.word : undefined,
+    formBox: item.formBox ?? null,
+  }), { headers: responseHeaders });
+}
+
+/** Small local guard so a missing helper cannot crash a saved correct answer. */
+function answersEquivalentSafe(a: string, b: string): boolean {
+  try {
+    return answersEquivalent(a, b);
+  } catch {
+    return false;
+  }
 }

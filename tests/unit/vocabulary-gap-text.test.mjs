@@ -86,7 +86,7 @@ test('the gap UI keeps the server marking, the keyboard path and the phone panel
   // The word box is phrasing content inside the paragraph, not an invalid div.
   assert.match(source, /<span\s+ref=\{boxRef\}/);
   // An in-flight mark must not be paired with a newly changed word.
-  assert.match(source, /data-testid=\{`gap-button-\$\{gap\}`\}\s+disabled=\{busy\}/);
+  assert.match(source, /data-testid=\{`gap-button-\$\{gap\}`\}\s+disabled=\{busy/);
   assert.match(source, /if \(item\) onChanged\(item\.id\)/);
   // Used words are greyed out and cannot be picked; Remove word frees one.
   assert.match(source, /disabled=\{usedIn !== null\}/);

@@ -1,5 +1,7 @@
 import 'server-only';
 import details from '../../supabase-b1-b2/content/curriculum/weeks-01-04-details.json';
+import vocabularyBank from '../../supabase-b1-b2/content/curriculum/vocabulary-exercises-weeks-01-04-v2.json';
+import { markVocabularyAnswer } from './vocabulary-marking.mjs';
 import { createServerSupabase } from '@/utils/supabase/server';
 import { learnerGrammar } from './learner-grammar';
 import { learnerVocabularyExercises } from './learner-vocabulary-exercises';
@@ -7,6 +9,8 @@ import { learnerGrammarReason } from './learner-grammar-reasons.mjs';
 import { practicePlan, type PracticePlan } from './week-practice-plan';
 import { readPracticeAttempts, type PracticeAttempt } from './week-practice-attempts';
 import { effectiveGrammarMark } from './week-grammar-saved-mark';
+import { grammarReveal, vocabularyReveal, type FixedReveal } from './fixed-answer-feedback';
+import type { PerfectFormBox } from './form-box';
 import {
   canFinish,
   completionCounts,
@@ -31,7 +35,31 @@ import {
  */
 
 /** One saved answer, in the shape `marked` already had in the components. */
-export type SavedAnswer = { answer: string; correct: boolean; reason: string | null };
+export type SavedAnswer = {
+  answer: string;
+  correct: boolean;
+  reason: string | null;
+  /** Server-side try counter, capped at two. */
+  tries?: number;
+  /** Typed recall only: the first wrong try is still waiting for its retry. */
+  retry?: boolean;
+  /** A second-try success after a first wrong answer. */
+  withHelp?: boolean;
+  /** Only present once the answer/explanation may be revealed. */
+  correctAnswer?: string | null;
+  correctSentence?: string | null;
+  answerSentence?: string | null;
+  whyNot?: string | null;
+  meaning?: string | null;
+  example?: string | null;
+  pattern?: string | null;
+  /** A small spelling slip counted as correct with help. */
+  spelling?: boolean;
+  word?: string | null;
+  collocation?: string | null;
+  hint?: string | null;
+  formBox?: PerfectFormBox | null;
+};
 
 export type CompletionSummary = {
   answered: number;
@@ -129,6 +157,7 @@ export async function loadWeekPracticeProgress(week: number): Promise<WeekPracti
           skill: 'grammar',
           week,
           reasons: grammarReasons(week),
+          revealFor: (id, answer) => grammarReveal(week, id, answer),
           completion: completionRows.find((row) => row.skill === 'grammar'),
           next: hasVocabulary ? 'vocabulary' : 'reading',
         })
@@ -150,6 +179,7 @@ export async function loadWeekPracticeProgress(week: number): Promise<WeekPracti
               .filter((item) => typeof item.feedback === 'string')
               .map((item) => [item.id, item.feedback as string]),
           ),
+          revealFor: (id, answer) => vocabularyReveal(week, id, answer),
         })
       : null,
   };
@@ -163,6 +193,7 @@ function progressFor({
   week,
   reasons,
   feedback,
+  revealFor,
   completion,
   next,
 }: {
@@ -173,28 +204,93 @@ function progressFor({
   week: number;
   reasons?: Map<string, string | null>;
   feedback?: Map<string, string>;
+  revealFor?: (id: string, answer: string) => FixedReveal | null;
   completion: CompletionRow | undefined;
   next: CompletionSummary['next'];
 }): PracticeProgress {
   const known = new Set(plan.items.map((item) => item.id));
-  const answers: Record<string, SavedAnswer> = {};
+  const byItem = new Map<string, PracticeAttempt[]>();
   for (const row of rows) {
-    // Ascending order, so a later attempt replaces an earlier one: the learner
-    // sees what they last answered, not their first try.
     if (!known.has(row.item_id) || typeof row.correct !== 'boolean') continue;
-    answers[row.item_id] = {
-      // Grammar stores multi-blank answers as a JSON array.
-      answer: Array.isArray(row.answer)
-        ? row.answer.filter((part): part is string => typeof part === 'string').join(' ... ')
-        : typeof row.answer === 'string' ? row.answer : '',
-      correct: skill === 'grammar'
-        ? effectiveGrammarMark(week, row.item_id, row.answer, row.correct)
-        : row.correct,
-      reason: reasons?.get(row.item_id) ?? feedback?.get(row.item_id) ?? null,
+    const list = byItem.get(row.item_id) ?? [];
+    list.push(row);
+    byItem.set(row.item_id, list);
+  }
+  const answers: Record<string, SavedAnswer> = {};
+  for (const [id, attempts] of byItem) {
+    // Ascending order, so the last attempt is what the learner last answered.
+    const row = attempts[attempts.length - 1];
+    const answer = Array.isArray(row.answer)
+      ? row.answer.filter((part): part is string => typeof part === 'string').join(' ... ')
+      : typeof row.answer === 'string' ? row.answer : '';
+    const correct = skill === 'grammar'
+      ? effectiveGrammarMark(week, id, row.answer, row.correct)
+      : row.correct;
+    // Fixed grammar, choices and gaps show their teaching immediately. The
+    // two-try reveal belongs to typed vocabulary recall and to the AI-marked
+    // grammar boxes, whose keys and corrections must stay hidden until the
+    // second check.
+    const weekBank = skill === 'vocabulary'
+      ? vocabularyBank.weeks.find((entry) => entry.week === week)
+      : null;
+    const typedRecall = Boolean(weekBank?.typeTheWord.items.some((entry) => entry.id === id));
+    const planItem = plan.items.find((entry) => entry.id === id);
+    const aiGrammar = skill === 'grammar'
+      && (planItem?.step === 'Rewrite' || planItem?.step === 'Use it');
+    const twoTry = typedRecall || aiGrammar;
+    const retry = twoTry && !correct && attempts.length < 2;
+    const tries = (skill === 'vocabulary' || aiGrammar) ? Math.min(attempts.length, 2) : undefined;
+    // A small spelling slip is stored as correct, so reconstruct its
+    // "with help" state rather than losing it on reload.
+    const spelling = typedRecall && correct && (() => {
+      if (!weekBank) return false;
+      try {
+        return Boolean(markVocabularyAnswer(weekBank, id, answer).spelling);
+      } catch {
+        return false;
+      }
+    })();
+    const withHelp = twoTry && correct
+      && (spelling || (attempts.length >= 2 && attempts[0]?.correct === false));
+    const mayReveal = !retry;
+    // The hint belongs to the first retry, so it is the one piece of feedback
+    // that is available before the answer itself may be revealed.
+    const hint = revealFor?.(id, answer)?.hint ?? null;
+    const reveal = mayReveal ? revealFor?.(id, answer) ?? null : null;
+    const authoredReason = reasons?.get(id) ?? feedback?.get(id) ?? null;
+    const spellingReason = spelling && reveal?.correctAnswer
+      ? `Nearly — check the spelling: ${reveal.correctAnswer}.`
+      : null;
+    answers[id] = {
+      answer,
+      correct,
+      // Never send an explanation or the key while a typed retry is pending.
+      reason: mayReveal ? spellingReason ?? reveal?.reason ?? authoredReason : null,
+      tries,
+      retry,
+      withHelp,
+      spelling,
+      correctAnswer: mayReveal && !correct ? reveal?.correctAnswer ?? null : null,
+      // A correct typed answer can still show the learner's full sentence;
+      // keys and explanations for a wrong answer wait for the final check.
+      correctSentence: mayReveal ? reveal?.correctSentence ?? null : null,
+      answerSentence: reveal?.answerSentence ?? null,
+      whyNot: mayReveal && !correct ? reveal?.whyNot ?? null : null,
+      meaning: reveal?.meaning ?? null,
+      example: reveal?.example ?? null,
+      pattern: reveal?.pattern ?? null,
+      word: reveal?.word ?? null,
+      collocation: reveal?.collocation ?? null,
+      hint,
+      formBox: reveal?.formBox ?? null,
     };
   }
+  // A checked non-typed answer counts even when it is wrong. Only a typed
+  // recall first try is waiting for its retry before it becomes an answer.
   const results = Object.fromEntries(
-    Object.entries(answers).map(([id, saved]) => [id, saved.correct]),
+    Object.entries(answers)
+      .filter(([, saved]) => !saved.retry)
+      .map(([id, saved]) => [id, saved.correct]),
   ) as Record<string, boolean>;
   const remaining = unmarkedRequired(plan.items, results).length;
   const currentCounts = practiceCounts(plan.items, results);

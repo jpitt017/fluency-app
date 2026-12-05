@@ -5,7 +5,7 @@ import sentenceSupport from '../../supabase-b1-b2/content/curriculum/vocab-sente
 
 export type VocabularyExercises = {
   week: number; title: string; careful: { target: string; note: string }[];
-  match: { instruction: string; words: { id: string; word: string }[]; meanings: string[] };
+  match: { instruction: string; words: { id: string; word: string; example?: string }[]; meanings: string[] };
   text: { instruction: string; body: string; wordBox: string[]; items: { id: string; gap: number }[] };
   chooseVerb: { id: string; question: string; options: string[] }[];
   wordForms: { id: string; question: string; options: string[] }[];

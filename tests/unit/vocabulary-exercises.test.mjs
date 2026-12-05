@@ -10,7 +10,8 @@ test('v2 exercises have the requested item counts and valid private keys', () =>
   assert.equal(bank.rules.markedItemsPerWeek, 18);
   assert.equal(bank.rules.aiUnitsPerSentence, 2);
   assert.equal(bank.rules.affectsUnlocking, false);
-  assert.match(bank.rules.typeTheWord, /one wrong letter/);
+  assert.match(bank.rules.typeTheWord, /one or two wrong letters/);
+  assert.match(bank.rules.typeTheWord, /two wrong tries/);
   assert.deepEqual(bank.weeks.map(w => w.week), [1, 2, 3, 4]);
   const allIds = new Set();
   for (const week of bank.weeks) {
@@ -43,7 +44,7 @@ test('initial learner projection omits secret answer fields, models and paired m
     const sentinel = week.yourSentence[0].model;
     assert.ok(!json.includes(sentinel), `Week ${week.week} leaked a model`);
     assert.ok(JSON.stringify({ ...projected, model: sentinel }).includes(sentinel), 'sentinel detects a leak');
-    for (const item of projected.match.words) assert.deepEqual(Object.keys(item).sort(), ['id', 'word']);
+    for (const item of projected.match.words) assert.deepEqual(Object.keys(item).sort(), ['example', 'id', 'word']);
     assert.deepEqual(projected.match.meanings, [...projected.match.meanings].sort());
     assert.deepEqual(projected.careful, week.careful);
   }
@@ -74,10 +75,19 @@ test('server marking covers all fixed items and typed recall spelling rules', as
     }
   }
   const week = bank.weeks[0];
-  assert.deepEqual(markVocabularyAnswer(week, 'V1-R2', 'regert'), { correct: false, nearly: false, feedback: 'Not quite. The answer is: regret' });
-  assert.deepEqual(markVocabularyAnswer(week, 'V1-R2', 'regat'), { correct: false, nearly: false, feedback: 'Not quite. The answer is: regret' });
-  assert.deepEqual(markVocabularyAnswer(week, 'V1-R2', 'regretx'), { correct: true, nearly: true, feedback: 'Nearly! Check the spelling: regret' });
-  assert.equal(markVocabularyAnswer(week, 'V1-R1', 'toke up').correct, false, 'short words do not qualify');
+  for (const answer of ['regert', 'regat', 'regretx', 'toke up']) {
+    const marked = markVocabularyAnswer(week, answer === 'toke up' ? 'V1-R1' : 'V1-R2', answer);
+    assert.equal(marked.correct, true, answer);
+    assert.equal(marked.nearly, true, answer);
+    assert.equal(marked.spelling, true, answer);
+    assert.match(marked.feedback, /^Nearly — check the spelling: /);
+  }
+  const missingWord = markVocabularyAnswer(bank.weeks[2], 'V3-R1', 'have a lot common');
+  assert.equal(missingWord.correct, true);
+  assert.equal(missingWord.spelling, true);
+  assert.equal(missingWord.feedback, 'Nearly — check the spelling: have a lot in common.');
+  const wrong = markVocabularyAnswer(bank.weeks[2], 'V3-R1', 'have nothing in common');
+  assert.deepEqual(wrong, { correct: false, nearly: false, spelling: false, feedback: 'Not quite.' });
   assert.equal(markVocabularyAnswer(bank.weeks[1], 'V2-R2', 'work toward').correct, true);
   assert.throws(() => markVocabularyAnswer(week, 'V1-S1', 'answer'), /not found/);
 });

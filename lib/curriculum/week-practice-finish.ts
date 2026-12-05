@@ -48,6 +48,8 @@ async function addMistakesToReview({
   plan,
   results,
   answers,
+  reviewAnswers,
+  helped,
 }: {
   admin: SupabaseClient;
   userId: string;
@@ -55,8 +57,15 @@ async function addMistakesToReview({
   plan: PracticePlan;
   results: Record<string, boolean>;
   answers: Record<string, unknown>;
+  /** First wrong answer for items that were later correct with help. */
+  reviewAnswers: Record<string, unknown>;
+  helped: ReadonlySet<string>;
 }): Promise<boolean> {
-  const mistakes = plan.items.filter((item) => item.counted && results[item.id] === false);
+  // A second-try success is counted right, but the first wrong answer still
+  // deserves a Review card, exactly like a final wrong answer.
+  const wrong = plan.items.filter((item) => item.counted && results[item.id] === false);
+  const helpedItems = plan.items.filter((item) => item.counted && results[item.id] !== false && helped.has(item.id));
+  const mistakes = [...wrong, ...helpedItems];
   const updatedTerms = new Set<string>();
 
   for (const item of mistakes) {
@@ -73,7 +82,7 @@ async function addMistakesToReview({
     const card = practiceErrorCard({
       userId,
       item,
-      answer: answers[item.id],
+      answer: reviewAnswers[item.id] ?? answers[item.id],
       category: skill === 'grammar' ? 'tense' : 'collocation',
     });
     if (!card) {
@@ -120,12 +129,38 @@ export async function finishPractice({
   const known = new Set(plan.items.map((item) => item.id));
   const results: Record<string, boolean> = {};
   const answers: Record<string, unknown> = {};
+  const reviewAnswers: Record<string, unknown> = {};
+  const helped = new Set<string>();
+  const byItem = new Map<string, typeof rows>();
   for (const row of rows) {
     if (!known.has(row.item_id) || typeof row.correct !== 'boolean') continue;
-    results[row.item_id] = skill === 'grammar'
-      ? effectiveGrammarMark(week, row.item_id, row.answer, row.correct)
+    const list = byItem.get(row.item_id) ?? [];
+    list.push(row);
+    byItem.set(row.item_id, list);
+  }
+  const typedRecall = new Set(
+    skill === 'vocabulary'
+      ? plan.items.filter((item) => item.typedRecall).map((item) => item.id)
+      : [],
+  );
+  for (const [id, attempts] of byItem) {
+    const row = attempts[attempts.length - 1];
+    const correct = skill === 'grammar'
+      ? effectiveGrammarMark(week, id, row.answer, row.correct)
       : row.correct;
-    answers[row.item_id] = row.answer;
+    // Only typed recall waits for its second try. A wrong choice or gap is
+    // already a checked answer and belongs in the score and Review.
+    if (typedRecall.has(id) && !correct && attempts.length < 2) continue;
+    results[id] = correct;
+    answers[id] = row.answer;
+    const first = attempts[0];
+    const firstCorrect = skill === 'grammar'
+      ? effectiveGrammarMark(week, id, first.answer, first.correct)
+      : first.correct;
+    if (typedRecall.has(id) && correct && attempts.length >= 2 && firstCorrect === false) {
+      helped.add(id);
+      reviewAnswers[id] = first.answer;
+    }
   }
 
   if (!canFinish(plan.items, results)) {
@@ -138,7 +173,7 @@ export async function finishPractice({
   }
 
   const counts = practiceCounts(plan.items, results);
-  const reviewReady = await addMistakesToReview({ admin, userId, skill, plan, results, answers });
+  const reviewReady = await addMistakesToReview({ admin, userId, skill, plan, results, answers, reviewAnswers, helped });
   if (!reviewReady) {
     return {
       ok: false,

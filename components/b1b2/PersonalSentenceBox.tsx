@@ -1,6 +1,9 @@
 'use client';
 
 import { ACTION_BUTTON_CLASS } from '@/lib/curriculum/week-tasks.mjs';
+import { answersEquivalent } from '@/lib/b1b2/contractions.mjs';
+import { computeWordDiff } from '@/lib/b1b2/diff';
+import { writingCapitalisationNote } from '@/lib/curriculum/answer-feedback.mjs';
 import { useRef, useState } from 'react';
 import type { SentencePractice, SentenceVersion } from '@/lib/curriculum/week-sentence-practice';
 import type { GrammarUseItFeedback } from '@/lib/b1b2/grammar-use-it-feedback';
@@ -8,11 +11,35 @@ import type { SentenceFeedback } from '@/lib/b1b2/week-sentence-feedback';
 
 type Guidance = { pattern: string; starters?: string[]; starter?: string };
 
+function Correction({ answer, corrected }: { answer: string; corrected: string }) {
+  const tokens = computeWordDiff(answer, corrected);
+  if (!tokens.some((token) => token.type !== 'same')) return null;
+  return <div className="space-y-1">
+    <p className="font-semibold">Your answer → Better</p>
+    <p className="leading-7">
+      {tokens.map((token, index) => <span key={`${index}:${token.type}:${token.text}`}>
+        {index > 0 && ' '}
+        {token.type === 'removed'
+          ? <del className="rounded bg-rose-100 px-0.5 text-rose-800">{token.text}</del>
+          : token.type === 'added'
+            ? <mark className="rounded bg-amber-200 px-0.5 text-amber-950">{token.text}</mark>
+            : <span>{token.text}</span>}
+      </span>)}
+    </p>
+  </div>;
+}
+
 function Feedback({ version, rewrite }: { version: SentenceVersion; rewrite: boolean }) {
   const feedback = version.feedback;
+  const corrected = typeof feedback.corrected === 'string' ? feedback.corrected : '';
+  const hasCorrection = Boolean(corrected.trim()) && !answersEquivalent(version.answer, corrected);
+  const note = ('note' in feedback ? feedback.note : null) ?? writingCapitalisationNote(version.answer);
+
   if ('target' in feedback) {
     const grammar = feedback as GrammarUseItFeedback;
-    return <div className="space-y-1 rounded-lg bg-white p-3 text-sm">
+    const verdict = grammar.verdict ?? (version.onTarget ? 'correct' : 'nearly');
+    return <div className={`space-y-1 rounded-lg bg-white p-3 text-sm ${verdict === 'correct' ? 'text-emerald-900' : 'text-amber-900'}`}>
+      <p className="font-semibold">{verdict === 'correct' ? '✓ Correct' : verdict === 'nearly' ? 'Nearly' : 'Not quite'}</p>
       <p><strong>This week&apos;s grammar: </strong>{grammar.target}</p>
       {rewrite ? <>
         <p><strong>What improved: </strong>{grammar.improved}</p>
@@ -20,14 +47,24 @@ function Feedback({ version, rewrite }: { version: SentenceVersion; rewrite: boo
       </> : grammar.otherPoints.length > 0 && <ul className="list-disc pl-5">
         {grammar.otherPoints.slice(0, 2).map((point, index) => <li key={`${index}:${point}`}>{point}</li>)}
       </ul>}
-      <p><strong>Corrected version: </strong>{grammar.corrected}</p>
+      {hasCorrection
+        ? <Correction answer={version.answer} corrected={corrected} />
+        : verdict === 'correct' && <p>✓ Your sentence is correct.</p>}
+      {note && <p className="text-sm text-stone-600">{note}</p>}
     </div>;
   }
+
   const sentence = feedback as SentenceFeedback;
-  return <div className="space-y-1 rounded-lg bg-white p-3 text-sm">
-    <p className="text-emerald-800">{sentence.good}</p>
-    <p><strong>Corrected sentence: </strong>{sentence.corrected}</p>
-    <p>{sentence.tip}</p>
+  const verdict = sentence.verdict ?? (version.onTarget ? 'correct' : 'nearly');
+  const correct = verdict === 'correct';
+  return <div className={`space-y-1 rounded-lg bg-white p-3 text-sm ${correct ? 'text-emerald-900' : 'text-amber-900'}`}>
+    <p className="font-semibold">{correct ? '✓ Correct' : verdict === 'nearly' ? 'Nearly' : 'Not quite'}</p>
+    {correct ? <p>✓ Your sentence is correct.</p> : <>
+      {sentence.good && <p>{sentence.good}</p>}
+      {hasCorrection && <Correction answer={version.answer} corrected={corrected} />}
+      {sentence.tip && <p>{sentence.tip}</p>}
+    </>}
+    {note && <p className="text-sm text-stone-600">{note}</p>}
   </div>;
 }
 

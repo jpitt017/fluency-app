@@ -55,6 +55,17 @@ details.weeks?.forEach((week, index) => {
   check(week.linkers?.length === expectedLinkers[index], `week ${position} linker count is wrong`);
   check(week.checkpoint1?.mainItems === 4 && week.checkpoint1?.lightItems === 1, `week ${position} checkpoint blueprint is wrong`);
 
+  const sayIt = week.grammar?.sayIt;
+  check(Array.isArray(sayIt) && sayIt.length > 0, `week ${position} needs Say it pronunciation lines`);
+  for (const [entryIndex, entry] of (sayIt ?? []).entries()) {
+    const label = `week ${position} Say it ${entryIndex + 1}`;
+    check(Boolean(entry) && typeof entry === 'object', `${label} must be an object`);
+    check(typeof entry?.written === 'string' && Boolean(entry.written.trim()), `${label} needs the written form`);
+    check(typeof entry?.said === 'string' && Boolean(entry.said.trim()), `${label} needs how it sounds`);
+    check(typeof entry?.tip === 'string' && Boolean(entry.tip.trim()), `${label} needs a tip`);
+    if (entry?.ipa !== undefined) check(typeof entry.ipa === 'string', `${label} ipa must be text`);
+  }
+
   const practice = week.grammar?.practice;
   check(practice?.steps?.length === 9, `week ${position} needs the nine-step grammar task`);
   check(Boolean(practice?.notice?.text?.trim()), `week ${position} needs the notice text`);
@@ -64,6 +75,17 @@ details.weeks?.forEach((week, index) => {
     allGrammarIds.add(item.id);
     check(Boolean(item.prompt?.trim()), `${item.id} needs a prompt`);
     check(Boolean(item.reason?.trim()), `${item.id} needs a reason`);
+    check(item.reason.trim().split(/\s+/).length >= 8, `${item.id} reason must be at least eight words`);
+    if (item.hint !== undefined) {
+      check(typeof item.hint === 'string' && Boolean(item.hint.trim()), `${item.id} hint must be text`);
+    }
+    if (item.whyNot !== undefined) {
+      check(Boolean(item.whyNot) && typeof item.whyNot === 'object' && !Array.isArray(item.whyNot), `${item.id} whyNot must be an object`);
+      for (const [option, explanation] of Object.entries(item.whyNot ?? {})) {
+        check(typeof explanation === 'string' && Boolean(explanation.trim()), `${item.id} whyNot for ${option} needs text`);
+        if (item.options?.length) check(item.options.includes(option), `${item.id} whyNot names an unknown option: ${option}`);
+      }
+    }
     check(item.key?.length > 0, `${item.id} needs a key`);
     check(Array.isArray(item.accepted), `${item.id} needs a separate accepted-answers list`);
     if (item.step === 'Choose') check(item.options?.length === 2, `${item.id} needs two options`);
@@ -277,7 +299,16 @@ for (let week = 1; week <= 4; week += 1) {
 }
 allItems.forEach((item) => {
   check(Boolean(item.prompt?.trim()) && Boolean(item.key?.trim()) && Boolean(item.reason?.trim()), `${item.id} needs prompt, key and reason`);
+  check(item.reason.trim().split(/\s+/).length >= 8, `${item.id} reason must be at least eight words`);
 });
+
+// Matching items carry a context sentence, and the learner sees it under the
+// word with the target highlighted.
+for (const week of vocabularyBank.weeks ?? []) {
+  for (const item of week.match?.items ?? []) {
+    check(typeof item.example === 'string' && Boolean(item.example.trim()), `${item.id} match item needs an example`);
+  }
+}
 
 // Requirement 4d: every weekly practice Review card must be answerable with a
 // full corrected sentence and authored rule explanation (never fragments or single words).

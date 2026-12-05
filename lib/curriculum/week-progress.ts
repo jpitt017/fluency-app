@@ -2,6 +2,7 @@ import 'server-only';
 import details from '../../supabase-b1-b2/content/curriculum/weeks-01-04-details.json';
 import { createServerSupabase } from '@/utils/supabase/server';
 import { practicePlan } from './week-practice-plan';
+import { isFinalInputAttempt } from './input-attempts.mjs';
 import { makeWeekProgress } from './week-progress-shape.mjs';
 
 export type WeekTaskKey = 'grammar' | 'vocabulary' | 'reading' | 'listening' | 'speaking' | 'writing';
@@ -34,9 +35,9 @@ export async function loadWeekProgress(userId: string | null, week: number): Pro
       writingResult,
     ] = await Promise.all([
       client.from('week_grammar_attempts').select('item_id').eq('user_id', userId).eq('week_number', week),
-      client.from('week_vocabulary_attempts').select('item_id').eq('user_id', userId).eq('week_number', week),
+      client.from('week_vocabulary_attempts').select('item_id,correct').eq('user_id', userId).eq('week_number', week),
       client.from('week_input_submissions').select('skill').eq('user_id', userId).eq('week_number', week),
-      client.from('week_input_answers').select('skill,item_id').eq('user_id', userId).eq('week_number', week),
+      client.from('week_input_answers').select('skill,item_id,correct,created_at,updated_at').eq('user_id', userId).eq('week_number', week),
       client.from('week_output_submissions').select('skill').eq('user_id', userId).eq('week_number', week),
       client.from('week_speaking_takes').select('kind,status').eq('user_id', userId).eq('week_number', week),
       client.from('week_speaking_attempts').select('first_recording_path,second_recording_path').eq('user_id', userId).eq('week_number', week),
@@ -48,8 +49,8 @@ export async function loadWeekProgress(userId: string | null, week: number): Pro
     ]);
 
     const content = details as unknown as {
-      reading: { weeks: { week: number; questions: { id: string }[] }[] };
-      listening: { weeks: { week: number; questions: { id: string }[] }[] };
+      reading: { weeks: { week: number; questions: { id: string; options: string[] }[] }[] };
+      listening: { weeks: { week: number; questions: { id: string; options: string[] }[] }[] };
     };
     const readingDetails = content.reading.weeks.find((entry) => entry.week === week);
     const listeningDetails = content.listening.weeks.find((entry) => entry.week === week);
@@ -57,6 +58,44 @@ export async function loadWeekProgress(userId: string | null, week: number): Pro
     const vocabularyQuestions = practicePlan('vocabulary', week)?.items.filter((item) => item.counted) ?? [];
     const grammarTotal = grammarQuestions.length;
     const vocabularyTotal = vocabularyQuestions.length;
+
+    // A checked choice is a finished answer; typed answers still need their
+    // second check before they count as answered. Keep the dashboard's numbers
+    // aligned with the practice pages and their completion gates.
+    const typedVocabulary = new Set(
+      vocabularyQuestions.filter((item) => item.typedRecall).map((item) => item.id),
+    );
+    const vocabularyRows = (vocabularyResult.data ?? []) as { item_id?: unknown; correct?: unknown }[];
+    const vocabularyAttempts = new Map<string, { correct: boolean }[]>();
+    for (const row of vocabularyRows) {
+      if (typeof row.item_id !== 'string' || typeof row.correct !== 'boolean') continue;
+      const rows = vocabularyAttempts.get(row.item_id) ?? [];
+      rows.push({ correct: row.correct });
+      vocabularyAttempts.set(row.item_id, rows);
+    }
+    const vocabularyIds = [...vocabularyAttempts]
+      .filter(([id, rows]) => !typedVocabulary.has(id) || rows.some((row) => row.correct) || rows.length >= 2)
+      .map(([id]) => id);
+
+    const typedInputIds = (skill: 'reading' | 'listening') => new Set(
+      (skill === 'reading' ? readingDetails : listeningDetails)?.questions
+        .filter((question) => question.options.length === 0)
+        .map((question) => question.id) ?? [],
+    );
+    const typedBySkill = { reading: typedInputIds('reading'), listening: typedInputIds('listening') };
+    const inputAnswers = ((inputAnswerResult.data ?? []) as {
+      skill?: unknown;
+      item_id?: unknown;
+      correct?: unknown;
+      created_at?: string;
+      updated_at?: string;
+    }[]).filter((row) => {
+      if (row.skill !== 'reading' && row.skill !== 'listening') return false;
+      if (typeof row.item_id !== 'string') return false;
+      const typed = typedBySkill[row.skill].has(row.item_id);
+      return isFinalInputAttempt(row, typed);
+    }).map((row) => ({ skill: row.skill as string, item_id: row.item_id as string }));
+
     const speakingTakes = (speakingTakeResult.data ?? []) as { kind: string; status: string }[];
     const legacySpeaking = (speakingAttemptResult.data ?? []) as { first_recording_path: string | null; second_recording_path: string | null }[];
     const keptRecordings = speakingTakes.filter((take) => ['first', 'retry'].includes(take.kind) && take.status === 'ready').length
@@ -64,11 +103,11 @@ export async function loadWeekProgress(userId: string | null, week: number): Pro
 
     return makeWeekProgress({
       grammarItemIds: (grammarResult.data ?? []).map((row) => row.item_id),
-      vocabularyItemIds: (vocabularyResult.data ?? []).map((row) => row.item_id),
+      vocabularyItemIds: vocabularyIds,
       grammarQuestionIds: grammarQuestions.map((item) => item.id),
       vocabularyQuestionIds: vocabularyQuestions.map((item) => item.id),
       inputSubmissions: inputCompletionResult.data ?? [],
-      inputAnswers: inputAnswerResult.data ?? [],
+      inputAnswers,
       outputSubmissions: outputResult.data ?? [],
       speakingRecordings: keptRecordings,
       writingSubmissions: writingResult.data?.length ?? 0,

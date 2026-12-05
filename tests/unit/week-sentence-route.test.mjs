@@ -91,8 +91,9 @@ test('a miss becomes a review card, and the attempt is stored either way', () =>
   const rewrite = route.slice(route.indexOf('export async function POST'));
   const personalSave = personal.indexOf("rpc('finish_week_sentence_check'");
   const rewriteSave = rewrite.indexOf('from(table).insert');
+  const rewriteReview = rewrite.indexOf('addedToReview = await addRewriteReviewCard');
   assert.ok(personalSave >= 0 && personalSave < personal.indexOf("from('error_review_cards').insert"));
-  assert.ok(rewriteSave >= 0 && rewriteSave < rewrite.indexOf("from('error_review_cards').insert"));
+  assert.ok(rewriteSave >= 0 && rewriteReview > rewriteSave, 'the rewrite attempt is saved before its Review card');
 });
 
 test('AI failures use the shared B1 wording and the usual usage accounting', () => {
