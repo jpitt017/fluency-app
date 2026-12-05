@@ -133,7 +133,7 @@ test('phone: vocabulary keeps Steps 1–3 and pages Steps 4–7', async ({ page 
   await assertPosition(vocabulary, 'Vocabulary Word forms', 1, 2);
   await expect(vocabulary.getByRole('radio')).toHaveCount(4);
   await vocabulary.getByRole('radio', { name: 'indecisive', exact: true }).check();
-  await advanceStep(vocabulary);
+  await goToStep(vocabulary, 6);
   await assertPosition(vocabulary, 'Vocabulary Type the word', 1, 3);
   await vocabulary.getByRole('textbox').fill('unfinished word');
   await item(vocabulary, 'Next').click();

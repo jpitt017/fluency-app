@@ -465,13 +465,14 @@ test.describe('with a signed-in learner', () => {
       // Check one more answer in the UI, then leave and return to that step.
       // The live Finish score updates immediately while the server snapshot stays
       // flagged as needing refresh until Finish is pressed again.
+      await grammar.getByRole('tab', { name: 'Go to item 4 of 11' }).click();
       const more = grammar.locator('div.rounded-xl.bg-stone-50').filter({ hasText: 'I ___ dinner when my phone rang.' });
       await more.getByRole('radio', { name: 'was cooking', exact: true }).check();
       await postFromUi(page, more.getByRole('button', { name: 'Check', exact: true }), '/api/week/grammar/mark');
       await expect(more.getByRole('status').filter({ hasText: 'Correct!' })).toBeVisible();
       await expect(grammar.getByText('Your latest answers may not match this score. Press Finish again to update it.')).toBeVisible();
       await expect(grammar.getByRole('status').filter({ hasText: 'You answered' })).toContainText('You answered 8 of 22. 7 were right.');
-      await advanceStep(grammar);
+      await goToStep(grammar, 3);
       await grammar.getByRole('button', { name: 'Previous step', exact: true }).click();
       await expect(more.getByRole('radio', { name: 'was cooking', exact: true })).toBeChecked();
       await expect(more.getByRole('status').filter({ hasText: 'Correct!' })).toBeVisible();

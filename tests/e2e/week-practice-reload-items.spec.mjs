@@ -28,7 +28,7 @@ test('phone: real marks, optional rewrite and partial Finish survive reload on t
     await grammar.getByRole('radio', { name: 'moved', exact: true }).check();
     await submit(page, grammar.getByRole('button', { name: 'Check', exact: true }), '/api/week/grammar/mark');
     await expect(grammar.getByRole('status').filter({ hasText: 'Correct!' })).toBeVisible();
-    await advanceStep(grammar);
+    await goToStep(grammar, 3);
     await tab(grammar, 4, 6).click();
     await grammar.getByRole('textbox').fill("I've been learning English since 2020.");
     await submit(page, grammar.getByRole('button', { name: 'Check', exact: true }), '/api/week/sentence');

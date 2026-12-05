@@ -2,6 +2,7 @@ import { test, expect } from './helpers/isolated-test.mjs';
 import { createClient } from '@supabase/supabase-js';
 import { createTestUser, deleteTestUser } from '../../scripts/lib/test-user.mjs';
 import { canUseReadingGateFixture, createReadingLearner, removeReadingLearner } from './helpers/reading-gate.mjs';
+import { advanceStep, goToStep } from './helpers/week-tasks.mjs';
 
 /**
  * The three answer boxes on /week/[n]:
@@ -26,7 +27,7 @@ async function openGrammarStep(page, title) {
   await expect(grammar.getByText(/Step \d of 5: /)).toBeVisible();
   for (let i = 0; i < 5; i += 1) {
     if (await grammar.getByText(new RegExp(`Step \\d of 5: ${title}`)).isVisible()) return grammar;
-    await grammar.getByRole('button', { name: 'Next step', exact: true }).click();
+    await advanceStep(grammar);
   }
   await expect(grammar.getByText(new RegExp(`Step \\d of 5: ${title}`))).toBeVisible();
   return grammar;
@@ -77,9 +78,7 @@ test('vocabulary step 7 has a text box and Check button', async ({ page }) => {
   try {
     await page.goto('/week/1#vocabulary-practice');
     const vocabulary = page.getByRole('region', { name: 'Vocabulary practice' });
-    for (let i = 0; i < 6; i += 1) {
-      await vocabulary.getByRole('button', { name: 'Next step', exact: true }).click();
-    }
+    await goToStep(vocabulary, 7);
     await expect(vocabulary.getByText('Step 7 of 7: Your sentences')).toBeVisible();
     await expect(vocabulary.getByText('Write about something that was difficult at first, but now feels normal.')).toBeVisible();
     await expect(vocabulary.getByRole('textbox').first()).toBeVisible();

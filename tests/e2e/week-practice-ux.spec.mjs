@@ -51,7 +51,7 @@ test('phone: step menu, missed-question note, touch targets, and sticky-header-c
   await grammar.getByRole('button', { name: 'Next step →', exact: true }).click();
   const missedNote = grammar.getByTestId('missed-questions-note');
   await expect(missedNote).toBeVisible();
-  await expect(missedNote).toContainText("You haven't answered");
+  await expect(missedNote).toContainText('You missed 11 questions:');
   await expectMinHeight(missedNote.getByRole('button', { name: 'Go to question 1' }));
   await expectMinHeight(missedNote.getByRole('button', { name: 'Continue anyway' }));
 
