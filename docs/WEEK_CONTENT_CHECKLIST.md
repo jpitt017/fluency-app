@@ -76,3 +76,7 @@ checks for vocabulary-gap examples, `validate:details`, the #129 target/reason
 regressions, and Rewrite evaluations. Its additional audit supplies a single
 week/section/item report across all 32 week statuses. CI uploads the report even
 when a ready-week failure stops the job.
+
+## Gist-item rule
+
+Gist rule: the key states the main idea or purpose; each wrong option uses a real detail, person or place from the text; no option can be ruled out without reading or listening; each item has a reason that explains why each wrong option is only a detail. Shuffle option order on screen. Choice items are final on the first check and show the reason straight away.

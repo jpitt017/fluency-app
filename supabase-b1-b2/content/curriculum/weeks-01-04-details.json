@@ -4522,11 +4522,11 @@
             "step": "Gist",
             "question": "What is the interview mainly about?",
             "options": [
-              "why Ellie lost her job",
-              "how Ellie adapted to a new life",
-              "how to buy a house in Scotland"
+              "how Ellie built a new life in a Scottish village",
+              "why Ellie decided to leave her job at the bank",
+              "how Ellie's neighbours helped her fix her house"
             ],
-            "key": "how Ellie adapted to a new life"
+            "key": "how Ellie built a new life in a Scottish village"
           },
           {
             "id": "L1-D1",
@@ -4636,11 +4636,11 @@
             "step": "Gist",
             "question": "What are Tom and Aisha mainly talking about?",
             "options": [
-              "their plans for the future",
-              "a problem at work",
-              "a holiday"
+              "what they hope to do in the future",
+              "how Tom can change his hours at work",
+              "how to apply for a scholarship"
             ],
-            "key": "their plans for the future"
+            "key": "what they hope to do in the future"
           },
           {
             "id": "L2-D1",
@@ -4751,11 +4751,11 @@
             "step": "Gist",
             "question": "What is the conversation mainly about?",
             "options": [
-              "the flat's rules and routines",
-              "a problem with the neighbours",
-              "looking for a new flat"
+              "how life works in the shared flat",
+              "a problem with the heating in Marta's room",
+              "the group's plans for Friday evening"
             ],
-            "key": "the flat's rules and routines"
+            "key": "how life works in the shared flat"
           },
           {
             "id": "L3-D1",
@@ -4869,11 +4869,11 @@
             "step": "Gist",
             "question": "What is Joanne doing?",
             "options": [
-              "introducing a walking tour",
-              "selling tickets for a museum",
-              "talking about her childhood"
+              "giving the plan for a walking tour of York",
+              "explaining the history of York Minster",
+              "telling visitors about York's Christmas market"
             ],
-            "key": "introducing a walking tour"
+            "key": "giving the plan for a walking tour of York"
           },
           {
             "id": "L4-D1",
@@ -5100,13 +5100,13 @@
           {
             "id": "R1-G1",
             "step": "Gist",
-            "question": "What is the blog post mainly about?",
+            "question": "What is the main message of Lucía's blog post?",
             "options": [
-              "a holiday in the UK",
-              "how Lucía got used to life in Manchester",
-              "the weather in Seville"
+              "Life in Manchester was hard at first, but it slowly became home.",
+              "The weather in Manchester is the worst thing about living in the UK.",
+              "Working in a hotel is the best way to improve your English."
             ],
-            "key": "how Lucía got used to life in Manchester"
+            "key": "Life in Manchester was hard at first, but it slowly became home."
           },
           {
             "id": "R1-D1",
@@ -5213,13 +5213,13 @@
           {
             "id": "R2-G1",
             "step": "Gist",
-            "question": "What does Daniel want?",
+            "question": "What is Sam's main advice to Daniel?",
             "options": [
-              "advice about changing career",
-              "help finding a call-centre job",
-              "information about schools for his children"
+              "Prepare carefully and apply for the course before the deadline.",
+              "Wait until next year, when you'll have more experience.",
+              "Talk to some teachers before you decide to change career."
             ],
-            "key": "advice about changing career"
+            "key": "Prepare carefully and apply for the course before the deadline."
           },
           {
             "id": "R2-D1",
@@ -5326,13 +5326,13 @@
           {
             "id": "R3-G1",
             "step": "Gist",
-            "question": "Why is Priya writing?",
+            "question": "Why is Priya writing to Jess?",
             "options": [
-              "to welcome Jess and explain the house rules",
-              "to complain about Sam",
-              "to ask Jess to pay a bill"
+              "to explain how things work in the house before Jess moves in",
+              "to ask Jess to pay her share of the bills by the first of the month",
+              "to invite Jess to cook with the others on Sundays"
             ],
-            "key": "to welcome Jess and explain the house rules"
+            "key": "to explain how things work in the house before Jess moves in"
           },
           {
             "id": "R3-D1",
@@ -5439,13 +5439,13 @@
           {
             "id": "R4-G1",
             "step": "Gist",
-            "question": "What kind of text is this?",
+            "question": "What is the writer's main aim?",
             "options": [
-              "a short travel guide",
-              "a history of the Romans",
-              "a hotel review"
+              "to suggest how visitors can spend a weekend in Bath",
+              "to explain how the Romans built the baths 2,000 years ago",
+              "to describe the history of afternoon tea in England"
             ],
-            "key": "a short travel guide"
+            "key": "to suggest how visitors can spend a weekend in Bath"
           },
           {
             "id": "R4-D1",

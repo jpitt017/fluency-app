@@ -26,10 +26,11 @@ test('safe projection excludes answer keys and explanations, including free-text
   for (const skill of ['reading', 'listening']) for (const week of details[skill].weeks) {
     const projected = JSON.stringify(projectInputQuestions(week.questions));
     for (const field of ['"key"', '"reason"', '"accepted"']) assert.equal(projected.includes(field), false);
-    const sentinel = week.questions.find(item => !item.options.length && !projected.toLowerCase().includes(item.key.toLowerCase()));
-    assert.ok(sentinel, `${skill} week ${week.week} needs an unseen answer sentinel`);
-    assert.ok(!projected.toLowerCase().includes(sentinel.key.toLowerCase()));
-    assert.ok(JSON.stringify({ projected, key: sentinel.key }).includes(sentinel.key), 'sentinel catches an intentional leak');
+    const sentinel = week.questions.find((item) => !item.options.length);
+    assert.ok(sentinel, `${skill} week ${week.week} needs a typed answer sentinel`);
+    const isolated = JSON.stringify(projectInputQuestions([sentinel]));
+    assert.ok(!isolated.toLowerCase().includes(sentinel.key.toLowerCase()), `${sentinel.id} typed key stays private`);
+    assert.ok(JSON.stringify({ isolated, key: sentinel.key }).includes(sentinel.key), 'sentinel catches an intentional leak');
   }
 });
 
@@ -37,6 +38,23 @@ test('rejects malformed and inconsistent authored keys instead of scoring the wr
   assert.throws(() => markInputAnswer({ key: 'missing', options: ['yes', 'no'] }, 'yes'), /does not match/);
   assert.throws(() => markInputAnswer({ key: 'yes', options: ['yes', 'no'] }, ''), /answer/);
   assert.deepEqual(markInputAnswer({ key: 'I would (a past habit)', options: ['I would (a past habit)', 'I had'] }, 'I would (a past habit)'), { correct: true, reason: null });
+});
+
+test('all eight gist items use the rewritten main-idea choices and a detailed contrastive rationale', () => {
+  const bank = JSON.parse(readFileSync(new URL('../../lib/curriculum/input-reasons.json', import.meta.url)));
+  const gist = ['reading', 'listening'].flatMap((skill) => details[skill].weeks.flatMap((week) => week.questions.filter((question) => /-[GL]1$/.test(question.id)).map((question) => ({ skill, question }))));
+  assert.equal(gist.length, 8);
+  for (const { skill, question } of gist) {
+    assert.equal(question.step, 'Gist', question.id);
+    assert.equal(question.options.length, 3, question.id);
+    assert.equal(new Set(question.options).size, 3, question.id);
+    assert.ok(question.options.includes(question.key), `${question.id} key must be one of its choices`);
+    const row = bank.items.find((item) => item.id === question.id && item.skill === skill);
+    assert.ok(row, `${question.id} needs its authored reason`);
+    assert.equal(row.question, question.question);
+    assert.equal(row.key, question.key);
+    assert.ok(row.reason.length > 100, `${question.id} explains why the distractors are details`);
+  }
 });
 
 test('every input item has a short draft reason with an exact source quotation', () => {
@@ -59,11 +77,17 @@ test('every input item has a short draft reason with an exact source quotation',
     assert.ok(quotes.length >= 1 && quotes.length <= 2);
     for (const quote of quotes) assert.ok((skill === 'reading' ? week.text : week.script).includes(quote), `${question.id} quotes source exactly`);
     const quotePrefix = quotes.map(quote => `“${quote}”`).join(' ');
-    assert.ok(item.reason.startsWith(quotePrefix), `${question.id} begins with its quotation or quotations`);
-    if (question.id.includes('-X') || /^(True|False)\b/i.test(question.key)) {
+    const isGist = /-[GL]1$/.test(question.id);
+    if (isGist) {
+      assert.ok(item.reason.length > 100, `${question.id} has a fuller gist rationale that contrasts the main idea with details`);
+      assert.ok(item.reason.length < 500, `${question.id} gist rationale stays concise enough for immediate feedback`);
+    } else {
+      assert.ok(item.reason.startsWith(quotePrefix), `${question.id} begins with its quotation or quotations`);
+    }
+    if (!isGist && (question.id.includes('-X') || /^(True|False)\b/i.test(question.key))) {
       assert.ok(item.reason.slice(quotePrefix.length).trim(), `${question.id} explains the rule or true/false answer`);
     }
-    assert.ok((item.reason.match(/\b[\p{L}\p{N}]+(?:[’'-][\p{L}\p{N}]+)*\b/gu) ?? []).length < 25, `${question.id} is under 25 words`);
+    if (!isGist) assert.ok((item.reason.match(/\b[\p{L}\p{N}]+(?:[’'-][\p{L}\p{N}]+)*\b/gu) ?? []).length < 25, `${question.id} is under 25 words`);
     const safe = JSON.stringify(projectInputQuestions([{ ...question, reason: item.reason, reasonStatus: item.reasonStatus }]));
     assert.ok(!safe.includes(item.reason), `${question.id} reason is not in the initial projection`);
   }

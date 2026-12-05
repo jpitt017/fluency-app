@@ -24,6 +24,7 @@ const CHECKLIST_SECTIONS = [
   'vocabulary match examples',
   'reading and listening glosses',
   'reading and listening gloss-check reasons',
+  'Gist questions with main-idea keys and plausible details',
   'vocabulary gap-fill examples and useful patterns',
   'authored Type-the-word sentences',
   'item reasons of at least eight words',
@@ -195,8 +196,23 @@ export function auditWeekContent({ syllabus, statuses, details, vocabulary, read
     }
     for (const mode of ['reading', 'listening']) {
       const inputWeek = details?.[mode]?.weeks?.find((entry) => entry.week === week);
-      for (const question of inputWeek?.questions ?? []) {
+      const questions = inputWeek?.questions ?? [];
+      const gistItems = questions.filter((question) => question.step === 'Gist');
+      if (!gistItems.length) addMissing(missing, week, 'Gist questions with main-idea keys and plausible details', `W${week}-${mode}-gist`, `${mode} has no gist question`);
+      for (const question of questions) {
         const authored = inputReasonById.get(question.id);
+        if (question.step === 'Gist') {
+          const choices = Array.isArray(question.options) ? question.options : [];
+          if (choices.length !== 3 || new Set(choices).size !== 3) {
+            addMissing(missing, week, 'Gist questions with main-idea keys and plausible details', question.id, 'gist needs three distinct options based on the text');
+          }
+          if (!choices.includes(question.key)) {
+            addMissing(missing, week, 'Gist questions with main-idea keys and plausible details', question.id, 'gist key must be one of the authored options');
+          }
+          if (!hasText(authored?.reason) || authored.reason.length < 100) {
+            addMissing(missing, week, 'Gist questions with main-idea keys and plausible details', question.id, 'gist reason must explain why the wrong options are details, not the main idea');
+          }
+        }
         if (!hasText(authored?.reason) || words(authored.reason) < 8) {
           addMissing(missing, week, `${mode} item reasons of at least eight words`, question.id, 'answer explanation is missing or shorter than eight words');
         }
