@@ -147,7 +147,7 @@
       "id": "R2-D4",
       "question": "What does Sam tell him to do first?",
       "key": "check what the course needs",
-      "reason": "“First, check exactly what the course needs.”",
+      "reason": "Sam's first piece of advice is: \"First, check exactly what the course needs.\"",
       "sourceLine": "First, check exactly what the course needs.",
       "reasonStatus": "draft, pending teacher review"
     },
@@ -167,7 +167,7 @@
       "id": "R2-D6",
       "question": "What can Daniel do if he doesn't get a place this year?",
       "key": "apply again next year",
-      "reason": "“you can apply again next year”",
+      "reason": "Sam says that if Daniel doesn't get a place, \"you can apply again next year.\"",
       "sourceLine": "you can apply again next year",
       "reasonStatus": "draft, pending teacher review"
     },
@@ -347,7 +347,7 @@
       "id": "R4-D4",
       "question": "How many houses are there in the Royal Crescent?",
       "key": "thirty",
-      "reason": "“a curved row of thirty houses”",
+      "reason": "The text describes the Royal Crescent as \"a curved row of thirty houses.\"",
       "sourceLine": "a curved row of thirty houses",
       "reasonStatus": "draft, pending teacher review"
     },
@@ -521,7 +521,7 @@
       "id": "L2-D1",
       "question": "When does Tom's course start?",
       "key": "5 March",
-      "reason": "“It starts on the fifth of March.”",
+      "reason": "Tom says the course \"starts on the fifth of March\", so that's the date.",
       "sourceLine": "It starts on the fifth of March.",
       "reasonStatus": "draft, pending teacher review"
     },
@@ -561,7 +561,7 @@
       "id": "L2-D5",
       "question": "Who is Tom meeting on Thursday?",
       "key": "Sarah from HR",
-      "reason": "“I'm meeting Sarah from HR on Thursday”",
+      "reason": "Tom says \"I'm meeting Sarah from HR on Thursday\" to talk about his hours.",
       "sourceLine": "I'm meeting Sarah from HR on Thursday",
       "reasonStatus": "draft, pending teacher review"
     },
@@ -635,7 +635,7 @@
       "id": "L3-D2",
       "question": "When do the bins go out?",
       "key": "Wednesday night",
-      "reason": "“They go out on Wednesday night.”",
+      "reason": "Dan says the bins \"go out on Wednesday night\", so the answer is Wednesday.",
       "sourceLine": "They go out on Wednesday night.",
       "reasonStatus": "draft, pending teacher review"
     },
@@ -655,7 +655,7 @@
       "id": "L3-D4",
       "question": "Until what time can Marta use the washing machine?",
       "key": "10 p.m.",
-      "reason": "“You can use it until ten.”",
+      "reason": "Dan says \"You can use it until ten\", because after that the neighbours can hear it.",
       "sourceLine": "You can use it until ten.",
       "reasonStatus": "draft, pending teacher review"
     },
@@ -665,7 +665,7 @@
       "id": "L3-D5",
       "question": "Why don't they usually eat together?",
       "key": "They have different routines.",
-      "reason": "“Everyone has a different routine.”",
+      "reason": "Dan says \"Everyone has a different routine\", so they don't usually eat together.",
       "sourceLine": "Everyone has a different routine.",
       "reasonStatus": "draft, pending teacher review"
     },
@@ -725,7 +725,7 @@
       "id": "L4-D1",
       "question": "When was York Minster finished?",
       "key": "1472",
-      "reason": "“it was finished in 1472”",
+      "reason": "Joanne says the Minster \"was finished in 1472\", after more than 250 years of work.",
       "sourceLine": "it was finished in 1472",
       "reasonStatus": "draft, pending teacher review"
     },
@@ -745,7 +745,7 @@
       "id": "L4-D3",
       "question": "Who first built the city walls?",
       "key": "the Romans",
-      "reason": "“They were first built by the Romans”",
+      "reason": "Joanne says the city walls \"were first built by the Romans.\"",
       "sourceLine": "They were first built by the Romans",
       "reasonStatus": "draft, pending teacher review"
     },

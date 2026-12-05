@@ -18,9 +18,9 @@
 | 2 | R2-D1 | How old is Daniel? | 28 | “I'm 28 and I work in a call centre.” | I'm 28 and I work in a call centre. |
 | 2 | R2-D2 | What job does Daniel want? | primary school teacher | “My goal is to become a primary school teacher” | My goal is to become a primary school teacher |
 | 2 | R2-D3 | Daniel has already applied for the course. | False (he hasn't decided yet) | “I haven't decided yet.” He has not applied yet. | I haven't decided yet. |
-| 2 | R2-D4 | What does Sam tell him to do first? | check what the course needs | “First, check exactly what the course needs.” | First, check exactly what the course needs. |
+| 2 | R2-D4 | What does Sam tell him to do first? | check what the course needs | Sam's first piece of advice is: "First, check exactly what the course needs." | First, check exactly what the course needs. |
 | 2 | R2-D5 | Why does Sam suggest volunteering? | to find out if he enjoys it | “you'll find out whether you really enjoy it” | you'll find out whether you really enjoy it |
-| 2 | R2-D6 | What can Daniel do if he doesn't get a place this year? | apply again next year | “you can apply again next year” | you can apply again next year |
+| 2 | R2-D6 | What can Daniel do if he doesn't get a place this year? | apply again next year | Sam says that if Daniel doesn't get a place, "you can apply again next year." | you can apply again next year |
 | 2 | R2-X1 | "If I were you, I'd also talk to some teachers." What is Sam doing? | giving advice | “If I were you, I'd also talk to some teachers.” If I were you is used to give advice. | If I were you, I'd also talk to some teachers. |
 | 2 | R2-X2 | "If you volunteer for a few hours a week, you'll find out..." Which form comes after if? | present simple | “If you volunteer for a few hours a week, you'll find out whether you really enjoy it” After if, we use present simple. | If you volunteer for a few hours a week, you'll find out whether you really enjoy it |
 | 2 | R2-X3 | Find the word in Daniel's letter that means "the last day you can do something". | deadline | “the deadline is next month” Deadline means the last day. | the deadline is next month |
@@ -38,7 +38,7 @@
 | 4 | R4-D1 | Since when has Bath been a World Heritage Site? | 1987 | “The whole city has been a UNESCO World Heritage Site since 1987.” | The whole city has been a UNESCO World Heritage Site since 1987. |
 | 4 | R4-D2 | Who built the Roman Baths? | the Romans | “They were built by the Romans nearly 2,000 years ago” | They were built by the Romans nearly 2,000 years ago |
 | 4 | R4-D3 | Visitors can swim in the Roman Baths. | False (they can bathe in a modern spa nearby) | “You can't swim in the Roman Baths” You can bathe at a modern spa nearby. | You can't swim in the Roman Baths |
-| 4 | R4-D4 | How many houses are there in the Royal Crescent? | thirty | “a curved row of thirty houses” | a curved row of thirty houses |
+| 4 | R4-D4 | How many houses are there in the Royal Crescent? | thirty | The text describes the Royal Crescent as "a curved row of thirty houses." | a curved row of thirty houses |
 | 4 | R4-D5 | What is special about Pulteney Bridge? | It has shops along both sides. | “one of the few bridges in the world with shops along both sides” | one of the few bridges in the world with shops along both sides |
 | 4 | R4-D6 | Where is the Christmas market held? | in the streets around the Abbey | “the Christmas market, which is held in the streets around the Abbey” | the Christmas market, which is held in the streets around the Abbey |
 | 4 | R4-X1 | "They were built by the Romans nearly 2,000 years ago." Present or past? | past | “They were built by the Romans nearly 2,000 years ago” Were built is past simple passive. | They were built by the Romans nearly 2,000 years ago |
@@ -55,29 +55,29 @@
 | 1 | L1-X2 | "My grandmother had left me a small house." Did she leave it before or after Ellie decided to move? | before | “My grandmother had left me a small house near Inverness” Had left means it happened before she decided. | My grandmother had left me a small house near Inverness |
 | 1 | L1-X3 | Complete from the clip: "It took me months to ___ (3 words) the silence." | get used to | “It took me months to get used to the silence.” Get used to means something becomes normal. | It took me months to get used to the silence. |
 | 2 | L2-G1 | What are Tom and Aisha mainly talking about? | what they hope to do in the future | Changing hours and a scholarship are both mentioned, but only briefly. Most of the conversation is about their plans: Tom's web design course and new career, and Aisha's hope to do a master's. | My goal is to change career in the next two years. / I'd love to do a master's. |
-| 2 | L2-D1 | When does Tom's course start? | 5 March | “It starts on the fifth of March.” | It starts on the fifth of March. |
+| 2 | L2-D1 | When does Tom's course start? | 5 March | Tom says the course "starts on the fifth of March", so that's the date. | It starts on the fifth of March. |
 | 2 | L2-D2 | Why does Tom want to change career? | He wants to do something more creative. | “I enjoy this job, but I want to do something more creative.” | I enjoy this job, but I want to do something more creative. |
 | 2 | L2-D3 | Tom is going to leave his job before the course starts. | False (he's going to keep working) | “I'm going to keep working here.” He will not leave before the course. | I'm going to keep working here. |
 | 2 | L2-D4 | What will Tom do when he finishes the course? | build a portfolio | “when I finish, I'll start building a portfolio” | when I finish, I'll start building a portfolio |
-| 2 | L2-D5 | Who is Tom meeting on Thursday? | Sarah from HR | “I'm meeting Sarah from HR on Thursday” | I'm meeting Sarah from HR on Thursday |
+| 2 | L2-D5 | Who is Tom meeting on Thursday? | Sarah from HR | Tom says "I'm meeting Sarah from HR on Thursday" to talk about his hours. | I'm meeting Sarah from HR on Thursday |
 | 2 | L2-D6 | Why isn't Aisha applying for a master's this year? | It's too expensive. | “But it's really expensive, so I'm saving first.” | But it's really expensive, so I'm saving first. |
 | 2 | L2-X1 | "I'm meeting Sarah from HR on Thursday." Is this an arrangement or a prediction? | an arrangement | “I'm meeting Sarah from HR on Thursday” Present continuous can show an arrangement. | I'm meeting Sarah from HR on Thursday |
 | 2 | L2-X2 | "If I had the money, I'd apply this year." Does Aisha have the money? | No | “If I had the money, I'd apply this year.” If I had shows she does not have it now. | If I had the money, I'd apply this year. |
 | 2 | L2-X3 | Complete from the clip: "I'm really ___ (3 words) learning something new." | looking forward to | “I'm really looking forward to learning something new.” Look forward to means feel happy about something coming. | I'm really looking forward to learning something new. |
 | 3 | L3-G1 | What is the conversation mainly about? | how life works in the shared flat | The heating and the Friday pub visit come up near the end, but they're small points. Dan is mainly explaining the flat's rules and routines to Marta: food, cleaning, bins, guests and the washing machine. | We have to label our food in the fridge / We take turns every week. |
 | 3 | L3-D1 | Why do they label their food? | Jack eats everything. | “We have to label our food in the fridge, otherwise Jack eats everything!” | We have to label our food in the fridge, otherwise Jack eats everything! |
-| 3 | L3-D2 | When do the bins go out? | Wednesday night | “They go out on Wednesday night.” | They go out on Wednesday night. |
+| 3 | L3-D2 | When do the bins go out? | Wednesday night | Dan says the bins "go out on Wednesday night", so the answer is Wednesday. | They go out on Wednesday night. |
 | 3 | L3-D3 | Marta has to ask before inviting friends round. | False (she only needs to tell them if someone stays the night) | “You don't have to ask, but it's polite to tell us if someone's staying the night.” Asking is not necessary. | You don't have to ask, but it's polite to tell us if someone's staying the night. |
-| 3 | L3-D4 | Until what time can Marta use the washing machine? | 10 p.m. | “You can use it until ten.” | You can use it until ten. |
-| 3 | L3-D5 | Why don't they usually eat together? | They have different routines. | “Everyone has a different routine.” | Everyone has a different routine. |
+| 3 | L3-D4 | Until what time can Marta use the washing machine? | 10 p.m. | Dan says "You can use it until ten", because after that the neighbours can hear it. | You can use it until ten. |
+| 3 | L3-D5 | Why don't they usually eat together? | They have different routines. | Dan says "Everyone has a different routine", so they don't usually eat together. | Everyone has a different routine. |
 | 3 | L3-D6 | Who will show Marta how the heating works? | Jack | “You should ask Jack. He can fix anything. I'll arrange a time for him to show you.” | You should ask Jack. He can fix anything. I'll arrange a time for him to show you. |
 | 3 | L3-X1 | "You mustn't put glass in the green bin." Is this not allowed, or not necessary? | not allowed | “you mustn't put glass in the green bin” Mustn't means not allowed. | you mustn't put glass in the green bin |
 | 3 | L3-X2 | "You don't have to ask." Is this not allowed, or not necessary? | not necessary | “You don't have to ask” Don't have to means not necessary. | You don't have to ask |
 | 3 | L3-X3 | Complete from the clip: "Apart from that, we all ___ (3 words) each other really well." | get on with | “Apart from that, we all get on with each other really well.” Get on with means have a friendly relationship. | Apart from that, we all get on with each other really well. |
 | 4 | L4-G1 | What is Joanne doing? | giving the plan for a walking tour of York | Joanne talks about the Minster and the Christmas market, but each is only one stop or tip. She is introducing the whole tour: where the group will go, what they'll see and how to stay safe. | I'll be your guide this morning. |
-| 4 | L4-D1 | When was York Minster finished? | 1472 | “it was finished in 1472” | it was finished in 1472 |
+| 4 | L4-D1 | When was York Minster finished? | 1472 | Joanne says the Minster "was finished in 1472", after more than 250 years of work. | it was finished in 1472 |
 | 4 | L4-D2 | How long did it take to build? | more than 250 years | “it took more than two hundred and fifty years to build” | it took more than two hundred and fifty years to build |
-| 4 | L4-D3 | Who first built the city walls? | the Romans | “They were first built by the Romans” | They were first built by the Romans |
+| 4 | L4-D3 | Who first built the city walls? | the Romans | Joanne says the city walls "were first built by the Romans." | They were first built by the Romans |
 | 4 | L4-D4 | It is noisier on the walls than in the streets below. | False (it's much quieter) | “It's much quieter up there than in the busy streets below.” It is quieter, not noisier. | It's much quieter up there than in the busy streets below. |
 | 4 | L4-D5 | What did people do in the Shambles in the past? | Butchers sold meat there. | “a narrow street where butchers used to sell meat” | a narrow street where butchers used to sell meat |
 | 4 | L4-D6 | When is the Christmas market held? | every winter | “every winter, a Christmas market is held in the city centre” | every winter, a Christmas market is held in the city centre |

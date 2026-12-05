@@ -33,12 +33,12 @@ const data = {
 
 test('the content-status manifest classifies all 32 weeks and fails closed for unknown weeks', () => {
   assert.equal(data.statuses.weeks.length, 32);
-  assert.ok(data.statuses.weeks.slice(0, 4).every(({ status }) => status === 'pilot'));
+  assert.ok(data.statuses.weeks.slice(0, 4).every(({ status }) => status === 'ready'));
   assert.ok(data.statuses.weeks.slice(4).every(({ status }) => status === 'draft'));
-  assert.equal(getWeekContentStatus(1), 'pilot');
+  assert.equal(getWeekContentStatus(1), 'ready');
   assert.equal(getWeekContentStatus(5), 'draft');
   assert.equal(getWeekContentStatus(33), 'draft');
-  assert.equal(isReadyWeek(4), false);
+  assert.equal(isReadyWeek(4), true);
   assert.equal(isLearnerVisibleWeek(4), true);
   assert.equal(isLearnerVisibleWeek(5), false);
   assert.equal(lastLearnerVisibleWeek(), 4);
@@ -55,23 +55,20 @@ test('pilot and ready weeks are visible to learners; draft weeks are staff-only'
   assert.equal(canViewWeek('admin', 32), true);
 });
 
-test('the readiness audit reports gaps, pending dependencies, and stable IDs', () => {
+test('the readiness audit passes completed Weeks 1–4 and reports audio as pending', () => {
   const audit = auditWeekContent(data);
   assert.deepEqual(audit.errors, []);
-  assert.ok(audit.missing.length > 0);
-  assert.ok(audit.missing.some((entry) => entry.week === 1 && entry.section.includes('reason') && entry.itemId === 'VR-W1-adapt-1'));
+  assert.equal(audit.missing.filter(({ week }) => week <= 4).length, 0);
+  assert.ok(audit.missing.some((entry) => entry.week === 5 && entry.section === 'grammar sayIt' && entry.itemId === 'W5-grammar-sayit'));
   assert.equal(audit.pending.length, 4);
   assert.ok(audit.pending.some((entry) => entry.week === 1 && entry.section === 'natural-speed audio' && entry.itemId === 'W1-natural-audio' && entry.dependency === 'B4'));
-  assert.ok(audit.missing.some((entry) => entry.week === 2 && entry.section === 'Spanish collocation contrasts'));
-  assert.ok(audit.missing.some((entry) => entry.week === 5 && entry.section === 'grammar sayIt' && entry.itemId === 'W5-grammar-sayit'));
   assert.equal(hasReadyWeekFailures(audit), false);
   const report = formatWeekContentReport(audit, [{ label: 'existing-validator', ok: true }]);
-  assert.match(report, /Week 1 — pilot \(warning\)/);
+  assert.match(report, /Ready weeks: 4; missing checklist items \(failures\): 0/);
   assert.match(report, /Week 5 — draft \(warning\)/);
-  assert.match(report, /VR-W1-adapt-1/);
   assert.match(report, /existing-validator/);
   assert.match(report, /pending: B4/);
-  assert.match(report, /Pilot weeks: 4; missing checklist items \(warnings\):/);
+  assert.match(report, /Draft weeks: 28; missing checklist items \(warnings\):/);
 });
 
 test('non-perfect-tense grammar items are not required to have a form box', () => {
@@ -87,11 +84,12 @@ test('non-perfect-tense grammar items are not required to have a form box', () =
 test('pilot and draft gaps warn; ready gaps fail', () => {
   const fixture = structuredClone(data);
   const audit = auditWeekContent(fixture);
-  assert.ok(audit.missing.length > 0);
+  assert.ok(audit.missing.some(({ week }) => week >= 5));
   assert.equal(hasReadyWeekFailures(audit), false);
 
-  fixture.statuses.weeks[0].status = 'ready';
+  fixture.vocabReview.items.find((item) => item.id === 'VR-W1-adapt-1').reason = '';
   const readyAudit = auditWeekContent(fixture);
+  assert.ok(readyAudit.missing.some(({ week, itemId }) => week === 1 && itemId === 'VR-W1-adapt-1'));
   assert.equal(hasReadyWeekFailures(readyAudit), true);
 });
 

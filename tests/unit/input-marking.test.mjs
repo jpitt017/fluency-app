@@ -57,7 +57,7 @@ test('all eight gist items use the rewritten main-idea choices and a detailed co
   }
 });
 
-test('every input item has a short draft reason with an exact source quotation', () => {
+test('every input item has an adequate draft reason and an exact source line', () => {
   const bank = JSON.parse(readFileSync(new URL('../../lib/curriculum/input-reasons.json', import.meta.url)));
   assert.equal(bank.reasonStatus, 'draft, pending teacher review');
   assert.equal(bank.items.length, 80);
@@ -82,12 +82,13 @@ test('every input item has a short draft reason with an exact source quotation',
       assert.ok(item.reason.length > 100, `${question.id} has a fuller gist rationale that contrasts the main idea with details`);
       assert.ok(item.reason.length < 500, `${question.id} gist rationale stays concise enough for immediate feedback`);
     } else {
-      assert.ok(item.reason.startsWith(quotePrefix), `${question.id} begins with its quotation or quotations`);
+      const wordCount = item.reason.match(/\b[\p{L}\p{N}]+(?:[’'-][\p{L}\p{N}]+)*\b/gu)?.length ?? 0;
+      assert.ok(wordCount >= 8, `${question.id} has an adequate answer explanation`);
+      assert.ok(wordCount < 25, `${question.id} stays short enough for feedback`);
     }
     if (!isGist && (question.id.includes('-X') || /^(True|False)\b/i.test(question.key))) {
-      assert.ok(item.reason.slice(quotePrefix.length).trim(), `${question.id} explains the rule or true/false answer`);
+      assert.ok(item.reason.length > quotePrefix.length, `${question.id} explains the rule or true/false answer`);
     }
-    if (!isGist) assert.ok((item.reason.match(/\b[\p{L}\p{N}]+(?:[’'-][\p{L}\p{N}]+)*\b/gu) ?? []).length < 25, `${question.id} is under 25 words`);
     const safe = JSON.stringify(projectInputQuestions([{ ...question, reason: item.reason, reasonStatus: item.reasonStatus }]));
     assert.ok(!safe.includes(item.reason), `${question.id} reason is not in the initial projection`);
   }

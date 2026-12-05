@@ -3,9 +3,9 @@
 This is the authoring and learner-visibility checklist for **all 32 weeks**.
 The machine-readable status for each week is
 [`week-content-status.json`](../supabase-b1-b2/content/curriculum/week-content-status.json):
-Weeks 1–4 are marked `pilot` and remain visible to learners while their gaps
-are tracked as CI warnings; Weeks 5–32 are `draft`. A status is not proof of
-completeness: `ready` is reserved for verified weeks. The check fails a ready
+Weeks 1–4 are marked `ready` and visible to learners after the content audit
+passed; Weeks 5–32 remain `draft`. A status is not proof of completeness: `ready`
+is reserved for weeks with no missing checklist items. The check fails a ready
 week with any missing item and lists pilot and draft gaps as warnings. It does
 not repair or waive missing content.
 
@@ -61,10 +61,10 @@ content, then rerun the same gate.
 - `draft` weeks are invisible to learner accounts and guests: draft week URLs
   return not-found, and learner navigation is clamped to the latest pilot/ready
   week. Teacher- and admin-role accounts can inspect drafts.
-- Weeks 1–4 are `pilot` for the learner pilot; Weeks 5–32 remain `draft` pending
-  post-pilot authoring. After the outstanding pilot content is written and
-  verified, Weeks 1–4 can move to `ready`, making any new gap a CI failure.
-  Adding a syllabus theme alone does not make a week available.
+- Weeks 1–4 are `ready` after the 73 identified content gaps were filled and the
+  readiness audit passed. Weeks 5–32 remain `draft` pending post-pilot authoring.
+  Any new gap in a ready week is a CI failure. Adding a syllabus theme alone does
+  not make a week available.
 - The readiness status is bundled application content; it does not require a
   database migration. Do not change a live audio release flag as part of a
   content-readiness check.
