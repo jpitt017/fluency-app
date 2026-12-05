@@ -147,6 +147,7 @@ export default function SentenceBox({
             <>
               <p className="font-semibold">✓ Correct{feedback.withHelp ? ' with help' : ''}</p>
               <p>{feedback.answer || answer}</p>
+              {feedback.good && <p>{feedback.good}</p>}
               {feedback.note && <p className="text-stone-700">{feedback.note}</p>}
               {feedback.formBox && <FormBox formBox={feedback.formBox} />}
             </>
