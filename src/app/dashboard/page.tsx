@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { WeeklyPaceSelector } from '@/components/b1b2/DashboardControls';
 import WeekProgressList from '@/components/b1b2/WeekProgressList';
-import { loadDashboard, loadHeaderSummary, loadObservabilitySummary, loadReviewQueue } from '@/lib/b1b2/data';
+import { loadDashboard, loadHeaderSummary, loadObservabilitySummary, loadParticipleSecurity, loadReviewQueue } from '@/lib/b1b2/data';
 import AiUsageDisclosure from '@/components/b1b2/AiUsageDisclosure';
 import RefreshCurrentWeekOnVisit from '@/components/b1b2/RefreshCurrentWeekOnVisit';
 import { currentLearnerWeek } from '@/lib/curriculum/current-week';
@@ -28,8 +28,8 @@ export default async function DashboardPage({ searchParams }: DashboardProps) {
   ]);
   const weekNumber = !summary.signedIn && param ? learnerWeekFromParam(param) : currentWeek;
   if (data.userId) await ensureWeeklyPracticeSummary(weekNumber);
-  const [review, weekProgress] = await Promise.all([
-    loadReviewQueue(), loadWeekProgress(data.userId, weekNumber),
+  const [review, weekProgress, participleSecurity] = await Promise.all([
+    loadReviewQueue(), loadWeekProgress(data.userId, weekNumber), loadParticipleSecurity(),
   ]);
   const week = syllabus.weeks.find((item) => item.number === weekNumber);
   const staff = summary.role === 'teacher' || summary.role === 'admin';
@@ -57,6 +57,7 @@ export default async function DashboardPage({ searchParams }: DashboardProps) {
       <p className="mt-1 text-sm">
         {review.totalDue} cards due today · {review.reviewedToday} cards finished today
       </p>
+      <p className="mt-1 text-sm font-semibold" data-testid="dashboard-verb-forms">{participleSecurity}</p>
       <Link href="/review" className="mt-3 inline-block font-semibold text-indigo-700">Practise your mistakes →</Link>
     </section>
     <section className="rounded-2xl border border-stone-200 bg-white p-6">

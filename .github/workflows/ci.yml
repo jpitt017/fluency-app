@@ -93,6 +93,7 @@ jobs:
       - run: node --test tests/unit/week-practice-finish.test.mjs
       # Exercise the real finish route and reload against an in-memory database.
       - run: node --test tests/unit/week-practice-server.test.mjs
+      - run: node --test tests/unit/participle-practice.test.mjs
       # Fully answered practices get an idempotent Review summary on the next visit.
       - run: node --test tests/unit/week-practice-auto-finish.test.mjs
       # Browser position is scoped, validated, and safe when storage is blocked.

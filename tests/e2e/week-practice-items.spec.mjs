@@ -27,7 +27,7 @@ test('phone: grammar items, keyboard progress and unchanged See it/Use it', asyn
   await page.setViewportSize(phone);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/week/1');
-  const grammar = page.getByRole('region', { name: 'Grammar practice', exact: true });
+  const grammar = page.getByTestId('grammar-practice');
 
   // See it stays one screen: examples and all three meaning questions together.
   await expect(grammar.locator('p.whitespace-pre-line')).toBeVisible();
@@ -164,7 +164,7 @@ for (const week of [2, 3, 4]) {
     await page.setViewportSize(phone);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto(`/week/${week}`);
-    const grammar = page.getByRole('region', { name: 'Grammar practice', exact: true });
+    const grammar = page.getByTestId('grammar-practice');
     await step(grammar, 'Next').click();
     await assertPosition(grammar, 'Grammar Practise', 1, 11);
     await step(grammar, 'Next').click();
@@ -294,7 +294,7 @@ test('phone: adaptive grammar pages keep a pending rewrite when the branch chang
       await route.fulfill({ status: 200, json: { onTarget: true, good: 'Nice work.', corrected: 'A saved sentence.', tip: 'Keep going.', addedToReview: false } });
     });
     await page.goto('/week/1');
-    const grammar = page.getByRole('region', { name: 'Grammar practice', exact: true });
+    const grammar = page.getByTestId('grammar-practice');
     await step(grammar, 'Next').click();
     await step(grammar, 'Next').click();
     await tab(grammar, 4, 6).click();

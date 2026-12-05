@@ -19,7 +19,10 @@ for (const [motion, behavior] of [['no-preference', 'smooth'], ['reduce', 'insta
     });
     await page.goto('/week/1');
     expect(await page.evaluate(() => window.practiceScrolls)).toEqual([]);
-    const grammar = page.getByRole('region', { name: 'Grammar practice', exact: true });
+    const grammar = page.getByTestId('grammar-practice');
+    // Scroll assertions measure the task panel (the element the app scrolls
+    // into view), not the GrammarPractice component inside it.
+    const panel = page.locator('#grammar-practice');
 
     async function activate(button) {
       await button.focus();
@@ -35,13 +38,13 @@ for (const [motion, behavior] of [['no-preference', 'smooth'], ['reduce', 'insta
 
     await activate(grammar.getByRole('button', { name: 'Next step', exact: true }));
     await expect(grammar.getByRole('heading', { name: 'Step 2 of 5: Practise' })).toBeFocused();
-    await atTop(grammar);
+    await atTop(panel);
     expect(await lastScroll('grammar-practice')).toEqual({ id: 'grammar-practice', behavior, block: 'start' });
     await page.keyboard.press('Tab');
     await expect(grammar.getByRole('tab', { name: 'Go to item 1 of 11' })).toBeFocused();
     await activate(grammar.getByRole('button', { name: 'Previous step', exact: true }));
     await expect(grammar.getByRole('heading', { name: 'Step 1 of 5: See it' })).toBeFocused();
-    await atTop(grammar);
+    await atTop(panel);
     expect(await lastScroll('grammar-practice')).toEqual({ id: 'grammar-practice', behavior, block: 'start' });
   });
 

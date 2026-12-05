@@ -9,6 +9,7 @@ import {
   resolveMonthlyTtsCharLimit,
 } from './improved-tts-config.mjs';
 import { planQueue } from './review-queue.mjs';
+import { participleSecurityLabel } from '@/lib/curriculum/participle-practice.mjs';
 import { enrichErrorReviewCard, enrichVocabReviewCard } from '@/lib/curriculum/review-enrichment';
 import type {
   AiObservabilitySummary,
@@ -526,6 +527,37 @@ export async function loadReviewQueue(options: { ignoreCap?: boolean } = {}): Pr
       new: plan.newWaiting,
     },
   };
+}
+
+/**
+ * "Verb forms: X of 80 secure" for the dashboard. A verb is secure when its
+ * participle Review card is finished — right on the first review and again
+ * at the one-more check (or Easy after a right answer). Only per-verb
+ * participle cards count (normalized_key "participle:<base>").
+ *
+ * Rolling-deploy tolerant like the queue read: finished_at only exists on
+ * the 0070 schema, so on the older one the same finished state is read from
+ * `mastered`, which apply_review_grade sets together with it.
+ */
+export async function loadParticipleSecurity(): Promise<string> {
+  const supabase = await createServerSupabase();
+  if (!supabase) return participleSecurityLabel([]);
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return participleSecurityLabel([]);
+
+  const hasReviewSchedule = await reviewSchemaSupports0070(supabase);
+  const columns = hasReviewSchedule ? 'normalized_key, mastered, finished_at' : 'normalized_key, mastered';
+  const { data, error } = await supabase
+    .from('error_review_cards')
+    .select(columns as '*')
+    .eq('user_id', user.id)
+    .like('normalized_key', 'participle:%')
+    .limit(80);
+  if (error) {
+    console.error('participle security load failed:', error.message);
+    return participleSecurityLabel([]);
+  }
+  return participleSecurityLabel((data ?? []) as { normalized_key?: string | null; mastered?: boolean | null; finished_at?: string | null }[]);
 }
 
 export async function loadObservabilitySummary(days = 7): Promise<AiObservabilitySummary | null> {
