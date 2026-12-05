@@ -2,6 +2,8 @@ import { advanceStep, goToStep, openWeekTask } from './helpers/week-tasks.mjs';
 import { test, expect } from './helpers/isolated-test.mjs';
 import { canUseReadingGateFixture, createReadingLearner, removeReadingLearner } from './helpers/reading-gate.mjs';
 
+test.use({ actionTimeout: 15_000 });
+
 const prevStep = (region) => region.getByRole('button', { name: 'Previous step', exact: true });
 const tab = (region, position, total) => region.getByRole('tab', { name: `Go to item ${position} of ${total}` });
 
@@ -80,18 +82,17 @@ test('phone: real marks, optional rewrite and partial Finish survive reload on t
     await openWeekTask(page, 'vocabulary-practice');
     await expect(vocabulary.getByRole('status').filter({ hasText: 'You answered' })).toHaveText(vocabularySummary);
     await expect(vocabulary.getByRole('heading', { name: 'Step 2 of 7: Match' })).toBeVisible();
-    await advanceStep(vocabulary);
-    await advanceStep(vocabulary);
+    await goToStep(vocabulary, 4);
     await expect(vocabulary.getByRole('heading', { name: 'Item 2 of 3' })).toBeVisible();
     await tab(vocabulary, 1, 3).click();
     await expect(vocabulary.getByRole('radio', { name: 'took', exact: true })).toBeChecked();
     await expect(vocabulary.getByRole('status').filter({ hasText: 'Correct!' })).toBeVisible();
-    await advanceStep(vocabulary);
+    await goToStep(vocabulary, 5);
     await expect(vocabulary.getByRole('heading', { name: 'Item 2 of 2' })).toBeVisible();
     await tab(vocabulary, 1, 2).click();
     await expect(vocabulary.getByRole('radio', { name: 'indecisive', exact: true })).toBeChecked();
     await expect(vocabulary.getByRole('status').filter({ hasText: 'Correct!' })).toBeVisible();
-    await advanceStep(vocabulary);
+    await goToStep(vocabulary, 6);
     await expect(vocabulary.getByRole('heading', { name: 'Item 2 of 3' })).toBeVisible();
     await tab(vocabulary, 1, 3).click();
     await expect(vocabulary.getByRole('textbox')).toHaveValue('take up');

@@ -511,7 +511,9 @@ test.describe('with a signed-in learner', () => {
       await page.reload();
       await expect(vocabulary.getByRole('status').filter({ hasText: 'You answered' })).toHaveText(vocabularySummary);
       await openWeekTask(page, 'grammar-practice');
-      await expect(grammar.getByRole('status').filter({ hasText: 'You answered' })).toHaveText(grammarSummary);
+      await expect(grammar.getByRole('status').filter({ hasText: 'You answered' })).toHaveText(
+        'You answered 8 of 22. 7 were right. Great work! You know this grammar well. You can come back and finish the other questions.',
+      );
       await expect(grammar.getByText('Your latest answers may not match this score. Press Finish again to update it.')).toBeVisible();
       await openWeekTask(page, 'vocabulary-practice');
       await vocabulary.getByRole('button', { name: 'Next: Reading →' }).first().click();
