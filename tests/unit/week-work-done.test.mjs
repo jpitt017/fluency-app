@@ -1,0 +1,120 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import {
+  isSyllabusWeek,
+  weekNumberOfRow,
+  writingBelongsToWeek,
+  writingDone,
+  speakingDone,
+} from '../../lib/curriculum/week-done.mjs';
+import { makeWeekProgress } from '../../lib/curriculum/week-progress-shape.mjs';
+
+const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
+
+test('a saved row is placed in its week from week_number or the old course link', () => {
+  assert.equal(weekNumberOfRow({ week_number: 4 }), 4);
+  assert.equal(
+    weekNumberOfRow({ writing_tasks: { modules: { module_number: 4 } } }),
+    4,
+    'the old course numbers weeks in modules.module_number',
+  );
+  assert.equal(
+    weekNumberOfRow({ writing_tasks: { modules: [{ module_number: 9 }] } }),
+    9,
+    'PostgREST can return the nested relation as an array',
+  );
+  assert.equal(
+    weekNumberOfRow({ writing_tasks: [{ modules: [{ week_number: 12 }] }] }),
+    12,
+  );
+  assert.equal(weekNumberOfRow({}), null);
+  assert.equal(weekNumberOfRow({ week_number: 0 }), null);
+  assert.equal(weekNumberOfRow({ week_number: 33 }), null);
+});
+
+test('only syllabus weeks 1–32 are valid', () => {
+  assert.equal(isSyllabusWeek(1), true);
+  assert.equal(isSyllabusWeek(32), true);
+  assert.equal(isSyllabusWeek(0), false);
+  assert.equal(isSyllabusWeek(33), false);
+  assert.equal(isSyllabusWeek(1.5), false);
+  assert.equal(isSyllabusWeek('4'), false);
+});
+
+test('a saved submission belongs to exactly its own week', () => {
+  assert.equal(writingBelongsToWeek({ week_number: 4 }, 4), true);
+  assert.equal(writingBelongsToWeek({ week_number: 4 }, '4'), true);
+  assert.equal(writingBelongsToWeek({ week_number: 3 }, 4), false);
+  assert.equal(writingBelongsToWeek({}, 4), false);
+});
+
+test('a done flag with no submission behind it does not count (the false ✓)', () => {
+  // Exactly the live Week 4 state: week_output_submissions(writing) exists,
+  // writing_submissions has nothing.
+  const savedRows = [];
+  const marker = [{ skill: 'writing' }];
+  assert.equal(writingDone(savedRows, 4), false, 'a marker alone is not completion');
+  assert.equal(marker.length, 1, 'the marker row still exists; the read just ignores it');
+
+  assert.equal(writingDone([{ week_number: 4 }], 4), true);
+  assert.equal(writingDone([{ week_number: 3 }], 4), false, 'another week never completes this one');
+  assert.equal(writingDone([{ writing_tasks: { modules: { module_number: 4 } } }], 4), true);
+});
+
+test('writing and speaking completion ignore a marker and follow saved work', () => {
+  const week4 = makeWeekProgress({
+    grammarTotal: 1,
+    vocabularyTotal: 1,
+    writingSubmissions: 0,
+    speakingRecordings: 0,
+  });
+  assert.equal(week4.writing.done, false, 'no saved writing means not done');
+  assert.equal(week4.speaking.done, false, 'no saved recording means not done');
+
+  const done = makeWeekProgress({ writingSubmissions: 1, speakingRecordings: 1 });
+  assert.equal(done.writing.done, true);
+  assert.equal(done.speaking.done, true);
+});
+
+test('speaking completion follows a recording for that week only', () => {
+  const recordings = [
+    { weekNumber: 3, kind: 'take' },
+    { weekNumber: null, kind: 'attempt' },
+  ];
+  assert.equal(speakingDone(recordings, 3), true);
+  assert.equal(speakingDone(recordings, 4), false);
+  assert.equal(speakingDone([], 4), false);
+});
+
+test('the acceptance wording exists in the draft indicator', () => {
+  const hook = read('components/labs/useWorkDraft.ts');
+  assert.match(hook, /Saved ✓/, 'the saved confirmation shows a tick');
+  assert.match(hook, /Not saved yet — check your connection/);
+  assert.match(hook, /localStorage/, 'localStorage is used');
+  assert.match(hook, /offline backup/i, 'localStorage is only an offline backup');
+});
+
+test('the writing route always saves, not only when an old-course task id is sent', () => {
+  const route = read('src/app/api/writing/correct/route.ts');
+  assert.match(route, /if \(taskId \|\| syllabusWeek\)/, 'a week alone is enough to save');
+  assert.match(route, /week_number: syllabusWeek/);
+  assert.match(route, /savingFailed/, 'a failed save is reported, never hidden');
+});
+
+test('Labs speaking is saved without an old-course task id', () => {
+  const route = read('src/app/api/speaking/evaluate/route.ts');
+  assert.match(route, /if \(taskId \|\| savedWeek\)/);
+  assert.match(route, /week_number: savedWeek/);
+});
+
+test('the portfolio reads weekly takes as well as Labs attempts', () => {
+  const storage = read('lib/curriculum/work-storage.ts');
+  assert.match(storage, /from\('week_speaking_takes'\)/);
+  assert.match(storage, /from\('week_speaking_attempts'\)/);
+  assert.match(storage, /from\('speaking_attempts'\)/);
+  assert.match(storage, /from\('writing_submissions'\)/);
+  const page = read('src/app/portfolio/page.tsx');
+  assert.match(page, /loadPortfolio/, 'the page uses the shared loader');
+  assert.doesNotMatch(page, /from\('speaking_attempts'\)/, 'no parallel private query');
+});

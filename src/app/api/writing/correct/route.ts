@@ -17,6 +17,8 @@ import { providerFailureResponse } from '@/lib/b1b2/provider-failure-response';
 import { loadLearnerWeek, type LearnerWeek } from '@/lib/curriculum/learner-week';
 import { getWeek } from '@/lib/curriculum/syllabus';
 import { recordWeekSubmission } from '@/lib/curriculum/week-models';
+import { saveDraft } from '@/lib/curriculum/work-storage';
+import { isSyllabusWeek } from '@/lib/curriculum/week-done.mjs';
 import { sanitizeLearnerText, wrapLearnerSubmission } from '@/lib/b1b2/prompt-guard';
 
 const ENDPOINT = '/api/writing/correct';
@@ -67,6 +69,8 @@ interface WritingCorrectBody {
   lessonId?: string;
   revisedFrom?: string;
   variety?: 'British' | 'American' | 'International';
+  /** 'week' or 'labs'; defaults to 'week' when a week number is present. */
+  source?: 'week' | 'labs' | 'lesson';
 }
 
 export async function POST(req: NextRequest) {
@@ -215,9 +219,19 @@ ${wrapLearnerSubmission(text)}`;
     const wordCount = validated.wordCount;
     let submissionId: string | null = null;
     let newBadges: string[] = [];
+    let savingFailed = false;
 
     if (supabase && guard.userId) {
-      if (taskId) {
+      // Always keep the learner's work. Before 0090 this branch only ran when
+      // the request carried an old-course `task_id`, which no week page ever
+      // sent, so a finished weekly task left nothing behind. The row now also
+      // carries `week_number`/`source` (0090), and the task_id fallback below
+      // keeps the old course working.
+      const syllabusWeek = isSyllabusWeek(weekNumber) ? weekNumber : null;
+      const insertSource = body.source === 'labs' || body.source === 'lesson' || body.source === 'week'
+        ? body.source
+        : syllabusWeek ? 'week' : null;
+      if (taskId || syllabusWeek) {
         const revisedFromUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
           revisedFrom,
         )
@@ -227,7 +241,8 @@ ${wrapLearnerSubmission(text)}`;
           .from('writing_submissions')
           .insert({
             user_id: guard.userId,
-            task_id: taskId,
+            ...(taskId ? { task_id: taskId } : {}),
+            ...(syllabusWeek ? { week_number: syllabusWeek, source: insertSource } : {}),
             lesson_id: lessonId || null,
             revised_from: revisedFromUuid,
             body: text,
@@ -263,6 +278,18 @@ ${wrapLearnerSubmission(text)}`;
           if (Array.isArray(badgeCodes)) {
             newBadges = badgeCodes.filter((c): c is string => typeof c === 'string');
           }
+          // The text is now a submitted version, so the working draft has done
+          // its job. Failure here is harmless: the draft would simply be shown
+          // again and re-checked.
+          await saveDraft(supabase, guard.userId, {
+            source: insertSource === 'labs' || insertSource === 'lesson' ? insertSource : 'week',
+            weekNumber: syllabusWeek,
+          }, '', []);
+        } else if (insertError) {
+          // Saving failed (a missing 0090 column on the old schema, a network
+          // blip). Say so plainly instead of silently dropping the work.
+          console.error('[writing] Could not save the submission:', insertError.message);
+          savingFailed = true;
         }
       }
 
@@ -292,6 +319,8 @@ ${wrapLearnerSubmission(text)}`;
         modelAnswer,
         weekRecorded: weekTask ? Boolean(modelAnswer) : null,
         submissionId,
+        saved: Boolean(submissionId) || !guard.userId,
+        savingFailed,
         corrected: validated.corrected,
         feedback: validated.feedback,
         notes: validated.notes,

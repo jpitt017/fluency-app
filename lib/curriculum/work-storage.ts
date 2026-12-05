@@ -1,0 +1,458 @@
+import 'server-only';
+import type { SupabaseClient } from '@supabase/supabase-js';
+import { isMissingColumn } from '@/lib/b1b2/schema-compat.mjs';
+
+/**
+ * Where a learner's week and Labs work is kept.
+ *
+ * Before 0090 the app kept the weekly writing task in React state only: the
+ * feedback route inserted a `writing_submissions` row only when the request
+ * carried an old-course `task_id`, which no week page ever sent. Labs speaking
+ * had the same hole. So a learner could finish Week 4 on a phone, sign out, and
+ * find nothing — not on the week page, not in `/portfolio` — because the server
+ * had never been given the text or the recording.
+ *
+ * Everything here reads and writes the learner's own rows through their
+ * authenticated client, so RLS is the boundary: own rows only, plus the
+ * staff-read policies that already exist on these tables and on the private
+ * `speaking-recordings` bucket. Recordings are never made public.
+ *
+ * The 0090 columns and the `writing_drafts` table may not exist yet while the
+ * migration rolls out (and while CI runs the app against the old schema). Every
+ * call therefore tolerates a missing column/table through `isMissingColumn`,
+ * and reports `supported: false` so the UI can say "not saved on the server
+ * yet" instead of pretending or throwing.
+ */
+
+export type WorkSource = 'week' | 'labs' | 'lesson';
+
+export type DraftKey = { source: WorkSource | 'free'; weekNumber: number | null };
+
+export type SavedDraft = {
+  text: string;
+  planNotes: string[];
+  updatedAt: string;
+};
+
+export type WorkSupport = {
+  /** The 0090 draft table and columns are present. */
+  drafts: boolean;
+  /** `writing_submissions`/`speaking_attempts` accept a week without a task. */
+  weekColumns: boolean;
+};
+
+const DRAFT_COLUMN_ERROR = ['42703', 'PGRST204', '42P01', 'PGRST205'];
+
+function isMissingRelation(error: unknown): boolean {
+  if (!error) return false;
+  const code = String((error as { code?: unknown }).code ?? '');
+  if (DRAFT_COLUMN_ERROR.includes(code)) return true;
+  if (isMissingColumn(error as never)) return true;
+  const message = String((error as { message?: unknown }).message ?? '');
+  return /relation .* does not exist|could not find the table|schema cache/i.test(message);
+}
+
+/** Map a source to the draft table's stored value ('free' is an empty string). */
+export function draftSourceValue(source: DraftKey['source']): string {
+  return source === 'free' ? '' : source;
+}
+
+export function isDraftSource(value: unknown): value is DraftKey['source'] {
+  return value === 'week' || value === 'labs' || value === 'lesson' || value === 'free';
+}
+
+/**
+ * Best-effort support probe. A positive answer is cached per process for the
+ * life of the deployment, because the migration never removes these objects; a
+ * negative answer is not cached, so a database migrated mid-flight is picked up
+ * on the next call rather than needing every instance rebuilt.
+ */
+let draftsConfirmed = false;
+
+export function resetWorkSupportProbe() {
+  draftsConfirmed = false;
+}
+
+export async function workSupport(client: SupabaseClient | null): Promise<WorkSupport> {
+  if (!client) return { drafts: false, weekColumns: false };
+  if (draftsConfirmed) return { drafts: true, weekColumns: true };
+  const { error } = await client.from('writing_drafts').select('user_id').limit(1);
+  if (isMissingRelation(error)) return { drafts: false, weekColumns: false };
+  // Any other error (RLS, network) means the table exists; do not fall back.
+  draftsConfirmed = true;
+  return { drafts: true, weekColumns: true };
+}
+
+/* -------------------------------------------------------------------------- */
+/* Drafts                                                                     */
+/* -------------------------------------------------------------------------- */
+
+export async function loadDraft(
+  client: SupabaseClient | null,
+  userId: string | null,
+  key: DraftKey,
+): Promise<SavedDraft | null> {
+  if (!client || !userId) return null;
+  try {
+    let query = client
+      .from('writing_drafts')
+      .select('text,plan_notes,updated_at')
+      .eq('user_id', userId)
+      .eq('source', draftSourceValue(key.source));
+    query = key.weekNumber === null
+      ? query.is('week_number', null)
+      : query.eq('week_number', key.weekNumber);
+    const { data, error } = await query.maybeSingle();
+    if (error) {
+      if (!isMissingRelation(error)) {
+        console.error('[work-storage] Could not load the draft:', error.message);
+      }
+      return null;
+    }
+    if (!data) return null;
+    const planNotes = Array.isArray(data.plan_notes)
+      ? (data.plan_notes as unknown[]).filter((note): note is string => typeof note === 'string')
+      : [];
+    return {
+      text: typeof data.text === 'string' ? data.text : '',
+      planNotes,
+      updatedAt: typeof data.updated_at === 'string' ? data.updated_at : new Date(0).toISOString(),
+    };
+  } catch (error) {
+    console.error('[work-storage] Could not load the draft:', error);
+    return null;
+  }
+}
+
+export type SaveDraftResult =
+  | { ok: true; updatedAt: string }
+  | { ok: false; reason: 'unsupported' | 'signed-out' | 'failed' };
+
+/**
+ * Upsert one draft. The caller decides when to call this (debounced autosave,
+ * sign-out flush, reconnect sync); this function never throws, so a failed save
+ * can be shown as "Not saved yet — check your connection" and retried.
+ */
+export async function saveDraft(
+  client: SupabaseClient | null,
+  userId: string | null,
+  key: DraftKey,
+  text: string,
+  planNotes: string[] = [],
+): Promise<SaveDraftResult> {
+  if (!client || !userId) return { ok: false, reason: 'signed-out' };
+  const row = {
+    user_id: userId,
+    source: draftSourceValue(key.source),
+    week_number: key.weekNumber,
+    text,
+    plan_notes: planNotes.filter((note) => typeof note === 'string').slice(0, 4),
+    updated_at: new Date().toISOString(),
+  };
+  try {
+    // Upsert needs a conflict target; the two partial unique indexes cannot be
+    // named by PostgREST, so write explicitly: update first, insert if absent.
+    let update = client
+      .from('writing_drafts')
+      .update({ text: row.text, plan_notes: row.plan_notes, updated_at: row.updated_at })
+      .eq('user_id', userId)
+      .eq('source', row.source);
+    update = key.weekNumber === null
+      ? update.is('week_number', null)
+      : update.eq('week_number', key.weekNumber);
+    const { data: updated, error: updateError } = await update.select('updated_at');
+    if (updateError && !isMissingRelation(updateError)) {
+      console.error('[work-storage] Could not update the draft:', updateError.message);
+      return { ok: false, reason: 'failed' };
+    }
+    if (updateError && isMissingRelation(updateError)) return { ok: false, reason: 'unsupported' };
+    if (Array.isArray(updated) && updated.length > 0) {
+      return { ok: true, updatedAt: row.updated_at };
+    }
+    const { error: insertError } = await client.from('writing_drafts').insert(row);
+    if (insertError) {
+      if (isMissingRelation(insertError)) return { ok: false, reason: 'unsupported' };
+      // A concurrent tab inserted first: retry the update once.
+      let retry = client
+        .from('writing_drafts')
+        .update({ text: row.text, plan_notes: row.plan_notes, updated_at: row.updated_at })
+        .eq('user_id', userId)
+        .eq('source', row.source);
+      retry = key.weekNumber === null
+        ? retry.is('week_number', null)
+        : retry.eq('week_number', key.weekNumber);
+      const { error: retryError } = await retry;
+      if (retryError) {
+        console.error('[work-storage] Could not save the draft:', retryError.message);
+        return { ok: false, reason: 'failed' };
+      }
+    }
+    return { ok: true, updatedAt: row.updated_at };
+  } catch (error) {
+    console.error('[work-storage] Could not save the draft:', error);
+    return { ok: false, reason: 'failed' };
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Submitted writing                                                          */
+/* -------------------------------------------------------------------------- */
+
+export type SavedWriting = {
+  id: string;
+  body: string;
+  wordCount: number;
+  weekNumber: number | null;
+  source: string | null;
+  feedback: Record<string, unknown>;
+  createdAt: string;
+  evaluatedAt: string | null;
+};
+
+function toSavedWriting(row: Record<string, unknown>): SavedWriting {
+  return {
+    id: String(row.id),
+    body: typeof row.body === 'string' ? row.body : '',
+    wordCount: typeof row.word_count === 'number' ? row.word_count : 0,
+    weekNumber: typeof row.week_number === 'number' ? row.week_number : null,
+    source: typeof row.source === 'string' ? row.source : null,
+    feedback: (row.feedback && typeof row.feedback === 'object'
+      ? row.feedback
+      : {}) as Record<string, unknown>,
+    createdAt: typeof row.created_at === 'string' ? row.created_at : new Date(0).toISOString(),
+    evaluatedAt: typeof row.evaluated_at === 'string' ? row.evaluated_at : null,
+  };
+}
+
+/** Every submitted writing for one learner, newest first, across all weeks and Labs. */
+export async function loadWritings(
+  client: SupabaseClient | null,
+  userId: string | null,
+  options: { weekNumber?: number; limit?: number } = {},
+): Promise<SavedWriting[]> {
+  if (!client || !userId) return [];
+  const limit = Math.min(Math.max(options.limit ?? 100, 1), 200);
+  try {
+    let query = client
+      .from('writing_submissions')
+      .select('id,body,word_count,week_number,source,feedback,created_at,evaluated_at')
+      .eq('user_id', userId)
+      .eq('status', 'evaluated')
+      .order('created_at', { ascending: false })
+      .limit(limit);
+    if (typeof options.weekNumber === 'number') query = query.eq('week_number', options.weekNumber);
+    const { data, error } = await query;
+    if (error) {
+      if (isMissingColumn(error)) {
+        // Old schema: no week_number/source. Show what the account has and let
+        // the caller match the week by the submission's own task linkage.
+        const legacy = await client
+          .from('writing_submissions')
+          .select('id,body,word_count,feedback,created_at,evaluated_at')
+          .eq('user_id', userId)
+          .eq('status', 'evaluated')
+          .order('created_at', { ascending: false })
+          .limit(limit);
+        if (legacy.error) return [];
+        return (legacy.data ?? []).map((row) => toSavedWriting(row as Record<string, unknown>));
+      }
+      console.error('[work-storage] Could not load writing:', error.message);
+      return [];
+    }
+    return (data ?? []).map((row) => toSavedWriting(row as Record<string, unknown>));
+  } catch (error) {
+    console.error('[work-storage] Could not load writing:', error);
+    return [];
+  }
+}
+
+/**
+ * The week page's "done" state for writing.
+ *
+ * A `week_output_submissions` row is only a completion *marker*; before 0090 it
+ * could be written without any saved work behind it (which is exactly how a
+ * finished Week 4 read as done with nothing to show). It now counts only when a
+ * submitted writing row exists for that week. Nothing is deleted or rewritten —
+ * the stale marker simply stops being believed.
+ */
+export async function writingDoneForWeek(
+  client: SupabaseClient | null,
+  userId: string | null,
+  weekNumber: number,
+  saved?: SavedWriting[],
+): Promise<boolean> {
+  if (!client || !userId) return false;
+  const writings = saved ?? (await loadWritings(client, userId, { weekNumber }));
+  return writings.some((item) => item.weekNumber === weekNumber);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Speaking                                                                   */
+/* -------------------------------------------------------------------------- */
+
+export type SavedRecording = {
+  /** App route that authorises playback and mints a short-lived signed URL. */
+  recordingUrl: string;
+  weekNumber: number | null;
+  source: string;
+  kind: 'take' | 'attempt';
+  takeKind: string | null;
+  transcript: string | null;
+  feedback: Record<string, unknown> | null;
+  createdAt: string;
+};
+
+type TakeRow = {
+  id: string;
+  week_number: number;
+  kind: string;
+  status: string;
+  transcript: string | null;
+  feedback: Record<string, unknown> | null;
+  created_at: string;
+};
+
+/**
+ * Every recording (and its feedback) this learner owns: weekly takes from the
+ * week pages and legacy weekly attempts, plus Labs attempts. The URLs are app
+ * routes, never raw Storage keys, and each route re-checks ownership and staff
+ * status before signing anything — `/api/week/speaking/take/[id]` for weekly
+ * takes, `/api/checkpoints/recording/[id]` for Labs attempts.
+ */
+export async function loadRecordings(
+  client: SupabaseClient | null,
+  userId: string | null,
+  options: { weekNumber?: number; limit?: number } = {},
+): Promise<SavedRecording[]> {
+  if (!client || !userId) return [];
+  const limit = Math.min(Math.max(options.limit ?? 100, 1), 200);
+  const out: SavedRecording[] = [];
+  try {
+    let takes = client
+      .from('week_speaking_takes')
+      .select('id,week_number,kind,status,transcript,feedback,created_at')
+      .eq('user_id', userId)
+      .in('status', ['ready', 'checking', 'checked'])
+      .order('created_at', { ascending: false })
+      .limit(limit);
+    if (typeof options.weekNumber === 'number') takes = takes.eq('week_number', options.weekNumber);
+    const { data: takeRows, error: takeError } = await takes;
+    if (takeError) {
+      if (!isMissingRelation(takeError)) {
+        console.error('[work-storage] Could not load weekly recordings:', takeError.message);
+      }
+    } else {
+      for (const row of (takeRows ?? []) as unknown as TakeRow[]) {
+        out.push({
+          recordingUrl: `/api/week/speaking/take/${row.id}`,
+          weekNumber: Number(row.week_number),
+          source: 'week',
+          kind: 'take',
+          takeKind: row.kind,
+          transcript: row.transcript,
+          feedback: row.feedback,
+          createdAt: row.created_at,
+        });
+      }
+    }
+
+    // Legacy weekly attempts (0060) keep only two paths; include them so an
+    // older take is not lost from the portfolio after 0080.
+    let legacy = client
+      .from('week_speaking_attempts')
+      .select('id,week_number,first_recording_path,first_transcript,first_feedback,second_recording_path,created_at')
+      .eq('user_id', userId)
+      .order('created_at', { ascending: false })
+      .limit(limit);
+    if (typeof options.weekNumber === 'number') legacy = legacy.eq('week_number', options.weekNumber);
+    const { data: legacyRows, error: legacyError } = await legacy;
+    if (!legacyError) {
+      for (const row of legacyRows ?? []) {
+        const take = row as Record<string, unknown>;
+        const createdAt = typeof take.created_at === 'string' ? take.created_at : new Date(0).toISOString();
+        if (typeof take.first_recording_path === 'string' && take.first_recording_path) {
+          out.push({
+            recordingUrl: `/api/week/speaking/recording/${String(take.id)}/first`,
+            weekNumber: typeof take.week_number === 'number' ? take.week_number : null,
+            source: 'week',
+            kind: 'attempt',
+            takeKind: 'first',
+            transcript: typeof take.first_transcript === 'string' ? take.first_transcript : null,
+            feedback: (take.first_feedback && typeof take.first_feedback === 'object'
+              ? take.first_feedback
+              : null) as Record<string, unknown> | null,
+            createdAt,
+          });
+        }
+        if (typeof take.second_recording_path === 'string' && take.second_recording_path) {
+          out.push({
+            recordingUrl: `/api/week/speaking/recording/${String(take.id)}/second`,
+            weekNumber: typeof take.week_number === 'number' ? take.week_number : null,
+            source: 'week',
+            kind: 'attempt',
+            takeKind: 'second',
+            transcript: null,
+            feedback: null,
+            createdAt,
+          });
+        }
+      }
+    }
+
+    // Labs attempts. Their audio path is request-local, so only a row whose
+    // path is under this learner's own Storage prefix can be played back.
+    let labs = client
+      .from('speaking_attempts')
+      .select('id,transcript,feedback,audio_path,created_at,week_number,source')
+      .eq('user_id', userId)
+      .order('created_at', { ascending: false })
+      .limit(limit);
+    if (typeof options.weekNumber === 'number') labs = labs.eq('week_number', options.weekNumber);
+    const { data: labRows, error: labError } = await labs;
+    if (!labError) {
+      for (const row of labRows ?? []) {
+        const attempt = row as Record<string, unknown>;
+        const audioPath = typeof attempt.audio_path === 'string' ? attempt.audio_path : '';
+        out.push({
+          recordingUrl: audioPath.startsWith(`${userId}/`)
+            ? `/api/checkpoints/recording/${String(attempt.id)}`
+            : '',
+          weekNumber: typeof attempt.week_number === 'number' ? attempt.week_number : null,
+          source: typeof attempt.source === 'string' && attempt.source ? attempt.source : 'labs',
+          kind: 'attempt',
+          takeKind: null,
+          transcript: typeof attempt.transcript === 'string' ? attempt.transcript : null,
+          feedback: (attempt.feedback && typeof attempt.feedback === 'object'
+            ? attempt.feedback
+            : null) as Record<string, unknown> | null,
+          createdAt: typeof attempt.created_at === 'string' ? attempt.created_at : new Date(0).toISOString(),
+        });
+      }
+    }
+  } catch (error) {
+    console.error('[work-storage] Could not load recordings:', error);
+  }
+  return out.sort((a, b) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0)).slice(0, limit);
+}
+
+/**
+ * The week page's "done" state for speaking: a kept recording for that week, as
+ * before, plus a 0090-era Labs attempt for the week. A completion marker with no
+ * recording behind it does not count.
+ */
+export function speakingDoneForWeek(recordings: SavedRecording[], weekNumber: number): boolean {
+  return recordings.some((item) => item.weekNumber === weekNumber);
+}
+
+/** Everything the portfolio needs, in one round trip per table. */
+export async function loadPortfolio(
+  client: SupabaseClient | null,
+  userId: string | null,
+  limit = 100,
+): Promise<{ writing: SavedWriting[]; recordings: SavedRecording[] }> {
+  const [writing, recordings] = await Promise.all([
+    loadWritings(client, userId, { limit }),
+    loadRecordings(client, userId, { limit }),
+  ]);
+  return { writing, recordings };
+}
