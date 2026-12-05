@@ -57,7 +57,7 @@ test('phone: step menu, missed-question note, touch targets, and sticky-header-c
 
   // "Go to question 1" jumps straight back to item 1.
   await missedNote.getByRole('button', { name: 'Go to question 1' }).click();
-  await expect(grammar.getByRole('tab', { name: /1/, selected: true })).toBeVisible();
+  await expect(grammar.getByRole('tab', { name: 'Go to item 1 of 11', selected: true })).toBeVisible();
 
   // "Continue anyway" advances to Step 3.
   await advanceStep(grammar);
