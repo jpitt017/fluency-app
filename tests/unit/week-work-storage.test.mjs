@@ -230,3 +230,23 @@ test('signed-out reads return nothing rather than querying', async () => {
   assert.deepEqual(await storage.loadRecordings(null, null), []);
   assert.equal(await storage.writingDoneForWeek(null, null, 4), false);
 });
+
+/**
+ * The indicator has one job: never claim a save that has not happened. It lives
+ * here because it is the same promise as the storage layer, and it is asserted
+ * from source because the hook imports React.
+ */
+test('the save label only says Saved when the server has the words', () => {
+  const source = readFileSync(new URL('../../components/labs/useWorkDraft.ts', import.meta.url), 'utf8');
+  const label = source.slice(source.indexOf('export function saveLabel'));
+
+  assert.match(label, /'Saving…'/);
+  assert.match(label, /Not saved yet — check your connection/);
+  assert.match(label, /Not saved — sign in to keep this on your other devices/);
+  assert.match(label, /Saved ✓ \(\$\{hh\}:\$\{mm\}\)/);
+  // A signed-in learner with no saved draft starts idle, not 'saved': the first
+  // paint must not show a tick before any request has succeeded.
+  assert.match(source, /signedIn \? \(initialDraft \? 'saved' : 'idle'\) : 'signed-out'/);
+  // A failed request is reported, never swallowed into a success state.
+  assert.doesNotMatch(label, /if \(state === 'saved'\)[\s\S]{0,120}offline/);
+});

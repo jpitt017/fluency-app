@@ -104,7 +104,13 @@ export function useWorkDraft({
     const restored = pickNewestDraft(initialDraft, readLocalDraft(focus, weekNumber));
     return restored.planNotes;
   });
-  const [state, setState] = useState<SaveState>(signedIn ? 'saved' : 'signed-out');
+  // "Saved ✓" must mean the server has it, so a signed-in learner with no saved
+  // draft yet starts at 'idle' ("Not saved yet — check your connection") rather
+  // than claiming a save that has not happened. A draft the server already
+  // loaded is genuinely saved.
+  const [state, setState] = useState<SaveState>(
+    signedIn ? (initialDraft ? 'saved' : 'idle') : 'signed-out',
+  );
   const [savedAt, setSavedAt] = useState<string | null>(initialDraft?.updatedAt ?? null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const latest = useRef({ text, planNotes });
