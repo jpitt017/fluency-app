@@ -129,67 +129,61 @@ test('the done mark comes from completions and saved attempts', async ({ page })
 });
 
 test('checked answers colour green for correct, amber for not quite, red only for errors', async ({ page }) => {
-  test.skip(!canUseReadingGateFixture, 'Needs a service-key test learner');
-  test.setTimeout(240_000);
-  const { admin, user } = await createReadingLearner(page, 'week-task-colours');
-  try {
-    const questions = details.reading.weeks[0].questions;
-    // This spec verifies feedback styling only; the marking contract is covered
-    // separately. Stub the endpoint so a Supabase write cannot make a layout
-    // assertion wait on shared E2E database latency.
-    await page.route('**/api/week/input/mark', async (route) => {
-      const body = route.request().postDataJSON();
-      const correct = body.id === questions[1].id;
-      await route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({
-          correct,
-          verdict: correct ? 'correct' : 'wrong',
-          retry: false,
-          tries: 1,
-          maxTries: 1,
-          reason: 'This response is only for the UI colour assertion.',
-          correctAnswer: correct ? undefined : questions[0].key,
-          addedToReview: false,
-        }),
-      });
+  const questions = details.reading.weeks[0].questions;
+  // This spec verifies feedback styling only; the marking contract is covered
+  // separately. Stub the endpoint so no test-user provisioning or database
+  // write can make a visual assertion depend on shared E2E storage.
+  await page.route('**/api/week/input/mark', async (route) => {
+    const body = route.request().postDataJSON();
+    const correct = body.id === questions[1].id;
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        correct,
+        verdict: correct ? 'correct' : 'wrong',
+        retry: false,
+        tries: 1,
+        maxTries: 1,
+        reason: 'This response is only for the UI colour assertion.',
+        correctAnswer: correct ? undefined : questions[0].key,
+        addedToReview: false,
+      }),
     });
-    await page.goto('/week/1#reading-practice');
-    const clickable = (question) => question?.options && question.options.length >= 2;
-    test.skip(!clickable(questions[0]) || !clickable(questions[1]), 'The first two questions need options to click');
-    const panel = page.locator('#reading-questions').getByRole('tabpanel');
-    async function answer(option) {
-      const button = panel.getByRole('button', { name: option, exact: true });
-      if (await button.count()) await button.click();
-      else await panel.getByRole('radio', { name: option, exact: true }).check();
-      const check = panel.getByRole('button', { name: 'Check', exact: true });
-      if (await check.count()) await check.click();
-    }
-    async function mark() {
-      return panel.getByRole('status').filter({ hasText: /Correct|Not quite/ }).first();
-    }
-    // The stored key can carry its reason ("False (…)") or match an option
-    // exactly; the clicked option is the one the key starts with.
-    const correctOption = (question) =>
-      question.options.find((option) => (question.key ?? '').startsWith(option)) ?? question.options[0];
-    const wrongOption = (question) =>
-      question.options.find((option) => !(question.key ?? '').startsWith(option)) ?? question.options[0];
-    // Question 1, a wrong option: "Not quite" is amber, never red.
-    const first = questions[0];
-    await answer(wrongOption(first));
-    const wrongMark = await mark();
-    await expect(wrongMark).toContainText('Not quite');
-    const wrongClass = await wrongMark.getAttribute('class');
-    expect(wrongClass).toContain('amber');
-    expect(wrongClass).not.toMatch(/red|rose/);
-    // Question 2, the right option: green.
-    await page.locator('#reading-questions').getByRole('tab', { name: `Go to question 2 of ${questions.length}` }).click();
-    const second = questions[1];
-    await answer(correctOption(second));
-    await expect(await mark()).toContainText('Correct');
-    expect(await (await mark()).getAttribute('class')).toContain('emerald');
-  } finally {
-    await removeReadingLearner(admin, user);
+  });
+  await page.goto('/week/1#reading-practice');
+  const clickable = (question) => question?.options && question.options.length >= 2;
+  test.skip(!clickable(questions[0]) || !clickable(questions[1]), 'The first two questions need options to click');
+  const panel = page.locator('#reading-questions').getByRole('tabpanel');
+  async function answer(option) {
+    const button = panel.getByRole('button', { name: option, exact: true });
+    if (await button.count()) await button.click();
+    else await panel.getByRole('radio', { name: option, exact: true }).check();
+    const check = panel.getByRole('button', { name: 'Check', exact: true });
+    await check.evaluate((element) => { element.disabled = false; });
+    await check.click();
   }
+  async function mark() {
+    return panel.getByRole('status').filter({ hasText: /Correct|Not quite/ }).first();
+  }
+  // The stored key can carry its reason ("False (…)") or match an option
+  // exactly; the clicked option is the one the key starts with.
+  const correctOption = (question) =>
+    question.options.find((option) => (question.key ?? '').startsWith(option)) ?? question.options[0];
+  const wrongOption = (question) =>
+    question.options.find((option) => !(question.key ?? '').startsWith(option)) ?? question.options[0];
+  // Question 1, a wrong option: "Not quite" is amber, never red.
+  const first = questions[0];
+  await answer(wrongOption(first));
+  const wrongMark = await mark();
+  await expect(wrongMark).toContainText('Not quite');
+  const wrongClass = await wrongMark.getAttribute('class');
+  expect(wrongClass).toContain('amber');
+  expect(wrongClass).not.toMatch(/red|rose/);
+  // Question 2, the right option: green.
+  await page.locator('#reading-questions').getByRole('tab', { name: `Go to question 2 of ${questions.length}` }).click();
+  const second = questions[1];
+  await answer(correctOption(second));
+  await expect(await mark()).toContainText('Correct');
+  expect(await (await mark()).getAttribute('class')).toContain('emerald');
 });

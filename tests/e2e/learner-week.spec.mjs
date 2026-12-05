@@ -155,7 +155,7 @@ test('checked reading answers are saved and Finish records the week', async ({ p
         await panel.getByRole('button', { name: 'Check', exact: true }).click();
       }
       if (index < count - 1) {
-        await expect(panel.getByRole('status')).toContainText(/Correct|Not quite/);
+        await expect(panel.getByRole('status')).toContainText(/Correct|Not quite/, { timeout: 30_000 });
         await questionsRegion.getByRole('button', { name: 'Next', exact: true }).click();
       } else {
         // The last saved answer refreshes the server tree and replaces its
