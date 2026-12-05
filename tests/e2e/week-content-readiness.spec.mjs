@@ -25,8 +25,10 @@ test('draft week pages, Review and Labs are hidden from learners but available t
 
     const teacherRole = await admin.from('profiles').update({ role: 'teacher' }).eq('id', user.id).select('id').single();
     if (teacherRole.error) throw teacherRole.error;
-    const teacherWeek = await page.goto('/week/5');
-    expect(teacherWeek?.status()).toBe(404);
+    for (const path of ['/week/5', '/labs?week=5', '/review?week=5']) {
+      const response = await page.goto(path);
+      expect(response?.status(), `teacher should be able to inspect ${path}`).toBe(200);
+    }
 
     const promoted = await admin.from('profiles').update({ role: 'admin' }).eq('id', user.id).select('id').single();
     if (promoted.error) throw promoted.error;

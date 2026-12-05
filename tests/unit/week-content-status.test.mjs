@@ -44,11 +44,11 @@ const data = {
   assert.equal(clampToReadyWeek(2), 2);
 });
 
-test('only ready weeks are visible to learners; admin role alone may inspect drafts', () => {
+test('only ready weeks are visible to learners; teacher and admin roles may inspect drafts', () => {
   assert.equal(canViewWeek('learner', 4), true);
   assert.equal(canViewWeek('learner', 5), false);
   assert.equal(canViewWeek(null, 5), false);
-  assert.equal(canViewWeek('teacher', 5), false);
+  assert.equal(canViewWeek('teacher', 5), true);
   assert.equal(canViewWeek('admin', 32), true);
 });
 

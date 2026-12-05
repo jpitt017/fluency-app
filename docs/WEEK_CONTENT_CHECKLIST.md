@@ -57,9 +57,9 @@ content, then rerun the same gate.
 - `ready` is the only status learner routes may display. It is also the only
   status used for learner-facing dashboard selection, Review week context, and
   week-specific Labs.
-- `draft` weeks are invisible to learner accounts, guests, and teacher-role
-  accounts: draft week URLs return not-found, and a learner's current week is
-  clamped to the latest ready week. Only admin-role accounts can inspect drafts.
+- `draft` weeks are invisible to learner accounts and guests: draft week URLs
+  return not-found, and a learner's current week is clamped to the latest ready
+  week. Teacher- and admin-role accounts can inspect drafts.
 - Weeks 5–32 remain explicitly `draft` until their content is authored and this
   check passes. Adding a syllabus theme alone does not make a week available.
 - The readiness status is bundled application content; it does not require a

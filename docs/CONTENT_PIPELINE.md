@@ -238,8 +238,8 @@ explicit warning. Do not downgrade, bypass, or weaken an existing validator to
 clear a readiness failure.
 
 Learner-facing dashboard/week/Review/Labs routes only serve ready weeks. Draft
-URLs return not-found for learners, guests, and teacher-role accounts; only
-admins may inspect draft weeks. The route guard is driven by the bundled status manifest, not live SQL,
+URLs return not-found for learners and guests; teacher- and admin-role
+accounts may inspect draft weeks. The route guard is driven by the bundled status manifest, not live SQL,
 so this feature needs no migration. The status manifest never releases audio;
 production audio remains controlled by the separate approval process in §6.
 
