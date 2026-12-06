@@ -7,6 +7,26 @@ import { isShortOptionSet } from '../../lib/curriculum/week-input-ui.mjs';
 const bank = JSON.parse(readFileSync(new URL('../fixtures/placement-questions-v2.json', import.meta.url)));
 const details = JSON.parse(readFileSync(new URL('../../supabase-b1-b2/content/curriculum/weeks-01-04-details.json', import.meta.url)));
 
+function correctReadingAnswer(question) {
+  if (!question.options.length) return question.key;
+  if (question.options.includes(question.key)) return question.key;
+  return /^(True|False)\s*\(/i.exec(question.key)?.[1] ?? question.key;
+}
+
+async function checkReadingAnswer(page, panel, question) {
+  const [response] = await Promise.all([
+    page.waitForResponse((candidate) => {
+      const request = candidate.request();
+      return new URL(candidate.url()).pathname === '/api/week/input/mark'
+        && request.method() === 'POST'
+        && request.postDataJSON()?.id === question.id;
+    }, { timeout: 30_000 }),
+    panel.getByRole('button', { name: 'Check', exact: true }).click(),
+  ]);
+  const body = await response.json().catch(() => null);
+  expect(response.ok(), `Check ${question.id} returned HTTP ${response.status()}: ${JSON.stringify(body)}`).toBe(true);
+}
+
 test('learner week 1 renders safe content and opens the weekly practice task', async ({ page }) => {
   const response = await page.goto('/week/1#listening-practice');
   expect(response?.status()).toBe(200);
@@ -138,22 +158,15 @@ test('checked reading answers are saved and Finish records the week', async ({ p
       await expect(questionsRegion.getByRole('heading', { name: `Question ${index + 1} of ${count}` })).toBeVisible();
       const panel = questionsRegion.getByRole('tabpanel');
       const question = bank[index];
-      const typed = question.options.length === 0;
+      const answer = correctReadingAnswer(question);
       if (isShortOptionSet(question.options)) {
-        await panel.getByRole('button', { name: question.options[0], exact: true }).click();
+        await panel.getByRole('button', { name: answer, exact: true }).click();
       } else if (question.options.length) {
-        await panel.getByRole('radio').first().check();
+        await panel.getByRole('radio', { name: answer, exact: true }).check();
       } else {
-        await panel.locator('input:not([type="radio"])').fill('My answer');
+        await panel.locator('input:not([type="radio"])').fill(answer);
       }
-      await panel.getByRole('button', { name: 'Check', exact: true }).click();
-      if (typed) {
-        // Typed recall has a quiet first retry: finish the second check so the
-        // answer is saved as a final attempt before moving on.
-        await expect(panel.getByRole('status')).toContainText('Not quite. Try again.');
-        await panel.locator('input:not([type="radio"])').fill(question.key);
-        await panel.getByRole('button', { name: 'Check', exact: true }).click();
-      }
+      await checkReadingAnswer(page, panel, question);
       if (index < count - 1) {
         const answerOutcome = panel.getByRole('status').filter({ hasText: /Correct|Not quite/ });
         const answerError = panel.getByRole('alert');
@@ -182,7 +195,13 @@ test('checked reading answers are saved and Finish records the week', async ({ p
     await first.getByRole('button', { name: 'Check', exact: true }).click();
     await expect(section.getByText(/You answered 10 of 10\. \d+ (?:was|were) right\./)).toBeVisible();
     await expect(finish).toBeVisible();
-    await finish.click();
+    const [finishResponse] = await Promise.all([
+      page.waitForResponse((candidate) => new URL(candidate.url()).pathname === '/api/week/input'
+        && candidate.request().method() === 'POST', { timeout: 30_000 }),
+      finish.click(),
+    ]);
+    const finishBody = await finishResponse.json().catch(() => null);
+    expect(finishResponse.ok(), `Finish returned HTTP ${finishResponse.status()}: ${JSON.stringify(finishBody)}`).toBe(true);
     await expect(section.getByRole('status').filter({ hasText: 'Your answers are saved.' })).toBeVisible();
 
     const saved = await admin.from('week_input_answers').select('item_id').eq('user_id', user.id).eq('week_number', 1).eq('skill', 'reading');

@@ -1,6 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import { expect, test } from './helpers/isolated-test.mjs';
-import { createTestUser, deleteTestUser } from '../../scripts/lib/test-user.mjs';
+import { acquireTestUser, releaseTestUser } from '../../scripts/lib/e2e-user-pool.mjs';
 import { signInExistingLearner } from './helpers/reading-gate.mjs';
 
 const url = process.env.E2E_SUPABASE_URL;
@@ -10,7 +10,7 @@ test('pilot weeks remain learner-visible while draft weeks are staff-only', asyn
   test.skip(!url || !key, 'This access test needs a confirmed learner in the isolated E2E project');
   test.setTimeout(120_000);
   const admin = createClient(url, key, { auth: { persistSession: false } });
-  const user = await createTestUser(admin, 'week-readiness');
+  const user = await acquireTestUser(admin, 'week-readiness');
   try {
     const role = await admin.from('profiles').update({ role: 'learner' }).eq('id', user.id).select('id').single();
     if (role.error) throw role.error;
@@ -37,6 +37,6 @@ test('pilot weeks remain learner-visible while draft weeks are staff-only', asyn
       expect(response?.status(), `admin should be able to inspect ${path}`).toBe(200);
     }
   } finally {
-    await deleteTestUser(admin, user.id);
+    await releaseTestUser(admin, user.id);
   }
 });

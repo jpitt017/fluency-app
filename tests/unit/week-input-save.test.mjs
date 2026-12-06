@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
-import { markInputAnswer } from '../../lib/curriculum/input-marking.mjs';
+import { markInputAnswer, projectInputQuestions } from '../../lib/curriculum/input-marking.mjs';
 import { isFinalInputAttempt } from '../../lib/curriculum/input-attempts.mjs';
 import * as reviewCards from '../../lib/curriculum/week-practice-review.mjs';
 
@@ -183,7 +183,13 @@ test('a completed input answer reports completion read or write failures so the 
   }
 });
 
-test('finish counts saved checked answers, not placeholders supplied by the browser', async () => {
+test('bundled reading question IDs are accepted by Check and Finish, not legacy seeded IDs', async () => {
+  // This is the exact safe projection rendered by the learner page. The mark
+  // route and completion route both use the bundled details file, not the
+  // potentially older syllabus_input_items rows.
+  const displayed = projectInputQuestions(questions.reading);
+  assert.deepEqual(displayed.map((question) => question.id), questions.reading.map((question) => question.id));
+
   const fixture = setup();
   const forged = await fixture.finish(request({ week: 1, skill: 'reading', answers: Object.fromEntries(questions.reading.map((q) => [q.id, 'answered'])) }));
   assert.equal(forged.status, 400);
