@@ -3,7 +3,7 @@ import { pathToFileURL } from 'node:url';
 import { assertE2ESupabaseTarget } from './assert-e2e-supabase-target.mjs';
 import { sweepStaleLeases } from './lib/e2e-user-pool.mjs';
 import { selectStaleE2EFixtures } from './lib/stale-e2e-fixtures.mjs';
-import { listAllAuthUsers, resetTestUsersData } from './lib/test-user.mjs';
+import { callWithTransientRetry, listAllAuthUsers, resetTestUsersData } from './lib/test-user.mjs';
 
 /**
  * Delete fixture users left behind by earlier failed or cancelled E2E runs.
@@ -35,7 +35,9 @@ async function deleteFixtureUsersBatch(admin, stale) {
   // before removing their rows and private files.
   for (let start = 0; start < ids.length; start += 100) {
     const chunk = ids.slice(start, start + 100);
-    const unlocked = await admin.from('week_speaking_deletion_locks').delete().in('user_id', chunk);
+    const unlocked = await callWithTransientRetry(
+      () => admin.from('week_speaking_deletion_locks').delete().in('user_id', chunk),
+    );
     if (unlocked.error && !['42P01', 'PGRST205'].includes(unlocked.error.code)) {
       throw new Error(`Could not clear the stale fixtures' deletion barrier: ${unlocked.error.message}`);
     }
@@ -51,7 +53,7 @@ async function deleteFixtureUsersBatch(admin, stale) {
     while (next < ids.length) {
       const id = ids[next];
       next += 1;
-      const { error } = await admin.auth.admin.deleteUser(id);
+      const { error } = await callWithTransientRetry(() => admin.auth.admin.deleteUser(id));
       if (error) failures.push(`Could not delete stale fixture ${id}: ${error.message}`);
     }
   }

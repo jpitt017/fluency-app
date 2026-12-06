@@ -12,7 +12,7 @@ import {
   poolIdentity,
   releaseTestUser,
 } from '../../scripts/lib/e2e-user-pool.mjs';
-import { deleteTestUser, listAllAuthUsers } from '../../scripts/lib/test-user.mjs';
+import { deleteTestUser, listAllAuthUsers, resetTestUsersData } from '../../scripts/lib/test-user.mjs';
 import { E2E_PROJECT_REF, E2E_PROJECT_URL, LIVE_PROJECT_REF } from '../../scripts/assert-e2e-supabase-target.mjs';
 
 const jwt = (ref) => `header.${Buffer.from(JSON.stringify({ ref })).toString('base64url')}.signature`;
@@ -400,6 +400,45 @@ test('listAllAuthUsers retries transient gateway failures but still fails closed
   };
   await assert.rejects(listAllAuthUsers(down, { retryDelaysMs: [0, 0] }), /Could not enumerate auth users: Gateway Timeout/);
   assert.equal(down.auth.admin.calls, 3, 'initial attempt plus two retries, then fail closed');
+});
+
+test('resetTestUsersData retries statement timeouts and still fails closed when they persist', async () => {
+  const makeAdmin = (failuresBeforeSuccess) => {
+    let attempts = 0;
+    return {
+      attempts: () => attempts,
+      storage: {
+        from: () => ({
+          list: async () => ({ data: [], error: null }),
+          remove: async (paths) => ({ data: paths.map((name) => ({ name })), error: null }),
+        }),
+      },
+      from: (table) => ({
+        delete: () => ({
+          in: async () => {
+            if (table === 'curriculum_preferences') {
+              attempts += 1;
+              if (attempts <= failuresBeforeSuccess) {
+                return { error: { message: 'canceling statement due to statement timeout' } };
+              }
+            }
+            return { error: null };
+          },
+        }),
+      }),
+    };
+  };
+
+  const flaky = makeAdmin(2);
+  await resetTestUsersData(flaky, ['user-1'], { strict: true, profileMode: 'delete', retryDelaysMs: [0, 0, 0] });
+  assert.equal(flaky.attempts(), 3, 'two transient failures then success');
+
+  const down = makeAdmin(Infinity);
+  await assert.rejects(
+    resetTestUsersData(down, ['user-1'], { strict: true, profileMode: 'delete', retryDelaysMs: [0, 0] }),
+    /curriculum_preferences.*statement timeout/,
+  );
+  assert.equal(down.attempts(), 3, 'initial attempt plus two retries, then fail closed');
 });
 
 test('deleteTestUser still removes the auth account after clearing data (non-pool path)', async () => {

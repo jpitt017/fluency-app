@@ -97,6 +97,32 @@ function chunks(values, size) {
   return out;
 }
 
+/** Transient infrastructure failures worth a bounded retry (never masking): */
+export function isTransientInfraError(message) {
+  return /gateway|timed?\s*out|statement timeout|canceling statement|too many connections|\b502\b|\b503\b|\b504\b/i.test(message ?? '');
+}
+
+const TRANSIENT_RETRY_DELAYS_MS = [1_000, 3_000, 9_000];
+
+/**
+ * Run `fn` (which resolves to a PostgREST-style `{ error }` or throws) with
+ * bounded retries on transient infrastructure errors only. The shared E2E
+ * database intermittently statement-times-out simple deletes under load;
+ * retrying the same idempotent delete is safe, and exhausting the retries
+ * still surfaces the error to the caller's strict handling.
+ */
+export async function callWithTransientRetry(fn, { retryDelaysMs = TRANSIENT_RETRY_DELAYS_MS } = {}) {
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      const result = await fn();
+      if (!result?.error || !isTransientInfraError(result.error.message) || attempt >= retryDelaysMs.length) return result;
+    } catch (error) {
+      if (!isTransientInfraError(error instanceof Error ? error.message : String(error)) || attempt >= retryDelaysMs.length) throw error;
+    }
+    await new Promise((resolve) => { setTimeout(resolve, retryDelaysMs[attempt]); });
+  }
+}
+
 /** Run async work over items with a small concurrency cap; preserves order of results. */
 async function mapLimit(items, limit, fn) {
   const results = new Array(items.length);
@@ -142,7 +168,7 @@ export async function listAllAuthUsers(admin, { retryDelaysMs = LIST_USERS_RETRY
     let error;
     for (let attempt = 0; ; attempt += 1) {
       ({ data, error } = await admin.auth.admin.listUsers({ page, perPage: 1000 }));
-      const transient = error && /gateway|timed?\s*out|too many connections|502|503|504/i.test(error.message ?? '');
+      const transient = error && isTransientInfraError(error.message);
       if (!error || !transient || attempt >= retryDelaysMs.length) break;
       await new Promise((resolve) => { setTimeout(resolve, retryDelaysMs[attempt]); });
     }
@@ -318,6 +344,7 @@ export async function resetTestUsersData(admin, idsInput, {
   strict = process.env.E2E_TAG_TEST_USERS === 'true',
   profileMode = 'delete',
   emailsById = {},
+  retryDelaysMs,
 } = {}) {
   const ids = [...new Set((Array.isArray(idsInput) ? idsInput : [idsInput]).filter((id) => typeof id === 'string' && id))];
   if (!ids.length) return { cleared: 0 };
@@ -331,16 +358,22 @@ export async function resetTestUsersData(admin, idsInput, {
   // private buckets so a failed test leaves no orphaned audio.
   for (const bucket of STORAGE_BUCKETS) {
     try {
-      await clearUsersStorage(admin.storage, bucket, ids);
+      await callWithTransientRetry(async () => {
+        await clearUsersStorage(admin.storage, bucket, ids);
+        return { error: null };
+      }, { retryDelaysMs });
     } catch (error) {
       report(`Could not clear ${bucket} for test user(s) ${ids.join(', ')}: ${error instanceof Error ? error.message : String(error)}`);
     }
   }
 
-  await mapLimit(USER_TABLES, 8, async (table) => {
+  await mapLimit(USER_TABLES, 4, async (table) => {
     for (const chunk of chunks(ids, 100)) {
       try {
-        const { error } = await admin.from(table).delete().in('user_id', chunk);
+        const { error } = await callWithTransientRetry(
+          () => admin.from(table).delete().in('user_id', chunk),
+          { retryDelaysMs },
+        );
         // Some deployments may not have every optional table; ignore "not found".
         if (error && !isMissingSchemaError(error)) {
           report(`Could not clear ${table} for test user(s) ${chunk.join(', ')}: ${error.message}`);
@@ -357,7 +390,10 @@ export async function resetTestUsersData(admin, idsInput, {
   } else {
     for (const chunk of chunks(ids, 100)) {
       try {
-        const { error } = await admin.from('profiles').delete().in('id', chunk);
+        const { error } = await callWithTransientRetry(
+          () => admin.from('profiles').delete().in('id', chunk),
+          { retryDelaysMs },
+        );
         if (error) report(`Could not clear the profile for test user(s) ${chunk.join(', ')}: ${error.message}`);
       } catch (error) {
         report(`Could not clear the profile for test user(s) ${chunk.join(', ')}: ${error instanceof Error ? error.message : String(error)}`);
