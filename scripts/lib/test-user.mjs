@@ -107,7 +107,7 @@ function chunks(values, size) {
 
 /** Transient infrastructure failures worth a bounded retry (never masking): */
 export function isTransientInfraError(message) {
-  return /gateway|timed?\s*out|statement timeout|canceling statement|schema cache|connection.*terminated|server closed|too many connections|\b502\b|\b503\b|\b504\b/i.test(message ?? '');
+  return /gateway|timed?\s*out|statement timeout|canceling statement|deadlock detected|schema cache|connection.*terminated|server closed|too many connections|\b502\b|\b503\b|\b504\b/i.test(message ?? '');
 }
 
 const TRANSIENT_RETRY_DELAYS_MS = [1_000, 3_000, 9_000, 20_000, 40_000];
@@ -263,7 +263,7 @@ async function clearRecordedUserStorage(admin, ids, tables, report, retryDelaysM
   for (const [bucket, paths] of byBucket) {
     try {
       await callWithTransientRetry(async () => {
-        await removeStoragePaths(admin.storage, bucket, paths);
+        await removeStoragePaths(admin.storage, bucket, paths, { missingOk: true });
         return { error: null };
       }, { retryDelaysMs });
     } catch (error) {

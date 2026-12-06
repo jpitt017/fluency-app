@@ -485,6 +485,7 @@ test('transient predicate covers gateway, timeout, statement-timeout and schema-
   for (const message of [
     'Gateway Timeout',
     'canceling statement due to statement timeout',
+    'deadlock detected',
     'Could not query the database for the schema cache. Retrying.',
     'request timed out',
     '503 Service Unavailable',

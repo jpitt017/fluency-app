@@ -75,6 +75,20 @@ test('removeStoragePaths deletes exact keys without listing', async () => {
   assert.deepEqual(listed, []);
 });
 
+test('recorded-path removal treats already-missing keys as cleaned', async () => {
+  const fake = fakeStorage(['keep/file.wav']);
+  const originalRemove = fake.storage.from('speaking-recordings').remove;
+  fake.storage.from = () => ({
+    list: async () => ({ data: [], error: null }),
+    remove: async (paths) => {
+      await originalRemove(paths);
+      return { data: [], error: null };
+    },
+  });
+  await assert.rejects(removeStoragePaths(fake.storage, 'speaking-recordings', ['gone/file.webm']), /Storage deletion incomplete/);
+  assert.equal(await removeStoragePaths(fake.storage, 'speaking-recordings', ['gone/file.webm'], { missingOk: true }), 1);
+});
+
 test('fails closed on storage listing or deletion errors', async () => {
   const badList = { from: () => ({ list: async () => ({ error: new Error('list failed') }) }) };
   await assert.rejects(clearUserStorage(badList, 'bucket', 'user'), /list failed/);
