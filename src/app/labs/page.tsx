@@ -8,6 +8,8 @@ import ParticipleLabs from '@/components/b1b2/ParticipleLabs';
 import type { LessonLabContext } from '@/components/labs/LessonLabContext';
 import RefreshCurrentWeekOnVisit from '@/components/b1b2/RefreshCurrentWeekOnVisit';
 import { getViewer } from '@/lib/b1b2/data';
+import { loadDraft, loadWritings, loadRecordings } from '@/lib/curriculum/work-storage';
+import { createServerSupabase } from '@/utils/supabase/server';
 import { loadUnlockedModels } from '@/lib/curriculum/week-models';
 import { loadWeekSpeakingSupport, speakingSupportConfig } from '@/lib/curriculum/week-speaking-support';
 import { loadLearnerWeek } from '@/lib/curriculum/learner-week';
@@ -21,6 +23,26 @@ import {
 } from '@/lib/curriculum/week-writing-support.mjs';
 
 export const dynamic = 'force-dynamic';
+
+/**
+ * The learner's saved Labs draft and the work they have kept here, read through
+ * their own client so only their rows are returned. Empty when signed out.
+ */
+async function loadLabsWork(week: number | null) {
+  const client = await createServerSupabase();
+  const user = client ? (await client.auth.getUser()).data.user : null;
+  if (!client || !user) return { draft: null, writingCount: 0, recordingCount: 0 };
+  const [draft, writings, recordings] = await Promise.all([
+    loadDraft(client, user.id, { source: week ? 'week' : 'labs', weekNumber: week }),
+    loadWritings(client, user.id, { limit: 100 }),
+    loadRecordings(client, user.id, { limit: 100 }),
+  ]);
+  return {
+    draft,
+    writingCount: writings.length,
+    recordingCount: recordings.length,
+  };
+}
 
 type LabsProps = { searchParams: Promise<{ week?: string | string[] }> };
 
@@ -45,6 +67,9 @@ export default async function LabsPage({ searchParams }: LabsProps) {
   const grammarIdeas = selectedWeek && viewer.signedIn
     ? grammarWritingIdeas(await loadWeekSentencePractice(weekNumber), weekNumber)
     : [];
+  // Labs work is saved to the account too, so the number of pieces a learner
+  // has kept here is shown and each one is readable in My work.
+  const labWork = await loadLabsWork(selectedWeek ? weekNumber : null);
   const pronunciationFocus = phaseForWeek(weekNumber)?.pronunciationFocus;
   const weekTargetGrammar = selectedWeek
     ? plainGrammarTargetsForWeek(weekNumber, selectedWeek.writingGrammar)
@@ -137,6 +162,8 @@ export default async function LabsPage({ searchParams }: LabsProps) {
             )}
           </div>
           <WritingLab
+            initialDraft={labWork.draft}
+            signedIn={viewer.signedIn}
             unlockedModel={unlockedModels?.writing}
             grammarIdeas={grammarIdeas}
             planFrame={selectedWeek?.writingPlanFrame ?? []}

@@ -1,6 +1,6 @@
 import { test, expect } from './helpers/isolated-test.mjs';
 import { createClient } from '@supabase/supabase-js';
-import { createTestUser, deleteTestUser } from '../../scripts/lib/test-user.mjs';
+import { acquireTestUser, releaseTestUser } from '../../scripts/lib/e2e-user-pool.mjs';
 
 const url = process.env.E2E_SUPABASE_URL;
 const key = process.env.E2E_SUPABASE_SERVICE_ROLE_KEY;
@@ -18,7 +18,7 @@ test('report button is present on learner and teacher pages', async ({ page }) =
 test('learner sends reports with explicit answer consent', async ({ page }) => {
   test.skip(!url || !key, 'Live test needs the service key');
   const admin = createClient(url, key, { auth: { persistSession: false } });
-  const user = await createTestUser(admin, 'issue-e2e');
+  const user = await acquireTestUser(admin, 'issue-e2e');
   try {
     const task = await admin.from('writing_tasks').select('id').limit(1).single();
     if (task.error) throw task.error;
@@ -79,6 +79,6 @@ test('learner sends reports with explicit answer consent', async ({ page }) => {
     await expect(dialog.getByText("Thank you! We'll look at this soon.")).toBeVisible();
     expect(captured).toBe(true);
   } finally {
-    await deleteTestUser(admin, user.id);
+    await releaseTestUser(admin, user.id);
   }
 });

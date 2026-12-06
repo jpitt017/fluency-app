@@ -33,15 +33,28 @@ function load(path, modules, logs) {
   return exports;
 }
 
-function setup({ noAdmin = false, failWrite = false, throwWrite = false, failRefresh = false, duration = null } = {}) {
+function setup({ noAdmin = false, failWrite = false, throwWrite = false, failRefresh = false, duration = null,
+  failSave = false } = {}) {
   const rows = [];
   const supportRows = [];
+  // 0090: weekly writing and Labs speaking are saved to the account now. This
+  // list records those writes; the storage layer itself is covered by
+  // tests/unit/week-work-storage.test.mjs.
+  const saved = [];
   const attempts = [];
   const uploads = [];
   const logs = [];
   let refreshes = 0;
   const client = {
     from(table) {
+      if (table === 'writing_submissions') {
+        return { insert(row) {
+          saved.push({ table, row });
+          return { select: () => ({ single: async () => failSave
+            ? { data: null, error: { message: 'private save failure' } }
+            : { data: { id: 'saved-writing' }, error: null } }) };
+        } };
+      }
       assert.equal(table, 'speaking_attempts');
       return { insert(row) {
         attempts.push(row);
@@ -156,6 +169,17 @@ function setup({ noAdmin = false, failWrite = false, throwWrite = false, failRef
       writingPrompt: week1.writing.prompt, speakingPrompt: week1.speaking.prompt,
     } : number === 5 ? { speakingPrompt: laterWeek.speaking.prompt } : null },
     '@/lib/curriculum/week-models': recording,
+    // 0090: the routes now keep every signed-in take/submission on the account.
+    // A no-op save keeps this suite about counting; the storage itself is
+    // covered by tests/unit/week-work-storage.test.mjs.
+    '@/lib/curriculum/work-storage': {
+      saveDraft: async () => ({ ok: true, updatedAt: '2026-12-05T12:00:00.000Z' }),
+      loadDraft: async () => null,
+      loadWritings: async () => [],
+      loadRecordings: async () => [],
+      workSupport: async () => ({ drafts: true, weekColumns: true }),
+    },
+    '@/lib/curriculum/week-done.mjs': { isSyllabusWeek: (value) => Number.isInteger(value) && value >= 1 && value <= 32 },
     '@/lib/b1b2/prompt-guard': {
       sanitizeLearnerText: (value, limit) => ({ text: String(value ?? '').slice(0, limit).trim() }),
       wrapLearnerSubmission: (value) => value,
@@ -163,7 +187,7 @@ function setup({ noAdmin = false, failWrite = false, throwWrite = false, failRef
   };
   const writing = load('src/app/api/writing/correct/route.ts', modules, logs).POST;
   const speaking = load('src/app/api/speaking/evaluate/route.ts', modules, logs).POST;
-  return { rows, supportRows, attempts, uploads, logs, writing, speaking, refreshes: () => refreshes };
+  return { rows, supportRows, attempts, uploads, saved, logs, writing, speaking, refreshes: () => refreshes };
 }
 
 function writingRequest(prompt = week1.writing.prompt, weekNumber = 1) {
@@ -197,6 +221,9 @@ test('weekly writing still counts, while direct weekly speaking must use the sav
   assert.equal(speaking.status, 409);
   assert.match(speaking.body.error, /Week 1 page/);
   assert.equal(JSON.stringify(fixture.rows), JSON.stringify([{ user_id: 'learner-1', week_number: 1, skill: 'writing' }]));
+  assert.equal(fixture.saved.length, 1, 'the submitted writing is stored on the account');
+  assert.equal(fixture.saved[0].row.week_number, 1);
+  assert.equal(fixture.saved[0].row.source, 'week');
   assert.equal(fixture.supportRows.length, 0);
   assert.equal(fixture.uploads.length, 0);
   assert.equal(fixture.refreshes(), 0);

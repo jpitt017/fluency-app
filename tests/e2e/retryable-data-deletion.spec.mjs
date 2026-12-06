@@ -2,7 +2,7 @@ import { test, expect } from './helpers/isolated-test.mjs';
 import { randomUUID } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 import { assertE2ESupabaseApiTarget } from '../../scripts/assert-e2e-supabase-target.mjs';
-import { createTestUser, deleteTestUser } from '../../scripts/lib/test-user.mjs';
+import { acquireTestUser, releaseTestUser } from '../../scripts/lib/e2e-user-pool.mjs';
 import { canUseReadingGateFixture, signInExistingLearner } from './helpers/reading-gate.mjs';
 
 const canUseFixture = Boolean(process.env.E2E_SUPABASE_URL && process.env.E2E_SUPABASE_SERVICE_ROLE_KEY && canUseReadingGateFixture);
@@ -18,8 +18,8 @@ test('a real pending deletion resumes after reload and its receipt preserves lat
   let other;
   let interrupt;
   try {
-    owner = await createTestUser(admin, 'retry-delete-owner');
-    other = await createTestUser(admin, 'retry-delete-other');
+    owner = await acquireTestUser(admin, 'retry-delete-owner');
+    other = await acquireTestUser(admin, 'retry-delete-other');
     const ownerIssue = `${owner.id}/old-screenshot.png`;
     const ownerAudio = `${owner.id}/old-recording.webm`;
     const otherIssue = `${other.id}/other-screenshot.png`;
@@ -114,7 +114,7 @@ test('a real pending deletion resumes after reload and its receipt preserves lat
     }
     for (const user of [owner, other]) {
       if (!user) continue;
-      try { await deleteTestUser(admin, user.id); } catch (error) { failures.push(error); }
+      try { await releaseTestUser(admin, user.id); } catch (error) { failures.push(error); }
     }
     if (failures.length) throw new AggregateError(failures, 'Could not clean isolated deletion fixtures');
   }

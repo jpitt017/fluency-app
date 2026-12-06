@@ -29,6 +29,23 @@ async function openVocabularySentences(page, prompt = vocabularyPrompt) {
   return { vocabulary, item: vocabulary.getByText(prompt, { exact: true }).locator('..') };
 }
 
+/** Copy rejection is a signed-in /api/week/sentence round trip (auth + current week), not leftover rows. */
+async function expectCopiedExampleRejected(page, item, answer) {
+  await item.getByRole('textbox').fill(answer);
+  await expect(item.getByRole('textbox')).toHaveValue(answer);
+  const pending = page.waitForResponse((response) => (
+    response.url().includes('/api/week/sentence') && response.request().method() === 'POST'
+  ), { timeout: 20_000 });
+  await item.getByRole('button', { name: 'Check', exact: true }).click();
+  const response = await pending;
+  expect(response.ok(), `copy check HTTP ${response.status()}`).toBeTruthy();
+  expect(await response.json()).toEqual({
+    copiedExample: true,
+    message: 'Try to write about your own life.',
+  });
+  await expect(item.getByRole('status')).toHaveText('Try to write about your own life.');
+}
+
 test('grammar guidance and staged vocabulary examples work for a signed-out learner', async ({ page }) => {
   await page.goto('/week/1');
   const { grammar, item } = await openGrammarUseIt(page);
@@ -105,17 +122,15 @@ test('copied examples do not spend a check; the UI displays one rewrite and both
     await page.goto('/week/1');
     const { item } = await openGrammarUseIt(page);
     await item.getByRole('button', { name: 'Show an example' }).click();
-    await item.getByRole('textbox').fill(`${grammarExample} I still ride sometimes.`);
-    await item.getByRole('button', { name: 'Check', exact: true }).click();
-    await expect(item.getByRole('status')).toHaveText('Try to write about your own life.');
+    await expect(item.getByText(grammarExample)).toBeVisible();
+    await expectCopiedExampleRejected(page, item, `${grammarExample} I still ride sometimes.`);
 
     const { item: vocabItem } = await openVocabularySentences(page);
     await vocabItem.getByRole('button', { name: 'Show an example' }).click();
     await expect(vocabItem.getByText(vocabularyExample1)).toBeVisible();
     await vocabItem.getByRole('button', { name: 'Show an example' }).click();
-    await vocabItem.getByRole('textbox').fill(vocabularyExample2);
-    await vocabItem.getByRole('button', { name: 'Check', exact: true }).click();
-    await expect(vocabItem.getByRole('status')).toHaveText('Try to write about your own life.');
+    await expect(vocabItem.getByText(vocabularyExample2)).toBeVisible();
+    await expectCopiedExampleRejected(page, vocabItem, vocabularyExample2);
     // One task is open at a time: go back to grammar before touching its item.
     await openWeekTask(page, 'grammar-practice');
     const saved = await admin.from('week_sentence_practice').select('item_id').eq('user_id', user.id);

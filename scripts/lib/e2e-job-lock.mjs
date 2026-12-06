@@ -74,7 +74,7 @@ export async function waitForE2EProjectLock({
   me,
   jobName = DEFAULT_E2E_JOB_NAME,
   pollMs = 45_000,
-  timeoutMs = 90 * 60_000,
+  timeoutMs = 25 * 60_000,
   now = () => Date.now(),
   sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
   log = (line) => console.log(line),
@@ -92,7 +92,7 @@ export async function waitForE2EProjectLock({
     }
     if (now() >= deadline) {
       const label = blocker.html_url || `job ${blocker.id}`;
-      throw new Error(`Timed out waiting for the shared E2E project lock held by ${label}`);
+      throw new Error(`E2E project busy — try again (lock held by ${label})`);
     }
     const label = blocker.html_url || `job ${blocker.id}`;
     log(`Waiting for the shared isolated E2E project: ${label} started first (${blocker.started_at}).`);

@@ -30,7 +30,11 @@ async function expectClearOfStickyHeader(page, targetLocator) {
 test('phone: step menu, missed-question note, touch targets, and sticky-header-clear scrolling', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 667 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('/week/1');
+  try {
+    await page.goto('/week/1', { waitUntil: 'domcontentloaded' });
+  } catch (error) {
+    if (!String(error?.message ?? error).includes('ERR_ABORTED')) throw error;
+  }
 
   const grammar = page.getByTestId('grammar-practice');
   const stepNav = grammar.getByRole('navigation', { name: 'Grammar steps' });
@@ -109,7 +113,9 @@ test('phone: Step 6 Word list toggle, Show a letter hint, partial finish missing
 
     // Try 2 wrong settles V1-R1 as incorrect with help.
     await vocabulary.getByRole('textbox').fill('stillwrong');
+    const secondMark = page.waitForResponse((res) => res.url().includes('/api/week/vocabulary/mark'));
     await vocabulary.getByRole('button', { name: 'Check', exact: true }).click();
+    await secondMark;
     await expect(vocabulary.getByRole('status').filter({ hasText: 'Not quite.' })).toBeVisible();
 
     // Complete V1-R2 and V1-R3 correctly via API so Step 6 finishes cleanly, then Finish partially.

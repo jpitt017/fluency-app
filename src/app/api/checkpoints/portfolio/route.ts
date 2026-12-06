@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { createServerClient } from '@supabase/ssr';
+import { loadPortfolio } from '@/lib/curriculum/work-storage';
 
 export async function GET() {
   try {
@@ -32,27 +33,29 @@ export async function GET() {
       return NextResponse.json({ error: 'Sign in to see your work.' }, { status: 401 });
     }
 
-    const [speakingRes, writingRes] = await Promise.all([
-      supabase
-        .from('speaking_attempts')
-        .select('id, transcript, overall, feedback, audio_path, created_at')
-        .eq('user_id', user.id)
-        .order('created_at', { ascending: false })
-        .limit(25),
-      supabase
-        .from('writing_submissions')
-        .select('id, body, word_count, overall, feedback, created_at')
-        .eq('user_id', user.id)
-        .order('created_at', { ascending: false })
-        .limit(25),
-    ]);
-
-    if (speakingRes.error) throw speakingRes.error;
-    if (writingRes.error) throw writingRes.error;
+    // Both sources of speaking, and every submitted writing, through the shared
+    // loader: weekly takes and Labs attempts, from all weeks, own rows only.
+    const { writing, recordings } = await loadPortfolio(supabase, user.id, 100);
 
     return NextResponse.json({
-      speaking: speakingRes.data ?? [],
-      writing: writingRes.data ?? [],
+      speaking: recordings.map((item) => ({
+        id: `${item.kind}:${item.recordingUrl}`,
+        transcript: item.transcript,
+        feedback: item.feedback,
+        recordingUrl: item.recordingUrl || null,
+        weekNumber: item.weekNumber,
+        source: item.source,
+        created_at: item.createdAt,
+      })),
+      writing: writing.map((item) => ({
+        id: item.id,
+        body: item.body,
+        word_count: item.wordCount,
+        week_number: item.weekNumber,
+        source: item.source,
+        feedback: item.feedback,
+        created_at: item.createdAt,
+      })),
     });
   } catch (error) {
     console.error('[portfolio] Could not load work:', error);

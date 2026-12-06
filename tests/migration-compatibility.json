@@ -35,5 +35,16 @@
       "tests/unit/live-schema-check.test.mjs"
     ],
     "overlap_notes": "The learner and teacher application never calls verify_app_schema(), so revoking anon/authenticated access does not change the old app on the new schema. Before 0071, migration 0024 already grants service_role execute, so the updated live-schema check works against the old schema by using the dedicated service-role secret only for this read-only RPC; its safe-view row counts still use anon. The RPC remains granted to service_role after 0071. Version 0071 is unique across main, live history and open migration PRs; applying it after 0081 is intentional because the general workflow does not assume numeric order. Fresh replay sorts it after 0070 and before 0080/0081, which do not regrant client access."
+  },
+  "0090_learner_work_persistence.sql": {
+    "old_app_new_schema": [
+      "tests/unit/week-work-done.test.mjs",
+      "tests/unit/week-work-storage.test.mjs"
+    ],
+    "new_app_old_schema": [
+      "tests/unit/week-work-storage.test.mjs",
+      "tests/unit/week-work-done.test.mjs"
+    ],
+    "overlap_notes": "0090 is purely additive: nullable week_number/source columns, two DROP NOT NULLs on task_id, additive CHECK/unique indexes, and one new table (writing_drafts). The old app on the new schema keeps sending a task_id and never names the new columns, and every existing policy, grant and storage rule is untouched, so its reads and writes behave exactly as before. The new app on the old schema tolerates a missing column or table: lib/curriculum/work-storage.ts treats 42703/PGRST204/42P01 as 'not stored on the server' and the UI then shows 'Not saved yet' (or, when signed out, keeps the localStorage backup) instead of throwing, /portfolio falls back to the week-less query, and week completion reads the pre-0090 recording and submission sources. One behavioural change is deliberate and applies on both schemas: a week_output_submissions marker with no saved writing or recording behind it no longer shows a ✓. writing_submissions.task_id stays NOT NULL-free only for inserting; no existing row is changed, and nothing is dropped or revoked, so the contract step can wait until every instance runs the new app. The migration patches delete_my_learning_data() and cleanup_expired_retention_data() by exact-anchor replacement, aborting if either anchor is missing, so an unknown live definition fails loudly instead of being overwritten with a stale copy."
   }
 }

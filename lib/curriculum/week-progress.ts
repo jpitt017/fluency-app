@@ -6,6 +6,8 @@ import { effectiveGrammarMark } from './week-grammar-saved-mark';
 import { isGrammarGapFill } from './grammar-marking.mjs';
 import { isFinalInputAttempt } from './input-attempts.mjs';
 import { makeWeekProgress } from './week-progress-shape.mjs';
+import { weekNumberOfRow } from './week-done.mjs';
+import { loadWritings, loadRecordings } from './work-storage';
 
 export type WeekTaskKey = 'grammar' | 'vocabulary' | 'reading' | 'listening' | 'speaking' | 'writing';
 export type WeekTaskProgress = { done: boolean; itemsAnswered: number; minutes: number };
@@ -31,10 +33,8 @@ export async function loadWeekProgress(userId: string | null, week: number): Pro
       vocabularyResult,
       inputCompletionResult,
       inputAnswerResult,
-      outputResult,
       speakingTakeResult,
       speakingAttemptResult,
-      writingResult,
     ] = await Promise.all([
       client.from('week_grammar_attempts')
         .select('item_id,answer,correct,created_at')
@@ -50,15 +50,19 @@ export async function loadWeekProgress(userId: string | null, week: number): Pro
         .order('id', { ascending: true }),
       client.from('week_input_submissions').select('skill').eq('user_id', userId).eq('week_number', week),
       client.from('week_input_answers').select('skill,item_id,correct,created_at,updated_at').eq('user_id', userId).eq('week_number', week),
-      client.from('week_output_submissions').select('skill').eq('user_id', userId).eq('week_number', week),
       client.from('week_speaking_takes').select('kind,status').eq('user_id', userId).eq('week_number', week),
       client.from('week_speaking_attempts').select('first_recording_path,second_recording_path').eq('user_id', userId).eq('week_number', week),
-      client.from('writing_submissions')
-        .select('id,writing_tasks!inner(module_id,modules!inner(week_number))')
-        .eq('user_id', userId)
-        .eq('status', 'evaluated')
-        .eq('writing_tasks.modules.week_number', week),
     ]);
+
+    // Saved work is read through the shared storage layer (0090 columns, with a
+    // tolerated fallback on the old schema). A completion marker on its own is
+    // not counted: the writing task is done only when a submitted row for this
+    // week exists, and speaking only when a kept recording for it exists.
+    const [writingRows, recordings] = await Promise.all([
+      loadWritings(client, userId, { weekNumber: week, limit: 50 }),
+      loadRecordings(client, userId, { weekNumber: week, limit: 50 }),
+    ]);
+    const writingForWeek = writingRows.filter((row) => weekNumberOfRow(row) === week).length;
 
     const content = details as unknown as {
       reading: { weeks: { week: number; questions: { id: string; options: string[] }[] }[] };
@@ -179,6 +183,9 @@ export async function loadWeekProgress(userId: string | null, week: number): Pro
     const legacySpeaking = (speakingAttemptResult.data ?? []) as { first_recording_path: string | null; second_recording_path: string | null }[];
     const keptRecordings = speakingTakes.filter((take) => ['first', 'retry'].includes(take.kind) && take.status === 'ready').length
       + legacySpeaking.reduce((count, row) => count + Number(Boolean(row.first_recording_path)) + Number(Boolean(row.second_recording_path)), 0);
+    // Includes Labs attempts saved against this week, which never appear in the
+    // weekly take tables.
+    const recordingsForWeek = recordings.filter((item) => item.weekNumber === week).length;
 
     return makeWeekProgress({
       grammarItemIds: grammarIds,
@@ -187,9 +194,8 @@ export async function loadWeekProgress(userId: string | null, week: number): Pro
       vocabularyQuestionIds: vocabularyQuestions.map((item) => item.id),
       inputSubmissions: inputCompletionResult.data ?? [],
       inputAnswers,
-      outputSubmissions: outputResult.data ?? [],
-      speakingRecordings: keptRecordings,
-      writingSubmissions: writingResult.data?.length ?? 0,
+      speakingRecordings: Math.max(keptRecordings, recordingsForWeek),
+      writingSubmissions: writingForWeek,
       readingQuestionIds: readingDetails?.questions.map((question) => question.id) ?? [],
       listeningQuestionIds: listeningDetails?.questions.map((question) => question.id) ?? [],
       readingTotal: readingDetails?.questions.length ?? 0,

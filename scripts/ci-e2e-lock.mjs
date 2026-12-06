@@ -208,7 +208,7 @@ export async function runE2EJobLock({ env = process.env, fetchImpl = fetch, log 
   const jobName = env.E2E_LOCK_JOB_NAME || DEFAULT_E2E_JOB_NAME;
   const workflowFile = env.E2E_LOCK_WORKFLOW_FILE || 'ci.yml';
   const pollMs = Math.max(5, Number(env.E2E_LOCK_POLL_SECONDS || 45)) * 1000;
-  const timeoutMs = Math.max(1, Number(env.E2E_LOCK_TIMEOUT_SECONDS || 5400)) * 1000;
+  const timeoutMs = Math.max(1, Number(env.E2E_LOCK_TIMEOUT_SECONDS || 1500)) * 1000;
 
   const api = createGithubApi({ token, baseUrl, fetchImpl });
   const me = await findOwnJob(api, { repo, runId, runAttempt, jobName });

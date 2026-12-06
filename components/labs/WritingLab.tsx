@@ -14,6 +14,7 @@ import WritingTaskInputs from '@/components/b1b2/WritingTaskInputs';
 import type { WritingCallForArticles, WritingInputEmail } from '@/lib/curriculum/details';
 import type { UsefulLanguageEntry } from '@/lib/curriculum/week-writing-support.mjs';
 import type { LessonLabContext } from './LessonLabContext';
+import { useWorkDraft, saveLabel, type ServerDraft } from './useWorkDraft';
 
 export interface WritingScaffold {
   prompt?: string;
@@ -36,6 +37,12 @@ export interface WritingLabProps {
   wordRange?: [number, number];
   inputEmail?: WritingInputEmail | null;
   callForArticles?: WritingCallForArticles | null;
+  /** The learner's saved draft for this task, loaded on the server. */
+  initialDraft?: ServerDraft;
+  /** Whether a session exists; a draft is only stored on the server when it does. */
+  signedIn?: boolean;
+  /** How many submitted versions this account already has for the task. */
+  savedCount?: number;
 }
 
 interface WritingAreaItem {
@@ -66,6 +73,8 @@ interface WritingFeedbackResponse {
   wordCountTip?: string | null;
   passed?: boolean;
   submissionId?: string | null;
+  saved?: boolean;
+  savingFailed?: boolean;
   modelAnswer?: string | null;
   weekRecorded?: boolean | null;
 }
@@ -138,6 +147,9 @@ export default function WritingLab({
   wordRange,
   inputEmail = null,
   callForArticles = null,
+  initialDraft = null,
+  signedIn = false,
+  savedCount = 0,
 }: WritingLabProps) {
   const activePrompt =
     lessonContext?.prompt ??
@@ -156,10 +168,20 @@ export default function WritingLab({
   const minWords = wordRange?.[0] ?? rules.min;
   const maxWords = wordRange?.[1] ?? rules.max;
 
-  const [planNotes, setPlanNotes] = useState<string[]>(() =>
-    Array.from({ length: 4 }, () => ''),
-  );
-  const [text, setText] = useState('');
+  // The words live in the learner's account. useWorkDraft restores the newest
+  // of the saved draft and the offline backup, autosaves both, and reports
+  // whether the server actually has it.
+  const weekForDraft = lessonContext?.weekNumber ?? null;
+  const draft = useWorkDraft({
+    focus: weekForDraft ? 'week' : 'labs',
+    weekNumber: weekForDraft,
+    signedIn,
+    initialDraft,
+  });
+  const text = draft.text;
+  const setText = draft.setText;
+  const planNotes = draft.planNotes;
+  const setPlanNotes = draft.setPlanNotes;
   const [revisedFrom, setRevisedFrom] = useState<string | null>(null);
   const [improving, setImproving] = useState(false);
   const [result, setResult] = useState<WritingFeedbackResponse | null>(null);
@@ -248,6 +270,13 @@ export default function WritingLab({
       }
       setResult(data);
       setImproving(false);
+      // The submitted version is now a saved row on the account; the working
+      // draft can be cleared locally. A failed server save is surfaced below
+      // rather than hidden, so "Saved ✓" is never shown for lost work.
+      if (data.saved !== false && !data.savingFailed) draft.markSubmitted();
+      if (data.savingFailed) {
+        setError('Your feedback is ready, but we could not save this to your account. Keep this page open and try again.');
+      }
       lessonContext?.onComplete?.({ text, passed: data.passed });
     } catch (caught) {
       console.error('[writing] check failed:', caught);
@@ -325,6 +354,15 @@ export default function WritingLab({
       )}
 
       <WritingTaskInputs inputEmail={inputEmail} callForArticles={callForArticles} />
+
+      {savedCount > 0 && (
+        <p className="text-xs font-medium text-emerald-800" data-testid="writing-saved-coach">
+          {savedCount === 1
+            ? 'Your last piece for this task is saved on your account. Read it in My work.'
+            : `You have ${savedCount} saved pieces for this task. Read them in My work.`}{' '}
+          <a href="/portfolio" className="underline">My work</a>
+        </p>
+      )}
 
       {/* Matching grammar-practice sentences, folded away */}
       {matchingGrammarIdeas.length > 0 && (
@@ -492,6 +530,17 @@ export default function WritingLab({
             )}
             {!wordStatus.meetsMinimum && text.trim() && wordCount >= rules.capUnder && (
               <span className="text-stone-600">{wordStatus.message}</span>
+            )}
+            {text.trim() && saveLabel(draft.state, draft.savedAt) && (
+              <span
+                data-testid="draft-save-status"
+                aria-live="polite"
+                className={draft.state === 'saved'
+                  ? 'font-medium text-emerald-700'
+                  : 'font-medium text-amber-800'}
+              >
+                {saveLabel(draft.state, draft.savedAt)}
+              </span>
             )}
           </div>
           <button

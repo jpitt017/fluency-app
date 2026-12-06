@@ -2,14 +2,14 @@
 import assert from 'node:assert/strict';
 import { createClient } from '@supabase/supabase-js';
 import { assertE2ESupabaseApiTarget } from './assert-e2e-supabase-target.mjs';
-import { createTestUser, deleteTestUser } from './lib/test-user.mjs';
+import { acquireTestUser, releaseTestUser } from './lib/e2e-user-pool.mjs';
 
 const { projectUrl: url, anonKey: anon, serviceRoleKey: key } = assertE2ESupabaseApiTarget();
 const admin = createClient(url, key, { auth: { persistSession: false } });
 const users = [];
 let stage = 'create learners';
 async function makeUser(prefix) {
-  const user = await createTestUser(admin, prefix); users.push(user);
+  const user = await acquireTestUser(admin, prefix); users.push(user);
   const client = createClient(url, anon, { auth: { persistSession: false } });
   const login = await client.auth.signInWithPassword({ email: user.email, password: user.password });
   if (login.error) throw login.error;
@@ -81,5 +81,5 @@ try {
   console.log(`::error::AI limits test failed at ${stage}: ${message}`);
   throw error;
 } finally {
-  for (const user of users.reverse()) await deleteTestUser(admin, user.id);
+  for (const user of users.reverse()) await releaseTestUser(admin, user.id);
 }
