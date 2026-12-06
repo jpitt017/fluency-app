@@ -3,6 +3,7 @@ import details from '../../supabase-b1-b2/content/curriculum/weeks-01-04-details
 import vocabularyBank from '../../supabase-b1-b2/content/curriculum/vocabulary-exercises-weeks-01-04-v2.json';
 import vocabularyMeanings from './vocabulary-meanings.json';
 import { learnerGrammarReason } from './learner-grammar-reasons.mjs';
+import { grammarAnswerSentence } from './grammar-marking.mjs';
 import { termForExercise } from './vocabulary-review-link.mjs';
 import { fullSentenceFor } from './answer-feedback.mjs';
 import { fillTypeWordSentence, revealOneLetterHint } from './vocabulary-hint.mjs';
@@ -57,7 +58,7 @@ export function grammarReveal(week: number, id: string, answer: unknown): FixedR
   return {
     correctAnswer,
     correctSentence: correctSentence || correctAnswer,
-    answerSentence: fullSentenceFor(item.prompt, answer),
+    answerSentence: grammarAnswerSentence(item, answer),
     reason: learnerGrammarReason(item),
     whyNot: item.whyNot?.[chosen] ?? null,
     hint: item.hint ?? null,

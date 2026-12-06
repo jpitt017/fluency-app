@@ -126,7 +126,7 @@
             "getting"
           ],
           "answer_index": 2,
-          "reason": "We say make progress, not do progress."
+          "reason": "We say make progress, not do progress. Progress goes with make: You've made a lot of progress."
         },
         {
           "id": "V1-C3",
@@ -164,7 +164,7 @@
             "adapts"
           ],
           "answer_index": 1,
-          "reason": "After are we need an adjective: adaptable."
+          "reason": "After are we need an adjective, so use adaptable (able to change easily). Adapt is the verb."
         }
       ],
       "typeTheWord": {
@@ -180,7 +180,8 @@
             ],
             "example": "My dad took up painting when he retired.",
             "pattern": "take up + a hobby or sport",
-            "sentence": "I want to t___ u_ yoga this year. (= start a new hobby or activity)"
+            "sentence": "I want to t___ u_ yoga this year. (= start a new hobby or activity)",
+            "reason": "Take up means start a new hobby or activity: My dad took up painting when he retired."
           },
           {
             "id": "V1-R2",
@@ -192,7 +193,8 @@
             ],
             "example": "I regret not studying harder at school.",
             "pattern": "regret + -ing / regret + noun",
-            "sentence": "I r_____ shouting at my brother. I'm going to say sorry. (= feel sorry about something you did or didn't do)"
+            "sentence": "I r_____ shouting at my brother. I'm going to say sorry. (= feel sorry about something you did or didn't do)",
+            "reason": "Regret means feel sorry about something you did or didn't do: I regret shouting at my brother."
           },
           {
             "id": "V1-R3",
@@ -205,7 +207,8 @@
             ],
             "example": "Your speaking is much better — you've made a lot of progress this month.",
             "pattern": "make progress (not do progress); progress has no plural",
-            "sentence": "My English is getting better every week. I'm m_____ p_______. (= get better at something, step by step)"
+            "sentence": "My English is getting better every week. I'm m_____ p_______. (= get better at something, step by step)",
+            "reason": "We say make progress (not do progress) when we get better step by step."
           }
         ]
       },
@@ -354,7 +357,7 @@
             "set"
           ],
           "answer_index": 1,
-          "reason": "Put off means delay doing something."
+          "reason": "Put off means delay doing something until later: Don't put off your homework until Sunday."
         }
       ],
       "wordForms": [
@@ -368,7 +371,7 @@
             "ambitions"
           ],
           "answer_index": 0,
-          "reason": "After very we need an adjective: ambitious."
+          "reason": "After very we need an adjective, so use ambitious. Ambition is the noun."
         },
         {
           "id": "V2-F2",
@@ -396,7 +399,8 @@
             ],
             "example": "I've applied for three jobs this week.",
             "pattern": "apply for a job / course; apply to a company / university",
-            "sentence": "I'm going to a_____ for a job at the new hotel. (= ask formally for a job, a course or a place)"
+            "sentence": "I'm going to a_____ for a job at the new hotel. (= ask formally for a job, a course or a place)",
+            "reason": "Apply means ask formally for a job, a course or a place: I applied for three jobs."
           },
           {
             "id": "V2-R2",
@@ -411,7 +415,8 @@
             ],
             "example": "She's working towards her driving licence: she has lessons twice a week.",
             "pattern": "work towards + a goal",
-            "sentence": "I'm w______ t______ a B2 certificate. (= try to reach a goal, step by step)"
+            "sentence": "I'm w______ t______ a B2 certificate. (= try to reach a goal, step by step)",
+            "reason": "Work towards means try to reach a goal, step by step: She's working towards her driving licence."
           },
           {
             "id": "V2-R3",
@@ -423,7 +428,8 @@
             ],
             "example": "Calling the language school was the first step. Well done for taking it!",
             "pattern": "take the first step (towards something)",
-            "sentence": "Starting a business is scary, but today I'm going to t___ t__ f____ s___. (= do the first thing to start something)"
+            "sentence": "Starting a business is scary, but today I'm going to t___ t__ f____ s___. (= do the first thing to start something)",
+            "reason": "Take the first step means do the first thing to start something new or difficult."
           }
         ]
       },
@@ -567,7 +573,7 @@
             "have"
           ],
           "answer_index": 0,
-          "reason": "Get in touch means contact someone."
+          "reason": "Get in touch means contact someone, for example by phone, message or email."
         }
       ],
       "wordForms": [
@@ -609,7 +615,8 @@
             ],
             "example": "My sister and I have a lot in common — we both love hiking.",
             "pattern": "have a lot / nothing / something in common with someone",
-            "sentence": "Tom and I h___ a l__ i_ c_____: we both love football and cooking. (= share many interests or opinions)"
+            "sentence": "Tom and I h___ a l__ i_ c_____: we both love football and cooking. (= share many interests or opinions)",
+            "reason": "Have a lot in common means share many interests or opinions with someone."
           },
           {
             "id": "V3-R2",
@@ -621,7 +628,8 @@
             ],
             "example": "Do you want to come over for dinner on Friday?",
             "pattern": "come over (to my place); come round is also common in British English",
-            "sentence": "Do you want to c___ o___ for dinner on Friday? (= visit someone at their home)"
+            "sentence": "Do you want to c___ o___ for dinner on Friday? (= visit someone at their home)",
+            "reason": "Come over means visit someone at their home: Do you want to come over on Friday?"
           },
           {
             "id": "V3-R3",
@@ -633,7 +641,8 @@
             ],
             "example": "I've arranged a meeting with the landlord for Monday.",
             "pattern": "arrange + a meeting / a time",
-            "sentence": "Let's a______ a time to clean the flat together. (= plan the time and details of something)"
+            "sentence": "Let's a______ a time to clean the flat together. (= plan the time and details of something)",
+            "reason": "Arrange means plan the time and details of something, like a meeting. Careful: arreglar = fix."
           }
         ]
       },
@@ -766,7 +775,7 @@
             "brought"
           ],
           "answer_index": 0,
-          "reason": "Travel light means take very little luggage."
+          "reason": "Travel light means take very little luggage, for example only a small backpack."
         },
         {
           "id": "V4-C3",
@@ -820,7 +829,8 @@
             ],
             "example": "When I travel, I always try the local food.",
             "pattern": "try + the local food / a new dish",
-            "sentence": "In Italy, you must t__ t__ l____ f___ — the pasta is amazing. (= eat dishes that people from the area make)"
+            "sentence": "In Italy, you must t__ t__ l____ f___ — the pasta is amazing. (= eat dishes that people from the area make)",
+            "reason": "Try the local food means eat dishes that people from that area make."
           },
           {
             "id": "V4-R2",
@@ -832,7 +842,8 @@
             ],
             "example": "Our final destination was Lisbon, but we stopped in Seville first.",
             "pattern": "final / holiday destination",
-            "sentence": "The train was late, so we arrived at our d__________ at midnight. (= the place where you are going)"
+            "sentence": "The train was late, so we arrived at our d__________ at midnight. (= the place where you are going)",
+            "reason": "A destination is the place where you are going: our final destination was Lisbon."
           },
           {
             "id": "V4-R3",
@@ -844,7 +855,8 @@
             ],
             "example": "It's easy to get around Amsterdam by bike.",
             "pattern": "get around + a place / by bike",
-            "sentence": "We rented bikes to g__ a_____ the city. (= travel from place to place)"
+            "sentence": "We rented bikes to g__ a_____ the city. (= travel from place to place)",
+            "reason": "Get around means travel from place to place: It's easy to get around Amsterdam by bike."
           }
         ]
       },

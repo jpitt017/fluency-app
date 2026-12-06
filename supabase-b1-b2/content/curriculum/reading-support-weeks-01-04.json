@@ -100,7 +100,7 @@
             "forget them"
           ],
           "answerIndex": 0,
-          "feedback": "Miss = echar de menos."
+          "feedback": "Miss = echar de menos. Lucía still misses the sun in Seville."
         },
         {
           "stem": "\"Don't give up!\" This means:",
@@ -110,7 +110,7 @@
             "don't be late"
           ],
           "answerIndex": 0,
-          "feedback": "Give up = stop trying."
+          "feedback": "Give up = stop trying. Lucía is proud that she didn't give up."
         },
         {
           "stem": "\"She was proud of her exam result.\" She felt:",
@@ -120,7 +120,7 @@
             "worried"
           ],
           "answerIndex": 0,
-          "feedback": "Proud = orgulloso/a."
+          "feedback": "Proud = orgulloso/a: happy about something you did. She's proud of herself."
         },
         {
           "stem": "\"Gradually, I made new friends.\" Gradually means:",
@@ -130,7 +130,7 @@
             "never"
           ],
           "answerIndex": 0,
-          "feedback": "Gradually = poco a poco."
+          "feedback": "Gradually = poco a poco, a little at a time. Manchester slowly felt like home."
         }
       ],
       "wordCount": 219
@@ -228,7 +228,7 @@
             "am a doctor there"
           ],
           "answerIndex": 0,
-          "feedback": "Volunteer = trabajar sin cobrar para ayudar."
+          "feedback": "Volunteer = trabajar sin cobrar para ayudar. Daniel could volunteer at a local school."
         },
         {
           "stem": "\"Send your application by Friday.\" An application is:",
@@ -238,7 +238,7 @@
             "a phone app"
           ],
           "answerIndex": 0,
-          "feedback": "Application = solicitud, not 'aplicación'."
+          "feedback": "Application = solicitud, not 'aplicación' (that's an app). Volunteering looks great on your application."
         },
         {
           "stem": "\"My parents are in their sixties.\" They are:",
@@ -258,7 +258,7 @@
             "forgotten it"
           ],
           "answerIndex": 0,
-          "feedback": "Set a goal = fijarse una meta."
+          "feedback": "Set a goal = fijarse una meta: decide what you want to achieve."
         }
       ],
       "wordCount": 213
@@ -348,7 +348,7 @@
             "paid it all"
           ],
           "answerIndex": 0,
-          "feedback": "Split = dividir."
+          "feedback": "Split = dividir. The housemates split the bills equally, so everyone pays the same."
         },
         {
           "stem": "\"I see my grandparents once a fortnight.\" This means:",
@@ -358,7 +358,7 @@
             "twice a year"
           ],
           "answerIndex": 0,
-          "feedback": "A fortnight = two weeks."
+          "feedback": "A fortnight = two weeks (quince días). This word is very common in British English."
         },
         {
           "stem": "\"Nobody minds if you're late.\" This means:",
@@ -368,7 +368,7 @@
             "nobody comes"
           ],
           "answerIndex": 0,
-          "feedback": "Nobody minds = a nadie le importa."
+          "feedback": "Nobody minds = a nadie le importa. Nobody minds a bit of noise at weekends."
         },
         {
           "stem": "\"We have a lot in common.\" This means we:",
@@ -472,7 +472,7 @@
             "on a hill"
           ],
           "answerIndex": 0,
-          "feedback": "Row = hilera."
+          "feedback": "Row = hilera, fila. The Royal Crescent is a curved row of thirty houses."
         },
         {
           "stem": "\"Don't miss the museum!\" This means:",
@@ -482,7 +482,7 @@
             "it's closed"
           ],
           "answerIndex": 0,
-          "feedback": "Don't miss = no te pierdas."
+          "feedback": "Don't miss = no te pierdas. Don't miss the Christmas market in December."
         },
         {
           "stem": "\"My brothers often argue.\" They:",
@@ -492,7 +492,7 @@
             "talk on the phone"
           ],
           "answerIndex": 0,
-          "feedback": "Argue = discutir, not 'argüir'."
+          "feedback": "Argue = discutir, not 'argüir'. People argue about putting jam or cream first."
         },
         {
           "stem": "\"I always travel light.\" This means I:",
@@ -502,7 +502,7 @@
             "travel by plane"
           ],
           "answerIndex": 0,
-          "feedback": "Travel light = viajar con poco equipaje."
+          "feedback": "Travel light = viajar con poco equipaje: take only a small bag."
         }
       ],
       "wordCount": 219

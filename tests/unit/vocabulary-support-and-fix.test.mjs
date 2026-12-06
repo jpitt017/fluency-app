@@ -175,6 +175,7 @@ test('fixPracticeAttempt marks deterministically without AI and records fix:<id>
     '../../supabase-b1-b2/content/curriculum/vocabulary-exercises-weeks-01-04-v2.json': bank,
     './vocabulary-meanings.json': JSON.parse(read('lib/curriculum/vocabulary-meanings.json')),
     './learner-grammar-reasons.mjs': learnerReasons,
+    './grammar-marking.mjs': grammarMarking,
     './vocabulary-review-link.mjs': vocabularyLinks,
     './answer-feedback.mjs': answerFeedback,
     './vocabulary-hint.mjs': { extractSentenceMask, fillTypeWordSentence, matchingTargetForSentence, revealOneLetterHint },

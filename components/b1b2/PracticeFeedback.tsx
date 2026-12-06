@@ -160,7 +160,7 @@ export function SavedTick({ saved, error, saving }: { saved: boolean; error?: st
   if (error) {
     return (
       <p role="alert" className="text-sm font-medium text-red-700">
-        Not saved. {error}
+        {error}
       </p>
     );
   }

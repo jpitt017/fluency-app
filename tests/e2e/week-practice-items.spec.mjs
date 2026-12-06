@@ -23,6 +23,21 @@ async function noHorizontalOverflow(page) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 }
 
+async function checkGrammarItem(page, grammar, id) {
+  const [response] = await Promise.all([
+    page.waitForResponse((candidate) => {
+      const request = candidate.request();
+      return new URL(candidate.url()).pathname === '/api/week/grammar/mark'
+        && request.method() === 'POST'
+        && request.postDataJSON()?.id === id;
+    }, { timeout: 30_000 }),
+    grammar.getByRole('button', { name: 'Check', exact: true }).click(),
+  ]);
+  const body = await response.json().catch(() => null);
+  expect(response.ok(), `Grammar Check ${id} returned HTTP ${response.status()}: ${JSON.stringify(body)}`).toBe(true);
+  return body;
+}
+
 test('phone: grammar items, keyboard progress and unchanged See it/Use it', async ({ page }) => {
   await page.setViewportSize(phone);
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -270,6 +285,85 @@ test('phone: an in-flight vocabulary check survives navigation and Finish waits'
   } finally {
     release();
     releaseFinish();
+    await removeReadingLearner(admin, user);
+  }
+});
+
+test('Week 4 two-blank grammar answer is checked and saved', async ({ page }) => {
+  test.skip(!canUseReadingGateFixture, 'Needs a signed-in test learner');
+  test.setTimeout(180_000);
+  const { admin, user } = await createReadingLearner(page, 'grammar-two-blank');
+  try {
+    const unlocked = await admin.from('profiles').update({ current_week: 4 }).eq('id', user.id).select('id').single();
+    if (unlocked.error) throw unlocked.error;
+
+    await page.goto('/week/4');
+    const grammar = page.getByTestId('grammar-practice');
+    await advanceStep(grammar);
+    await tab(grammar, 11, 11).click();
+    await expect(grammar.getByText('Where ___ your car ___ (make)?')).toBeVisible();
+    const firstBlank = grammar.getByRole('textbox', { name: 'Blank 1' });
+    const secondBlank = grammar.getByRole('textbox', { name: 'Blank 2' });
+    await firstBlank.fill('is');
+    await secondBlank.fill('make');
+    const firstCheck = await checkGrammarItem(page, grammar, 'W4-G5');
+    expect(firstCheck.retry, `first wrong check response: ${JSON.stringify(firstCheck)}`).toBe(true);
+    await expect(grammar.getByRole('status').filter({ hasText: 'Not quite. Try again.' })).toBeVisible();
+    await expect(grammar.getByText('Check the subject and tense, using the verb in brackets.')).toBeVisible();
+    await expect(grammar.getByText('Where was your car made?')).toHaveCount(0);
+
+    await firstBlank.fill('was');
+    await secondBlank.fill('made');
+    const secondCheck = await checkGrammarItem(page, grammar, 'W4-G5');
+    expect(secondCheck.correct, `second correct check response: ${JSON.stringify(secondCheck)}`).toBe(true);
+    await expect(grammar.getByRole('status').filter({ hasText: 'Saved ✓' })).toBeVisible();
+    await expect(grammar.getByRole('alert')).toHaveCount(0);
+
+    // The successful mark survives a reload from the saved attempt record.
+    await page.reload();
+    const reloaded = page.getByTestId('grammar-practice');
+    await advanceStep(reloaded);
+    await tab(reloaded, 11, 11).click();
+    await expect(reloaded.getByRole('textbox', { name: 'Blank 1' })).toHaveValue('was');
+    await expect(reloaded.getByRole('textbox', { name: 'Blank 2' })).toHaveValue('made');
+    await expect(reloaded.getByRole('status').filter({ hasText: 'Correct with help!' })).toBeVisible();
+  } finally {
+    await removeReadingLearner(admin, user);
+  }
+});
+
+test('grammar save failures show one neutral retry message for app, 400, 500 and network errors', async ({ page }) => {
+  test.skip(!canUseReadingGateFixture, 'Needs a signed-in test learner');
+  test.setTimeout(180_000);
+  const { admin, user } = await createReadingLearner(page, 'grammar-save-error');
+  try {
+    const unlocked = await admin.from('profiles').update({ current_week: 4 }).eq('id', user.id).select('id').single();
+    if (unlocked.error) throw unlocked.error;
+    let requestNumber = 0;
+    await page.route('**/api/week/grammar/mark', async (route) => {
+      requestNumber += 1;
+      if (requestNumber === 3) return route.abort();
+      return route.fulfill({
+        status: requestNumber === 1 ? 400 : 500,
+        contentType: 'application/json',
+        body: JSON.stringify({ error: requestNumber === 1 ? 'Please check your answer.' : 'Could not save your answer.' }),
+      });
+    });
+    await page.goto('/week/4');
+    const grammar = page.getByTestId('grammar-practice');
+    await advanceStep(grammar);
+    await tab(grammar, 11, 11).click();
+    await grammar.getByRole('textbox', { name: 'Blank 1' }).fill('was');
+    await grammar.getByRole('textbox', { name: 'Blank 2' }).fill('made');
+
+    const retryMessage = "Sorry, we couldn't save that. Please try again.";
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      await grammar.getByRole('button', { name: 'Check', exact: true }).click();
+      const alert = grammar.getByRole('alert');
+      await expect(alert).toHaveCount(1);
+      await expect(alert).toHaveText(retryMessage);
+    }
+  } finally {
     await removeReadingLearner(admin, user);
   }
 });

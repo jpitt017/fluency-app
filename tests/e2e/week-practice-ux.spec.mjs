@@ -18,13 +18,13 @@ async function expectMinHeight(locator, minHeight = 44) {
 }
 
 async function expectClearOfStickyHeader(page, targetLocator) {
-  const [headerBox, targetBox] = await Promise.all([
-    page.locator('header').first().boundingBox(),
-    targetLocator.boundingBox(),
-  ]);
-  expect(headerBox).not.toBeNull();
-  expect(targetBox).not.toBeNull();
-  expect(targetBox.y).toBeGreaterThanOrEqual(headerBox.y + headerBox.height - 2);
+  await expect.poll(async () => {
+    const [headerBox, targetBox] = await Promise.all([
+      page.locator('header').first().boundingBox(),
+      targetLocator.boundingBox(),
+    ]);
+    return Boolean(headerBox && targetBox && targetBox.y >= headerBox.y + headerBox.height - 2);
+  }).toBe(true);
 }
 
 test('phone: step menu, missed-question note, touch targets, and sticky-header-clear scrolling', async ({ page }) => {

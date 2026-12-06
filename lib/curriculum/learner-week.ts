@@ -10,9 +10,7 @@ import { createServerSupabase } from '@/utils/supabase/server';
 import { projectInputQuestions } from './input-marking.mjs';
 import { isFinalInputAttempt } from './input-attempts.mjs';
 import {
-  getCachedSafeInputItems,
   getCachedSafeWeekDetails,
-  projectSafeInputQuestion,
   projectSafeWeekDetails,
   type SafeSpeakingParts,
   type SafeWritingCallForArticles,
@@ -105,37 +103,17 @@ export async function loadLearnerWeek(number: number): Promise<LearnerWeek | nul
   if (!bundledWeek || !reading || !listening) return null;
 
   let week = bundledWeek;
-  let dbQuestions: { mode: string; payload: unknown }[] = [];
   try {
     const client = await createServerSupabase();
     if (client) {
-      const [cachedDetail, cachedQuestions] = await Promise.all([
-        getCachedSafeWeekDetails(number),
-        getCachedSafeInputItems(number),
-      ]);
-      let detail = cachedDetail;
-      let questions = cachedQuestions;
+      let detail = await getCachedSafeWeekDetails(number);
       // Local environments without a service-role key still use the signed-in
-      // safe views, but are deliberately uncached rather than caching a
+      // safe view, but are deliberately uncached rather than caching a
       // request-scoped authenticated response across learners.
-      if (detail === null || questions === null) {
-        const [detailResult, questionsResult] = await Promise.all([
-          detail === null
-            ? client.from('syllabus_week_details_safe').select('payload').eq('week_number', number).maybeSingle()
-            : Promise.resolve(null),
-          questions === null
-            ? client.from('syllabus_input_items_safe').select('mode,payload,sort_order').eq('week_number', number).order('sort_order')
-            : Promise.resolve(null),
-        ]);
-        if (detail === null && !detailResult?.error && detailResult?.data?.payload) {
-          detail = projectSafeWeekDetails(detailResult.data.payload);
-        }
-        if (questions === null && !questionsResult?.error && questionsResult?.data) {
-          questions = questionsResult.data.flatMap((row) => {
-            const projected = projectSafeInputQuestion(row.payload);
-            return projected ? [{ mode: String(row.mode), payload: projected, sort_order: Number(row.sort_order) }] : [];
-          });
-        }
+      if (detail === null) {
+        const { data, error } = await client.from('syllabus_week_details_safe')
+          .select('payload').eq('week_number', number).maybeSingle();
+        if (!error && data?.payload) detail = projectSafeWeekDetails(data.payload);
       }
       if (detail) {
         week = {
@@ -162,19 +140,19 @@ export async function loadLearnerWeek(number: number): Promise<LearnerWeek | nul
           } : {}),
         } as typeof bundledWeek;
       }
-      if (questions) dbQuestions = questions;
     }
   } catch {
     // The explicitly projected bundled content is safe for signed-out/offline use.
   }
-  const questionsFor = (mode: string, fallback: typeof reading.questions): LearnerQuestion[] => {
-    const rows = dbQuestions.filter((row) => row.mode === mode).map((row) => row.payload as { id: string; question: string; options: string[] });
-    // One projection for both sources: it keeps the question and choices and
-    // drops key, reason and accepted answers, so neither path can leak one.
-    return projectInputQuestions(rows.length ? rows : fallback) as LearnerQuestion[];
+  const questionsFor = (fallback: typeof reading.questions): LearnerQuestion[] => {
+    // Week 1–4 comprehension items are bundled with the server marking keys.
+    // A legacy syllabus_input_items row may contain older choices; using it here
+    // would show options the mark route cannot score. Keep one source of truth
+    // for the displayed options and the server-side answer key.
+    return projectInputQuestions(fallback) as LearnerQuestion[];
   };
-  const readingQuestions = questionsFor('reading', reading.questions);
-  const listeningQuestions = questionsFor('listening', listening.questions);
+  const readingQuestions = questionsFor(reading.questions);
+  const listeningQuestions = questionsFor(listening.questions);
   const readingSupport = await loadReadingSupport(number, readingQuestions, reading.text);
   const listeningSupport = await loadListeningSupport(number, listeningQuestions, listening.script);
 

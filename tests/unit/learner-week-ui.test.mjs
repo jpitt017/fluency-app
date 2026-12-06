@@ -60,6 +60,20 @@ test('the teacher page calls it an extra point, not a light point', () => {
   assert.ok(!/Light point/.test(panel), 'the old label is gone');
 });
 
+test('learner input options come from the same bundled questions used by the mark route', () => {
+  const loader = read('lib/curriculum/learner-week.ts');
+  const markRoute = read('src/app/api/week/input/mark/route.ts');
+  assert.match(loader, /projectInputQuestions\(fallback\)/);
+  assert.doesNotMatch(loader, /getCachedSafeInputItems|syllabus_input_items_safe/);
+  assert.match(markRoute, /details\[skill\]\.weeks\.find/);
+  const question = details.reading.weeks[0].questions.find((item) => item.id === 'R1-G1');
+  assert.deepEqual(question.options, [
+    'Life in Manchester was hard at first, but it slowly became home.',
+    'The weather in Manchester is the worst thing about living in the UK.',
+    'Working in a hotel is the best way to improve your English.',
+  ]);
+});
+
 test('reading and listening are marked with reasons, one item at a time', () => {
   const route = read('src/app/api/week/input/mark/route.ts');
   const component = read('components/b1b2/WeekInputTask.tsx');
