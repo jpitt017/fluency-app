@@ -2,6 +2,7 @@ import Link from 'next/link';
 import GrammarPractice from '@/components/b1b2/GrammarPractice';
 import ParticipleSession from '@/components/b1b2/ParticipleSession';
 import { participleCheckForWeek } from '@/lib/curriculum/participle-check';
+import { loadParticipleHistory } from '@/lib/curriculum/participle-history';
 import FocusWeekSection from '@/components/b1b2/FocusWeekSection';
 import { ListeningAfterQuestions, ListeningBeforePlayer } from '@/components/b1b2/ListeningSupport';
 import { ReadingAfterQuestions, ReadingBeforeQuestions, ReadingPracticeLayout, ReadingText } from '@/components/b1b2/ReadingSupport';
@@ -86,22 +87,25 @@ export default async function LearnerWeekPage({ params }: { params: Promise<{ n:
     <section id="week-activities-unavailable" className="scroll-mt-20 rounded-xl border border-stone-200 p-5"><h2 tabIndex={-1} className="font-semibold">Week {number} activities are coming soon</h2><p className="mt-2 text-sm">This week&apos;s tasks aren&apos;t ready yet. You can practise in Practice.</p><Link className="mt-3 inline-block text-indigo-700 underline" href="/labs">Free practice</Link></section>
   </main>;
   if (viewer.user?.id) await ensureWeeklyPracticeSummary(number);
-  const [practice, weekProgress, unlockedModels, writingDraft, savedWork] = await Promise.all([
+  const [practice, weekProgress, unlockedModels, writingDraft, savedWork, participleHistory] = await Promise.all([
     loadWeekPracticeProgress(number),
     loadWeekProgress(viewer.user?.id ?? null, number),
     viewer.signedIn ? loadUnlockedModels(number) : Promise.resolve(null),
     loadSavedDraft(number),
     loadSavedWork(number),
+    // The learner's stored participle attempts pick the five check verbs, so
+    // a second session does not ask again what they got right in the last one.
+    viewer.signedIn ? loadParticipleHistory() : Promise.resolve([]),
   ]);
   const weekGrammarIdeas = viewer.signedIn ? grammarWritingIdeas(sentencePractice, number) : [];
   const grammar = learnerGrammar(number);
   const cards = learnerVocabulary(number);
   const vocabulary = learnerVocabularyExercises(number);
-  // The five-item participle check sits after the grammar practice it builds
-  // on (present/past perfect forms), with this week's verbs first. It is
-  // built from the same authored items, so every week with grammar practice
-  // gets one — today Weeks 1–4, and any future week the same way.
-  const participleItems = grammar ? participleCheckForWeek(number) : null;
+  // The five-item participle check sits once, after the grammar practice it
+  // builds on (present/past perfect forms), with this week's verbs first. It
+  // is built from the same authored items, so every week with grammar
+  // practice gets one — today Weeks 1–4, and any future week the same way.
+  const participleItems = grammar ? participleCheckForWeek(number, participleHistory) : null;
   const grammarBody = grammar ? (
     <>
       <GrammarPractice key={`${number}:${viewer.user?.id ?? 'guest'}`} grammar={grammar} week={number} signedIn={viewer.signedIn} userId={viewer.user?.id ?? null} progress={practice.grammar} sentencePractice={sentencePractice} hasVocabulary={Boolean(cards && vocabulary)} />

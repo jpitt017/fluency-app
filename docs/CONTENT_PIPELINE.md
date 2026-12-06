@@ -148,6 +148,11 @@ rather than correcting it.
 
 ## 4. Author Weeks 1–4 detail and assessments
 
+> Before authoring Week 5 or later, work through
+> [`BEFORE_WEEKS_5_PLUS.md`](BEFORE_WEEKS_5_PLUS.md): nine `week_number
+> between 1 and 4` CHECK constraints, two `security definer` RPC guards and the
+> app limits that stop at week 4 must be widened first.
+
 Two more JSON documents sit alongside the syllabus:
 
 - `weeks-01-04-details.json` — grammar notes, the full 120-item bank (30 per

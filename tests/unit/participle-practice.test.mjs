@@ -8,10 +8,12 @@ import {
   validatePastParticiples,
 } from '../../lib/curriculum/past-participles.mjs';
 import {
+  assignParticipleTypes,
   buildParticipleItem,
   deriveWeekParticipleBases,
   labsParticipleItems,
   markParticipleAnswer,
+  participleAttemptsFromRows,
   participleCardBase,
   participleCheckItems,
   participleExampleShapes,
@@ -134,6 +136,179 @@ test('labs rounds are by group, at most ten, and rotate with the offset', () => 
   assert.equal(labsParticipleItems('ABA', 0).length, 3);
   assert.equal(labsParticipleItems('ALL', 0).length, 10);
   assert.deepEqual(labsParticipleItems('NOPE', 0), []);
+});
+
+// ------------------------------------------- what the next session asks for
+
+const weekBases = (number) => deriveWeekParticipleBases(details.weeks.find((week) => week.number === number).grammar.practice.items);
+const HOUR = 60 * 60 * 1000;
+const DAY = 24 * HOUR;
+const NOW = Date.parse('2026-01-12T10:00:00Z');
+
+test('every authored week gets five different verbs and sentences and all three card types', () => {
+  for (const week of details.weeks) {
+    const bases = weekBases(week.number);
+    const items = participleCheckItems(week.number, bases);
+    const where = `week ${week.number}`;
+    assert.equal(items.length, 5, `${where}: five items`);
+    assert.equal(new Set(items.map((item) => item.base)).size, 5, `${where}: five different verbs`);
+    assert.equal(new Set(items.map((item) => item.prompt)).size, 5, `${where}: no repeated sentence`);
+    assert.deepEqual(
+      [...new Set(items.map((item) => item.type))].sort(),
+      ['choose', 'fix', 'gap'],
+      `${where}: gap fill, choose and fix it`,
+    );
+    // This week's own verbs come first, in the order the week teaches them.
+    const ownFirst = bases.slice(0, Math.min(5, bases.length));
+    assert.deepEqual(items.slice(0, ownFirst.length).map((item) => item.base), ownFirst, `${where}: own verbs first`);
+  }
+});
+
+test('a week outside Weeks 1–4 builds the same way from its own grammar items', () => {
+  const items = [
+    { prompt: 'I ___ (drink) three coffees today.', key: 'have drunk' },
+    { formBox: { verb: 'swim', continuous: false }, prompt: 'I ___ in the sea.', key: 'had swum' },
+  ];
+  const bases = deriveWeekParticipleBases(items);
+  assert.deepEqual(bases, ['drink', 'swim']);
+  const check = participleCheckItems(9, bases);
+  assert.deepEqual(check.slice(0, 2).map((item) => item.base), ['drink', 'swim']);
+  assert.equal(check.length, 5);
+  assert.equal(new Set(check.map((item) => item.base)).size, 5);
+  assert.equal(new Set(check.map((item) => item.prompt)).size, 5);
+  // The i–a–u week tops up from i–a–u verbs only.
+  for (const item of check.slice(2)) assert.equal(entry(item.base).group, 'iau');
+});
+
+test('the fillers after this week\'s verbs come from this week\'s groups', () => {
+  for (const week of details.weeks) {
+    const bases = weekBases(week.number);
+    const own = new Set(bases);
+    const groups = new Set(bases.map((base) => entry(base).group));
+    const items = participleCheckItems(week.number, bases);
+    const fillers = items.filter((item) => !own.has(item.base));
+    for (const filler of fillers) {
+      assert.ok(groups.has(entry(filler.base).group), `week ${week.number}: ${filler.base} is outside ${[...groups].join('/')}`);
+    }
+    const sameGroupLeft = PAST_PARTICIPLES.filter((verb) => !own.has(verb.base) && groups.has(verb.group)).length;
+    assert.ok(fillers.length <= sameGroupLeft, `week ${week.number}: asked for more fillers than its groups hold`);
+  }
+});
+
+test('no two verbs share an example sentence', () => {
+  const examples = PAST_PARTICIPLES.map((verb) => verb.example);
+  assert.equal(new Set(examples).size, examples.length);
+});
+
+test('an A–A–A verb never takes the choose slot, and the mix survives', () => {
+  const aaa = ['cut', 'put', 'let', 'hit', 'set'].map(entry);
+  assert.deepEqual(assignParticipleTypes(aaa), ['gap', 'gap', 'fix', 'gap', 'gap']);
+  // One A–A–A verb in the choose slot moves the choose to a later gap slot.
+  const mixed = ['cut', 'go', 'eat', 'make', 'know'].map(entry);
+  const types = assignParticipleTypes(mixed);
+  assert.equal(types[0], 'gap');
+  assert.equal(types[2], 'fix');
+  assert.ok(types.includes('choose'), 'a choose item is kept for a verb that has two forms');
+});
+
+test('a second session never repeats a verb answered correctly in the last one', () => {
+  const bases = weekBases(4);
+  const first = participleCheckItems(4, bases);
+  const answers = first.map((item) => ({ base: item.base, correct: true, at: new Date(NOW - DAY).toISOString() }));
+  const second = participleCheckItems(4, bases, answers, { now: NOW });
+  assert.equal(second.length, 5);
+  assert.equal(new Set(second.map((item) => item.base)).size, 5);
+  for (const item of first) {
+    assert.ok(!second.some((next) => next.base === item.base), `${item.base} came back after a right answer`);
+  }
+});
+
+test('a refresh in the middle of the session rebuilds exactly the same five items', () => {
+  const bases = weekBases(3);
+  const items = participleCheckItems(3, bases);
+  const at = new Date(NOW).toISOString();
+  const answered = items.map((item, index) => ({ base: item.base, correct: index < 2, at }));
+  const refreshed = participleCheckItems(3, bases, answered, { now: NOW + 4 * 60 * 1000 });
+  assert.deepEqual(refreshed, items);
+});
+
+test('the next session leads with mistakes, then untouched verbs, and only then old right answers', () => {
+  const bases = weekBases(4); // speak, build, catch, steal, hold, take, make, grow
+  const answers = [
+    { base: bases[0], correct: true, at: new Date(NOW - 2 * DAY).toISOString() }, // old right answer
+    { base: bases[6], correct: true, at: new Date(NOW - 2 * DAY).toISOString() }, // old right answer
+    { base: bases[4], correct: false, at: new Date(NOW - DAY).toISOString() }, // last-session mistake
+    { base: bases[5], correct: false, at: new Date(NOW - DAY).toISOString() }, // last-session mistake
+  ];
+  const items = participleCheckItems(4, bases, answers, { now: NOW });
+  assert.deepEqual(items.slice(0, 2).map((item) => item.base), [bases[4], bases[5]], 'mistakes first');
+  assert.deepEqual(items.slice(2, 5).map((item) => item.base), [bases[1], bases[2], bases[3]], 'then untouched verbs');
+  assert.ok(!items.some((item) => item.base === bases[0] || item.base === bases[6]), 'old right answers wait');
+});
+
+test('a learner who has got every verb right still gets five different items', () => {
+  const bases = weekBases(2);
+  const answers = PAST_PARTICIPLES.map((verb) => ({
+    base: verb.base,
+    correct: true,
+    at: new Date(NOW - DAY).toISOString(),
+  }));
+  const items = participleCheckItems(2, bases, answers, { now: NOW });
+  assert.equal(items.length, 5);
+  assert.equal(new Set(items.map((item) => item.base)).size, 5);
+  assert.equal(new Set(items.map((item) => item.prompt)).size, 5);
+});
+
+test('stored participle rows become history; other grammar attempts are ignored', () => {
+  const rows = [
+    { item_id: 'pp-eat-g', correct: false, created_at: '2026-01-09T09:00:00Z' },
+    { item_id: 'pp-eat-g', correct: true, created_at: '2026-01-09T09:01:00Z' },
+    { item_id: 'W4-C1', correct: false, created_at: '2026-01-09T09:02:00Z' },
+    { item_id: 'pp-notaverb-g', correct: true, created_at: '2026-01-09T09:03:00Z' },
+  ];
+  assert.deepEqual(participleAttemptsFromRows(rows), [
+    { base: 'eat', correct: false, at: '2026-01-09T09:00:00Z' },
+    { base: 'eat', correct: true, at: '2026-01-09T09:01:00Z' },
+  ]);
+  assert.deepEqual(participleAttemptsFromRows(null), []);
+});
+
+test('labs rounds prefer unpractised verbs once there is history', () => {
+  const first = labsParticipleItems('ABB', 0);
+  const answers = first.slice(0, 5).map((item) => ({
+    base: item.base,
+    correct: true,
+    at: new Date(NOW - DAY).toISOString(),
+  }));
+  const second = labsParticipleItems('ABB', 0, answers, { now: NOW });
+  for (const item of first.slice(0, 5)) {
+    assert.ok(!second.some((next) => next.base === item.base), `${item.base} repeated after a right answer`);
+  }
+});
+
+test('the week page renders the check once, after the grammar practice, and never per step', () => {
+  const page = readFileSync(new URL('../../src/app/week/[n]/page.tsx', import.meta.url), 'utf8');
+  assert.equal(page.match(/<ParticipleSession\b/g)?.length, 1, 'one check per week page');
+  assert.equal(page.match(/aria-label="Participle check"/g)?.length, 1, 'one region per week page');
+  assert.ok(page.indexOf('<GrammarPractice') < page.indexOf('<ParticipleSession'), 'the check comes after the practice');
+  assert.match(page, /loadParticipleHistory/, 'the page ranks the check with the learner\'s attempts');
+  const grammar = readFileSync(new URL('../../components/b1b2/GrammarPractice.tsx', import.meta.url), 'utf8');
+  assert.ok(!grammar.includes('ParticipleSession'), 'the check is not inside a grammar step');
+});
+
+test('history is read from the learner\'s own existing attempt rows, never another learner\'s', () => {
+  const source = readFileSync(new URL('../../lib/curriculum/participle-history.ts', import.meta.url), 'utf8');
+  assert.match(source, /createServerSupabase/);
+  assert.match(source, /from\('week_grammar_attempts'\)/);
+  assert.match(source, /like\('item_id', 'pp-%'\)/);
+  assert.match(source, /limit\(HISTORY_ROW_LIMIT\)/, 'the read is bounded');
+  assert.doesNotMatch(source, /createAdminSupabase/, 'RLS decides whose attempts these are');
+});
+
+test('the labs session route ranks its round with the learner\'s attempts', () => {
+  const route = readFileSync(new URL('../../src/app/api/participle/session/route.ts', import.meta.url), 'utf8');
+  assert.match(route, /loadParticipleHistory/);
+  assert.match(route, /labsParticipleItems\(group, offset, history\)/);
 });
 
 test('week verbs are derived from the week\'s own grammar items, for every authored week', () => {
