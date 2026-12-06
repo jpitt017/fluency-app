@@ -58,6 +58,11 @@ export interface WritingLabProps {
   savedCount?: number;
 }
 
+/** Whether a check was saved and counted for the week (a retry is allowed otherwise). */
+function draftCounts(result: WritingFeedbackResponse): boolean {
+  return result.weekRecorded !== false && !result.savingFailed;
+}
+
 /** One checked draft, kept so Draft 1 and Draft 2 can be compared. */
 interface CheckedDraft {
   text: string;
@@ -186,7 +191,11 @@ export default function WritingLab({
   const [skipMessage, setSkipMessage] = useState<string | null>(null);
   const [skipped, setSkipped] = useState<{ reason: string } | null>(null);
   const result = drafts[activeDraft]?.result ?? null;
-  const stage = revisionStage(drafts, Boolean(skipped));
+  // A check only closes a step once it has counted. A check that did not count
+  // (week not recorded, or save failed) stays on screen, and the next check
+  // replaces it, so the learner can always try again.
+  const countedDrafts = drafts.filter((draft) => draftCounts(draft.result));
+  const stage = revisionStage(countedDrafts, Boolean(skipped));
   const [activeModelIdx, setActiveModelIdx] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -238,7 +247,7 @@ export default function WritingLab({
 
   function handleImproveIt() {
     if (stage !== 'revise') return;
-    setRevisedFrom(drafts[0]?.result.submissionId || 'revised-draft');
+    setRevisedFrom(countedDrafts[0]?.result.submissionId || 'revised-draft');
     setActiveDraft(0);
     setImproving(true);
     textareaRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -253,7 +262,7 @@ export default function WritingLab({
       setSkipMessage(problem);
       return;
     }
-    const submissionId = drafts[0]?.result.submissionId;
+    const submissionId = countedDrafts[0]?.result.submissionId;
     if (!submissionId) {
       setSkipMessage('We could not find your first draft to save this to. Please try again later.');
       return;
@@ -282,7 +291,7 @@ export default function WritingLab({
   async function handleCheckWriting() {
     if (!text.trim()) return;
     if (stage === 'complete' || stage === 'skipped') return;
-    if (stage === 'revise' && !isRevisedText(drafts[0]?.text ?? '', text)) {
+    if (stage === 'revise' && !isRevisedText(countedDrafts[0]?.text ?? '', text)) {
       setError('Your second draft is the same as your first. Change at least one thing, then check it again, or skip with a reason.');
       return;
     }
@@ -310,14 +319,16 @@ export default function WritingLab({
         return;
       }
       const checked: CheckedDraft = { text, result: data };
-      if (drafts.length === 0) {
+      if (countedDrafts.length === 0) {
+        // First step (or a retry of a first draft that did not count).
         setDrafts([checked]);
         setActiveDraft(0);
       } else {
-        setDrafts([drafts[0], checked]);
+        // Draft 2 (or a retry of it), kept next to the counted Draft 1.
+        setDrafts([countedDrafts[0], checked]);
         setActiveDraft(1);
       }
-      setImproving(false);
+      if (draftCounts(data)) setImproving(false);
       // The submitted version is now a saved row on the account; the working
       // draft can be cleared locally. A failed server save is surfaced below
       // rather than hidden, so "Saved ✓" is never shown for lost work.

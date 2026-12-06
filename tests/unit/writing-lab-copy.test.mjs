@@ -30,7 +30,13 @@ test('the Lab keeps both drafts with Draft 1 / Draft 2 tabs and a skip control',
 });
 
 test('the Lab does not allow a second check of the same text', () => {
-  assert.match(lab, /isRevisedText\(drafts\[0\]\?\.text/);
+  assert.match(lab, /isRevisedText\(countedDrafts\[0\]\?\.text/);
+});
+
+test('a check that did not count can be retried: only counted checks close a step', () => {
+  assert.match(lab, /function draftCounts\(result: WritingFeedbackResponse\): boolean \{\n  return result\.weekRecorded !== false && !result\.savingFailed;/);
+  assert.match(lab, /const countedDrafts = drafts\.filter\(\(draft\) => draftCounts\(draft\.result\)\);/);
+  assert.match(lab, /const stage = revisionStage\(countedDrafts, Boolean\(skipped\)\);/);
 });
 
 test('the portfolio pairs Draft 1 with Draft 2 and labels the band as an estimate', () => {
