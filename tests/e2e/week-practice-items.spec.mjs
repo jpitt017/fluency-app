@@ -294,11 +294,17 @@ test('Week 4 two-blank grammar answer is checked and saved', async ({ page }) =>
   test.setTimeout(180_000);
   const { admin, user } = await createReadingLearner(page, 'grammar-two-blank');
   try {
+    const progressRefresh = page.waitForResponse((response) => new URL(response.url()).pathname === '/api/week/refresh'
+      && response.request().method() === 'POST', { timeout: 30_000 });
     await page.goto('/week/4');
-    // Loading a week refreshes the computed current_week from saved progress;
-    // seed this test-only prerequisite after navigation so the mark route sees 4.
-    const unlocked = await admin.from('profiles').update({ current_week: 4 }).eq('id', user.id).select('id').single();
+    // Loading a week refreshes computed current_week in a keepalive request.
+    // Wait for it before setting this test-only Week 4 prerequisite, or that
+    // background RPC can overwrite the fixture after the update.
+    const refreshResponse = await progressRefresh;
+    expect(refreshResponse.ok(), `progress refresh returned HTTP ${refreshResponse.status()}`).toBe(true);
+    const unlocked = await admin.from('profiles').update({ current_week: 4 }).eq('id', user.id).select('current_week').single();
     if (unlocked.error) throw unlocked.error;
+    expect(unlocked.data.current_week).toBe(4);
 
     const grammar = page.getByTestId('grammar-practice');
     await advanceStep(grammar);
