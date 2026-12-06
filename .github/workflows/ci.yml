@@ -296,6 +296,9 @@ jobs:
         shell: bash
         env:
           E2E_SUPABASE_PROJECT_REF: frkciyjvjlnqpaifkwtz
+          E2E_SUPABASE_URL: ${{ vars.E2E_SUPABASE_URL }}
+          E2E_SUPABASE_ANON_KEY: ${{ vars.E2E_SUPABASE_ANON_KEY }}
+          E2E_SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.E2E_SUPABASE_SERVICE_ROLE_KEY }}
           E2E_SUPABASE_DB_URL: ${{ secrets.E2E_SUPABASE_DB_URL }}
           E2E_RUN_ID: ${{ github.run_id }}
           E2E_RUN_ATTEMPT: ${{ github.run_attempt }}
@@ -399,6 +402,9 @@ jobs:
         if: steps.apply_e2e_migrations.outputs.staged_0081 == 'true'
         env:
           E2E_SUPABASE_PROJECT_REF: frkciyjvjlnqpaifkwtz
+          E2E_SUPABASE_URL: ${{ vars.E2E_SUPABASE_URL }}
+          E2E_SUPABASE_ANON_KEY: ${{ vars.E2E_SUPABASE_ANON_KEY }}
+          E2E_SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.E2E_SUPABASE_SERVICE_ROLE_KEY }}
           E2E_SUPABASE_DB_URL: ${{ secrets.E2E_SUPABASE_DB_URL }}
           E2E_RUN_ID: ${{ github.run_id }}
           E2E_RUN_ATTEMPT: ${{ github.run_attempt }}

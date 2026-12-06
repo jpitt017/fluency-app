@@ -245,6 +245,15 @@ test('CI applies migrations incrementally to the shared E2E schema from main plu
   // The apply only ever targets the isolated E2E project, never live, and
   // the temporary placeholder workaround is gone entirely.
   assert.match(ci, /Refusing to apply migrations anywhere except the isolated E2E project/);
+  // apply-e2e-migrations.mjs re-validates the full E2E target, so its step
+  // must carry the API env vars, not only the database URL.
+  const applyStart = ci.indexOf('      - name: Apply repository migrations to the isolated E2E project');
+  const seedStart = ci.indexOf('      - name: Seed isolated E2E learner', applyStart);
+  assert.ok(applyStart >= 0 && seedStart > applyStart, 'apply step exists before seed');
+  const applyStep = ci.slice(applyStart, seedStart);
+  for (const name of ['E2E_SUPABASE_URL', 'E2E_SUPABASE_ANON_KEY', 'E2E_SUPABASE_SERVICE_ROLE_KEY', 'E2E_SUPABASE_DB_URL', 'E2E_USER_PASSWORD']) {
+    assert.match(applyStep, new RegExp(`${name}:`), `apply step sets ${name}`);
+  }
   assert.doesNotMatch(ci, /shared_project_history/);
   assert.doesNotMatch(ci, /No-op placeholder/);
   // the 0059-specific shim and history repair stay gone (see test above).
