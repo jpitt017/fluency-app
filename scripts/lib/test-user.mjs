@@ -99,7 +99,7 @@ function chunks(values, size) {
 
 /** Transient infrastructure failures worth a bounded retry (never masking): */
 export function isTransientInfraError(message) {
-  return /gateway|timed?\s*out|statement timeout|canceling statement|too many connections|\b502\b|\b503\b|\b504\b/i.test(message ?? '');
+  return /gateway|timed?\s*out|statement timeout|canceling statement|schema cache|connection.*terminated|server closed|too many connections|\b502\b|\b503\b|\b504\b/i.test(message ?? '');
 }
 
 const TRANSIENT_RETRY_DELAYS_MS = [1_000, 3_000, 9_000];

@@ -12,7 +12,7 @@ import {
   poolIdentity,
   releaseTestUser,
 } from '../../scripts/lib/e2e-user-pool.mjs';
-import { deleteTestUser, listAllAuthUsers, resetTestUsersData } from '../../scripts/lib/test-user.mjs';
+import { deleteTestUser, isTransientInfraError, listAllAuthUsers, resetTestUsersData } from '../../scripts/lib/test-user.mjs';
 import { E2E_PROJECT_REF, E2E_PROJECT_URL, LIVE_PROJECT_REF } from '../../scripts/assert-e2e-supabase-target.mjs';
 
 const jwt = (ref) => `header.${Buffer.from(JSON.stringify({ ref })).toString('base64url')}.signature`;
@@ -454,6 +454,25 @@ test('pool creation retries a transient gateway timeout instead of failing the s
   const ensured = await ensureE2EUserPool(admin, env, { size: 2 });
   assert.equal(ensured.created, 2);
   assert.equal(attempts, 3, 'first create retried once, then both slots created');
+});
+
+test('transient predicate covers gateway, timeout, statement-timeout and schema-cache failures only', () => {
+  for (const message of [
+    'Gateway Timeout',
+    'canceling statement due to statement timeout',
+    'Could not query the database for the schema cache. Retrying.',
+    'request timed out',
+    '503 Service Unavailable',
+  ]) {
+    assert.equal(isTransientInfraError(message), true, message);
+  }
+  for (const message of [
+    'duplicate key value violates unique constraint',
+    'invalid input syntax for type uuid',
+    'permission denied for table profiles',
+  ]) {
+    assert.equal(isTransientInfraError(message), false, message);
+  }
 });
 
 test('deleteTestUser still removes the auth account after clearing data (non-pool path)', async () => {
