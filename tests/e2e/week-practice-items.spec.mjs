@@ -339,7 +339,7 @@ test('Week 4 two-blank grammar answer is checked and saved', async ({ page }) =>
     // The successful mark survives a reload from the saved attempt record.
     await page.reload();
     const reloaded = page.getByTestId('grammar-practice');
-    await advanceStep(reloaded);
+    await expect(reloaded.locator('[data-practice-step-heading]')).toContainText('Practise');
     await tab(reloaded, 11, 11).click();
     await expect(reloaded.getByRole('textbox', { name: 'Blank 1' })).toHaveValue('was');
     await expect(reloaded.getByRole('textbox', { name: 'Blank 2' })).toHaveValue('made');
