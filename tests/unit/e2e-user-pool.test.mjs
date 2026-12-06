@@ -441,6 +441,21 @@ test('resetTestUsersData retries statement timeouts and still fails closed when 
   assert.equal(down.attempts(), 3, 'initial attempt plus two retries, then fail closed');
 });
 
+test('pool creation retries a transient gateway timeout instead of failing the seed', async () => {
+  const admin = fakeAdmin();
+  const env = await poolEnv();
+  const realCreate = admin.auth.admin.createUser.bind(admin.auth.admin);
+  let attempts = 0;
+  admin.auth.admin.createUser = async (payload) => {
+    attempts += 1;
+    if (attempts === 1) return { data: null, error: { message: 'Gateway Timeout' } };
+    return realCreate(payload);
+  };
+  const ensured = await ensureE2EUserPool(admin, env, { size: 2 });
+  assert.equal(ensured.created, 2);
+  assert.equal(attempts, 3, 'first create retried once, then both slots created');
+});
+
 test('deleteTestUser still removes the auth account after clearing data (non-pool path)', async () => {
   const admin = fakeAdmin();
   const { data } = await admin.auth.admin.createUser({ email: 'one-off@example.test', password: 'x'.repeat(12), email_confirm: true });

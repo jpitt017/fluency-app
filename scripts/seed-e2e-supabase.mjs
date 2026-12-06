@@ -2,6 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 import { pathToFileURL } from 'node:url';
 import { assertE2ESupabaseTarget } from './assert-e2e-supabase-target.mjs';
 import { ensureE2EUserPool } from './lib/e2e-user-pool.mjs';
+import { callWithTransientRetry } from './lib/test-user.mjs';
 
 /**
  * Prepare only disposable fixtures after migrations have been applied. The
@@ -15,11 +16,11 @@ export async function seedE2ESupabase({ admin, env = process.env }) {
   const email = env.E2E_USER_EMAIL;
   const password = env.E2E_USER_PASSWORD;
 
-  const { data: created, error: createError } = await admin.auth.admin.createUser({
+  const { data: created, error: createError } = await callWithTransientRetry(() => admin.auth.admin.createUser({
     email,
     password,
     email_confirm: true,
-  });
+  }));
   if (createError || !created.user) {
     throw new Error(`Could not create the confirmed E2E learner: ${createError?.message ?? 'no user returned'}`);
   }

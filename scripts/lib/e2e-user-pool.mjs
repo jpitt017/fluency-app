@@ -5,6 +5,7 @@ import path from 'node:path';
 import { assertE2ESupabaseApiTarget } from '../assert-e2e-supabase-target.mjs';
 import {
   assertUserConfirmedWithoutEmail,
+  callWithTransientRetry,
   listAllAuthUsers,
   resetTestUsersData,
 } from './test-user.mjs';
@@ -98,12 +99,15 @@ function assertPoolClient(admin, env) {
 async function createPoolUser(admin, env, slot) {
   const email = poolEmail(slot);
   const password = requiredPassword(env);
-  const { data, error } = await admin.auth.admin.createUser({
+  // Retried on transient gateway failures: if an attempt timed out after
+  // committing, the retry's "already registered" error adopts the account
+  // via the re-list below instead of creating a duplicate.
+  const { data, error } = await callWithTransientRetry(() => admin.auth.admin.createUser({
     email,
     password,
     email_confirm: true,
     app_metadata: { arena_e2e_pool: true, arena_e2e_pool_slot: slot },
-  });
+  }));
   if (error || !data?.user) {
     // Another process may have created this slot first (or a test deleted and
     // a peer recreated it); adopt the existing account if it is now visible.
