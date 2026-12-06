@@ -109,8 +109,8 @@ test('0061 denies anon RPC, attributes signed-in requests, and preserves API rou
     const pilot = await timed('enable pilot allowance for isolated fixture', async () => {
       // The pooled user is reset on acquire; a pilot row from an earlier
       // borrower must not turn this insert into a duplicate-key error.
-      await admin.from('pilot_learners').delete().eq('user_id', userId);
-      return admin.from('pilot_learners').insert({ user_id: userId });
+      // Upsert instead of delete+insert: one round trip, idempotent.
+      return admin.from('pilot_learners').upsert({ user_id: userId }, { onConflict: 'user_id' });
     });
     expect(pilot.error).toBeNull();
 
