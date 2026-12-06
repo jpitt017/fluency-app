@@ -102,7 +102,7 @@ export function isTransientInfraError(message) {
   return /gateway|timed?\s*out|statement timeout|canceling statement|schema cache|connection.*terminated|server closed|too many connections|\b502\b|\b503\b|\b504\b/i.test(message ?? '');
 }
 
-const TRANSIENT_RETRY_DELAYS_MS = [1_000, 3_000, 9_000];
+const TRANSIENT_RETRY_DELAYS_MS = [1_000, 3_000, 9_000, 20_000, 40_000];
 
 /**
  * Run `fn` (which resolves to a PostgREST-style `{ error }` or throws) with
@@ -152,8 +152,6 @@ export function assertUserConfirmedWithoutEmail(user, email) {
   }
 }
 
-const LIST_USERS_RETRY_DELAYS_MS = [1_000, 3_000, 9_000];
-
 /**
  * Every auth user on the client, collected before any deletion shifts pages.
  * Transient gateway failures (the shared E2E auth service times out under
@@ -161,7 +159,7 @@ const LIST_USERS_RETRY_DELAYS_MS = [1_000, 3_000, 9_000];
  * that outlasts the retries, still throws — enumeration never silently
  * returns a partial list that cleanup would trust.
  */
-export async function listAllAuthUsers(admin, { retryDelaysMs = LIST_USERS_RETRY_DELAYS_MS } = {}) {
+export async function listAllAuthUsers(admin, { retryDelaysMs = TRANSIENT_RETRY_DELAYS_MS } = {}) {
   const users = [];
   for (let page = 1; ; page += 1) {
     let data;
