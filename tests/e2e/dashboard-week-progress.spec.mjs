@@ -1,7 +1,7 @@
 import { test, expect } from './helpers/isolated-test.mjs';
 import { createClient } from '@supabase/supabase-js';
 import { readFileSync } from 'node:fs';
-import { createTestUser, deleteTestUser } from '../../scripts/lib/test-user.mjs';
+import { acquireTestUser, releaseTestUser } from '../../scripts/lib/e2e-user-pool.mjs';
 
 const details = JSON.parse(readFileSync(new URL('../../supabase-b1-b2/content/curriculum/weeks-01-04-details.json', import.meta.url)));
 const vocabularyBank = JSON.parse(readFileSync(new URL('../../supabase-b1-b2/content/curriculum/vocabulary-exercises-weeks-01-04-v2.json', import.meta.url)));
@@ -22,7 +22,7 @@ test('the dashboard reload reflects completion records for all six weekly tasks'
   test.skip(!url || !key, 'Live test needs the isolated E2E service key');
   test.setTimeout(180_000);
   const admin = createClient(url, key, { auth: { persistSession: false } });
-  const user = await createTestUser(admin, 'dashboard-week-progress');
+  const user = await acquireTestUser(admin, 'dashboard-week-progress');
   try {
     // Seed the exact server-side records each completed task leaves behind;
     // the page must derive its display from those rows after a fresh request.
@@ -83,6 +83,6 @@ test('the dashboard reload reflects completion records for all six weekly tasks'
     const writingLink = page.getByRole('link', { name: /^Writing\b/ });
     await expect(writingLink).not.toContainText('✓');
   } finally {
-    await deleteTestUser(admin, user.id);
+    await releaseTestUser(admin, user.id);
   }
 });

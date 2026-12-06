@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createHash, randomUUID } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 import { assertE2ESupabaseApiTarget } from './assert-e2e-supabase-target.mjs';
-import { createTestUser, deleteTestUser } from './lib/test-user.mjs';
+import { acquireTestUser, releaseTestUser } from './lib/e2e-user-pool.mjs';
 
 const { projectUrl: url, serviceRoleKey } = assertE2ESupabaseApiTarget();
 const admin = createClient(url, serviceRoleKey, { auth: { persistSession: false } });
@@ -11,7 +11,7 @@ const path = `/test-alert-${randomUUID()}`;
 const hash = createHash('sha256').update(path).digest('hex');
 let user;
 try {
-  user = await createTestUser(admin, 'alert-group-test');
+  user = await acquireTestUser(admin, 'alert-group-test');
   const ids = Array.from({ length: 4 }, () => randomUUID());
   const { error: insertError } = await admin.from('issue_reports').insert(ids.map(id => ({ id, user_id: user.id, type: 'broken', message: 'Alert grouping test', page_url: `https://example.test${path}` })));
   if (insertError) throw insertError;
@@ -46,7 +46,7 @@ try {
   assert.equal(await claim(ids[3], randomUUID()), 'send', 'failed send releases the lease');
   console.log('Concurrent claims, grouping, retry and expiry verified.');
 } finally {
-  if (user) await deleteTestUser(admin, user.id);
+  if (user) await releaseTestUser(admin, user.id);
   const { error } = await admin.from('issue_alert_pages').delete().eq('page_hash', hash);
   if (error) throw error;
 }

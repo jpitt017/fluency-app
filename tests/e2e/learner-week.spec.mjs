@@ -1,7 +1,7 @@
 import { expect, test } from './helpers/isolated-test.mjs';
 import { readFileSync } from 'node:fs';
 import { createClient } from '@supabase/supabase-js';
-import { createTestUser, deleteTestUser } from '../../scripts/lib/test-user.mjs';
+import { acquireTestUser, releaseTestUser } from '../../scripts/lib/e2e-user-pool.mjs';
 import { isShortOptionSet } from '../../lib/curriculum/week-input-ui.mjs';
 
 const bank = JSON.parse(readFileSync(new URL('../fixtures/placement-questions-v2.json', import.meta.url)));
@@ -79,7 +79,7 @@ test('signing in from a weekly writing task keeps the week in the submitted requ
   test.skip(!url || !key, 'The sign-in flow needs a confirmed test user');
   test.setTimeout(120_000);
   const admin = createClient(url, key, { auth: { persistSession: false } });
-  const user = await createTestUser(admin, 'week-return');
+  const user = await acquireTestUser(admin, 'week-return');
   try {
     await page.goto('/week/1#writing-practice');
     await page.getByRole('link', { name: 'Start writing task' }).click();
@@ -107,7 +107,7 @@ test('signing in from a weekly writing task keeps the week in the submitted requ
     expect(sent?.weekNumber).toBe(1);
     expect(sent?.prompt.startsWith(details.weeks[0].writing.prompt)).toBe(true);
   } finally {
-    await deleteTestUser(admin, user.id);
+    await releaseTestUser(admin, user.id);
   }
 });
 
@@ -118,7 +118,7 @@ test('checked reading answers are saved and Finish records the week', async ({ p
   test.setTimeout(240_000);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const admin = createClient(url, key, { auth: { persistSession: false } });
-  const user = await createTestUser(admin, 'reading-finish');
+  const user = await acquireTestUser(admin, 'reading-finish');
   try {
     await page.goto('/login');
     await page.getByLabel(/Email/i).fill(user.email);
@@ -180,7 +180,7 @@ test('checked reading answers are saved and Finish records the week', async ({ p
     if (completed.error) throw completed.error;
     expect(completed.data).toEqual({ week_number: 1, skill: 'reading' });
   } finally {
-    await deleteTestUser(admin, user.id);
+    await releaseTestUser(admin, user.id);
   }
 });
 

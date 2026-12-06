@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { appendFileSync } from 'node:fs';
 import { createClient } from '@supabase/supabase-js';
 import { assertE2ESupabaseApiTarget } from '../../scripts/assert-e2e-supabase-target.mjs';
-import { createTestUser, deleteTestUser } from '../../scripts/lib/test-user.mjs';
+import { acquireTestUser, releaseTestUser } from '../../scripts/lib/e2e-user-pool.mjs';
 import { expect, test } from './helpers/isolated-test.mjs';
 
 const ROUTE_ENDPOINTS = [
@@ -51,6 +51,13 @@ async function timed(label, action) {
     const record = (event) => appendFileSync(process.env.E2E_AI_LOG_TIMING_FILE, `${JSON.stringify({ retry, label, ...event })}\n`);
     record({ phase: 'start' });
     try { return await action(); }
+    catch (error) {
+      // Surface the failing stage in the failure message itself: the full
+      // CI log is not always retrievable, and a bare test timeout does not
+      // say which stage hung.
+      error.message = `[AI logging E2E stage: ${label}] ${error.message}`;
+      throw error;
+    }
     finally {
       const ms = Date.now() - startedAt;
       record({ phase: 'finish', ms });
@@ -101,12 +108,17 @@ test('0061 denies anon RPC, attributes signed-in requests, and preserves API rou
   expect(anonymousCall.error.message.toLowerCase()).toContain('permission denied');
 
   try {
-    testUser = await timed('create isolated test user', () => createTestUser(admin, 'ai-request-logging'));
+    testUser = await timed('acquire isolated pooled test user', () => acquireTestUser(admin, 'ai-request-logging'));
     userId = testUser.id;
     // The logging contract deliberately exercises more than five AI routes in
     // one minute. Give only this tagged fixture the normal pilot allowance;
     // quota and RLS enforcement still execute and have their own integration tests.
-    const pilot = await timed('enable pilot allowance for isolated fixture', () => admin.from('pilot_learners').insert({ user_id: userId }));
+    const pilot = await timed('enable pilot allowance for isolated fixture', async () => {
+      // The pooled user is reset on acquire; a pilot row from an earlier
+      // borrower must not turn this insert into a duplicate-key error.
+      // Upsert instead of delete+insert: one round trip, idempotent.
+      return admin.from('pilot_learners').upsert({ user_id: userId }, { onConflict: 'user_id' });
+    });
     expect(pilot.error).toBeNull();
 
     signedClient = createClient(url, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
@@ -223,6 +235,6 @@ test('0061 denies anon RPC, attributes signed-in requests, and preserves API rou
     expect(anonymousLogs.error).toBeNull();
     expect(anonymousLogs.data.length).toBeGreaterThan(0);
   } finally {
-    if (userId) await timed('remove isolated test user', () => deleteTestUser(admin, userId));
+    if (userId) await timed('release isolated pooled test user', () => releaseTestUser(admin, userId));
   }
 });

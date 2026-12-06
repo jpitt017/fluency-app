@@ -2,7 +2,7 @@ import { expect as baseExpect, test } from './helpers/isolated-test.mjs';
 import { randomUUID } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 import { assertE2ESupabaseApiTarget } from '../../scripts/assert-e2e-supabase-target.mjs';
-import { createTestUser, deleteTestUser } from '../../scripts/lib/test-user.mjs';
+import { acquireTestUser, releaseTestUser } from '../../scripts/lib/e2e-user-pool.mjs';
 import { canUseReadingGateFixture, signInExistingLearner } from './helpers/reading-gate.mjs';
 import { openWeekTask } from './helpers/week-tasks.mjs';
 
@@ -127,7 +127,7 @@ test('weekly versions, model, phrase card, three comparisons and deletion surviv
   test.setTimeout(240_000);
   const target = assertE2ESupabaseApiTarget();
   const admin = createClient(target.projectUrl, target.serviceRoleKey, { auth: { persistSession: false } });
-  const learner = await createTestUser(admin, 'week-speaking-feedback');
+  const learner = await acquireTestUser(admin, 'week-speaking-feedback');
   try {
     await fakeMicrophone(page);
     await signInExistingLearner(page, learner);
@@ -226,7 +226,7 @@ test('weekly versions, model, phrase card, three comparisons and deletion surviv
       const downloaded = await admin.storage.from('speaking-recordings').download(take.recording_path);
       expect(downloaded.error).toBeTruthy();
     }
-  } finally { await deleteTestUser(admin, learner.id); }
+  } finally { await releaseTestUser(admin, learner.id); }
 });
 
 test('saved recordings recover from quota, provider and retry-check errors after reload', async ({ page }) => {
@@ -234,7 +234,7 @@ test('saved recordings recover from quota, provider and retry-check errors after
   test.setTimeout(240_000);
   const target = assertE2ESupabaseApiTarget();
   const admin = createClient(target.projectUrl, target.serviceRoleKey, { auth: { persistSession: false } });
-  const learner = await createTestUser(admin, 'week-speaking-recovery');
+  const learner = await acquireTestUser(admin, 'week-speaking-recovery');
   try {
     await fakeMicrophone(page);
     await signInExistingLearner(page, learner);
@@ -280,7 +280,7 @@ test('saved recordings recover from quota, provider and retry-check errors after
     await page.getByRole('button', { name: 'Check your saved try' }).click();
     await expect(page.getByRole('heading', { name: 'Try 1', exact: true })).toBeVisible();
     await expect(page.getByText('Checks left: 1').first()).toBeVisible();
-  } finally { await deleteTestUser(admin, learner.id); }
+  } finally { await releaseTestUser(admin, learner.id); }
 });
 
 test('the speaking lab shows recording, improved answer, one next step, Record again, and folded sound tips + transcript', async ({ page }) => {
@@ -288,7 +288,7 @@ test('the speaking lab shows recording, improved answer, one next step, Record a
   test.setTimeout(120_000);
   const target = assertE2ESupabaseApiTarget();
   const admin = createClient(target.projectUrl, target.serviceRoleKey, { auth: { persistSession: false } });
-  const learner = await createTestUser(admin, 'speaking-lab-feedback');
+  const learner = await acquireTestUser(admin, 'speaking-lab-feedback');
   try {
     await fakeMicrophone(page);
     await signInExistingLearner(page, learner);
@@ -321,7 +321,7 @@ test('the speaking lab shows recording, improved answer, one next step, Record a
     await lab.getByRole('button', { name: 'Stop recording' }).click();
     await expect(lab.getByLabel('Your recording of moved')).toBeVisible();
     expect(transcriptions).toBe(0); // sound comparison stays on-device
-  } finally { await deleteTestUser(admin, learner.id); }
+  } finally { await releaseTestUser(admin, learner.id); }
 });
 
 test('phone feedback gets focus and keeps retry controls visible at 375px', async ({ page }) => {
@@ -330,7 +330,7 @@ test('phone feedback gets focus and keeps retry controls visible at 375px', asyn
   await page.setViewportSize({ width: 375, height: 812 });
   const target = assertE2ESupabaseApiTarget();
   const admin = createClient(target.projectUrl, target.serviceRoleKey, { auth: { persistSession: false } });
-  const learner = await createTestUser(admin, 'phone-speaking-feedback');
+  const learner = await acquireTestUser(admin, 'phone-speaking-feedback');
   try {
     await fakeMicrophone(page);
     await signInExistingLearner(page, learner);
@@ -369,5 +369,5 @@ test('phone feedback gets focus and keeps retry controls visible at 375px', asyn
     await controls.getByRole('button', { name: 'Stop recording' }).click();
     await expect(page.getByRole('heading', { name: 'Try 1', exact: true })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  } finally { await deleteTestUser(admin, learner.id); }
+  } finally { await releaseTestUser(admin, learner.id); }
 });

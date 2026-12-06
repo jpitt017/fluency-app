@@ -2,7 +2,7 @@ import { defineConfig } from '@playwright/test';
 import path from 'node:path';
 
 // The contract briefly changes a flag on the explicitly pinned isolated E2E
-// project. It must run alone, under the same CI lock as the schema rebuild.
+// project. It must run alone, under the same CI lock as the schema apply.
 const oldAppDir = process.env.E2E_OLD_APP_DIR;
 if (oldAppDir && !path.isAbsolute(oldAppDir)) throw new Error('The old application directory must be absolute');
 const servers = [{

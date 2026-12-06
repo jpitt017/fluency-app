@@ -1,7 +1,7 @@
 import { test, expect } from './helpers/isolated-test.mjs';
 import { readFileSync } from 'node:fs';
 import { createClient } from '@supabase/supabase-js';
-import { createTestUser, deleteTestUser } from '../../scripts/lib/test-user.mjs';
+import { acquireTestUser, releaseTestUser } from '../../scripts/lib/e2e-user-pool.mjs';
 
 const details = JSON.parse(
   readFileSync(new URL('../../supabase-b1-b2/content/curriculum/weeks-01-04-details.json', import.meta.url), 'utf8'),
@@ -144,7 +144,7 @@ test.describe('gloss interaction, with a signed-in learner', () => {
   test('a transcript gloss opens and closes with the mouse', async ({ page }) => {
     test.setTimeout(180_000);
     const admin = createClient(url, key, { auth: { persistSession: false } });
-    const user = await createTestUser(admin, 'gloss-mouse');
+    const user = await acquireTestUser(admin, 'gloss-mouse');
     try {
       await signIn(page, user);
       await answerListeningQuestions(page);
@@ -167,14 +167,14 @@ test.describe('gloss interaction, with a signed-in learner', () => {
       await expect(gloss).toHaveAttribute('aria-expanded', 'false');
       await expect(page.getByRole('dialog', { name: 'Meaning of realised' })).toHaveCount(0);
     } finally {
-      await deleteTestUser(admin, user.id);
+      await releaseTestUser(admin, user.id);
     }
   });
 
   test('a transcript gloss opens and closes with the keyboard and Escape', async ({ page }) => {
     test.setTimeout(180_000);
     const admin = createClient(url, key, { auth: { persistSession: false } });
-    const user = await createTestUser(admin, 'gloss-keyboard');
+    const user = await acquireTestUser(admin, 'gloss-keyboard');
     try {
       await signIn(page, user);
       await answerListeningQuestions(page);
@@ -207,7 +207,7 @@ test.describe('gloss interaction, with a signed-in learner', () => {
       await page.keyboard.press('Enter');
       await expect(page.getByRole('dialog', { name: 'Meaning of challenge' })).toBeVisible();
     } finally {
-      await deleteTestUser(admin, user.id);
+      await releaseTestUser(admin, user.id);
     }
   });
 });
@@ -218,7 +218,7 @@ test.describe('with a signed-in learner', () => {
   test('answering the questions opens the transcript, and deletion clears the gloss attempts', async ({ page }) => {
     test.setTimeout(180_000);
     const admin = createClient(url, key, { auth: { persistSession: false } });
-    const user = await createTestUser(admin, 'listening-e2e');
+    const user = await acquireTestUser(admin, 'listening-e2e');
     try {
       await signIn(page, user);
 
@@ -293,7 +293,7 @@ test.describe('with a signed-in learner', () => {
       // Sanity: the script text really is the week's listening script.
       expect(script).toContain('Welcome back to Fresh Starts');
     } finally {
-      await deleteTestUser(admin, user.id);
+      await releaseTestUser(admin, user.id);
     }
   });
 });

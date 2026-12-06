@@ -2,7 +2,7 @@ import { advanceStep, goToStep, openWeekTask } from './helpers/week-tasks.mjs';
 import { test, expect } from './helpers/isolated-test.mjs';
 import { readFileSync } from 'node:fs';
 import { createClient } from '@supabase/supabase-js';
-import { createTestUser, deleteTestUser } from '../../scripts/lib/test-user.mjs';
+import { acquireTestUser, releaseTestUser } from '../../scripts/lib/e2e-user-pool.mjs';
 
 /**
  * Finishing grammar and vocabulary on /week/[n].
@@ -159,7 +159,7 @@ test.describe('with a signed-in learner', () => {
   test('finish grammar automatically on the next visit, keep Finish, and reload the summary and answers', async ({ page }) => {
     test.setTimeout(240_000);
     const admin = createClient(url, key, { auth: { persistSession: false } });
-    const user = await createTestUser(admin, 'week-finish');
+    const user = await acquireTestUser(admin, 'week-finish');
     try {
       await signIn(page, user);
       await answerGrammar(page);
@@ -287,14 +287,14 @@ test.describe('with a signed-in learner', () => {
       await expect(page.getByText('1 of 6 tasks done')).toBeVisible();
       await expect(page.getByRole('link', { name: /Grammar.*22 items answered/ })).toContainText('✓');
     } finally {
-      await deleteTestUser(admin, user.id);
+      await releaseTestUser(admin, user.id);
     }
   });
 
   test('finish vocabulary with the writing step skipped, reload, and find the answers again', async ({ page }) => {
     test.setTimeout(240_000);
     const admin = createClient(url, key, { auth: { persistSession: false } });
-    const user = await createTestUser(admin, 'week-vocab-finish');
+    const user = await acquireTestUser(admin, 'week-vocab-finish');
     try {
       await signIn(page, user);
       // The previously flaky CI request was V1-F1. Exercise both its correct
@@ -376,7 +376,7 @@ test.describe('with a signed-in learner', () => {
       await expect(page.getByText('1 of 6 tasks done')).toBeVisible();
       await expect(page.getByRole('link', { name: /Vocabulary.*16 items answered/ })).toContainText('✓');
     } finally {
-      await deleteTestUser(admin, user.id);
+      await releaseTestUser(admin, user.id);
     }
   });
 
@@ -395,7 +395,7 @@ test.describe('with a signed-in learner', () => {
       };
     });
     const admin = createClient(url, key, { auth: { persistSession: false } });
-    const user = await createTestUser(admin, 'week-partial-phone');
+    const user = await acquireTestUser(admin, 'week-partial-phone');
     try {
       await signIn(page, user);
       const grammarAnswers = [
@@ -533,14 +533,14 @@ test.describe('with a signed-in learner', () => {
       await postFromUi(page, page.getByRole('button', { name: 'Check my answer' }), '/api/review/check-rewrite');
       await expect(page.getByText('✓ Correct')).toBeVisible();
     } finally {
-      await deleteTestUser(admin, user.id);
+      await releaseTestUser(admin, user.id);
     }
   });
 
   test('"Delete my data" clears the completion records', async ({ page }) => {
     test.setTimeout(180_000);
     const admin = createClient(url, key, { auth: { persistSession: false } });
-    const user = await createTestUser(admin, 'week-finish-delete');
+    const user = await acquireTestUser(admin, 'week-finish-delete');
     try {
       await signIn(page, user);
       await answerGrammar(page);
@@ -566,14 +566,14 @@ test.describe('with a signed-in learner', () => {
       if (after.error) throw after.error;
       expect(after.data?.length).toBe(0);
     } finally {
-      await deleteTestUser(admin, user.id);
+      await releaseTestUser(admin, user.id);
     }
   });
 
   test('the finish route refuses an unfinished section and never trusts a count', async ({ page }) => {
     test.setTimeout(150_000);
     const admin = createClient(url, key, { auth: { persistSession: false } });
-    const user = await createTestUser(admin, 'week-finish-guard');
+    const user = await acquireTestUser(admin, 'week-finish-guard');
     try {
       await signIn(page, user);
 
@@ -592,7 +592,7 @@ test.describe('with a signed-in learner', () => {
       if (none.error) throw none.error;
       expect(none.data?.length).toBe(0);
     } finally {
-      await deleteTestUser(admin, user.id);
+      await releaseTestUser(admin, user.id);
     }
   });
 });

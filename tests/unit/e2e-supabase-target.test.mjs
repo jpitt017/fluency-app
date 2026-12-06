@@ -124,11 +124,13 @@ test('the Playwright workflow has no live-project fallback', () => {
   assert.match(job, new RegExp(`E2E_SUPABASE_PROJECT_REF: ${E2E_PROJECT_REF}`));
   assert.match(job, /vars\.E2E_SUPABASE_URL/);
   assert.match(job, /secrets\.E2E_SUPABASE_SERVICE_ROLE_KEY/);
-  assert.match(job, /supabase --workdir .* db push/);
+  assert.match(job, /node scripts\/apply-e2e-migrations\.mjs/);
+  assert.doesNotMatch(job, /drop schema/);
   assert.match(job, /node scripts\/seed-e2e-supabase\.mjs/);
   assert.match(job, /node scripts\/cleanup-e2e-supabase\.mjs/);
   assert.doesNotMatch(job, /group: e2e-isolated/);
   assert.match(job, /node scripts\/ci-e2e-lock\.mjs/);
+  assert.match(job, /node scripts\/check-e2e-project-health\.mjs/);
   assert.match(job, /node scripts\/cleanup-stale-e2e-users\.mjs/);
   assert.match(job, /E2E_USER_EMAIL: e2e-\$\{\{ github\.run_id \}\}-\$\{\{ github\.run_attempt \}\}@example\.invalid/);
   assert.match(job, /E2E_SUPABASE_SERVICE_ROLE_KEY: \$\{\{ secrets\.E2E_SUPABASE_SERVICE_ROLE_KEY \}\}/);
@@ -138,7 +140,7 @@ test('the Playwright workflow has no live-project fallback', () => {
   // The speaking browser fixtures call the same fail-closed API guard inside
   // the test process, not just in the preceding workflow verification step.
   const testStepStart = job.indexOf('      - name: Run Playwright E2E tests\n');
-  const testStepEnd = job.indexOf('      # Keep schema rebuild', testStepStart);
+  const testStepEnd = job.indexOf('      # Keep the schema apply', testStepStart);
   assert.ok(testStepStart >= 0 && testStepEnd > testStepStart);
   const testStep = job.slice(testStepStart, testStepEnd);
   assert.match(testStep, new RegExp(`E2E_SUPABASE_PROJECT_REF: ${E2E_PROJECT_REF}`));

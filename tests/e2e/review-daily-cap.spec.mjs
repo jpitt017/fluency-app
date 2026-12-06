@@ -1,7 +1,7 @@
 import { test, expect } from './helpers/isolated-test.mjs';
 import { readFileSync } from 'node:fs';
 import { createClient } from '@supabase/supabase-js';
-import { createTestUser, deleteTestUser } from '../../scripts/lib/test-user.mjs';
+import { acquireTestUser, releaseTestUser } from '../../scripts/lib/e2e-user-pool.mjs';
 import { practiceErrorCard } from '../../lib/curriculum/week-practice-review.mjs';
 
 /**
@@ -82,7 +82,7 @@ test.describe('with a signed-in learner', () => {
   test('a correct typed answer is rated Good', async ({ page }) => {
     test.setTimeout(150_000);
     const admin = createClient(url, key, { auth: { persistSession: false } });
-    const user = await createTestUser(admin, 'review-good');
+    const user = await acquireTestUser(admin, 'review-good');
     try {
       await seedErrorCard(admin, user.id, {
         prompt: 'I have moved to Leeds in 2023.',
@@ -112,14 +112,14 @@ test.describe('with a signed-in learner', () => {
       expect(after.data.reps).toBeGreaterThan(before.data?.reps ?? 0);
       expect(after.data.last_reviewed_on).toBe(new Date().toISOString().slice(0, 10));
     } finally {
-      await deleteTestUser(admin, user.id);
+      await releaseTestUser(admin, user.id);
     }
   });
 
   test('a wrong typed answer is rated Again and Easy is not offered', async ({ page }) => {
     test.setTimeout(150_000);
     const admin = createClient(url, key, { auth: { persistSession: false } });
-    const user = await createTestUser(admin, 'review-wrong');
+    const user = await acquireTestUser(admin, 'review-wrong');
     try {
       await seedErrorCard(admin, user.id, {
         prompt: 'I have moved to Leeds in 2023.',
@@ -163,14 +163,14 @@ test.describe('with a signed-in learner', () => {
       expect(card?.last_reviewed_on).toBe(new Date().toISOString().slice(0, 10));
       expect(reviews?.length ?? 0).toBe(0);
     } finally {
-      await deleteTestUser(admin, user.id);
+      await releaseTestUser(admin, user.id);
     }
   });
 
   test('weekly sentence and word-order cards keep their context and accept the repair', async ({ page }) => {
     test.setTimeout(150_000);
     const admin = createClient(url, key, { auth: { persistSession: false } });
-    const user = await createTestUser(admin, 'review-weekly-context');
+    const user = await acquireTestUser(admin, 'review-weekly-context');
     try {
       const future = details.weeks[1].grammar.practice.items.find((item) => item.id === 'W2-F2');
       const order = details.weeks[2].grammar.practice.items.find((item) => item.id === 'W3-L1');
@@ -206,14 +206,14 @@ test.describe('with a signed-in learner', () => {
       await checkInReview(page);
       await expect(page.getByText('✓ Correct')).toBeVisible({ timeout: 20_000 });
     } finally {
-      await deleteTestUser(admin, user.id);
+      await releaseTestUser(admin, user.id);
     }
   });
 
   test('the cap shows 20 cards and offers "Review more"', async ({ page }) => {
     test.setTimeout(180_000);
     const admin = createClient(url, key, { auth: { persistSession: false } });
-    const user = await createTestUser(admin, 'review-cap');
+    const user = await acquireTestUser(admin, 'review-cap');
     try {
       // 23 cards, all overdue, the first 20 minutes apart so the order is known.
       for (let i = 0; i < 23; i += 1) {
@@ -248,14 +248,14 @@ test.describe('with a signed-in learner', () => {
       expect(plan.status).toBe(200);
       expect(plan.count).toBe(23);
     } finally {
-      await deleteTestUser(admin, user.id);
+      await releaseTestUser(admin, user.id);
     }
   });
 
   test('"Review more" works for a learner who has used the whole allowance', async ({ page }) => {
     test.setTimeout(180_000);
     const admin = createClient(url, key, { auth: { persistSession: false } });
-    const user = await createTestUser(admin, 'review-more');
+    const user = await acquireTestUser(admin, 'review-more');
     try {
       // 21 cards, 20 of which are already stamped as reviewed today.
       const today = new Date().toISOString().slice(0, 10);
@@ -288,14 +288,14 @@ test.describe('with a signed-in learner', () => {
       await expect(page.getByText(/^Card 1 of /)).toBeVisible({ timeout: 20_000 });
       await expect(page.getByText(/Test sentence 0/)).toBeVisible();
     } finally {
-      await deleteTestUser(admin, user.id);
+      await releaseTestUser(admin, user.id);
     }
   });
 
   test('a weekly mistake is back tomorrow, and a right answer a week later, without a duplicate card', async ({ page }) => {
     test.setTimeout(180_000);
     const admin = createClient(url, key, { auth: { persistSession: false } });
-    const user = await createTestUser(admin, 'week-review');
+    const user = await acquireTestUser(admin, 'week-review');
     try {
       await signIn(page, user);
 
@@ -355,7 +355,7 @@ test.describe('with a signed-in learner', () => {
       expect(dueAfterRight).toBeGreaterThan(dueAfterMiss);
       expect((dueAfterRight - Date.now()) / DAY_MS).toBeGreaterThan(6);
     } finally {
-      await deleteTestUser(admin, user.id);
+      await releaseTestUser(admin, user.id);
     }
   });
 });

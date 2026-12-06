@@ -29,7 +29,7 @@ function fakeAdmin({ hasProfile = true, hasTask = false, pages } = {}) {
           calls.push(['listUsers', page]);
           return { data: { users: pages ? (pages[page - 1] ?? []) : [
             { id: 'other-run-user', email: 'e2e-other-run-2@example.invalid' },
-            { id: 'current-run-user', email: 'E2E-seed-run-456-1@example.invalid' },
+            { id: 'current-run-user', email: 'E2E-seed-run-456-1@example.invalid', email_confirmed_at: '2026-01-01T00:00:00Z' },
           ] }, error: null };
         },
         async deleteUser(id) {
@@ -38,7 +38,21 @@ function fakeAdmin({ hasProfile = true, hasTask = false, pages } = {}) {
         },
         async createUser(user) {
           calls.push(['createUser', user]);
-          return { data: { user: { id: 'new-user', email: user.email, email_confirmed_at: 'now' } }, error: null };
+          const created = { id: `new-user-${calls.filter(([name]) => name === 'createUser').length}`, email: user.email, email_confirmed_at: 'now', app_metadata: user.app_metadata ?? {} };
+          return { data: { user: created }, error: null };
+        },
+        async getUserByEmail(email) {
+          calls.push(['getUserByEmail', email]);
+          const listed = pages ? pages.flat() : [
+            { id: 'other-run-user', email: 'e2e-other-run-2@example.invalid' },
+            { id: 'current-run-user', email: 'E2E-seed-run-456-1@example.invalid', email_confirmed_at: '2026-01-01T00:00:00Z' },
+          ];
+          const user = listed.find((entry) => entry.email?.toLowerCase() === String(email).toLowerCase()) ?? null;
+          return { data: { user }, error: null };
+        },
+        async getUserById(id) {
+          calls.push(['getUserById', id]);
+          return { data: { user: { id, email_confirmed_at: '2026-01-01T00:00:00Z' } }, error: null };
         },
       },
     },
@@ -80,13 +94,38 @@ function fakeAdmin({ hasProfile = true, hasTask = false, pages } = {}) {
   };
 }
 
-test('creates a unique per-run learner without looking up or deleting another run account', async () => {
+test('seed adopts the run learner left by an earlier attempt instead of failing', async () => {
+  const admin = fakeAdmin();
+  const realCreate = admin.auth.admin.createUser.bind(admin.auth.admin);
+  admin.auth.admin.createUser = async (user) => {
+    if (user.email === 'e2e-seed-run-456-1@example.invalid') {
+      return { data: null, error: { message: 'A user with this email address has already been registered' } };
+    }
+    return realCreate(user);
+  };
+  // The fake getUserByEmail lookup already contains 'current-run-user' with
+  // this email; seed must adopt it instead of listing every auth user.
+  await seedE2ESupabase({ admin, env: env() });
+  const upserts = admin.calls.filter(([name]) => name === 'upsert');
+  assert.ok(upserts.some(([, , rows]) => rows.some((row) => row.user_id === 'current-run-user')));
+});
+
+test('creates a unique per-run learner and ensures the reusable pool without deleting any account', async () => {
   const admin = fakeAdmin();
   await seedE2ESupabase({ admin, env: env() });
 
-  assert.equal(admin.calls.some(([name]) => name === 'listUsers'), false);
+  // The learner is created first, from its unique run-scoped address, without
+  // any lookup or deletion of another run's account. Pool ensure looks up
+  // reserved pool emails afterwards, and seed still never deletes an auth account.
   assert.equal(admin.calls.some(([name]) => name === 'deleteUser'), false);
   const created = admin.calls.find(([name]) => name === 'createUser');
+  const poolCreates = admin.calls.filter(([name]) => name === 'createUser').slice(1);
+  assert.equal(poolCreates.length, 20);
+  assert.deepEqual(poolCreates.map(([, payload]) => payload.email), Array.from({ length: 20 }, (_, slot) => `e2e-pool-${slot}@example.invalid`));
+  assert.ok(poolCreates.every(([, payload]) => payload.email_confirm === true
+    && payload.password === 'not-a-real-password'
+    && payload.app_metadata.arena_e2e_pool === true
+    && payload.app_metadata.arena_e2e_pool_slot === Number(payload.email.match(/e2e-pool-(\d+)@/)[1])));
   assert.equal(created[1].email, 'e2e-seed-run-456-1@example.invalid');
   assert.equal(created[1].password, 'not-a-real-password');
   assert.equal(created[1].email_confirm, true);

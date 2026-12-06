@@ -14,14 +14,14 @@ import { createClient } from '@supabase/supabase-js';
 import { assertE2ESupabaseApiTarget } from './assert-e2e-supabase-target.mjs';
 import { weekSpeakingRecordingPath } from '../lib/b1b2/week-speaking-recordings.mjs';
 import { sweepLateDeletionFiles } from '../lib/b1b2/sweep-late-deletion-files.mjs';
-import { createTestUser, deleteTestUser } from './lib/test-user.mjs';
+import { acquireTestUser, releaseTestUser } from './lib/e2e-user-pool.mjs';
 
 const { projectUrl: url, anonKey, serviceRoleKey } = assertE2ESupabaseApiTarget();
 const admin = createClient(url, serviceRoleKey);
 
 async function run() {
-  const userA = await createTestUser(admin, 'rls-a');
-  const userB = await createTestUser(admin, 'rls-b');
+  const userA = await acquireTestUser(admin, 'rls-a');
+  const userB = await acquireTestUser(admin, 'rls-b');
   const userAId = userA.id;
   const userBId = userB.id;
 
@@ -469,7 +469,7 @@ async function run() {
     // legacy metadata may arrive after a completed deletion during rollout.
     // The daily worker removes both late files and leaves a new-generation
     // file untouched. The scoped test must never sweep another fixture owner.
-    const lateUser = await createTestUser(admin, 'late-delete');
+    const lateUser = await acquireTestUser(admin, 'late-delete');
     try {
       const fence = await admin.from('data_deletion_safety_config').select('enforce_legacy_fence').eq('singleton', true).single();
       if (fence.error || fence.data?.enforce_legacy_fence !== false) throw new Error('Isolated legacy fence is not in compatibility mode');
@@ -523,7 +523,7 @@ async function run() {
       if (!(await admin.storage.from('issue-attachments').download(later)).error) throw new Error('A later upload survived the next isolated sweep');
       if ((await admin.storage.from('issue-attachments').download(fresh)).error) throw new Error('The next isolated sweep removed new work');
     } finally {
-      await deleteTestUser(admin, lateUser.id);
+      await releaseTestUser(admin, lateUser.id);
     }
 
     // 6. Schema drift check: verify delete_my_learning_data() covers every user_id table
@@ -537,8 +537,8 @@ async function run() {
 
     console.log('PASS: Postgres RLS isolation, staff-only answer tables, answer-free views & delete coverage verified.');
   } finally {
-    await deleteTestUser(admin, userAId);
-    await deleteTestUser(admin, userBId);
+    await releaseTestUser(admin, userAId);
+    await releaseTestUser(admin, userBId);
   }
 }
 

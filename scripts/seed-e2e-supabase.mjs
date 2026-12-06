@@ -1,6 +1,8 @@
 import { createClient } from '@supabase/supabase-js';
 import { pathToFileURL } from 'node:url';
 import { assertE2ESupabaseTarget } from './assert-e2e-supabase-target.mjs';
+import { ensureE2EUserPool } from './lib/e2e-user-pool.mjs';
+import { callWithTransientRetry, findAuthUserByEmail } from './lib/test-user.mjs';
 
 /**
  * Prepare only disposable fixtures after migrations have been applied. The
@@ -14,11 +16,22 @@ export async function seedE2ESupabase({ admin, env = process.env }) {
   const email = env.E2E_USER_EMAIL;
   const password = env.E2E_USER_PASSWORD;
 
-  const { data: created, error: createError } = await admin.auth.admin.createUser({
+  let { data: created, error: createError } = await callWithTransientRetry(() => admin.auth.admin.createUser({
     email,
     password,
     email_confirm: true,
-  });
+  }));
+  if (createError && /already been registered|already exists/i.test(createError.message ?? '')) {
+    // A previous attempt of this same run/attempt left the learner behind
+    // (its cleanup timed out). The email is run-scoped, so adopt that
+    // account instead of failing; cleanup deletes it by the same email.
+    const existing = await findAuthUserByEmail(admin, email);
+    if (existing) {
+      console.log(`Reusing the E2E learner left by an earlier attempt of this run (${email}).`);
+      created = { user: existing };
+      createError = null;
+    }
+  }
   if (createError || !created.user) {
     throw new Error(`Could not create the confirmed E2E learner: ${createError?.message ?? 'no user returned'}`);
   }
@@ -83,6 +96,13 @@ export async function seedE2ESupabase({ admin, env = process.env }) {
     });
     if (taskInsertError) throw new Error(`Could not create the minimal E2E writing-task fixture: ${taskInsertError.message}`);
   }
+
+  // Ensure the fixed reusable pool exists (created once for the project,
+  // then reused by every later run). The counts make per-run auth-user
+  // creation visible in the CI log: steady state creates only the seeded
+  // learner above, never pool accounts.
+  const pool = await ensureE2EUserPool(admin, env);
+  console.log(`Isolated E2E user pool ready: ${pool.created} created, ${pool.reused} reused (${pool.users.length} slots).`);
 
   console.log('Isolated E2E learner and minimal writing-task fixture are ready.');
 }

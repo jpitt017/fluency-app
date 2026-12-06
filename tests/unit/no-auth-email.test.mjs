@@ -142,18 +142,33 @@ test('the shared test-user helper creates users confirmed, through the admin API
   const source = readFileSync(path.join(repoRoot, 'scripts/lib/test-user.mjs'), 'utf8');
   assert.match(source, /admin\.auth\.admin\.createUser\(/);
   assert.match(source, /email_confirm:\s*true/);
-  // And every production check and E2E test goes through that helper.
+  // Production checks own whole auth accounts through createTestUser;
+  // isolated-E2E tests borrow from the fixed pool through acquireTestUser
+  // instead of creating/deleting an auth user per test.
   for (const file of [
     'tests/production/ai-feedback.mjs',
     'tests/production/placement.mjs',
-    'tests/e2e/issues.spec.mjs',
-    'scripts/test-ai-limits.mjs',
-    'scripts/test-issue-alert-grouping.mjs',
     'scripts/test-production-issue.mjs',
-    'scripts/test-rls.mjs',
   ]) {
     const source = readFileSync(path.join(repoRoot, file), 'utf8');
     assert.match(source, /createTestUser\(/, `${file} uses the shared helper`);
+  }
+  for (const file of [
+    'tests/e2e/issues.spec.mjs',
+    'tests/e2e/helpers/reading-gate.mjs',
+    'scripts/test-ai-limits.mjs',
+    'scripts/test-issue-alert-grouping.mjs',
+    'scripts/test-rls.mjs',
+  ]) {
+    const source = readFileSync(path.join(repoRoot, file), 'utf8');
+    assert.match(source, /acquireTestUser\(/, `${file} borrows from the E2E user pool`);
+  }
+  // No E2E-facing test may go back to per-test auth creation/deletion.
+  for (const dir of ['tests/e2e', 'tests/rollout', 'tests/deletion-contract']) {
+    for (const file of walk(path.join(repoRoot, dir))) {
+      const source = readFileSync(file, 'utf8');
+      assert.doesNotMatch(source, /\b(createTestUser|deleteTestUser)\s*\(/, `${file} must use the pool`);
+    }
   }
 });
 

@@ -2,7 +2,7 @@ import { expect, test } from './helpers/isolated-test.mjs';
 import { advanceStep } from './helpers/week-tasks.mjs';
 import { readFileSync } from 'node:fs';
 import { createClient } from '@supabase/supabase-js';
-import { createTestUser, deleteTestUser } from '../../scripts/lib/test-user.mjs';
+import { acquireTestUser, releaseTestUser } from '../../scripts/lib/e2e-user-pool.mjs';
 import { canUseReadingGateFixture, createReadingLearner, removeReadingLearner } from './helpers/reading-gate.mjs';
 
 /**
@@ -158,7 +158,7 @@ test.describe('with a signed-in learner', () => {
     test.setTimeout(240_000);
     await page.setViewportSize({ width: 375, height: 667 });
     const admin = createClient(url, key, { auth: { persistSession: false } });
-    const user = await createTestUser(admin, 'vocab-gap-text');
+    const user = await acquireTestUser(admin, 'vocab-gap-text');
     try {
       await page.goto('/login');
       await page.getByLabel(/Email/i).fill(user.email);
@@ -245,7 +245,7 @@ test.describe('with a signed-in learner', () => {
       await expect(reloaded.getByTestId('gap-result-1')).toContainText('Not quite.');
       await expect(reloaded.getByTestId('gap-result-2')).toContainText('Correct!');
     } finally {
-      await deleteTestUser(admin, user.id);
+      await releaseTestUser(admin, user.id);
     }
   });
 });
