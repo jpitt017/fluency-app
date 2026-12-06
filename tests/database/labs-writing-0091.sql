@@ -1,4 +1,4 @@
--- 0072 in a fully replayed database (CI runs this after every migration).
+-- 0091 in a fully replayed database (CI runs this after every migration).
 -- Free Labs writing saves without a week or a task; other shapes still fail;
 -- delete-my-data removes it; the retention job never deletes submitted work;
 -- the deletion coverage guard still passes.
@@ -14,7 +14,7 @@ declare
   result jsonb;
 begin
   insert into auth.users(id, email, raw_user_meta_data, raw_app_meta_data, aud, role)
-    values (u, 'labs-0072@example.test', '{}', '{}', 'authenticated', 'authenticated');
+    values (u, 'labs-0091@example.test', '{}', '{}', 'authenticated', 'authenticated');
 
   insert into public.writing_submissions(user_id, body, word_count, source, status, evaluated_at)
     values (u, 'A free Labs answer.', 4, 'labs', 'evaluated', now())

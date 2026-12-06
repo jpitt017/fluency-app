@@ -1,4 +1,8 @@
--- 0072: free Labs writing can be saved without a week or a task row.
+-- 0091: free Labs writing can be saved without a week or a task row.
+--
+-- Numbered after 0090 on purpose: 0090 adds writing_submissions.week_number and
+-- .source, which this check refers to. A fresh replay in filename order must
+-- therefore run this file after 0090.
 --
 -- Expand-only and backwards-compatible. It loosens one CHECK constraint from
 -- 0090 for source = 'labs' and adds no column, table, index, policy, grant or
@@ -38,7 +42,7 @@ begin
 
   if to_regprocedure('public.verify_delete_my_learning_data_coverage()') is not null then
     if not ((public.verify_delete_my_learning_data_coverage()->>'covered')::boolean) then
-      raise exception 'Deletion coverage guard failed after 0072';
+      raise exception 'Deletion coverage guard failed after 0091';
     end if;
   end if;
 end $$;

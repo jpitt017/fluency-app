@@ -801,8 +801,8 @@ jobs:
           # task row; drafts are owner-only; deletion and the retention cron
           # cover the new table.
           psql "$db" -v ON_ERROR_STOP=1 -f tests/database/writing-drafts-0090.sql
-          # 0072: free Labs writing saves without a week or task; delete and retention still cover it.
-          psql "$db" -v ON_ERROR_STOP=1 -f tests/database/labs-writing-0072.sql
+          # 0091: free Labs writing saves without a week or task; delete and retention still cover it.
+          psql "$db" -v ON_ERROR_STOP=1 -f tests/database/labs-writing-0091.sql
           psql "$db" -v ON_ERROR_STOP=1 -f tests/database/delete-learning-data.sql
           TEST_DATABASE_URL="$db" node tests/database/week-speaking-concurrency.mjs
           TEST_DATABASE_URL="$db" node tests/database/retryable-data-deletion-concurrency.mjs
