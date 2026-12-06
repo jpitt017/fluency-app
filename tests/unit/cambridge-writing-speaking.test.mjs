@@ -10,6 +10,7 @@ import * as speakingFeedback from '../../lib/b1b2/speaking-feedback.mjs';
 import * as improvedTtsConfig from '../../lib/b1b2/improved-tts-config.mjs';
 import * as weekWritingSupport from '../../lib/curriculum/week-writing-support.mjs';
 import * as aiReviewCardFilter from '../../lib/b1b2/ai-review-card-filter.mjs';
+import * as writingFeedbackQuality from '../../lib/b1b2/writing-feedback-quality.mjs';
 import * as britishEnglish from '../../lib/b1b2/british-english.mjs';
 import * as reviewNewCards from '../../lib/curriculum/review-new-cards.mjs';
 import * as diffModule from '../../lib/b1b2/diff.ts';
@@ -56,6 +57,7 @@ const feedbackSchema = transpileLoad('lib/b1b2/feedback-schema.ts', {
   './diff': diffModule,
   '../curriculum/review-new-cards.mjs': reviewNewCards,
   './ai-review-card-filter.mjs': aiReviewCardFilter,
+  './writing-feedback-quality.mjs': writingFeedbackQuality,
   './british-english.mjs': britishEnglish,
   './prompt-guard': promptGuard,
   './level-guard.mjs': levelGuard,
@@ -63,7 +65,7 @@ const feedbackSchema = transpileLoad('lib/b1b2/feedback-schema.ts', {
 });
 
 test('writing feedback marks four 0-5 areas, has no overall score, caps Content under 80 words for Weeks 1-8, warns over 150 words ("Try to keep to 100–120 words."), and caps corrections at 3 with week grammar first', () => {
-  const shortText = 'Hi Alex, thanks for your message. I moved into the flat last month and I really enjoy living near the park.';
+  const shortText = 'Hi Alex, thanks for your message. I moved into the flat last month, I really enjoy living near the park. We must to share the bills and the kitchen. You have to cleaning the bathroom on Sundays. Some people is not happy about the noise.';
   const rawWriting = {
     score: 95,
     areas: {
@@ -75,10 +77,10 @@ test('writing feedback marks four 0-5 areas, has no overall score, caps Content 
     corrected: shortText,
     notes: ['Clear opening greeting.'],
     corrections: [
-      { original: 'a', corrected_sentence: 'b', error_category: 'spelling', explanation: 'Check spelling.', severity: 'minor' },
-      { original: 'c', corrected_sentence: 'd', error_category: 'article', explanation: 'Add an article.', severity: 'minor' },
-      { original: 'e', corrected_sentence: 'f', error_category: 'modal_verb', explanation: 'Use have to for a flat rule.', severity: 'major' },
-      { original: 'g', corrected_sentence: 'h', error_category: 'preposition', explanation: 'Use in with month.', severity: 'minor' },
+      { original: 'We must to share the bills and the kitchen.', corrected_sentence: 'We must share the bills and the kitchen.', error_category: 'modal_verb', explanation: 'After must, use the base verb without to: must share.', severity: 'major' },
+      { original: 'You have to cleaning the bathroom on Sundays.', corrected_sentence: 'You have to clean the bathroom on Sundays.', error_category: 'modal_verb', explanation: 'After have to, use the base verb: have to clean.', severity: 'moderate' },
+      { original: 'Some people is not happy about the noise.', corrected_sentence: 'Some people are not happy about the noise.', error_category: 'subject_verb', explanation: 'Use are with plural people, not is.', severity: 'minor' },
+      { original: 'I moved into the flat last month, I really enjoy living near the park.', corrected_sentence: 'I moved into the flat last month. I really enjoy living near the park.', error_category: 'connector', explanation: 'Two full sentences cannot be joined with only a comma. Use a full stop.', severity: 'moderate' },
     ],
   };
 

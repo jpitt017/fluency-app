@@ -13,6 +13,19 @@ import {
 import WritingTaskInputs from '@/components/b1b2/WritingTaskInputs';
 import type { WritingCallForArticles, WritingInputEmail } from '@/lib/curriculum/details';
 import type { UsefulLanguageEntry } from '@/lib/curriculum/week-writing-support.mjs';
+import {
+  bandChanges,
+  draftTabs,
+  isRevisedText,
+  revisionStage,
+  SKIP_REASON_MAX,
+  skipReasonError,
+} from '@/lib/b1b2/writing-revision.mjs';
+import WritingFeedbackView, {
+  ChangedText,
+  ImproveWritingPanel,
+  type WritingFeedbackData,
+} from './WritingFeedbackView';
 import type { LessonLabContext } from './LessonLabContext';
 import { useWorkDraft, saveLabel, type ServerDraft } from './useWorkDraft';
 
@@ -45,32 +58,14 @@ export interface WritingLabProps {
   savedCount?: number;
 }
 
-interface WritingAreaItem {
-  score: number;
-  strength: string;
-  improvement: string;
+/** One checked draft, kept so Draft 1 and Draft 2 can be compared. */
+interface CheckedDraft {
+  text: string;
+  result: WritingFeedbackResponse;
 }
 
-interface WritingCorrectionItem {
-  original: string;
-  corrected_sentence: string;
-  explanation: string;
-}
-
-interface WritingFeedbackResponse {
-  corrected?: string;
-  feedback?: string;
+interface WritingFeedbackResponse extends WritingFeedbackData {
   notes?: string[];
-  corrections?: WritingCorrectionItem[];
-  areas?: {
-    content: WritingAreaItem;
-    communicative_achievement: WritingAreaItem;
-    organisation: WritingAreaItem;
-    language: WritingAreaItem;
-  };
-  wordCount?: number;
-  contentCappedUnder100?: boolean;
-  wordCountTip?: string | null;
   passed?: boolean;
   submissionId?: string | null;
   saved?: boolean;
@@ -184,7 +179,14 @@ export default function WritingLab({
   const setPlanNotes = draft.setPlanNotes;
   const [revisedFrom, setRevisedFrom] = useState<string | null>(null);
   const [improving, setImproving] = useState(false);
-  const [result, setResult] = useState<WritingFeedbackResponse | null>(null);
+  const [drafts, setDrafts] = useState<CheckedDraft[]>([]);
+  const [activeDraft, setActiveDraft] = useState(0);
+  const [skipOpen, setSkipOpen] = useState(false);
+  const [skipReason, setSkipReason] = useState('');
+  const [skipMessage, setSkipMessage] = useState<string | null>(null);
+  const [skipped, setSkipped] = useState<{ reason: string } | null>(null);
+  const result = drafts[activeDraft]?.result ?? null;
+  const stage = revisionStage(drafts, Boolean(skipped));
   const [activeModelIdx, setActiveModelIdx] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -235,7 +237,9 @@ export default function WritingLab({
   }
 
   function handleImproveIt() {
-    setRevisedFrom(result?.submissionId || 'revised-draft');
+    if (stage !== 'revise') return;
+    setRevisedFrom(drafts[0]?.result.submissionId || 'revised-draft');
+    setActiveDraft(0);
     setImproving(true);
     textareaRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     window.requestAnimationFrame(() => {
@@ -243,8 +247,45 @@ export default function WritingLab({
     });
   }
 
+  async function handleSkip() {
+    const problem = skipReasonError(skipReason);
+    if (problem) {
+      setSkipMessage(problem);
+      return;
+    }
+    const submissionId = drafts[0]?.result.submissionId;
+    if (!submissionId) {
+      setSkipMessage('We could not find your first draft to save this to. Please try again later.');
+      return;
+    }
+    setSkipMessage('Saving…');
+    try {
+      const response = await fetch('/api/writing/revision-skip', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ submissionId, reason: skipReason.trim() }),
+      });
+      if (!response.ok) {
+        setSkipMessage('We could not save that. Please try again.');
+        return;
+      }
+      setSkipped({ reason: skipReason.trim() });
+      setSkipOpen(false);
+      setImproving(false);
+      setSkipMessage(null);
+    } catch (caught) {
+      console.error('[writing] skip failed:', caught);
+      setSkipMessage('We could not save that. Please try again.');
+    }
+  }
+
   async function handleCheckWriting() {
     if (!text.trim()) return;
+    if (stage === 'complete' || stage === 'skipped') return;
+    if (stage === 'revise' && !isRevisedText(drafts[0]?.text ?? '', text)) {
+      setError('Your second draft is the same as your first. Change at least one thing, then check it again, or skip with a reason.');
+      return;
+    }
     setLoading(true);
     setError(null);
     try {
@@ -268,7 +309,14 @@ export default function WritingLab({
         setError(data?.error || 'We could not check your work. Please try again.');
         return;
       }
-      setResult(data);
+      const checked: CheckedDraft = { text, result: data };
+      if (drafts.length === 0) {
+        setDrafts([checked]);
+        setActiveDraft(0);
+      } else {
+        setDrafts([drafts[0], checked]);
+        setActiveDraft(1);
+      }
       setImproving(false);
       // The submitted version is now a saved row on the account; the working
       // draft can be cleared locally. A failed server save is surfaced below
@@ -487,7 +535,7 @@ export default function WritingLab({
 
         {improving && (
           <p className="rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-sm font-medium text-indigo-950">
-            Improve your draft below using a phrase from the model, then check it again.
+            Edit your draft using the fixes below. Your first draft is kept, so you can compare the two.
           </p>
         )}
 
@@ -546,7 +594,7 @@ export default function WritingLab({
           <button
             type="button"
             onClick={handleCheckWriting}
-            disabled={loading || !text.trim()}
+            disabled={loading || !text.trim() || stage === 'complete' || stage === 'skipped' || (stage === 'revise' && !improving)}
             className="min-h-11 rounded-xl bg-indigo-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-800 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {loading ? 'Analysing…' : improving ? 'Check improved draft' : 'Evaluate writing'}
@@ -625,6 +673,27 @@ export default function WritingLab({
 
       {result && (
         <div role="status" className="space-y-4 rounded-xl border border-stone-200 bg-stone-50 p-4 text-sm">
+          {drafts.length === 2 && (
+            <div role="tablist" aria-label="Your drafts" className="flex gap-2">
+              {draftTabs(drafts).map((tab, index) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={activeDraft === index}
+                  onClick={() => setActiveDraft(index)}
+                  className={`min-h-11 rounded-full px-4 py-2 text-sm font-semibold ${
+                    activeDraft === index
+                      ? 'bg-indigo-700 text-white'
+                      : 'border border-stone-300 bg-white text-stone-700'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+          )}
+
           {result.weekRecorded === true && (
             <p className="font-semibold text-emerald-800">
               This counts for Week {lessonContext?.weekNumber}.
@@ -643,6 +712,37 @@ export default function WritingLab({
             </p>
           )}
 
+          {stage === 'complete' && activeDraft === 1 && (
+            <p className="rounded-lg border border-emerald-200 bg-white px-3 py-2 font-semibold text-emerald-900" data-testid="revision-complete">
+              Task complete: both drafts are saved to your account.
+            </p>
+          )}
+          {stage === 'skipped' && (
+            <p className="rounded-lg border border-stone-200 bg-white px-3 py-2 text-stone-800" data-testid="revision-skipped">
+              Second draft skipped. Counted as <strong>with help</strong>. Your reason: {skipped?.reason}
+            </p>
+          )}
+
+          {drafts.length === 2 && activeDraft === 1 && (() => {
+            const changes = bandChanges(drafts[0].result.areas, drafts[1].result.areas);
+            return (
+              <div className="rounded-lg border border-indigo-200 bg-white p-3" data-testid="band-changes">
+                <p className="text-xs font-semibold uppercase tracking-wide text-indigo-800">
+                  Estimated band (estimate, not an official score)
+                </p>
+                <p className="mt-1 text-stone-800">
+                  {changes.length > 0
+                    ? `Went up: ${changes.map((c) => c.text).join(', ')}`
+                    : 'No area moved up this time. Keep working on the fixes.'}
+                </p>
+                <p className="mt-2 text-xs font-semibold uppercase tracking-wide text-stone-600">
+                  What you changed since Draft 1
+                </p>
+                <ChangedText before={drafts[0].text} after={drafts[1].text} className="mt-1" />
+              </div>
+            );
+          })()}
+
           {result.wordCountTip && (
             <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-900">
               {result.wordCountTip}
@@ -650,9 +750,9 @@ export default function WritingLab({
           )}
 
           {result.areas && (
-            <section aria-label="Writing feedback by area" className="space-y-2.5">
+            <section aria-label="Estimated band per area" className="space-y-2.5">
               <span className="text-xs font-semibold uppercase tracking-wide text-stone-600">
-                Your four areas (0–5 each)
+                Estimated band per area (estimate, 0–5 each)
               </span>
               <div className="grid gap-2.5 sm:grid-cols-2">
                 {WRITING_AREAS_META.map((meta) => {
@@ -666,7 +766,7 @@ export default function WritingLab({
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-semibold text-stone-900">{meta.label}</span>
                         <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-bold text-indigo-800">
-                          {item.score} / 5
+                          {item.score} / 5 <span className="font-normal text-stone-500">(est.)</span>
                         </span>
                       </div>
                       <p className="text-sm text-stone-600">{meta.question}</p>
@@ -697,47 +797,66 @@ export default function WritingLab({
             </div>
           )}
 
-          {Array.isArray(result.corrections) && result.corrections.length > 0 && (
-            <div className="space-y-2">
-              <span className="text-xs font-semibold uppercase tracking-wide text-stone-600">
-                Key corrections (up to 3)
-              </span>
-              <ul className="space-y-2">
-                {result.corrections.slice(0, 3).map((item, idx) => (
-                  <li key={idx} className="rounded-lg border border-stone-200 bg-white p-3 text-sm">
-                    <p className="text-stone-600">
-                      <strong>You wrote:</strong> {item.original}
-                    </p>
-                    <p className="mt-1 font-medium text-emerald-900">
-                      <strong>Better:</strong> {item.corrected_sentence}
-                    </p>
-                    <p className="mt-1 text-stone-700">{item.explanation}</p>
-                  </li>
-                ))}
-              </ul>
+          {stage === 'revise' && activeDraft === 0 && (
+            <ImproveWritingPanel corrections={result.corrections ?? []} />
+          )}
+
+          {stage === 'revise' && activeDraft === 0 && !improving && (
+            <div>
+              <button
+                type="button"
+                onClick={handleImproveIt}
+                className="min-h-11 rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-800"
+              >
+                Write Draft 2
+              </button>
             </div>
           )}
 
-          {result.corrected && (
-            <div>
-              <div className="mb-1 flex items-center justify-between">
-                <span className="text-xs font-semibold uppercase tracking-wide text-emerald-700">
-                  A better way to say it
-                </span>
-                {onSpeak && (
-                  <button
-                    type="button"
-                    onClick={() => onSpeak(result.corrected!)}
-                    className="text-sm text-indigo-700"
-                  >
-                    Listen
-                  </button>
-                )}
-              </div>
-              <p className="whitespace-pre-line rounded-lg border border-stone-200 bg-white p-3 text-stone-800">
-                {result.corrected}
-              </p>
-            </div>
+          {stage === 'revise' && activeDraft === 0 && (
+            <section aria-label="Skip the second draft" className="space-y-2 rounded-lg border border-stone-200 bg-white p-3">
+              {!skipOpen ? (
+                <button
+                  type="button"
+                  onClick={() => setSkipOpen(true)}
+                  className="text-sm font-semibold text-stone-700 underline"
+                >
+                  Skip the second draft
+                </button>
+              ) : (
+                <div className="space-y-2">
+                  <label htmlFor="skip-reason" className="block text-sm font-medium text-stone-800">
+                    Why are you skipping it? (counts as &ldquo;with help&rdquo;)
+                  </label>
+                  <textarea
+                    id="skip-reason"
+                    rows={2}
+                    maxLength={SKIP_REASON_MAX}
+                    value={skipReason}
+                    onChange={(event) => setSkipReason(event.target.value)}
+                    className="w-full rounded-lg border border-stone-300 p-2 text-sm"
+                  />
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={handleSkip}
+                      className="min-h-11 rounded-xl bg-stone-800 px-4 py-2 text-sm font-semibold text-white"
+                    >
+                      Save reason and finish
+                    </button>
+                    {skipMessage && <span className="text-sm text-stone-700">{skipMessage}</span>}
+                  </div>
+                </div>
+              )}
+            </section>
+          )}
+
+          {(result.corrected || result.b2Text || (result.b2Upgrades?.length ?? 0) > 0) && (
+            <WritingFeedbackView
+              data={result}
+              draftText={drafts[activeDraft]?.text ?? ''}
+              onSpeak={onSpeak}
+            />
           )}
 
           {Array.isArray(result.notes) && result.notes.length > 0 && (

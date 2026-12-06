@@ -207,6 +207,8 @@ export type SavedWriting = {
   feedback: Record<string, unknown>;
   createdAt: string;
   evaluatedAt: string | null;
+  /** The first draft this one revises (Draft 2 points at Draft 1). */
+  revisedFrom: string | null;
 };
 
 function toSavedWriting(row: Record<string, unknown>): SavedWriting {
@@ -221,6 +223,7 @@ function toSavedWriting(row: Record<string, unknown>): SavedWriting {
       : {}) as Record<string, unknown>,
     createdAt: typeof row.created_at === 'string' ? row.created_at : new Date(0).toISOString(),
     evaluatedAt: typeof row.evaluated_at === 'string' ? row.evaluated_at : null,
+    revisedFrom: typeof row.revised_from === 'string' ? row.revised_from : null,
   };
 }
 
@@ -235,7 +238,7 @@ export async function loadWritings(
   try {
     let query = client
       .from('writing_submissions')
-      .select('id,body,word_count,week_number,source,feedback,created_at,evaluated_at')
+      .select('id,body,word_count,week_number,source,feedback,created_at,evaluated_at,revised_from')
       .eq('user_id', userId)
       .eq('status', 'evaluated')
       .order('created_at', { ascending: false })
