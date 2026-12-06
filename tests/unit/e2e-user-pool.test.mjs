@@ -12,7 +12,7 @@ import {
   poolIdentity,
   releaseTestUser,
 } from '../../scripts/lib/e2e-user-pool.mjs';
-import { deleteTestUser } from '../../scripts/lib/test-user.mjs';
+import { deleteTestUser, listAllAuthUsers } from '../../scripts/lib/test-user.mjs';
 import { E2E_PROJECT_REF, E2E_PROJECT_URL, LIVE_PROJECT_REF } from '../../scripts/assert-e2e-supabase-target.mjs';
 
 const jwt = (ref) => `header.${Buffer.from(JSON.stringify({ ref })).toString('base64url')}.signature`;
@@ -369,6 +369,37 @@ test('pool refuses non-E2E targets and missing password before touching auth or 
   assert.equal(createCalls(admin).length, 0);
   assert.equal(deleteCalls(admin).length, 0);
   assert.deepEqual(await readdir(env.E2E_POOL_LEASE_DIR), [], 'no lease was taken');
+});
+
+test('listAllAuthUsers retries transient gateway failures but still fails closed', async () => {
+  const flaky = {
+    auth: {
+      admin: {
+        calls: 0,
+        async listUsers() {
+          this.calls += 1;
+          if (this.calls === 1) return { data: null, error: { message: 'Gateway Timeout' } };
+          return { data: { users: [{ id: 'u1' }] }, error: null };
+        },
+      },
+    },
+  };
+  assert.deepEqual(await listAllAuthUsers(flaky, { retryDelaysMs: [0, 0] }), [{ id: 'u1' }]);
+  assert.equal(flaky.auth.admin.calls, 2);
+
+  const down = {
+    auth: {
+      admin: {
+        calls: 0,
+        async listUsers() {
+          this.calls += 1;
+          return { data: null, error: { message: 'Gateway Timeout' } };
+        },
+      },
+    },
+  };
+  await assert.rejects(listAllAuthUsers(down, { retryDelaysMs: [0, 0] }), /Could not enumerate auth users: Gateway Timeout/);
+  assert.equal(down.auth.admin.calls, 3, 'initial attempt plus two retries, then fail closed');
 });
 
 test('deleteTestUser still removes the auth account after clearing data (non-pool path)', async () => {

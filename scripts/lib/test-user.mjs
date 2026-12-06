@@ -126,11 +126,26 @@ export function assertUserConfirmedWithoutEmail(user, email) {
   }
 }
 
-/** Every auth user on the client, collected before any deletion shifts pages. */
-export async function listAllAuthUsers(admin) {
+const LIST_USERS_RETRY_DELAYS_MS = [1_000, 3_000, 9_000];
+
+/**
+ * Every auth user on the client, collected before any deletion shifts pages.
+ * Transient gateway failures (the shared E2E auth service times out under
+ * load) are retried a bounded number of times; anything else, or a failure
+ * that outlasts the retries, still throws — enumeration never silently
+ * returns a partial list that cleanup would trust.
+ */
+export async function listAllAuthUsers(admin, { retryDelaysMs = LIST_USERS_RETRY_DELAYS_MS } = {}) {
   const users = [];
   for (let page = 1; ; page += 1) {
-    const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 1000 });
+    let data;
+    let error;
+    for (let attempt = 0; ; attempt += 1) {
+      ({ data, error } = await admin.auth.admin.listUsers({ page, perPage: 1000 }));
+      const transient = error && /gateway|timed?\s*out|too many connections|502|503|504/i.test(error.message ?? '');
+      if (!error || !transient || attempt >= retryDelaysMs.length) break;
+      await new Promise((resolve) => { setTimeout(resolve, retryDelaysMs[attempt]); });
+    }
     if (error || !Array.isArray(data?.users)) {
       throw new Error(`Could not enumerate auth users: ${error?.message ?? 'invalid response'}`);
     }
