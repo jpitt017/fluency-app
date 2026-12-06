@@ -1,9 +1,10 @@
 import { NextResponse } from 'next/server';
 import details from '@/supabase-b1-b2/content/curriculum/weeks-01-04-details.json';
 import { markLearnerGrammarAnswer, nearlyRightGrammarFeedback } from '@/lib/curriculum/learner-grammar-marking.mjs';
+import { grammarAnswerSentence, grammarGapHint, isGrammarGapFill } from '@/lib/curriculum/grammar-marking.mjs';
 import { grammarReveal } from '@/lib/curriculum/fixed-answer-feedback';
 import { learnerGrammarReason } from '@/lib/curriculum/learner-grammar-reasons.mjs';
-import { fullSentenceFor, missingOrExtraWord } from '@/lib/curriculum/answer-feedback.mjs';
+import { missingOrExtraWord } from '@/lib/curriculum/answer-feedback.mjs';
 import {
   partialFixFeedback,
   participleErrorFeedback,
@@ -18,18 +19,16 @@ function answerText(answer: unknown): string {
   return Array.isArray(answer) ? answer.join(' ... ') : typeof answer === 'string' ? answer : '';
 }
 
-/** The learner's own answer in the full sentence, for word-level highlighting. */
-function answerSentenceFor(item: { prompt: string }, answer: unknown): string | null {
-  const full = fullSentenceFor(item.prompt, answer);
-  return full && !/_{2,}/.test(full) ? full : null;
-}
-
 function payload({
   item,
   answer,
   correct,
   verdict,
   reveal,
+  retry = false,
+  tries = 1,
+  maxTries = 1,
+  withHelp = false,
   missingWord,
   extraWord,
   nearlyMessage,
@@ -39,8 +38,12 @@ function payload({
   item: { id: string; reason?: string; whyNot?: Record<string, string | undefined>; hint?: string };
   answer: string;
   correct: boolean;
-  verdict: 'correct' | 'nearly' | 'wrong';
+  verdict: 'correct' | 'nearly' | 'wrong' | 'retry';
   reveal: ReturnType<typeof grammarReveal>;
+  retry?: boolean;
+  tries?: number;
+  maxTries?: number;
+  withHelp?: boolean;
   missingWord?: string;
   extraWord?: string;
   nearlyMessage?: string | null;
@@ -51,12 +54,12 @@ function payload({
     correct,
     nearly: verdict === 'nearly',
     verdict,
-    retry: false,
-    // Grammar is checked one answer at a time: the reason and any correction
-    // are available immediately, and changing the answer checks it again.
-    tries: 1,
-    maxTries: 1,
-    withHelp: false,
+    retry,
+    // Complete gap-fill grammar has two tries; other fixed grammar answers
+    // retain their one-check feedback.
+    tries,
+    maxTries,
+    withHelp,
     answer,
     answerSentence: answerSentence ?? null,
     correctAnswer: correct ? null : reveal?.correctAnswer ?? null,
@@ -77,7 +80,7 @@ export async function POST(request: Request) {
   const user = client ? (await client.auth.getUser()).data.user : null;
   if (!client || !user) return NextResponse.json({ error: 'Sign in to check your answer.' }, { status: 401 });
   const body = await request.json().catch(() => null) as { week?: unknown; id?: unknown; answer?: unknown } | null;
-  const answer = body?.answer;
+  let answer = body?.answer;
   const validAnswer = typeof answer === 'string'
     ? answer.length <= 500
     : Array.isArray(answer) && answer.length > 0 && answer.length <= 5
@@ -97,6 +100,37 @@ export async function POST(request: Request) {
   const admin = createAdminSupabase();
   if (!admin) return NextResponse.json({ error: 'Could not save your answer.' }, { status: 503 });
 
+  const gapFill = isGrammarGapFill(item);
+  let tryNumber = 1;
+  let alreadyFinal = false;
+  let previousFirstTryWasWrong = false;
+  if (gapFill) {
+    let previous: { answer: unknown; correct: boolean }[];
+    try {
+      const { data, error } = await admin.from('week_grammar_attempts')
+        .select('answer,correct')
+        .eq('user_id', user.id)
+        .eq('week_number', week.number)
+        .eq('item_id', item.id)
+        .order('created_at', { ascending: false })
+        .limit(2);
+      if (error) throw error;
+      previous = (data ?? []) as { answer: unknown; correct: boolean }[];
+    } catch (error) {
+      console.error('[grammar] Could not read saved gap-fill attempts:', error);
+      return NextResponse.json({ error: 'Could not save your answer. Please try again.' }, { status: 503 });
+    }
+    tryNumber = Math.min(previous.length + 1, 2);
+    alreadyFinal = previous.length >= 2 || previous[0]?.correct === true;
+    previousFirstTryWasWrong = alreadyFinal
+      ? previous.length >= 2 && previous[previous.length - 1]?.correct === false
+      : previous[0]?.correct === false;
+    if (alreadyFinal) {
+      tryNumber = Math.min(previous.length, 2);
+      answer = previous[0].answer;
+    }
+  }
+
   let correct: boolean;
   try {
     correct = markLearnerGrammarAnswer(item, answer);
@@ -104,16 +138,37 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Please check your answer.' }, { status: 400 });
   }
 
-  // Keep every check: a learner can change a choice or repair a typed answer
-  // and check again. The latest saved attempt is the one progress uses.
-  const { error } = await admin.from('week_grammar_attempts').insert({
-    user_id: user.id, week_number: week.number, item_id: item.id, answer, correct,
-  });
-  if (error) return NextResponse.json({ error: 'Could not save your answer. Please try again.' }, { status: 503 });
+  // The first gap-fill miss is saved but withholds all answer feedback. Its
+  // second check is the final answer; any later request replays that result.
+  if (!alreadyFinal) {
+    const { error } = await admin.from('week_grammar_attempts').insert({
+      user_id: user.id, week_number: week.number, item_id: item.id, answer, correct,
+    });
+    if (error) return NextResponse.json({ error: 'Could not save your answer. Please try again.' }, { status: 503 });
+  }
 
   const text = answerText(answer);
-  const reveal = grammarReveal(week.number, item.id, text);
+  const reveal = grammarReveal(week.number, item.id, answer);
   const formBox = reveal?.formBox ?? null;
+  const answerSentence = grammarAnswerSentence(item, answer);
+  if (gapFill && !correct && tryNumber === 1 && !alreadyFinal) {
+    return NextResponse.json({
+      correct: false,
+      nearly: false,
+      verdict: 'retry',
+      retry: true,
+      tries: 1,
+      maxTries: 2,
+      withHelp: false,
+      answer: text,
+      answerSentence: null,
+      correctAnswer: null,
+      correctSentence: null,
+      reason: null,
+      whyNot: null,
+      hint: grammarGapHint(item),
+    }, { headers: { 'Cache-Control': 'no-store' } });
+  }
   if (correct) {
     return NextResponse.json(payload({
       item,
@@ -121,8 +176,11 @@ export async function POST(request: Request) {
       correct: true,
       verdict: 'correct',
       reveal,
+      tries: gapFill ? tryNumber : 1,
+      maxTries: gapFill ? 2 : 1,
+      withHelp: gapFill && tryNumber === 2 && previousFirstTryWasWrong,
       formBox,
-      answerSentence: answerSentenceFor(item, answer),
+      answerSentence,
     }), { headers: { 'Cache-Control': 'no-store' } });
   }
 
@@ -163,7 +221,9 @@ export async function POST(request: Request) {
     missingWord: near?.kind === 'missing' ? near.word : undefined,
     extraWord: near?.kind === 'extra' ? near.word : undefined,
     nearlyMessage: feedbackMessage,
+    tries: gapFill ? tryNumber : 1,
+    maxTries: gapFill ? 2 : 1,
     formBox,
-    answerSentence: answerSentenceFor(item, answer),
+    answerSentence,
   }), { headers: { 'Cache-Control': 'no-store' } });
 }

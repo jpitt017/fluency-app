@@ -69,7 +69,8 @@ test('at 375 px: one question at a time, short option buttons, text panel over t
   const yesBox = await yes.boundingBox();
   const noBox = await no.boundingBox();
   expect(yesBox.height).toBeGreaterThanOrEqual(44);
-  expect(noBox.x).toBeGreaterThan(yesBox.x);
+  // Authored option order is shuffled, but both buttons stay in the same row.
+  expect(Math.abs(noBox.x - yesBox.x)).toBeGreaterThan(100);
   expect(Math.abs(noBox.y - yesBox.y)).toBeLessThan(2);
   await yes.click();
   await expect(yes).toHaveAttribute('aria-pressed', 'true');

@@ -1,6 +1,5 @@
 import 'server-only';
 import { unstable_cache } from 'next/cache';
-import { projectInputQuestions } from './input-marking.mjs';
 import { createAdminSupabase } from '@/utils/supabase/admin';
 
 const ONE_HOUR = 60 * 60;
@@ -43,12 +42,6 @@ export type SafeWeekDetails = {
     inputEmail?: SafeWritingInputEmail;
     callForArticles?: SafeWritingCallForArticles;
   };
-};
-
-export type SafeInputItem = {
-  mode: string;
-  payload: { id: string; question: string; options: string[] };
-  sort_order: number;
 };
 
 export type SafeSyllabusWeekRow = {
@@ -151,17 +144,6 @@ export function projectSafeWeekDetails(value: unknown): SafeWeekDetails | null {
   };
 }
 
-export function projectSafeInputQuestion(value: unknown): SafeInputItem['payload'] | null {
-  const item = record(value);
-  if (!item || typeof item.id !== 'string' || typeof item.question !== 'string') return null;
-  const options = Array.isArray(item.options) && item.options.every((option) => typeof option === 'string')
-    ? item.options as string[]
-    : [];
-  // Keep the shared projection as the final boundary: no key, accepted answer,
-  // explanation, or answer association is eligible for caching or serialization.
-  return projectInputQuestions([{ id: item.id, question: item.question, options }])[0];
-}
-
 export function projectSafeSyllabusWeek(value: Record<string, unknown>): SafeSyllabusWeekRow | null {
   const number = Number(value.week_number);
   if (!Number.isInteger(number) || number < 1 || number > 32) return null;
@@ -216,22 +198,6 @@ const cachedSafeWeekDetails = unstable_cache(
   { revalidate: ONE_HOUR },
 );
 
-const cachedSafeInputItems = unstable_cache(
-  async (weekNumber: number): Promise<SafeInputItem[] | null> => {
-    const admin = createAdminSupabase();
-    if (!admin) return null;
-    const { data, error } = await admin.from('syllabus_input_items_safe')
-      .select('mode,payload,sort_order').eq('week_number', weekNumber).order('sort_order');
-    if (error || !data) return null;
-    return data.flatMap((row) => {
-      const payload = projectSafeInputQuestion(row.payload);
-      return payload ? [{ mode: String(row.mode), payload, sort_order: Number(row.sort_order) }] : [];
-    });
-  },
-  ['learner-input-items-safe-v1'],
-  { revalidate: ONE_HOUR },
-);
-
 const cachedSyllabusWeek = unstable_cache(
   async (weekNumber: number): Promise<SafeSyllabusWeekRow | null> => {
     const admin = createAdminSupabase();
@@ -247,5 +213,4 @@ const cachedSyllabusWeek = unstable_cache(
 
 /** Cache keys include the week argument; only allowlisted, learner-invariant data enters the cache. */
 export const getCachedSafeWeekDetails = (weekNumber: number) => cachedSafeWeekDetails(weekNumber);
-export const getCachedSafeInputItems = (weekNumber: number) => cachedSafeInputItems(weekNumber);
 export const getCachedSyllabusWeek = (weekNumber: number) => cachedSyllabusWeek(weekNumber);

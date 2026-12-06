@@ -3,7 +3,6 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import test from 'node:test';
 import ts from 'typescript';
-import { projectInputQuestions } from '../../lib/curriculum/input-marking.mjs';
 
 const source = readFileSync(new URL('../../lib/curriculum/syllabus-cache.ts', import.meta.url), 'utf8');
 const compiled = ts.transpileModule(source, {
@@ -19,7 +18,6 @@ runInNewContext(compiled, {
       cacheOptions.push({ keys, options });
       return (...args) => fn(...args);
     } };
-    if (name === './input-marking.mjs') return { projectInputQuestions };
     if (name === '@/utils/supabase/admin') return { createAdminSupabase: () => null };
     throw new Error(`Unexpected dependency: ${name}`);
   },
@@ -54,15 +52,6 @@ test('detail cache allowlists learner content and drops model answers and gramma
   assert.doesNotMatch(JSON.stringify(result), /secret|answer|accepted|reason/i);
 });
 
-test('input-item cache projects questions only, never answer material', () => {
-  const result = exports.projectSafeInputQuestion({
-    id: 'q1', question: 'Which option?', options: ['A', 'B'], key: 'B',
-    accepted: ['B'], reason: 'secret', model: 'secret', answer_index: 1,
-  });
-  assert.deepEqual(JSON.parse(JSON.stringify(result)), { id: 'q1', question: 'Which option?', options: ['A', 'B'] });
-  assert.doesNotMatch(JSON.stringify(result), /key|answer|accepted|reason|model/i);
-});
-
 test('syllabus-week cache preserves only typed learner-facing fields', () => {
   const result = exports.projectSafeSyllabusWeek({
     week_number: 4, stage_number: 1, phase: 'phase', theme: 'theme', main_grammar: 'grammar',
@@ -83,8 +72,8 @@ test('syllabus-week cache preserves only typed learner-facing fields', () => {
   assert.doesNotMatch(JSON.stringify(result), /secret|modelAnswer|answer"/i);
 });
 
-test('all shared syllabus caches expire after one hour and take the week in their cache key', () => {
-  assert.equal(cacheOptions.length, 3);
+test('all active shared syllabus caches expire after one hour and take the week in their cache key', () => {
+  assert.equal(cacheOptions.length, 2);
   for (const cache of cacheOptions) {
     assert.equal(cache.options.revalidate, 3600);
     assert.ok(cache.keys.length > 0);

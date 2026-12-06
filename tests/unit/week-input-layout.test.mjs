@@ -7,7 +7,10 @@ import {
   formatClock,
   glossCheckScore,
   inputSummary,
+  isInputQuestionResolved,
   isShortOptionSet,
+  seededOptionRandom,
+  shuffleInputOptions,
   questionPositionLabel,
   readingTextPanelClass,
   wordPositionLabel,
@@ -17,6 +20,28 @@ import { projectReadingSupport } from '../../lib/curriculum/reading-support.mjs'
 const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
 const details = JSON.parse(read('supabase-b1-b2/content/curriculum/weeks-01-04-details.json'));
 const readingContent = JSON.parse(read('supabase-b1-b2/content/curriculum/reading-support-weeks-01-04.json'));
+
+test('multiple-choice options are shuffled without changing their values', () => {
+  const original = ['key', 'real detail one', 'real detail two'];
+  const shuffled = shuffleInputOptions(original, () => 0);
+  assert.deepEqual(shuffled, ['real detail one', 'real detail two', 'key']);
+  assert.deepEqual(original, ['key', 'real detail one', 'real detail two'], 'shuffle does not mutate authored options');
+  const forQuestion = shuffleInputOptions(original, seededOptionRandom('R1-G1'));
+  assert.notDeepEqual(forQuestion, original, 'the authored key-first order is not shown for this gist');
+  assert.deepEqual(forQuestion, shuffleInputOptions(original, seededOptionRandom('R1-G1')), 'server and browser use the same per-question order');
+  for (const week of [...details.reading.weeks, ...details.listening.weeks]) {
+    const gist = week.questions.find((question) => question.step === 'Gist');
+    assert.notDeepEqual(shuffleInputOptions(gist.options, seededOptionRandom(gist.id)), gist.options, `${gist.id} gets a shuffled order`);
+  }
+});
+
+test('choice questions lock after one check; typed gaps keep the two-try policy', () => {
+  assert.equal(isInputQuestionResolved(null, false), false);
+  assert.equal(isInputQuestionResolved({ correct: false, retry: false }, false), true);
+  assert.equal(isInputQuestionResolved({ correct: false, retry: false }, true), true);
+  assert.equal(isInputQuestionResolved({ correct: false, retry: true }, true), false);
+  assert.equal(isInputQuestionResolved({ correct: true, retry: false }, true), true);
+});
 
 test('positions, scores and the clock read exactly as the brief asks', () => {
   assert.equal(questionPositionLabel(2, 10), 'Question 3 of 10');
@@ -107,7 +132,7 @@ test('reading and listening questions are one at a time, with a jumpable progres
 
 test('True/False and Yes/No are large, side-by-side, screen-reader-labelled buttons', () => {
   const task = read('components/b1b2/WeekInputTask.tsx');
-  assert.match(task, /isShortOptionSet\(question\.options\)/);
+  assert.match(task, /isShortOptionSet\(displayOptions\)/);
   assert.match(task, /grid grid-cols-2 gap-3/);
   assert.match(task, /aria-pressed=\{answer === option\}/);
   assert.match(task, /min-h-14 rounded-xl border-2/);

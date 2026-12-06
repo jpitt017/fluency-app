@@ -6,6 +6,8 @@ import ts from 'typescript';
 import * as rules from '../../lib/curriculum/week-practice.mjs';
 import * as grammarMarking from '../../lib/curriculum/grammar-marking.mjs';
 import * as learnerGrammarMarking from '../../lib/curriculum/learner-grammar-marking.mjs';
+import * as contractions from '../../lib/b1b2/contractions.mjs';
+import * as fixFeedback from '../../lib/curriculum/fix-feedback.mjs';
 import * as vocabularyProjection from '../../lib/curriculum/vocabulary-exercise-projection.mjs';
 import * as vocabularyLinks from '../../lib/curriculum/vocabulary-review-link.mjs';
 import * as review from '../../lib/curriculum/week-practice-review.mjs';
@@ -57,18 +59,27 @@ function setup({ failReview = false, failCard = false, failCompletion = false, f
     from(table) {
       if (!(table in tables)) throw new Error(`Unexpected table ${table}`);
       const filters = {};
+      let orderBy = null;
+      let rowLimit = Infinity;
+      const selectRows = () => {
+        let rows = tables[table].filter((row) => Object.entries(filters).every(([key, value]) => row[key] === value));
+        if (orderBy) rows.sort((left, right) => {
+          const comparison = String(left[orderBy.key] ?? '').localeCompare(String(right[orderBy.key] ?? ''));
+          return orderBy.ascending ? comparison : -comparison;
+        });
+        return rows.slice(0, rowLimit);
+      };
       const builder = {
         select() { return this; },
         eq(key, value) { filters[key] = value; return this; },
-        order() { return this; },
+        order(key, options = {}) { orderBy = { key, ascending: options.ascending !== false }; return this; },
+        limit(count) { rowLimit = count; return this; },
         range(start, end) {
           if (failRead) return Promise.resolve({ data: null, error: { message: 'private read failure' } });
-          const rows = tables[table].filter((row) => Object.entries(filters).every(([key, value]) => row[key] === value));
-          return Promise.resolve({ data: rows.slice(start, end + 1), error: null });
+          return Promise.resolve({ data: selectRows().slice(start, end + 1), error: null });
         },
         then(resolve, reject) {
-          const rows = tables[table].filter((row) => Object.entries(filters).every(([key, value]) => row[key] === value));
-          return Promise.resolve({ data: rows, error: null }).then(resolve, reject);
+          return Promise.resolve({ data: selectRows(), error: null }).then(resolve, reject);
         },
         maybeSingle() {
           const rows = tables[table].filter((row) => Object.entries(filters).every(([key, value]) => row[key] === value));
@@ -88,12 +99,13 @@ function setup({ failReview = false, failCard = false, failCompletion = false, f
         },
         async insert(row) {
           if (failCard) return { error: { code: 'XX999', message: 'private card failure' } };
-          const duplicate = tables[table].some((existing) => existing.user_id === row.user_id
+          const duplicate = table === 'error_review_cards' && tables[table].some((existing) => existing.user_id === row.user_id
             && existing.category === row.category && existing.normalized_key === row.normalized_key);
           if (duplicate) return { error: { code: '23505', message: 'duplicate' } };
           // Real inserts get a generated id; the fake mirrors that so
           // follow-up updates by id match exactly one row.
           if (!row.id) row.id = `row-${tables[table].length}`;
+          if (!row.created_at) row.created_at = new Date(1_700_000_000_000 + sequence++).toISOString();
           tables[table].push(row);
           return { error: null };
         },
@@ -135,6 +147,7 @@ function setup({ failReview = false, failCard = false, failCompletion = false, f
     'server-only': {}, './week-practice-plan': plan, './week-practice-attempts': attempts,
     './stored-current-week': { readStoredCurrentWeek: async () => currentWeek },
     './week-grammar-saved-mark': savedMark,
+    './grammar-marking.mjs': grammarMarking,
     './week-practice-review.mjs': review, './week-practice.mjs': rules,
     './participle-practice.mjs': participlePractice,
     './participle-review-card.mjs': participleReviewCard,
@@ -150,9 +163,24 @@ function setup({ failReview = false, failCard = false, failCompletion = false, f
     '../../supabase-b1-b2/content/curriculum/vocabulary-exercises-weeks-01-04-v2.json': vocabularyBank,
     './vocabulary-meanings.json': JSON.parse(read('lib/curriculum/vocabulary-meanings.json')),
     './learner-grammar-reasons.mjs': learnerReasons,
+    './grammar-marking.mjs': grammarMarking,
     './vocabulary-review-link.mjs': vocabularyLinks,
     './answer-feedback.mjs': answerFeedback,
     './vocabulary-hint.mjs': vocabularyHints,
+  }, logs);
+  const grammarMarkRoute = load('src/app/api/week/grammar/mark/route.ts', {
+    'next/server': { NextResponse: { json: (body, init = {}) => ({ body, status: init.status ?? 200, headers: init.headers }) } },
+    '@/supabase-b1-b2/content/curriculum/weeks-01-04-details.json': details,
+    '@/lib/curriculum/learner-grammar-marking.mjs': learnerGrammarMarking,
+    '@/lib/b1b2/contractions.mjs': contractions,
+    '@/lib/curriculum/grammar-marking.mjs': grammarMarking,
+    '@/lib/curriculum/fixed-answer-feedback': fixedFeedback,
+    '@/lib/curriculum/learner-grammar-reasons.mjs': learnerReasons,
+    '@/lib/curriculum/answer-feedback.mjs': answerFeedback,
+    '@/lib/curriculum/fix-feedback.mjs': fixFeedback,
+    '@/utils/supabase/server': { createServerSupabase: async () => db },
+    '@/lib/curriculum/stored-current-week': { readStoredCurrentWeek: async () => currentWeek },
+    '@/utils/supabase/admin': { createAdminSupabase: () => db },
   }, logs);
   const progress = load('lib/curriculum/week-practice-progress.ts', {
     'server-only': {}, '../../supabase-b1-b2/content/curriculum/weeks-01-04-details.json': details,
@@ -163,6 +191,7 @@ function setup({ failReview = false, failCard = false, failCompletion = false, f
     './learner-grammar-reasons.mjs': learnerReasons,
     './fixed-answer-feedback': fixedFeedback,
     './week-practice-plan': plan, './week-practice-attempts': attempts, './week-grammar-saved-mark': savedMark,
+    './grammar-marking.mjs': grammarMarking,
     './week-practice.mjs': rules,
   }, logs);
   const route = load('src/app/api/week/practice/finish/route.ts', {
@@ -171,9 +200,70 @@ function setup({ failReview = false, failCard = false, failCompletion = false, f
     '@/utils/supabase/admin': { createAdminSupabase: () => db },
     '@/lib/curriculum/week-practice-finish': finish,
   }, logs);
-  return { tables, addAttempt, reviewUpdates, logs, plan, progress, finish: route.POST };
+  return { tables, addAttempt, reviewUpdates, logs, plan, progress, markGrammar: grammarMarkRoute.POST, finish: route.POST };
 }
 const request = (skill, extra = {}) => ({ json: async () => ({ week: 1, skill, ...extra }) });
+
+test('typed grammar gap fills withhold the answer until the second wrong try and sentence feedback is not duplicated', async () => {
+  const fixture = setup({ currentWeek: 4 });
+  const post = (answer) => fixture.markGrammar({ json: async () => ({ week: 4, id: 'W4-G5', answer }) });
+
+  const first = await post(['is', 'make']);
+  assert.equal(first.status, 200, JSON.stringify(fixture.logs));
+  assert.equal(first.body.retry, true);
+  assert.equal(first.body.verdict, 'retry');
+  assert.equal(first.body.correctAnswer, null);
+  assert.equal(first.body.correctSentence, null);
+  assert.equal(first.body.reason, null);
+  assert.ok(first.body.hint);
+  assert.equal(fixture.tables.week_grammar_attempts.length, 1);
+  const reloaded = await fixture.progress.loadWeekPracticeProgress(4);
+  assert.equal(reloaded.grammar.answers['W4-G5'].retry, true);
+  assert.equal(reloaded.grammar.answers['W4-G5'].correctAnswer, null);
+  assert.equal(reloaded.grammar.answers['W4-G5'].reason, null);
+  const prematureFinish = await fixture.finish(request('grammar', { week: 4 }));
+  assert.equal(prematureFinish.status, 400, 'a first wrong gap-fill is not final progress');
+
+  const wrongSentence = 'Where is your car make?';
+  const second = await post(['is', 'make']);
+  assert.equal(second.status, 200, JSON.stringify(fixture.logs));
+  assert.equal(second.body.retry, false);
+  assert.equal(second.body.correct, false);
+  assert.equal(second.body.correctSentence, 'Where was your car made?');
+  assert.equal(second.body.answerSentence, wrongSentence);
+  assert.equal(second.body.tries, 2);
+  assert.equal(fixture.tables.week_grammar_attempts.length, 2);
+  const reloadedFinal = await fixture.progress.loadWeekPracticeProgress(4);
+  assert.equal(reloadedFinal.grammar.answers['W4-G5'].answerSentence, wrongSentence);
+
+  const later = await post(['Where was your car made?', '']);
+  assert.equal(later.body.correct, false, 'a third check replays the final result');
+  assert.equal(later.body.answerSentence, wrongSentence);
+  assert.equal(fixture.tables.week_grammar_attempts.length, 2, 'no third attempt is saved');
+});
+
+test('a whole correct sentence in one gap is accepted on the second try', async () => {
+  const fixture = setup({ currentWeek: 4 });
+  const post = (answer) => fixture.markGrammar({ json: async () => ({ week: 4, id: 'W4-G5', answer }) });
+  const first = await post(['is', 'make']);
+  assert.equal(first.body.retry, true);
+  const second = await post(['Where was your car made?', '']);
+  assert.equal(second.body.correct, true);
+  assert.equal(second.body.withHelp, true);
+  assert.equal(second.body.tries, 2);
+  assert.equal(second.body.answerSentence, 'Where was your car made?');
+  assert.equal(fixture.tables.week_grammar_attempts.length, 2);
+});
+
+test('a correct gap-word answer is final on its first check and is saved', async () => {
+  const fixture = setup({ currentWeek: 4 });
+  const response = await fixture.markGrammar({ json: async () => ({ week: 4, id: 'W4-G5', answer: ['was', 'made'] }) });
+  assert.equal(response.body.correct, true);
+  assert.equal(response.body.tries, 1);
+  assert.equal(response.body.withHelp, false);
+  assert.equal(response.body.answerSentence, 'Where was your car made?');
+  assert.equal(fixture.tables.week_grammar_attempts.length, 1);
+});
 
 test('Finish fails closed when stored progress is unavailable or the week is locked', async () => {
   for (const skill of ['grammar', 'vocabulary']) {
@@ -412,6 +502,8 @@ test('a participle slip in grammar practice creates that verb\'s one Review card
   // "have know" (base after have) and "had went" (past simple after had) are
   // participle slips for shared-list verbs; both are final wrong answers.
   fixture.addAttempt('week_grammar_attempts', 'W1-G3', 'have know', false);
+  fixture.addAttempt('week_grammar_attempts', 'W1-G3', 'have know', false);
+  fixture.addAttempt('week_grammar_attempts', 'W1-G2', 'had went', false);
   fixture.addAttempt('week_grammar_attempts', 'W1-G2', 'had went', false);
 
   const response = await fixture.finish(request('grammar'));

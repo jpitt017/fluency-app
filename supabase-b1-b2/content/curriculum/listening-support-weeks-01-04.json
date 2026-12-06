@@ -119,7 +119,7 @@
             "we don't know"
           ],
           "answerIndex": 1,
-          "feedback": "Nearly = casi: it almost happened."
+          "feedback": "Nearly = casi: it almost happened, but it didn't. Ellie nearly went back to London."
         },
         {
           "stem": "\"It took me weeks to get used to the cold.\" At the end, the cold:",
@@ -223,7 +223,7 @@
             "paid for it later"
           ],
           "answerIndex": 0,
-          "feedback": "Book (verb) = reservar."
+          "feedback": "Book (verb) = reservar. Tom has just booked his place on a course."
         },
         {
           "stem": "\"She got a scholarship to study in Leeds.\" A scholarship is:",
@@ -233,7 +233,7 @@
             "a prize for sport"
           ],
           "answerIndex": 0,
-          "feedback": "Scholarship = beca."
+          "feedback": "Scholarship = beca: money to pay for your studies. Tom's cousin got one."
         },
         {
           "stem": "\"Thanks for helping me move. You're a star!\" This means:",
@@ -243,7 +243,7 @@
             "you're very late"
           ],
           "answerIndex": 1,
-          "feedback": "You're a star = eres un sol."
+          "feedback": "You're a star = eres un sol. We say it to thank someone who's very kind."
         },
         {
           "stem": "\"I'm looking forward to the weekend.\" This means:",
@@ -345,7 +345,7 @@
             "open them"
           ],
           "answerIndex": 0,
-          "feedback": "Label = write a name on something."
+          "feedback": "Label = write a name on something. They label their food so Jack doesn't eat it."
         },
         {
           "stem": "\"I can't come on Saturday. Apart from that, I'm free all week.\" This means:",
@@ -355,7 +355,7 @@
             "only on Saturday"
           ],
           "answerIndex": 0,
-          "feedback": "Apart from that = aparte de eso."
+          "feedback": "Apart from that = aparte de eso. Dan uses it to add another, more positive point."
         },
         {
           "stem": "\"Can my brother stay the night?\" This means:",
@@ -365,7 +365,7 @@
             "stay up late"
           ],
           "answerIndex": 0,
-          "feedback": "Stay the night = quedarse a dormir."
+          "feedback": "Stay the night = quedarse a dormir. It's polite to tell the others first."
         },
         {
           "stem": "\"I get on with my flatmates.\" This means:",
@@ -468,7 +468,7 @@
             "very busy"
           ],
           "answerIndex": 0,
-          "feedback": "Narrow = estrecho."
+          "feedback": "Narrow = estrecho, not wide. The Shambles is a narrow street with old shops."
         },
         {
           "stem": "\"The meeting is held every Monday.\" Is held means:",
@@ -478,7 +478,7 @@
             "is planned"
           ],
           "answerIndex": 0,
-          "feedback": "Is held = se celebra."
+          "feedback": "Is held = se celebra. A Christmas market is held in York every winter."
         },
         {
           "stem": "\"Be careful, the path is uneven.\" Uneven means:",
@@ -488,7 +488,7 @@
             "new"
           ],
           "answerIndex": 0,
-          "feedback": "Uneven = not flat or smooth."
+          "feedback": "Uneven = not flat or smooth, so you can trip. Be careful where you walk."
         },
         {
           "stem": "\"We set off at seven in the morning.\" Set off means:",
@@ -498,7 +498,7 @@
             "woke up"
           ],
           "answerIndex": 0,
-          "feedback": "Set off = start a journey."
+          "feedback": "Set off = start a journey. Joanne says the group will set off in five minutes."
         }
       ]
     }

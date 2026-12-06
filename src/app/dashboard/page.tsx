@@ -5,6 +5,7 @@ import { loadDashboard, loadHeaderSummary, loadObservabilitySummary, loadPartici
 import AiUsageDisclosure from '@/components/b1b2/AiUsageDisclosure';
 import RefreshCurrentWeekOnVisit from '@/components/b1b2/RefreshCurrentWeekOnVisit';
 import { currentLearnerWeek } from '@/lib/curriculum/current-week';
+import { canViewWeek, clampToLearnerVisibleWeek, isStaffRole } from '@/lib/curriculum/week-content-status';
 import { learnerWeekFromParam, loadSyllabusContent } from '@/lib/curriculum/syllabus';
 import { loadWeekProgress } from '@/lib/curriculum/week-progress';
 
@@ -22,17 +23,18 @@ type DashboardProps = { searchParams: Promise<{ week?: string | string[] }> };
 
 export default async function DashboardPage({ searchParams }: DashboardProps) {
   const param = (await searchParams).week;
-  const currentWeek = await currentLearnerWeek();
-  const [summary, data, syllabus] = await Promise.all([
-    loadHeaderSummary(), loadDashboard(), loadSyllabusContent(currentWeek),
+  const [summary, data, currentWeek] = await Promise.all([
+    loadHeaderSummary(), loadDashboard(), currentLearnerWeek(),
   ]);
-  const weekNumber = !summary.signedIn && param ? learnerWeekFromParam(param) : currentWeek;
+  const staff = isStaffRole(summary.role);
+  const requestedWeek = param && (summary.role === 'admin' || !summary.signedIn) ? learnerWeekFromParam(param) : currentWeek;
+  const weekNumber = canViewWeek(summary.role, requestedWeek) ? requestedWeek : clampToLearnerVisibleWeek(requestedWeek);
+  const syllabus = await loadSyllabusContent(weekNumber);
   if (data.userId) await ensureWeeklyPracticeSummary(weekNumber);
   const [review, weekProgress, participleSecurity] = await Promise.all([
     loadReviewQueue(), loadWeekProgress(data.userId, weekNumber), loadParticipleSecurity(),
   ]);
   const week = syllabus.weeks.find((item) => item.number === weekNumber);
-  const staff = summary.role === 'teacher' || summary.role === 'admin';
   const obs = staff ? await loadObservabilitySummary(7) : null;
   if (!data.signedIn) return <main className="mx-auto max-w-3xl px-4 py-16">
     <h1 className="font-serif text-3xl font-semibold">Your dashboard</h1>
@@ -40,7 +42,7 @@ export default async function DashboardPage({ searchParams }: DashboardProps) {
     <Link className="mt-5 inline-block rounded-xl bg-indigo-700 px-5 py-3 text-white" href="/login?next=/dashboard">Sign in</Link>
   </main>;
   return <main className="mx-auto max-w-5xl space-y-6 px-4 py-10">
-    <RefreshCurrentWeekOnVisit enabled currentWeek={currentWeek} />
+    <RefreshCurrentWeekOnVisit enabled currentWeek={!param ? weekNumber : undefined} />
     <section className="rounded-2xl border border-emerald-200 bg-emerald-50 p-6">
       <h1 className="font-serif text-3xl font-semibold">Start this week</h1>
       <p className="mt-2 font-semibold">Week {weekNumber}: {week?.theme}</p>
