@@ -27,14 +27,22 @@ test('the E2E job takes an in-job lock before touching the shared project', () =
   assert.equal(e2e.permissions.actions, 'read', 'the lock can read other runs/jobs');
   assert.equal(e2e.permissions.contents, 'read');
 
+  const health = stepIndex(e2e, 'Check isolated E2E project health');
   const lock = stepIndex(e2e, 'Wait for the shared E2E project');
   const stale = stepIndex(e2e, 'Delete stale isolated E2E fixture users');
   const rebuild = stepIndex(e2e, 'Apply repository migrations to the isolated E2E project');
   const seed = stepIndex(e2e, 'Seed isolated E2E learner and minimal fixture');
+  assert.ok(health >= 0, 'health preflight exists');
+  assert.ok(lock > health, 'health preflight runs before the lock so an unhealthy project is not waited on');
   assert.ok(lock >= 0, 'lock step exists');
   assert.ok(stale > lock, 'stale cleanup runs after the lock, never against an active run');
   assert.ok(rebuild > stale, 'schema rebuild is inside the lock');
   assert.ok(seed > stale, 'seed is inside the lock');
+
+  const healthStep = e2e.steps[health];
+  assert.match(healthStep.run, /node scripts\/check-e2e-project-health\.mjs/);
+  assert.equal(healthStep.env.E2E_SUPABASE_PROJECT_REF, 'frkciyjvjlnqpaifkwtz');
+  assert.doesNotMatch(JSON.stringify(healthStep), /ebzmkhrssgnzmixfsuso|SUPABASE_LIVE|secrets\\.SUPABASE_SERVICE_ROLE_KEY/);
 
   const lockStep = e2e.steps[lock];
   assert.match(lockStep.run, /node scripts\/ci-e2e-lock\.mjs/);

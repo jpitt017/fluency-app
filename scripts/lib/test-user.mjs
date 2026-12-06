@@ -35,7 +35,13 @@ export const EMAIL_SENDING_AUTH_CALLS = [
   'resend',
 ];
 
-/** The public tables a test user can write to, cleared before the profile row. */
+/**
+ * The public tables a test user can write to, cleared before the profile row.
+ * Keep this in lockstep with `verify_delete_my_learning_data_coverage()`:
+ * every public BASE TABLE with a `user_id` column (plus `subscriptions` and
+ * `pilot_learners`, which the coverage RPC excludes but pool reset still
+ * wipes so a borrowed account is indistinguishable from a fresh one).
+ */
 export const USER_TABLES = [
   'ai_request_logs',
   'ai_usage_events',
@@ -131,19 +137,43 @@ export async function callWithTransientRetry(fn, { retryDelaysMs = TRANSIENT_RET
   }
 }
 
-/** Run async work over items with a small concurrency cap; preserves order of results. */
-async function mapLimit(items, limit, fn) {
-  const results = new Array(items.length);
-  let next = 0;
-  async function worker() {
-    while (next < items.length) {
-      const index = next;
-      next += 1;
-      results[index] = await fn(items[index], index);
+/** Tables the coverage RPC does not require `delete_my_learning_data()` to clear. */
+export const COVERAGE_EXCLUDED_TABLES = ['subscriptions', 'pilot_learners'];
+
+/**
+ * Learner-data tables to wipe, in a fixed order so concurrent resets cannot
+ * deadlock by locking the same FKs in opposite directions. Starts from
+ * `USER_TABLES` and, when the coverage RPC is available, also wipes any
+ * newly added `user_id` table the RPC reports as missing — so a new table
+ * is covered automatically on the E2E project without a code change.
+ */
+export async function learnerDataTables(admin, fallback = USER_TABLES) {
+  const tables = [...new Set(fallback.filter(Boolean))];
+  if (typeof admin?.rpc !== 'function') return tables;
+  try {
+    const { data, error } = await admin.rpc('verify_delete_my_learning_data_coverage');
+    if (error || !data) return tables;
+    const missing = Array.isArray(data.missing_tables) ? data.missing_tables : [];
+    for (const table of missing) {
+      if (typeof table === 'string' && table && !tables.includes(table)) tables.push(table);
     }
+  } catch {
+    // Unit fakes and older schemas have no coverage RPC; USER_TABLES is enough.
   }
-  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, () => worker()));
-  return results;
+  return tables;
+}
+
+/** Fail closed when `delete_my_learning_data()` no longer covers a user_id table. */
+export async function assertDeletionCoverage(admin) {
+  if (typeof admin?.rpc !== 'function') return;
+  const { data, error } = await admin.rpc('verify_delete_my_learning_data_coverage');
+  if (error) throw new Error(`Could not verify delete_my_learning_data() coverage: ${error.message}`);
+  if (data?.covered === false) {
+    throw new Error(
+      `delete_my_learning_data() is missing user_id tables: ${JSON.stringify(data.missing_tables)}. `
+      + 'This is an app deletion bug; stop before merging.',
+    );
+  }
 }
 
 /**
@@ -430,17 +460,19 @@ async function restoreTriggerRows(admin, ids, report, retryDelaysMs) {
  * trigger-created rows to fresh-account defaults so the auth user can be
  * borrowed again. In strict mode any failure throws after all work was
  * attempted, so callers can leave the auth account discoverable for a retry.
+ *
+ * Pool acquire always lists known owner prefixes (never recorded-path-only
+ * and never a prefix-scoped subset of tables). Deletes run in a fixed table
+ * order, one table at a time, so concurrent resets cannot deadlock. After
+ * the sweep, any remaining learner row fails the reset.
  */
 export async function resetTestUsersData(admin, idsInput, {
   strict = process.env.E2E_TAG_TEST_USERS === 'true',
   profileMode = 'delete',
   emailsById = {},
   retryDelaysMs,
-  tables = USER_TABLES,
-  // Pool acquire never lists Storage (`storage.search`). It removes the
-  // object keys recorded on speaking/issue rows. Auth deletion still lists
-  // known owner prefixes so orphan files cannot survive a fixture delete.
-  storageMode = profileMode === 'restore-defaults' ? 'recorded-paths' : 'list',
+  tables,
+  storageMode = 'list',
 } = {}) {
   const ids = [...new Set((Array.isArray(idsInput) ? idsInput : [idsInput]).filter((id) => typeof id === 'string' && id))];
   if (!ids.length) return { cleared: 0 };
@@ -450,7 +482,9 @@ export async function resetTestUsersData(admin, idsInput, {
     else console.warn(message);
   };
   const allowed = new Set(USER_TABLES);
-  const requestedTables = [...new Set((Array.isArray(tables) ? tables : USER_TABLES).filter((table) => allowed.has(table)))];
+  const requestedTables = tables === undefined
+    ? await learnerDataTables(admin)
+    : [...new Set((Array.isArray(tables) ? tables : USER_TABLES).filter((table) => allowed.has(table) || typeof table === 'string'))];
 
   if (storageMode === 'recorded-paths') {
     await clearRecordedUserStorage(admin, ids, requestedTables, report, retryDelaysMs);
@@ -473,11 +507,14 @@ export async function resetTestUsersData(admin, idsInput, {
   // instead of deleted, saving a reinsert (and a course lookup) per reset.
   const restoreTrigger = profileMode === 'restore-defaults'
     && (requestedTables.includes('skill_levels') || requestedTables.includes('enrollments')
-      || requestedTables.length === USER_TABLES.length);
+      || requestedTables.length >= USER_TABLES.length);
   const sweepTables = (profileMode === 'restore-defaults'
     ? requestedTables.filter((table) => table !== 'skill_levels' && table !== 'enrollments')
     : requestedTables);
-  await mapLimit(sweepTables, 4, async (table) => {
+  // Fixed order, one table at a time: never reset tables in parallel (that
+  // was the week_speaking_attempts deadlock) and never reset a user another
+  // test currently holds (the caller must already hold the pool lease).
+  for (const table of sweepTables) {
     for (const chunk of chunks(ids, 100)) {
       try {
         const { error } = await callWithTransientRetry(
@@ -492,7 +529,7 @@ export async function resetTestUsersData(admin, idsInput, {
         report(`Could not clear ${table} for test user(s) ${chunk.join(', ')}: ${error instanceof Error ? error.message : String(error)}`);
       }
     }
-  });
+  }
 
   if (profileMode === 'restore-defaults') {
     await restoreProfiles(admin, ids, emailsById, report, retryDelaysMs);
@@ -511,8 +548,32 @@ export async function resetTestUsersData(admin, idsInput, {
     }
   }
 
+  await assertNoRemainingLearnerRows(admin, ids, sweepTables, report, retryDelaysMs);
+
   if (failures.length) throw new Error(failures.join('; '));
   return { cleared: ids.length };
+}
+
+async function assertNoRemainingLearnerRows(admin, ids, tables, report, retryDelaysMs) {
+  for (const table of tables) {
+    for (const chunk of chunks(ids, 100)) {
+      try {
+        const { data, error } = await callWithTransientRetry(
+          () => admin.from(table).select('user_id').in('user_id', chunk).limit(1),
+          { retryDelaysMs },
+        );
+        if (error && !isMissingSchemaError(error)) {
+          report(`Could not verify ${table} is empty for test user(s) ${chunk.join(', ')}: ${error.message}`);
+          continue;
+        }
+        if ((data ?? []).length) {
+          report(`Reset left rows in ${table} for test user(s) ${chunk.join(', ')}`);
+        }
+      } catch (error) {
+        report(`Could not verify ${table} is empty for test user(s) ${chunk.join(', ')}: ${error instanceof Error ? error.message : String(error)}`);
+      }
+    }
+  }
 }
 
 /** Remove every row linked to a test user, then delete the auth user itself. */

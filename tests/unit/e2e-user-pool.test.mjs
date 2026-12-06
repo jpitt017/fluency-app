@@ -4,16 +4,18 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import {
+  E2E_EXCLUSIVE_POOL_SIZE,
   E2E_USER_POOL_SIZE,
   acquireTestUser,
   ensureE2EUserPool,
+  isExclusivePoolPrefix,
   isPoolUser,
   poolEmail,
   poolIdentity,
+  poolSlotsFor,
   releaseTestUser,
-  tablesTouchedBy,
 } from '../../scripts/lib/e2e-user-pool.mjs';
-import { USER_TABLES, deleteTestUser, isTransientInfraError, listAllAuthUsers, resetTestUsersData } from '../../scripts/lib/test-user.mjs';
+import { COVERAGE_EXCLUDED_TABLES, USER_TABLES, deleteTestUser, isTransientInfraError, listAllAuthUsers, resetTestUsersData } from '../../scripts/lib/test-user.mjs';
 import { E2E_PROJECT_REF, E2E_PROJECT_URL, LIVE_PROJECT_REF } from '../../scripts/assert-e2e-supabase-target.mjs';
 
 const jwt = (ref) => `header.${Buffer.from(JSON.stringify({ ref })).toString('base64url')}.signature`;
@@ -283,7 +285,7 @@ test('acquire resets a dirty slot to fresh-account state without touching auth',
   const enrollment = admin.tables.get('enrollments').find((row) => row.user_id === borrower.id);
   assert.equal(enrollment.current_lesson_number, 1);
   assert.equal(enrollment.completed_at, null);
-  assert.equal(admin.calls.some(([name]) => name === 'storage.list'), false, 'acquire never lists Storage');
+  assert.equal(admin.calls.some(([name]) => name === 'storage.list'), true, 'acquire lists known owner prefixes');
   assert.equal(admin.calls.some(([name]) => name === 'listUsers'), false, 'acquire never lists every auth user');
 
   await releaseTestUser(admin, borrower, { env });
@@ -450,6 +452,11 @@ test('resetTestUsersData retries statement timeouts and still fails closed when 
             return { error: null };
           },
         }),
+        select: () => ({
+          in: () => ({
+            limit: async () => ({ data: [], error: null }),
+          }),
+        }),
       }),
     };
   };
@@ -515,17 +522,7 @@ test('deleteTestUser still removes the auth account after clearing data (non-poo
   assert.equal(admin.objects.size, 0);
 });
 
-test('tablesTouchedBy lists only the tables that prefix writes, and unknown prefixes stay complete', () => {
-  const ai = tablesTouchedBy('ai-request-logging');
-  assert.equal(ai.includes('ai_request_logs'), true);
-  assert.equal(ai.includes('pilot_learners'), true);
-  assert.equal(ai.includes('curriculum_preferences'), false);
-  assert.equal(ai.includes('week_speaking_takes'), false);
-  assert.deepEqual(tablesTouchedBy('dirty-slot'), USER_TABLES);
-  assert.deepEqual(tablesTouchedBy('retry-delete-owner'), USER_TABLES);
-});
-
-test('acquire for a narrow prefix skips unrelated tables and never lists storage or auth users', async () => {
+test('pool reset always wipes every learner-data table and lists storage', async () => {
   const admin = fakeAdmin();
   const env = await poolEnv();
   await ensureE2EUserPool(admin, env, { size: 1 });
@@ -536,18 +533,88 @@ test('acquire for a narrow prefix skips unrelated tables and never lists storage
   }]);
   admin.tables.set('ai_request_logs', [{ user_id: user.id, endpoint: '/x' }]);
   admin.tables.set('curriculum_preferences', [{ user_id: user.id, target_hours_per_week: 9 }]);
+  admin.tables.set('week_grammar_attempts', [{ user_id: user.id, item_id: 'G1-1' }]);
+  admin.tables.set('week_skill_completions', [{ user_id: user.id, skill: 'grammar' }]);
+  admin.tables.set('week_output_submissions', [{ user_id: user.id, week_number: 1 }]);
   admin.tables.set('week_speaking_takes', [{ user_id: user.id, recording_path: `${user.id}/week-speaking/1/att/rec.webm` }]);
   admin.objects.add(`${user.id}/week-speaking/1/att/rec.webm`);
 
   const borrower = await acquireTestUser(admin, 'ai-request-logging', env, { size: 1 });
   assert.equal(borrower.id, user.id);
-  assert.equal(admin.tables.get('ai_request_logs').some((row) => row.user_id === borrower.id), false);
-  assert.equal(admin.tables.get('curriculum_preferences').some((row) => row.user_id === borrower.id), true);
-  assert.equal(admin.tables.get('week_speaking_takes').some((row) => row.user_id === borrower.id), true);
-  assert.equal([...admin.objects].some((path) => path.startsWith(`${borrower.id}/`)), true);
-  assert.equal(admin.calls.some(([name]) => name === 'storage.list'), false);
+  for (const table of ['ai_request_logs', 'curriculum_preferences', 'week_grammar_attempts', 'week_skill_completions', 'week_output_submissions', 'week_speaking_takes']) {
+    assert.equal(admin.tables.get(table).some((row) => row.user_id === borrower.id), false, table);
+  }
+  assert.equal([...admin.objects].some((path) => path.startsWith(`${borrower.id}/`)), false);
+  assert.equal(admin.calls.some(([name]) => name === 'storage.list'), true);
   assert.equal(admin.calls.some(([name]) => name === 'listUsers'), false);
   const profile = admin.tables.get('profiles').find((row) => row.id === borrower.id);
   assert.equal(profile.role, 'learner');
   await releaseTestUser(admin, borrower, { env });
+});
+
+test('USER_TABLES covers every completion table delete-my-data must clear', () => {
+  for (const table of COVERAGE_EXCLUDED_TABLES) {
+    assert.equal(USER_TABLES.includes(table), true, table);
+  }
+  for (const table of [
+    'week_skill_completions',
+    'week_grammar_attempts',
+    'week_vocabulary_attempts',
+    'week_output_submissions',
+    'week_input_submissions',
+    'week_input_answers',
+    'week_sentence_practice',
+    'week_speaking_attempts',
+    'week_speaking_takes',
+    'writing_drafts',
+    'writing_submissions',
+  ]) {
+    assert.equal(USER_TABLES.includes(table), true, table);
+  }
+});
+
+test('delete and clean-state prefixes lease exclusive slots, never a shared one', async () => {
+  assert.equal(isExclusivePoolPrefix('week-finish-delete'), true);
+  assert.equal(isExclusivePoolPrefix('week-finish-guard'), true);
+  assert.equal(isExclusivePoolPrefix('sentence-api'), true);
+  assert.equal(isExclusivePoolPrefix('sentence-support-saved'), true);
+  assert.equal(isExclusivePoolPrefix('week-rec-owner'), true);
+  assert.equal(isExclusivePoolPrefix('ai-request-logging'), false);
+  const exclusiveSlots = poolSlotsFor({ exclusive: true });
+  const sharedSlots = poolSlotsFor({ exclusive: false });
+  assert.equal(exclusiveSlots.length, E2E_EXCLUSIVE_POOL_SIZE);
+  assert.equal(sharedSlots.length, E2E_USER_POOL_SIZE - E2E_EXCLUSIVE_POOL_SIZE);
+  assert.equal(new Set([...exclusiveSlots, ...sharedSlots]).size, E2E_USER_POOL_SIZE);
+  assert.equal(exclusiveSlots.some((slot) => sharedSlots.includes(slot)), false);
+
+  const admin = fakeAdmin();
+  const env = await poolEnv();
+  await ensureE2EUserPool(admin, env);
+  const shared = await acquireTestUser(admin, 'ai-request-logging', env);
+  const exclusive = await acquireTestUser(admin, 'week-finish-delete', env);
+  assert.equal(sharedSlots.includes(shared.slot), true);
+  assert.equal(exclusiveSlots.includes(exclusive.slot), true);
+  assert.equal(exclusive.exclusive, true);
+  assert.equal(shared.exclusive, false);
+  await releaseTestUser(admin, shared, { env });
+  await releaseTestUser(admin, exclusive, { env });
+});
+
+test('acquire fails closed when a learner row survives reset', async () => {
+  const admin = fakeAdmin();
+  const env = await poolEnv();
+  await ensureE2EUserPool(admin, env, { size: 1 });
+  const user = admin.users[0];
+  admin.tables.set('week_grammar_attempts', [{ user_id: user.id, item_id: 'leftover' }]);
+  const originalFrom = admin.from.bind(admin);
+  admin.from = (table) => {
+    const builder = originalFrom(table);
+    if (table !== 'week_grammar_attempts') return builder;
+    builder.delete = () => ({ in: async () => ({ error: null }) });
+    return builder;
+  };
+  await assert.rejects(
+    acquireTestUser(admin, 'week-finish-guard', env, { size: 1 }),
+    /Reset left rows in week_grammar_attempts/,
+  );
 });

@@ -54,9 +54,35 @@ test('batch clearing lists each known owner prefix once and removes across owner
   };
   assert.equal(await clearUsersStorage(fake.storage, 'speaking-recordings', ['user-a', 'user-b']), 122);
   assert.deepEqual([...fake.objects], ['someone/recording.wav']);
-  // Exactly one listing per owner prefix (plus the nested folder under it):
-  // no bucket-wide scan and no repeated per-owner searches.
-  assert.deepEqual(listedPrefixes.sort(), ['user-a', 'user-a/sub', 'user-b', 'user-b/week-speaking', 'user-b/week-speaking/1', 'user-b/week-speaking/1/attempt']);
+  // Owner prefixes plus nested folders, then a verify listing of the empty
+  // owner prefixes. Never a bucket-wide scan.
+  assert.equal(listedPrefixes.includes('someone'), false);
+  assert.ok(listedPrefixes.includes('user-a/sub'));
+  assert.ok(listedPrefixes.includes('user-b/week-speaking/1/attempt'));
+  assert.ok(listedPrefixes.filter((prefix) => prefix === 'user-a').length >= 2);
+  assert.ok(listedPrefixes.filter((prefix) => prefix === 'user-b').length >= 2);
+});
+
+test('list-based delete retries once then reports remaining count and prefixes', async () => {
+  const fake = fakeStorage(['user-a/keep.wav', 'someone/recording.wav']);
+  fake.storage.from = () => ({
+    list: async (prefix, { limit, offset = 0 } = {}) => {
+      const names = new Map();
+      for (const path of fake.objects) {
+        if (!path.startsWith(`${prefix}/`)) continue;
+        const rest = path.slice(prefix.length + 1);
+        const [name, ...parts] = rest.split('/');
+        names.set(name, { name, id: parts.length ? null : name });
+      }
+      return { data: [...names.values()].sort((a, b) => a.name.localeCompare(b.name)).slice(offset, offset + (limit ?? 1000)), error: null };
+    },
+    remove: async () => ({ data: [], error: null }),
+  });
+  await assert.rejects(
+    clearUsersStorage(fake.storage, 'speaking-recordings', ['user-a']),
+    /Storage deletion incomplete for speaking-recordings: 1 object\(s\) remain under prefix\(es\) user-a/,
+  );
+  assert.equal(fake.objects.has('user-a/keep.wav'), true);
 });
 
 test('removeStoragePaths deletes exact keys without listing', async () => {

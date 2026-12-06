@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { assertE2ESupabaseApiTarget } from '../assert-e2e-supabase-target.mjs';
 import {
-  USER_TABLES,
+  assertDeletionCoverage,
   assertUserConfirmedWithoutEmail,
   callWithTransientRetry,
   findAuthUserByEmail,
@@ -19,8 +19,9 @@ import {
  * Instead CI keeps `E2E_USER_POOL_SIZE` confirmed accounts with reserved
  * `e2e-pool-<slot>@example.invalid` addresses and server-controlled
  * `arena_e2e_pool` metadata. A test borrows a slot with `acquireTestUser`
- * (which resets that slot's rows, profiles and private files to fresh-account
- * state) and returns it with `releaseTestUser`. The auth account itself is
+ * (which wipes every learner-data table and that user's Storage objects, then
+ * restores the profile to fresh-account state) and returns it with
+ * `releaseTestUser`. The auth account itself is
  * never deleted by a test; it is only recreated if a test's own account
  * deletion flow removed it.
  *
@@ -38,6 +39,31 @@ import {
  */
 
 export const E2E_USER_POOL_SIZE = 20;
+/** Last N slots are reserved for delete / clean-state / security tests. */
+export const E2E_EXCLUSIVE_POOL_SIZE = 8;
+
+const EXCLUSIVE_POOL_PREFIXES = new Set([
+  'week-finish-delete',
+  'week-finish-guard',
+  'sentence-api',
+  'sentence-support-saved',
+]);
+
+/** Tests that delete data or assert a clean/security state never share a slot with ordinary specs. */
+export function isExclusivePoolPrefix(prefix) {
+  const p = String(prefix);
+  return EXCLUSIVE_POOL_PREFIXES.has(p) || p.startsWith('week-rec-');
+}
+
+/** Slot numbers this acquire may lease. Exclusive prefixes never share the ordinary range. */
+export function poolSlotsFor({ exclusive = false, size = E2E_USER_POOL_SIZE } = {}) {
+  if (size !== E2E_USER_POOL_SIZE) {
+    return Array.from({ length: size }, (_, i) => i);
+  }
+  const sharedCount = size - E2E_EXCLUSIVE_POOL_SIZE;
+  if (exclusive) return Array.from({ length: E2E_EXCLUSIVE_POOL_SIZE }, (_, i) => sharedCount + i);
+  return Array.from({ length: sharedCount }, (_, i) => i);
+}
 
 const POOL_EMAIL = /^e2e-pool-([0-9]{1,3})@example\.invalid$/;
 const DEFAULT_LEASE_TIMEOUT_MS = 60_000;
@@ -65,47 +91,6 @@ export function poolIdentity(user) {
 
 export function isPoolUser(user) {
   return poolIdentity(user) !== null;
-}
-
-function uniqueTables(tables) {
-  return [...new Set(tables)].filter((table) => USER_TABLES.includes(table));
-}
-
-/**
- * Tables this acquire must wipe so the borrower sees fresh-account rows for
- * the data it will read or write. Unknown prefixes fall back to every
- * user-owned table (deletion/isolation contracts).
- */
-export function tablesTouchedBy(prefix) {
-  const p = String(prefix);
-  const ai = ['ai_request_logs', 'ai_usage_events', 'ai_usage_resets', 'pilot_learners'];
-  const review = ['error_review_cards', 'learner_errors', 'vocab_cards', 'vocab_reviews'];
-  const input = ['week_input_answers', 'week_input_submissions'];
-  const speaking = ['week_speaking_attempts', 'week_speaking_takes', 'week_speaking_checks', 'week_speaking_flows', 'week_speaking_deletion_locks', 'week_output_submissions'];
-  const writing = ['writing_submissions', 'writing_drafts'];
-  const issues = ['issue_reports', 'issue_report_attempts'];
-  const vocab = ['vocab_cards', 'vocab_reviews', 'week_vocabulary_attempts', 'error_review_cards', 'week_skill_completions'];
-  const progress = ['week_skill_completions', 'week_output_submissions', 'week_input_submissions', 'week_grammar_attempts', 'week_vocabulary_attempts', 'week_input_answers', 'writing_submissions', 'week_speaking_attempts'];
-
-  if (p === 'ai-request-logging') {
-    return uniqueTables([...ai, 'error_review_cards', 'learner_errors', ...writing, 'week_sentence_practice', 'speaking_attempts', 'mediation_attempts', ...issues]);
-  }
-  if (p === 'dashboard-week-links' || p === 'dashboard-week-progress') return uniqueTables(progress);
-  if (p === 'issue-e2e' || p === 'alert-group-test') return uniqueTables([...issues, ...writing]);
-  if (p === 'sentence-api') return uniqueTables([...input, 'week_grammar_attempts', 'error_review_cards', 'week_sentence_practice']);
-  if (p.startsWith('ai-limit-')) return uniqueTables(ai);
-  if (p.startsWith('review-') || p === 'week-review') return uniqueTables(review);
-  if (p.startsWith('week-rec-') || p.startsWith('week-speaking') || p.includes('speaking-feedback') || p.includes('speaking-lab')) {
-    return uniqueTables(speaking);
-  }
-  if (p.startsWith('week-work')) return uniqueTables([...writing, ...speaking]);
-  if (p.startsWith('week-finish') || p.startsWith('week-vocab') || p.startsWith('week-partial') || p === 'vocab-gap-text') {
-    return uniqueTables(vocab);
-  }
-  if (p.startsWith('gloss-') || p === 'listening-e2e' || p === 'week-return' || p === 'reading-finish') {
-    return uniqueTables(input);
-  }
-  return USER_TABLES.slice();
 }
 
 /** Pool accounts for the reserved slot emails, sorted by slot. Never lists every auth user. */
@@ -232,15 +217,15 @@ async function tryLeaseSlot(dir, slot, meta) {
   return { slot, token, leaseDir: leasePath };
 }
 
-async function leaseSlot(env, meta, { timeoutMs, maxAgeMs, size }) {
+async function leaseSlot(env, meta, { timeoutMs, maxAgeMs, slots, label }) {
   const dir = poolLeaseDir(env);
   await mkdir(dir, { recursive: true });
   const deadline = Date.now() + timeoutMs;
   // Start at a random slot so parallel workers do not all queue on slot 0.
-  const start = Math.floor(Math.random() * size);
+  const start = Math.floor(Math.random() * slots.length);
   for (;;) {
-    for (let offset = 0; offset < size; offset += 1) {
-      const slot = (start + offset) % size;
+    for (let offset = 0; offset < slots.length; offset += 1) {
+      const slot = slots[(start + offset) % slots.length];
       const leased = await tryLeaseSlot(dir, slot, meta);
       if (leased) return leased;
       await stealExpiredLease(dir, slot, maxAgeMs);
@@ -248,7 +233,7 @@ async function leaseSlot(env, meta, { timeoutMs, maxAgeMs, size }) {
       if (retry) return retry;
     }
     if (Date.now() >= deadline) {
-      throw new Error(`E2E user pool exhausted: no slot of ${size} became free within ${Math.round(timeoutMs / 1000)}s (leases in ${dir})`);
+      throw new Error(`E2E user pool exhausted: no ${label} slot of ${slots.length} became free within ${Math.round(timeoutMs / 1000)}s (leases in ${dir})`);
     }
     await new Promise((resolve) => { setTimeout(resolve, 250); });
   }
@@ -271,20 +256,23 @@ async function findLeaseByUserId(dir, userId) {
 }
 
 /**
- * Borrow a pooled user: lease a free slot, ensure its auth account exists
- * (looked up by the reserved slot email; recreating it only if a previous
- * test's account-deletion flow removed it), reset the tables that prefix
- * touches plus the profile, remove any recorded private-file keys, and
- * return credentials shaped like `createTestUser`'s result so specs sign in
- * unchanged.
+ * Borrow a pooled user: lease a free slot that no other test currently holds,
+ * ensure its auth account exists (looked up by the reserved slot email;
+ * recreating it only if a previous test's account-deletion flow removed it),
+ * wipe every learner-data table and that user's Storage objects, restore the
+ * profile, and fail if any learner row remains. Credentials are shaped like
+ * `createTestUser`'s result so specs sign in unchanged.
  *
- * `prefix` is accepted for call-site compatibility and recorded in the lease
- * metadata for debugging; identity always comes from the pool slot.
+ * Delete / clean-state / security prefixes lease from the exclusive slot
+ * range so they never share a pool user with an ordinary spec. `prefix` is
+ * otherwise recorded in the lease metadata for debugging; identity always
+ * comes from the pool slot.
  */
 export async function acquireTestUser(admin, prefix, env = process.env, {
   timeoutMs = DEFAULT_LEASE_TIMEOUT_MS,
   leaseMaxAgeMs = DEFAULT_LEASE_MAX_AGE_MS,
   size = E2E_USER_POOL_SIZE,
+  exclusive = isExclusivePoolPrefix(prefix),
   // In-test acquires must fit inside Playwright test budgets, so their
   // transient-retry sleeps stay short; the timeout-free stale/seed/cleanup
   // steps keep the long backoff. Exhausting these retries fails the acquire
@@ -293,26 +281,31 @@ export async function acquireTestUser(admin, prefix, env = process.env, {
 } = {}) {
   assertPoolClient(admin, env);
   const password = requiredPassword(env);
-  const leased = await leaseSlot(env, { prefix: String(prefix), acquiredAt: new Date().toISOString() }, {
-    timeoutMs, maxAgeMs: leaseMaxAgeMs, size,
+  const slots = poolSlotsFor({ exclusive, size });
+  const leased = await leaseSlot(env, {
+    prefix: String(prefix), exclusive, acquiredAt: new Date().toISOString(),
+  }, {
+    timeoutMs, maxAgeMs: leaseMaxAgeMs, slots,
+    label: exclusive ? 'exclusive' : 'shared',
   });
   try {
     const { user } = await ensurePoolUser(admin, env, leased.slot, { retryDelaysMs });
     await writeFile(path.join(leased.leaseDir, 'meta.json'), JSON.stringify({
-      prefix: String(prefix), acquiredAt: new Date().toISOString(),
+      prefix: String(prefix), exclusive, acquiredAt: new Date().toISOString(),
       slot: leased.slot, token: leased.token, userId: user.id, email: user.email,
     }));
+    if (exclusive) await assertDeletionCoverage(admin);
     await resetTestUsersData(admin, [user.id], {
       strict: true,
       profileMode: 'restore-defaults',
       emailsById: { [user.id]: user.email },
       retryDelaysMs,
-      tables: tablesTouchedBy(prefix),
-      storageMode: 'recorded-paths',
+      storageMode: 'list',
     });
     return {
       id: user.id, email: user.email, password,
       slot: leased.slot, leaseToken: leased.token, leaseDir: leased.leaseDir,
+      exclusive,
     };
   } catch (error) {
     await rm(leased.leaseDir, { recursive: true, force: true });

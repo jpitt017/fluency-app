@@ -130,6 +130,7 @@ test('the Playwright workflow has no live-project fallback', () => {
   assert.match(job, /node scripts\/cleanup-e2e-supabase\.mjs/);
   assert.doesNotMatch(job, /group: e2e-isolated/);
   assert.match(job, /node scripts\/ci-e2e-lock\.mjs/);
+  assert.match(job, /node scripts\/check-e2e-project-health\.mjs/);
   assert.match(job, /node scripts\/cleanup-stale-e2e-users\.mjs/);
   assert.match(job, /E2E_USER_EMAIL: e2e-\$\{\{ github\.run_id \}\}-\$\{\{ github\.run_attempt \}\}@example\.invalid/);
   assert.match(job, /E2E_SUPABASE_SERVICE_ROLE_KEY: \$\{\{ secrets\.E2E_SUPABASE_SERVICE_ROLE_KEY \}\}/);

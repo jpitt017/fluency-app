@@ -109,16 +109,28 @@ Browser and fixture tests no longer create and delete an auth user per test.
 They borrow from a fixed pool of 20 reusable accounts
 (`e2e-pool-<slot>@example.invalid`, `scripts/lib/e2e-user-pool.mjs`): the seed
 step creates any missing pool accounts once (looked up by those reserved
-emails, never by listing every auth user), each test leases a slot,
-`acquireTestUser` restores the profile, removes any object keys recorded on
-that user's speaking/issue rows (no Storage listing / `storage.search`), and
-deletes only the tables that prefix actually touches, and `releaseTestUser`
-returns the slot without deleting the auth account. Pool accounts belong to no run, so neither stale nor
+emails, never by listing every auth user), each test leases a slot that no
+other test currently holds, and `acquireTestUser` wipes every learner-data
+table (the same `user_id` list as `delete_my_learning_data` /
+`verify_delete_my_learning_data_coverage()`, so a new table is covered
+automatically) plus that user's Storage objects (list every prefix including
+subfolders, paginate, delete in batches of 100, verify, retry once, report
+remaining count and prefix; every Storage call has a timeout), then restores
+the profile. The acquire fails if any learner row remains. Delete, clean-state
+and security tests lease from a reserved exclusive range so they never share a
+slot with ordinary specs. `releaseTestUser` returns the slot without deleting
+the auth account. Pool accounts belong to no run, so neither stale nor
 end-of-run cleanup ever deletes them — end-of-run cleanup deletes only the
 run's own seeded/tagged fixtures and resets every pool slot's data. A pool
 account is recreated only if a test's own account-deletion flow removed it.
 Only CI can use the pool: it requires the verified isolated E2E target and
 the shared CI password secret, both fail-closed.
+
+`playwright-e2e` first checks that the isolated project answers (Auth and
+PostgREST). If it is unhealthy the job stops with a clear error and does not
+take the lock, apply migrations, run Playwright, or clean up. The job itself
+is capped at 30 minutes; the Playwright step at 20 minutes and cleanup at 5,
+so a hang fails fast instead of sitting on the shared project.
 
 `production-*` jobs only run on manual dispatch with their input ticked, and
 `live-prompt-evals` only runs on manual dispatch with its input ticked. They are

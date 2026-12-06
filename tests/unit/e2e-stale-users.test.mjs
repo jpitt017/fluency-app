@@ -131,6 +131,11 @@ test('stale cleanup deletes only old fixture users and clears their deletion bar
         },
         eq: async () => { throw new Error('batched cleanup must use .in(), not per-user .eq()'); },
       }),
+      select: () => ({
+        in: () => ({
+          limit: async () => ({ data: [], error: null }),
+        }),
+      }),
     }),
   };
   const result = await cleanupStaleE2EUsers({ admin, env, now: NOW });
