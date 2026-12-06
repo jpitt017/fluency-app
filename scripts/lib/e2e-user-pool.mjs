@@ -96,7 +96,7 @@ function assertPoolClient(admin, env) {
   return target;
 }
 
-async function createPoolUser(admin, env, slot) {
+async function createPoolUser(admin, env, slot, { retryDelaysMs } = {}) {
   const email = poolEmail(slot);
   const password = requiredPassword(env);
   // Retried on transient gateway failures: if an attempt timed out after
@@ -107,11 +107,11 @@ async function createPoolUser(admin, env, slot) {
     password,
     email_confirm: true,
     app_metadata: { arena_e2e_pool: true, arena_e2e_pool_slot: slot },
-  }));
+  }), { retryDelaysMs });
   if (error || !data?.user) {
     // Another process may have created this slot first (or a test deleted and
     // a peer recreated it); adopt the existing account if it is now visible.
-    const adopted = (await listAllAuthUsers(admin)).find((user) => poolIdentity(user)?.slot === slot);
+    const adopted = (await listAllAuthUsers(admin, { retryDelaysMs })).find((user) => poolIdentity(user)?.slot === slot);
     if (adopted) return { user: adopted, created: false };
     throw new Error(`Could not create E2E pool user ${email}: ${error?.message ?? 'no user returned'}`);
   }
@@ -120,10 +120,10 @@ async function createPoolUser(admin, env, slot) {
 }
 
 /** Find (or create) the pool account for one slot. */
-export async function ensurePoolUser(admin, env = process.env, slot) {
-  const existing = (await listAllAuthUsers(admin)).find((user) => poolIdentity(user)?.slot === slot);
+export async function ensurePoolUser(admin, env = process.env, slot, { retryDelaysMs } = {}) {
+  const existing = (await listAllAuthUsers(admin, { retryDelaysMs })).find((user) => poolIdentity(user)?.slot === slot);
   if (existing) return { user: existing, created: false };
-  return createPoolUser(admin, env, slot);
+  return createPoolUser(admin, env, slot, { retryDelaysMs });
 }
 
 /**
@@ -239,6 +239,11 @@ export async function acquireTestUser(admin, prefix, env = process.env, {
   timeoutMs = DEFAULT_LEASE_TIMEOUT_MS,
   leaseMaxAgeMs = DEFAULT_LEASE_MAX_AGE_MS,
   size = E2E_USER_POOL_SIZE,
+  // In-test acquires must fit inside Playwright test budgets, so their
+  // transient-retry sleeps stay short; the timeout-free stale/seed/cleanup
+  // steps keep the long backoff. Exhausting these retries fails the acquire
+  // (and the test's own retry gets a second chance), never a dirty slot.
+  retryDelaysMs = [1_000, 3_000, 9_000],
 } = {}) {
   assertPoolClient(admin, env);
   const password = requiredPassword(env);
@@ -246,7 +251,7 @@ export async function acquireTestUser(admin, prefix, env = process.env, {
     timeoutMs, maxAgeMs: leaseMaxAgeMs, size,
   });
   try {
-    const { user } = await ensurePoolUser(admin, env, leased.slot);
+    const { user } = await ensurePoolUser(admin, env, leased.slot, { retryDelaysMs });
     await writeFile(path.join(leased.leaseDir, 'meta.json'), JSON.stringify({
       prefix: String(prefix), acquiredAt: new Date().toISOString(),
       slot: leased.slot, token: leased.token, userId: user.id, email: user.email,
@@ -255,6 +260,7 @@ export async function acquireTestUser(admin, prefix, env = process.env, {
       strict: true,
       profileMode: 'restore-defaults',
       emailsById: { [user.id]: user.email },
+      retryDelaysMs,
     });
     return {
       id: user.id, email: user.email, password,
