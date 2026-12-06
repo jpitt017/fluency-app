@@ -226,7 +226,6 @@ test('acquire resets a dirty slot to fresh-account state without touching auth',
   const admin = fakeAdmin();
   const env = await poolEnv();
   await ensureE2EUserPool(admin, env);
-  admin.tables.set('courses', [{ id: 'course-1', published: true, total_hours: 10 }]);
 
   // Dirty every pool account the way a previous test could.
   admin.tables.set('profiles', admin.users.map((user) => ({
@@ -236,6 +235,9 @@ test('acquire resets a dirty slot to fresh-account state without touching auth',
   admin.tables.set('learner_errors', admin.users.map((user) => ({ user_id: user.id, kind: 'dirty' })));
   admin.tables.set('writing_drafts', admin.users.map((user) => ({ user_id: user.id, body: 'dirty draft' })));
   admin.tables.set('skill_levels', admin.users.map((user) => ({ user_id: user.id, skill: 'grammar', score: 88 })));
+  admin.tables.set('enrollments', admin.users.map((user) => ({
+    user_id: user.id, course_id: 'course-1', current_lesson_number: 9, completed_at: '2026-01-01T00:00:00Z',
+  })));
   for (const user of admin.users) admin.objects.add(`${user.id}/week-speaking/1/att/rec.webm`);
 
   const createsBefore = createCalls(admin).length;
@@ -255,11 +257,13 @@ test('acquire resets a dirty slot to fresh-account state without touching auth',
   assert.equal(admin.tables.get('learner_errors').some((row) => row.user_id === borrower.id), false);
   assert.equal(admin.tables.get('writing_drafts').some((row) => row.user_id === borrower.id), false);
   assert.equal([...admin.objects].some((p) => p.startsWith(`${borrower.id}/`)), false);
-  // Trigger defaults restored: six skill rows at zero, default enrollment.
+  // Trigger-created rows reset in place: skill scores back to zero and the
+  // enrollment back to lesson 1 with no completion date.
   const skills = admin.tables.get('skill_levels').filter((row) => row.user_id === borrower.id);
-  assert.equal(skills.length, 6);
-  assert.ok(skills.every((row) => row.score === undefined || row.score === 0));
-  assert.ok(admin.tables.get('enrollments').some((row) => row.user_id === borrower.id && row.course_id === 'course-1'));
+  assert.ok(skills.length >= 1 && skills.every((row) => row.score === 0));
+  const enrollment = admin.tables.get('enrollments').find((row) => row.user_id === borrower.id);
+  assert.equal(enrollment.current_lesson_number, 1);
+  assert.equal(enrollment.completed_at, null);
 
   await releaseTestUser(admin, borrower, { env });
 });

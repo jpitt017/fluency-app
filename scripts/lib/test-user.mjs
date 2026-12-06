@@ -252,7 +252,7 @@ const CORE_PROFILE_COLUMNS = [
   'onboarding_completed', 'placement_result', 'role', 'current_week',
 ];
 
-async function restoreProfiles(admin, ids, emailsById, report) {
+async function restoreProfiles(admin, ids, emailsById, report, retryDelaysMs) {
   for (const chunk of chunks(ids, 100)) {
     const { data: rows, error } = await admin.from('profiles').select('*').in('id', chunk);
     if (error) {
@@ -270,7 +270,10 @@ async function restoreProfiles(admin, ids, emailsById, report) {
         const payload = Object.fromEntries(
           Object.entries(defaults).filter(([column]) => column in existing),
         );
-        const { error: updateError } = await admin.from('profiles').update(payload).eq('id', id);
+        const { error: updateError } = await callWithTransientRetry(
+          () => admin.from('profiles').update(payload).eq('id', id),
+          { retryDelaysMs },
+        );
         if (updateError) report(`Could not reset the profile for test user ${id}: ${updateError.message}`);
         continue;
       }
@@ -278,10 +281,16 @@ async function restoreProfiles(admin, ids, emailsById, report) {
         report(`Could not reset the profile for test user ${id}: no profile row and no known email to recreate it with`);
         continue;
       }
-      let insert = await admin.from('profiles').insert({ id, ...defaults });
+      let insert = await callWithTransientRetry(
+        () => admin.from('profiles').insert({ id, ...defaults }),
+        { retryDelaysMs },
+      );
       if (insert.error && isMissingColumnError(insert.error)) {
         const core = Object.fromEntries(CORE_PROFILE_COLUMNS.map((column) => [column, defaults[column]]));
-        insert = await admin.from('profiles').insert({ id, ...core });
+        insert = await callWithTransientRetry(
+          () => admin.from('profiles').insert({ id, ...core }),
+          { retryDelaysMs },
+        );
       }
       if (insert.error) report(`Could not recreate the profile for test user ${id}: ${insert.error.message}`);
     }
@@ -289,40 +298,31 @@ async function restoreProfiles(admin, ids, emailsById, report) {
 }
 
 /**
- * Restore the trigger-created rows the table sweep deletes (`skill_levels`,
- * the default enrollment), so a reused pool user is indistinguishable from a
- * freshly created one. Best-effort on schemas without those tables.
+ * Reset the trigger-created rows to fresh-account defaults in place.
+ * `skill_levels` and `enrollments` are excluded from the delete sweep in
+ * restore mode (see resetTestUsersData), so this is one update per table
+ * rather than a delete plus reinsert (and no default-course lookup). The
+ * app does not read these legacy tables, but keeping them at trigger
+ * defaults makes a pooled user indistinguishable from a fresh one.
  */
-async function restoreTriggerRows(admin, ids, report) {
-  const skills = ['grammar', 'vocabulary', 'listening', 'reading', 'speaking', 'writing'];
+async function restoreTriggerRows(admin, ids, report, retryDelaysMs) {
+  const resets = [
+    ['skill_levels', { score: 0, xp: 0, lessons_completed: 0 }],
+    ['enrollments', { current_lesson_number: 1, target_completion_date: null, completed_at: null }],
+  ];
   for (const chunk of chunks(ids, 100)) {
-    const skillRows = chunk.flatMap((userId) => skills.map((skill) => ({ user_id: userId, skill })));
-    try {
-      const { error } = await admin.from('skill_levels')
-        .upsert(skillRows, { onConflict: 'user_id,skill', ignoreDuplicates: true });
-      if (error && !isMissingSchemaError(error)) report(`Could not restore skill levels for test user(s) ${chunk.join(', ')}: ${error.message}`);
-    } catch (error) {
-      report(`Could not restore skill levels for test user(s) ${chunk.join(', ')}: ${error instanceof Error ? error.message : String(error)}`);
-    }
-  }
-  let course = null;
-  try {
-    const { data, error } = await admin.from('courses').select('id').eq('published', true)
-      .order('total_hours', { ascending: false }).limit(1).maybeSingle();
-    if (error && !isMissingSchemaError(error)) report(`Could not look up the default course for test-user reset: ${error.message}`);
-    course = data?.id ?? null;
-  } catch (error) {
-    report(`Could not look up the default course for test-user reset: ${error instanceof Error ? error.message : String(error)}`);
-  }
-  if (!course) return;
-  for (const chunk of chunks(ids, 100)) {
-    const rows = chunk.map((userId) => ({ user_id: userId, course_id: course }));
-    try {
-      const { error } = await admin.from('enrollments')
-        .upsert(rows, { onConflict: 'user_id,course_id', ignoreDuplicates: true });
-      if (error && !isMissingSchemaError(error)) report(`Could not restore the default enrollment for test user(s) ${chunk.join(', ')}: ${error.message}`);
-    } catch (error) {
-      report(`Could not restore the default enrollment for test user(s) ${chunk.join(', ')}: ${error instanceof Error ? error.message : String(error)}`);
+    for (const [table, payload] of resets) {
+      try {
+        const { error } = await callWithTransientRetry(
+          () => admin.from(table).update(payload).in('user_id', chunk),
+          { retryDelaysMs },
+        );
+        if (error && !isMissingSchemaError(error)) {
+          report(`Could not reset ${table} for test user(s) ${chunk.join(', ')}: ${error.message}`);
+        }
+      } catch (error) {
+        report(`Could not reset ${table} for test user(s) ${chunk.join(', ')}: ${error instanceof Error ? error.message : String(error)}`);
+      }
     }
   }
 }
@@ -365,7 +365,12 @@ export async function resetTestUsersData(admin, idsInput, {
     }
   }
 
-  await mapLimit(USER_TABLES, 4, async (table) => {
+  // In restore mode the trigger-created tables are reset in place below
+  // instead of deleted, saving a reinsert (and a course lookup) per reset.
+  const sweepTables = profileMode === 'restore-defaults'
+    ? USER_TABLES.filter((table) => table !== 'skill_levels' && table !== 'enrollments')
+    : USER_TABLES;
+  await mapLimit(sweepTables, 4, async (table) => {
     for (const chunk of chunks(ids, 100)) {
       try {
         const { error } = await callWithTransientRetry(
@@ -383,8 +388,8 @@ export async function resetTestUsersData(admin, idsInput, {
   });
 
   if (profileMode === 'restore-defaults') {
-    await restoreProfiles(admin, ids, emailsById, report);
-    await restoreTriggerRows(admin, ids, report);
+    await restoreProfiles(admin, ids, emailsById, report, retryDelaysMs);
+    await restoreTriggerRows(admin, ids, report, retryDelaysMs);
   } else {
     for (const chunk of chunks(ids, 100)) {
       try {
