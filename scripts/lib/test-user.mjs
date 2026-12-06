@@ -412,6 +412,6 @@ export async function resetTestUsersData(admin, idsInput, {
 export async function deleteTestUser(admin, id, { strict = process.env.E2E_TAG_TEST_USERS === 'true' } = {}) {
   if (!id) return;
   await resetTestUsersData(admin, [id], { strict, profileMode: 'delete' });
-  const { error } = await admin.auth.admin.deleteUser(id);
+  const { error } = await callWithTransientRetry(() => admin.auth.admin.deleteUser(id));
   if (error) throw new Error(`Could not delete test user ${id}: ${error.message}`);
 }
