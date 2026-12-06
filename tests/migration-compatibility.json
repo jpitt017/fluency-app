@@ -46,5 +46,16 @@
       "tests/unit/week-work-done.test.mjs"
     ],
     "overlap_notes": "0090 is purely additive: nullable week_number/source columns, two DROP NOT NULLs on task_id, additive CHECK/unique indexes, and one new table (writing_drafts). The old app on the new schema keeps sending a task_id and never names the new columns, and every existing policy, grant and storage rule is untouched, so its reads and writes behave exactly as before. The new app on the old schema tolerates a missing column or table: lib/curriculum/work-storage.ts treats 42703/PGRST204/42P01 as 'not stored on the server' and the UI then shows 'Not saved yet' (or, when signed out, keeps the localStorage backup) instead of throwing, /portfolio falls back to the week-less query, and week completion reads the pre-0090 recording and submission sources. One behavioural change is deliberate and applies on both schemas: a week_output_submissions marker with no saved writing or recording behind it no longer shows a ✓. writing_submissions.task_id stays NOT NULL-free only for inserting; no existing row is changed, and nothing is dropped or revoked, so the contract step can wait until every instance runs the new app. The migration patches delete_my_learning_data() and cleanup_expired_retention_data() by exact-anchor replacement, aborting if either anchor is missing, so an unknown live definition fails loudly instead of being overwritten with a stale copy."
+  },
+  "0072_labs_writing_target.sql": {
+    "old_app_new_schema": [
+      "tests/unit/week-work-storage.test.mjs",
+      "tests/unit/week-work-done.test.mjs"
+    ],
+    "new_app_old_schema": [
+      "tests/unit/week-work-storage.test.mjs",
+      "tests/unit/week-work-done.test.mjs"
+    ],
+    "overlap_notes": "0072 only loosens writing_submissions_target_check so that source = 'labs' rows may have neither a week nor a task (NULL source is still rejected, verified on Postgres 17). It adds no column, table, index, policy, grant or trigger and changes no existing row. The old app always sends a task or a week, so its inserts still pass. On the old schema the new app gets the same constraint error it gets today for free Labs writing and reports the save as not stored. delete_my_learning_data() removes writing_submissions by user_id and the retention job keeps submitted work, so neither changes."
   }
 }
