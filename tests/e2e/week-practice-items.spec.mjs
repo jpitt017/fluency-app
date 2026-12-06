@@ -23,6 +23,21 @@ async function noHorizontalOverflow(page) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 }
 
+async function checkGrammarItem(page, grammar, id) {
+  const [response] = await Promise.all([
+    page.waitForResponse((candidate) => {
+      const request = candidate.request();
+      return new URL(candidate.url()).pathname === '/api/week/grammar/mark'
+        && request.method() === 'POST'
+        && request.postDataJSON()?.id === id;
+    }, { timeout: 30_000 }),
+    grammar.getByRole('button', { name: 'Check', exact: true }).click(),
+  ]);
+  const body = await response.json().catch(() => null);
+  expect(response.ok(), `Grammar Check ${id} returned HTTP ${response.status()}: ${JSON.stringify(body)}`).toBe(true);
+  return body;
+}
+
 test('phone: grammar items, keyboard progress and unchanged See it/Use it', async ({ page }) => {
   await page.setViewportSize(phone);
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -291,14 +306,16 @@ test('Week 4 two-blank grammar answer is checked and saved', async ({ page }) =>
     const secondBlank = grammar.getByRole('textbox', { name: 'Blank 2' });
     await firstBlank.fill('is');
     await secondBlank.fill('make');
-    await grammar.getByRole('button', { name: 'Check', exact: true }).click();
+    const firstCheck = await checkGrammarItem(page, grammar, 'W4-G5');
+    expect(firstCheck.retry, `first wrong check response: ${JSON.stringify(firstCheck)}`).toBe(true);
     await expect(grammar.getByRole('status').filter({ hasText: 'Not quite. Try again.' })).toBeVisible();
     await expect(grammar.getByText('Check the subject and tense, using the verb in brackets.')).toBeVisible();
     await expect(grammar.getByText('Where was your car made?')).toHaveCount(0);
 
     await firstBlank.fill('was');
     await secondBlank.fill('made');
-    await grammar.getByRole('button', { name: 'Check', exact: true }).click();
+    const secondCheck = await checkGrammarItem(page, grammar, 'W4-G5');
+    expect(secondCheck.correct, `second correct check response: ${JSON.stringify(secondCheck)}`).toBe(true);
     await expect(grammar.getByRole('status').filter({ hasText: 'Saved ✓' })).toBeVisible();
     await expect(grammar.getByRole('alert')).toHaveCount(0);
 

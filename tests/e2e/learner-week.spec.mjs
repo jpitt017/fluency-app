@@ -186,15 +186,16 @@ test('checked reading answers are saved and Finish records the week', async ({ p
     await expect(finish).toBeVisible();
     await expect(section.getByText(/You answered 10 of 10\. \d+ (?:was|were) right\./)).toBeVisible();
 
-    // Editing a checked answer makes it unchecked again, until the learner
-    // checks the new choice. It must not count the old mark on screen.
+    // A saved choice is final. The answer controls stay locked and the checked
+    // mark remains part of the complete task; choosing by text avoids depending
+    // on the independently shuffled radio order.
     await questionsRegion.getByRole('tab', { name: `Go to question 1 of ${count}` }).click();
     const first = questionsRegion.getByRole('tabpanel');
-    await first.getByRole('radio').nth(1).check();
-    await expect(finish).toHaveCount(0);
-    await first.getByRole('button', { name: 'Check', exact: true }).click();
-    await expect(section.getByText(/You answered 10 of 10\. \d+ (?:was|were) right\./)).toBeVisible();
+    const firstAnswer = correctReadingAnswer(bank[0]);
+    await expect(first.getByRole('radio', { name: firstAnswer, exact: true })).toBeChecked();
+    await expect(first.getByRole('radio', { name: firstAnswer, exact: true })).toBeDisabled();
     await expect(finish).toBeVisible();
+    await expect(section.getByText(/You answered 10 of 10\. \d+ (?:was|were) right\./)).toBeVisible();
     const [finishResponse] = await Promise.all([
       page.waitForResponse((candidate) => new URL(candidate.url()).pathname === '/api/week/input'
         && candidate.request().method() === 'POST', { timeout: 30_000 }),

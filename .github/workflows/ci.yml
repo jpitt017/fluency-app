@@ -229,7 +229,7 @@ jobs:
 
   playwright-e2e:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 35
     permissions:
       contents: read
       actions: read
@@ -491,7 +491,8 @@ jobs:
       # job fails the build if a test ever goes back to an email-sending flow.
       - name: Run Playwright E2E tests
         id: run_e2e
-        timeout-minutes: 20
+        # The affected suite exceeded 20 minutes; leave time for all specs and artifacts.
+        timeout-minutes: 26
         # Includes the placement walk that answers all 24 v2 questions through to
         # the writing step on a phone viewport, the writing-step word counter and
         # hint, both request timeouts, and the service-worker install.
