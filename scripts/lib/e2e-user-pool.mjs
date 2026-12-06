@@ -46,6 +46,7 @@ const EXCLUSIVE_POOL_PREFIXES = new Set([
   'week-finish-delete',
   'week-finish-guard',
   'sentence-api',
+  'sentence-support-ui',
   'sentence-support-saved',
   'listening-e2e',
   'week-speaking-feedback',

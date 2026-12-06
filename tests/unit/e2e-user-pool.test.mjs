@@ -578,6 +578,7 @@ test('delete and clean-state prefixes lease exclusive slots, never a shared one'
   assert.equal(isExclusivePoolPrefix('week-finish-delete'), true);
   assert.equal(isExclusivePoolPrefix('week-finish-guard'), true);
   assert.equal(isExclusivePoolPrefix('sentence-api'), true);
+  assert.equal(isExclusivePoolPrefix('sentence-support-ui'), true);
   assert.equal(isExclusivePoolPrefix('sentence-support-saved'), true);
   assert.equal(isExclusivePoolPrefix('week-rec-owner'), true);
   assert.equal(isExclusivePoolPrefix('ai-request-logging'), false);
