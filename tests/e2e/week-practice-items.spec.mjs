@@ -311,8 +311,9 @@ test('Week 4 two-blank grammar answer is checked and saved', async ({ page }) =>
     await page.goto('/week/4');
     const refreshResponse = await progressRefresh;
     expect(refreshResponse.ok(), `progress refresh returned HTTP ${refreshResponse.status()}`).toBe(true);
-    const progress = await refreshResponse.json();
-    expect(progress.currentWeek).toBe(4);
+    const profile = await admin.from('profiles').select('current_week').eq('id', user.id).single();
+    if (profile.error) throw profile.error;
+    expect(profile.data.current_week).toBe(4);
 
     const grammar = page.getByTestId('grammar-practice');
     await advanceStep(grammar);
