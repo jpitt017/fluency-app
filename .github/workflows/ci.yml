@@ -229,7 +229,13 @@ jobs:
 
   playwright-e2e:
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    # One branch runs the shared E2E project at a time: this job can wait up
+    # to 25 min for the lock (E2E_LOCK_TIMEOUT_SECONDS=1500), then runs up to
+    # 26 min of Playwright, plus setup and the post-suite database
+    # verifications. A 35-minute wall clock cancelled a run whose every step
+    # had passed, so the job budget has to exceed the queue wait and the
+    # suite together. tests/unit/e2e-project-health.test.mjs pins the sum.
+    timeout-minutes: 60
     permissions:
       contents: read
       actions: read
