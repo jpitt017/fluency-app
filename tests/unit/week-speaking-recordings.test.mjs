@@ -259,6 +259,10 @@ test('CI applies migrations incrementally to the shared E2E schema from main plu
   // the 0059-specific shim and history repair stay gone (see test above).
   assert.doesNotMatch(ci, /CI-only ledger shim/);
   assert.doesNotMatch(ci, /migration repair/);
+  assert.match(ci, /actions\/upload-artifact@v7/);
+  assert.match(ci, /name: e2e-ai-logging-timings/);
+  const report = readFileSync('scripts/report-e2e-ai-timings.mjs', 'utf8');
+  assert.match(report, /GITHUB_STEP_SUMMARY/);
 });
 
 test('immutable new take keys project only owner-validated playback routes', () => {

@@ -11,8 +11,9 @@ import {
   poolEmail,
   poolIdentity,
   releaseTestUser,
+  tablesTouchedBy,
 } from '../../scripts/lib/e2e-user-pool.mjs';
-import { deleteTestUser, isTransientInfraError, listAllAuthUsers, resetTestUsersData } from '../../scripts/lib/test-user.mjs';
+import { USER_TABLES, deleteTestUser, isTransientInfraError, listAllAuthUsers, resetTestUsersData } from '../../scripts/lib/test-user.mjs';
 import { E2E_PROJECT_REF, E2E_PROJECT_URL, LIVE_PROJECT_REF } from '../../scripts/assert-e2e-supabase-target.mjs';
 
 const jwt = (ref) => `header.${Buffer.from(JSON.stringify({ ref })).toString('base64url')}.signature`;
@@ -108,6 +109,7 @@ function fakeAdmin() {
 
   const storageClient = {
     async list(prefix, { limit, offset = 0 }) {
+      calls.push(['storage.list', prefix]);
       const names = new Map();
       for (const p of objects) {
         if (!p.startsWith(`${prefix}/`)) continue;
@@ -118,6 +120,7 @@ function fakeAdmin() {
       return { data: [...names.values()].sort((a, b) => a.name.localeCompare(b.name)).slice(offset, offset + limit), error: null };
     },
     async remove(paths) {
+      calls.push(['storage.remove', paths]);
       for (const p of paths) objects.delete(p);
       return { data: paths.map((name) => ({ name })), error: null };
     },
@@ -157,6 +160,17 @@ function fakeAdmin() {
           const index = users.findIndex((u) => u.id === id);
           if (index >= 0) users.splice(index, 1);
           return { error: null };
+        },
+        async getUserByEmail(email) {
+          calls.push(['getUserByEmail', email]);
+          const user = users.find((entry) => entry.email?.toLowerCase() === String(email).toLowerCase()) ?? null;
+          return { data: { user }, error: null };
+        },
+        async getUserById(id) {
+          calls.push(['getUserById', id]);
+          const user = users.find((entry) => entry.id === id);
+          if (!user) return { data: { user: null }, error: { message: 'User not found' } };
+          return { data: { user }, error: null };
         },
       },
     },
@@ -220,6 +234,8 @@ test('ensureE2EUserPool creates the fixed pool once, then reuses it', async () =
   assert.equal(second.reused, E2E_USER_POOL_SIZE);
   assert.equal(createCalls(admin).length, E2E_USER_POOL_SIZE, 'no further auth users created');
   assert.equal(deleteCalls(admin).length, 0);
+  assert.equal(admin.calls.filter(([name]) => name === 'listUsers').length, 0, 'pool lookup never lists every auth user');
+  assert.ok(admin.calls.some(([name]) => name === 'getUserByEmail'));
 });
 
 test('acquire resets a dirty slot to fresh-account state without touching auth', async () => {
@@ -237,6 +253,9 @@ test('acquire resets a dirty slot to fresh-account state without touching auth',
   admin.tables.set('skill_levels', admin.users.map((user) => ({ user_id: user.id, skill: 'grammar', score: 88 })));
   admin.tables.set('enrollments', admin.users.map((user) => ({
     user_id: user.id, course_id: 'course-1', current_lesson_number: 9, completed_at: '2026-01-01T00:00:00Z',
+  })));
+  admin.tables.set('week_speaking_takes', admin.users.map((user) => ({
+    user_id: user.id, recording_path: `${user.id}/week-speaking/1/att/rec.webm`,
   })));
   for (const user of admin.users) admin.objects.add(`${user.id}/week-speaking/1/att/rec.webm`);
 
@@ -264,6 +283,8 @@ test('acquire resets a dirty slot to fresh-account state without touching auth',
   const enrollment = admin.tables.get('enrollments').find((row) => row.user_id === borrower.id);
   assert.equal(enrollment.current_lesson_number, 1);
   assert.equal(enrollment.completed_at, null);
+  assert.equal(admin.calls.some(([name]) => name === 'storage.list'), false, 'acquire never lists Storage');
+  assert.equal(admin.calls.some(([name]) => name === 'listUsers'), false, 'acquire never lists every auth user');
 
   await releaseTestUser(admin, borrower, { env });
 });
@@ -491,4 +512,41 @@ test('deleteTestUser still removes the auth account after clearing data (non-poo
   assert.equal(admin.tables.get('learner_errors').length, 0);
   assert.equal(admin.tables.get('profiles').length, 0);
   assert.equal(admin.objects.size, 0);
+});
+
+test('tablesTouchedBy lists only the tables that prefix writes, and unknown prefixes stay complete', () => {
+  const ai = tablesTouchedBy('ai-request-logging');
+  assert.equal(ai.includes('ai_request_logs'), true);
+  assert.equal(ai.includes('pilot_learners'), true);
+  assert.equal(ai.includes('curriculum_preferences'), false);
+  assert.equal(ai.includes('week_speaking_takes'), false);
+  assert.deepEqual(tablesTouchedBy('dirty-slot'), USER_TABLES);
+  assert.deepEqual(tablesTouchedBy('retry-delete-owner'), USER_TABLES);
+});
+
+test('acquire for a narrow prefix skips unrelated tables and never lists storage or auth users', async () => {
+  const admin = fakeAdmin();
+  const env = await poolEnv();
+  await ensureE2EUserPool(admin, env, { size: 1 });
+  const user = admin.users[0];
+  admin.tables.set('profiles', [{
+    id: user.id, email: user.email, role: 'teacher', xp_total: 9, current_week: 4,
+    learner_band: 'B2_solid', onboarding_completed: true,
+  }]);
+  admin.tables.set('ai_request_logs', [{ user_id: user.id, endpoint: '/x' }]);
+  admin.tables.set('curriculum_preferences', [{ user_id: user.id, target_hours_per_week: 9 }]);
+  admin.tables.set('week_speaking_takes', [{ user_id: user.id, recording_path: `${user.id}/week-speaking/1/att/rec.webm` }]);
+  admin.objects.add(`${user.id}/week-speaking/1/att/rec.webm`);
+
+  const borrower = await acquireTestUser(admin, 'ai-request-logging', env, { size: 1 });
+  assert.equal(borrower.id, user.id);
+  assert.equal(admin.tables.get('ai_request_logs').some((row) => row.user_id === borrower.id), false);
+  assert.equal(admin.tables.get('curriculum_preferences').some((row) => row.user_id === borrower.id), true);
+  assert.equal(admin.tables.get('week_speaking_takes').some((row) => row.user_id === borrower.id), true);
+  assert.equal([...admin.objects].some((path) => path.startsWith(`${borrower.id}/`)), true);
+  assert.equal(admin.calls.some(([name]) => name === 'storage.list'), false);
+  assert.equal(admin.calls.some(([name]) => name === 'listUsers'), false);
+  const profile = admin.tables.get('profiles').find((row) => row.id === borrower.id);
+  assert.equal(profile.role, 'learner');
+  await releaseTestUser(admin, borrower, { env });
 });

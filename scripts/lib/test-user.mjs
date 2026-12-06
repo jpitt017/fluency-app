@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { clearUsersStorage } from '../../lib/b1b2/delete-user-storage.mjs';
+import { clearUsersStorage, removeStoragePaths } from '../../lib/b1b2/delete-user-storage.mjs';
 import { assertE2ESupabaseApiTarget } from '../assert-e2e-supabase-target.mjs';
 import { e2eFixtureScope, newE2EFixtureEmail } from './e2e-fixture-scope.mjs';
 
@@ -36,7 +36,7 @@ export const EMAIL_SENDING_AUTH_CALLS = [
 ];
 
 /** The public tables a test user can write to, cleared before the profile row. */
-const USER_TABLES = [
+export const USER_TABLES = [
   'ai_request_logs',
   'ai_usage_events',
   'ai_usage_resets',
@@ -77,6 +77,14 @@ const USER_TABLES = [
 ];
 
 const STORAGE_BUCKETS = ['issue-attachments', 'speaking-recordings'];
+
+/** Object-path columns a previous test may have written. Acquire removes these keys instead of listing Storage. */
+const STORAGE_PATH_SOURCES = [
+  { table: 'issue_reports', bucket: 'issue-attachments', columns: ['audio_path', 'screenshot_path'] },
+  { table: 'speaking_attempts', bucket: 'speaking-recordings', columns: ['audio_path'] },
+  { table: 'week_speaking_attempts', bucket: 'speaking-recordings', columns: ['first_recording_path', 'second_recording_path'] },
+  { table: 'week_speaking_takes', bucket: 'speaking-recordings', columns: ['recording_path'] },
+];
 
 /** Tables/columns that legitimately do not exist on older schemas (rollout pairs). */
 function isMissingSchemaError(error) {
@@ -176,6 +184,91 @@ export async function listAllAuthUsers(admin, { retryDelaysMs = TRANSIENT_RETRY_
     users.push(...data.users);
     if (data.users.length < 1000) return users;
     if (page >= 1000) throw new Error('Too many auth users to safely enumerate');
+  }
+}
+
+/**
+ * Look up one auth user by exact email. Never paginates the whole auth
+ * directory: the unit fake (and any client that exposes it) uses
+ * `getUserByEmail`; production uses the profile row plus `getUserById`.
+ */
+export async function findAuthUserByEmail(admin, email, { retryDelaysMs = TRANSIENT_RETRY_DELAYS_MS } = {}) {
+  if (typeof email !== 'string' || !email) return null;
+  const wanted = email.toLowerCase();
+
+  if (typeof admin.auth?.admin?.getUserByEmail === 'function') {
+    const { data, error } = await callWithTransientRetry(
+      () => admin.auth.admin.getUserByEmail(email),
+      { retryDelaysMs },
+    );
+    if (error) throw new Error(`Could not look up auth user ${email}: ${error.message}`);
+    const user = data?.user ?? null;
+    if (user && user.email?.toLowerCase() !== wanted) return null;
+    return user;
+  }
+
+  const profile = await callWithTransientRetry(
+    () => admin.from('profiles').select('id,email').eq('email', email).maybeSingle(),
+    { retryDelaysMs },
+  );
+  if (profile.error) throw new Error(`Could not look up profile for ${email}: ${profile.error.message}`);
+  if (!profile.data?.id) return null;
+  if (typeof admin.auth?.admin?.getUserById !== 'function') return null;
+
+  const { data, error } = await callWithTransientRetry(
+    () => admin.auth.admin.getUserById(profile.data.id),
+    { retryDelaysMs },
+  );
+  if (error) {
+    if (/not found/i.test(error.message ?? '')) return null;
+    throw new Error(`Could not look up auth user ${email}: ${error.message}`);
+  }
+  const user = data?.user ?? null;
+  if (user && user.email?.toLowerCase() !== wanted) return null;
+  return user;
+}
+
+function isOwnedStoragePath(path, ids) {
+  return ids.some((id) => path === id || path.startsWith(`${id}/`));
+}
+
+async function clearRecordedUserStorage(admin, ids, tables, report, retryDelaysMs) {
+  const wanted = new Set(tables);
+  const byBucket = new Map();
+  for (const source of STORAGE_PATH_SOURCES) {
+    if (!wanted.has(source.table)) continue;
+    for (const chunk of chunks(ids, 100)) {
+      try {
+        const { data, error } = await callWithTransientRetry(
+          () => admin.from(source.table).select(source.columns.join(',')).in('user_id', chunk),
+          { retryDelaysMs },
+        );
+        if (error && !isMissingSchemaError(error) && !isMissingColumnError(error)) {
+          report(`Could not read ${source.table} storage paths for test user(s) ${chunk.join(', ')}: ${error.message}`);
+          continue;
+        }
+        for (const row of data ?? []) {
+          for (const column of source.columns) {
+            const path = row[column];
+            if (typeof path !== 'string' || !path || !isOwnedStoragePath(path, ids)) continue;
+            if (!byBucket.has(source.bucket)) byBucket.set(source.bucket, []);
+            byBucket.get(source.bucket).push(path);
+          }
+        }
+      } catch (error) {
+        report(`Could not read ${source.table} storage paths for test user(s) ${chunk.join(', ')}: ${error instanceof Error ? error.message : String(error)}`);
+      }
+    }
+  }
+  for (const [bucket, paths] of byBucket) {
+    try {
+      await callWithTransientRetry(async () => {
+        await removeStoragePaths(admin.storage, bucket, paths);
+        return { error: null };
+      }, { retryDelaysMs });
+    } catch (error) {
+      report(`Could not clear ${bucket} for test user(s) ${ids.join(', ')}: ${error instanceof Error ? error.message : String(error)}`);
+    }
   }
 }
 
@@ -343,6 +436,11 @@ export async function resetTestUsersData(admin, idsInput, {
   profileMode = 'delete',
   emailsById = {},
   retryDelaysMs,
+  tables = USER_TABLES,
+  // Pool acquire never lists Storage (`storage.search`). It removes the
+  // object keys recorded on speaking/issue rows. Auth deletion still lists
+  // known owner prefixes so orphan files cannot survive a fixture delete.
+  storageMode = profileMode === 'restore-defaults' ? 'recorded-paths' : 'list',
 } = {}) {
   const ids = [...new Set((Array.isArray(idsInput) ? idsInput : [idsInput]).filter((id) => typeof id === 'string' && id))];
   if (!ids.length) return { cleared: 0 };
@@ -351,25 +449,34 @@ export async function resetTestUsersData(admin, idsInput, {
     if (strict) failures.push(message);
     else console.warn(message);
   };
+  const allowed = new Set(USER_TABLES);
+  const requestedTables = [...new Set((Array.isArray(tables) ? tables : USER_TABLES).filter((table) => allowed.has(table)))];
 
-  // Weekly takes are nested under <user id>/week-speaking/...; clear both
-  // private buckets so a failed test leaves no orphaned audio.
-  for (const bucket of STORAGE_BUCKETS) {
-    try {
-      await callWithTransientRetry(async () => {
-        await clearUsersStorage(admin.storage, bucket, ids);
-        return { error: null };
-      }, { retryDelaysMs });
-    } catch (error) {
-      report(`Could not clear ${bucket} for test user(s) ${ids.join(', ')}: ${error instanceof Error ? error.message : String(error)}`);
+  if (storageMode === 'recorded-paths') {
+    await clearRecordedUserStorage(admin, ids, requestedTables, report, retryDelaysMs);
+  } else if (storageMode !== 'none') {
+    // Weekly takes are nested under <user id>/week-speaking/...; clear both
+    // private buckets so a failed test leaves no orphaned audio.
+    for (const bucket of STORAGE_BUCKETS) {
+      try {
+        await callWithTransientRetry(async () => {
+          await clearUsersStorage(admin.storage, bucket, ids);
+          return { error: null };
+        }, { retryDelaysMs });
+      } catch (error) {
+        report(`Could not clear ${bucket} for test user(s) ${ids.join(', ')}: ${error instanceof Error ? error.message : String(error)}`);
+      }
     }
   }
 
   // In restore mode the trigger-created tables are reset in place below
   // instead of deleted, saving a reinsert (and a course lookup) per reset.
-  const sweepTables = profileMode === 'restore-defaults'
-    ? USER_TABLES.filter((table) => table !== 'skill_levels' && table !== 'enrollments')
-    : USER_TABLES;
+  const restoreTrigger = profileMode === 'restore-defaults'
+    && (requestedTables.includes('skill_levels') || requestedTables.includes('enrollments')
+      || requestedTables.length === USER_TABLES.length);
+  const sweepTables = (profileMode === 'restore-defaults'
+    ? requestedTables.filter((table) => table !== 'skill_levels' && table !== 'enrollments')
+    : requestedTables);
   await mapLimit(sweepTables, 4, async (table) => {
     for (const chunk of chunks(ids, 100)) {
       try {
@@ -389,7 +496,7 @@ export async function resetTestUsersData(admin, idsInput, {
 
   if (profileMode === 'restore-defaults') {
     await restoreProfiles(admin, ids, emailsById, report, retryDelaysMs);
-    await restoreTriggerRows(admin, ids, report, retryDelaysMs);
+    if (restoreTrigger) await restoreTriggerRows(admin, ids, report, retryDelaysMs);
   } else {
     for (const chunk of chunks(ids, 100)) {
       try {

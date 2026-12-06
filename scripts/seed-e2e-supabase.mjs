@@ -2,7 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 import { pathToFileURL } from 'node:url';
 import { assertE2ESupabaseTarget } from './assert-e2e-supabase-target.mjs';
 import { ensureE2EUserPool } from './lib/e2e-user-pool.mjs';
-import { callWithTransientRetry, listAllAuthUsers } from './lib/test-user.mjs';
+import { callWithTransientRetry, findAuthUserByEmail } from './lib/test-user.mjs';
 
 /**
  * Prepare only disposable fixtures after migrations have been applied. The
@@ -25,8 +25,7 @@ export async function seedE2ESupabase({ admin, env = process.env }) {
     // A previous attempt of this same run/attempt left the learner behind
     // (its cleanup timed out). The email is run-scoped, so adopt that
     // account instead of failing; cleanup deletes it by the same email.
-    const existing = (await listAllAuthUsers(admin))
-      .find((user) => user.email?.toLowerCase() === email.toLowerCase());
+    const existing = await findAuthUserByEmail(admin, email);
     if (existing) {
       console.log(`Reusing the E2E learner left by an earlier attempt of this run (${email}).`);
       created = { user: existing };

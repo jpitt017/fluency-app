@@ -161,7 +161,7 @@ jobs:
       # The shared E2E project is migrated incrementally (never dropped or
       # rebuilt there) and browser tests borrow from the fixed user pool
       # instead of creating/deleting auth users per test.
-      - run: node --test tests/unit/apply-e2e-migrations.test.mjs tests/unit/e2e-user-pool.test.mjs
+      - run: node --test tests/unit/apply-e2e-migrations.test.mjs tests/unit/e2e-user-pool.test.mjs tests/unit/e2e-ai-timings-report.test.mjs
       # CI queue/affected-scope/stale-fixture helpers and workflow invariants.
       - run: node --test tests/unit/ci-workflow-queue.test.mjs tests/unit/e2e-job-lock.test.mjs tests/unit/affected-e2e-specs.test.mjs tests/unit/e2e-stale-users.test.mjs
       # The cross-branch E2E lock, PR spec selection, stale-fixture cleanup and
@@ -523,6 +523,15 @@ jobs:
         env:
           E2E_AI_LOG_TIMING_FILE: ${{ runner.temp }}/e2e-ai-logging-timings.jsonl
         run: node scripts/report-e2e-ai-timings.mjs
+
+      - name: Upload AI logging E2E stage timings
+        if: always() && steps.init_e2e_audit.outcome == 'success' && steps.run_e2e.outcome != 'skipped'
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-ai-logging-timings
+          path: ${{ runner.temp }}/e2e-ai-logging-timings.jsonl
+          if-no-files-found: warn
+          retention-days: 7
 
       # This isolated contract temporarily enables the fence, tests the real
       # browser/server and Storage against both deletion states, then resets it.

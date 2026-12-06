@@ -4,9 +4,10 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { assertE2ESupabaseApiTarget } from '../assert-e2e-supabase-target.mjs';
 import {
+  USER_TABLES,
   assertUserConfirmedWithoutEmail,
   callWithTransientRetry,
-  listAllAuthUsers,
+  findAuthUserByEmail,
   resetTestUsersData,
 } from './test-user.mjs';
 
@@ -66,14 +67,57 @@ export function isPoolUser(user) {
   return poolIdentity(user) !== null;
 }
 
-/** All pool accounts on the client, sorted by slot. */
-export async function listPoolUsers(admin) {
-  const users = await listAllAuthUsers(admin);
-  return users
-    .map((user) => ({ user, identity: poolIdentity(user) }))
-    .filter(({ identity }) => identity)
-    .map(({ user, identity }) => ({ slot: identity.slot, id: user.id, email: user.email, user }))
-    .sort((a, b) => a.slot - b.slot);
+function uniqueTables(tables) {
+  return [...new Set(tables)].filter((table) => USER_TABLES.includes(table));
+}
+
+/**
+ * Tables this acquire must wipe so the borrower sees fresh-account rows for
+ * the data it will read or write. Unknown prefixes fall back to every
+ * user-owned table (deletion/isolation contracts).
+ */
+export function tablesTouchedBy(prefix) {
+  const p = String(prefix);
+  const ai = ['ai_request_logs', 'ai_usage_events', 'ai_usage_resets', 'pilot_learners'];
+  const review = ['error_review_cards', 'learner_errors', 'vocab_cards', 'vocab_reviews'];
+  const input = ['week_input_answers', 'week_input_submissions'];
+  const speaking = ['week_speaking_attempts', 'week_speaking_takes', 'week_speaking_checks', 'week_speaking_flows', 'week_speaking_deletion_locks', 'week_output_submissions'];
+  const writing = ['writing_submissions', 'writing_drafts'];
+  const issues = ['issue_reports', 'issue_report_attempts'];
+  const vocab = ['vocab_cards', 'vocab_reviews', 'week_vocabulary_attempts', 'error_review_cards', 'week_skill_completions'];
+  const progress = ['week_skill_completions', 'week_output_submissions', 'week_input_submissions', 'week_grammar_attempts', 'week_vocabulary_attempts', 'week_input_answers', 'writing_submissions', 'week_speaking_attempts'];
+
+  if (p === 'ai-request-logging') {
+    return uniqueTables([...ai, 'error_review_cards', 'learner_errors', ...writing, 'week_sentence_practice', 'speaking_attempts', 'mediation_attempts', ...issues]);
+  }
+  if (p === 'dashboard-week-links' || p === 'dashboard-week-progress') return uniqueTables(progress);
+  if (p === 'issue-e2e' || p === 'alert-group-test') return uniqueTables([...issues, ...writing]);
+  if (p === 'sentence-api') return uniqueTables([...input, 'week_grammar_attempts', 'error_review_cards', 'week_sentence_practice']);
+  if (p.startsWith('ai-limit-')) return uniqueTables(ai);
+  if (p.startsWith('review-') || p === 'week-review') return uniqueTables(review);
+  if (p.startsWith('week-rec-') || p.startsWith('week-speaking') || p.includes('speaking-feedback') || p.includes('speaking-lab')) {
+    return uniqueTables(speaking);
+  }
+  if (p.startsWith('week-work')) return uniqueTables([...writing, ...speaking]);
+  if (p.startsWith('week-finish') || p.startsWith('week-vocab') || p.startsWith('week-partial') || p === 'vocab-gap-text') {
+    return uniqueTables(vocab);
+  }
+  if (p.startsWith('gloss-') || p === 'listening-e2e' || p === 'week-return' || p === 'reading-finish') {
+    return uniqueTables(input);
+  }
+  return USER_TABLES.slice();
+}
+
+/** Pool accounts for the reserved slot emails, sorted by slot. Never lists every auth user. */
+export async function listPoolUsers(admin, { size = E2E_USER_POOL_SIZE, retryDelaysMs } = {}) {
+  const found = [];
+  for (let slot = 0; slot < size; slot += 1) {
+    const user = await findAuthUserByEmail(admin, poolEmail(slot), { retryDelaysMs });
+    if (user && poolIdentity(user)?.slot === slot) {
+      found.push({ slot, id: user.id, email: user.email, user });
+    }
+  }
+  return found.sort((a, b) => a.slot - b.slot);
 }
 
 export function poolLeaseDir(env = process.env) {
@@ -111,8 +155,8 @@ async function createPoolUser(admin, env, slot, { retryDelaysMs } = {}) {
   if (error || !data?.user) {
     // Another process may have created this slot first (or a test deleted and
     // a peer recreated it); adopt the existing account if it is now visible.
-    const adopted = (await listAllAuthUsers(admin, { retryDelaysMs })).find((user) => poolIdentity(user)?.slot === slot);
-    if (adopted) return { user: adopted, created: false };
+    const adopted = await findAuthUserByEmail(admin, email, { retryDelaysMs });
+    if (adopted && poolIdentity(adopted)?.slot === slot) return { user: adopted, created: false };
     throw new Error(`Could not create E2E pool user ${email}: ${error?.message ?? 'no user returned'}`);
   }
   assertUserConfirmedWithoutEmail(data.user, email);
@@ -121,8 +165,8 @@ async function createPoolUser(admin, env, slot, { retryDelaysMs } = {}) {
 
 /** Find (or create) the pool account for one slot. */
 export async function ensurePoolUser(admin, env = process.env, slot, { retryDelaysMs } = {}) {
-  const existing = (await listAllAuthUsers(admin, { retryDelaysMs })).find((user) => poolIdentity(user)?.slot === slot);
-  if (existing) return { user: existing, created: false };
+  const existing = await findAuthUserByEmail(admin, poolEmail(slot), { retryDelaysMs });
+  if (existing && poolIdentity(existing)?.slot === slot) return { user: existing, created: false };
   return createPoolUser(admin, env, slot, { retryDelaysMs });
 }
 
@@ -228,9 +272,11 @@ async function findLeaseByUserId(dir, userId) {
 
 /**
  * Borrow a pooled user: lease a free slot, ensure its auth account exists
- * (recreating it only if a previous test's account-deletion flow removed
- * it), reset all of its data to fresh-account state, and return credentials
- * shaped like `createTestUser`'s result so specs sign in unchanged.
+ * (looked up by the reserved slot email; recreating it only if a previous
+ * test's account-deletion flow removed it), reset the tables that prefix
+ * touches plus the profile, remove any recorded private-file keys, and
+ * return credentials shaped like `createTestUser`'s result so specs sign in
+ * unchanged.
  *
  * `prefix` is accepted for call-site compatibility and recorded in the lease
  * metadata for debugging; identity always comes from the pool slot.
@@ -261,6 +307,8 @@ export async function acquireTestUser(admin, prefix, env = process.env, {
       profileMode: 'restore-defaults',
       emailsById: { [user.id]: user.email },
       retryDelaysMs,
+      tables: tablesTouchedBy(prefix),
+      storageMode: 'recorded-paths',
     });
     return {
       id: user.id, email: user.email, password,

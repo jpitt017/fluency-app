@@ -41,6 +41,19 @@ function fakeAdmin({ hasProfile = true, hasTask = false, pages } = {}) {
           const created = { id: `new-user-${calls.filter(([name]) => name === 'createUser').length}`, email: user.email, email_confirmed_at: 'now', app_metadata: user.app_metadata ?? {} };
           return { data: { user: created }, error: null };
         },
+        async getUserByEmail(email) {
+          calls.push(['getUserByEmail', email]);
+          const listed = pages ? pages.flat() : [
+            { id: 'other-run-user', email: 'e2e-other-run-2@example.invalid' },
+            { id: 'current-run-user', email: 'E2E-seed-run-456-1@example.invalid', email_confirmed_at: '2026-01-01T00:00:00Z' },
+          ];
+          const user = listed.find((entry) => entry.email?.toLowerCase() === String(email).toLowerCase()) ?? null;
+          return { data: { user }, error: null };
+        },
+        async getUserById(id) {
+          calls.push(['getUserById', id]);
+          return { data: { user: { id, email_confirmed_at: '2026-01-01T00:00:00Z' } }, error: null };
+        },
       },
     },
     from(table) {
@@ -90,8 +103,8 @@ test('seed adopts the run learner left by an earlier attempt instead of failing'
     }
     return realCreate(user);
   };
-  // The fake listUsers pages already contain 'current-run-user' with this
-  // email; seed must adopt it instead of failing.
+  // The fake getUserByEmail lookup already contains 'current-run-user' with
+  // this email; seed must adopt it instead of listing every auth user.
   await seedE2ESupabase({ admin, env: env() });
   const upserts = admin.calls.filter(([name]) => name === 'upsert');
   assert.ok(upserts.some(([, , rows]) => rows.some((row) => row.user_id === 'current-run-user')));
@@ -102,8 +115,8 @@ test('creates a unique per-run learner and ensures the reusable pool without del
   await seedE2ESupabase({ admin, env: env() });
 
   // The learner is created first, from its unique run-scoped address, without
-  // any lookup or deletion of another run's account. Pool ensure may list
-  // users afterwards, but seed still never deletes an auth account.
+  // any lookup or deletion of another run's account. Pool ensure looks up
+  // reserved pool emails afterwards, and seed still never deletes an auth account.
   assert.equal(admin.calls.some(([name]) => name === 'deleteUser'), false);
   const created = admin.calls.find(([name]) => name === 'createUser');
   const poolCreates = admin.calls.filter(([name]) => name === 'createUser').slice(1);

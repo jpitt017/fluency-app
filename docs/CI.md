@@ -108,10 +108,12 @@ account.
 Browser and fixture tests no longer create and delete an auth user per test.
 They borrow from a fixed pool of 20 reusable accounts
 (`e2e-pool-<slot>@example.invalid`, `scripts/lib/e2e-user-pool.mjs`): the seed
-step creates any missing pool accounts once, each test leases a slot,
-`acquireTestUser` resets that slot's rows, profile and private files to
-fresh-account state, and `releaseTestUser` returns the slot without deleting
-the auth account. Pool accounts belong to no run, so neither stale nor
+step creates any missing pool accounts once (looked up by those reserved
+emails, never by listing every auth user), each test leases a slot,
+`acquireTestUser` restores the profile, removes any object keys recorded on
+that user's speaking/issue rows (no Storage listing / `storage.search`), and
+deletes only the tables that prefix actually touches, and `releaseTestUser`
+returns the slot without deleting the auth account. Pool accounts belong to no run, so neither stale nor
 end-of-run cleanup ever deletes them — end-of-run cleanup deletes only the
 run's own seeded/tagged fixtures and resets every pool slot's data. A pool
 account is recreated only if a test's own account-deletion flow removed it.
