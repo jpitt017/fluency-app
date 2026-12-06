@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { mkdtemp, readdir, utimes } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -598,6 +599,72 @@ test('delete and clean-state prefixes lease exclusive slots, never a shared one'
   assert.equal(shared.exclusive, false);
   await releaseTestUser(admin, shared, { env });
   await releaseTestUser(admin, exclusive, { env });
+});
+
+function walk(dir) {
+  return readdirSync(dir).flatMap((entry) => {
+    const full = path.join(dir, entry);
+    return statSync(full).isDirectory() ? walk(full) : [full];
+  });
+}
+
+function callArgumentList(source, openParen) {
+  let depth = 1;
+  let i = openParen + 1;
+  for (; i < source.length && depth > 0; i += 1) {
+    if (source[i] === '(') depth += 1;
+    else if (source[i] === ')') depth -= 1;
+  }
+  return source.slice(openParen + 1, i - 1);
+}
+
+function quotedPrefixes(argumentList) {
+  const second = argumentList.slice(argumentList.indexOf(',') + 1);
+  return [...second.matchAll(/['"`]([^'"`\n]+)['"`]/g)].map((match) => match[1]);
+}
+
+function exclusiveStem(prefix) {
+  return prefix.includes('${') ? prefix.slice(0, prefix.indexOf('${')) : prefix;
+}
+
+test('every test that posts delete-data or starts a deletion lock leases an exclusive slot', () => {
+  const roots = ['tests/e2e', 'tests/rollout', 'tests/deletion-contract', 'scripts/test-rls.mjs'];
+  const files = roots.flatMap((root) => (statSync(root).isDirectory() ? walk(root) : [root]));
+  const missed = [];
+  for (const file of files) {
+    if (!/\.(mjs|js)$/.test(file)) continue;
+    const source = readFileSync(file, 'utf8');
+    const acquires = [];
+    const acquireRe = /(?:acquireTestUser|createReadingLearner)\(/g;
+    const deletionRe = /\/api\/account\/delete-data|begin_week_speaking_deletion/g;
+    let match;
+    while ((match = acquireRe.exec(source))) {
+      acquires.push({
+        index: match.index,
+        prefixes: quotedPrefixes(callArgumentList(source, match.index + match[0].length - 1)),
+      });
+    }
+    while ((match = deletionRe.exec(source))) {
+      const nearest = acquires.filter((acquire) => acquire.index < match.index).at(-1);
+      const prefixes = nearest?.prefixes ?? [];
+      if (prefixes.length === 0) missed.push(`${file}: (no acquire before deletion)`);
+      for (const prefix of prefixes) {
+        if (!isExclusivePoolPrefix(exclusiveStem(prefix)) && !isExclusivePoolPrefix(prefix)) {
+          missed.push(`${file}: ${prefix}`);
+        }
+      }
+    }
+  }
+  assert.deepEqual(missed, []);
+  assert.equal(isExclusivePoolPrefix('retry-delete-owner'), true);
+  assert.equal(isExclusivePoolPrefix('listening-e2e'), true);
+  assert.equal(isExclusivePoolPrefix('data-deletion-retry'), true);
+  assert.equal(isExclusivePoolPrefix('late-delete'), true);
+  assert.equal(isExclusivePoolPrefix('rollout-old-app-new-schema-owner'), true);
+  assert.equal(isExclusivePoolPrefix('fence-deleted'), true);
+  assert.equal(isExclusivePoolPrefix('fence-never-deleted'), true);
+  assert.equal(isExclusivePoolPrefix('week-practice-ux'), false);
+  assert.equal(isExclusivePoolPrefix('rls-a'), false);
 });
 
 test('acquire fails closed when a learner row survives reset', async () => {

@@ -36,7 +36,7 @@ test('health check probes Auth and PostgREST on the pinned E2E project only', as
   });
   assert.deepEqual(urls, [
     `${E2E_PROJECT_URL}/auth/v1/health`,
-    `${E2E_PROJECT_URL}/rest/v1/`,
+    `${E2E_PROJECT_URL}/rest/v1/profiles?select=id&limit=1`,
   ]);
 });
 
@@ -97,6 +97,8 @@ test('playwright-e2e checks E2E health before the lock and fails the job in 30 m
   assert.equal(e2e.steps[health]['timeout-minutes'], 1);
   assert.equal(playwright['timeout-minutes'], 20);
   assert.equal(cleanup['timeout-minutes'], 5);
+  assert.equal(e2e.steps[lock].env.E2E_LOCK_TIMEOUT_SECONDS, '1500');
+  assert.ok(Number(e2e.steps[lock].env.E2E_LOCK_TIMEOUT_SECONDS) < e2e['timeout-minutes'] * 60);
   const ci = readFileSync('.github/workflows/ci.yml', 'utf8');
   assert.match(ci, /tests\/unit\/e2e-project-health\.test\.mjs/);
 });

@@ -86,7 +86,7 @@ test('fails rather than proceeding when the wait times out', async () => {
       sleep: async (ms) => { clock += ms; },
       log: () => {},
     }),
-    /Timed out waiting for the shared E2E project lock/,
+    /E2E project busy — try again/,
   );
 });
 test('the GitHub lock step finds this job and waits for an older E2E job only', async () => {

@@ -49,6 +49,7 @@ test('the E2E job takes an in-job lock before touching the shared project', () =
   assert.equal(lockStep.env.GITHUB_TOKEN, '${{ github.token }}');
   assert.equal(lockStep.env.E2E_LOCK_JOB_NAME, 'playwright-e2e');
   assert.equal(lockStep.env.E2E_LOCK_WORKFLOW_FILE, 'ci.yml');
+  assert.equal(lockStep.env.E2E_LOCK_TIMEOUT_SECONDS, '1500');
 
   const staleStep = e2e.steps[stale];
   assert.match(staleStep.run, /node scripts\/cleanup-stale-e2e-users\.mjs/);

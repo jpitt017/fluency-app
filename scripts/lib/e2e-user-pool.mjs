@@ -47,12 +47,25 @@ const EXCLUSIVE_POOL_PREFIXES = new Set([
   'week-finish-guard',
   'sentence-api',
   'sentence-support-saved',
+  'listening-e2e',
+  'week-speaking-feedback',
+  'grammar-position-delete',
+  'late-delete',
 ]);
+
+const EXCLUSIVE_POOL_PREFIX_STARTS = [
+  'week-rec-',
+  'retry-delete-',
+  'data-deletion-',
+  'fence-',
+  'rollout-',
+];
 
 /** Tests that delete data or assert a clean/security state never share a slot with ordinary specs. */
 export function isExclusivePoolPrefix(prefix) {
   const p = String(prefix);
-  return EXCLUSIVE_POOL_PREFIXES.has(p) || p.startsWith('week-rec-');
+  if (EXCLUSIVE_POOL_PREFIXES.has(p)) return true;
+  return EXCLUSIVE_POOL_PREFIX_STARTS.some((start) => p.startsWith(start));
 }
 
 /** Slot numbers this acquire may lease. Exclusive prefixes never share the ordinary range. */

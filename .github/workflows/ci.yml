@@ -161,7 +161,7 @@ jobs:
       # The shared E2E project is migrated incrementally (never dropped or
       # rebuilt there) and browser tests borrow from the fixed user pool
       # instead of creating/deleting auth users per test.
-      - run: node --test tests/unit/apply-e2e-migrations.test.mjs tests/unit/e2e-user-pool.test.mjs tests/unit/e2e-ai-timings-report.test.mjs
+      - run: node --test tests/unit/apply-e2e-migrations.test.mjs tests/unit/e2e-user-pool.test.mjs tests/unit/e2e-pool-reset-tables.test.mjs tests/unit/e2e-ai-timings-report.test.mjs
       # CI queue/affected-scope/stale-fixture helpers and workflow invariants.
       - run: node --test tests/unit/ci-workflow-queue.test.mjs tests/unit/e2e-job-lock.test.mjs tests/unit/affected-e2e-specs.test.mjs tests/unit/e2e-stale-users.test.mjs
       # The cross-branch E2E lock, PR spec selection, stale-fixture cleanup and
@@ -286,7 +286,7 @@ jobs:
           E2E_LOCK_JOB_NAME: playwright-e2e
           E2E_LOCK_WORKFLOW_FILE: ci.yml
           E2E_LOCK_POLL_SECONDS: '45'
-          E2E_LOCK_TIMEOUT_SECONDS: '5400'
+          E2E_LOCK_TIMEOUT_SECONDS: '1500'
         run: node scripts/ci-e2e-lock.mjs
       - name: Delete stale isolated E2E fixture users
         env:

@@ -43,12 +43,16 @@ export async function checkE2EProjectHealth({
   env = process.env,
   timeoutMs = DEFAULT_TIMEOUT_MS,
 } = {}) {
-  const { projectRef, projectUrl, anonKey } = assertE2ESupabaseApiTarget(env);
-  const headers = { apikey: anonKey, Authorization: `Bearer ${anonKey}` };
+  const { projectRef, projectUrl, anonKey, serviceRoleKey } = assertE2ESupabaseApiTarget(env);
   try {
-    await probe(fetchImpl, 'Auth', `${projectUrl}/auth/v1/health`, { headers, timeoutMs });
-    await probe(fetchImpl, 'PostgREST', `${projectUrl}/rest/v1/`, {
-      headers: { ...headers, Accept: 'application/openapi+json' },
+    await probe(fetchImpl, 'Auth', `${projectUrl}/auth/v1/health`, {
+      headers: { apikey: anonKey, Authorization: `Bearer ${anonKey}` },
+      timeoutMs,
+    });
+    // Service role: anon OpenAPI on /rest/v1/ is 401 on this project and is
+    // not a health signal. A one-row profiles read is the PostgREST+DB ping.
+    await probe(fetchImpl, 'PostgREST', `${projectUrl}/rest/v1/profiles?select=id&limit=1`, {
+      headers: { apikey: serviceRoleKey, Authorization: `Bearer ${serviceRoleKey}` },
       timeoutMs,
     });
   } catch (error) {
