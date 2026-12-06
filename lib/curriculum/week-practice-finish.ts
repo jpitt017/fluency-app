@@ -4,6 +4,7 @@ import { practicePlan, type PracticePlan } from './week-practice-plan';
 import { readPracticeAttempts, type PracticeAttemptTable } from './week-practice-attempts';
 import { readStoredCurrentWeek } from './stored-current-week';
 import { effectiveGrammarMark } from './week-grammar-saved-mark';
+import { isGrammarGapFill } from './grammar-marking.mjs';
 import { updateReviewFromWeeklyPractice } from '@/lib/b1b2/week-vocab-review';
 import { practiceErrorCard } from './week-practice-review.mjs';
 import { participleMistakeEntry } from './participle-practice.mjs';
@@ -169,14 +170,17 @@ export async function finishPractice({
       ? plan.items.filter((item) => item.typedRecall).map((item) => item.id)
       : [],
   );
+  const grammarGapFills = new Set(
+    skill === 'grammar' ? plan.items.filter(isGrammarGapFill).map((item) => item.id) : [],
+  );
   for (const [id, attempts] of byItem) {
     const row = attempts[attempts.length - 1];
     const correct = skill === 'grammar'
       ? effectiveGrammarMark(week, id, row.answer, row.correct)
       : row.correct;
-    // Only typed recall waits for its second try. A wrong choice or gap is
-    // already a checked answer and belongs in the score and Review.
-    if (typedRecall.has(id) && !correct && attempts.length < 2) continue;
+    // Typed recall and grammar gap fills wait for a second try before a wrong
+    // answer counts or reaches Review. A correct first answer is final.
+    if ((typedRecall.has(id) || grammarGapFills.has(id)) && !correct && attempts.length < 2) continue;
     results[id] = correct;
     answers[id] = row.answer;
     const first = attempts[0];

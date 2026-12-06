@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { markFixedGrammarAnswer, matchesGrammarAnswer, grammarBranch, projectLearnerGrammar } from '../../lib/curriculum/grammar-marking.mjs';
 import { LEARNER_GRAMMAR_ALTERNATIVES, markLearnerGrammarAnswer } from '../../lib/curriculum/learner-grammar-marking.mjs';
+import { fullSentenceFor } from '../../lib/curriculum/answer-feedback.mjs';
+import { grammarAnswerSentence } from '../../lib/curriculum/grammar-marking.mjs';
 
 const details = JSON.parse(readFileSync(new URL('../../supabase-b1-b2/content/curriculum/weeks-01-04-details.json', import.meta.url)));
 
@@ -57,6 +59,32 @@ test('fixed questions accept their keys and alternatives and reject wrong answer
       } else assert.equal(markFixedGrammarAnswer(item, 'incorrect'), false, item.id);
     }
   }
+});
+
+test('all weeks: gap fills accept gap words or the whole sentence in one or every box', () => {
+  for (const week of details.weeks) {
+    const items = week.grammar.practice.items.filter((item) => item.step === 'Complete' && !item.options.length);
+    assert.ok(items.length, `Week ${week.number} has typed Complete items`);
+    for (const item of items) {
+      const expectedSentence = fullSentenceFor(item.prompt, item.key);
+      if (Array.isArray(item.key)) {
+        assert.equal(markLearnerGrammarAnswer(item, item.key), true, `${item.id}: gap words`);
+        assert.equal(markLearnerGrammarAnswer(item, [expectedSentence, '']), true, `${item.id}: sentence in first gap`);
+        assert.equal(markLearnerGrammarAnswer(item, [expectedSentence, expectedSentence]), true, `${item.id}: sentence in both gaps`);
+        assert.equal(markLearnerGrammarAnswer(item, ['is', 'make']), false, `${item.id}: wrong form`);
+      } else {
+        assert.equal(markLearnerGrammarAnswer(item, item.key), true, `${item.id}: gap word`);
+        assert.equal(markLearnerGrammarAnswer(item, expectedSentence), true, `${item.id}: full sentence`);
+        assert.equal(markLearnerGrammarAnswer(item, 'wrong form'), false, `${item.id}: wrong form`);
+      }
+    }
+  }
+  const week4 = details.weeks[3].grammar.practice.items.find((entry) => entry.id === 'W4-G5');
+  assert.equal(week4.prompt, 'Where ___ your car ___ (make)?');
+  assert.deepEqual(week4.key, ['was', 'made']);
+  assert.deepEqual(week4.accepted, [[], []]);
+  assert.equal(grammarAnswerSentence(week4, ['was', 'made']), 'Where was your car made?');
+  assert.equal(grammarAnswerSentence(week4, ['Where is your car make?', 'Where is your car make?']), 'Where is your car make?');
 });
 
 test('learner alternatives are explicit, grammatical answers to the specified ambiguous questions', () => {

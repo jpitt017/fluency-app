@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
-import { markInputAnswer } from '../../lib/curriculum/input-marking.mjs';
+import { markInputAnswer, projectInputQuestions } from '../../lib/curriculum/input-marking.mjs';
 import { isFinalInputAttempt } from '../../lib/curriculum/input-attempts.mjs';
 import * as reviewCards from '../../lib/curriculum/week-practice-review.mjs';
 
@@ -116,13 +116,14 @@ function setup({ noAdmin = false, writeError = null, throwWrite = false, readErr
 
 test('an input mark succeeds only after the answer is saved', async () => {
   const first = questions.reading[0];
+  const wrongChoice = first.options.find((option) => option !== first.key);
   for (const config of [
     { noAdmin: true },
     { writeError: 'private SQL failure' },
     { throwWrite: true },
   ]) {
     const fixture = setup(config);
-    const result = await fixture.mark(request({ week: 1, skill: 'reading', id: first.id, answer: first.options[0] }));
+    const result = await fixture.mark(request({ week: 1, skill: 'reading', id: first.id, answer: wrongChoice }));
     assert.equal(result.status, 503);
     assert.equal(result.body.error, 'We could not save your answer. Please try again.');
     assert.equal(fixture.attempts.length, 0);
@@ -130,11 +131,32 @@ test('an input mark succeeds only after the answer is saved', async () => {
     assert.doesNotMatch(JSON.stringify(result.body), /SQL|private|admin/i);
   }
   const fixture = setup();
-  const result = await fixture.mark(request({ week: 1, skill: 'reading', id: first.id, answer: first.options[0] }));
+  const result = await fixture.mark(request({ week: 1, skill: 'reading', id: first.id, answer: wrongChoice }));
   assert.equal(result.status, 200);
   assert.equal(result.body.correct, false);
   assert.equal(fixture.attempts.length, 1);
   assert.equal(fixture.attempts[0].item_id, first.id);
+});
+
+test('a wrong fixed-choice gist answer is final on the first check and immediately shows its reason', async () => {
+  const question = questions.reading.find((item) => item.id === 'R1-G1');
+  const expectedReason = reasons.items.find((item) => item.id === question.id).reason;
+  const wrong = question.options.find((option) => option !== question.key);
+  const fixture = setup();
+  const first = await fixture.mark(request({ week: 1, skill: 'reading', id: question.id, answer: wrong }));
+  assert.equal(first.status, 200);
+  assert.equal(first.body.correct, false);
+  assert.equal(first.body.answer, wrong);
+  assert.equal(first.body.reason, expectedReason);
+  assert.equal(first.body.maxTries, 1);
+  assert.equal(fixture.attempts.length, 1);
+
+  const second = await fixture.mark(request({ week: 1, skill: 'reading', id: question.id, answer: question.key }));
+  assert.equal(second.status, 200);
+  assert.equal(second.body.correct, false, 'the saved first choice remains final');
+  assert.equal(second.body.answer, wrong);
+  assert.equal(second.body.reason, expectedReason);
+  assert.equal(fixture.attempts.length, 1, 'a later request cannot replace the saved choice');
 });
 
 test('a completed input answer reports completion read or write failures so the learner can retry', async () => {
@@ -161,7 +183,13 @@ test('a completed input answer reports completion read or write failures so the 
   }
 });
 
-test('finish counts saved checked answers, not placeholders supplied by the browser', async () => {
+test('bundled reading question IDs are accepted by Check and Finish, not legacy seeded IDs', async () => {
+  // This is the exact safe projection rendered by the learner page. The mark
+  // route and completion route both use the bundled details file, not the
+  // potentially older syllabus_input_items rows.
+  const displayed = projectInputQuestions(questions.reading);
+  assert.deepEqual(displayed.map((question) => question.id), questions.reading.map((question) => question.id));
+
   const fixture = setup();
   const forged = await fixture.finish(request({ week: 1, skill: 'reading', answers: Object.fromEntries(questions.reading.map((q) => [q.id, 'answered'])) }));
   assert.equal(forged.status, 400);

@@ -160,10 +160,17 @@ Two more JSON documents sit alongside the syllabus:
   four criteria, the 24-question placement blueprint, and the 20 + 4 reserve-item
   Checkpoint 1 question bank plus its writing and speaking conditions
 
-All pilot documents are marked as draft until a second teacher completes the
-review checklist. The item bank keeps the IDs from the source document (for
-example `W1-L3`, `W1-C5`, `W4-G5`) and stores accepted variants in their own
-`accepted` list; two-gap items store one key and one variants list per gap.
+The source documents retain their human-review labels (for example, “pilot
+draft — pending second-teacher review”). Learner visibility is controlled
+separately by
+[`week-content-status.json`](../supabase-b1-b2/content/curriculum/week-content-status.json):
+a week marked `pilot` or `ready` is available to learners; a week must not be
+marked ready unless the complete checklist and CI audit pass. See
+[`docs/WEEK_CONTENT_CHECKLIST.md`](WEEK_CONTENT_CHECKLIST.md) for the complete
+content inventory, the 32-week status policy, and the report workflow. The item
+bank keeps the IDs from the source document (for example `W1-L3`, `W1-C5`,
+`W4-G5`) and stores accepted variants in their own `accepted` list; two-gap
+items store one key and one variants list per gap.
 
 Validate any edit to those files:
 
@@ -189,17 +196,21 @@ and nothing re-reads it:
   `conversation`, `writing`, `checkpoint1`. It has no `listening` key: the
   listening dialogues exist only in `weeks-01-04-details.json` and are read
   from there by `scripts/lib/course-audio/listening-trial.mjs`.
-- `syllabus_input_items` stores the comprehension **questions** (`id`, `step`,
-  `question`, `options`, `key`), never the moved script or its speaker lines.
+- `syllabus_input_items` stores a frozen copy of the comprehension questions
+  (`id`, `step`, `question`, `options`, `key`), never the moved script or its
+  speaker lines. For Weeks 1–4, the learner page and mark route use the bundled
+  `weeks-01-04-details.json` questions as their shared source of truth; the
+  frozen database rows may lag after an authored content replacement and must
+  not override the current learner-facing options.
 
 So a change to a listening line reaches learners through the JSON and the
-regenerated audio, not through a migration. If a future edit does change
-seeded week-detail content that the database copy must match, add a **new**
-migration that `update`s the affected row; never rewrite the one that created
-it. Note also that `0020` is stale relative to its generator: regenerating from
-the current `HEAD` JSON does not reproduce the committed file (the
-`syllabus_week_details` insert would gain `cefr` blocks). That drift is a
-separate cleanup, not something to fix by regenerating.
+regenerated audio, not through a migration. If a future edit changes seeded
+week-detail metadata that the database copy must match, add a **new** migration
+that updates the affected row; never rewrite the one that created it. Note also
+that `0020` is stale relative to its generator: regenerating from the current
+`HEAD` JSON does not reproduce the committed file (the `syllabus_week_details`
+insert would gain `cefr` blocks). That drift is a separate cleanup, not
+something to fix by regenerating.
 
 Cut scores and thresholds are provisional until the pilot calibrates them.
 
@@ -211,6 +222,33 @@ tables and grants `select` only to authenticated teachers/admins via
 `accepted`, `reason`, `model`, `modelAnswer` and `answer_index` recursively.
 Placement answers are checked server-side with `SUPABASE_SERVICE_ROLE_KEY`;
 `npm run test:rls` verifies both the lock and the safe views.
+
+### 4.2 Week readiness and learner visibility
+
+Use [`WEEK_CONTENT_CHECKLIST.md`](WEEK_CONTENT_CHECKLIST.md) as the authoring
+contract. [`week-content-status.json`](../supabase-b1-b2/content/curriculum/week-content-status.json)
+classifies every syllabus week as `ready`, `pilot`, or `draft`. Pilot is
+learner-visible while gaps warn; a week must stay draft until it is approved for
+learner use. A week moves from pilot to ready only after its checklist passes.
+Run:
+
+```bash
+npm run check:week-content
+```
+
+The single CI gate calls the existing vocabulary-example check,
+`validate:details`, and the target/reason and Rewrite regression tests, then
+writes an itemized report. CI publishes it as an artifact and job summary. A
+missing item in a `ready` week fails the gate; gaps in `pilot` and `draft`
+weeks are explicit warnings. Do not downgrade, bypass, or weaken an existing
+validator to clear a readiness failure.
+
+Learner-facing dashboard/week/Review/Labs routes serve `pilot` and `ready`
+weeks. Draft
+URLs return not-found for learners and guests; teacher- and admin-role
+accounts may inspect draft weeks. The route guard is driven by the bundled status manifest, not live SQL,
+so this feature needs no migration. The status manifest never releases audio;
+production audio remains controlled by the separate approval process in §6.
 
 ## 5. Render in the app
 
