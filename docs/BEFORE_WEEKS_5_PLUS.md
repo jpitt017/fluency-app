@@ -1,0 +1,96 @@
+# Before Weeks 5+ go live
+
+The pilot teaches **Weeks 1–4 only**. Nothing in this file blocks the pilot: every
+cap below fails closed, so a week outside 1–4 is refused or simply has no stored
+row rather than saving something wrong. But each one has to be dealt with
+**before any week 5+ page, task, attempt or recording is opened to learners.**
+
+This list is exhaustive for `week_number between 1 and 4` as of 2026-12-06: it
+was built from the migrations and checked against the live project with a
+read-only `pg_constraint` / `pg_proc` query. `tests/unit/migration-history-docs.test.mjs`
+fails if a new migration adds another one and this file is not updated.
+
+## 1. Database CHECK constraints that stop at 4
+
+Widen each `week_number between 1 and 4` to `between 1 and 32`, the range
+`syllabus_weeks.week_number` and the newer learner-work tables already use.
+
+| Table (`public.`) | Constraint | Added by | What the rows hold |
+| --- | --- | --- | --- |
+| `week_grammar_attempts` | `week_grammar_attempts_week_number_check` | `0042` | Every weekly grammar answer, and every Participle-check answer (`pp-<verb>-<t>`). Read back to choose the next Participle check. |
+| `week_vocabulary_attempts` | `week_vocabulary_attempts_week_number_check` | `0040` | Weekly vocabulary answers. |
+| `week_input_answers` | `week_input_answers_week_number_check` | `0043` | Reading, listening and gloss-check answers. |
+| `week_skill_completions` | `week_skill_completions_week_number_check` | `0049` | One completion row per learner, week and skill. |
+| `week_sentence_practice` | `week_sentence_practice_week_number_check` | `0059` | "Use it" and vocabulary sentence checks and their two-try state. |
+| `week_speaking_attempts` | `week_speaking_attempts_week_number_check` | `0060` | Weekly speaking attempts saved on the account. |
+| `week_speaking_flows` | `week_speaking_flows_week_number_check` | `0080` | One durable speaking flow per learner and week. |
+| `week_speaking_takes` | `week_speaking_takes_week_number_check` | `0080` | The take ledger (first, retry, structure) behind a flow. |
+| `week_speaking_checks` | `week_speaking_checks_week_number_check` | `0080` | The AI check ledger for speaking takes. |
+
+Already wide, so do **not** widen them again:
+
+- `writing_submissions.week_number`, `speaking_attempts.week_number` and
+  `writing_drafts.week_number` (`0090`: `null or between 1 and 32`);
+- `week_input_submissions.week_number` and `profiles.current_week` (`0031`);
+- `mediation_attempts.week` (`0023`), `week_output_submissions.week_number`
+  (`0029`), `listening_audio_trials.week` (`0038`), and the syllabus/content
+  tables (`0019`, `0020`, `0022`).
+
+Widening a CHECK is an **expand** step, so it is safe for the rolling deployment:
+the old app keeps writing weeks 1–4 and stays valid, the new app may write 5+.
+Apply the reviewed widen migration first, deploy the app change second. No
+contract step is needed — a narrower "back to 1–4" CHECK would be the only
+thing that could break an old deployment, and it is not planned.
+
+## 2. RPC guards with the same cap
+
+These are `security definer` functions whose bodies reject a week outside 1–4
+before they touch the widened tables. Save the live `pg_get_functiondef(...)`
+output first (AGENTS.md), then replace both in one reviewed migration:
+
+- `public.claim_week_sentence_check` (`0059`): `p_week_number not between 1 and 4`
+  raises `Invalid sentence check`. Its item-id patterns are also week-shaped
+  (`^W<week>-U[12]$`, `^V<week>-S[12]$`).
+- `public.reserve_week_speaking_take` (`0080`): `p_week_number not between 1 and 4`
+  raises `Invalid weekly speaking recording`.
+
+## 3. Application caps in the same release
+
+These do not need a migration but must change with the same app deployment, or
+weeks 5+ will quietly behave like an unscheduled week:
+
+- `src/app/api/participle/mark/route.ts` — a Participle-check answer is only
+  stored for weeks 1–4, so history (and therefore next-session verb choice)
+  stops growing outside the pilot weeks.
+- `src/app/api/week/sentence/example/route.ts` — the week query param is
+  matched with `/^[1-4]$/`.
+- `lib/curriculum/week-sentence-practice.ts` — returns no support for a week
+  above 4.
+- `lib/b1b2/week-speaking-recordings.mjs` — the Storage path pattern is
+  `week-speaking/([1-4])/…` and `week > 4` throws `Weekly recordings cover
+  weeks 1–4.` A widened table with an unchanged path rule would still refuse
+  week 5+ recordings.
+- `lib/curriculum/listening-audio.ts` — play counting and track paths require
+  `1 <= week <= 4`.
+- `lib/curriculum/learner-grammar.ts` — `weekNumber <= 4` decides whether "Use
+  it" needs AI support; review it for 5+ rather than widening blindly.
+
+## 4. Content, readiness gate and prompts
+
+- `supabase-b1-b2/content/curriculum/week-content-status.json` keeps weeks 5+
+  as `draft`, and `canViewWeek()` (`lib/curriculum/week-content-status.mjs`)
+  sends a learner to `notFound()`. That is the right gate to flip, but only
+  after section 1–3 are done and the week's content exists: AGENTS.md requires
+  `node scripts/check-week-content.mjs` to pass before a week is marked
+  `ready`. Teachers and admins can already preview a draft week.
+- The learner content loaders read `weeks-01-04-details.json` and the other
+  `weeks-01-04-*` / `vocabulary-exercises-weeks-01-04-v2` files
+  (`lib/curriculum/details.ts`, `learner-week.ts`, `learner-grammar.ts`,
+  `learner-vocabulary*.ts`, `fixed-answer-feedback.ts`,
+  `lib/b1b2/level-guard.mjs`, the syllabus cache). Weeks 5+ need authored,
+  teacher-reviewed content and a syllabus row before the page stops saying
+  "coming soon".
+- The AI level guards say "use only grammar from Weeks 1–4 or the current
+  week"; extend that list as each new week is authored.
+- `docs/CONTENT_PIPELINE.md` §4 covers authoring Weeks 1–4; add the Weeks 5+
+  authoring and review steps there before content work starts.

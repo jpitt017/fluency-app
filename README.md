@@ -15,6 +15,11 @@ An AI-powered British English learning platform focused on CEFR B1 speaking and 
 > structure into `courses` / `modules` / `checkpoints`. See
 > [`docs/CONTENT_PIPELINE.md`](docs/CONTENT_PIPELINE.md) and
 > [`supabase-b1-b2/README.md`](supabase-b1-b2/README.md).
+>
+> The pilot teaches Weeks 1–4. The database constraints, RPC guards and app
+> limits that stop at week 4 are listed in
+> [`docs/BEFORE_WEEKS_5_PLUS.md`](docs/BEFORE_WEEKS_5_PLUS.md); they must be
+> widened before any week 5+ content goes live.
 
 ---
 

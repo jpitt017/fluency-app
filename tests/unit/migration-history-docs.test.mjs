@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 
 const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
 
@@ -54,4 +54,48 @@ test('the standing rules pin the approval requirement and the frozen-file rule',
   assert.match(agents, /docs\/CONTENT_PIPELINE\.md.*§3\.1/);
   assert.match(agents, /docs\/MIGRATION_HISTORY\.md.*0061/);
   assert.match(agents, /leave existing history rows unchanged/);
+});
+
+test('the Before Weeks 5+ list names every week_number 1–4 constraint and RPC guard', () => {
+  const doc = read('docs/BEFORE_WEEKS_5_PLUS.md');
+  const migrationsDir = new URL('../../supabase-b1-b2/migrations/', import.meta.url);
+  const files = readdirSync(migrationsDir).filter((name) => name.endsWith('.sql')).sort();
+  const capped = [];
+  for (const file of files) {
+    const sql = readFileSync(new URL(file, migrationsDir), 'utf8');
+    let table = null;
+    for (const line of sql.split('\n')) {
+      const created = /create table (?:if not exists )?public\.([a-z_]+)/i.exec(line);
+      if (created) table = created[1];
+      // The column definition only: the RPC guards say `p_week_number not
+      // between 1 and 4` and are checked separately below.
+      if (!/^\s*week_number\s+smallint\b[^\n]*check\s*\(\s*week_number between 1 and 4/i.test(line)) continue;
+      // A new capped table must be added to the doc, not only to the migration.
+      assert.ok(table, `${file}: a week_number cap with no create table in the file`);
+      capped.push(table);
+    }
+  }
+  // The nine tables the live database had on 2026-12-06; a tenth fails here
+  // until the doc (and this list) is updated.
+  assert.deepEqual([...new Set(capped)].sort(), [
+    'week_grammar_attempts',
+    'week_input_answers',
+    'week_sentence_practice',
+    'week_skill_completions',
+    'week_speaking_attempts',
+    'week_speaking_checks',
+    'week_speaking_flows',
+    'week_speaking_takes',
+    'week_vocabulary_attempts',
+  ]);
+  for (const table of new Set(capped)) {
+    assert.ok(doc.includes(`\`${table}\``), `${table} is missing from docs/BEFORE_WEEKS_5_PLUS.md`);
+  }
+  // The two security-definer guards carry the same cap and must be named too.
+  assert.ok(doc.includes('claim_week_sentence_check'));
+  assert.ok(doc.includes('reserve_week_speaking_take'));
+  // The target range matches syllabus_weeks and the 0090 learner-work tables.
+  assert.match(doc, /between 1 and 32/);
+  // Widening is an expand step: old app first stays valid, new app second.
+  assert.match(doc, /expand/i);
 });
