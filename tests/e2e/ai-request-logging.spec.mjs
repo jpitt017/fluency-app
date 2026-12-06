@@ -51,6 +51,13 @@ async function timed(label, action) {
     const record = (event) => appendFileSync(process.env.E2E_AI_LOG_TIMING_FILE, `${JSON.stringify({ retry, label, ...event })}\n`);
     record({ phase: 'start' });
     try { return await action(); }
+    catch (error) {
+      // Surface the failing stage in the failure message itself: the full
+      // CI log is not always retrievable, and a bare test timeout does not
+      // say which stage hung.
+      error.message = `[AI logging E2E stage: ${label}] ${error.message}`;
+      throw error;
+    }
     finally {
       const ms = Date.now() - startedAt;
       record({ phase: 'finish', ms });
