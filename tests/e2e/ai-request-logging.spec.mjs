@@ -106,7 +106,12 @@ test('0061 denies anon RPC, attributes signed-in requests, and preserves API rou
     // The logging contract deliberately exercises more than five AI routes in
     // one minute. Give only this tagged fixture the normal pilot allowance;
     // quota and RLS enforcement still execute and have their own integration tests.
-    const pilot = await timed('enable pilot allowance for isolated fixture', () => admin.from('pilot_learners').insert({ user_id: userId }));
+    const pilot = await timed('enable pilot allowance for isolated fixture', async () => {
+      // The pooled user is reset on acquire; a pilot row from an earlier
+      // borrower must not turn this insert into a duplicate-key error.
+      await admin.from('pilot_learners').delete().eq('user_id', userId);
+      return admin.from('pilot_learners').insert({ user_id: userId });
+    });
     expect(pilot.error).toBeNull();
 
     signedClient = createClient(url, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
