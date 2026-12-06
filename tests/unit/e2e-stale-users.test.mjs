@@ -107,7 +107,13 @@ test('stale cleanup deletes only old fixture users and clears their deletion bar
     auth: {
       admin: {
         listUsers: async () => ({ data: { users }, error: null }),
-        deleteUser: async (id) => { deleted.push(id); return { error: null }; },
+        deleteUser: async (id) => {
+          deleted.push(id);
+          // One fixture's auth row was already removed by an earlier partial
+          // cleanup; the batch must treat that as done, not failure.
+          if (id === 'tagged-id') return { error: { message: 'User not found' } };
+          return { error: null };
+        },
       },
     },
     storage: {

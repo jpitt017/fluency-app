@@ -54,7 +54,12 @@ async function deleteFixtureUsersBatch(admin, stale) {
       const id = ids[next];
       next += 1;
       const { error } = await callWithTransientRetry(() => admin.auth.admin.deleteUser(id));
-      if (error) failures.push(`Could not delete stale fixture ${id}: ${error.message}`);
+      // "User not found" means an earlier partial cleanup (or the account's
+      // own deletion flow) already removed the auth row; rows were cleared
+      // above, so the goal state is reached and this is not a failure.
+      if (error && !/user not found/i.test(error.message ?? '')) {
+        failures.push(`Could not delete stale fixture ${id}: ${error.message}`);
+      }
     }
   }
   await Promise.all(Array.from({ length: Math.min(5, ids.length) }, () => deleteNext()));
