@@ -2,7 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 import { pathToFileURL } from 'node:url';
 import { assertE2ESupabaseTarget } from './assert-e2e-supabase-target.mjs';
 import { ensureE2EUserPool } from './lib/e2e-user-pool.mjs';
-import { callWithTransientRetry } from './lib/test-user.mjs';
+import { callWithTransientRetry, listAllAuthUsers } from './lib/test-user.mjs';
 
 /**
  * Prepare only disposable fixtures after migrations have been applied. The
@@ -16,11 +16,23 @@ export async function seedE2ESupabase({ admin, env = process.env }) {
   const email = env.E2E_USER_EMAIL;
   const password = env.E2E_USER_PASSWORD;
 
-  const { data: created, error: createError } = await callWithTransientRetry(() => admin.auth.admin.createUser({
+  let { data: created, error: createError } = await callWithTransientRetry(() => admin.auth.admin.createUser({
     email,
     password,
     email_confirm: true,
   }));
+  if (createError && /already been registered|already exists/i.test(createError.message ?? '')) {
+    // A previous attempt of this same run/attempt left the learner behind
+    // (its cleanup timed out). The email is run-scoped, so adopt that
+    // account instead of failing; cleanup deletes it by the same email.
+    const existing = (await listAllAuthUsers(admin))
+      .find((user) => user.email?.toLowerCase() === email.toLowerCase());
+    if (existing) {
+      console.log(`Reusing the E2E learner left by an earlier attempt of this run (${email}).`);
+      created = { user: existing };
+      createError = null;
+    }
+  }
   if (createError || !created.user) {
     throw new Error(`Could not create the confirmed E2E learner: ${createError?.message ?? 'no user returned'}`);
   }

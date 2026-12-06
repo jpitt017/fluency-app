@@ -29,7 +29,7 @@ function fakeAdmin({ hasProfile = true, hasTask = false, pages } = {}) {
           calls.push(['listUsers', page]);
           return { data: { users: pages ? (pages[page - 1] ?? []) : [
             { id: 'other-run-user', email: 'e2e-other-run-2@example.invalid' },
-            { id: 'current-run-user', email: 'E2E-seed-run-456-1@example.invalid' },
+            { id: 'current-run-user', email: 'E2E-seed-run-456-1@example.invalid', email_confirmed_at: '2026-01-01T00:00:00Z' },
           ] }, error: null };
         },
         async deleteUser(id) {
@@ -80,6 +80,22 @@ function fakeAdmin({ hasProfile = true, hasTask = false, pages } = {}) {
     },
   };
 }
+
+test('seed adopts the run learner left by an earlier attempt instead of failing', async () => {
+  const admin = fakeAdmin();
+  const realCreate = admin.auth.admin.createUser.bind(admin.auth.admin);
+  admin.auth.admin.createUser = async (user) => {
+    if (user.email === 'e2e-seed-run-456-1@example.invalid') {
+      return { data: null, error: { message: 'A user with this email address has already been registered' } };
+    }
+    return realCreate(user);
+  };
+  // The fake listUsers pages already contain 'current-run-user' with this
+  // email; seed must adopt it instead of failing.
+  await seedE2ESupabase({ admin, env: env() });
+  const upserts = admin.calls.filter(([name]) => name === 'upsert');
+  assert.ok(upserts.some(([, , rows]) => rows.some((row) => row.user_id === 'current-run-user')));
+});
 
 test('creates a unique per-run learner and ensures the reusable pool without deleting any account', async () => {
   const admin = fakeAdmin();
