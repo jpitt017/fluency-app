@@ -120,7 +120,8 @@ test('Draft 1 shows fixes, Corrected and Make it B2; Draft 2 shows tabs, highlig
     await expect(body.getByText('Make it B2', { exact: true })).toBeVisible();
     await expect(body.getByText('Your text at B2', { exact: true })).toBeVisible();
     await expect(body.getByText(/Estimated band per area \(estimate/)).toBeVisible();
-    await expect(body.getByText('Careful: Spanish un camping means a campsite.')).toBeVisible();
+    // The same sentence also labels the summary, so check the main-point explanation specifically.
+    await expect(body.getByRole('region', { name: 'Main points' }).getByText('Careful: Spanish un camping means a campsite.')).toBeVisible();
     await expect(body.getByText('A better way to say it')).toHaveCount(0);
     // Capitals are only a closing note, never a main point.
     await expect(body.getByText('Remember capital letters for I, names and the start of sentences.')).toBeVisible();
