@@ -175,8 +175,22 @@ test('the dashboard keeps earlier opened weeks after the current week moves on',
     await page.getByRole('button', { name: /Sign in/i }).click();
     await page.waitForURL(/\/dashboard|\/labs/, { timeout: 60_000 });
 
-    // Visiting the dashboard runs the unchanged advance rule.
+    // Week 1 is the current week here, so its own progress is the number every
+    // later comparison must reproduce. Captured rather than hard-coded: this
+    // test is about the number surviving the advance, not about how many tasks
+    // the seeded rows happen to satisfy.
     await page.goto('/dashboard');
+    const weekOneBar = page.getByRole('progressbar', { name: "This week's task progress" });
+    await expect(weekOneBar).toBeVisible();
+    const weekOneDone = Number(await weekOneBar.getAttribute('aria-valuenow'));
+    expect(weekOneDone, 'the seeded Week 1 work must be visible before the advance').toBeGreaterThan(0);
+    const weekOneLine = `${weekOneDone} of 6${weekOneDone === 6 ? ' ✓' : ''}`;
+    await expect(page.getByText(`${weekOneDone} of 6 tasks done`)).toBeVisible();
+    // Only one week has opened, so there is no history list yet.
+    await expect(page.getByTestId('dashboard-opened-weeks')).toHaveCount(0);
+
+    // Visiting the dashboard runs the unchanged advance rule; nothing here
+    // writes `profiles.current_week` by hand.
     await expect.poll(async () => {
       const { data } = await admin.from('profiles').select('current_week').eq('id', user.id).single();
       return data?.current_week;
@@ -186,8 +200,8 @@ test('the dashboard keeps earlier opened weeks after the current week moves on',
     await expect(page.getByText(/^Week 2:/)).toBeVisible();
     const history = page.getByTestId('dashboard-opened-weeks');
     await expect(history).toBeVisible();
-    // Week 1's finished progress is still shown, with the ✓, after the move.
-    await expect(page.getByTestId('dashboard-week-1-progress')).toHaveText('6 of 6 ✓');
+    // Week 1's progress is still shown, unchanged, after the move.
+    await expect(page.getByTestId('dashboard-week-1-progress')).toHaveText(weekOneLine);
     await expect(page.getByTestId('dashboard-week-2-progress')).toHaveText('0 of 6');
     // Week 3 has not opened; it is not offered anywhere on the page.
     await expect(page.getByRole('link', { name: /^Week 3\b/ })).toHaveCount(0);
@@ -198,7 +212,7 @@ test('the dashboard keeps earlier opened weeks after the current week moves on',
     await history.getByRole('link', { name: /Week 1/ }).click();
     await expect(page).toHaveURL(/\/dashboard\?week=1$/);
     await expect(page.getByText(/^Week 1:/)).toBeVisible();
-    await expect(page.getByText('6 of 6 tasks done')).toBeVisible();
+    await expect(page.getByText(`${weekOneDone} of 6 tasks done`)).toBeVisible();
     await expect(page.getByRole('link', { name: 'Continue Week 1' })).toHaveAttribute('href', '/week/1');
 
     // A week that has not opened yet falls back to the current week instead of
