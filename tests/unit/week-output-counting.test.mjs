@@ -6,6 +6,7 @@ import ts from 'typescript';
 import { validSupportNotes } from '../../lib/curriculum/speaking-support.mjs';
 import { cueChecklistFromEvidence, fluencyFromWhisper, soundTips } from '../../lib/b1b2/speaking-feedback.mjs';
 import * as speakingPart3 from '../../lib/b1b2/speaking-part3.mjs';
+import { submissionSaveTarget } from '../../lib/b1b2/writing-save-target.mjs';
 
 const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
 const details = JSON.parse(read('supabase-b1-b2/content/curriculum/weeks-01-04-details.json'));
@@ -169,6 +170,7 @@ function setup({ noAdmin = false, failWrite = false, throwWrite = false, failRef
     '@/lib/b1b2/speaking-evaluation': { evaluateSpeakingTranscript: async () => ({ validated, structure: null, cuePoints: [], cacheHit: true, promptTokens: 0, completionTokens: 0 }) },
     '@/lib/b1b2/speaking-feedback.mjs': { cueChecklistFromEvidence, fluencyFromWhisper, soundTips },
     '@/lib/b1b2/speaking-part3.mjs': speakingPart3,
+    '@/lib/b1b2/writing-save-target.mjs': { submissionSaveTarget },
     '@/lib/b1b2/observability': { logAiRequest: async () => {} },
     '@/lib/b1b2/provider-failure-response': { providerFailureResponse: async ({ error }) => { throw error; } },
     // The routes read this week's grammar so a new Review card can lead with it;

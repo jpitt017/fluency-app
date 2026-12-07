@@ -307,6 +307,8 @@ export default function WritingLab({
           prompt: `${activePrompt}${target?.targetGrammar?.length ? ` Target grammar: ${target.targetGrammar.join(', ')}.` : ''}`,
           targetKeywords: activeKeywords,
           weekNumber: lessonContext?.weekNumber,
+          // A free Labs draft has no week; say so, so the server keeps it as a Labs row.
+          ...(lessonContext?.weekNumber ? {} : { source: 'labs' }),
           ...(revisedFrom ? { revisedFrom } : {}),
         }),
       });

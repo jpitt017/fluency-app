@@ -97,9 +97,15 @@ test('the acceptance wording exists in the draft indicator', () => {
 
 test('the writing route always saves, not only when an old-course task id is sent', () => {
   const route = read('src/app/api/writing/correct/route.ts');
-  assert.match(route, /if \(taskId \|\| syllabusWeek\)/, 'a week alone is enough to save');
-  assert.match(route, /week_number: syllabusWeek/);
+  // The save rule lives in one pure helper (unit-tested in writing-save-target.test.mjs).
+  assert.match(route, /submissionSaveTarget\(\{ taskId, syllabusWeek, source: body\.source \}\)/, 'the route asks the helper');
+  assert.match(route, /if \(saveTarget\.save\)/);
+  assert.match(route, /\.\.\.saveTarget\.columns/);
   assert.match(route, /savingFailed/, 'a failed save is reported, never hidden');
+  const helper = read('lib/b1b2/writing-save-target.mjs');
+  assert.match(helper, /if \(!taskId && !syllabusWeek && !freeLabs\) return \{ save: false \}/);
+  assert.match(helper, /columns\.week_number = syllabusWeek/, 'a week alone is enough to save');
+  assert.match(helper, /columns\.source = 'labs'/, 'a free Labs draft is kept as a Labs row');
 });
 
 test('Labs speaking is saved without an old-course task id', () => {
