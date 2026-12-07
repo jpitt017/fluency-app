@@ -208,9 +208,15 @@ test('teacher comments on writing and a Part 3 turn, and the learner sees them',
     await expect(badge).toBeVisible();
     await expect(badge).toContainText('2');
 
+    // Week 4 has a comment on the writing and on the Part 3 turn, so the card
+    // appears once per task region: assert each one where it belongs.
     await page.goto('/week/4');
-    await expect(page.getByTestId('teacher-feedback')).toContainText('Teacher feedback from E2E Teacher');
-    await expect(page.getByTestId('teacher-feedback')).toContainText(LONG_COMMENT);
+    const speakingFeedback = page.getByRole('region', { name: 'Speaking practice' }).getByTestId('teacher-feedback');
+    await expect(speakingFeedback).toContainText('Teacher feedback from E2E Teacher');
+    await expect(speakingFeedback).toContainText(LONG_COMMENT);
+    const writingFeedback = page.getByRole('region', { name: 'Writing practice' }).getByTestId('teacher-feedback');
+    await expect(writingFeedback).toContainText('Teacher feedback from E2E Teacher');
+    await expect(writingFeedback).toContainText(CHUNK);
 
     await page.goto('/portfolio');
     const portfolioFeedback = page.getByTestId('portfolio-teacher-feedback');

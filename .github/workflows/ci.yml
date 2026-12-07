@@ -669,12 +669,17 @@ jobs:
           psql "$db" -v ON_ERROR_STOP=1 -q -f supabase-b1-b2/migrations/0059_week_sentence_writing_support.sql
           psql "$db" -v ON_ERROR_STOP=1 -f tests/database/week-sentence-practice.sql
           psql "$db" -v ON_ERROR_STOP=1 -f tests/database/delete-learning-data.sql
-          # 0100 is additive and replay-safe: re-applying it must be a no-op,
-          # and its own acceptance test must still pass afterwards.
-          psql "$db" -v ON_ERROR_STOP=1 -q -f supabase-b1-b2/migrations/0100_speaking_part3_turns.sql
+          # 0100's acceptance test still passes on this database, but 0100 is
+          # not re-applied here any more. Like 0041, 0100-after-0101 is not a
+          # state that can occur: 0100 writes delete_my_learning_data() out in
+          # full, so re-applying it would drop 0101's teacher_feedback delete and
+          # its own coverage postcondition would then fail — correctly. The real
+          # order is 0100 then 0101, which the full replay above exercises. What
+          # this block is for (a replay-safe additive migration) is proved by
+          # re-applying 0101 itself.
           psql "$db" -v ON_ERROR_STOP=1 -f tests/database/speaking-part3-turns-0100.sql
-          # 0101 is replay-safe too: re-applying it must be a no-op (the table,
-          # the profile column and the indexes are "if not exists"; the
+          # 0101 is additive and replay-safe: re-applying it must be a no-op (the
+          # table, the profile column and the indexes are "if not exists"; the
           # functions are replaced in full) and its acceptance test still pass.
           psql "$db" -v ON_ERROR_STOP=1 -q -f supabase-b1-b2/migrations/0101_teacher_feedback.sql
           psql "$db" -v ON_ERROR_STOP=1 -f tests/database/teacher-feedback-0101.sql
