@@ -117,6 +117,41 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'We could not save your answer. Please try again.' }, { status: 503 });
   }
 
+  const completionFailure = 'Your answer was saved, but task completion could not be saved. Check this answer again to retry.';
+  const completionAdmin = admin;
+  const completionUserId = user.id;
+  const completionQuestions = weekQuestions;
+  async function saveCompletionIfReady(): Promise<boolean> {
+    try {
+      const { data: savedAnswers, error: readError } = await completionAdmin.from('week_input_answers')
+        .select('item_id, correct, created_at, updated_at').eq('user_id', completionUserId).eq('week_number', weekNumber).eq('skill', skill);
+      if (readError || !Array.isArray(savedAnswers)) {
+        console.error('[input] Could not verify saved answers for completion:', readError ?? 'invalid result');
+        return false;
+      }
+      const typedIds = new Set(completionQuestions.filter((question) => question.options.length === 0).map((question) => question.id));
+      const savedIds = new Set(savedAnswers
+        .filter((row: { item_id: string; correct?: boolean; created_at?: string; updated_at?: string }) => (
+          isFinalInputAttempt(row, typedIds.has(row.item_id))
+        ))
+        .map((row: { item_id: string }) => row.item_id));
+      if (completionQuestions.every((question) => savedIds.has(question.id))) {
+        const { error } = await completionAdmin.from('week_input_submissions').upsert(
+          { user_id: completionUserId, week_number: weekNumber, skill },
+          { onConflict: 'user_id,week_number,skill', ignoreDuplicates: true },
+        );
+        if (error) {
+          console.error('[input] Could not save task completion:', error);
+          return false;
+        }
+      }
+      return true;
+    } catch (error) {
+      console.error('[input] Could not save task completion:', error);
+      return false;
+    }
+  }
+
   let previous: AttemptRow | null = null;
   try {
     const { data, error: readError } = await admin.from('week_input_answers')
@@ -125,9 +160,16 @@ export async function POST(request: Request) {
       .eq('week_number', weekNumber)
       .eq('skill', skill)
       .eq('item_id', item.id);
-    if (!readError && Array.isArray(data) && data.length) previous = data[0] as AttemptRow;
-  } catch {
-    // A read failure must not block saving this check; treat it as try one.
+    if (readError || !Array.isArray(data)) {
+      console.error('[input] Could not read the previous answer:', readError ?? 'invalid result');
+      return NextResponse.json({ error: 'We could not save your answer. Please try again.' }, { status: 503 });
+    }
+    if (data.length) previous = data[0] as AttemptRow;
+  } catch (error) {
+    // Treating an unavailable history as try one could overwrite a final
+    // answer or expose feedback on the wrong try. Fail closed instead.
+    console.error('[input] Could not read the previous answer:', error);
+    return NextResponse.json({ error: 'We could not save your answer. Please try again.' }, { status: 503 });
   }
 
   const typed = item.options.length === 0;
@@ -145,6 +187,9 @@ export async function POST(request: Request) {
   // but they must not block the second check this rule is meant to allow.
   const previousHasClock = Boolean(previous?.created_at && previous?.updated_at);
   if (previous && (!typed || previous.correct === true || (previousHasClock && previousFinal))) {
+    // The answer may have been saved even though its completion marker failed.
+    // Retry that idempotent write before returning the existing final feedback.
+    if (!(await saveCompletionIfReady())) return NextResponse.json({ error: completionFailure }, { status: 503 });
     const savedAnswer = typeof previous.answer === 'string' ? previous.answer : '';
     let savedMarked: { correct: boolean; nearly?: boolean; reason: string | null };
     try {
@@ -196,37 +241,10 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'We could not save your answer. Please try again.' }, { status: 503 });
     }
 
-    // Complete the task as soon as the final checked answer is persisted. This
-    // avoids leaving all ten listening answers saved but no task completion if
-    // the learner misses (or the browser loses) the separate Finish request.
-    const completionFailure = 'Your answer was saved, but task completion could not be saved. Check this answer again to retry.';
-    try {
-      const { data: savedAnswers, error: readError } = await admin.from('week_input_answers')
-        .select('item_id, correct, created_at, updated_at').eq('user_id', user.id).eq('week_number', weekNumber).eq('skill', skill);
-      if (readError) {
-        console.error('[input] Could not verify saved answers for completion:', readError);
-        return NextResponse.json({ error: completionFailure }, { status: 503 });
-      }
-      const typedIds = new Set(weekQuestions
-        .filter((question) => question.options.length === 0)
-        .map((question) => question.id));
-      const savedIds = new Set((savedAnswers ?? [])
-        .filter((row: { item_id: string; correct?: boolean; created_at?: string; updated_at?: string }) => (
-          isFinalInputAttempt(row, typedIds.has(row.item_id))
-        ))
-        .map((row: { item_id: string }) => row.item_id));
-      if (weekQuestions.every((question) => savedIds.has(question.id))) {
-        const { error: completionError } = await admin.from('week_input_submissions').upsert(
-          { user_id: user.id, week_number: weekNumber, skill },
-          { onConflict: 'user_id,week_number,skill', ignoreDuplicates: true },
-        );
-        if (completionError) {
-          console.error('[input] Could not save task completion:', completionError);
-          return NextResponse.json({ error: completionFailure }, { status: 503 });
-        }
-      }
-    } catch (error) {
-      console.error('[input] Could not save task completion:', error);
+    // A first wrong typed check cannot finish the task, so don't report a
+    // completion outage as a failed check and accidentally consume its retry.
+    // Final answers run the idempotent check here and again on a replay.
+    if ((!typed || marked.correct || tries === MAX_TRIES) && !(await saveCompletionIfReady())) {
       return NextResponse.json({ error: completionFailure }, { status: 503 });
     }
   } catch (error) {

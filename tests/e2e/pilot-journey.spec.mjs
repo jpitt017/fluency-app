@@ -2,7 +2,7 @@ import { expect as baseExpect, test } from './helpers/isolated-test.mjs';
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { createClient } from '@supabase/supabase-js';
-import { assertE2ESupabaseApiTarget } from '../../scripts/assert-e2e-supabase-target.mjs';
+import { assertE2ESupabaseApiTarget, E2E_LOCAL_PROJECT_REF } from '../../scripts/assert-e2e-supabase-target.mjs';
 import { acquireTestUser, releaseTestUser } from '../../scripts/lib/e2e-user-pool.mjs';
 import { readDeletionGeneration, hasExplicitUploadGeneration } from '../../lib/b1b2/deletion-generation.mjs';
 import { freshRecordingKeyId } from '../../lib/b1b2/recording-key.mjs';
@@ -207,19 +207,29 @@ async function expectSavedInputTask(section, questions, skill) {
   await expect(section.getByText(`You answered ${questions.length} of ${questions.length}. ${questions.length} were right.`)).toBeVisible();
   const first = questions[0];
   await section.getByRole('tab', { name: `Go to question 1 of ${questions.length}` }).click();
-  const chosen = section.locator(`input[type="radio"][name="${first.id}"][value=${JSON.stringify(resolveOption(first.options, first.key))}]`);
+  const firstPanel = section.getByRole('tabpanel', { name: `Go to question 1 of ${questions.length}` });
+  const chosen = firstPanel.locator(`input[type="radio"][name="${first.id}"][value=${JSON.stringify(resolveOption(first.options, first.key))}]`);
   await expect(chosen).toBeChecked();
   await expect(chosen).toBeDisabled();
-  await expect(section.getByText('Correct.', { exact: true })).toBeVisible();
+  await expect(firstPanel.getByText('Correct.', { exact: true })).toBeVisible();
   const reason = inputReasons.items.find((entry) => entry.week === 1 && entry.skill === skill && entry.id === first.id).reason;
-  await expect(section.getByText(reason, { exact: true })).toBeVisible();
+  await expect(firstPanel.getByText(reason, { exact: true })).toBeVisible();
 
   const last = questions.at(-1);
   await section.getByRole('tab', { name: `Go to question ${questions.length} of ${questions.length}` }).click();
-  const typed = section.getByLabel(`Answer to question ${questions.length}`);
+  const lastPanel = section.getByRole('tabpanel', { name: `Go to question ${questions.length} of ${questions.length}` });
+  const typed = lastPanel.getByLabel(`Answer to question ${questions.length}`);
   await expect(typed).toHaveValue(last.key);
   await expect(typed).toBeDisabled();
-  await expect(section.getByText('Correct.', { exact: true })).toBeVisible();
+  await expect(lastPanel.getByText('Correct.', { exact: true })).toBeVisible();
+}
+
+async function expectLocalListeningFixture(section) {
+  const player = section.getByTestId('listening-trial-player');
+  await expect(player).toBeVisible();
+  const audio = player.locator('audio');
+  await expect.poll(() => audio.evaluate((element) => Number.isFinite(element.duration) ? element.duration : 0))
+    .toBeGreaterThan(0);
 }
 
 async function expectPrivateRedirect(page, href) {
@@ -305,6 +315,7 @@ test('reading and listening restore final wrong choices and a typed first retry'
       await page.reload();
       await openWeekTask(page, `${skill}-practice`);
       const section = page.locator(`#${skill}-practice`);
+      if (skill === 'listening' && target.projectRef === E2E_LOCAL_PROJECT_REF) await expectLocalListeningFixture(section);
       await expect(section.getByText('0 of 1 correct so far.')).toBeVisible();
       await section.getByRole('tab', { name: `Go to question 1 of ${questions.length}` }).click();
       const savedChoice = section.locator(`input[type="radio"][name="${choice.id}"][value=${JSON.stringify(wrong)}]`);
@@ -911,6 +922,7 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
     // 4e. Week 1 Listening (10 questions; 10th answer auto-saves completion and unlocks transcript).
     await openWeekTask(page, 'listening-practice');
     const listening = page.locator('#listening-practice');
+    if (target.projectRef === E2E_LOCAL_PROJECT_REF) await expectLocalListeningFixture(listening);
     await answerInputTask(page, listening, week1Listening);
     await expect(listening.getByText(/10\s+(?:of|\/)\s+10/i).first()).toBeVisible();
 

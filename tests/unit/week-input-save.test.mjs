@@ -44,7 +44,7 @@ function route(path, dependencies, logs) {
   return exports.POST;
 }
 
-function setup({ noAdmin = false, writeError = null, throwWrite = false, readError = null, completionReadError = null, completionWriteError = null, throwCompletionWrite = false, trial = null } = {}) {
+function setup({ noAdmin = false, writeError = null, throwWrite = false, readError = null, previousReadError = null, throwPreviousRead = false, completionReadError = null, completionWriteError = null, throwCompletionWrite = false, trial = null } = {}) {
   const attempts = [];
   const completions = [];
   const logs = [];
@@ -77,7 +77,11 @@ function setup({ noAdmin = false, writeError = null, throwWrite = false, readErr
         then(resolve, reject) {
           const rows = table === 'week_input_answers' ? attempts : [];
           const filtered = rows.filter((row) => Object.entries(filters).every(([key, value]) => row[key] === value));
-          const error = table === 'week_input_answers' ? completionReadError : null;
+          const previousLookup = Object.hasOwn(filters, 'item_id');
+          if (table === 'week_input_answers' && previousLookup && throwPreviousRead) {
+            return Promise.reject(new Error('private previous-answer read exception')).then(resolve, reject);
+          }
+          const error = table === 'week_input_answers' ? (previousLookup ? previousReadError : completionReadError) : null;
           return Promise.resolve({ data: filtered, error }).then(resolve, reject);
         },
         async upsert(row, options = {}) {
@@ -110,6 +114,7 @@ function setup({ noAdmin = false, writeError = null, throwWrite = false, readErr
   };
   return {
     attempts, completions, logs,
+    recoverCompletion: () => { completionReadError = null; completionWriteError = null; throwCompletionWrite = false; },
     refreshes: () => refreshes,
     mark: route('src/app/api/week/input/mark/route.ts', dependencies, logs),
     finish: route('src/app/api/week/input/route.ts', dependencies, logs),
@@ -185,6 +190,68 @@ test('a completed input answer reports completion read or write failures so the 
   }
 });
 
+test('replaying a final answer retries a failed completion without replacing the saved answer', async () => {
+  for (const config of [
+    { completionReadError: { message: 'private completion read failure' } },
+    { completionWriteError: 'private completion write failure' },
+    { throwCompletionWrite: true },
+  ]) {
+    const fixture = setup(config);
+    const final = questions.reading.at(-1);
+    for (const question of questions.reading.slice(0, -1)) {
+      fixture.attempts.push({ user_id: 'learner-1', week_number: 1, skill: 'reading', item_id: question.id });
+    }
+    const payload = { week: 1, skill: 'reading', id: final.id, answer: final.key };
+    assert.equal((await fixture.mark(request(payload))).status, 503);
+    assert.equal(fixture.attempts.at(-1).answer, final.key);
+    assert.equal((await fixture.mark(request({ ...payload, answer: 'different answer' }))).status, 503);
+    assert.equal(fixture.attempts.at(-1).answer, final.key, 'a failed replay must not overwrite a final answer');
+    assert.equal(fixture.completions.length, 0);
+
+    fixture.recoverCompletion();
+    const retry = await fixture.mark(request({ ...payload, answer: 'different answer' }));
+    assert.equal(retry.status, 200);
+    assert.equal(retry.body.answer, final.key);
+    assert.equal(retry.body.correct, true);
+    assert.equal(fixture.completions.length, 1, 'the recovered completion is saved');
+    assert.equal((await fixture.mark(request(payload))).status, 200);
+    assert.equal(fixture.completions.length, 1, 'completion replays are idempotent');
+  }
+});
+
+test('a first wrong typed check stays a retry even when completion reads are unavailable', async () => {
+  const fixture = setup({ completionReadError: { message: 'private completion read failure' } });
+  const question = questions.reading.at(-1);
+  const first = await fixture.mark(request({ week: 1, skill: 'reading', id: question.id, answer: 'wrong answer' }));
+  assert.equal(first.status, 200);
+  assert.equal(first.body.retry, true);
+  assert.equal(first.body.reason, null);
+  assert.equal(first.body.correctAnswer, null);
+  assert.equal(fixture.attempts.length, 1);
+  assert.equal(fixture.completions.length, 0);
+});
+
+test('a previous-answer read failure cannot overwrite a final choice or claim feedback', async () => {
+  for (const config of [
+    { previousReadError: { message: 'private previous-answer failure' } },
+    { throwPreviousRead: true },
+  ]) {
+    const fixture = setup(config);
+    const question = questions.reading[0];
+    const original = { user_id: 'learner-1', week_number: 1, skill: 'reading', item_id: question.id,
+      answer: question.options[0], correct: true };
+    fixture.attempts.push(original);
+    const result = await fixture.mark(request({ week: 1, skill: 'reading', id: question.id, answer: question.options[1] }));
+    assert.equal(result.status, 503);
+    assert.equal(result.body.error, 'We could not save your answer. Please try again.');
+    assert.equal(fixture.attempts.length, 1);
+    assert.deepEqual(fixture.attempts[0], original);
+    assert.equal(fixture.completions.length, 0);
+    assert.ok(fixture.logs.length > 0);
+    assert.doesNotMatch(JSON.stringify(result.body), /private|database/i);
+  }
+});
+
 test('bundled reading question IDs are accepted by Check and Finish, not legacy seeded IDs', async () => {
   // This is the exact safe projection rendered by the learner page. The mark
   // route and completion route both use the bundled details file, not the
@@ -198,7 +265,8 @@ test('bundled reading question IDs are accepted by Check and Finish, not legacy 
   assert.equal(fixture.completions.length, 0);
 
   for (const question of questions.reading) {
-    const answer = question.options[0] ?? 'My answer';
+    // A typed gap only finishes on a correct first check or a second check.
+    const answer = question.options[0] ?? question.key;
     const result = await fixture.mark(request({ week: 1, skill: 'reading', id: question.id, answer }));
     assert.equal(result.status, 200, question.id);
   }
