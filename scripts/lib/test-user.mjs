@@ -79,6 +79,7 @@ export const USER_TABLES = [
   'issue_report_attempts',
   'writing_submissions',
   'writing_drafts',
+  'speaking_part3_turns',
   'xp_events',
 ];
 
@@ -90,6 +91,7 @@ const STORAGE_PATH_SOURCES = [
   { table: 'speaking_attempts', bucket: 'speaking-recordings', columns: ['audio_path'] },
   { table: 'week_speaking_attempts', bucket: 'speaking-recordings', columns: ['first_recording_path', 'second_recording_path'] },
   { table: 'week_speaking_takes', bucket: 'speaking-recordings', columns: ['recording_path'] },
+  { table: 'speaking_part3_turns', bucket: 'speaking-recordings', columns: ['recording_path'] },
 ];
 
 /** Tables/columns that legitimately do not exist on older schemas (rollout pairs). */

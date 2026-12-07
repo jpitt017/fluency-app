@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { ACTION_BUTTON_CLASS } from '@/lib/curriculum/week-tasks.mjs';
 import SpeakingModelPlayer from './SpeakingModelPlayer';
 import SpeakingFeedbackDetails, { RecordButton } from './SpeakingFeedbackDetails';
-import { OptionalPart1Questions, OptionalPart3And4 } from './WeekSpeakingParts';
+import { OptionalPart1Questions, SpeakingPart3And4 } from './WeekSpeakingParts';
 import WeekSpeakingRecordings, { type WeekSpeakingRecordingLink } from './WeekSpeakingRecordings';
 import { phrasesUsed, splitHighlightedText } from '@/lib/curriculum/speaking-support.mjs';
 import type { SpeakingParts } from '@/lib/curriculum/details';
@@ -302,7 +302,7 @@ export default function WeekSpeakingSupport(props: Props) {
     >
       <div>
         <p className="text-xs font-bold uppercase tracking-wider text-indigo-700">
-          Week {week} · speaking (4 parts · only the long turn is required to finish the week)
+          Week {week} · speaking (4 parts · the long turn and Part 3 are required)
         </p>
         <h2 id="week-speaking-title" tabIndex={-1} className="mt-1 text-xl font-semibold">
           Plan, record and compare
@@ -574,7 +574,7 @@ export default function WeekSpeakingSupport(props: Props) {
       </div>
 
       {speakingParts && (
-        <OptionalPart3And4
+        <SpeakingPart3And4
           week={week}
           parts={speakingParts}
           usefulPhrases={usefulPhrases}

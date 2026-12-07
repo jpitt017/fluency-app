@@ -6,6 +6,7 @@ import { createRequire } from 'node:module';
 import ts from 'typescript';
 import * as epoch from '../../lib/b1b2/deletion-epoch.mjs';
 import { readDeletionGeneration, requireUploadEpochForFencedRequest } from '../../lib/b1b2/deletion-generation.mjs';
+import * as speakingPart3 from '../../lib/b1b2/speaking-part3.mjs';
 
 const require = createRequire(import.meta.url);
 const { NextRequest, NextResponse } = require('next/server');
@@ -175,6 +176,7 @@ test('transient speaking endpoints reject old tabs before reading audio or charg
     '@/lib/curriculum/week-speaking-support': {},
     '@/lib/curriculum/week-models': {},
     '@/lib/b1b2/prompt-guard': { sanitizeLearnerText: () => ({ text: '' }) },
+    '@/lib/b1b2/speaking-part3.mjs': speakingPart3,
   };
   const evaluate = loadTs('src/app/api/speaking/evaluate/route.ts', modules, { process: { env: {} } }).POST;
   const transcribe = loadTs('src/app/api/speaking/transcribe/route.ts', modules, { process: { env: {} } }).POST;

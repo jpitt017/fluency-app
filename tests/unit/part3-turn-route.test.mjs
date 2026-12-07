@@ -1,0 +1,246 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
+import { randomUUID } from 'node:crypto';
+import ts from 'typescript';
+import * as deletionGeneration from '../../lib/b1b2/deletion-generation.mjs';
+import { freshRecordingKeyId } from '../../lib/b1b2/recording-key.mjs';
+import * as part3 from '../../lib/b1b2/speaking-part3.mjs';
+import { buildPartnerSystemPrompt } from '../../lib/b1b2/partner-prompt.mjs';
+import { safeChatReply } from '../../lib/b1b2/chat-language.mjs';
+import { validDiscussAndDecide } from '../../lib/curriculum/discuss-decide.mjs';
+
+const USER = '11111111-1111-4111-8111-111111111111';
+const GEN = '44444444-4444-4444-8444-444444444444';
+// The fake allocator issues this UUIDv8 on the first allocate_recording_key call.
+const TURN = 'f0000000-0000-8000-8000-000000000001';
+
+function load(path, modules) {
+  const source = readFileSync(path, 'utf8');
+  const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true } }).outputText;
+  const exports = {};
+  runInNewContext(compiled, {
+    exports, require: (name) => { if (!(name in modules)) throw new Error(`Unexpected dependency ${name}`); return modules[name]; },
+    process: { env: { GROQ_API_KEY: 'fake-key' } }, crypto: { randomUUID }, File, Blob, Date, Headers, console: { error() {} },
+  });
+  return exports.POST;
+}
+
+/** Exercise the real turn route with an isolated in-memory RPC/storage/provider. */
+function fixture(options = {}) {
+  const turns = new Map();
+  const objects = new Map();
+  const events = [];
+  let allocated = 0;
+  const serverClient = {
+    auth: { getUser: async () => ({ data: { user: options.user === null ? null : { id: USER } }, error: null }) },
+  };
+  const admin = {
+    async rpc(name, args) {
+      events.push([name, args]);
+      if (name === 'allocate_recording_key') {
+        if (options.keyError) return { data: null, error: { message: 'allocator offline' } };
+        return { data: `f0000000-0000-8000-8000-${String(++allocated).padStart(12, '0')}`, error: null };
+      }
+      if (name === 'reserve_speaking_part3_turn') {
+        if (options.reserveError) return { data: null, error: { message: 'limit reached' } };
+        const path = `${args.p_user_id}/part3/${args.p_week_number}/${args.p_turn_id}.${args.p_extension}`;
+        const row = { id: args.p_turn_id, user_id: args.p_user_id, week_number: args.p_week_number,
+          turn_index: turns.size + 1, recording_path: path, extension: args.p_extension, status: 'uploading' };
+        turns.set(args.p_turn_id, row);
+        return { data: { turnId: args.p_turn_id, weekNumber: args.p_week_number, turnIndex: row.turn_index, path }, error: null };
+      }
+      if (name === 'finish_speaking_part3_upload') {
+        const row = turns.get(args.p_turn_id);
+        if (!row || row.user_id !== args.p_user_id || row.status !== 'uploading') return { data: false, error: null };
+        row.status = args.p_success ? 'ready' : 'failed';
+        if (args.p_success) { row.transcript = args.p_transcript; row.reply = args.p_reply; }
+        return { data: true, error: null };
+      }
+      throw new Error(`Unexpected RPC ${name}`);
+    },
+    storage: { from(bucket) {
+      assert.equal(bucket, 'speaking-recordings');
+      return {
+        async upload(path, file, opts) {
+          events.push(['upload', path, opts]);
+          if (options.uploadError) return { error: { message: 'lost acknowledgement', status: 500 } };
+          objects.set(path, file);
+          return { error: null };
+        },
+        async remove(paths) { events.push(['remove', ...paths]); for (const path of paths) objects.delete(path); return { error: null }; },
+      };
+    } },
+    from(table) {
+      assert.equal(table, 'profiles');
+      return { select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { data_deletion_generation: GEN, data_deletion_completed_at: null }, error: null }) }) }) };
+    },
+  };
+  class FakeGroq {
+    audio = { transcriptions: { create: async (params) => {
+      events.push(['whisper', params.model, params.response_format]);
+      if (options.providerError) throw new Error('private provider detail');
+      return { text: options.transcript ?? 'I think the first option is best because it is cheap.', segments: [{ start: 0, end: 2 }] };
+    } } };
+    chat = { completions: { create: async (params) => {
+      events.push(['chat', params.model, params.messages[0].content.includes('Discuss-and-decide task:')]);
+      return { choices: [{ message: { content: options.reply ?? 'What about the second option? It is faster.' } }], usage: { prompt_tokens: 10, completion_tokens: 5 } };
+    } } };
+  }
+  const modules = {
+    'next/server': { NextRequest: class {}, NextResponse: { json: (body, init = {}) => ({ body, status: init.status ?? 200, headers: init.headers ?? {} }) } },
+    'groq-sdk': FakeGroq,
+    '@/utils/supabase/server': { createServerSupabase: async () => serverClient },
+    '@/utils/supabase/admin': { createAdminSupabase: () => admin },
+    '@/lib/b1b2/deletion-generation.mjs': deletionGeneration,
+    '@/lib/b1b2/recording-key.mjs': { freshRecordingKeyId },
+    '@/lib/b1b2/speaking-part3.mjs': part3,
+    '@/lib/b1b2/partner-prompt.mjs': { buildPartnerSystemPrompt },
+    '@/lib/b1b2/chat-language.mjs': { safeChatReply },
+    '@/lib/b1b2/prompt-guard': {
+      sanitizeLearnerText: (value, max) => ({ text: String(value ?? '').trim().slice(0, max) }),
+      wrapLearnerSubmission: (text) => `<learner_submission>${text}</learner_submission>`,
+    },
+    '@/lib/b1b2/ai-guard': { enforceAiUsage: async (_client, endpoint, units) => {
+      events.push(['guard', endpoint, units]);
+      return options.denyQuota
+        ? { allowed: false, response: { status: 429, body: { error: 'Daily limit reached.' } } }
+        : { allowed: true, userId: USER, headers: { 'X-AI-Units-Charged': String(units) } };
+    } },
+    '@/lib/b1b2/observability': { logAiRequest: async () => {} },
+    '@/lib/b1b2/provider-failure-response': { providerFailureResponse: async () => ({ status: 503, errorMessage: 'redacted', response: { status: 503, body: { error: 'Please try again.' } } }) },
+    '@/lib/curriculum/current-week': { currentLearnerWeek: async () => 9 },
+    '@/lib/curriculum/discuss-decide.mjs': { validDiscussAndDecide },
+  };
+  return { turns, objects, events, POST: load('src/app/api/speaking/part3/turn/route.ts', modules) };
+}
+
+function turnRequest(extras = {}) {
+  const values = new Map([
+    ['audio', new File(['not real audio'], 'turn.webm', { type: 'audio/webm' })],
+    ['weekNumber', extras.weekNumber ?? '7'],
+    ['messages', JSON.stringify(extras.messages ?? [{ role: 'assistant', content: 'Which option first?' }])],
+    ['discuss', JSON.stringify(extras.discuss ?? {
+      topic: 'Week 7: Media habits',
+      options: ['one', 'two', 'three', 'four', 'five'],
+      decisionTask: 'Agree on the best way to spend free time.',
+    })],
+    ['targetPhrase', ''],
+  ]);
+  if (extras.noAudio) values.delete('audio');
+  return {
+    headers: new Headers({
+      'x-fluency-data-owner': USER,
+      'x-fluency-data-generation': GEN,
+      'x-fluency-upload-epoch-explicit': '1',
+    }),
+    formData: async () => ({ get: (key) => values.get(key) ?? null }),
+  };
+}
+
+test('a spoken turn is reserved, transcribed, answered, uploaded and finalised in order', async () => {
+  const { POST, events, turns, objects } = fixture();
+  const res = await POST(turnRequest());
+  assert.equal(res.status, 200);
+  assert.equal(res.body.turnId, TURN);
+  assert.equal(res.body.href, `/api/speaking/part3/recording/${TURN}`);
+  assert.equal(res.body.transcript, 'I think the first option is best because it is cheap.');
+  assert.equal(res.body.reply, 'What about the second option? It is faster.');
+  assert.equal(res.body.turnIndex, 1);
+  assert.ok(!JSON.stringify(res.body).includes(`${USER}/part3/`), 'the browser never receives the Storage key');
+  assert.ok(!JSON.stringify(res.body).includes('.webm'), 'no file extension leaks into the response');
+
+  const order = events.map((e) => e[0]);
+  const guardAt = order.indexOf('guard');
+  const reserveAt = order.indexOf('reserve_speaking_part3_turn');
+  const whisperAt = order.indexOf('whisper');
+  const chatAt = order.indexOf('chat');
+  const uploadAt = order.indexOf('upload');
+  const finishAt = order.findIndex((n) => n === 'finish_speaking_part3_upload');
+  assert.ok(guardAt >= 0 && guardAt < reserveAt, 'quota guard precedes the reservation');
+  assert.deepEqual(events[guardAt].slice(1), ['/api/speaking/evaluate', 3], 'one atomic charge: 2 whisper + 1 reply');
+  assert.ok(reserveAt < whisperAt && whisperAt < chatAt && chatAt < uploadAt && uploadAt < finishAt);
+
+  const reserve = events[reserveAt][1];
+  assert.deepEqual({ p_user_id: reserve.p_user_id, p_week_number: reserve.p_week_number, p_turn_id: reserve.p_turn_id, p_extension: reserve.p_extension },
+    { p_user_id: USER, p_week_number: 7, p_turn_id: TURN, p_extension: 'webm' });
+  const upload = events[uploadAt];
+  assert.equal(upload[1], `${USER}/part3/7/${TURN}.webm`);
+  assert.equal(upload[2].contentType, 'audio/webm');
+  assert.equal(upload[2].upsert, false);
+  assert.equal(upload[2].metadata.data_deletion_generation, GEN);
+  assert.equal(upload[2].metadata.data_deletion_client, 'v1');
+  const finish = events[finishAt][1];
+  assert.equal(finish.p_success, true);
+  assert.equal(finish.p_transcript, res.body.transcript);
+  assert.equal(finish.p_reply, res.body.reply);
+  assert.equal(turns.get(TURN).status, 'ready');
+  assert.ok(objects.has(`${USER}/part3/7/${TURN}.webm`));
+  assert.match(res.headers['cache-control'], /no-store/);
+  assert.equal(res.headers['X-AI-Units-Charged'], '3');
+});
+
+test('the partner prompt carries the sanitized discuss-and-decide block', async () => {
+  const { POST, events } = fixture();
+  await POST(turnRequest());
+  const chat = events.find((e) => e[0] === 'chat');
+  assert.equal(chat[2], true, 'the system prompt has the discuss block');
+});
+
+test('signed-out, missing audio and denied quota never reserve a key', async () => {
+  const signedOut = fixture({ user: null });
+  const unauth = await signedOut.POST(turnRequest());
+  assert.equal(unauth.status, 401);
+  assert.equal(signedOut.events.filter((e) => e[0] === 'reserve_speaking_part3_turn').length, 0);
+
+  const noAudio = fixture();
+  const missing = await noAudio.POST(turnRequest({ noAudio: true }));
+  assert.equal(missing.status, 400);
+  assert.equal(noAudio.events.some((e) => e[0] === 'reserve_speaking_part3_turn'), false);
+
+  const denied = fixture({ denyQuota: true });
+  const limited = await denied.POST(turnRequest());
+  assert.equal(limited.status, 429);
+  assert.equal(limited.body.error, 'Daily limit reached.');
+  assert.equal(denied.events.some((e) => e[0] === 'reserve_speaking_part3_turn'), false, 'no key is allocated when quota is denied');
+  assert.equal(denied.events.some((e) => e[0] === 'upload'), false);
+});
+
+test('a failed reservation is a 409 and allocates nothing further', async () => {
+  const { POST, events } = fixture({ reserveError: true });
+  const res = await POST(turnRequest());
+  assert.equal(res.status, 409);
+  assert.equal(events.some((e) => e[0] === 'upload'), false);
+});
+
+test('an upload failure closes the reservation and removes the key', async () => {
+  const { POST, events, turns, objects } = fixture({ uploadError: true });
+  const res = await POST(turnRequest());
+  assert.equal(res.status, 503);
+  const finish = events.filter((e) => e[0] === 'finish_speaking_part3_upload').map((e) => e[1]);
+  assert.deepEqual(finish.map((f) => f.p_success), [false], 'the finally block closes the reservation as failed');
+  assert.equal(turns.get(TURN).status, 'failed');
+  assert.equal(objects.has(`${USER}/part3/7/${TURN}.webm`), false);
+  assert.ok(events.some((e) => e[0] === 'remove' && e[1] === `${USER}/part3/7/${TURN}.webm`));
+});
+
+test('undetected speech is a 400 and still closes the reservation', async () => {
+  const { POST, events, turns } = fixture({ transcript: '' });
+  const res = await POST(turnRequest());
+  assert.equal(res.status, 400);
+  assert.match(res.body.error, /Could not detect any speech/);
+  assert.equal(events.some((e) => e[0] === 'upload'), false, 'nothing is stored when there is no speech');
+  const finish = events.filter((e) => e[0] === 'finish_speaking_part3_upload').map((e) => e[1]);
+  assert.deepEqual(finish.map((f) => f.p_success), [false]);
+  assert.equal(turns.get(TURN).status, 'failed');
+});
+
+test('an invalid week falls back to the current learner week', async () => {
+  const { POST, events } = fixture();
+  const res = await POST(turnRequest({ weekNumber: '99' }));
+  assert.equal(res.status, 200);
+  assert.equal(res.body.weekNumber, 9);
+  const reserve = events.find((e) => e[0] === 'reserve_speaking_part3_turn')[1];
+  assert.equal(reserve.p_week_number, 9);
+});

@@ -3,12 +3,12 @@ import Groq from 'groq-sdk';
 import { createServerSupabase } from '@/utils/supabase/server';
 import { enforceAiUsage } from '@/lib/b1b2/ai-guard';
 import { currentLearnerWeek } from '@/lib/curriculum/current-week';
-import { languageRules, safeChatReply } from '@/lib/b1b2/chat-language.mjs';
+import { safeChatReply } from '@/lib/b1b2/chat-language.mjs';
+import { buildPartnerSystemPrompt } from '@/lib/b1b2/partner-prompt.mjs';
 import { logAiRequest } from '@/lib/b1b2/observability';
 import { providerFailureResponse } from '@/lib/b1b2/provider-failure-response';
 import {
   sanitizeLearnerText,
-  UNTRUSTED_DATA_SYSTEM_RULE,
   wrapLearnerSubmission,
 } from '@/lib/b1b2/prompt-guard';
 
@@ -83,7 +83,7 @@ export async function POST(req: NextRequest) {
     const body = (await req.json().catch(() => ({}))) as SpeakingChatBody;
     const rawMessages = Array.isArray(body.messages) ? body.messages.slice(-14) : [];
     const discuss = body.discussAndDecide;
-    const discussOptions = Array.isArray(discuss?.options)
+    const discussOptions: string[] = Array.isArray(discuss?.options)
       ? discuss.options
           .map((item) => sanitizeLearnerText(item, 80).text)
           .filter(Boolean)
@@ -132,27 +132,15 @@ export async function POST(req: NextRequest) {
         : null;
     const week = requestedWeek ?? (await currentLearnerWeek());
 
-    const discussBlock =
-      discussOptions.length > 0
-        ? `\nDiscuss-and-decide task:
-- Situation: ${scenario}
-- Five options to discuss: ${discussOptions.join(' · ')}
-- Decision goal: ${discussDecision || 'Agree together on the best choice.'}
-- Act as an equal B1 speaking partner (not an examiner). React directly to the option(s) the learner mentions, weigh another option from the five, and after 2–3 exchanges invite them to agree together on the final choice(s).`
-        : '';
-
-    const systemPrompt = `You are a supportive British English speaking partner helping a CEFR B1 → B2 learner practise natural spoken interaction.
-Learner week: ${week}
-${languageRules(week)}
-Scenario: ${scenario}
-${targetPhrase ? `Target language to encourage naturally: "${targetPhrase}"` : ''}${discussBlock}
-
-${UNTRUSTED_DATA_SYSTEM_RULE}
-
-Guidelines:
-- Keep responses concise (2–3 short sentences, <= 20 words per sentence, B1–B2 words only) so the dialogue feels natural and spoken.
-- Match the learner's week and language level. Do not force target phrases above that level.
-- Gently model accurate grammar in your reply without breaking the conversation flow, and end with an open question or invitation so the learner keeps speaking.`;
+    // The same reviewed prompt the spoken Part 3 turn route uses, so typed
+    // and recorded discussions get an identical partner.
+    const systemPrompt = buildPartnerSystemPrompt({
+      week,
+      scenario,
+      targetPhrase,
+      discussOptions,
+      discussDecision,
+    });
 
     const completion = await groq.chat.completions.create({
       model: MODEL_ID,
