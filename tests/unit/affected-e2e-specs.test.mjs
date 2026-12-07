@@ -131,3 +131,72 @@ test('the deletion fence is selected for deletion-related changes and omitted fo
   assert.equal(deletionFenceRelevant(['src/app/api/account/delete-data/route.ts']), true);
   assert.equal(deletionFenceRelevant(['components/b1b2/ListeningSupport.tsx']), false);
 });
+
+test('pilot-journey.spec.mjs runs on every PR touching any learner page or key learner component, and nightly on main', async () => {
+  const pilotSpec = 'tests/e2e/pilot-journey.spec.mjs';
+  assert.ok(specFiles.includes(pilotSpec), 'pilot-journey.spec.mjs exists');
+
+  const fileCache = new Map();
+  const existsCache = new Map();
+  const selectPilotOnly = (changedFiles) => selectAffectedE2ESpecs({
+    changedFiles,
+    specFiles: [pilotSpec],
+    appFiles,
+    readFile: (file) => {
+      if (!fileCache.has(file)) fileCache.set(file, readFileSync(file, 'utf8'));
+      return fileCache.get(file);
+    },
+    fileExists: (file) => {
+      if (!existsCache.has(file)) existsCache.set(file, existsSync(file) && statSync(file).isFile());
+      return existsCache.get(file);
+    },
+  });
+
+  const learnerPages = [
+    'src/app/page.tsx',
+    'src/app/login/page.tsx',
+    'src/app/onboarding/placement/page.tsx',
+    'src/app/dashboard/page.tsx',
+    'src/app/week/[n]/page.tsx',
+    'src/app/review/page.tsx',
+    'src/app/labs/page.tsx',
+    'src/app/portfolio/page.tsx',
+    'src/app/privacy/page.tsx',
+    'src/app/terms/page.tsx',
+    'src/app/offline/page.tsx',
+    'src/app/pricing/page.tsx',
+  ];
+  for (const pageFile of learnerPages) {
+    const result = selectPilotOnly([pageFile]);
+    assert.equal(result.full, false, `${pageFile} should match ${pilotSpec} directly, not via full-suite fallback`);
+    assert.deepEqual(result.specs, [pilotSpec], `${pageFile} must select ${pilotSpec}`);
+  }
+
+  const learnerComponents = [
+    'components/b1b2/IssueReporter.tsx',
+    'components/b1b2/GrammarPractice.tsx',
+    'components/b1b2/VocabularyPractice.tsx',
+    'components/b1b2/WeekInputTask.tsx',
+    'components/b1b2/WeekSpeakingParts.tsx',
+    'components/b1b2/ParticipleSession.tsx',
+    'components/b1b2/FixMistakesPanel.tsx',
+    'components/b1b2/ErrorReviewStudio.tsx',
+    'components/b1b2/PlacementQuizClient.tsx',
+    'components/labs/WritingLab.tsx',
+    'components/labs/ConversationalSpeakingLab.tsx',
+  ];
+  for (const componentFile of learnerComponents) {
+    const result = selectPilotOnly([componentFile]);
+    assert.equal(result.full, false, `${componentFile} should match ${pilotSpec} directly, not via full-suite fallback`);
+    assert.deepEqual(result.specs, [pilotSpec], `${componentFile} must select ${pilotSpec}`);
+  }
+
+  const { selectE2EScope } = await import('../../scripts/select-e2e-specs.mjs');
+  const nightly = selectE2EScope({ env: { E2E_EVENT_NAME: 'schedule' }, cwd: process.cwd() });
+  assert.equal(nightly.full, true);
+  assert.ok(nightly.specs.includes(pilotSpec));
+
+  const ciWorkflow = readFileSync('.github/workflows/ci.yml', 'utf8');
+  assert.match(ciWorkflow, /^\s*schedule:\s*$/m, 'ci.yml keeps a nightly schedule trigger');
+  assert.match(ciWorkflow, /cron:\s*['"]0 3 \* \* \*['"]/, 'ci.yml runs nightly cron on main');
+});

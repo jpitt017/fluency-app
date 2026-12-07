@@ -6,7 +6,7 @@ const url = process.env.E2E_SUPABASE_URL;
 const key = process.env.E2E_SUPABASE_SERVICE_ROLE_KEY;
 
 test('report button is present on learner and teacher pages', async ({ page }) => {
-  for (const path of ['/week/1', '/labs', '/review', '/dashboard', '/teacher']) {
+  for (const path of ['/week/1', '/labs', '/review', '/dashboard', '/portfolio', '/onboarding/placement', '/teacher']) {
     await page.goto(path);
     await page.getByRole('button', { name: 'Problem? Tell us' }).click();
     await expect(page.getByRole('dialog')).toBeVisible();
@@ -29,6 +29,7 @@ test('learner sends reports with explicit answer consent', async ({ page }) => {
     await page.getByLabel('Password', { exact: true }).fill(user.password);
     await page.getByRole('button', { name: /Sign in/i }).click();
     await page.waitForURL(/\/dashboard|\/labs/);
+    const beforeSendMs = Date.now();
     await page.goto('/week/1?private=do-not-save');
     for (const include of [false, true]) {
       await page.getByRole('button', { name: 'Problem? Tell us' }).click();
@@ -40,13 +41,21 @@ test('learner sends reports with explicit answer consent', async ({ page }) => {
       await expect(dialog.getByText("Thank you! We'll look at this soon.")).toBeVisible();
       await dialog.getByRole('button', { name: 'Close', exact: true }).last().click();
     }
-    const reports = await admin.from('issue_reports').select('message,last_answer,page_url,current_week,app_version').eq('user_id', user.id).order('created_at');
+    const afterSendMs = Date.now();
+    const reports = await admin.from('issue_reports').select('message,last_answer,page_url,current_week,app_version,created_at').eq('user_id', user.id).order('created_at');
     if (reports.error) throw reports.error;
     expect(reports.data).toHaveLength(2);
     expect(reports.data[0].last_answer).toBeNull();
     expect(reports.data[1].last_answer).toBe('An example saved answer for a test.');
     expect(reports.data[0].page_url).not.toContain('private=');
+    expect(new URL(reports.data[0].page_url).pathname).toBe('/week/1');
     expect(reports.data[0].current_week).toBe(1);
+    for (const row of reports.data) {
+      const createdMs = Date.parse(row.created_at);
+      expect(Number.isFinite(createdMs)).toBe(true);
+      expect(createdMs).toBeGreaterThanOrEqual(beforeSendMs - 10_000);
+      expect(createdMs).toBeLessThanOrEqual(afterSendMs + 10_000);
+    }
 
     // Simulate a microphone and verify the UI sends a bounded WAV without study APIs.
     await page.evaluate(() => {
