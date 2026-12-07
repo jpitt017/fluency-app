@@ -136,31 +136,72 @@ test('the real replay player keeps its controls when approved audio is present',
   // the actual player before testing its intersection-driven mini player.
   await expect(full).toBeVisible();
   // Let the accordion's requestAnimationFrame focus/scroll finish before
-  // starting the deliberate scroll that drives IntersectionObserver.
+  // starting the deliberate scroll that drives the mini player.
   await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  const mini = page.getByTestId('listening-mini-player');
   for (const [width, height, expected] of [[375, 667, 'fixed'], [1280, 800, 'static']]) {
     await page.setViewportSize({ width, height });
     const questions = page.locator('#listening-questions');
     await expect(questions).toBeVisible();
+    if (width === 375) {
+      // Put the full player below the viewport, then jump straight over it.
+      // An IntersectionObserver alone sees two non-intersecting positions and
+      // may never notify about that jump.
+      await full.evaluate((el) => window.scrollBy({
+        top: el.getBoundingClientRect().top - window.innerHeight - 32,
+        behavior: 'instant',
+      }));
+      await expect.poll(() => full.evaluate((el) => el.getBoundingClientRect().top)).toBeGreaterThan(height);
+      await expect(mini).toBeHidden();
+      await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    }
     // Scroll the questions to the top so the full player is above the viewport:
     // that is when the small player takes over on a phone.
     await questions.evaluate((el) => el.scrollIntoView({ block: 'start', behavior: 'instant' }));
     if (width === 375) {
       await expect.poll(() => full.evaluate((el) => el.getBoundingClientRect().bottom)).toBeLessThanOrEqual(0);
     }
-    const mini = page.getByTestId('listening-mini-player');
     await expect(mini).toBeVisible();
     await expect(mini.getByRole('button', { name: 'Back 5 seconds' })).toBeVisible();
     await expect(mini.getByRole('button', { name: /Play|Pause/ })).toBeVisible();
     expect(await mini.locator('p').first().textContent()).toMatch(/\d:\d\d \/ \d:\d\d/);
     const wrapper = page.getByTestId('listening-mini-player-wrapper');
     expect(await wrapper.evaluate((el) => getComputedStyle(el).position)).toBe(expected);
-    if (width === 1280) {
-      const questionsBox = await page.locator('#listening-questions').boundingBox();
+    if (width === 375) {
+      await full.scrollIntoViewIfNeeded();
+      await expect(mini).toBeHidden();
+      await questions.evaluate((el) => el.scrollIntoView({ block: 'start', behavior: 'instant' }));
+      await expect(mini).toBeVisible();
+    } else {
+      const questionsBox = await questions.boundingBox();
       const miniBox = await wrapper.boundingBox();
       expect(miniBox.x).toBeGreaterThan(questionsBox.x);
     }
   }
+});
+
+test('phone replay visibility follows scrolling even without observer APIs', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'IntersectionObserver', { value: undefined, configurable: true });
+    Object.defineProperty(window, 'ResizeObserver', { value: undefined, configurable: true });
+  });
+  await page.setViewportSize({ width: 375, height: 667 });
+  await page.goto('/week/1#listening-practice');
+  const full = page.getByTestId('listening-trial-player');
+  if (process.env.E2E_SUPABASE_PROJECT_REF === E2E_LOCAL_PROJECT_REF) {
+    await expect(full).toHaveCount(1);
+  } else {
+    test.skip((await full.count()) === 0, 'The hosted E2E project has no approved trial audio');
+  }
+  await expect(full).toBeVisible();
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  const mini = page.getByTestId('listening-mini-player');
+  await full.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  await expect(mini).toBeHidden();
+  await page.locator('#listening-questions').evaluate((el) => el.scrollIntoView({ block: 'start', behavior: 'instant' }));
+  await expect(mini).toBeVisible();
+  await full.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  await expect(mini).toBeHidden();
 });
 
 test('Check four words is one word at a time at 375 px and 1280 px', async ({ page }) => {
