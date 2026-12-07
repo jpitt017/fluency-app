@@ -111,3 +111,14 @@ test('whole-word substitutions are wrong while genuine inside-word slips still c
     assert.equal(smallSpellingSlip(answer, target), true, `${answer} is a slip for ${target}`);
   }
 });
+
+test('typed recall finality chooses the same answer after any legacy extra checks', async () => {
+  const { finalTypedVocabularyAttempts } = await import('../../lib/curriculum/vocabulary-marking.mjs');
+  assert.deepEqual(finalTypedVocabularyAttempts([]), []);
+  const first = { answer: 'take up', correct: true };
+  const wrong = { answer: 'take on', correct: false };
+  assert.deepEqual(finalTypedVocabularyAttempts([first, wrong]), [first]);
+  assert.deepEqual(finalTypedVocabularyAttempts([wrong, first, wrong]), [wrong, first]);
+  assert.deepEqual(finalTypedVocabularyAttempts([wrong, wrong, first]), [wrong, wrong]);
+  assert.deepEqual(finalTypedVocabularyAttempts([wrong]), [wrong]);
+});

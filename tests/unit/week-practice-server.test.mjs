@@ -151,6 +151,7 @@ function setup({ failReview = false, failCard = false, failCompletion = false, f
     'server-only': {}, './week-practice-plan': plan, './week-practice-attempts': attempts,
     './stored-current-week': { readStoredCurrentWeek: async () => currentWeek },
     './week-grammar-saved-mark': savedMark,
+    './vocabulary-marking.mjs': vocabularyMarking,
     './grammar-marking.mjs': grammarMarking,
     './week-practice-review.mjs': review, './week-practice.mjs': rules,
     './participle-practice.mjs': participlePractice,
@@ -548,4 +549,34 @@ test('an old take-on spelling mark is reinterpreted consistently on reload and f
   assert.equal(finished.status, 200);
   assert.equal(finished.body.summary.answered, 1);
   assert.equal(finished.body.summary.correct, 1);
+});
+
+test('legacy extra typed vocabulary attempts cannot contradict the first final mark on reload and Finish', async () => {
+  const firstCorrect = setup();
+  firstCorrect.addAttempt('week_vocabulary_attempts', 'V1-R1', 'take up', true);
+  firstCorrect.addAttempt('week_vocabulary_attempts', 'V1-R1', 'take on', false);
+  const saved = await firstCorrect.progress.loadWeekPracticeProgress(1);
+  assert.equal(saved.vocabulary.answers['V1-R1'].answer, 'take up');
+  assert.equal(saved.vocabulary.answers['V1-R1'].correct, true);
+  assert.equal(saved.vocabulary.answers['V1-R1'].tries, 1);
+  const finished = await firstCorrect.finish(request('vocabulary'));
+  assert.equal(finished.status, 200);
+  assert.equal(finished.body.summary.answered, 1);
+  assert.equal(finished.body.summary.correct, 1);
+  assert.equal(finished.body.summary.wrong, 0);
+
+  const twoWrong = setup();
+  twoWrong.addAttempt('week_vocabulary_attempts', 'V1-R1', 'take on', false);
+  twoWrong.addAttempt('week_vocabulary_attempts', 'V1-R1', 'give up', false);
+  twoWrong.addAttempt('week_vocabulary_attempts', 'V1-R1', 'take up', true);
+  const wrong = await twoWrong.progress.loadWeekPracticeProgress(1);
+  assert.equal(wrong.vocabulary.answers['V1-R1'].answer, 'give up');
+  assert.equal(wrong.vocabulary.answers['V1-R1'].correct, false);
+  assert.equal(wrong.vocabulary.answers['V1-R1'].tries, 2);
+  assert.equal(wrong.vocabulary.answers['V1-R1'].retry, false);
+  const finishedWrong = await twoWrong.finish(request('vocabulary'));
+  assert.equal(finishedWrong.status, 200);
+  assert.equal(finishedWrong.body.summary.correct, 0);
+  assert.equal(finishedWrong.body.summary.wrong, 1);
+  assert.equal(twoWrong.tables.week_vocabulary_attempts.length, 3, 'historic rows are not deleted or rewritten');
 });

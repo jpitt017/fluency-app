@@ -1,7 +1,7 @@
 import 'server-only';
 import details from '../../supabase-b1-b2/content/curriculum/weeks-01-04-details.json';
 import vocabularyBank from '../../supabase-b1-b2/content/curriculum/vocabulary-exercises-weeks-01-04-v2.json';
-import { effectiveVocabularyMark } from './vocabulary-marking.mjs';
+import { effectiveVocabularyMark, finalTypedVocabularyAttempts } from './vocabulary-marking.mjs';
 import { createServerSupabase } from '@/utils/supabase/server';
 import { practicePlan } from './week-practice-plan';
 import { effectiveGrammarMark } from './week-grammar-saved-mark';
@@ -156,6 +156,9 @@ export async function loadWeekProgress(userId: string | null, week: number): Pro
         created_at: row.created_at ?? '',
       });
       vocabularyAttempts.set(row.item_id, rows);
+    }
+    for (const [id, rows] of vocabularyAttempts) {
+      if (typedVocabulary.has(id)) vocabularyAttempts.set(id, finalTypedVocabularyAttempts(rows));
     }
     const vocabularyIds = [...vocabularyAttempts]
       .filter(([id, rows]) => !typedVocabulary.has(id) || rows.some((row) => row.correct) || rows.length >= 2)

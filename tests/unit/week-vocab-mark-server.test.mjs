@@ -257,3 +257,16 @@ test('a correct first typed check is final; a previously mis-marked real word ca
   assert.equal(repair.body.tries, 2);
   assert.equal(legacy.attempts[0].correct, true, 'historic data is not rewritten');
 });
+
+test('a replayed final typed answer keeps its saved Word list help', async () => {
+  const fixture = setup({ history: true });
+  const first = await fixture.post({ week: 1, id: 'V1-R1', answer: 'take up', usedWordList: true });
+  assert.equal(first.body.correct, true);
+  assert.equal(first.body.withHelp, true);
+  assert.equal(fixture.attempts.length, 2, 'the answer and help marker were saved');
+  const replay = await fixture.post({ week: 1, id: 'V1-R1', answer: 'take on' });
+  assert.equal(replay.body.answer, 'take up');
+  assert.equal(replay.body.correct, true);
+  assert.equal(replay.body.withHelp, true);
+  assert.equal(fixture.attempts.length, 2, 'a stale tab cannot write an extra attempt');
+});

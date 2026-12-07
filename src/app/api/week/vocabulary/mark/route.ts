@@ -90,6 +90,8 @@ export async function POST(request: Request) {
       try { lastResult = markVocabularyAnswer(week, body.id, lastAnswer); } catch { /* keep the current mark */ }
     }
     const spelling = Boolean(correct && lastResult.spelling);
+    const savedHelp = correct && (await readAttempts(admin, user.id, week.week, `help:${body.id}`))
+      .some((attempt) => attempt.answer === 'word_list');
     return NextResponse.json({
       correct,
       nearly: spelling,
@@ -98,7 +100,7 @@ export async function POST(request: Request) {
       retry: false,
       tries: Math.min(finalIndex + 1, MAX_TRIES),
       maxTries,
-      withHelp: correct && (spelling || (finalIndex > 0 && firstWasWrong)),
+      withHelp: correct && (spelling || savedHelp || (finalIndex > 0 && firstWasWrong)),
       answer: lastAnswer,
       feedback: correct ? lastResult.feedback : reveal?.reason ?? 'Not quite.',
       reason: spelling ? lastResult.feedback : correct ? null : reveal?.reason ?? null,
