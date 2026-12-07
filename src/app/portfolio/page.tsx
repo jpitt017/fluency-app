@@ -4,6 +4,9 @@ import { ChangedText } from '@/components/labs/WritingFeedbackView';
 import { bandChanges } from '@/lib/b1b2/writing-revision.mjs';
 import { createServerSupabase } from '@/utils/supabase/server';
 import { loadPortfolio, type SavedRecording, type SavedWriting } from '@/lib/curriculum/work-storage';
+import { loadTeacherFeedback, type LearnerTeacherFeedback } from '@/lib/curriculum/teacher-feedback';
+import { recordingTargetKey } from '@/lib/b1b2/teacher-feedback.mjs';
+import TeacherFeedbackCard from '@/components/b1b2/TeacherFeedbackCard';
 
 export const dynamic = 'force-dynamic';
 
@@ -41,7 +44,12 @@ function weekLabel(weekNumber: number | null, source: string | null) {
   return 'Practice';
 }
 
-function SpeakingCard({ item }: { item: SavedRecording }) {
+function commentsFor(map: Map<string, LearnerTeacherFeedback[]>, key: string | null) {
+  if (!key) return [];
+  return map.get(key) ?? [];
+}
+
+function SpeakingCard({ item, comments }: { item: SavedRecording; comments: LearnerTeacherFeedback[] }) {
   const feedback = asRecord(item.feedback);
   const areas = asRecord(feedback.areas);
   const badges = areaBadgeList(
@@ -95,6 +103,18 @@ function SpeakingCard({ item }: { item: SavedRecording }) {
           {improved}
         </div>
       )}
+
+      {comments.length > 0 && (
+        <TeacherFeedbackCard
+          items={comments.map((comment) => ({
+            id: comment.id,
+            comment: comment.comment,
+            teacherName: comment.teacherName,
+            age: comment.age,
+          }))}
+          testId="portfolio-teacher-feedback"
+        />
+      )}
     </article>
   );
 }
@@ -123,10 +143,12 @@ function WritingCard({
   item,
   label,
   previous,
+  comments = [],
 }: {
   item: SavedWriting;
   label: string | null;
   previous?: SavedWriting | null;
+  comments?: LearnerTeacherFeedback[];
 }) {
   const feedback = asRecord(item.feedback);
   const areas = asRecord(feedback.areas);
@@ -224,12 +246,30 @@ function WritingCard({
           Second draft skipped, counted as <strong>with help</strong>. Reason: {skipReason}
         </p>
       )}
+
+      {comments.length > 0 && (
+        <TeacherFeedbackCard
+          items={comments.map((comment) => ({
+            id: comment.id,
+            comment: comment.comment,
+            teacherName: comment.teacherName,
+            age: comment.age,
+          }))}
+          testId="portfolio-teacher-feedback"
+        />
+      )}
     </article>
   );
 }
 
 /** Draft 1 with its revision (Draft 2) directly below it, when there is one. */
-function WritingGroup({ items }: { items: SavedWriting[] }) {
+function WritingGroup({
+  items,
+  comments,
+}: {
+  items: SavedWriting[];
+  comments: Map<string, LearnerTeacherFeedback[]>;
+}) {
   const [first, second] = items;
   return (
     <div className="space-y-3" data-testid="portfolio-writing-pair">
@@ -237,8 +277,16 @@ function WritingGroup({ items }: { items: SavedWriting[] }) {
         item={first}
         label={first.revisedFrom ? 'Draft 2 · revised' : second ? 'Draft 1 · first draft' : null}
         previous={null}
+        comments={commentsFor(comments, `writing:${first.id}`)}
       />
-      {second && <WritingCard item={second} label="Draft 2 · revised" previous={first} />}
+      {second && (
+        <WritingCard
+          item={second}
+          label="Draft 2 · revised"
+          previous={first}
+          comments={commentsFor(comments, `writing:${second.id}`)}
+        />
+      )}
     </div>
   );
 }
@@ -281,7 +329,18 @@ export default async function PortfolioPage() {
 
   // Every submitted writing and every kept recording, from all weeks and Labs,
   // read only through the learner's own rows (RLS) — recordings stay private.
-  const { writing, recordings } = await loadPortfolio(supabase, user.id, 100);
+  const [{ writing, recordings }, feedback] = await Promise.all([
+    loadPortfolio(supabase, user.id, 100),
+    loadTeacherFeedback(supabase, user.id, { limit: 200 }),
+  ]);
+  // Comments keyed the same way the cards already identify their work: a
+  // writing's id, or a recording's playback route (which names its own row).
+  const commentsByTarget = new Map<string, LearnerTeacherFeedback[]>();
+  for (const comment of feedback.items) {
+    const list = commentsByTarget.get(comment.targetKey) ?? [];
+    list.push(comment);
+    commentsByTarget.set(comment.targetKey, list);
+  }
 
   return (
     <main className="mx-auto max-w-6xl space-y-8 px-4 py-10 sm:px-6">
@@ -326,7 +385,11 @@ export default async function PortfolioPage() {
             </div>
           ) : (
             recordings.map((item) => (
-              <SpeakingCard key={`${item.kind}-${item.recordingUrl}-${item.createdAt}`} item={item} />
+              <SpeakingCard
+                key={`${item.kind}-${item.recordingUrl}-${item.createdAt}`}
+                item={item}
+                comments={commentsFor(commentsByTarget, recordingTargetKey(item.recordingUrl))}
+              />
             ))
           )}
         </section>
@@ -343,7 +406,9 @@ export default async function PortfolioPage() {
               No writing yet. Try a writing task in Practice.
             </div>
           ) : (
-            groupWriting(writing).map((group) => <WritingGroup key={group[0].id} items={group} />)
+            groupWriting(writing).map((group) => (
+              <WritingGroup key={group[0].id} items={group} comments={commentsByTarget} />
+            ))
           )}
         </section>
       </div>

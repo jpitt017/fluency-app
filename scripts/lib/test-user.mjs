@@ -42,7 +42,9 @@ export const EMAIL_SENDING_AUTH_CALLS = [
  * Keep this in lockstep with `verify_delete_my_learning_data_coverage()`:
  * every public BASE TABLE with a `user_id` column (plus `subscriptions` and
  * `pilot_learners`, which the coverage RPC excludes but pool reset still
- * wipes so a borrowed account is indistinguishable from a fresh one).
+ * wipes so a borrowed account is indistinguishable from a fresh one), and every
+ * table that owns learner rows through `owner_id` instead (0101's
+ * `teacher_feedback`: a teacher writes it, the learner owns it).
  */
 export const USER_TABLES = [
   'ai_request_logs',
@@ -82,8 +84,21 @@ export const USER_TABLES = [
   'writing_submissions',
   'writing_drafts',
   'speaking_part3_turns',
+  'teacher_feedback',
   'xp_events',
 ];
+
+/**
+ * The owner column for a learner-data table. Everything before 0101 keys on
+ * `user_id`; `teacher_feedback` deliberately does not, because the teacher and
+ * the learner are different people and only one of them may write it.
+ */
+export const OWNER_COLUMN_BY_TABLE = { teacher_feedback: 'owner_id' };
+
+/** The column a reset/coverage query must filter on for `table`. */
+export function ownerColumn(table) {
+  return OWNER_COLUMN_BY_TABLE[table] ?? 'user_id';
+}
 
 const STORAGE_BUCKETS = ['issue-attachments', 'speaking-recordings'];
 
@@ -614,7 +629,7 @@ export async function resetTestUsersData(admin, idsInput, {
     for (const chunk of chunks(ids, 100)) {
       try {
         const { error } = await callWithTransientRetry(
-          () => admin.from(table).delete().in('user_id', chunk),
+          () => admin.from(table).delete().in(ownerColumn(table), chunk),
           { retryDelaysMs },
         );
         // Some deployments may not have every optional table; ignore "not found".
@@ -654,8 +669,9 @@ async function assertNoRemainingLearnerRows(admin, ids, tables, report, retryDel
   for (const table of tables) {
     for (const chunk of chunks(ids, 100)) {
       try {
+        const column = ownerColumn(table);
         const { data, error } = await callWithTransientRetry(
-          () => admin.from(table).select('user_id').in('user_id', chunk).limit(1),
+          () => admin.from(table).select(column).in(column, chunk).limit(1),
           { retryDelaysMs },
         );
         if (error && !isMissingSchemaError(error)) {
