@@ -82,10 +82,10 @@ test('health check refuses live-project credentials and reports management UNHEA
   );
 });
 
-test('playwright-e2e checks E2E health before the lock and fails the job in 30 minutes', () => {
+test('playwright-e2e checks E2E health before the lock and leaves time for full E2E cleanup', () => {
   const workflow = YAML.parse(readFileSync('.github/workflows/ci.yml', 'utf8'));
   const e2e = workflow.jobs['playwright-e2e'];
-  assert.equal(e2e['timeout-minutes'], 30);
+  assert.equal(e2e['timeout-minutes'], 75);
   const names = e2e.steps.map((step) => step.name);
   const health = names.indexOf('Check isolated E2E project health');
   const lock = names.indexOf('Wait for the shared E2E project');
@@ -95,10 +95,20 @@ test('playwright-e2e checks E2E health before the lock and fails the job in 30 m
   assert.ok(health >= 0 && lock > health && stale > lock);
   assert.match(e2e.steps[health].run, /node scripts\/check-e2e-project-health\.mjs/);
   assert.equal(e2e.steps[health]['timeout-minutes'], 1);
-  assert.equal(playwright['timeout-minutes'], 20);
+  assert.equal(playwright['timeout-minutes'], 32);
   assert.equal(cleanup['timeout-minutes'], 5);
   assert.equal(e2e.steps[lock].env.E2E_LOCK_TIMEOUT_SECONDS, '1500');
   assert.ok(Number(e2e.steps[lock].env.E2E_LOCK_TIMEOUT_SECONDS) < e2e['timeout-minutes'] * 60);
+  // The job wall clock has to cover the worst case, not just the suite: the
+  // queue wait plus Playwright plus setup and the post-suite verifications.
+  // A job whose every step passed was cancelled at 35 min because 25 + 26
+  // does not fit in 35.
+  const lockMinutes = Number(e2e.steps[lock].env.E2E_LOCK_TIMEOUT_SECONDS) / 60;
+  const setupAndVerificationMinutes = 8;
+  assert.ok(
+    lockMinutes + playwright['timeout-minutes'] + setupAndVerificationMinutes <= e2e['timeout-minutes'],
+    `the ${e2e['timeout-minutes']}-minute job cannot cover a ${lockMinutes}-minute queue wait plus a ${playwright['timeout-minutes']}-minute suite`,
+  );
   const ci = readFileSync('.github/workflows/ci.yml', 'utf8');
   assert.match(ci, /tests\/unit\/e2e-project-health\.test\.mjs/);
 });

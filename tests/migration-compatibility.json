@@ -1,64 +1,75 @@
 {
- "0081_retryable_learning_data_deletion.sql": {
-  "old_app_new_schema": [
-   "tests/unit/week-speaking-delete.test.mjs",
-   "tests/unit/teacher-deletion-generation.test.mjs"
-  ],
-  "new_app_old_schema": [
-   "tests/unit/week-speaking-delete.test.mjs",
-   "tests/unit/issue-deletion-generation.test.mjs",
-   "tests/unit/recording-key.test.mjs",
-   "tests/unit/week-speaking-server.test.mjs",
-   "tests/unit/deletion-epoch.test.mjs",
-   "tests/unit/deletion-cors.test.mjs",
-   "tests/unit/eval-cache-deletion.test.mjs",
-   "tests/unit/teacher-deletion-generation.test.mjs"
-  ],
-  "overlap_notes": "The owner accepted legacy key-reuse/new-work-loss risk only during overlap, conditional on fresh new-app keys, fence and sweep before pilot, and evidence old clients cannot upload. Both schema versions issue disjoint, database-sequenced UUIDv8 keys for new-app recordings; 0080 consumes its existing AI-log identity via a temporary ownerless row. Verify its definition and grants before deployment and protect both sequences across recovery. See docs/rollouts/retryable-data-deletion-0081.md."
- },
- "0070_review_schedule_and_time.sql": {
-  "old_app_new_schema": [
-   "tests/unit/review-scheduling.test.mjs",
-   "tests/unit/review-queue.test.mjs"
-  ],
-  "new_app_old_schema": [
-   "tests/unit/review-schedule-compat.test.mjs",
-   "tests/unit/review-scheduling.test.mjs"
-  ],
-  "overlap_notes": "0070 only adds objects: four nullable columns on error_review_cards and vocab_cards (no backfill, no default rewrite) and a new apply_review_grade() wrapper; apply_fsrs_review() keeps its eleven-argument signature and its body, and verify_app_schema() is patched by appending the new objects, so an old app keeps its guard result and its RPC. The new app tolerates the old schema: lib/b1b2/schema-compat.mjs detects a missing check_due_at/finished_at/first_reviewed_on (42703/PGRST204) and the Review queue, the grade route and the weekly vocabulary helper then read and write only 0080's columns, grading through apply_fsrs_review. Two features are unavailable during overlap and degrade rather than fail: the one-more check and \"finished\" (a card graded Good on the old schema comes back on its FSRS date, and the five-XP mastery bonus is not paid until the wrapper exists), and per-card seconds. A missing first_reviewed_on means the 10-new-cards limit has no history to count during overlap; the daily cap still applies. No column is ever dropped or renamed and no grant is revoked, so the contract step can wait until every instance runs the new app."
- },
- "0071_restrict_verify_app_schema.sql": {
-  "old_app_new_schema": [
-   "tests/unit/verify-app-schema-access.test.mjs"
-  ],
-  "new_app_old_schema": [
-   "tests/unit/live-schema-check.test.mjs"
-  ],
-  "overlap_notes": "The learner and teacher application never calls verify_app_schema(), so revoking anon/authenticated access does not change the old app on the new schema. Before 0071, migration 0024 already grants service_role execute, so the updated live-schema check works against the old schema by using the dedicated service-role secret only for this read-only RPC; its safe-view row counts still use anon. The RPC remains granted to service_role after 0071. Version 0071 is unique across main, live history and open migration PRs; applying it after 0081 is intentional because the general workflow does not assume numeric order. Fresh replay sorts it after 0070 and before 0080/0081, which do not regrant client access."
- },
- "0090_learner_work_persistence.sql": {
-  "old_app_new_schema": [
-   "tests/unit/week-work-done.test.mjs",
-   "tests/unit/week-work-storage.test.mjs"
-  ],
-  "new_app_old_schema": [
-   "tests/unit/week-work-storage.test.mjs",
-   "tests/unit/week-work-done.test.mjs"
-  ],
-  "overlap_notes": "0090 is purely additive: nullable week_number/source columns, two DROP NOT NULLs on task_id, additive CHECK/unique indexes, and one new table (writing_drafts). The old app on the new schema keeps sending a task_id and never names the new columns, and every existing policy, grant and storage rule is untouched, so its reads and writes behave exactly as before. The new app on the old schema tolerates a missing column or table: lib/curriculum/work-storage.ts treats 42703/PGRST204/42P01 as 'not stored on the server' and the UI then shows 'Not saved yet' (or, when signed out, keeps the localStorage backup) instead of throwing, /portfolio falls back to the week-less query, and week completion reads the pre-0090 recording and submission sources. One behavioural change is deliberate and applies on both schemas: a week_output_submissions marker with no saved writing or recording behind it no longer shows a \u2713. writing_submissions.task_id stays NOT NULL-free only for inserting; no existing row is changed, and nothing is dropped or revoked, so the contract step can wait until every instance runs the new app. The migration patches delete_my_learning_data() and cleanup_expired_retention_data() by exact-anchor replacement, aborting if either anchor is missing, so an unknown live definition fails loudly instead of being overwritten with a stale copy."
- },
- "0100_speaking_part3_turns.sql": {
-  "old_app_new_schema": [
-   "tests/unit/speaking-part3.test.mjs",
-   "tests/unit/part3-turn-route.test.mjs",
-   "tests/unit/part3-function-baseline.test.mjs"
-  ],
-  "new_app_old_schema": [
-   "tests/unit/speaking-part3.test.mjs",
-   "tests/unit/part3-turn-route.test.mjs",
-   "tests/unit/week-work-storage.test.mjs",
-   "tests/unit/part3-function-baseline.test.mjs"
-  ],
-  "overlap_notes": "0100 only adds objects: one new owner-scoped table with its own RLS policies and the 0081 row-guard trigger attached explicitly, two service-role-only reserve/finish RPCs, and full CREATE OR REPLACE definitions of the 0081 Storage fence, delete_my_learning_data, the retention cron and the late-deletion sweep (each copied from the definition the migrations up to 0099 produce, with only the marked 0100 part3 blocks added \u2014 proven by tests/database/part3-function-delta.mjs in CI). The old app never names the new table, RPCs or key shape, so it keeps working unchanged on the new schema; the patched fence accepts the old weekly-take reservations exactly as before. The new app on the old schema tolerates the missing table everywhere (the turn route, the evaluate audio lookup and loadRecordings all degrade), and a Part 3 attempt then saves without a recording reference, as Labs did before 0090. Recording keys are allocated by the same global UUIDv8 sequence, disjoint from old-app UUIDv4 keys, so a request spanning the schema expansion cannot collide; deletion coverage is verified in-migration and by tests/database/speaking-part3-turns-0100.sql plus the delete-learning-data ledger. See docs/rollouts/speaking-part3-turns-0100.md."
- }
+  "0081_retryable_learning_data_deletion.sql": {
+    "old_app_new_schema": [
+      "tests/unit/week-speaking-delete.test.mjs",
+      "tests/unit/teacher-deletion-generation.test.mjs"
+    ],
+    "new_app_old_schema": [
+      "tests/unit/week-speaking-delete.test.mjs",
+      "tests/unit/issue-deletion-generation.test.mjs",
+      "tests/unit/recording-key.test.mjs",
+      "tests/unit/week-speaking-server.test.mjs",
+      "tests/unit/deletion-epoch.test.mjs",
+      "tests/unit/deletion-cors.test.mjs",
+      "tests/unit/eval-cache-deletion.test.mjs",
+      "tests/unit/teacher-deletion-generation.test.mjs"
+    ],
+    "overlap_notes": "The owner accepted legacy key-reuse/new-work-loss risk only during overlap, conditional on fresh new-app keys, fence and sweep before pilot, and evidence old clients cannot upload. Both schema versions issue disjoint, database-sequenced UUIDv8 keys for new-app recordings; 0080 consumes its existing AI-log identity via a temporary ownerless row. Verify its definition and grants before deployment and protect both sequences across recovery. See docs/rollouts/retryable-data-deletion-0081.md."
+  },
+  "0070_review_schedule_and_time.sql": {
+    "old_app_new_schema": [
+      "tests/unit/review-scheduling.test.mjs",
+      "tests/unit/review-queue.test.mjs"
+    ],
+    "new_app_old_schema": [
+      "tests/unit/review-schedule-compat.test.mjs",
+      "tests/unit/review-scheduling.test.mjs"
+    ],
+    "overlap_notes": "0070 only adds objects: four nullable columns on error_review_cards and vocab_cards (no backfill, no default rewrite) and a new apply_review_grade() wrapper; apply_fsrs_review() keeps its eleven-argument signature and its body, and verify_app_schema() is patched by appending the new objects, so an old app keeps its guard result and its RPC. The new app tolerates the old schema: lib/b1b2/schema-compat.mjs detects a missing check_due_at/finished_at/first_reviewed_on (42703/PGRST204) and the Review queue, the grade route and the weekly vocabulary helper then read and write only 0080's columns, grading through apply_fsrs_review. Two features are unavailable during overlap and degrade rather than fail: the one-more check and \"finished\" (a card graded Good on the old schema comes back on its FSRS date, and the five-XP mastery bonus is not paid until the wrapper exists), and per-card seconds. A missing first_reviewed_on means the 10-new-cards limit has no history to count during overlap; the daily cap still applies. No column is ever dropped or renamed and no grant is revoked, so the contract step can wait until every instance runs the new app."
+  },
+  "0071_restrict_verify_app_schema.sql": {
+    "old_app_new_schema": [
+      "tests/unit/verify-app-schema-access.test.mjs"
+    ],
+    "new_app_old_schema": [
+      "tests/unit/live-schema-check.test.mjs"
+    ],
+    "overlap_notes": "The learner and teacher application never calls verify_app_schema(), so revoking anon/authenticated access does not change the old app on the new schema. Before 0071, migration 0024 already grants service_role execute, so the updated live-schema check works against the old schema by using the dedicated service-role secret only for this read-only RPC; its safe-view row counts still use anon. The RPC remains granted to service_role after 0071. Version 0071 is unique across main, live history and open migration PRs; applying it after 0081 is intentional because the general workflow does not assume numeric order. Fresh replay sorts it after 0070 and before 0080/0081, which do not regrant client access."
+  },
+  "0090_learner_work_persistence.sql": {
+    "old_app_new_schema": [
+      "tests/unit/week-work-done.test.mjs",
+      "tests/unit/week-work-storage.test.mjs"
+    ],
+    "new_app_old_schema": [
+      "tests/unit/week-work-storage.test.mjs",
+      "tests/unit/week-work-done.test.mjs"
+    ],
+    "overlap_notes": "0090 is purely additive: nullable week_number/source columns, two DROP NOT NULLs on task_id, additive CHECK/unique indexes, and one new table (writing_drafts). The old app on the new schema keeps sending a task_id and never names the new columns, and every existing policy, grant and storage rule is untouched, so its reads and writes behave exactly as before. The new app on the old schema tolerates a missing column or table: lib/curriculum/work-storage.ts treats 42703/PGRST204/42P01 as 'not stored on the server' and the UI then shows 'Not saved yet' (or, when signed out, keeps the localStorage backup) instead of throwing, /portfolio falls back to the week-less query, and week completion reads the pre-0090 recording and submission sources. One behavioural change is deliberate and applies on both schemas: a week_output_submissions marker with no saved writing or recording behind it no longer shows a \u2713. writing_submissions.task_id stays NOT NULL-free only for inserting; no existing row is changed, and nothing is dropped or revoked, so the contract step can wait until every instance runs the new app. The migration patches delete_my_learning_data() and cleanup_expired_retention_data() by exact-anchor replacement, aborting if either anchor is missing, so an unknown live definition fails loudly instead of being overwritten with a stale copy."
+  },
+  "0091_labs_writing_target.sql": {
+    "old_app_new_schema": [
+      "tests/unit/week-work-storage.test.mjs",
+      "tests/unit/week-work-done.test.mjs"
+    ],
+    "new_app_old_schema": [
+      "tests/unit/week-work-storage.test.mjs",
+      "tests/unit/week-work-done.test.mjs"
+    ],
+    "overlap_notes": "0091 only loosens writing_submissions_target_check so that source = 'labs' rows may have neither a week nor a task (NULL source is still rejected, verified on Postgres 17). It adds no column, table, index, policy, grant or trigger and changes no existing row. The old app always sends a task or a week, so its inserts still pass. On the old schema the new app gets the same constraint error it gets today for free Labs writing and reports the save as not stored. delete_my_learning_data() removes writing_submissions by user_id and the retention job keeps submitted work, so neither changes."
+  },
+  "0100_speaking_part3_turns.sql": {
+    "old_app_new_schema": [
+      "tests/unit/speaking-part3.test.mjs",
+      "tests/unit/part3-turn-route.test.mjs",
+      "tests/unit/part3-function-baseline.test.mjs"
+    ],
+    "new_app_old_schema": [
+      "tests/unit/speaking-part3.test.mjs",
+      "tests/unit/part3-turn-route.test.mjs",
+      "tests/unit/week-work-storage.test.mjs",
+      "tests/unit/part3-function-baseline.test.mjs"
+    ],
+    "overlap_notes": "0100 only adds objects: one new owner-scoped table with its own RLS policies and the 0081 row-guard trigger attached explicitly, two service-role-only reserve/finish RPCs, and full CREATE OR REPLACE definitions of the 0081 Storage fence, delete_my_learning_data, the retention cron and the late-deletion sweep (each copied from the definition the migrations up to 0099 produce, with only the marked 0100 part3 blocks added \u2014 proven by tests/database/part3-function-delta.mjs in CI). The old app never names the new table, RPCs or key shape, so it keeps working unchanged on the new schema; the patched fence accepts the old weekly-take reservations exactly as before. The new app on the old schema tolerates the missing table everywhere (the turn route, the evaluate audio lookup and loadRecordings all degrade), and a Part 3 attempt then saves without a recording reference, as Labs did before 0090. Recording keys are allocated by the same global UUIDv8 sequence, disjoint from old-app UUIDv4 keys, so a request spanning the schema expansion cannot collide; deletion coverage is verified in-migration and by tests/database/speaking-part3-turns-0100.sql plus the delete-learning-data ledger. See docs/rollouts/speaking-part3-turns-0100.md."
+  }
 }

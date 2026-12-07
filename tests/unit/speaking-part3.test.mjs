@@ -110,7 +110,9 @@ test('0100 writes the four patched functions out in full, and only the marked Pa
   // Grants and security settings are restated after each rewritten function.
   assert.match(m100, /create or replace function public\.guard_pending_data_deletion_storage\(\)\nreturns trigger language plpgsql security definer set search_path = pg_catalog, public/);
   assert.match(m100, /revoke all on function public\.guard_pending_data_deletion_storage\(\) from public, anon, authenticated;/);
-  assert.match(m100, /create or replace function public\.delete_my_learning_data\(\)\nreturns jsonb\nlanguage plpgsql\nsecurity definer\nset search_path = pg_catalog, public/);
+  // delete_my_learning_data keeps the pre-0100 search_path=public setting (the
+  // delta proof fails if 0100 changes the function's configuration).
+  assert.match(m100, /create or replace function public\.delete_my_learning_data\(\)\nreturns jsonb\nlanguage plpgsql\nsecurity definer\nset search_path = public/);
   assert.match(m100, /grant execute on function public\.delete_my_learning_data\(\) to service_role;/);
   assert.match(m100, /create or replace function public\.cleanup_expired_retention_data\(\)\nreturns jsonb\nlanguage plpgsql\nsecurity definer\nset search_path = public/);
   assert.match(m100, /grant execute on function public\.cleanup_expired_retention_data\(\) to service_role;/);

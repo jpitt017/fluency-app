@@ -72,9 +72,9 @@ begin
     raise exception 'A failed upload was not marked failed';
   end if;
 
-  -- Twelve turns per week is the cap (three are already reserved above), and
+  -- Twelve turns per week is the cap (two are already reserved above), and
   -- another week is still available.
-  for i in 1..9 loop
+  for i in 1..10 loop
     perform public.reserve_speaking_part3_turn(owner, 7::smallint, gen_random_uuid(), 'ogg');
   end loop;
   denied := false;

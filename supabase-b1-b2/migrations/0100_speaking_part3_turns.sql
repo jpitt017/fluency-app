@@ -99,7 +99,7 @@ begin
   if p_user_id is null or p_turn_id is null or p_week_number is null
      or p_week_number not between 1 and 32
      or p_extension not in ('webm', 'ogg', 'm4a') then
-    raise exception 'Invalid Part 3 recording request' using errcode = '22023';
+    raise exception 'Invalid Part 3 recording request' using errcode = 'P0001';
   end if;
   p_turn_id := lower(p_turn_id::text)::uuid;
   perform pg_advisory_xact_lock(hashtextextended(p_user_id::text, 0));
@@ -129,7 +129,7 @@ create or replace function public.finish_speaking_part3_upload(
 language plpgsql security definer set search_path = pg_catalog, public as $$
 begin
   if p_user_id is null or p_turn_id is null then
-    raise exception 'Invalid Part 3 recording request' using errcode = '22023';
+    raise exception 'Invalid Part 3 recording request' using errcode = 'P0001';
   end if;
   perform pg_advisory_xact_lock(hashtextextended(p_user_id::text, 0));
   update public.speaking_part3_turns
@@ -138,7 +138,10 @@ begin
          transcript = case when p_success then nullif(left(coalesce(p_transcript, ''), 4000), '') else transcript end,
          reply = case when p_success then nullif(left(coalesce(p_reply, ''), 1000), '') else reply end
    where id = lower(p_turn_id::text)::uuid and user_id = p_user_id and status = 'uploading';
-  return found;
+  if found then return true; end if;
+  -- Closing a turn that no longer exists is an idempotent success; a row that
+  -- exists but is not the caller's uploading turn is a conflict.
+  return not exists (select 1 from public.speaking_part3_turns where id = lower(p_turn_id::text)::uuid);
 end $$;
 
 revoke all on function public.reserve_speaking_part3_turn(uuid, smallint, uuid, text) from public, anon, authenticated;
@@ -271,7 +274,7 @@ begin
           and f.active_since >= clock_timestamp() - interval '30 minutes'
       )
       -- >>> 0100 part3
-      or exists (
+      and not exists (
         select 1 from public.speaking_part3_turns r
         where r.user_id = new_owner and r.recording_path = new.name and r.status = 'uploading'
           and r.created_at >= clock_timestamp() - interval '30 minutes'
@@ -293,18 +296,20 @@ create or replace function public.delete_my_learning_data()
 returns jsonb
 language plpgsql
 security definer
-set search_path = pg_catalog, public as $$
+set search_path = public as $$
+
 declare
-  v_uid uuid := auth.uid();
+  v_uid         uuid := auth.uid();
   v_audio_paths text[];
-  v_table text;
 begin
   if v_uid is null then
     raise exception 'Authentication required' using errcode = '28000';
   end if;
 
   select coalesce(array_agg(audio_path) filter (where audio_path is not null and audio_path <> ''), '{}')
-    into v_audio_paths from public.speaking_attempts where user_id = v_uid;
+    into v_audio_paths
+    from public.speaking_attempts
+   where user_id = v_uid;
 
   if to_regclass('public.mediation_attempts') is not null then execute 'delete from public.mediation_attempts where user_id = $1' using v_uid; end if;
   if to_regclass('public.issue_reports') is not null then execute 'delete from public.issue_reports where user_id = $1' using v_uid; end if;
@@ -313,20 +318,21 @@ begin
   if to_regclass('public.week_input_answers') is not null then execute 'delete from public.week_input_answers where user_id = $1' using v_uid; end if;
   if to_regclass('public.week_output_submissions') is not null then execute 'delete from public.week_output_submissions where user_id = $1' using v_uid; end if;
   if to_regclass('public.week_grammar_attempts') is not null then execute 'delete from public.week_grammar_attempts where user_id = $1' using v_uid; end if;
-  if to_regclass('public.week_vocabulary_attempts') is not null then
-    execute 'delete from public.week_vocabulary_attempts where user_id = $1' using v_uid;
-  end if;
   if to_regclass('public.error_review_cards') is not null then execute 'delete from public.error_review_cards where user_id = $1' using v_uid; end if;
   if to_regclass('public.learner_errors') is not null then execute 'delete from public.learner_errors where user_id = $1' using v_uid; end if;
   if to_regclass('public.vocab_reviews') is not null then execute 'delete from public.vocab_reviews where user_id = $1' using v_uid; end if;
   if to_regclass('public.vocab_cards') is not null then execute 'delete from public.vocab_cards where user_id = $1' using v_uid; end if;
+  if to_regclass('public.vocabulary_review_items') is not null then execute 'delete from public.vocabulary_review_items where user_id = $1' using v_uid; end if;
   if to_regclass('public.practice_attempts') is not null then execute 'delete from public.practice_attempts where user_id = $1' using v_uid; end if;
   if to_regclass('public.checkpoint_attempts') is not null then execute 'delete from public.checkpoint_attempts where user_id = $1' using v_uid; end if;
+  if to_regclass('public.cefr_checkpoint_attempts') is not null then execute 'delete from public.cefr_checkpoint_attempts where user_id = $1' using v_uid; end if;
+  if to_regclass('public.cefr_objective_progress') is not null then execute 'delete from public.cefr_objective_progress where user_id = $1' using v_uid; end if;
   if to_regclass('public.speaking_attempts') is not null then execute 'delete from public.speaking_attempts where user_id = $1' using v_uid; end if;
   if to_regclass('public.writing_drafts') is not null then execute 'delete from public.writing_drafts where user_id = $1' using v_uid; end if;
   if to_regclass('public.writing_submissions') is not null then execute 'delete from public.writing_submissions where user_id = $1' using v_uid; end if;
   if to_regclass('public.lesson_progress') is not null then execute 'delete from public.lesson_progress where user_id = $1' using v_uid; end if;
   if to_regclass('public.daily_sessions') is not null then execute 'delete from public.daily_sessions where user_id = $1' using v_uid; end if;
+  if to_regclass('public.progress_logs') is not null then execute 'delete from public.progress_logs where user_id = $1' using v_uid; end if;
   if to_regclass('public.skill_levels') is not null then execute 'delete from public.skill_levels where user_id = $1' using v_uid; end if;
   if to_regclass('public.weekly_reports') is not null then execute 'delete from public.weekly_reports where user_id = $1' using v_uid; end if;
   if to_regclass('public.xp_events') is not null then execute 'delete from public.xp_events where user_id = $1' using v_uid; end if;
@@ -335,13 +341,11 @@ begin
   if to_regclass('public.enrollments') is not null then execute 'delete from public.enrollments where user_id = $1' using v_uid; end if;
   if to_regclass('public.ai_request_logs') is not null then execute 'delete from public.ai_request_logs where user_id = $1' using v_uid; end if;
   if to_regclass('public.ai_usage_events') is not null then execute 'delete from public.ai_usage_events where user_id = $1' using v_uid; end if;
+  if to_regclass('public.week_vocabulary_attempts') is not null then execute 'delete from public.week_vocabulary_attempts where user_id = $1' using v_uid; end if;
   if to_regclass('public.ai_usage_resets') is not null then execute 'delete from public.ai_usage_resets where user_id = $1' using v_uid; end if;
+  if to_regclass('public.pilot_learners') is not null then execute 'delete from public.pilot_learners where user_id = $1' using v_uid; end if;
 
-  foreach v_table in array array['vocabulary_review_items', 'cefr_checkpoint_attempts', 'cefr_objective_progress', 'progress_logs'] loop
-    if to_regclass(format('public.%I', v_table)) is not null then
-      execute format('delete from public.%I where user_id = $1', v_table) using v_uid;
-    end if;
-  end loop;
+  -- Expired cache is handled by the retention job.
 
   update public.profiles
      set learner_band         = 'B1_low',
@@ -357,7 +361,9 @@ begin
          current_week         = 1,
          updated_at           = now()
    where id = v_uid;
+
   if to_regclass('public.week_skill_completions') is not null then execute 'delete from public.week_skill_completions where user_id = $1' using v_uid; end if;
+  if to_regclass('public.week_sentence_practice') is not null then execute 'delete from public.week_sentence_practice where user_id = $1' using v_uid; end if;
   
 
   perform pg_advisory_xact_lock(hashtextextended(v_uid::text, 0));
@@ -391,8 +397,10 @@ begin
     execute 'delete from public.week_speaking_attempts where user_id = $1' using v_uid;
   end if;
 
-  if to_regclass('public.week_sentence_practice') is not null then execute 'delete from public.week_sentence_practice where user_id = $1' using v_uid; end if;
-  return jsonb_build_object('deleted', true, 'audio_paths', to_jsonb(v_audio_paths));
+  return jsonb_build_object(
+    'deleted', true,
+    'audio_paths', to_jsonb(v_audio_paths)
+  );
 end;
 
 $$;

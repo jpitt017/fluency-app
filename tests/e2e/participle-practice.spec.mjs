@@ -18,6 +18,8 @@ test('375px: week 1 shows the five-item participle check, fits, and leaks no ans
   await page.goto('/week/1');
 
   const region = page.getByRole('region', { name: 'Participle check', exact: true });
+  // One check on the page, after the grammar practice — never one per step.
+  await expect(region).toHaveCount(1);
   await expect(region).toBeVisible();
   await expect(region.locator('article[data-participle-item]')).toHaveCount(weekOneCheck.length);
 

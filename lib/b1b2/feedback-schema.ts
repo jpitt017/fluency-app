@@ -8,6 +8,14 @@ import {
   orderCorrectionsForCards,
 } from '../curriculum/review-new-cards.mjs';
 import { evaluateAiCorrectionForCard } from './ai-review-card-filter.mjs';
+import {
+  buildB2Text,
+  buildCorrectedText,
+  closingNote,
+  selectB2Upgrades,
+  selectCorrections,
+  targetKindsFor,
+} from './writing-feedback-quality.mjs';
 import { normalizeAiReviewCard, toBritishEnglish } from './british-english.mjs';
 import { UNTRUSTED_DATA_SYSTEM_RULE } from './prompt-guard';
 import {
@@ -288,8 +296,21 @@ export const CorrectionItemSchema = z.object({
 
 export type CorrectionItem = z.infer<typeof CorrectionItemSchema>;
 
+export const B2UpgradeSchema = z.object({
+  original: z.string().trim().min(1).max(300),
+  b2: z.string().trim().min(1).max(400),
+  reason: z.string().trim().min(1).max(260),
+  kind: z.string().trim().min(1).max(40),
+  newLanguage: z.string().trim().min(1).max(200),
+});
+
+export type B2Upgrade = z.infer<typeof B2UpgradeSchema>;
+
 export const WritingFeedbackSchema = z.object({
   corrected: z.string().trim().min(1),
+  b2Upgrades: z.array(B2UpgradeSchema).max(3),
+  b2Text: z.string().trim().min(1),
+  closingNote: z.string().trim().min(1).nullable(),
   feedback: z.string().trim().min(1),
   notes: z.array(z.string().trim().min(1)).max(8),
   corrections: z.array(CorrectionItemSchema).max(MAX_CORRECTIONS_PER_TEXT),
@@ -390,6 +411,10 @@ export function buildWritingSystemPrompt(
         .join('\n')
     : '';
 
+  const weekTargetLanguage = [
+    weekGoals?.grammar,
+    weekGoals?.linkers?.length ? `linkers such as ${weekGoals.linkers.join(', ')}` : '',
+  ].filter(Boolean).join('; ') || 'any B2 structure that fits the task';
   return `You are a helpful English writing teacher preparing learners for B1 Preliminary and B2 First formats.
 Mark the learner's writing on FOUR areas (0 to 5 whole numbers only; NO overall score):
 1. "content" — "${WRITING_AREA_SPECS.content.question}"
@@ -418,18 +443,27 @@ FEEDBACK & CORRECTION RULES:
 ${STRETCH_MARKING_RULE}- Write every "strength", "improvement", "explanation", and "feedback" in plain B1 English (one short sentence each for "strength" and "improvement").
 - Never claim to be official or endorsed by Cambridge, and avoid technical linguistic jargon.
 - Use British English spelling in feedback ("colour", "practise" as a verb, "organised", "centre", "programme").
-- Preferred English variety for "corrected": ${variety} English.
 - Word count rules (Weeks 1–8): target is 100–120 words. Under 80 words caps "content" at 3. Over 150 words includes the tip "${OVER_WORD_LIMIT_TIP}".
-- If the learner's text has NO errors, return "corrections": [] and "errorPatterns": []. Keep clear, correct sentences exactly as they are.
-- Return AT MOST 3 items in "corrections", putting mistakes with this week's grammar first.
-- Every item in "corrections" MUST include:
-  - "original": the full clause or sentence containing a real language error (not an isolated 1-word fragment, and NEVER a sentence that is already grammatically and lexically correct)
-  - "corrected_sentence": the clean B1–B2 rewrite of that clause/sentence changing as few words as possible (at most 20 words, B1–B2 words only, different from "original"). Use British English (e.g. "move house", not "move houses"; "got", not "gotten"; "learnt" or "learned" are both fine). The corrected sentence must keep the learner's ideas. Don't add new information or phrases. Never make style-only or meaning-changing rewrites.
+
+MAIN POINTS ("corrections"):
+- Return AT MOST 3 items. Put them in this order: (1) mistakes that change or block meaning, or break this week's target grammar; (2) sentence structure, e.g. a comma splice ("…with my family, we stayed…" → "…with my family. We stayed…"); (3) vocabulary and collocations, including Spanish false friends; (4) spelling. NEVER list capital letters as a correction.
+- If the text has no real errors, return "corrections": [].
+- Every item MUST include:
+  - "original": the exact words from the learner's text (one clause or sentence, never a single word).
+  - "corrected_sentence": the same words with the SMALLEST change that fixes the error (at most 20 words). Keep the learner's meaning. Add no new ideas, facts or content words. Use British English (e.g. "move house", "got").
   - "error_category": ONE of ${CATEGORY_LIST_PROMPT}
-  - "other_label": ONLY when error_category is "other"
-  - "explanation": 1 plain B1 sentence naming the specific rule in B1 words (e.g. "After 'enjoy', use -ing: I enjoy swimming."). Where a mistake comes from Spanish interference or a false friend, name the Spanish word (e.g. "In English we say move house, not change my house. Careful: Spanish cambiar de casa = move house.")
+  - "explanation": ONE plain B1 sentence naming the specific rule in B1 words (e.g. "After 'enjoy', use -ing: I enjoy swimming."). If the mistake comes from Spanish, name the Spanish word (e.g. "Careful: Spanish un camping = a campsite."). Never suggest a word that is wrong in English.
   - "severity": "minor" | "moderate" | "major"
-  - "rule": optional short pattern name
+
+MAKE IT B2 ("upgrades"):
+- Return EXACTLY 2 or 3 items when the text has at least two sentences.
+- Use this week's target language first: ${weekTargetLanguage}.
+- Every item MUST include:
+  - "original": an exact phrase from the learner's text (after the corrections above are applied, it is still the learner's own wording).
+  - "b2": the same idea rewritten at B2 level, using the new language (e.g. a passive, a relative clause, a comparative or a linker).
+  - "reason": ONE short plain B1 sentence saying what the new language does.
+- Keep the learner's ideas AND facts. Invent NOTHING new: no new names, dates, places, numbers or details.
+- Stay at B2: no inversion ("Never have I…", "Rarely did we…") and no cleft sentences ("What I liked was…", "It was the bulls that…").
 
 Return ONLY valid JSON with this exact structure (no overall score):
 {
@@ -440,15 +474,20 @@ Return ONLY valid JSON with this exact structure (no overall score):
     "language": { "score": 4, "strength": "One plain B1 sentence.", "improvement": "One plain B1 sentence." }
   },
   "feedback": "1–2 encouraging plain B1 sentences.",
-  "corrected": "The learner's text with errors fixed, keeping clear sentences as they are, B1–B2 words only, max 20 words per sentence.",
-  "notes": ["1–3 short practical B1 tips"],
   "corrections": [
     {
-      "original": "Exact flawed clause or sentence from the learner's text",
-      "corrected_sentence": "Natural B1–B2 corrected version (<= 20 words)",
+      "original": "Exact clause or sentence from the learner's text",
+      "corrected_sentence": "The same words with the smallest fix (<= 20 words)",
       "error_category": "tense",
-      "explanation": "Plain B1 explanation of why and how to fix it.",
+      "explanation": "One plain B1 sentence naming the rule.",
       "severity": "moderate"
+    }
+  ],
+  "upgrades": [
+    {
+      "original": "Exact phrase from the learner's text",
+      "b2": "The same idea at B2 level, with the new language",
+      "reason": "One short plain B1 sentence."
     }
   ],
   "errorPatterns": ["tense"]
@@ -644,8 +683,20 @@ function sanitizeCorrections(
 export function validateWritingFeedback(
   raw: unknown,
   originalText: string,
-  options: { weekNumber?: number | null; skipUnder100Cap?: boolean } = {},
+  options: {
+    weekNumber?: number | null;
+    skipUnder100Cap?: boolean;
+    /** This week's target grammar text (used to rank main points and B2 upgrades). */
+    targetGrammar?: string;
+    targetLinkers?: string[];
+  } = {},
 ): WritingFeedback {
+  // Week grammar only: vocabulary categories in the week table are not target grammar.
+  const weekTargetCategories = typeof options.weekNumber === 'number'
+    ? (WEEK_PRIORITY_CATEGORIES[options.weekNumber] ?? []).filter(
+        (category) => category !== 'word_choice' && category !== 'collocation',
+      )
+    : [];
   const obj = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
   const rawAreas = obj.areas && typeof obj.areas === 'object' ? (obj.areas as Record<string, unknown>) : {};
   const legacyRubric = obj.rubric && typeof obj.rubric === 'object' ? (obj.rubric as Record<string, unknown>) : {};
@@ -716,10 +767,21 @@ export function validateWritingFeedback(
     ),
   };
 
-  const corrections = sanitizeCorrections(obj.corrections, {
+  // Writing main points pass the quality gate (see writing-feedback-quality.mjs):
+  // a real error, the smallest change, the learner's meaning, a B1 rule, and the
+  // Spanish note where it applies. Capitals never become points.
+  const selected = selectCorrections(obj.corrections, {
     learnerText: originalText,
-    weekNumber: options.weekNumber,
+    targetGrammar: options.targetGrammar ?? '',
+    targetCategories: weekTargetCategories,
   });
+  const corrections: CorrectionItem[] = selected.accepted.map((item) => ({
+    original: item.original.slice(0, 300),
+    corrected_sentence: item.corrected_sentence.slice(0, 400),
+    error_category: coerceErrorCategory(item.error_category),
+    explanation: item.explanation.slice(0, 500),
+    severity: coerceSeverity(item.severity),
+  }));
   const derivedPatterns = Array.from(new Set(corrections.map((c) => c.error_category)));
   const rawPatterns = Array.isArray(obj.errorPatterns)
     ? obj.errorPatterns
@@ -744,21 +806,18 @@ export function validateWritingFeedback(
     ? [wordCountTip, ...rawNotes.filter((n) => n !== wordCountTip)].slice(0, 8)
     : rawNotes;
 
-  const rawCorrected =
-    typeof obj.corrected === 'string' && obj.corrected.trim()
-      ? obj.corrected.trim()
-      : originalText.trim() || 'No text submitted.';
-  const simplifiedCorrected = simplifyToB1B2(rawCorrected, {
-    weekNumber: options.weekNumber,
+  // "Corrected" is built from the learner's own text plus the accepted fixes
+  // only, so the model cannot rewrite clear sentences or add ideas.
+  const corrected = buildCorrectedText(originalText, selected.accepted) || originalText.trim() || 'No text submitted.';
+  const closing = closingNote({
+    spellingItems: selected.accepted.filter((item) => item.kind === 'spelling'),
     learnerText: originalText,
-    maxSentenceWords: MAX_B1B2_SENTENCE_WORDS,
   });
-  const corrected =
-    preserveClearLearnerSentences(originalText, simplifiedCorrected, corrections, {
-      weekNumber: options.weekNumber,
-    }) ||
-    originalText.trim() ||
-    'No text submitted.';
+  const b2Upgrades = selectB2Upgrades(obj.upgrades, {
+    correctedText: corrected,
+    targetKinds: targetKindsFor(options.targetGrammar ?? '', options.targetLinkers ?? []),
+  });
+  const b2Text = buildB2Text(corrected, b2Upgrades);
 
   const rawFeedback =
     typeof obj.feedback === 'string' && obj.feedback.trim()
@@ -770,6 +829,9 @@ export function validateWritingFeedback(
 
   return WritingFeedbackSchema.parse({
     corrected,
+    b2Upgrades,
+    b2Text,
+    closingNote: closing,
     feedback: rawFeedback || 'Good effort on this task.',
     notes,
     corrections,

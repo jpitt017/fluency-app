@@ -45,6 +45,7 @@ jobs:
         run: node scripts/check-migration-compatibility.mjs "${{ github.event.pull_request.base.sha }}"
       - run: node --test tests/unit/migration-compatibility-contract.test.mjs tests/unit/deletion-cors.test.mjs tests/unit/retryable-deletion-rollout.test.mjs
       - run: npm run validate:syllabus
+      - run: node --test tests/unit/week-content-status.test.mjs
       - run: npm run validate:details
       # Every vocabulary gap-fill item needs its own example sentence. The
       # check lists the week/item IDs so the author can write the missing ones.
@@ -60,6 +61,7 @@ jobs:
       - run: npm run test:mediation
       - run: node --experimental-strip-types --test tests/unit/mediation-fallback.test.mjs
       - run: node --experimental-strip-types --test tests/unit/cambridge-writing-speaking.test.mjs
+      - run: node --test tests/unit/writing-feedback-quality.test.mjs tests/unit/writing-revision.test.mjs tests/unit/writing-lab-copy.test.mjs tests/unit/revision-skip-route.test.mjs
       # Review scheduling and time: every grade on a new card and on its
       # one-more check, the 20-card/10-new-card/15-minute limits, the card
       # duration, and the 3-new-cards-per-task rule.
@@ -192,6 +194,18 @@ jobs:
         env:
           NEXT_PUBLIC_SUPABASE_URL: https://placeholder.supabase.co
           NEXT_PUBLIC_SUPABASE_ANON_KEY: placeholder-anon-key
+      # Run last so the report is still produced after every test/build, even
+      # when ready content is incomplete; the CI job remains failed until fixed.
+      - name: Check weekly content readiness
+        if: always()
+        run: npm run check:week-content
+      - name: Upload week-content audit report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: week-content-report
+          path: .arena-work/week-content-report.md
+          if-no-files-found: error
 
   live-schema-check:
     if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
@@ -222,7 +236,13 @@ jobs:
 
   playwright-e2e:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # One branch runs the shared E2E project at a time: this job can wait up
+    # to 25 min for the lock (E2E_LOCK_TIMEOUT_SECONDS=1500), then runs up to
+    # 26 min of Playwright, plus setup and the post-suite database
+    # verifications. A 35-minute wall clock cancelled a run whose every step
+    # had passed, so the job budget has to exceed the queue wait and the
+    # suite together. tests/unit/e2e-project-health.test.mjs pins the sum.
+    timeout-minutes: 75
     permissions:
       contents: read
       actions: read
@@ -484,7 +504,8 @@ jobs:
       # job fails the build if a test ever goes back to an email-sending flow.
       - name: Run Playwright E2E tests
         id: run_e2e
-        timeout-minutes: 20
+        # The affected suite exceeded 20 minutes; leave time for all specs and artifacts.
+        timeout-minutes: 32
         # Includes the placement walk that answers all 24 v2 questions through to
         # the writing step on a phone viewport, the writing-step word counter and
         # hint, both request timeouts, and the service-worker install.
@@ -798,6 +819,8 @@ jobs:
           # task row; drafts are owner-only; deletion and the retention cron
           # cover the new table.
           psql "$db" -v ON_ERROR_STOP=1 -f tests/database/writing-drafts-0090.sql
+          # 0091: free Labs writing saves without a week or task; delete and retention still cover it.
+          psql "$db" -v ON_ERROR_STOP=1 -f tests/database/labs-writing-0091.sql
           # 0100: Part 3 reservations, RLS, the rewritten fence/deletion functions and coverage.
           psql "$db" -v ON_ERROR_STOP=1 -f tests/database/speaking-part3-turns-0100.sql
           # 0100 wrote four functions out in full: prove the live definitions

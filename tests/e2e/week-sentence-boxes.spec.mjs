@@ -105,14 +105,21 @@ test('vocabulary step 1 groups the words and pages through them', async ({ page 
     expect(html).not.toMatch(/>\s*recognition\s*</);
     expect(html).not.toMatch(/>\s*active\s*</);
 
+    // Each page is waited for by its own "Page n of m" label before the next
+    // read. Reading isDisabled()/isVisible() without waiting races the React
+    // re-render after a click, and a click with no timeout ran to the test cap.
     const nextWords = vocabulary.getByRole('button', { name: 'Next words →' });
+    const understand = vocabulary.getByRole('heading', { name: 'Words to understand' });
     await expect(nextWords).toBeVisible();
-    let sawUnderstand = await vocabulary.getByRole('heading', { name: 'Words to understand' }).isVisible().catch(() => false);
+    let sawUnderstand = (await understand.count()) > 0;
     let pages = 1;
-    for (let i = 0; i < 6 && !(await nextWords.isDisabled()); i += 1) {
-      await nextWords.click();
+    for (let i = 0; i < 6; i += 1) {
+      await expect(nextWords).toBeVisible();
+      if (await nextWords.isDisabled()) break;
+      await nextWords.click({ timeout: 15_000 });
       pages += 1;
-      sawUnderstand = sawUnderstand || (await vocabulary.getByRole('heading', { name: 'Words to understand' }).isVisible().catch(() => false));
+      await expect(vocabulary.getByText(new RegExp(`^Page ${pages} of \\d+$`))).toBeVisible();
+      sawUnderstand = sawUnderstand || (await understand.count()) > 0;
     }
     expect(sawUnderstand, 'the recognition group is never reached').toBe(true);
     expect(pages, 'step 1 showed every card at once').toBeGreaterThan(1);

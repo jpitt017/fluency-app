@@ -20,6 +20,29 @@ export type ParticipleItem = {
   options?: string[];
 };
 
+/** One stored attempt, oldest first when a session is built from a list. */
+export type ParticipleAttempt = {
+  base: string;
+  correct: boolean;
+  /** When the check was made, as an ISO timestamp. */
+  at?: string | null;
+};
+
+/** What the stored attempts say about the learner, for the next session. */
+export type ParticipleHistorySummary = {
+  practised: Set<string>;
+  lastWrong: Set<string>;
+  lastSessionRight: Set<string>;
+  lastAt: Map<string, number | null>;
+};
+
+/** Rows read from week_grammar_attempts, oldest first. */
+export type ParticipleAttemptRow = {
+  item_id?: string | null;
+  correct?: boolean | null;
+  created_at?: string | null;
+};
+
 export type ParticipleMark = {
   correct: boolean;
   final: boolean;
@@ -38,10 +61,16 @@ export type ParticipleMark = {
 export const PARTICIPLE_CARD_TYPES: readonly ParticipleCardType[];
 export const PARTICIPLE_CHECK_LENGTH: number;
 export const LABS_PARTICIPLE_ROUND_LENGTH: number;
+export const PARTICIPLE_SESSION_GAP_MS: number;
 
 export function buildParticipleItem(entry: ParticipleEntry, type: ParticipleCardType, index?: number): ParticipleItem | null;
-export function participleCheckItems(week: number, weekBases: string[]): ParticipleItem[];
-export function labsParticipleItems(group?: string, offset?: number): ParticipleItem[];
+export function assignParticipleTypes(entries: ParticipleEntry[]): ParticipleCardType[];
+export function participleCheckPool(week: number, weekBases: string[]): ParticipleEntry[];
+export function summariseParticipleAttempts(attempts?: ParticipleAttempt[], options?: { now?: number }): ParticipleHistorySummary;
+export function rankParticipleEntries(entries: ParticipleEntry[], summary: ParticipleHistorySummary): ParticipleEntry[];
+export function participleAttemptsFromRows(rows: readonly ParticipleAttemptRow[] | null | undefined): ParticipleAttempt[];
+export function participleCheckItems(week: number, weekBases: string[], history?: ParticipleAttempt[], options?: { now?: number }): ParticipleItem[];
+export function labsParticipleItems(group?: string, offset?: number, history?: ParticipleAttempt[], options?: { now?: number }): ParticipleItem[];
 export function deriveWeekParticipleBases(items: unknown[]): string[];
 export function markParticipleAnswer(entry: ParticipleEntry, type: ParticipleCardType, answer: unknown, attempt?: number): ParticipleMark;
 export function participleMistakeEntry(answer: unknown, correctedSentence: string | null | undefined): ParticipleEntry | null;
