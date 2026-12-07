@@ -192,7 +192,10 @@ async function answerInputTask(page, section, questions) {
     );
     expect(result.correct, `${q.id} should be marked right`).toBe(true);
     if (i < questions.length - 1) {
-      await section.getByRole('button', { name: 'Next', exact: true }).click();
+      await section
+        .getByRole('group', { name: /question navigation/i })
+        .getByRole('button', { name: 'Next', exact: true })
+        .click();
     }
   }
 }
@@ -243,7 +246,7 @@ test('"Problem? Tell us" button appears on every learner page at 375px', async (
   }
 });
 
-test('full pilot learner journey at 375px persists across sign-out and a new browser context', async ({ page, browser }) => {
+test('full pilot learner journey at 375px persists across sign-out and a new browser context', async ({ page, browser, baseURL }) => {
   test.skip(!canUseFixture, 'Isolated E2E Supabase admin credentials are unavailable.');
   test.setTimeout(300_000);
 
@@ -465,7 +468,7 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
       const corrections = isWeek && !isRevision
         ? [{ original: 'go', corrected: 'went', explanation: 'Use past simple for a finished weekly habit here.', category: 'tense' }]
         : [];
-      const b2Upgrades = [{ original: 'friendly neighbours', upgrade: 'welcoming neighbours', reason: 'More precise B2 adjective.' }];
+      const b2Upgrades = [{ original: 'friendly neighbours', b2: 'welcoming neighbours', reason: 'More precise B2 adjective.' }];
 
       if (isRevision) {
         expect(body.revisedFrom).toBe(state.draft1Id);
@@ -605,7 +608,10 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
         expect(res.correct, id).toBe(true);
       }
       if (i < practiseIds.length - 1) {
-        await grammar.getByRole('button', { name: 'Next item', exact: true }).click();
+        await grammar
+          .getByRole('group', { name: 'Grammar Practise item navigation' })
+          .getByRole('button', { name: 'Next item', exact: true })
+          .click();
       }
     }
     await advanceStep(grammar);
@@ -617,7 +623,12 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
       await expect(grammar.getByRole('heading', { name: `Item ${i + 1} of 3` })).toBeVisible();
       const res = await checkGrammarItem(page, grammar, id);
       expect(res.correct, id).toBe(true);
-      if (i < 2) await grammar.getByRole('button', { name: 'Next item', exact: true }).click();
+      if (i < 2) {
+        await grammar
+          .getByRole('group', { name: 'Grammar Fix it item navigation' })
+          .getByRole('button', { name: 'Next item', exact: true })
+          .click();
+      }
     }
     await advanceStep(grammar);
 
@@ -634,7 +645,10 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
       const res = await checkGrammarItem(page, grammar, id);
       expect(res.correct, id).toBe(true);
       if (i < rememberIds.length - 1) {
-        await grammar.getByRole('button', { name: 'Next item', exact: true }).click();
+        await grammar
+          .getByRole('group', { name: 'Grammar Remember item navigation' })
+          .getByRole('button', { name: 'Next item', exact: true })
+          .click();
       }
     }
 
@@ -809,6 +823,8 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
     const keepBtn = speaking.getByRole('button', { name: 'Keep and check this recording', exact: true });
     await expect(keepBtn).toBeVisible();
     await keepBtn.click();
+    await expect(speaking.getByText('Your kept first recording counts for Week 1.')).toBeVisible();
+    await speaking.locator('summary').filter({ hasText: 'Your transcript' }).first().click();
     await expect(speaking.getByText(PART2_TRANSCRIPT).first()).toBeVisible();
     expect(state.part2TakeId).toBeTruthy();
     await expectPrivateRedirect(page, `/api/week/speaking/take/${state.part2TakeId}`);
@@ -836,7 +852,8 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
     }
 
     await part3.getByRole('button', { name: 'Finish and get feedback', exact: true }).click();
-    await expect(part3.getByText('You compared options clearly and reached a sensible decision.')).toBeVisible();
+    await expect(part3.getByText('Ask your partner which option they prefer.')).toBeVisible();
+    await expect(part3.getByText(/combining it with an evening class works even better/i)).toBeVisible();
     expect(state.part3AttemptId).toBeTruthy();
 
     // 5. Intermediate dashboard check (5 of 6 Week 1 tasks done; Writing still open).
@@ -892,7 +909,10 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
       await expect(page.locator(`a[href="#${anchor}"]`), `Week 1 tick missing for ${anchor}`).toContainText('✓');
     }
     await openWeekTask(page, 'listening-practice');
-    await expect(page.locator('#listening-practice').getByText(/Welcome back to Fresh Starts/i)).toBeVisible();
+    const listeningAfter = page.locator('#listening-practice');
+    await expect(listeningAfter.getByText(/Your transcript is open\./i)).toBeVisible();
+    await listeningAfter.locator('summary').filter({ hasText: /Go further/i }).click();
+    await expect(listeningAfter.getByText(/Welcome back to Fresh Starts/i)).toBeVisible();
 
     // Wait for RefreshCurrentWeekOnVisit to advance current_week from 1 to 2.
     await expect.poll(async () => {
@@ -913,6 +933,7 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
     expect(cardsBefore.data.length, 'Week 1 mistakes should create at least 2 due Review cards').toBeGreaterThanOrEqual(2);
 
     // Complete Card 1 using its deterministic right answer.
+    await expect(page.getByRole('button', { name: 'Report this card', exact: true })).toBeVisible();
     const choiceGroup = page.getByRole('radiogroup', { name: 'Choose the missing word or phrase' });
     if (await choiceGroup.isVisible().catch(() => false)) {
       await choiceGroup.getByRole('button', { name: 'have made', exact: true }).click();
@@ -1026,6 +1047,7 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
 
     // 11. Sign in on a brand-new browser context (no cookies, no localStorage, no route intercepts).
     const freshContext = await browser.newContext({
+      baseURL,
       viewport: PHONE_VIEWPORT,
       reducedMotion: 'reduce',
     });
@@ -1066,10 +1088,16 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
       await expect(freshPage.getByTestId('grammar-practice').getByText(/All 1 mistake checked in Fix your mistakes\./)).toBeVisible();
 
       await openWeekTask(freshPage, 'listening-practice');
-      await expect(freshPage.locator('#listening-practice').getByText(/Welcome back to Fresh Starts/i)).toBeVisible();
+      const freshListening = freshPage.locator('#listening-practice');
+      await expect(freshListening.getByText(/Your transcript is open\./i)).toBeVisible();
+      await freshListening.locator('summary').filter({ hasText: /Go further/i }).click();
+      await expect(freshListening.getByText(/Welcome back to Fresh Starts/i)).toBeVisible();
 
       await openWeekTask(freshPage, 'speaking-practice');
-      await expect(freshPage.locator('#speaking-practice').getByText(PART2_TRANSCRIPT).first()).toBeVisible();
+      const freshSpeaking = freshPage.locator('#speaking-practice');
+      await expect(freshSpeaking.getByText('Your kept first recording counts for Week 1.')).toBeVisible();
+      await freshSpeaking.locator('summary').filter({ hasText: 'Your transcript' }).first().click();
+      await expect(freshSpeaking.getByText(PART2_TRANSCRIPT).first()).toBeVisible();
       await expectPrivateRedirect(freshPage, `/api/week/speaking/take/${state.part2TakeId}`);
       await expectPrivateRedirect(freshPage, `/api/speaking/part3/recording/${state.part3TurnIds[0]}`);
 
