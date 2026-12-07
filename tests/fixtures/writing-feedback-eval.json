@@ -1,0 +1,82 @@
+{
+  "description": "Offline eval set for writing feedback quality (Task 13). Each case is a learner text, the week it belongs to, and a candidate model answer that deliberately contains known-bad suggestions. tests/unit/writing-feedback-quality.test.mjs runs the real validator on the candidate and fails if any expected point is missing or any forbidden point appears. Add every reported bad feedback case here.",
+  "cases": [
+    {
+      "id": "pamplona-week4",
+      "weekNumber": 4,
+      "text": "in the summer i visited Pamplona with my family, we stayed outside the city in a camping. The city is famous for a festival called San Fermin. Bulls run through the main streets with lots of people watching.",
+      "candidate": {
+        "areas": {
+          "content": { "score": 4, "strength": "You described your trip clearly.", "improvement": "Add one detail about what you did each day." },
+          "communicative_achievement": { "score": 3, "strength": "Your tone suits a friend reading about a trip.", "improvement": "Explain why the festival is special to you." },
+          "organisation": { "score": 2, "strength": "You wrote about the trip in order.", "improvement": "Use to begin with and all in all to organise your paragraphs." },
+          "language": { "score": 2, "strength": "Your everyday words are clear.", "improvement": "Check how you join two sentences." }
+        },
+        "feedback": "You wrote a clear story about your trip. Your next step is to join your sentences better.",
+        "corrections": [
+          {
+            "original": "in the summer i visited Pamplona",
+            "corrected_sentence": "In the summer I visited Pamplona",
+            "error_category": "spelling",
+            "explanation": "Use a capital letter for I and for the start of a sentence.",
+            "severity": "minor"
+          },
+          {
+            "original": "outside the city in a camping.",
+            "corrected_sentence": "outside the city at a camp.",
+            "error_category": "word_choice",
+            "explanation": "Use camp for a place to stay in a tent.",
+            "severity": "moderate"
+          },
+          {
+            "original": "with my family, we stayed",
+            "corrected_sentence": "with my family. We stayed",
+            "error_category": "connector",
+            "explanation": "Two full sentences cannot be joined with only a comma. Use a full stop, then a capital letter.",
+            "severity": "major"
+          },
+          {
+            "original": "outside the city in a camping.",
+            "corrected_sentence": "outside the city at a campsite.",
+            "error_category": "word_choice",
+            "explanation": "Use campsite for a place to stay in a tent, not camping. Careful: Spanish un camping = a campsite.",
+            "severity": "moderate"
+          }
+        ],
+        "upgrades": [
+          {
+            "original": "Bulls run through the main streets with lots of people watching",
+            "b2": "The bulls are watched by lots of people as they run through the main streets.",
+            "reason": "The passive puts the bulls first, so the sentence sounds more natural."
+          },
+          {
+            "original": "We stayed outside the city at a campsite",
+            "b2": "We stayed at a campsite, which was outside the city.",
+            "reason": "A relative clause with which adds the detail in one sentence."
+          },
+          {
+            "original": "The city is famous for a festival called San Fermin",
+            "b2": "The city is famous for a festival, which is held every July for nine days.",
+            "reason": "A relative clause adds more information."
+          }
+        ],
+        "errorPatterns": ["word_choice", "connector"]
+      },
+      "expect": {
+        "mustSuggest": [
+          { "name": "campsite fix", "originalIncludes": "camping", "correctedIncludes": "campsite" },
+          { "name": "comma splice fix", "originalIncludes": "family, we", "correctedIncludes": "family. We" }
+        ],
+        "mustNotSuggestAnywhere": ["\\bcamp\\b(?!site)"],
+        "maxMainPoints": 3,
+        "capitalsOnlyAsClosingNote": "Remember capital letters for I, names and the start of sentences.",
+        "minUpgrades": 2,
+        "maxUpgrades": 3,
+        "upgradeKindsInclude": ["passive", "relative"],
+        "forbiddenInventions": ["July", "nine days"],
+        "correctedMustNotContain": ["camping", "in a camping"],
+        "correctedMustContain": ["campsite", "family. We stayed"]
+      }
+    }
+  ]
+}

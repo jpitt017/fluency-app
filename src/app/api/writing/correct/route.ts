@@ -148,11 +148,24 @@ export async function POST(req: NextRequest) {
     );
     const weekGoals = weeklyTask ? buildWeekWritingGoals(weekNumber, weekTask) : undefined;
     const isPlacementSample = prompt.startsWith('Write 3–5 sentences (60–100 words)');
+    // This week's target language ranks the main points and the B2 upgrades.
+    const targetGrammar = weekNumber
+      ? weekGoals?.grammar ?? getWeek(weekNumber)?.mainGrammar ?? ''
+      : '';
+    const targetLinkers = weekGoals?.linkers ?? [];
+    const validationOptions = {
+      weekNumber,
+      skipUnder100Cap: isPlacementSample,
+      targetGrammar,
+      targetLinkers,
+    };
 
+    // v6: main points pass the quality gate and B2 upgrades are added. Older
+    // cached raw answers must not be reused under the new rules.
     const cacheKey = buildEvalCacheKey({
       endpoint: ENDPOINT,
       model: MODEL_ID,
-      prompt: `writing-cambridge-v5|w:${weekNumber ?? ''}|${prompt}|${targetKeywords.join(',')}`,
+      prompt: `writing-cambridge-v6|w:${weekNumber ?? ''}|${prompt}|${targetKeywords.join(',')}`,
       input: text,
       variety,
     });
@@ -161,10 +174,7 @@ export async function POST(req: NextRequest) {
     const cachedRaw = await readEvalCache<Record<string, unknown>>(supabase, cacheKey);
     if (cachedRaw) {
       try {
-        validated = validateWritingFeedback(cachedRaw, text, {
-          weekNumber,
-          skipUnder100Cap: isPlacementSample,
-        });
+        validated = validateWritingFeedback(cachedRaw, text, validationOptions);
         cacheHit = true;
       } catch {
         validated = null;
@@ -191,10 +201,7 @@ ${wrapLearnerSubmission(text)}`;
       promptTokens = completion.promptTokens;
       completionTokens = completion.completionTokens;
 
-      validated = validateWritingFeedback(completion.parsed, text, {
-        weekNumber,
-        skipUnder100Cap: isPlacementSample,
-      });
+      validated = validateWritingFeedback(completion.parsed, text, validationOptions);
 
       await writeEvalCache(supabase, {
         cacheKey,
@@ -256,6 +263,9 @@ ${wrapLearnerSubmission(text)}`;
             feedback: {
               summary: validated.feedback,
               corrected: validated.corrected,
+              b2Upgrades: validated.b2Upgrades,
+              b2Text: validated.b2Text,
+              closingNote: validated.closingNote,
               notes: validated.notes,
               errorPatterns: validated.errorPatterns,
               variety,
@@ -322,6 +332,9 @@ ${wrapLearnerSubmission(text)}`;
         saved: Boolean(submissionId) || !guard.userId,
         savingFailed,
         corrected: validated.corrected,
+        b2Upgrades: validated.b2Upgrades,
+        b2Text: validated.b2Text,
+        closingNote: validated.closingNote,
         feedback: validated.feedback,
         notes: validated.notes,
         corrections: uiCorrections,

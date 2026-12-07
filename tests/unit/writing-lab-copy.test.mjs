@@ -1,0 +1,51 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
+const lab = read('components/labs/WritingLab.tsx');
+const view = read('components/labs/WritingFeedbackView.tsx');
+const portfolio = read('src/app/portfolio/page.tsx');
+const storage = read('lib/curriculum/work-storage.ts');
+
+test('the old "A better way to say it" label is gone from the Lab and the portfolio', () => {
+  assert.doesNotMatch(lab, /A better way to say it/);
+  assert.doesNotMatch(portfolio, /A better way to say it/);
+});
+
+test('the feedback view shows Corrected, Make it B2 and Your text at B2', () => {
+  assert.match(view, /aria-label="Corrected"/);
+  assert.match(view, /aria-label="Make it B2"/);
+  assert.match(view, /aria-label="Your text at B2"/);
+  assert.match(view, /Improve your writing/);
+});
+
+test('the Lab keeps both drafts with Draft 1 / Draft 2 tabs and a skip control', () => {
+  assert.match(lab, /role="tab"/);
+  assert.match(lab, /\/api\/writing\/revision-skip/);
+  assert.match(lab, /Skip the second draft/);
+  assert.match(lab, /Counted as <strong>with help<\/strong>/);
+  assert.match(lab, /Estimated band per area \(estimate/);
+  assert.match(lab, /Task complete: both drafts are saved to your account/);
+});
+
+test('the Lab does not allow a second check of the same text', () => {
+  assert.match(lab, /isRevisedText\(countedDrafts\[0\]\?\.text/);
+});
+
+test('a check that did not count can be retried: only counted checks close a step', () => {
+  assert.match(lab, /function draftCounts\(result: WritingFeedbackResponse\): boolean \{\n  return result\.weekRecorded !== false && !result\.savingFailed;/);
+  assert.match(lab, /const countedDrafts = drafts\.filter\(\(draft\) => draftCounts\(draft\.result\)\);/);
+  assert.match(lab, /const stage = revisionStage\(countedDrafts, Boolean\(skipped\)\);/);
+});
+
+test('the portfolio pairs Draft 1 with Draft 2 and labels the band as an estimate', () => {
+  assert.match(portfolio, /groupWriting\(writing\)/);
+  assert.match(portfolio, /data-testid="portfolio-writing-pair"/);
+  assert.match(portfolio, /Estimated band \(estimate\)/);
+});
+
+test('the saved writing carries revised_from so the pair can be shown', () => {
+  assert.match(storage, /revised_from/);
+  assert.match(storage, /revisedFrom/);
+});

@@ -85,7 +85,7 @@ test('health check refuses live-project credentials and reports management UNHEA
 test('playwright-e2e checks E2E health before the lock and leaves time for full E2E cleanup', () => {
   const workflow = YAML.parse(readFileSync('.github/workflows/ci.yml', 'utf8'));
   const e2e = workflow.jobs['playwright-e2e'];
-  assert.equal(e2e['timeout-minutes'], 60);
+  assert.equal(e2e['timeout-minutes'], 75);
   const names = e2e.steps.map((step) => step.name);
   const health = names.indexOf('Check isolated E2E project health');
   const lock = names.indexOf('Wait for the shared E2E project');
@@ -95,7 +95,7 @@ test('playwright-e2e checks E2E health before the lock and leaves time for full 
   assert.ok(health >= 0 && lock > health && stale > lock);
   assert.match(e2e.steps[health].run, /node scripts\/check-e2e-project-health\.mjs/);
   assert.equal(e2e.steps[health]['timeout-minutes'], 1);
-  assert.equal(playwright['timeout-minutes'], 26);
+  assert.equal(playwright['timeout-minutes'], 32);
   assert.equal(cleanup['timeout-minutes'], 5);
   assert.equal(e2e.steps[lock].env.E2E_LOCK_TIMEOUT_SECONDS, '1500');
   assert.ok(Number(e2e.steps[lock].env.E2E_LOCK_TIMEOUT_SECONDS) < e2e['timeout-minutes'] * 60);

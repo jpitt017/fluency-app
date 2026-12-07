@@ -61,6 +61,7 @@ jobs:
       - run: npm run test:mediation
       - run: node --experimental-strip-types --test tests/unit/mediation-fallback.test.mjs
       - run: node --experimental-strip-types --test tests/unit/cambridge-writing-speaking.test.mjs
+      - run: node --test tests/unit/writing-feedback-quality.test.mjs tests/unit/writing-revision.test.mjs tests/unit/writing-lab-copy.test.mjs tests/unit/revision-skip-route.test.mjs
       # Review scheduling and time: every grade on a new card and on its
       # one-more check, the 20-card/10-new-card/15-minute limits, the card
       # duration, and the 3-new-cards-per-task rule.
@@ -235,7 +236,7 @@ jobs:
     # verifications. A 35-minute wall clock cancelled a run whose every step
     # had passed, so the job budget has to exceed the queue wait and the
     # suite together. tests/unit/e2e-project-health.test.mjs pins the sum.
-    timeout-minutes: 60
+    timeout-minutes: 75
     permissions:
       contents: read
       actions: read
@@ -498,7 +499,7 @@ jobs:
       - name: Run Playwright E2E tests
         id: run_e2e
         # The affected suite exceeded 20 minutes; leave time for all specs and artifacts.
-        timeout-minutes: 26
+        timeout-minutes: 32
         # Includes the placement walk that answers all 24 v2 questions through to
         # the writing step on a phone viewport, the writing-step word counter and
         # hint, both request timeouts, and the service-worker install.
@@ -806,6 +807,8 @@ jobs:
           # task row; drafts are owner-only; deletion and the retention cron
           # cover the new table.
           psql "$db" -v ON_ERROR_STOP=1 -f tests/database/writing-drafts-0090.sql
+          # 0091: free Labs writing saves without a week or task; delete and retention still cover it.
+          psql "$db" -v ON_ERROR_STOP=1 -f tests/database/labs-writing-0091.sql
           psql "$db" -v ON_ERROR_STOP=1 -f tests/database/delete-learning-data.sql
           TEST_DATABASE_URL="$db" node tests/database/week-speaking-concurrency.mjs
           TEST_DATABASE_URL="$db" node tests/database/retryable-data-deletion-concurrency.mjs

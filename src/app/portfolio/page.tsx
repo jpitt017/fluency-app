@@ -1,5 +1,7 @@
 import Link from 'next/link';
 import SpeakingRecording from '@/components/b1b2/SpeakingRecording';
+import { ChangedText } from '@/components/labs/WritingFeedbackView';
+import { bandChanges } from '@/lib/b1b2/writing-revision.mjs';
 import { createServerSupabase } from '@/utils/supabase/server';
 import { loadPortfolio, type SavedRecording, type SavedWriting } from '@/lib/curriculum/work-storage';
 
@@ -97,7 +99,35 @@ function SpeakingCard({ item }: { item: SavedRecording }) {
   );
 }
 
-function WritingCard({ item }: { item: SavedWriting }) {
+/**
+ * Pair each Draft 2 with its Draft 1, newest first. A Draft 2 whose first draft
+ * is not in the list is shown on its own.
+ */
+function groupWriting(items: SavedWriting[]): SavedWriting[][] {
+  const ids = new Set(items.map((item) => item.id));
+  const groups: SavedWriting[][] = [];
+  const placed = new Set<string>();
+  for (const item of items) {
+    if (placed.has(item.id)) continue;
+    if (item.revisedFrom && ids.has(item.revisedFrom)) continue; // shown with its Draft 1
+    const revision = items.find((other) => other.revisedFrom === item.id);
+    const group = revision ? [item, revision] : [item];
+    group.forEach((g) => placed.add(g.id));
+    groups.push(group);
+  }
+  return groups;
+}
+
+/** One saved draft. Draft 2 shows what went up since Draft 1. */
+function WritingCard({
+  item,
+  label,
+  previous,
+}: {
+  item: SavedWriting;
+  label: string | null;
+  previous?: SavedWriting | null;
+}) {
   const feedback = asRecord(item.feedback);
   const areas = asRecord(feedback.areas);
   const badges = areaBadgeList(
@@ -111,18 +141,32 @@ function WritingCard({ item }: { item: SavedWriting }) {
   );
   const summary = text(feedback.summary);
   const corrected = text(feedback.corrected) ?? text(feedback.upgrade);
+  const b2Text = text(feedback.b2Text);
+  const b2Upgrades = Array.isArray(feedback.b2Upgrades)
+    ? (feedback.b2Upgrades as Array<Record<string, unknown>>)
+    : [];
+  const bandsUp = previous
+    ? bandChanges(
+        asRecord(previous.feedback).areas as Parameters<typeof bandChanges>[0],
+        areas as Parameters<typeof bandChanges>[1],
+      )
+    : [];
+  const skip = asRecord(feedback.revisionSkip);
+  const skipReason = text(skip.reason);
   return (
     <article className="space-y-3 rounded-2xl border border-stone-200 bg-white p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-xs font-semibold text-indigo-700">
           {weekLabel(item.weekNumber, item.source)}
+          {label && <span className="ml-2 rounded-full bg-indigo-50 px-2 py-0.5 font-bold text-indigo-800">{label}</span>}
           <span className="ml-2 font-normal text-stone-500">
             {new Date(item.createdAt).toLocaleString()}
             {item.wordCount ? ` · ${item.wordCount} words` : ''}
           </span>
         </span>
         {badges.length > 0 && (
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5" aria-label="Estimated band">
+            <span className="text-[11px] text-stone-500">Estimated band (estimate):</span>
             {badges.map((b) => (
               <span
                 key={b.label}
@@ -135,6 +179,12 @@ function WritingCard({ item }: { item: SavedWriting }) {
         )}
       </div>
 
+      {bandsUp.length > 0 && (
+        <p className="text-xs font-semibold text-emerald-800" data-testid="portfolio-band-up">
+          Went up (estimate): {bandsUp.map((c) => c.text).join(', ')}
+        </p>
+      )}
+
       <p className="whitespace-pre-line rounded-xl bg-stone-50 p-3 text-sm leading-6 text-stone-800">
         {item.body}
       </p>
@@ -142,12 +192,54 @@ function WritingCard({ item }: { item: SavedWriting }) {
       {summary && <p className="text-xs leading-5 text-stone-600">{summary}</p>}
 
       {corrected && (
-        <div className="rounded-lg border-l-4 border-emerald-500 bg-emerald-50/40 p-3 text-xs leading-5 text-stone-700">
-          <strong className="block text-emerald-900">A better way to say it</strong>
-          {corrected}
+        <div className="space-y-1 rounded-lg border-l-4 border-emerald-500 bg-emerald-50/40 p-3 text-xs leading-5 text-stone-700">
+          <strong className="block text-emerald-900">Corrected</strong>
+          <ChangedText before={item.body} after={corrected} className="text-xs leading-5" />
         </div>
       )}
+
+      {b2Upgrades.length > 0 && (
+        <div className="space-y-1 rounded-lg border-l-4 border-indigo-400 bg-indigo-50/40 p-3 text-xs leading-5 text-stone-700">
+          <strong className="block text-indigo-900">Make it B2</strong>
+          <ul className="list-disc space-y-1 pl-4">
+            {b2Upgrades.map((u, index) => (
+              <li key={index}>
+                <span className="text-stone-600">{text(u.original)}</span> → <span className="font-semibold">{text(u.b2)}</span>
+                {text(u.reason) && <span className="block text-stone-600">{text(u.reason)}</span>}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {b2Text && (
+        <div className="rounded-lg border-l-4 border-indigo-500 bg-white p-3 text-xs leading-5 text-stone-800">
+          <strong className="block text-indigo-900">Your text at B2</strong>
+          <span className="whitespace-pre-line">{b2Text}</span>
+        </div>
+      )}
+
+      {skipReason && (
+        <p className="text-xs text-stone-700" data-testid="portfolio-skip">
+          Second draft skipped, counted as <strong>with help</strong>. Reason: {skipReason}
+        </p>
+      )}
     </article>
+  );
+}
+
+/** Draft 1 with its revision (Draft 2) directly below it, when there is one. */
+function WritingGroup({ items }: { items: SavedWriting[] }) {
+  const [first, second] = items;
+  return (
+    <div className="space-y-3" data-testid="portfolio-writing-pair">
+      <WritingCard
+        item={first}
+        label={first.revisedFrom ? 'Draft 2 · revised' : second ? 'Draft 1 · first draft' : null}
+        previous={null}
+      />
+      {second && <WritingCard item={second} label="Draft 2 · revised" previous={first} />}
+    </div>
   );
 }
 
@@ -251,7 +343,7 @@ export default async function PortfolioPage() {
               No writing yet. Try a writing task in Practice.
             </div>
           ) : (
-            writing.map((item) => <WritingCard key={item.id} item={item} />)
+            groupWriting(writing).map((group) => <WritingGroup key={group[0].id} items={group} />)
           )}
         </section>
       </div>
