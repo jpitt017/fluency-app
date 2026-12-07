@@ -131,6 +131,13 @@ database.
   and a learner getting 403 from the route.
 - Compat manifest: `tests/migration-compatibility.json` entry for
   `0101_teacher_feedback.sql`.
+- 0100's function-delta proof (`tests/database/part3-function-delta.mjs`) now
+  strips later migrations' own marked blocks before comparing, listed in one
+  `LATER_ADDITIONS` table, so it still proves exactly "0100's function plus the
+  Part 3 blocks and nothing else" after a later migration appends to the same
+  function. When no later block is present the byte-for-byte check stands; with
+  one present it falls back to a token comparison (removing whole lines leaves
+  blank lines behind, and whitespace cannot change SQL semantics).
 
 ## Live-checklist before applying to the live project
 

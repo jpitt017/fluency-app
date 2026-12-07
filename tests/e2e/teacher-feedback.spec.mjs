@@ -110,10 +110,12 @@ test('teacher comments on writing and a Part 3 turn, and the learner sees them',
     .single();
   if (writing.error) throw writing.error;
 
+  // Week 4, not 7: a learner can only open a published week, and 7 is still
+  // draft (the page 404s), so the learner's view could not be asserted there.
   const turnId = crypto.randomUUID();
   const reserved = await admin.rpc('reserve_speaking_part3_turn', {
     p_user_id: learner.id,
-    p_week_number: 7,
+    p_week_number: 4,
     p_turn_id: turnId,
     p_extension: 'webm',
   });
@@ -146,7 +148,13 @@ test('teacher comments on writing and a Part 3 turn, and the learner sees them',
     await writingRow.getByRole('checkbox').first().check();
     await writingRow.getByRole('button', { name: 'Send comment' }).click();
     await expect(writingRow.getByText('Saved. Your learner can see this now.')).toBeVisible({ timeout: 30_000 });
-    await expect(writingRow).toContainText('Reviewed');
+    // The default filter is "Not reviewed", so the row it just reviewed moves to
+    // the Reviewed tab; that tab is where its state is asserted.
+    await writingRow.waitFor({ state: 'detached', timeout: 30_000 });
+    await page.getByRole('button', { name: /^Reviewed \(/ }).click();
+    const reviewedRow = page.getByTestId('teacher-feedback-item').filter({ hasText: 'Week 4 writing' }).first();
+    await expect(reviewedRow).toContainText('Reviewed');
+    await expect(reviewedRow).toContainText(CHUNK);
 
     const stored = await admin
       .from('teacher_feedback')
@@ -200,7 +208,7 @@ test('teacher comments on writing and a Part 3 turn, and the learner sees them',
     await expect(badge).toBeVisible();
     await expect(badge).toContainText('2');
 
-    await page.goto('/week/7');
+    await page.goto('/week/4');
     await expect(page.getByTestId('teacher-feedback')).toContainText('Teacher feedback from E2E Teacher');
     await expect(page.getByTestId('teacher-feedback')).toContainText(LONG_COMMENT);
 

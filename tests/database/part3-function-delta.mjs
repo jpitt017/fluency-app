@@ -12,6 +12,12 @@
 // Token (whitespace-insensitive) comparison is used because the Part 3
 // insertion points sit mid-expression, so one line of the Storage fence is
 // re-flowed across two lines; the SQL token stream is unchanged.
+//
+// A later migration may add to one of these functions again, but only in its own
+// marked blocks (0101 does this for delete_my_learning_data). Those blocks are
+// stripped from the live definition before comparison, so this proof still says
+// exactly what it is for: after 0100, the function is the pre-0100 one plus the
+// Part 3 additions and nothing else.
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
 import pg from 'pg';
@@ -51,19 +57,33 @@ function writtenBody(source, name, args) {
   return source.slice(j, k);
 }
 
-/** Remove the marked Part 3 blocks (whole lines) from a function body. */
-function stripMarked(body) {
+/**
+ * Remove one migration's marked blocks (whole lines) from a function body.
+ * `BEGIN`/`END` default to 0100's Part 3 markers; a later migration's own
+ * additions are stripped by passing its markers.
+ */
+function stripMarked(body, begin = BEGIN, end = END) {
   const out = [];
   let skipping = false;
   for (const line of body.split('\n')) {
-    if (line.trim() === BEGIN) { skipping = true; continue; }
-    if (line.trim() === END) { skipping = false; continue; }
+    if (line.trim() === begin) { skipping = true; continue; }
+    if (line.trim() === end) { skipping = false; continue; }
     if (!skipping) out.push(line);
   }
   const stripped = out.join('\n');
-  assert.ok(!stripped.includes(BEGIN) && !stripped.includes(END), 'unbalanced 0100 part3 markers');
+  assert.ok(!stripped.includes(begin) && !stripped.includes(end), `unbalanced ${begin} markers`);
   return stripped;
 }
+
+/**
+ * Later migrations that only append to a function 0100 rewrites, each in its own
+ * marked block. Every entry is also enforced by
+ * tests/unit/teacher-feedback-deletion-delta.test.mjs, which proves the surviving
+ * token stream is 0100's, so adding one here cannot hide a real rewrite.
+ */
+const LATER_ADDITIONS = [
+  { name: 'delete_my_learning_data', begin: '-- >>> 0101 teacher feedback', end: '-- <<< 0101 teacher feedback' },
+];
 
 // 0100 deliberately drops the guarded `pilot_learners` delete that migration
 // 0035's runtime patch had injected into delete_my_learning_data on a fresh
@@ -117,14 +137,41 @@ try {
       // semantics, and the token comparison proves nothing else moved.)
       // Comments cannot change SQL semantics; compare code tokens only.
       const tokens = (text) => text.replace(/--[^\n]*/g, '').split(/\s+/).filter(Boolean);
-      assert.deepEqual(tokens(withoutPilotMembershipDelete(stripped)), tokens(withoutPilotMembershipDelete(pre.prosrc)),
+      // The live definition may carry additions from later, reviewed migrations;
+      // strip theirs so this compares 0100's work, not theirs.
+      // This proof runs twice in CI: right after 0100 (no later blocks yet) and
+      // again after every later migration. A later block is therefore optional
+      // here — its own delta test is what enforces it — but when it is present it
+      // must be balanced and is removed before comparing.
+      let liveProsrc = pre.prosrc;
+      for (const addition of LATER_ADDITIONS.filter((entry) => entry.name === name)) {
+        if (!liveProsrc.includes(addition.begin)) continue;
+        liveProsrc = stripMarked(liveProsrc, addition.begin, addition.end);
+      }
+      assert.deepEqual(tokens(withoutPilotMembershipDelete(stripped)), tokens(withoutPilotMembershipDelete(liveProsrc)),
         `${name}: 0100 without its Part 3 blocks differs from the pre-0100 definition. `
         + `A migration before 0100 changed this function: STOP, rebase 0100's full definition of ${name} `
         + `on it (tests/unit/part3-function-baseline.test.mjs pins the baseline), and only then re-run. `
         + `This failure is deliberate: it blocks 0100 from overwriting the newer definition.`);
-      // And what 0100 wrote is exactly what is now live.
+      // And what 0100 wrote — plus any later, reviewed additions, which were
+      // stripped above — is exactly what is now live.
       const now = await liveState(cast);
-      assert.equal(now.prosrc, written, `${name}: live body differs from the 0100 definition`);
+      let liveNow = now.prosrc;
+      let laterStripped = false;
+      for (const addition of LATER_ADDITIONS.filter((entry) => entry.name === name)) {
+        if (!liveNow.includes(addition.begin)) continue;
+        liveNow = stripMarked(liveNow, addition.begin, addition.end);
+        laterStripped = true;
+      }
+      if (laterStripped) {
+        // Removing whole lines leaves the blank lines around them behind, so the
+        // byte comparison gives way to a token comparison here. Whitespace cannot
+        // change SQL semantics, and the token stream is still required to be
+        // identical; when no later block is present the exact-byte check stands.
+        assert.deepEqual(tokens(liveNow), tokens(written), `${name}: live body differs from the 0100 definition`);
+      } else {
+        assert.equal(liveNow, written, `${name}: live body differs from the 0100 definition`);
+      }
       assert.equal(now.prosecdef, pre.prosecdef, `${name}: security definer flag changed`);
       assert.equal(now.config, pre.config, `${name}: search_path setting changed`);
       assert.deepEqual(now.acl, pre.acl, `${name}: function privileges changed`);
