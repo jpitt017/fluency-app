@@ -20,6 +20,7 @@ import { recordWeekSubmission } from '@/lib/curriculum/week-models';
 import { saveDraft } from '@/lib/curriculum/work-storage';
 import { isSyllabusWeek } from '@/lib/curriculum/week-done.mjs';
 import { sanitizeLearnerText, wrapLearnerSubmission } from '@/lib/b1b2/prompt-guard';
+import { submissionSaveTarget } from '@/lib/b1b2/writing-save-target.mjs';
 
 const ENDPOINT = '/api/writing/correct';
 const MODEL_ID = 'openai/gpt-oss-20b';
@@ -235,10 +236,10 @@ ${wrapLearnerSubmission(text)}`;
       // carries `week_number`/`source` (0090), and the task_id fallback below
       // keeps the old course working.
       const syllabusWeek = isSyllabusWeek(weekNumber) ? weekNumber : null;
-      const insertSource = body.source === 'labs' || body.source === 'lesson' || body.source === 'week'
-        ? body.source
-        : syllabusWeek ? 'week' : null;
-      if (taskId || syllabusWeek) {
+      // Free Labs drafts (no week, no task) are kept too: 0091 allows that row
+      // with source = 'labs'. See lib/b1b2/writing-save-target.mjs.
+      const saveTarget = submissionSaveTarget({ taskId, syllabusWeek, source: body.source });
+      if (saveTarget.save) {
         const revisedFromUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
           revisedFrom,
         )
@@ -249,7 +250,7 @@ ${wrapLearnerSubmission(text)}`;
           .insert({
             user_id: guard.userId,
             ...(taskId ? { task_id: taskId } : {}),
-            ...(syllabusWeek ? { week_number: syllabusWeek, source: insertSource } : {}),
+            ...saveTarget.columns,
             lesson_id: lessonId || null,
             revised_from: revisedFromUuid,
             body: text,
@@ -292,8 +293,8 @@ ${wrapLearnerSubmission(text)}`;
           // its job. Failure here is harmless: the draft would simply be shown
           // again and re-checked.
           await saveDraft(supabase, guard.userId, {
-            source: insertSource === 'labs' || insertSource === 'lesson' ? insertSource : 'week',
-            weekNumber: syllabusWeek,
+            source: saveTarget.draftSource,
+            weekNumber: saveTarget.draftWeekNumber,
           }, '', []);
         } else if (insertError) {
           // Saving failed (a missing 0090 column on the old schema, a network
