@@ -94,6 +94,24 @@ test('the Before Weeks 5+ list names every week_number 1–4 constraint and RPC 
   // The two security-definer guards carry the same cap and must be named too.
   assert.ok(doc.includes('claim_week_sentence_check'));
   assert.ok(doc.includes('reserve_week_speaking_take'));
+  // The third database site is a trigger on storage.objects, not an RPC: a
+  // pg_proc-shaped audit misses it, and so did this file until 2026-12-07.
+  assert.ok(doc.includes('guard_week_speaking_storage_object'));
+  // Anything that hard-codes the pilot weeks into a speaking key pattern must
+  // be listed, so a second such pattern cannot appear unmentioned.
+  for (const file of files) {
+    const sql = readFileSync(new URL(file, migrationsDir), 'utf8');
+    // Name the function the pattern sits in, not the file's first function.
+    let from = 0;
+    for (let at = sql.indexOf('week-speaking/[1-4]'); at !== -1; at = sql.indexOf('week-speaking/[1-4]', from)) {
+      const before = sql.slice(0, at);
+      const names = [...before.matchAll(/create (?:or replace )?function public\.([a-z_]+)/g)];
+      assert.ok(names.length, `${file}: a pilot-week storage pattern with no function around it`);
+      const name = names.at(-1)[1];
+      assert.ok(doc.includes(name), `${name} (${file}) is missing from docs/BEFORE_WEEKS_5_PLUS.md`);
+      from = at + 1;
+    }
+  }
   // The target range matches syllabus_weeks and the 0090 learner-work tables.
   assert.match(doc, /between 1 and 32/);
   // Widening is an expand step: old app first stays valid, new app second.
