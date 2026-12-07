@@ -129,6 +129,16 @@ including failure and retry paths. If compatibility cannot be demonstrated,
 stop and agree a safe plan with the owner rather than assuming a fast rollout
 is safe.
 
+A migration that rewrites an existing function in full (as 0090, 0100 and their
+predecessors do) cannot be re-applied *after* a later migration has appended to
+that function: the re-apply would drop the newer branch, and its own coverage
+postcondition is right to fail. Do not put such a migration in CI's
+"re-apply the additive migrations" block, and do not weaken its postcondition to
+make that order pass. Prove replay-safety on the newest additive migration
+instead, and cover every re-application order that can actually occur in the
+full replay. (0100-after-0101 is the worked example; 0041-after-0044 is the same
+shape and is already excluded, with a comment saying so.)
+
 For each new or changed migration, register executable tests for both app/schema
 pairs and describe any overlap risk in `tests/migration-compatibility.json`.
 The PR CI check runs those tests; it verifies evidence exists, not that the

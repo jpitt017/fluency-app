@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import IssueList from '@/components/b1b2/IssueList';
 import TeacherConsoleClient from '@/components/b1b2/TeacherConsoleClient';
-import { loadTeacherRoster } from '@/lib/b1b2/data';
+import TeacherFeedbackComposer from '@/components/b1b2/TeacherFeedbackComposer';
+import { loadTeacherFeedbackQueue, loadTeacherRoster } from '@/lib/b1b2/data';
 
 export const dynamic = 'force-dynamic';
 
@@ -68,6 +69,12 @@ export default async function TeacherPage({ searchParams }: { searchParams: Prom
     );
   }
 
+  // The review queue is loaded only for an authorised teacher and only when
+  // that tab is showing; the roster read above has already established the role.
+  const queue = authorized && params.tab === 'feedback'
+    ? await loadTeacherFeedbackQueue(learners)
+    : null;
+
   return (
     <main className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6 sm:py-10">
       <header className="rounded-2xl border border-stone-200 bg-white p-6 shadow-xs">
@@ -93,10 +100,15 @@ export default async function TeacherPage({ searchParams }: { searchParams: Prom
       </header>
 
       <nav aria-label="Teacher console" className="flex gap-2">
-        <Link href="/teacher" aria-current={params.tab !== 'issues' ? 'page' : undefined} className="rounded-lg border bg-white px-4 py-2">Learners</Link>
+        <Link href="/teacher" aria-current={params.tab !== 'issues' && params.tab !== 'feedback' ? 'page' : undefined} className="rounded-lg border bg-white px-4 py-2">Learners</Link>
+        <Link href="/teacher?tab=feedback" aria-current={params.tab === 'feedback' ? 'page' : undefined} className="rounded-lg border bg-white px-4 py-2">Feedback</Link>
         <Link href="/teacher?tab=issues" aria-current={params.tab === 'issues' ? 'page' : undefined} className="rounded-lg border bg-white px-4 py-2">Issues</Link>
       </nav>
-      {params.tab === 'issues' ? <IssueList type={params.type} status={params.status} /> : <TeacherConsoleClient learners={learners} />}
+      {params.tab === 'issues'
+        ? <IssueList type={params.type} status={params.status} />
+        : params.tab === 'feedback' && queue
+          ? <TeacherFeedbackComposer items={queue.items} supported={queue.supported} loadError={queue.loadError} />
+          : <TeacherConsoleClient learners={learners} />}
     </main>
   );
 }

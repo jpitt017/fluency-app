@@ -13,8 +13,11 @@ import WeekInputTask from '@/components/b1b2/WeekInputTask';
 import WeekSpeakingSupport from '@/components/b1b2/WeekSpeakingSupport';
 import WritingLab from '@/components/labs/WritingLab';
 import WeekTaskLayout, { type WeekTaskEntry } from '@/components/b1b2/WeekTaskLayout';
+import TeacherFeedbackCard from '@/components/b1b2/TeacherFeedbackCard';
 import { getViewer } from '@/lib/b1b2/data';
 import { loadDraft, loadWritings, loadRecordings } from '@/lib/curriculum/work-storage';
+import { loadTeacherFeedback } from '@/lib/curriculum/teacher-feedback';
+import { recordingTargetKey } from '@/lib/b1b2/teacher-feedback.mjs';
 import { createServerSupabase } from '@/utils/supabase/server';
 import { notFound } from 'next/navigation';
 import { loadLearnerWeek } from '@/lib/curriculum/learner-week';
@@ -56,12 +59,30 @@ async function loadSavedDraft(week: number) {
 async function loadSavedWork(week: number) {
   const client = await createServerSupabase();
   const user = client ? (await client.auth.getUser()).data.user : null;
-  if (!client || !user) return { writing: [], recordings: [] as Awaited<ReturnType<typeof loadRecordings>> };
-  const [writings, recordings] = await Promise.all([
+  if (!client || !user) return { writing: [], recordings: [] as Awaited<ReturnType<typeof loadRecordings>>, feedback: [] as Awaited<ReturnType<typeof loadTeacherFeedback>>['items'] };
+  const [writings, recordings, comments] = await Promise.all([
     loadWritings(client, user.id, { weekNumber: week, limit: 10 }),
     loadRecordings(client, user.id, { weekNumber: week, limit: 20 }),
+    // Teacher feedback for this week, read through the learner's own client:
+    // RLS shows only comments about their own work.
+    loadTeacherFeedback(client, user.id, { weekNumber: week, limit: 40 }),
   ]);
-  return { writing: writings, recordings };
+  return { writing: writings, recordings, feedback: comments.items };
+}
+
+/**
+ * Teacher comments keyed by the piece of work they are about: a writing's own
+ * id, or a recording's `/api/...` playback route, which names exactly the row
+ * the comment sits on.
+ */
+function feedbackByWork(feedback: Awaited<ReturnType<typeof loadTeacherFeedback>>['items']) {
+  const map = new Map<string, typeof feedback>();
+  for (const item of feedback) {
+    const list = map.get(item.targetKey) ?? [];
+    list.push(item);
+    map.set(item.targetKey, list);
+  }
+  return map;
 }
 
 export default async function LearnerWeekPage({ params }: { params: Promise<{ n: string }> }) {
@@ -102,6 +123,14 @@ export default async function LearnerWeekPage({ params }: { params: Promise<{ n:
     loadPart3Conversation(number),
   ]);
   const weekGrammarIdeas = viewer.signedIn ? grammarWritingIdeas(sentencePractice, number) : [];
+  // Teacher comments for this week, matched to the work they describe. A
+  // comment with nowhere to show yet (the work is not on this page) is still
+  // reachable from /portfolio, so it is not dropped from the learner's account.
+  const feedbackByTarget = feedbackByWork(savedWork.feedback);
+  const writingComments = savedWork.writing.flatMap((item) => feedbackByTarget.get(`writing:${item.id}`) ?? []);
+  const recordingComments = savedWork.recordings.flatMap(
+    (item) => (recordingTargetKey(item.recordingUrl) ? feedbackByTarget.get(recordingTargetKey(item.recordingUrl) as string) ?? [] : []),
+  );
   const grammar = learnerGrammar(number);
   const cards = learnerVocabulary(number);
   const vocabulary = learnerVocabularyExercises(number);
@@ -203,7 +232,7 @@ export default async function LearnerWeekPage({ params }: { params: Promise<{ n:
         itemsAnswered: weekProgress.speaking.itemsAnswered,
 
         progressMinutes: weekProgress.speaking.minutes,
-        body: speakingSupport ? <WeekSpeakingSupport
+        body: speakingSupport ? <div className="space-y-3"><WeekSpeakingSupport
           week={number} prompt={details.speakingPrompt} cueCard={details.cueCard} signedIn={viewer.signedIn}
           planNotes={speakingSupport.planNotes} usefulPhrases={speakingSupport.usefulPhrases}
           retryGoal={speakingSupport.retryGoal} initialNotes={speakingSupport.notes} available={speakingSupport.available} weekRecorded={speakingSupport.weekRecorded}
@@ -211,7 +240,7 @@ export default async function LearnerWeekPage({ params }: { params: Promise<{ n:
           retryCount={speakingSupport.retryCount} checksUsed={speakingSupport.checksUsed} pending={speakingSupport.pending}
           recordings={speakingSupport.recordings} model={speakingSupport.model} speakingParts={details.speakingParts}
           part3Conversation={part3Conversation}
-        /> : <div className="space-y-3"><p>{details.speakingPrompt}</p><p><strong>Cue card: </strong>{details.cueCard}</p><Link href={`/labs?week=${number}#speaking`} className={ACTION_BUTTON_CLASS}>Start speaking task</Link></div>,
+        />{recordingComments.length > 0 && <TeacherFeedbackCard items={recordingComments.map((item) => ({ id: item.id, comment: item.comment, teacherName: item.teacherName, age: item.age }))} />}</div> : <div className="space-y-3"><p>{details.speakingPrompt}</p><p><strong>Cue card: </strong>{details.cueCard}</p><Link href={`/labs?week=${number}#speaking`} className={ACTION_BUTTON_CLASS}>Start speaking task</Link></div>,
       }];
     }
     return [{
@@ -244,6 +273,7 @@ export default async function LearnerWeekPage({ params }: { params: Promise<{ n:
             targetVocabulary: targetWordsForWeek(details.writingFeaturedWords, details.writingLinkers),
           }}
         />
+        {writingComments.length > 0 && <TeacherFeedbackCard items={writingComments.map((item) => ({ id: item.id, comment: item.comment, teacherName: item.teacherName, age: item.age }))} />}
         {!viewer.signedIn && <Link href={`/labs?week=${number}#writing`} className={ACTION_BUTTON_CLASS}>Start writing task</Link>}
       </div>,
     }];
