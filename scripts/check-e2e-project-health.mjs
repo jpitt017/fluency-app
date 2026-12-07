@@ -4,13 +4,13 @@
  * lock, migrations, Playwright, or cleanup can pile more load onto it.
  */
 import { pathToFileURL } from 'node:url';
-import { assertE2ESupabaseApiTarget, E2E_PROJECT_REF } from './assert-e2e-supabase-target.mjs';
+import { assertE2ESupabaseApiTarget } from './assert-e2e-supabase-target.mjs';
 
 const DEFAULT_TIMEOUT_MS = 8_000;
 
-function unhealthyMessage(detail) {
+function unhealthyMessage(projectRef, detail) {
   return (
-    `Isolated E2E project ${E2E_PROJECT_REF} is unhealthy (${detail}). `
+    `Isolated E2E project ${projectRef} is unhealthy (${detail}). `
     + 'Not starting Playwright, migrations, or cleanup. '
     + 'Restore the project to ACTIVE_HEALTHY before rerunning.'
   );
@@ -56,7 +56,7 @@ export async function checkE2EProjectHealth({
       timeoutMs,
     });
   } catch (error) {
-    throw new Error(unhealthyMessage(error instanceof Error ? error.message : String(error)));
+    throw new Error(unhealthyMessage(projectRef, error instanceof Error ? error.message : String(error)));
   }
 
   const token = env.SUPABASE_ACCESS_TOKEN || env.E2E_SUPABASE_ACCESS_TOKEN;
@@ -73,7 +73,7 @@ export async function checkE2EProjectHealth({
         throw new Error(`status ${status}`);
       }
     } catch (error) {
-      throw new Error(unhealthyMessage(error instanceof Error ? error.message : String(error)));
+      throw new Error(unhealthyMessage(projectRef, error instanceof Error ? error.message : String(error)));
     }
   }
   return { projectRef, healthy: true };
@@ -81,8 +81,8 @@ export async function checkE2EProjectHealth({
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
-    await checkE2EProjectHealth();
-    console.log(`PASS: isolated E2E project ${E2E_PROJECT_REF} is healthy.`);
+    const { projectRef } = await checkE2EProjectHealth();
+    console.log(`PASS: isolated E2E project ${projectRef} is healthy.`);
   } catch (error) {
     console.error(`::error title=E2E project unhealthy::${error.message}`);
     process.exitCode = 1;

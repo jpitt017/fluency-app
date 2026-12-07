@@ -111,10 +111,10 @@ test('stage timing annotations include unfinished stages without request data', 
 test('all hosted browser phases use the offline guard and run the logging test exactly once', () => {
   const workflow = readFileSync('.github/workflows/ci.yml', 'utf8');
   for (const name of [
-    'Test new app against 0080 on isolated Supabase',
-    'Test pre-0081 app against expanded isolated Supabase',
+    // The 0080/0081 rollout pair is gone (0081 is on main): every browser
+    // phase now runs against the job's own replayed local stack.
     'Run Playwright E2E tests',
-    'Verify post-overlap upload fence on isolated E2E project',
+    'Verify post-overlap upload fence on the local E2E stack',
   ]) {
     const start = workflow.indexOf(`      - name: ${name}\n`);
     assert.notEqual(start, -1, name);

@@ -1,11 +1,22 @@
 import { pathToFileURL } from 'node:url';
 
-// This guard intentionally pins Playwright to the dedicated CI project. If that
-// project is ever recreated, update this allowlist deliberately before running
-// any migrations or browser tests.
+// This guard intentionally pins Playwright to a verified target. Two targets
+// are ever accepted, and nothing else:
+//
+// - the dedicated hosted project (legacy/nightly mode), pinned below — if it
+//   is ever recreated, update the allowlist deliberately before running any
+//   migrations or browser tests;
+// - the per-runner local `supabase start` stack this CI job starts itself,
+//   identified by E2E_LOCAL_PROJECT_REF and pinned to the loopback API URL.
+//
+// Every other ref/URL combination fails closed, so a workflow typo can never
+// point migrations or browser tests at live or at a foreign project.
 export const E2E_PROJECT_REF = 'frkciyjvjlnqpaifkwtz';
 export const E2E_PROJECT_URL = `https://${E2E_PROJECT_REF}.supabase.co`;
 export const LIVE_PROJECT_REF = 'ebzmkhrssgnzmixfsuso';
+export const E2E_LOCAL_PROJECT_REF = 'local-e2e';
+export const E2E_LOCAL_PROJECT_URL = 'http://127.0.0.1:54321';
+const LOOPBACK_HOSTS = new Set(['127.0.0.1', 'localhost', '::1']);
 
 function required(env, name) {
   const value = env[name];
@@ -26,6 +37,44 @@ function jwtProjectRef(value) {
   }
 }
 
+/**
+ * Local mode: the E2E job starts its own `supabase start` stack on the
+ * runner, so the only accepted API target is the loopback gateway this job
+ * started. Hosted URLs (including live and the legacy shared project) and any
+ * other host/port fail closed; hosted project keys are refused too, because a
+ * local stack only ever speaks with the keys `supabase status` printed for it.
+ */
+function assertLocalE2ESupabaseApiTarget({ projectRef, projectUrl, anonKey, serviceRoleKey, env }) {
+  let parsedProjectUrl;
+  try {
+    parsedProjectUrl = new URL(projectUrl);
+  } catch {
+    throw new Error('E2E_SUPABASE_URL must be a valid URL');
+  }
+  if (parsedProjectUrl.origin !== E2E_LOCAL_PROJECT_URL || parsedProjectUrl.pathname !== '/') {
+    throw new Error(`Refusing E2E API access: local mode only accepts ${E2E_LOCAL_PROJECT_URL}`);
+  }
+  if (projectUrl.includes(LIVE_PROJECT_REF)) {
+    throw new Error('Refusing E2E API access: the live project is not an E2E target');
+  }
+  if (env.NEXT_PUBLIC_SUPABASE_URL && env.NEXT_PUBLIC_SUPABASE_URL !== E2E_LOCAL_PROJECT_URL) {
+    throw new Error('Refusing E2E app configuration: NEXT_PUBLIC_SUPABASE_URL must target the local E2E stack');
+  }
+  if (env.NEXT_PUBLIC_SUPABASE_ANON_KEY && env.NEXT_PUBLIC_SUPABASE_ANON_KEY !== anonKey) {
+    throw new Error('Refusing E2E app configuration: public anon key must match E2E_SUPABASE_ANON_KEY');
+  }
+  for (const [name, key] of [
+    ['E2E_SUPABASE_ANON_KEY', anonKey],
+    ['E2E_SUPABASE_SERVICE_ROLE_KEY', serviceRoleKey],
+  ]) {
+    const keyRef = jwtProjectRef(key);
+    if (keyRef === LIVE_PROJECT_REF || keyRef === E2E_PROJECT_REF) {
+      throw new Error(`Refusing E2E access: ${name} belongs to a hosted Supabase project, not the local stack`);
+    }
+  }
+  return { projectRef, projectUrl: E2E_LOCAL_PROJECT_URL, anonKey, serviceRoleKey };
+}
+
 export function assertE2ESupabaseApiTarget(env = process.env) {
   const projectRef = required(env, 'E2E_SUPABASE_PROJECT_REF');
   const projectUrl = required(env, 'E2E_SUPABASE_URL');
@@ -33,6 +82,10 @@ export function assertE2ESupabaseApiTarget(env = process.env) {
   const serviceRoleKey = required(env, 'E2E_SUPABASE_SERVICE_ROLE_KEY');
   if (env.SUPABASE_SERVICE_ROLE_KEY || env.SUPABASE_LIVE_URL || env.SUPABASE_LIVE_ANON_KEY) {
     throw new Error('Refusing E2E configuration with legacy production Supabase credentials');
+  }
+
+  if (projectRef === E2E_LOCAL_PROJECT_REF) {
+    return assertLocalE2ESupabaseApiTarget({ projectRef, projectUrl, anonKey, serviceRoleKey, env });
   }
 
   if (projectRef !== E2E_PROJECT_REF) {
@@ -89,6 +142,24 @@ export function assertE2ESupabaseTarget(env = process.env) {
   } catch {
     throw new Error('E2E_SUPABASE_DB_URL must be a valid Postgres URL');
   }
+
+  if (projectRef === E2E_LOCAL_PROJECT_REF) {
+    // Local mode: the database this job's own `supabase start` printed, and
+    // nothing else. Loopback host + fixed database name only; a live/foreign
+    // host, a non-postgres user, or any libpq override fails closed.
+    const username = decodeURIComponent(parsedDatabaseUrl.username);
+    const hostname = parsedDatabaseUrl.hostname.toLowerCase().replace(/^\[|\]$/g, '');
+    const allowedQuery = [...parsedDatabaseUrl.searchParams.entries()]
+      .every(([name, value]) => name === 'sslmode' && ['disable', 'allow'].includes(value));
+    if (!['postgres:', 'postgresql:'].includes(parsedDatabaseUrl.protocol)
+        || !LOOPBACK_HOSTS.has(hostname) || username !== 'postgres'
+        || !/^\d+$/.test(parsedDatabaseUrl.port) || parsedDatabaseUrl.pathname !== '/postgres'
+        || parsedDatabaseUrl.hash || !allowedQuery || databaseUrl.includes(LIVE_PROJECT_REF)) {
+      throw new Error('Refusing E2E migration access: local mode only accepts this job\'s loopback Postgres URL');
+    }
+    return { projectRef, projectUrl };
+  }
+
   // The E2E workflow applies migrations incrementally to this project (it
   // never resets the schema; full replays run only on disposable local
   // Postgres). A substring match is not enough: a live/foreign host could be

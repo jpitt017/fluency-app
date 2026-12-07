@@ -82,33 +82,37 @@ test('health check refuses live-project credentials and reports management UNHEA
   );
 });
 
-test('playwright-e2e checks E2E health before the lock and leaves time for full E2E cleanup', () => {
+test('playwright-e2e checks the local stack before touching the schema and keeps the budgets', () => {
   const workflow = YAML.parse(readFileSync('.github/workflows/ci.yml', 'utf8'));
   const e2e = workflow.jobs['playwright-e2e'];
   assert.equal(e2e['timeout-minutes'], 75);
   const names = e2e.steps.map((step) => step.name);
+  const start = names.indexOf('Start the local Supabase stack for this job');
   const health = names.indexOf('Check isolated E2E project health');
-  const lock = names.indexOf('Wait for the shared E2E project');
-  const stale = names.indexOf('Delete stale isolated E2E fixture users');
+  const replay = names.indexOf('Replay every migration from this tree into the local stack');
+  const seed = names.indexOf('Seed isolated E2E learner and minimal fixture');
   const playwright = e2e.steps.find((step) => step.name === 'Run Playwright E2E tests');
   const cleanup = e2e.steps.find((step) => step.name === "Delete this run's isolated E2E learner and reset the user pool");
-  assert.ok(health >= 0 && lock > health && stale > lock);
+  const verify = names.indexOf('Verify isolated E2E Supabase configuration');
+  assert.ok(start >= 0 && verify > start && replay > verify && health > replay && seed > health,
+    'start -> guard -> replay -> health -> seed: health reads the replayed schema');
   assert.match(e2e.steps[health].run, /node scripts\/check-e2e-project-health\.mjs/);
   assert.equal(e2e.steps[health]['timeout-minutes'], 1);
   assert.equal(playwright['timeout-minutes'], 32);
   assert.equal(cleanup['timeout-minutes'], 5);
-  assert.equal(e2e.steps[lock].env.E2E_LOCK_TIMEOUT_SECONDS, '1500');
-  assert.ok(Number(e2e.steps[lock].env.E2E_LOCK_TIMEOUT_SECONDS) < e2e['timeout-minutes'] * 60);
-  // The job wall clock has to cover the worst case, not just the suite: the
-  // queue wait plus Playwright plus setup and the post-suite verifications.
-  // A job whose every step passed was cancelled at 35 min because 25 + 26
-  // does not fit in 35.
-  const lockMinutes = Number(e2e.steps[lock].env.E2E_LOCK_TIMEOUT_SECONDS) / 60;
-  const setupAndVerificationMinutes = 8;
+  // There is no lock wait any more, but the wall clock still has to cover
+  // the worst case, not just the suite: stack start and image pulls, a full
+  // migration replay, seed and build, plus Playwright and the post-suite
+  // verifications. A job whose every step passed was once cancelled at
+  // 35 minutes, so keep the generous budget.
+  const setupMinutes = 25;
+  const verificationMinutes = 8;
   assert.ok(
-    lockMinutes + playwright['timeout-minutes'] + setupAndVerificationMinutes <= e2e['timeout-minutes'],
-    `the ${e2e['timeout-minutes']}-minute job cannot cover a ${lockMinutes}-minute queue wait plus a ${playwright['timeout-minutes']}-minute suite`,
+    setupMinutes + playwright['timeout-minutes'] + verificationMinutes <= e2e['timeout-minutes'],
+    `the ${e2e['timeout-minutes']}-minute job cannot cover ${setupMinutes} min of setup + a ${playwright['timeout-minutes']}-minute suite + ${verificationMinutes} min of verification`,
   );
   const ci = readFileSync('.github/workflows/ci.yml', 'utf8');
   assert.match(ci, /tests\/unit\/e2e-project-health\.test\.mjs/);
+  // The lock wait it used to pin is gone with the shared project.
+  assert.doesNotMatch(ci, /Wait for the shared E2E project|E2E_LOCK_TIMEOUT_SECONDS/);
 });
