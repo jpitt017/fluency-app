@@ -23,6 +23,9 @@ export async function openWeekTask(page, anchor) {
  */
 export async function advanceStep(region) {
   const stepHeading = region.locator('[data-practice-step-heading]');
+  // WeekTaskLayout keeps every task body hidden until its mount effect opens
+  // the active task; wait for visibility before reading the heading or tabs.
+  await expect(stepHeading).toBeVisible();
   const beforeHeading = (await stepHeading.textContent()) ?? '';
   const nextStep = region.getByRole('button', { name: 'Next step →', exact: true });
   const visibleTablists = region.locator('[role="tablist"]:visible');
@@ -35,6 +38,7 @@ export async function advanceStep(region) {
     const lastTab = tabs.nth(count - 1);
     if ((await lastTab.getAttribute('aria-selected')) !== 'true') {
       await lastTab.click();
+      await expect(lastTab).toHaveAttribute('aria-selected', 'true');
     }
   }
   await expect(nextStep).toBeVisible();

@@ -205,10 +205,15 @@ test('an adaptive hidden rewrite returns to the remembered item when its branch 
   try {
     await page.goto('/week/1');
     const grammar = page.getByTestId('grammar-practice');
+    await expect(grammar.getByRole('heading', { name: 'Step 1 of 5: See it' })).toBeVisible();
     await advanceStep(grammar);
+    await position(grammar, 'Practise', 1, 11);
     await goToStep(grammar, 3);
+    await position(grammar, 'Fix it', 1, 6);
     await tab(grammar, 5, 6).click(); // W1-R2, an optional rewrite.
+    await position(grammar, 'Fix it', 5, 6);
     await prevStep(grammar).click();
+    await position(grammar, 'Practise', 1, 11);
     const answers = [
       ['W1-C1', 'moved'], ['W1-C2', 'have made'], ['W1-C3', 'had left'],
       ['W1-C4', 'was cooking'], ['W1-C5', 'Have ... lived'], ['W1-C6', 'left'],
@@ -221,6 +226,9 @@ test('an adaptive hidden rewrite returns to the remembered item when its branch 
       expect((await response.json()).correct, id).toBe(true);
     }
     await page.reload();
+    // Wait for localStorage hydration to restore Practise (11 tabs) before
+    // advancing; SSR initially renders unpaginated Step 1 (See it, 0 tabs).
+    await position(grammar, 'Practise', 1, 11);
     await advanceStep(grammar);
     await position(grammar, 'Fix it', 1, 3); // Rewrite is no longer visible.
     for (const [id, answer] of [['W1-C1', 'have moved'], ['W1-C2', 'made']]) {
