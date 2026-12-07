@@ -3,7 +3,7 @@ import test from 'node:test';
 import { createBrowserClient } from '@supabase/ssr';
 import { browserDeletionFetch } from '../../lib/b1b2/deletion-epoch.mjs';
 import { checkDeletionCors } from '../../scripts/check-e2e-deletion-cors.mjs';
-import { E2E_PROJECT_URL } from '../../scripts/assert-e2e-supabase-target.mjs';
+import { E2E_LOCAL_PROJECT_URL, E2E_PROJECT_URL } from '../../scripts/assert-e2e-supabase-target.mjs';
 
 function preflight({ status = 204, origin = '*', methods = 'POST, PATCH, DELETE', allowed } = {}) {
   const calls = [];
@@ -56,4 +56,19 @@ test('the check rejects a missing custom header, missing Authorization, origin a
   await assert.rejects(() => checkDeletionCors(E2E_PROJECT_URL, preflight({ methods: 'GET, POST' }).fetch), /PATCH/);
   await assert.rejects(() => checkDeletionCors(E2E_PROJECT_URL, preflight({ status: 403 }).fetch), /HTTP 403/);
   assert.equal(await checkDeletionCors(E2E_PROJECT_URL, preflight({ allowed: '*, authorization' }).fetch), true);
+});
+
+test('the CORS check also covers the local loopback E2E stack, and nothing else', async () => {
+  const f = preflight();
+  assert.equal(await checkDeletionCors(E2E_LOCAL_PROJECT_URL, f.fetch), true);
+  assert.ok(f.calls.every((call) => call.url === `${E2E_LOCAL_PROJECT_URL}/rest/v1/profiles`));
+  await assert.rejects(
+    () => checkDeletionCors('http://127.0.0.1:54399', f.fetch),
+    /outside the dedicated E2E/,
+  );
+  await assert.rejects(
+    () => checkDeletionCors('http://attacker.example:54321', f.fetch),
+    /outside the dedicated E2E/,
+  );
+  assert.equal(f.calls.length, 3, 'refused targets must not be contacted');
 });
