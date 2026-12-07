@@ -341,11 +341,16 @@ declare
   v_denied boolean;
 begin
   -- Barrier 1: the column grant. Self-promotion is not expressible at all.
+  -- `anon` is not asserted: it holds Supabase's bootstrap table-level UPDATE on
+  -- every column of every public table, but the only policies on profiles are
+  -- `to authenticated`, so an anon statement never reaches a row — and for
+  -- `role` the 0032 trigger is a second barrier. Asserting on anon would fail
+  -- on a fresh Supabase stack for a privilege that cannot be exercised.
+  if has_table_privilege('authenticated', 'public.profiles', 'UPDATE') then
+    raise exception 'authenticated holds table-wide UPDATE on profiles: a column list is what protects role';
+  end if;
   if has_column_privilege('authenticated', 'public.profiles', 'role', 'UPDATE') then
     raise exception 'authenticated can write profiles.role: self-promotion is one UPDATE away';
-  end if;
-  if has_column_privilege('anon', 'public.profiles', 'role', 'UPDATE') then
-    raise exception 'anon can write profiles.role';
   end if;
   -- The new marker column must not be client-writable either: a learner who
   -- could move it could hide or forge the dashboard badge.

@@ -126,21 +126,35 @@ create trigger guard_pending_data_deletion before insert or update or delete on 
 alter table public.profiles add column if not exists teacher_feedback_seen_at timestamptz;
 
 -- ---------------------------------------------------------------------------
--- The new profile column must not widen what a signed-in client may write.
+-- The new profile column must not widen what a client in the `authenticated`
+-- role may write.
 --
 -- `is_teacher()` / `is_staff()` read `profiles.role`, so any write path to that
--- column is a privilege-escalation path. It is already blocked twice: 0006 and
--- 0015 replace the table-wide UPDATE grant with a column list that excludes
--- `role`, and `protect_profile_role()` (0032) raises on any role change made as
+-- column is the whole staff gate. It is already blocked twice: 0006 and 0015
+-- replace the table-wide UPDATE grant with a column list that excludes `role`,
+-- and `protect_profile_role()` (0032) raises on any role change made as
 -- `authenticated`/`anon`. Both stay exactly as they are — this migration revokes
 -- nothing on profiles, so an old app keeps working mid-rollout.
 --
 -- What this migration adds is a new writable-looking column on the same table.
 -- It is deliberately NOT added to the client's UPDATE list: only
 -- `mark_teacher_feedback_seen()` (security definer, `now()` only) writes it, so
--- a learner cannot move their own "seen" marker to hide the badge — or forge one
--- to clear it. The guard below makes that explicit and fails loudly if a later
--- edit ever hands the column to clients.
+-- a learner cannot move their own marker to hide the badge — or forge one to
+-- clear it.
+--
+-- Only `authenticated` is asserted, and via `has_column_privilege` rather than
+-- `information_schema.column_privileges`:
+--
+--   * `anon` holds Supabase's bootstrap table-level UPDATE on every column of
+--     every public table. It is inert for profiles — the only policies on that
+--     table are `to authenticated`, so no anon statement ever reaches a row —
+--     and 0032's trigger is a second barrier for the role column itself.
+--     Asserting on `anon` would contradict the live bootstrap and fail the
+--     apply for a privilege that cannot be exercised.
+--   * `information_schema.column_privileges` reports neither column-level
+--     grants nor privileges a role holds through PUBLIC, so it is the wrong
+--     catalog for a security guard; `has_column_privilege` asks the attribute
+--     ACLs directly.
 -- ---------------------------------------------------------------------------
 do $$
 begin
@@ -150,18 +164,11 @@ begin
   ) then
     raise exception 'profiles.teacher_feedback_seen_at was not created';
   end if;
-  -- role must never be a client-writable column, on any schema this runs on.
-  if (select count(*) from information_schema.column_privileges
-      where table_schema = 'public' and table_name = 'profiles'
-        and grantee in ('authenticated', 'anon') and privilege_type = 'UPDATE'
-        and column_name = 'role') > 0 then
-    raise exception 'profiles.role is a client-writable column: a learner could make themselves staff';
+  if has_table_privilege('authenticated', 'public.profiles', 'UPDATE')
+     or has_column_privilege('authenticated', 'public.profiles', 'role', 'UPDATE') then
+    raise exception 'profiles.role is an authenticated-writable column: a learner could make themselves staff';
   end if;
-  -- the new marker column belongs to the definer-only RPC, not to clients.
-  if (select count(*) from information_schema.column_privileges
-      where table_schema = 'public' and table_name = 'profiles'
-        and grantee in ('authenticated', 'anon') and privilege_type = 'UPDATE'
-        and column_name = 'teacher_feedback_seen_at') > 0 then
+  if has_column_privilege('authenticated', 'public.profiles', 'teacher_feedback_seen_at', 'UPDATE') then
     raise exception 'profiles.teacher_feedback_seen_at is client-writable: the seen marker must only move through mark_teacher_feedback_seen()';
   end if;
   if to_regprocedure('public.protect_profile_role()') is null then

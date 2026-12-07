@@ -77,11 +77,22 @@ changes neither:
 
 Both barriers are tested as the real role in
 `tests/database/teacher-feedback-0101.sql`, and each was probed by deliberately
-breaking it: widening the grant fails the test at the grant assertion, and
-dropping the trigger while keeping the narrow grant fails it at the trigger
-assertion. The same block asserts that the new marker column is **not**
-client-writable, and that a learner still cannot call `teacher_add_feedback()`
-(42501) afterwards.
+breaking it: widening the grant fails the test at the grant assertion, the
+migration's own guard raises on the same change, and dropping the trigger while
+keeping the narrow grant fails at the trigger assertion. The same block asserts
+that the new marker column is **not** client-writable, and that a learner still
+cannot call `teacher_add_feedback()` (42501) afterwards.
+
+One subtler point, because it took a CI failure to find it: `anon` holds
+Supabase's bootstrap **table-level** UPDATE on every column of every public table.
+That is inert for `profiles` — the only policies on that table are
+`to authenticated`, so an anon statement never reaches a row — and for `role` the
+0032 trigger is a second barrier. The guard therefore asserts on
+`authenticated` only, and uses `has_column_privilege` rather than
+`information_schema.column_privileges`, which reports neither column-level grants
+nor privileges held through PUBLIC and so is the wrong catalog for a security
+check. Asserting on `anon` would have failed every apply on a real Supabase
+database.
 
 ## Rolling-deployment overlap
 
