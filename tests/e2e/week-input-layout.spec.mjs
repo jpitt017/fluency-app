@@ -7,6 +7,7 @@ import {
   wordPositionLabel,
 } from '../../lib/curriculum/week-input-ui.mjs';
 import { answerReadingAndFinish, canUseReadingGateFixture, createReadingLearner, removeReadingLearner } from './helpers/reading-gate.mjs';
+import { E2E_LOCAL_PROJECT_REF } from '../../scripts/assert-e2e-supabase-target.mjs';
 
 const content = JSON.parse(readFileSync(new URL('../../supabase-b1-b2/content/curriculum/reading-support-weeks-01-04.json', import.meta.url), 'utf8'));
 const items = content.weeks.find((week) => week.week === 1).glossCheck;
@@ -125,12 +126,28 @@ test('375 px and 1280 px: the replay player and reading panel classes really swi
 test('the real replay player keeps its controls when approved audio is present', async ({ page }) => {
   await page.goto('/week/1#listening-practice');
   const full = page.getByTestId('listening-trial-player');
-  test.skip((await full.count()) === 0, 'The isolated E2E project has no approved trial audio');
+  if (process.env.E2E_SUPABASE_PROJECT_REF === E2E_LOCAL_PROJECT_REF) {
+    await expect(full).toHaveCount(1);
+  } else {
+    test.skip((await full.count()) === 0, 'The hosted E2E project has no approved trial audio');
+  }
+  // The week accordion starts closed until its hash-opening effect runs. A
+  // scroll against a still-hidden question panel does nothing, so wait for
+  // the actual player before testing its intersection-driven mini player.
+  await expect(full).toBeVisible();
+  // Let the accordion's requestAnimationFrame focus/scroll finish before
+  // starting the deliberate scroll that drives IntersectionObserver.
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   for (const [width, height, expected] of [[375, 667, 'fixed'], [1280, 800, 'static']]) {
     await page.setViewportSize({ width, height });
+    const questions = page.locator('#listening-questions');
+    await expect(questions).toBeVisible();
     // Scroll the questions to the top so the full player is above the viewport:
     // that is when the small player takes over on a phone.
-    await page.locator('#listening-questions').evaluate((el) => el.scrollIntoView({ block: 'start', behavior: 'instant' }));
+    await questions.evaluate((el) => el.scrollIntoView({ block: 'start', behavior: 'instant' }));
+    if (width === 375) {
+      await expect.poll(() => full.evaluate((el) => el.getBoundingClientRect().bottom)).toBeLessThanOrEqual(0);
+    }
     const mini = page.getByTestId('listening-mini-player');
     await expect(mini).toBeVisible();
     await expect(mini.getByRole('button', { name: 'Back 5 seconds' })).toBeVisible();
