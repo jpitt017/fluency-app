@@ -1,18 +1,64 @@
 import { createClient } from '@supabase/supabase-js';
 import { pathToFileURL } from 'node:url';
-import { assertE2ESupabaseTarget } from './assert-e2e-supabase-target.mjs';
+import { assertE2ESupabaseTarget, E2E_LOCAL_PROJECT_REF } from './assert-e2e-supabase-target.mjs';
 import { ensureE2EUserPool } from './lib/e2e-user-pool.mjs';
 import { callWithTransientRetry, findAuthUserByEmail, primeLearnerTablesCache } from './lib/test-user.mjs';
+
+/** Create one second of silent PCM for the disposable listening fixture. */
+function silentWav() {
+  const samples = 8000;
+  const wav = Buffer.alloc(44 + samples * 2);
+  wav.write('RIFF', 0);
+  wav.writeUInt32LE(wav.length - 8, 4);
+  wav.write('WAVEfmt ', 8);
+  wav.writeUInt32LE(16, 16);
+  wav.writeUInt16LE(1, 20);
+  wav.writeUInt16LE(1, 22);
+  wav.writeUInt32LE(samples, 24);
+  wav.writeUInt32LE(samples * 2, 28);
+  wav.writeUInt16LE(2, 32);
+  wav.writeUInt16LE(16, 34);
+  wav.write('data', 36);
+  wav.writeUInt32LE(samples * 2, 40);
+  return wav;
+}
+
+/**
+ * Approve a synthetic silent track ONLY inside this runner's disposable local
+ * stack. Hosted E2E and production projects must never have release flags
+ * changed by a test fixture. The local stack is destroyed after the run.
+ */
+export async function seedLocalListeningFixture({ admin, env = process.env }) {
+  const target = assertE2ESupabaseTarget(env);
+  if (target.projectRef !== E2E_LOCAL_PROJECT_REF || admin?.supabaseUrl !== target.projectUrl) {
+    throw new Error('Refusing to seed listening audio outside the isolated local E2E stack');
+  }
+  const key = 'e2e-fixtures/week-1-silence.wav';
+  const bucket = admin.storage.from('course-audio');
+  const { error: uploadError } = await bucket.upload(key, silentWav(), { contentType: 'audio/wav', upsert: true });
+  if (uploadError) throw new Error(`Could not upload isolated listening fixture: ${uploadError.message}`);
+  const publicUrl = bucket.getPublicUrl(key).data?.publicUrl;
+  let parsed;
+  try { parsed = new URL(publicUrl); } catch { throw new Error('Invalid isolated listening fixture URL'); }
+  if (parsed.origin !== target.projectUrl || parsed.pathname !== `/storage/v1/object/public/course-audio/${key}`) {
+    throw new Error('Refusing an audio fixture URL outside the isolated local E2E stack');
+  }
+  const { error } = await admin.from('listening_audio_trials').upsert({
+    week: 1, source: 'ai-trial', released: true, audio_url: publicUrl, captions_url: null,
+  }, { onConflict: 'week' });
+  if (error) throw new Error(`Could not save isolated listening fixture: ${error.message}`);
+}
 
 /**
  * Prepare only disposable fixtures after migrations have been applied. The
  * learner identity is unique to this GitHub run and attempt; this script never
  * searches for, deletes, or reuses another run's account. A cleanup step removes
- * exactly this run's learner after Playwright finishes. One minimal writing task
- * is needed by the issue-report E2E case; no production rows are imported.
+ * exactly this run's learner after Playwright finishes. A minimal writing task
+ * and a local-only silent listening track cover their respective E2E journeys;
+ * no production rows or recordings are imported.
  */
 export async function seedE2ESupabase({ admin, env = process.env }) {
-  assertE2ESupabaseTarget(env);
+  const target = assertE2ESupabaseTarget(env);
   // One coverage-RPC call per run: verify delete_my_learning_data() coverage
   // now, at setup, and cache the resolved table list so every later pool
   // acquire in this run reads the file instead of calling the RPC again.
@@ -109,6 +155,10 @@ export async function seedE2ESupabase({ admin, env = process.env }) {
   const pool = await ensureE2EUserPool(admin, env);
   console.log(`Isolated E2E user pool ready: ${pool.created} created, ${pool.reused} reused (${pool.users.length} slots).`);
 
+  if (target.projectRef === E2E_LOCAL_PROJECT_REF) {
+    await seedLocalListeningFixture({ admin, env });
+    console.log('Silent Week 1 listening fixture ready on the disposable local stack.');
+  }
   console.log('Isolated E2E learner and minimal writing-task fixture are ready.');
 }
 

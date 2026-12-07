@@ -4,27 +4,12 @@ import { ACTION_BUTTON_CLASS } from '@/lib/curriculum/week-tasks.mjs';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { LearnerQuestion } from '@/lib/curriculum/learner-week';
+import type { SavedInputAnswer, SavedInputAnswers } from '@/lib/curriculum/week-input-types';
 import PracticeItemPager from './PracticeItemPager';
 import { inputSummary, isInputQuestionResolved, isShortOptionSet, seededOptionRandom, shuffleInputOptions } from '@/lib/curriculum/week-input-ui.mjs';
 import { DiffSentence, NextItemButton, TryLabel } from './FeedbackBits';
 
-type Marked = {
-  correct: boolean;
-  nearly?: boolean;
-  reason: string | null;
-  sourceLine?: string | null;
-  verdict?: 'correct' | 'nearly' | 'wrong' | 'retry';
-  retry?: boolean;
-  tries?: number;
-  maxTries?: number;
-  withHelp?: boolean;
-  answer?: string;
-  correctAnswer?: string | null;
-  correctSentence?: string | null;
-  hint?: string | null;
-  whyNot?: string | null;
-  addedToReview?: boolean;
-};
+type Marked = SavedInputAnswer;
 
 function Question({
   week,
@@ -33,6 +18,7 @@ function Question({
   index,
   signedIn,
   finishing,
+  initialAnswer,
   onAnswered,
   onChanged,
 }: {
@@ -42,12 +28,13 @@ function Question({
   index: number;
   signedIn: boolean;
   finishing: boolean;
+  initialAnswer?: SavedInputAnswer;
   onAnswered: (id: string, correct: boolean) => void;
   onChanged: (id: string) => void;
 }) {
-  const [answer, setAnswer] = useState('');
-  const [marked, setMarked] = useState<Marked | null>(null);
-  const [tries, setTries] = useState(0);
+  const [answer, setAnswer] = useState(initialAnswer?.answer ?? '');
+  const [marked, setMarked] = useState<Marked | null>(initialAnswer ?? null);
+  const [tries, setTries] = useState(initialAnswer?.tries ?? 0);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [displayOptions] = useState(() => shuffleInputOptions(question.options, seededOptionRandom(question.id)));
@@ -78,6 +65,7 @@ function Question({
         return;
       }
       setMarked(data);
+      if (typeof data.answer === 'string') setAnswer(data.answer);
       setTries(data.tries ?? 1);
       if (!data.retry) onAnswered(question.id, data.correct);
     } catch (err) {
@@ -215,14 +203,22 @@ export default function WeekInputTask({
   questions,
   available,
   signedIn,
+  initiallyAnswered = {},
 }: {
   week: number;
   skill: 'reading' | 'listening';
   questions: LearnerQuestion[];
   available: boolean;
   signedIn: boolean;
+  initiallyAnswered?: SavedInputAnswers;
 }) {
-  const [results, setResults] = useState<Record<string, boolean>>({});
+  const [results, setResults] = useState<Record<string, boolean>>(() =>
+    Object.fromEntries(questions.flatMap((question) => {
+      const saved = initiallyAnswered[question.id];
+      const typed = question.options.length === 0;
+      return saved && isInputQuestionResolved(saved, typed) ? [[question.id, saved.correct]] : [];
+    })),
+  );
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   const router = useRouter();
@@ -277,6 +273,7 @@ export default function WeekInputTask({
         index={index}
         signedIn={signedIn}
         finishing={busy}
+        initialAnswer={initiallyAnswered[question.id]}
         onAnswered={(id, isCorrect) => {
           setMessage('');
           setResults((prev) => ({ ...prev, [id]: isCorrect }));
@@ -302,7 +299,7 @@ export default function WeekInputTask({
         previousLabel="Previous"
         nextLabel="Next"
         items={pages}
-        initiallyAnswered={{}}
+        initiallyAnswered={results}
       />
       {answered > 0 && !complete && (
         <p className="text-sm text-stone-600">

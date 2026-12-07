@@ -200,7 +200,7 @@ test('typed recall has two tries: retry first, then the answer, never a repeated
 });
 
 test('a one- or two-letter slip is correct with help on the first check', async () => {
-  for (const answer of ['have a lot in comon', 'have a lot in comman', 'have a lot common']) {
+  for (const answer of ['have a lot in comon', 'have a lot in comman', 'have a lot in commomn']) {
     const fixture = setup({ currentWeek: 3 });
     const response = await fixture.post({ week: 3, id: 'V3-R1', answer });
     assert.equal(response.status, 200, answer);
@@ -221,4 +221,52 @@ test('a second-try exact answer is correct with help after a first wrong try', a
   assert.equal(response.body.withHelp, true);
   assert.equal(response.body.spelling, false);
   assert.equal(response.body.reason, null);
+});
+
+test('take on is wrong on try one, then the correct answer succeeds with help', async () => {
+  const fixture = setup({ history: true });
+  const first = await fixture.post({ week: 1, id: 'V1-R1', answer: 'take on' });
+  assert.equal(first.body.correct, false);
+  assert.equal(first.body.retry, true);
+  assert.equal(first.body.correctAnswer, null);
+  assert.equal(fixture.attempts[0].correct, false);
+  const second = await fixture.post({ week: 1, id: 'V1-R1', answer: 'take up' });
+  assert.equal(second.body.correct, true);
+  assert.equal(second.body.withHelp, true);
+  assert.equal(second.body.tries, 2);
+  const stale = await fixture.post({ week: 1, id: 'V1-R1', answer: 'take on' });
+  assert.equal(stale.body.correct, true);
+  assert.equal(stale.body.answer, 'take up');
+  assert.equal(fixture.attempts.length, 2);
+});
+
+test('a correct first typed check is final; a previously mis-marked real word can be retried', async () => {
+  const final = setup({ history: true });
+  await final.post({ week: 1, id: 'V1-R1', answer: 'take up' });
+  const stale = await final.post({ week: 1, id: 'V1-R1', answer: 'take on' });
+  assert.equal(stale.body.correct, true);
+  assert.equal(stale.body.answer, 'take up');
+  assert.equal(stale.body.tries, 1);
+  assert.equal(final.attempts.length, 1);
+
+  const legacy = setup({ history: true });
+  legacy.attempts.push({ user_id: 'learner', week_number: 1, item_id: 'V1-R1', answer: 'take on', correct: true });
+  const repair = await legacy.post({ week: 1, id: 'V1-R1', answer: 'take up' });
+  assert.equal(repair.body.correct, true);
+  assert.equal(repair.body.withHelp, true);
+  assert.equal(repair.body.tries, 2);
+  assert.equal(legacy.attempts[0].correct, true, 'historic data is not rewritten');
+});
+
+test('a replayed final typed answer keeps its saved Word list help', async () => {
+  const fixture = setup({ history: true });
+  const first = await fixture.post({ week: 1, id: 'V1-R1', answer: 'take up', usedWordList: true });
+  assert.equal(first.body.correct, true);
+  assert.equal(first.body.withHelp, true);
+  assert.equal(fixture.attempts.length, 2, 'the answer and help marker were saved');
+  const replay = await fixture.post({ week: 1, id: 'V1-R1', answer: 'take on' });
+  assert.equal(replay.body.answer, 'take up');
+  assert.equal(replay.body.correct, true);
+  assert.equal(replay.body.withHelp, true);
+  assert.equal(fixture.attempts.length, 2, 'a stale tab cannot write an extra attempt');
 });

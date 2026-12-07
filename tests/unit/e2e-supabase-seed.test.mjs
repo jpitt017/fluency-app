@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { cleanupE2ESupabase } from '../../scripts/cleanup-e2e-supabase.mjs';
-import { seedE2ESupabase } from '../../scripts/seed-e2e-supabase.mjs';
+import { seedE2ESupabase, seedLocalListeningFixture } from '../../scripts/seed-e2e-supabase.mjs';
 import { createTestUser, deleteTestUser } from '../../scripts/lib/test-user.mjs';
-import { E2E_PROJECT_REF, E2E_PROJECT_URL, LIVE_PROJECT_REF } from '../../scripts/assert-e2e-supabase-target.mjs';
+import { E2E_LOCAL_PROJECT_REF, E2E_LOCAL_PROJECT_URL, E2E_PROJECT_REF, E2E_PROJECT_URL, LIVE_PROJECT_REF } from '../../scripts/assert-e2e-supabase-target.mjs';
 
 const jwt = (ref) => `header.${Buffer.from(JSON.stringify({ ref })).toString('base64url')}.signature`;
 const env = () => ({
@@ -17,6 +17,33 @@ const env = () => ({
   E2E_USER_EMAIL: 'e2e-seed-run-456-1@example.invalid',
   E2E_USER_PASSWORD: 'not-a-real-password',
 });
+
+const localEnv = () => ({
+  ...env(),
+  E2E_SUPABASE_PROJECT_REF: E2E_LOCAL_PROJECT_REF,
+  E2E_SUPABASE_URL: E2E_LOCAL_PROJECT_URL,
+  E2E_SUPABASE_ANON_KEY: jwt(E2E_LOCAL_PROJECT_REF),
+  E2E_SUPABASE_SERVICE_ROLE_KEY: jwt(E2E_LOCAL_PROJECT_REF),
+  E2E_SUPABASE_DB_URL: 'postgresql://postgres:not-a-real-password@127.0.0.1:54322/postgres',
+});
+
+function fakeAudioAdmin({ uploadError = null, rowError = null, publicUrl = `${E2E_LOCAL_PROJECT_URL}/storage/v1/object/public/course-audio/e2e-fixtures/week-1-silence.wav` } = {}) {
+  const calls = [];
+  return {
+    calls,
+    supabaseUrl: E2E_LOCAL_PROJECT_URL,
+    storage: { from(bucket) {
+      assert.equal(bucket, 'course-audio');
+      return {
+        async upload(key, body, options) { calls.push(['upload', key, body, options]); return { error: uploadError }; },
+        getPublicUrl(key) { calls.push(['publicUrl', key]); return { data: { publicUrl } }; },
+      };
+    } },
+    from(table) {
+      return { async upsert(row, options) { calls.push(['upsert', table, row, options]); return { error: rowError }; } };
+    },
+  };
+}
 
 function fakeAdmin({ hasProfile = true, hasTask = false, pages } = {}) {
   const calls = [];
@@ -94,6 +121,45 @@ function fakeAdmin({ hasProfile = true, hasTask = false, pages } = {}) {
   };
 }
 
+test('silent listening fixture is a playable local-only track, never a hosted release', async () => {
+  const hosted = fakeAudioAdmin();
+  hosted.supabaseUrl = E2E_PROJECT_URL;
+  await assert.rejects(seedLocalListeningFixture({ admin: hosted, env: env() }), /outside the isolated local E2E stack/);
+  assert.deepEqual(hosted.calls, []);
+  const wrongClient = fakeAudioAdmin();
+  wrongClient.supabaseUrl = `https://${LIVE_PROJECT_REF}.supabase.co`;
+  await assert.rejects(seedLocalListeningFixture({ admin: wrongClient, env: localEnv() }), /outside the isolated local E2E stack/);
+  assert.deepEqual(wrongClient.calls, []);
+
+  const admin = fakeAudioAdmin();
+  await seedLocalListeningFixture({ admin, env: localEnv() });
+  const [, key, wav, options] = admin.calls.find(([name]) => name === 'upload');
+  assert.equal(key, 'e2e-fixtures/week-1-silence.wav');
+  assert.deepEqual(options, { contentType: 'audio/wav', upsert: true });
+  assert.equal(wav.toString('ascii', 0, 4), 'RIFF');
+  assert.equal(wav.toString('ascii', 8, 12), 'WAVE');
+  assert.equal(wav.readUInt32LE(24), 8000);
+  assert.equal(wav.readUInt32LE(40), 16000);
+  assert.deepEqual(admin.calls.find(([name]) => name === 'upsert'), [
+    'upsert', 'listening_audio_trials', {
+      week: 1, source: 'ai-trial', released: true,
+      audio_url: `${E2E_LOCAL_PROJECT_URL}/storage/v1/object/public/course-audio/e2e-fixtures/week-1-silence.wav`,
+      captions_url: null,
+    }, { onConflict: 'week' },
+  ]);
+});
+
+test('local listening fixture does not publish an invalid URL or hide setup failures', async () => {
+  const uploadFailure = fakeAudioAdmin({ uploadError: { message: 'storage unavailable' } });
+  await assert.rejects(seedLocalListeningFixture({ admin: uploadFailure, env: localEnv() }), /storage unavailable/);
+  assert.equal(uploadFailure.calls.some(([name]) => name === 'upsert'), false);
+  const badUrl = fakeAudioAdmin({ publicUrl: `https://${LIVE_PROJECT_REF}.supabase.co/audio.wav` });
+  await assert.rejects(seedLocalListeningFixture({ admin: badUrl, env: localEnv() }), /outside the isolated local E2E stack/);
+  assert.equal(badUrl.calls.some(([name]) => name === 'upsert'), false);
+  const rowFailure = fakeAudioAdmin({ rowError: { message: 'database unavailable' } });
+  await assert.rejects(seedLocalListeningFixture({ admin: rowFailure, env: localEnv() }), /database unavailable/);
+});
+
 test('seed adopts the run learner left by an earlier attempt instead of failing', async () => {
   const admin = fakeAdmin();
   const realCreate = admin.auth.admin.createUser.bind(admin.auth.admin);
@@ -134,6 +200,8 @@ test('creates a unique per-run learner and ensures the reusable pool without del
   assert.deepEqual([...new Set(outputs[2].map((row) => row.week_number))], [1, 2, 3]);
   const inputs = admin.calls.find(([name, table]) => name === 'upsert' && table === 'week_input_submissions');
   assert.equal(inputs[2].length, 3);
+  assert.equal(admin.calls.some(([name, table]) => name === 'upsert' && table === 'listening_audio_trials'), false,
+    'the hosted E2E seed never changes audio release flags');
   const task = admin.calls.find(([name, table]) => name === 'insert' && table === 'writing_tasks');
   assert.deepEqual(task[2], {
     module_id: 'module-1',

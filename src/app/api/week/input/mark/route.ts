@@ -7,6 +7,7 @@ import { readStoredCurrentWeek } from '@/lib/curriculum/stored-current-week';
 import { createAdminSupabase } from '@/utils/supabase/admin';
 import { inputReviewCard } from '@/lib/curriculum/week-practice-review.mjs';
 import { isFinalInputAttempt } from '@/lib/curriculum/input-attempts.mjs';
+import { inputFeedback } from '@/lib/curriculum/input-feedback.mjs';
 
 type Skill = 'reading' | 'listening';
 type Item = {
@@ -27,16 +28,6 @@ type AttemptRow = {
 };
 
 const MAX_TRIES = 2;
-
-function answerKey(key: string): string {
-  const annotated = /^(True|False)\s*\((.+)\)$/i.exec(key);
-  return annotated ? annotated[1] : key;
-}
-
-/** The one revealed answer, read only after the learner's second check. */
-function revealedAnswer(item: Item): string {
-  return answerKey(item.key);
-}
 
 /**
  * A wrong final try, or a first wrong typed try that becomes right with help,
@@ -126,6 +117,41 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'We could not save your answer. Please try again.' }, { status: 503 });
   }
 
+  const completionFailure = 'Your answer was saved, but task completion could not be saved. Check this answer again to retry.';
+  const completionAdmin = admin;
+  const completionUserId = user.id;
+  const completionQuestions = weekQuestions;
+  async function saveCompletionIfReady(): Promise<boolean> {
+    try {
+      const { data: savedAnswers, error: readError } = await completionAdmin.from('week_input_answers')
+        .select('item_id, correct, created_at, updated_at').eq('user_id', completionUserId).eq('week_number', weekNumber).eq('skill', skill);
+      if (readError || !Array.isArray(savedAnswers)) {
+        console.error('[input] Could not verify saved answers for completion:', readError ?? 'invalid result');
+        return false;
+      }
+      const typedIds = new Set(completionQuestions.filter((question) => question.options.length === 0).map((question) => question.id));
+      const savedIds = new Set(savedAnswers
+        .filter((row: { item_id: string; correct?: boolean; created_at?: string; updated_at?: string }) => (
+          isFinalInputAttempt(row, typedIds.has(row.item_id))
+        ))
+        .map((row: { item_id: string }) => row.item_id));
+      if (completionQuestions.every((question) => savedIds.has(question.id))) {
+        const { error } = await completionAdmin.from('week_input_submissions').upsert(
+          { user_id: completionUserId, week_number: weekNumber, skill },
+          { onConflict: 'user_id,week_number,skill', ignoreDuplicates: true },
+        );
+        if (error) {
+          console.error('[input] Could not save task completion:', error);
+          return false;
+        }
+      }
+      return true;
+    } catch (error) {
+      console.error('[input] Could not save task completion:', error);
+      return false;
+    }
+  }
+
   let previous: AttemptRow | null = null;
   try {
     const { data, error: readError } = await admin.from('week_input_answers')
@@ -134,9 +160,16 @@ export async function POST(request: Request) {
       .eq('week_number', weekNumber)
       .eq('skill', skill)
       .eq('item_id', item.id);
-    if (!readError && Array.isArray(data) && data.length) previous = data[0] as AttemptRow;
-  } catch {
-    // A read failure must not block saving this check; treat it as try one.
+    if (readError || !Array.isArray(data)) {
+      console.error('[input] Could not read the previous answer:', readError ?? 'invalid result');
+      return NextResponse.json({ error: 'We could not save your answer. Please try again.' }, { status: 503 });
+    }
+    if (data.length) previous = data[0] as AttemptRow;
+  } catch (error) {
+    // Treating an unavailable history as try one could overwrite a final
+    // answer or expose feedback on the wrong try. Fail closed instead.
+    console.error('[input] Could not read the previous answer:', error);
+    return NextResponse.json({ error: 'We could not save your answer. Please try again.' }, { status: 503 });
   }
 
   const typed = item.options.length === 0;
@@ -147,69 +180,6 @@ export async function POST(request: Request) {
     .find((entry) => entry.week === weekNumber && entry.skill === skill && entry.id === item.id);
   const authoredReason = reviewed?.reason ?? null;
   const sourceLine = (reviewed?.sourceLine as string | undefined) ?? null;
-  const hint = item.hint ?? null;
-
-  const feedbackFor = (
-    marked: { correct: boolean; nearly?: boolean; reason: string | null },
-    shownAnswer: string,
-    finalTries: number,
-    withHelp: boolean,
-    addedToReview: boolean,
-  ) => {
-    const reason = marked.reason ?? authoredReason;
-    if (marked.correct) {
-      return {
-        correct: true,
-        nearly: Boolean(marked.nearly),
-        verdict: 'correct',
-        retry: false,
-        tries: finalTries,
-        maxTries: typed ? MAX_TRIES : 1,
-        withHelp,
-        answer: shownAnswer,
-        reason,
-        sourceLine,
-        addedToReview,
-      };
-    }
-    if (finalTries === 1 && item.options.length === 0) {
-      return {
-        correct: false,
-        nearly: false,
-        verdict: 'retry',
-        retry: true,
-        tries: 1,
-        maxTries: typed ? MAX_TRIES : 1,
-        withHelp: false,
-        answer: shownAnswer,
-        reason: null,
-        correctAnswer: null,
-        correctSentence: null,
-        sourceLine: null,
-        hint,
-        whyNot: null,
-        addedToReview: false,
-      };
-    }
-    return {
-      correct: false,
-      nearly: Boolean(marked.nearly),
-      verdict: marked.nearly ? 'nearly' : 'wrong',
-      retry: false,
-      tries: finalTries,
-      maxTries: typed ? MAX_TRIES : 1,
-      withHelp: false,
-      answer: shownAnswer,
-      correctAnswer: revealedAnswer(item),
-      // The source line is a full sentence from the text or recording.
-      correctSentence: sourceLine,
-      reason,
-      sourceLine,
-      hint,
-      whyNot: item.whyNot?.[shownAnswer] ?? null,
-      addedToReview,
-    };
-  };
 
   // Every choice is final after its first check; a typed gap locks after its
   // second check. Never replace a finished answer with a stale tab's answer.
@@ -217,6 +187,9 @@ export async function POST(request: Request) {
   // but they must not block the second check this rule is meant to allow.
   const previousHasClock = Boolean(previous?.created_at && previous?.updated_at);
   if (previous && (!typed || previous.correct === true || (previousHasClock && previousFinal))) {
+    // The answer may have been saved even though its completion marker failed.
+    // Retry that idempotent write before returning the existing final feedback.
+    if (!(await saveCompletionIfReady())) return NextResponse.json({ error: completionFailure }, { status: 503 });
     const savedAnswer = typeof previous.answer === 'string' ? previous.answer : '';
     let savedMarked: { correct: boolean; nearly?: boolean; reason: string | null };
     try {
@@ -229,7 +202,11 @@ export async function POST(request: Request) {
     const savedWithHelp = typed && previous.correct === true
       && Number.isFinite(created) && Number.isFinite(updated) && updated > created;
     return NextResponse.json(
-      feedbackFor(savedMarked, savedAnswer, typed ? MAX_TRIES : 1, savedWithHelp, false),
+      inputFeedback({
+        item, marked: savedMarked, answer: savedAnswer,
+        tries: typed && (savedWithHelp || !previous.correct) ? MAX_TRIES : 1,
+        withHelp: savedWithHelp, authoredReason, sourceLine,
+      }),
       { headers: { 'Cache-Control': 'no-store' } },
     );
   }
@@ -264,37 +241,10 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'We could not save your answer. Please try again.' }, { status: 503 });
     }
 
-    // Complete the task as soon as the final checked answer is persisted. This
-    // avoids leaving all ten listening answers saved but no task completion if
-    // the learner misses (or the browser loses) the separate Finish request.
-    const completionFailure = 'Your answer was saved, but task completion could not be saved. Check this answer again to retry.';
-    try {
-      const { data: savedAnswers, error: readError } = await admin.from('week_input_answers')
-        .select('item_id, correct, created_at, updated_at').eq('user_id', user.id).eq('week_number', weekNumber).eq('skill', skill);
-      if (readError) {
-        console.error('[input] Could not verify saved answers for completion:', readError);
-        return NextResponse.json({ error: completionFailure }, { status: 503 });
-      }
-      const typedIds = new Set(weekQuestions
-        .filter((question) => question.options.length === 0)
-        .map((question) => question.id));
-      const savedIds = new Set((savedAnswers ?? [])
-        .filter((row: { item_id: string; correct?: boolean; created_at?: string; updated_at?: string }) => (
-          isFinalInputAttempt(row, typedIds.has(row.item_id))
-        ))
-        .map((row: { item_id: string }) => row.item_id));
-      if (weekQuestions.every((question) => savedIds.has(question.id))) {
-        const { error: completionError } = await admin.from('week_input_submissions').upsert(
-          { user_id: user.id, week_number: weekNumber, skill },
-          { onConflict: 'user_id,week_number,skill', ignoreDuplicates: true },
-        );
-        if (completionError) {
-          console.error('[input] Could not save task completion:', completionError);
-          return NextResponse.json({ error: completionFailure }, { status: 503 });
-        }
-      }
-    } catch (error) {
-      console.error('[input] Could not save task completion:', error);
+    // A first wrong typed check cannot finish the task, so don't report a
+    // completion outage as a failed check and accidentally consume its retry.
+    // Final answers run the idempotent check here and again on a replay.
+    if ((!typed || marked.correct || tries === MAX_TRIES) && !(await saveCompletionIfReady())) {
       return NextResponse.json({ error: completionFailure }, { status: 503 });
     }
   } catch (error) {
@@ -317,7 +267,9 @@ export async function POST(request: Request) {
   }
 
   return NextResponse.json(
-    feedbackFor(marked, body.answer, tries, withHelp, addedToReview),
+    inputFeedback({
+      item, marked, answer: body.answer, tries, withHelp, addedToReview, authoredReason, sourceLine,
+    }),
     { headers: { 'Cache-Control': 'no-store' } },
   );
 }

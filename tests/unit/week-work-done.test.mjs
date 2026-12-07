@@ -67,12 +67,13 @@ test('writing and speaking completion ignore a marker and follow saved work', ()
     grammarTotal: 1,
     vocabularyTotal: 1,
     writingSubmissions: 0,
-    speakingRecordings: 0,
+    speakingPart2: false,
+    speakingPart3Finished: false,
   });
   assert.equal(week4.writing.done, false, 'no saved writing means not done');
   assert.equal(week4.speaking.done, false, 'no saved recording means not done');
 
-  const done = makeWeekProgress({ writingSubmissions: 1, speakingRecordings: 1 });
+  const done = makeWeekProgress({ writingSubmissions: 1, speakingPart2: true, speakingPart3Finished: true });
   assert.equal(done.writing.done, true);
   assert.equal(done.speaking.done, true);
 });

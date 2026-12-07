@@ -1,7 +1,7 @@
 import 'server-only';
 import details from '../../supabase-b1-b2/content/curriculum/weeks-01-04-details.json';
 import vocabularyBank from '../../supabase-b1-b2/content/curriculum/vocabulary-exercises-weeks-01-04-v2.json';
-import { markVocabularyAnswer } from './vocabulary-marking.mjs';
+import { finalTypedVocabularyAttempts, markVocabularyAnswer } from './vocabulary-marking.mjs';
 import { createServerSupabase } from '@/utils/supabase/server';
 import { learnerGrammar } from './learner-grammar';
 import { learnerVocabularyExercises } from './learner-vocabulary-exercises';
@@ -251,15 +251,7 @@ function progressFor({
   }
   const answers: Record<string, SavedAnswer> = {};
   const fixAnswers: Record<string, FixSavedAnswer> = {};
-  for (const [id, attempts] of byItem) {
-    // Ascending order, so the last attempt is what the learner last answered.
-    const row = attempts[attempts.length - 1];
-    const answer = Array.isArray(row.answer)
-      ? row.answer.filter((part): part is string => typeof part === 'string').join(' ... ')
-      : typeof row.answer === 'string' ? row.answer : '';
-    const correct = skill === 'grammar'
-      ? effectiveGrammarMark(week, id, row.answer, row.correct)
-      : row.correct;
+  for (const [id, history] of byItem) {
     // Choices and ordinary fixed grammar answers show feedback immediately.
     // Typed vocabulary recall, gap-fill grammar and AI-marked grammar use two
     // tries so their keys/corrections stay hidden after the first wrong check.
@@ -267,6 +259,15 @@ function progressFor({
       ? vocabularyBank.weeks.find((entry) => entry.week === week)
       : null;
     const typedRecall = Boolean(weekBank?.typeTheWord.items.some((entry) => entry.id === id));
+    // Historical typed checks after the first final answer must not override it.
+    const attempts = typedRecall ? finalTypedVocabularyAttempts(history) : history;
+    const row = attempts[attempts.length - 1];
+    const answer = Array.isArray(row.answer)
+      ? row.answer.filter((part): part is string => typeof part === 'string').join(' ... ')
+      : typeof row.answer === 'string' ? row.answer : '';
+    const correct = skill === 'grammar'
+      ? effectiveGrammarMark(week, id, row.answer, row.correct)
+      : row.correct;
     const planItem = plan.items.find((entry) => entry.id === id);
     const aiGrammar = skill === 'grammar'
       && (planItem?.step === 'Rewrite' || planItem?.step === 'Use it');

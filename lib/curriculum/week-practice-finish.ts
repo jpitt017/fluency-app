@@ -4,6 +4,7 @@ import { practicePlan, type PracticePlan } from './week-practice-plan';
 import { readPracticeAttempts, type PracticeAttemptTable } from './week-practice-attempts';
 import { readStoredCurrentWeek } from './stored-current-week';
 import { effectiveGrammarMark } from './week-grammar-saved-mark';
+import { finalTypedVocabularyAttempts } from './vocabulary-marking.mjs';
 import { isGrammarGapFill } from './grammar-marking.mjs';
 import { updateReviewFromWeeklyPractice } from '@/lib/b1b2/week-vocab-review';
 import { practiceErrorCard } from './week-practice-review.mjs';
@@ -173,7 +174,8 @@ export async function finishPractice({
   const grammarGapFills = new Set(
     skill === 'grammar' ? plan.items.filter(isGrammarGapFill).map((item) => item.id) : [],
   );
-  for (const [id, attempts] of byItem) {
+  for (const [id, history] of byItem) {
+    const attempts = typedRecall.has(id) ? finalTypedVocabularyAttempts(history) : history;
     const row = attempts[attempts.length - 1];
     const correct = skill === 'grammar'
       ? effectiveGrammarMark(week, id, row.answer, row.correct)

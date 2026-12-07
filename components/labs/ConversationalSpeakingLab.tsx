@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import SpeakingFeedbackDetails, { RecordButton } from '@/components/b1b2/SpeakingFeedbackDetails';
 import SpeakingRecording from '@/components/b1b2/SpeakingRecording';
 import { playAudioOrSpeak } from '@/lib/b1b2/speech';
@@ -8,6 +9,7 @@ import { DELETION_EPOCH_HEADER } from '@/lib/b1b2/deletion-epoch.mjs';
 import { PART3_MAX_TURNS_PER_WEEK } from '@/lib/b1b2/speaking-part3.mjs';
 import type { DiscussAndDecidePart } from '@/lib/curriculum/details';
 import type { ShortSpeakingFeedback } from '@/lib/b1b2/speaking-feedback.mjs';
+import type { SavedPart3Conversation } from '@/lib/curriculum/part3-conversation';
 
 interface Message {
   role: 'user' | 'assistant';
@@ -22,6 +24,7 @@ interface ConversationalSpeakingLabProps {
   keyLanguage?: string[];
   weekNumber?: number;
   discussAndDecide?: DiscussAndDecidePart | null;
+  initialConversation?: SavedPart3Conversation;
 }
 
 interface TurnResponse {
@@ -36,6 +39,7 @@ interface TurnResponse {
 
 interface DiscussEvalResponse extends ShortSpeakingFeedback {
   attemptId?: string | null;
+  discussionSaved?: boolean | null;
   error?: string;
 }
 
@@ -50,24 +54,32 @@ export default function ConversationalSpeakingLab({
   keyLanguage = [],
   weekNumber,
   discussAndDecide = null,
+  initialConversation,
 }: ConversationalSpeakingLabProps) {
   const initialGreeting =
     discussAndDecide?.openingLine ||
     "Good to meet you! Let's talk through the options together and agree on the best choice. Which one would you start with?";
 
-  const [messages, setMessages] = useState<Message[]>([
+  const [messages, setMessages] = useState<Message[]>(() => [
     { role: 'assistant', content: initialGreeting },
+    ...(initialConversation?.turns ?? []).flatMap((turn): Message[] => [
+      { role: 'user', content: turn.transcript, turnId: turn.turnId, href: turn.href },
+      ...(turn.reply ? [{ role: 'assistant' as const, content: turn.reply }] : []),
+    ]),
   ]);
+  const [turnsUsed, setTurnsUsed] = useState(initialConversation?.turnsUsed ?? 0);
+  const [finished, setFinished] = useState(initialConversation?.finished ?? false);
+  const router = useRouter();
   const [sending, setSending] = useState(false);
   const [evaluating, setEvaluating] = useState(false);
   const [evalResult, setEvalResult] = useState<DiscussEvalResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const userTurns = messages.filter((m) => m.role === 'user');
-  const turnsRemaining = Math.max(0, PART3_MAX_TURNS_PER_WEEK - userTurns.length);
+  const turnsRemaining = Math.max(0, PART3_MAX_TURNS_PER_WEEK - turnsUsed);
 
   async function handleTurn(blob: Blob, generation: string) {
-    if (sending || userTurns.length >= PART3_MAX_TURNS_PER_WEEK) return;
+    if (sending || turnsRemaining <= 0) return;
     setSending(true);
     setError(null);
     try {
@@ -102,6 +114,12 @@ export default function ConversationalSpeakingLab({
         { role: 'assistant', content: data.reply || '' },
       ];
       setMessages(next);
+      setTurnsUsed(data.turnIndex ?? turnsUsed + 1);
+      setEvalResult(null);
+      if (finished) {
+        setFinished(false);
+        router.refresh();
+      }
       if (data.reply) void playAudioOrSpeak(null, data.reply);
     } catch (err: unknown) {
       console.error('[part3] turn failed:', err);
@@ -129,6 +147,7 @@ export default function ConversationalSpeakingLab({
           targetPhrase: keyLanguage.join(', '),
           weekNumber,
           partType: 'discuss_and_decide',
+          part3TurnId: userTurns.at(-1)?.turnId,
           optionsList: discussAndDecide?.options ?? [],
           decisionTask: discussAndDecide?.decisionTask ?? '',
         }),
@@ -140,6 +159,13 @@ export default function ConversationalSpeakingLab({
         return;
       }
       setEvalResult(data);
+      if (weekNumber && (!data.attemptId || data.discussionSaved !== true)) {
+        setFinished(false);
+        setError('Your feedback is ready, but the finished discussion was not saved. Refresh the page and try again.');
+      } else {
+        setFinished(true);
+        router.refresh();
+      }
     } catch (err: unknown) {
       console.error('[part3] evaluation failed:', err);
       setError('We could not check your work. Please try again.');
@@ -234,6 +260,9 @@ export default function ConversationalSpeakingLab({
         )}
       </div>
 
+      {finished && (
+        <p role="status" className="text-sm font-semibold text-emerald-800">Discussion finished and saved.</p>
+      )}
       {error && (
         <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700">
           {error}

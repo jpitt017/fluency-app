@@ -8,6 +8,7 @@ import {
   glossCheckScore,
   inputSummary,
   isInputQuestionResolved,
+  isListeningPlayerPastViewport,
   isShortOptionSet,
   seededOptionRandom,
   shuffleInputOptions,
@@ -113,7 +114,8 @@ test('reading and listening questions are one at a time, with a jumpable progres
   assert.match(task, /unit="Question"/);
   assert.match(task, /previousLabel="Previous"/);
   assert.match(task, /nextLabel="Next"/);
-  assert.match(task, /initiallyAnswered=\{\{\}\}/);
+  assert.match(task, /initiallyAnswered=\{results\}/, 'the pager resumes from final saved answers');
+  assert.match(task, /initialAnswer=\{initiallyAnswered\[question\.id\]\}/, 'each question restores its own answer and feedback');
   assert.match(pager, /role="progressbar"/);
   assert.match(pager, /aria-valuetext=\{`\$\{unit\} \$\{selectedIndex \+ 1\} of \$\{total\}`\}/);
   assert.match(pager, /role="tablist"/);
@@ -179,6 +181,14 @@ test('the reading text is a fixed phone panel and a sticky desktop left column',
   assert.match(readingTextPanelClass(false), /^hidden lg:block/);
   assert.match(READING_TEXT_BUTTON_CLASS, /fixed bottom-4 left-4/);
   assert.match(READING_TEXT_BUTTON_CLASS, /lg:hidden/);
+});
+
+test('the replay player appears only when the rendered full player is above the viewport', () => {
+  assert.equal(isListeningPlayerPastViewport({ height: 0, bottom: 0 }), false, 'closed accordion is not scrolled past');
+  assert.equal(isListeningPlayerPastViewport({ height: 240, bottom: 800 }), false, 'below viewport');
+  assert.equal(isListeningPlayerPastViewport({ height: 240, bottom: 1 }), false, 'still partly visible');
+  assert.equal(isListeningPlayerPastViewport({ height: 240, bottom: 0 }), true, 'just past the top');
+  assert.equal(isListeningPlayerPastViewport({ height: 240, bottom: -240 }), true, 'above viewport');
 });
 
 test('the small replay player has one audio element, fixed phone position and desktop column', () => {

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
 import AudioTransportControls, { formatClock } from './AudioTransportControls';
-import { MINI_PLAYER_WRAPPER_CLASS } from '@/lib/curriculum/week-input-ui.mjs';
+import { isListeningPlayerPastViewport, MINI_PLAYER_WRAPPER_CLASS } from '@/lib/curriculum/week-input-ui.mjs';
 import {
   AI_TRIAL_LABEL,
   TRIAL_PLAYS_SUGGESTED,
@@ -87,18 +87,33 @@ export default function ListeningTrialPlayer({ trial, children }: { trial: Playa
 
   // Show the small player only after the full player has been scrolled above the
   // viewport. Being below it (reading section) must not put a listening control
-  // over the reading questions.
+  // over the reading questions. IntersectionObserver alone misses a jump from
+  // below to above the viewport: both positions are non-intersecting.
   useEffect(() => {
     const node = playerRef.current;
-    if (!node || typeof IntersectionObserver === 'undefined') {
-      setMiniVisible(true);
-      return;
-    }
-    const observer = new IntersectionObserver(([entry]) => {
-      setMiniVisible(entry.boundingClientRect.top < 0 && !entry.isIntersecting);
-    });
-    observer.observe(node);
-    return () => observer.disconnect();
+    if (!node) return;
+    let frame: number | null = null;
+    const update = () => {
+      frame = null;
+      setMiniVisible(isListeningPlayerPastViewport(node.getBoundingClientRect()));
+    };
+    const scheduleUpdate = () => {
+      if (frame === null) frame = window.requestAnimationFrame(update);
+    };
+    const intersection = typeof IntersectionObserver === 'undefined' ? null : new IntersectionObserver(scheduleUpdate);
+    const resize = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(scheduleUpdate);
+    intersection?.observe(node);
+    resize?.observe(node);
+    window.addEventListener('scroll', scheduleUpdate, { passive: true });
+    window.addEventListener('resize', scheduleUpdate);
+    scheduleUpdate();
+    return () => {
+      intersection?.disconnect();
+      resize?.disconnect();
+      window.removeEventListener('scroll', scheduleUpdate);
+      window.removeEventListener('resize', scheduleUpdate);
+      if (frame !== null) window.cancelAnimationFrame(frame);
+    };
   }, []);
 
   /** Report a play to the server; failing must never interrupt listening. */
