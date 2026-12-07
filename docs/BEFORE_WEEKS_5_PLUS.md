@@ -5,10 +5,29 @@ cap below fails closed, so a week outside 1–4 is refused or simply has no stor
 row rather than saving something wrong. But each one has to be dealt with
 **before any week 5+ page, task, attempt or recording is opened to learners.**
 
-This list is exhaustive for `week_number between 1 and 4` as of 2026-12-06: it
-was built from the migrations and checked against the live project with a
-read-only `pg_constraint` / `pg_proc` query. `tests/unit/migration-history-docs.test.mjs`
-fails if a new migration adds another one and this file is not updated.
+This list is exhaustive for the pilot-week cap as of 2026-12-07, audited
+read-only against the live project (`pg_constraint`, `pg_proc`, `pg_trigger`)
+rather than from the migrations alone. The cap appears in three shapes, and
+**twelve database sites** carry it today:
+
+| Shape | Sites | Where |
+| --- | --- | --- |
+| `check (week_number between 1 and 4)` | 9 | §1 |
+| `p_week_number not between 1 and 4` in an RPC | 2 | §2 |
+| a `week-speaking/[1-4]/` key pattern in a `storage.objects` trigger | 1 | §2 |
+
+Checked on 2026-12-07: the live `pg_constraint` query returns exactly the nine
+CHECKs in §1 and no other capped one; `pg_proc` finds the cap in
+`claim_week_sentence_check` and `reserve_week_speaking_take` only; and the one
+trigger whose body carries the pattern is `guard_week_speaking_storage_object`.
+**0101 adds nothing to this list** — `public.teacher_feedback.week_number` is
+already `null or between 1 and 32`, and the table is cleared by
+`delete_my_learning_data()`.
+
+`tests/unit/migration-history-docs.test.mjs` fails if a new migration adds a
+tenth capped CHECK and this file is not updated. It scans the `week_number
+smallint … check` shape only, so the RPC and Storage-pattern sites below are
+held by a separate assertion naming them, not by the scan.
 
 ## 1. Database CHECK constraints that stop at 4
 
@@ -26,6 +45,8 @@ Widen each `week_number between 1 and 4` to `between 1 and 32`, the range
 | `week_speaking_flows` | `week_speaking_flows_week_number_check` | `0080` | One durable speaking flow per learner and week. |
 | `week_speaking_takes` | `week_speaking_takes_week_number_check` | `0080` | The take ledger (first, retry, structure) behind a flow. |
 | `week_speaking_checks` | `week_speaking_checks_week_number_check` | `0080` | The AI check ledger for speaking takes. |
+
+Nine live constraints, matching the live `pg_constraint` census on 2026-12-07.
 
 Already wide, so do **not** widen them again:
 
@@ -53,6 +74,15 @@ output first (AGENTS.md), then replace both in one reviewed migration:
   (`^W<week>-U[12]$`, `^V<week>-S[12]$`).
 - `public.reserve_week_speaking_take` (`0080`): `p_week_number not between 1 and 4`
   raises `Invalid weekly speaking recording`.
+- `public.guard_week_speaking_storage_object` (`0080`) — a trigger on
+  `storage.objects`, not an RPC, so a `pg_proc`-only audit misses it. Its
+  `v_pattern` hard-codes `week-speaking/[1-4]/…`, and the body is a security
+  barrier: anything that does not match the pattern is waved through without
+  the deletion-lock check. Widening the tables without widening this pattern
+  leaves week 5+ uploads unprotected rather than rejected, so change it in the
+  same migration as the table CHECKs, not later. It is called by Storage's own
+  insert, so it must stay `security definer` with the
+  `revoke all … from public, anon, authenticated` that 0080 sets.
 
 ## 3. Application caps in the same release
 
@@ -74,6 +104,22 @@ weeks 5+ will quietly behave like an unscheduled week:
   `1 <= week <= 4`.
 - `lib/curriculum/learner-grammar.ts` — `weekNumber <= 4` decides whether "Use
   it" needs AI support; review it for 5+ rather than widening blindly.
+- `src/app/curriculum/weeks/[week]/page.tsx` — `weekNumber <= 4` gates the
+  listening/reading `inputContent` block, so a week 5+ teacher preview loses
+  those panels silently rather than failing.
+- `src/app/api/week/sentence/route.ts` and `.../sentence/example/route.ts` —
+  both read the `weeks-01-04-details.json` content file, so a week 5+ sentence
+  check has no item bank behind it even once the CHECKs are widened.
+- `scripts/lib/course-audio/speaking-trial.mjs` (`[1, 2, 3, 4]`) and
+  `scripts/lib/course-audio/delete-guard.mjs` (`speaking-week-[1-4]-…`) — the
+  authoring and delete-guard scripts for speaking clips are pinned to the pilot
+  weeks; extend them before generating audio for a new week.
+
+This section is a convenience list, not the exhaustive one: its items were
+found by grepping the current tree for `1 and 4`, `[1-4]`, `<= 4` and `> 4` near
+week handling, and a new cap written in a different shape will not appear here.
+The database sites in §1–§2 are the ones the CI test can hold; treat a green
+run as proof about those, not about the app.
 
 ## 4. Content, readiness gate and prompts
 
