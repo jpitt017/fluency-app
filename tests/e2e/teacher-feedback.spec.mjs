@@ -218,10 +218,19 @@ test('teacher comments on writing and a Part 3 turn, and the learner sees them',
     await expect(writingFeedback).toContainText('Teacher feedback from E2E Teacher');
     await expect(writingFeedback).toContainText(CHUNK);
 
+    // Same shape on the portfolio: a comment on the writing and on the Part 3
+    // turn, each under its own section.
     await page.goto('/portfolio');
-    const portfolioFeedback = page.getByTestId('portfolio-teacher-feedback');
-    await expect(portfolioFeedback).toContainText('Teacher feedback from E2E Teacher');
-    await expect(portfolioFeedback).toContainText(CHUNK);
+    const portfolioSpeaking = page
+      .getByTestId('portfolio-speaking')
+      .getByTestId('portfolio-teacher-feedback');
+    await expect(portfolioSpeaking).toContainText('Teacher feedback from E2E Teacher');
+    await expect(portfolioSpeaking).toContainText(LONG_COMMENT);
+    const portfolioWriting = page
+      .getByTestId('portfolio-writing-pair')
+      .getByTestId('portfolio-teacher-feedback');
+    await expect(portfolioWriting).toContainText('Teacher feedback from E2E Teacher');
+    await expect(portfolioWriting).toContainText(CHUNK);
 
     // Reading it moves the learner's single marker, and the badge goes away.
     await expect
