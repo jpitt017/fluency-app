@@ -182,7 +182,8 @@ try {
   assert.equal((await a.query('select public.finish_retryable_data_deletion($1,$2,$3,$4) as result',
     [users[5], jobs[5], pilotFirstClaim.expiry, pilotFirstClaim.token])).rows[0].result.deleted, true);
   await a.query('commit');
-  assert.equal((await admin.query('select count(*)::int as n from public.pilot_learners where user_id=$1', [users[5]])).rows[0].n, 0);
+  // Since 0100, pilot membership is an entitlement and survives deletion.
+  assert.equal((await admin.query('select count(*)::int as n from public.pilot_learners where user_id=$1', [users[5]])).rows[0].n, 1);
 
   // Deletion first: an old teacher-page assignment waits, then cannot recreate
   // that owner's pilot row after the deletion commit rotates the generation.
@@ -200,6 +201,7 @@ try {
   await a.query('commit');
   assert.match((await latePilot).error?.message ?? '', /refresh the roster/i);
   await b.query('rollback');
+  // No pilot row existed for this owner; the blocked late assignment must not recreate it.
   assert.equal((await admin.query('select count(*)::int as n from public.pilot_learners where user_id=$1', [users[6]])).rows[0].n, 0);
 
   // Grouped alerts span owners. The service client can carry the reporting

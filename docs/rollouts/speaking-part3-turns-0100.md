@@ -35,6 +35,12 @@ Weeks 1–4 pages, and a per-week Part 3 scenario in Labs for all 32 weeks.
   the rows; `cleanup_expired_retention_data` expires them on the 12-month window;
   `list_late_deletion_files` protects fresh Part 3 objects after a completed
   deletion.
+- `delete_my_learning_data` deliberately does NOT clear `pilot_learners`:
+  pilot membership is an entitlement, not learning data. The coverage census
+  excludes that table on purpose and the live pre-0100 function never deleted
+  it; the delta proof strips that one guarded line from both sides before its
+  token comparison, and `tests/database/speaking-part3-turns-0100.sql` asserts
+  the roster row survives Delete my data.
 - `tests/database/part3-function-delta.mjs` (CI) captures the live definitions
   just before 0100 is applied and asserts afterwards that 0100's definitions
   minus the marked blocks are token-identical to the captured pre-0100 ones,
