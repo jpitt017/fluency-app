@@ -1,8 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
+import ts from 'typescript';
 import {
   PART3_BUCKET,
+  PART3_SIGNED_URL_SECONDS,
   PART3_MAX_TURNS_PER_WEEK,
   isOwnedPart3TurnPath,
   part3ContentTypeFromPath,
@@ -11,6 +14,8 @@ import {
   part3TurnPath,
   parsePart3TurnPath,
   part3TurnRecording,
+  projectPart3Conversation,
+  isPart3ConversationFinished,
 } from '../../lib/b1b2/speaking-part3.mjs';
 import { discussAndDecideForWeek, validDiscussAndDecide } from '../../lib/curriculum/discuss-decide.mjs';
 import { buildPartnerSystemPrompt, discussBlock, UNTRUSTED_DATA_SYSTEM_RULE } from '../../lib/b1b2/partner-prompt.mjs';
@@ -256,4 +261,176 @@ test('the Part 3 turn route never sends a Storage key to the browser', () => {
   const evaluate = readFileSync('src/app/api/speaking/evaluate/route.ts', 'utf8');
   assert.match(evaluate, /parsePart3TurnPath/);
   assert.match(evaluate, /audio_path: \(part3AudioPath \?\? \(partType === 'discuss_and_decide' \? null : audioPath\)\) \|\| null/);
+});
+
+test('all weeks restore ordered, owner-only Part 3 turns with private playback links', () => {
+  const secondId = 'f0000000-0000-8000-8000-00000000abce';
+  const other = '22222222-2222-4222-8222-222222222222';
+  for (let week = 1; week <= 32; week += 1) {
+    const row = (id, turnIndex, status = 'ready') => ({
+      id, user_id: USER, week_number: week, turn_index: turnIndex, status,
+      recording_path: part3TurnPath({ userId: USER, weekNumber: week, turnId: id, extension: 'webm' }),
+      transcript: `answer ${turnIndex}`, reply: `reply ${turnIndex}`,
+    });
+    const first = row(TURN, 1);
+    const second = row(secondId, 2);
+    const failed = row('f0000000-0000-8000-8000-00000000abcf', 3, 'failed');
+    const foreign = { ...row('f0000000-0000-8000-8000-00000000abd0', 4), user_id: other };
+    const wrongWeek = { ...row('f0000000-0000-8000-8000-00000000abd1', 4), week_number: week === 1 ? 2 : 1 };
+    const forgedPath = { ...row('f0000000-0000-8000-8000-00000000abd2', 4), recording_path: first.recording_path };
+    const projected = projectPart3Conversation([second, first, failed, foreign, wrongWeek, forgedPath], USER, week);
+    assert.deepEqual(projected.turns.map((turn) => turn.turnIndex), [1, 2]);
+    assert.deepEqual(projected.turns.map((turn) => turn.transcript), ['answer 1', 'answer 2']);
+    assert.deepEqual(projected.turns.map((turn) => turn.reply), ['reply 1', 'reply 2']);
+    assert.deepEqual(projected.turns.map((turn) => turn.href), [part3TurnHref(TURN), part3TurnHref(secondId)]);
+    assert.equal(projected.turnsUsed, 4, 'failed or invalid reservations still consume an owned slot');
+    assert.ok(!JSON.stringify(projected).includes(USER), 'Storage keys never enter the page projection');
+    assert.ok(!JSON.stringify(projected).includes('token='));
+
+    const evaluated = { status: 'evaluated', feedback: { partType: 'discuss_and_decide' }, audio_path: second.recording_path };
+    assert.equal(isPart3ConversationFinished([first, second], [evaluated], USER, week), true);
+    assert.equal(isPart3ConversationFinished([first, second], [{ ...evaluated, audio_path: first.recording_path }], USER, week), false, 'newer turn must be finished too');
+    assert.equal(isPart3ConversationFinished([first, second], [{ ...evaluated, status: 'pending' }], USER, week), false);
+    assert.equal(isPart3ConversationFinished([first, second], [{ ...evaluated, feedback: { partType: 'long_turn' } }], USER, week), false);
+    assert.equal(isPart3ConversationFinished([first, second], [], USER, week), false);
+    assert.equal(isPart3ConversationFinished([], [evaluated], USER, week), false);
+    assert.equal(isPart3ConversationFinished([first, second], [evaluated], other, week), false);
+  }
+});
+
+test('the Part 3 loader scopes turns and evaluation to the same owner, week and latest recording', async () => {
+  const second = 'f0000000-0000-8000-8000-00000000abce';
+  const other = '22222222-2222-4222-8222-222222222222';
+  const turn = (id, owner, week, index) => ({
+    id, user_id: owner, week_number: week, turn_index: index, status: 'ready',
+    recording_path: part3TurnPath({ userId: owner, weekNumber: week, turnId: id, extension: 'webm' }),
+    transcript: `answer ${index}`, reply: `reply ${index}`,
+  });
+  const first = turn(TURN, USER, 1, 1);
+  const latest = turn(second, USER, 1, 2);
+  const foreign = turn('f0000000-0000-8000-8000-00000000abcf', other, 1, 3);
+  const wrongWeek = turn('f0000000-0000-8000-8000-00000000abd0', USER, 2, 3);
+  const tables = {
+    speaking_part3_turns: [first, latest, foreign, wrongWeek],
+    speaking_attempts: [
+      { user_id: USER, week_number: 1, status: 'evaluated', audio_path: first.recording_path, feedback: { partType: 'discuss_and_decide' } },
+      { user_id: other, week_number: 1, status: 'evaluated', audio_path: latest.recording_path, feedback: { partType: 'discuss_and_decide' } },
+      { user_id: USER, week_number: 2, status: 'evaluated', audio_path: latest.recording_path, feedback: { partType: 'discuss_and_decide' } },
+      { user_id: USER, week_number: 1, status: 'pending', audio_path: latest.recording_path, feedback: { partType: 'discuss_and_decide' } },
+      { user_id: USER, week_number: 1, status: 'evaluated', audio_path: latest.recording_path, feedback: { partType: 'long_turn' } },
+    ],
+  };
+  let failAttempts = false;
+  let failTurns = false;
+  const queries = [];
+  const client = {
+    from(table) {
+      const filters = {};
+      let partType = null;
+      queries.push({ table, filters });
+      const chain = {
+        select() { return chain; },
+        eq(key, value) { filters[key] = value; return chain; },
+        order() { return chain; },
+        contains(_column, value) { partType = value.partType; return chain; },
+        limit() { return chain; },
+        then(resolve, reject) {
+          const error = (table === 'speaking_attempts' && failAttempts) || (table === 'speaking_part3_turns' && failTurns);
+          const data = tables[table].filter((row) => Object.entries(filters).every(([key, value]) => row[key] === value)
+            && (!partType || row.feedback?.partType === partType));
+          return Promise.resolve(error ? { data: null, error: { message: 'private failure' } } : { data, error: null }).then(resolve, reject);
+        },
+      };
+      return chain;
+    },
+  };
+  const compiled = ts.transpileModule(read('lib/curriculum/part3-conversation.ts'), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true },
+  }).outputText;
+  const modules = {
+    'server-only': {},
+    '@/lib/b1b2/speaking-part3.mjs': { isPart3ConversationFinished, projectPart3Conversation },
+    '@/utils/supabase/server': { createServerSupabase: async () => client },
+  };
+  const exports = {};
+  runInNewContext(compiled, { exports, require: (name) => modules[name] ?? (() => { throw new Error(`Unexpected dependency ${name}`); })(), console });
+  const { readPart3Conversation } = exports;
+
+  const incomplete = await readPart3Conversation(client, USER, 1);
+  assert.equal(incomplete.finished, false, 'old, foreign, pending and optional attempts do not finish the latest turn');
+  assert.deepEqual(incomplete.turns.map((row) => row.turnId), [TURN, second]);
+  assert.equal(incomplete.turns[1].reply, 'reply 2');
+  assert.equal(incomplete.turns[1].href, part3TurnHref(second));
+  assert.equal(JSON.stringify(incomplete).includes('/part3/1/'), false);
+  assert.equal(queries[0].filters.user_id, USER);
+  assert.equal(queries[0].filters.week_number, 1);
+  assert.equal(queries[1].filters.user_id, USER);
+  assert.equal(queries[1].filters.week_number, 1);
+  assert.equal(queries[1].filters.audio_path, latest.recording_path);
+  tables.speaking_attempts.push({ user_id: USER, week_number: 1, status: 'evaluated', audio_path: latest.recording_path, feedback: { partType: 'discuss_and_decide' } });
+  assert.equal((await readPart3Conversation(client, USER, 1)).finished, true);
+  failAttempts = true;
+  const unavailableFinish = await readPart3Conversation(client, USER, 1);
+  assert.equal(unavailableFinish.finished, false, 'finish read errors fail closed');
+  assert.equal(unavailableFinish.turns.length, 2, 'turn history is still recoverable');
+  failTurns = true;
+  const unavailableTurns = await readPart3Conversation(client, USER, 1);
+  assert.equal(unavailableTurns.finished, false);
+  assert.equal(unavailableTurns.turns.length, 0);
+});
+
+test('the restored Part 3 playback route signs only owner or staff recordings, never foreign ones', async () => {
+  const other = '22222222-2222-4222-8222-222222222222';
+  const path = part3TurnPath({ userId: USER, weekNumber: 1, turnId: TURN, extension: 'webm' });
+  const compiled = ts.transpileModule(read('src/app/api/speaking/part3/recording/[turnId]/route.ts'), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true },
+  }).outputText;
+  async function run({ viewer = USER, role = 'learner', row = { id: TURN, user_id: USER, week_number: 1, turn_index: 1, recording_path: path, status: 'ready' }, turnId = TURN } = {}) {
+    const signedPaths = [];
+    const server = {
+      auth: { getUser: async () => ({ data: { user: viewer ? { id: viewer } : null }, error: null }) },
+      from(table) {
+        if (table === 'profiles') return { select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { role } }) }) }) };
+        assert.equal(table, 'speaking_part3_turns');
+        const filters = {};
+        const query = {
+          select: () => query,
+          eq: (key, value) => { filters[key] = value; return query; },
+          maybeSingle: async () => ({ data: row && Object.entries(filters).every(([key, value]) => row[key] === value) ? row : null, error: null }),
+        };
+        return query;
+      },
+      storage: { from(bucket) {
+        assert.equal(bucket, PART3_BUCKET);
+        return { createSignedUrl: async (key, seconds) => { signedPaths.push({ key, seconds }); return { data: { signedUrl: 'https://storage.example.test/audio?token=secret' }, error: null }; } };
+      } },
+    };
+    const modules = {
+      'next/server': { NextResponse: { json: (body, init) => new Response(JSON.stringify(body), init) } },
+      '@/utils/supabase/server': { createServerSupabase: async () => server },
+      '@/utils/supabase/admin': { createAdminSupabase: () => server },
+      '@/lib/b1b2/speaking-part3.mjs': { PART3_BUCKET, PART3_SIGNED_URL_SECONDS, parsePart3TurnPath },
+    };
+    const exports = {};
+    runInNewContext(compiled, { exports, require: (name) => modules[name] ?? (() => { throw new Error(`Unexpected dependency ${name}`); })(), Response, console });
+    const response = await exports.GET({}, { params: Promise.resolve({ turnId }) });
+    return { response, signedPaths };
+  }
+  for (const options of [{}, { viewer: other, role: 'teacher' }]) {
+    const { response, signedPaths } = await run(options);
+    assert.equal(response.status, 302);
+    assert.equal(response.headers.get('cache-control'), 'private, no-store, max-age=0');
+    assert.match(response.headers.get('location'), /token=/);
+    assert.deepEqual(signedPaths, [{ key: path, seconds: 60 }]);
+  }
+  for (const [options, status] of [
+    [{ viewer: other }, 404], [{ viewer: null }, 401], [{ turnId: 'not-an-id' }, 404],
+    [{ row: { id: TURN, user_id: USER, week_number: 1, recording_path: path.replace(USER, other), status: 'ready' } }, 404],
+    [{ row: { id: TURN, user_id: USER, week_number: 1, recording_path: path, status: 'uploading' } }, 404],
+  ]) {
+    const { response, signedPaths } = await run(options);
+    assert.equal(response.status, status);
+    assert.equal(response.headers.get('cache-control'), 'private, no-store, max-age=0');
+    assert.equal(signedPaths.length, 0);
+  }
 });

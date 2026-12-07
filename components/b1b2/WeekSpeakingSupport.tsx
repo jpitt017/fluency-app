@@ -12,6 +12,7 @@ import { phrasesUsed, splitHighlightedText } from '@/lib/curriculum/speaking-sup
 import type { SpeakingParts } from '@/lib/curriculum/details';
 import { browserDeletionGeneration, DELETION_EPOCH_HEADER } from '@/lib/b1b2/deletion-epoch.mjs';
 import type { ModelPart, WeekTake } from '@/lib/curriculum/week-speaking-support';
+import type { SavedPart3Conversation } from '@/lib/curriculum/part3-conversation';
 
 type Model = { text: string; audioUrl: string | null; parts: ModelPart[] };
 type Props = {
@@ -34,6 +35,7 @@ type Props = {
   recordings: WeekSpeakingRecordingLink[];
   model: Model | null;
   speakingParts?: SpeakingParts | null;
+  part3Conversation: SavedPart3Conversation;
 };
 type PracticeResult = { transcript: string; used: boolean };
 
@@ -578,6 +580,7 @@ export default function WeekSpeakingSupport(props: Props) {
           week={week}
           parts={speakingParts}
           usefulPhrases={usefulPhrases}
+          initialConversation={props.part3Conversation}
         />
       )}
     </section>

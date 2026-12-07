@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import bank from '@/supabase-b1-b2/content/curriculum/vocabulary-exercises-weeks-01-04-v2.json';
-import { markVocabularyAnswer } from '@/lib/curriculum/vocabulary-marking.mjs';
+import { effectiveVocabularyMark, markVocabularyAnswer } from '@/lib/curriculum/vocabulary-marking.mjs';
 import { termForExercise } from '@/lib/curriculum/vocabulary-review-link.mjs';
 import { updateReviewFromWeeklyPractice } from '@/lib/b1b2/week-vocab-review';
 import { vocabularyReveal } from '@/lib/curriculum/fixed-answer-feedback';
@@ -63,7 +63,10 @@ export async function POST(request: Request) {
   const admin = createAdminSupabase();
   if (!admin) return NextResponse.json({ error: 'Could not save your answer.' }, { status: 503 });
 
-  const attempts = await readAttempts(admin, user.id, week.week, body.id);
+  const attempts = (await readAttempts(admin, user.id, week.week, body.id)).map((attempt) => ({
+    ...attempt,
+    correct: effectiveVocabularyMark(week, body.id, attempt.answer, attempt.correct),
+  }));
   const tries = typedRecall ? Math.min(attempts.length + 1, MAX_TRIES) : 1;
   const maxTries = typedRecall ? MAX_TRIES : 1;
   const firstWasWrong = attempts[0]?.correct === false;
@@ -72,8 +75,13 @@ export async function POST(request: Request) {
   const hint = hintFor(week, body.id);
   const letterHint = typedRecall ? letterHintFor(week, body.id) : null;
 
-  if (typedRecall && attempts.length >= MAX_TRIES) {
-    const last = attempts[attempts.length - 1];
+  // A correct typed answer is final immediately; otherwise the second check is
+  // final. A stale tab must not overwrite that result with another answer.
+  const finalIndex = typedRecall
+    ? attempts.findIndex((attempt, index) => attempt.correct || index === MAX_TRIES - 1)
+    : -1;
+  if (finalIndex >= 0) {
+    const last = attempts[finalIndex];
     const lastAnswer = typeof last?.answer === 'string' ? last.answer : '';
     const correct = last?.correct === true;
     const reveal = vocabularyReveal(week.week, body.id, lastAnswer);
@@ -82,15 +90,17 @@ export async function POST(request: Request) {
       try { lastResult = markVocabularyAnswer(week, body.id, lastAnswer); } catch { /* keep the current mark */ }
     }
     const spelling = Boolean(correct && lastResult.spelling);
+    const savedHelp = correct && (await readAttempts(admin, user.id, week.week, `help:${body.id}`))
+      .some((attempt) => attempt.answer === 'word_list');
     return NextResponse.json({
       correct,
       nearly: spelling,
       spelling,
       verdict: correct ? 'correct' : 'wrong',
       retry: false,
-      tries: MAX_TRIES,
+      tries: Math.min(finalIndex + 1, MAX_TRIES),
       maxTries,
-      withHelp: correct && (spelling || firstWasWrong),
+      withHelp: correct && (spelling || savedHelp || (finalIndex > 0 && firstWasWrong)),
       answer: lastAnswer,
       feedback: correct ? lastResult.feedback : reveal?.reason ?? 'Not quite.',
       reason: spelling ? lastResult.feedback : correct ? null : reveal?.reason ?? null,

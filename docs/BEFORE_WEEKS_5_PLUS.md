@@ -140,3 +140,14 @@ run as proof about those, not about the app.
   week"; extend that list as each new week is authored.
 - `docs/CONTENT_PIPELINE.md` §4 covers authoring Weeks 1–4; add the Weeks 5+
   authoring and review steps there before content work starts.
+
+## Pilot known issue: speaking and week unlocking
+
+The speaking ✓ on the week overview requires both the Part 2 long turn and a
+finished Part 3 discussion. Week unlocking still uses the older rule:
+`refresh_current_week()` checks the speaking submission marker written when
+Part 2 is checked, alongside writing and reading or listening. Therefore the
+next week can open even if Part 3 is unfinished. Task 18a intentionally leaves
+this database rule unchanged. If the pilot shows that the difference matters,
+align `refresh_current_week()` with the speaking ✓ in a later reviewed
+migration, following the normal live-migration workflow.

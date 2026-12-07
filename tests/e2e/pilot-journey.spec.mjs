@@ -2,7 +2,7 @@ import { expect as baseExpect, test } from './helpers/isolated-test.mjs';
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { createClient } from '@supabase/supabase-js';
-import { assertE2ESupabaseApiTarget } from '../../scripts/assert-e2e-supabase-target.mjs';
+import { assertE2ESupabaseApiTarget, E2E_LOCAL_PROJECT_REF } from '../../scripts/assert-e2e-supabase-target.mjs';
 import { acquireTestUser, releaseTestUser } from '../../scripts/lib/e2e-user-pool.mjs';
 import { readDeletionGeneration, hasExplicitUploadGeneration } from '../../lib/b1b2/deletion-generation.mjs';
 import { freshRecordingKeyId } from '../../lib/b1b2/recording-key.mjs';
@@ -58,6 +58,9 @@ const details = JSON.parse(
 );
 const vocabBank = JSON.parse(
   readFileSync(new URL('../../supabase-b1-b2/content/curriculum/vocabulary-exercises-weeks-01-04-v2.json', import.meta.url), 'utf8'),
+);
+const inputReasons = JSON.parse(
+  readFileSync(new URL('../../lib/curriculum/input-reasons.json', import.meta.url), 'utf8'),
 );
 
 const week1Grammar = Object.fromEntries(
@@ -200,6 +203,35 @@ async function answerInputTask(page, section, questions) {
   }
 }
 
+async function expectSavedInputTask(section, questions, skill) {
+  await expect(section.getByText(`You answered ${questions.length} of ${questions.length}. ${questions.length} were right.`)).toBeVisible();
+  const first = questions[0];
+  await section.getByRole('tab', { name: `Go to question 1 of ${questions.length}` }).click();
+  const firstPanel = section.getByRole('tabpanel', { name: `Go to question 1 of ${questions.length}` });
+  const chosen = firstPanel.locator(`input[type="radio"][name="${first.id}"][value=${JSON.stringify(resolveOption(first.options, first.key))}]`);
+  await expect(chosen).toBeChecked();
+  await expect(chosen).toBeDisabled();
+  await expect(firstPanel.getByText('Correct.', { exact: true })).toBeVisible();
+  const reason = inputReasons.items.find((entry) => entry.week === 1 && entry.skill === skill && entry.id === first.id).reason;
+  await expect(firstPanel.getByText(reason, { exact: true })).toBeVisible();
+
+  const last = questions.at(-1);
+  await section.getByRole('tab', { name: `Go to question ${questions.length} of ${questions.length}` }).click();
+  const lastPanel = section.getByRole('tabpanel', { name: `Go to question ${questions.length} of ${questions.length}` });
+  const typed = lastPanel.getByLabel(`Answer to question ${questions.length}`);
+  await expect(typed).toHaveValue(last.key);
+  await expect(typed).toBeDisabled();
+  await expect(lastPanel.getByText('Correct.', { exact: true })).toBeVisible();
+}
+
+async function expectLocalListeningFixture(section) {
+  const player = section.getByTestId('listening-trial-player');
+  await expect(player).toBeVisible();
+  const audio = player.locator('audio');
+  await expect.poll(() => audio.evaluate((element) => Number.isFinite(element.duration) ? element.duration : 0))
+    .toBeGreaterThan(0);
+}
+
 async function expectPrivateRedirect(page, href) {
   const response = await page.request.get(href, { maxRedirects: 0 });
   expect(response.status(), `${href} should redirect to a short-lived signed URL`).toBe(302);
@@ -246,9 +278,72 @@ test('"Problem? Tell us" button appears on every learner page at 375px', async (
   }
 });
 
+test('reading and listening restore final wrong choices and a typed first retry', async ({ page }) => {
+  test.skip(!canUseFixture, 'Isolated E2E Supabase admin credentials are unavailable.');
+  test.setTimeout(180_000);
+  const target = assertE2ESupabaseApiTarget();
+  const admin = createClient(target.projectUrl, target.serviceRoleKey, { auth: { persistSession: false } });
+  const learner = await acquireTestUser(admin, 'pilot-input-resume');
+  try {
+    await page.setViewportSize(PHONE_VIEWPORT);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await signInAtLogin(page, learner);
+    for (const [skill, questions] of [['reading', week1Reading], ['listening', week1Listening]]) {
+      const choice = questions[0];
+      const wrong = choice.options.find((option) => option !== resolveOption(choice.options, choice.key));
+      const typed = questions.at(-1);
+      const firstChoice = await page.request.post('/api/week/input/mark', {
+        data: { week: 1, skill, id: choice.id, answer: wrong },
+      });
+      expect(firstChoice.ok()).toBe(true);
+      const choiceMark = await firstChoice.json();
+      expect(choiceMark.correct).toBe(false);
+      expect(choiceMark.retry).toBe(false);
+      expect(choiceMark.correctAnswer).toBe(resolveOption(choice.options, choice.key));
+      expect(choiceMark.reason).toBeTruthy();
+
+      const firstTyped = await page.request.post('/api/week/input/mark', {
+        data: { week: 1, skill, id: typed.id, answer: 'completely wrong' },
+      });
+      expect(firstTyped.ok()).toBe(true);
+      const retryMark = await firstTyped.json();
+      expect(retryMark.retry).toBe(true);
+      expect(retryMark.correctAnswer).toBeNull();
+      expect(retryMark.reason).toBeNull();
+
+      await page.goto(`/week/1#${skill}-practice`);
+      await page.reload();
+      await openWeekTask(page, `${skill}-practice`);
+      const section = page.locator(`#${skill}-practice`);
+      if (skill === 'listening' && target.projectRef === E2E_LOCAL_PROJECT_REF) await expectLocalListeningFixture(section);
+      await expect(section.getByText('0 of 1 correct so far.')).toBeVisible();
+      await section.getByRole('tab', { name: `Go to question 1 of ${questions.length}` }).click();
+      const savedChoice = section.locator(`input[type="radio"][name="${choice.id}"][value=${JSON.stringify(wrong)}]`);
+      await expect(savedChoice).toBeChecked();
+      await expect(savedChoice).toBeDisabled();
+      await expect(section.getByText(choiceMark.reason, { exact: true })).toBeVisible();
+      await expect(section.getByRole('status').filter({ hasText: 'Correct answer:' })).toContainText(choiceMark.correctAnswer);
+
+      await section.getByRole('tab', { name: `Go to question ${questions.length} of ${questions.length}` }).click();
+      const input = section.getByLabel(`Answer to question ${questions.length}`);
+      await expect(input).toHaveValue('completely wrong');
+      await expect(input).toBeEnabled();
+      await expect(section.getByText('Not quite. Try again.')).toBeVisible();
+      await expect(section.getByRole('status').filter({ hasText: 'Not quite. Try again.' })).not.toContainText(typed.key);
+      await input.fill(typed.key);
+      const second = await submitAndWait(page, section.getByRole('button', { name: 'Check', exact: true }), '/api/week/input/mark');
+      expect(second.correct).toBe(true);
+      expect(second.withHelp).toBe(true);
+      await expect(section.getByText('1 of 2 correct so far.')).toBeVisible();
+    }
+  } finally {
+    await releaseTestUser(admin, learner.id);
+  }
+});
+
 test('full pilot learner journey at 375px persists across sign-out and a new browser context', async ({ page, browser, baseURL }) => {
   test.skip(!canUseFixture, 'Isolated E2E Supabase admin credentials are unavailable.');
-  test.setTimeout(300_000);
+  test.setTimeout(360_000);
 
   const target = assertE2ESupabaseApiTarget();
   const admin = createClient(target.projectUrl, target.serviceRoleKey, { auth: { persistSession: false } });
@@ -330,6 +425,11 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
         body: rawBody,
       });
       const form = await parsedReq.formData();
+      const history = JSON.parse(String(form.get('messages')));
+      if (state.part3TurnIds.length > 0) {
+        expect(history).toContainEqual({ role: 'user', content: PART3_TURN_1 });
+        expect(history).toContainEqual({ role: 'assistant', content: PART3_REPLY_1 });
+      }
       const audio = form.get('audio');
       expect(audio && typeof audio.size === 'number' && audio.size > 0, 'Part 3 turn must upload recorded audio').toBe(true);
       const weekNumber = Number(form.get('weekNumber'));
@@ -391,6 +491,7 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
       const body = route.request().postDataJSON();
       expect(body.partType).toBe('discuss_and_decide');
       expect(body.weekNumber).toBe(1);
+      expect(body.part3TurnId).toBe(state.part3TurnIds.at(-1));
       const areas = {
         grammar_and_vocabulary: { score: 4, strength: 'Clear opinions and linking.', improvement: 'Try adding would rather.' },
         discourse_management: { score: 4, strength: 'Stays focused on the decision goal.', improvement: 'Give one brief reason against another option.' },
@@ -406,6 +507,7 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
         examplePromptMessage: null,
         tips: ['Respond to your partner before choosing.'],
         areas,
+        partType: 'discuss_and_decide',
       };
       const inserted = await admin.from('speaking_attempts').insert({
         user_id: learner.id,
@@ -421,6 +523,7 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
         grammar_accuracy: 4,
         coherence: 4,
         feedback,
+        status: 'evaluated',
       }).select('id').single();
       if (inserted.error) throw inserted.error;
       state.part3AttemptId = inserted.data.id;
@@ -428,6 +531,7 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
         status: 200,
         json: {
           attemptId: inserted.data.id,
+          discussionSaved: true,
           weekRecorded: true,
           transcript: body.transcript,
           feedback: feedback.summary,
@@ -781,14 +885,22 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
       const box = vocab.locator(`#practice-item-${item.id}`);
       await expect(box).toBeVisible();
       if (i === 0) {
-        await box.locator(`input#${item.id}`).fill('give away');
+        await box.locator(`input#${item.id}`).fill('take on');
         const firstTry = await submitAndWait(page, box.getByRole('button', { name: 'Check', exact: true }), '/api/week/vocabulary/mark');
+        expect(firstTry.correct).toBe(false);
+        expect(firstTry.spelling).not.toBe(true);
         expect(firstTry.retry).toBe(true);
+        expect(firstTry.correctAnswer).toBeNull();
         await expect(box.getByText('Not quite. Try again.')).toBeVisible();
+        const savedWrong = await admin.from('week_vocabulary_attempts')
+          .select('answer,correct').eq('user_id', learner.id).eq('week_number', 1).eq('item_id', item.id).single();
+        expect(savedWrong.error).toBeNull();
+        expect(savedWrong.data).toEqual({ answer: 'take on', correct: false });
       }
       await box.locator(`input#${item.id}`).fill(item.key);
       const res = await submitAndWait(page, box.getByRole('button', { name: 'Check', exact: true }), '/api/week/vocabulary/mark');
       expect(res.correct, item.id).toBe(true);
+      if (i === 0) expect(res.withHelp).toBe(true);
       if (i < week1Vocab.typeTheWord.items.length - 1) {
         await vocab.locator('[role="group"][aria-label*="Type the word"] button:has-text("Next item")').click();
       }
@@ -810,6 +922,7 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
     // 4e. Week 1 Listening (10 questions; 10th answer auto-saves completion and unlocks transcript).
     await openWeekTask(page, 'listening-practice');
     const listening = page.locator('#listening-practice');
+    if (target.projectRef === E2E_LOCAL_PROJECT_REF) await expectLocalListeningFixture(listening);
     await answerInputTask(page, listening, week1Listening);
     await expect(listening.getByText(/10\s+(?:of|\/)\s+10/i).first()).toBeVisible();
 
@@ -828,6 +941,7 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
     await expect(speaking.getByText(PART2_TRANSCRIPT).first()).toBeVisible();
     expect(state.part2TakeId).toBeTruthy();
     await expectPrivateRedirect(page, `/api/week/speaking/take/${state.part2TakeId}`);
+    await expect(page.locator('a[href="#speaking-practice"]')).not.toContainText('✓');
 
     // Part 3 spoken Discuss and decide (required, no text input box).
     const part3 = speaking.locator('section[aria-label="Part 3 discuss and decide"]');
@@ -839,6 +953,22 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
     await expect(part3.getByText(PART3_TURN_1)).toBeVisible();
     await expect(part3.getByText(PART3_REPLY_1)).toBeVisible();
     await expect(part3.getByText('1/12 answers recorded')).toBeVisible();
+    await expect(page.locator('a[href="#speaking-practice"]')).not.toContainText('✓');
+
+    // A reload in the middle of the conversation keeps both sides of the turn
+    // and its private playable recording; an unfinished discussion is not done.
+    await page.reload();
+    await openWeekTask(page, 'speaking-practice');
+    await expect(part3.getByText(PART3_TURN_1)).toBeVisible();
+    await expect(part3.getByText(PART3_REPLY_1)).toBeVisible();
+    await expect(part3.getByText('1/12 answers recorded')).toBeVisible();
+    const restoredRecording = `/api/speaking/part3/recording/${state.part3TurnIds[0]}`;
+    await expect(part3.locator(`audio[src="${restoredRecording}"]`)).toHaveCount(1);
+    await expectPrivateRedirect(page, restoredRecording);
+    const playback = await page.request.get(restoredRecording);
+    expect(playback.status()).toBe(200);
+    expect(await playback.text()).toBe('synthetic pilot audio');
+    await expect(page.locator('a[href="#speaking-practice"]')).not.toContainText('✓');
 
     await part3.getByRole('button', { name: 'Record your next answer', exact: true }).click();
     await part3.getByRole('button', { name: 'Stop recording', exact: true }).click();
@@ -855,6 +985,13 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
     await expect(part3.getByText('Ask your partner which option they prefer.')).toBeVisible();
     await expect(part3.getByText(/combining it with an evening class works even better/i)).toBeVisible();
     expect(state.part3AttemptId).toBeTruthy();
+    await expect(page.locator('a[href="#speaking-practice"]')).toContainText('✓');
+
+    const checkpoint = await page.request.get(`/api/checkpoints/recording/${state.part3AttemptId}`, { maxRedirects: 0 });
+    expect(checkpoint.status()).toBeGreaterThanOrEqual(300);
+    expect(checkpoint.status()).toBeLessThan(400);
+    expect(checkpoint.headers()['cache-control']).toBe('private, no-store, max-age=0');
+    expect(checkpoint.headers().location).toContain('token=');
 
     // 5. Intermediate dashboard check (5 of 6 Week 1 tasks done; Writing still open).
     await page.goto('/dashboard');
@@ -908,8 +1045,11 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
     ]) {
       await expect(page.locator(`a[href="#${anchor}"]`), `Week 1 tick missing for ${anchor}`).toContainText('✓');
     }
+    await openWeekTask(page, 'reading-practice');
+    await expectSavedInputTask(page.locator('#reading-practice'), week1Reading, 'reading');
     await openWeekTask(page, 'listening-practice');
     const listeningAfter = page.locator('#listening-practice');
+    await expectSavedInputTask(listeningAfter, week1Listening, 'listening');
     await expect(listeningAfter.getByText(/Your transcript is open\./i)).toBeVisible();
     await listeningAfter.locator('summary').filter({ hasText: /Go further/i }).click();
     await expect(listeningAfter.getByText(/Welcome back to Fresh Starts/i)).toBeVisible();
@@ -1072,6 +1212,9 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
     expect(unauthTake.status()).toBe(401);
     const unauthPart3 = await page.request.get(`/api/speaking/part3/recording/${state.part3TurnIds[0]}`, { maxRedirects: 0 });
     expect(unauthPart3.status()).toBe(401);
+    const unauthCheckpoint = await page.request.get(`/api/checkpoints/recording/${state.part3AttemptId}`, { maxRedirects: 0 });
+    expect(unauthCheckpoint.status()).toBe(401);
+    expect(unauthCheckpoint.headers()['cache-control']).toBe('private, no-store, max-age=0');
 
     // 11. Sign in on a brand-new browser context (no cookies, no localStorage, no route intercepts).
     const freshContext = await browser.newContext({
@@ -1136,8 +1279,11 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
       }
       await expect(freshPage.getByTestId('grammar-practice').getByText(/All 1 mistake checked in Fix your mistakes\./)).toBeVisible();
 
+      await openWeekTask(freshPage, 'reading-practice');
+      await expectSavedInputTask(freshPage.locator('#reading-practice'), week1Reading, 'reading');
       await openWeekTask(freshPage, 'listening-practice');
       const freshListening = freshPage.locator('#listening-practice');
+      await expectSavedInputTask(freshListening, week1Listening, 'listening');
       await expect(freshListening.getByText(/Your transcript is open\./i)).toBeVisible();
       await freshListening.locator('summary').filter({ hasText: /Go further/i }).click();
       await expect(freshListening.getByText(/Welcome back to Fresh Starts/i)).toBeVisible();
@@ -1148,7 +1294,15 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
       await freshSpeaking.locator('summary').filter({ hasText: 'Your transcript' }).first().click();
       await expect(freshSpeaking.getByText(PART2_TRANSCRIPT).first()).toBeVisible();
       await expectPrivateRedirect(freshPage, `/api/week/speaking/take/${state.part2TakeId}`);
-      await expectPrivateRedirect(freshPage, `/api/speaking/part3/recording/${state.part3TurnIds[0]}`);
+      const freshPart3 = freshSpeaking.locator('section[aria-label="Part 3 discuss and decide"]');
+      for (const text of [PART3_TURN_1, PART3_REPLY_1, PART3_TURN_2, PART3_REPLY_2]) {
+        await expect(freshPart3.getByText(text, { exact: true })).toBeVisible();
+      }
+      await expect(freshPart3.getByText('Discussion finished and saved.')).toBeVisible();
+      for (const turnId of state.part3TurnIds) {
+        await expect(freshPart3.locator(`audio[src="/api/speaking/part3/recording/${turnId}"]`)).toHaveCount(1);
+        await expectPrivateRedirect(freshPage, `/api/speaking/part3/recording/${turnId}`);
+      }
 
       // Portfolio still holds Draft 1 + Draft 2, free Labs writing, and Part 2 + Part 3 recordings.
       await freshPage.goto('/portfolio');
