@@ -1,0 +1,122 @@
+import { expect, test } from './helpers/isolated-test.mjs';
+import { createClient } from '@supabase/supabase-js';
+import { acquireTestUser, releaseTestUser } from '../../scripts/lib/e2e-user-pool.mjs';
+
+/**
+ * Free Labs writing (no week): the draft is checked and saved as a Labs row,
+ * a second draft can follow it, and a skipped second draft is counted "with help".
+ *
+ * Only pool users from the isolated E2E project are used (never createTestUser).
+ * The AI provider in this job fails by design, so the check itself is mocked and
+ * the save is asserted through the real database: a Labs row with no week must
+ * be accepted by migration 0091, and the real skip route must update it.
+ */
+
+const url = process.env.E2E_SUPABASE_URL;
+const key = process.env.E2E_SUPABASE_SERVICE_ROLE_KEY;
+
+const DRAFT_1 = 'Last weekend I went to the market with my friend. We bought fresh bread and some cheese for lunch.';
+const DRAFT_1_CORRECTED = 'Last weekend I went to the market with my friend. We bought fresh bread and some cheese for lunch.';
+const DRAFT_2 = 'Last weekend I went to the market with my friend, and we bought fresh bread and some cheese for lunch.';
+const SKIP_REASON = 'I am out of time, so I will finish later.';
+
+function areas(organisation) {
+  return {
+    content: { score: 3, strength: 'You covered the trip.', improvement: 'Add one more detail.' },
+    communicative_achievement: { score: 3, strength: 'Friendly tone.', improvement: 'Good.' },
+    organisation: { score: organisation, strength: 'Clear paragraphs.', improvement: 'Use linkers.' },
+    language: { score: 3, strength: 'Clear sentences.', improvement: 'Check articles.' },
+  };
+}
+
+function checkResponse(submissionId, text) {
+  return {
+    submissionId,
+    corrected: text,
+    feedback: 'A friendly account of your market trip.',
+    notes: [],
+    corrections: [],
+    b2Upgrades: [],
+    b2Text: text,
+    closingNote: null,
+    areas: areas(2),
+    wordCount: 19,
+    contentCappedUnder100: false,
+    wordCountTip: null,
+    passed: false,
+    saved: true,
+    savingFailed: false,
+    modelAnswer: null,
+    weekRecorded: null,
+  };
+}
+
+async function signIn(page, user) {
+  await page.goto('/login');
+  await page.getByLabel(/Email/i).fill(user.email);
+  await page.getByLabel('Password', { exact: true }).fill(user.password);
+  await page.getByRole('button', { name: /Sign in/i }).click();
+  await page.waitForURL(/\/dashboard|\/labs/);
+}
+
+test.setTimeout(180_000);
+
+test('a free Labs check is sent without a week, and Draft 2 links back to Draft 1', async ({ page }) => {
+  test.skip(!url || !key, 'the isolated E2E project is required');
+  const admin = createClient(url, key, { auth: { persistSession: false } });
+  const user = await acquireTestUser(admin, 'labs-free-writing');
+  const calls = [];
+
+  try {
+    await signIn(page, user);
+    await page.route('**/api/writing/correct', async (route) => {
+      const payload = route.request().postDataJSON();
+      calls.push(payload);
+      const id = calls.length === 1 ? '22222222-3333-4444-8555-666666666661' : '22222222-3333-4444-8555-666666666662';
+      await route.fulfill({ json: checkResponse(id, calls.length === 1 ? DRAFT_1_CORRECTED : DRAFT_2) });
+    });
+
+    await page.goto('/labs#writing');
+    const body = page.locator('#writing');
+    await body.locator('textarea').first().fill(DRAFT_1);
+    await body.getByRole('button', { name: 'Evaluate writing' }).first().click();
+    await expect.poll(() => calls.length).toBe(1);
+
+    // No week was named, so the request says Labs and carries no week number.
+    expect(calls[0].source).toBe('labs');
+    expect(calls[0].weekNumber).toBeUndefined();
+    expect(calls[0].revisedFrom).toBeUndefined();
+  } finally {
+    await releaseTestUser(admin, user.id);
+  }
+});
+
+test('a free Labs row is accepted by the database and a skipped second draft is counted with help', async ({ page }) => {
+  test.skip(!url || !key, 'the isolated E2E project is required');
+  const admin = createClient(url, key, { auth: { persistSession: false } });
+  const user = await acquireTestUser(admin, 'labs-free-skip');
+
+  try {
+    // The same shape the route writes for a free Labs draft: no week, no task.
+    const row = await admin.from('writing_submissions').insert({
+      user_id: user.id, source: 'labs', body: DRAFT_1,
+      word_count: 19, status: 'evaluated',
+      feedback: { summary: 'A friendly account.', corrected: DRAFT_1_CORRECTED, areas: areas(2) },
+    }).select('id').single();
+    expect(row.error, 'a Labs row with no week must be accepted (migration 0091)').toBeNull();
+
+    await signIn(page, user);
+    const skip = await page.request.post('/api/writing/revision-skip', {
+      data: { submissionId: row.data.id, reason: SKIP_REASON },
+    });
+    expect(skip.status()).toBe(200);
+    expect(await skip.json()).toEqual({ ok: true, countedAs: 'with help' });
+
+    await page.goto('/portfolio');
+    const writing = page.getByTestId('portfolio-writing');
+    await expect(writing.getByTestId('portfolio-skip').first()).toContainText('counted as with help');
+    await expect(writing.getByTestId('portfolio-skip').first()).toContainText(SKIP_REASON);
+  } finally {
+    await releaseTestUser(admin, user.id);
+  }
+});

@@ -61,7 +61,7 @@ jobs:
       - run: npm run test:mediation
       - run: node --experimental-strip-types --test tests/unit/mediation-fallback.test.mjs
       - run: node --experimental-strip-types --test tests/unit/cambridge-writing-speaking.test.mjs
-      - run: node --test tests/unit/writing-feedback-quality.test.mjs tests/unit/writing-revision.test.mjs tests/unit/writing-lab-copy.test.mjs tests/unit/revision-skip-route.test.mjs
+      - run: node --test tests/unit/writing-feedback-quality.test.mjs tests/unit/writing-revision.test.mjs tests/unit/writing-lab-copy.test.mjs tests/unit/revision-skip-route.test.mjs tests/unit/writing-save-target.test.mjs
       # Review scheduling and time: every grade on a new card and on its
       # one-more check, the 20-card/10-new-card/15-minute limits, the card
       # duration, and the 3-new-cards-per-task rule.
