@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { answersEquivalent } from '../../lib/b1b2/contractions.mjs';
 import { missingOrExtraWord } from '../../lib/curriculum/answer-feedback.mjs';
-import { correctionMatchesKey, correctSentenceFor, matchesRewriteAnswer } from '../../lib/curriculum/rewrite-feedback.mjs';
+import { correctionMatchesKey, correctSentenceFor, matchesRewriteAnswer, rewriteContentOmission } from '../../lib/curriculum/rewrite-feedback.mjs';
 import { requiredFormFor } from '../../lib/curriculum/rewrite-requirements.mjs';
 
 const details = JSON.parse(readFileSync(new URL('../../supabase-b1-b2/content/curriculum/weeks-01-04-details.json', import.meta.url), 'utf8'));
@@ -102,6 +102,21 @@ const cases = {
 const removeWord = (sentence, word) => sentence.replace(new RegExp(`\\b${word}\\b`, 'i'), '').replace(/\s+/g, ' ').replace(/\s+([.,!?])/g, '$1').trim();
 const lowerNoStop = (sentence) => sentence.charAt(0).toLowerCase() + sentence.slice(1).replace(/[.!?]+$/, '');
 
+test('future passive omissions never praise an adjective or an unknown form', () => {
+  const requiredForm = 'past passive (was/were + past participle)';
+  for (const [answer, candidate] of [
+    ['The visitor was tired', 'The visitor was tired after the trip'],
+    ['The market was in', 'The market was in the centre'],
+    ['The market was strange', 'The market was strange yesterday'],
+  ]) {
+    assert.equal(rewriteContentOmission({ answer, candidates: [candidate], requiredForm }), null, answer);
+  }
+  for (const form of ['shown', 'showed']) {
+    const result = rewriteContentOmission({ answer: `The film was ${form}`, candidates: [`The film was ${form} at the cinema`], requiredForm });
+    assert.match(result?.message ?? '', new RegExp(`passive is right: was ${form}`));
+  }
+});
+
 test('the eval covers every Weeks 1–4 Rewrite item and its required form', () => {
   assert.deepEqual([...items.keys()].sort(), Object.keys(cases).sort());
   for (const id of items.keys()) {
@@ -150,6 +165,34 @@ for (const [id, row] of Object.entries(cases)) {
     assert.match(correction, /[.!?]$/);
   });
 }
+
+test('every current Rewrite can name omitted content only when its target form remains', () => {
+  const incomplete = {
+    'W1-R1': "I've been learning since 2020.",
+    'W1-R2': 'When we arrived, film had already started.',
+    'W1-R3': 'While I was walking, I saw an accident.',
+    'W2-R1': "I'm going to find a new.",
+    'W2-R2': "I'll phone you as soon as I finish.",
+    'W2-R3': "I'm meeting Ana.",
+    'W3-R1': "You don't have to book.",
+    'W3-R2': "You mustn't smoke.",
+    'W3-R3': 'Could I sit?',
+    'W4-R1': 'The castle was built.',
+    'W4-R2': 'Oranges are grown.',
+    'W4-R3': 'My wallet was stolen.',
+  };
+  for (const [id, answer] of Object.entries(incomplete)) {
+    const item = items.get(id);
+    const result = rewriteContentOmission({ answer, candidates: [item.key, ...(item.accepted ?? [])], requiredForm: requiredFormFor(id) });
+    assert.ok(result, `${id}: ${answer}`);
+    assert.match(result.message, /add the rest of the sentence/);
+    assert.ok(!result.message.includes(item.key), `${id} must not reveal the whole key`);
+    if (id !== 'W3-R2') { // "here" is content, not part of mustn't + verb.
+      const coreMissing = removeWord(cases[id].missing, cases[id].missingWord);
+      assert.equal(rewriteContentOmission({ answer: coreMissing, candidates: [item.key, ...(item.accepted ?? [])], requiredForm: requiredFormFor(id) }), null, `${id}: missing ${cases[id].missingWord} must not be called correct grammar`);
+    }
+  }
+});
 
 test('W2-R3 stays present continuous: a lowercase 3pm answer is correct and never becomes will', () => {
   const item = items.get('W2-R3');

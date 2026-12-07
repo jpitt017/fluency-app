@@ -16,6 +16,7 @@ import WeekTaskLayout, { type WeekTaskEntry } from '@/components/b1b2/WeekTaskLa
 import TeacherFeedbackCard from '@/components/b1b2/TeacherFeedbackCard';
 import { getViewer } from '@/lib/b1b2/data';
 import { loadDraft, loadWritings, loadRecordings } from '@/lib/curriculum/work-storage';
+import { restorableWeeklyDrafts } from '@/lib/b1b2/writing-revision.mjs';
 import { loadTeacherFeedback } from '@/lib/curriculum/teacher-feedback';
 import { recordingTargetKey } from '@/lib/b1b2/teacher-feedback.mjs';
 import { createServerSupabase } from '@/utils/supabase/server';
@@ -254,8 +255,10 @@ export default async function LearnerWeekPage({ params }: { params: Promise<{ n:
       progressMinutes: weekProgress.writing.minutes,
       body: <div className="space-y-4">
         <WritingLab
+          key={`${number}:${viewer.user?.id ?? 'guest'}`}
           initialDraft={writingDraft}
           savedCount={savedWork.writing.length}
+          savedDrafts={restorableWeeklyDrafts(savedWork.writing, number, Boolean(unlockedModels?.writing))}
           signedIn={viewer.signedIn}
           unlockedModel={unlockedModels?.writing ?? null}
           grammarIdeas={weekGrammarIdeas}

@@ -159,14 +159,15 @@ export async function POST(req: NextRequest) {
       skipUnder100Cap: isPlacementSample,
       targetGrammar,
       targetLinkers,
+      prompt,
     };
 
-    // v6: main points pass the quality gate and B2 upgrades are added. Older
-    // cached raw answers must not be reused under the new rules.
+    // v7: prompt and validation require concrete, text-type-appropriate advice
+    // and only explained changes; older cached feedback used different rules.
     const cacheKey = buildEvalCacheKey({
       endpoint: ENDPOINT,
       model: MODEL_ID,
-      prompt: `writing-cambridge-v6|w:${weekNumber ?? ''}|${prompt}|${targetKeywords.join(',')}`,
+      prompt: `writing-cambridge-v7|w:${weekNumber ?? ''}|${prompt}|${targetKeywords.join(',')}`,
       input: text,
       variety,
     });
@@ -320,8 +321,10 @@ ${wrapLearnerSubmission(text)}`;
       });
     }
 
+    // A checked but unsaved text must not unlock the model or count as a
+    // weekly submission. The learner can retry without losing the draft.
     const modelAnswer =
-      weeklyTask && guard.userId
+      weeklyTask && guard.userId && submissionId && !savingFailed
         ? await recordWeekSubmission(guard.userId, body.weekNumber, 'writing')
         : null;
 

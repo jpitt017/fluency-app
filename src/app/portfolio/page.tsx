@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import SpeakingRecording from '@/components/b1b2/SpeakingRecording';
 import { ChangedText } from '@/components/labs/WritingFeedbackView';
-import { bandChanges } from '@/lib/b1b2/writing-revision.mjs';
+import { bandChangeGroups, writingFeedbackDisplay } from '@/lib/b1b2/writing-revision.mjs';
+import { filterWritingAdvice } from '@/lib/b1b2/writing-feedback-quality.mjs';
 import { createServerSupabase } from '@/utils/supabase/server';
 import { loadPortfolio, type SavedRecording, type SavedWriting } from '@/lib/curriculum/work-storage';
 import { loadTeacherFeedback, type LearnerTeacherFeedback } from '@/lib/curriculum/teacher-feedback';
@@ -161,16 +162,24 @@ function WritingCard({
     ],
     asRecord(feedback.teacherAreaMarks) as Record<string, number> | null,
   );
-  const summary = text(feedback.summary);
+  const summary = filterWritingAdvice(text(feedback.summary) ?? '');
   const corrected = text(feedback.corrected) ?? text(feedback.upgrade);
   const b2Text = text(feedback.b2Text);
   const b2Upgrades = Array.isArray(feedback.b2Upgrades)
     ? (feedback.b2Upgrades as Array<Record<string, unknown>>)
     : [];
-  const bandsUp = previous
-    ? bandChanges(
-        asRecord(previous.feedback).areas as Parameters<typeof bandChanges>[0],
-        areas as Parameters<typeof bandChanges>[1],
+  const display = writingFeedbackDisplay({
+    draftText: item.body,
+    corrected: corrected ?? '',
+    corrections: item.corrections,
+    upgrades: Array.isArray(feedback.b2Upgrades) ? b2Upgrades : undefined,
+    b2Text: b2Text ?? '',
+  });
+  const closingNote = text(feedback.closingNote);
+  const bandGroups = previous
+    ? bandChangeGroups(
+        asRecord(previous.feedback).areas as Parameters<typeof bandChangeGroups>[0],
+        areas as Parameters<typeof bandChangeGroups>[1],
       )
     : [];
   const skip = asRecord(feedback.revisionSkip);
@@ -201,10 +210,12 @@ function WritingCard({
         )}
       </div>
 
-      {bandsUp.length > 0 && (
-        <p className="text-xs font-semibold text-emerald-800" data-testid="portfolio-band-up">
-          Went up (estimate): {bandsUp.map((c) => c.text).join(', ')}
-        </p>
+      {bandGroups.length > 0 && (
+        <div className="text-xs font-semibold text-stone-700" data-testid="portfolio-band-changes">
+          {bandGroups.map((group) => (
+            <p key={group.direction}>{group.direction}: {group.changes.map((change) => change.text).join(', ')} (estimate)</p>
+          ))}
+        </div>
       )}
 
       <p className="whitespace-pre-line rounded-xl bg-stone-50 p-3 text-sm leading-6 text-stone-800">
@@ -212,8 +223,12 @@ function WritingCard({
       </p>
 
       {summary && <p className="text-xs leading-5 text-stone-600">{summary}</p>}
+      {display.showNoCorrections && Array.isArray(feedback.b2Upgrades) && (
+        <p className="text-xs text-emerald-900">No corrections needed — your text is already above B2.</p>
+      )}
+      {closingNote && <p className="text-xs leading-5 text-stone-600">{closingNote}</p>}
 
-      {corrected && (
+      {display.showCorrected && corrected && (
         <div className="space-y-1 rounded-lg border-l-4 border-emerald-500 bg-emerald-50/40 p-3 text-xs leading-5 text-stone-700">
           <strong className="block text-emerald-900">Corrected</strong>
           <ChangedText before={item.body} after={corrected} className="text-xs leading-5" />
@@ -234,7 +249,7 @@ function WritingCard({
         </div>
       )}
 
-      {b2Text && (
+      {display.showB2Text && b2Text && (
         <div className="rounded-lg border-l-4 border-indigo-500 bg-white p-3 text-xs leading-5 text-stone-800">
           <strong className="block text-indigo-900">Your text at B2</strong>
           <span className="whitespace-pre-line">{b2Text}</span>

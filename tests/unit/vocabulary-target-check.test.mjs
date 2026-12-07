@@ -102,6 +102,65 @@ test('a wrong modal is a form problem and can be repaired without changing the i
   }
 });
 
+test('a malformed passive attempt names each participle and keeps other missing targets', () => {
+  const answer = 'sagrada famila was build. food is eat';
+  const result = check('V4-S1', answer);
+  assert.equal(result.met, false);
+  assert.equal(result.formProblem, true);
+  assert.deepEqual(result.missing, ['local']);
+  const message = targetFeedbackMessage(result, '');
+  assert.match(message, /Good, you used the passive/);
+  assert.match(message, /was built, is eaten/);
+  assert.match(message, /build → built → built/);
+  assert.match(message, /eat → ate → eaten/);
+  assert.match(message, /Now add local/);
+  assert.doesNotMatch(message, /add .*passive/i);
+  assert.equal(repairVocabularyTarget({ id: 'V4-S1', answer }), 'sagrada famila was built. food is eaten');
+  assert.match(writingCapitalisationNote(answer), /Sagrada Família/);
+  assert.doesNotMatch(message, /Sagrada|famila/i);
+});
+
+test('base and past-simple mistakes are recognised in any passive target, but adjectives are not', () => {
+  for (const answer of ['The food is ate locally.', 'The food was eat locally.', 'The food is often eat locally.']) {
+    const result = check('V4-S1', answer);
+    assert.equal(result.met, false, answer);
+    assert.match(targetFeedbackMessage(result, ''), /eat → ate → eaten/, answer);
+    assert.doesNotMatch(targetFeedbackMessage(result, ''), /add .*passive/i, answer);
+  }
+  for (const answer of ['The local market is open.', 'The local street is clean.', 'The food is. Eat local food.']) {
+    const result = check('V4-S1', answer);
+    assert.ok(result.missing.includes('the present simple passive'), answer);
+    assert.match(targetFeedbackMessage(result, ''), /add the present simple passive/i, answer);
+    assert.equal(result.formProblem, false, answer);
+  }
+  const future = checkVocabularyTarget({ id: 'V9-S1', onTargetWhen: 'past passive with local', answer: 'Local food was ate.' });
+  assert.match(targetFeedbackMessage(future, ''), /was eaten/);
+  assert.equal(repairVocabularyTarget({ id: 'V9-S1', onTargetWhen: 'past passive with local', answer: 'Local food was ate.' }), 'Local food was eaten.');
+  assert.equal(repairVocabularyTarget({ id: 'V3-S1', onTargetWhen: 'present passive', answer: "Local food's eat." }), "Local food's eaten.");
+  assert.match(targetFeedbackMessage(check('V4-S1', "Local food's eat."), ''), /is eaten/);
+  const pastOnly = check('V4-S1', 'Local food was eaten.');
+  assert.equal(pastOnly.met, false);
+  assert.match(targetFeedbackMessage(pastOnly, ''), /present simple passive/i);
+});
+
+test('passive checks respect accepted participles, tense and adjectival states', () => {
+  for (const answer of ['Local films are shown here.', 'Local films are showed here.']) {
+    assert.equal(check('V4-S1', answer).met, true, answer);
+    assert.equal(repairVocabularyTarget({ id: 'V4-S1', answer }), null);
+  }
+  for (const answer of ['The local guide is tired.', 'The local visitors are excited.']) {
+    const result = check('V4-S1', answer);
+    assert.equal(result.met, false, answer);
+    assert.equal(result.formProblem, false, answer);
+    assert.ok(result.missing.includes('the present simple passive'), answer);
+  }
+  const presentForPast = checkVocabularyTarget({ id: 'V9-S1', onTargetWhen: 'past passive with local', answer: 'Local food is eaten.' });
+  assert.equal(presentForPast.met, false);
+  assert.match(targetFeedbackMessage(presentForPast, ''), /past passive/i);
+  const answer = "The local food is ate. My sister's go to school.";
+  assert.equal(repairVocabularyTarget({ id: 'V4-S1', answer }), "The local food is eaten. My sister's go to school.");
+});
+
 test('capitalisation is a note only, never a verdict', () => {
   assert.equal(
     writingCapitalisationNote('we should all cook. we have to make house rules'),
@@ -109,6 +168,9 @@ test('capitalisation is a note only, never a verdict', () => {
   );
   assert.equal(writingCapitalisationNote('We should arrange a cleaning routine.'), null);
   assert.equal(writingCapitalisationNote('I should arrange a cleaning routine.'), null);
+  assert.equal(writingCapitalisationNote('The Sagrada Família is in Barcelona.'), null);
+  assert.match(writingCapitalisationNote('I visited sagrada famila.'), /Sagrada Família/);
+  assert.match(writingCapitalisationNote('I visited Sagrada Familia.'), /Sagrada Família/);
 });
 
 test('generic AI advice is removed when it does not describe the answer', () => {

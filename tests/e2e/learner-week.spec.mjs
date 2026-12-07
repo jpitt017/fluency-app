@@ -122,7 +122,7 @@ test('signing in from a weekly writing task keeps the week in the submitted requ
       await route.fulfill({ json: { corrected: 'This is my corrected work.', score: 80 } });
     });
     await writing.locator('textarea').fill('I am writing about a change in my life. I moved to a new city and made some friends.');
-    await writing.getByRole('button', { name: 'Evaluate writing' }).click();
+    await writing.getByRole('button', { name: 'Check and save Draft 1' }).click();
     await expect(writing.getByText('This is my corrected work.')).toBeVisible();
     expect(sent?.weekNumber).toBe(1);
     expect(sent?.prompt.startsWith(details.weeks[0].writing.prompt)).toBe(true);
@@ -361,7 +361,7 @@ test('Labs loads week-specific B1 targets, hides C1 terms, steps through B1 writ
 
   await writing.locator('textarea').fill(details.weeks[1].writing.modelAnswer);
   await expect(writing.getByText(/Target met \(100–120 words\)/)).toBeVisible();
-  await writing.getByRole('button', { name: 'Evaluate writing' }).click();
+  await writing.getByRole('button', { name: 'Check and save Draft 1' }).click();
 
   // Highlighted Model answer unlocks after first check and reveals 1-line B1 reason on tap.
   const modelSection = writing.getByRole('region', { name: 'Model answer' });
@@ -372,7 +372,7 @@ test('Labs loads week-specific B1 targets, hides C1 terms, steps through B1 writ
   // "Improve it" lets the learner revise once and links revisedFrom to the first submission.
   await modelSection.getByRole('button', { name: 'Improve it' }).click();
   await writing.locator('textarea').fill(`${details.weeks[1].writing.modelAnswer} Talk soon!`);
-  await writing.getByRole('button', { name: 'Check improved draft' }).click();
+  await writing.getByRole('button', { name: 'Check and save Draft 2' }).click();
   await expect.poll(() => calls.length).toBe(2);
   expect(calls[1].revisedFrom).toBe('sub-first-1');
 

@@ -2,6 +2,7 @@
 
 import { useRef, useState } from 'react';
 import { countWords, writingTaskStatus } from '@/lib/b1b2/text-utils.mjs';
+import { filterWritingAdvice, specificWritingNextStep } from '@/lib/b1b2/writing-feedback-quality.mjs';
 import {
   buildParagraphPlanPrompts,
   filterTaskMatchingGrammarIdeas,
@@ -14,7 +15,7 @@ import WritingTaskInputs from '@/components/b1b2/WritingTaskInputs';
 import type { WritingCallForArticles, WritingInputEmail } from '@/lib/curriculum/details';
 import type { UsefulLanguageEntry } from '@/lib/curriculum/week-writing-support.mjs';
 import {
-  bandChanges,
+  bandChangeGroups,
   draftTabs,
   isRevisedText,
   revisionStage,
@@ -27,6 +28,7 @@ import WritingFeedbackView, {
   type WritingFeedbackData,
 } from './WritingFeedbackView';
 import type { LessonLabContext } from './LessonLabContext';
+import type { SavedWriting } from '@/lib/curriculum/work-storage';
 import { useWorkDraft, saveLabel, type ServerDraft } from './useWorkDraft';
 
 export interface WritingScaffold {
@@ -56,11 +58,13 @@ export interface WritingLabProps {
   signedIn?: boolean;
   /** How many submitted versions this account already has for the task. */
   savedCount?: number;
+  /** Latest checked weekly sequence, loaded only for this account and task. */
+  savedDrafts?: SavedWriting[];
 }
 
 /** Whether a check was saved and counted for the week (a retry is allowed otherwise). */
 function draftCounts(result: WritingFeedbackResponse): boolean {
-  return result.weekRecorded !== false && !result.savingFailed;
+  return result.weekRecorded !== false && result.saved !== false && !result.savingFailed;
 }
 
 /** One checked draft, kept so Draft 1 and Draft 2 can be compared. */
@@ -77,6 +81,52 @@ interface WritingFeedbackResponse extends WritingFeedbackData {
   savingFailed?: boolean;
   modelAnswer?: string | null;
   weekRecorded?: boolean | null;
+}
+
+/** Saved feedback may predate the current schema; restore only safe fields. */
+function checkedDraftFromSaved(row: SavedWriting): CheckedDraft {
+  const feedback = row.feedback;
+  const value = (v: unknown) => typeof v === 'string' ? v : '';
+  const records = (v: unknown): Record<string, unknown>[] => Array.isArray(v)
+    ? v.filter((item): item is Record<string, unknown> => Boolean(item) && typeof item === 'object' && !Array.isArray(item))
+    : [];
+  const corrections = records(row.corrections)
+    .filter((item) => value(item.original) && value(item.corrected_sentence) && value(item.explanation))
+    .map((item) => ({
+      original: value(item.original), corrected_sentence: value(item.corrected_sentence),
+      explanation: value(item.explanation), error_category: value(item.error_category),
+    }));
+  const b2Upgrades = records(feedback.b2Upgrades)
+    .filter((item) => value(item.original) && value(item.b2) && value(item.reason))
+    .map((item) => ({ original: value(item.original), b2: value(item.b2), reason: value(item.reason) }));
+  const rawAreas = feedback.areas && typeof feedback.areas === 'object'
+    ? feedback.areas as Record<string, unknown> : {};
+  const area = (key: string) => {
+    const raw = rawAreas[key];
+    if (!raw || typeof raw !== 'object') return null;
+    const item = raw as Record<string, unknown>;
+    return typeof item.score === 'number' && typeof item.strength === 'string'
+      ? { score: item.score, strength: item.strength, improvement: value(item.improvement) } : null;
+  };
+  const content = area('content');
+  const communicative = area('communicative_achievement');
+  const organisation = area('organisation');
+  const language = area('language');
+  return {
+    text: row.body,
+    result: {
+      submissionId: row.id, saved: true, savingFailed: false,
+      corrected: value(feedback.corrected), feedback: value(feedback.summary),
+      b2Text: value(feedback.b2Text), closingNote: value(feedback.closingNote) || null,
+      corrections, b2Upgrades: Array.isArray(feedback.b2Upgrades) ? b2Upgrades : undefined,
+      notes: Array.isArray(feedback.notes) ? feedback.notes.filter((item): item is string => typeof item === 'string') : [],
+      areas: content && communicative && organisation && language
+        ? { content, communicative_achievement: communicative, organisation, language } : undefined,
+      wordCount: row.wordCount,
+      contentCappedUnder100: feedback.contentCappedUnder100 === true,
+      wordCountTip: value(feedback.wordCountTip) || null,
+    },
+  };
 }
 
 const WRITING_AREAS_META = [
@@ -132,7 +182,25 @@ function segmentModelText(text: string, highlights: ModelPhraseHighlight[]): Mod
   return segments;
 }
 
-export default function WritingLab({
+export default function WritingLab(props: WritingLabProps) {
+  const weekForDraft = props.lessonContext?.weekNumber ?? null;
+  const draft = useWorkDraft({
+    focus: weekForDraft ? 'week' : 'labs',
+    weekNumber: weekForDraft,
+    signedIn: props.signedIn ?? false,
+    initialDraft: props.initialDraft ?? null,
+  });
+  // Restore the browser backup before exposing any editing controls. Otherwise
+  // a learner can type into server-rendered HTML before hydration and have that
+  // input replaced by the restored draft. It also lets a newer working draft
+  // take precedence over a completed pair without a hydration mismatch.
+  if (!draft.restored) {
+    return <p role="status" className="text-sm text-stone-600">Loading your writing…</p>;
+  }
+  return <WritingLabContent {...props} draft={draft} />;
+}
+
+function WritingLabContent({
   prompt,
   targetKeywords,
   scaffold,
@@ -147,10 +215,10 @@ export default function WritingLab({
   wordRange,
   inputEmail = null,
   callForArticles = null,
-  initialDraft = null,
-  signedIn = false,
   savedCount = 0,
-}: WritingLabProps) {
+  savedDrafts = [],
+  draft,
+}: WritingLabProps & { draft: ReturnType<typeof useWorkDraft> }) {
   const activePrompt =
     lessonContext?.prompt ??
     prompt ??
@@ -168,24 +236,21 @@ export default function WritingLab({
   const minWords = wordRange?.[0] ?? rules.min;
   const maxWords = wordRange?.[1] ?? rules.max;
 
-  // The words live in the learner's account. useWorkDraft restores the newest
-  // of the saved draft and the offline backup, autosaves both, and reports
-  // whether the server actually has it.
-  const weekForDraft = lessonContext?.weekNumber ?? null;
-  const draft = useWorkDraft({
-    focus: weekForDraft ? 'week' : 'labs',
-    weekNumber: weekForDraft,
-    signedIn,
-    initialDraft,
-  });
+  // The words live in the learner's account; the hook also keeps an offline backup.
   const text = draft.text;
   const setText = draft.setText;
   const planNotes = draft.planNotes;
   const setPlanNotes = draft.setPlanNotes;
   const [revisedFrom, setRevisedFrom] = useState<string | null>(null);
   const [improving, setImproving] = useState(false);
-  const [drafts, setDrafts] = useState<CheckedDraft[]>([]);
-  const [activeDraft, setActiveDraft] = useState(0);
+  const [revisionMessage, setRevisionMessage] = useState<'copied' | 'kept'>('copied');
+  const [drafts, setDrafts] = useState<CheckedDraft[]>(() => {
+    const restored = savedDrafts.map(checkedDraftFromSaved);
+    // A newer working draft must not disappear behind a completed task.
+    if (restored.length >= 2 && text.trim() && restored.every((item) => isRevisedText(item.text, text))) return [];
+    return restored;
+  });
+  const [activeDraft, setActiveDraft] = useState(() => Math.max(0, drafts.length - 1));
   const [skipOpen, setSkipOpen] = useState(false);
   const [skipReason, setSkipReason] = useState('');
   const [skipMessage, setSkipMessage] = useState<string | null>(null);
@@ -196,6 +261,9 @@ export default function WritingLab({
   // replaces it, so the learner can always try again.
   const countedDrafts = drafts.filter((draft) => draftCounts(draft.result));
   const stage = revisionStage(countedDrafts, Boolean(skipped));
+  const bothSaved = countedDrafts.length >= 2 && countedDrafts.every(({ result: checked }) =>
+    Boolean(checked.submissionId) && checked.saved !== false,
+  );
   const [activeModelIdx, setActiveModelIdx] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -246,13 +314,20 @@ export default function WritingLab({
   }
 
   function handleImproveIt() {
-    if (stage !== 'revise') return;
-    setRevisedFrom(countedDrafts[0]?.result.submissionId || 'revised-draft');
+    if (stage !== 'revise' || improving || !countedDrafts[0]) return;
+    const firstDraft = countedDrafts[0];
+    // The box is editable after a check. Never silently replace newer work.
+    const replace = !text.trim() || !isRevisedText(firstDraft.text, text)
+      || window.confirm('Replace the text in the box with your saved Draft 1?');
+    if (replace) setText(firstDraft.text);
+    setRevisionMessage(replace ? 'copied' : 'kept');
+    setError(null);
+    setRevisedFrom(firstDraft.result.submissionId || 'revised-draft');
     setActiveDraft(0);
     setImproving(true);
-    textareaRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     window.requestAnimationFrame(() => {
-      textareaRef.current?.focus();
+      textareaRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      textareaRef.current?.focus({ preventScroll: true });
     });
   }
 
@@ -297,7 +372,11 @@ export default function WritingLab({
     }
     setLoading(true);
     setError(null);
+    let submitted = false;
     try {
+      // The check clears the account's working draft after saving the version.
+      // Let earlier autosaves finish first so they cannot recreate a stale draft.
+      await draft.beginSubmission();
       const target = lessonContext;
       const response = await fetch('/api/writing/correct', {
         method: 'POST',
@@ -334,8 +413,11 @@ export default function WritingLab({
       // The submitted version is now a saved row on the account; the working
       // draft can be cleared locally. A failed server save is surfaced below
       // rather than hidden, so "Saved ✓" is never shown for lost work.
-      if (data.saved !== false && !data.savingFailed) draft.markSubmitted();
-      if (data.savingFailed) {
+      if (data.submissionId && data.saved !== false && !data.savingFailed) {
+        draft.markSubmitted();
+        submitted = true;
+      }
+      if (data.savingFailed || data.saved === false) {
         setError('Your feedback is ready, but we could not save this to your account. Keep this page open and try again.');
       }
       lessonContext?.onComplete?.({ text, passed: data.passed });
@@ -343,12 +425,22 @@ export default function WritingLab({
       console.error('[writing] check failed:', caught);
       setError('We could not check your work. Please try again.');
     } finally {
+      draft.endSubmission(submitted);
       setLoading(false);
     }
   }
 
   return (
     <div className={compactLesson ? 'space-y-3' : 'space-y-4'}>
+      {stage === 'complete' && (
+        <p role="status" data-testid="revision-complete" className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-900">
+          {bothSaved ? (
+            <>Done ✓ Both drafts are saved — see them in <a href="/portfolio" className="underline">My work</a></>
+          ) : (
+            <>Done ✓ Both drafts were checked, but they were not saved to your account.</>
+          )}
+        </p>
+      )}
       {compactLesson ? (
         <p className="text-sm leading-6 text-stone-700">
           <span className="font-semibold text-stone-900">Task:</span> {activePrompt}
@@ -439,6 +531,7 @@ export default function WritingLab({
         </details>
       )}
 
+      {stage !== 'complete' && stage !== 'skipped' && <>
       {/* 3a. Plan step: 4 short note boxes, one per paragraph */}
       {planFrame.length > 0 && (
         <section
@@ -456,9 +549,10 @@ export default function WritingLab({
                   Paragraph {idx + 1}: {frame}
                 </span>
                 <input
-                  type="text"
-                  value={planNotes[idx] ?? ''}
-                  onChange={(e) =>
+                    type="text"
+                    value={planNotes[idx] ?? ''}
+                    disabled={loading}
+                    onChange={(e) =>
                     setPlanNotes((current) => {
                       const next = [...current];
                       next[idx] = e.target.value;
@@ -516,6 +610,7 @@ export default function WritingLab({
                               <button
                                 type="button"
                                 onClick={() => insertStarter(entry.phrase, item.paragraph > 1)}
+                                disabled={loading}
                                 aria-label={`Use ${entry.phrase}`}
                                 className="min-h-9 shrink-0 rounded-md border border-indigo-300 bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-900 transition hover:bg-indigo-100"
                               >
@@ -532,6 +627,7 @@ export default function WritingLab({
                             key={entry.phrase}
                             type="button"
                             onClick={() => insertStarter(entry.phrase, item.paragraph > 1)}
+                            disabled={loading}
                             className="min-h-9 max-w-full rounded-md border border-indigo-200 bg-white px-2 py-1 text-left text-xs font-medium text-indigo-900 transition hover:bg-indigo-50"
                           >
                             + {entry.phrase}
@@ -547,15 +643,23 @@ export default function WritingLab({
         )}
 
         {improving && (
-          <p className="rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-sm font-medium text-indigo-950">
-            Edit your draft using the fixes below. Your first draft is kept, so you can compare the two.
-          </p>
+          <div role="status" className="rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-sm font-medium text-indigo-950">
+            {revisionMessage === 'copied' ? (
+              <>
+                <p>Your Draft 1 is in the box. Change it, then press Check improved draft.</p>
+                <p>The button is called “Check and save Draft 2”.</p>
+              </>
+            ) : (
+              <p>Your text is still in the box. Change it, then press Check and save Draft 2.</p>
+            )}
+          </div>
         )}
 
         <textarea
           ref={textareaRef}
           rows={7}
           value={text}
+          disabled={loading}
           onChange={(event) => setText(event.target.value)}
           placeholder={
             compactLesson
@@ -607,13 +711,14 @@ export default function WritingLab({
           <button
             type="button"
             onClick={handleCheckWriting}
-            disabled={loading || !text.trim() || stage === 'complete' || stage === 'skipped' || (stage === 'revise' && !improving)}
+            disabled={loading || !text.trim() || (stage === 'revise' && !improving)}
             className="min-h-11 rounded-xl bg-indigo-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-800 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {loading ? 'Analysing…' : improving ? 'Check improved draft' : 'Evaluate writing'}
+            {loading ? 'Checking…' : stage === 'revise' ? 'Check and save Draft 2' : 'Check and save Draft 1'}
           </button>
         </div>
       </div>
+      </>}
 
       {error && (
         <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">
@@ -672,15 +777,17 @@ export default function WritingLab({
             </div>
           )}
 
-          <div>
-            <button
-              type="button"
-              onClick={handleImproveIt}
-              className="min-h-11 rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-800"
-            >
-              Improve it
-            </button>
-          </div>
+          {stage === 'revise' && !improving && (
+            <div>
+              <button
+                type="button"
+                onClick={handleImproveIt}
+                className="min-h-11 rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-800"
+              >
+                Improve it
+              </button>
+            </div>
+          )}
         </section>
       )}
 
@@ -707,12 +814,12 @@ export default function WritingLab({
             </div>
           )}
 
-          {result.weekRecorded === true && (
+          {result.weekRecorded === true && draftCounts(result) && (
             <p className="font-semibold text-emerald-800">
               This counts for Week {lessonContext?.weekNumber}.
             </p>
           )}
-          {result.weekRecorded === false && (
+          {result.weekRecorded === false && !result.savingFailed && result.saved !== false && (
             <p role="alert" className="font-semibold text-rose-700">
               We could not count this for Week {lessonContext?.weekNumber}. Please try again.
             </p>
@@ -725,11 +832,6 @@ export default function WritingLab({
             </p>
           )}
 
-          {stage === 'complete' && activeDraft === 1 && (
-            <p className="rounded-lg border border-emerald-200 bg-white px-3 py-2 font-semibold text-emerald-900" data-testid="revision-complete">
-              Task complete: both drafts are saved to your account.
-            </p>
-          )}
           {stage === 'skipped' && (
             <p className="rounded-lg border border-stone-200 bg-white px-3 py-2 text-stone-800" data-testid="revision-skipped">
               Second draft skipped. Counted as <strong>with help</strong>. Your reason: {skipped?.reason}
@@ -737,17 +839,17 @@ export default function WritingLab({
           )}
 
           {drafts.length === 2 && activeDraft === 1 && (() => {
-            const changes = bandChanges(drafts[0].result.areas, drafts[1].result.areas);
+            const groups = bandChangeGroups(drafts[0].result.areas, drafts[1].result.areas);
             return (
               <div className="rounded-lg border border-indigo-200 bg-white p-3" data-testid="band-changes">
                 <p className="text-xs font-semibold uppercase tracking-wide text-indigo-800">
                   Estimated band (estimate, not an official score)
                 </p>
-                <p className="mt-1 text-stone-800">
-                  {changes.length > 0
-                    ? `Went up: ${changes.map((c) => c.text).join(', ')}`
-                    : 'No area moved up this time. Keep working on the fixes.'}
-                </p>
+                {groups.length > 0 ? groups.map((group) => (
+                  <p key={group.direction} className="mt-1 text-stone-800">
+                    {group.direction}: {group.changes.map((change) => change.text).join(', ')}
+                  </p>
+                )) : <p className="mt-1 text-stone-800">Band comparison is unavailable.</p>}
                 <p className="mt-2 text-xs font-semibold uppercase tracking-wide text-stone-600">
                   What you changed since Draft 1
                 </p>
@@ -791,9 +893,11 @@ export default function WritingLab({
                       <p className="text-sm text-emerald-900">
                         <strong>Good:</strong> {item.strength}
                       </p>
-                      <p className="text-sm text-stone-700">
-                        <strong>Next step:</strong> {item.improvement}
-                      </p>
+                      {specificWritingNextStep(item.improvement, { prompt: activePrompt }) && (
+                        <p className="text-sm text-stone-700">
+                          <strong>Next step:</strong> {item.improvement}
+                        </p>
+                      )}
                     </div>
                   );
                 })}
@@ -801,12 +905,12 @@ export default function WritingLab({
             </section>
           )}
 
-          {result.feedback && (
+          {result.feedback && filterWritingAdvice(result.feedback, { prompt: activePrompt }) && (
             <div>
               <span className="text-xs font-semibold uppercase tracking-wide text-stone-600">
                 Feedback
               </span>
-              <p className="mt-1 whitespace-pre-wrap text-stone-700">{result.feedback}</p>
+              <p className="mt-1 whitespace-pre-wrap text-stone-700">{filterWritingAdvice(result.feedback, { prompt: activePrompt })}</p>
             </div>
           )}
 
@@ -832,7 +936,8 @@ export default function WritingLab({
                 <button
                   type="button"
                   onClick={() => setSkipOpen(true)}
-                  className="text-sm font-semibold text-stone-700 underline"
+                  disabled={loading}
+                  className="text-sm font-semibold text-stone-700 underline disabled:opacity-50"
                 >
                   Skip the second draft
                 </button>
@@ -845,6 +950,7 @@ export default function WritingLab({
                     id="skip-reason"
                     rows={2}
                     maxLength={SKIP_REASON_MAX}
+                    disabled={loading}
                     value={skipReason}
                     onChange={(event) => setSkipReason(event.target.value)}
                     className="w-full rounded-lg border border-stone-300 p-2 text-sm"
@@ -853,7 +959,8 @@ export default function WritingLab({
                     <button
                       type="button"
                       onClick={handleSkip}
-                      className="min-h-11 rounded-xl bg-stone-800 px-4 py-2 text-sm font-semibold text-white"
+                      disabled={loading}
+                      className="min-h-11 rounded-xl bg-stone-800 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
                     >
                       Save reason and finish
                     </button>
@@ -864,7 +971,8 @@ export default function WritingLab({
             </section>
           )}
 
-          {(result.corrected || result.b2Text || (result.b2Upgrades?.length ?? 0) > 0) && (
+          {(result.corrected || result.b2Text || (result.b2Upgrades?.length ?? 0) > 0
+            || (Array.isArray(result.corrections) && Array.isArray(result.b2Upgrades))) && (
             <WritingFeedbackView
               data={result}
               draftText={drafts[activeDraft]?.text ?? ''}
@@ -872,11 +980,12 @@ export default function WritingLab({
             />
           )}
 
-          {Array.isArray(result.notes) && result.notes.length > 0 && (
+          {Array.isArray(result.notes) && result.notes.some((note) => filterWritingAdvice(note, { prompt: activePrompt })) && (
             <ul className="list-disc space-y-1 pl-5 text-stone-700">
-              {result.notes.map((note, index) => (
-                <li key={index}>{note}</li>
-              ))}
+              {result.notes.map((note, index) => {
+                const safe = filterWritingAdvice(note, { prompt: activePrompt });
+                return safe ? <li key={index}>{safe}</li> : null;
+              })}
             </ul>
           )}
         </div>

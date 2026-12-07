@@ -22,14 +22,14 @@ test('writing shows a simple network error but keeps an actionable daily-limit m
   await page.goto('/labs?week=1#writing');
   const writing = page.locator('#writing');
   await writing.locator('textarea').fill('Last year I moved to a new city and found a job. It was a big change for me.');
-  await writing.getByRole('button', { name: 'Evaluate writing' }).click();
+  await writing.getByRole('button', { name: 'Check and save Draft 1' }).click();
   await expect(writing.getByRole('alert')).toHaveText('We could not check your work. Please try again.');
 
   // Curated, actionable messages such as the daily limit should not be hidden.
   await page.unroute('**/api/writing/correct', abort);
   const limit = "You've done a lot of practice today! You can use the AI again tomorrow.";
   await page.route('**/api/writing/correct', (route) => route.fulfill({ status: 429, json: { error: limit } }));
-  await writing.getByRole('button', { name: 'Evaluate writing' }).click();
+  await writing.getByRole('button', { name: 'Check and save Draft 1' }).click();
   await expect(writing.getByRole('alert')).toHaveText(limit);
 });
 
@@ -41,12 +41,12 @@ test('weekly writing keeps feedback but reports whether it counted', async ({ pa
   await page.goto('/labs?week=1#writing');
   const writing = page.locator('#writing');
   await writing.locator('textarea').fill('Last year I moved to a new city and found a job. It was a big change for me.');
-  await writing.getByRole('button', { name: 'Evaluate writing' }).click();
+  await writing.getByRole('button', { name: 'Check and save Draft 1' }).click();
   await expect(writing.getByRole('alert')).toHaveText('We could not count this for Week 1. Please try again.');
   await expect(writing.getByText('A clearer sentence.')).toBeVisible();
 
   saved = true;
-  await writing.getByRole('button', { name: 'Evaluate writing' }).click();
+  await writing.getByRole('button', { name: 'Check and save Draft 1' }).click();
   await expect(writing.getByText('This counts for Week 1.', { exact: true })).toBeVisible();
   await expect(writing.getByRole('alert')).toHaveCount(0);
 });

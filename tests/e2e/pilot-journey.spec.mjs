@@ -570,7 +570,7 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
           : 'Clear, natural free practice writing.';
       const closingNote = isRevision ? 'Great revision — your linkers flow nicely.' : 'Strong start.';
       const corrections = isWeek && !isRevision
-        ? [{ original: 'go', corrected: 'went', explanation: 'Use past simple for a finished weekly habit here.', category: 'tense' }]
+        ? [{ original: 'go', corrected_sentence: 'went', explanation: 'Use past simple for a finished weekly habit here.', error_category: 'tense' }]
         : [];
       const b2Upgrades = [{ original: 'friendly neighbours', b2: 'welcoming neighbours', reason: 'More precise B2 adjective.' }];
 
@@ -591,6 +591,7 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
         lexical_range: areas.language.score,
         style: areas.communicative_achievement.score,
         status: 'evaluated',
+        corrections,
         feedback: {
           summary,
           corrected,
@@ -1020,14 +1021,14 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
     expect(draftSaveRes.ok()).toBe(true);
     await expect(writing.getByTestId('draft-save-status')).toContainText(/Saved/i);
 
-    await writing.getByRole('button', { name: 'Evaluate writing', exact: true }).click();
+    await writing.getByRole('button', { name: 'Check and save Draft 1', exact: true }).click();
     await expect(writing.getByTestId('writing-feedback')).toBeVisible();
     expect(state.draft1Id).toBeTruthy();
 
     // Draft 2 revision.
     await writing.getByRole('button', { name: 'Write Draft 2', exact: true }).click();
     await writingBox.fill(WEEK1_DRAFT_2);
-    await writing.getByRole('button', { name: 'Check improved draft', exact: true }).click();
+    await writing.getByRole('button', { name: 'Check and save Draft 2', exact: true }).click();
     await expect(writing.getByTestId('revision-complete')).toBeVisible();
     await expect(writing.getByTestId('band-changes')).toContainText(/Organisation:\s*2\s*→\s*3/);
     await expect(writing.locator('mark[data-change="added"]').first()).toBeVisible();
@@ -1125,7 +1126,7 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
     );
     await labsBox.fill(FREE_LABS_WRITING);
     expect((await labsDraftSave).ok()).toBe(true);
-    await labsWriting.getByRole('button', { name: 'Evaluate writing', exact: true }).click();
+    await labsWriting.getByRole('button', { name: 'Check and save Draft 1', exact: true }).click();
     await expect(labsWriting.getByTestId('writing-feedback')).toBeVisible();
     expect(state.freeLabsId).toBeTruthy();
     expect(state.reviewedCardCount).toBe(1);
@@ -1303,6 +1304,16 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
         await expect(freshPart3.locator(`audio[src="/api/speaking/part3/recording/${turnId}"]`)).toHaveCount(1);
         await expectPrivateRedirect(freshPage, `/api/speaking/part3/recording/${turnId}`);
       }
+
+      // The completed, linked drafts also restore on a device with no local backup.
+      await openWeekTask(freshPage, 'writing-practice');
+      const freshWeekWriting = freshPage.locator('#writing-practice-body');
+      await expect(freshWeekWriting.getByTestId('revision-complete')).toHaveText('Done ✓ Both drafts are saved — see them in My work');
+      await expect(freshWeekWriting.getByTestId('revision-complete').getByRole('link', { name: 'My work' })).toHaveAttribute('href', '/portfolio');
+      await expect(freshWeekWriting.locator('textarea')).toHaveCount(0);
+      await expect(freshWeekWriting.getByRole('region', { name: 'Model answer' }).getByRole('button', { name: 'Improve it' })).toHaveCount(0);
+      await freshWeekWriting.getByRole('tab', { name: 'Draft 1' }).click();
+      await expect(freshWeekWriting.getByRole('region', { name: 'Main points' })).toContainText('Use past simple for a finished weekly habit here.');
 
       // Portfolio still holds Draft 1 + Draft 2, free Labs writing, and Part 2 + Part 3 recordings.
       await freshPage.goto('/portfolio');

@@ -140,7 +140,8 @@ export default function SentenceBox({
         <div role="status" className={`space-y-1 rounded-lg bg-white p-3 text-sm ${feedback.onTarget ? 'text-emerald-800' : 'text-amber-900'}`}>
           {feedback.retry ? (
             <>
-              <p><strong>Not quite. Try again.</strong></p>
+              <p><strong>{feedback.verdict === 'nearly' ? 'Nearly. Try again.' : 'Not quite. Try again.'}</strong></p>
+              {feedback.good && <p>{feedback.good}</p>}
               {feedback.hint && <p>{feedback.hint}</p>}
             </>
           ) : feedback.onTarget ? (

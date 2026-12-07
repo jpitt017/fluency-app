@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  revisionStage, isRevisedText, bandChanges, improvementSteps, highlightChanges,
+  revisionStage, savedWeeklyDrafts, restorableWeeklyDrafts, isRevisedText, bandChanges, bandChangeGroups, improvementSteps, highlightChanges, writingFeedbackDisplay,
   addedWords, changedSpanCount, skipReasonError, portfolioDraftLabel, draftTabs, SKIP_COUNTED_AS,
 } from '../../lib/b1b2/writing-revision.mjs';
 
@@ -22,19 +22,30 @@ test('a second draft must actually differ from the first', () => {
   assert.equal(isRevisedText(DRAFT1, DRAFT2), true);
 });
 
-test('band changes show only the areas that moved, with the arrow wording', () => {
+test('each estimated band is labelled up, down or unchanged by its actual direction', () => {
   const before = {
     content: { score: 3 }, communicative_achievement: { score: 3 },
-    organisation: { score: 2 }, language: { score: 2 },
+    organisation: { score: 2 }, language: { score: 5 },
   };
   const after = {
     content: { score: 3 }, communicative_achievement: { score: 3 },
-    organisation: { score: 3 }, language: { score: 3 },
+    organisation: { score: 3 }, language: { score: 4 },
   };
   const changes = bandChanges(before, after);
-  assert.deepEqual(changes.map((c) => c.text), ['Organisation: 2 → 3', 'Language: 2 → 3']);
-  assert.equal(changes[0].delta, 1);
+  assert.deepEqual(changes.map(({ text, direction }) => [text, direction]), [
+    ['Content: 3 → 3', 'Stayed the same'],
+    ['Communicative achievement: 3 → 3', 'Stayed the same'],
+    ['Organisation: 2 → 3', 'Went up'],
+    ['Language: 5 → 4', 'Went down'],
+  ]);
+  const groups = bandChangeGroups(before, after);
+  assert.deepEqual(groups.map((group) => `${group.direction}: ${group.changes.map((c) => c.text).join(', ')}`), [
+    'Went up: Organisation: 2 → 3',
+    'Went down: Language: 5 → 4',
+    'Stayed the same: Content: 3 → 3, Communicative achievement: 3 → 3',
+  ]);
   assert.deepEqual(bandChanges(before, null), []);
+  assert.deepEqual(bandChangeGroups({}, {}), []);
 });
 
 test('improvement steps are capped at three and name the change and reason', () => {
@@ -81,4 +92,56 @@ test('draft tabs reflect which drafts have been checked', () => {
     { id: 1, label: 'Draft 1', checked: true },
     { id: 2, label: 'Draft 2', checked: false },
   ]);
+});
+
+test('empty feedback has no phantom Corrected, B2 text or highlight caption', () => {
+  const text = 'I realised the colour was beautiful and organised a visit.';
+  assert.deepEqual(writingFeedbackDisplay({ draftText: text, corrected: text, corrections: [], upgrades: [], b2Text: text }), {
+    showCorrected: false, showHighlightCaption: false, showB2Text: false, showNoCorrections: true,
+  });
+  const deletion = writingFeedbackDisplay({
+    draftText: 'I must to go.', corrected: 'I must go.',
+    corrections: [{ original: 'must to go' }], upgrades: [], b2Text: 'I must go.',
+  });
+  assert.equal(deletion.showCorrected, true, 'a deletion is a real correction');
+  assert.equal(deletion.showHighlightCaption, false, 'nothing is added to highlight');
+  assert.equal(deletion.showB2Text, false);
+  assert.equal(deletion.showNoCorrections, false);
+  const upgradeOnly = writingFeedbackDisplay({
+    draftText: text, corrected: text, corrections: [], upgrades: [{ b2: 'example' }], b2Text: 'example',
+  });
+  assert.equal(upgradeOnly.showCorrected, false);
+  assert.equal(upgradeOnly.showB2Text, true);
+  assert.equal(upgradeOnly.showNoCorrections, false);
+  const capitalOnly = writingFeedbackDisplay({
+    draftText: 'i like the colour blue.', corrected: 'I like the colour blue.', corrections: [], upgrades: [], b2Text: 'I like the colour blue.',
+  });
+  assert.deepEqual(capitalOnly, {
+    showCorrected: false, showHighlightCaption: false, showB2Text: false, showNoCorrections: true,
+  }, 'explicitly empty corrections and upgrades hide incidental corrected text too');
+  assert.equal(writingFeedbackDisplay({ draftText: text, corrections: [], upgrades: [] }).showNoCorrections, true,
+    'the explicit empty lists do not depend on a corrected-text field');
+  assert.equal(writingFeedbackDisplay({ draftText: text, corrected: text, corrections: [] }).showNoCorrections, false,
+    'missing legacy upgrades are not proof of no corrections');
+  assert.equal(writingFeedbackDisplay({ draftText: text }).showNoCorrections, false, 'missing legacy feedback is not proof of no corrections');
+});
+
+test('restore only the latest linked weekly pair or an open first draft', () => {
+  const base = { source: 'week', weekNumber: 4, body: 'words', feedback: {} };
+  const first = { ...base, id: 'first', createdAt: '2026-01-01T00:00:00Z', revisedFrom: null };
+  const second = { ...base, id: 'second', createdAt: '2026-01-02T00:00:00Z', revisedFrom: 'first' };
+  assert.deepEqual(savedWeeklyDrafts([first], 4), [first]);
+  assert.deepEqual(savedWeeklyDrafts([first, second], 4), [first, second]);
+  assert.deepEqual(restorableWeeklyDrafts([first], 4, false), [], 'one first draft needs the unlock marker');
+  assert.deepEqual(restorableWeeklyDrafts([first], 4, true), [first]);
+  assert.deepEqual(restorableWeeklyDrafts([first, second], 4, false), [first, second], 'a saved pair proves completion even if the model read fails');
+  assert.deepEqual(savedWeeklyDrafts([second], 4), [], 'an orphan is not evidence both are saved');
+  const unrelated = { ...second, id: 'other', revisedFrom: null };
+  assert.deepEqual(savedWeeklyDrafts([first, unrelated], 4), [unrelated], 'two independent checks are not a pair');
+  const wrongWeek = { ...second, weekNumber: 3 };
+  assert.deepEqual(savedWeeklyDrafts([first, wrongWeek], 4), [first]);
+  const labs = { ...second, source: 'labs' };
+  assert.deepEqual(savedWeeklyDrafts([first, labs], 4), [first]);
+  const skipped = { ...first, feedback: { revisionSkip: { reason: 'No time today.' } } };
+  assert.deepEqual(savedWeeklyDrafts([skipped], 4), []);
 });

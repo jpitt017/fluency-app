@@ -42,7 +42,7 @@ try {
   const writing = page.locator('#writing');
   await writing.locator('textarea').fill(`Last year I visited a new city with my friends. We enjoyed the local food and learned about its history. ${Date.now()}`);
   const writingResponse = page.waitForResponse(r => r.url().endsWith('/api/writing/correct') && r.request().method() === 'POST', { timeout: 120000 });
-  await writing.getByRole('button', { name: 'Evaluate writing' }).click();
+  await writing.getByRole('button', { name: 'Check and save Draft 1' }).click();
   const wr = await writingResponse;
   const wb = await wr.json();
   console.log('Writing response:', wr.status(), wb.error ?? 'feedback received');

@@ -14,6 +14,7 @@ import {
   missingOrExtraWord,
   neutralWrongFeedback,
   onlySurfaceDifference,
+  preservePersonalProperNames,
   specificWritingTip,
   writingCapitalisationNote,
 } from '@/lib/curriculum/answer-feedback.mjs';
@@ -21,10 +22,18 @@ import { requiredFormFor } from '@/lib/curriculum/rewrite-requirements.mjs';
 import { answersEquivalent } from '@/lib/b1b2/contractions.mjs';
 import { participleErrorFeedback } from '@/lib/curriculum/fix-feedback.mjs';
 import type { PerfectFormBox } from '@/lib/curriculum/form-box';
-import { correctionMatchesKey, correctSentenceFor, matchesRewriteAnswer } from '@/lib/curriculum/rewrite-feedback.mjs';
+import {
+  clearlyActiveForPassive,
+  correctionMatchesKey,
+  correctSentenceFor,
+  finalRewriteAttempts,
+  matchesRewriteAnswer,
+  rewriteContentOmission,
+} from '@/lib/curriculum/rewrite-feedback.mjs';
 import { copiesExample, grammarSentenceCount, hasUnfilledStarter } from '@/lib/curriculum/week-sentence-copy.mjs';
 import { sentenceExamples, sentenceSupport } from '@/lib/curriculum/week-sentence-support';
 import { grammarUseItFeedback, type GrammarUseItFeedback } from '@/lib/b1b2/grammar-use-it-feedback';
+import { prioritiseGrammarUseItFeedback } from '@/lib/curriculum/grammar-use-it-priority.mjs';
 import {
   checkVocabularyTarget,
   oneSentenceGuidance,
@@ -162,10 +171,11 @@ type CheckedResult = {
 
 /** A deterministic result for a vocabulary sentence whose target is observable. */
 function deterministicVocabularyResult({
-  id, model, answer, check, sentenceCount, note,
+  id, model, onTargetWhen, answer, check, sentenceCount, note,
 }: {
   id: string;
   model?: string;
+  onTargetWhen: string;
   answer: string;
   check: TargetCheck;
   sentenceCount: number;
@@ -188,7 +198,7 @@ function deterministicVocabularyResult({
     };
   }
 
-  const repair = check.needsAiCorrection ? repairVocabularyTarget({ id, answer }) : null;
+  const repair = check.needsAiCorrection ? repairVocabularyTarget({ id, answer, onTargetWhen }) : null;
   const corrected = repair && !answersEquivalent(answer, repair) ? repair : answer;
   const good = check.met
     ? 'Your sentence needs one change.'
@@ -230,8 +240,16 @@ function applyVocabularyFeedbackRules({
   // deliberate Nearly back into a green tick.
   if (result.deterministic) return result;
   const ai = result.feedback as SentenceFeedback;
-  const rawCorrected = typeof ai.corrected === 'string' ? ai.corrected.trim() : '';
+  const modelCorrection = typeof ai.corrected === 'string' ? ai.corrected.trim() : '';
+  const rawCorrected = preservePersonalProperNames(answer, modelCorrection);
+  const nameOnly = modelCorrection !== rawCorrected && Boolean(rawCorrected)
+    && (answersEquivalent(answer, rawCorrected) || onlySurfaceDifference(answer, rawCorrected));
   const equivalent = Boolean(rawCorrected) && answersEquivalent(answer, rawCorrected);
+  // Proper-name spelling belongs in the separate note, not the main feedback
+  // or its Review-card explanation.
+  const namesOnlyTip = /\b(?:sagrada|fam[ií]li?a|proper\s+(?:name|noun))\b/iu;
+  const usefulTip = namesOnlyTip.test(ai.tip ?? '') ? '' : ai.tip;
+  const usefulGood = namesOnlyTip.test(ai.good ?? '') ? '' : ai.good;
 
   if (check.checked && !check.met) {
     let corrected = '';
@@ -240,12 +258,12 @@ function applyVocabularyFeedbackRules({
       if (correctedCheck.met || !check.needsAiCorrection) corrected = rawCorrected;
     }
     if (!corrected && check.needsAiCorrection) {
-      const repair = repairVocabularyTarget({ id, answer });
+      const repair = repairVocabularyTarget({ id, answer, onTargetWhen });
       if (repair && !answersEquivalent(answer, repair)) corrected = repair;
     }
     if (!corrected) corrected = answer;
-    const good = targetFeedbackMessage(check, targetExample(id, model)) || neutralWrongFeedback(ai.good);
-    const tip = specificWritingTip(ai.tip, { answer, corrected, targetTerms: check.targetTerms });
+    const good = targetFeedbackMessage(check, targetExample(id, model)) || neutralWrongFeedback(usefulGood);
+    const tip = specificWritingTip(usefulTip, { answer, corrected, targetTerms: check.targetTerms });
     return {
       ...result,
       onTarget: false,
@@ -258,7 +276,7 @@ function applyVocabularyFeedbackRules({
   // rejected the personal meaning without managing to rewrite it.
   const surfaceOnly = check.checked && check.met && rawCorrected
     && onlySurfaceDifference(answer, rawCorrected);
-  if (result.onTarget || surfaceOnly) {
+  if (result.onTarget || surfaceOnly || (check.checked && check.met && nameOnly)) {
     return {
       ...result,
       onTarget: true,
@@ -280,7 +298,7 @@ function applyVocabularyFeedbackRules({
   if (check.checked && corrected && !answersEquivalent(answer, corrected)) {
     const correctedCheck = checkVocabularyTarget({ id, onTargetWhen, answer: corrected, model });
     if (!correctedCheck.met) {
-      const repair = repairVocabularyTarget({ id, answer });
+      const repair = repairVocabularyTarget({ id, answer, onTargetWhen });
       corrected = repair && !answersEquivalent(answer, repair) ? repair : answer;
     }
   }
@@ -289,9 +307,9 @@ function applyVocabularyFeedbackRules({
     onTarget: false,
     feedback: {
       ...ai,
-      good: neutralWrongFeedback(ai.good),
+      good: neutralWrongFeedback(usefulGood),
       corrected,
-      tip: specificWritingTip(ai.tip, { answer, corrected, targetTerms: check.targetTerms }),
+      tip: specificWritingTip(usefulTip, { answer, corrected, targetTerms: check.targetTerms }),
       verdict: 'nearly',
       note,
     },
@@ -324,13 +342,15 @@ async function checkPersonalSentence({
     && typeof item.model === 'string'
     && answer.trim() === item.model.trim();
   if (!isAuthoredModel && copiesExample(answer, examples)) {
-    return NextResponse.json({ copiedExample: true, message: 'Try to write about your own life.' }, { headers: { 'Cache-Control': 'no-store' } });
+    const message = item.context.kind === 'grammar-use-it'
+      ? 'Try to use your own ideas for this task.' : 'Try to write about your own life.';
+    return NextResponse.json({ copiedExample: true, message }, { headers: { 'Cache-Control': 'no-store' } });
   }
   if (hasUnfilledStarter(answer)) {
     return NextResponse.json({ error: 'Fill in the blanks with your own ideas first.' }, { status: 400 });
   }
   if (item.context.kind === 'grammar-use-it' && ![2, 3].includes(grammarSentenceCount(answer))) {
-    return NextResponse.json({ error: 'Write 2–3 sentences about your own life.' }, { status: 400 });
+    return NextResponse.json({ error: 'Write 2–3 sentences for this task, then press Check.' }, { status: 400 });
   }
   if (item.context.kind === 'vocabulary-sentence' && answer.length > 500) {
     return NextResponse.json({ error: 'Please keep your sentence under 500 characters.' }, { status: 400 });
@@ -380,7 +400,7 @@ async function checkPersonalSentence({
     let result: CheckedResult | null;
     let usedAi = false;
     if (targetDecides && targetCheck) {
-      result = deterministicVocabularyResult({ id, model: item.model, answer, check: targetCheck, sentenceCount, note: capitalNote });
+      result = deterministicVocabularyResult({ id, model: item.model, onTargetWhen: item.context.target, answer, check: targetCheck, sentenceCount, note: capitalNote });
     } else {
       if (!process.env.GROQ_API_KEY) {
         await logAiRequest(client, {
@@ -413,7 +433,7 @@ async function checkPersonalSentence({
           endpoint: LOG_ENDPOINT, model: MODEL_ID, statusCode: 503, latencyMs: Date.now() - startedAt,
           inputChars: answer.length, errorMessage: 'AI checker returned no verdict',
         }, true);
-        return NextResponse.json({ error: 'We could not check your sentence. Please try again.' }, { status: 503, headers });
+        return NextResponse.json({ error: 'We could not check this version. Your work is saved. Please try again.' }, { status: 503, headers });
       }
     }
     if (isVocabulary && targetCheck) {
@@ -423,17 +443,27 @@ async function checkPersonalSentence({
       });
     } else if (item.context.kind === 'grammar-use-it') {
       const grammar = result.feedback as GrammarUseItFeedback;
-      // Case and final punctuation never decide a writing verdict. Use the
-      // strict surface comparison so a same-words rejection of the learner's
-      // meaning is not accidentally turned into a green tick.
+      const ordered = prioritiseGrammarUseItFeedback({ target: item.context.target, prompt: item.context.prompt, answer, feedback: grammar });
+      // Case and final punctuation never decide a verdict. A genuine meaning or
+      // target error cannot become a green tick just because the model says so.
       const surfaceOnly = onlySurfaceDifference(answer, grammar.corrected);
-      const onTarget = result.onTarget || surfaceOnly;
+      // Generic model suggestions can be stylistic alternatives. Only a
+      // high-confidence observed error may overturn a positive model verdict.
+      const onTarget = !ordered.targetError && !ordered.knownError
+        && (result.onTarget || (surfaceOnly && !ordered.hasChanges));
+      const comparison = requestedVersion === 2 ? {
+        improved: ordered.targetError ? 'Compare this version with your first answer.' : (ordered.feedback.improved ?? 'Compare this version with your first answer.'),
+        stillToFix: onTarget ? 'There is nothing else to fix.' : ordered.feedback.target,
+      } : {};
       result = {
         ...result,
         onTarget,
         feedback: {
-          ...grammar,
-          corrected: onTarget ? answer : grammar.corrected,
+          ...ordered.feedback,
+          ...(onTarget ? { target: "You used this week's grammar.", otherPoints: [], also: undefined } : {}),
+          ...comparison,
+          mainPointKind: !onTarget && ordered.meaningError ? 'meaning' : 'grammar',
+          corrected: onTarget ? answer : ordered.feedback.corrected,
           verdict: onTarget ? 'correct' : 'nearly',
           note: capitalNote,
         },
@@ -458,18 +488,18 @@ async function checkPersonalSentence({
 
     let addedToReview = false;
     if (!result.onTarget) {
-      const ruleExplanation = 'otherPoints' in result.feedback
-        ? (result.feedback.otherPoints[0] ?? result.feedback.stillToFix ?? '')
-        : (result.feedback.tip || result.feedback.good);
-      const card = reviewCardFor({
+      const explanations = 'otherPoints' in result.feedback
+        ? [result.feedback.target, ...result.feedback.otherPoints, result.feedback.stillToFix ?? '']
+        : [result.feedback.tip, result.feedback.good];
+      const card = explanations.map((explanation) => reviewCardFor({
         kind: item.context.kind === 'grammar-use-it' ? 'use-it' : 'vocabulary-sentence',
         prompt: answer,
         answer,
         corrected: result.feedback.corrected,
         target: item.context.target,
         category: item.category,
-        explanation: ruleExplanation,
-      });
+        explanation,
+      })).find(Boolean);
       if (card) {
         const { error: cardError } = await admin.from('error_review_cards').insert({ user_id: userId, ...card });
         addedToReview = !cardError;
@@ -507,11 +537,6 @@ function answerText(answer: unknown): string {
   return Array.isArray(answer) ? answer.join(' ... ') : typeof answer === 'string' ? answer : '';
 }
 
-/**
- * The attempt history is the server's try counter. A fake or a failed read must
- * not turn into a free third try, so callers treat an unavailable history as
- * the first try and the UI still asks the server again after a retry.
- */
 /** Which week attempt table stores this answer; the optional checks also use it for progress. */
 function attemptTable(kind: SentenceContext['kind']): 'week_grammar_attempts' | 'week_vocabulary_attempts' {
   return kind === 'vocabulary-sentence' ? 'week_vocabulary_attempts' : 'week_grammar_attempts';
@@ -523,20 +548,22 @@ async function readRewriteAttempts(
   week: number,
   id: string,
   table: 'week_grammar_attempts' | 'week_vocabulary_attempts',
-): Promise<AttemptRow[]> {
+): Promise<AttemptRow[] | null> {
   try {
     const attempts = admin.from(table);
-    if (!attempts || typeof attempts.select !== 'function') return [];
+    if (!attempts || typeof attempts.select !== 'function') return null;
     const { data, error } = await attempts
       .select('answer, correct, created_at')
       .eq('user_id', userId)
       .eq('week_number', week)
       .eq('item_id', id)
-      .order('created_at', { ascending: true });
-    if (error || !Array.isArray(data)) return [];
+      // Match the reload/Finish order even when historical timestamps tie.
+      .order('created_at', { ascending: true })
+      .order('id', { ascending: true });
+    if (error || !Array.isArray(data)) return null;
     return data as AttemptRow[];
   } catch {
-    return [];
+    return null;
   }
 }
 
@@ -599,11 +626,22 @@ function baseRewritePayload({
   };
 }
 
-function firstTryPayload(item: Resolved, answer: string, addedToReview: boolean) {
+function firstTryPayload(
+  item: Resolved,
+  answer: string,
+  addedToReview: boolean,
+  omission: ReturnType<typeof rewriteContentOmission>,
+  activeNotPassive: boolean,
+) {
+  const hint = item.hint ?? (activeNotPassive
+    ? 'This is not passive yet. Use the passive form from the question.'
+    : item.context.requiredForm
+      ? `Hint: Use ${item.context.requiredForm}.`
+      : 'Hint: Use the grammar form in the question.');
   return {
     onTarget: false,
     correct: false,
-    verdict: 'retry',
+    verdict: omission ? 'nearly' : 'retry',
     retry: true,
     tries: 1,
     maxTries: MAX_TRIES,
@@ -613,11 +651,11 @@ function firstTryPayload(item: Resolved, answer: string, addedToReview: boolean)
     reason: null,
     whyNot: null,
     note: null,
-    good: '',
+    good: omission?.message ?? '',
     tip: '',
     addedToReview,
     checkedWith: 'target-form',
-    hint: item.hint ?? null,
+    hint: omission ? null : hint,
     formBox: null,
   };
 }
@@ -691,26 +729,35 @@ export async function POST(request: Request) {
   }
 
   const table = attemptTable(item.context.kind);
-  const attempts = await readRewriteAttempts(admin, user.id, week, body.id, table);
+  const history = await readRewriteAttempts(admin, user.id, week, body.id, table);
+  // Never reset a two-try item because its saved history could not be read.
+  if (!history) return NextResponse.json({ error: 'Could not load your saved answer. Please try again.' }, { status: 503 });
+  const candidates = [item.key, ...item.accepted].filter((value): value is string => Boolean(value));
+  const attempts = finalRewriteAttempts(history.map((attempt) => ({
+    ...attempt,
+    // Older false marks may predate the equivalence rules. Like reload, accept
+    // those on read without rewriting the stored history or rejecting a true.
+    correct: attempt.correct || (typeof attempt.answer === 'string' && matchesRewriteAnswer(candidates, attempt.answer)),
+  })));
   const priorTries = attempts.length;
   const tries = Math.min(priorTries + 1, MAX_TRIES);
   const firstWasWrong = attempts[0]?.correct === false;
   const withHelp = tries === 2 && firstWasWrong;
-  const candidates = [item.key, ...item.accepted].filter((value): value is string => Boolean(value));
   const authoredCorrect = correctSentenceFor(item);
 
-  // After two tries the answer is already on screen. Do not create a third
-  // attempt or call the model again: repeat the final feedback.
-  if (priorTries >= MAX_TRIES) {
-    const last = attempts[attempts.length - 1];
+  // The first correct answer or the second check is final. Older clients could
+  // have written later rows; replay the actual final row, not a later attempt.
+  if (attempts[0]?.correct === true || priorTries >= MAX_TRIES) {
+    const finalTries = attempts[0]?.correct === true ? 1 : MAX_TRIES;
+    const last = attempts[finalTries - 1];
     const lastAnswer = answerText(last?.answer) || answer;
     const lastCorrect = last?.correct === true;
     if (lastCorrect) {
       return NextResponse.json(baseRewritePayload({
         item,
         answer: lastAnswer,
-        tries: MAX_TRIES,
-        withHelp: firstWasWrong,
+        tries: finalTries,
+        withHelp: finalTries === 2 && firstWasWrong,
         verdict: 'correct',
         corrected: authoredCorrect || lastAnswer,
         reason: null,
@@ -724,21 +771,23 @@ export async function POST(request: Request) {
       }), { headers: { 'Cache-Control': 'no-store' } });
     }
     const near = missingOrExtraWord(lastAnswer, candidates);
+    const omission = rewriteContentOmission({ answer: lastAnswer, candidates, requiredForm: item.context.requiredForm });
+    const activeNotPassive = clearlyActiveForPassive(lastAnswer, item.context.requiredForm);
     return NextResponse.json(baseRewritePayload({
       item,
       answer: lastAnswer,
       tries: MAX_TRIES,
       withHelp: false,
-      verdict: near ? 'nearly' : 'wrong',
+      verdict: omission || near ? 'nearly' : 'wrong',
       corrected: authoredCorrect || lastAnswer,
       reason: item.reason ?? null,
       whyNot: item.whyNot?.[lastAnswer] ?? null,
       note: null,
-      good: '',
+      good: omission?.message ?? (activeNotPassive ? 'This sentence is not passive yet.' : ''),
       tip: '',
       addedToReview: false,
       checkedWith: 'target-form',
-      missingWord: near?.kind === 'missing' ? near.word : undefined,
+      missingWord: !omission && near?.kind === 'missing' ? near.word : undefined,
       extraWord: near?.kind === 'extra' ? near.word : undefined,
       formBox: item.formBox ?? null,
     }), { headers: { 'Cache-Control': 'no-store' } });
@@ -752,6 +801,8 @@ export async function POST(request: Request) {
   let corrected = matchedCandidate ?? authoredCorrect;
   let note = matchedCandidate ? capitalisationNote(answer, matchedCandidate) : null;
   const near = onTarget ? null : missingOrExtraWord(answer, candidates);
+  const omission = onTarget ? null : rewriteContentOmission({ answer, candidates, requiredForm: item.context.requiredForm });
+  const activeNotPassive = !onTarget && clearlyActiveForPassive(answer, item.context.requiredForm);
 
   let usedLlm = false;
   let promptTokens = 0;
@@ -763,9 +814,9 @@ export async function POST(request: Request) {
     tip: 'Check the word order once more before you send it.',
   });
 
-  // A one-word omission is "Nearly", not a wrong-form guess for the model. The
-  // full answer stays hidden until the second check.
-  if (!onTarget && !near) {
+  // A clear omission or an obviously active clause in a passive task is
+  // deterministic. The full answer stays hidden until the second check.
+  if (!onTarget && !near && !omission && !activeNotPassive) {
     // Do not charge a learner or invent a wrong mark if there is no checker.
     if (!process.env.GROQ_API_KEY) {
       await logAiRequest(client, {
@@ -895,7 +946,7 @@ export async function POST(request: Request) {
   };
 
   if (!onTarget && tries === 1) {
-    return NextResponse.json(firstTryPayload(item, answer, addedToReview), { headers: responseHeaders });
+    return NextResponse.json(firstTryPayload(item, answer, addedToReview, omission, activeNotPassive), { headers: responseHeaders });
   }
 
   if (onTarget) {
@@ -927,18 +978,18 @@ export async function POST(request: Request) {
     answer,
     tries,
     withHelp: false,
-    verdict: participle || near ? 'nearly' : 'wrong',
+    verdict: participle || near || omission ? 'nearly' : 'wrong',
     corrected: corrected || authoredCorrect || answer,
     reason,
     whyNot,
     note: null,
-    good: near || participle ? '' : neutralWrongFeedback(modelFeedback.good),
+    good: omission?.message ?? (activeNotPassive ? 'This sentence is not passive yet.' : near || participle ? '' : neutralWrongFeedback(modelFeedback.good)),
     // A tip is teaching, not praise: strip any congratulatory wording before
     // it appears beside a correction.
-    tip: near || participle ? '' : neutralWrongFeedback(modelFeedback.tip),
+    tip: near || participle || omission || activeNotPassive ? '' : neutralWrongFeedback(modelFeedback.tip),
     addedToReview,
     checkedWith: usedLlm ? 'model' : 'target-form',
-    missingWord: near?.kind === 'missing' ? near.word : undefined,
+    missingWord: !omission && near?.kind === 'missing' ? near.word : undefined,
     extraWord: near?.kind === 'extra' ? near.word : undefined,
     formBox: item.formBox ?? null,
   }), { headers: responseHeaders });

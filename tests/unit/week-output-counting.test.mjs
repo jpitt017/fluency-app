@@ -362,3 +362,16 @@ test('finished Part 3 feedback is confirmed only for the matching latest owner-s
   const oldClient = setup({ part3User: owner, part3Turn: turn });
   assert.equal((await oldClient.speaking(request(null))).body.discussionSaved, true);
 });
+
+test('a writing save failure returns feedback but never records the week or unlocks the model', async () => {
+  const fixture = setup({ failSave: true });
+  const result = await fixture.writing(writingRequest());
+  assert.equal(result.status, 200);
+  assert.equal(result.body.corrected, 'A clearer sentence.');
+  assert.equal(result.body.saved, false);
+  assert.equal(result.body.savingFailed, true);
+  assert.equal(result.body.submissionId, null);
+  assert.equal(result.body.weekRecorded, false);
+  assert.equal(result.body.modelAnswer, null);
+  assert.equal(fixture.rows.length, 0, 'a failed save must not write a completion marker');
+});

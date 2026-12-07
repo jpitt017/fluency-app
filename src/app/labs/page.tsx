@@ -9,6 +9,7 @@ import type { LessonLabContext } from '@/components/labs/LessonLabContext';
 import RefreshCurrentWeekOnVisit from '@/components/b1b2/RefreshCurrentWeekOnVisit';
 import { getViewer } from '@/lib/b1b2/data';
 import { loadDraft, loadWritings, loadRecordings } from '@/lib/curriculum/work-storage';
+import { restorableWeeklyDrafts } from '@/lib/b1b2/writing-revision.mjs';
 import { createServerSupabase } from '@/utils/supabase/server';
 import { loadUnlockedModels } from '@/lib/curriculum/week-models';
 import { loadWeekSpeakingSupport, speakingSupportConfig } from '@/lib/curriculum/week-speaking-support';
@@ -33,7 +34,7 @@ export const dynamic = 'force-dynamic';
 async function loadLabsWork(week: number | null) {
   const client = await createServerSupabase();
   const user = client ? (await client.auth.getUser()).data.user : null;
-  if (!client || !user) return { draft: null, writingCount: 0, recordingCount: 0 };
+  if (!client || !user) return { draft: null, writings: [], writingCount: 0, recordingCount: 0 };
   const [draft, writings, recordings] = await Promise.all([
     loadDraft(client, user.id, { source: week ? 'week' : 'labs', weekNumber: week }),
     loadWritings(client, user.id, { limit: 100 }),
@@ -41,6 +42,7 @@ async function loadLabsWork(week: number | null) {
   ]);
   return {
     draft,
+    writings,
     writingCount: writings.length,
     recordingCount: recordings.length,
   };
@@ -172,7 +174,9 @@ export default async function LabsPage({ searchParams }: LabsProps) {
             )}
           </div>
           <WritingLab
+            key={`${weekParam ? weekNumber : 'free'}:${viewer.user?.id ?? 'guest'}`}
             initialDraft={labWork.draft}
+            savedDrafts={selectedWeek ? restorableWeeklyDrafts(labWork.writings, weekNumber, Boolean(unlockedModels?.writing)) : []}
             signedIn={viewer.signedIn}
             unlockedModel={unlockedModels?.writing}
             grammarIdeas={grammarIdeas}

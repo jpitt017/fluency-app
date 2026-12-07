@@ -13,19 +13,21 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 const MAX_TRIES = 2;
 type AttemptRow = { answer: unknown; correct: boolean };
 
-async function readAttempts(admin: SupabaseClient, userId: string, week: number, id: string): Promise<AttemptRow[]> {
+async function readAttempts(admin: SupabaseClient, userId: string, week: number, id: string): Promise<AttemptRow[] | null> {
   try {
     const table = admin.from('week_vocabulary_attempts');
-    if (!table || typeof table.select !== 'function') return [];
+    if (!table || typeof table.select !== 'function') return null;
     const { data, error } = await table
       .select('answer, correct, created_at')
       .eq('user_id', userId)
       .eq('week_number', week)
       .eq('item_id', id)
-      .order('created_at', { ascending: true });
-    return error || !Array.isArray(data) ? [] : (data as AttemptRow[]);
+      // Match the reload/Finish order even when historical timestamps tie.
+      .order('created_at', { ascending: true })
+      .order('id', { ascending: true });
+    return error || !Array.isArray(data) ? null : (data as AttemptRow[]);
   } catch {
-    return [];
+    return null;
   }
 }
 
@@ -57,13 +59,15 @@ export async function POST(request: Request) {
   const currentWeek = await readStoredCurrentWeek(client, user.id);
   if (currentWeek === null) return NextResponse.json({ error: 'Could not check your progress.' }, { status: 503 });
   if (week.week > currentWeek) return NextResponse.json({ error: 'This week is not open yet.' }, { status: 403 });
-  let result: { correct: boolean; feedback: string; nearly?: boolean; spelling?: boolean };
+  let result: { correct: boolean; feedback: string; nearly?: boolean; spelling?: boolean; unfinished?: boolean };
   try { result = markVocabularyAnswer(week, body.id, body.answer); }
   catch { return NextResponse.json({ error: 'Please check your answer.' }, { status: 400 }); }
   const admin = createAdminSupabase();
   if (!admin) return NextResponse.json({ error: 'Could not save your answer.' }, { status: 503 });
 
-  const attempts = (await readAttempts(admin, user.id, week.week, body.id)).map((attempt) => ({
+  const history = await readAttempts(admin, user.id, week.week, body.id);
+  if (!history) return NextResponse.json({ error: 'Could not load your saved answer. Please try again.' }, { status: 503 });
+  const attempts = history.map((attempt) => ({
     ...attempt,
     correct: effectiveVocabularyMark(week, body.id, attempt.answer, attempt.correct),
   }));
@@ -90,11 +94,12 @@ export async function POST(request: Request) {
       try { lastResult = markVocabularyAnswer(week, body.id, lastAnswer); } catch { /* keep the current mark */ }
     }
     const spelling = Boolean(correct && lastResult.spelling);
-    const savedHelp = correct && (await readAttempts(admin, user.id, week.week, `help:${body.id}`))
-      .some((attempt) => attempt.answer === 'word_list');
+    const helpHistory = correct ? await readAttempts(admin, user.id, week.week, `help:${body.id}`) : [];
+    if (!helpHistory) return NextResponse.json({ error: 'Could not load your saved answer. Please try again.' }, { status: 503 });
+    const savedHelp = correct && helpHistory.some((attempt) => attempt.answer === 'word_list');
     return NextResponse.json({
       correct,
-      nearly: spelling,
+      nearly: false,
       spelling,
       verdict: correct ? 'correct' : 'wrong',
       retry: false,
@@ -169,14 +174,15 @@ export async function POST(request: Request) {
   if (typedRecall && tries === 1) {
     return NextResponse.json({
       correct: false,
-      nearly: false,
-      verdict: 'retry',
+      nearly: Boolean(result.unfinished),
+      unfinished: Boolean(result.unfinished),
+      verdict: result.unfinished ? 'nearly' : 'retry',
       retry: true,
       tries: 1,
       maxTries,
       withHelp: false,
       answer: body.answer,
-      feedback: 'Not quite. Try again.',
+      feedback: result.unfinished ? 'Nearly — finish the last word. Try again.' : 'Not quite. Try again.',
       reason: null,
       correctAnswer: null,
       correctSentence: null,

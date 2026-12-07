@@ -11,7 +11,7 @@ const source = readFileSync(new URL('../../src/app/api/week/vocabulary/mark/rout
 const bank = JSON.parse(readFileSync(new URL('../../supabase-b1-b2/content/curriculum/vocabulary-exercises-weeks-01-04-v2.json', import.meta.url)));
 
 /** Execute the real marking route with a deterministic in-memory database. */
-function setup({ signedIn = true, progressError = false, currentWeek = 1, adminAvailable = true, insertError = false, history = false } = {}) {
+function setup({ signedIn = true, progressError = false, currentWeek = 1, adminAvailable = true, insertError = false, history = false, historyError = false } = {}) {
   const attempts = [];
   const reviewUpdates = [];
   const client = {
@@ -29,14 +29,24 @@ function setup({ signedIn = true, progressError = false, currentWeek = 1, adminA
         },
         select() {
           const filters = {};
+          const ordering = [];
           const chain = {
             eq(field, value) { filters[field] = value; return chain; },
-            async order() {
-              if (!history) return { data: [], error: null };
+            order(field) { ordering.push(field); return chain; },
+            then(resolve, reject) {
+              if (historyError) return Promise.resolve({ data: null, error: { message: 'private history failure' } }).then(resolve, reject);
+              if (!history) return Promise.resolve({ data: [], error: null }).then(resolve, reject);
               const rows = attempts
                 .filter((row) => Object.entries(filters).every(([field, value]) => row[field] === value))
+                .sort((a, b) => {
+                  for (const field of ordering) {
+                    const comparison = String(a[field] ?? '').localeCompare(String(b[field] ?? ''));
+                    if (comparison) return comparison;
+                  }
+                  return 0;
+                })
                 .map((row) => ({ answer: row.answer, correct: row.correct, created_at: row.created_at ?? '' }));
-              return { data: rows, error: null };
+              return Promise.resolve({ data: rows, error: null }).then(resolve, reject);
             },
           };
           return chain;
@@ -130,6 +140,7 @@ test('failed authentication, progress or saving cannot return or save a false ma
     [{ progressError: true }, 503],
     [{ adminAvailable: false }, 503],
     [{ insertError: true }, 503],
+    [{ historyError: true }, 503],
   ]) {
     const fixture = setup(options);
     const response = await fixture.post(answer('indecisive'));
@@ -208,8 +219,54 @@ test('a one- or two-letter slip is correct with help on the first check', async 
     assert.equal(response.body.spelling, true, answer);
     assert.equal(response.body.withHelp, true, answer);
     assert.equal(response.body.verdict, 'correct', answer);
-    assert.equal(response.body.reason, 'Nearly — check the spelling: have a lot in common.', answer);
+    assert.equal(response.body.reason, 'Check the spelling: common.', answer);
+    assert.equal(response.body.nearly, false, answer);
     assert.equal(fixture.attempts[0].correct, true, answer);
+  }
+});
+
+test('an unfinished last word gets Nearly and a second try without revealing food', async () => {
+  const fixture = setup({ history: true, currentWeek: 4 });
+  const request = (answer) => ({ week: 4, id: 'V4-R1', answer });
+  const first = await fixture.post(request('try the local fo'));
+  assert.equal(first.status, 200);
+  assert.equal(first.body.retry, true);
+  assert.equal(first.body.nearly, true);
+  assert.equal(first.body.verdict, 'nearly');
+  assert.equal(first.body.feedback, 'Nearly — finish the last word. Try again.');
+  assert.equal(first.body.correctAnswer, null);
+  assert.equal(first.body.reason, null);
+  assert.equal(first.body.example, null);
+  const second = await fixture.post(request('try the local food'));
+  assert.equal(second.body.correct, true);
+  assert.equal(second.body.withHelp, true);
+  assert.equal(second.body.tries, 2);
+  assert.equal(second.body.verdict, 'correct');
+  const replay = await fixture.post(request('try the local fo'));
+  assert.equal(replay.body.answer, 'try the local food');
+  assert.equal(replay.body.withHelp, true);
+  assert.equal(fixture.attempts.length, 2);
+});
+
+test('complete-word food slips and tak up have one correct-with-help verdict', async () => {
+  for (const [week, id, answer, expected] of [
+    [4, 'V4-R1', 'try the local fod', 'food'],
+    [4, 'V4-R1', 'try the local foood', 'food'],
+    [1, 'V1-R1', 'tak up', 'take'],
+  ]) {
+    const fixture = setup({ history: true, currentWeek: 4 });
+    const response = await fixture.post({ week, id, answer });
+    assert.equal(response.body.correct, true, answer);
+    assert.equal(response.body.verdict, 'correct', answer);
+    assert.equal(response.body.withHelp, true, answer);
+    assert.equal(response.body.nearly, false, answer);
+    assert.equal(response.body.reason, `Check the spelling: ${expected}.`, answer);
+    assert.doesNotMatch(response.body.feedback, /nearly/i, answer);
+    const replay = await fixture.post({ week, id, answer: 'not the answer' });
+    assert.equal(replay.body.answer, answer);
+    assert.equal(replay.body.reason, response.body.reason);
+    assert.equal(replay.body.withHelp, true);
+    assert.equal(replay.body.nearly, false);
   }
 });
 
@@ -256,6 +313,20 @@ test('a correct first typed check is final; a previously mis-marked real word ca
   assert.equal(repair.body.withHelp, true);
   assert.equal(repair.body.tries, 2);
   assert.equal(legacy.attempts[0].correct, true, 'historic data is not rewritten');
+});
+
+test('typed vocabulary replay breaks tied timestamps the same way as reload and Finish', async () => {
+  const fixture = setup({ history: true });
+  const time = '2026-01-01T00:00:00.000Z';
+  fixture.attempts.push(
+    { id: 'b', created_at: time, user_id: 'learner', week_number: 1, item_id: 'V1-R1', answer: 'take on', correct: false },
+    { id: 'a', created_at: time, user_id: 'learner', week_number: 1, item_id: 'V1-R1', answer: 'take up', correct: true },
+  );
+  const replay = await fixture.post({ week: 1, id: 'V1-R1', answer: 'take on' });
+  assert.equal(replay.body.answer, 'take up');
+  assert.equal(replay.body.correct, true);
+  assert.equal(replay.body.tries, 1);
+  assert.equal(replay.body.withHelp, false);
 });
 
 test('a replayed final typed answer keeps its saved Word list help', async () => {
