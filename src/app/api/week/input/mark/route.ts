@@ -7,6 +7,7 @@ import { readStoredCurrentWeek } from '@/lib/curriculum/stored-current-week';
 import { createAdminSupabase } from '@/utils/supabase/admin';
 import { inputReviewCard } from '@/lib/curriculum/week-practice-review.mjs';
 import { isFinalInputAttempt } from '@/lib/curriculum/input-attempts.mjs';
+import { inputFeedback } from '@/lib/curriculum/input-feedback.mjs';
 
 type Skill = 'reading' | 'listening';
 type Item = {
@@ -27,16 +28,6 @@ type AttemptRow = {
 };
 
 const MAX_TRIES = 2;
-
-function answerKey(key: string): string {
-  const annotated = /^(True|False)\s*\((.+)\)$/i.exec(key);
-  return annotated ? annotated[1] : key;
-}
-
-/** The one revealed answer, read only after the learner's second check. */
-function revealedAnswer(item: Item): string {
-  return answerKey(item.key);
-}
 
 /**
  * A wrong final try, or a first wrong typed try that becomes right with help,
@@ -147,69 +138,6 @@ export async function POST(request: Request) {
     .find((entry) => entry.week === weekNumber && entry.skill === skill && entry.id === item.id);
   const authoredReason = reviewed?.reason ?? null;
   const sourceLine = (reviewed?.sourceLine as string | undefined) ?? null;
-  const hint = item.hint ?? null;
-
-  const feedbackFor = (
-    marked: { correct: boolean; nearly?: boolean; reason: string | null },
-    shownAnswer: string,
-    finalTries: number,
-    withHelp: boolean,
-    addedToReview: boolean,
-  ) => {
-    const reason = marked.reason ?? authoredReason;
-    if (marked.correct) {
-      return {
-        correct: true,
-        nearly: Boolean(marked.nearly),
-        verdict: 'correct',
-        retry: false,
-        tries: finalTries,
-        maxTries: typed ? MAX_TRIES : 1,
-        withHelp,
-        answer: shownAnswer,
-        reason,
-        sourceLine,
-        addedToReview,
-      };
-    }
-    if (finalTries === 1 && item.options.length === 0) {
-      return {
-        correct: false,
-        nearly: false,
-        verdict: 'retry',
-        retry: true,
-        tries: 1,
-        maxTries: typed ? MAX_TRIES : 1,
-        withHelp: false,
-        answer: shownAnswer,
-        reason: null,
-        correctAnswer: null,
-        correctSentence: null,
-        sourceLine: null,
-        hint,
-        whyNot: null,
-        addedToReview: false,
-      };
-    }
-    return {
-      correct: false,
-      nearly: Boolean(marked.nearly),
-      verdict: marked.nearly ? 'nearly' : 'wrong',
-      retry: false,
-      tries: finalTries,
-      maxTries: typed ? MAX_TRIES : 1,
-      withHelp: false,
-      answer: shownAnswer,
-      correctAnswer: revealedAnswer(item),
-      // The source line is a full sentence from the text or recording.
-      correctSentence: sourceLine,
-      reason,
-      sourceLine,
-      hint,
-      whyNot: item.whyNot?.[shownAnswer] ?? null,
-      addedToReview,
-    };
-  };
 
   // Every choice is final after its first check; a typed gap locks after its
   // second check. Never replace a finished answer with a stale tab's answer.
@@ -229,7 +157,11 @@ export async function POST(request: Request) {
     const savedWithHelp = typed && previous.correct === true
       && Number.isFinite(created) && Number.isFinite(updated) && updated > created;
     return NextResponse.json(
-      feedbackFor(savedMarked, savedAnswer, typed ? MAX_TRIES : 1, savedWithHelp, false),
+      inputFeedback({
+        item, marked: savedMarked, answer: savedAnswer,
+        tries: typed && (savedWithHelp || !previous.correct) ? MAX_TRIES : 1,
+        withHelp: savedWithHelp, authoredReason, sourceLine,
+      }),
       { headers: { 'Cache-Control': 'no-store' } },
     );
   }
@@ -317,7 +249,9 @@ export async function POST(request: Request) {
   }
 
   return NextResponse.json(
-    feedbackFor(marked, body.answer, tries, withHelp, addedToReview),
+    inputFeedback({
+      item, marked, answer: body.answer, tries, withHelp, addedToReview, authoredReason, sourceLine,
+    }),
     { headers: { 'Cache-Control': 'no-store' } },
   );
 }

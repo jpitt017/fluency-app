@@ -8,7 +8,7 @@
     "markedItemsPerWeek": 18,
     "affectsUnlocking": false,
     "aiUnitsPerSentence": 2,
-    "typeTheWord": "accept the key case-insensitively, ignoring extra spaces; one or two wrong letters, or one missing word, count as right with help and 'Nearly — check the spelling: <key>'; show the key after two wrong tries",
+    "typeTheWord": "accept the key case-insensitively, ignoring extra spaces; one or two wrong letters inside words count as right with help unless they form a different English word; one missing word or space still counts with help; show the key after two wrong tries",
     "reviewAfterSet": "every card word goes into Review as a gapped example sentence; wrong items scheduled sooner",
     "careful": "show on the card in step 1 and again in feedback when the learner makes that mistake"
   },

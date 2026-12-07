@@ -12,6 +12,7 @@ import { loadDraft, loadWritings, loadRecordings } from '@/lib/curriculum/work-s
 import { createServerSupabase } from '@/utils/supabase/server';
 import { loadUnlockedModels } from '@/lib/curriculum/week-models';
 import { loadWeekSpeakingSupport, speakingSupportConfig } from '@/lib/curriculum/week-speaking-support';
+import { loadPart3Conversation } from '@/lib/curriculum/part3-conversation';
 import { loadLearnerWeek } from '@/lib/curriculum/learner-week';
 import { currentLearnerWeek } from '@/lib/curriculum/current-week';
 import { getWeek, learnerWeekFromParam, phaseForWeek } from '@/lib/curriculum/syllabus';
@@ -70,7 +71,10 @@ export default async function LabsPage({ searchParams }: LabsProps) {
     : [];
   // Labs work is saved to the account too, so the number of pieces a learner
   // has kept here is shown and each one is readable in My work.
-  const labWork = await loadLabsWork(selectedWeek ? weekNumber : null);
+  const [labWork, part3Conversation] = await Promise.all([
+    loadLabsWork(selectedWeek ? weekNumber : null),
+    loadPart3Conversation(weekNumber),
+  ]);
   const pronunciationFocus = phaseForWeek(weekNumber)?.pronunciationFocus;
   const weekTargetGrammar = selectedWeek
     ? plainGrammarTargetsForWeek(weekNumber, selectedWeek.writingGrammar)
@@ -234,10 +238,12 @@ export default async function LabsPage({ searchParams }: LabsProps) {
 
       <section className="rounded-2xl border border-stone-200 bg-white p-6 shadow-xs">
         <ConversationalSpeakingLab
+          key={`${weekNumber}:${viewer.user?.id ?? 'guest'}`}
           sessionTitle="B1 → B2 role-play practice"
-          weekNumber={weekParam ? weekNumber : undefined}
+          weekNumber={weekNumber}
           discussAndDecide={discussAndDecide}
           keyLanguage={weekTargetWords}
+          initialConversation={part3Conversation}
         />
       </section>
     </main>

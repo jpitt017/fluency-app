@@ -3,6 +3,7 @@
 import SpeakingLab from '@/components/labs/SpeakingLab';
 import ConversationalSpeakingLab from '@/components/labs/ConversationalSpeakingLab';
 import type { SpeakingParts } from '@/lib/curriculum/details';
+import type { SavedPart3Conversation } from '@/lib/curriculum/part3-conversation';
 
 export function OptionalPart1Questions({
   week,
@@ -48,10 +49,12 @@ export function SpeakingPart3And4({
   week,
   parts,
   usefulPhrases = [],
+  initialConversation,
 }: {
   week: number;
   parts: SpeakingParts;
   usefulPhrases?: string[];
+  initialConversation: SavedPart3Conversation;
 }) {
   const followUpPrompt = `Answer these follow-up questions in a little more detail (about 2 minutes): 1) ${parts.followUpQuestions[0] ?? ''} 2) ${parts.followUpQuestions[1] ?? ''}`.trim();
 
@@ -71,6 +74,7 @@ export function SpeakingPart3And4({
             weekNumber={week}
             discussAndDecide={parts.discussAndDecide}
             keyLanguage={usefulPhrases.slice(0, 4)}
+            initialConversation={initialConversation}
           />
         </div>
       </section>

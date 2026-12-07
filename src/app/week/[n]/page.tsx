@@ -25,9 +25,11 @@ import { learnerVocabularyExercises } from '@/lib/curriculum/learner-vocabulary-
 import { loadSyllabusContent } from '@/lib/curriculum/syllabus';
 import { loadUnlockedModels } from '@/lib/curriculum/week-models';
 import { loadWeekPracticeProgress } from '@/lib/curriculum/week-practice-progress';
+import { loadSavedInputAnswers } from '@/lib/curriculum/week-input-answers';
 import { ensureWeeklyPracticeSummary } from '@/lib/curriculum/week-practice-auto-finish';
 import { loadWeekProgress } from '@/lib/curriculum/week-progress';
 import { loadWeekSpeakingSupport } from '@/lib/curriculum/week-speaking-support';
+import { loadPart3Conversation } from '@/lib/curriculum/part3-conversation';
 import { canViewWeek } from '@/lib/curriculum/week-content-status';
 import { grammarWritingIdeas, loadWeekSentencePractice } from '@/lib/curriculum/week-sentence-practice';
 import {
@@ -87,7 +89,7 @@ export default async function LearnerWeekPage({ params }: { params: Promise<{ n:
     <section id="week-activities-unavailable" className="scroll-mt-20 rounded-xl border border-stone-200 p-5"><h2 tabIndex={-1} className="font-semibold">Week {number} activities are coming soon</h2><p className="mt-2 text-sm">This week&apos;s tasks aren&apos;t ready yet. You can practise in Practice.</p><Link className="mt-3 inline-block text-indigo-700 underline" href="/labs">Free practice</Link></section>
   </main>;
   if (viewer.user?.id) await ensureWeeklyPracticeSummary(number);
-  const [practice, weekProgress, unlockedModels, writingDraft, savedWork, participleHistory] = await Promise.all([
+  const [practice, weekProgress, unlockedModels, writingDraft, savedWork, participleHistory, inputAnswers, part3Conversation] = await Promise.all([
     loadWeekPracticeProgress(number),
     loadWeekProgress(viewer.user?.id ?? null, number),
     viewer.signedIn ? loadUnlockedModels(number) : Promise.resolve(null),
@@ -96,6 +98,8 @@ export default async function LearnerWeekPage({ params }: { params: Promise<{ n:
     // The learner's stored participle attempts pick the five check verbs, so
     // a second session does not ask again what they got right in the last one.
     viewer.signedIn ? loadParticipleHistory() : Promise.resolve([]),
+    loadSavedInputAnswers(number),
+    loadPart3Conversation(number),
   ]);
   const weekGrammarIdeas = viewer.signedIn ? grammarWritingIdeas(sentencePractice, number) : [];
   const grammar = learnerGrammar(number);
@@ -121,7 +125,7 @@ export default async function LearnerWeekPage({ params }: { params: Promise<{ n:
   const readingText = details.readingSupport.support
     ? <ReadingText support={details.readingSupport.support} />
     : <p className="whitespace-pre-line leading-7">{details.reading.text}</p>;
-  const listeningQuestions = <div id="listening-questions"><WeekInputTask week={number} skill="listening" questions={details.listening.questions} available={Boolean(trialAudio || details.listening.audioUrl)} signedIn={viewer.signedIn} /></div>;
+  const listeningQuestions = <div id="listening-questions"><WeekInputTask key={`${number}:${viewer.user?.id ?? 'guest'}:listening`} week={number} skill="listening" questions={details.listening.questions} available={Boolean(trialAudio || details.listening.audioUrl)} signedIn={viewer.signedIn} initiallyAnswered={inputAnswers.listening} /></div>;
   const listeningAfterQuestions = <ListeningAfterQuestions week={number} listening={details.listeningSupport} />;
 
   // One task is open at a time, walked in the order the finish buttons already
@@ -168,7 +172,7 @@ export default async function LearnerWeekPage({ params }: { params: Promise<{ n:
         body: <ReadingPracticeLayout
           before={<ReadingBeforeQuestions support={details.readingSupport.support} />}
           text={readingText}
-          questions={<div id="reading-questions"><WeekInputTask week={number} skill="reading" questions={details.reading.questions} available signedIn={viewer.signedIn} /></div>}
+          questions={<div id="reading-questions"><WeekInputTask key={`${number}:${viewer.user?.id ?? 'guest'}:reading`} week={number} skill="reading" questions={details.reading.questions} available signedIn={viewer.signedIn} initiallyAnswered={inputAnswers.reading} /></div>}
           after={<ReadingAfterQuestions week={number} reading={details.readingSupport} />}
         />,
       }];
@@ -206,6 +210,7 @@ export default async function LearnerWeekPage({ params }: { params: Promise<{ n:
           first={speakingSupport.first} tries={speakingSupport.tries} firstVersions={speakingSupport.firstVersions}
           retryCount={speakingSupport.retryCount} checksUsed={speakingSupport.checksUsed} pending={speakingSupport.pending}
           recordings={speakingSupport.recordings} model={speakingSupport.model} speakingParts={details.speakingParts}
+          part3Conversation={part3Conversation}
         /> : <div className="space-y-3"><p>{details.speakingPrompt}</p><p><strong>Cue card: </strong>{details.cueCard}</p><Link href={`/labs?week=${number}#speaking`} className={ACTION_BUTTON_CLASS}>Start speaking task</Link></div>,
       }];
     }

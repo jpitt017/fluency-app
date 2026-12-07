@@ -1,5 +1,7 @@
 import 'server-only';
 import details from '../../supabase-b1-b2/content/curriculum/weeks-01-04-details.json';
+import vocabularyBank from '../../supabase-b1-b2/content/curriculum/vocabulary-exercises-weeks-01-04-v2.json';
+import { effectiveVocabularyMark } from './vocabulary-marking.mjs';
 import { createServerSupabase } from '@/utils/supabase/server';
 import { practicePlan } from './week-practice-plan';
 import { effectiveGrammarMark } from './week-grammar-saved-mark';
@@ -7,7 +9,9 @@ import { isGrammarGapFill } from './grammar-marking.mjs';
 import { isFinalInputAttempt } from './input-attempts.mjs';
 import { makeWeekProgress } from './week-progress-shape.mjs';
 import { weekNumberOfRow } from './week-done.mjs';
-import { loadWritings, loadRecordings } from './work-storage';
+import { loadWritings } from './work-storage';
+import { readPart3Conversation } from './part3-conversation';
+import { weekSpeakingAttemptRecordings, weekSpeakingTakeRecording } from '@/lib/b1b2/week-speaking-recordings.mjs';
 
 export type WeekTaskKey = 'grammar' | 'vocabulary' | 'reading' | 'listening' | 'speaking' | 'writing';
 export type WeekTaskProgress = { done: boolean; itemsAnswered: number; minutes: number };
@@ -35,6 +39,7 @@ export async function loadWeekProgress(userId: string | null, week: number): Pro
       inputAnswerResult,
       speakingTakeResult,
       speakingAttemptResult,
+      speakingLabResult,
     ] = await Promise.all([
       client.from('week_grammar_attempts')
         .select('item_id,answer,correct,created_at')
@@ -43,24 +48,23 @@ export async function loadWeekProgress(userId: string | null, week: number): Pro
         .order('created_at', { ascending: true })
         .order('id', { ascending: true }),
       client.from('week_vocabulary_attempts')
-        .select('item_id,correct,created_at')
+        .select('item_id,answer,correct,created_at')
         .eq('user_id', userId)
         .eq('week_number', week)
         .order('created_at', { ascending: true })
         .order('id', { ascending: true }),
       client.from('week_input_submissions').select('skill').eq('user_id', userId).eq('week_number', week),
       client.from('week_input_answers').select('skill,item_id,correct,created_at,updated_at').eq('user_id', userId).eq('week_number', week),
-      client.from('week_speaking_takes').select('kind,status').eq('user_id', userId).eq('week_number', week),
-      client.from('week_speaking_attempts').select('first_recording_path,second_recording_path').eq('user_id', userId).eq('week_number', week),
+      client.from('week_speaking_takes').select('id,user_id,week_number,attempt_id,kind,status,sequence,recording_path,transcript').eq('user_id', userId).eq('week_number', week),
+      client.from('week_speaking_attempts').select('id,user_id,week_number,first_recording_path,first_transcript,second_recording_path,second_transcript').eq('user_id', userId).eq('week_number', week),
+      client.from('speaking_attempts').select('feedback,status,transcript').eq('user_id', userId).eq('week_number', week),
     ]);
 
-    // Saved work is read through the shared storage layer (0090 columns, with a
-    // tolerated fallback on the old schema). A completion marker on its own is
-    // not counted: the writing task is done only when a submitted row for this
-    // week exists, and speaking only when a kept recording for it exists.
-    const [writingRows, recordings] = await Promise.all([
+    // A marker on its own is not completion. Read saved writing and the
+    // owner-scoped Part 3 conversation (including its evaluation) separately.
+    const [writingRows, conversation] = await Promise.all([
       loadWritings(client, userId, { weekNumber: week, limit: 50 }),
-      loadRecordings(client, userId, { weekNumber: week, limit: 50 }),
+      readPart3Conversation(client, userId, week),
     ]);
     const writingForWeek = writingRows.filter((row) => weekNumberOfRow(row) === week).length;
 
@@ -126,9 +130,11 @@ export async function loadWeekProgress(userId: string | null, week: number): Pro
     );
     const vocabularyRows = (vocabularyResult.data ?? []) as {
       item_id?: unknown;
+      answer?: unknown;
       correct?: unknown;
       created_at?: string;
     }[];
+    const vocabularyWeek = vocabularyBank.weeks.find((entry) => entry.week === week);
     const vocabularyAttempts = new Map<string, { correct: boolean; created_at: string }[]>();
     const vocabularyFixes = new Map<string, { created_at: string }>();
     for (const row of vocabularyRows) {
@@ -143,7 +149,12 @@ export async function loadWeekProgress(userId: string | null, week: number): Pro
       }
       if (!vocabularyCountedIds.has(row.item_id)) continue;
       const rows = vocabularyAttempts.get(row.item_id) ?? [];
-      rows.push({ correct: row.correct, created_at: row.created_at ?? '' });
+      rows.push({
+        correct: vocabularyWeek
+          ? effectiveVocabularyMark(vocabularyWeek, row.item_id, row.answer, row.correct)
+          : row.correct,
+        created_at: row.created_at ?? '',
+      });
       vocabularyAttempts.set(row.item_id, rows);
     }
     const vocabularyIds = [...vocabularyAttempts]
@@ -179,13 +190,22 @@ export async function loadWeekProgress(userId: string | null, week: number): Pro
       return isFinalInputAttempt(row, typed);
     }).map((row) => ({ skill: row.skill as string, item_id: row.item_id as string }));
 
-    const speakingTakes = (speakingTakeResult.data ?? []) as { kind: string; status: string }[];
-    const legacySpeaking = (speakingAttemptResult.data ?? []) as { first_recording_path: string | null; second_recording_path: string | null }[];
-    const keptRecordings = speakingTakes.filter((take) => ['first', 'retry'].includes(take.kind) && take.status === 'ready').length
-      + legacySpeaking.reduce((count, row) => count + Number(Boolean(row.first_recording_path)) + Number(Boolean(row.second_recording_path)), 0);
-    // Includes Labs attempts saved against this week, which never appear in the
-    // weekly take tables.
-    const recordingsForWeek = recordings.filter((item) => item.weekNumber === week).length;
+    // Part 2 is a checked weekly long turn, not a Part 1/4, structure practice,
+    // uploading/unchecked take or Part 3 recording. Future/non-dedicated weeks
+    // can instead have an explicitly identified, evaluated long-turn attempt.
+    const part2FromTakes = (speakingTakeResult.data ?? []).some((take) => (
+      ['first', 'retry'].includes(take.kind) && take.status === 'checked'
+      && Boolean(take.transcript) && Boolean(weekSpeakingTakeRecording(take))
+    ));
+    const part2FromLegacy = (speakingAttemptResult.data ?? []).some((attempt) => (
+      weekSpeakingAttemptRecordings(attempt).some((recording: { takeNumber: number }) => (
+        recording.takeNumber === 1 ? Boolean(attempt.first_transcript) : Boolean(attempt.second_transcript)
+      ))
+    ));
+    const part2FromLabs = (speakingLabResult.data ?? []).some((attempt) => (
+      attempt.status === 'evaluated' && Boolean(attempt.transcript)
+      && attempt.feedback?.partType === 'long_turn'
+    ));
 
     return makeWeekProgress({
       grammarItemIds: grammarIds,
@@ -194,7 +214,8 @@ export async function loadWeekProgress(userId: string | null, week: number): Pro
       vocabularyQuestionIds: vocabularyQuestions.map((item) => item.id),
       inputSubmissions: inputCompletionResult.data ?? [],
       inputAnswers,
-      speakingRecordings: Math.max(keptRecordings, recordingsForWeek),
+      speakingPart2: part2FromTakes || part2FromLegacy || part2FromLabs,
+      speakingPart3Finished: conversation.finished,
       writingSubmissions: writingForWeek,
       readingQuestionIds: readingDetails?.questions.map((question) => question.id) ?? [],
       listeningQuestionIds: listeningDetails?.questions.map((question) => question.id) ?? [],

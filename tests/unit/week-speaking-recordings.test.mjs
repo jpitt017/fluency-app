@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
+import ts from 'typescript';
 import {
   WEEK_SPEAKING_BUCKET,
   WEEK_SPEAKING_SIGNED_URL_SECONDS,
@@ -284,4 +286,67 @@ test('immutable new take keys project only owner-validated playback routes', () 
   assert.match(route, /parsed\.takeId !== take\.id/);
   assert.match(route, /createWeekSpeakingSignedUrl\(readClient, take\.recording_path\)/);
   assert.match(route, /'cache-control': 'private, no-store/);
+});
+
+test('checkpoint recording responses are private and no-store on redirects and every error path', async () => {
+  const source = readFileSync('src/app/api/checkpoints/recording/[attemptId]/route.ts', 'utf8');
+  const compiled = ts.transpileModule(source, {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true },
+  }).outputText;
+  async function run({ signedIn = true, owner = USER_ID, configured = true, signFailure = false, throws = false } = {}) {
+    const calls = [];
+    const filters = {};
+    const client = {
+      auth: { getUser: async () => ({ data: { user: signedIn ? { id: USER_ID } : null }, error: null }) },
+      from(table) {
+        assert.equal(table, 'speaking_attempts');
+        const query = {
+          select() { return this; },
+          eq(key, value) { filters[key] = value; return this; },
+          async single() {
+            return filters.user_id === owner && filters.id === ATTEMPT_ID
+              ? { data: { audio_path: `${owner}/example.webm` }, error: null }
+              : { data: null, error: { message: 'not found' } };
+          },
+        };
+        return query;
+      },
+      storage: { from(bucket) {
+        assert.equal(bucket, 'speaking-recordings');
+        return { async createSignedUrl(path, seconds) {
+          calls.push({ path, seconds });
+          return signFailure ? { data: null, error: {} } : { data: { signedUrl: 'https://storage.example.test/signed?token=secret' }, error: null };
+        } };
+      } },
+    };
+    const modules = {
+      'next/server': { NextResponse: {
+        json: (body, init) => ({ body, status: init.status, headers: init.headers }),
+        redirect: (url, init) => ({ url, status: 307, headers: init.headers }),
+      } },
+      'next/headers': { cookies: async () => { if (throws) throw new Error('private failure'); return { getAll: () => [], set() {} }; } },
+      '@supabase/ssr': { createServerClient: () => client },
+    };
+    const exports = {};
+    runInNewContext(compiled, {
+      exports,
+      require: (name) => modules[name] ?? (() => { throw new Error(`Unexpected dependency ${name}`); })(),
+      process: { env: configured ? { NEXT_PUBLIC_SUPABASE_URL: 'https://example.test', NEXT_PUBLIC_SUPABASE_ANON_KEY: 'key' } : {} },
+    });
+    const response = await exports.GET({}, { params: Promise.resolve({ attemptId: ATTEMPT_ID }) });
+    return { response, calls };
+  }
+  for (const [options, status] of [
+    [{}, 307], [{ signedIn: false }, 401], [{ owner: OTHER_USER_ID }, 404],
+    [{ signFailure: true }, 404], [{ configured: false }, 503], [{ throws: true }, 500],
+  ]) {
+    const { response, calls } = await run(options);
+    assert.equal(response.status, status);
+    assert.equal(response.headers['Cache-Control'], 'private, no-store, max-age=0');
+    if (status === 307) {
+      assert.equal(calls.length, 1);
+      assert.equal(calls[0].seconds, 60);
+      assert.match(response.url, /token=/);
+    } else if (!options.signFailure) assert.equal(calls.length, 0, 'do not sign before authorization');
+  }
 });

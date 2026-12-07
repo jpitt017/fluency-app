@@ -5,6 +5,7 @@ import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
 import { markInputAnswer, projectInputQuestions } from '../../lib/curriculum/input-marking.mjs';
 import { isFinalInputAttempt } from '../../lib/curriculum/input-attempts.mjs';
+import * as inputFeedback from '../../lib/curriculum/input-feedback.mjs';
 import * as reviewCards from '../../lib/curriculum/week-practice-review.mjs';
 
 const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
@@ -25,6 +26,7 @@ function route(path, dependencies, logs) {
     '@/lib/curriculum/input-reasons.json': reasons,
     '@/lib/curriculum/input-marking.mjs': { markInputAnswer },
     '@/lib/curriculum/input-attempts.mjs': { isFinalInputAttempt },
+    '@/lib/curriculum/input-feedback.mjs': inputFeedback,
     '@/lib/curriculum/week-practice-review.mjs': reviewCards,
     ...dependencies,
   };
@@ -290,4 +292,97 @@ test('the typed reading feedback renders You wrote, a diff and a next-item contr
   assert.match(source, /typed && marked\.answer && <p>You wrote: \{marked\.answer\}<\/p>/);
   assert.match(source, /<DiffSentence/);
   assert.match(source, /marked\.whyNot/);
+});
+
+test('saved input feedback restores choice finality and typed retries across every authored week', () => {
+  const firstClock = '2026-01-01T00:00:00.000Z';
+  const secondClock = '2026-01-01T00:00:01.000Z';
+  for (const skill of ['reading', 'listening']) {
+    for (const week of details[skill].weeks) {
+      const choice = week.questions.find((item) => item.options.length > 0);
+      const correct = choice.options.includes(choice.key) ? choice.key : /^(True|False)/i.exec(choice.key)?.[1];
+      const wrong = choice.options.find((option) => option !== correct);
+      const reviewed = reasons.items.find((item) => item.week === week.week && item.skill === skill && item.id === choice.id);
+      const savedChoice = inputFeedback.restoreInputAnswer(choice, { answer: wrong, correct: false, created_at: firstClock, updated_at: firstClock }, reviewed);
+      assert.equal(savedChoice.retry, false, `${choice.id}: a wrong choice is final`);
+      assert.equal(savedChoice.answer, wrong);
+      assert.equal(savedChoice.correctAnswer, correct);
+      assert.equal(savedChoice.reason, markInputAnswer(choice, wrong).reason ?? reviewed.reason);
+      assert.equal(savedChoice.sourceLine, reviewed.sourceLine);
+      assert.equal(savedChoice.tries, 1);
+
+      const typed = week.questions.find((item) => item.options.length === 0);
+      const typedReason = reasons.items.find((item) => item.week === week.week && item.skill === skill && item.id === typed.id);
+      const row = { answer: 'completely wrong', correct: false, created_at: firstClock, updated_at: firstClock };
+      const retry = inputFeedback.restoreInputAnswer(typed, row, typedReason);
+      assert.equal(retry.retry, true, `${typed.id}: a first wrong typed attempt is not final`);
+      assert.equal(retry.tries, 1);
+      assert.equal(retry.correctAnswer, null);
+      assert.equal(retry.correctSentence, null);
+      assert.equal(retry.reason, null);
+      assert.equal(retry.sourceLine, null);
+      assert.equal(retry.answer, row.answer);
+      const final = inputFeedback.restoreInputAnswer(typed, { ...row, updated_at: secondClock }, typedReason);
+      assert.equal(final.retry, false);
+      assert.equal(final.tries, 2);
+      assert.equal(final.correctAnswer, typed.key);
+      assert.equal(final.reason, typedReason.reason);
+      assert.equal(final.sourceLine, typedReason.sourceLine);
+      const helped = inputFeedback.restoreInputAnswer(typed, { ...row, answer: typed.key, correct: true, updated_at: secondClock }, typedReason);
+      assert.equal(helped.correct, true);
+      assert.equal(helped.withHelp, true);
+      assert.equal(helped.tries, 2);
+    }
+  }
+});
+
+test('saved input loader filters owner, week and known questions without projecting other keys', async () => {
+  const week1 = details.reading.weeks.find((entry) => entry.week === 1);
+  const choice = week1.questions[0];
+  const typed = week1.questions.at(-1);
+  const saved = [
+    { user_id: 'learner-1', week_number: 1, skill: 'reading', item_id: choice.id, answer: choice.options[1], correct: false, created_at: '2026-01-01T00:00:00Z', updated_at: '2026-01-01T00:00:00Z' },
+    { user_id: 'learner-1', week_number: 1, skill: 'reading', item_id: typed.id, answer: 'wrong', correct: false, created_at: '2026-01-01T00:00:00Z', updated_at: '2026-01-01T00:00:00Z' },
+    { user_id: 'someone-else', week_number: 1, skill: 'reading', item_id: week1.questions[1].id, answer: 'foreign', correct: true },
+    { user_id: 'learner-1', week_number: 2, skill: 'reading', item_id: week1.questions[2].id, answer: 'other-week', correct: true },
+    { user_id: 'learner-1', week_number: 1, skill: 'reading', item_id: 'gloss-1-1', answer: 'not a task question', correct: true },
+  ];
+  const client = {
+    auth: { getUser: async () => ({ data: { user: { id: 'learner-1' } } }) },
+    from(table) {
+      assert.equal(table, 'week_input_answers');
+      const filters = {};
+      const query = {
+        select() { return this; },
+        eq(key, value) { filters[key] = value; return this; },
+        then(resolve, reject) {
+          return Promise.resolve({ data: saved.filter((row) => Object.entries(filters).every(([key, value]) => row[key] === value)), error: null }).then(resolve, reject);
+        },
+      };
+      return query;
+    },
+  };
+  const compiled = ts.transpileModule(read('lib/curriculum/week-input-answers.ts'), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true },
+  }).outputText;
+  const modules = {
+    'server-only': {},
+    '../../supabase-b1-b2/content/curriculum/weeks-01-04-details.json': details,
+    './input-reasons.json': reasons,
+    './input-feedback.mjs': inputFeedback,
+    '@/utils/supabase/server': { createServerSupabase: async () => client },
+  };
+  const exports = {};
+  runInNewContext(compiled, { exports, require: (name) => modules[name] ?? (() => { throw new Error(`Unexpected dependency ${name}`); })(), console });
+  const restored = await exports.loadSavedInputAnswers(1);
+  assert.deepEqual(Object.keys(restored.reading).sort(), [choice.id, typed.id].sort());
+  assert.equal(restored.reading[choice.id].retry, false);
+  assert.equal(restored.reading[typed.id].retry, true);
+  assert.equal(restored.reading[typed.id].correctAnswer, null);
+  assert.equal(JSON.stringify(restored.reading[typed.id]).includes(typed.key), false, 'a first typed retry cannot leak its key');
+  assert.equal(JSON.stringify(restored).includes('foreign'), false);
+  assert.deepEqual(Object.keys(restored.listening), []);
+  const page = read('src/app/week/[n]/page.tsx');
+  assert.match(page, /initiallyAnswered=\{inputAnswers\.reading\}/);
+  assert.match(page, /initiallyAnswered=\{inputAnswers\.listening\}/);
 });

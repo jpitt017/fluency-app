@@ -28,7 +28,8 @@ test('all six task types report saved counts, completion and estimated minutes',
       { skill: 'listening', item_id: 'l10' },
     ],
     outputSubmissions: [{ skill: 'speaking' }],
-    speakingRecordings: 1,
+    speakingPart2: true,
+    speakingPart3Finished: true,
     writingSubmissions: 1,
     readingQuestionIds: Array.from({ length: 10 }, (_, index) => `r${index + 1}`),
     listeningQuestionIds: Array.from({ length: 10 }, (_, index) => `l${index + 1}`),
@@ -46,7 +47,7 @@ test('all six task types report saved counts, completion and estimated minutes',
   assert.equal(progress.reading.itemsAnswered, 1, 'gloss attempts and repeated marks are not counted as task questions');
   assert.equal(progress.listening.done, true, 'all ten persisted answers cover a missing completion marker');
   assert.equal(progress.listening.itemsAnswered, 10);
-  assert.equal(progress.speaking.itemsAnswered, 1);
+  assert.equal(progress.speaking.itemsAnswered, 2);
   assert.equal(progress.speaking.done, true);
   assert.equal(progress.writing.done, true);
   assert.equal(progress.writing.minutes, 10);
@@ -102,4 +103,12 @@ test('partial progress is not marked complete and minutes are prorated estimates
   });
   assert.deepEqual(progress.listening, { done: false, itemsAnswered: 2, minutes: 2 });
   assert.deepEqual(progress.writing, { done: false, itemsAnswered: 0, minutes: 0 });
+});
+
+test('speaking needs both the long turn and a finished discussion, in either order', () => {
+  assert.deepEqual(makeWeekProgress({}).speaking, { done: false, itemsAnswered: 0, minutes: 0 });
+  assert.deepEqual(makeWeekProgress({ speakingPart2: true }).speaking, { done: false, itemsAnswered: 1, minutes: 6 });
+  assert.deepEqual(makeWeekProgress({ speakingPart3Finished: true }).speaking, { done: false, itemsAnswered: 1, minutes: 6 });
+  assert.deepEqual(makeWeekProgress({ speakingPart2: true, speakingPart3Finished: true }).speaking, { done: true, itemsAnswered: 2, minutes: 12 });
+  assert.equal(makeWeekProgress({ outputSubmissions: [{ skill: 'speaking' }] }).speaking.done, false, 'a stale marker alone cannot complete speaking');
 });

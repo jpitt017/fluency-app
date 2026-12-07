@@ -75,8 +75,8 @@ test('server marking covers all fixed items and typed recall spelling rules', as
     }
   }
   const week = bank.weeks[0];
-  for (const answer of ['regert', 'regat', 'regretx', 'toke up']) {
-    const marked = markVocabularyAnswer(week, answer === 'toke up' ? 'V1-R1' : 'V1-R2', answer);
+  for (const answer of ['regert', 'regat', 'regretx', 'tak up', 'take upp', 'tkae up']) {
+    const marked = markVocabularyAnswer(week, answer.includes(' ') ? 'V1-R1' : 'V1-R2', answer);
     assert.equal(marked.correct, true, answer);
     assert.equal(marked.nearly, true, answer);
     assert.equal(marked.spelling, true, answer);
@@ -86,8 +86,28 @@ test('server marking covers all fixed items and typed recall spelling rules', as
   assert.equal(missingWord.correct, true);
   assert.equal(missingWord.spelling, true);
   assert.equal(missingWord.feedback, 'Nearly — check the spelling: have a lot in common.');
+  assert.equal(markVocabularyAnswer(week, 'V1-R1', 'toke up').correct, false, 'toke is a different real word');
   const wrong = markVocabularyAnswer(bank.weeks[2], 'V3-R1', 'have nothing in common');
   assert.deepEqual(wrong, { correct: false, nearly: false, spelling: false, feedback: 'Not quite.' });
   assert.equal(markVocabularyAnswer(bank.weeks[1], 'V2-R2', 'work toward').correct, true);
   assert.throws(() => markVocabularyAnswer(week, 'V1-S1', 'answer'), /not found/);
+});
+
+test('whole-word substitutions are wrong while genuine inside-word slips still count with help', async () => {
+  const { smallSpellingSlip, markVocabularyAnswer } = await import('../../lib/curriculum/vocabulary-marking.mjs');
+  for (const [answer, target] of [
+    ['take on', 'take up'], ['give in', 'give up'], ['look for', 'look after'],
+    ['make up', 'take up'], ['take off', 'take up'], ['take out', 'take up'],
+    ['toke up', 'take up'],
+  ]) {
+    assert.equal(smallSpellingSlip(answer, target), false, `${answer} is not ${target}`);
+    const synthetic = { match: { items: [] }, text: { items: [] }, chooseVerb: [], wordForms: [], typeTheWord: { items: [{ id: 'typed', key: target, accept: [target] }] } };
+    assert.deepEqual(markVocabularyAnswer(synthetic, 'typed', answer), { correct: false, nearly: false, spelling: false, feedback: 'Not quite.' });
+  }
+  for (const [answer, target] of [
+    ['tak up', 'take up'], ['take upp', 'take up'], ['tkae up', 'take up'], ['look aftre', 'look after'],
+    ['have a lot common', 'have a lot in common'], ['have a lot incommon', 'have a lot in common'],
+  ]) {
+    assert.equal(smallSpellingSlip(answer, target), true, `${answer} is a slip for ${target}`);
+  }
 });

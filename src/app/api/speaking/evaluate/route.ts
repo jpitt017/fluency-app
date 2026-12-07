@@ -74,6 +74,7 @@ export async function POST(req: NextRequest) {
     let audioPath = '';
     let mimeType = '';
     let partType: SpeakingPartType = '';
+    let part3TurnId = '';
     let optionsList: string[] = [];
     let decisionTask = '';
     let cueLabels: string[] = [];
@@ -139,6 +140,7 @@ export async function POST(req: NextRequest) {
       audioPath = typeof body.audioPath === 'string' ? body.audioPath.trim() : '';
       mimeType = typeof body.mimeType === 'string' ? body.mimeType.trim() : '';
       partType = normalizePartType(body.partType);
+      part3TurnId = typeof body.part3TurnId === 'string' ? body.part3TurnId.toLowerCase() : '';
       if (Array.isArray(body.optionsList)) {
         optionsList = body.optionsList
           .map((item) => sanitizeLearnerText(item, 80).text)
@@ -246,6 +248,7 @@ export async function POST(req: NextRequest) {
     });
     const wordCount = cleanedTranscript.split(/\s+/).filter(Boolean).length;
     let savedAttemptId: string | null = null;
+    let discussionSaved = false;
     let newBadges: string[] = [];
 
     if (supabase && guard.userId) {
@@ -265,18 +268,23 @@ export async function POST(req: NextRequest) {
       if (partType === 'discuss_and_decide' && savedWeek) {
         const { data: turn, error: turnError } = await supabase
           .from('speaking_part3_turns')
-          .select('recording_path')
+          .select('id,recording_path')
           .eq('user_id', guard.userId)
           .eq('week_number', savedWeek)
           .eq('status', 'ready')
-          .order('created_at', { ascending: false })
+          .order('turn_index', { ascending: false })
           .limit(1)
           .maybeSingle();
-        // A pre-0100 schema has no such table; the attempt simply saves
-        // without a recording reference.
+        // A pre-0100 schema has no such table; the feedback can still be
+        // saved, but it is not a finished discussion. A newer turn from
+        // another tab also must not be completed using this tab's transcript.
         if (!turnError && turn) {
           const parsed = parsePart3TurnPath(turn.recording_path);
-          if (parsed && parsed.userId === guard.userId) part3AudioPath = turn.recording_path;
+          if (parsed && parsed.userId === guard.userId.toLowerCase() && parsed.weekNumber === savedWeek
+            && parsed.turnId === String(turn.id).toLowerCase()
+            && (!part3TurnId || part3TurnId === parsed.turnId)) {
+            part3AudioPath = turn.recording_path;
+          }
         }
       }
       if (taskId || savedWeek) {
@@ -310,7 +318,9 @@ export async function POST(req: NextRequest) {
               corrections: uiCorrections,
               errorPatterns: validated.errorPatterns,
               areas: validated.areas,
-              partType: partType || null,
+              // Persist which weekly audio was the required long turn; other
+              // Labs/optional-part recordings cannot complete Part 2 by accident.
+              partType: weeklyTask ? 'long_turn' : partType || null,
               structure,
               cuePoints,
               cueChecklist,
@@ -327,6 +337,7 @@ export async function POST(req: NextRequest) {
           .single();
         if (!insertError && inserted) {
           savedAttemptId = inserted.id;
+          discussionSaved = partType === 'discuss_and_decide' && Boolean(part3AudioPath);
           const { data: badgeCodes } = await supabase.rpc('evaluate_badges');
           if (Array.isArray(badgeCodes)) {
             newBadges = badgeCodes.filter((c): c is string => typeof c === 'string');
@@ -356,6 +367,7 @@ export async function POST(req: NextRequest) {
         weekRecorded: weeklyTask ? Boolean(modelAnswer) : weekTask && !isOptionalPart ? false : null,
         supportSaved: null,
         attemptId: savedAttemptId,
+        discussionSaved: partType === 'discuss_and_decide' ? discussionSaved : null,
         transcript: cleanedTranscript,
         nextStep: validated.nextStep,
         improvedResponse: validated.improvedResponse,

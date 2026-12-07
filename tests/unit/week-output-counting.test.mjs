@@ -36,7 +36,7 @@ function load(path, modules, logs) {
 }
 
 function setup({ noAdmin = false, failWrite = false, throwWrite = false, failRefresh = false, duration = null,
-  failSave = false } = {}) {
+  failSave = false, failSpeakingSave = false, part3Turn = null, part3User = 'learner-1' } = {}) {
   const rows = [];
   const supportRows = [];
   // 0090: weekly writing and Labs speaking are saved to the account now. This
@@ -44,6 +44,7 @@ function setup({ noAdmin = false, failWrite = false, throwWrite = false, failRef
   // tests/unit/week-work-storage.test.mjs.
   const saved = [];
   const attempts = [];
+  const part3Queries = [];
   const uploads = [];
   const logs = [];
   let refreshes = 0;
@@ -58,16 +59,23 @@ function setup({ noAdmin = false, failWrite = false, throwWrite = false, failRef
         } };
       }
       if (table === 'speaking_part3_turns') {
-        // Pre-0100 schema or no saved turn yet: the evaluate route tolerates it.
-        const chain = {};
-        for (const method of ['select', 'eq', 'order', 'limit']) chain[method] = () => chain;
-        chain.maybeSingle = async () => ({ data: null, error: { code: '42P01' } });
+        const query = { filters: {}, order: null };
+        part3Queries.push(query);
+        const chain = {
+          select: () => chain,
+          eq: (key, value) => { query.filters[key] = value; return chain; },
+          order: (column, options) => { query.order = { column, ...options }; return chain; },
+          limit: () => chain,
+          maybeSingle: async () => part3Turn ? { data: part3Turn, error: null } : { data: null, error: { code: '42P01' } },
+        };
         return chain;
       }
       assert.equal(table, 'speaking_attempts');
       return { insert(row) {
         attempts.push(row);
-        return { select: () => ({ single: async () => ({ data: { id: 'saved-attempt' }, error: null }) }) };
+        return { select: () => ({ single: async () => failSpeakingSave
+          ? { data: null, error: { message: 'private save failure' } }
+          : { data: { id: 'saved-attempt' }, error: null } }) };
       } };
     },
     rpc: async (name) => {
@@ -159,7 +167,7 @@ function setup({ noAdmin = false, failWrite = false, throwWrite = false, failRef
         `${userId}/week-speaking/${weekNumber}/${attemptId}/take-${takeNumber}.webm`,
       recordingContentTypeFromPath: () => 'audio/webm',
     },
-    '@/lib/b1b2/ai-guard': { enforceAiUsage: async () => ({ allowed: true, headers: {}, userId: 'learner-1' }) },
+    '@/lib/b1b2/ai-guard': { enforceAiUsage: async () => ({ allowed: true, headers: {}, userId: part3User }) },
     '@/lib/b1b2/eval-cache': { buildEvalCacheKey: () => 'fake', readEvalCache: async () => validated, writeEvalCache: async () => {} },
     '@/lib/b1b2/feedback-schema': {
       buildWritingSystemPrompt: () => '', buildSpeakingSystemPrompt: () => '',
@@ -198,7 +206,7 @@ function setup({ noAdmin = false, failWrite = false, throwWrite = false, failRef
   };
   const writing = load('src/app/api/writing/correct/route.ts', modules, logs).POST;
   const speaking = load('src/app/api/speaking/evaluate/route.ts', modules, logs).POST;
-  return { rows, supportRows, attempts, uploads, saved, logs, writing, speaking, refreshes: () => refreshes };
+  return { rows, supportRows, attempts, part3Queries, uploads, saved, logs, writing, speaking, refreshes: () => refreshes };
 }
 
 function writingRequest(prompt = week1.writing.prompt, weekNumber = 1) {
@@ -315,4 +323,42 @@ test('recording a weekly task does not invoke the progress RPC', async () => {
   assert.equal(response.body.weekRecorded, true);
   assert.equal(fixture.rows.length, 1);
   assert.equal(fixture.refreshes(), 0);
+});
+
+test('finished Part 3 feedback is confirmed only for the matching latest owner-scoped recording', async () => {
+  const owner = '11111111-1111-4111-8111-111111111111';
+  const latestId = 'f0000000-0000-8000-8000-00000000abce';
+  const olderId = 'f0000000-0000-8000-8000-00000000abcd';
+  const path = speakingPart3.part3TurnPath({ userId: owner, weekNumber: 1, turnId: latestId, extension: 'webm' });
+  const turn = { id: latestId, recording_path: path };
+  const request = (id = latestId) => ({
+    headers: { get: () => 'application/json' },
+    json: async () => ({ transcript: 'We considered the options together.', weekNumber: 1, partType: 'discuss_and_decide', ...(id ? { part3TurnId: id } : {}) }),
+  });
+  const valid = setup({ part3User: owner, part3Turn: turn });
+  const result = await valid.speaking(request());
+  assert.equal(result.status, 200);
+  assert.equal(result.body.discussionSaved, true);
+  assert.equal(result.body.attemptId, 'saved-attempt');
+  assert.equal(valid.attempts[0].audio_path, path);
+  assert.equal(valid.attempts[0].feedback.partType, 'discuss_and_decide');
+  assert.deepEqual(valid.part3Queries[0].filters, { user_id: owner, week_number: 1, status: 'ready' });
+  assert.deepEqual(valid.part3Queries[0].order, { column: 'turn_index', ascending: false });
+
+  for (const [name, options, expectedTurn] of [
+    ['a newer turn in another tab', { part3User: owner, part3Turn: turn }, olderId],
+    ['no saved turn or old schema', { part3User: owner }, latestId],
+    ['a foreign storage key', { part3User: owner, part3Turn: { ...turn, recording_path: path.replace(owner, '22222222-2222-4222-8222-222222222222') } }, latestId],
+    ['a key from another week', { part3User: owner, part3Turn: { ...turn, recording_path: path.replace('/part3/1/', '/part3/2/') } }, latestId],
+    ['a failed feedback save', { part3User: owner, part3Turn: turn, failSpeakingSave: true }, latestId],
+  ]) {
+    const fixture = setup(options);
+    const response = await fixture.speaking(request(expectedTurn));
+    assert.equal(response.status, 200, name);
+    assert.equal(response.body.discussionSaved, false, name);
+    if (name !== 'a failed feedback save') assert.equal(fixture.attempts[0].audio_path, null, name);
+  }
+  // An old client may omit the new turn id during a rolling deployment.
+  const oldClient = setup({ part3User: owner, part3Turn: turn });
+  assert.equal((await oldClient.speaking(request(null))).body.discussionSaved, true);
 });

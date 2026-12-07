@@ -113,7 +113,8 @@ test('reading and listening questions are one at a time, with a jumpable progres
   assert.match(task, /unit="Question"/);
   assert.match(task, /previousLabel="Previous"/);
   assert.match(task, /nextLabel="Next"/);
-  assert.match(task, /initiallyAnswered=\{\{\}\}/);
+  assert.match(task, /initiallyAnswered=\{results\}/, 'the pager resumes from final saved answers');
+  assert.match(task, /initialAnswer=\{initiallyAnswered\[question\.id\]\}/, 'each question restores its own answer and feedback');
   assert.match(pager, /role="progressbar"/);
   assert.match(pager, /aria-valuetext=\{`\$\{unit\} \$\{selectedIndex \+ 1\} of \$\{total\}`\}/);
   assert.match(pager, /role="tablist"/);
