@@ -5,9 +5,11 @@ import { loadDashboard, loadHeaderSummary, loadObservabilitySummary, loadPartici
 import AiUsageDisclosure from '@/components/b1b2/AiUsageDisclosure';
 import RefreshCurrentWeekOnVisit from '@/components/b1b2/RefreshCurrentWeekOnVisit';
 import { currentLearnerWeek } from '@/lib/curriculum/current-week';
-import { canViewWeek, clampToLearnerVisibleWeek, isStaffRole } from '@/lib/curriculum/week-content-status';
-import { learnerWeekFromParam, loadSyllabusContent } from '@/lib/curriculum/syllabus';
+import { isStaffRole } from '@/lib/curriculum/week-content-status';
+import { dashboardWeekFor, openedLearnerWeeks, parseRequestedWeek } from '@/lib/curriculum/dashboard-weeks.mjs';
+import { getWeek as getWeekFromCatalogue, loadSyllabusContent } from '@/lib/curriculum/syllabus';
 import { loadWeekProgress } from '@/lib/curriculum/week-progress';
+import { WEEK_TASKS } from '@/lib/curriculum/week-tasks.mjs';
 import { loadUnseenTeacherFeedbackCount } from '@/lib/curriculum/teacher-feedback';
 import { createServerSupabase } from '@/utils/supabase/server';
 
@@ -20,6 +22,51 @@ function reviewLabel(review: { totalDue: number; queue: { minutes: number } }) {
   return `Review · about ${minutes} ${minutes === 1 ? 'minute' : 'minutes'}`;
 }
 
+/**
+ * One line per opened week: "Week 1 · 5 of 6 ✓" linking to /week/1. Earlier
+ * weeks stay reachable after the current week moves on; a week that has not
+ * opened yet is never listed, because `openedLearnerWeeks` stops at the
+ * learner's current week.
+ */
+function OpenedWeeks({
+  weeks, weekNumber, currentWeek, progressByWeek, themes,
+}: {
+  weeks: number[];
+  weekNumber: number;
+  currentWeek: number;
+  progressByWeek: Record<number, { done: number; total: number }>;
+  themes: Record<number, string>;
+}) {
+  if (weeks.length <= 1) return null;
+  return <section className="rounded-2xl border border-stone-200 bg-white p-6" data-testid="dashboard-opened-weeks">
+    <h2 className="font-serif text-2xl font-semibold">Your weeks</h2>
+    <p className="mt-1 text-sm text-stone-600">Every week you have opened stays here. Go back any time.</p>
+    <ul className="mt-4 grid gap-2">
+      {weeks.map((number) => {
+        const progress = progressByWeek[number] ?? { done: 0, total: WEEK_TASKS.length };
+        const complete = progress.total > 0 && progress.done >= progress.total;
+        const showing = number === weekNumber;
+        return <li key={number}>
+          <Link
+            href={number === currentWeek ? '/dashboard' : `/dashboard?week=${number}`}
+            prefetch={false}
+            aria-current={showing ? 'page' : undefined}
+            className={`flex min-h-16 flex-wrap items-center justify-between gap-2 rounded-xl border p-3 hover:border-indigo-400 ${showing ? 'border-indigo-300 bg-indigo-50/40' : 'border-stone-200'}`}
+          >
+            <span>
+              <strong>Week {number}</strong>
+              <span className="mt-1 block text-sm text-stone-600">{themes[number] ?? ''}</span>
+            </span>
+            <span className="text-sm font-semibold" data-testid={`dashboard-week-${number}-progress`}>
+              {progress.done} of {progress.total} {complete ? '✓' : ''}
+            </span>
+          </Link>
+        </li>;
+      })}
+    </ul>
+  </section>;
+}
+
 export const dynamic = 'force-dynamic';
 type DashboardProps = { searchParams: Promise<{ week?: string | string[] }> };
 
@@ -29,8 +76,16 @@ export default async function DashboardPage({ searchParams }: DashboardProps) {
     loadHeaderSummary(), loadDashboard(), currentLearnerWeek(),
   ]);
   const staff = isStaffRole(summary.role);
-  const requestedWeek = param && (summary.role === 'admin' || !summary.signedIn) ? learnerWeekFromParam(param) : currentWeek;
-  const weekNumber = canViewWeek(summary.role, requestedWeek) ? requestedWeek : clampToLearnerVisibleWeek(requestedWeek);
+  // A learner may go back to any week they have opened, never forward to a week
+  // that has not opened yet; the advance rule itself lives in
+  // `refresh_current_week()` and is untouched.
+  const requestedWeek = parseRequestedWeek(param);
+  const weekNumber = dashboardWeekFor({
+    role: summary.role, signedIn: Boolean(summary.signedIn), requestedWeek, currentWeek,
+  });
+  // The visible history is the current week plus every open week before it.
+  const openedWeeks = summary.signedIn && !staff ? openedLearnerWeeks(currentWeek) : [];
+  const historyWeeks = openedWeeks.includes(weekNumber) ? openedWeeks : [weekNumber];
   const syllabus = await loadSyllabusContent(weekNumber);
   if (data.userId) await ensureWeeklyPracticeSummary(weekNumber);
   const [review, weekProgress, participleSecurity, unseenFeedback] = await Promise.all([
@@ -42,6 +97,25 @@ export default async function DashboardPage({ searchParams }: DashboardProps) {
       return loadUnseenTeacherFeedbackCount(await createServerSupabase(), data.userId);
     })(),
   ]);
+  // Each opened week keeps its own line, so an earlier week's progress is still
+  // visible after the current week moves on. The week loaded above is reused
+  // rather than read twice.
+  const historyProgress = await Promise.all(historyWeeks.map(async (number) =>
+    [number, number === weekNumber ? weekProgress : await loadWeekProgress(data.userId, number)] as const));
+  const historyThemes: Record<number, string> = {};
+  for (const number of historyWeeks) {
+    // The bundled catalogue has every week's theme; `syllabus` above only
+    // carries the week this request renders.
+    historyThemes[number] = getWeekFromCatalogue(number)?.theme ?? '';
+  }
+  const historyCounts: Record<number, { done: number; total: number }> = {};
+  for (const [number, progress] of historyProgress) {
+    const total = WEEK_TASKS.length;
+    historyCounts[number] = {
+      done: WEEK_TASKS.filter((task) => progress[task.key as keyof typeof progress]?.done).length,
+      total,
+    };
+  }
   const week = syllabus.weeks.find((item) => item.number === weekNumber);
   const obs = staff ? await loadObservabilitySummary(7) : null;
   if (!data.signedIn) return <main className="mx-auto max-w-3xl px-4 py-16">
@@ -50,12 +124,18 @@ export default async function DashboardPage({ searchParams }: DashboardProps) {
     <Link className="mt-5 inline-block rounded-xl bg-indigo-700 px-5 py-3 text-white" href="/login?next=/dashboard">Sign in</Link>
   </main>;
   return <main className="mx-auto max-w-5xl space-y-6 px-4 py-10">
-    <RefreshCurrentWeekOnVisit enabled currentWeek={!param ? weekNumber : undefined} />
+    <RefreshCurrentWeekOnVisit enabled currentWeek={weekNumber === currentWeek ? weekNumber : undefined} />
+    {weekNumber !== currentWeek && <p className="text-sm text-stone-600">
+      You are looking back at Week {weekNumber}. Your current week is Week {currentWeek}.{' '}
+      <Link href="/dashboard" className="font-semibold text-indigo-700 underline">Back to Week {currentWeek} →</Link>
+    </p>}
     <section className="rounded-2xl border border-emerald-200 bg-emerald-50 p-6">
-      <h1 className="font-serif text-3xl font-semibold">Start this week</h1>
+      <h1 className="font-serif text-3xl font-semibold">{weekNumber === currentWeek ? 'Start this week' : `Week ${weekNumber}`}</h1>
       <p className="mt-2 font-semibold">Week {weekNumber}: {week?.theme}</p>
       <p className="mt-2">By the end of this week I can… {week?.cefr.canDo}</p>
-      <Link href={`/week/${weekNumber}`} className="mt-4 inline-block rounded-xl bg-indigo-700 px-5 py-3 font-semibold text-white">Start this week</Link>
+      <Link href={`/week/${weekNumber}`} className="mt-4 inline-block rounded-xl bg-indigo-700 px-5 py-3 font-semibold text-white">
+        {weekNumber === currentWeek ? 'Start this week' : `Continue Week ${weekNumber}`}
+      </Link>
     </section>
     <section className="rounded-2xl border border-stone-200 bg-white p-6">
       <h2 className="font-serif text-2xl font-semibold">Review</h2>
@@ -91,6 +171,7 @@ export default async function DashboardPage({ searchParams }: DashboardProps) {
       <WeekProgressList week={weekNumber} progress={weekProgress} />
       <AiUsageDisclosure />
     </section>
+    <OpenedWeeks weeks={historyWeeks} weekNumber={weekNumber} currentWeek={currentWeek} progressByWeek={historyCounts} themes={historyThemes} />
     <WeeklyPaceSelector currentHours={data.weeklyGoalHours} />
     {staff && obs && <details className="rounded-xl border border-stone-200 bg-white p-5"><summary>Service statistics</summary>
       <p>Requests: {obs.total_requests} · Average: {obs.avg_latency_ms} ms · Failures: {obs.failure_count}</p>

@@ -165,3 +165,128 @@ test('staff can play back another learner’s weekly recording from the teacher 
     await cleanup(data);
   }
 });
+
+/**
+ * Task 18b, bug 1: a checked first take is mirrored into
+ * `week_speaking_attempts.first_recording_path` by `finish_week_speaking_check`,
+ * as a `recording-<uuid>` key, not a legacy `take-<n>` key. My work used to
+ * list the take *and* the mirrored attempt, and the attempt entry built
+ * `/api/week/speaking/recording/<attempt>/first`, which the playback route
+ * rejects (it takes '1' or '2') — one duplicate card whose audio 404ed.
+ *
+ * Both learners here get exactly that shape: a real take, a real check through
+ * the RPC, and therefore a real mirror. The test then asserts one entry per
+ * recording, every listed link plays for its owner, and the other learner's
+ * link answers 403/404 rather than signing anything.
+ */
+async function checkedTakeFixture(admin, user, weekNumber) {
+  const attemptId = randomUUID();
+  const takeId = randomUUID();
+  const path = `${user.id}/week-speaking/${weekNumber}/${attemptId}/recording-${takeId}.webm`;
+  const created = await admin.from('week_speaking_attempts')
+    .insert({ id: attemptId, user_id: user.id, week_number: weekNumber, notes: [] })
+    .select('id').single();
+  if (created.error) throw created.error;
+  const reserved = await admin.rpc('reserve_week_speaking_take', {
+    p_user_id: user.id, p_week_number: weekNumber, p_take_id: takeId, p_kind: 'first', p_extension: 'webm',
+    p_notes: [], p_phrases: [], p_source_take_id: null,
+  });
+  if (reserved.error || reserved.data?.path !== path) throw reserved.error || new Error('Wrong reserved recording key');
+  const uploaded = await admin.storage.from('speaking-recordings')
+    .upload(path, new Blob(['checked take playback fixture'], { type: 'audio/webm' }), { contentType: 'audio/webm' });
+  if (uploaded.error) throw uploaded.error;
+  const finishedUpload = await admin.rpc('finish_week_speaking_upload', { p_user_id: user.id, p_take_id: takeId, p_success: true });
+  if (finishedUpload.error || finishedUpload.data !== true) throw finishedUpload.error || new Error('Could not finish recording fixture');
+  const checkId = randomUUID();
+  const reservedCheck = await admin.rpc('reserve_week_speaking_check', { p_user_id: user.id, p_take_id: takeId, p_check_id: checkId });
+  if (reservedCheck.error) throw reservedCheck.error;
+  const finishedCheck = await admin.rpc('finish_week_speaking_check', {
+    p_user_id: user.id, p_check_id: checkId, p_status: 'succeeded',
+    p_transcript: 'A checked first take', p_feedback: { summary: 'Clear answer.' },
+  });
+  if (finishedCheck.error || finishedCheck.data !== true) throw finishedCheck.error || new Error('Could not finish check fixture');
+  // The mirror the bug depended on must really be there, or this test proves
+  // nothing about duplicates.
+  const mirrored = await admin.from('week_speaking_attempts')
+    .select('first_recording_path, first_transcript').eq('id', attemptId).single();
+  if (mirrored.error) throw mirrored.error;
+  if (mirrored.data.first_recording_path !== path) throw new Error('Expected finish_week_speaking_check to mirror the take into the attempt');
+  return { attemptId, takeId, path };
+}
+
+test('My work lists a mirrored weekly take once and plays it only for its owner', async ({ page }) => {
+  test.skip(!canUseFixture, 'Isolated E2E Supabase admin credentials are unavailable.');
+  test.setTimeout(180_000);
+  const admin = createClient(url, key, { auth: { persistSession: false } });
+  let learner = null;
+  let other = null;
+  let ownerPage = null;
+  try {
+    learner = await acquireTestUser(admin, 'my-work-owner');
+    other = await acquireTestUser(admin, 'my-work-other');
+    const mine = await checkedTakeFixture(admin, learner, 1);
+    const theirs = await checkedTakeFixture(admin, other, 1);
+
+    ownerPage = await page.context().newPage();
+    await signInExistingLearner(ownerPage, learner);
+    const portfolio = await ownerPage.goto('/portfolio');
+    expect(portfolio?.status()).toBe(200);
+
+    const take = `/api/week/speaking/take/${mine.takeId}`;
+    // Exactly one entry for the checked take. The mirrored attempt row must not
+    // add a second card, and the rejected `/first|/second` form must never
+    // appear at all.
+    await expect(ownerPage.locator(`audio[src="${take}"]`)).toHaveCount(1);
+    const audioSources = await ownerPage.locator('audio[src]').evaluateAll((nodes) =>
+      nodes.map((node) => node.getAttribute('src')).filter((src) => Boolean(src)));
+    expect(audioSources.filter((src) => src === take)).toHaveLength(1);
+    expect(audioSources.filter((src) => src.includes(mine.attemptId))).toHaveLength(0);
+    for (const src of audioSources) {
+      expect(src, `My work must not link a rejected playback form: ${src}`).not.toMatch(/\/(first|second)$/);
+    }
+    expect(new Set(audioSources).size, `duplicate recording in My work: ${audioSources.join(', ')}`).toBe(audioSources.length);
+
+    // Plays for its owner: a private 60-second redirect, never a Storage URL in
+    // the page. Following the redirect is what an <audio> element does, so the
+    // audio really is served (200) rather than merely redirected.
+    const playback = await ownerPage.request.get(take, { maxRedirects: 0 });
+    expect(playback.status()).toBe(302);
+    expect(playback.headers().location).toMatch(/token=/);
+    expect(playback.headers()['cache-control']).toContain('no-store');
+    const audio = await ownerPage.request.get(playback.headers().location);
+    expect(audio.status(), 'the signed link must serve the recording').toBe(200);
+    expect(Number((audio.headers()['content-length'] ?? '0'))).toBeGreaterThan(0);
+
+    // Another learner's recording is not reachable from this session: the
+    // request answers 404 and leaks neither audio nor a signed link.
+    const foreign = await ownerPage.request.get(`/api/week/speaking/take/${theirs.takeId}`, { maxRedirects: 0 });
+    expect([403, 404]).toContain(foreign.status());
+    expect(foreign.headers().location ?? '').toBe('');
+    await expect(ownerPage.locator(`audio[src="/api/week/speaking/take/${theirs.takeId}"]`)).toHaveCount(0);
+    const html = await ownerPage.content();
+    expect(html).not.toContain(theirs.path);
+    expect(html).not.toContain('token=');
+
+    // The teacher's comment on that take still lands on the one card it belongs to.
+    const teacher = await acquireTestUser(admin, 'my-work-teacher');
+    try {
+      await admin.from('profiles').update({ role: 'teacher', full_name: 'My Work Teacher' }).eq('id', teacher.id);
+      const comment = await admin.from('teacher_feedback').insert({
+        owner_id: learner.id, take_id: mine.takeId, week_number: 1, kind: 'speaking',
+        comment: 'Your past tense is clear here.', teacher_id: teacher.id, teacher_name: 'My Work Teacher',
+      });
+      if (comment.error) throw comment.error;
+      await ownerPage.reload();
+      await expect(ownerPage.getByTestId('portfolio-speaking').getByTestId('portfolio-teacher-feedback'))
+        .toContainText('Your past tense is clear here.');
+      await expect(ownerPage.locator(`audio[src="${take}"]`)).toHaveCount(1);
+    } finally {
+      await releaseTestUser(admin, teacher.id);
+    }
+  } finally {
+    if (ownerPage) await ownerPage.close();
+    for (const user of [learner, other]) {
+      if (user) await releaseTestUser(admin, user.id);
+    }
+  }
+});

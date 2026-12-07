@@ -46,6 +46,10 @@ jobs:
       - run: node --test tests/unit/migration-compatibility-contract.test.mjs tests/unit/deletion-cors.test.mjs tests/unit/retryable-deletion-rollout.test.mjs
       - run: npm run validate:syllabus
       - run: node --test tests/unit/week-content-status.test.mjs
+      # Task 18b: the dashboard shows the current week plus every earlier week
+      # the learner has opened (never a week that has not opened yet), and
+      # `?week=` is honoured only backwards.
+      - run: node --test tests/unit/dashboard-weeks.test.mjs
       - run: npm run validate:details
       # Every vocabulary gap-fill item needs its own example sentence. The
       # check lists the week/item IDs so the author can write the missing ones.

@@ -1021,6 +1021,25 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
     await expect(page.locator(`audio[src="/api/week/speaking/take/${state.part2TakeId}"]`)).toHaveCount(1);
     await expect(page.locator(`audio[src="/api/speaking/part3/recording/${state.part3TurnIds[0]}"]`)).toHaveCount(1);
 
+    // Every recording in My work is listed once and plays for its owner. A
+    // mirrored week_speaking_attempts copy and the never-accepted
+    // /first|/second URLs used to add a duplicate card whose audio 404ed.
+    const myWorkAudio = await page.locator('audio[src]').evaluateAll((nodes) =>
+      nodes.map((node) => node.getAttribute('src')).filter((src) => Boolean(src)));
+    expect(myWorkAudio.length, 'My work should list the recordings made in this journey').toBeGreaterThan(0);
+    expect(new Set(myWorkAudio).size, `duplicate recording in My work: ${myWorkAudio.join(', ')}`).toBe(myWorkAudio.length);
+    for (const href of myWorkAudio) {
+      expect(href, `My work must not link the rejected /first|/second form: ${href}`).not.toMatch(/\/(first|second)$/);
+      expect(href, `unexpected recording source in My work: ${href}`).toMatch(/^\/api\/(week\/speaking\/take|week\/speaking\/recording|speaking\/part3\/recording|checkpoints\/recording)\//);
+    }
+    for (const href of myWorkAudio) {
+      const response = await page.request.get(href, { maxRedirects: 0 });
+      expect(response.status(), `${href} should play for its owner`).toBe(302);
+      const cacheControl = (response.headers()['cache-control'] ?? '').toLowerCase();
+      expect(cacheControl, `${href} must stay private, no-store`).toContain('private');
+      expect(cacheControl, `${href} must not be cacheable`).toContain('no-store');
+    }
+
     // 9. "Problem? Tell us" signed-in reports on Review, Labs & Portfolio (strip query string, record server time).
     for (const [pathWithQuery, expectedPath, message] of [
       ['/review?token=secret-review', '/review', 'Pilot issue from Review'],
@@ -1072,6 +1091,27 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
       await expect(freshPage.getByText(/^Week 2:/)).toBeVisible();
       await expect(freshPage.getByText('0 of 6 tasks done')).toBeVisible();
       await expect(freshPage.getByRole('link', { name: 'Start this week' })).toHaveAttribute('href', '/week/2');
+
+      // Week 1 is not hidden now that Week 2 is current: its finished progress
+      // stays on the dashboard and links to the week.
+      const openedWeeks = freshPage.getByTestId('dashboard-opened-weeks');
+      await expect(openedWeeks).toBeVisible();
+      await expect(openedWeeks.getByTestId('dashboard-week-1-progress')).toHaveText('6 of 6 ✓');
+      await expect(openedWeeks.getByTestId('dashboard-week-2-progress')).toHaveText('0 of 6');
+      // A week that has not opened yet is never offered.
+      await expect(freshPage.getByRole('link', { name: /^Week 3\b/ })).toHaveCount(0);
+
+      // The link works for a back-to-an-earlier-week visit, and ?week= is honoured.
+      await freshPage.goto('/dashboard?week=1');
+      await expect(freshPage.getByText(/^Week 1:/)).toBeVisible();
+      await expect(freshPage.getByText('6 of 6 tasks done')).toBeVisible();
+      await expect(freshPage.getByRole('link', { name: 'Continue Week 1' })).toHaveAttribute('href', '/week/1');
+      await openedWeeks.getByRole('link', { name: /Week 2/ }).click();
+      await expect(freshPage).toHaveURL(/\/dashboard$/);
+      await expect(freshPage.getByText(/^Week 2:/)).toBeVisible();
+      // Asking for a week that has not opened still lands on the current week.
+      await freshPage.goto('/dashboard?week=9');
+      await expect(freshPage.getByText(/^Week 2:/)).toBeVisible();
 
       // Week 1 still has all 6 ticks ✓, Fix your mistakes status, listening transcript, speaking & writing.
       await freshPage.goto('/week/1');
