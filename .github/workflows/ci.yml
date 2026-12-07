@@ -93,6 +93,10 @@ jobs:
       # 0100 guard: fail if any other migration changes the four functions
       # 0100 rewrites in full, so 0100 must be rebased on it first.
       - run: node --test tests/unit/part3-function-baseline.test.mjs
+      # 0101: teacher feedback on one piece of work — the comment limits, the
+      # target mapping, the "seen" badge comparison, the write route, and the
+      # E2E pool's owner_id reset for a table a teacher writes and a learner owns.
+      - run: node --test tests/unit/teacher-feedback.test.mjs tests/unit/teacher-feedback-route.test.mjs tests/unit/e2e-pool-reset-tables.test.mjs tests/unit/teacher-feedback-deletion-delta.test.mjs
       # Short speaking feedback, fixed sound rules, saved-check quotas and
       # privacy-safe deletion. Provider and Storage calls are faked here.
       - run: node --test tests/unit/speaking-feedback.test.mjs tests/unit/speaking-recorder.test.mjs tests/unit/week-speaking-server.test.mjs tests/unit/week-speaking-delete.test.mjs tests/unit/week-speaking-projection.test.mjs tests/unit/week-speaking-rollout.test.mjs tests/unit/database-load-boundaries.test.mjs tests/unit/delete-user-storage.test.mjs tests/unit/deletion-safety-sweep.test.mjs tests/unit/issue-deletion-generation.test.mjs tests/unit/recording-key.test.mjs tests/unit/deletion-epoch.test.mjs tests/unit/eval-cache-deletion.test.mjs tests/unit/teacher-deletion-generation.test.mjs
@@ -635,6 +639,10 @@ jobs:
           psql "$db" -v ON_ERROR_STOP=1 -f tests/database/labs-writing-0091.sql
           # 0100: Part 3 reservations, RLS, the rewritten fence/deletion functions and coverage.
           psql "$db" -v ON_ERROR_STOP=1 -f tests/database/speaking-part3-turns-0100.sql
+          # 0101: teacher feedback — one target, owner derived from the work,
+          # staff-only writes, learner-only reads, Review cards, the seen
+          # marker, deletion coverage.
+          psql "$db" -v ON_ERROR_STOP=1 -f tests/database/teacher-feedback-0101.sql
           # 0100 wrote four functions out in full: prove the live definitions
           # equal the pre-0100 ones plus exactly the marked Part 3 blocks.
           TEST_DATABASE_URL="$db" PART3_DELTA_FILE=/tmp/part3-pre-defs.json node tests/database/part3-function-delta.mjs verify
@@ -665,6 +673,11 @@ jobs:
           # and its own acceptance test must still pass afterwards.
           psql "$db" -v ON_ERROR_STOP=1 -q -f supabase-b1-b2/migrations/0100_speaking_part3_turns.sql
           psql "$db" -v ON_ERROR_STOP=1 -f tests/database/speaking-part3-turns-0100.sql
+          # 0101 is replay-safe too: re-applying it must be a no-op (the table,
+          # the profile column and the indexes are "if not exists"; the
+          # functions are replaced in full) and its acceptance test still pass.
+          psql "$db" -v ON_ERROR_STOP=1 -q -f supabase-b1-b2/migrations/0101_teacher_feedback.sql
+          psql "$db" -v ON_ERROR_STOP=1 -f tests/database/teacher-feedback-0101.sql
           TEST_DATABASE_URL="$db" PART3_DELTA_FILE=/tmp/part3-pre-defs.json node tests/database/part3-function-delta.mjs verify
           psql "$db" -v ON_ERROR_STOP=1 -f tests/database/delete-learning-data.sql
 

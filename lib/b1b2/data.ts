@@ -867,3 +867,257 @@ export async function loadTeacherRoster(): Promise<{
 
   return { signedIn: true, authorized: true, learners };
 }
+
+/* -------------------------------------------------------------------------- */
+/* Teacher feedback                                                           */
+/* -------------------------------------------------------------------------- */
+
+/** One piece of a learner's work as it appears in the teacher's review queue. */
+export type TeacherFeedbackQueueItem = {
+  /** `teacher_feedback` target, the same vocabulary the write route accepts. */
+  targetType: 'writing' | 'take' | 'attempt' | 'part3';
+  id: string;
+  learnerId: string;
+  learnerName: string;
+  /** 'writing' | 'speaking' — what the learner's badge groups by. */
+  kind: 'writing' | 'speaking';
+  weekNumber: number | null;
+  title: string;
+  /** The learner's own words, for the teacher to read before commenting. */
+  preview: string;
+  createdAt: string;
+  /** The AI's stored corrections, already shaped like CorrectionItemSchema. */
+  corrections: TeacherMistakeCandidate[];
+  reviewState: 'not_reviewed' | 'reviewed';
+  reviewedAt: string | null;
+  /** The newest teacher comment on this work, if any. */
+  feedback: { comment: string; teacherName: string; createdAt: string } | null;
+};
+
+export type TeacherMistakeCandidate = {
+  original: string;
+  corrected: string;
+  category: string;
+  explanation: string | null;
+};
+
+function firstCorrections(raw: unknown, limit = 3): TeacherMistakeCandidate[] {
+  if (!Array.isArray(raw)) return [];
+  const out: TeacherMistakeCandidate[] = [];
+  for (const item of raw) {
+    if (!item || typeof item !== 'object') continue;
+    const record = item as Record<string, unknown>;
+    const original = typeof record.original === 'string' ? record.original.trim() : '';
+    const corrected =
+      typeof record.corrected_sentence === 'string'
+        ? record.corrected_sentence.trim()
+        : typeof record.corrected === 'string'
+          ? record.corrected.trim()
+          : '';
+    if (!original || !corrected) continue;
+    out.push({
+      original: original.slice(0, 300),
+      corrected: corrected.slice(0, 400),
+      category: typeof record.error_category === 'string' ? record.error_category : 'other',
+      explanation: typeof record.explanation === 'string' && record.explanation.trim()
+        ? record.explanation.trim().slice(0, 500)
+        : null,
+    });
+    if (out.length >= limit) break;
+  }
+  return out;
+}
+
+function textOrNull(value: unknown): string | null {
+  return typeof value === 'string' && value.trim() ? value.trim() : null;
+}
+
+/**
+ * The teacher's review queue: every learner's writing and every speaking
+ * recording, newest first, with the comment already left on it (if any).
+ *
+ * Staff-only in the database, so this is called only from the console page
+ * after `loadTeacherRoster()` has established the role. It reads through the
+ * service-role client when the console has one, because a teacher is not the
+ * owner of any of this work; when the service key is absent the authenticated
+ * client's staff policies apply instead.
+ *
+ * Returns `supported: false` when `teacher_feedback` does not exist yet, which
+ * is the old-database half of the rolling deploy: the console then lists the
+ * work but explains that comments cannot be saved until the migration lands.
+ */
+export async function loadTeacherFeedbackQueue(
+  learners: TeacherRosterLearner[],
+): Promise<{ supported: boolean; items: TeacherFeedbackQueueItem[]; loadError: string | null }> {
+  if (learners.length === 0) return { supported: true, items: [], loadError: null };
+  const client = createAdminSupabase() ?? (await createServerSupabase());
+  if (!client) return { supported: true, items: [], loadError: null };
+
+  const names = new Map(learners.map((learner) => [learner.user_id, learner.full_name || learner.email || 'Learner']));
+  const ids = [...names.keys()];
+
+  // The comment table may not exist yet. A missing table is not an error here.
+  const feedbackRes = await client
+    .from('teacher_feedback')
+    .select('id,owner_id,writing_id,take_id,attempt_id,part3_turn_id,kind,week_number,comment,teacher_name,created_at')
+    .in('owner_id', ids)
+    .order('created_at', { ascending: false })
+    .limit(1000);
+  if (feedbackRes.error) {
+    const code = String(feedbackRes.error.code ?? '');
+    if (code === '42P01' || code === 'PGRST205' || /could not find the table/i.test(feedbackRes.error.message)) {
+      return { supported: false, items: [], loadError: null };
+    }
+    console.error('teacher feedback queue failed:', feedbackRes.error.message);
+    return { supported: true, items: [], loadError: feedbackRes.error.message };
+  }
+
+  const latestByTarget = new Map<string, { comment: string; teacherName: string; createdAt: string }>();
+  for (const row of feedbackRes.data ?? []) {
+    const key = row.writing_id
+      ? `writing:${row.writing_id}`
+      : row.take_id
+        ? `take:${row.take_id}`
+        : row.attempt_id
+          ? `attempt:${row.attempt_id}`
+          : row.part3_turn_id
+            ? `part3:${row.part3_turn_id}`
+            : '';
+    // Ordered newest first, so the first row seen for a target is the newest.
+    if (key && !latestByTarget.has(key)) {
+      latestByTarget.set(key, {
+        comment: String(row.comment ?? ''),
+        teacherName: String(row.teacher_name ?? 'your teacher'),
+        createdAt: String(row.created_at),
+      });
+    }
+  }
+
+  const [writingRes, takeRes, attemptRes, part3Res] = await Promise.all([
+    client
+      .from('writing_submissions')
+      .select('id,user_id,week_number,body,feedback,created_at,teacher_status,teacher_reviewed_at')
+      .in('user_id', ids)
+      .eq('status', 'evaluated')
+      .order('created_at', { ascending: false })
+      .limit(200),
+    client
+      .from('week_speaking_takes')
+      .select('id,user_id,week_number,kind,sequence,transcript,feedback,created_at')
+      .in('user_id', ids)
+      .in('status', ['ready', 'checking', 'checked'])
+      .order('created_at', { ascending: false })
+      .limit(200),
+    client
+      .from('speaking_attempts')
+      .select('id,user_id,week_number,source,transcript,feedback,created_at,teacher_status,teacher_reviewed_at')
+      .in('user_id', ids)
+      .order('created_at', { ascending: false })
+      .limit(200),
+    client
+      .from('speaking_part3_turns')
+      .select('id,user_id,week_number,turn_index,transcript,reply,status,created_at')
+      .in('user_id', ids)
+      .eq('status', 'ready')
+      .order('created_at', { ascending: false })
+      .limit(200),
+  ]);
+
+  for (const result of [writingRes, takeRes, attemptRes, part3Res]) {
+    if (result.error) console.error('teacher feedback queue source failed:', result.error.message);
+  }
+
+  const items: TeacherFeedbackQueueItem[] = [];
+  const push = (item: Omit<TeacherFeedbackQueueItem, 'reviewState' | 'reviewedAt' | 'feedback' | 'learnerName'> & {
+    reviewedAt?: string | null;
+  }) => {
+    const feedback = latestByTarget.get(`${item.targetType}:${item.id}`) ?? null;
+    items.push({
+      ...item,
+      learnerName: names.get(item.learnerId) ?? 'Learner',
+      reviewState: feedback || item.reviewedAt ? 'reviewed' : 'not_reviewed',
+      reviewedAt: item.reviewedAt ?? feedback?.createdAt ?? null,
+      feedback,
+    });
+  };
+
+  for (const row of writingRes.data ?? []) {
+    const record = row as Record<string, unknown>;
+    const feedback = (record.feedback && typeof record.feedback === 'object' ? record.feedback : {}) as Record<string, unknown>;
+    const reviewer = record.teacher_status === 'pending' ? null : textOrNull(record.teacher_reviewed_at);
+    push({
+      targetType: 'writing',
+      id: String(record.id),
+      learnerId: String(record.user_id),
+      kind: 'writing',
+      weekNumber: typeof record.week_number === 'number' ? record.week_number : null,
+      title: typeof record.week_number === 'number' ? `Week ${record.week_number} writing` : 'Practice writing',
+      preview: typeof record.body === 'string' ? record.body.slice(0, 600) : '',
+      createdAt: String(record.created_at),
+      corrections: firstCorrections(feedback.corrections),
+      reviewedAt: reviewer,
+    });
+  }
+
+  for (const row of takeRes.data ?? []) {
+    const record = row as Record<string, unknown>;
+    const feedback = (record.feedback && typeof record.feedback === 'object' ? record.feedback : {}) as Record<string, unknown>;
+    const reviewedAt = textOrNull(feedback.teacherReviewedAt);
+    push({
+      targetType: 'take',
+      id: String(record.id),
+      learnerId: String(record.user_id),
+      kind: 'speaking',
+      weekNumber: typeof record.week_number === 'number' ? record.week_number : null,
+      title: `Week ${record.week_number} speaking · ${String(record.kind ?? 'take')} ${Number(record.sequence) || 1}`,
+      preview: typeof record.transcript === 'string' ? record.transcript.slice(0, 600) : '',
+      createdAt: String(record.created_at),
+      // A take's AI feedback has an improved response, not per-sentence
+      // corrections, so there is nothing to tick as a Review card from it.
+      corrections: [],
+      reviewedAt,
+    });
+  }
+
+  for (const row of attemptRes.data ?? []) {
+    const record = row as Record<string, unknown>;
+    const feedback = (record.feedback && typeof record.feedback === 'object' ? record.feedback : {}) as Record<string, unknown>;
+    const source = textOrNull(record.source);
+    push({
+      targetType: 'attempt',
+      id: String(record.id),
+      learnerId: String(record.user_id),
+      kind: 'speaking',
+      weekNumber: typeof record.week_number === 'number' ? record.week_number : null,
+      title:
+        typeof record.week_number === 'number'
+          ? `Week ${record.week_number} speaking`
+          : source === 'labs'
+            ? 'Practice speaking'
+            : 'Speaking',
+      preview: typeof record.transcript === 'string' ? record.transcript.slice(0, 600) : '',
+      createdAt: String(record.created_at),
+      corrections: firstCorrections(feedback.corrections),
+      reviewedAt: record.teacher_status === 'pending' ? null : textOrNull(record.teacher_reviewed_at),
+    });
+  }
+
+  for (const row of part3Res.data ?? []) {
+    const record = row as Record<string, unknown>;
+    push({
+      targetType: 'part3',
+      id: String(record.id),
+      learnerId: String(record.user_id),
+      kind: 'speaking',
+      weekNumber: typeof record.week_number === 'number' ? record.week_number : null,
+      title: `Week ${record.week_number} · Part 3 turn ${Number(record.turn_index) || 1}`,
+      preview: typeof record.transcript === 'string' ? record.transcript.slice(0, 600) : '',
+      createdAt: String(record.created_at),
+      corrections: [],
+      reviewedAt: null,
+    });
+  }
+
+  items.sort((a, b) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0));
+  return { supported: true, items: items.slice(0, 300), loadError: null };
+}

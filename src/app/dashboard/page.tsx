@@ -8,6 +8,8 @@ import { currentLearnerWeek } from '@/lib/curriculum/current-week';
 import { canViewWeek, clampToLearnerVisibleWeek, isStaffRole } from '@/lib/curriculum/week-content-status';
 import { learnerWeekFromParam, loadSyllabusContent } from '@/lib/curriculum/syllabus';
 import { loadWeekProgress } from '@/lib/curriculum/week-progress';
+import { loadUnseenTeacherFeedbackCount } from '@/lib/curriculum/teacher-feedback';
+import { createServerSupabase } from '@/utils/supabase/server';
 
 import { ensureWeeklyPracticeSummary } from '@/lib/curriculum/week-practice-auto-finish';
 
@@ -31,8 +33,14 @@ export default async function DashboardPage({ searchParams }: DashboardProps) {
   const weekNumber = canViewWeek(summary.role, requestedWeek) ? requestedWeek : clampToLearnerVisibleWeek(requestedWeek);
   const syllabus = await loadSyllabusContent(weekNumber);
   if (data.userId) await ensureWeeklyPracticeSummary(weekNumber);
-  const [review, weekProgress, participleSecurity] = await Promise.all([
+  const [review, weekProgress, participleSecurity, unseenFeedback] = await Promise.all([
     loadReviewQueue(), loadWeekProgress(data.userId, weekNumber), loadParticipleSecurity(),
+    // New teacher feedback since the learner last looked at any of it. One
+    // marker on their profile, so this is a comparison and not a read flag.
+    (async () => {
+      if (!data.userId) return 0;
+      return loadUnseenTeacherFeedbackCount(await createServerSupabase(), data.userId);
+    })(),
   ]);
   const week = syllabus.weeks.find((item) => item.number === weekNumber);
   const obs = staff ? await loadObservabilitySummary(7) : null;
@@ -62,6 +70,22 @@ export default async function DashboardPage({ searchParams }: DashboardProps) {
       <p className="mt-1 text-sm font-semibold" data-testid="dashboard-verb-forms">{participleSecurity}</p>
       <Link href="/review" className="mt-3 inline-block font-semibold text-indigo-700">Practise your mistakes →</Link>
     </section>
+    {unseenFeedback > 0 && (
+      <section
+        className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-300 bg-amber-50 p-5"
+        data-testid="teacher-feedback-badge"
+      >
+        <p className="text-sm font-semibold text-amber-950">
+          <span className="mr-2 inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-amber-500 px-1.5 text-xs font-bold text-white">
+            {unseenFeedback}
+          </span>
+          New teacher feedback {unseenFeedback === 1 ? 'is' : 'are'} waiting on your work.
+        </p>
+        <Link href="/portfolio" className="text-sm font-semibold text-indigo-800 underline">
+          Read it →
+        </Link>
+      </section>
+    )}
     <section className="rounded-2xl border border-stone-200 bg-white p-6">
       <h2 className="font-serif text-2xl font-semibold">Your progress</h2>
       <WeekProgressList week={weekNumber} progress={weekProgress} />

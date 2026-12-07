@@ -24,9 +24,14 @@ const FUNCTIONS = [
 const BASELINE = {
   guard_pending_data_deletion_storage: ['0081', '0100'],
   list_late_deletion_files: ['0081', '0100'],
+  // 0101 is 0100's definition plus two marked ">>> 0101 teacher feedback"
+  // blocks (one direct delete, one on the per-recording path). That is allowed
+  // only because it is additive: tests/unit/teacher-feedback-deletion-delta
+  // proves the surviving token stream is 0100's, so 0100's copies stay valid
+  // and nothing 0100 wrote is silently replaced.
   delete_my_learning_data: [
     '0011', '0013', '0023', '0024', '0030', '0031', '0032', '0035', '0040',
-    '0041', '0042', '0043', '0044', '0049', '0059', '0060', '0080', '0081', '0090', '0100',
+    '0041', '0042', '0043', '0044', '0049', '0059', '0060', '0080', '0081', '0090', '0100', '0101',
   ],
   cleanup_expired_retention_data: ['0012', '0013', '0024', '0090', '0100'],
 };
@@ -69,11 +74,30 @@ test('no migration other than the pinned baseline modifies the four functions 01
   }
 });
 
-test('0100 is the only migration at or above its number that rewrites those functions', () => {
-  // Anything numbered after 0100 would replay after it and silently replace
-  // 0100's definitions (or patch a body 0100 rewrote). There is none today.
+// The only migration after 0100 allowed to touch these functions, and only
+// through additive marked blocks proven by its own delta test.
+const ADDITIVE_AFTER_0100 = { delete_my_learning_data: ['0101'] };
+
+test('only an approved, provably additive migration at or above 0100 rewrites those functions', () => {
+  // Anything else numbered after 0100 would replay after it and silently
+  // replace 0100's definitions (or patch a body 0100 rewrote).
   for (const fn of FUNCTIONS) {
-    const late = modifyingMigrations(fn).filter((n) => n > '0100');
+    const allowed = ADDITIVE_AFTER_0100[fn] ?? [];
+    const late = modifyingMigrations(fn).filter((n) => n > '0100' && !allowed.includes(n));
     assert.deepEqual(late, [], `migrations ${late.join(', ')} land after 0100 and touch ${fn}`);
+  }
+});
+
+test('0101 keeps 0100\'s definitions of the three functions it does not need to change', () => {
+  // 0101 only ever redefines delete_my_learning_data (and the coverage RPC).
+  // If it starts rewriting the Storage fence, the late-file lister or the
+  // retention cron, that must be a deliberate change with its own delta proof.
+  const source = readFileSync(MIGRATIONS + '0101_teacher_feedback.sql', 'utf8');
+  for (const fn of FUNCTIONS.filter((name) => name !== 'delete_my_learning_data')) {
+    assert.doesNotMatch(
+      source,
+      new RegExp(`create (or replace )?function public\\.${fn}\\(`),
+      `0101 rewrites ${fn} without a delta proof`,
+    );
   }
 });
