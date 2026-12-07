@@ -24,15 +24,20 @@ writeFileSync(
   join(dir, 'schema-compat.mjs'),
   readFileSync(new URL('../../lib/b1b2/schema-compat.mjs', import.meta.url), 'utf8'),
 );
+writeFileSync(
+  join(dir, 'speaking-part3.mjs'),
+  readFileSync(new URL('../../lib/b1b2/speaking-part3.mjs', import.meta.url), 'utf8'),
+);
 
 // The module under test is `server-only` TypeScript. Compile it with the real
 // TypeScript compiler (the project's own dev dependency) after swapping the
-// server-only marker and the path alias, so the test exercises the shipped
+// server-only marker and the path aliases, so the test exercises the shipped
 // source rather than a hand-written copy of it.
 const written = ts.transpileModule(
   readFileSync(new URL('../../lib/curriculum/work-storage.ts', import.meta.url), 'utf8')
     .replace("import 'server-only';", '')
-    .replace("from '@/lib/b1b2/schema-compat.mjs'", "from './schema-compat.mjs'"),
+    .replace("from '@/lib/b1b2/schema-compat.mjs'", "from './schema-compat.mjs'")
+    .replace("from '@/lib/b1b2/speaking-part3.mjs'", "from './speaking-part3.mjs'"),
   { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022, verbatimModuleSyntax: false } },
   );
 writeFileSync(join(dir, 'work-storage.mjs'), written.outputText);
@@ -198,6 +203,31 @@ test('recordings come from weekly takes, legacy attempts and Labs, as private ap
   assert.equal(rows[0].createdAt >= rows[rows.length - 1].createdAt, true, 'newest first');
   for (const url of urls.filter(Boolean)) {
     assert.match(url, /^\/api\//, 'only app routes leave this module, never a raw Storage key');
+  }
+});
+
+test('spoken Part 3 turns project to their own playback route, never a Storage key', async () => {
+  const client = fakeClient({
+    tables: {
+      speaking_part3_turns: [
+        { id: 'f0000000-0000-8000-8000-00000000000a', user_id: USER, week_number: 7, turn_index: 1,
+          recording_path: `${USER}/part3/7/f0000000-0000-8000-8000-00000000000a.webm`, transcript: 'option two', status: 'ready', created_at: '2026-12-05T09:00:00Z' },
+        { id: 'f0000000-0000-8000-8000-00000000000b', user_id: USER, week_number: 7, turn_index: 2,
+          recording_path: `${USER}/part3/7/f0000000-0000-8000-8000-00000000000b.webm`, transcript: 'option three', status: 'uploading', created_at: '2026-12-05T09:05:00Z' },
+        { id: 'f0000000-0000-8000-8000-00000000000c', user_id: USER, week_number: 7, turn_index: 3,
+          recording_path: `someone-else/part3/7/f0000000-0000-8000-8000-00000000000c.webm`, transcript: 'x', status: 'ready', created_at: '2026-12-05T09:10:00Z' },
+      ],
+    },
+  });
+  const rows = await storage.loadRecordings(client, USER, { weekNumber: 7 });
+  const part3 = rows.filter((row) => row.kind === 'part3');
+  assert.equal(part3.length, 1, 'only the ready, own, canonical turn counts');
+  assert.equal(part3[0].recordingUrl, '/api/speaking/part3/recording/f0000000-0000-8000-8000-00000000000a');
+  assert.equal(part3[0].weekNumber, 7);
+  assert.equal(part3[0].source, 'labs');
+  assert.equal(part3[0].transcript, 'option two');
+  for (const row of rows) {
+    assert.doesNotMatch(row.recordingUrl, /part3\/7\//, 'no raw Storage key leaves the module');
   }
 });
 

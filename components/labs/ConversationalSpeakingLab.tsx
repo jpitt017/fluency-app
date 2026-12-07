@@ -1,13 +1,20 @@
 'use client';
 
 import { useState } from 'react';
-import SpeakingFeedbackDetails from '@/components/b1b2/SpeakingFeedbackDetails';
+import SpeakingFeedbackDetails, { RecordButton } from '@/components/b1b2/SpeakingFeedbackDetails';
+import SpeakingRecording from '@/components/b1b2/SpeakingRecording';
+import { playAudioOrSpeak } from '@/lib/b1b2/speech';
+import { DELETION_EPOCH_HEADER } from '@/lib/b1b2/deletion-epoch.mjs';
+import { PART3_MAX_TURNS_PER_WEEK } from '@/lib/b1b2/speaking-part3.mjs';
 import type { DiscussAndDecidePart } from '@/lib/curriculum/details';
 import type { ShortSpeakingFeedback } from '@/lib/b1b2/speaking-feedback.mjs';
 
 interface Message {
   role: 'user' | 'assistant';
   content: string;
+  /** Set on the learner's recorded turns: the saved, server-authorised playback route. */
+  turnId?: string;
+  href?: string;
 }
 
 interface ConversationalSpeakingLabProps {
@@ -17,11 +24,27 @@ interface ConversationalSpeakingLabProps {
   discussAndDecide?: DiscussAndDecidePart | null;
 }
 
+interface TurnResponse {
+  turnId?: string;
+  turnIndex?: number;
+  href?: string;
+  transcript?: string;
+  reply?: string;
+  turnsRemaining?: number;
+  error?: string;
+}
+
 interface DiscussEvalResponse extends ShortSpeakingFeedback {
   attemptId?: string | null;
   error?: string;
 }
 
+/**
+ * The spoken "Discuss and decide" part: the partner opens, the learner answers
+ * out loud turn by turn (each answer is saved to their account, transcribed and
+ * answered), and finishing the discussion gets the full speaking feedback. The
+ * typed chat is gone on purpose — Part 3 is a speaking task.
+ */
 export default function ConversationalSpeakingLab({
   sessionTitle,
   keyLanguage = [],
@@ -33,63 +56,58 @@ export default function ConversationalSpeakingLab({
     "Good to meet you! Let's talk through the options together and agree on the best choice. Which one would you start with?";
 
   const [messages, setMessages] = useState<Message[]>([
-    {
-      role: 'assistant',
-      content: initialGreeting,
-    },
+    { role: 'assistant', content: initialGreeting },
   ]);
-  const [input, setInput] = useState('');
-  const [loading, setLoading] = useState(false);
+  const [sending, setSending] = useState(false);
   const [evaluating, setEvaluating] = useState(false);
   const [evalResult, setEvalResult] = useState<DiscussEvalResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const userTurns = messages.filter((m) => m.role === 'user');
+  const turnsRemaining = Math.max(0, PART3_MAX_TURNS_PER_WEEK - userTurns.length);
 
-  async function handleSend(e: React.FormEvent) {
-    e.preventDefault();
-    if (!input.trim() || loading) return;
-
-    const userMessage: Message = { role: 'user', content: input };
-    const updatedMessages = [...messages, userMessage];
-    setMessages(updatedMessages);
-    setInput('');
-    setLoading(true);
+  async function handleTurn(blob: Blob, generation: string) {
+    if (sending || userTurns.length >= PART3_MAX_TURNS_PER_WEEK) return;
+    setSending(true);
     setError(null);
-
     try {
-      const res = await fetch('/api/speaking/chat', {
+      const form = new FormData();
+      form.set('audio', blob, 'part3-turn.webm');
+      if (weekNumber) form.set('weekNumber', String(weekNumber));
+      form.set('messages', JSON.stringify(messages.map(({ role, content }) => ({ role, content }))));
+      if (discussAndDecide) {
+        form.set('discuss', JSON.stringify({
+          topic: discussAndDecide.topic,
+          options: discussAndDecide.options,
+          decisionTask: discussAndDecide.decisionTask,
+        }));
+      } else if (sessionTitle) {
+        form.set('scenario', sessionTitle);
+      }
+      form.set('targetPhrase', keyLanguage.join(', '));
+      const res = await fetch('/api/speaking/part3/turn', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          messages: updatedMessages,
-          weekNumber,
-          discussAndDecide: discussAndDecide
-            ? {
-                topic: discussAndDecide.topic,
-                options: discussAndDecide.options,
-                decisionTask: discussAndDecide.decisionTask,
-              }
-            : undefined,
-          context: { sessionTitle, keyLanguage },
-        }),
+        headers: { [DELETION_EPOCH_HEADER]: generation },
+        body: form,
       });
-
-      const data = (await res.json().catch(() => null)) as { reply?: string; error?: string } | null;
-      if (!res.ok || !data) {
-        console.error('[role-play] chat request failed:', data?.error ?? res.status);
+      const data = (await res.json().catch(() => null)) as TurnResponse | null;
+      if (!res.ok || !data || typeof data.transcript !== 'string') {
+        console.error('[part3] turn failed:', data?.error ?? res.status);
         setError(data?.error || 'Something went wrong. Please try again, or message your teacher.');
         return;
       }
-
-      setMessages([...updatedMessages, { role: 'assistant', content: data.reply || '' }]);
+      const next: Message[] = [
+        ...messages,
+        { role: 'user', content: data.transcript, turnId: data.turnId, href: data.href },
+        { role: 'assistant', content: data.reply || '' },
+      ];
+      setMessages(next);
+      if (data.reply) void playAudioOrSpeak(null, data.reply);
     } catch (err: unknown) {
-      console.error('[role-play] chat request failed:', err);
+      console.error('[part3] turn failed:', err);
       setError('Something went wrong. Please try again, or message your teacher.');
     } finally {
-      setLoading(false);
+      setSending(false);
     }
   }
 
@@ -117,13 +135,13 @@ export default function ConversationalSpeakingLab({
       });
       const data = (await res.json().catch(() => null)) as DiscussEvalResponse | null;
       if (!res.ok || !data) {
-        console.error('[role-play] evaluation failed:', data?.error ?? res.status);
+        console.error('[part3] evaluation failed:', data?.error ?? res.status);
         setError(data?.error || 'We could not check your work. Please try again.');
         return;
       }
       setEvalResult(data);
     } catch (err: unknown) {
-      console.error('[role-play] evaluation failed:', err);
+      console.error('[part3] evaluation failed:', err);
       setError('We could not check your work. Please try again.');
     } finally {
       setEvaluating(false);
@@ -139,8 +157,8 @@ export default function ConversationalSpeakingLab({
           </h2>
           <p className="mt-0.5 text-xs text-stone-500">
             {discussAndDecide
-              ? 'Talk about the five options with your AI partner, react to their ideas, and agree on a choice together (~3 minutes).'
-              : 'Have a conversation with the AI coach. It asks you questions, and you answer.'}
+              ? 'Talk about the five options with your AI partner, react to their ideas, and agree on a choice together (~3 minutes). Speak your answers out loud.'
+              : 'Have a spoken conversation with the AI coach. It asks you questions, and you answer out loud.'}
           </p>
         </div>
         {keyLanguage.length > 0 && (
@@ -189,14 +207,28 @@ export default function ConversationalSpeakingLab({
               <p className="mb-1 text-[10px] font-bold uppercase tracking-wider opacity-75">
                 {msg.role === 'user' ? 'You' : 'Partner'}
               </p>
-              {msg.content}
+              <p>{msg.content}</p>
+              {msg.role === 'user' && msg.href && (
+                <div className="mt-2 rounded-lg bg-indigo-800/60 p-1.5">
+                  <SpeakingRecording recordingUrl={msg.href} label={`Your recorded answer ${i > 0 ? `(${userTurns.indexOf(msg) + 1})` : ''}`} />
+                </div>
+              )}
+              {msg.role === 'assistant' && (
+                <button
+                  type="button"
+                  onClick={() => void playAudioOrSpeak(null, msg.content)}
+                  className="mt-1.5 rounded-lg border border-stone-200 bg-stone-50 px-2 py-1 text-[11px] font-semibold text-stone-600 hover:bg-stone-100"
+                >
+                  Listen again
+                </button>
+              )}
             </div>
           </div>
         ))}
-        {loading && (
+        {sending && (
           <div className="flex justify-start">
             <div className="animate-pulse rounded-xl border border-stone-200 bg-white p-3 text-xs text-stone-500">
-              Partner is replying…
+              Partner is listening and replying…
             </div>
           </div>
         )}
@@ -208,32 +240,28 @@ export default function ConversationalSpeakingLab({
         </p>
       )}
 
-      <form onSubmit={handleSend} className="flex flex-wrap gap-2">
-        <input
-          type="text"
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          placeholder="Type your response in English…"
-          className="min-w-[200px] flex-1 rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-sm text-stone-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100"
+      <div className="flex flex-wrap items-center gap-2">
+        <RecordButton
+          label={sending ? 'Saving your answer…' : userTurns.length === 0 ? 'Record your first answer' : 'Record your next answer'}
+          disabled={sending || evaluating || turnsRemaining <= 0}
+          onRecorded={(blob, generation) => void handleTurn(blob, generation)}
         />
-        <button
-          type="submit"
-          disabled={loading || !input.trim()}
-          className="rounded-xl bg-indigo-700 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-800 disabled:opacity-50"
-        >
-          Send
-        </button>
+        <span className="text-xs text-stone-500">
+          {turnsRemaining > 0
+            ? `${userTurns.length}/${PART3_MAX_TURNS_PER_WEEK} answers recorded — speak, then stop to send.`
+            : 'Discussion limit reached for this week — finish and get feedback.'}
+        </span>
         {userTurns.length > 0 && (
           <button
             type="button"
-            disabled={evaluating || loading}
+            disabled={evaluating || sending}
             onClick={() => void handleEvaluateDiscussion()}
-            className="rounded-xl border border-indigo-300 bg-white px-4 py-2.5 text-sm font-semibold text-indigo-900 hover:bg-indigo-50 disabled:opacity-50"
+            className="ml-auto rounded-xl border border-indigo-300 bg-white px-4 py-2.5 text-sm font-semibold text-indigo-900 hover:bg-indigo-50 disabled:opacity-50"
           >
             {evaluating ? 'Checking…' : 'Finish and get feedback'}
           </button>
         )}
-      </form>
+      </div>
 
       {evalResult && (
         <div className="rounded-xl border border-stone-200 bg-stone-50 p-4">

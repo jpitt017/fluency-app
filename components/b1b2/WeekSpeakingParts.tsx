@@ -44,7 +44,7 @@ export function OptionalPart1Questions({
   );
 }
 
-export function OptionalPart3And4({
+export function SpeakingPart3And4({
   week,
   parts,
   usefulPhrases = [],
@@ -57,18 +57,23 @@ export function OptionalPart3And4({
 
   return (
     <div className="space-y-3">
-      <details className="rounded-xl border border-stone-200 bg-stone-50/70 p-4">
-        <summary className="cursor-pointer text-sm font-semibold text-stone-900">
-          Part 3 · Discuss and decide · about 3 minutes (optional)
-        </summary>
-        <div className="mt-3 border-t border-stone-200/80 pt-3">
+      {/* Part 3 is a required part of the speaking task: spoken, not typed, and
+          not hidden behind an optional disclosure. */}
+      <section
+        aria-label="Part 3 discuss and decide"
+        className="rounded-xl border border-indigo-200 bg-indigo-50/40 p-4"
+      >
+        <h3 className="text-sm font-semibold text-stone-900">
+          Part 3 · Discuss and decide · about 3 minutes (required)
+        </h3>
+        <div className="mt-3 border-t border-indigo-100 pt-3">
           <ConversationalSpeakingLab
             weekNumber={week}
             discussAndDecide={parts.discussAndDecide}
             keyLanguage={usefulPhrases.slice(0, 4)}
           />
         </div>
-      </details>
+      </section>
 
       {parts.followUpQuestions.length > 0 && (
         <details className="rounded-xl border border-stone-200 bg-stone-50/70 p-4">

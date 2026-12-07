@@ -5,7 +5,7 @@ declare
   u uuid := gen_random_uuid(); other_user uuid := gen_random_uuid(); c uuid; m uuid; l uuid; p uuid; sp uuid; wr uuid;
   d uuid; v uuid; vc uuid; cp uuid; b uuid; n bigint; t record; result jsonb;
   week_take uuid := gen_random_uuid(); week_check uuid := gen_random_uuid();
-  deletion_lock uuid := gen_random_uuid(); week_path text;
+  deletion_lock uuid := gen_random_uuid(); week_path text; part3_turn uuid; part3_path text;
 begin
   insert into auth.users(id, email, raw_user_meta_data, raw_app_meta_data, aud, role)
     values (u, 'deletion-isolated@example.test', '{}', '{}', 'authenticated', 'authenticated'),
@@ -98,12 +98,25 @@ begin
     execute 'insert into public.writing_drafts(user_id,week_number,source,text) values ($1,NULL,'''',''free draft'')' using u;
     execute 'insert into public.writing_drafts(user_id,week_number,source,text) values ($1,4,''week'',''another learner keeps this'')' using other_user;
   end if;
+  -- 0100: a spoken Part 3 turn belongs to the account like any other row; its
+  -- recording object must be handed to the deletion worker with the row gone.
+  if to_regclass('public.speaking_part3_turns') is not null then
+    part3_turn := gen_random_uuid();
+    execute 'insert into public.speaking_part3_turns(id,user_id,week_number,turn_index,recording_path,extension) values ($1,$2,6,1,$3,''webm'')'
+      using part3_turn, u, u::text || '/part3/6/' || part3_turn::text || '.webm';
+    if not (public.finish_speaking_part3_upload(u, part3_turn, true, 'Option two.', 'Why?')) then
+      raise exception 'Part 3 fixture could not be finalised';
+    end if;
+  end if;
   -- Fail if schema gains a learner-owned table for which this test has no fixture.
   for t in select c.table_name from information_schema.columns c join information_schema.tables tb using (table_schema,table_name)
     where c.table_schema='public' and c.column_name='user_id' and tb.table_type='BASE TABLE' loop
     execute format('select count(*) from public.%I where user_id=$1',t.table_name) into n using u;
     if n < 1 then raise exception 'Missing test fixture for %',t.table_name; end if;
   end loop;
+  if to_regclass('public.speaking_part3_turns') is not null then
+    select recording_path into part3_path from public.speaking_part3_turns where id = part3_turn;
+  end if;
   perform set_config('request.jwt.claim.sub',u::text,true);
   if to_regclass('public.week_speaking_takes') is not null then
     result := public.finish_week_speaking_deletion(u, deletion_lock);
@@ -116,6 +129,10 @@ begin
     not (result->'audio_paths' ? (u::text||'/week-speaking/1/first.wav'))
     or not (result->'audio_paths' ? (u::text||'/week-speaking/1/second.wav'))
   ) then raise exception 'Week speaking recordings missing from deletion result %',result; end if;
+  if to_regclass('public.speaking_part3_turns') is not null
+     and (part3_path is null or not (result->'audio_paths' ? part3_path)) then
+    raise exception 'Part 3 recording missing from deletion result %', result;
+  end if;
   for t in select c.table_name from information_schema.columns c join information_schema.tables tb using (table_schema,table_name)
     where c.table_schema='public' and c.column_name='user_id' and tb.table_type='BASE TABLE' loop
     execute format('select count(*) from public.%I where user_id=$1',t.table_name) into n using u;
