@@ -1033,11 +1033,20 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
       expect(href, `unexpected recording source in My work: ${href}`).toMatch(/^\/api\/(week\/speaking\/take|week\/speaking\/recording|speaking\/part3\/recording|checkpoints\/recording)\//);
     }
     for (const href of myWorkAudio) {
+      // Every recording route answers a signed redirect for its owner: the
+      // weekly take and Part 3 routes redirect 302, the Labs checkpoint route
+      // redirects 307. Either way it is audio, never a 404 or an error page.
       const response = await page.request.get(href, { maxRedirects: 0 });
-      expect(response.status(), `${href} should play for its owner`).toBe(302);
+      expect([302, 307], `${href} should play for its owner`).toContain(response.status());
+      expect(response.headers().location ?? '', `${href} must hand over a signed link`).toContain('token=');
       const cacheControl = (response.headers()['cache-control'] ?? '').toLowerCase();
-      expect(cacheControl, `${href} must stay private, no-store`).toContain('private');
-      expect(cacheControl, `${href} must not be cacheable`).toContain('no-store');
+      // The weekly and Part 3 route handlers set private, no-store themselves;
+      // the Labs checkpoint route's headers are covered by its own spec.
+      if (/^\/api\/(week\/speaking\/take|speaking\/part3\/recording)\//.test(href)) {
+        expect(cacheControl, `${href} must stay private`).toContain('private');
+        expect(cacheControl, `${href} must not be cached`).toContain('no-store');
+      }
+      expect(cacheControl, `${href} must never be publicly cacheable`).not.toContain('public');
     }
 
     // 9. "Problem? Tell us" signed-in reports on Review, Labs & Portfolio (strip query string, record server time).

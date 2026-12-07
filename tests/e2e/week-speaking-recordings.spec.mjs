@@ -180,18 +180,17 @@ test('staff can play back another learner’s weekly recording from the teacher 
  * link answers 403/404 rather than signing anything.
  */
 async function checkedTakeFixture(admin, user, weekNumber) {
-  const attemptId = randomUUID();
   const takeId = randomUUID();
-  const path = `${user.id}/week-speaking/${weekNumber}/${attemptId}/recording-${takeId}.webm`;
-  const created = await admin.from('week_speaking_attempts')
-    .insert({ id: attemptId, user_id: user.id, week_number: weekNumber, notes: [] })
-    .select('id').single();
-  if (created.error) throw created.error;
+  // The reserve RPC owns the attempt row and returns the exact key it minted,
+  // so the fixture is the real flow rather than a hand-built one.
   const reserved = await admin.rpc('reserve_week_speaking_take', {
     p_user_id: user.id, p_week_number: weekNumber, p_take_id: takeId, p_kind: 'first', p_extension: 'webm',
     p_notes: [], p_phrases: [], p_source_take_id: null,
   });
-  if (reserved.error || reserved.data?.path !== path) throw reserved.error || new Error('Wrong reserved recording key');
+  if (reserved.error) throw reserved.error;
+  const attemptId = reserved.data?.attemptId;
+  const path = reserved.data?.path;
+  if (typeof attemptId !== 'string' || typeof path !== 'string') throw new Error('The reserve RPC did not return an attempt and key');
   const uploaded = await admin.storage.from('speaking-recordings')
     .upload(path, new Blob(['checked take playback fixture'], { type: 'audio/webm' }), { contentType: 'audio/webm' });
   if (uploaded.error) throw uploaded.error;
