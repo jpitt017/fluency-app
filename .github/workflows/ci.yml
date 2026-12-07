@@ -85,6 +85,12 @@ jobs:
       # Private weekly recording keys, 60-second server links, learner/teacher
       # playback views, deletion replay and the 0062 print-only rollout helper.
       - run: node --test tests/unit/week-speaking-recordings.test.mjs
+      # 0100: spoken Part 3 turns — reserved keys, the turn route, and the
+      # per-week discuss-and-decide generator shared with the chat prompt.
+      - run: node --test tests/unit/speaking-part3.test.mjs tests/unit/part3-turn-route.test.mjs
+      # 0100 guard: fail if any other migration changes the four functions
+      # 0100 rewrites in full, so 0100 must be rebased on it first.
+      - run: node --test tests/unit/part3-function-baseline.test.mjs
       # Short speaking feedback, fixed sound rules, saved-check quotas and
       # privacy-safe deletion. Provider and Storage calls are faked here.
       - run: node --test tests/unit/speaking-feedback.test.mjs tests/unit/speaking-recorder.test.mjs tests/unit/week-speaking-server.test.mjs tests/unit/week-speaking-delete.test.mjs tests/unit/week-speaking-projection.test.mjs tests/unit/week-speaking-rollout.test.mjs tests/unit/database-load-boundaries.test.mjs tests/unit/delete-user-storage.test.mjs tests/unit/deletion-safety-sweep.test.mjs tests/unit/issue-deletion-generation.test.mjs tests/unit/recording-key.test.mjs tests/unit/deletion-epoch.test.mjs tests/unit/eval-cache-deletion.test.mjs tests/unit/teacher-deletion-generation.test.mjs
@@ -767,6 +773,12 @@ jobs:
               TEST_DATABASE_URL="$db" node tests/database/cache-deletion-rollout.mjs
               TEST_DATABASE_URL="$db" node tests/database/retryable-deployment-orders.mjs
             fi
+            if [[ "$file" == */0100_speaking_part3_turns.sql ]]; then
+              # Capture the pre-0100 definitions of the four functions 0100
+              # rewrites, so the verify step can prove only the marked Part 3
+              # blocks were added.
+              TEST_DATABASE_URL="$db" PART3_DELTA_OUT=/tmp/part3-pre-defs.json node tests/database/part3-function-delta.mjs capture
+            fi
             timeout 300 psql "$db" -v ON_ERROR_STOP=1 -q -f "$file" || {
               echo "::error::${file} failed or took longer than 300s"
               exit 1
@@ -786,6 +798,11 @@ jobs:
           # task row; drafts are owner-only; deletion and the retention cron
           # cover the new table.
           psql "$db" -v ON_ERROR_STOP=1 -f tests/database/writing-drafts-0090.sql
+          # 0100: Part 3 reservations, RLS, the rewritten fence/deletion functions and coverage.
+          psql "$db" -v ON_ERROR_STOP=1 -f tests/database/speaking-part3-turns-0100.sql
+          # 0100 wrote four functions out in full: prove the live definitions
+          # equal the pre-0100 ones plus exactly the marked Part 3 blocks.
+          TEST_DATABASE_URL="$db" PART3_DELTA_FILE=/tmp/part3-pre-defs.json node tests/database/part3-function-delta.mjs verify
           psql "$db" -v ON_ERROR_STOP=1 -f tests/database/delete-learning-data.sql
           TEST_DATABASE_URL="$db" node tests/database/week-speaking-concurrency.mjs
           TEST_DATABASE_URL="$db" node tests/database/retryable-data-deletion-concurrency.mjs
@@ -808,6 +825,12 @@ jobs:
           psql "$db" -v ON_ERROR_STOP=1 -f tests/database/delete-learning-data.sql
           psql "$db" -v ON_ERROR_STOP=1 -q -f supabase-b1-b2/migrations/0059_week_sentence_writing_support.sql
           psql "$db" -v ON_ERROR_STOP=1 -f tests/database/week-sentence-practice.sql
+          psql "$db" -v ON_ERROR_STOP=1 -f tests/database/delete-learning-data.sql
+          # 0100 is additive and replay-safe: re-applying it must be a no-op,
+          # and its own acceptance test must still pass afterwards.
+          psql "$db" -v ON_ERROR_STOP=1 -q -f supabase-b1-b2/migrations/0100_speaking_part3_turns.sql
+          psql "$db" -v ON_ERROR_STOP=1 -f tests/database/speaking-part3-turns-0100.sql
+          TEST_DATABASE_URL="$db" PART3_DELTA_FILE=/tmp/part3-pre-defs.json node tests/database/part3-function-delta.mjs verify
           psql "$db" -v ON_ERROR_STOP=1 -f tests/database/delete-learning-data.sql
 
       - name: Stop local Supabase

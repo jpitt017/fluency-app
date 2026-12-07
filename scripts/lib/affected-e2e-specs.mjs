@@ -331,5 +331,5 @@ export function selectAffectedE2ESpecs({
 }
 
 export function deletionFenceRelevant(changedFiles) {
-  return changedFiles.some((file) => /(?:^|\/)(?:deletion|delete-|retryable|week-speaking|speaking-feedback|account\/delete-data|cron\/deletion)/.test(file));
+  return changedFiles.some((file) => /(?:^|\/)(?:deletion|delete-|retryable|week-speaking|speaking-feedback|speaking-part3|part3|account\/delete-data|cron\/deletion)/.test(file));
 }

@@ -1,6 +1,7 @@
 import 'server-only';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { isMissingColumn } from '@/lib/b1b2/schema-compat.mjs';
+import { part3TurnRecording } from '@/lib/b1b2/speaking-part3.mjs';
 
 /**
  * Where a learner's week and Labs work is kept.
@@ -295,7 +296,7 @@ export type SavedRecording = {
   recordingUrl: string;
   weekNumber: number | null;
   source: string;
-  kind: 'take' | 'attempt';
+  kind: 'take' | 'attempt' | 'part3';
   takeKind: string | null;
   transcript: string | null;
   feedback: Record<string, unknown> | null;
@@ -426,6 +427,39 @@ export async function loadRecordings(
             ? attempt.feedback
             : null) as Record<string, unknown> | null,
           createdAt: typeof attempt.created_at === 'string' ? attempt.created_at : new Date(0).toISOString(),
+        });
+      }
+    }
+
+    // Spoken "Discuss and decide" (Part 3) turns. Only a saved turn whose key
+    // is the canonical owner-prefixed reservation becomes a playback route;
+    // a pre-0100 schema simply has no rows here.
+    let part3 = client
+      .from('speaking_part3_turns')
+      .select('id,user_id,week_number,turn_index,recording_path,transcript,status,created_at')
+      .eq('user_id', userId)
+      .eq('status', 'ready')
+      .order('created_at', { ascending: false })
+      .limit(limit);
+    if (typeof options.weekNumber === 'number') part3 = part3.eq('week_number', options.weekNumber);
+    const { data: part3Rows, error: part3Error } = await part3;
+    if (!part3Error) {
+      for (const row of part3Rows ?? []) {
+        const turn = part3TurnRecording(row);
+        if (!turn) continue;
+        out.push({
+          recordingUrl: turn.href,
+          weekNumber: turn.weekNumber,
+          source: 'labs',
+          kind: 'part3',
+          takeKind: null,
+          transcript: typeof (row as Record<string, unknown>).transcript === 'string'
+            ? String((row as Record<string, unknown>).transcript)
+            : null,
+          feedback: null,
+          createdAt: typeof (row as Record<string, unknown>).created_at === 'string'
+            ? String((row as Record<string, unknown>).created_at)
+            : new Date(0).toISOString(),
         });
       }
     }

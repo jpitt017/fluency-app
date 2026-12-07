@@ -14,6 +14,7 @@ import { getWeek } from '@/lib/curriculum/syllabus';
 import { speakingSupportConfig } from '@/lib/curriculum/week-speaking-support';
 import { recordWeekSubmission } from '@/lib/curriculum/week-models';
 import { sanitizeLearnerText } from '@/lib/b1b2/prompt-guard';
+import { parsePart3TurnPath, part3ContentTypeFromPath } from '@/lib/b1b2/speaking-part3.mjs';
 
 const ENDPOINT = '/api/speaking/evaluate';
 const MODEL_ID = 'openai/gpt-oss-20b';
@@ -257,6 +258,27 @@ export async function POST(req: NextRequest) {
         ? effectiveWeek
         : null;
       const savedSource = 'labs';
+      // A spoken Part 3 saves its recordings through the reserved turn keys,
+      // so the server attaches the learner's latest saved turn for the week
+      // instead of trusting a client-supplied Storage path.
+      let part3AudioPath: string | null = null;
+      if (partType === 'discuss_and_decide' && savedWeek) {
+        const { data: turn, error: turnError } = await supabase
+          .from('speaking_part3_turns')
+          .select('recording_path')
+          .eq('user_id', guard.userId)
+          .eq('week_number', savedWeek)
+          .eq('status', 'ready')
+          .order('created_at', { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        // A pre-0100 schema has no such table; the attempt simply saves
+        // without a recording reference.
+        if (!turnError && turn) {
+          const parsed = parsePart3TurnPath(turn.recording_path);
+          if (parsed && parsed.userId === guard.userId) part3AudioPath = turn.recording_path;
+        }
+      }
       if (taskId || savedWeek) {
         const { data: inserted, error: insertError } = await supabase
           .from('speaking_attempts')
@@ -265,8 +287,8 @@ export async function POST(req: NextRequest) {
             ...(taskId ? { task_id: taskId } : {}),
             ...(savedWeek ? { week_number: savedWeek, source: savedSource } : {}),
             lesson_id: lessonId || null,
-            audio_path: audioPath || null,
-            mime_type: mimeType || null,
+            audio_path: (part3AudioPath ?? (partType === 'discuss_and_decide' ? null : audioPath)) || null,
+            mime_type: ((part3AudioPath ? part3ContentTypeFromPath(part3AudioPath) : null) ?? mimeType) || null,
             duration_seconds:
               fluency?.seconds != null ? Math.max(1, Math.round(fluency.seconds)) : null,
             transcript: cleanedTranscript,

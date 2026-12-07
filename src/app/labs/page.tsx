@@ -13,7 +13,8 @@ import { loadUnlockedModels } from '@/lib/curriculum/week-models';
 import { loadWeekSpeakingSupport, speakingSupportConfig } from '@/lib/curriculum/week-speaking-support';
 import { loadLearnerWeek } from '@/lib/curriculum/learner-week';
 import { currentLearnerWeek } from '@/lib/curriculum/current-week';
-import { learnerWeekFromParam, phaseForWeek } from '@/lib/curriculum/syllabus';
+import { getWeek, learnerWeekFromParam, phaseForWeek } from '@/lib/curriculum/syllabus';
+import { discussAndDecideForWeek } from '@/lib/curriculum/discuss-decide.mjs';
 import { grammarWritingIdeas, loadWeekSentencePractice } from '@/lib/curriculum/week-sentence-practice';
 import {
   plainGrammarTargetsForWeek,
@@ -73,6 +74,11 @@ export default async function LabsPage({ searchParams }: LabsProps) {
   const weekTargetWords = selectedWeek
     ? targetWordsForWeek(selectedWeek.writingFeaturedWords, selectedWeek.writingLinkers)
     : [];
+  // Every week has a Part 3: the authored scenario for weeks 1–4, and a
+  // deterministic scenario generated from the syllabus theme for weeks 5–32.
+  const weekRow = getWeek(weekNumber);
+  const discussAndDecide = selectedWeek?.speakingParts?.discussAndDecide
+    ?? (weekRow ? discussAndDecideForWeek(weekRow) : null);
   const freeContext: LessonLabContext = {
     prompt:
       'Practise speaking for 1–2 minutes. Use linking words like however and so to connect your ideas.',
@@ -226,7 +232,7 @@ export default async function LabsPage({ searchParams }: LabsProps) {
         <ConversationalSpeakingLab
           sessionTitle="B1 → B2 role-play practice"
           weekNumber={weekParam ? weekNumber : undefined}
-          discussAndDecide={selectedWeek?.speakingParts?.discussAndDecide ?? null}
+          discussAndDecide={discussAndDecide}
           keyLanguage={weekTargetWords}
         />
       </section>

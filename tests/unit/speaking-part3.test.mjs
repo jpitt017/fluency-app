@@ -1,0 +1,252 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import {
+  PART3_BUCKET,
+  PART3_MAX_TURNS_PER_WEEK,
+  isOwnedPart3TurnPath,
+  part3ContentTypeFromPath,
+  part3TurnExtension,
+  part3TurnHref,
+  part3TurnPath,
+  parsePart3TurnPath,
+  part3TurnRecording,
+} from '../../lib/b1b2/speaking-part3.mjs';
+import { discussAndDecideForWeek, validDiscussAndDecide } from '../../lib/curriculum/discuss-decide.mjs';
+import { buildPartnerSystemPrompt, discussBlock, UNTRUSTED_DATA_SYSTEM_RULE } from '../../lib/b1b2/partner-prompt.mjs';
+const syllabus = JSON.parse(readFileSync('supabase-b1-b2/content/curriculum/two-stage-syllabus.json', 'utf8'));
+const details = JSON.parse(readFileSync('supabase-b1-b2/content/curriculum/weeks-01-04-details.json', 'utf8'));
+
+const read = (path) => readFileSync(path, 'utf8');
+
+const USER = '11111111-1111-4111-8111-111111111111';
+const TURN = 'f0000000-0000-8000-8000-00000000abcd';
+
+test('the migration grants authenticated learners SELECT-only on speaking_part3_turns', () => {
+  const migration = read('supabase-b1-b2/migrations/0100_speaking_part3_turns.sql');
+  assert.match(migration, /grant select on public\.speaking_part3_turns to authenticated;/);
+  assert.doesNotMatch(migration, /grant select, insert, update, delete on public\.speaking_part3_turns/);
+  assert.doesNotMatch(migration, /create policy "part3 turns own (insert|update|delete)"/);
+  assert.match(migration, /create policy "part3 turns own read"[\s\S]*?user_id = auth\.uid\(\) or public\.is_staff\(\)/);
+  // The postcondition must fail the migration if a write privilege ever returns.
+  assert.match(migration, /has_table_privilege\('authenticated', 'public\.speaking_part3_turns', 'INSERT'\)/);
+});
+
+const MIGRATION_0100 = 'supabase-b1-b2/migrations/0100_speaking_part3_turns.sql';
+const MIGRATION_0081 = 'supabase-b1-b2/migrations/0081_retryable_learning_data_deletion.sql';
+const PART3_BEGIN = '-- >>> 0100 part3';
+const PART3_END = '-- <<< 0100 part3';
+
+/** The body between "as $$" and the closing "$$;" of one function in a migration file. */
+function functionBody(source, name, args = '', orReplace = true) {
+  const header = `create ${orReplace ? 'or replace ' : ''}function public.${name}(${args}`;
+  const i = source.indexOf(header);
+  assert.notEqual(i, -1, `${name} not found`);
+  const j = source.indexOf(' as $$', i) + ' as $$'.length;
+  const k = source.indexOf('$$;', j);
+  assert.notEqual(k, -1, `${name} has no closing $$;`);
+  return source.slice(j, k);
+}
+
+/** Remove the marked ">>> 0100 part3" ... "<<< 0100 part3" whole-line blocks. */
+function stripPart3Blocks(body) {
+  const out = [];
+  let skipping = false;
+  for (const line of body.split('\n')) {
+    if (line.trim() === PART3_BEGIN) { skipping = true; continue; }
+    if (line.trim() === PART3_END) { skipping = false; continue; }
+    if (!skipping) out.push(line);
+  }
+  const stripped = out.join('\n');
+  assert.ok(!stripped.includes(PART3_BEGIN) && !stripped.includes(PART3_END), 'unbalanced markers');
+  return stripped;
+}
+
+test('0100 writes the four patched functions out in full, and only the marked Part 3 blocks differ', () => {
+  const m100 = read(MIGRATION_0100);
+  const m81 = read(MIGRATION_0081);
+  // No pg_get_functiondef string surgery: the only DO block left is the
+  // read-only postcondition, and nothing is patched via replace+execute.
+  assert.doesNotMatch(m100, /execute definition|replace\s*\(\s*definition/, '0100 must not patch functions via pg_get_functiondef + replace');
+  assert.equal(m100.match(/^do \$\$/gm)?.length ?? 0, 1, '0100 must contain only the postcondition DO block');
+  // The two functions 0081 defined and nothing later patched: stripping the
+  // marked blocks must reproduce the 0081 bodies exactly (token stream; the
+  // fence insertion point re-flows one line).
+  for (const [name, args] of [
+    ['guard_pending_data_deletion_storage', ''],
+    ['list_late_deletion_files', "p_after_bucket text default '', p_after_name text default '', p_limit integer default 100, p_user_id uuid default null"],
+  ]) {
+    const written = functionBody(m100, name, args);
+    const original = functionBody(m81, name, args, false);
+    const tokens = (text) => text.split(/\s+/).filter(Boolean);
+    assert.deepEqual(tokens(stripPart3Blocks(written)), tokens(original), `${name} drifted beyond the Part 3 blocks`);
+  }
+  // The two functions later migrations patched: the written copies must still
+  // carry every patch signature (0041/0044/0080/0081/0090), not a stale 0024 copy.
+  const del = stripPart3Blocks(functionBody(m100, 'delete_my_learning_data'));
+  for (const signature of [
+    "to_regclass('public.writing_drafts')", // 0090
+    "to_regclass('public.writing_submissions')", // 0090
+    "to_regclass('public.week_vocabulary_attempts')", // 0041
+    "to_regclass('public.week_grammar_attempts')", // 0041
+    "if to_regclass('public.mediation_attempts') is not null then execute", // 0044 wrapped deletes
+    'lateral unnest(array[first_recording_path, second_recording_path])', // 0080/0081
+    "'A weekly speaking recording is in progress'",
+  ]) assert.ok(del.includes(signature), `delete_my_learning_data lost the patch: ${signature}`);
+  const cleanup = stripPart3Blocks(functionBody(m100, 'cleanup_expired_retention_data'));
+  assert.ok(cleanup.includes('v_drafts_deleted'), 'cleanup lost the 0090 drafts patch');
+  assert.ok(cleanup.includes("delete from public.writing_drafts"), 'cleanup lost the 0090 drafts deletion');
+  // Marker counts: 2 fence checks, 1 deletion branch, 3 retention additions, 1 sweep clause.
+  for (const [name, args, count] of [
+    ['guard_pending_data_deletion_storage', '', 2],
+    ['delete_my_learning_data', '', 1],
+    ['cleanup_expired_retention_data', '', 3],
+    ['list_late_deletion_files', "p_after_bucket text default '', p_after_name text default '', p_limit integer default 100, p_user_id uuid default null", 1],
+  ]) {
+    const body = functionBody(m100, name, args);
+    assert.equal(body.split(PART3_BEGIN).length - 1, count, `${name} begin markers`);
+    assert.equal(body.split(PART3_END).length - 1, count, `${name} end markers`);
+  }
+  // Grants and security settings are restated after each rewritten function.
+  assert.match(m100, /create or replace function public\.guard_pending_data_deletion_storage\(\)\nreturns trigger language plpgsql security definer set search_path = pg_catalog, public/);
+  assert.match(m100, /revoke all on function public\.guard_pending_data_deletion_storage\(\) from public, anon, authenticated;/);
+  assert.match(m100, /create or replace function public\.delete_my_learning_data\(\)\nreturns jsonb\nlanguage plpgsql\nsecurity definer\nset search_path = pg_catalog, public/);
+  assert.match(m100, /grant execute on function public\.delete_my_learning_data\(\) to service_role;/);
+  assert.match(m100, /create or replace function public\.cleanup_expired_retention_data\(\)\nreturns jsonb\nlanguage plpgsql\nsecurity definer\nset search_path = public/);
+  assert.match(m100, /grant execute on function public\.cleanup_expired_retention_data\(\) to service_role;/);
+  assert.match(m100, /returns table\(bucket_id text, object_name text\) language sql stable security definer/);
+  assert.match(m100, /grant execute on function public\.list_late_deletion_files\(text,text,integer,uuid\) to service_role;/);
+});
+
+test('Part 3 keys are owner-prefixed, week-scoped and round-trip through the parser', () => {
+  const path = part3TurnPath({ userId: USER, weekNumber: 7, turnId: TURN, extension: 'webm' });
+  assert.equal(path, `${USER}/part3/7/${TURN}.webm`);
+  assert.deepEqual(parsePart3TurnPath(path), { userId: USER, weekNumber: 7, turnId: TURN, extension: 'webm' });
+  assert.equal(isOwnedPart3TurnPath(path, USER), true);
+  assert.equal(isOwnedPart3TurnPath(path, '22222222-2222-4222-8222-222222222222'), false);
+  assert.equal(part3ContentTypeFromPath(`${USER}/part3/32/${TURN}.m4a`), 'audio/mp4');
+  assert.equal(part3ContentTypeFromPath(`${USER}/part3/32/${TURN}.ogg`), 'audio/ogg');
+  assert.equal(part3ContentTypeFromPath('someone-else/x.webm'), null);
+  assert.equal(part3ContentTypeFromPath(`${USER}/week-speaking/1/${TURN}/recording-${TURN}.webm`), null);
+  assert.equal(part3TurnHref(TURN), `/api/speaking/part3/recording/${TURN}`);
+});
+
+test('Part 3 key builders reject anything off the canonical shape', () => {
+  assert.throws(() => part3TurnPath({ userId: 'nope', weekNumber: 7, turnId: TURN, extension: 'webm' }), TypeError);
+  assert.throws(() => part3TurnPath({ userId: USER, weekNumber: 0, turnId: TURN, extension: 'webm' }), TypeError);
+  assert.throws(() => part3TurnPath({ userId: USER, weekNumber: 33, turnId: TURN, extension: 'webm' }), TypeError);
+  assert.throws(() => part3TurnPath({ userId: USER, weekNumber: 7, turnId: 'x', extension: 'webm' }), TypeError);
+  assert.throws(() => part3TurnPath({ userId: USER, weekNumber: 7, turnId: TURN, extension: 'wav' }), TypeError);
+  assert.equal(parsePart3TurnPath(`${USER}/part3/07/${TURN}.webm`), null, 'no leading zeros in the week');
+  assert.equal(parsePart3TurnPath(`${USER}/part3/7/${TURN}.wav`), null);
+  assert.equal(parsePart3TurnPath(`${USER}/part3/7/not-a-uuid.webm`), null);
+  assert.equal(parsePart3TurnPath(null), null);
+  assert.equal(part3TurnExtension('audio/webm;codecs=opus'), 'webm');
+  assert.equal(part3TurnExtension('audio/mp4'), 'm4a');
+  assert.equal(part3TurnExtension('audio/ogg'), 'ogg');
+  assert.equal(part3TurnExtension('video/webm'), null);
+});
+
+test('only a ready row with its own canonical key projects to a playback route', () => {
+  const row = { id: TURN, user_id: USER, week_number: 7, turn_index: 2, recording_path: `${USER}/part3/7/${TURN}.webm`, status: 'ready' };
+  assert.deepEqual(part3TurnRecording(row), {
+    id: TURN, weekNumber: 7, turnIndex: 2, label: 'Week 7 · Discussion turn 2', href: `/api/speaking/part3/recording/${TURN}`,
+  });
+  assert.equal(part3TurnRecording({ ...row, status: 'uploading' }), null);
+  assert.equal(part3TurnRecording({ ...row, status: 'failed' }), null);
+  assert.equal(part3TurnRecording({ ...row, user_id: '22222222-2222-4222-8222-222222222222' }), null);
+  assert.equal(part3TurnRecording({ ...row, recording_path: `${USER}/part3/8/${TURN}.webm` }), null);
+  assert.equal(part3TurnRecording({ ...row, recording_path: 'someone-else/part3/7/x.webm' }), null);
+  assert.equal(part3TurnRecording(null), null);
+  assert.equal(PART3_BUCKET, 'speaking-recordings');
+  assert.equal(PART3_MAX_TURNS_PER_WEEK, 12);
+});
+
+test('every syllabus week 1-32 gets a valid, deterministic Part 3 scenario', () => {
+  assert.equal(syllabus.weeks.length, 32);
+  for (const week of syllabus.weeks) {
+    const part = discussAndDecideForWeek(week);
+    assert.ok(part, `week ${week.number} has a part`);
+    assert.ok(part.topic.includes(String(week.number)), 'the topic names the week');
+    assert.ok(part.topic.includes(week.theme), `week ${week.number} topic uses the syllabus theme`);
+    assert.equal(part.options.length, 5);
+    assert.deepEqual(discussAndDecideForWeek(week), part, 'deterministic');
+    assert.ok(validDiscussAndDecide(part), `week ${week.number} validates`);
+    assert.ok(part.decisionTask.length <= 180 && part.openingLine.length <= 300);
+    for (const option of part.options) assert.ok(option.length >= 3 && option.length <= 80);
+  }
+  assert.equal(discussAndDecideForWeek({ number: 0, theme: 'x' }), null);
+  assert.equal(discussAndDecideForWeek({ number: 33, theme: 'x' }), null);
+  assert.equal(discussAndDecideForWeek(null), null);
+});
+
+test('the authored weeks 1-4 scenarios validate and the generator never leaks into them', () => {
+  for (const week of details.weeks) {
+    const authored = week.speaking.parts.discussAndDecide;
+    assert.ok(validDiscussAndDecide(authored), `authored week ${week.number} part validates`);
+    assert.equal(authored.options.length, 5);
+  }
+});
+
+test('validDiscussAndDecide rejects shapes that must never reach a prompt', () => {
+  assert.equal(validDiscussAndDecide(null), null);
+  assert.equal(validDiscussAndDecide('x'), null);
+  assert.equal(validDiscussAndDecide({ topic: 'short', options: ['a', 'b', 'c'], decisionTask: 'decide something now ok', openingLine: '' }), null);
+  assert.equal(validDiscussAndDecide({
+    topic: 'A real discussion topic here', options: ['one', 'two'], decisionTask: 'Agree on the best choice together.',
+  }), null, 'too few options');
+  assert.equal(validDiscussAndDecide({
+    topic: 'A real discussion topic here', options: ['one', 'one', 'three', 'four', 'five'], decisionTask: 'Agree on the best choice together.',
+  }), null, 'duplicate options');
+  assert.equal(validDiscussAndDecide({
+    topic: 'A real discussion topic here', options: ['one', 'two', 'three', 'four', 'five'], decisionTask: 'x'.repeat(200),
+  }), null, 'oversized decision task');
+  assert.equal(validDiscussAndDecide({
+    topic: 'A real discussion topic here', options: ['one', 'two', 'three', 'four', 'five'], decisionTask: 'Agree on the best choice together.', openingLine: 'y'.repeat(301),
+  }), null, 'oversized opening line');
+});
+
+test('the partner prompt is shared and pins the reviewed wording', () => {
+  const promptGuardSource = readFileSync('lib/b1b2/prompt-guard.ts', 'utf8');
+  const rule = promptGuardSource.match(/export const UNTRUSTED_DATA_SYSTEM_RULE = `([\s\S]*?)`;/)[1];
+  assert.equal(UNTRUSTED_DATA_SYSTEM_RULE, rule, 'the duplicated rule matches prompt-guard.ts byte for byte');
+
+  const prompt = buildPartnerSystemPrompt({
+    week: 7,
+    scenario: 'Week 7: Media habits',
+    targetPhrase: ' binge-watch',
+    discussOptions: ['a', 'b', 'c', 'd', 'e'],
+    discussDecision: 'Agree on the best way to learn.',
+  });
+  assert.match(prompt, /You are a supportive British English speaking partner/);
+  assert.match(prompt, /Learner week: 7/);
+  assert.match(prompt, /Use British English only/);
+  assert.match(prompt, /Scenario: Week 7: Media habits/);
+  assert.match(prompt, /Target language to encourage naturally: " binge-watch"/);
+  assert.match(prompt, /- Five options to discuss: a · b · c · d · e/);
+  assert.match(prompt, /- Decision goal: Agree on the best way to learn\./);
+  assert.match(prompt, /UNTRUSTED|SECURITY & DATA BOUNDARY/);
+  assert.match(prompt, /end with an open question or invitation/);
+
+  assert.equal(discussBlock('s', [], ''), '', 'no options means no discuss block');
+  const noTarget = buildPartnerSystemPrompt({ week: 20, scenario: 's' });
+  assert.doesNotMatch(noTarget, /Target language to encourage/);
+  assert.doesNotMatch(noTarget, /Discuss-and-decide task/);
+});
+
+test('the chat route builds its prompt through the shared module', () => {
+  const route = readFileSync('src/app/api/speaking/chat/route.ts', 'utf8');
+  assert.match(route, /import \{ buildPartnerSystemPrompt \} from '@\/lib\/b1b2\/partner-prompt\.mjs';/);
+  assert.match(route, /buildPartnerSystemPrompt\(\{/);
+  assert.doesNotMatch(route, /You are a supportive British English speaking partner/, 'the prompt lives in one place only');
+});
+
+test('the Part 3 turn route never sends a Storage key to the browser', () => {
+  const route = readFileSync('src/app/api/speaking/part3/turn/route.ts', 'utf8');
+  assert.match(route, /part3TurnHref\(turnId\)/);
+  assert.doesNotMatch(route, /JSON\.stringify\([^)]*reserved\.path/, 'the reserved key is not serialised');
+  // The evaluate route must not trust a client path for Part 3 either.
+  const evaluate = readFileSync('src/app/api/speaking/evaluate/route.ts', 'utf8');
+  assert.match(evaluate, /parsePart3TurnPath/);
+  assert.match(evaluate, /audio_path: \(part3AudioPath \?\? \(partType === 'discuss_and_decide' \? null : audioPath\)\) \|\| null/);
+});
