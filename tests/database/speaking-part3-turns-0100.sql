@@ -283,10 +283,16 @@ begin
   perform set_config('request.jwt.claim.sub', owner::text, true);
   perform set_config('request.headers', jsonb_build_object(
     'x-fluency-data-owner', owner, 'x-fluency-data-generation', current_setting('test.part3_owner_gen'))::text, true);
+  -- Pilot membership is an entitlement, not learning data: the roster row must
+  -- survive Delete my data (the coverage census excludes pilot_learners).
+  insert into public.pilot_learners(user_id, assigned_by) values (owner, owner);
   result := public.delete_my_learning_data();
   if result->>'deleted' <> 'true' then raise exception 'Deletion failed'; end if;
   if exists (select 1 from public.speaking_part3_turns where user_id = owner) then
     raise exception 'Delete my data left Part 3 turns behind';
+  end if;
+  if not exists (select 1 from public.pilot_learners where user_id = owner) then
+    raise exception 'Delete my data cleared pilot membership; pilot_learners is an entitlement and must survive';
   end if;
   select coalesce(array_agg(x), '{}'::text[]) into paths
     from jsonb_array_elements_text(result->'audio_paths') as t(x)

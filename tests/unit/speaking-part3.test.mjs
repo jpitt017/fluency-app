@@ -93,6 +93,11 @@ test('0100 writes the four patched functions out in full, and only the marked Pa
     'lateral unnest(array[first_recording_path, second_recording_path])', // 0080/0081
     "'A weekly speaking recording is in progress'",
   ]) assert.ok(del.includes(signature), `delete_my_learning_data lost the patch: ${signature}`);
+  // pilot_learners is pilot membership (an entitlement), not learning data:
+  // Delete my data must keep the learner's place in the pilot. (Comments are
+  // stripped first so the explanatory comment may name the table.)
+  const delCode = del.replace(/--[^\n]*/g, '');
+  assert.ok(!delCode.includes('pilot_learners'), 'delete_my_learning_data must not clear pilot_learners');
   const cleanup = stripPart3Blocks(functionBody(m100, 'cleanup_expired_retention_data'));
   assert.ok(cleanup.includes('v_drafts_deleted'), 'cleanup lost the 0090 drafts patch');
   assert.ok(cleanup.includes("delete from public.writing_drafts"), 'cleanup lost the 0090 drafts deletion');

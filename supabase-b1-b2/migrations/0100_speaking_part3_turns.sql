@@ -343,7 +343,9 @@ begin
   if to_regclass('public.ai_usage_events') is not null then execute 'delete from public.ai_usage_events where user_id = $1' using v_uid; end if;
   if to_regclass('public.week_vocabulary_attempts') is not null then execute 'delete from public.week_vocabulary_attempts where user_id = $1' using v_uid; end if;
   if to_regclass('public.ai_usage_resets') is not null then execute 'delete from public.ai_usage_resets where user_id = $1' using v_uid; end if;
-  if to_regclass('public.pilot_learners') is not null then execute 'delete from public.pilot_learners where user_id = $1' using v_uid; end if;
+  -- pilot_learners is pilot membership (an entitlement, not learning data):
+  -- Delete my data must NOT clear it. The coverage check excludes it on
+  -- purpose, and the live pre-0100 function never deleted it.
 
   -- Expired cache is handled by the retention job.
 
