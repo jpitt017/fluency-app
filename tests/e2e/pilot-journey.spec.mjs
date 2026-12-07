@@ -597,7 +597,7 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
         expect(wrong.retry).toBeFalsy();
       } else if (id === 'W1-G1') {
         // Typed two-try rule: wrong first try asks to try again; second try succeeds.
-        const firstTry = await checkGrammarItem(page, grammar, id, 'drove');
+        const firstTry = await checkGrammarItem(page, grammar, id, 'will drive');
         expect(firstTry.correct).toBe(false);
         expect(firstTry.retry).toBe(true);
         await expect(grammar.locator('#practice-item-W1-G1').getByText('Not quite. Try again.')).toBeVisible();
@@ -781,7 +781,7 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
       const box = vocab.locator(`#practice-item-${item.id}`);
       await expect(box).toBeVisible();
       if (i === 0) {
-        await box.locator(`input#${item.id}`).fill('take on');
+        await box.locator(`input#${item.id}`).fill('give away');
         const firstTry = await submitAndWait(page, box.getByRole('button', { name: 'Check', exact: true }), '/api/week/vocabulary/mark');
         expect(firstTry.retry).toBe(true);
         await expect(box.getByText('Not quite. Try again.')).toBeVisible();
