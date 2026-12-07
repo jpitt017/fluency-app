@@ -8,38 +8,34 @@ state is healthy when nobody has pushed; the one job it no longer runs is
 
 ## Required checks
 
-The required checks include both offline tests and integration tests against the
-pinned, isolated E2E Supabase project; they never use the live service-role key.
+The required checks include both offline tests and integration tests against a
+fresh, job-local Supabase stack; they never use the live service-role key.
 
 | Check | What it proves |
 | --- | --- |
 | `build-and-offline-evals` | lint, syllabus/details validators, offline prompt evaluations, unit suites, migration compatibility evidence and a production build |
-| `playwright-e2e` | incrementally applies new migrations to the isolated schema, runs browser tests and the AI, alert, RLS and real-Storage isolation fixtures, then cleans up this run's test users and resets the reusable user pool |
+| `playwright-e2e` | starts its own local Supabase stack, replays every migration from the PR tree onto it, seeds the pool, runs browser tests and the AI, alert, RLS and real-Storage isolation fixtures, then cleans up this run's test users and resets the reusable user pool |
 | `rls-isolation` | preserves the required check name and succeeds only after `playwright-e2e` has passed its RLS and Storage fixtures |
 
-The incremental schema apply and all tests using it share one in-job lock on the
-isolated E2E project. It is a lock *step*, not a workflow-level `concurrency`
-group: GitHub keeps only one pending run per concurrency group, so a third
-branch used to cancel the branch that was already waiting.
-`scripts/ci-e2e-lock.mjs` now waits for older running `playwright-e2e` jobs
-instead. Different branches never cancel each other; the workflow-level group
-is scoped to `github.workflow + github.ref + github.event_name`, so pushing a
-new commit only cancels superseded runs of that same branch. The lock step runs
-before the schema apply, stale-fixture cleanup, seed, browser tests, deletion
-fence and RLS/Storage phases, and the job holds it until those phases finish.
-Splitting RLS into a later independently locked job would allow another run to
-apply different migrations between the browser and isolation phases.
+`playwright-e2e` no longer shares a hosted E2E project with other branches, so
+there is no in-job lock step and no queue wait: each run starts the same
+`supabase start` stack the `isolated-deletion` job uses, on its own runner.
+Different branches never cancel each other; the workflow-level `concurrency`
+group is scoped to `github.workflow + github.ref + github.event_name`, so
+pushing a new commit only cancels superseded runs of that same branch. The
+browser tests, the AI/alert fixtures and the RLS/Storage checks all read the
+same job-level target environment, so they run against one stack with one
+schema and there is no lock to release between phases.
 
-Migrations are applied to the shared E2E project **incrementally only**
-(`scripts/apply-e2e-migrations.mjs` runs `supabase db push`, which applies
-versions missing from the remote history, and records each applied file's
-SHA-256 in a CI-only bookkeeping table so editing an already-applied migration
-fails loudly instead of silently testing a stale schema). The E2E schema is
-never dropped or rebuilt: full schema replays belong to the disposable local
-Postgres in the `isolated-deletion` job, which is also where exact
-main-plus-PR schema evidence comes from. A version applied to the shared
-project by another branch stays applied; migrations are additive and
-backwards-compatible by rule.
+Every migration in `supabase-b1-b2/migrations/*.sql` is replayed from this
+tree in numeric order with `psql -v ON_ERROR_STOP=1` (the PR checkout is the
+merge of the branch into its base, so the tree already is `main + this PR`),
+plus `tests/database/speaking-part3-turns-0100.sql` when that file exists.
+Nothing is pushed incrementally and nothing is shared: what the suite tests is
+exactly what a fresh environment builds from this tree. The fail-closed target
+guard (`scripts/assert-e2e-supabase-target.mjs`, local mode) runs before any
+of it and refuses anything except this job's loopback API URL, its own
+`supabase status` keys and a loopback `…/postgres` database URL.
 
 The required `rls-isolation` gate runs even if its prerequisite fails, is
 skipped or is cancelled, and explicitly fails unless that job succeeded. This
@@ -47,16 +43,13 @@ matters because GitHub can otherwise accept a skipped required check. An
 entirely cancelled workflow is still cancelled, not proof that any fixture
 passed. The critical deletion and weekly-recording browser cases run first; the
 remaining invocation excludes those files but runs the rest of the selected
-scope. While 0081 is still absent from main, CI first runs the new production
-build against hosted 0080, applies 0081, and runs the archived pre-0081
-production build against it. These two isolated browser tests use the real
-Supabase API and Storage, but the app servers run on the CI runner; they are not
-Vercel or production-deployment evidence. All phases hold the same lock and use
-run-tagged fixtures. Before the apply, the target guard requires the pinned
-project's exact direct host or Supabase session-pooler tenant and rejects
-connection-parameter overrides. An unfamiliar connection string fails closed
-and must be reviewed, not bypassed. The live schema check is a separate
-main/schedule/dispatch job, not a PR build check. It runs only on `main` for
+scope. (The old 0080/0081 rollout pair is gone: 0081 is on main, so every run
+replays it with the rest of the tree.) All phases run on the job's own local
+stack and use run-tagged fixtures. Before the replay, the target guard
+requires the loopback API URL and a loopback `…/postgres` database URL and
+rejects connection-parameter overrides; hosted project refs, keys and hosts
+fail closed and must be reviewed, not bypassed. The live schema check is a
+separate main/schedule/dispatch job, not a PR build check. It runs only on `main` for
 pushes, the schedule, and manual dispatch. Store
 `SUPABASE_LIVE_SCHEMA_CHECK_SERVICE_ROLE_KEY` as a secret in the dedicated
 GitHub Actions environment `live-schema-check`, and restrict that environment's
@@ -67,10 +60,9 @@ script fails closed if it is missing.
 
 ## PR scope: affected specs, not parallel shards
 
-The shared E2E project is migrated incrementally from `main + this PR` on
-every run, and the deletion fence and several fixtures mutate global state.
-Parallel Playwright shards would therefore race the schema apply and each
-other, so PRs do not shard. Instead `scripts/select-e2e-specs.mjs` builds a dependency graph for each
+Every run replays `main + this PR` onto its own fresh stack, and the deletion
+fence and several fixtures mutate that stack's global state, so the phases must
+stay on one stack in one job. PRs do not shard. Instead `scripts/select-e2e-specs.mjs` builds a dependency graph for each
 spec (its imports, then the App Router entries for every URL it visits) and runs
 only the specs whose graph contains a changed file. A change to migrations,
 curriculum content, `public/`, Playwright helpers/configuration, or an
@@ -82,7 +74,7 @@ dispatches always run all specs. The deletion-fence contract is also selected
 by dependency, but always runs for a full suite; the AI-limit, issue-alert and
 RLS/Storage scripts remain unconditional because they are not Playwright specs.
 
-## Caches and stale fixtures
+## Caches and fixtures
 
 Every job that installs npm dependencies keeps both the npm download cache
 (`actions/setup-node` with `cache: npm`) and an exact `node_modules` cache keyed
@@ -90,20 +82,12 @@ by the lockfile and `package.json`. An exact hit skips `npm ci`; any manifest or
 lockfile change misses and reinstalls. The E2E job also caches
 `~/.cache/ms-playwright` and only downloads Chromium on a miss.
 
-After taking the lock, each E2E run deletes fixture users older than two hours
-from the isolated project only. `scripts/cleanup-stale-e2e-users.mjs` requires
-the same pinned-project guard as the rest of E2E and only selects the reserved
-`e2e-<run>-<attempt>@example.invalid` seed accounts or
-`e2e-fixture-…@example.test` accounts carrying the server-controlled fixture
-metadata. The cross-run predicate lives in
-`scripts/lib/stale-e2e-fixtures.mjs`, separate from the current-run scope used
-by the seed and final cleanup. It can never select a normal learner, and it runs
-after the lock so it cannot see another active run's users. The existing
-end-of-run cleanup still removes the current run's fixtures. Stale deletion is
-batched across all stale accounts (one `.in()` delete per table, one
-known-prefix Storage listing per owner per bucket, shared remove batches), so
-a backlog from cancelled runs costs a handful of queries, not one sweep per
-account.
+Stale-fixture cleanup is obsolete on a fresh stack: every run starts with an
+empty database, so a cancelled run leaves nothing behind for the next one to
+sweep. `scripts/cleanup-stale-e2e-users.mjs`, its cross-run predicate in
+`scripts/lib/stale-e2e-fixtures.mjs` and their tests remain on disk, but the
+job no longer invokes them. The end-of-run cleanup still removes the current
+run's fixtures and resets every pool slot.
 
 Browser and fixture tests no longer create and delete an auth user per test.
 They borrow from a fixed pool of 20 reusable accounts
@@ -113,24 +97,30 @@ emails, never by listing every auth user), each test leases a slot that no
 other test currently holds, and `acquireTestUser` wipes every learner-data
 table (the same `user_id` list as `delete_my_learning_data` /
 `verify_delete_my_learning_data_coverage()`, so a new table is covered
-automatically) plus that user's Storage objects (list every prefix including
-subfolders, paginate, delete in batches of 100, verify, retry once, report
-remaining count and prefix; every Storage call has a timeout), then restores
+automatically; the seed step primes that list once per run into a file cache
+under `runner.temp` — `primeLearnerTablesCache` — and every later pool acquire
+reads the cache instead of re-running the verification RPC, which used to cost
+1,762 calls and up to 5 s per run) plus that user's Storage objects (flat
+known-prefix listing via `listV2`, paginate, delete in batches of 100, verify,
+retry once, report remaining count and prefix; every Storage call has a
+timeout), then restores
 the profile. The acquire fails if any learner row remains. Delete, clean-state
 and security tests lease from a reserved exclusive range so they never share a
 slot with ordinary specs. `releaseTestUser` returns the slot without deleting
-the auth account. Pool accounts belong to no run, so neither stale nor
-end-of-run cleanup ever deletes them — end-of-run cleanup deletes only the
-run's own seeded/tagged fixtures and resets every pool slot's data. A pool
+the auth account. Pool accounts belong to no run, so end-of-run cleanup
+never deletes them — it deletes only the run's own seeded/tagged fixtures and
+resets every pool slot's data. A pool
 account is recreated only if a test's own account-deletion flow removed it.
 Only CI can use the pool: it requires the verified isolated E2E target and
 the shared CI password secret, both fail-closed.
 
-`playwright-e2e` first checks that the isolated project answers (Auth and
-PostgREST). If it is unhealthy the job stops with a clear error and does not
-take the lock, apply migrations, run Playwright, or clean up. The job itself
-is capped at 30 minutes; the Playwright step at 20 minutes and cleanup at 5,
-so a hang fails fast instead of sitting on the shared project.
+`playwright-e2e` checks that the freshly replayed stack answers (Auth and
+PostgREST) right after the replay, and the deletion CORS preflight right after
+that. If either fails the job stops with a clear error and does not seed, run
+Playwright, or clean up. The job itself is capped at 75 minutes (stack start
+and image pulls, replay, seed, build, Playwright, post-suite verifications);
+the Playwright step at 32 minutes and cleanup at 5, so a hang fails fast. The
+sum is pinned by `tests/unit/e2e-project-health.test.mjs`.
 
 `production-*` jobs only run on manual dispatch with their input ticked, and
 `live-prompt-evals` only runs on manual dispatch with its input ticked. They are

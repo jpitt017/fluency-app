@@ -2,7 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 import { pathToFileURL } from 'node:url';
 import { assertE2ESupabaseTarget } from './assert-e2e-supabase-target.mjs';
 import { ensureE2EUserPool } from './lib/e2e-user-pool.mjs';
-import { callWithTransientRetry, findAuthUserByEmail } from './lib/test-user.mjs';
+import { callWithTransientRetry, findAuthUserByEmail, primeLearnerTablesCache } from './lib/test-user.mjs';
 
 /**
  * Prepare only disposable fixtures after migrations have been applied. The
@@ -13,6 +13,11 @@ import { callWithTransientRetry, findAuthUserByEmail } from './lib/test-user.mjs
  */
 export async function seedE2ESupabase({ admin, env = process.env }) {
   assertE2ESupabaseTarget(env);
+  // One coverage-RPC call per run: verify delete_my_learning_data() coverage
+  // now, at setup, and cache the resolved table list so every later pool
+  // acquire in this run reads the file instead of calling the RPC again.
+  const coverageTables = await primeLearnerTablesCache(admin, { env });
+  console.log(`Deletion coverage verified once for this run: ${coverageTables.length} learner-data tables cached.`);
   const email = env.E2E_USER_EMAIL;
   const password = env.E2E_USER_PASSWORD;
 

@@ -213,11 +213,15 @@ test('E2E RLS checks cover foreign weekly files, anon links and staff playback',
   assert.match(e2e, /Weekly speaking recordings/);
 });
 
-test('CI runs the new unit checks and applies migrations only to the isolated E2E target', () => {
+test('CI runs the new unit checks and replays migrations only into the local E2E stack', () => {
   const ci = readFileSync('.github/workflows/ci.yml', 'utf8');
   const applyScript = readFileSync('scripts/apply-e2e-migrations.mjs', 'utf8');
   assert.match(ci, /node --test tests\/unit\/week-speaking-recordings\.test\.mjs/);
-  assert.match(ci, /node scripts\/apply-e2e-migrations\.mjs --workdir "\$workdir" --migrations-dir "\$workdir\/supabase\/migrations"/);
+  // The E2E job replays every migration file from this tree into its own
+  // fresh stack; the incremental db-push helper is no longer invoked from CI
+  // (its target-guard tests remain).
+  assert.match(ci, /for file in supabase-b1-b2\/migrations\/\*\.sql/);
+  assert.doesNotMatch(ci, /node scripts\/apply-e2e-migrations\.mjs/);
   // The db push itself lives in the apply script, pinned to the E2E database URL.
   assert.match(applyScript, /'db', 'push', '--db-url', dbUrl, '--include-all', '--yes'/);
   assert.doesNotMatch(applyScript, /SUPABASE_LIVE|ebzmkhrssgnzmixfsuso/);
@@ -227,38 +231,35 @@ test('CI runs the new unit checks and applies migrations only to the isolated E2
   assert.doesNotMatch(ci, /CI-only ledger shim/);
   assert.doesNotMatch(ci, /to_regclass\('public\.week_sentence_practice'\) is null/);
   assert.equal(existsSync('supabase-b1-b2/migrations/0059_week_sentence_writing_support.sql'), true);
-  assert.match(ci, /cp supabase-b1-b2\/migrations\/\*\.sql/);
   assert.doesNotMatch(ci, /migration repair --status reverted 0059/);
 });
 
-test('CI applies migrations incrementally to the shared E2E schema from main plus this PR', () => {
+test('CI replays every migration from this tree onto a fresh local stack before Playwright', () => {
   const ci = readFileSync('.github/workflows/ci.yml', 'utf8');
-  // The E2E run must never drop/rebuild the shared schema: full replays run
-  // only on the disposable Postgres in the isolated-deletion job. CI stages
-  // main's migrations plus this PR's files and pushes only unrecorded
-  // versions; the apply script fails on content drift instead.
+  // The job starts its own `supabase start` stack: nothing shared to protect,
+  // but the replay still only ever touches this job's loopback database.
   assert.doesNotMatch(ci, /drop schema/);
   assert.doesNotMatch(ci, /psql "\$E2E_SUPABASE_DB_URL"/);
-  assert.match(ci, /node scripts\/apply-e2e-migrations\.mjs/);
-  assert.match(ci, /git archive origin\/main supabase-b1-b2\/migrations/);
-  assert.match(ci, /cp supabase-b1-b2\/migrations\/\*.sql/);
-  // The apply only ever targets the isolated E2E project, never live, and
-  // the temporary placeholder workaround is gone entirely.
-  assert.match(ci, /Refusing to apply migrations anywhere except the isolated E2E project/);
-  // apply-e2e-migrations.mjs re-validates the full E2E target, so its step
-  // must carry the API env vars, not only the database URL.
-  const applyStart = ci.indexOf('      - name: Apply repository migrations to the isolated E2E project');
-  const seedStart = ci.indexOf('      - name: Seed isolated E2E learner', applyStart);
-  assert.ok(applyStart >= 0 && seedStart > applyStart, 'apply step exists before seed');
-  const applyStep = ci.slice(applyStart, seedStart);
-  for (const name of ['E2E_SUPABASE_URL', 'E2E_SUPABASE_ANON_KEY', 'E2E_SUPABASE_SERVICE_ROLE_KEY', 'E2E_SUPABASE_DB_URL', 'E2E_USER_PASSWORD']) {
-    assert.match(applyStep, new RegExp(`${name}:`), `apply step sets ${name}`);
-  }
+  assert.match(ci, /for file in supabase-b1-b2\/migrations\/\*\.sql/);
+  // No staging from origin/main: the PR checkout already is main + this PR,
+  // so the tree on disk is the exact schema the suite must see.
+  assert.doesNotMatch(ci, /git archive origin\/main/);
   assert.doesNotMatch(ci, /shared_project_history/);
   assert.doesNotMatch(ci, /No-op placeholder/);
   // the 0059-specific shim and history repair stay gone (see test above).
   assert.doesNotMatch(ci, /CI-only ledger shim/);
   assert.doesNotMatch(ci, /migration repair/);
+  // The replay runs only after the fail-closed target guard and the health
+  // preflight, and the pool reset only runs after a successful replay.
+  const ciText = ci;
+  assert.ok(ciText.indexOf('node scripts/assert-e2e-supabase-target.mjs') >= 0);
+  assert.ok(ciText.indexOf('node scripts/check-e2e-project-health.mjs') > ciText.indexOf('node scripts/assert-e2e-supabase-target.mjs'));
+  const replayStart = ciText.indexOf('      - name: Replay every migration from this tree into the local stack');
+  const seedStart = ciText.indexOf('      - name: Seed isolated E2E learner', replayStart);
+  assert.ok(replayStart >= 0 && seedStart > replayStart, 'replay step exists before seed');
+  const replayStep = ciText.slice(replayStart, seedStart);
+  assert.match(replayStep, /E2E_SUPABASE_DB_URL|db=\$E2E_SUPABASE_DB_URL/);
+  assert.match(ciText, /steps\.replay_e2e_migrations\.outcome == 'success'/);
   assert.match(ci, /actions\/upload-artifact@v7/);
   assert.match(ci, /name: e2e-ai-logging-timings/);
   const report = readFileSync('scripts/report-e2e-ai-timings.mjs', 'utf8');

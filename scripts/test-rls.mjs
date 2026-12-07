@@ -275,13 +275,15 @@ async function run() {
       throw new Error('RLS BREACH: User A could read User B weekly speaking attempt!');
     }
 
-    const { data: foreignObjects, error: foreignListError } = await clientA.storage
+    // Known-prefix listing through list-v2 (a direct prefix query, never the
+    // Storage search function): another learner's folder must stay invisible.
+    const foreignList = await clientA.storage
       .from('speaking-recordings')
-      .list(`${userBId}/week-speaking/1/${attemptId}`, { limit: 10 });
-    const denied = foreignListError
-      && /permission|not authorized|access denied|403|row-level security/i.test(foreignListError.message ?? '');
-    if (foreignListError && !denied) throw new Error(`Foreign Storage listing failed: ${foreignListError.message}`);
-    if (!denied && (foreignObjects ?? []).length > 0) {
+      .listV2({ prefix: `${userBId}/week-speaking/1/${attemptId}`, limit: 10 });
+    const denied = foreignList.error
+      && /permission|not authorized|access denied|403|row-level security/i.test(foreignList.error.message ?? '');
+    if (foreignList.error && !denied) throw new Error(`Foreign Storage listing failed: ${foreignList.error.message}`);
+    if (!denied && (foreignList.data?.objects ?? []).length > 0) {
       throw new Error('RLS BREACH: learner could see another learner’s weekly recording files!');
     }
     const foreignSigned = await clientA.storage

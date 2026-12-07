@@ -15,9 +15,9 @@ on:
         default: false
 
 # Cancel superseded commits on the same branch/event only. Different branches
-# never share a group, so one branch cannot cancel another's run. The shared
-# isolated E2E project is serialised separately by the in-job lock step: a
-# global concurrency group would keep only one pending run and cancel the rest.
+# never share a group, so one branch cannot cancel another's run. Each E2E job
+# starts its own local Supabase stack, so there is no cross-branch project lock
+# to serialise; a global concurrency group would only cancel queued runs.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: true
@@ -166,9 +166,13 @@ jobs:
       - run: node --test tests/unit/apply-e2e-migrations.test.mjs tests/unit/e2e-user-pool.test.mjs tests/unit/e2e-pool-reset-tables.test.mjs tests/unit/e2e-ai-timings-report.test.mjs
       # CI queue/affected-scope/stale-fixture helpers and workflow invariants.
       - run: node --test tests/unit/ci-workflow-queue.test.mjs tests/unit/e2e-job-lock.test.mjs tests/unit/affected-e2e-specs.test.mjs tests/unit/e2e-stale-users.test.mjs
-      # The cross-branch E2E lock, PR spec selection, stale-fixture cleanup and
-      # the workflow shape that keeps one branch from cancelling another.
+      # The cross-branch E2E lock library, PR spec selection, stale-fixture
+      # cleanup and the workflow shape that keeps one branch from cancelling
+      # another (the lock itself is gone: each job owns a local stack).
       - run: node --test tests/unit/e2e-job-lock.test.mjs tests/unit/affected-e2e-specs.test.mjs tests/unit/e2e-stale-users.test.mjs tests/unit/ci-workflow-queue.test.mjs
+      # The local-Supabase status exporter and the one-call-per-run
+      # deletion-coverage cache behind pool acquires.
+      - run: node --test tests/unit/local-supabase-env.test.mjs tests/unit/e2e-learner-tables-cache.test.mjs
       - run: node --test tests/unit/listening-gloss-save.test.mjs
       - run: node --test tests/unit/listening-audio-pipeline.test.mjs
       - run: node --test tests/unit/listening-audio-delete.test.mjs
@@ -230,16 +234,37 @@ jobs:
 
   playwright-e2e:
     runs-on: ubuntu-latest
-    # One branch runs the shared E2E project at a time: this job can wait up
-    # to 25 min for the lock (E2E_LOCK_TIMEOUT_SECONDS=1500), then runs up to
-    # 26 min of Playwright, plus setup and the post-suite database
-    # verifications. A 35-minute wall clock cancelled a run whose every step
-    # had passed, so the job budget has to exceed the queue wait and the
-    # suite together. tests/unit/e2e-project-health.test.mjs pins the sum.
+    # Fresh local Supabase stack per runner (the same `supabase start` the
+    # migration-replay job uses): no shared project, no cross-branch lock and
+    # no queue wait behind another branch. The budget covers stack start and
+    # image pulls, a full migration replay from this tree, seeding, the
+    # production build, up to 32 minutes of Playwright, and the post-suite
+    # verifications plus the pool reset. A 35-minute wall clock once cancelled
+    # a run whose every step had passed, so keep generous headroom.
+    # tests/unit/e2e-project-health.test.mjs pins the sum.
     timeout-minutes: 75
     permissions:
       contents: read
-      actions: read
+    env:
+      # Fail-closed target: scripts/assert-e2e-supabase-target.mjs accepts
+      # only this ref with the loopback API URL below, plus the DB URL that
+      # `supabase status` printed for this job's own stack. The dynamic keys
+      # (anon, service role, DB URL) are exported by the start step into
+      # $GITHUB_ENV; nothing here can ever point at live or a hosted project.
+      E2E_SUPABASE_PROJECT_REF: local-e2e
+      E2E_SUPABASE_URL: http://127.0.0.1:54321
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+      E2E_RUN_ID: ${{ github.run_id }}
+      E2E_RUN_ATTEMPT: ${{ github.run_attempt }}
+      E2E_USER_EMAIL: e2e-${{ github.run_id }}-${{ github.run_attempt }}@example.invalid
+      E2E_USER_PASSWORD: ${{ secrets.E2E_USER_PASSWORD }}
+      E2E_TAG_TEST_USERS: 'true'
+      E2E_POOL_LEASE_DIR: ${{ runner.temp }}/e2e-pool-leases
+      # One verify_delete_my_learning_data_coverage() call per run at seed
+      # time; every later pool acquire reads this cached table list instead
+      # of re-running the RPC (it cost 1,762 calls / up to 5 s per run on
+      # the shared project).
+      E2E_LEARNER_TABLES_CACHE: ${{ runner.temp }}/e2e-learner-tables.json
     steps:
       - uses: actions/checkout@v5
         with:
@@ -258,132 +283,55 @@ jobs:
       - uses: supabase/setup-cli@v3
         with:
           version: 3.2.0
-      - name: Verify isolated E2E Supabase configuration
-        id: verify_e2e_target
-        env:
-          E2E_SUPABASE_PROJECT_REF: frkciyjvjlnqpaifkwtz
-          E2E_SUPABASE_URL: ${{ vars.E2E_SUPABASE_URL }}
-          E2E_SUPABASE_ANON_KEY: ${{ vars.E2E_SUPABASE_ANON_KEY }}
-          E2E_SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.E2E_SUPABASE_SERVICE_ROLE_KEY }}
-          E2E_SUPABASE_DB_URL: ${{ secrets.E2E_SUPABASE_DB_URL }}
-          NEXT_PUBLIC_SUPABASE_URL: ${{ vars.E2E_SUPABASE_URL }}
-          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.E2E_SUPABASE_ANON_KEY }}
-          E2E_RUN_ID: ${{ github.run_id }}
-          E2E_RUN_ATTEMPT: ${{ github.run_attempt }}
-          E2E_USER_EMAIL: e2e-${{ github.run_id }}-${{ github.run_attempt }}@example.invalid
-          E2E_USER_PASSWORD: ${{ secrets.E2E_USER_PASSWORD }}
-        run: node scripts/assert-e2e-supabase-target.mjs
-      - name: Check isolated E2E project health
-        timeout-minutes: 1
-        env:
-          E2E_SUPABASE_PROJECT_REF: frkciyjvjlnqpaifkwtz
-          E2E_SUPABASE_URL: ${{ vars.E2E_SUPABASE_URL }}
-          E2E_SUPABASE_ANON_KEY: ${{ vars.E2E_SUPABASE_ANON_KEY }}
-          E2E_SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.E2E_SUPABASE_SERVICE_ROLE_KEY }}
-          NEXT_PUBLIC_SUPABASE_URL: ${{ vars.E2E_SUPABASE_URL }}
-          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.E2E_SUPABASE_ANON_KEY }}
-        run: node scripts/check-e2e-project-health.mjs
-      - name: Check isolated Supabase browser CORS for deletion generations
-        env:
-          E2E_SUPABASE_URL: ${{ vars.E2E_SUPABASE_URL }}
-        run: node scripts/check-e2e-deletion-cors.mjs
-      - uses: actions/cache@v4
-        id: playwright-browsers
-        with:
-          path: ~/.cache/ms-playwright
-          key: ${{ runner.os }}-playwright-${{ hashFiles('package-lock.json') }}
-      - name: Install Playwright Chromium
-        run: |
-          if [ "${{ steps.playwright-browsers.cache-hit }}" = "true" ]; then
-            npx playwright install-deps chromium
-          else
-            npx playwright install --with-deps chromium
-          fi
-      - name: Wait for the shared E2E project
-        id: e2e_lock
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-          E2E_LOCK_JOB_NAME: playwright-e2e
-          E2E_LOCK_WORKFLOW_FILE: ci.yml
-          E2E_LOCK_POLL_SECONDS: '45'
-          E2E_LOCK_TIMEOUT_SECONDS: '1500'
-        run: node scripts/ci-e2e-lock.mjs
-      - name: Delete stale isolated E2E fixture users
-        env:
-          E2E_SUPABASE_PROJECT_REF: frkciyjvjlnqpaifkwtz
-          E2E_SUPABASE_URL: ${{ vars.E2E_SUPABASE_URL }}
-          E2E_SUPABASE_ANON_KEY: ${{ vars.E2E_SUPABASE_ANON_KEY }}
-          E2E_SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.E2E_SUPABASE_SERVICE_ROLE_KEY }}
-          E2E_SUPABASE_DB_URL: ${{ secrets.E2E_SUPABASE_DB_URL }}
-          E2E_RUN_ID: ${{ github.run_id }}
-          E2E_RUN_ATTEMPT: ${{ github.run_attempt }}
-          E2E_USER_EMAIL: e2e-${{ github.run_id }}-${{ github.run_attempt }}@example.invalid
-          E2E_USER_PASSWORD: ${{ secrets.E2E_USER_PASSWORD }}
-          E2E_POOL_LEASE_DIR: ${{ runner.temp }}/e2e-pool-leases
-        run: node scripts/cleanup-stale-e2e-users.mjs
-      - name: Apply repository migrations to the isolated E2E project
-        id: apply_e2e_migrations
-        shell: bash
-        env:
-          E2E_SUPABASE_PROJECT_REF: frkciyjvjlnqpaifkwtz
-          E2E_SUPABASE_URL: ${{ vars.E2E_SUPABASE_URL }}
-          E2E_SUPABASE_ANON_KEY: ${{ vars.E2E_SUPABASE_ANON_KEY }}
-          E2E_SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.E2E_SUPABASE_SERVICE_ROLE_KEY }}
-          E2E_SUPABASE_DB_URL: ${{ secrets.E2E_SUPABASE_DB_URL }}
-          E2E_RUN_ID: ${{ github.run_id }}
-          E2E_RUN_ATTEMPT: ${{ github.run_attempt }}
-          E2E_USER_EMAIL: e2e-${{ github.run_id }}-${{ github.run_attempt }}@example.invalid
-          E2E_USER_PASSWORD: ${{ secrets.E2E_USER_PASSWORD }}
+      - name: Start the local Supabase stack for this job
         run: |
           set -euo pipefail
-          # Apply new migrations incrementally. The shared E2E schema is
-          # NEVER dropped or rebuilt here: full replays belong to the
-          # disposable local Postgres in the isolated-deletion job. The push
-          # below only ever targets the isolated E2E project: the verify step
-          # above refuses every non-E2E target, this guard refuses anything
-          # but the pinned project, and apply-e2e-migrations.mjs re-validates
-          # the database URL shape. None of it may ever run against live.
-          if [ "$E2E_SUPABASE_PROJECT_REF" != "frkciyjvjlnqpaifkwtz" ]; then
-            echo "Refusing to apply migrations anywhere except the isolated E2E project." >&2
-            exit 1
+          exec > >(tee /tmp/supabase-start.log) 2>&1
+          report_failure() { while IFS= read -r line; do echo "::error::$line"; done < <(tail -n 25 /tmp/supabase-start.log); }
+          trap report_failure ERR
+          supabase init
+          supabase start
+          # Hand this stack's own URLs and keys to every later step. The
+          # exporter refuses anything except the loopback target the job's
+          # guard accepts, so a surprising status stops the job here.
+          supabase status -o json > "$RUNNER_TEMP/supabase-status.json"
+          node scripts/export-local-supabase-env.mjs "$RUNNER_TEMP/supabase-status.json" >> "$GITHUB_ENV"
+      - name: Verify isolated E2E Supabase configuration
+        id: verify_e2e_target
+        run: node scripts/assert-e2e-supabase-target.mjs
+      # The PR checkout is the merge of this branch into its base, so this
+      # tree already is main + this PR: replay every migration in it, in
+      # numeric order, onto the fresh stack (the same replay the
+      # migration-replay job runs, against the database Playwright will use).
+      # No shared schema, no incremental push, no drift: what the suite tests
+      # is exactly what a fresh environment builds from this tree.
+      - name: Replay every migration from this tree into the local stack
+        id: replay_e2e_migrations
+        shell: bash
+        run: |
+          set -euo pipefail
+          db="$E2E_SUPABASE_DB_URL"
+          for file in supabase-b1-b2/migrations/*.sql; do
+            started=$SECONDS
+            echo "replaying ${file}"
+            timeout 300 psql "$db" -v ON_ERROR_STOP=1 -q -f "$file" || {
+              echo "::error::${file} failed or took longer than 300s"
+              exit 1
+            }
+            echo "  ${file}: $((SECONDS - started))s"
+          done
+          # 0100's acceptance test (present once that migration merges) also
+          # runs on this stack; its pre/post function-delta proof belongs to
+          # the migration-replay job, which captures the pre-0100 state.
+          if [ -f tests/database/speaking-part3-turns-0100.sql ]; then
+            psql "$db" -v ON_ERROR_STOP=1 -f tests/database/speaking-part3-turns-0100.sql
           fi
-          workdir="$RUNNER_TEMP/e2e-supabase"
-          mkdir -p "$workdir/supabase/migrations"
-          cat > "$workdir/supabase/config.toml" <<EOF
-          project_id = "$E2E_SUPABASE_PROJECT_REF"
-          EOF
-          # Stage main's migrations plus this PR's own files on top. The
-          # apply script pushes only versions the shared schema has not
-          # recorded yet (and fails if a staged file differs from the hash
-          # recorded when its version was applied).
-          git fetch origin +refs/heads/main:refs/remotes/origin/main
-          mkdir -p "$workdir/from-main"
-          git archive origin/main supabase-b1-b2/migrations | tar -x -C "$workdir/from-main"
-          cp "$workdir/from-main/supabase-b1-b2/migrations/"*.sql "$workdir/supabase/migrations/"
-          cp supabase-b1-b2/migrations/*.sql "$workdir/supabase/migrations/"
-          # While 0081 is still a proposed expansion, first run the new app on
-          # 0080, then apply 0081 and run the archived old app. Once 0081 is on
-          # main, it is part of the normal incremental apply below.
-          migration='supabase-b1-b2/migrations/0081_retryable_learning_data_deletion.sql'
-          if [ -f "$migration" ] && ! git cat-file -e "origin/main:$migration" 2>/dev/null; then
-            rm "$workdir/supabase/migrations/0081_retryable_learning_data_deletion.sql"
-            echo 'staged_0081=true' >> "$GITHUB_OUTPUT"
-          else
-            echo 'staged_0081=false' >> "$GITHUB_OUTPUT"
-          fi
-          node scripts/apply-e2e-migrations.mjs --workdir "$workdir" --migrations-dir "$workdir/supabase/migrations"
+      - name: Check isolated E2E project health
+        timeout-minutes: 1
+        run: node scripts/check-e2e-project-health.mjs
+      - name: Check isolated Supabase browser CORS for deletion generations
+        run: node scripts/check-e2e-deletion-cors.mjs
       - name: Seed isolated E2E learner and minimal fixture
-        env:
-          E2E_SUPABASE_PROJECT_REF: frkciyjvjlnqpaifkwtz
-          E2E_SUPABASE_URL: ${{ vars.E2E_SUPABASE_URL }}
-          E2E_SUPABASE_ANON_KEY: ${{ vars.E2E_SUPABASE_ANON_KEY }}
-          E2E_SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.E2E_SUPABASE_SERVICE_ROLE_KEY }}
-          E2E_SUPABASE_DB_URL: ${{ secrets.E2E_SUPABASE_DB_URL }}
-          E2E_RUN_ID: ${{ github.run_id }}
-          E2E_RUN_ATTEMPT: ${{ github.run_attempt }}
-          E2E_USER_EMAIL: e2e-${{ github.run_id }}-${{ github.run_attempt }}@example.invalid
-          E2E_USER_PASSWORD: ${{ secrets.E2E_USER_PASSWORD }}
-          E2E_POOL_LEASE_DIR: ${{ runner.temp }}/e2e-pool-leases
         run: node scripts/seed-e2e-supabase.mjs
       - name: Initialize browser network audit
         id: init_e2e_audit
@@ -396,96 +344,20 @@ jobs:
           : > "$E2E_NETWORK_AUDIT_FILE"
           : > "$E2E_AI_MOCK_AUDIT_FILE"
           : > "$E2E_AI_LOG_TIMING_FILE"
-      - name: Build against the verified isolated E2E project
-        env:
-          E2E_SUPABASE_PROJECT_REF: frkciyjvjlnqpaifkwtz
-          E2E_SUPABASE_URL: ${{ vars.E2E_SUPABASE_URL }}
-          E2E_SUPABASE_ANON_KEY: ${{ vars.E2E_SUPABASE_ANON_KEY }}
-          NEXT_PUBLIC_SUPABASE_URL: ${{ vars.E2E_SUPABASE_URL }}
-          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.E2E_SUPABASE_ANON_KEY }}
+      - name: Build against the local E2E stack
+        run: npm run build
+      - uses: actions/cache@v4
+        id: playwright-browsers
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ hashFiles('package-lock.json') }}
+      - name: Install Playwright Chromium
         run: |
-          test -n "$E2E_SUPABASE_URL"
-          test -n "$E2E_SUPABASE_ANON_KEY"
-          npm run build
-      - name: Test new app against 0080 on isolated Supabase
-        if: steps.apply_e2e_migrations.outputs.staged_0081 == 'true'
-        env:
-          E2E_ROLLOUT_PAIR: new-app-old-schema
-          E2E_NETWORK_AUDIT_FILE: ${{ runner.temp }}/e2e-live-host-requests.jsonl
-          E2E_AI_MOCK_AUDIT_FILE: ${{ runner.temp }}/e2e-ai-provider-audit.txt
-          GROQ_BASE_URL: http://127.0.0.1:1
-          NODE_OPTIONS: --require=${{ github.workspace }}/tests/e2e/helpers/mock-ai-provider.cjs
-          NEXT_PUBLIC_SUPABASE_URL: ${{ vars.E2E_SUPABASE_URL }}
-          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.E2E_SUPABASE_ANON_KEY }}
-          E2E_SUPABASE_PROJECT_REF: frkciyjvjlnqpaifkwtz
-          E2E_SUPABASE_URL: ${{ vars.E2E_SUPABASE_URL }}
-          E2E_SUPABASE_ANON_KEY: ${{ vars.E2E_SUPABASE_ANON_KEY }}
-          E2E_SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.E2E_SUPABASE_SERVICE_ROLE_KEY }}
-          E2E_TAG_TEST_USERS: 'true'
-          E2E_USER_PASSWORD: ${{ secrets.E2E_USER_PASSWORD }}
-          E2E_POOL_LEASE_DIR: ${{ runner.temp }}/e2e-pool-leases
-          E2E_RUN_ID: ${{ github.run_id }}
-          E2E_RUN_ATTEMPT: ${{ github.run_attempt }}
-          GROQ_API_KEY: ''
-        run: npx playwright test -c playwright-rollout.config.mjs --reporter=line,github
-      - name: Expand isolated E2E schema with 0081
-        if: steps.apply_e2e_migrations.outputs.staged_0081 == 'true'
-        env:
-          E2E_SUPABASE_PROJECT_REF: frkciyjvjlnqpaifkwtz
-          E2E_SUPABASE_URL: ${{ vars.E2E_SUPABASE_URL }}
-          E2E_SUPABASE_ANON_KEY: ${{ vars.E2E_SUPABASE_ANON_KEY }}
-          E2E_SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.E2E_SUPABASE_SERVICE_ROLE_KEY }}
-          E2E_SUPABASE_DB_URL: ${{ secrets.E2E_SUPABASE_DB_URL }}
-          E2E_RUN_ID: ${{ github.run_id }}
-          E2E_RUN_ATTEMPT: ${{ github.run_attempt }}
-          E2E_USER_EMAIL: e2e-${{ github.run_id }}-${{ github.run_attempt }}@example.invalid
-          E2E_USER_PASSWORD: ${{ secrets.E2E_USER_PASSWORD }}
-        run: |
-          set -euo pipefail
-          test "$E2E_SUPABASE_PROJECT_REF" = frkciyjvjlnqpaifkwtz
-          workdir="$RUNNER_TEMP/e2e-supabase"
-          cp supabase-b1-b2/migrations/0081_retryable_learning_data_deletion.sql "$workdir/supabase/migrations/"
-          node scripts/apply-e2e-migrations.mjs --workdir "$workdir" --migrations-dir "$workdir/supabase/migrations"
-      - name: Build the pre-0081 app for the isolated rollout test
-        if: steps.apply_e2e_migrations.outputs.staged_0081 == 'true'
-        env:
-          NEXT_PUBLIC_SUPABASE_URL: ${{ vars.E2E_SUPABASE_URL }}
-          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.E2E_SUPABASE_ANON_KEY }}
-        run: |
-          set -euo pipefail
-          old="$RUNNER_TEMP/fluency-pre-0081"
-          mkdir -p "$old"
-          git archive 9888873324ee0ab55f5d194f6b703a590f982d30 | tar -x -C "$old"
-          # The archived app is outside the workspace; Turbopack refuses a
-          # node_modules symlink that escapes its inferred root. Install the
-          # exact archived lockfile instead of borrowing the newer app's tree.
-          exec > >(tee "$RUNNER_TEMP/pre-0081-build.log") 2>&1
-          report_failure() { while IFS= read -r line; do echo "::error::$line"; done < <(tail -n 25 "$RUNNER_TEMP/pre-0081-build.log"); }
-          trap report_failure ERR
-          npm --prefix "$old" ci
-          npm --prefix "$old" run build
-      - name: Test pre-0081 app against expanded isolated Supabase
-        if: steps.apply_e2e_migrations.outputs.staged_0081 == 'true'
-        env:
-          E2E_ROLLOUT_PAIR: old-app-new-schema
-          E2E_OLD_APP_DIR: ${{ runner.temp }}/fluency-pre-0081
-          E2E_NETWORK_AUDIT_FILE: ${{ runner.temp }}/e2e-live-host-requests.jsonl
-          E2E_AI_MOCK_AUDIT_FILE: ${{ runner.temp }}/e2e-ai-provider-audit.txt
-          GROQ_BASE_URL: http://127.0.0.1:1
-          NODE_OPTIONS: --require=${{ github.workspace }}/tests/e2e/helpers/mock-ai-provider.cjs
-          NEXT_PUBLIC_SUPABASE_URL: ${{ vars.E2E_SUPABASE_URL }}
-          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.E2E_SUPABASE_ANON_KEY }}
-          E2E_SUPABASE_PROJECT_REF: frkciyjvjlnqpaifkwtz
-          E2E_SUPABASE_URL: ${{ vars.E2E_SUPABASE_URL }}
-          E2E_SUPABASE_ANON_KEY: ${{ vars.E2E_SUPABASE_ANON_KEY }}
-          E2E_SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.E2E_SUPABASE_SERVICE_ROLE_KEY }}
-          E2E_TAG_TEST_USERS: 'true'
-          E2E_USER_PASSWORD: ${{ secrets.E2E_USER_PASSWORD }}
-          E2E_POOL_LEASE_DIR: ${{ runner.temp }}/e2e-pool-leases
-          E2E_RUN_ID: ${{ github.run_id }}
-          E2E_RUN_ATTEMPT: ${{ github.run_attempt }}
-          GROQ_API_KEY: ''
-        run: npx playwright test -c playwright-rollout.config.mjs --reporter=line,github
+          if [ "${{ steps.playwright-browsers.cache-hit }}" = "true" ]; then
+            npx playwright install-deps chromium
+          else
+            npx playwright install --with-deps chromium
+          fi
       - name: Select Playwright scope
         id: e2e_scope
         env:
@@ -535,19 +407,7 @@ jobs:
           E2E_AI_LOG_TIMING_FILE: ${{ runner.temp }}/e2e-ai-logging-timings.jsonl
           GROQ_BASE_URL: http://127.0.0.1:1
           NODE_OPTIONS: --require=${{ github.workspace }}/tests/e2e/helpers/mock-ai-provider.cjs
-          NEXT_PUBLIC_SUPABASE_URL: ${{ vars.E2E_SUPABASE_URL }}
-          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.E2E_SUPABASE_ANON_KEY }}
-          E2E_RUN_ID: ${{ github.run_id }}
-          E2E_RUN_ATTEMPT: ${{ github.run_attempt }}
-          E2E_USER_EMAIL: e2e-${{ github.run_id }}-${{ github.run_attempt }}@example.invalid
-          E2E_USER_PASSWORD: ${{ secrets.E2E_USER_PASSWORD }}
           E2E_STUB_LLM: 'true'
-          E2E_TAG_TEST_USERS: 'true'
-          E2E_POOL_LEASE_DIR: ${{ runner.temp }}/e2e-pool-leases
-          E2E_SUPABASE_PROJECT_REF: frkciyjvjlnqpaifkwtz
-          E2E_SUPABASE_URL: ${{ vars.E2E_SUPABASE_URL }}
-          E2E_SUPABASE_ANON_KEY: ${{ vars.E2E_SUPABASE_ANON_KEY }}
-          E2E_SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.E2E_SUPABASE_SERVICE_ROLE_KEY }}
           GROQ_API_KEY: ''
 
       - name: Report AI logging E2E stage timings
@@ -567,69 +427,26 @@ jobs:
 
       # This isolated contract temporarily enables the fence, tests the real
       # browser/server and Storage against both deletion states, then resets it.
-      # It runs alone under the same project lock, never alongside other tests.
-      - name: Verify post-overlap upload fence on isolated E2E project
+      - name: Verify post-overlap upload fence on the local E2E stack
         if: steps.e2e_scope.outputs.run_deletion_fence == 'true'
         env:
-          E2E_OLD_APP_DIR: ${{ steps.apply_e2e_migrations.outputs.staged_0081 == 'true' && format('{0}/fluency-pre-0081', runner.temp) || '' }}
           E2E_NETWORK_AUDIT_FILE: ${{ runner.temp }}/e2e-live-host-requests.jsonl
           E2E_AI_MOCK_AUDIT_FILE: ${{ runner.temp }}/e2e-ai-provider-audit.txt
           GROQ_BASE_URL: http://127.0.0.1:1
           NODE_OPTIONS: --require=${{ github.workspace }}/tests/e2e/helpers/mock-ai-provider.cjs
-          NEXT_PUBLIC_SUPABASE_URL: ${{ vars.E2E_SUPABASE_URL }}
-          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.E2E_SUPABASE_ANON_KEY }}
-          E2E_SUPABASE_PROJECT_REF: frkciyjvjlnqpaifkwtz
-          E2E_SUPABASE_URL: ${{ vars.E2E_SUPABASE_URL }}
-          E2E_SUPABASE_ANON_KEY: ${{ vars.E2E_SUPABASE_ANON_KEY }}
-          E2E_SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.E2E_SUPABASE_SERVICE_ROLE_KEY }}
-          E2E_TAG_TEST_USERS: 'true'
-          E2E_USER_PASSWORD: ${{ secrets.E2E_USER_PASSWORD }}
-          E2E_POOL_LEASE_DIR: ${{ runner.temp }}/e2e-pool-leases
-          E2E_RUN_ID: ${{ github.run_id }}
-          E2E_RUN_ATTEMPT: ${{ github.run_attempt }}
           GROQ_API_KEY: ''
         run: npx playwright test -c playwright-deletion-fence.config.mjs --reporter=line,github
 
-      # Keep the schema apply, browser tests and RLS/Storage tests in the same
-      # e2e-isolated job lock. A second job would release the lock between the
-      # browser and RLS phases and another run could apply different migrations.
-      # Tag every synthetic user so the same-run final cleanup also finds a
-      # fixture if an integration process exits before its own finally block.
+      # The browser tests, the AI/alert fixtures and the RLS/Storage checks
+      # all share this job's local stack: same schema, same pool, no lock to
+      # release between phases. Tag every synthetic user so the same-run
+      # final cleanup also finds a fixture if an integration process exits
+      # before its own finally block.
       - name: Verify AI limits and pilot access on isolated E2E project
-        env:
-          E2E_SUPABASE_PROJECT_REF: frkciyjvjlnqpaifkwtz
-          E2E_SUPABASE_URL: ${{ vars.E2E_SUPABASE_URL }}
-          E2E_SUPABASE_ANON_KEY: ${{ vars.E2E_SUPABASE_ANON_KEY }}
-          E2E_SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.E2E_SUPABASE_SERVICE_ROLE_KEY }}
-          E2E_TAG_TEST_USERS: 'true'
-          E2E_USER_PASSWORD: ${{ secrets.E2E_USER_PASSWORD }}
-          E2E_POOL_LEASE_DIR: ${{ runner.temp }}/e2e-pool-leases
-          E2E_RUN_ID: ${{ github.run_id }}
-          E2E_RUN_ATTEMPT: ${{ github.run_attempt }}
         run: node scripts/test-ai-limits.mjs
       - name: Verify issue alert grouping on isolated E2E project
-        env:
-          E2E_SUPABASE_PROJECT_REF: frkciyjvjlnqpaifkwtz
-          E2E_SUPABASE_URL: ${{ vars.E2E_SUPABASE_URL }}
-          E2E_SUPABASE_ANON_KEY: ${{ vars.E2E_SUPABASE_ANON_KEY }}
-          E2E_SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.E2E_SUPABASE_SERVICE_ROLE_KEY }}
-          E2E_TAG_TEST_USERS: 'true'
-          E2E_USER_PASSWORD: ${{ secrets.E2E_USER_PASSWORD }}
-          E2E_POOL_LEASE_DIR: ${{ runner.temp }}/e2e-pool-leases
-          E2E_RUN_ID: ${{ github.run_id }}
-          E2E_RUN_ATTEMPT: ${{ github.run_attempt }}
         run: node scripts/test-issue-alert-grouping.mjs
       - name: Verify Postgres RLS isolation and deletion coverage on isolated E2E project
-        env:
-          E2E_SUPABASE_PROJECT_REF: frkciyjvjlnqpaifkwtz
-          E2E_SUPABASE_URL: ${{ vars.E2E_SUPABASE_URL }}
-          E2E_SUPABASE_ANON_KEY: ${{ vars.E2E_SUPABASE_ANON_KEY }}
-          E2E_SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.E2E_SUPABASE_SERVICE_ROLE_KEY }}
-          E2E_TAG_TEST_USERS: 'true'
-          E2E_USER_PASSWORD: ${{ secrets.E2E_USER_PASSWORD }}
-          E2E_POOL_LEASE_DIR: ${{ runner.temp }}/e2e-pool-leases
-          E2E_RUN_ID: ${{ github.run_id }}
-          E2E_RUN_ATTEMPT: ${{ github.run_attempt }}
         run: node scripts/test-rls.mjs
 
       - name: Verify no browser requests reached the live Supabase project
@@ -641,20 +458,12 @@ jobs:
           node scripts/report-e2e-network-audit.mjs
           node .github/scripts/report-e2e-ai-audit.mjs
 
+      # Full-reset logic stays: delete this run's learner and fixtures, then
+      # wipe every pool slot's learner data so the next borrower (or the next
+      # run's fresh stack, on a reused runner) starts from clean accounts.
       - name: Delete this run's isolated E2E learner and reset the user pool
-        if: always() && steps.verify_e2e_target.outcome == 'success' && steps.apply_e2e_migrations.outcome == 'success'
+        if: always() && steps.verify_e2e_target.outcome == 'success' && steps.replay_e2e_migrations.outcome == 'success'
         timeout-minutes: 5
-        env:
-          E2E_SUPABASE_PROJECT_REF: frkciyjvjlnqpaifkwtz
-          E2E_SUPABASE_URL: ${{ vars.E2E_SUPABASE_URL }}
-          E2E_SUPABASE_ANON_KEY: ${{ vars.E2E_SUPABASE_ANON_KEY }}
-          E2E_SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.E2E_SUPABASE_SERVICE_ROLE_KEY }}
-          E2E_SUPABASE_DB_URL: ${{ secrets.E2E_SUPABASE_DB_URL }}
-          E2E_RUN_ID: ${{ github.run_id }}
-          E2E_RUN_ATTEMPT: ${{ github.run_attempt }}
-          E2E_USER_EMAIL: e2e-${{ github.run_id }}-${{ github.run_attempt }}@example.invalid
-          E2E_USER_PASSWORD: ${{ secrets.E2E_USER_PASSWORD }}
-          E2E_POOL_LEASE_DIR: ${{ runner.temp }}/e2e-pool-leases
         run: node scripts/cleanup-e2e-supabase.mjs
 
       - name: Turn the Playwright report into readable annotations
@@ -671,6 +480,9 @@ jobs:
             }
           '
 
+      - name: Stop local Supabase
+        if: always()
+        run: supabase stop --no-backup
 
   # Manual dispatch only, and only with its input ticked. Never on a pull request,
   # and no longer nightly (see docs/CI.md for why and how to bring the schedule back).

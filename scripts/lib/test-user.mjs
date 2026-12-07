@@ -1,4 +1,6 @@
 import { randomUUID } from 'node:crypto';
+import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
+import path from 'node:path';
 import { clearUsersStorage, removeStoragePaths } from '../../lib/b1b2/delete-user-storage.mjs';
 import { assertE2ESupabaseApiTarget } from '../assert-e2e-supabase-target.mjs';
 import { e2eFixtureScope, newE2EFixtureEmail } from './e2e-fixture-scope.mjs';
@@ -141,39 +143,131 @@ export async function callWithTransientRetry(fn, { retryDelaysMs = TRANSIENT_RET
 export const COVERAGE_EXCLUDED_TABLES = ['subscriptions', 'pilot_learners'];
 
 /**
+ * Per-run cache of `verify_delete_my_learning_data_coverage()`. The pool used
+ * to call the RPC on every acquire (1,762 calls and up to 5 s each on the
+ * shared E2E project). CI primes the cache once at setup — the seed step calls
+ * `primeLearnerTablesCache` — and every later acquire/reset in the same run
+ * reads the table list from this file instead. Set
+ * `E2E_LEARNER_TABLES_CACHE` to the cache file path; without it (unit tests,
+ * local runs) every call still hits the RPC exactly as before.
+ */
+export function learnerTablesCachePath(env = process.env) {
+  const value = env.E2E_LEARNER_TABLES_CACHE;
+  return typeof value === 'string' && value ? value : '';
+}
+
+async function readLearnerTablesCache(cachePath) {
+  if (!cachePath) return null;
+  try {
+    const parsed = JSON.parse(await readFile(cachePath, 'utf8'));
+    if (parsed?.covered === true && Array.isArray(parsed.tables)
+        && parsed.tables.length > 0
+        && parsed.tables.every((table) => typeof table === 'string' && table)) {
+      return parsed;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+/** Best-effort atomic write: a cache that cannot be written just means the * next caller re-runs the RPC. */
+async function writeLearnerTablesCache(cachePath, entry) {
+  if (!cachePath) return;
+  try {
+    await mkdir(path.dirname(cachePath), { recursive: true });
+    const tempPath = `${cachePath}.${process.pid}.tmp`;
+    await writeFile(tempPath, `${JSON.stringify(entry, null, 2)}\n`);
+    await rename(tempPath, cachePath);
+  } catch {
+    // Cache is an optimization, never a correctness gate.
+  }
+}
+
+function tablesFromCoverage(fallback, data) {
+  const tables = [...new Set(fallback.filter(Boolean))];
+  const missing = Array.isArray(data?.missing_tables) ? data.missing_tables : [];
+  for (const table of missing) {
+    if (typeof table === 'string' && table && !tables.includes(table)) tables.push(table);
+  }
+  return tables;
+}
+
+function coverageFailureMessage(data) {
+  return (
+    `delete_my_learning_data() is missing user_id tables: ${JSON.stringify(data?.missing_tables)}. `
+    + 'This is an app deletion bug; stop before merging.'
+  );
+}
+
+/**
+ * Run the coverage RPC exactly once per run (the seed step calls this at
+ * setup), fail closed if coverage is broken, and cache the resolved table
+ * list so no later acquire in the run pays for the RPC again.
+ */
+export async function primeLearnerTablesCache(admin, { env = process.env, fallback = USER_TABLES } = {}) {
+  if (typeof admin?.rpc !== 'function') return [...new Set(fallback.filter(Boolean))];
+  const { data, error } = await admin.rpc('verify_delete_my_learning_data_coverage');
+  if (error) throw new Error(`Could not verify delete_my_learning_data() coverage: ${error.message}`);
+  if (data?.covered === false) throw new Error(coverageFailureMessage(data));
+  const tables = tablesFromCoverage(fallback, data ?? {});
+  await writeLearnerTablesCache(learnerTablesCachePath(env), {
+    covered: true,
+    missing_tables: Array.isArray(data?.missing_tables) ? data.missing_tables : [],
+    tables,
+    checkedAt: new Date().toISOString(),
+  });
+  return tables;
+}
+
+/**
  * Learner-data tables to wipe, in a fixed order so concurrent resets cannot
  * deadlock by locking the same FKs in opposite directions. Starts from
  * `USER_TABLES` and, when the coverage RPC is available, also wipes any
  * newly added `user_id` table the RPC reports as missing — so a new table
- * is covered automatically on the E2E project without a code change.
+ * is covered automatically on the E2E project without a code change. A
+ * primed per-run cache short-circuits the RPC; the uncached path is the
+ * original behaviour.
  */
-export async function learnerDataTables(admin, fallback = USER_TABLES) {
+export async function learnerDataTables(admin, fallback = USER_TABLES, { env = process.env } = {}) {
+  const cached = await readLearnerTablesCache(learnerTablesCachePath(env));
+  if (cached) return [...cached.tables];
   const tables = [...new Set(fallback.filter(Boolean))];
   if (typeof admin?.rpc !== 'function') return tables;
   try {
     const { data, error } = await admin.rpc('verify_delete_my_learning_data_coverage');
     if (error || !data) return tables;
-    const missing = Array.isArray(data.missing_tables) ? data.missing_tables : [];
-    for (const table of missing) {
-      if (typeof table === 'string' && table && !tables.includes(table)) tables.push(table);
+    const resolved = tablesFromCoverage(fallback, data);
+    if (data.covered !== false) {
+      await writeLearnerTablesCache(learnerTablesCachePath(env), {
+        covered: true,
+        missing_tables: Array.isArray(data.missing_tables) ? data.missing_tables : [],
+        tables: resolved,
+        checkedAt: new Date().toISOString(),
+      });
     }
+    return resolved;
   } catch {
     // Unit fakes and older schemas have no coverage RPC; USER_TABLES is enough.
+    return tables;
   }
-  return tables;
 }
 
 /** Fail closed when `delete_my_learning_data()` no longer covers a user_id table. */
-export async function assertDeletionCoverage(admin) {
+export async function assertDeletionCoverage(admin, { env = process.env } = {}) {
   if (typeof admin?.rpc !== 'function') return;
+  // A primed cache is the run's one proof of coverage; never re-pay the RPC.
+  const cached = await readLearnerTablesCache(learnerTablesCachePath(env));
+  if (cached) return;
   const { data, error } = await admin.rpc('verify_delete_my_learning_data_coverage');
   if (error) throw new Error(`Could not verify delete_my_learning_data() coverage: ${error.message}`);
-  if (data?.covered === false) {
-    throw new Error(
-      `delete_my_learning_data() is missing user_id tables: ${JSON.stringify(data.missing_tables)}. `
-      + 'This is an app deletion bug; stop before merging.',
-    );
-  }
+  if (data?.covered === false) throw new Error(coverageFailureMessage(data));
+  await writeLearnerTablesCache(learnerTablesCachePath(env), {
+    covered: true,
+    missing_tables: Array.isArray(data?.missing_tables) ? data.missing_tables : [],
+    tables: tablesFromCoverage(USER_TABLES, data ?? {}),
+    checkedAt: new Date().toISOString(),
+  });
 }
 
 /**

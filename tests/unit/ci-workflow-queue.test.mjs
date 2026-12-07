@@ -20,43 +20,60 @@ test('same-branch runs cancel superseded commits, but the group is not the share
   assert.doesNotMatch(workflowText, /cancel-in-progress: false/);
 });
 
-test('the E2E job takes an in-job lock before touching the shared project', () => {
+test('the E2E job starts its own local stack and waits for no other branch', () => {
   const e2e = jobs['playwright-e2e'];
   assert.ok(e2e, 'playwright-e2e job exists');
   assert.equal(e2e.concurrency, undefined, 'the job must not use the old global concurrency group');
-  assert.equal(e2e.permissions.actions, 'read', 'the lock can read other runs/jobs');
+  assert.equal(e2e.permissions.actions, undefined, 'without a cross-branch lock the job reads no other runs');
   assert.equal(e2e.permissions.contents, 'read');
 
+  const start = stepIndex(e2e, 'Start the local Supabase stack for this job');
+  const verify = stepIndex(e2e, 'Verify isolated E2E Supabase configuration');
   const health = stepIndex(e2e, 'Check isolated E2E project health');
-  const lock = stepIndex(e2e, 'Wait for the shared E2E project');
-  const stale = stepIndex(e2e, 'Delete stale isolated E2E fixture users');
-  const rebuild = stepIndex(e2e, 'Apply repository migrations to the isolated E2E project');
+  const replay = stepIndex(e2e, 'Replay every migration from this tree into the local stack');
   const seed = stepIndex(e2e, 'Seed isolated E2E learner and minimal fixture');
-  assert.ok(health >= 0, 'health preflight exists');
-  assert.ok(lock > health, 'health preflight runs before the lock so an unhealthy project is not waited on');
-  assert.ok(lock >= 0, 'lock step exists');
-  assert.ok(stale > lock, 'stale cleanup runs after the lock, never against an active run');
-  assert.ok(rebuild > stale, 'schema rebuild is inside the lock');
-  assert.ok(seed > stale, 'seed is inside the lock');
+  const browser = stepIndex(e2e, 'Run Playwright E2E tests');
+  const cleanup = stepIndex(e2e, "Delete this run's isolated E2E learner and reset the user pool");
+  assert.ok(start >= 0, 'the stack starts before anything touches it');
+  assert.ok(verify > start, 'the fail-closed target guard runs after the stack exports its keys');
+  assert.ok(replay > verify, 'the schema is replayed only behind the fail-closed guard');
+  assert.ok(health > replay, 'health inspects the replayed schema, so it runs after the replay');
+  assert.ok(seed > health, 'seed runs after the health gate so fixtures see the final schema');
+  assert.ok(browser > seed, 'browser tests run after the seed');
+  assert.ok(cleanup > browser, 'the pool reset runs after the browser tests');
 
+  // The shared-project machinery is gone from the job: no lock, no stale
+  // fixture sweep (the stack is fresh every run), no incremental push.
+  const names = e2e.steps.map((step) => step.name ?? '');
+  assert.ok(!names.includes('Wait for the shared E2E project'), 'no lock step');
+  assert.ok(!names.includes('Delete stale isolated E2E fixture users'), 'no stale sweep on a fresh stack');
+  const jobText = JSON.stringify(e2e);
+  assert.doesNotMatch(jobText, /ci-e2e-lock|cleanup-stale-e2e-users|apply-e2e-migrations|staged_0081/);
+  assert.doesNotMatch(jobText, /vars\.E2E_SUPABASE|secrets\.E2E_SUPABASE|frkciyjvjlnqpaifkwtz/);
+  assert.doesNotMatch(jobText, /ebzmkhrssgnzmixfsuso|SUPABASE_LIVE|secrets\.SUPABASE_SERVICE_ROLE_KEY/);
+
+  // The target is this job's own loopback stack; the dynamic keys come from
+  // `supabase status` via the exporter, which fails closed on any surprise.
+  assert.equal(e2e.env.E2E_SUPABASE_PROJECT_REF, 'local-e2e');
+  assert.equal(e2e.env.E2E_SUPABASE_URL, 'http://127.0.0.1:54321');
+  assert.equal(e2e.env.NEXT_PUBLIC_SUPABASE_URL, 'http://127.0.0.1:54321');
+  assert.equal(e2e.env.E2E_LEARNER_TABLES_CACHE, '${{ runner.temp }}/e2e-learner-tables.json');
+  const startStep = e2e.steps[start];
+  assert.match(startStep.run, /supabase init/);
+  assert.match(startStep.run, /supabase start/);
+  assert.match(startStep.run, /supabase status -o json/);
+  assert.match(startStep.run, /node scripts\/export-local-supabase-env\.mjs/);
+  const verifyStep = e2e.steps[verify];
+  assert.match(verifyStep.run, /node scripts\/assert-e2e-supabase-target\.mjs/);
   const healthStep = e2e.steps[health];
   assert.match(healthStep.run, /node scripts\/check-e2e-project-health\.mjs/);
-  assert.equal(healthStep.env.E2E_SUPABASE_PROJECT_REF, 'frkciyjvjlnqpaifkwtz');
-  assert.doesNotMatch(JSON.stringify(healthStep), /ebzmkhrssgnzmixfsuso|SUPABASE_LIVE|secrets\\.SUPABASE_SERVICE_ROLE_KEY/);
-
-  const lockStep = e2e.steps[lock];
-  assert.match(lockStep.run, /node scripts\/ci-e2e-lock\.mjs/);
-  assert.equal(lockStep.env.GITHUB_TOKEN, '${{ github.token }}');
-  assert.equal(lockStep.env.E2E_LOCK_JOB_NAME, 'playwright-e2e');
-  assert.equal(lockStep.env.E2E_LOCK_WORKFLOW_FILE, 'ci.yml');
-  assert.equal(lockStep.env.E2E_LOCK_TIMEOUT_SECONDS, '1500');
-
-  const staleStep = e2e.steps[stale];
-  assert.match(staleStep.run, /node scripts\/cleanup-stale-e2e-users\.mjs/);
-  assert.equal(staleStep.env.E2E_SUPABASE_PROJECT_REF, 'frkciyjvjlnqpaifkwtz');
-  assert.equal(staleStep.env.E2E_SUPABASE_URL, '${{ vars.E2E_SUPABASE_URL }}');
-  assert.equal(staleStep.env.E2E_SUPABASE_SERVICE_ROLE_KEY, '${{ secrets.E2E_SUPABASE_SERVICE_ROLE_KEY }}');
-  assert.doesNotMatch(JSON.stringify(staleStep), /ebzmkhrssgnzmixfsuso|SUPABASE_LIVE|secrets\.SUPABASE_SERVICE_ROLE_KEY/);
+  assert.equal(healthStep['timeout-minutes'], 1);
+  const replayStep = e2e.steps[replay];
+  assert.match(replayStep.run, /for file in supabase-b1-b2\/migrations\/\*\.sql/);
+  assert.doesNotMatch(replayStep.run, /drop schema/i);
+  const stop = stepNamed(e2e, 'Stop local Supabase');
+  assert.ok(stop, 'the stack is stopped even when the job fails');
+  assert.equal(stop.if, 'always()');
 });
 
 test('PRs select affected specs and main/schedule/dispatch run the full suite', () => {
@@ -75,7 +92,7 @@ test('PRs select affected specs and main/schedule/dispatch run the full suite', 
   assert.match(run.run, /E2E_SPECS/);
   assert.match(run.run, /--grep-invert/);
 
-  const fence = stepNamed(e2e, 'Verify post-overlap upload fence on isolated E2E project');
+  const fence = stepNamed(e2e, 'Verify post-overlap upload fence on the local E2E stack');
   assert.match(fence.if, /steps\.e2e_scope\.outputs\.run_deletion_fence == 'true'/);
 });
 
