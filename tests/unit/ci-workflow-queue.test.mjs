@@ -57,12 +57,18 @@ test('the E2E job starts its own local stack and waits for no other branch', () 
   assert.equal(e2e.env.E2E_SUPABASE_PROJECT_REF, 'local-e2e');
   assert.equal(e2e.env.E2E_SUPABASE_URL, 'http://127.0.0.1:54321');
   assert.equal(e2e.env.NEXT_PUBLIC_SUPABASE_URL, 'http://127.0.0.1:54321');
-  assert.equal(e2e.env.E2E_LEARNER_TABLES_CACHE, '${{ runner.temp }}/e2e-learner-tables.json');
+  // The `runner` context is not allowed in job-level env, so the pool lease
+  // dir and the coverage cache path are appended to $GITHUB_ENV by the start
+  // step, before any consumer runs.
+  assert.doesNotMatch(JSON.stringify(e2e.env), /runner\.temp/,
+    'job-level env cannot use the runner context');
   const startStep = e2e.steps[start];
   assert.match(startStep.run, /supabase init/);
   assert.match(startStep.run, /supabase start/);
   assert.match(startStep.run, /supabase status -o json/);
   assert.match(startStep.run, /node scripts\/export-local-supabase-env\.mjs/);
+  assert.match(startStep.run, /E2E_POOL_LEASE_DIR=\$RUNNER_TEMP\/e2e-pool-leases/);
+  assert.match(startStep.run, /E2E_LEARNER_TABLES_CACHE=\$RUNNER_TEMP\/e2e-learner-tables\.json/);
   const verifyStep = e2e.steps[verify];
   assert.match(verifyStep.run, /node scripts\/assert-e2e-supabase-target\.mjs/);
   const healthStep = e2e.steps[health];

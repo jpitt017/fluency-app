@@ -259,12 +259,10 @@ jobs:
       E2E_USER_EMAIL: e2e-${{ github.run_id }}-${{ github.run_attempt }}@example.invalid
       E2E_USER_PASSWORD: ${{ secrets.E2E_USER_PASSWORD }}
       E2E_TAG_TEST_USERS: 'true'
-      E2E_POOL_LEASE_DIR: ${{ runner.temp }}/e2e-pool-leases
-      # One verify_delete_my_learning_data_coverage() call per run at seed
-      # time; every later pool acquire reads this cached table list instead
-      # of re-running the RPC (it cost 1,762 calls / up to 5 s per run on
-      # the shared project).
-      E2E_LEARNER_TABLES_CACHE: ${{ runner.temp }}/e2e-learner-tables.json
+      # E2E_POOL_LEASE_DIR and E2E_LEARNER_TABLES_CACHE cannot live here: the
+      # `runner` context is only valid inside steps. The start step appends
+      # both to $GITHUB_ENV (one verify_delete_my_learning_data_coverage()
+      # call per run primes the cache; every later pool acquire reads it).
     steps:
       - uses: actions/checkout@v5
         with:
@@ -296,6 +294,8 @@ jobs:
           # guard accepts, so a surprising status stops the job here.
           supabase status -o json > "$RUNNER_TEMP/supabase-status.json"
           node scripts/export-local-supabase-env.mjs "$RUNNER_TEMP/supabase-status.json" >> "$GITHUB_ENV"
+          echo "E2E_POOL_LEASE_DIR=$RUNNER_TEMP/e2e-pool-leases" >> "$GITHUB_ENV"
+          echo "E2E_LEARNER_TABLES_CACHE=$RUNNER_TEMP/e2e-learner-tables.json" >> "$GITHUB_ENV"
       - name: Verify isolated E2E Supabase configuration
         id: verify_e2e_target
         run: node scripts/assert-e2e-supabase-target.mjs
