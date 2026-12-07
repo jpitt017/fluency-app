@@ -28,6 +28,10 @@ writeFileSync(
   join(dir, 'speaking-part3.mjs'),
   readFileSync(new URL('../../lib/b1b2/speaking-part3.mjs', import.meta.url), 'utf8'),
 );
+writeFileSync(
+  join(dir, 'week-speaking-recordings.mjs'),
+  readFileSync(new URL('../../lib/b1b2/week-speaking-recordings.mjs', import.meta.url), 'utf8'),
+);
 
 // The module under test is `server-only` TypeScript. Compile it with the real
 // TypeScript compiler (the project's own dev dependency) after swapping the
@@ -37,7 +41,8 @@ const written = ts.transpileModule(
   readFileSync(new URL('../../lib/curriculum/work-storage.ts', import.meta.url), 'utf8')
     .replace("import 'server-only';", '')
     .replace("from '@/lib/b1b2/schema-compat.mjs'", "from './schema-compat.mjs'")
-    .replace("from '@/lib/b1b2/speaking-part3.mjs'", "from './speaking-part3.mjs'"),
+    .replace("from '@/lib/b1b2/speaking-part3.mjs'", "from './speaking-part3.mjs'")
+    .replace("from '@/lib/b1b2/week-speaking-recordings.mjs'", "from './week-speaking-recordings.mjs'"),
   { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022, verbatimModuleSyntax: false } },
   );
 writeFileSync(join(dir, 'work-storage.mjs'), written.outputText);
@@ -179,6 +184,9 @@ test('the false done flag: a marker with no writing is not done', async () => {
   assert.equal(await storage.writingDoneForWeek(withWork, USER, 4), true);
 });
 
+const ATTEMPT_ID = '33333333-3333-4333-8333-333333333333';
+const TAKE_ID = '44444444-4444-4444-8444-444444444444';
+
 test('recordings come from weekly takes, legacy attempts and Labs, as private app routes', async () => {
   const client = fakeClient({
     tables: {
@@ -186,7 +194,7 @@ test('recordings come from weekly takes, legacy attempts and Labs, as private ap
         { id: 'take-1', user_id: USER, week_number: 3, kind: 'first', status: 'checked', transcript: 'hi', feedback: {}, created_at: '2026-12-02T15:49:11Z' },
       ],
       week_speaking_attempts: [
-        { id: 'attempt-1', user_id: USER, week_number: 1, first_recording_path: `${USER}/week-speaking/1/a.wav`, first_transcript: 'one', first_feedback: {}, second_recording_path: null, created_at: '2026-11-25T11:56:09Z' },
+        { id: ATTEMPT_ID, user_id: USER, week_number: 1, first_recording_path: `${USER}/week-speaking/1/${ATTEMPT_ID}/take-1.webm`, first_transcript: 'one', first_feedback: {}, second_recording_path: null, created_at: '2026-11-25T11:56:09Z' },
       ],
       speaking_attempts: [
         { id: 'lab-1', user_id: USER, transcript: 'labs', feedback: {}, audio_path: `${USER}/labs/a.webm`, created_at: '2026-12-04T10:00:00Z', week_number: 4, source: 'labs' },
@@ -197,13 +205,81 @@ test('recordings come from weekly takes, legacy attempts and Labs, as private ap
   const rows = await storage.loadRecordings(client, USER);
   const urls = rows.map((row) => row.recordingUrl);
   assert.ok(urls.includes('/api/week/speaking/take/take-1'), 'weekly takes are playable');
-  assert.ok(urls.includes('/api/week/speaking/recording/attempt-1/first'), 'legacy attempts are playable');
+  // The playback route only accepts the numeric take (`1`/`2`); the old
+  // `/first`/`/second` shape 404s, so the list must build the numeric one.
+  assert.ok(urls.includes(`/api/week/speaking/recording/${ATTEMPT_ID}/1`), 'legacy attempts are playable');
+  assert.ok(!urls.some((url) => /\/(first|second)$/.test(url)), 'no /first or /second URL is built');
   assert.ok(urls.includes('/api/checkpoints/recording/lab-1'), 'Labs attempts are playable');
   assert.ok(urls.includes(''), 'an attempt with no recording keeps its transcript but no audio');
   assert.equal(rows[0].createdAt >= rows[rows.length - 1].createdAt, true, 'newest first');
   for (const url of urls.filter(Boolean)) {
     assert.match(url, /^\/api\//, 'only app routes leave this module, never a raw Storage key');
   }
+});
+
+test('a mirrored weekly attempt is listed once, through its take', async () => {
+  // `finish_week_speaking_check` copies the checked take's `recording-<uuid>`
+  // key into the attempt's `first_recording_path`. That key is not a legacy
+  // `take-<n>` key, so the attempt must not add a second, unplayable entry.
+  const takePath = `${USER}/week-speaking/2/${ATTEMPT_ID}/recording-${TAKE_ID}.webm`;
+  const client = fakeClient({
+    tables: {
+      week_speaking_takes: [
+        { id: TAKE_ID, user_id: USER, week_number: 2, kind: 'first', status: 'checked', transcript: 'checked words', feedback: { summary: 'Good', teacherNotes: 'Watch the past simple.' }, created_at: '2026-12-02T15:49:11Z' },
+      ],
+      week_speaking_attempts: [
+        { id: ATTEMPT_ID, user_id: USER, week_number: 2, first_recording_path: takePath, first_transcript: 'checked words', first_feedback: { summary: 'Good' }, second_recording_path: null, created_at: '2026-12-02T15:49:11Z' },
+      ],
+    },
+  });
+  const rows = await storage.loadRecordings(client, USER);
+  const urls = rows.map((row) => row.recordingUrl);
+  assert.deepEqual(urls, [`/api/week/speaking/take/${TAKE_ID}`], 'the recording appears once, via the take');
+  assert.equal(rows.length, 1);
+  // The teacher note lives in the take's feedback JSON (0101 merges it there),
+  // so keeping the take entry keeps the feedback on the right item.
+  assert.equal(rows[0].feedback.teacherNotes, 'Watch the past simple.');
+  assert.equal(rows[0].transcript, 'checked words');
+});
+
+test('a genuine legacy second recording keeps its own playable /2 link', async () => {
+  const client = fakeClient({
+    tables: {
+      week_speaking_attempts: [
+        {
+          id: ATTEMPT_ID, user_id: USER, week_number: 1,
+          first_recording_path: `${USER}/week-speaking/1/${ATTEMPT_ID}/take-1.webm`,
+          first_transcript: 'first words', first_feedback: { summary: 'First' },
+          second_recording_path: `${USER}/week-speaking/1/${ATTEMPT_ID}/take-2.webm`,
+          created_at: '2026-11-25T11:56:09Z',
+        },
+      ],
+    },
+  });
+  const rows = await storage.loadRecordings(client, USER);
+  const urls = rows.map((row) => row.recordingUrl);
+  assert.ok(urls.includes(`/api/week/speaking/recording/${ATTEMPT_ID}/1`));
+  assert.ok(urls.includes(`/api/week/speaking/recording/${ATTEMPT_ID}/2`));
+  const first = rows.find((row) => row.recordingUrl.endsWith('/1'));
+  assert.equal(first.transcript, 'first words');
+  assert.equal(first.feedback.summary, 'First');
+  const second = rows.find((row) => row.recordingUrl.endsWith('/2'));
+  assert.equal(second.transcript, null);
+});
+
+test('a legacy attempt whose key does not validate is not listed as a broken link', async () => {
+  // A malformed or foreign key can never pass the route's own checks, so it
+  // must not become a portfolio link that 404s for its owner.
+  const client = fakeClient({
+    tables: {
+      week_speaking_attempts: [
+        { id: ATTEMPT_ID, user_id: USER, week_number: 1, first_recording_path: `${USER}/week-speaking/1/a.wav`, first_transcript: 'one', first_feedback: {}, second_recording_path: null, created_at: '2026-11-25T11:56:09Z' },
+        { id: ATTEMPT_ID, user_id: USER, week_number: 1, first_recording_path: `99999999-9999-4999-8999-999999999999/week-speaking/1/${ATTEMPT_ID}/take-1.webm`, first_transcript: 'foreign', first_feedback: {}, second_recording_path: null, created_at: '2026-11-25T11:56:09Z' },
+      ],
+    },
+  });
+  const rows = await storage.loadRecordings(client, USER);
+  assert.deepEqual(rows, [], 'no unplayable legacy link is built');
 });
 
 test('spoken Part 3 turns project to their own playback route, never a Storage key', async () => {

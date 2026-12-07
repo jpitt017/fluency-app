@@ -116,8 +116,16 @@ test.describe('B1 -> B2 Core Learning Loop', () => {
 
     await signIn(page, email, password);
 
-    await page.goto('/dashboard?week=4');
+    // This seeded learner's current week already is Week 4, so the CEFR
+    // content must come from the current week itself and not from a query
+    // parameter: a learner looking back at Week 4 keeps the same content, while
+    // the parameter can never open a week that has not opened yet.
+    await page.goto('/dashboard');
     await expect(page.getByText(/By the end of this week I can/i)).toBeVisible();
+    await expect(
+      page.getByText(/recommend a place I know, separating facts about it from my own experience/i),
+    ).toBeVisible();
+    await page.goto('/dashboard?week=4');
     await expect(
       page.getByText(/recommend a place I know, separating facts about it from my own experience/i),
     ).toBeVisible();

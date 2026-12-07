@@ -2,6 +2,7 @@ import 'server-only';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { isMissingColumn } from '@/lib/b1b2/schema-compat.mjs';
 import { part3TurnRecording } from '@/lib/b1b2/speaking-part3.mjs';
+import { weekSpeakingAttemptRecordings } from '@/lib/b1b2/week-speaking-recordings.mjs';
 
 /**
  * Where a learner's week and Labs work is kept.
@@ -361,10 +362,18 @@ export async function loadRecordings(
     }
 
     // Legacy weekly attempts (0060) keep only two paths; include them so an
-    // older take is not lost from the portfolio after 0080.
+    // older take is not lost from the portfolio after 0080. Only a genuine
+    // legacy key becomes a link: `weekSpeakingAttemptRecordings` validates the
+    // owner, attempt, week and take number against the row and builds the
+    // `/1`/`/2` URL the playback route accepts, exactly as the route checks
+    // them. That also drops the 0080 mirror — `finish_week_speaking_check`
+    // copies the new take's `recording-<uuid>` key into `first_recording_path`,
+    // which is not a legacy `take-<n>` key, so the mirrored copy is never
+    // listed beside the take. The take is the one entry, and it is the one
+    // carrying the teacher feedback (0101 keys comments by take id).
     let legacy = client
       .from('week_speaking_attempts')
-      .select('id,week_number,first_recording_path,first_transcript,first_feedback,second_recording_path,created_at')
+      .select('id,user_id,week_number,first_recording_path,first_transcript,first_feedback,second_recording_path,created_at')
       .eq('user_id', userId)
       .order('created_at', { ascending: false })
       .limit(limit);
@@ -372,31 +381,20 @@ export async function loadRecordings(
     const { data: legacyRows, error: legacyError } = await legacy;
     if (!legacyError) {
       for (const row of legacyRows ?? []) {
-        const take = row as Record<string, unknown>;
-        const createdAt = typeof take.created_at === 'string' ? take.created_at : new Date(0).toISOString();
-        if (typeof take.first_recording_path === 'string' && take.first_recording_path) {
+        const attempt = row as Record<string, unknown>;
+        const createdAt = typeof attempt.created_at === 'string' ? attempt.created_at : new Date(0).toISOString();
+        for (const link of weekSpeakingAttemptRecordings(attempt)) {
+          const isFirst = link.takeNumber === 1;
           out.push({
-            recordingUrl: `/api/week/speaking/recording/${String(take.id)}/first`,
-            weekNumber: typeof take.week_number === 'number' ? take.week_number : null,
+            recordingUrl: link.href,
+            weekNumber: link.weekNumber,
             source: 'week',
             kind: 'attempt',
-            takeKind: 'first',
-            transcript: typeof take.first_transcript === 'string' ? take.first_transcript : null,
-            feedback: (take.first_feedback && typeof take.first_feedback === 'object'
-              ? take.first_feedback
-              : null) as Record<string, unknown> | null,
-            createdAt,
-          });
-        }
-        if (typeof take.second_recording_path === 'string' && take.second_recording_path) {
-          out.push({
-            recordingUrl: `/api/week/speaking/recording/${String(take.id)}/second`,
-            weekNumber: typeof take.week_number === 'number' ? take.week_number : null,
-            source: 'week',
-            kind: 'attempt',
-            takeKind: 'second',
-            transcript: null,
-            feedback: null,
+            takeKind: isFirst ? 'first' : 'second',
+            transcript: isFirst && typeof attempt.first_transcript === 'string' ? attempt.first_transcript : null,
+            feedback: isFirst && attempt.first_feedback && typeof attempt.first_feedback === 'object'
+              ? (attempt.first_feedback as Record<string, unknown>)
+              : null,
             createdAt,
           });
         }
