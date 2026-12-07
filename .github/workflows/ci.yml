@@ -236,7 +236,7 @@ jobs:
     # verifications. A 35-minute wall clock cancelled a run whose every step
     # had passed, so the job budget has to exceed the queue wait and the
     # suite together. tests/unit/e2e-project-health.test.mjs pins the sum.
-    timeout-minutes: 60
+    timeout-minutes: 75
     permissions:
       contents: read
       actions: read
@@ -499,7 +499,7 @@ jobs:
       - name: Run Playwright E2E tests
         id: run_e2e
         # The affected suite exceeded 20 minutes; leave time for all specs and artifacts.
-        timeout-minutes: 26
+        timeout-minutes: 32
         # Includes the placement walk that answers all 24 v2 questions through to
         # the writing step on a phone viewport, the writing-step word counter and
         # hint, both request timeouts, and the service-worker install.
