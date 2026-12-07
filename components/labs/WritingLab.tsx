@@ -808,7 +808,7 @@ export default function WritingLab({
             </div>
           )}
 
-          {stage === 'revise' && activeDraft === 0 && (
+          {(stage === 'revise' || stage === 'complete') && activeDraft === 0 && (
             <ImproveWritingPanel corrections={result.corrections ?? []} />
           )}
 
