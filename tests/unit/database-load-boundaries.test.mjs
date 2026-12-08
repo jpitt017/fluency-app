@@ -37,7 +37,7 @@ test('AI quota status is fetched only from the signed-in on-demand API route', (
   assert.match(route, /private, no-store/);
 });
 
-test('refresh_current_week runs only from explicit browser-mounted visit behavior (and placement completion)', () => {
+test('refresh_current_week runs only from explicit browser-mounted visit behavior, with pilot placement saved separately', () => {
   const refreshRoute = read('src/app/api/week/refresh/route.ts');
   const visit = read('components/b1b2/RefreshCurrentWeekOnVisit.tsx');
   assert.match(visit, /useEffect\(/);
@@ -51,5 +51,8 @@ test('refresh_current_week runs only from explicit browser-mounted visit behavio
     'src/app/api/week/sentence/route.ts', 'lib/curriculum/week-practice-finish.ts',
     'lib/curriculum/week-models.ts',
   ]) assert.doesNotMatch(read(file), /refresh_current_week/);
-  assert.match(read('components/b1b2/PlacementQuizClient.tsx'), /rpc\('refresh_current_week'\)/);
+  const placement = read('components/b1b2/PlacementQuizClient.tsx');
+  assert.match(placement, /fetch\('\/api\/placement\/complete'/);
+  assert.doesNotMatch(placement, /rpc\('refresh_current_week'\)/);
+  assert.match(read('src/app/api/placement/complete/route.ts'), /current_week:\s*1/);
 });

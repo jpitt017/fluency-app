@@ -664,9 +664,19 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
       await page.getByRole('button', { name: label }).click();
     }
     await expect(page.getByRole('heading', { name: 'Write a short text (optional)' })).toBeVisible();
-    await page.getByRole('button', { name: 'Skip sample', exact: true }).click();
+    const [placementSave] = await Promise.all([
+      page.waitForResponse((response) => new URL(response.url()).pathname === '/api/placement/complete'
+        && response.request().method() === 'POST'),
+      page.getByRole('button', { name: 'Skip sample', exact: true }).click(),
+    ]);
+    expect(placementSave.ok(), `placement save returned HTTP ${placementSave.status()}`).toBe(true);
+    expect(await placementSave.json()).toMatchObject({ saved: true, currentWeek: 1 });
     await expect(page.getByRole('heading', { name: 'Placement Check Complete' })).toBeVisible();
     await expect(page.getByText(/Suggested Band:\s*Foundation/i)).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Start Week 1 →' })).toBeVisible();
+    const placedProfile = await admin.from('profiles').select('current_week').eq('id', learner.id).single();
+    if (placedProfile.error) throw placedProfile.error;
+    expect(placedProfile.data.current_week).toBe(1);
 
     // 3. Dashboard after placement: Week 1, 0 of 6 tasks done.
     await page.getByRole('link', { name: 'Open Dashboard', exact: true }).click();
@@ -674,6 +684,7 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
     await expectFitsPhone(page, 'dashboard-initial');
     await expect(page.getByText(/^Week 1:/)).toBeVisible();
     await expect(page.getByText('0 of 6 tasks done')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Start this week' })).toHaveAttribute('href', '/week/1');
     await expect(page.getByRole('progressbar', { name: "This week's task progress" })).toHaveAttribute('aria-valuenow', '0');
 
     // Open Week 1 from the dashboard.
