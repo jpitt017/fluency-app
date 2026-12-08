@@ -43,7 +43,7 @@ jobs:
       - name: Check rolling migration compatibility evidence
         if: github.event_name == 'pull_request'
         run: node scripts/check-migration-compatibility.mjs "${{ github.event.pull_request.base.sha }}"
-      - run: node --test tests/unit/migration-compatibility-contract.test.mjs tests/unit/deletion-cors.test.mjs tests/unit/retryable-deletion-rollout.test.mjs
+      - run: node --test tests/unit/migration-compatibility-contract.test.mjs tests/unit/deletion-cors.test.mjs tests/unit/retryable-deletion-rollout.test.mjs tests/unit/search-path-pin-0103.test.mjs tests/unit/anon-privilege-reduction-0104.test.mjs
       - run: npm run validate:syllabus
       - run: node --test tests/unit/week-content-status.test.mjs
       # Task 18b: the dashboard shows the current week plus every earlier week
@@ -625,6 +625,11 @@ jobs:
               # blocks were added.
               TEST_DATABASE_URL="$db" PART3_DELTA_OUT=/tmp/part3-pre-defs.json node tests/database/part3-function-delta.mjs capture
             fi
+            if [[ "$file" == */0104_anon_privilege_reduction.sql ]]; then
+              # 0104, before it applies: the signed-out reads the app makes with
+              # the anon key must already work against the previous schema.
+              psql "$db" -v ON_ERROR_STOP=1 -q -f tests/database/anon-signed-out-reads.sql
+            fi
             timeout 300 psql "$db" -v ON_ERROR_STOP=1 -q -f "$file" || {
               echo "::error::${file} failed or took longer than 300s"
               exit 1
@@ -655,6 +660,14 @@ jobs:
           # 0102: operational error aggregates — privacy shape, grants, route-only
           # write RPC, fixed-label rate limit, and no user identity/content.
           psql "$db" -v ON_ERROR_STOP=1 -f tests/database/app-error-monitoring-0102.sql
+          # 0103: every public SECURITY DEFINER function is pinned to the
+          # search_path; a missing pin fails with the list of names.
+          psql "$db" -v ON_ERROR_STOP=1 -f tests/database/search-path-0103.sql
+          # 0104: the previous app's signed-out reads still pass against the new
+          # schema; anon is denied the revoked writes, reads and functions; the
+          # signup trigger still fires; new tables grant anon nothing.
+          psql "$db" -v ON_ERROR_STOP=1 -f tests/database/anon-signed-out-reads.sql
+          psql "$db" -v ON_ERROR_STOP=1 -f tests/database/anon-grants-0104.sql
           # 0100 wrote four functions out in full: prove the live definitions
           # equal the pre-0100 ones plus exactly the marked Part 3 blocks.
           TEST_DATABASE_URL="$db" PART3_DELTA_FILE=/tmp/part3-pre-defs.json node tests/database/part3-function-delta.mjs verify
@@ -698,6 +711,14 @@ jobs:
           # 0102's functions and grants are re-entrant; the table stays intact.
           psql "$db" -v ON_ERROR_STOP=1 -q -f supabase-b1-b2/migrations/0102_error_monitoring.sql
           psql "$db" -v ON_ERROR_STOP=1 -f tests/database/app-error-monitoring-0102.sql
+          # 0103 and 0104 are idempotent (ALTER ... SET, revoke/grant, default ACL).
+          # The re-applied 0059 and 0101 rewrite claim/finish_week_sentence_check
+          # and delete_my_learning_data in full, which resets their search_path,
+          # so re-run 0103 after them and prove the pins and the anon denials again.
+          psql "$db" -v ON_ERROR_STOP=1 -q -f supabase-b1-b2/migrations/0103_security_definer_search_path.sql
+          psql "$db" -v ON_ERROR_STOP=1 -q -f supabase-b1-b2/migrations/0104_anon_privilege_reduction.sql
+          psql "$db" -v ON_ERROR_STOP=1 -f tests/database/search-path-0103.sql
+          psql "$db" -v ON_ERROR_STOP=1 -f tests/database/anon-grants-0104.sql
           TEST_DATABASE_URL="$db" PART3_DELTA_FILE=/tmp/part3-pre-defs.json node tests/database/part3-function-delta.mjs verify
           psql "$db" -v ON_ERROR_STOP=1 -f tests/database/delete-learning-data.sql
 
