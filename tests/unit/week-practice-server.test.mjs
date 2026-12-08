@@ -6,6 +6,7 @@ import ts from 'typescript';
 import * as rules from '../../lib/curriculum/week-practice.mjs';
 import * as grammarMarking from '../../lib/curriculum/grammar-marking.mjs';
 import * as learnerGrammarMarking from '../../lib/curriculum/learner-grammar-marking.mjs';
+import * as learnerGrammarReasons from '../../lib/curriculum/learner-grammar-reasons.mjs';
 import * as contractions from '../../lib/b1b2/contractions.mjs';
 import * as fixFeedback from '../../lib/curriculum/fix-feedback.mjs';
 import * as vocabularyProjection from '../../lib/curriculum/vocabulary-exercise-projection.mjs';
@@ -163,7 +164,7 @@ function setup({ failReview = false, failCard = false, failCompletion = false, f
       return { updated: !failReview };
     } },
   }, logs);
-  const learnerReasons = { learnerGrammarReason: (item) => item.reason ?? null };
+  const learnerReasons = learnerGrammarReasons;
   const fixedFeedback = load('lib/curriculum/fixed-answer-feedback.ts', {
     'server-only': {},
     '../../supabase-b1-b2/content/curriculum/weeks-01-04-details.json': details,
@@ -211,6 +212,53 @@ function setup({ failReview = false, failCard = false, failCompletion = false, f
   return { tables, addAttempt, reviewUpdates, logs, plan, progress, markGrammar: grammarMarkRoute.POST, finish: route.POST };
 }
 const request = (skill, extra = {}) => ({ json: async () => ({ week: 1, skill, ...extra }) });
+
+test('typed Fix-it accepts a bare repair and full corrected sentence, but hides the key until the second miss', async () => {
+  const rightBare = setup({ currentWeek: 1 });
+  const bare = await rightBare.markGrammar({ json: async () => ({ week: 1, id: 'W1-F1', answer: 'moved' }) });
+  assert.equal(bare.body.correct, true);
+  assert.equal(bare.body.correctSentence, 'I moved to Leeds in 2023.');
+  assert.match(bare.body.reason, /You used the past simple: moved/);
+  assert.doesNotMatch(bare.body.reason, /;|\.\./);
+
+  const rightFull = setup({ currentWeek: 1 });
+  const full = await rightFull.markGrammar({ json: async () => ({ week: 1, id: 'W1-F1', answer: 'I moved to Leeds in 2023' }) });
+  assert.equal(full.body.correct, true);
+
+  const fixture = setup({ currentWeek: 1 });
+  const post = (answer) => fixture.markGrammar({ json: async () => ({ week: 1, id: 'W1-F1', answer }) });
+  const first = await post('have moved');
+  assert.equal(first.body.retry, true);
+  assert.equal(first.body.verdict, 'retry');
+  assert.equal(first.body.correctSentence, null);
+  assert.equal(first.body.correctAnswer, null);
+  assert.equal(first.body.reason, null);
+  assert.equal(first.body.feedback, undefined);
+  assert.match(first.body.hint, /time phrase/);
+  const pending = await fixture.progress.loadWeekPracticeProgress(1);
+  assert.equal(pending.grammar.answers['W1-F1'].retry, true);
+  assert.equal(pending.grammar.answers['W1-F1'].correctSentence, null);
+  assert.equal(pending.grammar.answers['W1-F1'].reason, null);
+  const second = await post('have moved');
+  assert.equal(second.body.retry, false);
+  assert.equal(second.body.correct, false);
+  assert.equal(second.body.correctSentence, 'I moved to Leeds in 2023.');
+  assert.ok(second.body.reason);
+  assert.equal(fixture.tables.week_grammar_attempts.length, 2);
+  const replay = await post('moved');
+  assert.equal(replay.body.answer, 'have moved');
+  assert.equal(fixture.tables.week_grammar_attempts.length, 2);
+});
+
+test('a past participle passive auxiliary gets the exact first-try guidance without revealing the answer', async () => {
+  const fixture = setup({ currentWeek: 1 });
+  const first = await fixture.markGrammar({ json: async () => ({
+    week: 1, id: 'W1-F2', answer: 'When I got home, my flatmate was already cooked dinner.',
+  }) });
+  assert.equal(first.body.retry, true);
+  assert.equal(first.body.correctSentence, null);
+  assert.equal(first.body.hint, "Nearly. 'Was cooked' is passive — it means someone cooked your flatmate! For an earlier action, use had + past participle.");
+});
 
 test('typed grammar gap fills withhold the answer until the second wrong try and sentence feedback is not duplicated', async () => {
   const fixture = setup({ currentWeek: 4 });
@@ -423,6 +471,24 @@ test('zero checked fixed questions cannot be finished even if an optional answer
   assert.equal(response.body.remaining, 22);
   assert.equal(fixture.tables.week_skill_completions.length, 0);
   assert.equal(fixture.tables.error_review_cards.length, 0);
+});
+
+test('restored correct grammar without target-specific copy gets no generic reason', async () => {
+  const fixture = setup({ currentWeek: 1 });
+  const practicePlan = fixture.plan.practicePlan;
+  fixture.plan.practicePlan = (skill, week) => {
+    const result = practicePlan(skill, week);
+    if (skill === 'grammar' && week === 1) {
+      const item = result.items.find((entry) => entry.id === 'W1-C1');
+      delete item.rule;
+      delete item.reason;
+    }
+    return result;
+  };
+  fixture.addAttempt('week_grammar_attempts', 'W1-C1', 'moved', true);
+  const restored = await fixture.progress.loadWeekPracticeProgress(1);
+  assert.equal(restored.grammar.answers['W1-C1'].correct, true);
+  assert.equal(restored.grammar.answers['W1-C1'].reason, null);
 });
 
 test('the latest mark wins across pages and wrong multi-blank arrays restore and reach Review', async () => {

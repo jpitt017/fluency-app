@@ -44,7 +44,7 @@ test('phone: step menu, missed-question note, touch targets, and sticky-header-c
 
   // Step 1 -> Step 2 via step menu.
   await goToStep(grammar, 2);
-  await expect(grammar.getByRole('heading', { name: 'Step 2 of 5: Practise' })).toBeVisible();
+  await expect(grammar.getByRole('heading', { name: 'Step 2 of 6: Practise' })).toBeVisible();
 
   // Paged step hides "Next step →" until the last item is reached.
   await expect(grammar.getByRole('button', { name: 'Next step →', exact: true })).toHaveCount(0);
@@ -65,7 +65,7 @@ test('phone: step menu, missed-question note, touch targets, and sticky-header-c
 
   // "Continue anyway" advances to Step 3.
   await advanceStep(grammar);
-  await expect(grammar.getByRole('heading', { name: 'Step 3 of 5: Fix it' })).toBeVisible();
+  await expect(grammar.getByRole('heading', { name: 'Step 3 of 6: Fix it' })).toBeVisible();
 
   // Switching week tasks scrolls the opened task below the sticky header.
   await openWeekTask(page, 'vocabulary-practice');

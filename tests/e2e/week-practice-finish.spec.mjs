@@ -128,12 +128,12 @@ async function answerVocabulary(page) {
 test('signed out, the last grammar step offers Finish rather than a dead Next', async ({ page }) => {
   await page.goto('/week/1');
   const grammar = page.getByTestId('grammar-practice');
-  await expect(grammar.getByText(/Step \d of 5: /)).toBeVisible();
+  await expect(grammar.getByText(/Step \d of 6: /)).toBeVisible();
 
   for (let step = 1; step < 5; step += 1) {
     await advanceStep(grammar);
   }
-  await expect(grammar.getByText('Step 5 of 5: Remember')).toBeVisible();
+  await expect(grammar.getByText('Step 5 of 6: Remember')).toBeVisible();
 
   // The old ending: Next, disabled, with nothing after it.
   await expect(grammar.getByRole('button', { name: 'Next step →', exact: true })).toHaveCount(0);
@@ -141,7 +141,7 @@ test('signed out, the last grammar step offers Finish rather than a dead Next', 
   await expect(finish).toBeVisible();
   // Nothing can be saved signed out, so the button says so by staying disabled.
   await expect(finish).toBeDisabled();
-  await expect(grammar.getByText(/Sign in to check and save/)).toBeVisible();
+  await expect(grammar.getByText(/Sign in to check and save/).first()).toBeVisible();
 });
 
 test('signed out, reading card meanings stay gated while vocabulary remains available', async ({ page }) => {
@@ -185,7 +185,7 @@ test.describe('with a signed-in learner', () => {
       // Walk to the last step; the button is the end of the section, not a
       // disabled Next.
       for (let step = 1; step < 5; step += 1) {
-        const stepHeading = grammar.getByRole('heading', { name: /Step 5 of 5:/ });
+        const stepHeading = grammar.getByRole('heading', { name: /Step 5 of 6:/ });
         if (await stepHeading.isVisible()) break;
         await advanceStep(grammar);
       }
@@ -231,18 +231,18 @@ test.describe('with a signed-in learner', () => {
 
       // The saved answers are on screen, not only in the summary. The page
       // opened at the last step because everything before it is answered.
-      await expect(reloaded.getByText('Step 5 of 5: Remember')).toBeVisible();
+      await expect(reloaded.getByText('Step 5 of 6: Remember')).toBeVisible();
       const back = reloaded.getByRole('button', { name: 'Previous step', exact: true });
       while (await back.isEnabled()) await back.click();
-      await expect(reloaded.getByText('Step 1 of 5: See it')).toBeVisible();
+      await expect(reloaded.getByText('Step 1 of 6: See it')).toBeVisible();
 
       // Step 1: a saved choice is the one that is checked.
       await expect(reloaded.getByRole('radio', { name: 'No', exact: true }).first()).toBeChecked();
-      await expect(reloaded.getByText(/Correct! /).first()).toBeVisible();
+      await expect(reloaded.getByText(/✓ Correct/).first()).toBeVisible();
 
       // Step 2: another saved choice, and a typed completion in its box.
       await advanceStep(reloaded);
-      await expect(reloaded.getByText('Step 2 of 5: Practise')).toBeVisible();
+      await expect(reloaded.getByText('Step 2 of 6: Practise')).toBeVisible();
       await expect(reloaded.getByRole('radio', { name: 'moved', exact: true })).toBeChecked();
       await reloaded.getByRole('tab', { name: 'Go to item 7 of 11' }).click();
       await expect(reloaded.getByRole('textbox', { name: 'Your answer', exact: true })).toHaveValue('were driving');
@@ -255,9 +255,9 @@ test.describe('with a signed-in learner', () => {
 
       // Step 3: the repair answers are back in their boxes.
       await advanceStep(reloaded);
-      await expect(reloaded.getByText('Step 3 of 5: Fix it')).toBeVisible();
+      await expect(reloaded.getByText('Step 3 of 6: Fix it')).toBeVisible();
       await expect(reloaded.getByRole('textbox', { name: 'Your answer', exact: true })).toHaveValue('I moved to Leeds in 2023.');
-      await expect(reloaded.getByRole('status').filter({ hasText: 'Correct!' })).toBeVisible();
+      await expect(reloaded.getByRole('status').filter({ hasText: '✓ Correct' })).toBeVisible();
 
       // One completion row, not one per visit.
       const rows = await admin
@@ -422,17 +422,17 @@ test.describe('with a signed-in learner', () => {
 
       await page.goto('/week/1');
       const grammar = page.getByTestId('grammar-practice');
-      await expect(grammar.getByRole('heading', { name: 'Step 2 of 5: Practise' })).toBeVisible();
+      await expect(grammar.getByRole('heading', { name: 'Step 2 of 6: Practise' })).toBeVisible();
       for (let step = 2; step < 5; step += 1) {
         await advanceStep(grammar);
-        await expect(grammar.getByRole('heading', { name: new RegExp(`Step ${step + 1} of 5:`) })).toBeFocused();
+        await expect(grammar.getByRole('heading', { name: new RegExp(`Step ${step + 1} of 6:`) })).toBeFocused();
       }
       const finishGrammar = grammar.getByRole('button', { name: 'Finish grammar' });
       await expect(finishGrammar).toBeEnabled();
       await finishFromUi(page, finishGrammar, true);
       const grammarSummary = "You answered 7 of 22. 6 were right. Great work! You know this grammar well. You can come back and finish the other questions. Your 1 mistake is now in Review. You'll see it again in a few days.";
       await expect(grammar.getByRole('status').filter({ hasText: 'You answered' })).toHaveText(grammarSummary);
-      await expect(grammar.getByRole('heading', { name: 'Step 5 of 5: Remember' })).toBeFocused();
+      await expect(grammar.getByRole('heading', { name: 'Step 5 of 6: Remember' })).toBeFocused();
       // The scroll target is the task panel, not the component inside it.
       await expect.poll(async () => {
         const [box, header] = await Promise.all([
@@ -452,19 +452,19 @@ test.describe('with a signed-in learner', () => {
       await finishFromUi(page, finishGrammar, true);
       await expect.poll(() => page.evaluate(() => window.practiceScrolls.length)).toBeGreaterThan(beforeRepeat);
       expect((await page.evaluate(() => window.practiceScrolls)).at(-1)?.behavior).toBe('smooth');
-      await expect(grammar.getByRole('heading', { name: 'Step 5 of 5: Remember' })).toBeFocused();
+      await expect(grammar.getByRole('heading', { name: 'Step 5 of 6: Remember' })).toBeFocused();
       await page.emulateMedia({ reducedMotion: 'reduce' });
 
       // Reload keeps the last visited step and the exact snapshot. The other
       // 15 questions were not turned into Review cards.
       await page.reload();
-      await expect(grammar.getByRole('heading', { name: 'Step 5 of 5: Remember' })).toBeVisible();
+      await expect(grammar.getByRole('heading', { name: 'Step 5 of 6: Remember' })).toBeVisible();
       await expect(grammar.getByRole('status').filter({ hasText: 'You answered' })).toHaveText(grammarSummary);
       await expect(grammar.getByText('After checking more answers, press Finish again to update your score.')).toBeVisible();
       for (let step = 5; step > 2; step -= 1) {
         await grammar.getByRole('button', { name: 'Previous step', exact: true }).click();
       }
-      await expect(grammar.getByRole('heading', { name: 'Step 2 of 5: Practise' })).toBeVisible();
+      await expect(grammar.getByRole('heading', { name: 'Step 2 of 6: Practise' })).toBeVisible();
 
       // Check one more answer in the UI, then leave and return to that step.
       // The live Finish score updates immediately while the server snapshot stays
@@ -473,13 +473,13 @@ test.describe('with a signed-in learner', () => {
       const more = grammar.locator('div.rounded-xl.bg-stone-50').filter({ hasText: 'I ___ dinner when my phone rang.' });
       await more.getByRole('radio', { name: 'was cooking', exact: true }).check();
       await postFromUi(page, more.getByRole('button', { name: 'Check', exact: true }), '/api/week/grammar/mark');
-      await expect(more.getByRole('status').filter({ hasText: 'Correct!' })).toBeVisible();
+      await expect(more.getByRole('status').filter({ hasText: '✓ Correct' })).toBeVisible();
       await expect(grammar.getByText('Your latest answers may not match this score. Press Finish again to update it.')).toBeVisible();
       await expect(grammar.getByRole('status').filter({ hasText: 'You answered' })).toContainText('You answered 8 of 22. 7 were right.');
       await goToStep(grammar, 3);
       await grammar.getByRole('button', { name: 'Previous step', exact: true }).click();
       await expect(more.getByRole('radio', { name: 'was cooking', exact: true })).toBeChecked();
-      await expect(more.getByRole('status').filter({ hasText: 'Correct!' })).toBeVisible();
+      await expect(more.getByRole('status').filter({ hasText: '✓ Correct' })).toBeVisible();
 
       await openWeekTask(page, 'vocabulary-practice');
       const vocabulary = page.getByRole('region', { name: 'Vocabulary practice', exact: true });

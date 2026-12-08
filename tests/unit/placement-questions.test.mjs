@@ -70,6 +70,7 @@ test('every placement question renders its skill without rendering its area', ()
       if (name === '@/utils/supabase/client') return { createClient: () => { throw new Error('Not needed during server rendering'); } };
       if (name === '@/lib/b1b2/text-utils.mjs') return textUtils;
       if (name === '@/lib/b1b2/deletion-epoch.mjs') return deletionEpoch;
+      if (name === '@/lib/curriculum/placement-start.mjs') return { placementStartWeek: () => 1 };
       throw new Error(`Unexpected dependency: ${name}`);
     },
   });

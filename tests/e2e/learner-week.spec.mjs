@@ -217,9 +217,9 @@ test('checked reading answers are saved and Finish records the week', async ({ p
 });
 
 for (const [placement, score, target, label] of [
-  ['foundation', 5, '/labs', 'Open Practice'],
+  ['foundation', 5, '/week/1', 'Start Week 1'],
   ['stage1', 15, '/week/1', 'Start Week 1'],
-  ['stage2', 22, '/week/17', 'Start Week 17'],
+  ['stage2', 22, '/week/1', 'Start Week 1'],
 ]) {
   test(`placement ${placement} button routes to ${target}`, async ({ page }) => {
     await page.route('**/api/placement/score', (route) => route.fulfill({ json: { score, total: 24, placement } }));

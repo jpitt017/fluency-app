@@ -35,6 +35,10 @@ export type PlannedItem = {
   reason?: string;
   /** Server-only: authored step (e.g. Meaning, Choose, Complete, Fix). */
   step?: string;
+  /** Server-only: concise authored target-form identifier for learner praise. */
+  rule?: string;
+  /** Server-only: target form metadata used for retry hints. */
+  formBox?: { verb: string; tense: 'past' | 'present'; continuous?: boolean; pattern?: string };
   /** Server-only: the vocabulary term this item practises. */
   term?: string | null;
   /** Server-only: the authored feedback for a fixed vocabulary item. */
@@ -69,6 +73,8 @@ export function grammarPlan(week: number): PracticePlan | null {
         key: authored?.key,
         options: Array.isArray(authored?.options) ? [...authored.options] : [],
         reason: authored?.reason,
+        rule: authored?.rule,
+        formBox: (authored as { formBox?: PlannedItem['formBox'] } | undefined)?.formBox,
         step: item.step,
         // These two questions do not have the usual one-prompt/one-correction
         // shape. Keep the original exercise and teacher bank unchanged, while

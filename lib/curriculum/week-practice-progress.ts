@@ -5,12 +5,12 @@ import { finalTypedVocabularyAttempts, markVocabularyAnswer } from './vocabulary
 import { createServerSupabase } from '@/utils/supabase/server';
 import { learnerGrammar } from './learner-grammar';
 import { learnerVocabularyExercises } from './learner-vocabulary-exercises';
-import { learnerGrammarReason } from './learner-grammar-reasons.mjs';
+import { learnerGrammarPraise, learnerGrammarReason } from './learner-grammar-reasons.mjs';
 import { practicePlan, type PracticePlan } from './week-practice-plan';
 import { readPracticeAttempts, type PracticeAttempt } from './week-practice-attempts';
 import { effectiveGrammarMark } from './week-grammar-saved-mark';
 import { finalRewriteAttempts } from './rewrite-feedback.mjs';
-import { grammarGapHint, isGrammarGapFill } from './grammar-marking.mjs';
+import { grammarFixHint, grammarGapHint, isGrammarGapFill } from './grammar-marking.mjs';
 import { grammarReveal, vocabularyReveal, type FixedReveal } from './fixed-answer-feedback';
 import type { PerfectFormBox } from './form-box';
 import {
@@ -278,9 +278,10 @@ function progressFor({
     const aiGrammar = skill === 'grammar'
       && (planItem?.step === 'Rewrite' || planItem?.step === 'Use it');
     const grammarGapFill = skill === 'grammar' && isGrammarGapFill(planItem);
-    const twoTry = typedRecall || aiGrammar || grammarGapFill;
+    const grammarFix = skill === 'grammar' && planItem?.step === 'Fix' && (planItem.options?.length ?? 0) === 0;
+    const twoTry = typedRecall || aiGrammar || grammarGapFill || grammarFix;
     const retry = twoTry && !correct && attempts.length < 2;
-    const tries = (skill === 'vocabulary' || aiGrammar || grammarGapFill) ? Math.min(attempts.length, 2) : undefined;
+    const tries = (skill === 'vocabulary' || aiGrammar || grammarGapFill || grammarFix) ? Math.min(attempts.length, 2) : undefined;
     // A small spelling slip is stored as correct, so reconstruct its
     // "with help" state rather than losing it on reload.
     const typedMark = typedRecall && weekBank ? (() => {
@@ -299,7 +300,7 @@ function progressFor({
     // The hint belongs to the first retry, so it is the one piece of feedback
     // that is available before the answer itself may be revealed.
     const hintReveal = revealFor?.(id, row.answer) ?? null;
-    const hint = hintReveal?.hint ?? (retry && grammarGapFill ? grammarGapHint(planItem) : null);
+    const hint = hintReveal?.hint ?? (retry && grammarGapFill ? grammarGapHint(planItem) : retry && grammarFix ? grammarFixHint(planItem, row.answer) : null);
     const letterHint = retry ? (hintReveal?.letterHint ?? null) : null;
     const reveal = mayReveal ? hintReveal : null;
     const authoredReason = reasons?.get(id) ?? feedback?.get(id) ?? null;
@@ -308,7 +309,11 @@ function progressFor({
       answer,
       correct,
       // Never send an explanation or the key while a typed retry is pending.
-      reason: mayReveal ? spellingReason ?? reveal?.reason ?? authoredReason : null,
+      reason: mayReveal
+        ? spellingReason ?? (skill === 'grammar' && correct
+          ? learnerGrammarPraise(planItem, answer)
+          : reveal?.reason ?? authoredReason)
+        : null,
       tries,
       retry,
       withHelp,

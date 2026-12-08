@@ -29,7 +29,7 @@ test('phone: real marks, optional rewrite and partial Finish survive reload on t
     await advanceStep(grammar);
     await grammar.getByRole('radio', { name: 'moved', exact: true }).check();
     await submit(page, grammar.getByRole('button', { name: 'Check', exact: true }), '/api/week/grammar/mark');
-    await expect(grammar.getByRole('status').filter({ hasText: 'Correct!' })).toBeVisible();
+    await expect(grammar.getByRole('status').filter({ hasText: '✓ Correct' })).toBeVisible();
     await goToStep(grammar, 3);
     await tab(grammar, 4, 6).click();
     await grammar.getByRole('textbox').fill("I've been learning English since 2020.");
@@ -69,7 +69,7 @@ test('phone: real marks, optional rewrite and partial Finish survive reload on t
     await expect(grammar.getByRole('status').filter({ hasText: 'You answered' })).toHaveText(grammarSummary);
     // Grammar returns to the actual step last visited, then to the last
     // selected item in each paged step, with its saved answer and feedback.
-    await expect(grammar.getByRole('heading', { name: 'Step 5 of 5: Remember' })).toBeVisible();
+    await expect(grammar.getByRole('heading', { name: 'Step 5 of 6: Remember' })).toBeVisible();
     await prevStep(grammar).click();
     await prevStep(grammar).click();
     await expect(grammar.getByRole('heading', { name: 'Item 4 of 6' })).toBeVisible();
@@ -77,7 +77,7 @@ test('phone: real marks, optional rewrite and partial Finish survive reload on t
     await prevStep(grammar).click();
     await expect(grammar.getByRole('heading', { name: 'Item 1 of 11' })).toBeVisible();
     await expect(grammar.getByRole('radio', { name: 'moved', exact: true })).toBeChecked();
-    await expect(grammar.getByRole('status').filter({ hasText: 'Correct!' })).toBeVisible();
+    await expect(grammar.getByRole('status').filter({ hasText: '✓ Correct' })).toBeVisible();
 
     await openWeekTask(page, 'vocabulary-practice');
     await expect(vocabulary.getByRole('status').filter({ hasText: 'You answered' })).toHaveText(vocabularySummary);
