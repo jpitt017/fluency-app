@@ -279,10 +279,14 @@ for (const support of preparation.weeks) {
     await expect(listening.getByText(support.before, { exact: true })).toBeVisible();
     const words = listening.getByRole('region', { name: 'Words to know', exact: true });
     await expect(words.locator('li')).toHaveCount(support.wordsToKnow.length);
-    for (const word of support.wordsToKnow) {
-      await expect(words.getByText(word.word, { exact: true })).toBeVisible();
-      await expect(words.getByText(word.meaning, { exact: true })).toBeVisible();
-      await expect(words.getByText(word.es, { exact: true })).toBeVisible();
+    for (const [index, word] of support.wordsToKnow.entries()) {
+      const card = words.locator('li').nth(index);
+      await expect(card.locator('p').nth(0)).toHaveText(word.word);
+      await expect(card.locator('p').nth(0)).toBeVisible();
+      await expect(card.locator('p').nth(1)).toHaveText(word.meaning);
+      await expect(card.locator('p').nth(1)).toBeVisible();
+      await expect(card.locator('[lang="es"]')).toHaveText(word.es);
+      await expect(card.locator('[lang="es"]')).toBeVisible();
     }
     const after = listening.getByRole('region', { name: 'After you listen', exact: true });
     await expect(after.getByText(support.after, { exact: true })).toBeVisible();

@@ -113,10 +113,14 @@ for (const support of content.weeks) {
     await expect(reading.getByText(support.before, { exact: true })).toBeVisible();
     const words = reading.getByRole('region', { name: 'Words to know', exact: true });
     await expect(words.locator('li')).toHaveCount(support.wordsToKnow.length);
-    for (const word of support.wordsToKnow) {
-      await expect(words.getByText(word.word, { exact: true })).toBeVisible();
-      await expect(words.getByText(word.meaning, { exact: true })).toBeVisible();
-      await expect(words.getByText(word.es, { exact: true })).toBeVisible();
+    for (const [index, word] of support.wordsToKnow.entries()) {
+      const card = words.locator('li').nth(index);
+      await expect(card.locator('p').nth(0)).toHaveText(word.word);
+      await expect(card.locator('p').nth(0)).toBeVisible();
+      await expect(card.locator('p').nth(1)).toHaveText(word.meaning);
+      await expect(card.locator('p').nth(1)).toBeVisible();
+      await expect(card.locator('[lang="es"]')).toHaveText(word.es);
+      await expect(card.locator('[lang="es"]')).toBeVisible();
       await expect(reading.locator('u[data-word-to-know]').filter({ hasText: new RegExp(word.term, 'i') }).first()).toBeVisible();
     }
     const after = reading.getByRole('region', { name: 'After you read', exact: true });

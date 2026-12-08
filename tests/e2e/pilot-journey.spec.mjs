@@ -215,8 +215,12 @@ async function expectSavedInputTask(section, questions, skill) {
   await expect(chosen).toBeChecked();
   await expect(chosen).toBeDisabled();
   await expect(firstPanel.getByText('Correct.', { exact: true })).toBeVisible();
-  const reason = inputReasons.items.find((entry) => entry.week === 1 && entry.skill === skill && entry.id === first.id).reason;
-  await expect(firstPanel.getByText(reason, { exact: true })).toBeVisible();
+  const reviewed = inputReasons.items.find((entry) => entry.week === 1 && entry.skill === skill && entry.id === first.id);
+  const quote = reviewed.sourceLine.replace(/^\p{Ll}/u, (letter) => letter.toUpperCase());
+  // Task 22 combines the teaching and its one evidence quote in one paragraph.
+  const feedback = firstPanel.getByTestId('input-choice-feedback');
+  await expect(feedback.getByText(`${reviewed.reason} “${quote}”`, { exact: true })).toBeVisible();
+  expect((await feedback.textContent()).split(quote).length - 1).toBe(1);
 
   const last = questions.at(-1);
   await section.getByRole('tab', { name: `Go to question ${questions.length} of ${questions.length}` }).click();
@@ -324,7 +328,10 @@ test('reading and listening restore final wrong choices and a typed first retry'
       const savedChoice = section.locator(`input[type="radio"][name="${choice.id}"][value=${JSON.stringify(wrong)}]`);
       await expect(savedChoice).toBeChecked();
       await expect(savedChoice).toBeDisabled();
-      await expect(section.getByText(choiceMark.reason, { exact: true })).toBeVisible();
+      const feedback = section.getByTestId('input-choice-feedback').filter({ visible: true });
+      const quote = choiceMark.sourceLine.replace(/^\p{Ll}/u, (letter) => letter.toUpperCase());
+      await expect(feedback.getByText(`${choiceMark.reason} “${quote}”`, { exact: true })).toBeVisible();
+      expect((await feedback.textContent()).split(quote).length - 1).toBe(1);
       await expect(section.getByRole('status').filter({ hasText: 'Correct answer:' })).toContainText(choiceMark.correctAnswer);
 
       await section.getByRole('tab', { name: `Go to question ${questions.length} of ${questions.length}` }).click();
