@@ -112,6 +112,18 @@ function checkedDraftFromSaved(row: SavedWriting): CheckedDraft {
   const communicative = area('communicative_achievement');
   const organisation = area('organisation');
   const language = area('language');
+  const rawDevelopment = feedback.developmentPoint && typeof feedback.developmentPoint === 'object'
+    ? feedback.developmentPoint as Record<string, unknown> : null;
+  const developmentPoint = rawDevelopment
+    && (rawDevelopment.area === 'content' || rawDevelopment.area === 'organisation')
+    && value(rawDevelopment.label) && value(rawDevelopment.advice) && value(rawDevelopment.reason)
+    ? {
+        area: rawDevelopment.area as 'content' | 'organisation',
+        label: value(rawDevelopment.label),
+        advice: value(rawDevelopment.advice),
+        reason: value(rawDevelopment.reason),
+      }
+    : null;
   return {
     text: row.body,
     result: {
@@ -119,6 +131,7 @@ function checkedDraftFromSaved(row: SavedWriting): CheckedDraft {
       corrected: value(feedback.corrected), feedback: value(feedback.summary),
       b2Text: value(feedback.b2Text), closingNote: value(feedback.closingNote) || null,
       corrections, b2Upgrades: Array.isArray(feedback.b2Upgrades) ? b2Upgrades : undefined,
+      developmentPoint,
       notes: Array.isArray(feedback.notes) ? feedback.notes.filter((item): item is string => typeof item === 'string') : [],
       areas: content && communicative && organisation && language
         ? { content, communicative_achievement: communicative, organisation, language } : undefined,
@@ -128,6 +141,13 @@ function checkedDraftFromSaved(row: SavedWriting): CheckedDraft {
     },
   };
 }
+
+const NOTICING_OPTIONS = [
+  { id: 'task', label: 'It answers every part of the task.' },
+  { id: 'paragraphs', label: 'It groups ideas into clear paragraphs.' },
+  { id: 'linking', label: 'It uses linking words to connect ideas.' },
+  { id: 'vocabulary', label: 'It uses more precise words.' },
+] as const;
 
 const WRITING_AREAS_META = [
   {
@@ -255,6 +275,7 @@ function WritingLabContent({
   const [skipReason, setSkipReason] = useState('');
   const [skipMessage, setSkipMessage] = useState<string | null>(null);
   const [skipped, setSkipped] = useState<{ reason: string } | null>(null);
+  const [noticing, setNoticing] = useState<string[]>([]);
   const result = drafts[activeDraft]?.result ?? null;
   // A check only closes a step once it has counted. A check that did not count
   // (week not recorded, or save failed) stays on screen, and the next check
@@ -280,7 +301,13 @@ function WritingLabContent({
     activeKeywords,
   );
 
-  const modelText = result?.modelAnswer || unlockedModel || null;
+  const unlockedModelText = result?.modelAnswer || unlockedModel || null;
+  // Free Practice has no authored weekly model. Its checked B2/corrected version
+  // is still a useful comparison text, so the noticing step is available in
+  // Labs as well as every weekly task.
+  const modelText = unlockedModelText || (stage === 'revise' ? result?.b2Text || result?.corrected : null);
+  const modelUsesLearnerIdeas = Boolean(modelText && !unlockedModelText);
+  const noticingComplete = noticing.length === 2;
   const modelHighlights = modelText
     ? highlightModelAnswer(modelText, weekNum, linkers)
     : [];
@@ -313,8 +340,16 @@ function WritingLabContent({
     });
   }
 
+  function toggleNoticing(id: string) {
+    setNoticing((current) => {
+      if (current.includes(id)) return current.filter((item) => item !== id);
+      if (current.length >= 2) return current;
+      return [...current, id];
+    });
+  }
+
   function handleImproveIt() {
-    if (stage !== 'revise' || improving || !countedDrafts[0]) return;
+    if (stage !== 'revise' || improving || !countedDrafts[0] || !noticingComplete) return;
     const firstDraft = countedDrafts[0];
     // The box is editable after a check. Never silently replace newer work.
     const replace = !text.trim() || !isRevisedText(firstDraft.text, text)
@@ -404,6 +439,7 @@ function WritingLabContent({
         // First step (or a retry of a first draft that did not count).
         setDrafts([checked]);
         setActiveDraft(0);
+        setNoticing([]);
       } else {
         // Draft 2 (or a retry of it), kept next to the counted Draft 1.
         setDrafts([countedDrafts[0], checked]);
@@ -734,6 +770,9 @@ function WritingLabContent({
         >
           <div>
             <h3 className="text-sm font-semibold text-emerald-950">Model answer</h3>
+            {modelUsesLearnerIdeas && (
+              <p className="text-sm text-stone-600">This example keeps your ideas and shows a clearer version.</p>
+            )}
             {modelHighlights.length > 0 && (
               <p className="text-sm text-stone-600">
                 Tap a highlighted phrase to see why it works, then improve your own draft.
@@ -778,11 +817,47 @@ function WritingLabContent({
           )}
 
           {stage === 'revise' && !improving && (
+            <section aria-label="Compare with the model" className="space-y-2 rounded-lg border border-emerald-200 bg-white p-3">
+              <div>
+                <h4 className="text-sm font-semibold text-emerald-950">
+                  Compare with the model: find 2 things it does that yours doesn&apos;t
+                </h4>
+                <p className="text-xs text-stone-600">Choose exactly two before you write Draft 2.</p>
+              </div>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {NOTICING_OPTIONS.map((option) => {
+                  const selected = noticing.includes(option.id);
+                  return (
+                    <button
+                      key={option.id}
+                      type="button"
+                      aria-pressed={selected}
+                      onClick={() => toggleNoticing(option.id)}
+                      disabled={!selected && noticingComplete}
+                      className={`min-h-11 rounded-lg border px-3 py-2 text-left text-sm font-medium transition ${
+                        selected
+                          ? 'border-emerald-600 bg-emerald-100 text-emerald-950'
+                          : 'border-stone-300 bg-white text-stone-700 hover:border-emerald-400 disabled:cursor-not-allowed disabled:opacity-50'
+                      }`}
+                    >
+                      {selected ? '✓ ' : ''}{option.label}
+                    </button>
+                  );
+                })}
+              </div>
+              <p aria-live="polite" className="text-xs font-medium text-stone-600">
+                {noticingComplete ? '2 selected — now improve your draft.' : `${noticing.length} of 2 selected`}
+              </p>
+            </section>
+          )}
+
+          {stage === 'revise' && !improving && (
             <div>
               <button
                 type="button"
                 onClick={handleImproveIt}
-                className="min-h-11 rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-800"
+                disabled={!noticingComplete}
+                className="min-h-11 rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Improve it
               </button>
@@ -915,7 +990,10 @@ function WritingLabContent({
           )}
 
           {(stage === 'revise' || stage === 'complete') && activeDraft === 0 && (
-            <ImproveWritingPanel corrections={result.corrections ?? []} />
+            <ImproveWritingPanel
+              corrections={result.corrections ?? []}
+              developmentPoint={result.developmentPoint}
+            />
           )}
 
           {stage === 'revise' && activeDraft === 0 && !improving && (
@@ -923,7 +1001,8 @@ function WritingLabContent({
               <button
                 type="button"
                 onClick={handleImproveIt}
-                className="min-h-11 rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-800"
+                disabled={!noticingComplete}
+                className="min-h-11 rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Write Draft 2
               </button>

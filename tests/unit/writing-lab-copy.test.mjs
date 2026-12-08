@@ -17,6 +17,8 @@ test('the feedback view shows Corrected, Make it B2 and Your text at B2', () => 
   assert.match(view, /aria-label="Corrected"/);
   assert.match(view, /aria-label="Make it B2"/);
   assert.match(view, /aria-label="Your text at B2"/);
+  assert.match(view, /Cohesion/);
+  assert.match(view, /Precise vocabulary/);
   assert.match(view, /Improve your writing/);
 });
 
@@ -28,6 +30,9 @@ test('the Lab keeps both drafts with Draft 1 / Draft 2 tabs and a skip control',
   assert.match(lab, /Estimated band per area \(estimate/);
   assert.match(lab, /Done ✓ Both drafts are saved — see them in/);
   assert.match(lab, /href="\/portfolio"[^>]*>My work/);
+  assert.match(lab, /Compare with the model: find 2 things it does that yours doesn&apos;t/);
+  assert.match(lab, /NOTICING_OPTIONS/);
+  assert.match(lab, /noticing\.length === 2/);
 });
 
 test('the Lab does not allow a second check of the same text', () => {

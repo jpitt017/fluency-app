@@ -123,7 +123,7 @@ test('signing in from a weekly writing task keeps the week in the submitted requ
     });
     await writing.locator('textarea').fill('I am writing about a change in my life. I moved to a new city and made some friends.');
     await writing.getByRole('button', { name: 'Check and save Draft 1' }).click();
-    await expect(writing.getByText('This is my corrected work.')).toBeVisible();
+    await expect(writing.getByTestId('changed-text')).toContainText('This is my corrected work.');
     expect(sent?.weekNumber).toBe(1);
     expect(sent?.prompt.startsWith(details.weeks[0].writing.prompt)).toBe(true);
   } finally {
@@ -369,7 +369,11 @@ test('Labs loads week-specific B1 targets, hides C1 terms, steps through B1 writ
   await modelSection.getByRole('button', { name: /my goal is to/i }).first().click();
   await expect(modelSection.getByText('States your main goal clearly at the start.')).toBeVisible();
 
-  // "Improve it" lets the learner revise once and links revisedFrom to the first submission.
+  // The learner first notices two differences in the model; then "Improve it"
+  // unlocks the revision and links revisedFrom to the first submission.
+  const noticing = modelSection.getByRole('region', { name: 'Compare with the model' });
+  await noticing.getByRole('button', { name: 'It answers every part of the task.' }).click();
+  await noticing.getByRole('button', { name: 'It uses linking words to connect ideas.' }).click();
   await modelSection.getByRole('button', { name: 'Improve it' }).click();
   await writing.locator('textarea').fill(`${details.weeks[1].writing.modelAnswer} Talk soon!`);
   await writing.getByRole('button', { name: 'Check and save Draft 2' }).click();

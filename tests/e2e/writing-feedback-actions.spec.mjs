@@ -23,7 +23,14 @@ function response(text, number) {
   };
 }
 
-async function openFirstDraft(page) {
+async function chooseTwoNoticingPoints(writing) {
+  const noticing = writing.getByRole('region', { name: 'Compare with the model' });
+  await noticing.getByRole('button', { name: 'It answers every part of the task.' }).click();
+  await noticing.getByRole('button', { name: 'It uses linking words to connect ideas.' }).click();
+  await expect(noticing.getByText('2 selected — now improve your draft.')).toBeVisible();
+}
+
+async function openFirstDraft(page, { completeNoticing = true } = {}) {
   let count = 0;
   const calls = [];
   await page.route('**/api/writing/correct', async (route) => {
@@ -38,6 +45,7 @@ async function openFirstDraft(page) {
   await expect(writing.getByRole('button', { name: 'Check and save Draft 1', exact: true })).toBeEnabled();
   await writing.getByRole('button', { name: 'Check and save Draft 1', exact: true }).click();
   await expect(writing.getByRole('region', { name: 'Model answer' })).toBeVisible();
+  if (completeNoticing) await chooseTwoNoticingPoints(writing);
   return { writing, box, calls };
 }
 
@@ -62,6 +70,26 @@ test('writing is not editable until the offline backup has been restored', async
   await box.fill(FIRST);
   await expect(writing.getByRole('button', { name: 'Check and save Draft 1' })).toBeEnabled();
   await expect(box).toHaveValue(FIRST);
+});
+
+test('Draft 1 noticing offers four short choices and requires exactly two before Draft 2', async ({ page }) => {
+  const { writing } = await openFirstDraft(page, { completeNoticing: false });
+  const noticing = writing.getByRole('region', { name: 'Compare with the model' });
+  const choices = noticing.getByRole('button');
+  await expect(noticing.getByText("Compare with the model: find 2 things it does that yours doesn't", { exact: true })).toBeVisible();
+  await expect(choices).toHaveCount(4);
+  await expect(writing.getByRole('button', { name: 'Improve it', exact: true })).toBeDisabled();
+  await expect(writing.getByRole('button', { name: 'Write Draft 2', exact: true })).toBeDisabled();
+
+  await choices.nth(0).click();
+  await expect(noticing.getByText('1 of 2 selected')).toBeVisible();
+  await expect(writing.getByRole('button', { name: 'Improve it', exact: true })).toBeDisabled();
+  await choices.nth(2).click();
+  await expect(noticing.getByText('2 selected — now improve your draft.')).toBeVisible();
+  await expect(writing.getByRole('button', { name: 'Improve it', exact: true })).toBeEnabled();
+  await expect(writing.getByRole('button', { name: 'Write Draft 2', exact: true })).toBeEnabled();
+  await expect(choices.nth(1)).toBeDisabled();
+  await expect(choices.nth(3)).toBeDisabled();
 });
 
 test('model Improve it copies Draft 1, scrolls and focuses; completion has truthful labels and no empty editor', async ({ page }) => {

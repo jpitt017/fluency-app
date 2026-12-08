@@ -24,12 +24,20 @@ export interface WritingUpgrade {
   newLanguage?: string;
 }
 
+export interface WritingDevelopmentPoint {
+  area: 'content' | 'organisation';
+  label: string;
+  advice: string;
+  reason: string;
+}
+
 export interface WritingFeedbackData {
   corrected?: string;
   b2Upgrades?: WritingUpgrade[];
   b2Text?: string;
   closingNote?: string | null;
   feedback?: string;
+  developmentPoint?: WritingDevelopmentPoint | null;
   corrections?: WritingCorrectionItem[];
   areas?: {
     content: WritingAreaItem;
@@ -67,6 +75,12 @@ export function ChangedText({ before, after, className = '' }: { before: string;
 }
 
 /** One upgrade's B2 sentence, with the new language highlighted. */
+function b2FocusLabel(kind?: string): string | null {
+  if (kind === 'linker') return 'Cohesion';
+  if (kind === 'vocabulary') return 'Precise vocabulary';
+  return null;
+}
+
 function UpgradeSentence({ upgrade }: { upgrade: WritingUpgrade }) {
   const segments = highlightChanges(upgrade.original, upgrade.b2) as Segment[];
   return (
@@ -84,15 +98,31 @@ function UpgradeSentence({ upgrade }: { upgrade: WritingUpgrade }) {
   );
 }
 
-/** "Improve your writing": the 2–3 most important fixes, not every error. */
-export function ImproveWritingPanel({ corrections }: { corrections: WritingCorrectionItem[] }) {
-  const steps = improvementSteps(corrections.filter((item) => item.error_category !== 'spelling'), 3);
-  if (steps.length === 0) return null;
+/** "Improve your writing": the same maximum three points shown in detail below. */
+export function ImproveWritingPanel({
+  corrections,
+  developmentPoint = null,
+}: {
+  corrections: WritingCorrectionItem[];
+  developmentPoint?: WritingDevelopmentPoint | null;
+}) {
+  const languageLimit = developmentPoint ? 2 : 3;
+  const steps = improvementSteps(
+    corrections.filter((item) => item.error_category !== 'spelling'),
+    languageLimit,
+  );
+  if (!developmentPoint && steps.length === 0) return null;
   return (
     <section aria-label="Improve your writing" className="space-y-2 rounded-xl border border-indigo-200 bg-indigo-50/60 p-4">
       <h3 className="text-sm font-semibold text-indigo-950">Improve your writing</h3>
       <p className="text-sm text-stone-700">Fix these first in your next draft.</p>
       <ol className="list-decimal space-y-2 pl-5 text-sm text-stone-800">
+        {developmentPoint && (
+          <li>
+            <span className="font-medium">{developmentPoint.label}: {developmentPoint.advice}</span>{' '}
+            <span className="text-stone-600">{developmentPoint.reason}</span>
+          </li>
+        )}
         {steps.map((step) => (
           <li key={step.id}>
             <span className="font-medium">{step.action}.</span> <span className="text-stone-600">{step.reason}</span>
@@ -118,7 +148,10 @@ export default function WritingFeedbackView({
   draftText: string;
   onSpeak?: (text: string) => void;
 }) {
-  const mainPoints = (data.corrections ?? []).filter((item) => item.error_category !== 'spelling').slice(0, 3);
+  const developmentPoint = data.developmentPoint ?? null;
+  const mainPoints = (data.corrections ?? [])
+    .filter((item) => item.error_category !== 'spelling')
+    .slice(0, developmentPoint ? 2 : 3);
   const upgrades = data.b2Upgrades ?? [];
   const corrected = data.corrected ?? '';
   const display = writingFeedbackDisplay({
@@ -127,6 +160,7 @@ export default function WritingFeedbackView({
     corrections: data.corrections,
     upgrades: data.b2Upgrades,
     b2Text: data.b2Text ?? '',
+    developmentPoint,
   });
   return (
     <div className="space-y-4" data-testid="writing-feedback">
@@ -135,10 +169,21 @@ export default function WritingFeedbackView({
           No corrections needed — your text is already above B2.
         </p>
       )}
-      {mainPoints.length > 0 && (
+      {(developmentPoint || mainPoints.length > 0) && (
         <section aria-label="Main points" className="space-y-2">
           <p className="text-xs font-semibold uppercase tracking-wide text-stone-600">Main points (up to 3)</p>
           <ul className="space-y-2">
+            {developmentPoint && (
+              <li data-testid="writing-development-point" className="rounded-lg border border-indigo-200 bg-indigo-50/50 p-3 text-sm">
+                <p className="font-semibold text-indigo-950">
+                  {developmentPoint.label}
+                </p>
+                <p className="mt-1 text-stone-800">
+                  <strong>Do this:</strong> {developmentPoint.advice}
+                </p>
+                <p className="mt-1 text-stone-600">{developmentPoint.reason}</p>
+              </li>
+            )}
             {mainPoints.map((item, index) => (
               <li key={`${index}:${item.original}`} className="rounded-lg border border-stone-200 bg-white p-3 text-sm">
                 <p className="text-stone-600">
@@ -183,6 +228,11 @@ export default function WritingFeedbackView({
           <ul className="space-y-2">
             {upgrades.map((upgrade, index) => (
               <li key={`${index}:${upgrade.original}`} className="rounded-lg border border-emerald-200 bg-emerald-50/50 p-3 text-sm">
+                {b2FocusLabel(upgrade.kind) && (
+                  <span className="mb-1 inline-block rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-900">
+                    {b2FocusLabel(upgrade.kind)}
+                  </span>
+                )}
                 <p className="text-stone-600">
                   <strong>Your words:</strong> {upgrade.original}
                 </p>

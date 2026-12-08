@@ -418,6 +418,107 @@ test('all Better edits are covered: neighbourhood first, then than the other and
   }
 });
 
+test('a real Content issue reserves one of the three main points across every week', () => {
+  const text = 'My neighbour is much quieter than other. I love live here.';
+  const candidates = [
+    { original: 'than other.', corrected_sentence: 'than the other.', error_category: 'word_order', explanation: 'Use the other to compare two places.' },
+    { original: 'I love live here.', corrected_sentence: 'I love living here.', error_category: 'tense', explanation: 'After love use the ing form.' },
+    { original: 'My neighbour is much quieter', corrected_sentence: 'My neighbourhood is much quieter', error_category: 'word_choice', explanation: 'Use neighbourhood for the area.' },
+  ];
+  const areas = {
+    content: {
+      score: 2,
+      strength: 'You compare two places.',
+      improvement: 'Add one sentence saying which place you like best and why.',
+    },
+    communicative_achievement: { score: 4, strength: 'The tone fits.', improvement: '' },
+    organisation: { score: 4, strength: 'The order is clear.', improvement: '' },
+    language: { score: 3, strength: 'The meaning is clear.', improvement: '' },
+  };
+  for (const weekNumber of Array.from({ length: 32 }, (_, index) => index + 1)) {
+    const out = feedbackSchema.validateWritingFeedback({ areas, corrections: candidates, upgrades: [] }, text, {
+      weekNumber,
+      targetGrammar: 'comparatives',
+      prompt: 'Compare two places and say which place you like best and why.',
+    });
+    assert.equal(out.developmentPoint.area, 'content');
+    assert.match(out.developmentPoint.advice, /which place you like best and why/i);
+    assert.equal(out.corrections.length, 2, `Week ${weekNumber} keeps two language points`);
+    assert.equal(out.corrections.length + 1, 3, `Week ${weekNumber} has at most three main points in total`);
+  }
+});
+
+test('generic or high-scoring area advice does not invent a development point', () => {
+  const text = 'I liked the town because it was quiet.';
+  for (const content of [
+    { score: 4, strength: 'Complete.', improvement: 'Add one sentence saying which place you like best and why.' },
+    { score: 2, strength: 'Too short.', improvement: 'Add more detail.' },
+  ]) {
+    const out = feedbackSchema.validateWritingFeedback({
+      areas: {
+        content,
+        communicative_achievement: { score: 4, strength: 'Clear.', improvement: '' },
+        organisation: { score: 4, strength: 'Clear.', improvement: '' },
+        language: { score: 4, strength: 'Clear.', improvement: '' },
+      },
+      corrections: [], upgrades: [],
+    }, text, { prompt: 'Compare two places.', skipUnder100Cap: true });
+    assert.equal(out.developmentPoint, null);
+  }
+});
+
+test('B2 Organisation feedback names cohesion, while B1 names paragraphs and basic linkers', () => {
+  const areas = {
+    content: { score: 4, strength: 'Complete.', improvement: '' },
+    communicative_achievement: { score: 4, strength: 'Clear.', improvement: '' },
+    organisation: { score: 2, strength: 'The order starts clearly.', improvement: 'Use "however" before the final idea.' },
+    language: { score: 4, strength: 'Clear.', improvement: '' },
+  };
+  const b1 = feedbackSchema.validateWritingFeedback({ areas, corrections: [], upgrades: [] }, 'I liked it. It was busy.', {
+    weekNumber: 8, prompt: 'Write a review.',
+  });
+  const b2 = feedbackSchema.validateWritingFeedback({ areas, corrections: [], upgrades: [] }, 'I liked it. It was busy.', {
+    weekNumber: 17, prompt: 'Write a review.',
+  });
+  assert.equal(b1.developmentPoint.label, 'Paragraphs and basic linkers');
+  assert.equal(b2.developmentPoint.label, 'Cohesion');
+});
+
+test('Make it B2 accepts a balanced precise-vocabulary swap but still rejects invented detail', () => {
+  const corrected = 'The food was good. We ate beside the lake.';
+  const upgrades = quality.selectB2Upgrades([
+    {
+      original: 'The food was good',
+      b2: 'The food was delicious',
+      reason: 'Delicious is a more precise word than good.',
+    },
+    {
+      original: 'We ate beside the lake',
+      b2: 'We ate beside the beautiful blue lake',
+      reason: 'Beautiful and blue add precise detail.',
+    },
+  ], { correctedText: corrected });
+  assert.equal(upgrades.length, 1);
+  assert.equal(upgrades[0].kind, 'vocabulary');
+  assert.match(upgrades[0].b2, /delicious/);
+});
+
+test('writing prompts distinguish B1 priorities from B2 cohesion and precise vocabulary', () => {
+  const b1 = feedbackSchema.buildWritingSystemPrompt('British', { weekNumber: 8 }, 'B1');
+  const b2 = feedbackSchema.buildWritingSystemPrompt('British', { weekNumber: 17 }, 'B2');
+  const labs = feedbackSchema.buildWritingSystemPrompt('British', undefined, 'B1', true);
+  assert.match(b1, /task completion first, then clear paragraphs and basic linking words/i);
+  assert.match(b2, /clear cohesion across sentences and paragraphs, plus precise vocabulary/i);
+  assert.match(b1, /Set "modelAnswer" to null/);
+  assert.match(labs, /fresh answer to the task, not a rewrite of the learner's answer/i);
+  assert.match(labs, /"modelAnswer": "A fresh complete model answer with clear paragraphs\."/);
+  for (const prompt of [b1, b2, labs]) {
+    assert.match(prompt, /reserves one of the learner's maximum 3 main points/i);
+    assert.match(prompt, /Add one sentence saying which place you like best and why/);
+    assert.match(prompt, /Prefer cohesion.*precise vocabulary/is);
+  }
+});
+
 test('writing drops a proposed Better with a second unexplained change or extra punctuation', () => {
   for (const [text, better] of [
     ['I love live here and go work.', 'I love living here and go the work.'],
