@@ -233,8 +233,11 @@ test('an adaptive hidden rewrite stays remembered while its branch is closed', a
       expect((await response.json()).correct, id).toBe(id !== 'W1-C1');
     }
     await page.reload();
-    // The remembered rewrite is not shown; the pager falls back to the first
-    // visible page and the remember store keeps the hidden item for later.
+    // Everything counted is answered, so a reload resumes at the last step;
+    // navigate back to Fix it. The remembered rewrite is not shown; the pager
+    // falls back to the first visible page and the remember store keeps the
+    // hidden item for later.
+    await goToStep(grammar, 3);
     await position(grammar, 'Fix it', 1, 3);
     await expect(grammar.getByRole('textbox')).toHaveCount(1);
     const key = grammarPositionKey(1, user.id);

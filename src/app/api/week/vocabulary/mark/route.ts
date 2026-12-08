@@ -54,9 +54,11 @@ export async function POST(request: Request) {
   const week = bank.weeks.find(entry => entry.week === body.week);
   if (!week) return NextResponse.json({ error: 'This activity is not available.' }, { status: 404 });
   // Typed recall is the one exercise where the first wrong try waits for a
-  // second attempt. Choices and gaps are final on the first check, on the
-  // server as well as in the UI.
+  // second attempt. Choices are final on the first check, on the server as
+  // well as in the UI. The "Complete the text" gaps stay re-checkable by
+  // design (change a word and check again), so they keep latest-wins.
   const typedRecall = week.typeTheWord.items.some((entry) => entry.id === body.id);
+  const gapText = week.text.items.some((entry) => entry.id === body.id);
   const currentWeek = await readStoredCurrentWeek(client, user.id);
   if (currentWeek === null) return NextResponse.json({ error: 'Could not check your progress.' }, { status: 503 });
   if (week.week > currentWeek) return NextResponse.json({ error: 'This week is not open yet.' }, { status: 403 });
@@ -83,10 +85,11 @@ export async function POST(request: Request) {
   // A correct typed answer is final immediately; otherwise the second check is
   // final. A stale tab must not overwrite that result with another answer.
   // A single-check item replays its first saved answer the same way: the
-  // first check is what was saved and scored.
+  // first check is what was saved and scored. Gap-text items are excluded on
+  // purpose: they are re-checkable, so the latest check is what counts.
   const finalIndex = typedRecall
     ? attempts.findIndex((attempt, index) => attempt.correct || index === MAX_TRIES - 1)
-    : attempts.length > 0 ? 0 : -1;
+    : !gapText && attempts.length > 0 ? 0 : -1;
   if (finalIndex >= 0) {
     const last = attempts[finalIndex];
     const lastAnswer = typeof last?.answer === 'string' ? last.answer : '';

@@ -151,6 +151,7 @@ function setup({ failReview = false, failCard = false, failCompletion = false, f
   }, logs);
   const finish = load('lib/curriculum/week-practice-finish.ts', {
     'server-only': {}, './week-practice-plan': plan, './week-practice-attempts': attempts,
+    '../../supabase-b1-b2/content/curriculum/vocabulary-exercises-weeks-01-04-v2.json': vocabularyBank,
     './stored-current-week': { readStoredCurrentWeek: async () => currentWeek },
     './week-grammar-saved-mark': savedMark,
     './vocabulary-marking.mjs': vocabularyMarking,
@@ -668,6 +669,30 @@ test('hand-written Fix repairs wait for the second check on Finish, like gap fil
   assert.equal(done.body.summary.correct, 0);
   assert.equal(done.body.summary.wrong, 1);
   assert.equal(missed.tables.error_review_cards.length, 1);
+});
+
+test('the gap text stays re-checkable (latest mark counts); choice items keep the first check', async () => {
+  const gap = setup();
+  gap.addAttempt('week_vocabulary_attempts', 'V1-T1', 'made a big decision', true);
+  gap.addAttempt('week_vocabulary_attempts', 'V1-T1', 'memorable', false);
+  const restoredGap = await gap.progress.loadWeekPracticeProgress(1);
+  assert.equal(restoredGap.vocabulary.answers['V1-T1'].answer, 'memorable');
+  assert.equal(restoredGap.vocabulary.answers['V1-T1'].correct, false);
+  const finishedGap = await gap.finish(request('vocabulary'));
+  assert.equal(finishedGap.status, 200);
+  assert.equal(finishedGap.body.summary.answered, 1);
+  assert.equal(finishedGap.body.summary.wrong, 1);
+
+  const choice = setup();
+  choice.addAttempt('week_vocabulary_attempts', 'V1-C1', 'took', true);
+  choice.addAttempt('week_vocabulary_attempts', 'V1-C1', 'made', false);
+  const restoredChoice = await choice.progress.loadWeekPracticeProgress(1);
+  assert.equal(restoredChoice.vocabulary.answers['V1-C1'].answer, 'took');
+  assert.equal(restoredChoice.vocabulary.answers['V1-C1'].correct, true);
+  const finishedChoice = await choice.finish(request('vocabulary'));
+  assert.equal(finishedChoice.body.summary.answered, 1);
+  assert.equal(finishedChoice.body.summary.correct, 1);
+  assert.equal(finishedChoice.body.summary.wrong, 0);
 });
 
 test('unfinished and spelling-slip vocabulary feedback restores the same two-try state', async () => {

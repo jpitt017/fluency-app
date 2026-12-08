@@ -7,6 +7,7 @@ import { effectiveGrammarMark } from './week-grammar-saved-mark';
 import { finalTypedVocabularyAttempts } from './vocabulary-marking.mjs';
 import { finalRewriteAttempts } from './rewrite-feedback.mjs';
 import { isGrammarGapFill } from './grammar-marking.mjs';
+import vocabularyBank from '../../supabase-b1-b2/content/curriculum/vocabulary-exercises-weeks-01-04-v2.json';
 import { updateReviewFromWeeklyPractice } from '@/lib/b1b2/week-vocab-review';
 import { practiceErrorCard } from './week-practice-review.mjs';
 import { participleMistakeEntry } from './participle-practice.mjs';
@@ -182,6 +183,13 @@ export async function finishPractice({
       ? plan.items.filter((item) => item.step === 'Fix' && (item.options?.length ?? 0) === 0).map((item) => item.id)
       : [],
   );
+  // The "Complete the text" gaps stay re-checkable in the mark route, so the
+  // latest saved check is what counts here too.
+  const vocabGapTexts = new Set(
+    skill === 'vocabulary'
+      ? vocabularyBank.weeks.find((entry) => entry.week === week)?.text.items.map((item) => item.id) ?? []
+      : [],
+  );
   const rewrites = new Set(
     skill === 'grammar' ? plan.items.filter((item) => item.step === 'Rewrite').map((item) => item.id) : [],
   );
@@ -189,10 +197,10 @@ export async function finishPractice({
     const attempts = typedRecall.has(id) ? finalTypedVocabularyAttempts(history)
       : rewrites.has(id)
         ? finalRewriteAttempts(history, (attempt: typeof history[number]) => effectiveGrammarMark(week, id, attempt.answer, attempt.correct))
-        // Typed gap fills and hand-written Fix repairs keep both tries; a
-        // single-check item is scored on its first check, the same answer
-        // the UI shows after a reload.
-        : grammarGapFills.has(id) || grammarFixes.has(id)
+        // Typed gap fills, hand-written Fix repairs and the re-checkable
+        // gap text keep every try; a single-check item is scored on its
+        // first check, the same answer the UI shows after a reload.
+        : grammarGapFills.has(id) || grammarFixes.has(id) || vocabGapTexts.has(id)
           ? history
           : history.slice(0, 1);
     const row = attempts[attempts.length - 1];

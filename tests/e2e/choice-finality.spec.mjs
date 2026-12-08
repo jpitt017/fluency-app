@@ -87,11 +87,15 @@ test('after a reload a checked choice shows its saved verdict and stays locked',
     await expect(vocabulary.getByRole('status').filter({ hasText: 'Not quite.' })).toBeVisible();
 
     await page.reload();
-    await expect(vocabulary.getByRole('heading', { name: 'Item 1 of 3' })).toBeVisible();
-    await expect(vocabulary.getByRole('radio', { name: 'made', exact: true })).toBeChecked();
-    await expect(vocabulary.getByRole('radio', { name: 'made', exact: true })).toBeDisabled();
-    await expect(vocabulary.getByRole('button', { name: 'Check', exact: true })).toBeDisabled();
-    await expect(vocabulary.getByRole('status').filter({ hasText: 'Not quite.' })).toBeVisible();
+    // A reload resumes at the first step with a question still to answer, so
+    // navigate back to the checked choice to see it locked.
+    const reloadedVocabulary = page.getByRole('region', { name: 'Vocabulary practice', exact: true });
+    await goToStep(reloadedVocabulary, 4);
+    await expect(reloadedVocabulary.getByRole('heading', { name: 'Item 1 of 3' })).toBeVisible();
+    await expect(reloadedVocabulary.getByRole('radio', { name: 'made', exact: true })).toBeChecked();
+    await expect(reloadedVocabulary.getByRole('radio', { name: 'made', exact: true })).toBeDisabled();
+    await expect(reloadedVocabulary.getByRole('button', { name: 'Check', exact: true })).toBeDisabled();
+    await expect(reloadedVocabulary.getByRole('status').filter({ hasText: 'Not quite.' })).toBeVisible();
   } finally {
     await removeReadingLearner(admin, user);
   }
@@ -152,7 +156,7 @@ test('typed items still get two tries: grammar gap fill and vocabulary recall', 
     ]);
     const vocabSecondBody = await vocabSecond.json();
     expect(vocabSecondBody.correct, `second typed try should be accepted: ${JSON.stringify(vocabSecondBody)}`).toBe(true);
-    await expect(vocabulary.getByRole('status').filter({ hasText: 'Correct!' })).toBeVisible();
+    await expect(vocabulary.getByRole('status').filter({ hasText: 'Correct with help!' })).toBeVisible();
   } finally {
     await removeReadingLearner(admin, user);
   }
