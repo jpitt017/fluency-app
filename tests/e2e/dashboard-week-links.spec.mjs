@@ -138,14 +138,17 @@ test('the dashboard keeps earlier opened weeks after the current week moves on',
   const admin = createClient(url, key, { auth: { persistSession: false } });
   const user = await acquireTestUser(admin, 'dashboard-earlier-weeks');
   try {
-    // The exact rows each finished Week 1 task leaves behind, including the
-    // completion markers `refresh_current_week()` reads.
+    // Seed Week 1 work, but withhold the speaking completion marker until
+    // after capturing the baseline. Sign-in itself can visit the dashboard and
+    // run refresh_current_week(), so seeding every marker here would race the
+    // first progress read against the advance to Week 2.
     const writes = await Promise.all([
       admin.from('week_grammar_attempts').insert(grammarItems.map((item) => ({
         user_id: user.id, week_number: 1, item_id: item.id, answer: 'saved', correct: true,
       }))),
       admin.from('week_vocabulary_attempts').insert(vocabularyItems.map((item) => ({
-        user_id: user.id, week_number: 1, item_id: item.id, answer: 'saved', correct: true,
+        // Typed recall is re-marked on read, so give it an accepted answer.
+        user_id: user.id, week_number: 1, item_id: item.id, answer: item.key ?? 'saved', correct: true,
       }))),
       admin.from('week_input_submissions').insert([
         { user_id: user.id, week_number: 1, skill: 'reading' },
@@ -155,12 +158,8 @@ test('the dashboard keeps earlier opened weeks after the current week moves on',
         details[skill].weeks[0].questions.map((question) => ({
           user_id: user.id, week_number: 1, skill, item_id: question.id, answer: 'saved', correct: true,
         })))),
-      admin.from('week_output_submissions').insert([
-        { user_id: user.id, week_number: 1, skill: 'speaking' },
-        { user_id: user.id, week_number: 1, skill: 'writing' },
-      ]),
-      admin.from('week_speaking_attempts').insert({
-        id: crypto.randomUUID(), user_id: user.id, week_number: 1, first_recording_path: `${user.id}/week-1/first.webm`,
+      admin.from('week_output_submissions').insert({
+        user_id: user.id, week_number: 1, skill: 'writing',
       }),
       admin.from('writing_submissions').insert({
         user_id: user.id, week_number: 1, source: 'week', body: 'A saved Week 1 answer.',
@@ -180,6 +179,7 @@ test('the dashboard keeps earlier opened weeks after the current week moves on',
     // test is about the number surviving the advance, not about how many tasks
     // the seeded rows happen to satisfy.
     await page.goto('/dashboard');
+    await expect(page.getByText(/^Week 1:/)).toBeVisible();
     const weekOneBar = page.getByRole('progressbar', { name: "This week's task progress" });
     await expect(weekOneBar).toBeVisible();
     const weekOneDone = Number(await weekOneBar.getAttribute('aria-valuenow'));
@@ -189,8 +189,13 @@ test('the dashboard keeps earlier opened weeks after the current week moves on',
     // Only one week has opened, so there is no history list yet.
     await expect(page.getByTestId('dashboard-opened-weeks')).toHaveCount(0);
 
-    // Visiting the dashboard runs the unchanged advance rule; nothing here
-    // writes `profiles.current_week` by hand.
+    // Simulate the last marker arriving, then let a real dashboard visit run
+    // the unchanged advance rule. The test never writes profiles.current_week.
+    const speakingMarker = await admin.from('week_output_submissions').insert({
+      user_id: user.id, week_number: 1, skill: 'speaking',
+    });
+    if (speakingMarker.error) throw speakingMarker.error;
+    await page.reload();
     await expect.poll(async () => {
       const { data } = await admin.from('profiles').select('current_week').eq('id', user.id).single();
       return data?.current_week;
