@@ -36,7 +36,8 @@ function load(path, modules, logs) {
 }
 
 function setup({ noAdmin = false, failWrite = false, throwWrite = false, failRefresh = false, duration = null,
-  failSave = false, failSpeakingSave = false, part3Turn = null, part3User = 'learner-1' } = {}) {
+  failSave = false, failSpeakingSave = false, part3Turn = null, part3User = 'learner-1',
+  writingModelAnswer = 'A fresh Labs model with clear paragraphs and linking words.' } = {}) {
   const rows = [];
   const supportRows = [];
   // 0090: weekly writing and Labs speaking are saved to the account now. This
@@ -140,6 +141,8 @@ function setup({ noAdmin = false, failWrite = false, throwWrite = false, failRef
       interactive_communication: null,
     },
     corrected: 'A clearer sentence.',
+    b2Text: 'A clearer B2 sentence.',
+    modelAnswer: writingModelAnswer,
     improvedResponse: 'A clearer response.',
     highlights: [],
     showExampleFirst: false,
@@ -171,6 +174,7 @@ function setup({ noAdmin = false, failWrite = false, throwWrite = false, failRef
     '@/lib/b1b2/eval-cache': { buildEvalCacheKey: () => 'fake', readEvalCache: async () => validated, writeEvalCache: async () => {} },
     '@/lib/b1b2/feedback-schema': {
       buildWritingSystemPrompt: () => '', buildSpeakingSystemPrompt: () => '',
+      writingTargetLevelForWeek: (week) => week >= 17 ? 'B2' : 'B1',
       persistLearnerErrors: async () => {},
       validateWritingFeedback: () => validated, validateSpeakingFeedback: () => validated,
     },
@@ -286,6 +290,33 @@ test('speaking task storage rounds fractional Whisper duration for its integer c
   assert.equal(fixture.attempts.length, 1);
   assert.equal(fixture.attempts[0].duration_seconds, 12);
   assert.equal(result.body.attemptId, 'saved-attempt');
+});
+
+test('free Labs writing returns its generated comparison model without recording a week', async () => {
+  const fixture = setup();
+  const response = await fixture.writing({
+    json: async () => ({
+      text: 'I wrote a short free-practice answer.',
+      prompt: 'Write a review of a place you know.',
+      source: 'labs',
+    }),
+  });
+  assert.equal(response.status, 200);
+  assert.equal(response.body.modelAnswer, 'A fresh Labs model with clear paragraphs and linking words.');
+  assert.equal(response.body.weekRecorded, null);
+  assert.equal(fixture.rows.length, 0);
+  assert.equal(fixture.saved[0].row.source, 'labs');
+  assert.equal(fixture.saved[0].row.week_number, undefined);
+});
+
+test('free Labs falls back to the checked no-invention B2 text when its generated model is rejected', async () => {
+  const fixture = setup({ writingModelAnswer: null });
+  const response = await fixture.writing({
+    json: async () => ({ text: 'I wrote a short free-practice answer.', prompt: 'Write a review.', source: 'labs' }),
+  });
+  assert.equal(response.status, 200);
+  assert.equal(response.body.modelAnswer, 'A clearer B2 sentence.');
+  assert.equal(response.body.weekRecorded, null);
 });
 
 test('other prompts, missing weeks and typed speaking do not count as a weekly task', async () => {

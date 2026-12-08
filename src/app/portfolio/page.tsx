@@ -168,12 +168,22 @@ function WritingCard({
   const b2Upgrades = Array.isArray(feedback.b2Upgrades)
     ? (feedback.b2Upgrades as Array<Record<string, unknown>>)
     : [];
+  const developmentPoint = asRecord(feedback.developmentPoint);
+  const developmentArea = developmentPoint.area === 'content' || developmentPoint.area === 'organisation'
+    ? developmentPoint.area : null;
+  const developmentLabel = text(developmentPoint.label);
+  const developmentAdvice = text(developmentPoint.advice);
+  const developmentReason = text(developmentPoint.reason);
+  const hasDevelopmentPoint = Boolean(
+    developmentArea && developmentLabel && developmentAdvice && developmentReason,
+  );
   const display = writingFeedbackDisplay({
     draftText: item.body,
     corrected: corrected ?? '',
     corrections: item.corrections,
     upgrades: Array.isArray(feedback.b2Upgrades) ? b2Upgrades : undefined,
     b2Text: b2Text ?? '',
+    developmentPoint: hasDevelopmentPoint ? developmentPoint : null,
   });
   const closingNote = text(feedback.closingNote);
   const bandGroups = previous
@@ -226,6 +236,13 @@ function WritingCard({
       {display.showNoCorrections && Array.isArray(feedback.b2Upgrades) && (
         <p className="text-xs text-emerald-900">No corrections needed — your text is already above B2.</p>
       )}
+      {hasDevelopmentPoint && (
+        <div data-testid="portfolio-writing-development-point" className="rounded-lg border-l-4 border-indigo-500 bg-indigo-50/40 p-3 text-xs leading-5 text-stone-700">
+          <strong className="block text-indigo-900">Main point · {developmentLabel}</strong>
+          <span className="block"><strong>Do this:</strong> {developmentAdvice}</span>
+          <span>{developmentReason}</span>
+        </div>
+      )}
       {closingNote && <p className="text-xs leading-5 text-stone-600">{closingNote}</p>}
 
       {display.showCorrected && corrected && (
@@ -241,6 +258,11 @@ function WritingCard({
           <ul className="list-disc space-y-1 pl-4">
             {b2Upgrades.map((u, index) => (
               <li key={index}>
+                {(u.kind === 'linker' || u.kind === 'vocabulary') && (
+                  <strong className="mr-1 text-indigo-900">
+                    {u.kind === 'linker' ? 'Cohesion:' : 'Precise vocabulary:'}
+                  </strong>
+                )}
                 <span className="text-stone-600">{text(u.original)}</span> → <span className="font-semibold">{text(u.b2)}</span>
                 {text(u.reason) && <span className="block text-stone-600">{text(u.reason)}</span>}
               </li>

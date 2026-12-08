@@ -5,7 +5,11 @@ import readingSupportContent from '../../supabase-b1-b2/content/curriculum/readi
 import vocabularyMeanings from './vocabulary-meanings.json';
 import { projectSupport } from './listening-support.mjs';
 import { projectReadingSupport } from './reading-support.mjs';
-import type { UsefulLanguageEntry } from './week-writing-support.mjs';
+import type {
+  UsefulLanguageEntry,
+  WritingFeaturedExamples,
+  WritingPlanParagraph,
+} from './week-writing-support.mjs';
 import { createServerSupabase } from '@/utils/supabase/server';
 import { projectInputQuestions } from './input-marking.mjs';
 import { isFinalInputAttempt } from './input-attempts.mjs';
@@ -81,9 +85,11 @@ export type LearnerWeek = {
   speakingParts: SafeSpeakingParts | null;
   shadowingChunks: { text: string; note: string; audioUrl: string | null }[];
   writingPrompt: string;
-  writingPlanFrame: string[];
+  writingPlanFrame: WritingPlanParagraph[];
+  writingRequiredPoints: string[];
   writingUsefulLanguage: UsefulLanguageEntry[];
   writingFeaturedWords: string[];
+  writingFeaturedExamples: WritingFeaturedExamples;
   writingLinkers: string[];
   writingGrammar: string;
   writingWords: [number, number];
@@ -168,12 +174,21 @@ export async function loadLearnerWeek(number: number): Promise<LearnerWeek | nul
     shadowingChunks: (week.speaking.shadowingChunks ?? []).map((chunk: { chunk: string; listenFor: string; audioUrl?: string }) => ({ text: chunk.chunk, note: chunk.listenFor, audioUrl: chunk.audioUrl ?? null })),
     speakingPrompt: week.speaking.prompt, speakingLength: week.speaking.flow.record.match(/\b\d+[–-]\d+\s*s\b/)?.[0].replace(/\s*s$/, ' seconds') ?? null, cueCard: week.speaking.cueCard,
     speakingParts: rawWeekSpeaking.parts ?? null,
-    writingPrompt: week.writing.prompt,
-    writingPlanFrame: Array.isArray(week.writing.planFrame) ? [...week.writing.planFrame] : [],
+    // Ready-week writing prompts ship with the reviewed bundle. The safe DB
+    // projection may lag behind a content-only deploy, so it must not replace
+    // the newly reviewed prompt (notably Week 4) without a migration.
+    writingPrompt: bundledWeek.writing.prompt,
+    writingPlanFrame: Array.isArray(week.writing.planFrame)
+      ? ([...week.writing.planFrame] as WritingPlanParagraph[])
+      : [],
+    writingRequiredPoints: Array.isArray(week.writing.requiredPoints) ? [...week.writing.requiredPoints] : [],
     writingUsefulLanguage: Array.isArray(week.writing.usefulLanguage)
       ? ([...week.writing.usefulLanguage] as UsefulLanguageEntry[])
       : [],
     writingFeaturedWords: Array.isArray(week.writing.featuredWords) ? [...week.writing.featuredWords] : [],
+    writingFeaturedExamples: week.writing.featuredExamples && typeof week.writing.featuredExamples === 'object'
+      ? ({ ...week.writing.featuredExamples } as unknown as WritingFeaturedExamples)
+      : {},
     writingLinkers: Array.isArray(week.writing.linkers) ? [...week.writing.linkers] : [],
     writingGrammar: typeof week.writing.grammar === 'string' ? week.writing.grammar : '',
     writingWords:

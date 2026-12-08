@@ -96,6 +96,21 @@ test('non-perfect-tense grammar items are not required to have a form box', () =
   assert.equal(audit.missing.some((entry) => entry.section === 'perfect-tense form boxes' && entry.itemId === item.id), false);
 });
 
+test('readiness requires the P1–P4 plan shape and a collocation for every featured writing word', () => {
+  const legacyPlan = structuredClone(data);
+  legacyPlan.details.weeks[0].writing.planFrame = ['Before', 'Change', 'Help', 'Now'];
+  const planAudit = auditWeekContent(legacyPlan);
+  assert.ok(planAudit.missing.some(({ week, section }) => week === 1 && section === 'P1–P4 writing paragraph plans'));
+  assert.equal(hasReadyWeekFailures(planAudit), true);
+
+  const missingExample = structuredClone(data);
+  delete missingExample.details.weeks[1].writing.featuredExamples.goal;
+  const exampleAudit = auditWeekContent(missingExample);
+  assert.ok(exampleAudit.missing.some(({ week, section, itemId }) =>
+    week === 2 && section === 'writing featured-word examples' && itemId.includes('goal')));
+  assert.equal(hasReadyWeekFailures(exampleAudit), true);
+});
+
 test('pilot and draft gaps warn; ready gaps fail', () => {
   const fixture = structuredClone(data);
   const audit = auditWeekContent(fixture);

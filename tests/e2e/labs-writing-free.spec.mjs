@@ -18,6 +18,7 @@ const key = process.env.E2E_SUPABASE_SERVICE_ROLE_KEY;
 const DRAFT_1 = 'Last weekend I went to the market with my friend. We bought fresh bread and some cheese for lunch.';
 const DRAFT_1_CORRECTED = 'Last weekend I went to the market with my friend. We bought fresh bread and some cheese for lunch.';
 const DRAFT_2 = 'Last weekend I went to the market with my friend, and we bought fresh bread and some cheese for lunch.';
+const MODEL = 'To begin with, I visited a lively market with a friend. Afterwards, we chose fresh food for a relaxed lunch.';
 const SKIP_REASON = 'I am out of time, so I will finish later.';
 
 function areas(organisation) {
@@ -46,7 +47,7 @@ function checkResponse(submissionId, text) {
     passed: false,
     saved: true,
     savingFailed: false,
-    modelAnswer: null,
+    modelAnswer: MODEL,
     weekRecorded: null,
   };
 }
@@ -86,6 +87,27 @@ test('a free Labs check is sent without a week, and Draft 2 links back to Draft 
     expect(calls[0].source).toBe('labs');
     expect(calls[0].weekNumber).toBeUndefined();
     expect(calls[0].revisedFrom).toBeUndefined();
+
+    // Free Labs receives its own generated comparison model, so the same
+    // four-choice noticing step appears before Draft 2.
+    const model = body.getByRole('region', { name: 'Model answer' });
+    await expect(model).toContainText(MODEL);
+    await expect(model.getByTestId('model-answer-text').getByRole('button')).toHaveCount(2);
+    const noticing = model.getByRole('region', { name: 'Compare with the model' });
+    await expect(noticing.getByRole('button')).toHaveCount(4);
+    await noticing.getByRole('button', { name: 'It groups ideas into clear paragraphs.' }).click();
+    await noticing.getByRole('button', { name: 'It uses more precise words.' }).click();
+    await model.getByRole('button', { name: 'Improve it' }).click();
+    const selfCheck = body.getByRole('region', { name: 'Draft 2 self-check' });
+    await expect(selfCheck.getByRole('checkbox')).toHaveCount(3);
+    await expect(selfCheck.getByText(/^Reminder:/)).toHaveCount(3);
+    await body.locator('textarea').first().fill(DRAFT_2);
+    await expect(body.getByRole('button', { name: 'Check and save Draft 2' })).toBeEnabled();
+    await body.getByRole('button', { name: 'Check and save Draft 2' }).click();
+    await expect.poll(() => calls.length).toBe(2);
+    expect(calls[1].source).toBe('labs');
+    expect(calls[1].weekNumber).toBeUndefined();
+    expect(calls[1].revisedFrom).toBe('22222222-3333-4444-8555-666666666661');
   } finally {
     await releaseTestUser(admin, user.id);
   }

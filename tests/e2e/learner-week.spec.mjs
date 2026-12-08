@@ -123,7 +123,7 @@ test('signing in from a weekly writing task keeps the week in the submitted requ
     });
     await writing.locator('textarea').fill('I am writing about a change in my life. I moved to a new city and made some friends.');
     await writing.getByRole('button', { name: 'Check and save Draft 1' }).click();
-    await expect(writing.getByText('This is my corrected work.')).toBeVisible();
+    await expect(writing.getByTestId('changed-text')).toContainText('This is my corrected work.');
     expect(sent?.weekNumber).toBe(1);
     expect(sent?.prompt.startsWith(details.weeks[0].writing.prompt)).toBe(true);
   } finally {
@@ -320,6 +320,10 @@ test('Labs loads week-specific B1 targets, hides C1 terms, steps through B1 writ
   await expect(writing.getByText('1. Plan your 4 paragraphs')).toBeVisible();
   await expect(writing.getByText('2. Write (100–120 words)')).toBeVisible();
   await expect(writing.getByRole('heading', { name: 'Useful phrases' })).toHaveCount(0);
+  const plan = writing.getByRole('region', { name: 'Plan your four paragraphs' });
+  await expect(plan.locator('label')).toHaveCount(4);
+  await expect(plan.getByText('P1 · Greeting and your goal: who you are and what you want to do.', { exact: true })).toBeVisible();
+  await expect(plan.getByText("Dear Sam, · I'm… and I work in… · My goal is to… / I intend to…", { exact: true })).toBeVisible();
   await expect(writing.locator('input[type="text"]')).toHaveCount(4);
 
   // Each authored phrase appears once, under its own paragraph, with the grey
@@ -366,12 +370,27 @@ test('Labs loads week-specific B1 targets, hides C1 terms, steps through B1 writ
   // Highlighted Model answer unlocks after first check and reveals 1-line B1 reason on tap.
   const modelSection = writing.getByRole('region', { name: 'Model answer' });
   await expect(modelSection).toBeVisible();
+  await expect(modelSection.getByTestId('model-answer-text').getByRole('button')).toHaveCount(13);
+  const modelHighlights = modelSection.getByTestId('model-answer-text').getByRole('button');
   await modelSection.getByRole('button', { name: /my goal is to/i }).first().click();
   await expect(modelSection.getByText('States your main goal clearly at the start.')).toBeVisible();
+  for (let index = 0; index < 13; index += 1) {
+    await modelHighlights.nth(index).click();
+    await expect(modelHighlights.nth(index)).toHaveAttribute('aria-expanded', 'true');
+    await expect(modelSection.getByRole('region', { name: 'Model phrase reason' })).toBeVisible();
+  }
 
-  // "Improve it" lets the learner revise once and links revisedFrom to the first submission.
+  // The learner first notices two differences in the model; then "Improve it"
+  // unlocks the revision and links revisedFrom to the first submission.
+  const noticing = modelSection.getByRole('region', { name: 'Compare with the model' });
+  await noticing.getByRole('button', { name: 'It answers every part of the task.' }).click();
+  await noticing.getByRole('button', { name: 'It uses linking words to connect ideas.' }).click();
   await modelSection.getByRole('button', { name: 'Improve it' }).click();
   await writing.locator('textarea').fill(`${details.weeks[1].writing.modelAnswer} Talk soon!`);
+  const selfCheck = writing.getByRole('region', { name: 'Draft 2 self-check' });
+  await expect(selfCheck.locator('input[type="checkbox"]')).toHaveCount(3);
+  await expect(selfCheck.getByText(/I covered:.*the goal/i)).toBeVisible();
+  await expect(selfCheck.getByText('Reminder:', { exact: false })).toHaveCount(3);
   await writing.getByRole('button', { name: 'Check and save Draft 2' }).click();
   await expect.poll(() => calls.length).toBe(2);
   expect(calls[1].revisedFrom).toBe('sub-first-1');

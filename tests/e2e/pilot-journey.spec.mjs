@@ -1058,7 +1058,10 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
     await expect(writing.getByTestId('writing-feedback')).toBeVisible();
     expect(state.draft1Id).toBeTruthy();
 
-    // Draft 2 revision.
+    // Draft 2 revision starts with two noticing choices from the model.
+    const noticing = writing.getByRole('region', { name: 'Compare with the model' });
+    await noticing.getByRole('button', { name: 'It groups ideas into clear paragraphs.' }).click();
+    await noticing.getByRole('button', { name: 'It uses more precise words.' }).click();
     await writing.getByRole('button', { name: 'Write Draft 2', exact: true }).click();
     await writingBox.fill(WEEK1_DRAFT_2);
     await writing.getByRole('button', { name: 'Check and save Draft 2', exact: true }).click();

@@ -124,6 +124,16 @@ test('empty feedback has no phantom Corrected, B2 text or highlight caption', ()
   assert.equal(writingFeedbackDisplay({ draftText: text, corrected: text, corrections: [] }).showNoCorrections, false,
     'missing legacy upgrades are not proof of no corrections');
   assert.equal(writingFeedbackDisplay({ draftText: text }).showNoCorrections, false, 'missing legacy feedback is not proof of no corrections');
+  assert.deepEqual(writingFeedbackDisplay({
+    draftText: text,
+    corrected: text,
+    corrections: [],
+    upgrades: [],
+    b2Text: text,
+    developmentPoint: { area: 'content', advice: 'Add the missing choice.' },
+  }), {
+    showCorrected: false, showHighlightCaption: false, showB2Text: false, showNoCorrections: false,
+  }, 'a Content main point must not claim the draft is already above B2');
 });
 
 test('restore only the latest linked weekly pair or an open first draft', () => {
