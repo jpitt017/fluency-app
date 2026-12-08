@@ -791,6 +791,13 @@ test('Labs targets load plain-English grammar with examples and <= 4 target word
       ]);
     }
   }
+
+  const freeModel = 'To begin with, I visited a lively market. Afterwards, we chose fresh food.';
+  assert.deepEqual(
+    weekWritingSupport.highlightModelAnswer(freeModel).map((item) => item.substring),
+    ['To begin with,', 'Afterwards,'],
+    'free Labs highlights useful structures without a weekly model',
+  );
 });
 
 test('Weeks 1–4 use the authored P1–P4 plans, featured collocations and new Week 4 prompt', () => {

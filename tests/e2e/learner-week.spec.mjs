@@ -389,7 +389,7 @@ test('Labs loads week-specific B1 targets, hides C1 terms, steps through B1 writ
   await writing.locator('textarea').fill(`${details.weeks[1].writing.modelAnswer} Talk soon!`);
   const selfCheck = writing.getByRole('region', { name: 'Draft 2 self-check' });
   await expect(selfCheck.locator('input[type="checkbox"]')).toHaveCount(3);
-  await expect(selfCheck.getByText(/I covered:.*my goal/i)).toBeVisible();
+  await expect(selfCheck.getByText(/I covered:.*the goal/i)).toBeVisible();
   await expect(selfCheck.getByText('Reminder:', { exact: false })).toHaveCount(3);
   await writing.getByRole('button', { name: 'Check and save Draft 2' }).click();
   await expect.poll(() => calls.length).toBe(2);
