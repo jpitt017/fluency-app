@@ -27,6 +27,15 @@
 
 Remove the unused Prisma packages (`@prisma/client`, `@prisma/orm-postgres`, `prisma`, `@prisma/cli-engine`). That removes the whole advisory path and the production install of the CLI. It is a dependency removal, so it needs the owner's approval; it was not part of the requested fix.
 
+## Follow-up done: Prisma packages removed
+
+- Removed `@prisma/client`, `@prisma/orm-postgres`, `prisma` and `@prisma/cli-engine`. No migration, no schema change, no runtime code change.
+- Removing Prisma also took the `tar` advisory path out of the tree. The `tar` override (8.0.2) is kept as a defensive pin in case `tar` returns through another dependency.
+- `yaml` was previously present only as a Prisma transitive dependency. Five test files import it directly, so it is now declared as a devDependency at the same resolved version (2.9.1).
+- Deleted `.gitattributes`. Its `linguist-generated` rules covered `src/prisma/*` and `migrations/snapshots/**`, neither of which exists.
+- Updated the `SUPABASE_B1B2_DB_URL` description in `supabase-b1-b2/README.md`, which no longer mentions Prisma.
+- Checks after removal: `npm audit` reports 0 vulnerabilities; `tsc --noEmit` passes; lint has 0 errors and 2 pre-existing warnings in `lib/b1b2/feedback-schema.ts`; the unit suite gives 1328 tests, 1325 pass and 3 fail. Those 3 are the pre-existing `issue-email`, `provider-alert` and `provider-failure-response` 401/429/timeout failures.
+
 ## Verification
 
 - `npm ci` from the committed lockfile: OK (649 packages).
