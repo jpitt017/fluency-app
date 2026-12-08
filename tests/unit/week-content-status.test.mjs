@@ -63,7 +63,7 @@ test('the readiness audit passes completed Weeks 1–4 and reports audio as pend
   assert.equal(audit.missing.filter(({ week }) => week <= 4).length, 0);
   assert.ok(audit.missing.some((entry) => entry.week === 5 && entry.section === 'grammar sayIt' && entry.itemId === 'W5-grammar-sayit'));
   assert.equal(audit.pending.filter(({ section }) => section === 'natural-speed audio').length, 4);
-  assert.equal(audit.pending.filter(({ dependency }) => dependency === 'Task 22 owner question rewrites').length, 31);
+  assert.equal(audit.pending.filter(({ dependency }) => dependency === 'Task 22 owner question rewrites').length, 0);
   assert.ok(audit.pending.some((entry) => entry.week === 1 && entry.section === 'natural-speed audio' && entry.itemId === 'W1-natural-audio' && entry.dependency === 'B4'));
   assert.equal(hasReadyWeekFailures(audit), false);
   const report = formatWeekContentReport(audit, [{ label: 'existing-validator', ok: true }]);
@@ -147,6 +147,10 @@ test('Task 22 requires support, exact short quotes and current semantic detail r
   assert.ok(auditWeekContent(stale).missing.some((r) => r.itemId === 'L1-D1' && r.detail.includes('current human review')));
   const changed = structuredClone(stale);
   changed.inputDetailReview.items.find((r) => r.id === 'L1-D1').options[1] = 'an invented new option';
+  // The rewritten items now pass review, so simulate a failing review that was
+  // refreshed to the changed snapshot: outside the immutable baseline it must
+  // block ready rather than pass or stay pending.
+  changed.inputDetailReview.items.find((r) => r.id === 'L1-D1').distractorsFromText = false;
   assert.ok(auditWeekContent(changed).missing.some((r) => r.itemId === 'L1-D1' && r.section === 'text-dependent detail questions with text-based distractors'));
   for (const week of [5, 17, 32]) {
     const future = structuredClone(data);
