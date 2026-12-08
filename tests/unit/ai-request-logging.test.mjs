@@ -18,6 +18,7 @@ const ROUTES = [
 ];
 
 function loadLogger({ adminClient }) {
+  const operationalErrors = [];
   const compiled = ts.transpileModule(source, {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true },
   }).outputText;
@@ -27,10 +28,14 @@ function loadLogger({ adminClient }) {
     require(name) {
       if (name === 'server-only') return {};
       if (name === '@/utils/supabase/admin') return { createAdminSupabase: () => adminClient };
+      if (name === '@/lib/observability/server') return {
+        currentErrorPage: async (fallback) => fallback,
+        recordOperationalError: async (event) => { operationalErrors.push(event); },
+      };
       throw new Error(`Unexpected dependency: ${name}`);
     },
   });
-  return exports;
+  return { ...exports, operationalErrors };
 }
 
 function fakeClient() {
@@ -64,6 +69,14 @@ test('authenticated calls keep their session client for auth.uid() attribution',
   assert.equal(userClient.calls.length, 1);
   assert.equal(userClient.calls[0][0], 'log_ai_request');
   assert.equal(adminClient.calls.length, 0);
+});
+
+test('AI 5xx results create a fixed-label operational failure without forwarding provider text', async () => {
+  const adminClient = fakeClient();
+  const { logAiRequest, operationalErrors } = loadLogger({ adminClient });
+  await logAiRequest(null, { ...params, statusCode: 503, errorMessage: 'private provider response with learner text' }, false);
+  assert.equal(operationalErrors.length, 1);
+  assert.deepEqual({ ...operationalErrors[0] }, { page: '/api/test', action: 'ai-route', eventKind: 'ai_failure' });
 });
 
 test('migration 0061 revokes anon/public, retains trusted roles, derives the user and caps text', () => {

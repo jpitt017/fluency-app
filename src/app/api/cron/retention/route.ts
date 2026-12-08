@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { sendIssueAlert } from '@/lib/issues/email';
+import { recordOperationalError } from '@/lib/observability/server';
 
 const RECORDING_BUCKET = 'speaking-recordings';
 
@@ -21,7 +22,17 @@ export async function GET(request: NextRequest) {
   const admin = createClient(supabaseUrl, serviceKey);
   const { data, error } = await admin.rpc('cleanup_expired_retention_data');
   if (error) {
+    await recordOperationalError({ page: '/other', action: 'server-request', eventKind: 'server_error' });
     return NextResponse.json({ error: error.message }, { status: 500 });
+  }
+  // 0102 is additive: during a rolling deployment the new app can still run
+  // against the old schema, where this separate cleanup RPC is not installed.
+  const errorCleanup = await admin.rpc('cleanup_app_error_daily');
+  const monitoringCleanupMissing = ['42883', 'PGRST202'].includes(errorCleanup.error?.code ?? '');
+  if (errorCleanup.error && !monitoringCleanupMissing) {
+    await recordOperationalError({ page: '/other', action: 'server-request', eventKind: 'server_error' });
+    console.error('[monitoring] Error-log retention cleanup failed');
+    return NextResponse.json({ error: 'Retention cleanup failed.' }, { status: 500 });
   }
 
   const payload = (data ?? {}) as {
@@ -52,5 +63,6 @@ export async function GET(request: NextRequest) {
     logsDeleted: payload.logs_deleted ?? 0,
     usageDeleted: payload.usage_deleted ?? 0,
     storageFilesRemoved: storageRemoved,
+    errorMonitoringRowsDeleted: typeof errorCleanup.data === 'number' ? errorCleanup.data : 0,
   });
 }
