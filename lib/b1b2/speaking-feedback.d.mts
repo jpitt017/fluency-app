@@ -33,6 +33,9 @@ export type ShortSpeakingFeedback = {
   soundTips?: SoundTip[];
   cuePoints?: CuePointEvidence[];
   cueChecklist?: CueChecklistItem[];
+  /** Task 20 · Discuss and decide: whether the learner asked a follow-up
+   * question and answered a disagreement. Null for every other part. */
+  interaction?: { followUp: boolean; disagreement: boolean } | null;
 };
 export const MAX_IMPROVED_HIGHLIGHTS: 3;
 export function hasMeaninglessFiller(text: string): boolean;

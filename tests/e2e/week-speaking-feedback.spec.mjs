@@ -371,3 +371,67 @@ test('phone feedback gets focus and keeps retry controls visible at 375px', asyn
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   } finally { await releaseTestUser(admin, learner.id); }
 });
+
+test('the plan card shows the week route, a skippable timer and keeps notes on screen while recording', async ({ page }) => {
+  test.skip(!canUseFixture, 'Isolated E2E Supabase admin credentials are unavailable.');
+  test.setTimeout(240_000);
+  const target = assertE2ESupabaseApiTarget();
+  const admin = createClient(target.projectUrl, target.serviceRoleKey, { auth: { persistSession: false } });
+  const learner = await acquireTestUser(admin, 'week-speaking-feedback');
+  try {
+    await fakeMicrophone(page);
+    await signInExistingLearner(page, learner);
+    await fakeChecks(page, admin, learner.id);
+    await page.goto('/week/1');
+    await openWeekTask(page, 'speaking-practice');
+
+    // Shared wording: the Part 2 header counts the week, and the plan section
+    // tells the learner to write only key words.
+    await expect(page.getByText('Part 2 · Long turn · 60–90 seconds · Counts for Week 1', { exact: true })).toBeVisible();
+    await expect(page.getByText("Write only 5–8 key words. Don't write full sentences — and don't read from a script.", { exact: true })).toBeVisible();
+    // The replaced "unlocks" line is gone until a first recording exists.
+    await expect(page.getByText(/Your improved answer unlocks/)).toHaveCount(0);
+    await expect(page.getByText(/Listen to yourself\. Did you include every point\?/)).toHaveCount(0);
+
+    const plan = page.getByTestId('speaking-plan-card').first();
+    await expect(plan).toBeVisible();
+    await expect(plan.getByText('Tell me about a change in your life: what life was like before, what changed, what was difficult, what helped, and how things are now.')).toBeVisible();
+    await expect(plan.getByText('1 · Before')).toBeVisible();
+    await expect(plan.getByText('Before…, I used to… / we would…')).toBeVisible();
+    await expect(plan.getByText("Since then, I've… · I've been …ing for… · When I look back on it, …")).toBeVisible();
+    await expect(plan.getByLabel('After-recording checklist').getByText('☐ before and now')).toBeVisible();
+    await expect(plan.getByLabel('After-recording checklist').getByText('☐ about a minute')).toBeVisible();
+
+    // The 60-second plan timer is skippable.
+    await plan.getByRole('button', { name: 'Start 60-second plan' }).click();
+    await expect(plan.getByText(/Plan time left: (1:00|0:5\d)/)).toBeVisible();
+    await plan.getByRole('button', { name: 'Skip plan timer' }).click();
+    await expect(plan.getByText("Plan timer skipped — continue when you're ready.")).toBeVisible();
+
+    // Notes typed into the card stay on screen while recording: the card
+    // collapses to a sticky notes bar instead of burying the record button.
+    await plan.getByLabel('Plan notes (optional)').fill('Keep the timeline clear');
+    await page.getByRole('button', { name: 'Start recording', exact: true }).click();
+    await expect(plan).toHaveClass(/sticky/);
+    await expect(plan.getByLabel('Plan notes (optional)')).toHaveValue('Keep the timeline clear');
+    await expect(plan.getByText('Your route:')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Stop recording', exact: true }).click();
+
+    await expect(page.getByText('First recording version 1 of 3 is ready to keep.')).toBeVisible();
+    await expect(plan.getByText('Your route:')).toBeVisible();
+    // After a recording, the plan section shows the listen-check-record line.
+    await expect(page.getByText('Listen to yourself. Did you include every point? Did you speak for about a minute? Then record an improved version.', { exact: true })).toBeVisible();
+
+    // Part 1 says it does not count and shows the good-answer line per question.
+    const part1 = page.locator('details').filter({ hasText: 'Part 1 · Optional warm-up' });
+    await part1.locator('summary').click();
+    await expect(part1.getByText("Part 1 · Optional warm-up · Doesn't count for Week 1", { exact: true })).toBeVisible();
+    await expect(part1.getByText('Answer each question aloud for about 30 seconds. Give one reason or example.', { exact: true })).toBeVisible();
+    await expect(part1.getByText('A good answer says: what / where, one detail, and why.').first()).toBeVisible();
+
+    // The Part 3 card keeps the generic discuss structure (no Part 2 route).
+    const part3Plan = page.getByTestId('speaking-plan-card').nth(1);
+    await expect(part3Plan.getByText('Structure: suggest, react, decide.')).toBeVisible();
+    await expect(part3Plan.getByLabel('Three key phrases').locator('li')).toHaveCount(3);
+  } finally { await releaseTestUser(admin, learner.id); }
+});

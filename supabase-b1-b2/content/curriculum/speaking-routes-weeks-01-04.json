@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "weeks": [
+    {
+      "week": 1,
+      "prompt": "Tell me about a change in your life: what life was like before, what changed, what was difficult, what helped, and how things are now.",
+      "route": [
+        { "step": "Before", "language": "Before…, I used to… / we would…" },
+        { "step": "The change", "language": "When I moved / started…, I'd never… before." },
+        { "step": "What was hard", "language": "The biggest challenge I faced was… · It took me a while to get used to…" },
+        { "step": "What helped", "language": "…helped me a lot. · Gradually,…" },
+        { "step": "Now", "language": "Since then, I've… · I've been …ing for… · When I look back on it, …" }
+      ],
+      "checklist": ["before and now", "the difficult part", "what helped", "about a minute"]
+    },
+    {
+      "week": 2,
+      "prompt": "Tell me about a goal you have: what you've already arranged, what you'll do when that step is finished, and what you'll do if the plan changes.",
+      "route": [
+        { "step": "My goal", "language": "My goal is to… · I intend to…" },
+        { "step": "Already arranged (a day or date)", "language": "I'm meeting / starting… on…" },
+        { "step": "When it's done", "language": "When / As soon as I finish…, I'll…" },
+        { "step": "If it doesn't work out", "language": "If it doesn't work out, I'll… · If I had more time, I'd…" },
+        { "step": "How I feel", "language": "I'm really looking forward to + -ing…" }
+      ],
+      "checklist": ["the goal", "one fixed arrangement with a day/date", "the next step", "a back-up plan"]
+    },
+    {
+      "week": 3,
+      "prompt": "A new flatmate arrives tomorrow. Record a welcome: one job everyone shares, one rule, one thing that's optional, one piece of advice — and end with a question for them.",
+      "route": [
+        { "step": "Welcome", "language": "Welcome to the flat! There are a few things you need to know." },
+        { "step": "A shared job and a rule", "language": "We have to… · You mustn't… because…" },
+        { "step": "Something optional", "language": "You don't have to…, but… · You can… until…" },
+        { "step": "Advice", "language": "You should… · If you need…, just ask politely." },
+        { "step": "A question for them", "language": "What time do you usually…? · Could you tell me…?" }
+      ],
+      "checklist": ["have to + mustn't", "don't have to", "should", "a question at the end"]
+    },
+    {
+      "week": 4,
+      "prompt": "Record a short guide for someone visiting your town for the first time. Include a regular event or local tradition (for example a festival, market or celebration), one simple fact about the past (for example when something was built or started), one comparison (your town and another place, or two areas of your town), and one recommendation — say who would enjoy it.",
+      "route": [
+        { "step": "Introduce your town", "language": "I'm going to tell you about…" },
+        { "step": "An event or tradition", "language": "Every year, … is held… · One local tradition is…" },
+        { "step": "A fact about the past", "language": "It was built in… · It started in…" },
+        { "step": "A comparison", "language": "It's quieter / busier than… · It's one of the most…" },
+        { "step": "Your recommendation", "language": "All in all, I'd recommend… because… · It's perfect for people who… · If you go, set off early." }
+      ],
+      "languageNote": "Use at least two of: local, custom, tradition, destination.",
+      "checklist": ["an event or tradition", "a fact with the passive (was built / is held)", "a comparison", "who would enjoy it"]
+    }
+  ]
+}

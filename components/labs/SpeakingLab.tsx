@@ -3,6 +3,9 @@
 import { useEffect, useRef, useState } from 'react';
 import type { LessonLabContext } from './LessonLabContext';
 import SpeakingFeedbackDetails from '@/components/b1b2/SpeakingFeedbackDetails';
+import SpeakingPlanCard from '@/components/b1b2/SpeakingPlanCard';
+import { PLAN_GOALS } from '@/lib/b1b2/speaking-plan.mjs';
+import { speakingRouteForWeek } from '@/lib/curriculum/speaking-route.mjs';
 import type { ShortSpeakingFeedback } from '@/lib/b1b2/speaking-feedback.mjs';
 import { browserDeletionGeneration, DELETION_EPOCH_HEADER } from '@/lib/b1b2/deletion-epoch.mjs';
 
@@ -226,8 +229,21 @@ export default function SpeakingLab({
   const exampleText = feedback?.modelAnswer || unlockedModel;
   const showExampleFirst = Boolean(feedback?.showExampleFirst && exampleText);
 
+  // Task 20: the weekly long-turn fallback in Labs gets the same planning
+  // card as the week page. Part 1 and Part 4 keep their own focused flow.
+  const showPlanCard = !partType || partType === 'long_turn';
+
   return (
     <div className="space-y-4">
+      {showPlanCard && (
+        <SpeakingPlanCard
+          part="part2"
+          goal={PLAN_GOALS.part2}
+          phrases={languages}
+          route={speakingRouteForWeek(lessonContext?.weekNumber ?? grammarWeek)}
+          recording={isRecording}
+        />
+      )}
       {(lessonContext?.prompt || speakingFocus || languages.length > 0) && (
         <div className="space-y-2 rounded-xl border border-emerald-200/70 bg-emerald-50/70 p-3.5">
           <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-800">
