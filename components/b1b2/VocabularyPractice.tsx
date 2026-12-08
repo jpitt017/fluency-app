@@ -281,8 +281,8 @@ function PracticeQuestion({
 
   // Typed recall locks after its second try; every other exercise is final
   // on the first check, matching the server, which replays the first saved
-  // answer for any later request. The "Complete the text" gaps stay
-  // re-checkable by design.
+  // answer for any later request. The "Complete the text" gaps follow the
+  // same two-try rule.
   const resolved = Boolean(result && !result.retry);
   const shownAnswer = result?.answer ?? answer;
   const correctText = result?.correctSentence || result?.correctAnswer || null;

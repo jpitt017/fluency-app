@@ -236,7 +236,7 @@ export async function POST(request: Request) {
   const feedbackMessage = participle
     ?? wrongPhrase
     ?? partial
-    ?? (nearlyFeedback ? nearlyFeedback.replace(/^Good English!\s*/i, '') : null);
+    ?? nearlyFeedback;
   const nearly = Boolean(participle || partial || nearlyFeedback || near);
   return NextResponse.json(payload({
     item,

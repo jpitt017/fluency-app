@@ -143,12 +143,12 @@ for (const width of [375, 1280]) {
       await position(grammar, 'Fix it', 1, 6);
       await grammar.getByRole('textbox', { name: 'Your answer' }).fill('I moved to Leeds in 2023.');
       await submit(page, grammar.getByRole('button', { name: 'Check', exact: true }), '/api/week/grammar/mark');
-      await expect(grammar.getByRole('status').filter({ hasText: '✓ Correct' })).toContainText('You used the past simple: I moved to Leeds in 2023.');
+      await expect(grammar.getByRole('status').filter({ hasText: '✓ Correct' })).toContainText('You used the past simple: moved');
       await expect(grammar.getByRole('status').filter({ hasText: 'Saved ✓' })).toBeVisible();
       await page.reload();
       await position(grammar, 'Fix it', 1, 6);
       await expect(grammar.getByRole('textbox', { name: 'Your answer' })).toHaveValue('I moved to Leeds in 2023.');
-      await expect(grammar.getByRole('status').filter({ hasText: '✓ Correct' })).toContainText('You used the past simple: I moved to Leeds in 2023.');
+      await expect(grammar.getByRole('status').filter({ hasText: '✓ Correct' })).toContainText('You used the past simple: moved');
 
       await tab(grammar, 4, 6).click();
       await page.reload();

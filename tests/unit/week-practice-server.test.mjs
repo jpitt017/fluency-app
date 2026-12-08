@@ -671,17 +671,52 @@ test('hand-written Fix repairs wait for the second check on Finish, like gap fil
   assert.equal(missed.tables.error_review_cards.length, 1);
 });
 
-test('the gap text stays re-checkable (latest mark counts); choice items keep the first check', async () => {
-  const gap = setup();
-  gap.addAttempt('week_vocabulary_attempts', 'V1-T1', 'made a big decision', true);
-  gap.addAttempt('week_vocabulary_attempts', 'V1-T1', 'memorable', false);
-  const restoredGap = await gap.progress.loadWeekPracticeProgress(1);
-  assert.equal(restoredGap.vocabulary.answers['V1-T1'].answer, 'memorable');
+test('the gap text follows the two-try rule; choice items keep the first check', async () => {
+  // Two wrong checks are final; the second is what reload and Finish show.
+  const gapWrongFinal = setup();
+  gapWrongFinal.addAttempt('week_vocabulary_attempts', 'V1-T1', 'memorable', false);
+  gapWrongFinal.addAttempt('week_vocabulary_attempts', 'V1-T1', 'gradually', false);
+  const restoredGap = await gapWrongFinal.progress.loadWeekPracticeProgress(1);
+  assert.equal(restoredGap.vocabulary.answers['V1-T1'].answer, 'gradually');
   assert.equal(restoredGap.vocabulary.answers['V1-T1'].correct, false);
-  const finishedGap = await gap.finish(request('vocabulary'));
+  assert.equal(restoredGap.vocabulary.answers['V1-T1'].retry, false);
+  const finishedGap = await gapWrongFinal.finish(request('vocabulary'));
   assert.equal(finishedGap.status, 200);
   assert.equal(finishedGap.body.summary.answered, 1);
   assert.equal(finishedGap.body.summary.wrong, 1);
+
+  // Wrong then right: final, marked correct, counted as correct with help.
+  const gapSecondTry = setup();
+  gapSecondTry.addAttempt('week_vocabulary_attempts', 'V1-T1', 'memorable', false);
+  gapSecondTry.addAttempt('week_vocabulary_attempts', 'V1-T1', 'made a big decision', true);
+  const restoredSecond = await gapSecondTry.progress.loadWeekPracticeProgress(1);
+  assert.equal(restoredSecond.vocabulary.answers['V1-T1'].answer, 'made a big decision');
+  assert.equal(restoredSecond.vocabulary.answers['V1-T1'].correct, true);
+  assert.equal(restoredSecond.vocabulary.answers['V1-T1'].tries, 2);
+  assert.equal(restoredSecond.vocabulary.answers['V1-T1'].withHelp, true);
+  const finishedSecond = await gapSecondTry.finish(request('vocabulary'));
+  assert.equal(finishedSecond.body.summary.answered, 1);
+  assert.equal(finishedSecond.body.summary.correct, 1);
+  assert.equal(finishedSecond.body.summary.wrong, 0);
+
+  // A correct first check is final immediately; a stray later check is ignored.
+  const gapFirstRight = setup();
+  gapFirstRight.addAttempt('week_vocabulary_attempts', 'V1-T1', 'made a big decision', true);
+  gapFirstRight.addAttempt('week_vocabulary_attempts', 'V1-T1', 'memorable', false);
+  const restoredFirst = await gapFirstRight.progress.loadWeekPracticeProgress(1);
+  assert.equal(restoredFirst.vocabulary.answers['V1-T1'].answer, 'made a big decision');
+  assert.equal(restoredFirst.vocabulary.answers['V1-T1'].correct, true);
+  assert.equal(restoredFirst.vocabulary.answers['V1-T1'].tries, 1);
+  const finishedFirst = await gapFirstRight.finish(request('vocabulary'));
+  assert.equal(finishedFirst.body.summary.correct, 1);
+
+  // One wrong check restored as a pending retry is not scored yet.
+  const gapPending = setup();
+  gapPending.addAttempt('week_vocabulary_attempts', 'V1-T1', 'memorable', false);
+  const restoredPending = await gapPending.progress.loadWeekPracticeProgress(1);
+  assert.equal(restoredPending.vocabulary.answers['V1-T1'].retry, true);
+  const finishedPending = await gapPending.finish(request('vocabulary'));
+  assert.equal(finishedPending.status, 400);
 
   const choice = setup();
   choice.addAttempt('week_vocabulary_attempts', 'V1-C1', 'took', true);

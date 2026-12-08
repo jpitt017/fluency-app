@@ -183,41 +183,45 @@ export async function finishPractice({
       ? plan.items.filter((item) => item.step === 'Fix' && (item.options?.length ?? 0) === 0).map((item) => item.id)
       : [],
   );
-  // The "Complete the text" gaps stay re-checkable in the mark route, so the
-  // latest saved check is what counts here too.
-  const vocabGapTexts = new Set(
+  // The "Complete the text" gaps are typed items too: two tries each, the
+  // same rule and the same scoring as typed recall.
+  const vocabTwoTry = new Set(
     skill === 'vocabulary'
-      ? vocabularyBank.weeks.find((entry) => entry.week === week)?.text.items.map((item) => item.id) ?? []
+      ? [
+          ...typedRecall,
+          ...(vocabularyBank.weeks.find((entry) => entry.week === week)?.text.items.map((item) => item.id) ?? []),
+        ]
       : [],
   );
   const rewrites = new Set(
     skill === 'grammar' ? plan.items.filter((item) => item.step === 'Rewrite').map((item) => item.id) : [],
   );
   for (const [id, history] of byItem) {
-    const attempts = typedRecall.has(id) ? finalTypedVocabularyAttempts(history)
+    const attempts = vocabTwoTry.has(id) ? finalTypedVocabularyAttempts(history)
       : rewrites.has(id)
         ? finalRewriteAttempts(history, (attempt: typeof history[number]) => effectiveGrammarMark(week, id, attempt.answer, attempt.correct))
-        // Typed gap fills, hand-written Fix repairs and the re-checkable
-        // gap text keep every try; a single-check item is scored on its
-        // first check, the same answer the UI shows after a reload.
-        : grammarGapFills.has(id) || grammarFixes.has(id) || vocabGapTexts.has(id)
+        // Typed gap fills, hand-written Fix repairs and the two-try gap text
+        // keep their full history, sliced to the final state; a single-check
+        // item is scored on its first check, the same answer the UI shows
+        // after a reload.
+        : grammarGapFills.has(id) || grammarFixes.has(id)
           ? history
           : history.slice(0, 1);
     const row = attempts[attempts.length - 1];
     const correct = skill === 'grammar'
       ? effectiveGrammarMark(week, id, row.answer, row.correct)
       : row.correct;
-    // Typed recall, grammar gap fills, hand-written Fix repairs and Rewrites
-    // wait for a second try before a wrong answer is final. A correct first
-    // answer is final.
-    if ((typedRecall.has(id) || grammarGapFills.has(id) || grammarFixes.has(id) || rewrites.has(id)) && !correct && attempts.length < 2) continue;
+    // Typed recall, the two-try gap text, grammar gap fills, hand-written
+    // Fix repairs and Rewrites wait for a second try before a wrong answer is
+    // final. A correct first answer is final.
+    if ((vocabTwoTry.has(id) || grammarGapFills.has(id) || grammarFixes.has(id) || rewrites.has(id)) && !correct && attempts.length < 2) continue;
     results[id] = correct;
     answers[id] = row.answer;
     const first = attempts[0];
     const firstCorrect = skill === 'grammar'
       ? effectiveGrammarMark(week, id, first.answer, first.correct)
       : first.correct;
-    if (typedRecall.has(id) && correct && attempts.length >= 2 && firstCorrect === false) {
+    if (vocabTwoTry.has(id) && correct && attempts.length >= 2 && firstCorrect === false) {
       helped.add(id);
       reviewAnswers[id] = first.answer;
     }

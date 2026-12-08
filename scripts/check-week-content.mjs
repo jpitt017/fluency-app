@@ -531,6 +531,7 @@ function runReusedChecks() {
     { label: 'check-vocabulary-examples', command: process.execPath, args: ['scripts/check-vocabulary-examples.mjs'] },
     { label: 'validate:details', command: 'npm', args: ['run', 'validate:details'] },
     { label: '#129 target/reason checks and Rewrite eval cases', command: process.execPath, args: ['--test', 'tests/unit/vocabulary-exercises.test.mjs', 'tests/unit/vocabulary-target-check.test.mjs', 'tests/unit/review-fix-feedback.test.mjs', 'tests/unit/rewrite-feedback-evals.test.mjs'] },
+    { label: '#140 learner-feedback content rules (all weeks, incl. future bundles)', command: process.execPath, args: ['--test', 'tests/unit/learner-feedback-content.test.mjs'] },
   ];
   return checks.map(({ label, command, args }) => {
     try {

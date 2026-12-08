@@ -75,7 +75,13 @@ content, then rerun the same gate.
 
 `scripts/check-week-content.mjs` calls, rather than reimplements, the existing
 checks for vocabulary-gap examples, `validate:details`, the #129 target/reason
-regressions, and Rewrite evaluations. Its additional audit supplies a single
+regressions, and Rewrite evaluations. It also runs #140, the learner-feedback
+content rules (`tests/unit/learner-feedback-content.test.mjs`), which audit every
+`weeks-*-details.json` bundle in the repository — so weeks 5–32 are held to the
+same rules the moment they are authored: grammar notes (`reason`, `whyNot`,
+`acceptedWhy`) in at most three sentences, no note repeating the full sentence
+shown above it, and no "you can also say …" aside unless the item accepts
+another answer. Its additional audit supplies a single
 week/section/item report across all 32 week statuses. CI uploads the report even
 when a ready-week failure stops the job.
 

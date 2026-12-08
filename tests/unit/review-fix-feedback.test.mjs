@@ -19,14 +19,14 @@ const enricher = createReviewEnricher({
   vocabPractice: read('supabase-b1-b2/content/curriculum/vocab-review-practice-weeks-01-04.json'),
 });
 
-const W2_REASON = "We arranged it last week, so it's a fixed plan. For arrangements with other people, use the present continuous (am/is/are + -ing): I'm visiting my parents. 'Will' is for decisions you make now.";
+const W2_REASON = "We arranged it last week, so for arrangements with other people use the present continuous. 'Will' is for decisions you make now.";
 const W2_CARD = {
   prompt_sentence: 'I will visit my parents.',
   context_sentence: 'We arranged it last week.',
   corrected_sentence: "I'm visiting my parents.",
   explanation: 'Use the present continuous.',
 };
-const W1_REASON = "Know is a state verb, so we don't say 'was knowing'. To show something started before another past action, use had + past participle: I had known her for years before we worked together. You can also say I knew her for years — the meaning is almost the same.";
+const W1_REASON = "Know is a state verb, so we don't say 'was knowing'. Use had + past participle for something that started before another past action. 'I knew her for years' is also accepted, with almost the same meaning.";
 const W1_CARD = {
   prompt_sentence: 'I was knowing her for years before we worked together.',
   corrected_sentence: 'I had known her for years before we worked together.',

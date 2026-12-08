@@ -148,7 +148,6 @@ export default function GapText({
   const [openGap, setOpenGap] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [savedTick, setSavedTick] = useState(false);
-  const [checked, setChecked] = useState(false);
 
   const gapButtons = useRef(new Map<number, HTMLButtonElement | null>());
   const boxRef = useRef<HTMLSpanElement | null>(null);
@@ -179,6 +178,12 @@ export default function GapText({
 
   if (!complete) return null; // the caller keeps the plain version for a mismatched bank
 
+  // A gap keeps at most two checks (typed items): once its mark is final,
+  // the word stays locked. A first-check retry mark stays editable.
+  const finalMark = (gap: number) => {
+    const mark = marks[gap];
+    return mark && !mark.retry ? mark : undefined;
+  };
   const usedInGap = (word: string, except: number) => {
     for (const item of text.items) {
       if (item.gap !== except && choices[item.gap] === word) return item.gap;
@@ -206,12 +211,12 @@ export default function GapText({
       return next;
     });
     setSavedTick(false);
-    setChecked(false);
   }
 
   function choose(word: string) {
     if (openGap === null) return;
     const gap = openGap;
+    if (finalMark(gap)) return;
     if (choices[gap] !== word) {
       setChoices((prev) => ({ ...prev, [gap]: word }));
       clearMark(gap);
@@ -222,6 +227,7 @@ export default function GapText({
   function removeWord() {
     if (openGap === null) return;
     const gap = openGap;
+    if (finalMark(gap)) return;
     setChoices((prev) => {
       const next = { ...prev };
       delete next[gap];
@@ -295,13 +301,14 @@ export default function GapText({
     setMarks(nextMarks);
     setErrors(nextErrors);
     setSavedTick(failures === 0);
-    const allResolved = text.items.every((item) => {
-      const mark = nextMarks[item.gap];
-      return mark && !mark.retry;
-    });
-    setChecked(failures === 0 && allResolved);
   }
 
+  // The summary reflects the final state, whether it was just checked or
+  // restored from the server after a reload.
+  const allResolved = text.items.every((item) => {
+    const mark = marks[item.gap];
+    return mark && !mark.retry;
+  });
   const rightCount = text.items.filter((item) => marks[item.gap]?.correct).length;
   const boxId = 'gap-word-box';
 
@@ -326,11 +333,15 @@ export default function GapText({
                     gapButtons.current.set(gap, element);
                   }}
                   data-testid={`gap-button-${gap}`}
-                  disabled={busy}
+                  disabled={busy || Boolean(finalMark(gap))}
                   aria-expanded={open}
                   aria-controls={open ? boxId : undefined}
                   aria-describedby={mark || error ? resultId : undefined}
-                  aria-label={`Gap ${gap}${chosen ? `: ${chosen}. Change word` : ': choose a word'}`}
+                  aria-label={
+                    finalMark(gap)
+                      ? `Gap ${gap}${chosen ? `: ${chosen}.` : ''} Checked`
+                      : `Gap ${gap}${chosen ? `: ${chosen}. Change word` : ': choose a word'}`
+                  }
                   onClick={() => (open ? closeBox(true, gap) : setOpenGap(gap))}
                   onKeyDown={(event) => {
                     if (event.key === 'Escape' && open) closeBox(true, gap);
@@ -347,7 +358,7 @@ export default function GapText({
                 >
                   {chosen ?? `(${gap}) choose word`}
                 </button>
-                {open && (
+                {open && !finalMark(gap) && (
                   <span
                     ref={boxRef}
                     id={boxId}
@@ -479,10 +490,9 @@ export default function GapText({
           <span className="text-sm text-stone-600">Choose a word for every gap to check.</span>
         )}
       </div>
-      {checked && (
+      {allResolved && (
         <p role="status" data-testid="gap-summary" className="text-sm font-medium text-stone-800">
           You got {rightCount} of {text.items.length} right.
-          {rightCount < text.items.length && ' Change a word and check again.'}
         </p>
       )}
     </div>

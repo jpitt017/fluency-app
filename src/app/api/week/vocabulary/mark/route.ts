@@ -53,18 +53,17 @@ export async function POST(request: Request) {
   const usedWordList = body.usedWordList === true;
   const week = bank.weeks.find(entry => entry.week === body.week);
   if (!week) return NextResponse.json({ error: 'This activity is not available.' }, { status: 404 });
-  // Typed recall is the one exercise where the first wrong try waits for a
-  // second attempt. Choices are final on the first check, on the server as
-  // well as in the UI. The "Complete the text" gaps stay re-checkable by
-  // design (change a word and check again), so they keep latest-wins.
-  const typedRecall = week.typeTheWord.items.some((entry) => entry.id === body.id);
-  const gapText = week.text.items.some((entry) => entry.id === body.id);
   const currentWeek = await readStoredCurrentWeek(client, user.id);
   if (currentWeek === null) return NextResponse.json({ error: 'Could not check your progress.' }, { status: 503 });
   if (week.week > currentWeek) return NextResponse.json({ error: 'This week is not open yet.' }, { status: 403 });
   let result: { correct: boolean; feedback: string; nearly?: boolean; spelling?: boolean; unfinished?: boolean };
   try { result = markVocabularyAnswer(week, body.id, body.answer); }
   catch { return NextResponse.json({ error: 'Please check your answer.' }, { status: 400 }); }
+  // Typed recall and the "Complete the text" gaps are typed items: the
+  // first wrong check gives feedback and waits for a second attempt. Choices
+  // are final on the first check, on the server as well as in the UI.
+  const twoTry = week.typeTheWord.items.some((entry) => entry.id === body.id)
+    || week.text.items.some((entry) => entry.id === body.id);
   const admin = createAdminSupabase();
   if (!admin) return NextResponse.json({ error: 'Could not save your answer.' }, { status: 503 });
 
@@ -74,22 +73,22 @@ export async function POST(request: Request) {
     ...attempt,
     correct: effectiveVocabularyMark(week, body.id, attempt.answer, attempt.correct),
   }));
-  const tries = typedRecall ? Math.min(attempts.length + 1, MAX_TRIES) : 1;
-  const maxTries = typedRecall ? MAX_TRIES : 1;
+  const tries = twoTry ? Math.min(attempts.length + 1, MAX_TRIES) : 1;
+  const maxTries = twoTry ? MAX_TRIES : 1;
   const firstWasWrong = attempts[0]?.correct === false;
   // A spelling slip or opening the Word list counts as "with help".
-  const withHelp = typedRecall && (Boolean(result.spelling) || (tries === 2 && firstWasWrong) || usedWordList);
+  const withHelp = twoTry && (Boolean(result.spelling) || (tries === 2 && firstWasWrong) || usedWordList);
   const hint = hintFor(week, body.id);
-  const letterHint = typedRecall ? letterHintFor(week, body.id) : null;
+  const letterHint = twoTry ? letterHintFor(week, body.id) : null;
 
   // A correct typed answer is final immediately; otherwise the second check is
   // final. A stale tab must not overwrite that result with another answer.
   // A single-check item replays its first saved answer the same way: the
-  // first check is what was saved and scored. Gap-text items are excluded on
-  // purpose: they are re-checkable, so the latest check is what counts.
-  const finalIndex = typedRecall
+  // first check is what was saved and scored. Gap-text items follow the same
+  // two-try rule as typed recall.
+  const finalIndex = twoTry
     ? attempts.findIndex((attempt, index) => attempt.correct || index === MAX_TRIES - 1)
-    : !gapText && attempts.length > 0 ? 0 : -1;
+    : attempts.length > 0 ? 0 : -1;
   if (finalIndex >= 0) {
     const last = attempts[finalIndex];
     const lastAnswer = typeof last?.answer === 'string' ? last.answer : '';
@@ -135,7 +134,7 @@ export async function POST(request: Request) {
     console.error('[vocabulary] Failed to save attempt:', error.message);
     return NextResponse.json({ error: 'Could not save your answer. Please try again.' }, { status: 503 });
   }
-  if (typedRecall && usedWordList) {
+  if (twoTry && usedWordList) {
     const helpInsert = await admin.from('week_vocabulary_attempts').insert({
       user_id: user.id, week_number: week.week, item_id: `help:${body.id}`, answer: 'word_list', correct: true,
     });
@@ -177,7 +176,7 @@ export async function POST(request: Request) {
     }, { headers: { 'Cache-Control': 'no-store' } });
   }
 
-  if (typedRecall && tries === 1) {
+  if (twoTry && tries === 1) {
     return NextResponse.json({
       correct: false,
       nearly: Boolean(result.unfinished),

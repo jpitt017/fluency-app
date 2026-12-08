@@ -262,19 +262,21 @@ function progressFor({
       ? vocabularyBank.weeks.find((entry) => entry.week === week)
       : null;
     const typedRecall = Boolean(weekBank?.typeTheWord.items.some((entry) => entry.id === id));
+    // The "Complete the text" gaps are typed items too: two tries each.
     const gapText = Boolean(weekBank?.text.items.some((entry) => entry.id === id));
+    const vocabularyTwoTry = typedRecall || gapText;
     const planItem = plan.items.find((entry) => entry.id === id);
     const aiGrammarStep = skill === 'grammar' && (planItem?.step === 'Rewrite' || planItem?.step === 'Use it');
     const grammarGapFill = skill === 'grammar' && isGrammarGapFill(planItem);
     const grammarFix = skill === 'grammar' && planItem?.step === 'Fix' && (planItem.options?.length ?? 0) === 0;
-    const twoTry = typedRecall || aiGrammarStep || grammarGapFill || grammarFix;
+    const twoTry = vocabularyTwoTry || aiGrammarStep || grammarGapFill || grammarFix;
     // A single-check item shows its first saved answer after a reload, the
-    // same answer it is locked to. Typed two-try items and the re-checkable
-    // gap text read fully.
-    const attempts = typedRecall ? finalTypedVocabularyAttempts(history)
+    // same answer it is locked to. Typed two-try items (including the gap
+    // text) keep their full history, sliced to the final state.
+    const attempts = vocabularyTwoTry ? finalTypedVocabularyAttempts(history)
       : skill === 'grammar' && planItem?.step === 'Rewrite'
         ? finalRewriteAttempts(history, (attempt: PracticeAttempt) => effectiveGrammarMark(week, id, attempt.answer, attempt.correct))
-        : twoTry || gapText
+        : twoTry
           ? history
           : history.slice(0, 1);
     const row: PracticeAttempt = attempts[attempts.length - 1];

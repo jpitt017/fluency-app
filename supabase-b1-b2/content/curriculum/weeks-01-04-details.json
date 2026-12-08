@@ -378,7 +378,7 @@
               ],
               "key": "was cooking",
               "accepted": [],
-              "reason": "A longer action interrupted by a short one.",
+              "reason": "We use the past continuous for the longer action that was interrupted by a short one.",
               "rule": "past-continuous",
               "whyNot": {
                 "cooked": "\"Cooked\" is a finished action. Here the cooking was in progress when the phone rang."
@@ -479,7 +479,7 @@
               "options": [],
               "key": "have known",
               "accepted": [],
-              "reason": "Up to now with \"since\"; know is not used in the continuous.",
+              "reason": "We use it with since for something that started in the past and is still true. Know is not used in the continuous, so use have known.",
               "rule": "present-perfect-experience",
               "formBox": {
                 "verb": "know",
@@ -577,7 +577,7 @@
               "accepted": [
                 "I knew her for years before we worked together."
               ],
-              "reason": "Know is a state verb, so we don't say 'was knowing'. To show something started before another past action, use had + past participle: I had known her for years before we worked together. You can also say I knew her for years — the meaning is almost the same.",
+              "reason": "Know is a state verb, so we don't say 'was knowing'. Use had + past participle for something that started before another past action. 'I knew her for years' is also accepted, with almost the same meaning.",
               "rule": "past-perfect",
               "acceptedWhy": {
                 "I knew her for years before we worked together.": "You can also say I knew her for years."
@@ -634,10 +634,10 @@
               "accepted": [
                 "The film had already started when we arrived."
               ],
-              "reason": "The past perfect shows that the film started before we arrived. You can also put the when clause first: When we arrived, the film had already started.",
+              "reason": "The past perfect shows which of the two actions happened first.",
               "rule": "past-perfect",
               "acceptedWhy": {
-                "The film had already started when we arrived.": "You can also put the when clause first."
+                "The film had already started when we arrived.": "The when clause can also come at the end."
               },
               "formBox": {
                 "verb": "start",
@@ -661,7 +661,7 @@
               "accepted": [
                 "I saw an accident while I was walking home."
               ],
-              "reason": "\"While\" + past continuous for the longer background action; past simple for the short event.",
+              "reason": "Use the past continuous with while for the longer background action, and the past simple for the short event.",
               "rule": "past-continuous"
             },
             {
@@ -714,7 +714,7 @@
               ],
               "key": "'ve been studying",
               "accepted": [],
-              "reason": "An activity up to now with a result you can see.",
+              "reason": "We use it for an activity that lasted up to now, with a result you can see.",
               "rule": "present-perfect-continuous",
               "whyNot": {
                 "study": "\"I study\" is a general habit. You're tired because of the activity up to now."
@@ -807,7 +807,7 @@
               "options": [],
               "key": "were watching",
               "accepted": [],
-              "reason": "Past continuous for the action in progress (watching TV); the lights going out interrupted it.",
+              "reason": "We use the past continuous for the action in progress, like watching TV. The lights going out is the short action that interrupted it.",
               "rule": "past-continuous"
             },
             {
@@ -818,7 +818,7 @@
               "options": [],
               "key": "had never seen",
               "accepted": [],
-              "reason": "Past perfect with \"never\" for something that hadn't happened before another past event (moving to Canada).",
+              "reason": "We use the past perfect with never for something that had not happened before another past event, like moving to Canada.",
               "rule": "past-perfect",
               "formBox": {
                 "verb": "see",
@@ -845,7 +845,7 @@
               "accepted": [
                 "has been working"
               ],
-              "reason": "Up to now with 'since'; both forms are correct: has worked and has been working.",
+              "reason": "We use it with since for something that started in the past and is still true. Both has worked and has been working are correct here.",
               "rule": "present-perfect-experience",
               "acceptedWhy": {
                 "has been working": "has been working"
@@ -1513,7 +1513,7 @@
               ],
               "key": "'s going to",
               "accepted": [],
-              "reason": "A prediction based on what you can see now.",
+              "reason": "We use going to for a prediction when you can see something that will cause it, like these clouds.",
               "rule": "going-to-plan-prediction",
               "whyNot": {
                 "'s raining": "It isn't raining yet. You can see the clouds, so it's a prediction: going to."
@@ -1695,7 +1695,7 @@
               "accepted": [
                 "I can't come on Saturday. I'm visiting my parents. We arranged it last week."
               ],
-              "reason": "We arranged it last week, so it's a fixed plan. For arrangements with other people, use the present continuous (am/is/are + -ing): I'm visiting my parents. 'Will' is for decisions you make now.",
+              "reason": "We arranged it last week, so for arrangements with other people use the present continuous. 'Will' is for decisions you make now.",
               "rule": "present-continuous-arrangement",
               "acceptedWhy": {
                 "I can't come on Saturday. I'm visiting my parents. We arranged it last week.": "The full answer with the other two sentences is also correct."
@@ -1733,7 +1733,7 @@
               "accepted": [
                 "As soon as I finish work, I'll phone you."
               ],
-              "reason": "Will in the main clause, present simple after as soon as.",
+              "reason": "Use will in the main clause, and the present simple after as soon as.",
               "rule": "time-clauses-present-simple"
             },
             {
@@ -1750,7 +1750,7 @@
                 "I'm meeting Ana on Thursday at 3pm.",
                 "I'm meeting Ana on Thursday at 3 pm."
               ],
-              "reason": "The meeting is booked with a day and time, so it's a fixed arrangement: present continuous.",
+              "reason": "The meeting is booked with a day and time, so it's a fixed arrangement. We use the present continuous for arrangements like this.",
               "rule": "present-continuous-arrangement"
             },
             {
@@ -1914,7 +1914,7 @@
               "accepted": [
                 "'ve landed"
               ],
-              "reason": "After after, use the present simple for the future.",
+              "reason": "In a clause that starts with \"after\", use the present simple for the future.",
               "rule": "time-clauses-present-simple",
               "formBox": {
                 "verb": "land",
@@ -2784,7 +2784,7 @@
                 "Could I leave early today?",
                 "May I leave early today?"
               ],
-              "reason": "Modals make questions without do: put the modal first. Can I…? not Do I can…?",
+              "reason": "Modals make questions without do, so put the modal first: Can I…? Not Do I can…?",
               "rule": "permission-can-could",
               "acceptedWhy": {
                 "Could I leave early today?": "Could I…? is also a polite way to ask for permission.",
@@ -2814,7 +2814,7 @@
               "accepted": [
                 "We mustn't smoke here."
               ],
-              "reason": "\"Not allowed\" means it is forbidden, so we use mustn't + the base form: You mustn't smoke here.",
+              "reason": "\"Not allowed\" means it is forbidden, so use mustn't + the base form.",
               "rule": "prohibition-mustnt"
             },
             {
@@ -2838,7 +2838,7 @@
               "options": [],
               "key": "What time do you usually get home?",
               "accepted": [],
-              "reason": "Put the auxiliary before the subject in questions: do you get.",
+              "reason": "Put the auxiliary before the subject in questions.",
               "rule": "question-word-order"
             },
             {
@@ -3779,7 +3779,7 @@
               "options": [],
               "key": "is held",
               "accepted": [],
-              "reason": "It happens every year (present), and the festival is the focus: present passive. Hold → held.",
+              "reason": "It happens every year, and the festival is the focus, so use the present passive. Hold changes to held.",
               "rule": "present-simple-passive"
             },
             {
@@ -3801,7 +3801,7 @@
               "options": [],
               "key": "were taken",
               "accepted": [],
-              "reason": "Past passive with a plural subject: were + taken (take, took, taken).",
+              "reason": "The subject is plural, so use were + past participle: were taken (take, took, taken).",
               "rule": "past-simple-passive"
             },
             {
@@ -3831,7 +3831,7 @@
                 [],
                 []
               ],
-              "reason": "Past passive question: Where was your car made? (was + subject + past participle).",
+              "reason": "Past passive question: was + subject + past participle.",
               "rule": "past-simple-passive"
             },
             {
@@ -3915,7 +3915,7 @@
               "accepted": [
                 "in which"
               ],
-              "reason": "Where for a place followed by a full clause.",
+              "reason": "We use where for a place when a full clause follows.",
               "rule": "relative-clauses",
               "whyNot": {
                 "which": "\"Which\" needs a missing object (\"the restaurant which we liked\"). Here the clause is complete, so use \"where\"."
@@ -3934,7 +3934,7 @@
               "accepted": [
                 "that"
               ],
-              "reason": "We use who for people (or that). Which is for things.",
+              "reason": "We use who for people, or that. We use which for things, not people.",
               "rule": "relative-clauses",
               "whyNot": {
                 "which": "\"Which\" is for things. For people, use \"who\" (or \"that\")."
