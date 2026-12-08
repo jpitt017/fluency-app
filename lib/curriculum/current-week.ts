@@ -4,7 +4,7 @@ import { createServerSupabase } from '@/utils/supabase/server';
 import { learnerWeekFromParam } from './syllabus';
 import { readStoredProgress } from './stored-current-week';
 import { placementStartWeek } from './placement-start.mjs';
-import { clampToLearnerVisibleWeek } from './week-content-status.mjs';
+import { clampToLearnerVisibleWeek, isStaffRole } from './week-content-status.mjs';
 
 /** Signed-in progress is authoritative; the browser cookie is only for visitors. */
 export async function currentLearnerWeek(): Promise<number> {
@@ -18,6 +18,7 @@ export async function currentLearnerWeek(): Promise<number> {
     if (user) {
       const stored = await readStoredProgress(client, user.id);
       const week = stored?.currentWeek ?? 1;
+      if (isStaffRole(stored?.role)) return learnerWeekFromParam(String(week));
       // Old Stage 2 profiles may still contain Week 17 from the former
       // placement rule. Keep them at Week 1 until that recommended week is
       // actually ready; other stale values are clamped to learner-visible content.

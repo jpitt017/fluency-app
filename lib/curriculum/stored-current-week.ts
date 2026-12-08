@@ -4,15 +4,19 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 export async function readStoredProgress(
   client: SupabaseClient,
   userId: string,
-): Promise<{ currentWeek: number; band: string | null } | null> {
+): Promise<{ currentWeek: number; band: string | null; role: string | null } | null> {
   try {
     const { data, error } = await client.from('profiles')
-      .select('current_week,placement_result').eq('id', userId).maybeSingle();
+      .select('current_week,placement_result,role').eq('id', userId).maybeSingle();
     if (error || !data || !Number.isInteger(data.current_week)) return null;
     const week = Number(data.current_week);
     if (week < 1 || week > 32) return null;
     const placement = data.placement_result as { band?: unknown } | null;
-    return { currentWeek: week, band: typeof placement?.band === 'string' ? placement.band : null };
+    return {
+      currentWeek: week,
+      band: typeof placement?.band === 'string' ? placement.band : null,
+      role: typeof data.role === 'string' ? data.role : null,
+    };
   } catch {
     return null;
   }

@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { createAdminSupabase } from '@/utils/supabase/admin';
 import { createServerSupabase } from '@/utils/supabase/server';
 import { currentWeekFromSubmissions, placementStartWeek } from '@/lib/curriculum/placement-start.mjs';
-import { clampToLearnerVisibleWeek, lastLearnerVisibleWeek } from '@/lib/curriculum/week-content-status.mjs';
+import { clampToLearnerVisibleWeek, isStaffRole, lastLearnerVisibleWeek } from '@/lib/curriculum/week-content-status.mjs';
 
 /** Explicit page-visit refresh. It is never invoked during an RSC prefetch. */
 export async function POST() {
@@ -19,7 +19,7 @@ export async function POST() {
   // week is not ready, compute the sequential pilot progress from saved work
   // instead; calling the RPC would move learners into draft content.
   const { data: profile, error: profileError } = await client.from('profiles')
-    .select('current_week,placement_result').eq('id', user.id).maybeSingle();
+    .select('current_week,placement_result,role').eq('id', user.id).maybeSingle();
   if (profileError) {
     console.error('[week] Could not read placement before refresh:', profileError.message);
     return NextResponse.json({ currentWeek: 1 }, { headers: { 'Cache-Control': 'no-store' } });
@@ -27,8 +27,9 @@ export async function POST() {
   const placementResult = profile?.placement_result as { band?: string } | null;
   const currentWeek = Number.isInteger(profile?.current_week) ? Number(profile?.current_week) : 1;
   const pilotStart = placementStartWeek(placementResult?.band === 'Stage 2' ? 'stage2' : 'stage1');
+  const staff = isStaffRole(typeof profile?.role === 'string' ? profile.role : null);
 
-  if (placementResult?.band === 'Stage 2' && pilotStart === 1) {
+  if (!staff && placementResult?.band === 'Stage 2' && pilotStart === 1) {
     const admin = createAdminSupabase();
     if (!admin) {
       const safeCurrentWeek = currentWeek >= 17 ? 1 : clampToLearnerVisibleWeek(currentWeek);
@@ -59,6 +60,6 @@ export async function POST() {
       headers: { 'Cache-Control': 'no-store' },
     });
   }
-  const learnerSafeWeek = clampToLearnerVisibleWeek(Number(data));
+  const learnerSafeWeek = staff ? Number(data) : clampToLearnerVisibleWeek(Number(data));
   return NextResponse.json({ currentWeek: learnerSafeWeek }, { headers: { 'Cache-Control': 'no-store' } });
 }
