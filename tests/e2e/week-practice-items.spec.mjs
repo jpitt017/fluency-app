@@ -86,7 +86,7 @@ test('phone: grammar items, keyboard progress and unchanged See it/Use it', asyn
   await grammar.getByRole('textbox').fill('rewrite draft');
   await goToStep(grammar, 4);
   // Use it is still the original two sentences together, not a pager.
-  await expect(grammar.getByRole('heading', { name: 'Step 4 of 5: Use it' })).toBeVisible();
+  await expect(grammar.getByRole('heading', { name: 'Step 4 of 6: Use it' })).toBeVisible();
   await expect(grammar.getByRole('textbox')).toHaveCount(2);
   await expect(grammar.getByRole('tablist')).toHaveCount(0);
   await prevStep(grammar).click();
@@ -343,7 +343,7 @@ test('Week 4 two-blank grammar answer is checked and saved', async ({ page }) =>
     await tab(reloaded, 11, 11).click();
     await expect(reloaded.getByRole('textbox', { name: 'Blank 1' })).toHaveValue('was');
     await expect(reloaded.getByRole('textbox', { name: 'Blank 2' })).toHaveValue('made');
-    await expect(reloaded.getByRole('status').filter({ hasText: 'Correct with help!' })).toBeVisible();
+    await expect(reloaded.getByRole('status').filter({ hasText: '✓ Correct with help' })).toBeVisible();
   } finally {
     await removeReadingLearner(admin, user);
   }
@@ -419,7 +419,7 @@ test('phone: adaptive grammar pages keep a pending rewrite when the branch chang
       if (n <= 6) await grammar.getByRole('radio').first().check();
       else await grammar.getByRole('textbox', { name: 'Your answer' }).fill('test');
       await grammar.getByRole('button', { name: 'Check', exact: true }).click();
-      await expect(grammar.getByRole('status').filter({ hasText: 'Correct!' })).toBeVisible();
+      await expect(grammar.getByRole('status').filter({ hasText: '✓ Correct' })).toBeVisible();
     }
     await advanceStep(grammar);
     await assertPosition(grammar, 'Grammar Fix it', 1, 3);

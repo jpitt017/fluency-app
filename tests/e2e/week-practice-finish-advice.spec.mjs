@@ -111,7 +111,7 @@ for (const { label, width, height, motion, behavior } of [
       await finish(page, grammar, 'grammar');
       let panel = await expectAdvice(grammar, 'grammar', 'low', grammarLow);
       await activateWithKeyboard(page, panel.getByRole('button', { name: 'Read the examples again' }));
-      await expect(grammar.getByRole('heading', { name: 'Step 1 of 5: See it' })).toBeVisible();
+      await expect(grammar.getByRole('heading', { name: 'Step 1 of 6: See it' })).toBeVisible();
       const examples = grammar.locator('#grammar-examples');
       await expect(examples).toContainText('Three years ago, I moved to Bristol');
       await expectFocusedAndScrolled(page, examples, 'grammar-examples', behavior);
@@ -123,7 +123,7 @@ for (const { label, width, height, motion, behavior } of [
       await expect(page.getByRole('heading', { name: 'Practise your mistakes' })).toBeVisible();
       await expect(page.getByText(/I ___ to Bristol three years ago\./)).toBeVisible();
       await page.goto('/week/1');
-      await expect(grammar.getByRole('heading', { name: 'Step 1 of 5: See it' })).toBeVisible();
+      await expect(grammar.getByRole('heading', { name: 'Step 1 of 6: See it' })).toBeVisible();
       await expectAdvice(grammar, 'grammar', 'low', grammarLow);
 
       // 1 of 2 is exactly 50%: Review and Next, but no revisit button.
@@ -148,7 +148,7 @@ for (const { label, width, height, motion, behavior } of [
       await openWeekTask(page, 'grammar-practice');
       // The server initially renders its first-unanswered fallback; hydration
       // then restores the last grammar position from this learner's browser.
-      await expect(grammar.getByRole('heading', { name: 'Step 5 of 5: Remember' })).toBeVisible();
+      await expect(grammar.getByRole('heading', { name: 'Step 5 of 6: Remember' })).toBeVisible();
       await finish(page, grammar, 'grammar');
       await expectAdvice(grammar, 'grammar', 'high', grammarHigh);
       await page.reload();

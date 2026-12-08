@@ -286,14 +286,15 @@ test('labs rounds prefer unpractised verbs once there is history', () => {
   }
 });
 
-test('the week page renders the check once, after the grammar practice, and never per step', () => {
+test('the check is the final grammar step named Verb forms and marks only its menu item complete', () => {
   const page = readFileSync(new URL('../../src/app/week/[n]/page.tsx', import.meta.url), 'utf8');
-  assert.equal(page.match(/<ParticipleSession\b/g)?.length, 1, 'one check per week page');
-  assert.equal(page.match(/aria-label="Participle check"/g)?.length, 1, 'one region per week page');
-  assert.ok(page.indexOf('<GrammarPractice') < page.indexOf('<ParticipleSession'), 'the check comes after the practice');
+  assert.match(page, /participleItems=\{participleItems\}/, 'the week page passes this week’s check into grammar');
   assert.match(page, /loadParticipleHistory/, 'the page ranks the check with the learner\'s attempts');
   const grammar = readFileSync(new URL('../../components/b1b2/GrammarPractice.tsx', import.meta.url), 'utf8');
-  assert.ok(!grammar.includes('ParticipleSession'), 'the check is not inside a grammar step');
+  assert.match(grammar, /title: 'Verb forms'/);
+  assert.match(grammar, /complete: participleCount === participleItems!\.length/);
+  assert.match(grammar, /aria-label="Verb forms"/);
+  assert.match(grammar, /onProgressChange=\{setParticipleCount\}/);
 });
 
 test('history is read from the learner\'s own existing attempt rows, never another learner\'s', () => {

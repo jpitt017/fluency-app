@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { createClient } from '@/utils/supabase/client';
 import { browserDeletionGeneration, DELETION_EPOCH_HEADER } from '@/lib/b1b2/deletion-epoch.mjs';
 import { countWords, fetchWithTimeout, writingHint, writingWordCounter } from '@/lib/b1b2/text-utils.mjs';
+import { placementStartWeek } from '@/lib/curriculum/placement-start.mjs';
 import type { PlacementQuestionRow, PlacementTextRow } from '@/lib/b1b2/types';
 
 type Placement = 'foundation' | 'stage1' | 'stage2';
@@ -27,9 +28,23 @@ const TARGET_WRITING_WORDS = 60;
 const STUCK_TIMEOUT_MS = 4000;
 
 function placementRecommendation(placement: Placement) {
-  if (placement === 'foundation') return { belowB1: true, band: 'Foundation', startLabel: 'Open Practice →', startHref: '/labs', summary: 'Build your foundation before starting Stage 1.' };
-  if (placement === 'stage1') return { belowB1: false, band: 'Stage 1', startLabel: 'Start Week 1 →', startHref: '/week/1', summary: 'Start with Stage 1.' };
-  return { belowB1: false, band: 'Stage 2', startLabel: 'Start Week 17 →', startHref: '/week/17', summary: 'Start with Stage 2.' };
+  const band = placement === 'foundation' ? 'Foundation' : placement === 'stage1' ? 'Stage 1' : 'Stage 2';
+  const startWeek = placementStartWeek(placement);
+  const startsAtRecommendedWeek = startWeek === (placement === 'stage2' ? 17 : 1);
+  const startLabel = `Start Week ${startWeek} →`;
+  return {
+    belowB1: placement === 'foundation',
+    band,
+    startLabel,
+    startHref: `/week/${startWeek}`,
+    summary: placement === 'foundation'
+      ? 'Build your foundation as you begin with Week 1.'
+      : startsAtRecommendedWeek && placement === 'stage2'
+        ? 'Start with Stage 2.'
+        : startWeek === 1 && placement === 'stage2'
+          ? 'Start with Week 1 while later weeks are being prepared.'
+          : 'Start with Stage 1.',
+  };
 }
 
 export default function PlacementQuizClient({ questions, texts }: { questions: PlacementQuestionRow[]; texts: PlacementTextRow[] }) {
@@ -217,22 +232,23 @@ export default function PlacementQuizClient({ questions, texts }: { questions: P
           data: { user },
         } = await supabase.auth.getUser();
         if (user) {
-          await supabase
-            .from('profiles')
-            .update({
-              onboarding_completed: true,
-              placement_result: {
-                score: scored,
-                total: questions.length,
-                writing_score: evaluatedScore,
-                band: rec.band,
-                completed_at: new Date().toISOString(),
-              },
-            })
-            .eq('id', user.id)
-            .setHeader(DELETION_EPOCH_HEADER, deletionEpoch);
-          const { error: progressError } = await supabase.rpc('refresh_current_week').setHeader(DELETION_EPOCH_HEADER, deletionEpoch);
-          if (progressError) console.error('Failed to update current week:', progressError.message);
+          const response = await fetch('/api/placement/complete', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              [DELETION_EPOCH_HEADER]: deletionEpoch,
+            },
+            credentials: 'same-origin',
+            cache: 'no-store',
+            body: JSON.stringify({
+              score: scored,
+              total: questions.length,
+              writing_score: evaluatedScore,
+              band: rec.band,
+              completed_at: new Date().toISOString(),
+            }),
+          });
+          if (!response.ok) throw new Error(`Placement save returned HTTP ${response.status}`);
           router.refresh();
         }
       }

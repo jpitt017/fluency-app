@@ -44,13 +44,13 @@ for (const [motion, behavior] of [['no-preference', 'smooth'], ['reduce', 'insta
     await activate(grammar.getByRole('button', { name: 'Next step →', exact: true }));
     const continueAnyway = grammar.getByRole('button', { name: 'Continue anyway', exact: true });
     if (await continueAnyway.isVisible().catch(() => false)) await activate(continueAnyway);
-    await expect(grammar.getByRole('heading', { name: 'Step 2 of 5: Practise' })).toBeFocused();
+    await expect(grammar.getByRole('heading', { name: 'Step 2 of 6: Practise' })).toBeFocused();
     await atTop(panel);
     expect(await lastScroll('grammar-practice')).toEqual({ id: 'grammar-practice', behavior, block: 'start' });
     await page.keyboard.press('Tab');
     await expect(grammar.getByRole('tab', { name: 'Go to item 1 of 11' })).toBeFocused();
     await activate(grammar.getByRole('button', { name: 'Previous step', exact: true }));
-    await expect(grammar.getByRole('heading', { name: 'Step 1 of 5: See it' })).toBeFocused();
+    await expect(grammar.getByRole('heading', { name: 'Step 1 of 6: See it' })).toBeFocused();
     await atTop(panel);
     expect(await lastScroll('grammar-practice')).toEqual({ id: 'grammar-practice', behavior, block: 'start' });
   });
