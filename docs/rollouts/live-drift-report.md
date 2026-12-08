@@ -2,9 +2,9 @@
 
 - Date: 2026-12-08
 - Live project: `ebzmkhrssgnzmixfsuso` (English Fluency B1-B2)
-- Repo state: `main` at `8e40970` (PR #154 merged: migrations 0103 and 0104 are in the repo, **not applied to live**)
-- Scope: function bodies, security mode and anon/authenticated execute on live, compared with the latest repo definition of each function. Owner decision 4 for Session D, Task 23.
-- This report changes nothing. It has no migration. Live was only read, with SELECTs on `pg_proc`, `pg_policies` and `has_function_privilege`.
+- Repo state: `main` at `9d54a1a` (PR #154 merged 0103 and 0104; PR #156 merged the Prisma removal). Live has 0103 and 0104 applied (`list_migrations`, 2026-12-08). Migration **0105** resolves owner decisions 1 to 5 in the repo. It is not applied to live yet.
+- Scope: function bodies, security mode and anon/authenticated execute on live, compared with the latest repo definition of each function. Owner decisions for Session D, Task 23; decisions 1 to 5 are in migration 0105 (see **Status after 0105** below).
+- This report changes nothing on live. The read-only findings below were made with SELECTs on `pg_proc`, `pg_policies` and `has_function_privilege`. Migration 0105 is the repo change that resolves five of them; its live starting point is in `docs/rollouts/0105-live-capture.md`.
 
 ## How this was checked
 
@@ -27,6 +27,22 @@ Security mode differs for three functions: `evaluate_badges` and `review_vocab_c
 
 Neither 0103 nor 0104 repairs any of these bodies. 0103 pins `search_path` and 0104 changes EXECUTE grants. CI's replay therefore does not reflect live for these functions.
 
+## Status after 0105
+
+Item numbers below are the section numbers of this report. Owner decision numbers are those of Session D, Task 23.
+
+| Item | Function | Owner decision | Status in the repo after 0105 | Live |
+|---|---|---|---|---|
+| 1 | `complete_checkpoint` | 1: drop | **Resolved.** 0105 drops it. | Not yet dropped. The drop needs owner approval through the apply workflow. |
+| 2 | `evaluate_badges` | 2: repo matches live | **Resolved.** 0105 writes the live body: DEFINER, auth guard, pinned `search_path`. | No change. Live behaviour is the same. |
+| 3 | `review_vocab_card` | 4: live definition into the repo | **Resolved.** 0105 writes the live body: fixed ladder, DEFINER, pinned `search_path`. | No change. No behaviour change. |
+| 6 | `reward_lesson_completion` | 3: restore the output gate on live | **Resolved.** 0105 writes the repo body (output gate) with the pinned `search_path`. | Changes when applied: streak credit needs `output_submitted`. |
+| 7 | `import_modules` | 5: keep live, record the note | **Documented, not changed.** 0105 does not touch it. | No change. Live stays INVOKER with no anon or authenticated EXECUTE. |
+| 4 | `consume_ai_usage` | Not in 0105 | **Open.** Clock ordering, Low. | No change. |
+| 5 | `get_ai_usage_status` | Not in 0105 | **Open.** Clock ordering, Low. | No change. |
+
+Items 4 and 5 were not in the owner's 0105 scope, so nothing changes for them. Anon-executable non-definer functions (below) also stay open, as the note on `get_due_cards` says.
+
 ## The differing functions
 
 Risk ratings are for the current live database. "Correct" is my reading of the evidence, not a decision. Changing live needs owner approval.
@@ -39,6 +55,7 @@ Risk ratings are for the current live database. "Correct" is my reading of the e
 - **Correct version:** neither. There is no source to compare, and the live version trusts client-supplied results.
 - **Risk: High.** A signed-in learner can forge checkpoint records and inflate XP by calling the RPC directly.
 - **Owner decision:** drop it, or rebuild it from source with ownership checks, a once-per-checkpoint guard and server-side scoring. Do not change live without approval.
+- **Resolved in 0105 (owner decision 1: drop).** The repo has no source to rebuild and no app caller in any version, so 0105 drops it. Live is not dropped until the owner approves the apply.
 
 ### 2. `evaluate_badges`: security mode and an auth guard differ
 
@@ -48,6 +65,7 @@ Risk ratings are for the current live database. "Correct" is my reading of the e
 - **Correct version:** live. The repo version would fail silently for any learner who earns a badge, which means badges would stop being awarded without any visible error.
 - **Risk:** Medium for anyone who rebuilds from the repo: badges silently stop being awarded. Low on live, because the function is guarded.
 - **Action:** a later migration should bring the repo in line with live: DEFINER, the auth guard, and a pinned `search_path` (0103 already pins it on live). Owner review is needed first, because this raises privilege inside the function.
+- **Resolved in 0105 (owner decision 2).** The repo now has the live body: DEFINER, the auth guard, and the pinned `search_path`. Live behaviour does not change.
 
 ### 3. `review_vocab_card`: different scheduler
 
@@ -57,6 +75,7 @@ Risk ratings are for the current live database. "Correct" is my reading of the e
 - **Correct version:** neither matters to learners today. Two scheduling algorithms exist, and the live one is not documented anywhere.
 - **Risk: Low.** Dead code with an anon-executable surface that raises for anon.
 - **Owner decision:** drop it, or align it with the FSRS path.
+- **Resolved in 0105 (owner decision 4: write the live definition into the repo).** The repo now has the live fixed-ladder body, DEFINER with the pinned `search_path`. No behaviour change. The app does not call it.
 
 ### 4. `consume_ai_usage`: clock is read after the lock on live
 
@@ -65,6 +84,7 @@ Risk ratings are for the current live database. "Correct" is my reading of the e
 - **Correct version:** live. A request that waited on the lock keeps a timestamp taken before the lock in the repo version, which can misorder the one-minute window.
 - **Risk: Low.** The window can be off by the lock wait time.
 - **Action:** align the repo to live in a later migration.
+- **Not in 0105.** Still open. The owner did not include this in the 0105 decisions.
 
 ### 5. `get_ai_usage_status`: `clock_timestamp()` vs `now()`
 
@@ -73,6 +93,7 @@ Risk ratings are for the current live database. "Correct" is my reading of the e
 - **Correct version:** live, for the same reason as item 4. The two functions are consistent with each other on live.
 - **Risk: Low.** Same as item 4.
 - **Action:** align the repo to live with item 4.
+- **Not in 0105.** Still open, with item 4.
 
 ### 6. `reward_lesson_completion`: streak credit without output
 
@@ -81,6 +102,7 @@ Risk ratings are for the current live database. "Correct" is my reading of the e
 - **Correct version:** repo. It matches the output-before-progress rule. `enforce_output_before_progress` is byte-identical on both sides and already blocks completion of output-required lessons without output. The repo version closes the gap for lessons that do not require output.
 - **Risk: Medium-low.** Streak inflation on lessons with `output_required = false`.
 - **Owner decision:** restore the output gate on live, or record that live is intended.
+- **Resolved in 0105 (owner decision 3: restore the output gate on live).** The repo body from 0015 is the target, with the pinned `search_path`. **Behaviour change when applied:** a completed lesson with no speaking or writing attempt (`output_submitted` false) no longer advances the streak. XP, skill and enrollment updates are unchanged.
 
 ### 7. `import_modules`: security mode and body differ
 
@@ -90,6 +112,7 @@ Risk ratings are for the current live database. "Correct" is my reading of the e
 - **Correct version:** live's security mode is the safer default for a seeding function. The body differs and I did not review it line by line.
 - **Risk: Low.** Nothing outside service role can reach it on live.
 - **Action:** review the body line by line before anyone re-seeds from the repo. 0103 pins `search_path` on it, which is harmless for an INVOKER function.
+- **Owner decision 5: keep live as it is, note only.** Not changed by 0105, and nothing is changed on live. The repo's `0018` definition is still DEFINER, so a replay differs from live for this function. That is accepted and recorded here.
 
 ## Anon-executable non-definer functions on live
 
@@ -114,19 +137,21 @@ Caveat: the "not referenced" column comes from grep over `src`, `lib` and `compo
 - `import_modules` was not on the earlier list. Live is INVOKER, the repo is DEFINER, and the bodies differ.
 - Many earlier md5 mismatches were formatting or comments only: the 10 functions in the first group of the summary table.
 
-## Relation to 0103 and 0104
+## Relation to 0103, 0104 and 0105
+
+- 0105 writes the live bodies of `evaluate_badges` and `review_vocab_card`, and the repo body of `reward_lesson_completion` (output gate). It drops `complete_checkpoint`. After 0105 is applied, a replay builds those three functions as live will be, apart from `import_modules`.
 
 - 0103 pins `search_path` on live definers and does not change bodies. None of the 7 differing functions is repaired.
 - 0104 removes anon EXECUTE from definers and does not change bodies either.
 - CI's replay builds `evaluate_badges` and `review_vocab_card` as INVOKER, and `import_modules` as DEFINER. The replay therefore does not match live for those three.
 - `get_due_cards` stays anon-executable after 0104, because 0104 touches only definers. Any future revoke of it must first handle the failed-call path in `loadReviewQueue`.
 
-## Decisions needed from the owner
+## Owner decisions and status
 
-1. `complete_checkpoint`: drop, or rebuild with ownership checks, a once-per-checkpoint guard and server-side scoring (High).
-2. `evaluate_badges`: bring the repo to live (DEFINER, auth guard, pinned `search_path`) in a later migration, after review (Medium for rebuilds).
-3. `review_vocab_card`: drop, or align with the FSRS path (Low).
-4. `reward_lesson_completion`: restore the output gate on live, or record live as intended (Medium-low).
-5. `consume_ai_usage` and `get_ai_usage_status`: align the repo to live's clock ordering (Low).
-6. `import_modules`: line-by-line review of the body before any re-seed (Low).
-7. `get_due_cards`: before any anon revoke, confirm `loadReviewQueue` handles a failed call on the signed-out home page.
+1. `complete_checkpoint`: **drop.** Done in 0105 (repo). Live drop waits for owner approval through the apply workflow.
+2. `evaluate_badges`: **repo matches live** (DEFINER, auth guard, pinned `search_path`). Done in 0105. Live unchanged.
+3. `reward_lesson_completion`: **restore the output gate on live.** Done in 0105 (repo). Live change waits for owner approval. It changes streak credit for lessons completed without output.
+4. `review_vocab_card`: **write the live definition into the repo.** Done in 0105. No behaviour change.
+5. `import_modules`: **keep live as is**, with a note. Recorded here. Nothing changed on live.
+6. `consume_ai_usage` and `get_ai_usage_status`: align the repo to live's clock ordering (Low). **Not in 0105. Still open.**
+7. `get_due_cards`: before any anon revoke, confirm `loadReviewQueue` handles a failed call on the signed-out home page. **Still open.**
