@@ -123,7 +123,7 @@ test('signing in from a weekly writing task keeps the week in the submitted requ
     });
     await writing.locator('textarea').fill('I am writing about a change in my life. I moved to a new city and made some friends.');
     await writing.getByRole('button', { name: 'Check and save Draft 1' }).click();
-    await expect(writing.getByText('This is my corrected work.')).toBeVisible();
+    await expect(writing.getByTestId('changed-text')).toContainText('This is my corrected work.');
     expect(sent?.weekNumber).toBe(1);
     expect(sent?.prompt.startsWith(details.weeks[0].writing.prompt)).toBe(true);
   } finally {
