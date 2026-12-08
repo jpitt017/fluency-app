@@ -32,6 +32,8 @@ const CHECKLIST_SECTIONS = [
   'perfect-tense form boxes',
   'yourSentence onTargetWhen targets',
   'writing phrase / paragraph / example entries',
+  'writing featured-word examples',
+  'P1–P4 writing paragraph plans',
   'four speaking parts',
   'Cambridge writing frame',
   'Rewrite evaluation cases',
@@ -249,8 +251,21 @@ export function auditWeekContent({ syllabus, statuses, details, vocabulary, read
         }
       }
     }
-    if (!Array.isArray(detail.writing?.planFrame) || detail.writing.planFrame.length < 4 || !detail.writing.planFrame.every(hasText)) {
-      addMissing(missing, week, 'weekly writing plan frame', `W${week}-writing-frame`, 'needs four usable planning-frame prompts');
+    const featuredExamples = detail.writing?.featuredExamples;
+    for (const word of detail.writing?.featuredWords ?? []) {
+      if (!featuredExamples || typeof featuredExamples !== 'object' || Array.isArray(featuredExamples)
+          || !Array.isArray(featuredExamples[word]) || !featuredExamples[word].length || !featuredExamples[word].every(hasText)) {
+        addMissing(missing, week, 'writing featured-word examples', `W${week}-writing-featured-${word}`, `featured word “${word}” needs at least one short collocation`);
+      }
+    }
+    const planFrame = detail.writing?.planFrame;
+    const validPlan = Array.isArray(planFrame) && planFrame.length === 4
+      && planFrame.every((entry, index) => entry && typeof entry === 'object' && !Array.isArray(entry)
+        && entry.paragraph === `P${index + 1}`
+        && hasText(entry.whatToSay)
+        && Array.isArray(entry.language) && entry.language.length > 0 && entry.language.every(hasText));
+    if (!validPlan) {
+      addMissing(missing, week, 'P1–P4 writing paragraph plans', `W${week}-writing-frame`, 'needs exactly P1–P4, each with whatToSay and at least one language item');
     }
     if (week === 1) {
       const examWriting = writingSupport?.checkpoint1?.writing;
