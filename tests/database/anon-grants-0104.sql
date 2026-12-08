@@ -23,6 +23,7 @@ declare
   err text;
   rel text;
   stmt text;
+  v_cnt int;
 begin
   -- A. Learner tables are not readable or writable by anon (RLS was already
   --    denying these; now the grant is gone too).
@@ -76,15 +77,35 @@ begin
     end if;
   end loop;
 
-  -- E. is_teacher() is revoked (0015's intent), and is_staff() stays executable:
-  --    the anon policy on placement_questions depends on it, and it returns false
-  --    for a null uid.
+  -- E. is_teacher() is revoked (0015's intent), and is_staff() is revoked too
+  --    (0106's owner-approved decision). The one anon-role policy that used to
+  --    reference is_staff() — "public read placement questions" — is narrowed
+  --    to {authenticated} by 0106, and no anon-role policy calls is_staff().
   err := pg_temp.as_anon('select public.is_teacher()');
   if err is null or left(err, 5) <> '42501' then
     raise exception '0104: anon call "is_teacher()" should be denied (42501), got %', coalesce(err, 'success');
   end if;
   err := pg_temp.as_anon('select public.is_staff()');
-  if err is not null then raise exception '0104: is_staff() must stay executable by anon, got %', err; end if;
+  if err is null or left(err, 5) <> '42501' then
+    raise exception '0106: anon call "is_staff()" should be denied (42501), got %', coalesce(err, 'success');
+  end if;
+
+  -- E2. Placement questions for a signed-out visitor (0106): the safe view
+  --     still answers, with rows; the base table stays unreadable.
+  err := pg_temp.as_anon('select count(*) from public.placement_questions_safe');
+  if err is not null then
+    raise exception '0106: anon cannot read placement_questions_safe: %', err;
+  end if;
+  set local role anon;
+  select count(*) into v_cnt from public.placement_questions_safe;
+  reset role;
+  if v_cnt < 1 then
+    raise exception '0106: placement_questions_safe returned no rows to anon';
+  end if;
+  err := pg_temp.as_anon('select 1 from public.placement_questions limit 1');
+  if err is null or left(err, 5) <> '42501' then
+    raise exception '0106: anon read the placement_questions base table, got %', coalesce(err, 'success');
+  end if;
 
   raise notice '0104 anon denials: all as expected';
 end $$;
