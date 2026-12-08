@@ -43,7 +43,7 @@ jobs:
       - name: Check rolling migration compatibility evidence
         if: github.event_name == 'pull_request'
         run: node scripts/check-migration-compatibility.mjs "${{ github.event.pull_request.base.sha }}"
-      - run: node --test tests/unit/migration-compatibility-contract.test.mjs tests/unit/deletion-cors.test.mjs tests/unit/retryable-deletion-rollout.test.mjs tests/unit/search-path-pin-0103.test.mjs tests/unit/anon-privilege-reduction-0104.test.mjs
+      - run: node --test tests/unit/migration-compatibility-contract.test.mjs tests/unit/deletion-cors.test.mjs tests/unit/retryable-deletion-rollout.test.mjs tests/unit/search-path-pin-0103.test.mjs tests/unit/anon-privilege-reduction-0104.test.mjs tests/unit/live-drift-0105.test.mjs
       - run: npm run validate:syllabus
       - run: node --test tests/unit/week-content-status.test.mjs
       # Task 18b: the dashboard shows the current week plus every earlier week
@@ -668,6 +668,11 @@ jobs:
           # signup trigger still fires; new tables grant anon nothing.
           psql "$db" -v ON_ERROR_STOP=1 -f tests/database/anon-signed-out-reads.sql
           psql "$db" -v ON_ERROR_STOP=1 -f tests/database/anon-grants-0104.sql
+          # 0105: the live-drift reconciliation. complete_checkpoint is gone; the
+          # three reconciled functions have the live bodies (md5 of the stored text),
+          # the pinned search_path, no PUBLIC EXECUTE; the vocab ladder, badge award
+          # through the definer, and the output gate on streak credit behave as owned.
+          psql "$db" -v ON_ERROR_STOP=1 -f tests/database/live-drift-0105.sql
           # 0100 wrote four functions out in full: prove the live definitions
           # equal the pre-0100 ones plus exactly the marked Part 3 blocks.
           TEST_DATABASE_URL="$db" PART3_DELTA_FILE=/tmp/part3-pre-defs.json node tests/database/part3-function-delta.mjs verify
@@ -720,6 +725,11 @@ jobs:
           psql "$db" -v ON_ERROR_STOP=1 -f tests/database/search-path-0103.sql
           psql "$db" -v ON_ERROR_STOP=1 -f tests/database/anon-grants-0104.sql
           TEST_DATABASE_URL="$db" PART3_DELTA_FILE=/tmp/part3-pre-defs.json node tests/database/part3-function-delta.mjs verify
+          psql "$db" -v ON_ERROR_STOP=1 -f tests/database/delete-learning-data.sql
+          # 0105 is idempotent: CREATE OR REPLACE with the same bodies, DROP IF EXISTS,
+          # no grant change. Re-applying it must change nothing, and its proof must still pass.
+          psql "$db" -v ON_ERROR_STOP=1 -q -f supabase-b1-b2/migrations/0105_live_drift_reconciliation.sql
+          psql "$db" -v ON_ERROR_STOP=1 -f tests/database/live-drift-0105.sql
           psql "$db" -v ON_ERROR_STOP=1 -f tests/database/delete-learning-data.sql
 
       - name: Stop local Supabase
