@@ -81,6 +81,9 @@ function stripMarked(body, begin = BEGIN, end = END) {
  * tests/unit/teacher-feedback-deletion-delta.test.mjs, which proves the surviving
  * token stream is 0100's, so adding one here cannot hide a real rewrite.
  */
+// The setting 0103 gives every public SECURITY DEFINER function (proconfig::text).
+const PINNED_SEARCH_PATH = '{"search_path=pg_catalog, public, pg_temp"}';
+
 const LATER_ADDITIONS = [
   { name: 'delete_my_learning_data', begin: '-- >>> 0101 teacher feedback', end: '-- <<< 0101 teacher feedback' },
 ];
@@ -173,7 +176,11 @@ try {
         assert.equal(liveNow, written, `${name}: live body differs from the 0100 definition`);
       }
       assert.equal(now.prosecdef, pre.prosecdef, `${name}: security definer flag changed`);
-      assert.equal(now.config, pre.config, `${name}: search_path setting changed`);
+      // 0103 pins the search_path of every public SECURITY DEFINER function by
+      // ALTER FUNCTION (configuration only; the body is not touched). That is the
+      // one settings change allowed after the pre-0100 capture, and it is asserted
+      // as the exact pinned value, not waved through.
+      assert.equal(now.config, PINNED_SEARCH_PATH, `${name}: search_path is not the value pinned by 0103`);
       assert.deepEqual(now.acl, pre.acl, `${name}: function privileges changed`);
       console.log(`${name}: pre-0100 + marked Part 3 blocks only; live matches 0100 exactly`);
     }
