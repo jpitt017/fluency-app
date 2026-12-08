@@ -1,4 +1,4 @@
-import { advanceStep, goToStep } from './helpers/week-tasks.mjs';
+import { advanceStep, goToStep, openWeekTask } from './helpers/week-tasks.mjs';
 import { expect, test } from './helpers/isolated-test.mjs';
 import { canUseReadingGateFixture, createReadingLearner, removeReadingLearner } from './helpers/reading-gate.mjs';
 
@@ -88,8 +88,12 @@ test('after a reload a checked choice shows its saved verdict and stays locked',
 
     await page.reload();
     // A reload resumes at the first step with a question still to answer, so
-    // navigate back to the checked choice to see it locked.
+    // reopen the task and navigate back to the checked choice to see it locked.
+    await openWeekTask(page, 'vocabulary-practice');
     const reloadedVocabulary = page.getByRole('region', { name: 'Vocabulary practice', exact: true });
+    // Wait for the server-saved restore to settle before navigating, the same
+    // way the reload spec does; otherwise the click is overwritten by it.
+    await expect(reloadedVocabulary.getByRole('heading', { name: 'Step 2 of 7: Match' })).toBeVisible();
     await goToStep(reloadedVocabulary, 4);
     await expect(reloadedVocabulary.getByRole('heading', { name: 'Item 1 of 3' })).toBeVisible();
     await expect(reloadedVocabulary.getByRole('radio', { name: 'made', exact: true })).toBeChecked();
