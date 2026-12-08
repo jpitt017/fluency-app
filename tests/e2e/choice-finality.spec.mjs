@@ -93,8 +93,13 @@ test('after a reload a checked choice shows its saved verdict and stays locked',
     const reloadedVocabulary = page.getByRole('region', { name: 'Vocabulary practice', exact: true });
     // Wait for the server-saved restore to settle before navigating, the same
     // way the reload spec does; otherwise the click is overwritten by it.
-    await expect(reloadedVocabulary.getByRole('heading', { name: 'Step 2 of 7: Match' })).toBeVisible();
+    await expect(reloadedVocabulary.locator('[data-practice-step-heading]')).toHaveText(/Match/);
     await goToStep(reloadedVocabulary, 4);
+    await expect(reloadedVocabulary.locator('[data-practice-step-heading]')).toHaveText(/Choose the verb/);
+    // The pager opens on the first unanswered question, so V1-C2 shows first;
+    // the checked V1-C1 is item 1 of 3.
+    await expect(reloadedVocabulary.getByRole('heading', { name: 'Item 2 of 3' })).toBeVisible();
+    await reloadedVocabulary.getByRole('tab', { name: 'Go to item 1 of 3' }).click();
     await expect(reloadedVocabulary.getByRole('heading', { name: 'Item 1 of 3' })).toBeVisible();
     await expect(reloadedVocabulary.getByRole('radio', { name: 'made', exact: true })).toBeChecked();
     await expect(reloadedVocabulary.getByRole('radio', { name: 'made', exact: true })).toBeDisabled();
