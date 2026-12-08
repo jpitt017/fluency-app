@@ -257,7 +257,7 @@ Local values are in `supabase-b1-b2/.env.local` (git-ignored). Committed example
 | `SUPABASE_B1B2_URL` | Browser + server client |
 | `SUPABASE_B1B2_PUBLISHABLE_KEY` | Browser client |
 | `SUPABASE_B1B2_SERVICE_ROLE_KEY` | Server-only admin/seeding — copy from the dashboard |
-| `SUPABASE_B1B2_DB_URL` | Direct Postgres for Prisma/migrations (contains the DB password) |
+| `SUPABASE_B1B2_DB_URL` | Direct Postgres connection for migration tooling (contains the DB password) |
 
 The DB password was generated at creation. If it is ever exposed, reset it in
 **Project Settings → Database** and update `SUPABASE_B1B2_DB_URL`.
