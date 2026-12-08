@@ -9,6 +9,7 @@ import { learnerGrammarReason } from './learner-grammar-reasons.mjs';
 import { practicePlan, type PracticePlan } from './week-practice-plan';
 import { readPracticeAttempts, type PracticeAttempt } from './week-practice-attempts';
 import { effectiveGrammarMark } from './week-grammar-saved-mark';
+import { finalRewriteAttempts } from './rewrite-feedback.mjs';
 import { grammarGapHint, isGrammarGapFill } from './grammar-marking.mjs';
 import { grammarReveal, vocabularyReveal, type FixedReveal } from './fixed-answer-feedback';
 import type { PerfectFormBox } from './form-box';
@@ -56,6 +57,8 @@ export type SavedAnswer = {
   pattern?: string | null;
   /** A small spelling slip counted as correct with help. */
   spelling?: boolean;
+  /** The first typed try ends in an unfinished word, not a spelling slip. */
+  unfinished?: boolean;
   word?: string | null;
   collocation?: string | null;
   hint?: string | null;
@@ -259,16 +262,19 @@ function progressFor({
       ? vocabularyBank.weeks.find((entry) => entry.week === week)
       : null;
     const typedRecall = Boolean(weekBank?.typeTheWord.items.some((entry) => entry.id === id));
-    // Historical typed checks after the first final answer must not override it.
-    const attempts = typedRecall ? finalTypedVocabularyAttempts(history) : history;
-    const row = attempts[attempts.length - 1];
+    const planItem = plan.items.find((entry) => entry.id === id);
+    // Historical extra checks cannot override the first final typed answer.
+    const attempts = typedRecall ? finalTypedVocabularyAttempts(history)
+      : skill === 'grammar' && planItem?.step === 'Rewrite'
+        ? finalRewriteAttempts(history, (attempt: PracticeAttempt) => effectiveGrammarMark(week, id, attempt.answer, attempt.correct))
+        : history;
+    const row: PracticeAttempt = attempts[attempts.length - 1];
     const answer = Array.isArray(row.answer)
       ? row.answer.filter((part): part is string => typeof part === 'string').join(' ... ')
       : typeof row.answer === 'string' ? row.answer : '';
     const correct = skill === 'grammar'
       ? effectiveGrammarMark(week, id, row.answer, row.correct)
       : row.correct;
-    const planItem = plan.items.find((entry) => entry.id === id);
     const aiGrammar = skill === 'grammar'
       && (planItem?.step === 'Rewrite' || planItem?.step === 'Use it');
     const grammarGapFill = skill === 'grammar' && isGrammarGapFill(planItem);
@@ -277,14 +283,15 @@ function progressFor({
     const tries = (skill === 'vocabulary' || aiGrammar || grammarGapFill) ? Math.min(attempts.length, 2) : undefined;
     // A small spelling slip is stored as correct, so reconstruct its
     // "with help" state rather than losing it on reload.
-    const spelling = typedRecall && correct && (() => {
-      if (!weekBank) return false;
+    const typedMark = typedRecall && weekBank ? (() => {
       try {
-        return Boolean(markVocabularyAnswer(weekBank, id, answer).spelling);
+        return markVocabularyAnswer(weekBank, id, answer);
       } catch {
-        return false;
+        return null;
       }
-    })();
+    })() : null;
+    const spelling = Boolean(correct && typedMark?.spelling);
+    const unfinished = Boolean(retry && typedMark?.unfinished);
     const usedWordList = typedRecall && helpByItem.has(id);
     const withHelp = twoTry && correct
       && (spelling || (attempts.length >= 2 && attempts[0]?.correct === false) || usedWordList);
@@ -296,9 +303,7 @@ function progressFor({
     const letterHint = retry ? (hintReveal?.letterHint ?? null) : null;
     const reveal = mayReveal ? hintReveal : null;
     const authoredReason = reasons?.get(id) ?? feedback?.get(id) ?? null;
-    const spellingReason = spelling && reveal?.correctAnswer
-      ? `Nearly — check the spelling: ${reveal.correctAnswer}.`
-      : null;
+    const spellingReason = spelling ? typedMark?.feedback ?? null : null;
     answers[id] = {
       answer,
       correct,
@@ -308,6 +313,7 @@ function progressFor({
       retry,
       withHelp,
       spelling,
+      unfinished,
       correctAnswer: mayReveal && !correct ? reveal?.correctAnswer ?? null : null,
       // A correct typed answer can still show the learner's full sentence;
       // keys and explanations for a wrong answer wait for the final check.

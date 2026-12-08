@@ -68,6 +68,7 @@ type Result = {
   letterHint?: string | null;
   /** A one/two-letter or missing-word slip counted as correct with help. */
   spelling?: boolean;
+  unfinished?: boolean;
   addedToReview?: boolean;
 };
 
@@ -181,9 +182,10 @@ function PracticeQuestion({
     if (saved.retry) {
       return {
         correct: false,
-        verdict: 'retry',
+        verdict: saved.unfinished ? 'nearly' : 'retry',
         retry: true,
-        feedback: 'Not quite. Try again.',
+        unfinished: saved.unfinished,
+        feedback: saved.unfinished ? 'Nearly — finish the last word. Try again.' : 'Not quite. Try again.',
         tries: saved.tries ?? 1,
         answer: saved.answer,
         hint: saved.hint ?? null,
@@ -329,7 +331,7 @@ function PracticeQuestion({
     {result && <div role="status" className={result.correct ? 'text-emerald-800' : 'text-amber-900'}>
       {result.retry ? (
         <div className="space-y-2">
-          <p><strong>Not quite. Try again.</strong></p>
+          <p><strong>{result.unfinished ? 'Nearly — finish the last word.' : 'Not quite.'} Try again.</strong></p>
           {/* The typed prompt already carries the first letters; do not
               repeat the hint underneath the one retry message. */}
           {result.hint && !question.prompt.includes(result.hint) && !question.sentence?.includes(result.hint) && (
@@ -355,7 +357,11 @@ function PracticeQuestion({
         </div>
       ) : result.correct ? (
         <div className="space-y-1">
-          <p><strong>{result.withHelp ? 'Correct with help! ' : 'Correct! '}</strong>{result.reason ?? result.feedback}</p>
+          {result.spelling && result.withHelp ? (
+            <p><strong>Correct with help</strong> — {(result.reason ?? result.feedback).replace(/^Check\b/, 'check')}</p>
+          ) : (
+            <p><strong>{result.withHelp ? 'Correct with help! ' : 'Correct! '}</strong>{result.reason ?? result.feedback}</p>
+          )}
           {result.spelling && shownAnswer && <p>Your answer: {shownAnswer}</p>}
           {result.meaning && <p><span className="font-semibold">Meaning: </span>{result.meaning}</p>}
           {result.example && (

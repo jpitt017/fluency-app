@@ -1,0 +1,186 @@
+import { expect, test } from './helpers/isolated-test.mjs';
+
+// These tests mock the writing endpoint, never the AI provider or a live DB.
+// They exercise the actual Lab component even when no isolated DB is available.
+const FIRST = 'I realised the change had helped me. I organised a party and chose the colour blue.';
+const SECOND = `${FIRST} Since then, I have felt more confident.`;
+const MODEL = 'When things changed, I found a new way to feel at home.';
+
+function response(text, number) {
+  return {
+    submissionId: number === 1 ? 'first-saved' : 'second-saved', saved: true, savingFailed: false,
+    weekRecorded: true, modelAnswer: MODEL,
+    corrected: text, corrections: [], b2Upgrades: [], b2Text: text,
+    closingNote: 'British spelling: realised, organised, colour.',
+    feedback: 'Your story is clear. Watch the wording in the last sentence.',
+    notes: ['Add a greeting such as "Hi Sam".', 'Check your grammar.'],
+    areas: {
+      content: { score: 3, strength: 'Your story is clear.', improvement: 'Watch the wording in the last sentence.' },
+      communicative_achievement: { score: 3, strength: 'Your tone is clear.', improvement: 'Add a greeting such as "Hi Sam".' },
+      organisation: { score: number === 1 ? 2 : 3, strength: 'Your story is in order.', improvement: 'Use "however" before the last sentence.' },
+      language: { score: number === 1 ? 5 : 4, strength: 'Your meaning is clear.', improvement: 'Check your grammar.' },
+    },
+  };
+}
+
+async function openFirstDraft(page) {
+  let count = 0;
+  const calls = [];
+  await page.route('**/api/writing/correct', async (route) => {
+    const payload = route.request().postDataJSON();
+    calls.push(payload);
+    await route.fulfill({ json: response(payload.text, ++count) });
+  });
+  await page.goto('/labs?week=1#writing');
+  const writing = page.locator('#writing');
+  const box = writing.locator('textarea');
+  await box.fill(FIRST);
+  await expect(writing.getByRole('button', { name: 'Check and save Draft 1', exact: true })).toBeEnabled();
+  await writing.getByRole('button', { name: 'Check and save Draft 1', exact: true }).click();
+  await expect(writing.getByRole('region', { name: 'Model answer' })).toBeVisible();
+  return { writing, box, calls };
+}
+
+test('writing is not editable until the offline backup has been restored', async ({ page }) => {
+  let releaseScripts = () => {};
+  const scriptsReady = new Promise((resolve) => { releaseScripts = resolve; });
+  await page.route(/\/_next\/static\/.*\.js(?:\?.*)?$/, async (route) => {
+    await scriptsReady;
+    await route.continue();
+  });
+  try {
+    await page.goto('/labs?week=1#writing', { waitUntil: 'commit' });
+    const writing = page.locator('#writing');
+    await expect(writing.getByRole('status')).toHaveText('Loading your writing…');
+    await expect(writing.locator('textarea')).toHaveCount(0);
+  } finally {
+    releaseScripts();
+  }
+  const writing = page.locator('#writing');
+  const box = writing.locator('textarea');
+  await expect(box).toBeVisible();
+  await box.fill(FIRST);
+  await expect(writing.getByRole('button', { name: 'Check and save Draft 1' })).toBeEnabled();
+  await expect(box).toHaveValue(FIRST);
+});
+
+test('model Improve it copies Draft 1, scrolls and focuses; completion has truthful labels and no empty editor', async ({ page }) => {
+  const { writing, box, calls } = await openFirstDraft(page);
+  const feedback = writing.getByTestId('writing-feedback');
+  await expect(feedback.getByText('No corrections needed — your text is already above B2.', { exact: true })).toBeVisible();
+  await expect(feedback.getByRole('region', { name: 'Corrected' })).toHaveCount(0);
+  await expect(feedback.getByRole('region', { name: 'Your text at B2' })).toHaveCount(0);
+  await expect(feedback.getByText('Highlighted words are the changes.')).toHaveCount(0);
+  await expect(feedback.getByTestId('closing-note')).toContainText('realised, organised, colour');
+  await expect(writing.getByText(/Watch the wording|Add a greeting|Check your grammar/)).toHaveCount(0);
+  await expect(writing.getByText('Use "however" before the last sentence.')).toBeVisible();
+
+  // An empty editing box must be filled from the learner's saved Draft 1, not the model.
+  await box.fill('');
+  const model = writing.getByRole('region', { name: 'Model answer' });
+  await model.getByRole('button', { name: 'Improve it', exact: true }).click();
+  await expect(box).toHaveValue(FIRST);
+  await expect(box).toBeFocused();
+  await expect(box).toBeInViewport();
+  await expect(writing.getByText('Your Draft 1 is in the box. Change it, then press Check improved draft.', { exact: true })).toBeVisible();
+  await expect(writing.getByText('The button is called “Check and save Draft 2”.', { exact: true })).toBeVisible();
+  await expect(model.getByRole('button', { name: 'Improve it', exact: true })).toHaveCount(0);
+  await writing.getByRole('button', { name: 'Check and save Draft 2', exact: true }).click();
+  await expect(writing.getByRole('alert')).toContainText('Your second draft is the same as your first.');
+  expect(calls).toHaveLength(1);
+
+  await box.fill(SECOND);
+  await writing.getByRole('button', { name: 'Check and save Draft 2', exact: true }).click();
+  await expect.poll(() => calls.length).toBe(2);
+  expect(calls[1].revisedFrom).toBe('first-saved');
+  const bands = writing.getByTestId('band-changes');
+  await expect(bands.getByText('Went up: Organisation: 2 → 3', { exact: true })).toBeVisible();
+  await expect(bands.getByText('Went down: Language: 5 → 4', { exact: true })).toBeVisible();
+  await expect(bands.getByText(/Stayed the same: Content: 3 → 3/)).toBeVisible();
+  await expect(bands.locator('p').filter({ hasText: /^Went up:/ })).not.toContainText('Language: 5 → 4');
+  const done = writing.getByTestId('revision-complete');
+  await expect(done).toHaveText('Done ✓ Both drafts are saved — see them in My work');
+  await expect(done.getByRole('link', { name: 'My work' })).toHaveAttribute('href', '/portfolio');
+  await expect(writing.locator('textarea')).toHaveCount(0);
+  await expect(writing.getByRole('button', { name: /Check and save Draft/ })).toHaveCount(0);
+  await expect(model.getByRole('button', { name: 'Improve it', exact: true })).toHaveCount(0);
+  await writing.getByRole('tab', { name: 'Draft 1' }).click();
+  await expect(model.getByRole('button', { name: 'Improve it', exact: true })).toHaveCount(0);
+});
+
+test('Improve it never silently replaces text typed after Draft 1', async ({ page }) => {
+  const { writing, box } = await openFirstDraft(page);
+  const newer = `${FIRST} An extra paragraph I want to keep.`;
+  await box.fill(newer);
+  page.once('dialog', (dialog) => dialog.dismiss());
+  await writing.getByRole('region', { name: 'Model answer' }).getByRole('button', { name: 'Improve it' }).click();
+  await expect(box).toHaveValue(newer);
+  await expect(writing.getByText('Your text is still in the box. Change it, then press Check and save Draft 2.', { exact: true })).toBeVisible();
+  await expect(writing.getByRole('button', { name: 'Check and save Draft 2' })).toBeEnabled();
+});
+
+test('confirming replacement explicitly restores Draft 1', async ({ page }) => {
+  const { writing, box } = await openFirstDraft(page);
+  await box.fill(`${FIRST} An unfinished new paragraph.`);
+  page.once('dialog', (dialog) => dialog.accept());
+  await writing.getByRole('region', { name: 'Model answer' }).getByRole('button', { name: 'Improve it' }).click();
+  await expect(box).toHaveValue(FIRST);
+  await expect(writing.getByText('Your Draft 1 is in the box. Change it, then press Check improved draft.', { exact: true })).toBeVisible();
+});
+
+test('a failed save stays on Draft 1 and does not show the saved completion message', async ({ page }) => {
+  await page.route('**/api/writing/correct', async (route) => {
+    const { text } = route.request().postDataJSON();
+    await route.fulfill({ json: { ...response(text, 1), saved: false, savingFailed: true, submissionId: null } });
+  });
+  await page.goto('/labs?week=1#writing');
+  const writing = page.locator('#writing');
+  const box = writing.locator('textarea');
+  await box.fill(FIRST);
+  await writing.getByRole('button', { name: 'Check and save Draft 1' }).click();
+  await expect(writing.getByRole('alert')).toContainText('we could not save this to your account');
+  await expect(box).toHaveValue(FIRST);
+  await expect(writing.getByRole('button', { name: 'Check and save Draft 1' })).toBeEnabled();
+  await expect(writing.getByTestId('revision-complete')).toHaveCount(0);
+  await expect(writing.getByText('This counts for Week 1.', { exact: true })).toHaveCount(0);
+  await expect(writing.getByRole('region', { name: 'Model answer' }).getByRole('button', { name: 'Improve it' })).toHaveCount(0);
+});
+
+test('an offline draft is restored on reload without a hydration error', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
+  await page.addInitScript((text) => {
+    localStorage.setItem('fluency:writing-draft:week:1', JSON.stringify({ text, planNotes: [], updatedAt: new Date().toISOString() }));
+  }, FIRST);
+  await page.goto('/labs?week=1#writing');
+  const writing = page.locator('#writing');
+  await expect(writing.locator('textarea')).toHaveValue(FIRST);
+  await expect(writing.getByRole('button', { name: 'Check and save Draft 1' })).toBeEnabled();
+  expect(errors.filter((message) => /hydrat/i.test(message))).toEqual([]);
+});
+
+test('an explicit empty result hides incidental capital changes and B2 text', async ({ page }) => {
+  await page.route('**/api/writing/correct', async (route) => {
+    const { text } = route.request().postDataJSON();
+    await route.fulfill({ json: { ...response(text, 1), corrected: text.toUpperCase(), b2Text: text.toUpperCase() } });
+  });
+  await page.goto('/labs?week=1#writing');
+  const writing = page.locator('#writing');
+  await writing.locator('textarea').fill(FIRST);
+  await writing.getByRole('button', { name: 'Check and save Draft 1' }).click();
+  const feedback = writing.getByTestId('writing-feedback');
+  await expect(feedback.getByText('No corrections needed — your text is already above B2.', { exact: true })).toBeVisible();
+  await expect(feedback.getByRole('region', { name: 'Corrected' })).toHaveCount(0);
+  await expect(feedback.getByRole('region', { name: 'Your text at B2' })).toHaveCount(0);
+  await expect(feedback.getByText('Highlighted words are the changes.')).toHaveCount(0);
+});
+
+test('a successful check clears the local backup and cancels the pending autosave', async ({ page }) => {
+  await openFirstDraft(page);
+  const storedDraft = () => page.evaluate(() => localStorage.getItem('fluency:writing-draft:week:1'));
+  expect(await storedDraft()).toBeNull();
+  // The draft debounce is 1.2s. It must not write the submitted draft again.
+  await page.waitForTimeout(1500);
+  expect(await storedDraft()).toBeNull();
+});

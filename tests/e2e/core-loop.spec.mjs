@@ -277,7 +277,7 @@ test.describe('B1 -> B2 Core Learning Loop', () => {
     await expect(draftArea).toBeVisible();
     await draftArea.fill('Moving to Edinburgh was turning point in my career.');
 
-    await page.getByRole('button', { name: /Evaluate writing/i }).click();
+    await page.getByRole('button', { name: /Check and save Draft 1/i }).click();
     await expect(page.getByText('4 / 5').first()).toBeVisible({ timeout: 20_000 });
 
     await page.goto('/review');

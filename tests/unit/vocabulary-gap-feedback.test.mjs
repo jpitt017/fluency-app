@@ -158,11 +158,17 @@ test('the R items keep their patterns and task-4 sentence lines', () => {
 
 test('spelling slips are with help; real meaning changes are not', () => {
   const week = bank.weeks[2];
-  for (const answer of ['have a lot in comon', 'have a lot in comman', 'have a lot in commomn', 'have a lot common', 'have a lot incommon']) {
+  for (const [answer, feedback] of [
+    ['have a lot in comon', 'Check the spelling: common.'],
+    ['have a lot in comman', 'Check the spelling: common.'],
+    ['have a lot in commomn', 'Check the spelling: common.'],
+    ['have a lot common', 'Check the missing word: in.'],
+    ['have a lot incommon', 'Check the spaces: have a lot in common.'],
+  ]) {
     const marked = markVocabularyAnswer(week, 'V3-R1', answer);
     assert.equal(marked.correct, true, answer);
     assert.equal(marked.spelling, true, answer);
-    assert.equal(marked.feedback, 'Nearly — check the spelling: have a lot in common.', answer);
+    assert.equal(marked.feedback, feedback, answer);
   }
   for (const answer of ['have nothing in common', 'have a lot to do', 'completely different']) {
     const marked = markVocabularyAnswer(week, 'V3-R1', answer);

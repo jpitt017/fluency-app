@@ -60,7 +60,7 @@ const INSTRUCTIONS: Record<LearnerGrammarStep['title'], string> = {
   'See it': 'Read the short text, then answer what each form means.',
   Practise: 'Choose the right form, then complete each sentence.',
   'Fix it': 'Find the mistake, then write the sentence again correctly.',
-  'Use it': 'Write 2–3 sentences about your own life. The app will check them.',
+  'Use it': 'Write 2–3 sentences for each task. The app will check them.',
   Remember: 'Try one more point from this week, then an item from an earlier week.',
 };
 

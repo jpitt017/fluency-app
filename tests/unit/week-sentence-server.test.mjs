@@ -13,6 +13,8 @@ import * as rewriteRequirements from '../../lib/curriculum/rewrite-requirements.
 import * as fixFeedback from '../../lib/curriculum/fix-feedback.mjs';
 import * as contractions from '../../lib/b1b2/contractions.mjs';
 import * as vocabularyTarget from '../../lib/curriculum/vocabulary-target-check.mjs';
+import * as grammarPriority from '../../lib/curriculum/grammar-use-it-priority.mjs';
+import * as levelGuard from '../../lib/b1b2/level-guard.mjs';
 
 const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
 const details = JSON.parse(read('supabase-b1-b2/content/curriculum/weeks-01-04-details.json'));
@@ -48,7 +50,7 @@ function supportFor(week, id) {
 }
 
 /** In-memory analogue of the service-only claim/finish/release SQL RPCs. */
-function setup({ result = null, hasKey = true, failure = false, signedIn = true, currentWeek = 1, denyUsage = false, claimFails = false, finishFails = false, model } = {}) {
+function setup({ result = null, hasKey = true, failure = false, signedIn = true, currentWeek = 1, denyUsage = false, claimFails = false, finishFails = false, historyFails = false, model } = {}) {
   const tables = { week_grammar_attempts: [], week_vocabulary_attempts: [], error_review_cards: [] };
   const rows = new Map();
   const calls = { guard: [], model: [], rpc: [], log: [], providerFailure: [] };
@@ -90,13 +92,23 @@ function setup({ result = null, hasKey = true, failure = false, signedIn = true,
     },
     from(table) {
       const filters = {};
+      const ordering = [];
       const chain = {
         select() { return chain; },
         eq(field, value) { filters[field] = value; return chain; },
-        async order() {
+        order(field) { ordering.push(field); return chain; },
+        then(resolve, reject) {
+          if (historyFails) return Promise.resolve({ data: null, error: { message: 'private history failure' } }).then(resolve, reject);
           const rows = (tables[table] ?? []).filter((row) =>
             Object.entries(filters).every(([field, value]) => row[field] === value));
-          return { data: rows, error: null };
+          rows.sort((a, b) => {
+            for (const field of ordering) {
+              const comparison = String(a[field] ?? '').localeCompare(String(b[field] ?? ''));
+              if (comparison) return comparison;
+            }
+            return 0;
+          });
+          return Promise.resolve({ data: rows, error: null }).then(resolve, reject);
         },
         async insert(row) {
           if (!tables[table]) throw new Error(`Unexpected table ${table}`);
@@ -126,7 +138,8 @@ function setup({ result = null, hasKey = true, failure = false, signedIn = true,
     '@/lib/curriculum/stored-current-week': { readStoredCurrentWeek: async () => currentWeek },
     '@/lib/b1b2/ai-guard': { enforceAiUsage: async (_client, endpoint, units) => {
       calls.guard.push({ endpoint, units });
-      return denyUsage ? { allowed: false, headers: {}, response: { status: 429, body: { error: 'Please wait.' } } } : { allowed: true, headers: { 'X-AI-Units-Charged': '1' } };
+      const refusal = typeof denyUsage === 'function' ? denyUsage(calls.guard.length) : denyUsage;
+      return refusal ? { allowed: false, headers: {}, response: { status: 429, body: { error: typeof refusal === 'string' ? refusal : 'Please wait.' } } } : { allowed: true, headers: { 'X-AI-Units-Charged': '1' } };
     } },
     '@/lib/b1b2/observability': { logAiRequest: async (_client, entry) => { calls.log.push(entry); } },
     '@/lib/b1b2/provider-failure-response': { providerFailureResponse: async (options) => {
@@ -135,6 +148,7 @@ function setup({ result = null, hasKey = true, failure = false, signedIn = true,
     } },
     '@/lib/b1b2/week-sentence-feedback': { SENTENCE_MODEL_ID: 'fake', sentenceFeedback: (...args) => checkModel('vocabulary-or-rewrite', ...args) },
     '@/lib/b1b2/grammar-use-it-feedback': { grammarUseItFeedback: (...args) => checkModel('grammar-use-it', ...args) },
+    '@/lib/curriculum/grammar-use-it-priority.mjs': grammarPriority,
     '@/lib/curriculum/week-sentence-copy.mjs': copyChecks,
     '@/lib/curriculum/week-sentence-support': {
       sentenceSupport: supportFor,
@@ -255,6 +269,103 @@ test('both versions are saved; the rewrite compares the first and a third check 
   assert.equal(fixture.tables.week_grammar_attempts.length, 2);
 });
 
+test('W4 Use it prioritises the passive and a real-schema second check succeeds after Nearly', async () => {
+  const first = 'People built the statue 1920. They cook bread there.';
+  const second = 'The statue was built in 1920. Bread is cooked there.';
+  const responses = [
+    { onTarget: true, target: 'Add in 1920.', otherPoints: ['Check your spelling.'], corrected: second },
+    // Missing optional prose was a real failure mode. The actual model schema
+    // must accept a sound verdict and correction without fabricating a limit.
+    { onTarget: true, target: null, otherPoints: null, corrected: second, improved: null, stillToFix: null },
+  ];
+  const promptGuard = load('lib/b1b2/prompt-guard.ts', {});
+  const actualModel = load('lib/b1b2/grammar-use-it-feedback.ts', {
+    'groq-sdk': { __esModule: true, default: class FakeGroq {} },
+    zod: { z },
+    '@/lib/b1b2/groq-json': { createGroqJsonCompletion: async () => ({ parsed: responses.shift(), promptTokens: 2, completionTokens: 3 }) },
+    '@/lib/b1b2/prompt-guard': promptGuard,
+    '@/lib/b1b2/level-guard.mjs': levelGuard,
+  });
+  const fixture = setup({ currentWeek: 4, model: async (_kind, context, answer, previous) => actualModel.grammarUseItFeedback(context, answer, previous, 'fake') });
+  const firstResult = await fixture.post('W4-U1', first, 1, 4);
+  assert.equal(firstResult.status, 200);
+  assert.equal(firstResult.body.onTarget, false);
+  assert.equal(firstResult.body.first.feedback.verdict, 'nearly');
+  assert.match(firstResult.body.first.feedback.target, /^Use the passive: The statue was built/);
+  assert.match(firstResult.body.first.feedback.otherPoints.join(' '), /in 1920/i);
+  const secondResult = await fixture.post('W4-U1', second, 2, 4);
+  assert.equal(secondResult.status, 200);
+  assert.equal(secondResult.body.onTarget, true);
+  assert.equal(secondResult.body.first.answer, first);
+  assert.equal(secondResult.body.second.answer, second);
+  assert.equal(secondResult.body.second.feedback.stillToFix, 'There is nothing else to fix.');
+  assert.equal(fixture.rows.get('learner:4:W4-U1').draft, null);
+  assert.equal(fixture.calls.model[1].previous, first);
+  const third = await fixture.post('W4-U1', second, 2, 4);
+  assert.equal(third.status, 409);
+  assert.match(third.body.error, /checked this item twice/i);
+});
+
+test('a positive Use it verdict is not overturned by a stylistic model alternative', async () => {
+  const answer = 'My town is quieter than other towns. I love live music here.';
+  const proposed = 'My town is quieter than the other towns. I love live music here.';
+  const fixture = setup({ currentWeek: 4, model: async () => ({
+    onTarget: true,
+    feedback: { target: 'Use the other towns to compare.', otherPoints: [], corrected: proposed },
+    promptTokens: 1, completionTokens: 1,
+  }) });
+  const response = await fixture.post('W4-U2', answer, 1, 4);
+  assert.equal(response.status, 200);
+  assert.equal(response.body.onTarget, true);
+  assert.equal(response.body.first.feedback.corrected, answer);
+  assert.equal(response.body.first.feedback.verdict, 'correct');
+  assert.equal(fixture.tables.error_review_cards.length, 0);
+});
+
+test('a daily AI limit on the second version leaves the draft and check available', async () => {
+  const daily = "You've done a lot of practice today! You can use the AI again tomorrow.";
+  const first = 'People built the statue 1920. They cook bread there.';
+  const second = 'The statue was built in 1920. Bread is cooked there.';
+  const fixture = setup({ currentWeek: 4, denyUsage: (calls) => calls === 2 ? daily : false,
+    model: async (_kind, _context, answer) => ({
+      onTarget: answer === second,
+      feedback: { target: 'Use in 1920.', otherPoints: [], corrected: second },
+      promptTokens: 1, completionTokens: 1,
+    }) });
+  const firstResult = await fixture.post('W4-U1', first, 1, 4);
+  assert.equal(firstResult.body.onTarget, false);
+  const blocked = await fixture.post('W4-U1', second, 2, 4);
+  assert.equal(blocked.status, 429);
+  assert.equal(blocked.body.error, daily);
+  const saved = fixture.rows.get('learner:4:W4-U1');
+  assert.equal(saved.draft, second);
+  assert.equal(saved.second, null);
+  assert.equal(saved.token, null);
+  const retry = await fixture.post('W4-U1', second, 2, 4);
+  assert.equal(retry.status, 200);
+  assert.equal(retry.body.second.answer, second);
+});
+
+test('Use it puts the neighbourhood meaning point first and explains every visible change', async () => {
+  const answer = 'My neighbour is much quieter than other. I love live here.';
+  const proposed = 'My neighbourhood is much quieter than the other. I really love living here.';
+  const fixture = setup({ currentWeek: 4, result: {
+    onTarget: true,
+    feedback: { target: 'Use the comparative.', otherPoints: ['Check the sentence.'], corrected: proposed },
+    promptTokens: 1, completionTokens: 1,
+  } });
+  const response = await fixture.post('W4-U2', answer, 1, 4);
+  assert.equal(response.status, 200);
+  assert.equal(response.body.onTarget, false);
+  const output = response.body.first.feedback;
+  assert.equal(output.mainPointKind, 'meaning');
+  assert.match(output.target, /neighbour is a person \(vecino\).*neighbourhood \(barrio\)/i);
+  assert.match(output.otherPoints[0], /than the other/i);
+  assert.match(output.otherPoints[1], /love.*living/i);
+  assert.equal(output.corrected, 'My neighbourhood is much quieter than the other. I love living here.');
+  assert.doesNotMatch(output.corrected, /really/);
+});
+
 test('simultaneous tabs share the per-item claim; different items have separate limits', async () => {
   let release, started;
   const entered = new Promise((resolve) => { started = resolve; });
@@ -281,7 +392,7 @@ test('every copied teaching example and weekly model gives the exact message wit
         const response = await fixture.post(item.id, example, 1, week.week);
         assert.equal(response.status, 200, item.id);
         assert.equal(response.body.copiedExample, true, item.id);
-        assert.equal(response.body.message, 'Try to write about your own life.', item.id);
+        assert.equal(response.body.message, 'Try to use your own ideas for this task.', item.id);
       }
     }
   }
@@ -300,7 +411,7 @@ test('every copied teaching example and weekly model gives the exact message wit
   ]) {
     const response = await fixture.post(id, `${example} I enjoy my day.`, 1);
     assert.equal(response.body.copiedExample, true, id);
-    assert.equal(response.body.message, 'Try to write about your own life.', id);
+    assert.equal(response.body.message, id.startsWith('W') ? 'Try to use your own ideas for this task.' : 'Try to write about your own life.', id);
   }
   assert.deepEqual(fixture.counts(), { guardCalls: 0, modelCalls: 0 });
   assert.equal(fixture.calls.rpc.length, 0);
@@ -319,7 +430,7 @@ test('the revised Week 3 model and V4-S2 example are copy-protected before any c
     const response = await fixture.post(id, answer, 1, week);
     assert.equal(response.status, 200, id);
     assert.equal(response.body.copiedExample, true, id);
-    assert.equal(response.body.message, 'Try to write about your own life.', id);
+    assert.equal(response.body.message, id.startsWith('W') ? 'Try to use your own ideas for this task.' : 'Try to write about your own life.', id);
   }
   assert.deepEqual(fixture.counts(), { guardCalls: 0, modelCalls: 0 });
   assert.equal(fixture.calls.rpc.length, 0);
@@ -464,23 +575,108 @@ test('a first wrong Rewrite is retry-only and leaves no answer in Review', async
   assert.equal(fixture.tables.error_review_cards.length, 1);
 });
 
-test('a one-word omission is Nearly on try two, with the full sentence and no praise', async () => {
+test('a one-word content omission names the missing word on both tries', async () => {
   const fixture = setup({ currentWeek: 3 });
   const answer = "you mustn't smoke";
   const first = await fixture.post('W3-R2', answer, 1, 3);
   assert.equal(first.body.retry, true);
-  assert.equal(first.body.missingWord, undefined);
+  assert.equal(first.body.verdict, 'nearly');
+  assert.match(first.body.good, /add the rest of the sentence: here/);
+  assert.equal(first.body.corrected, '');
   assert.deepEqual(fixture.counts(), { guardCalls: 0, modelCalls: 0 });
 
   const second = await fixture.post('W3-R2', answer, 1, 3);
   assert.equal(second.status, 200);
   assert.equal(second.body.verdict, 'nearly');
-  assert.equal(second.body.missingWord, 'here');
+  assert.match(second.body.good, /add the rest of the sentence: here/);
   assert.equal(second.body.corrected, "You mustn't smoke here.");
   assert.equal(second.body.reason, `"Not allowed" means it is forbidden, so we use mustn't + the base form: You mustn't smoke here.`);
-  assert.equal(second.body.good, '');
   assert.equal(second.body.tip, '');
   assert.doesNotMatch(JSON.stringify(second.body), /Good job|Good English/i);
+});
+
+test('W4 Rewrite names only missing content first, then counts a correct second try with help', async () => {
+  const fixture = setup({ currentWeek: 4, hasKey: false });
+  const first = await fixture.post('W4-R3', 'My wallet was stolen', 1, 4);
+  assert.equal(first.status, 200);
+  assert.equal(first.body.verdict, 'nearly');
+  assert.equal(first.body.retry, true);
+  assert.equal(first.body.good, 'Your passive is right: was stolen ✓. Now add the rest of the sentence: on the train.');
+  assert.equal(first.body.corrected, '');
+  assert.equal(first.body.reason, null);
+  assert.equal(first.body.addedToReview, false);
+  assert.doesNotMatch(JSON.stringify(first.body), /My wallet was stolen on the train/i);
+  const second = await fixture.post('W4-R3', 'My wallet was stolen on the train', 1, 4);
+  assert.equal(second.body.onTarget, true);
+  assert.equal(second.body.withHelp, true);
+  assert.equal(second.body.tries, 2);
+  const replay = await fixture.post('W4-R3', 'My wallet is gone.', 1, 4);
+  assert.equal(replay.body.answer, 'My wallet was stolen on the train');
+  assert.equal(replay.body.withHelp, true);
+  assert.equal(fixture.tables.week_grammar_attempts.length, 2);
+});
+
+test('an active sentence on a passive Rewrite is Not quite with a hint, not praised', async () => {
+  const fixture = setup({ currentWeek: 4, hasKey: false });
+  const first = await fixture.post('W4-R3', 'Someone has stolen my wallet', 1, 4);
+  assert.equal(first.status, 200);
+  assert.equal(first.body.verdict, 'retry');
+  assert.match(first.body.hint, /not passive/i);
+  assert.equal(first.body.corrected, '');
+  assert.equal(first.body.reason, null);
+  assert.doesNotMatch(first.body.good, /right|correct/i);
+});
+
+test('Rewrite history read failure cannot create a fresh try', async () => {
+  const fixture = setup({ currentWeek: 4, historyFails: true });
+  const response = await fixture.post('W4-R3', 'My wallet was stolen on the train', 1, 4);
+  assert.equal(response.status, 503);
+  assert.match(response.body.error, /saved answer/i);
+  assert.equal(fixture.tables.week_grammar_attempts.length, 0);
+  assert.deepEqual(fixture.counts(), { guardCalls: 0, modelCalls: 0 });
+});
+
+test('a first correct Rewrite is final even if a later tab sends a new answer', async () => {
+  const fixture = setup({ currentWeek: 4, hasKey: false });
+  const first = await fixture.post('W4-R3', 'My wallet was stolen on the train', 1, 4);
+  assert.equal(first.body.onTarget, true);
+  const replay = await fixture.post('W4-R3', 'Someone has stolen my wallet', 1, 4);
+  assert.equal(replay.body.onTarget, true);
+  assert.equal(replay.body.tries, 1);
+  assert.equal(replay.body.answer, first.body.answer);
+  assert.equal(fixture.tables.week_grammar_attempts.length, 1);
+});
+
+test('Rewrite replay agrees with reload when an old equivalent answer was stored false', async () => {
+  const fixture = setup();
+  const first = 'The film had already started when we arrived.';
+  fixture.tables.week_grammar_attempts.push(
+    { user_id: 'learner', week_number: 1, item_id: 'W1-R2', answer: first, correct: false },
+    { user_id: 'learner', week_number: 1, item_id: 'W1-R2', answer: 'The film started.', correct: false },
+  );
+  const response = await fixture.post('W1-R2', 'A different draft.');
+  assert.equal(response.status, 200);
+  assert.equal(response.body.onTarget, true);
+  assert.equal(response.body.answer, first);
+  assert.equal(response.body.tries, 1);
+  assert.equal(response.body.withHelp, false);
+  assert.equal(fixture.tables.week_grammar_attempts.length, 2, 'historical rows are not rewritten');
+  assert.equal(fixture.calls.model.length, 0);
+});
+
+test('Rewrite replay breaks tied timestamps the same way as reload and Finish', async () => {
+  const fixture = setup({ hasKey: false });
+  const first = 'When we arrived, the film had already started.';
+  const time = '2026-01-01T00:00:00.000Z';
+  fixture.tables.week_grammar_attempts.push(
+    { id: 'b', created_at: time, user_id: 'learner', week_number: 1, item_id: 'W1-R2', answer: 'The film started.', correct: false },
+    { id: 'a', created_at: time, user_id: 'learner', week_number: 1, item_id: 'W1-R2', answer: first, correct: true },
+  );
+  const response = await fixture.post('W1-R2', 'Another answer.');
+  assert.equal(response.body.answer, first);
+  assert.equal(response.body.onTarget, true);
+  assert.equal(response.body.tries, 1);
+  assert.equal(response.body.withHelp, false);
 });
 
 test('wrong Rewrite feedback never shows Good job or another praise line', async () => {
@@ -551,6 +747,36 @@ test('V3-S1 checks onTargetWhen before AI: a missing arrange or routine is Nearl
   assert.equal(version.feedback.corrected, answer, 'no corrected-sentence section is offered');
   assert.equal(version.feedback.note, 'Remember: start each sentence with a capital letter.');
   assert.deepEqual(fixture.counts(), { guardCalls: 0, modelCalls: 0 });
+  assert.equal(fixture.tables.error_review_cards.length, 0);
+});
+
+test('vocabulary Your sentence recognises both passive attempts and keeps proper names in the note', async () => {
+  const answer = 'sagrada famila was build. food is eat';
+  const fixture = setup({ currentWeek: 4 });
+  const response = await fixture.post('V4-S1', answer, 1, 4);
+  assert.equal(response.status, 200);
+  const saved = response.body.first;
+  assert.equal(saved.onTarget, false);
+  assert.match(saved.feedback.good, /Good, you used the passive/);
+  assert.match(saved.feedback.good, /was built, is eaten/);
+  assert.match(saved.feedback.good, /build → built → built/);
+  assert.match(saved.feedback.good, /eat → ate → eaten/);
+  assert.match(saved.feedback.good, /Now add local/);
+  assert.doesNotMatch(saved.feedback.good, /add .*passive|sagrada/i);
+  assert.match(saved.feedback.note, /Sagrada Família/);
+  assert.equal(saved.feedback.corrected, 'sagrada famila was built. food is eaten');
+  assert.deepEqual(fixture.counts(), { guardCalls: 0, modelCalls: 0 });
+  assert.ok(fixture.tables.error_review_cards.every((card) => !/Sagrada Família/i.test(card.explanation ?? '')));
+});
+
+test('a proper-name-only model correction is a note, not a verdict or Review point', async () => {
+  const answer = 'Local food is eaten near sagrada famila.';
+  const fixture = setup({ currentWeek: 4, result: feedback(false, 'Local food is eaten near Sagrada Família.', 'Write Sagrada Família.') });
+  const response = await fixture.post('V4-S1', answer, 1, 4);
+  assert.equal(response.status, 200);
+  assert.equal(response.body.first.onTarget, true);
+  assert.equal(response.body.first.feedback.corrected, answer);
+  assert.match(response.body.first.feedback.note, /Sagrada Família/);
   assert.equal(fixture.tables.error_review_cards.length, 0);
 });
 

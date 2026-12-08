@@ -173,12 +173,26 @@ test('the sentence route accepts an authored answer, saves it, and deletion clea
     expect(typeof body.tip).toBe('string');
     expect(body.addedToReview).toBe(false);
 
-    // The full form of the same answer is also accepted.
+    // A correct first answer is final. A later request (even for an accepted
+    // full form) must replay the saved answer rather than add another attempt.
     const fullForm = await request.post('/api/week/sentence', {
       data: { week: 1, id: 'W1-R1', answer: 'I have been learning English since 2020.' },
     });
     expect(fullForm.status()).toBe(200);
-    expect((await fullForm.json()).onTarget).toBe(true);
+    expect(await fullForm.json()).toMatchObject({
+      onTarget: true, answer: "I've been learning English since 2020.", tries: 1,
+    });
+
+    // A different authored alternative is checked as the first attempt on its
+    // own item, so this assertion does not mistake a replay for a new check.
+    const alternative = await request.post('/api/week/sentence', {
+      data: { week: 1, id: 'W1-R3', answer: 'I saw an accident while I was walking home.' },
+    });
+    expect(alternative.status()).toBe(200);
+    expect(await alternative.json()).toMatchObject({
+      onTarget: true, answer: 'I saw an accident while I was walking home.',
+      checkedWith: 'target-form', tries: 1,
+    });
 
     // A missing introductory comma does not make an otherwise exact grammar
     // repair or rewrite wrong, and neither creates a Review card.
@@ -199,15 +213,20 @@ test('the sentence route accepts an authored answer, saves it, and deletion clea
     if (cards.error) throw cards.error;
     expect(cards.data?.length).toBe(0);
 
-    // Both attempts are stored where "Delete my data" reaches them.
+    // The three first checks are stored where "Delete my data" reaches them;
+    // replaying W1-R1 above did not create a second row or replace its answer.
     const stored = await admin
       .from('week_grammar_attempts')
-      .select('item_id,correct')
+      .select('item_id,answer,correct')
       .eq('user_id', user.id)
-      .eq('item_id', 'W1-R1');
+      .in('item_id', ['W1-R1', 'W1-R2', 'W1-R3']);
     if (stored.error) throw stored.error;
-    expect(stored.data?.length).toBe(2);
-    expect(stored.data?.every((row) => row.correct === true)).toBe(true);
+    expect(stored.data).toHaveLength(3);
+    expect(stored.data).toEqual(expect.arrayContaining([
+      { item_id: 'W1-R1', answer: "I've been learning English since 2020.", correct: true },
+      { item_id: 'W1-R2', answer: 'when we arrived the film had already started', correct: true },
+      { item_id: 'W1-R3', answer: 'I saw an accident while I was walking home.', correct: true },
+    ]));
 
     // An answer that is not one of the authored ones goes to the model. Without
     // GROQ_API_KEY the route returns a safe error rather than marking it wrong;

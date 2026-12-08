@@ -30,7 +30,7 @@ async function openVocabularySentences(page, prompt = vocabularyPrompt) {
 }
 
 /** Copy rejection is a signed-in /api/week/sentence round trip (auth + current week), not leftover rows. */
-async function expectCopiedExampleRejected(page, item, answer) {
+async function expectCopiedExampleRejected(page, item, answer, message = 'Try to write about your own life.') {
   await item.getByRole('textbox').fill(answer);
   await expect(item.getByRole('textbox')).toHaveValue(answer);
   const pending = page.waitForResponse((response) => (
@@ -41,9 +41,9 @@ async function expectCopiedExampleRejected(page, item, answer) {
   expect(response.ok(), `copy check HTTP ${response.status()}`).toBeTruthy();
   expect(await response.json()).toEqual({
     copiedExample: true,
-    message: 'Try to write about your own life.',
+    message,
   });
-  await expect(item.getByRole('status')).toHaveText('Try to write about your own life.');
+  await expect(item.getByRole('status')).toHaveText(message);
 }
 
 test('grammar guidance and staged vocabulary examples work for a signed-out learner', async ({ page }) => {
@@ -87,6 +87,11 @@ test('each of Weeks 2–4 shows its own imaginary learner model', async ({ page 
     await expect(grammar.getByText('An example by an imaginary learner')).toBeVisible();
     await expect(grammar.getByText(models[week - 2], { exact: true })).toBeVisible();
     await expect(grammar.getByText(/Pattern:/).first()).toBeVisible();
+    if (week === 4) {
+      const instruction = 'Describe a famous building or place in your town: when was it built, and what happens there now?';
+      await expect(grammar.locator('#sentence-W4-U1-help')).toContainText(instruction);
+      await expect(grammar.locator('#sentence-W4-U1-help')).not.toContainText('Write about your own life.');
+    }
     if (week === 2) {
       const item = grammar.getByText('What would you do if you had a free year with no work or study?', { exact: true }).locator('..');
       await item.getByRole('button', { name: 'Help me start' }).click();
@@ -123,7 +128,7 @@ test('copied examples do not spend a check; the UI displays one rewrite and both
     const { item } = await openGrammarUseIt(page);
     await item.getByRole('button', { name: 'Show an example' }).click();
     await expect(item.getByText(grammarExample)).toBeVisible();
-    await expectCopiedExampleRejected(page, item, `${grammarExample} I still ride sometimes.`);
+    await expectCopiedExampleRejected(page, item, `${grammarExample} I still ride sometimes.`, 'Try to use your own ideas for this task.');
 
     const { item: vocabItem } = await openVocabularySentences(page);
     await vocabItem.getByRole('button', { name: 'Show an example' }).click();
@@ -155,6 +160,9 @@ test('copied examples do not spend a check; the UI displays one rewrite and both
     await expect(item.getByRole('region', { name: 'Your first version' })).toContainText('Add to after used.');
     await expect(item.getByRole('region', { name: 'Your first version' })).toContainText('I used to play chess. Now I swim.');
     await item.getByRole('button', { name: 'Improve it' }).click();
+    await expect(item.getByText('Write your improved version')).toBeVisible();
+    await expect(item.locator('#sentence-W1-U1-help')).toContainText(grammarPrompt);
+    await expect(item.locator('#sentence-W1-U1-help')).not.toContainText('Write about your own life.');
     await item.getByRole('textbox').fill('I used to play chess. Now I swim every week.');
     await item.getByRole('button', { name: 'Check', exact: true }).click();
     await expect(item.getByRole('region', { name: 'Your second version' })).toContainText('You added to.');

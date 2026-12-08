@@ -5,6 +5,7 @@ import { readPracticeAttempts, type PracticeAttemptTable } from './week-practice
 import { readStoredCurrentWeek } from './stored-current-week';
 import { effectiveGrammarMark } from './week-grammar-saved-mark';
 import { finalTypedVocabularyAttempts } from './vocabulary-marking.mjs';
+import { finalRewriteAttempts } from './rewrite-feedback.mjs';
 import { isGrammarGapFill } from './grammar-marking.mjs';
 import { updateReviewFromWeeklyPractice } from '@/lib/b1b2/week-vocab-review';
 import { practiceErrorCard } from './week-practice-review.mjs';
@@ -174,15 +175,21 @@ export async function finishPractice({
   const grammarGapFills = new Set(
     skill === 'grammar' ? plan.items.filter(isGrammarGapFill).map((item) => item.id) : [],
   );
+  const rewrites = new Set(
+    skill === 'grammar' ? plan.items.filter((item) => item.step === 'Rewrite').map((item) => item.id) : [],
+  );
   for (const [id, history] of byItem) {
-    const attempts = typedRecall.has(id) ? finalTypedVocabularyAttempts(history) : history;
+    const attempts = typedRecall.has(id) ? finalTypedVocabularyAttempts(history)
+      : rewrites.has(id)
+        ? finalRewriteAttempts(history, (attempt: typeof history[number]) => effectiveGrammarMark(week, id, attempt.answer, attempt.correct))
+        : history;
     const row = attempts[attempts.length - 1];
     const correct = skill === 'grammar'
       ? effectiveGrammarMark(week, id, row.answer, row.correct)
       : row.correct;
-    // Typed recall and grammar gap fills wait for a second try before a wrong
-    // answer counts or reaches Review. A correct first answer is final.
-    if ((typedRecall.has(id) || grammarGapFills.has(id)) && !correct && attempts.length < 2) continue;
+    // Typed recall, grammar gap fills and Rewrites wait for a second try
+    // before a wrong answer is final. A correct first answer is final.
+    if ((typedRecall.has(id) || grammarGapFills.has(id) || rewrites.has(id)) && !correct && attempts.length < 2) continue;
     results[id] = correct;
     answers[id] = row.answer;
     const first = attempts[0];

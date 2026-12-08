@@ -40,13 +40,15 @@ function Feedback({ version, rewrite }: { version: SentenceVersion; rewrite: boo
     const verdict = grammar.verdict ?? (version.onTarget ? 'correct' : 'nearly');
     return <div className={`space-y-1 rounded-lg bg-white p-3 text-sm ${verdict === 'correct' ? 'text-emerald-900' : 'text-amber-900'}`}>
       <p className="font-semibold">{verdict === 'correct' ? '✓ Correct' : verdict === 'nearly' ? 'Nearly' : 'Not quite'}</p>
-      <p><strong>This week&apos;s grammar: </strong>{grammar.target}</p>
-      {rewrite ? <>
-        <p><strong>What improved: </strong>{grammar.improved}</p>
-        <p><strong>Still to fix: </strong>{grammar.stillToFix}</p>
-      </> : grammar.otherPoints.length > 0 && <ul className="list-disc pl-5">
+      <p><strong>{grammar.mainPointKind === 'meaning' ? 'Meaning: ' : "This week's grammar: "}</strong>{grammar.target}</p>
+      {grammar.otherPoints.length > 0 && <ul className="list-disc pl-5">
         {grammar.otherPoints.slice(0, 2).map((point, index) => <li key={`${index}:${point}`}>{point}</li>)}
       </ul>}
+      {grammar.also && <p>{grammar.also}</p>}
+      {rewrite && <>
+        <p><strong>What improved: </strong>{grammar.improved}</p>
+        <p><strong>Still to fix: </strong>{grammar.stillToFix}</p>
+      </>}
       {hasCorrection
         ? <Correction answer={version.answer} corrected={corrected} />
         : verdict === 'correct' && <p>✓ Your sentence is correct.</p>}
@@ -150,7 +152,7 @@ export default function PersonalSentenceBox({
         return;
       }
       if (data.copiedExample) {
-        setCopyMessage(data.message || 'Try to write about your own life.');
+        setCopyMessage(data.message || 'Try to use your own ideas for this task.');
         return;
       }
       if (!data.first || typeof data.onTarget !== 'boolean') {
@@ -223,10 +225,10 @@ export default function PersonalSentenceBox({
         maxLength={kind === 'grammar-use-it' ? 600 : 500} disabled={busy}
         aria-describedby={`${inputId}-prompt ${inputId}-help`}
         onChange={(event) => { setAnswer(event.target.value); setCopyMessage(''); }}
-        className="w-full rounded-lg border border-stone-300 bg-white p-2" placeholder="Write about your own life." />
+        className="w-full rounded-lg border border-stone-300 bg-white p-2" placeholder="Write your answer here." />
       <p id={`${inputId}-help`} className="text-sm text-stone-600">
-        Write your sentences and press Check. The app will give you feedback.
-        {kind === 'grammar-use-it' ? ' Write 2–3 sentences about your own life.' : ' Write about your own life.'}
+        Write your sentences and press Check. The app will give you feedback.{' '}
+        {kind === 'grammar-use-it' ? prompt : 'Write about your own life.'}
       </p>
       <button type="button" disabled={!signedIn || busy || !answer.trim()} onClick={check}
         className={ACTION_BUTTON_CLASS}>

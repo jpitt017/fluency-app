@@ -12,8 +12,10 @@ import {
   buildB2Text,
   buildCorrectedText,
   closingNote,
+  filterWritingAdvice,
   selectB2Upgrades,
   selectCorrections,
+  specificWritingNextStep,
   targetKindsFor,
 } from './writing-feedback-quality.mjs';
 import { normalizeAiReviewCard, toBritishEnglish } from './british-english.mjs';
@@ -284,6 +286,12 @@ export const AreaFeedbackSchema = z.object({
 
 export type AreaFeedback = z.infer<typeof AreaFeedbackSchema>;
 
+// A writing area can have no next step when the model did not name a concrete,
+// task-appropriate change. Speaking retains its existing non-empty schema.
+const WritingAreaFeedbackSchema = AreaFeedbackSchema.extend({
+  improvement: z.string().trim().max(260),
+});
+
 export const CorrectionItemSchema = z.object({
   original: z.string().trim().min(1).max(300),
   corrected_sentence: z.string().trim().min(1).max(400),
@@ -316,10 +324,10 @@ export const WritingFeedbackSchema = z.object({
   corrections: z.array(CorrectionItemSchema).max(MAX_CORRECTIONS_PER_TEXT),
   errorPatterns: z.array(z.enum(ERROR_CATEGORIES)).max(8),
   areas: z.object({
-    content: AreaFeedbackSchema,
-    communicative_achievement: AreaFeedbackSchema,
-    organisation: AreaFeedbackSchema,
-    language: AreaFeedbackSchema,
+    content: WritingAreaFeedbackSchema,
+    communicative_achievement: WritingAreaFeedbackSchema,
+    organisation: WritingAreaFeedbackSchema,
+    language: WritingAreaFeedbackSchema,
   }),
   wordCount: z.number().int().min(0),
   contentCappedUnder100: z.boolean(),
@@ -401,7 +409,7 @@ export function buildWritingSystemPrompt(
           ? `- Target linkers (feed into Organisation): ${weekGoals.linkers.join(', ')}`
           : '',
         weekGoals.grammar
-          ? `- Week's target grammar (feed into Language & put mistakes here first in corrections): ${weekGoals.grammar}`
+          ? `- Week's target grammar (feed into Language; prioritise it after meaning-changing mistakes): ${weekGoals.grammar}`
           : '',
         weekGoals.featuredWords?.length
           ? `- Week's featured words (feed into Language): ${weekGoals.featuredWords.join(', ')}`
@@ -441,12 +449,13 @@ ${LEVEL_RULES_PROMPT_BLOCK}
 
 FEEDBACK & CORRECTION RULES:
 ${STRETCH_MARKING_RULE}- Write every "strength", "improvement", "explanation", and "feedback" in plain B1 English (one short sentence each for "strength" and "improvement").
+- A next step must name the exact word, phrase, change or detail to add. Never say only "check the wording" or "add detail". If you cannot name one, return an empty improvement. Match the text type: do not ask for a greeting or sign-off in a personal story or article.
 - Never claim to be official or endorsed by Cambridge, and avoid technical linguistic jargon.
 - Use British English spelling in feedback ("colour", "practise" as a verb, "organised", "centre", "programme").
 - Word count rules (Weeks 1–8): target is 100–120 words. Under 80 words caps "content" at 3. Over 150 words includes the tip "${OVER_WORD_LIMIT_TIP}".
 
 MAIN POINTS ("corrections"):
-- Return AT MOST 3 items. Put them in this order: (1) mistakes that change or block meaning, or break this week's target grammar; (2) sentence structure, e.g. a comma splice ("…with my family, we stayed…" → "…with my family. We stayed…"); (3) vocabulary and collocations, including Spanish false friends; (4) spelling. NEVER list capital letters as a correction.
+- Return AT MOST 3 items. Put mistakes that change meaning or are Spanish false friends first, then this week's target grammar, then sentence structure (e.g. a comma splice), then other vocabulary and spelling. NEVER list capital letters as a correction. A neighbour is a person (vecino); a neighbourhood is an area (barrio). Only change neighbour to neighbourhood when the learner means the area.
 - If the text has no real errors, return "corrections": [].
 - Every item MUST include:
   - "original": the exact words from the learner's text (one clause or sentence, never a single word).
@@ -456,7 +465,7 @@ MAIN POINTS ("corrections"):
   - "severity": "minor" | "moderate" | "major"
 
 MAKE IT B2 ("upgrades"):
-- Return EXACTLY 2 or 3 items when the text has at least two sentences.
+- Return up to 3 genuine improvements; return [] when the learner's text is already above B2 or no useful B2 change fits. Never invent changes just to fill a quota.
 - Use this week's target language first: ${weekTargetLanguage}.
 - Every item MUST include:
   - "original": an exact phrase from the learner's text (after the corrections above are applied, it is still the learner's own wording).
@@ -689,6 +698,8 @@ export function validateWritingFeedback(
     /** This week's target grammar text (used to rank main points and B2 upgrades). */
     targetGrammar?: string;
     targetLinkers?: string[];
+    /** The actual task, so advice cannot impose the wrong text type. */
+    prompt?: string;
   } = {},
 ): WritingFeedback {
   // Week grammar only: vocabulary categories in the week table are not target grammar.
@@ -715,7 +726,6 @@ export function validateWritingFeedback(
     key: WritingAreaKey,
     legacyKey: string,
     defaultStrength: string,
-    defaultImprovement: string,
   ): AreaFeedback {
     const areaObj =
       rawAreas[key] && typeof rawAreas[key] === 'object'
@@ -725,46 +735,19 @@ export function validateWritingFeedback(
     if (key === 'content' && contentCappedUnder100 && score > 3) {
       score = 3;
     }
-    const improvementFallback =
-      key === 'content' && contentCappedUnder100
-        ? isWeeks9Plus
-          ? 'Add more detail so you reach 120–150 words and cover every part.'
-          : 'Add a little more detail so you reach 100–120 words and cover every part.'
-        : defaultImprovement;
+    const improvement = oneB1Sentence(areaObj.improvement, '', { weekNumber: options.weekNumber });
     return {
       score,
       strength: oneB1Sentence(areaObj.strength, defaultStrength, { weekNumber: options.weekNumber }),
-      improvement: oneB1Sentence(areaObj.improvement, improvementFallback, {
-        weekNumber: options.weekNumber,
-      }),
+      improvement: specificWritingNextStep(improvement, { prompt: options.prompt ?? '' }) ? improvement : '',
     };
   }
 
   const areas = {
-    content: parseArea(
-      'content',
-      'task_response',
-      'You answered the main topic clearly.',
-      'Develop every part of the task with a clear detail.',
-    ),
-    communicative_achievement: parseArea(
-      'communicative_achievement',
-      'style',
-      'Your tone fits the reader well.',
-      'Keep a friendly, natural style from start to finish.',
-    ),
-    organisation: parseArea(
-      'organisation',
-      'organisation',
-      'Your ideas follow a sensible order.',
-      'Use clear paragraphs and simple linking words between points.',
-    ),
-    language: parseArea(
-      'language',
-      'grammar_accuracy',
-      'Your meaning is clear to the reader.',
-      'Check verb forms and articles in your longer sentences.',
-    ),
+    content: parseArea('content', 'task_response', 'You answered the main topic clearly.'),
+    communicative_achievement: parseArea('communicative_achievement', 'style', 'Your tone fits the reader well.'),
+    organisation: parseArea('organisation', 'organisation', 'Your ideas follow a sensible order.'),
+    language: parseArea('language', 'grammar_accuracy', 'Your meaning is clear to the reader.'),
   };
 
   // Writing main points pass the quality gate (see writing-feedback-quality.mjs):
@@ -773,6 +756,7 @@ export function validateWritingFeedback(
   const selected = selectCorrections(obj.corrections, {
     learnerText: originalText,
     targetGrammar: options.targetGrammar ?? '',
+    prompt: options.prompt ?? '',
     targetCategories: weekTargetCategories,
   });
   const corrections: CorrectionItem[] = selected.accepted.map((item) => ({
@@ -799,6 +783,7 @@ export function validateWritingFeedback(
             maxSentenceWords: MAX_B1B2_SENTENCE_WORDS,
           }),
         )
+        .map((n) => filterWritingAdvice(n, { prompt: options.prompt ?? '' }))
         .filter(Boolean)
         .slice(0, 7)
     : [];
@@ -813,7 +798,8 @@ export function validateWritingFeedback(
     spellingItems: selected.accepted.filter((item) => item.kind === 'spelling'),
     learnerText: originalText,
   });
-  const b2Upgrades = selectB2Upgrades(obj.upgrades, {
+  // The cache stores validated `b2Upgrades`, whereas a fresh model sends `upgrades`.
+  const b2Upgrades = selectB2Upgrades(obj.upgrades ?? obj.b2Upgrades, {
     correctedText: corrected,
     targetKinds: targetKindsFor(options.targetGrammar ?? '', options.targetLinkers ?? []),
   });
@@ -832,7 +818,7 @@ export function validateWritingFeedback(
     b2Upgrades,
     b2Text,
     closingNote: closing,
-    feedback: rawFeedback || 'Good effort on this task.',
+    feedback: filterWritingAdvice(rawFeedback, { prompt: options.prompt ?? '' }) || 'Good effort on this task.',
     notes,
     corrections,
     errorPatterns,

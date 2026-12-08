@@ -79,7 +79,7 @@ test('a free Labs check is sent without a week, and Draft 2 links back to Draft 
     await page.goto('/labs#writing');
     const body = page.locator('#writing');
     await body.locator('textarea').first().fill(DRAFT_1);
-    await body.getByRole('button', { name: 'Evaluate writing' }).first().click();
+    await body.getByRole('button', { name: 'Check and save Draft 1' }).first().click();
     await expect.poll(() => calls.length).toBe(1);
 
     // No week was named, so the request says Labs and carries no week number.

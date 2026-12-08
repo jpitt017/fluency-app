@@ -100,14 +100,12 @@ export function useWorkDraft({
   signedIn: boolean;
   initialDraft?: ServerDraft;
 }) {
-  const [text, setText] = useState(() => {
-    const restored = pickNewestDraft(initialDraft, readLocalDraft(focus, weekNumber));
-    return restored.text;
-  });
-  const [planNotes, setPlanNotes] = useState<string[]>(() => {
-    const restored = pickNewestDraft(initialDraft, readLocalDraft(focus, weekNumber));
-    return restored.planNotes;
-  });
+  // The server and the first browser render must agree. Read the browser-only
+  // backup after hydration; otherwise its word count can replace the server's
+  // HTML and a completed sequence may hide an unsaved draft.
+  const [text, setText] = useState(() => initialDraft?.text ?? '');
+  const [planNotes, setPlanNotes] = useState<string[]>(() => initialDraft?.planNotes ?? []);
+  const [restored, setRestored] = useState(false);
   // "Saved ✓" must mean the server has it, so a signed-in learner with no saved
   // draft yet starts at 'idle' ("Not saved yet — check your connection") rather
   // than claiming a save that has not happened. A draft the server already
@@ -119,31 +117,60 @@ export function useWorkDraft({
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const latest = useRef({ text, planNotes });
   const dirty = useRef(false);
+  const submitting = useRef(false);
+  const inFlight = useRef(new Set<Promise<void>>());
 
-  const push = useCallback(async (nextText: string, nextNotes: string[]) => {
+  useEffect(() => {
+    const local = readLocalDraft(focus, weekNumber);
+    const chosen = pickNewestDraft(initialDraft, local);
+    // This effect synchronises React with a browser-only external store after
+    // hydration; the server cannot read localStorage during its first render.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setText(chosen.text);
+    setPlanNotes(chosen.planNotes);
+    // A newer local backup has not yet been confirmed by the server.
+    if (local && chosen.planNotes === local.planNotes && signedIn) {
+      setState('idle');
+      setSavedAt(null);
+    }
+    setRestored(true);
+    // This runs once per task mount, before the autosave effect below.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const push = useCallback((nextText: string, nextNotes: string[]): Promise<void> => {
+    if (submitting.current) return Promise.resolve();
     if (!signedIn) {
       setState('signed-out');
-      return;
+      return Promise.resolve();
     }
     setState('saving');
-    try {
-      const response = await fetch('/api/writing/draft', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text: nextText, planNotes: nextNotes, weekNumber, source: focus }),
-      });
-      if (response.ok) {
-        const data = (await response.json().catch(() => null)) as { updatedAt?: string } | null;
-        dirty.current = false;
-        setState('saved');
-        setSavedAt(data?.updatedAt ?? new Date().toISOString());
-        return;
+    const request = (async () => {
+      try {
+        const response = await fetch('/api/writing/draft', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text: nextText, planNotes: nextNotes, weekNumber, source: focus }),
+        });
+        if (response.ok) {
+          const data = (await response.json().catch(() => null)) as { updatedAt?: string } | null;
+          // A slower response for older words cannot mark newer edits as saved.
+          if (latest.current.text === nextText && latest.current.planNotes === nextNotes) {
+            dirty.current = false;
+            setState('saved');
+            setSavedAt(data?.updatedAt ?? new Date().toISOString());
+          }
+          return;
+        }
+        // 401 means the session ended: treat as signed out, and keep the local copy.
+        setState(response.status === 401 ? 'signed-out' : 'offline');
+      } catch {
+        setState('offline');
       }
-      // 401 means the session ended: treat as signed out, and keep the local copy.
-      setState(response.status === 401 ? 'signed-out' : 'offline');
-    } catch {
-      setState('offline');
-    }
+    })();
+    inFlight.current.add(request);
+    void request.finally(() => { inFlight.current.delete(request); });
+    return request;
   }, [focus, signedIn, weekNumber]);
 
   // Keep the retry closure pointing at the newest words without touching a ref
@@ -152,13 +179,16 @@ export function useWorkDraft({
     latest.current = { text, planNotes };
   }, [text, planNotes]);
 
-  // Persist locally on every change; debounce the server write.
+  // Persist locally on every change; debounce the server write. Wait until the
+  // existing backup has been read, so the server's first render cannot erase it.
   useEffect(() => {
+    if (!restored) return;
     const draft = { text, planNotes, updatedAt: new Date().toISOString() };
     writeLocalDraft(focus, weekNumber, draft);
     if (!text.trim() && planNotes.every((note) => !note.trim())) return;
     dirty.current = true;
     if (timer.current) clearTimeout(timer.current);
+    if (submitting.current) return;
     timer.current = setTimeout(() => {
       void push(latest.current.text, latest.current.planNotes);
     }, SAVE_DELAY_MS);
@@ -166,7 +196,7 @@ export function useWorkDraft({
       if (timer.current) clearTimeout(timer.current);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [text, planNotes]);
+  }, [text, planNotes, restored]);
 
   // A reconnect (or a return to the tab) retries a draft that failed to save.
   useEffect(() => {
@@ -181,15 +211,35 @@ export function useWorkDraft({
     };
   }, [push]);
 
+  /** Finish any earlier autosave before the check deletes the working draft. */
+  const beginSubmission = useCallback(async () => {
+    submitting.current = true;
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
+    await Promise.all([...inFlight.current]);
+  }, []);
+
+  /** A failed check keeps the local backup and resumes autosaving. */
+  const endSubmission = useCallback((saved: boolean) => {
+    submitting.current = false;
+    if (!saved && dirty.current) {
+      timer.current = setTimeout(() => {
+        void push(latest.current.text, latest.current.planNotes);
+      }, SAVE_DELAY_MS);
+    }
+  }, [push]);
+
   /** Called once the text became a submitted version on the server. */
   const markSubmitted = useCallback(() => {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
     dirty.current = false;
     clearLocalDraft(focus, weekNumber);
     setState(signedIn ? 'saved' : 'signed-out');
     setSavedAt(new Date().toISOString());
   }, [focus, signedIn, weekNumber]);
 
-  return { text, setText, planNotes, setPlanNotes, state, savedAt, markSubmitted, push };
+  return { text, setText, planNotes, setPlanNotes, state, savedAt, restored, beginSubmission, endSubmission, markSubmitted, push };
 }
 
 export function saveLabel(state: SaveState, savedAt: string | null): string {

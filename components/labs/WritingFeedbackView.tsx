@@ -1,6 +1,6 @@
 'use client';
 
-import { highlightChanges, improvementSteps } from '@/lib/b1b2/writing-revision.mjs';
+import { highlightChanges, improvementSteps, writingFeedbackDisplay } from '@/lib/b1b2/writing-revision.mjs';
 
 /** What the writing check returns for one draft (see /api/writing/correct). */
 export interface WritingCorrectionItem {
@@ -121,8 +121,20 @@ export default function WritingFeedbackView({
   const mainPoints = (data.corrections ?? []).filter((item) => item.error_category !== 'spelling').slice(0, 3);
   const upgrades = data.b2Upgrades ?? [];
   const corrected = data.corrected ?? '';
+  const display = writingFeedbackDisplay({
+    draftText,
+    corrected,
+    corrections: data.corrections,
+    upgrades: data.b2Upgrades,
+    b2Text: data.b2Text ?? '',
+  });
   return (
     <div className="space-y-4" data-testid="writing-feedback">
+      {display.showNoCorrections && (
+        <p className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
+          No corrections needed — your text is already above B2.
+        </p>
+      )}
       {mainPoints.length > 0 && (
         <section aria-label="Main points" className="space-y-2">
           <p className="text-xs font-semibold uppercase tracking-wide text-stone-600">Main points (up to 3)</p>
@@ -148,7 +160,7 @@ export default function WritingFeedbackView({
         </p>
       )}
 
-      {corrected && (
+      {display.showCorrected && (
         <section aria-label="Corrected" className="space-y-1">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold uppercase tracking-wide text-emerald-700">Corrected</span>
@@ -161,7 +173,7 @@ export default function WritingFeedbackView({
           <div className="rounded-lg border border-stone-200 bg-white p-3">
             <ChangedText before={draftText} after={corrected} />
           </div>
-          <p className="text-xs text-stone-500">Highlighted words are the changes.</p>
+          {display.showHighlightCaption && <p className="text-xs text-stone-500">Highlighted words are the changes.</p>}
         </section>
       )}
 
@@ -183,7 +195,7 @@ export default function WritingFeedbackView({
         </section>
       )}
 
-      {data.b2Text && (
+      {display.showB2Text && data.b2Text && (
         <section aria-label="Your text at B2" className="space-y-1">
           <span className="text-xs font-semibold uppercase tracking-wide text-stone-600">Your text at B2</span>
           <p className="whitespace-pre-line rounded-lg border border-stone-200 bg-white p-3 text-stone-800">{data.b2Text}</p>

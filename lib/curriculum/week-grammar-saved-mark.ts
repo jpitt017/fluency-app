@@ -1,7 +1,7 @@
 import 'server-only';
 import details from '../../supabase-b1-b2/content/curriculum/weeks-01-04-details.json';
 import { markLearnerGrammarAnswer } from './learner-grammar-marking.mjs';
-import { matchesGrammarAnswer } from './grammar-marking.mjs';
+import { matchesRewriteAnswer } from './rewrite-feedback.mjs';
 
 /**
  * A saved false mark can predate a deterministic correction to the learner
@@ -17,7 +17,7 @@ export function effectiveGrammarMark(week: number, id: string, answer: unknown, 
   if (item.step === 'Rewrite') {
     if (typeof answer !== 'string' || typeof item.key !== 'string') return stored;
     const accepted = [item.key, ...item.accepted.filter((value): value is string => typeof value === 'string')];
-    return accepted.some((candidate) => matchesGrammarAnswer(candidate, answer, true));
+    return matchesRewriteAnswer(accepted, answer);
   }
   try {
     return markLearnerGrammarAnswer(item, answer);

@@ -129,9 +129,10 @@ for (const testCase of evalSet.cases) {
 test('Pamplona eval: the text in the spec gets campsite, the comma splice, a passive and a relative upgrade', () => {
   const pamplona = evalSet.cases.find((c) => c.id === 'pamplona-week4');
   const out = validate(pamplona.candidate, pamplona.text, 4);
-  assert.equal(out.corrections[0].error_category, 'connector', 'sentence structure (comma splice) comes before vocabulary');
-  assert.equal(out.corrections[1].corrected_sentence, 'outside the city at a campsite.');
-  assert.match(out.corrections[1].explanation, /Careful: Spanish un camping = a campsite\./);
+  assert.equal(out.corrections[0].error_category, 'word_choice', 'the meaning-changing false friend comes first');
+  assert.equal(out.corrections[0].corrected_sentence, 'outside the city at a campsite.');
+  assert.match(out.corrections[0].explanation, /Careful: Spanish un camping = a campsite\./);
+  assert.equal(out.corrections[1].error_category, 'connector');
   assert.equal(
     out.corrected,
     'In the summer I visited Pamplona with my family. We stayed outside the city at a campsite. The city is famous for a festival called San Fermin. Bulls run through the main streets with lots of people watching.',
@@ -167,6 +168,24 @@ test('the right fix is accepted and the Spanish note is named', () => {
   assert.equal(result.ok, true);
   assert.match(result.item.explanation, /Careful: Spanish un camping = a campsite\./);
   assert.equal(result.item.corrected_sentence, 'I stayed at a campsite near the lake.');
+});
+
+test('the Spanish neighbour/neighbourhood meaning fix ranks ahead of grammar', () => {
+  const text = 'My neighbour is much quieter than other. I love live here.';
+  const candidates = [
+    { original: 'than other.', corrected_sentence: 'than the other.', error_category: 'word_order', explanation: 'Use the other when comparing two places.', severity: 'moderate' },
+    { original: 'My neighbour is much quieter', corrected_sentence: 'My neighbourhood is much quieter', error_category: 'word_choice', explanation: 'Use neighbourhood for the area.', severity: 'moderate' },
+    { original: 'I love live here.', corrected_sentence: 'I love living here.', error_category: 'tense', explanation: 'After love, use the ing form.', severity: 'moderate' },
+  ];
+  const result = quality.selectCorrections(candidates, {
+    learnerText: text, targetGrammar: 'comparatives and superlatives',
+    prompt: 'Compare your town with another place you know.',
+  });
+  assert.equal(result.accepted[0].corrected_sentence, 'My neighbourhood is much quieter');
+  assert.match(result.accepted[0].explanation, /neighbour is a person \(vecino\).*neighbourhood \(barrio\)/i);
+  assert.equal(result.accepted[0].tier, 0);
+  assert.ok(quality.FALSE_FRIENDS.some((friend) => friend.id === 'neighbour-neighbourhood'));
+  assert.equal(quality.falseFriendFix('My neighbour is quiet', 'My neighbour was quiet'), null, 'the person word is valid');
 });
 
 test('a correction that adds new meaning is discarded ("the job was difficult")', () => {
@@ -376,4 +395,121 @@ test('the validator returns corrected text, B2 text, a closing note and at most 
   assert.equal(out.b2Upgrades.length, 1, 'the upgrade with invented words is dropped');
   assert.equal(out.b2Upgrades[0].kind, 'relative');
   assert.equal(out.b2Text, 'Hi Alex, I moved to the flat last month. I enjoy living there. We have a kitchen which is big.');
+});
+
+test('all Better edits are covered: neighbourhood first, then than the other and love living', () => {
+  const text = 'My neighbour is much quieter than other. I love live here.';
+  const candidates = [
+    { original: 'than other.', corrected_sentence: 'than the other.', error_category: 'word_order', explanation: 'Use the other to compare two places.' },
+    { original: 'I love live here.', corrected_sentence: 'I love living here.', error_category: 'tense', explanation: 'After love use the ing form.' },
+    { original: 'My neighbour is much quieter', corrected_sentence: 'My neighbourhood is much quieter', error_category: 'word_choice', explanation: 'Use neighbourhood for the area.' },
+  ];
+  const out = feedbackSchema.validateWritingFeedback({ corrections: candidates, upgrades: [] }, text, {
+    targetGrammar: 'comparatives', prompt: 'Compare your town with another place you know.',
+  });
+  assert.equal(out.corrections.length, 3);
+  assert.match(out.corrections[0].explanation, /neighbour is a person \(vecino\).*neighbourhood \(barrio\)/i);
+  assert.match(out.corrections[1].explanation, /than the other/i);
+  assert.match(out.corrections[2].explanation, /love living/i);
+  assert.equal(out.corrected, 'My neighbourhood is much quieter than the other. I love living here.');
+  for (const point of out.corrections) {
+    assert.equal(quality.explainedBetterChanges(point.original, point.corrected_sentence, point.explanation), true,
+      `unexplained Better change: ${JSON.stringify(point)}`);
+  }
+});
+
+test('writing drops a proposed Better with a second unexplained change or extra punctuation', () => {
+  for (const [text, better] of [
+    ['I love live here and go work.', 'I love living here and go the work.'],
+    ['I love live here and work 2020.', 'I love living here and work in 2020.'],
+    ['I love live here.', 'I love Living here.'],
+    ['I love live here.', 'I love living here!'],
+  ]) {
+    const result = quality.checkMainPoint({
+      original: text, corrected_sentence: better, error_category: 'tense',
+      explanation: 'After love, use the ing form.',
+    }, { learnerText: text });
+    assert.equal(result.ok, false, `${text} → ${better} must not add an unexplained change`);
+  }
+});
+
+test('a person neighbour is not changed into an area in writing feedback', () => {
+  const text = 'My neighbour is quieter than the other neighbour. She is friendly.';
+  const result = quality.checkMainPoint({
+    original: 'My neighbour is quieter', corrected_sentence: 'My neighbourhood is quieter',
+    error_category: 'word_choice', explanation: 'Use neighbourhood for the area.',
+  }, { learnerText: text, prompt: 'Compare your town with another place.' });
+  assert.deepEqual(result, { ok: false, reason: 'ambiguous_neighbour' });
+});
+
+test('British forms appear neutrally in the closing note, without changing correct forms', () => {
+  const text = 'I realised we had organised the colour of the room.';
+  const out = validate({ corrections: [], upgrades: [] }, text, 1);
+  assert.equal(out.corrected, text);
+  assert.equal(out.corrections.length, 0);
+  assert.match(out.closingNote, /realised/);
+  assert.match(out.closingNote, /organised/);
+  assert.match(out.closingNote, /colour/);
+  assert.doesNotMatch(out.closingNote, /incorrect|mistake|wrong/i);
+  assert.equal(quality.britishSpellingNote('I realized we organized the color.'),
+    'British spelling: realized → realised, organized → organised, color → colour.');
+  assert.equal(britishEnglish.toBritishEnglish('I realized we organized the color.'), 'I realised we organised the colour.');
+});
+
+test('British conversion does not add an unexplained change in unchanged context', () => {
+  const text = 'I love live here and the color is blue.';
+  const result = quality.checkMainPoint({
+    original: text, corrected_sentence: 'I love living here and the color is blue.',
+    error_category: 'tense', explanation: 'After love, use living.',
+  }, { learnerText: text });
+  assert.equal(result.ok, true);
+  assert.equal(result.item.corrected_sentence, 'I love living here and the color is blue.');
+});
+
+test('personal-story feedback omits vague next steps and a greeting, but keeps an exact change', () => {
+  const text = 'I realised the change helped me. I organised a party and chose the colour blue.';
+  const prompt = 'Write a personal narrative about a change in your life.';
+  const out = feedbackSchema.validateWritingFeedback({
+    feedback: 'Your story is clear. Watch the wording in the last sentence.',
+    notes: ['Add a greeting such as "Hi Sam".', 'Check your grammar.', 'A clear story.'],
+    areas: {
+      content: { score: 5, strength: 'Your story is clear.', improvement: 'Watch the wording in the last sentence.' },
+      communicative_achievement: { score: 5, strength: 'The tone is clear.', improvement: 'Add a greeting such as "Hi Sam".' },
+      organisation: { score: 5, strength: 'The order is clear.', improvement: 'Use "however" before the last sentence.' },
+      language: { score: 5, strength: 'The meaning is clear.', improvement: 'Check your grammar.' },
+    }, corrections: [], upgrades: [],
+  }, text, { weekNumber: 1, prompt });
+  assert.equal(out.areas.content.improvement, '');
+  assert.equal(out.areas.communicative_achievement.improvement, '');
+  assert.equal(out.areas.language.improvement, '');
+  assert.match(out.areas.organisation.improvement, /however/);
+  assert.doesNotMatch(out.feedback, /wording|last sentence/i);
+  assert.doesNotMatch(out.notes.join(' '), /greeting|check your grammar/i);
+  assert.match(out.closingNote, /realised.*organised.*colour/);
+  assert.equal(out.corrections.length, 0);
+  assert.equal(out.b2Upgrades.length, 0);
+  assert.equal(out.corrected, text);
+  assert.equal(quality.specificWritingNextStep('Add a greeting such as "Hi Sam".', { prompt: 'Write an email to Sam.' }), true);
+});
+
+test('next steps name a real change, not just a location or a vague replacement', () => {
+  const prompt = 'Write a personal story about a change in your life.';
+  for (const tip of [
+    'Change the wording to make it clearer.',
+    'Change the words to clearer words.',
+    'Replace the grammar in the last sentence with better grammar.',
+    'Add more details.',
+    "Don't forget to check your grammar; it's important.",
+    'Add a sign-off such as "See you soon".',
+  ]) {
+    assert.equal(quality.specificWritingNextStep(tip, { prompt }), false, tip);
+  }
+  for (const tip of [
+    'Change go to went.',
+    'Use "however" before the last sentence.',
+    'Say what happened after you moved.',
+  ]) {
+    assert.equal(quality.specificWritingNextStep(tip, { prompt }), true, tip);
+  }
+  assert.equal(quality.filterWritingAdvice('Nice story. Change the wording to make it clearer.', { prompt }), 'Nice story.');
 });

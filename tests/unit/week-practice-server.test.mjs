@@ -12,6 +12,7 @@ import * as vocabularyProjection from '../../lib/curriculum/vocabulary-exercise-
 import * as vocabularyLinks from '../../lib/curriculum/vocabulary-review-link.mjs';
 import * as review from '../../lib/curriculum/week-practice-review.mjs';
 import * as answerFeedback from '../../lib/curriculum/answer-feedback.mjs';
+import * as rewriteFeedback from '../../lib/curriculum/rewrite-feedback.mjs';
 import * as vocabularyMarking from '../../lib/curriculum/vocabulary-marking.mjs';
 import * as vocabularyHints from '../../lib/curriculum/vocabulary-hint.mjs';
 import * as participlePractice from '../../lib/curriculum/participle-practice.mjs';
@@ -145,13 +146,14 @@ function setup({ failReview = false, failCard = false, failCompletion = false, f
   }, logs);
   const savedMark = load('lib/curriculum/week-grammar-saved-mark.ts', {
     'server-only': {}, '../../supabase-b1-b2/content/curriculum/weeks-01-04-details.json': details,
-    './grammar-marking.mjs': grammarMarking, './learner-grammar-marking.mjs': learnerGrammarMarking,
+    './rewrite-feedback.mjs': rewriteFeedback, './learner-grammar-marking.mjs': learnerGrammarMarking,
   }, logs);
   const finish = load('lib/curriculum/week-practice-finish.ts', {
     'server-only': {}, './week-practice-plan': plan, './week-practice-attempts': attempts,
     './stored-current-week': { readStoredCurrentWeek: async () => currentWeek },
     './week-grammar-saved-mark': savedMark,
     './vocabulary-marking.mjs': vocabularyMarking,
+    './rewrite-feedback.mjs': rewriteFeedback,
     './grammar-marking.mjs': grammarMarking,
     './week-practice-review.mjs': review, './week-practice.mjs': rules,
     './participle-practice.mjs': participlePractice,
@@ -196,6 +198,7 @@ function setup({ failReview = false, failCard = false, failCompletion = false, f
     './learner-grammar-reasons.mjs': learnerReasons,
     './fixed-answer-feedback': fixedFeedback,
     './week-practice-plan': plan, './week-practice-attempts': attempts, './week-grammar-saved-mark': savedMark,
+    './rewrite-feedback.mjs': rewriteFeedback,
     './grammar-marking.mjs': grammarMarking,
     './week-practice.mjs': rules,
   }, logs);
@@ -461,6 +464,29 @@ test('old false grammar marks are corrected on read without changing stored atte
   assert.equal((await fixture.progress.loadWeekPracticeProgress(1)).grammar.summary.scoreNeedsRefresh, false);
 });
 
+test('Rewrite reload and Finish ignore checks after the first final answer', async () => {
+  for (const scenario of [
+    { attempts: [['When we arrived, the film had already started.', true], ['The film started.', false]], answer: 'When we arrived, the film had already started.', correct: true, tries: 1, helped: false },
+    { attempts: [['The film started.', false], ['When we arrived, the film had already started.', true], ['The film started again.', false]], answer: 'When we arrived, the film had already started.', correct: true, tries: 2, helped: true },
+    { attempts: [['The film had already started when we arrived.', false], ['The film started.', false]], answer: 'The film had already started when we arrived.', correct: true, tries: 1, helped: false },
+    { attempts: [['The film started.', false], ['The film was starting.', false], ['When we arrived, the film had already started.', true]], answer: 'The film was starting.', correct: false, tries: 2, helped: false },
+  ]) {
+    const fixture = setup();
+    fixture.addAttempt('week_grammar_attempts', 'W1-M1', 'No', true);
+    for (const [answer, correct] of scenario.attempts) fixture.addAttempt('week_grammar_attempts', 'W1-R2', answer, correct);
+    const saved = (await fixture.progress.loadWeekPracticeProgress(1)).grammar.answers['W1-R2'];
+    assert.equal(saved.answer, scenario.answer);
+    assert.equal(saved.correct, scenario.correct);
+    assert.equal(saved.tries, scenario.tries);
+    assert.equal(saved.withHelp, scenario.helped);
+    assert.equal(saved.retry, false);
+    const finish = await fixture.finish(request('grammar'));
+    assert.equal(finish.status, 200);
+    assert.equal(finish.body.summary.answered, 1, 'optional Rewrites do not change the fixed-question score');
+    assert.equal(fixture.tables.error_review_cards.length, 0);
+  }
+});
+
 test('a later check marks a saved snapshot as stale even if its counts have not changed', async () => {
   const fixture = setup();
   fixture.addAttempt('week_grammar_attempts', 'W1-M1', 'No', true);
@@ -549,6 +575,32 @@ test('an old take-on spelling mark is reinterpreted consistently on reload and f
   assert.equal(finished.status, 200);
   assert.equal(finished.body.summary.answered, 1);
   assert.equal(finished.body.summary.correct, 1);
+});
+
+test('unfinished and spelling-slip vocabulary feedback restores the same two-try state', async () => {
+  const unfinished = setup({ currentWeek: 4 });
+  unfinished.addAttempt('week_vocabulary_attempts', 'V4-R1', 'try the local fo', false, 'learner', 4);
+  const first = (await unfinished.progress.loadWeekPracticeProgress(4)).vocabulary.answers['V4-R1'];
+  assert.equal(first.retry, true);
+  assert.equal(first.unfinished, true);
+  assert.equal(first.correctAnswer, null);
+  assert.equal(first.reason, null);
+  unfinished.addAttempt('week_vocabulary_attempts', 'V4-R1', 'try the local food', true, 'learner', 4);
+  const finished = (await unfinished.progress.loadWeekPracticeProgress(4)).vocabulary.answers['V4-R1'];
+  assert.equal(finished.correct, true);
+  assert.equal(finished.withHelp, true);
+  assert.equal(finished.tries, 2);
+
+  for (const [week, id, answer, word] of [[4, 'V4-R1', 'try the local fod', 'food'], [4, 'V4-R1', 'try the local foood', 'food'], [1, 'V1-R1', 'tak up', 'take']]) {
+    const fixture = setup({ currentWeek: 4 });
+    fixture.addAttempt('week_vocabulary_attempts', id, answer, true, 'learner', week);
+    const saved = (await fixture.progress.loadWeekPracticeProgress(week)).vocabulary.answers[id];
+    assert.equal(saved.correct, true, answer);
+    assert.equal(saved.spelling, true, answer);
+    assert.equal(saved.withHelp, true, answer);
+    assert.equal(saved.reason, `Check the spelling: ${word}.`, answer);
+    assert.doesNotMatch(saved.reason, /nearly/i);
+  }
 });
 
 test('legacy extra typed vocabulary attempts cannot contradict the first final mark on reload and Finish', async () => {
