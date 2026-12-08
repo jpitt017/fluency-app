@@ -43,7 +43,7 @@ jobs:
       - name: Check rolling migration compatibility evidence
         if: github.event_name == 'pull_request'
         run: node scripts/check-migration-compatibility.mjs "${{ github.event.pull_request.base.sha }}"
-      - run: node --test tests/unit/migration-compatibility-contract.test.mjs tests/unit/deletion-cors.test.mjs tests/unit/retryable-deletion-rollout.test.mjs tests/unit/search-path-pin-0103.test.mjs tests/unit/anon-privilege-reduction-0104.test.mjs tests/unit/live-drift-0105.test.mjs
+      - run: node --test tests/unit/migration-compatibility-contract.test.mjs tests/unit/deletion-cors.test.mjs tests/unit/retryable-deletion-rollout.test.mjs tests/unit/search-path-pin-0103.test.mjs tests/unit/anon-privilege-reduction-0104.test.mjs tests/unit/live-drift-0105.test.mjs tests/unit/authenticated-revoke-0106.test.mjs
       - run: npm run validate:syllabus
       - run: node --test tests/unit/week-content-status.test.mjs
       # Task 18b: the dashboard shows the current week plus every earlier week
@@ -680,6 +680,11 @@ jobs:
           # the pinned search_path, no PUBLIC EXECUTE; the vocab ladder, badge award
           # through the definer, and the output gate on streak credit behave as owned.
           psql "$db" -v ON_ERROR_STOP=1 -f tests/database/live-drift-0105.sql
+          # 0106: authenticated EXECUTE revoked on the trigger-only / owner-internal
+          # definers; the placement-questions policy narrowed to {authenticated};
+          # the course-audio listing policy is gone; the nine non-definer functions
+          # are pinned to the search_path.
+          psql "$db" -v ON_ERROR_STOP=1 -f tests/database/authenticated-revoke-0106.sql
           # 0100 wrote four functions out in full: prove the live definitions
           # equal the pre-0100 ones plus exactly the marked Part 3 blocks.
           TEST_DATABASE_URL="$db" PART3_DELTA_FILE=/tmp/part3-pre-defs.json node tests/database/part3-function-delta.mjs verify
@@ -696,11 +701,20 @@ jobs:
           # spelling of the week_output_submissions delete, which 0044 rewrites
           # by design, so 0041-after-0044 is not a state that can occur: the real
           # order is 0041 then 0044, which the replay above already exercises.
+          #
+          # 0044 is not re-applied any more either. Re-applied over a database
+          # that already has 0060's week_speaking_* deletes, its step-1 regexp
+          # guards those four deletes — a mutation that never happened in the
+          # real order (0044 ran before 0060) and that a later 0101 re-apply
+          # then silently masked by rewriting the function in full. With 0101
+          # no longer re-applied, the mask is gone: the re-apply left the live
+          # body differing from 0100's definition and the part3 function-delta
+          # proof failed, correctly. The real order is exercised by the full
+          # replay above; the deletion proofs below run against that body.
           echo "re-applying the additive migrations (must be no-ops)"
           psql "$db" -v ON_ERROR_STOP=1 -q -f supabase-b1-b2/migrations/0043_week_input_answers.sql
-          psql "$db" -v ON_ERROR_STOP=1 -q -f supabase-b1-b2/migrations/0044_repair_deletion_function.sql
-          # Test deletion BEFORE reapplying 0059: the older repair must not drop
-          # the new branch and a rerun must not hide such a regression.
+          # Test deletion BEFORE reapplying 0059: the rerun must not drop
+          # the new branch, and this order must not hide such a regression.
           psql "$db" -v ON_ERROR_STOP=1 -f tests/database/week-sentence-practice.sql
           psql "$db" -v ON_ERROR_STOP=1 -f tests/database/delete-learning-data.sql
           psql "$db" -v ON_ERROR_STOP=1 -q -f supabase-b1-b2/migrations/0059_week_sentence_writing_support.sql
@@ -711,22 +725,25 @@ jobs:
           # state that can occur: 0100 writes delete_my_learning_data() out in
           # full, so re-applying it would drop 0101's teacher_feedback delete and
           # its own coverage postcondition would then fail — correctly. The real
-          # order is 0100 then 0101, which the full replay above exercises. What
-          # this block is for (a replay-safe additive migration) is proved by
-          # re-applying 0101 itself.
+          # order is 0100 then 0101, which the full replay above exercises.
+          #
+          # 0101 is not re-applied any more either. 0101 replaces
+          # verify_app_schema() with a definition whose allowlist expects the
+          # "public read course audio" storage policy; 0106 dropped that policy
+          # by design, so a re-applied 0101 fails its own coverage postcondition
+          # even though the real order (0101 then 0106) is fine — that order is
+          # what the full replay above exercises. Same reasoning as 0100.
+          # Its acceptance test still runs here, against the post-0106 database.
           psql "$db" -v ON_ERROR_STOP=1 -f tests/database/speaking-part3-turns-0100.sql
-          # 0101 is additive and replay-safe: re-applying it must be a no-op (the
-          # table, the profile column and the indexes are "if not exists"; the
-          # functions are replaced in full) and its acceptance test still pass.
-          psql "$db" -v ON_ERROR_STOP=1 -q -f supabase-b1-b2/migrations/0101_teacher_feedback.sql
           psql "$db" -v ON_ERROR_STOP=1 -f tests/database/teacher-feedback-0101.sql
           # 0102's functions and grants are re-entrant; the table stays intact.
           psql "$db" -v ON_ERROR_STOP=1 -q -f supabase-b1-b2/migrations/0102_error_monitoring.sql
           psql "$db" -v ON_ERROR_STOP=1 -f tests/database/app-error-monitoring-0102.sql
           # 0103 and 0104 are idempotent (ALTER ... SET, revoke/grant, default ACL).
-          # The re-applied 0059 and 0101 rewrite claim/finish_week_sentence_check
-          # and delete_my_learning_data in full, which resets their search_path,
-          # so re-run 0103 after them and prove the pins and the anon denials again.
+          # The re-applied 0059 rewrites claim/finish_week_sentence_check in
+          # full, which resets their search_path, so re-run 0103 after it and
+          # prove the pins and the anon denials again. (0101 is no longer
+          # re-applied; see above.)
           psql "$db" -v ON_ERROR_STOP=1 -q -f supabase-b1-b2/migrations/0103_security_definer_search_path.sql
           psql "$db" -v ON_ERROR_STOP=1 -q -f supabase-b1-b2/migrations/0104_anon_privilege_reduction.sql
           psql "$db" -v ON_ERROR_STOP=1 -f tests/database/search-path-0103.sql
@@ -738,6 +755,10 @@ jobs:
           psql "$db" -v ON_ERROR_STOP=1 -q -f supabase-b1-b2/migrations/0105_live_drift_reconciliation.sql
           psql "$db" -v ON_ERROR_STOP=1 -f tests/database/live-drift-0105.sql
           psql "$db" -v ON_ERROR_STOP=1 -f tests/database/delete-learning-data.sql
+          # 0106 is idempotent (revoke/drop/create policy/ALTER SET): re-applying it
+          # must change nothing, and its proof must still pass.
+          psql "$db" -v ON_ERROR_STOP=1 -q -f supabase-b1-b2/migrations/0106_authenticated_revoke_and_audio_listing.sql
+          psql "$db" -v ON_ERROR_STOP=1 -f tests/database/authenticated-revoke-0106.sql
 
       - name: Stop local Supabase
         if: always()
