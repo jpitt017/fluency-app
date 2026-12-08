@@ -9,11 +9,16 @@ import {
   highlightModelAnswer,
   starterInsertText,
   wordRangeForWeek,
+  writingSelfCheckCriteria,
   type ModelPhraseHighlight,
 } from '@/lib/curriculum/week-writing-support.mjs';
 import WritingTaskInputs from '@/components/b1b2/WritingTaskInputs';
 import type { WritingCallForArticles, WritingInputEmail } from '@/lib/curriculum/details';
-import type { UsefulLanguageEntry } from '@/lib/curriculum/week-writing-support.mjs';
+import type {
+  UsefulLanguageEntry,
+  WritingFeaturedExamples,
+  WritingPlanParagraph,
+} from '@/lib/curriculum/week-writing-support.mjs';
 import {
   bandChangeGroups,
   draftTabs,
@@ -46,8 +51,10 @@ export interface WritingLabProps {
   unlockedModel?: string | null;
   /** Corrected personal sentences from this exact week's grammar practice. */
   grammarIdeas?: string[];
-  planFrame?: string[];
+  planFrame?: Array<WritingPlanParagraph | string>;
+  requiredPoints?: string[];
   usefulLanguage?: UsefulLanguageEntry[];
+  featuredExamples?: WritingFeaturedExamples;
   linkers?: string[];
   wordRange?: [number, number];
   inputEmail?: WritingInputEmail | null;
@@ -230,7 +237,9 @@ function WritingLabContent({
   unlockedModel = null,
   grammarIdeas = [],
   planFrame = [],
+  requiredPoints = [],
   usefulLanguage = [],
+  featuredExamples = {},
   linkers = [],
   wordRange,
   inputEmail = null,
@@ -276,6 +285,7 @@ function WritingLabContent({
   const [skipMessage, setSkipMessage] = useState<string | null>(null);
   const [skipped, setSkipped] = useState<{ reason: string } | null>(null);
   const [noticing, setNoticing] = useState<string[]>([]);
+  const [selfChecked, setSelfChecked] = useState<string[]>([]);
   const result = drafts[activeDraft]?.result ?? null;
   // A check only closes a step once it has counted. A check that did not count
   // (week not recorded, or save failed) stays on screen, and the next check
@@ -295,6 +305,17 @@ function WritingLabContent({
   const wordStatus = writingTaskStatus(text, 20, isWeeklyTask ? minWords : 60);
 
   const paragraphPrompts = buildParagraphPlanPrompts(planFrame, usefulLanguage, weekNum);
+  const selfCheckCriteria = writingSelfCheckCriteria({
+    requiredPoints,
+    planFrame,
+    linkers,
+    targetGrammar: lessonContext?.targetGrammar ?? [],
+    targetWords: activeKeywords,
+  });
+  const featuredExampleFor = (keyword: string) => {
+    const found = Object.entries(featuredExamples).find(([target]) => target.toLowerCase() === keyword.toLowerCase());
+    return found?.[1] ?? [];
+  };
   const matchingGrammarIdeas = filterTaskMatchingGrammarIdeas(
     grammarIdeas,
     weekNum,
@@ -306,7 +327,7 @@ function WritingLabContent({
   // is still a useful comparison text, so the noticing step is available in
   // Labs as well as every weekly task.
   const modelText = unlockedModelText || (stage === 'revise' ? result?.b2Text || result?.corrected : null);
-  const modelUsesLearnerIdeas = Boolean(modelText && !unlockedModelText);
+  const modelUsesLearnerIdeas = Boolean(modelText && (!weekNum || !unlockedModelText));
   const noticingComplete = noticing.length === 2;
   const modelHighlights = modelText
     ? highlightModelAnswer(modelText, weekNum, linkers)
@@ -359,6 +380,7 @@ function WritingLabContent({
     setError(null);
     setRevisedFrom(firstDraft.result.submissionId || 'revised-draft');
     setActiveDraft(0);
+    setSelfChecked([]);
     setImproving(true);
     window.requestAnimationFrame(() => {
       textareaRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -440,6 +462,7 @@ function WritingLabContent({
         setDrafts([checked]);
         setActiveDraft(0);
         setNoticing([]);
+        setSelfChecked([]);
       } else {
         // Draft 2 (or a retry of it), kept next to the counted Draft 1.
         setDrafts([countedDrafts[0], checked]);
@@ -530,14 +553,20 @@ function WritingLabContent({
             Target words
           </p>
           <div className="flex flex-wrap gap-1.5">
-            {activeKeywords.map((keyword) => (
-              <span
-                key={keyword}
-                className="rounded-full border border-stone-200 bg-stone-100 px-2.5 py-1 text-sm font-medium text-stone-800"
-              >
-                {keyword}
-              </span>
-            ))}
+            {activeKeywords.map((keyword) => {
+              const examples = featuredExampleFor(keyword);
+              return (
+                <span
+                  key={keyword}
+                  className="rounded-lg border border-stone-200 bg-stone-100 px-2.5 py-1 text-sm font-medium text-stone-800"
+                >
+                  <span className="block">{keyword}</span>
+                  {examples.length > 0 && (
+                    <span className="block text-xs font-normal text-stone-500">{examples.join(' · ')}</span>
+                  )}
+                </span>
+              );
+            })}
           </div>
         </div>
       )}
@@ -569,7 +598,7 @@ function WritingLabContent({
 
       {stage !== 'complete' && stage !== 'skipped' && <>
       {/* 3a. Plan step: 4 short note boxes, one per paragraph */}
-      {planFrame.length > 0 && (
+      {paragraphPrompts.length > 0 && (
         <section
           aria-label="Plan your four paragraphs"
           className="space-y-3 rounded-xl border border-amber-200 bg-amber-50/50 p-3.5"
@@ -579,16 +608,24 @@ function WritingLabContent({
             <p className="text-sm text-stone-600">Write a few quick words for each paragraph before you start.</p>
           </div>
           <div className="grid gap-2.5 sm:grid-cols-2">
-            {planFrame.slice(0, 4).map((frame, idx) => (
-              <label key={frame} className="min-w-0 space-y-1 text-sm">
-                <span className="block font-medium text-stone-800">
-                  Paragraph {idx + 1}: {frame}
+            {paragraphPrompts.map((item, idx) => (
+              <label
+                key={item.label}
+                className="min-w-0 space-y-1.5 rounded-lg border border-amber-200 bg-white p-2.5 text-sm"
+              >
+                <span className="block font-semibold text-stone-900">
+                  {item.label} · {item.prompt}
                 </span>
+                {item.language.length > 0 && (
+                  <span className="block text-xs leading-5 text-stone-500">
+                    {item.language.join(' · ')}
+                  </span>
+                )}
                 <input
-                    type="text"
-                    value={planNotes[idx] ?? ''}
-                    disabled={loading}
-                    onChange={(e) =>
+                  type="text"
+                  value={planNotes[idx] ?? ''}
+                  disabled={loading}
+                  onChange={(e) =>
                     setPlanNotes((current) => {
                       const next = [...current];
                       next[idx] = e.target.value;
@@ -597,7 +634,7 @@ function WritingLabContent({
                   }
                   maxLength={160}
                   placeholder="A few words…"
-                  aria-label={`Paragraph ${idx + 1} plan: ${frame}`}
+                  aria-label={`${item.label} plan: ${item.prompt}`}
                   className="min-h-10 w-full rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-sm text-stone-900 placeholder:text-stone-500 focus:border-indigo-500 focus:outline-none"
                 />
               </label>
@@ -620,7 +657,7 @@ function WritingLabContent({
                   className="min-w-0 space-y-1.5 rounded-lg border border-stone-200 bg-stone-50/80 p-2.5"
                 >
                   <p className="text-sm font-medium text-stone-800">
-                    <strong>P{item.paragraph}.</strong> {item.prompt}
+                    <strong>{item.label}.</strong> {item.prompt}
                   </p>
                   {planNotes[idx]?.trim() && (
                     <p className="text-sm text-indigo-900">
@@ -705,6 +742,35 @@ function WritingLabContent({
           className="w-full rounded-xl border border-stone-300 bg-white p-3.5 text-sm text-stone-900 placeholder:text-stone-500 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100"
         />
 
+        {stage === 'revise' && improving && (
+          <section aria-label="Draft 2 self-check" className="space-y-2 rounded-xl border border-indigo-200 bg-indigo-50/60 p-3.5">
+            <div>
+              <h3 className="text-sm font-semibold text-indigo-950">Self-check before Draft 2</h3>
+              <p className="text-xs text-stone-600">Tick what you checked. These reminders never block your submission.</p>
+            </div>
+            {selfCheckCriteria.map((criterion) => {
+              const checked = selfChecked.includes(criterion.id);
+              return (
+                <div key={criterion.id} className="rounded-lg border border-indigo-100 bg-white px-3 py-2">
+                  <label className="flex min-h-8 items-start gap-2 text-sm font-medium text-stone-800">
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      disabled={loading}
+                      onChange={() => setSelfChecked((current) => current.includes(criterion.id)
+                        ? current.filter((item) => item !== criterion.id)
+                        : [...current, criterion.id])}
+                      className="mt-0.5 h-4 w-4 rounded border-stone-300 text-indigo-700"
+                    />
+                    <span>{criterion.label}</span>
+                  </label>
+                  {!checked && <p className="mt-1 text-xs text-amber-800">{criterion.reminder}</p>}
+                </div>
+              );
+            })}
+          </section>
+        )}
+
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-stone-100 pt-3">
           <div className="flex flex-wrap items-center gap-2 text-sm text-stone-600">
             <span className="font-semibold text-stone-800" aria-live="polite">
@@ -779,7 +845,7 @@ function WritingLabContent({
               </p>
             )}
           </div>
-          <p className="whitespace-pre-line rounded-lg border border-emerald-100 bg-white p-3.5 text-sm leading-7 text-stone-900">
+          <p data-testid="model-answer-text" className="whitespace-pre-line rounded-lg border border-emerald-100 bg-white p-3.5 text-sm leading-7 text-stone-900">
             {modelSegments.map((seg, i) =>
               seg.kind === 'plain' ? (
                 <span key={i}>{seg.text}</span>

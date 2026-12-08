@@ -4,6 +4,8 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
 import * as deletionEpoch from '../../lib/b1b2/deletion-epoch.mjs';
+import * as speakingPlan from '../../lib/b1b2/speaking-plan.mjs';
+import * as speakingRoute from '../../lib/curriculum/speaking-route.mjs';
 
 // Exercise the real component handlers with lightweight hooks and media fakes.
 // Permission promises can resolve after a user leaves; no browser or remote
@@ -68,7 +70,11 @@ function fixture(kind, { constructorFails = false } = {}) {
     '@/lib/b1b2/speech': { speakPhrase() {}, playImprovedAnswerTts: async () => {} },
     '@/lib/b1b2/speaking-feedback.mjs': { structureUsed: () => false, cueChecklistFromEvidence: () => [] },
     '@/lib/b1b2/deletion-epoch.mjs': deletionEpoch,
+    // Task 20: the plan card is a rendering-only sibling of the recorder.
+    '@/lib/b1b2/speaking-plan.mjs': speakingPlan,
+    '@/lib/curriculum/speaking-route.mjs': speakingRoute,
     '@/components/b1b2/SpeakingFeedbackDetails': { __esModule: true, default() {} },
+    '@/components/b1b2/SpeakingPlanCard': { __esModule: true, default() {} },
     '@/components/b1b2/ImprovedAnswerCard': { __esModule: true, default() {} },
     './ImprovedAnswerCard': { __esModule: true, default() {} },
     '@/components/labs/LessonLabContext': { LessonLabContext: {} },

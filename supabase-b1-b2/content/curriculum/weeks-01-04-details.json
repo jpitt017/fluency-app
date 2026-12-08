@@ -1060,6 +1060,17 @@
           "get used to",
           "since then"
         ],
+        "featuredExamples": {
+          "face a challenge": [
+            "the biggest challenge I faced was the language"
+          ],
+          "get used to": [
+            "I got used to getting up early"
+          ],
+          "since then": [
+            "Since then, I've made lots of friends."
+          ]
+        },
         "stretchWords": [
           "gradually",
           "look back on"
@@ -1077,10 +1088,40 @@
           "since then or eventually used at least once"
         ],
         "planFrame": [
-          "Before: where you were and what you used to do",
-          "The change and the biggest challenge",
-          "What helped, and how things moved on",
-          "Now: one sentence about today"
+          {
+            "paragraph": "P1",
+            "whatToSay": "Before: say where you lived and what life was like.",
+            "language": [
+              "I used to… / We would… (repeated past actions)",
+              "When I…, I had never… before."
+            ]
+          },
+          {
+            "paragraph": "P2",
+            "whatToSay": "The change: say what happened and what was difficult.",
+            "language": [
+              "When I moved / started…, …",
+              "The biggest challenge I faced was…"
+            ]
+          },
+          {
+            "paragraph": "P3",
+            "whatToSay": "What helped: say who or what helped, and how things moved on.",
+            "language": [
+              "At first,…",
+              "It took me a while to get used to + -ing / noun",
+              "Eventually,…"
+            ]
+          },
+          {
+            "paragraph": "P4",
+            "whatToSay": "Now: one or two sentences about today.",
+            "language": [
+              "Since then, I've…",
+              "I've been …ing for…",
+              "Now…"
+            ]
+          }
         ],
         "usefulLanguage": [
           {
@@ -2082,6 +2123,20 @@
           "career",
           "look forward to"
         ],
+        "featuredExamples": {
+          "goal": [
+            "my goal is to change career"
+          ],
+          "intend to": [
+            "I intend to apply in May"
+          ],
+          "career": [
+            "a career in design"
+          ],
+          "look forward to": [
+            "I'm looking forward to starting the course"
+          ]
+        },
         "stretchWords": [],
         "linkers": [
           "in order to"
@@ -2096,10 +2151,40 @@
           "in order to used once"
         ],
         "planFrame": [
-          "Greeting, who you are and the goal",
-          "What is already arranged",
-          "The next step and the back-up plan",
-          "Your worry, one question for Sam, and a close"
+          {
+            "paragraph": "P1",
+            "whatToSay": "Greeting and your goal: who you are and what you want to do.",
+            "language": [
+              "Dear Sam,",
+              "I'm… and I work in…",
+              "My goal is to… / I intend to…"
+            ]
+          },
+          {
+            "paragraph": "P2",
+            "whatToSay": "What is already arranged: one fixed plan with a day or date.",
+            "language": [
+              "I'm starting / meeting… on + day/date",
+              "I'm going to… in order to…"
+            ]
+          },
+          {
+            "paragraph": "P3",
+            "whatToSay": "Next step and back-up plan.",
+            "language": [
+              "When / As soon as I finish…, I'll…",
+              "If I don't…, I'll…"
+            ]
+          },
+          {
+            "paragraph": "P4",
+            "whatToSay": "Your worry, one question, and a close.",
+            "language": [
+              "I'm looking forward to + -ing, but I'm worried about…",
+              "Should I…?",
+              "Thanks, [name]"
+            ]
+          }
         ],
         "usefulLanguage": [
           {
@@ -3095,6 +3180,20 @@
           "routine",
           "politely"
         ],
+        "featuredExamples": {
+          "get on with": [
+            "we all get on with each other"
+          ],
+          "arrange": [
+            "we can arrange a time to clean"
+          ],
+          "routine": [
+            "everyone has a different routine"
+          ],
+          "politely": [
+            "please ask politely first"
+          ]
+        },
         "stretchWords": [],
         "linkers": [
           "on the other hand",
@@ -3110,10 +3209,40 @@
           "At least one of the week’s linkers"
         ],
         "planFrame": [
-          "Welcome and when they arrive",
-          "Requirements and rules",
-          "What’s optional, and advice",
-          "Friendly close, or a question for them"
+          {
+            "paragraph": "P1",
+            "whatToSay": "Welcome: say hello and when they're arriving.",
+            "language": [
+              "Welcome to the flat!",
+              "We're really pleased you're moving in on…"
+            ]
+          },
+          {
+            "paragraph": "P2",
+            "whatToSay": "Requirements and rules: one thing they must do, one thing they mustn't.",
+            "language": [
+              "We have to…",
+              "You mustn't… because…"
+            ]
+          },
+          {
+            "paragraph": "P3",
+            "whatToSay": "What's optional, and one piece of advice.",
+            "language": [
+              "You don't have to…, but…",
+              "On the other hand,… / Apart from that,…",
+              "You should…"
+            ]
+          },
+          {
+            "paragraph": "P4",
+            "whatToSay": "A friendly close, or a question for them.",
+            "language": [
+              "We all get on with each other…",
+              "What time are you arriving?",
+              "See you on…!"
+            ]
+          }
         ],
         "usefulLanguage": [
           {
@@ -4099,7 +4228,7 @@
           100,
           120
         ],
-        "prompt": "Write a visitor recommendation or trip note about a place you have been to. Separate facts about the place from what you personally did, and organise it with to begin with and all in all.",
+        "prompt": "Write a short article recommending a place you have visited. Give facts about the place (when it was built, what happens there) and say what you did there. Start paragraph 2 with \"To begin with\" and paragraph 4 with \"All in all\". Say who would enjoy the place most. Use at least three of: local, custom, destination, tradition.",
         "grammar": "present and past passive; relative clauses (which, where); comparatives and superlatives",
         "featuredWords": [
           "local",
@@ -4108,6 +4237,24 @@
           "tradition",
           "set off"
         ],
+        "featuredExamples": {
+          "local": [
+            "a local market",
+            "local food"
+          ],
+          "custom": [
+            "a local custom"
+          ],
+          "destination": [
+            "a popular destination"
+          ],
+          "tradition": [
+            "an old tradition"
+          ],
+          "set off": [
+            "set off early"
+          ]
+        },
         "stretchWords": [],
         "linkers": [
           "to begin with",
@@ -4122,10 +4269,41 @@
           "to begin with and all in all"
         ],
         "planFrame": [
-          "Where you went and a first opinion",
-          "To begin with: the first place, with a fact",
-          "What else you did and a comparison",
-          "All in all: recommendation and one tip"
+          {
+            "paragraph": "P1",
+            "whatToSay": "Where you went and when, and your first opinion.",
+            "language": [
+              "Last summer I spent… in…",
+              "I'd definitely recommend it."
+            ]
+          },
+          {
+            "paragraph": "P2",
+            "whatToSay": "To begin with: one place you visited — one fact about it + what you did there.",
+            "language": [
+              "To begin with, we visited…",
+              "It was built in… / … is held every…",
+              "…, which… / a place where…"
+            ]
+          },
+          {
+            "paragraph": "P3",
+            "whatToSay": "Another place or activity, with a comparison.",
+            "language": [
+              "Later, we…",
+              "It was quieter / busier than…",
+              "It's one of the most…"
+            ]
+          },
+          {
+            "paragraph": "P4",
+            "whatToSay": "All in all: your recommendation, who would enjoy it most, and one tip.",
+            "language": [
+              "All in all, … is a great destination for…",
+              "It's perfect for people who…",
+              "If you go, set off early…"
+            ]
+          }
         ],
         "usefulLanguage": [
           {

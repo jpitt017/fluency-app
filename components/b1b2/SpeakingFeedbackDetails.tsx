@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { speakPhrase } from '@/lib/b1b2/speech';
 import ImprovedAnswerCard from './ImprovedAnswerCard';
 import { browserDeletionGeneration } from '@/lib/b1b2/deletion-epoch.mjs';
+import { part3InteractionNote } from '@/lib/b1b2/speaking-plan.mjs';
 import type { ShortSpeakingFeedback } from '@/lib/b1b2/speaking-feedback.mjs';
 
 const SPEAKING_AREAS_META = [
@@ -34,7 +35,7 @@ const SPEAKING_AREAS_META = [
 ];
 
 /** One browser recording. Nothing leaves the device until onRecorded is called. */
-export function RecordButton({ label, disabled, onRecorded }: { label: string; disabled?: boolean; onRecorded: (blob: Blob, generation: string) => void }) {
+export function RecordButton({ label, disabled, onRecorded, onRecordingChange }: { label: string; disabled?: boolean; onRecorded: (blob: Blob, generation: string) => void; onRecordingChange?: (recording: boolean) => void }) {
   const [recording, setRecording] = useState(false);
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState('');
@@ -43,16 +44,25 @@ export function RecordButton({ label, disabled, onRecorded }: { label: string; d
   const mounted = useRef(true);
   const startingRef = useRef(false);
   const recorded = useRef(onRecorded);
+  const recordingChanged = useRef(onRecordingChange);
   useEffect(() => {
     recorded.current = onRecorded;
   }, [onRecorded]);
   useEffect(() => {
+    recordingChanged.current = onRecordingChange;
+  }, [onRecordingChange]);
+  useEffect(() => {
     mounted.current = true;
     return () => {
       mounted.current = false;
-      if (recorder.current?.state === 'recording') recorder.current.stop();
+      const activeRecorder = recorder.current;
+      const wasRecording = activeRecorder?.state === 'recording';
+      if (wasRecording && activeRecorder) activeRecorder.stop();
       stream.current?.getTracks().forEach((track) => track.stop());
       stream.current = null;
+      // A button that goes away mid-recording must not leave the parent's
+      // "recording" state (e.g. the sticky plan notes) switched on.
+      if (wasRecording) recordingChanged.current?.(false);
     };
   }, []);
   async function start() {
@@ -89,12 +99,14 @@ export function RecordButton({ label, disabled, onRecorded }: { label: string; d
         if (recorder.current === next) recorder.current = null;
         if (!mounted.current) return;
         setRecording(false);
+        recordingChanged.current?.(false);
         const blob = new Blob(chunks, { type: next.mimeType || 'audio/webm' });
         if (blob.size) recorded.current(blob, deletionEpoch);
         else setError('No recording was made. Please try again.');
       };
       next.start();
       setRecording(true);
+      recordingChanged.current?.(true);
     } catch {
       stream.current?.getTracks().forEach((track) => track.stop());
       stream.current = null;
@@ -222,6 +234,25 @@ export default function SpeakingFeedbackDetails({
       )}
 
       {afterNextStep}
+
+      {/* Task 20 · Part 3: whether the learner asked a follow-up question and
+          answered a disagreement — B1 wording, positive first. */}
+      {feedback.interaction && (
+        <section
+          aria-label="Talking with your partner"
+          className="space-y-1 rounded-xl border border-sky-200 bg-sky-50/70 p-3.5"
+        >
+          <h4 className="font-semibold text-sky-950">Talking with your partner</h4>
+          <p className="text-stone-800">
+            <strong>Follow-up question:</strong>{' '}
+            {part3InteractionNote('followUp', feedback.interaction.followUp)}
+          </p>
+          <p className="text-stone-800">
+            <strong>When you disagreed:</strong>{' '}
+            {part3InteractionNote('disagreement', feedback.interaction.disagreement)}
+          </p>
+        </section>
+      )}
 
       {(feedback.usedHighlights?.length ?? 0) > 0 && (
         <details

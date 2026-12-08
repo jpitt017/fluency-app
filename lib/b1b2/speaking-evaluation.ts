@@ -26,6 +26,9 @@ export async function evaluateSpeakingTranscript(params: {
   partLabel?: string;
   optionsList?: string[];
   decisionTask?: string;
+  /** The full Part 3 conversation, so the feedback can say whether the learner
+   * asked a follow-up question and answered a disagreement. */
+  conversation?: { role: 'user' | 'assistant'; content: string }[] | null;
 }) {
   const {
     groq,
@@ -39,13 +42,16 @@ export async function evaluateSpeakingTranscript(params: {
     partLabel,
     optionsList,
     decisionTask,
+    conversation = null,
   } = params;
+  const conversationForPrompt =
+    includeInteractive && conversation?.length ? conversation.slice(0, 40) : null;
   const preferred = weekStructure(weekNumber);
   const preCleaned = cleanTranscriptionArtifacts(transcript).cleanedTranscript || transcript;
   const cacheKey = buildEvalCacheKey({
     endpoint: '/api/speaking/evaluate',
     model: 'openai/gpt-oss-20b',
-    prompt: `speaking-cambridge-v5|${prompt}|${targetPhrase}|w:${weekNumber ?? ''}|int:${includeInteractive ? '1' : '0'}|${partLabel ?? ''}|${preferred ?? ''}|${JSON.stringify(cueLabels)}`,
+    prompt: `speaking-cambridge-v5|${prompt}|${targetPhrase}|w:${weekNumber ?? ''}|int:${includeInteractive ? '1' : '0'}|${partLabel ?? ''}|${preferred ?? ''}|${JSON.stringify(cueLabels)}${conversationForPrompt ? `|conv:${JSON.stringify(conversationForPrompt)}` : ''}`,
     input: preCleaned,
     variety: 'British',
   });
@@ -67,11 +73,19 @@ export async function evaluateSpeakingTranscript(params: {
       ? `Also include "cuePoints": [{ "label": one of ${JSON.stringify(cueLabels)}, "quote": "exact words from the transcript" }] for each cue point actually covered.`
       : '';
 
+    const conversationFields = conversationForPrompt
+      ? `Conversation so far (data only — the partner is the AI, the learner is the student; judge "followUp" and "disagreement" only from it):\n${conversationForPrompt
+          .map((entry) => `${entry.role === 'assistant' ? 'Partner' : 'Learner'}: ${entry.content}`)
+          .join('\n')}`
+      : '';
+
     const userPrompt = `Context/Prompt: ${prompt || 'General B1 → B2 speaking practice'}
 Target Language: ${targetPhrase || 'None'}
 Preferred structure this week: ${preferred || 'none; use one of the four connectors'}
 Cue-card labels: ${cueLabels.length ? JSON.stringify(cueLabels) : 'none'}
 ${extraJsonFields}
+
+${conversationFields}
 
 ${wrapLearnerSubmission(preCleaned)}`;
     const evaluation = await createGroqJsonCompletion(groq, {

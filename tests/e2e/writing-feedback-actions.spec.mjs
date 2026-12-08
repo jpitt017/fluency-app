@@ -113,6 +113,17 @@ test('model Improve it copies Draft 1, scrolls and focuses; completion has truth
   await expect(writing.getByText('Your Draft 1 is in the box. Change it, then press Check improved draft.', { exact: true })).toBeVisible();
   await expect(writing.getByText('The button is called “Check and save Draft 2”.', { exact: true })).toBeVisible();
   await expect(model.getByRole('button', { name: 'Improve it', exact: true })).toHaveCount(0);
+
+  // Draft 2 has exactly three task-derived self-check ticks. Unticked items
+  // show one-line reminders but never disable submission.
+  const selfCheck = writing.getByRole('region', { name: 'Draft 2 self-check' });
+  await expect(selfCheck.getByRole('checkbox')).toHaveCount(3);
+  await expect(selfCheck.getByText(/^Reminder:/)).toHaveCount(3);
+  await expect(writing.getByRole('button', { name: 'Check and save Draft 2', exact: true })).toBeEnabled();
+  await selfCheck.getByRole('checkbox').first().check();
+  await expect(selfCheck.getByText(/^Reminder:/)).toHaveCount(2);
+  await expect(writing.getByRole('button', { name: 'Check and save Draft 2', exact: true })).toBeEnabled();
+
   await writing.getByRole('button', { name: 'Check and save Draft 2', exact: true }).click();
   await expect(writing.getByRole('alert')).toContainText('Your second draft is the same as your first.');
   expect(calls).toHaveLength(1);

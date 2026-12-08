@@ -255,7 +255,9 @@ export default async function LearnerWeekPage({ params }: { params: Promise<{ n:
           unlockedModel={unlockedModels?.writing ?? null}
           grammarIdeas={weekGrammarIdeas}
           planFrame={details.writingPlanFrame}
+          requiredPoints={details.writingRequiredPoints}
           usefulLanguage={details.writingUsefulLanguage}
+          featuredExamples={details.writingFeaturedExamples}
           linkers={details.writingLinkers}
           wordRange={details.writingWords}
           inputEmail={details.writingInputEmail}

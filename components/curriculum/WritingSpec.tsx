@@ -29,10 +29,20 @@ export default function WritingSpec({ writing, spec }: { writing: WritingDetail;
         <p className="font-semibold text-stone-900">{writing.prompt}</p>
         <p className="mt-2"><strong className="font-semibold text-stone-800">Reader and purpose:</strong> {writing.readerAndPurpose}</p>
         <p className="mt-2"><strong className="font-semibold text-stone-800">Grammar:</strong> {writing.grammar}</p>
-        <p className="mt-1">
-          <strong className="font-semibold text-stone-800">Featured words:</strong> {writing.featuredWords.join(', ')}
-          {writing.stretchWords.length > 0 && <> (stretch: {writing.stretchWords.join(', ')})</>}
-        </p>
+        <div className="mt-1">
+          <strong className="font-semibold text-stone-800">Featured words:</strong>
+          <ul className="mt-1 flex flex-wrap gap-1.5">
+            {writing.featuredWords.map((word) => (
+              <li key={word} className="rounded-md bg-stone-100 px-2 py-1">
+                <span className="font-medium text-stone-800">{word}</span>
+                {(writing.featuredExamples[word]?.length ?? 0) > 0 && (
+                  <span className="ml-1 text-stone-500">· {writing.featuredExamples[word].join(' · ')}</span>
+                )}
+              </li>
+            ))}
+          </ul>
+          {writing.stretchWords.length > 0 && <span className="text-stone-500">Stretch: {writing.stretchWords.join(', ')}</span>}
+        </div>
         <p className="mt-1"><strong className="font-semibold text-stone-800">Linkers:</strong> {writing.linkers.join(', ')}</p>
         <p className="mt-1"><strong className="font-semibold text-stone-800">Paired reading:</strong> {writing.pairedReading}</p>
       </div>
@@ -63,9 +73,14 @@ export default function WritingSpec({ writing, spec }: { writing: WritingDetail;
           <ul className="mt-2 space-y-1 text-stone-700">
             {writing.requiredPoints.map((point) => <li key={point}>✓ {point}</li>)}
           </ul>
-          <p className="mt-3 text-xs font-bold text-stone-900">Optional plan frame</p>
-          <ol className="mt-2 space-y-1 text-stone-600">
-            {writing.planFrame.map((point, index) => <li key={point}>{index + 1}. {point}</li>)}
+          <p className="mt-3 text-xs font-bold text-stone-900">Paragraph plan</p>
+          <ol className="mt-2 grid gap-2 sm:grid-cols-2">
+            {writing.planFrame.map((point) => (
+              <li key={point.paragraph} className="rounded-lg border border-stone-200 bg-stone-50 p-2">
+                <strong className="block text-stone-900">{point.paragraph} · {point.whatToSay}</strong>
+                <span className="mt-1 block text-stone-500">{point.language.join(' · ')}</span>
+              </li>
+            ))}
           </ol>
         </div>
         <div className="space-y-2 rounded-xl border border-stone-200 bg-white p-4 text-[11px] leading-5">

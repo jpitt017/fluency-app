@@ -92,12 +92,17 @@ test('a free Labs check is sent without a week, and Draft 2 links back to Draft 
     // four-choice noticing step appears before Draft 2.
     const model = body.getByRole('region', { name: 'Model answer' });
     await expect(model).toContainText(MODEL);
+    await expect(model.getByTestId('model-answer-text').getByRole('button')).toHaveCount(2);
     const noticing = model.getByRole('region', { name: 'Compare with the model' });
     await expect(noticing.getByRole('button')).toHaveCount(4);
     await noticing.getByRole('button', { name: 'It groups ideas into clear paragraphs.' }).click();
     await noticing.getByRole('button', { name: 'It uses more precise words.' }).click();
     await model.getByRole('button', { name: 'Improve it' }).click();
+    const selfCheck = body.getByRole('region', { name: 'Draft 2 self-check' });
+    await expect(selfCheck.getByRole('checkbox')).toHaveCount(3);
+    await expect(selfCheck.getByText(/^Reminder:/)).toHaveCount(3);
     await body.locator('textarea').first().fill(DRAFT_2);
+    await expect(body.getByRole('button', { name: 'Check and save Draft 2' })).toBeEnabled();
     await body.getByRole('button', { name: 'Check and save Draft 2' }).click();
     await expect.poll(() => calls.length).toBe(2);
     expect(calls[1].source).toBe('labs');

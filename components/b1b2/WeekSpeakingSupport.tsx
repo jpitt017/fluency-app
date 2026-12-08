@@ -6,6 +6,9 @@ import Link from 'next/link';
 import { ACTION_BUTTON_CLASS } from '@/lib/curriculum/week-tasks.mjs';
 import SpeakingModelPlayer from './SpeakingModelPlayer';
 import SpeakingFeedbackDetails, { RecordButton } from './SpeakingFeedbackDetails';
+import SpeakingPlanCard from './SpeakingPlanCard';
+import { PART2_HEADER, PART2_LISTEN_COPY, PART2_PLAN_COPY, PLAN_GOALS } from '@/lib/b1b2/speaking-plan.mjs';
+import { speakingRouteForWeek } from '@/lib/curriculum/speaking-route.mjs';
 import { OptionalPart1Questions, SpeakingPart3And4 } from './WeekSpeakingParts';
 import WeekSpeakingRecordings, { type WeekSpeakingRecordingLink } from './WeekSpeakingRecordings';
 import { phrasesUsed, splitHighlightedText } from '@/lib/curriculum/speaking-support.mjs';
@@ -176,6 +179,9 @@ export default function WeekSpeakingSupport(props: Props) {
   });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  // Task 20: while Part 2 is recording, the plan card collapses to a sticky
+  // notes bar so the learner can still see what they planned.
+  const [planRecording, setPlanRecording] = useState(false);
   const router = useRouter();
   const latestChecked = [...props.tries].reverse().find((take) => take.feedback) ?? (props.first?.feedback ? props.first : null);
   const latestFeedbackKey = latestChecked?.id ?? null;
@@ -318,8 +324,18 @@ export default function WeekSpeakingSupport(props: Props) {
 
       <div className="space-y-4 rounded-2xl border border-indigo-100 bg-white p-1 sm:p-2">
         <p className="px-2 text-xs font-bold uppercase tracking-wider text-indigo-800">
-          Part 2 · Long turn · 60–90 seconds (counts for Week {week})
+          {PART2_HEADER(week)}
         </p>
+
+        {/* Task 20: the planning card comes first; while recording it stays on
+            screen as a sticky notes bar above the record controls. */}
+        <SpeakingPlanCard
+          part="part2"
+          goal={PLAN_GOALS.part2}
+          phrases={usefulPhrases}
+          route={speakingRouteForWeek(week)}
+          recording={planRecording}
+        />
 
         <section aria-labelledby="speaking-plan-title" className="space-y-3 rounded-xl bg-indigo-50 p-4">
           <h3 id="speaking-plan-title" className="font-semibold">
@@ -328,9 +344,8 @@ export default function WeekSpeakingSupport(props: Props) {
           <p className="text-sm">
             Cue card: <strong>{cueCard}</strong>
           </p>
-          <p className="text-sm text-stone-600">
-            Write a few key words. Your improved answer unlocks once you keep and check your first recording.
-          </p>
+          <p className="text-sm text-stone-600">{PART2_PLAN_COPY}</p>
+          {first && <p className="text-sm text-stone-600">{PART2_LISTEN_COPY}</p>}
           <div className="grid gap-3 sm:grid-cols-2">
             {planNotes.map((label) => (
               <label key={label} className="space-y-1 text-sm font-medium">
@@ -388,6 +403,7 @@ export default function WeekSpeakingSupport(props: Props) {
                 }
                 disabled={blocked || props.firstVersions >= 3 || !checksRemaining}
                 onRecorded={(blob, generation) => void save(blob, 'first', undefined, generation)}
+                onRecordingChange={setPlanRecording}
               />
               {first?.id && ['ready', 'checking'].includes(first.status) && (
                 <button
@@ -460,7 +476,7 @@ export default function WeekSpeakingSupport(props: Props) {
         {model && first?.feedback && (
           <div className="fixed inset-x-0 bottom-0 z-50 flex items-center justify-between gap-3 border-t border-stone-200 bg-white px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-lg sm:hidden" aria-label="Speaking recording controls">
             <span className="text-sm font-semibold">Checks left: {checksRemaining}</span>
-            <RecordButton label="Record again" disabled={blocked || !checksRemaining || props.retryCount >= 3 || Boolean(needsCheck && !lastTry?.canMoveOn)} onRecorded={(blob, generation) => void save(blob, 'retry', first.id ?? undefined, generation)} />
+            <RecordButton label="Record again" disabled={blocked || !checksRemaining || props.retryCount >= 3 || Boolean(needsCheck && !lastTry?.canMoveOn)} onRecorded={(blob, generation) => void save(blob, 'retry', first.id ?? undefined, generation)} onRecordingChange={setPlanRecording} />
           </div>
         )}
         {model && (
@@ -531,6 +547,7 @@ export default function WeekSpeakingSupport(props: Props) {
                       label={`Record try ${props.retryCount + 1}`}
                       disabled={blocked}
                       onRecorded={(blob, generation) => void save(blob, 'retry', first?.id ?? undefined, generation)}
+                      onRecordingChange={setPlanRecording}
                     /></div>
                   </>
                 )}
@@ -543,6 +560,7 @@ export default function WeekSpeakingSupport(props: Props) {
                 label={`Record try ${props.retryCount + 1}`}
                 disabled={blocked}
                 onRecorded={(blob, generation) => void save(blob, 'retry', first?.id ?? undefined, generation)}
+                onRecordingChange={setPlanRecording}
               /></div>
             ) : (
               <p className="text-sm">

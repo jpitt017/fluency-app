@@ -26,6 +26,7 @@ const data = {
   listening: read('listening-support-weeks-01-04.json'),
   writingSupport: read('assessments.json'),
   speakingSupport: read('speaking-support-weeks-01-04.json'),
+  speakingRoutes: read('speaking-routes-weeks-01-04.json'),
   vocabReview: read('vocab-review-practice-weeks-01-04.json'),
   vocabSentences: read('vocab-sentence-support-weeks-01-04.json'),
   inputReasons: JSON.parse(readFileSync(new URL('../../lib/curriculum/input-reasons.json', import.meta.url), 'utf8')),
@@ -71,6 +72,20 @@ test('the readiness audit passes completed Weeks 1–4 and reports audio as pend
   assert.match(report, /Draft weeks: 28; missing checklist items \(warnings\):/);
 });
 
+test('a ready week without a speaking route fails; draft weeks report it as a warning', () => {
+  const fixture = structuredClone(data);
+  fixture.speakingRoutes = { version: 1, weeks: fixture.speakingRoutes.weeks.filter((row) => row.week !== 1) };
+  const audit = auditWeekContent(fixture);
+  assert.ok(audit.missing.some(({ week, section, itemId }) =>
+    week === 1 && section === 'speaking route (plan card)' && itemId === 'W1-speaking-route'));
+  assert.equal(hasReadyWeekFailures(audit), true);
+  // Draft weeks 5–32 have no route yet; the same section lists the gap as a
+  // warning so later weeks cannot be marked ready without authoring one.
+  const full = auditWeekContent(data);
+  assert.ok(full.missing.some(({ week, section }) => week === 5 && section === 'speaking route (plan card)'));
+  assert.equal(hasReadyWeekFailures(full), false);
+});
+
 test('non-perfect-tense grammar items are not required to have a form box', () => {
   const fixture = structuredClone(data);
   const item = fixture.details.weeks.flatMap((week) => week.grammar.practice.items)
@@ -79,6 +94,21 @@ test('non-perfect-tense grammar items are not required to have a form box', () =
   delete item.formBox;
   const audit = auditWeekContent(fixture);
   assert.equal(audit.missing.some((entry) => entry.section === 'perfect-tense form boxes' && entry.itemId === item.id), false);
+});
+
+test('readiness requires the P1–P4 plan shape and a collocation for every featured writing word', () => {
+  const legacyPlan = structuredClone(data);
+  legacyPlan.details.weeks[0].writing.planFrame = ['Before', 'Change', 'Help', 'Now'];
+  const planAudit = auditWeekContent(legacyPlan);
+  assert.ok(planAudit.missing.some(({ week, section }) => week === 1 && section === 'P1–P4 writing paragraph plans'));
+  assert.equal(hasReadyWeekFailures(planAudit), true);
+
+  const missingExample = structuredClone(data);
+  delete missingExample.details.weeks[1].writing.featuredExamples.goal;
+  const exampleAudit = auditWeekContent(missingExample);
+  assert.ok(exampleAudit.missing.some(({ week, section, itemId }) =>
+    week === 2 && section === 'writing featured-word examples' && itemId.includes('goal')));
+  assert.equal(hasReadyWeekFailures(exampleAudit), true);
 });
 
 test('pilot and draft gaps warn; ready gaps fail', () => {

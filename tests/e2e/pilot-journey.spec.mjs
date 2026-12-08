@@ -80,6 +80,9 @@ const PART3_TURN_1 = 'I think joining a local club is the best way to meet peopl
 const PART3_REPLY_1 = 'That sounds practical. What about taking an evening class as another option?';
 const PART3_TURN_2 = 'An evening class is helpful too, so I would combine a local club with a weekly class.';
 const PART3_REPLY_2 = 'Great choice — combining both gives you regular ways to settle in.';
+// Task 20: the extra recorded report turn after the decision.
+const PART3_REPORT = 'We chose joining a local club and an evening class because both help me meet people every week.';
+const PART3_REPORT_REPLY = 'Thank you — that is a clear summary of your decision.';
 
 function makeWritingAreas(organisationScore) {
   return {
@@ -459,9 +462,9 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
       });
       if (uploaded.error) throw uploaded.error;
 
-      const isFirst = state.part3TurnIds.length === 0;
-      const transcript = isFirst ? PART3_TURN_1 : PART3_TURN_2;
-      const reply = isFirst ? PART3_REPLY_1 : PART3_REPLY_2;
+      const turnNumber = state.part3TurnIds.length;
+      const transcript = turnNumber === 0 ? PART3_TURN_1 : turnNumber === 1 ? PART3_TURN_2 : PART3_REPORT;
+      const reply = turnNumber === 0 ? PART3_REPLY_1 : turnNumber === 1 ? PART3_REPLY_2 : PART3_REPORT_REPLY;
       const finished = await admin.rpc('finish_speaking_part3_upload', {
         p_user_id: learner.id,
         p_turn_id: turnId,
@@ -492,12 +495,17 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
       expect(body.partType).toBe('discuss_and_decide');
       expect(body.weekNumber).toBe(1);
       expect(body.part3TurnId).toBe(state.part3TurnIds.at(-1));
+      // Task 20: the feedback request carries the full conversation, report
+      // turn included, so the model can judge the two interaction facts.
+      expect(Array.isArray(body.conversation)).toBe(true);
+      expect(body.conversation.some((entry) => entry.role === 'user' && entry.content === PART3_REPORT)).toBe(true);
       const areas = {
         grammar_and_vocabulary: { score: 4, strength: 'Clear opinions and linking.', improvement: 'Try adding would rather.' },
         discourse_management: { score: 4, strength: 'Stays focused on the decision goal.', improvement: 'Give one brief reason against another option.' },
         pronunciation: null,
         interactive_communication: { score: 4, strength: 'Responds directly to partner suggestions.', improvement: 'Ask your partner a question back.' },
       };
+      const interaction = { followUp: true, disagreement: true };
       const feedback = {
         summary: 'You compared options clearly and reached a sensible decision.',
         nextStep: 'Ask your partner which option they prefer.',
@@ -507,6 +515,7 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
         examplePromptMessage: null,
         tips: ['Respond to your partner before choosing.'],
         areas,
+        interaction,
         partType: 'discuss_and_decide',
       };
       const inserted = await admin.from('speaking_attempts').insert({
@@ -545,6 +554,7 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
           errorPatterns: [],
           tips: feedback.tips,
           areas,
+          interaction,
           soundTips: [],
           newBadges: [],
         },
@@ -998,10 +1008,33 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
       await expectPrivateRedirect(page, `/api/speaking/part3/recording/${turnId}`);
     }
 
+    // Task 20: Finish first asks for the recorded report turn, then the three
+    // self-check ratings, and only then returns the AI feedback.
     await part3.getByRole('button', { name: 'Finish and get feedback', exact: true }).click();
+    await expect(part3.getByText('Tell me what you decided and why (about 30 seconds).')).toBeVisible();
+    await part3.getByRole('button', { name: 'Record your report', exact: true }).click();
+    await part3.getByRole('button', { name: 'Stop recording', exact: true }).click();
+    await expect(part3.getByText(PART3_REPORT)).toBeVisible();
+    await expect(part3.getByText('3/12 answers recorded')).toBeVisible();
+    expect(state.part3TurnIds).toHaveLength(3);
+
+    await expect(part3.getByRole('group', { name: 'I spoke clearly' })).toBeVisible();
+    for (const label of ['I spoke clearly', 'I reacted to my partner', "I used this week's phrases"]) {
+      await part3.getByRole('group', { name: label }).getByRole('button', { name: /🙂/ }).click();
+    }
+    await part3.getByRole('button', { name: 'See my feedback', exact: true }).click();
+
     await expect(part3.getByText('Ask your partner which option they prefer.')).toBeVisible();
     await expect(part3.getByText(/combining it with an evening class works even better/i)).toBeVisible();
+    // The self-check sits beside the AI feedback; the interaction facts are stated in B1.
+    await expect(part3.getByText('Your self-check')).toBeVisible();
+    await expect(part3.getByText('I spoke clearly 🙂')).toBeVisible();
+    await expect(part3.getByText('You asked your partner a follow-up question — that kept the conversation going.')).toBeVisible();
+    await expect(part3.getByText("You answered your partner's disagreement and kept the discussion friendly.")).toBeVisible();
     expect(state.part3AttemptId).toBeTruthy();
+    const part3Attempt = await admin.from('speaking_attempts').select('feedback').eq('id', state.part3AttemptId).single();
+    expect(part3Attempt.error).toBeNull();
+    expect(part3Attempt.data.feedback.interaction).toEqual({ followUp: true, disagreement: true });
     await expect(page.locator('a[href="#speaking-practice"]')).toContainText('✓');
 
     const checkpoint = await page.request.get(`/api/checkpoints/recording/${state.part3AttemptId}`, { maxRedirects: 0 });

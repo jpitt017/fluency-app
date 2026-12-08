@@ -32,7 +32,10 @@ const CHECKLIST_SECTIONS = [
   'perfect-tense form boxes',
   'yourSentence onTargetWhen targets',
   'writing phrase / paragraph / example entries',
+  'writing featured-word examples',
+  'P1–P4 writing paragraph plans',
   'four speaking parts',
+  'speaking route (plan card)',
   'Cambridge writing frame',
   'Rewrite evaluation cases',
   'natural-speed audio',
@@ -95,7 +98,7 @@ function checkAnsweredItem(item, week, section, missing, { requireAccepted = fal
 }
 
 /** Audit an already-loaded course bundle; exported for fast unit tests. */
-export function auditWeekContent({ syllabus, statuses, details, vocabulary, reading, listening, writingSupport, speakingSupport, vocabReview, vocabSentences, inputReasons }) {
+export function auditWeekContent({ syllabus, statuses, details, vocabulary, reading, listening, writingSupport, speakingSupport, speakingRoutes, vocabReview, vocabSentences, inputReasons }) {
   const missing = [];
   const pending = [];
   const errors = [];
@@ -121,6 +124,7 @@ export function auditWeekContent({ syllabus, statuses, details, vocabulary, read
   const readingWeeks = new Map((reading?.weeks ?? []).map((week) => [week.week, week]));
   const listeningWeeks = new Map((listening?.weeks ?? []).map((week) => [week.week, week]));
   const speakingWeeks = new Map((speakingSupport?.weeks ?? []).map((week) => [week.week, week]));
+  const speakingRouteWeeks = new Map((speakingRoutes?.weeks ?? []).map((row) => [row.week, row]));
   const inputReasonById = new Map((inputReasons?.items ?? []).map((item) => [item.id, item]));
 
   for (const week of [...knownWeeks].sort((a, b) => a - b)) {
@@ -249,8 +253,21 @@ export function auditWeekContent({ syllabus, statuses, details, vocabulary, read
         }
       }
     }
-    if (!Array.isArray(detail.writing?.planFrame) || detail.writing.planFrame.length < 4 || !detail.writing.planFrame.every(hasText)) {
-      addMissing(missing, week, 'weekly writing plan frame', `W${week}-writing-frame`, 'needs four usable planning-frame prompts');
+    const featuredExamples = detail.writing?.featuredExamples;
+    for (const word of detail.writing?.featuredWords ?? []) {
+      if (!featuredExamples || typeof featuredExamples !== 'object' || Array.isArray(featuredExamples)
+          || !Array.isArray(featuredExamples[word]) || !featuredExamples[word].length || !featuredExamples[word].every(hasText)) {
+        addMissing(missing, week, 'writing featured-word examples', `W${week}-writing-featured-${word}`, `featured word “${word}” needs at least one short collocation`);
+      }
+    }
+    const planFrame = detail.writing?.planFrame;
+    const validPlan = Array.isArray(planFrame) && planFrame.length === 4
+      && planFrame.every((entry, index) => entry && typeof entry === 'object' && !Array.isArray(entry)
+        && entry.paragraph === `P${index + 1}`
+        && hasText(entry.whatToSay)
+        && Array.isArray(entry.language) && entry.language.length > 0 && entry.language.every(hasText));
+    if (!validPlan) {
+      addMissing(missing, week, 'P1–P4 writing paragraph plans', `W${week}-writing-frame`, 'needs exactly P1–P4, each with whatToSay and at least one language item');
     }
     if (week === 1) {
       const examWriting = writingSupport?.checkpoint1?.writing;
@@ -267,6 +284,22 @@ export function auditWeekContent({ syllabus, statuses, details, vocabulary, read
     const speakingParts = detail.speaking?.conversation?.turns;
     if (speakingParts?.length !== 4 || !speakingParts.every((part) => hasText(part.partner) && hasText(part.learner) && hasText(part.followUp))) {
       addMissing(missing, week, 'four speaking parts', `W${week}-speaking`, 'needs four authored turns, each with partner prompt, learner task and follow-up');
+    }
+
+    // Task 20: the Part 2 planning card needs the week's speaking route —
+    // the clearer prompt, a 4–5 step route with the language for each step,
+    // and the after-recording checklist used at the self-check. Weeks without
+    // a detail bundle hit the section loop above, so later weeks are held to
+    // the same requirement before they can be marked ready.
+    const speakingRoute = speakingRouteWeeks.get(week);
+    const routeSteps = Array.isArray(speakingRoute?.route) ? speakingRoute.route : [];
+    const routeChecklist = Array.isArray(speakingRoute?.checklist) ? speakingRoute.checklist : [];
+    if (!hasText(speakingRoute?.prompt)
+        || routeSteps.length < 4 || routeSteps.length > 5
+        || !routeSteps.every((step) => hasText(step?.step) && hasText(step?.language))
+        || routeChecklist.length < 3
+        || !routeChecklist.every(hasText)) {
+      addMissing(missing, week, 'speaking route (plan card)', `W${week}-speaking-route`, 'needs the clearer prompt, a 4–5 step route with language for each step, and an after-recording checklist of at least three points');
     }
 
     // This is a separate source-level evaluation suite, called by runChecks().
@@ -361,6 +394,7 @@ function getData() {
     listening: loadJson('listening-support-weeks-01-04.json'),
     writingSupport: loadJson('assessments.json'),
     speakingSupport: loadJson('speaking-support-weeks-01-04.json'),
+    speakingRoutes: loadJson('speaking-routes-weeks-01-04.json'),
     vocabReview: loadJson('vocab-review-practice-weeks-01-04.json'),
     vocabSentences: loadJson('vocab-sentence-support-weeks-01-04.json'),
     inputReasons: JSON.parse(readFileSync(resolve(ROOT, 'lib/curriculum/input-reasons.json'), 'utf8')),

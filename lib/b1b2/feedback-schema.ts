@@ -13,6 +13,7 @@ import {
   buildCorrectedText,
   closingNote,
   filterWritingAdvice,
+  modelAnswerKeepsFacts,
   selectB2Upgrades,
   selectCorrections,
   specificWritingNextStep,
@@ -355,6 +356,13 @@ export const ImprovedHighlightSchema = z.object({
   before: z.string().trim().max(160).optional(),
 });
 
+export const SpeakingInteractionSchema = z.object({
+  /** The learner asked the partner a follow-up question during the talk. */
+  followUp: z.boolean(),
+  /** The partner disagreed or challenged the choice, and the learner answered it. */
+  disagreement: z.boolean(),
+});
+
 export const SpeakingFeedbackSchema = z.object({
   cleanedTranscript: z.string().trim(),
   repairedWords: z.array(z.string()),
@@ -376,6 +384,9 @@ export const SpeakingFeedbackSchema = z.object({
     pronunciation: z.null(),
     interactive_communication: AreaFeedbackSchema.nullable(),
   }),
+  /** Task 20 · Discuss and decide only: did the learner ask a follow-up
+   * question and answer a disagreement. Null outside includeInteractive. */
+  interaction: SpeakingInteractionSchema.nullable(),
 });
 
 export type SpeakingFeedback = z.infer<typeof SpeakingFeedbackSchema>;
@@ -394,6 +405,7 @@ export interface WritingWeekGoals {
   linkers?: string[];
   grammar?: string;
   featuredWords?: string[];
+  paragraphPlan?: { paragraph: string; whatToSay: string; language: string[] }[];
   inputContext?: string;
 }
 
@@ -435,6 +447,9 @@ export function buildWritingSystemPrompt(
         weekGoals.featuredWords?.length
           ? `- Week's featured words (feed into Language): ${weekGoals.featuredWords.join(', ')}`
           : '',
+        weekGoals.paragraphPlan?.length
+          ? `- P1–P4 paragraph plan (every Content/Organisation action must name the matching P-number):\n${weekGoals.paragraphPlan.map((item) => `  ${item.paragraph}: ${item.whatToSay} Language: ${item.language.join(' · ')}`).join('\n')}`
+          : '',
       ]
         .filter(Boolean)
         .join('\n')
@@ -448,7 +463,7 @@ export function buildWritingSystemPrompt(
     ? 'B2: judge clear cohesion across sentences and paragraphs, plus precise vocabulary that keeps the learner’s meaning.'
     : 'B1/B1+: judge task completion first, then clear paragraphs and basic linking words.';
   const modelAnswerRule = includeModelAnswer
-    ? `- Write "modelAnswer" as a fresh answer to the task, not a rewrite of the learner's answer. It must answer every task point, use clear paragraphs, linking words and precise B1–B2 vocabulary, and stay within 160 words.`
+    ? `- Write "modelAnswer" as a comparison model using only the learner's facts and ideas. Reorganise and improve them with clear paragraphs, linking words and precise B1–B2 vocabulary, but invent no names, places, dates, numbers or details. Use British English and stay within 160 words. The server rejects any new content word and falls back to its checked B2 text.`
     : '- Set "modelAnswer" to null; the course provides its own authored weekly model.';
   return `You are a helpful English writing teacher preparing learners for B1 Preliminary and B2 First formats.
 TARGET LEVEL: ${levelFocus}
@@ -486,7 +501,8 @@ ${modelAnswerRule}
 CONTENT / ORGANISATION MAIN POINT:
 - When Content or Organisation has a real problem, score that area 3 or below and put ONE exact action in its "improvement". This reserves one of the learner's maximum 3 main points, so only the two highest-priority language corrections will also be shown.
 - Content actions must name the missing task point, for example: "Add one sentence saying which place you like best and why." Never say only "add detail" or "complete the task".
-- Organisation actions must name the paragraph move or the basic linking word to use, for example: "Start a new paragraph before 'On Saturday'" or "Use 'however' before the final idea."
+- For a weekly task with a P1–P4 plan, begin every Content or Organisation action with the matching paragraph, for example: "P4: Say who would enjoy the place most." or "P3: Add a back-up plan with 'If I don't…, I'll…'."
+- Organisation actions must name the paragraph move or the basic linking word to use, for example: "P3: Start a new paragraph before 'On Saturday'" or "P4: Use 'however' before the final idea."
 - At B1/B1+, focus on task completion, paragraphs and basic linkers. At B2, focus on task completion and cohesion across sentences and paragraphs.
 - If Content and Organisation have no real issue, do not invent one; use score 4–5 and an empty improvement where there is no concrete next step.
 
@@ -513,7 +529,7 @@ MAKE IT B2 ("upgrades"):
 
 Return ONLY valid JSON with this exact structure (no overall score):
 {
-  "modelAnswer": ${includeModelAnswer ? '"A fresh complete model answer with clear paragraphs."' : 'null'},
+  "modelAnswer": ${includeModelAnswer ? '"A comparison model using only the learner’s checked facts and ideas."' : 'null'},
   "areas": {
     "content": { "score": 4, "strength": "One plain B1 sentence.", "improvement": "One plain B1 sentence." },
     "communicative_achievement": { "score": 4, "strength": "One plain B1 sentence.", "improvement": "One plain B1 sentence." },
@@ -569,6 +585,21 @@ ${options.optionsList?.length ? `- Discuss-and-decide options: ${options.options
     ? '{ "score": 4, "strength": "One plain B1 sentence.", "improvement": "One plain B1 sentence." }'
     : 'null';
 
+  // Task 20: Part 3 feedback also states whether the learner asked a follow-up
+  // question and answered a disagreement (judged from the conversation in the
+  // user message; the client renders fixed positive-first B1 wording).
+  const interactionBlock = options.includeInteractive
+    ? `Interaction facts (also return them as "interaction"):
+  * Judge ONLY from the full conversation given in the user message (messages are labelled "Partner" and "Learner").
+  * "followUp" is true only if the LEARNER asked the partner a follow-up question during the conversation.
+  * "disagreement" is true only if the partner disagreed or challenged the choice AND the LEARNER answered that disagreement.
+  * Never guess from the last line alone, and never mention pronunciation.`
+    : 'Set "interaction": null (only marked in Discuss and decide).';
+
+  const interactionJsonExample = options.includeInteractive
+    ? '{ "followUp": true, "disagreement": false }'
+    : 'null';
+
   return `You are a helpful English speaking teacher preparing learners for B1 Preliminary and B2 First formats.
 Prompt given to the learner: "${prompt}"${options.partLabel ? ` (${options.partLabel})` : ''}
 
@@ -593,6 +624,7 @@ AREAS TO MARK (0 to 5 whole numbers; NO overall score, NO pronunciation mark):
    - 3: ${SPEAKING_AREA_SPECS.discourse_management.band3}
    - 1: ${SPEAKING_AREA_SPECS.discourse_management.band1}
 ${interactiveBlock}
+${interactionBlock}
 - Write every "strength" and "improvement" as ONE plain B1 sentence in British English.
 
 "YOUR ANSWER, IMPROVED" ("improvedResponse" & "highlights"):
@@ -628,6 +660,7 @@ Return ONLY valid JSON with this exact structure (no overall score, no pronuncia
     "interactive_communication": ${interactiveJsonExample}
   },
   "offTopic": false,
+  "interaction": ${interactionJsonExample},
   "feedback": "1–2 encouraging plain B1 sentences.",
   "nextStep": "One clear B1 thing to try next time.",
   "improvedResponse": "The learner's own ideas with errors fixed, no filler, within ~20% length, B1–B2 words only, <= 20 words per sentence.",
@@ -740,6 +773,8 @@ export function validateWritingFeedback(
     targetLevel?: WritingTargetLevel;
     /** The actual task, so advice cannot impose the wrong text type. */
     prompt?: string;
+    /** Authored P1–P4 plan used to name a Content/Organisation action. */
+    paragraphPlan?: { paragraph: string; whatToSay: string; language: string[] }[];
   } = {},
 ): WritingFeedback {
   // Week grammar only: vocabulary categories in the week table are not target grammar.
@@ -793,6 +828,7 @@ export function validateWritingFeedback(
   const developmentPoint = writingDevelopmentPoint(areas, {
     prompt: options.prompt ?? '',
     targetLevel,
+    paragraphPlan: options.paragraphPlan ?? [],
   }) as WritingDevelopmentPoint | null;
 
   // Writing main points pass the quality gate (see writing-feedback-quality.mjs):
@@ -853,7 +889,7 @@ export function validateWritingFeedback(
   });
   const b2Text = buildB2Text(corrected, b2Upgrades);
   const rawModelAnswer = typeof obj.modelAnswer === 'string' ? obj.modelAnswer.trim().slice(0, 1600) : '';
-  const modelAnswer = rawModelAnswer
+  const checkedModelAnswer = rawModelAnswer
     ? toBritishEnglish(rawModelAnswer
         .split(/\n{2,}/)
         .map((paragraph) => simplifyToB1B2(paragraph, {
@@ -861,7 +897,14 @@ export function validateWritingFeedback(
           maxSentenceWords: MAX_B1B2_SENTENCE_WORDS,
         }))
         .filter(Boolean)
-        .join('\n\n')) || null
+        .join('\n\n'))
+    : '';
+  // Weekly models are authored and unlocked separately. A generated free-Labs
+  // model must pass the same British-English/no-new-facts boundary as the B2
+  // correction path; otherwise the route uses its already-checked `b2Text`.
+  const modelAnswer = checkedModelAnswer
+    && modelAnswerKeepsFacts(checkedModelAnswer, toBritishEnglish(b2Text))
+    ? checkedModelAnswer
     : null;
 
   const rawFeedback =
@@ -1073,6 +1116,16 @@ export function validateSpeakingFeedback(
   const showExampleFirst = isShortOrOffTopicTranscript(cleanedTranscript, offTopic);
   const examplePromptMessage = showExampleFirst ? SHORT_OR_OFF_TOPIC_MESSAGE : null;
 
+  // Task 20: Part 3 only. Booleans only, defaulting to false when the model
+  // omitted them; null everywhere else (the client hides the section then).
+  const rawInteraction =
+    obj.interaction && typeof obj.interaction === 'object'
+      ? (obj.interaction as Record<string, unknown>)
+      : {};
+  const interaction = options.includeInteractive
+    ? { followUp: Boolean(rawInteraction.followUp), disagreement: Boolean(rawInteraction.disagreement) }
+    : null;
+
   return SpeakingFeedbackSchema.parse({
     cleanedTranscript: cleanedTranscript || 'No speech detected.',
     repairedWords,
@@ -1089,6 +1142,7 @@ export function validateSpeakingFeedback(
     errorPatterns: corrections.length > 0 ? derivedPatterns : rawPatterns,
     tips: cleanList(obj.tips),
     areas,
+    interaction,
   });
 }
 
