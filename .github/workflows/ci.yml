@@ -84,7 +84,7 @@ jobs:
       # counts only server-checked answers (including approved trial audio).
       - run: node --test tests/unit/week-input-save.test.mjs
       # Reading support: safe glossary projection, saved-answer gate and server-side gloss marking.
-      - run: node --test tests/unit/reading-support.test.mjs
+      - run: node --test tests/unit/reading-support.test.mjs tests/unit/input-preparation.test.mjs
       # Week speaking flow: model gating, exact phrase highlighting, note validation,
       # removed focus/noticing answers, and retained deletion coverage for recordings.
       - run: node --test tests/unit/week-speaking-support.test.mjs

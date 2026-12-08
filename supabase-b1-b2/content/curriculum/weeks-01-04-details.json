@@ -5114,13 +5114,13 @@
           {
             "id": "L4-D6",
             "step": "Detail",
-            "question": "When is the Christmas market held?",
+            "question": "Where is the Christmas market held?",
             "options": [
-              "every winter",
-              "every summer",
-              "every spring"
+              "in the city centre",
+              "on the city walls",
+              "in the Shambles"
             ],
-            "key": "every winter"
+            "key": "in the city centre"
           },
           {
             "id": "L4-X1",

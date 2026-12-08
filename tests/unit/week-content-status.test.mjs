@@ -29,6 +29,7 @@ const data = {
   speakingRoutes: read('speaking-routes-weeks-01-04.json'),
   vocabReview: read('vocab-review-practice-weeks-01-04.json'),
   vocabSentences: read('vocab-sentence-support-weeks-01-04.json'),
+  inputDetailReview: JSON.parse(readFileSync(new URL('../../lib/curriculum/input-detail-review.json', import.meta.url), 'utf8')),
   inputReasons: JSON.parse(readFileSync(new URL('../../lib/curriculum/input-reasons.json', import.meta.url), 'utf8')),
 };
 
@@ -61,7 +62,8 @@ test('the readiness audit passes completed Weeks 1–4 and reports audio as pend
   assert.deepEqual(audit.errors, []);
   assert.equal(audit.missing.filter(({ week }) => week <= 4).length, 0);
   assert.ok(audit.missing.some((entry) => entry.week === 5 && entry.section === 'grammar sayIt' && entry.itemId === 'W5-grammar-sayit'));
-  assert.equal(audit.pending.length, 4);
+  assert.equal(audit.pending.filter(({ section }) => section === 'natural-speed audio').length, 4);
+  assert.equal(audit.pending.filter(({ dependency }) => dependency === 'Task 22 owner question rewrites').length, 31);
   assert.ok(audit.pending.some((entry) => entry.week === 1 && entry.section === 'natural-speed audio' && entry.itemId === 'W1-natural-audio' && entry.dependency === 'B4'));
   assert.equal(hasReadyWeekFailures(audit), false);
   const report = formatWeekContentReport(audit, [{ label: 'existing-validator', ok: true }]);
@@ -128,4 +130,36 @@ test('the status manifest must explicitly classify each syllabus week exactly on
   invalid.statuses.weeks.pop();
   assert.ok(auditWeekContent(invalid).errors.some((error) => error.includes('no ready/pilot/draft status')));
   assert.equal(hasReadyWeekFailures(auditWeekContent(invalid)), true);
+});
+
+test('Task 22 requires support, exact short quotes and current semantic detail review for every week', () => {
+  const missingSupport = structuredClone(data);
+  delete missingSupport.reading.weeks[0].before;
+  assert.ok(auditWeekContent(missingSupport).missing.some((r) => r.week === 1 && r.section === 'reading and listening Before / Words to know / After'));
+  const overlapping = structuredClone(data);
+  overlapping.listening.weeks[3].wordsToKnow[0].term = 'narrow';
+  assert.ok(auditWeekContent(overlapping).missing.some((r) => r.week === 4 && r.detail.includes('overlaps a gloss check')));
+  const invalidQuote = structuredClone(data);
+  invalidQuote.inputReasons.items[0].sourceLine = 'An invented line.';
+  assert.ok(auditWeekContent(invalidQuote).missing.some((r) => r.itemId === 'R1-G1' && r.section === 'reading and listening short source quotes'));
+  const stale = structuredClone(data);
+  stale.details.listening.weeks[0].questions.find((q) => q.id === 'L1-D1').options[1] = 'an invented new option';
+  assert.ok(auditWeekContent(stale).missing.some((r) => r.itemId === 'L1-D1' && r.detail.includes('current human review')));
+  const changed = structuredClone(stale);
+  changed.inputDetailReview.items.find((r) => r.id === 'L1-D1').options[1] = 'an invented new option';
+  assert.ok(auditWeekContent(changed).missing.some((r) => r.itemId === 'L1-D1' && r.section === 'text-dependent detail questions with text-based distractors'));
+  for (const week of [5, 17, 32]) {
+    const future = structuredClone(data);
+    // Reuse a complete bundle to ensure a future week's actual content, not
+    // only its missing-bundle fallback, is held to the new rules.
+    const bundle = structuredClone(future.details.weeks[0]);
+    bundle.number = week;
+    future.details.weeks.push(bundle);
+    const vocab = structuredClone(future.vocabulary.weeks[0]);
+    vocab.week = week;
+    future.vocabulary.weeks.push(vocab);
+    const audit = auditWeekContent(future);
+    assert.ok(audit.missing.some((r) => r.week === week && r.section === 'reading and listening Before / Words to know / After'));
+    assert.ok(audit.missing.some((r) => r.week === week && r.section === 'Gist questions with main-idea keys and plausible details'));
+  }
 });
