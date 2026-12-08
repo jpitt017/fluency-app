@@ -14,9 +14,9 @@ const vocabularyExample2 = 'It took me a long time to get used to the cold weath
 
 async function openGrammarUseIt(page) {
   const grammar = page.getByTestId('grammar-practice');
-  await expect(grammar.getByText(/Step \d of 5:/)).toBeVisible();
+  await expect(grammar.getByText(/Step \d of 6:/)).toBeVisible();
   await goToStep(grammar, 4);
-  await expect(grammar.getByText('Step 4 of 5: Use it')).toBeVisible();
+  await expect(grammar.getByText('Step 4 of 6: Use it')).toBeVisible();
   return { grammar, item: grammar.getByText(grammarPrompt, { exact: true }).locator('..') };
 }
 

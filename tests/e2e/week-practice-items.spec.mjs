@@ -86,7 +86,7 @@ test('phone: grammar items, keyboard progress and unchanged See it/Use it', asyn
   await grammar.getByRole('textbox').fill('rewrite draft');
   await goToStep(grammar, 4);
   // Use it is still the original two sentences together, not a pager.
-  await expect(grammar.getByRole('heading', { name: 'Step 4 of 5: Use it' })).toBeVisible();
+  await expect(grammar.getByRole('heading', { name: 'Step 4 of 6: Use it' })).toBeVisible();
   await expect(grammar.getByRole('textbox')).toHaveCount(2);
   await expect(grammar.getByRole('tablist')).toHaveCount(0);
   await prevStep(grammar).click();

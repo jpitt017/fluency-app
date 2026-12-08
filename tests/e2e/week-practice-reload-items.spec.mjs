@@ -69,7 +69,7 @@ test('phone: real marks, optional rewrite and partial Finish survive reload on t
     await expect(grammar.getByRole('status').filter({ hasText: 'You answered' })).toHaveText(grammarSummary);
     // Grammar returns to the actual step last visited, then to the last
     // selected item in each paged step, with its saved answer and feedback.
-    await expect(grammar.getByRole('heading', { name: 'Step 5 of 5: Remember' })).toBeVisible();
+    await expect(grammar.getByRole('heading', { name: 'Step 5 of 6: Remember' })).toBeVisible();
     await prevStep(grammar).click();
     await prevStep(grammar).click();
     await expect(grammar.getByRole('heading', { name: 'Item 4 of 6' })).toBeVisible();

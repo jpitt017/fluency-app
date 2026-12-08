@@ -693,7 +693,7 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
 
     // 4a. Week 1 Grammar (22 counted items, incl. 1 final wrong choice W1-C2 and 1 typed 2-try W1-G1).
     const grammar = page.getByTestId('grammar-practice');
-    await expect(grammar.getByRole('heading', { name: 'Step 1 of 5: See it' })).toBeVisible();
+    await expect(grammar.getByRole('heading', { name: 'Step 1 of 6: See it' })).toBeVisible();
     for (const id of ['W1-M1', 'W1-M2', 'W1-M3']) {
       const res = await checkGrammarItem(page, grammar, id);
       expect(res.correct, id).toBe(true);
@@ -701,7 +701,7 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
     await advanceStep(grammar);
 
     // Step 2: Practise (11 paged items).
-    await expect(grammar.getByRole('heading', { name: 'Step 2 of 5: Practise' })).toBeVisible();
+    await expect(grammar.getByRole('heading', { name: 'Step 2 of 6: Practise' })).toBeVisible();
     const practiseIds = ['W1-C1', 'W1-C2', 'W1-C3', 'W1-C4', 'W1-C5', 'W1-C6', 'W1-G1', 'W1-G2', 'W1-G3', 'W1-G4', 'W1-G5'];
     for (let i = 0; i < practiseIds.length; i += 1) {
       const id = practiseIds[i];
@@ -733,7 +733,7 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
     await advanceStep(grammar);
 
     // Step 3: Fix it (10/11 >= 90%, so adaptive Rewrite is hidden leaving 3 Fix items).
-    await expect(grammar.getByRole('heading', { name: 'Step 3 of 5: Fix it' })).toBeVisible();
+    await expect(grammar.getByRole('heading', { name: 'Step 3 of 6: Fix it' })).toBeVisible();
     for (let i = 0; i < 3; i += 1) {
       const id = `W1-F${i + 1}`;
       await expect(grammar.getByRole('heading', { name: `Item ${i + 1} of 3` })).toBeVisible();
@@ -749,11 +749,11 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
     await advanceStep(grammar);
 
     // Step 4: Use it (optional personal AI sentences) -> advance to Step 5.
-    await expect(grammar.getByRole('heading', { name: 'Step 4 of 5: Use it' })).toBeVisible();
+    await expect(grammar.getByRole('heading', { name: 'Step 4 of 6: Use it' })).toBeVisible();
     await advanceStep(grammar);
 
     // Step 5: Remember (5 choice items).
-    await expect(grammar.getByRole('heading', { name: 'Step 5 of 5: Remember' })).toBeVisible();
+    await expect(grammar.getByRole('heading', { name: 'Step 5 of 6: Remember' })).toBeVisible();
     const rememberIds = ['W1-L1', 'W1-L2', 'W1-L3', 'W1-V1', 'W1-V2'];
     for (let i = 0; i < rememberIds.length; i += 1) {
       const id = rememberIds[i];
@@ -782,8 +782,12 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
     await expect(fixPanel.getByTestId('fix-mistake-feedback')).toContainText(/Well done/i);
     await expect(grammar.getByText(/All 1 mistake checked in Fix your mistakes\./)).toBeVisible();
 
-    // 4b. Participle check (5 real irregular-verb items inside the Grammar section).
-    const participleSection = page.locator('section[aria-label="Participle check"]');
+    // 4b. Verb forms is the final grammar step; the check is hidden until selected.
+    const verbFormsStep = grammar.getByRole('button', { name: /Verb forms/ });
+    const participleSection = grammar.getByRole('region', { name: 'Verb forms', exact: true });
+    await expect(participleSection).toHaveCount(0);
+    await expect(verbFormsStep.locator('span[aria-hidden="true"]')).toHaveCount(0);
+    await verbFormsStep.click();
     await expect(participleSection).toBeVisible();
     const participleCards = participleSection.locator('article[data-participle-item]');
     await expect(participleCards).toHaveCount(5);
@@ -831,6 +835,7 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
     }
     expect(testedParticipleWrongChoice).toBe(true);
     await expect(participleSection.getByText('5 of 5 done')).toBeVisible();
+    await expect(verbFormsStep.locator('span[aria-hidden="true"]')).toHaveText('✓');
 
     // 4c. Week 1 Vocabulary (steps 1-7, 16 counted items, incl. gap text + typed 2-try).
     await openWeekTask(page, 'vocabulary-practice');
