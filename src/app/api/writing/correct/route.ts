@@ -58,6 +58,7 @@ function buildWeekWritingGoals(weekNumber: number | null, weekTask: LearnerWeek 
     linkers: staticWeek?.writing.linkers,
     grammar: staticWeek?.writing.grammar,
     featuredWords: staticWeek?.writing.featuredWords,
+    paragraphPlan: staticWeek?.writing.planFrame,
     inputContext: inputParts.length > 0 ? inputParts.join('\n\n') : undefined,
   };
 }
@@ -164,15 +165,15 @@ export async function POST(req: NextRequest) {
       targetLinkers,
       targetLevel,
       prompt,
+      paragraphPlan: weekGoals?.paragraphPlan,
     };
 
-    // v9: reserve one of three main points for a real Content/Organisation
-    // issue, prefer cohesion/precise vocabulary in Make it B2, and generate a
-    // comparison model for free Labs. Older cached feedback lacked these guarantees.
+    // v10: add P1–P4-labelled development actions and reject generated Labs
+    // models that introduce facts. Older cached feedback lacked these guarantees.
     const cacheKey = buildEvalCacheKey({
       endpoint: ENDPOINT,
       model: MODEL_ID,
-      prompt: `writing-cambridge-v9|level:${targetLevel}|model:${needsGeneratedModel}|w:${weekNumber ?? ''}|${prompt}|${targetKeywords.join(',')}`,
+      prompt: `writing-cambridge-v10|level:${targetLevel}|model:${needsGeneratedModel}|w:${weekNumber ?? ''}|${prompt}|${targetKeywords.join(',')}`,
       input: text,
       variety,
     });

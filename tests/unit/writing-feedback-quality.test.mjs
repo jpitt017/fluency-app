@@ -484,6 +484,56 @@ test('B2 Organisation feedback names cohesion, while B1 names paragraphs and bas
   assert.equal(b2.developmentPoint.label, 'Cohesion');
 });
 
+test('weekly Content and Organisation points name the matching P1–P4 paragraph', () => {
+  const paragraphPlan = [
+    { paragraph: 'P1', whatToSay: 'Greeting and your goal.', language: ['My goal is to…'] },
+    { paragraph: 'P2', whatToSay: 'One fixed arrangement.', language: ["I'm starting… on Monday"] },
+    { paragraph: 'P3', whatToSay: 'Next step and back-up plan.', language: ["If I don't…, I'll…"] },
+    { paragraph: 'P4', whatToSay: 'Your worry, question and close.', language: ['Should I…?'] },
+  ];
+  const output = feedbackSchema.validateWritingFeedback({
+    areas: {
+      content: {
+        score: 2,
+        strength: 'The goal is clear.',
+        improvement: "Add a back-up plan with 'If I don't…, I'll…'.",
+      },
+      communicative_achievement: { score: 4, strength: 'The tone fits.', improvement: '' },
+      organisation: { score: 4, strength: 'The order is clear.', improvement: '' },
+      language: { score: 4, strength: 'The meaning is clear.', improvement: '' },
+    },
+    corrections: [], upgrades: [],
+  }, 'Dear Sam, my goal is to retrain. Should I start now?', {
+    weekNumber: 2,
+    prompt: 'Write to Sam about a goal and a back-up plan.',
+    paragraphPlan,
+  });
+  assert.equal(output.developmentPoint.area, 'content');
+  assert.match(output.developmentPoint.advice, /^P3: Add a back-up plan/);
+
+  const prompt = feedbackSchema.buildWritingSystemPrompt('British', {
+    weekNumber: 2, paragraphPlan,
+  });
+  assert.match(prompt, /P1–P4 paragraph plan/);
+  assert.match(prompt, /begin every Content or Organisation action with the matching paragraph/i);
+});
+
+test('generated Labs models use British English and are dropped when they add a fact', () => {
+  const original = 'I realized the city centre was busy, but I liked the local market.';
+  const safe = feedbackSchema.validateWritingFeedback({
+    modelAnswer: 'I realized the city center was busy. However, I liked the local market.',
+    corrections: [], upgrades: [],
+  }, original, { skipUnder100Cap: true });
+  assert.equal(safe.modelAnswer, 'I realised the city centre was busy. However, I liked the local market.');
+
+  const unsafe = feedbackSchema.validateWritingFeedback({
+    modelAnswer: 'I realised the city centre was busy. However, I visited Paris in 2025.',
+    corrections: [], upgrades: [],
+  }, original, { skipUnder100Cap: true });
+  assert.equal(unsafe.modelAnswer, null);
+  assert.equal(quality.modelAnswerKeepsFacts('I liked the market in Paris.', original), false);
+});
+
 test('Make it B2 accepts a balanced precise-vocabulary swap but still rejects invented detail', () => {
   const corrected = 'The food was good. We ate beside the lake.';
   const upgrades = quality.selectB2Upgrades([
@@ -510,8 +560,9 @@ test('writing prompts distinguish B1 priorities from B2 cohesion and precise voc
   assert.match(b1, /task completion first, then clear paragraphs and basic linking words/i);
   assert.match(b2, /clear cohesion across sentences and paragraphs, plus precise vocabulary/i);
   assert.match(b1, /Set "modelAnswer" to null/);
-  assert.match(labs, /fresh answer to the task, not a rewrite of the learner's answer/i);
-  assert.match(labs, /"modelAnswer": "A fresh complete model answer with clear paragraphs\."/);
+  assert.match(labs, /comparison model using only the learner's facts and ideas/i);
+  assert.match(labs, /server rejects any new content word and falls back to its checked B2 text/i);
+  assert.match(labs, /"modelAnswer": "A comparison model using only the learner’s checked facts and ideas\."/);
   for (const prompt of [b1, b2, labs]) {
     assert.match(prompt, /reserves one of the learner's maximum 3 main points/i);
     assert.match(prompt, /Add one sentence saying which place you like best and why/);

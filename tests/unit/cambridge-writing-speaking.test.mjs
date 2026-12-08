@@ -741,6 +741,7 @@ test('Labs targets load plain-English grammar with examples and <= 4 target word
 
   // B1 writing helpers: 4 paragraph prompts, each authored phrase once under
   // its own paragraph, with the grey example and the legacy string fallback.
+  const highlightCounts = new Map([[1, 9], [2, 13], [3, 10], [4, 14]]);
   for (const wk of details.weeks) {
     const paraPrompts = weekWritingSupport.buildParagraphPlanPrompts(
       wk.writing.planFrame,
@@ -748,6 +749,8 @@ test('Labs targets load plain-English grammar with examples and <= 4 target word
       wk.number,
     );
     assert.equal(paraPrompts.length, 4);
+    assert.deepEqual(paraPrompts.map((item) => item.label), ['P1', 'P2', 'P3', 'P4']);
+    assert.ok(paraPrompts.every((item) => item.prompt.length > 0 && item.language.length > 0));
     const shown = [];
     for (const p of paraPrompts) {
       assert.deepEqual(p.starters, p.entries.map((entry) => entry.phrase));
@@ -767,7 +770,7 @@ test('Labs targets load plain-English grammar with examples and <= 4 target word
       wk.number,
       wk.writing.linkers,
     );
-    assert.ok(modelHighlights.length >= 3);
+    assert.equal(modelHighlights.length, highlightCounts.get(wk.number), `week ${wk.number} highlights every useful structure`);
     for (const h of modelHighlights) {
       assert.ok(wk.writing.modelAnswer.includes(h.substring));
       assert.ok(h.explanation.length > 5);
@@ -775,15 +778,44 @@ test('Labs targets load plain-English grammar with examples and <= 4 target word
     if (wk.number === 3) {
       const w3Substrings = modelHighlights.map((h) => h.substring);
       assert.deepEqual(w3Substrings, [
+        'Welcome to the flat',
+        "we're really pleased you're moving in on Saturday",
         'We have to take the bins out',
         "You mustn't leave food in the living room",
         "On the other hand, you don't have to come to the Friday dinners",
         'Apart from that, make yourself at home',
         'get on with each other',
         'you should get a bus pass',
+        'What time are you arriving on Saturday?',
+        'See you soon!',
       ]);
     }
   }
+});
+
+test('Weeks 1–4 use the authored P1–P4 plans, featured collocations and new Week 4 prompt', () => {
+  for (const week of details.weeks) {
+    assert.deepEqual(week.writing.planFrame.map((item) => item.paragraph), ['P1', 'P2', 'P3', 'P4']);
+    assert.ok(week.writing.planFrame.every((item) => item.whatToSay.trim() && item.language.length > 0));
+    assert.deepEqual(Object.keys(week.writing.featuredExamples), week.writing.featuredWords);
+    assert.ok(Object.values(week.writing.featuredExamples).every((examples) => examples.length > 0));
+    const criteria = weekWritingSupport.writingSelfCheckCriteria({
+      requiredPoints: week.writing.requiredPoints,
+      planFrame: week.writing.planFrame,
+      linkers: week.writing.linkers,
+      targetGrammar: [week.writing.grammar],
+      targetWords: week.writing.featuredWords,
+    });
+    assert.equal(criteria.length, 3);
+    assert.deepEqual(criteria.map((item) => item.id), ['content', 'paragraphs', 'language']);
+    assert.match(criteria[0].label, new RegExp(week.writing.requiredPoints[0].replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+    assert.ok(criteria.every((item) => item.reminder.startsWith('Reminder:')));
+  }
+  assert.equal(
+    details.weeks[3].writing.prompt,
+    'Write a short article recommending a place you have visited. Give facts about the place (when it was built, what happens there) and say what you did there. Start paragraph 2 with "To begin with" and paragraph 4 with "All in all". Say who would enjoy the place most. Use at least three of: local, custom, destination, tradition.',
+  );
+  assert.deepEqual(details.weeks[3].writing.featuredExamples.local, ['a local market', 'local food']);
 });
 
 test('useful language accepts authored objects and legacy strings, shows each phrase once, and inserts only the phrase start', () => {

@@ -181,7 +181,9 @@ export default async function LabsPage({ searchParams }: LabsProps) {
             unlockedModel={unlockedModels?.writing}
             grammarIdeas={grammarIdeas}
             planFrame={selectedWeek?.writingPlanFrame ?? []}
+            requiredPoints={selectedWeek?.writingRequiredPoints ?? []}
             usefulLanguage={selectedWeek?.writingUsefulLanguage ?? []}
+            featuredExamples={selectedWeek?.writingFeaturedExamples ?? {}}
             linkers={selectedWeek?.writingLinkers ?? []}
             wordRange={selectedWeek?.writingWords}
             inputEmail={selectedWeek?.writingInputEmail ?? null}

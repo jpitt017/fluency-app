@@ -7,6 +7,21 @@ export interface UsefulLanguagePhrase {
 /** Legacy plain strings remain valid; they have no paragraph or example. */
 export type UsefulLanguageEntry = string | UsefulLanguagePhrase;
 
+export interface WritingPlanParagraph {
+  paragraph: `P${1 | 2 | 3 | 4}`;
+  whatToSay: string;
+  language: string[];
+}
+
+/** Examples are keyed by the exact featured word or phrase. */
+export type WritingFeaturedExamples = Record<string, string[]>;
+
+export interface WritingSelfCheckCriterion {
+  id: 'content' | 'paragraphs' | 'language';
+  label: string;
+  reminder: string;
+}
+
 export interface NormalizedUsefulLanguagePhrase {
   phrase: string;
   paragraph: number | null;
@@ -15,7 +30,10 @@ export interface NormalizedUsefulLanguagePhrase {
 
 export interface ParagraphPlanPrompt {
   paragraph: number;
+  label: `P${1 | 2 | 3 | 4}`;
   prompt: string;
+  /** The plan's language, shown in grey under what to say. */
+  language: string[];
   /** Phrase-only list kept for existing callers. */
   starters: string[];
   /** The same starters with their optional paragraph and grey example. */
@@ -52,10 +70,17 @@ export declare function repeatedModelSentences(
   modelAnswer: string,
 ): string[];
 export declare function buildParagraphPlanPrompts(
-  planFrame?: string[],
+  planFrame?: Array<WritingPlanParagraph | string>,
   usefulLanguage?: UsefulLanguageEntry[],
   weekNumber?: number | null,
 ): ParagraphPlanPrompt[];
+export declare function writingSelfCheckCriteria(options?: {
+  requiredPoints?: string[];
+  planFrame?: Array<WritingPlanParagraph | string>;
+  linkers?: string[];
+  targetGrammar?: string[];
+  targetWords?: string[];
+}): WritingSelfCheckCriterion[];
 export declare function filterTaskMatchingGrammarIdeas(
   grammarIdeas?: string[],
   weekNumber?: number | null,

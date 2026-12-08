@@ -160,6 +160,12 @@ export interface WritingCallForArticles {
   body: string;
 }
 
+export interface WritingPlanParagraph {
+  paragraph: `P${1 | 2 | 3 | 4}`;
+  whatToSay: string;
+  language: string[];
+}
+
 export interface WritingDetail {
   status: string;
   title: string;
@@ -170,11 +176,12 @@ export interface WritingDetail {
   callForArticles?: WritingCallForArticles;
   grammar: string;
   featuredWords: string[];
+  featuredExamples: Record<string, string[]>;
   stretchWords: string[];
   linkers: string[];
   readerAndPurpose: string;
   requiredPoints: string[];
-  planFrame: string[];
+  planFrame: WritingPlanParagraph[];
   /** Authored phrase objects, or legacy plain strings for older content. */
   usefulLanguage: UsefulLanguageEntry[];
   onTarget: string;
