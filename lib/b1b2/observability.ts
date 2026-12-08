@@ -1,6 +1,7 @@
 import 'server-only';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { createAdminSupabase } from '@/utils/supabase/admin';
+import { currentErrorPage, recordOperationalError } from '@/lib/observability/server';
 
 /**
  * Approximate Groq pricing for cost telemetry:
@@ -41,6 +42,11 @@ export async function logAiRequest(
   // auth.uid() is null; no user id is ever passed as an RPC argument.
   const logger = isSignedIn && supabase ? supabase : createAdminSupabase();
   if (!logger) return;
+  if (params.statusCode >= 500) {
+    const page = await currentErrorPage(params.endpoint);
+    await recordOperationalError({ page, action: 'ai-route', eventKind: 'ai_failure' });
+  }
+
   try {
     const estimatedCostUsd = estimateAiCostUsd({
       promptTokens: params.promptTokens,
@@ -62,6 +68,7 @@ export async function logAiRequest(
       p_estimated_cost_usd: estimatedCostUsd,
       p_error_message: params.errorMessage ?? null,
     });
+
   } catch {
     /* Non-blocking observability log */
   }

@@ -43,7 +43,7 @@ test('proxy refreshes the session but leaves authorization to the routes', () =>
   assert.match(proxy, /response\.cookies\.set\(name, value/);
 });
 
-test('only the public example GET bypasses the no-Supabase API fail-closed rule', async () => {
+test('only the public example GET and bounded error-monitor POST bypass the no-Supabase API fail-closed rule', async () => {
   const compiled = ts.transpileModule(proxy, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
   const exports = {};
   runInNewContext(compiled, {
@@ -62,6 +62,8 @@ test('only the public example GET bypasses the no-Supabase API fail-closed rule'
     method, headers: new Headers(), nextUrl: { pathname, searchParams: new URLSearchParams() },
   });
   assert.equal((await exports.proxy(request('/api/week/sentence/example'))).status, 200);
+  assert.equal((await exports.proxy(request('/api/monitor/errors', 'POST'))).status, 200);
+  assert.equal((await exports.proxy(request('/api/monitor/errors', 'GET'))).status, 503);
   assert.equal((await exports.proxy(request('/api/week/sentence/example', 'POST'))).status, 503);
   assert.equal((await exports.proxy(request('/api/week/sentence', 'POST'))).status, 503);
   assert.equal((await exports.proxy(request('/api/writing/correct', 'POST'))).status, 503);

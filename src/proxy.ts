@@ -31,6 +31,9 @@ export async function proxy(request: NextRequest) {
   // This endpoint serves only authored teaching examples. It needs neither a
   // session nor an AI provider, including when Supabase is unavailable.
   const isPublicSentenceExample = pathname === '/api/week/sentence/example' && request.method === 'GET';
+  // Error reporting is intentionally anonymous, fixed-label only, and separately
+  // rate-limited by its server-only RPC; don't let the auth-config guard mask it.
+  const isErrorMonitorPost = pathname === '/api/monitor/errors' && request.method === 'POST';
 
   // Forward Supabase PKCE / OTP callbacks that land on `/` directly to `/auth/callback`.
   if (
@@ -45,7 +48,7 @@ export async function proxy(request: NextRequest) {
 
   // Fail closed on protected AI API routes when auth is not configured.
   if (!supabaseUrl || !supabaseKey || supabaseUrl.includes('placeholder.supabase.co')) {
-    if (request.nextUrl.pathname.startsWith('/api/') && pathname !== '/api/lessons/generate' && !isPublicSentenceExample) {
+    if (request.nextUrl.pathname.startsWith('/api/') && pathname !== '/api/lessons/generate' && !isPublicSentenceExample && !isErrorMonitorPost) {
       console.error('[proxy] authentication and usage controls are not configured');
       return NextResponse.json(
         { error: pathname.startsWith('/api/teacher/')

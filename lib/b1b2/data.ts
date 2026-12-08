@@ -569,6 +569,27 @@ export async function loadParticipleSecurity(): Promise<string> {
   return participleSecurityLabel((data ?? []) as { normalized_key?: string | null; mastered?: boolean | null; finished_at?: string | null }[]);
 }
 
+export interface OperationalErrorDailyRow {
+  day_utc: string;
+  page: string;
+  action: string;
+  event_kind: 'client_error' | 'server_error' | 'save_failure' | 'ai_failure';
+  event_count: number;
+  last_seen_at: string;
+}
+
+export async function loadErrorMonitoringSummary(days = 90): Promise<{ supported: boolean; rows: OperationalErrorDailyRow[] }> {
+  const admin = createAdminSupabase();
+  if (!admin) return { supported: false, rows: [] };
+  try {
+    const { data, error } = await admin.rpc('get_app_error_daily', { p_days: Math.min(90, Math.max(1, days)) });
+    if (error || !Array.isArray(data)) return { supported: false, rows: [] };
+    return { supported: true, rows: data as OperationalErrorDailyRow[] };
+  } catch {
+    return { supported: false, rows: [] };
+  }
+}
+
 export async function loadObservabilitySummary(days = 7): Promise<AiObservabilitySummary | null> {
   const supabase = await createServerSupabase();
   if (!supabase) return null;
