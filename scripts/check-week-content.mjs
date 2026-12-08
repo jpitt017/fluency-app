@@ -18,6 +18,81 @@ const loadJson = (name) => JSON.parse(readFileSync(resolve(CURRICULUM, name), 'u
 const words = (value) => typeof value === 'string' ? value.trim().split(/\s+/).filter(Boolean).length : 0;
 const hasText = (value) => typeof value === 'string' && value.trim().length > 0;
 
+// --- sayIt / IPA notation rules (British, single convention) ---
+// Lexical nuclei carry the primary stress mark ˈ; weak function-word forms
+// (schwa /ʊ/ and unstressed light auxiliaries) are shown unstressed and must
+// be pointed out in the tip when the whole said line is weak.
+// No rhotic or American-only symbols. Punctuation-only said/tip is rejected.
+const IPA_NUCLEUS = /(ɪə|eə|ʊə|eɪ|aɪ|ɔɪ|əʊ|aʊ|iː|uː|ɜː|ɑː|ɔː|æ|ʌ|ɒ|ɑ|e|i|u|ɪ|ʊ|ə|o|ɔ)/g;
+const REDUCED_NUCLEI = new Set(['ə', 'ʊ']);
+const WEAK_AUX_WORDS = new Set([
+  'aɪ', 'aɪv', 'aɪm', 'aɪl', 'aɪd', 'aɪz',
+  'iː', 'iːd', 'iːz', 'iːl',
+  'wiːd', 'wiːl', 'wɪə', 'weə', 'wen',
+  'jiː', 'jiːl', 'hiː', 'hiːz', 'hiːl',
+  'ʃiː', 'ʃiːz', 'ʃiːl', 'ðeɪ', 'ðeɪd', 'ðeɪl',
+  'ɪts', 'ɪtl', 'ɪz',
+]);
+const STRESS_MARKS = /[ˈˌ]/;
+const RHOTIC_OR_AME = /[ɹɚɝɾ]/;
+
+function sayItWords(value) {
+  if (typeof value !== 'string') return [];
+  return value
+    .replace(/[/·|()“”"]/g, ' ')
+    .split(/\s+/)
+    .map((word) => word.trim())
+    .filter(Boolean);
+}
+
+/** True when the word carries at least one non-reduced (strong) nucleus. */
+function wordIsStrong(word) {
+  const plain = word.replace(STRESS_MARKS, '');
+  if (WEAK_AUX_WORDS.has(plain)) return false;
+  const nuclei = plain.match(IPA_NUCLEUS) ?? [];
+  if (!nuclei.length) return false;
+  return nuclei.some((nucleus) => !REDUCED_NUCLEI.has(nucleus));
+}
+
+const hasLetters = (value) => typeof value === 'string' && /[A-Za-zÀ-ɏ]/.test(value);
+
+/** Notation issues for an IPA-bearing field (said / formBox.sayIt.ipa). */
+function ipaNotationIssues(value, label) {
+  const prefix = label ? `${label}: ` : '';
+  if (RHOTIC_OR_AME.test(value ?? '')) return [`${prefix}uses rhotic or American-only symbols`];
+  const issues = [];
+  for (const word of sayItWords(value)) {
+    if (wordIsStrong(word) && !STRESS_MARKS.test(word)) {
+      issues.push(`${prefix}"${word}" has a strong vowel but no stress mark (ˈ)`);
+    }
+  }
+  return issues;
+}
+
+/** Full issue list for one Say-it entry: trivial fields, stress, weak-form notes. */
+function sayItIssues(entry) {
+  const issues = [];
+  if (!hasText(entry?.written) || !hasText(entry?.tip)) issues.push('written form and tip are required');
+  if (entry?.said !== undefined && !hasLetters(entry.said)) issues.push('said carries no spoken form (dash-only is not allowed)');
+  if (hasText(entry?.tip) && !hasLetters(entry.tip)) issues.push('tip carries no text (dash-only is not allowed)');
+  if (typeof entry?.said === 'string' && hasText(entry.said)) {
+    issues.push(...ipaNotationIssues(entry.said, 'said'));
+    const spokenWords = sayItWords(entry.said);
+    if (spokenWords.length && spokenWords.every((word) => !wordIsStrong(word))) {
+      const plainTip = entry.tip ?? '';
+      const mentionsWeakForm = /weak|short/i.test(plainTip)
+        || spokenWords.some((word) => plainTip.includes(word.replace(STRESS_MARKS, '')));
+      if (!mentionsWeakForm) {
+        issues.push('said shows a weak form but the tip never points it out');
+      }
+    }
+  }
+  if (typeof entry?.tip === 'string' && RHOTIC_OR_AME.test(entry.tip)) {
+    issues.push('tip uses rhotic or American-only symbols');
+  }
+  return issues;
+}
+
 const legacyDetailRewrites = JSON.parse(readFileSync(resolve(ROOT, 'lib/curriculum/input-detail-rewrite-baseline.json'), 'utf8'));
 
 const CHECKLIST_SECTIONS = [
@@ -157,12 +232,28 @@ export function auditWeekContent({ syllabus, statuses, details, vocabulary, read
       addMissing(missing, week, 'grammar sayIt', `W${week}-sayIt`, 'no pronunciation entries are authored');
     } else {
       sayIt.forEach((entry, index) => {
+        const entryId = entry.id || `W${week}-sayIt-${index + 1}`;
         if (!hasText(entry?.written) || !hasText(entry?.said) || !hasText(entry?.tip)) {
-          addMissing(missing, week, 'grammar sayIt', entry.id || `W${week}-sayIt-${index + 1}`, 'written form, pronunciation and tip are all required');
+          addMissing(missing, week, 'grammar sayIt', entryId, 'written form, pronunciation and tip are all required');
+        }
+        for (const issue of sayItIssues(entry)) {
+          addMissing(missing, week, 'grammar sayIt', entryId, issue);
         }
       });
     }
     const grammarItems = practice?.items ?? [];
+    // formBox.sayIt.ipa uses the same notation convention.
+    for (const item of grammarItems) {
+      const said = item?.formBox?.sayIt?.ipa;
+      if (typeof said !== 'string' || !said.trim()) continue;
+      if (RHOTIC_OR_AME.test(said) || !hasLetters(said)) {
+        addMissing(missing, week, 'grammar sayIt', `${item.id ?? 'formBox'}-sayIt-ipa`, 'formBox.sayIt.ipa carries no spoken form or uses rhotic or American-only symbols');
+        continue;
+      }
+      for (const issue of ipaNotationIssues(said, 'formBox.sayIt.ipa')) {
+        addMissing(missing, week, 'grammar sayIt', `${item.id ?? 'formBox'}-sayIt-ipa`, issue);
+      }
+    }
     for (const item of grammarItems) {
       checkAnsweredItem(item, week, 'grammar whyNot / reason / accepted-answer consistency', missing, { requireAccepted: true, checkWhyNot: item.step === 'Choose' });
       const perfectItem = /(?:present|past)-perfect/i.test(item.rule ?? '');

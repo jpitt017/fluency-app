@@ -33,7 +33,7 @@ writing/speaking rubric and checkpoint material is in
 
 | Checklist area | What is authored for Weeks 1–4 | CI audit |
 | --- | --- | --- |
-| Grammar `sayIt` | Written form, pronunciation rendering, and a short tip in each week's grammar bank. | Every entry needs all three fields. |
+| Grammar `sayIt` | Written form, pronunciation rendering, and a short tip in each week's grammar bank. British notation throughout: lexical nuclei carry ˈ (including lexical monosyllables such as /ˈbɪlt/); weak function-word forms show unstressed schwa /ə/ and are pointed out in the tip; no rhotic or American-only symbols. | Every entry needs all three fields. The said line must use `/…/` IPA with a stress mark on every strong nucleus; a whole said line of weak forms must be called out in the tip; dash-only said/tip is rejected; tips may not use rhotic symbols. formBox.sayIt.ipa follows the same rules. |
 | `whyNot` | Rejection explanations for incorrect options in fixed-choice grammar items. | Every incorrect option needs a matching explanation; an accepted answer must not also be rejected. |
 | `ruleExamples` | Example sentence arrays keyed by grammar rule in every week. | Every rule key must have at least one non-empty example. |
 | Collocations and Spanish contrast | Week detail collocation banks (6, 6, 5, and 5 entries); Spanish notes use contrast/equivalence wording where authored. | Each collocation is checked separately for its Spanish contrast. |

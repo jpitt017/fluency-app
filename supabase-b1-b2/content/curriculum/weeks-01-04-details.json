@@ -331,7 +331,7 @@
                 "line": "have/has + past participle · make → made → made · I have made / I've made",
                 "sayIt": {
                   "written": "I've made",
-                  "ipa": "/aɪv meɪd/"
+                  "ipa": "/aɪv ˈmeɪd/"
                 },
                 "like": "buy → bought → bought"
               }
@@ -362,7 +362,7 @@
                 "line": "had + past participle · leave → left → left · I had left / I'd left",
                 "sayIt": {
                   "written": "I'd left",
-                  "ipa": "/aɪd left/"
+                  "ipa": "/aɪd ˈleft/"
                 },
                 "like": "buy → bought → bought"
               }
@@ -466,7 +466,7 @@
                 "line": "had + past participle · go → went → gone · I had gone / I'd gone",
                 "sayIt": {
                   "written": "I'd gone",
-                  "ipa": "/aɪd ɡɒn/"
+                  "ipa": "/aɪd ˈɡɒn/"
                 },
                 "like": "be → was / were → been"
               }
@@ -491,7 +491,7 @@
                 "line": "have/has + past participle · know → knew → known · I have known / I've known",
                 "sayIt": {
                   "written": "I've known",
-                  "ipa": "/aɪv nəʊn/"
+                  "ipa": "/aɪv ˈnəʊn/"
                 },
                 "like": "grow → grew → grown"
               }
@@ -529,7 +529,7 @@
                 "line": "had + past participle · sleep → slept → slept · I had slept / I'd slept",
                 "sayIt": {
                   "written": "I'd slept",
-                  "ipa": "/aɪd slept/"
+                  "ipa": "/aɪd ˈslept/"
                 },
                 "like": "buy → bought → bought"
               }
@@ -592,7 +592,7 @@
                 "line": "had + past participle · know → knew → known · I had known / I'd known",
                 "sayIt": {
                   "written": "I'd known",
-                  "ipa": "/aɪd nəʊn/"
+                  "ipa": "/aɪd ˈnəʊn/"
                 },
                 "like": "grow → grew → grown"
               }
@@ -619,7 +619,7 @@
                 "line": "have/has been + -ing · learn → learnt / learned → learnt / learned · I have been learning / I've been learning",
                 "sayIt": {
                   "written": "I've been learning",
-                  "ipa": "/aɪv bɪn/"
+                  "ipa": "/aɪv ˈbɪn/"
                 },
                 "like": "buy → bought → bought"
               }
@@ -729,7 +729,7 @@
                 "line": "have/has been + -ing · study → studied → studied · I have been studying / I've been studying",
                 "sayIt": {
                   "written": "I've been studying",
-                  "ipa": "/aɪv bɪn/"
+                  "ipa": "/aɪv ˈbɪn/"
                 },
                 "like": null
               }
@@ -830,7 +830,7 @@
                 "line": "had + past participle · see → saw → seen · I had seen / I'd seen",
                 "sayIt": {
                   "written": "I'd seen",
-                  "ipa": "/aɪd siːn/"
+                  "ipa": "/aɪd ˈsiːn/"
                 },
                 "like": "be → was / were → been"
               }
@@ -916,18 +916,18 @@
           },
           {
             "written": "moved · worked · started",
-            "said": "/muːvd/ · /wɜːkt/ · /ˈstɑːtɪd/",
+            "said": "/ˈmuːvd/ · /ˈwɜːkt/ · /ˈstɑːtɪd/",
             "tip": "Only add an extra syllable /ɪd/ after t or d. Say \"workt\", not \"work-ed\"."
           },
           {
             "written": "I've made new friends.",
             "said": "/aɪv/",
-            "tip": "\"I've\" = I have. Say the /v/, or the meaning becomes past simple."
+            "tip": "\"I've\" = I have, weak: /aɪv/. Say the /v/, or the meaning becomes past simple."
           },
           {
             "written": "She's left her job.",
             "said": "/ʃiːz/",
-            "tip": "Here \"she's\" = she has (left is a past participle)."
+            "tip": "\"She's\" = she has, weak: /ʃiːz/. (\"left\" is a past participle.)"
           },
           {
             "written": "I used to live in Madrid.",
@@ -937,11 +937,11 @@
           {
             "written": "We'd go to the beach.",
             "said": "/wiːd/",
-            "tip": "\"We'd\" = we would (a past habit)."
+            "tip": "\"We'd\" = we would (a past habit). \"to\" is weak: /tə/."
           },
           {
             "written": "I've been studying.",
-            "said": "/aɪv bɪn/",
+            "said": "/aɪv ˈbɪn/",
             "tip": "\"been\" is often short: /bɪn/."
           }
         ]
@@ -1972,28 +1972,28 @@
           },
           {
             "written": "I'll pay. · We'll see. · It'll rain.",
-            "said": "/aɪl/ · /wiːl/ · /ˈɪtl/",
-            "tip": "'ll is very short. Listen for the /l/: \"I'll pay\" (future) vs \"I pay\" (habit)."
+            "said": "/aɪl/ · /wiːl/ · /ɪtl/",
+            "tip": "'ll is very short: /aɪl/, /wiːl/, /ɪtl/. Listen for the /l/: \"I'll pay\" (future) vs \"I pay\" (habit)."
           },
           {
             "written": "I won't go. / I want to go.",
-            "said": "/wəʊnt/ / /wɒnt/",
-            "tip": "Different vowels: \"won't\" rhymes with \"don't\"."
+            "said": "/ˈwəʊnt/ / /ˈwɒnt/",
+            "tip": "Different vowels: \"won't\" rhymes with \"don't\". \"to\" is weak: /tə/."
           },
           {
             "written": "I'm meeting her at six.",
             "said": "/aɪm/",
-            "tip": "Use \"I'm\", not \"I am\", in normal speech."
+            "tip": "\"I'm\" is weak: /aɪm/. Use \"I'm\", not \"I am\", in normal speech."
           },
           {
             "written": "We're having lunch.",
             "said": "/wɪə/",
-            "tip": "\"We're\" sounds like \"weer\"."
+            "tip": "\"We're\" is one syllable: /wɪə/, like \"were\" /wɜː/ but different vowel."
           },
           {
             "written": "If I had time, I'd go.",
             "said": "/aɪd/",
-            "tip": "\"I'd\" = I would here."
+            "tip": "\"I'd\" = I would, weak: /aɪd/."
           },
           {
             "written": "If I were you, …",
@@ -2002,7 +2002,7 @@
           },
           {
             "written": "When I finish, I'll call.",
-            "said": "–",
+            "said": "/wen aɪ ˈfɪnɪʃ aɪl ˈkɔːl/",
             "tip": "No 'll after \"when\": say \"when I finish\", not \"when I'll finish\"."
           }
         ]
@@ -3039,28 +3039,28 @@
           },
           {
             "written": "You don't have to pay.",
-            "said": "/ˈdəʊnt hæftə/",
+            "said": "/ˈdəʊnt ˈhæftə/",
             "tip": "Stress \"don't\": it changes the meaning."
           },
           {
             "written": "I can swim. / I can't swim.",
-            "said": "/kən ˈswɪm/ / /ˈkɑːnt swɪm/",
-            "tip": "\"can\" is weak and unstressed; \"can't\" is long and stressed. The stress tells you which one it is."
+            "said": "/kən ˈswɪm/ / /ˈkɑːnt ˈswɪm/",
+            "tip": "\"can\" is weak: /kən/. \"can't\" is long and stressed. The stress tells you which one it is."
           },
           {
             "written": "You should rest. · You shouldn't worry.",
             "said": "/ʃəd/ · /ˈʃʊdnt/",
-            "tip": "The l in should, could, would is silent."
+            "tip": "\"should\" is weak: /ʃəd/. The l in should, could, would is silent."
           },
           {
             "written": "Could I sit here? · I couldn't sleep.",
             "said": "/kəd/ · /ˈkʊdnt/",
-            "tip": "–"
+            "tip": "\"could\" is weak: /kəd/. The l is silent."
           },
           {
             "written": "What time do you get up?",
             "said": "/djə/",
-            "tip": "\"do you\" joins together: \"djuh\"."
+            "tip": "\"do you\" joins together: \"djuh\" /djə/."
           }
         ]
       },
@@ -4091,11 +4091,11 @@
           {
             "written": "They were caught.",
             "said": "/wə ˈkɔːt/",
-            "tip": "\"caught\" rhymes with \"short\"."
+            "tip": "\"were\" is weak: /wə/. \"caught\" rhymes with \"short\"."
           },
           {
             "written": "spoken · stolen · built · held",
-            "said": "/ˈspəʊkən/ · /ˈstəʊlən/ · /bɪlt/ · /held/",
+            "said": "/ˈspəʊkən/ · /ˈstəʊlən/ · /ˈbɪlt/ · /ˈheld/",
             "tip": "Common irregular past participles."
           },
           {
@@ -4622,7 +4622,7 @@
         "step": "5. Transcript",
         "what": "Read the transcript while listening; tap words to save as personal vocabulary (these count towards the same limit of 5 personal words a week)",
         "time": "Optional",
-        "markedBy": "-"
+        "markedBy": "Not marked"
       },
       {
         "step": "6. Respond",
@@ -5183,7 +5183,7 @@
         "step": "5. Vocabulary",
         "what": "Tap words to hear them and save them as personal vocabulary (these count towards the limit of 5 personal words a week)",
         "time": "Optional",
-        "markedBy": "-"
+        "markedBy": "Not marked"
       },
       {
         "step": "6. Respond",

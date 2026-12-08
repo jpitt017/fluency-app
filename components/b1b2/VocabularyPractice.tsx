@@ -281,7 +281,9 @@ function PracticeQuestion({
 
   // Typed recall locks after its second try. Choice answers stay open so a
   // learner can change a mark and check it again (the saved row is replaced).
-  const resolved = Boolean(result && typedRecall && !result.retry);
+  // Every choice-based exercise is final on the first check; the typed
+  // recall keeps its quiet first retry and only locks once it resolves.
+  const resolved = Boolean(result && !result.retry);
   const shownAnswer = result?.answer ?? answer;
   const correctText = result?.correctSentence || result?.correctAnswer || null;
   const prompt = (
