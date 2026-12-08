@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { markFixedGrammarAnswer, matchesGrammarAnswer, grammarBranch, projectLearnerGrammar } from '../../lib/curriculum/grammar-marking.mjs';
 import { LEARNER_GRAMMAR_ALTERNATIVES, markLearnerGrammarAnswer } from '../../lib/curriculum/learner-grammar-marking.mjs';
 import { fullSentenceFor } from '../../lib/curriculum/answer-feedback.mjs';
+import { learnerGrammarPraise } from '../../lib/curriculum/learner-grammar-reasons.mjs';
 import { grammarAnswerSentence } from '../../lib/curriculum/grammar-marking.mjs';
 
 const details = JSON.parse(readFileSync(new URL('../../supabase-b1-b2/content/curriculum/weeks-01-04-details.json', import.meta.url)));
@@ -240,4 +241,27 @@ test('90% or more skips the rewrite and hides the extra items', () => {
   const rememberShown = visibleItems(remember, steps, results);
   assert.ok(!rememberShown.some((item) => item.target === 'Extra'), 'no extra items at 90%');
   assert.ok(rememberShown.some((item) => item.step.startsWith('Review')), 'review stays');
+});
+
+
+test('Fix-it marking accepts repair-only and harmless reduced-clause equivalents', () => {
+  const move = details.weeks[0].grammar.practice.items.find((item) => item.id === 'W1-F1');
+  assert.equal(markLearnerGrammarAnswer(move, 'moved'), true);
+  assert.equal(markLearnerGrammarAnswer(move, 'I moved to Leeds in 2023'), true);
+  assert.equal(markLearnerGrammarAnswer(move, 'have moved'), false);
+  assert.equal(markLearnerGrammarAnswer(details.weeks[0].grammar.practice.items.find((item) => item.id === 'W1-F3'), 'had'), false);
+  const known = details.weeks[0].grammar.practice.items.find((item) => item.id === 'W1-F3');
+  assert.equal(markLearnerGrammarAnswer(known, 'I had known her for years before working together.'), true);
+  assert.equal(markLearnerGrammarAnswer(known, 'I had known her for years before we work together.'), false);
+  assert.equal(markLearnerGrammarAnswer(move, 'In 2023, I moved to Leeds.'), true);
+});
+
+
+test('correct grammar praise names the target form, uses the learner answer, and stays clean B1 copy', () => {
+  const item = details.weeks[0].grammar.practice.items.find((entry) => entry.id === 'W1-R1');
+  const feedback = learnerGrammarPraise(item, "I've been learning English since 2020");
+  assert.match(feedback, /You used the present perfect continuous with since: I've been learning English since 2020/);
+  assert.doesNotMatch(feedback, /;/);
+  assert.doesNotMatch(feedback, /\.\./);
+  assert.equal(learnerGrammarPraise({ rule: 'present-perfect-continuous' }, 'answer'), null);
 });

@@ -172,16 +172,19 @@ export default function ParticipleSession({
   week = null,
   signedIn,
   allowSignedOut = false,
+  onProgressChange,
 }: {
   items: ParticipleItem[];
   source: 'grammar' | 'labs';
   week?: number | null;
   signedIn: boolean;
   allowSignedOut?: boolean;
+  onProgressChange?: (count: number) => void;
 }) {
   const [finalCount, setFinalCount] = useState(0);
   const [newCards, setNewCards] = useState(0);
   const countedFinal = useRef(new Set<string>());
+  const finalCountRef = useRef(0);
 
   if (!items.length) return null;
 
@@ -206,7 +209,9 @@ export default function ParticipleSession({
           onFinal={() => {
             if (countedFinal.current.has(item.id)) return;
             countedFinal.current.add(item.id);
-            setFinalCount((count) => count + 1);
+            finalCountRef.current += 1;
+            setFinalCount(finalCountRef.current);
+            onProgressChange?.(finalCountRef.current);
           }}
         />
       ))}

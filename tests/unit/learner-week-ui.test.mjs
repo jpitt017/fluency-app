@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
 const details = JSON.parse(read('supabase-b1-b2/content/curriculum/weeks-01-04-details.json'));
 
-test('the learner page offers a "Step X of 7" bar for vocabulary and "Step X of 5" for grammar', () => {
+test('the learner page offers a "Step X of 7" bar for vocabulary and "Step X of 5" normally and "Step X of 6" when Verb forms is available for grammar', () => {
   const vocabulary = read('components/b1b2/VocabularyPractice.tsx');
   const grammar = read('components/b1b2/GrammarPractice.tsx');
   assert.match(vocabulary, /Step \{current\} of \{total\}: \{label\}/);
@@ -16,7 +16,8 @@ test('the learner page offers a "Step X of 7" bar for vocabulary and "Step X of 
   // Seven vocabulary steps, five grammar steps.
   const vocabularySteps = vocabulary.match(/const steps = \[([\s\S]*?)\];/)[1].split("',").length;
   assert.equal(vocabularySteps, 7, 'vocabulary keeps its seven steps');
-  assert.match(grammar, /total=\{steps\.length\}/);
+  assert.match(grammar, /total=\{steps\.length \+ Number\(hasVerbForms\)\}/);
+  assert.match(grammar, /title: 'Verb forms'/);
 });
 
 test('vocabulary keeps one short B1 instruction per step', () => {

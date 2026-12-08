@@ -1,6 +1,5 @@
 import Link from 'next/link';
 import GrammarPractice from '@/components/b1b2/GrammarPractice';
-import ParticipleSession from '@/components/b1b2/ParticipleSession';
 import { participleCheckForWeek } from '@/lib/curriculum/participle-check';
 import { loadParticipleHistory } from '@/lib/curriculum/participle-history';
 import FocusWeekSection from '@/components/b1b2/FocusWeekSection';
@@ -142,14 +141,7 @@ export default async function LearnerWeekPage({ params }: { params: Promise<{ n:
   const participleItems = grammar ? participleCheckForWeek(number, participleHistory) : null;
   const grammarBody = grammar ? (
     <>
-      <GrammarPractice key={`${number}:${viewer.user?.id ?? 'guest'}`} grammar={grammar} week={number} signedIn={viewer.signedIn} userId={viewer.user?.id ?? null} progress={practice.grammar} sentencePractice={sentencePractice} hasVocabulary={Boolean(cards && vocabulary)} />
-      {participleItems && (
-        <section aria-label="Participle check" className="space-y-3">
-          <h3 className="font-serif text-xl font-semibold">Participle check</h3>
-          <p className="text-sm text-stone-600">Five irregular verbs, in context. Mistakes you make here come back in your Review.</p>
-          <ParticipleSession items={participleItems} source="grammar" week={number} signedIn={viewer.signedIn} />
-        </section>
-      )}
+      <GrammarPractice key={`${number}:${viewer.user?.id ?? 'guest'}`} grammar={grammar} week={number} signedIn={viewer.signedIn} userId={viewer.user?.id ?? null} progress={practice.grammar} sentencePractice={sentencePractice} hasVocabulary={Boolean(cards && vocabulary)} participleItems={participleItems} />
     </>
   ) : null;
   const readingText = details.readingSupport.support

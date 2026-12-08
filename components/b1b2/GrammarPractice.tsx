@@ -39,6 +39,8 @@ import { ACTION_BUTTON_CLASS, SECONDARY_ACTION_BUTTON_CLASS } from '@/lib/curric
 import { usePendingChecks } from './usePendingChecks';
 import { ContractionText, DiffSentence, FormBox, NextItemButton, SayItBox } from './FeedbackBits';
 import type { PerfectFormBox } from '@/lib/curriculum/form-box';
+import ParticipleSession from './ParticipleSession';
+import type { ParticipleItem } from '@/lib/curriculum/participle-practice.mjs';
 
 type Marked = {
   correct: boolean;
@@ -222,7 +224,7 @@ function Item({
   const correctText = marked?.correctSentence || marked?.correctAnswer || null;
   const typed = !isChoice;
   const isGapFill = item.step === 'Complete' && !isChoice;
-  const resolved = isGapFill && Boolean(marked && !marked.retry);
+  const resolved = (isGapFill || (item.step === 'Fix' && typed)) && Boolean(marked && !marked.retry);
 
   return (
     <div id={`practice-item-${item.id}`} tabIndex={-1} className="scroll-mt-20 space-y-2 rounded-xl bg-stone-50 p-4">
@@ -296,7 +298,7 @@ function Item({
             </div>
           ) : marked.correct ? (
             <div className="space-y-1">
-              <p><strong>{marked.withHelp ? 'Correct with help!' : 'Correct! '}</strong></p>
+              <p><strong>{marked.withHelp ? '✓ Correct with help' : '✓ Correct'}</strong></p>
               {typed && correctText && <p>Full sentence: {correctText}</p>}
               {marked.reason && <p>{marked.reason}</p>}
               {marked.formBox && <FormBox formBox={marked.formBox} />}
@@ -335,6 +337,7 @@ export default function GrammarPractice({
   progress,
   sentencePractice,
   hasVocabulary,
+  participleItems,
 }: {
   grammar: LearnerGrammar;
   week: number;
@@ -345,9 +348,13 @@ export default function GrammarPractice({
   progress?: PracticeProgress | null;
   sentencePractice?: SentencePracticeByItem;
   hasVocabulary?: boolean;
+  participleItems?: ParticipleItem[] | null;
 }) {
   const router = useRouter();
   const steps = grammar.steps;
+  const [participleCount, setParticipleCount] = useState(0);
+  const [showVerbForms, setShowVerbForms] = useState(false);
+  const hasVerbForms = Boolean(participleItems?.length);
   const restored = useMemo<Record<string, boolean>>(() => {
     const results: Record<string, boolean> = {};
     for (const [id, saved] of Object.entries(progress?.answers ?? {})) {
@@ -589,26 +596,29 @@ export default function GrammarPractice({
     changeStep(index + 1);
   }
 
-  const stepMenuItems = useMemo(
-    () =>
-      steps.map((step) => {
-        const required = step.items.filter((item) => !item.needsAi && item.target !== 'Extra');
-        const complete = required.length > 0 && required.every((item) => typeof results[item.id] === 'boolean');
-        return { title: step.title, complete };
-      }),
-    [steps, results],
-  );
+  const stepMenuItems = useMemo<{ title: string; complete: boolean }[]>(() => {
+    const menu: { title: string; complete: boolean }[] = steps.map((step) => {
+      const required = step.items.filter((item) => !item.needsAi && item.target !== 'Extra');
+      const complete = required.length > 0 && required.every((item) => typeof results[item.id] === 'boolean');
+      return { title: step.title, complete };
+    });
+    if (hasVerbForms) menu.push({ title: 'Verb forms', complete: participleCount === participleItems!.length });
+    return menu;
+  }, [steps, results, hasVerbForms, participleCount, participleItems]);
 
   return (
     <section data-testid="grammar-practice" ref={(node) => { sectionRef.current = node?.closest<HTMLElement>('section[id]') ?? node; }} className="scroll-mt-20 space-y-4">
       <PracticeStepMenu
         label="Grammar steps"
         steps={stepMenuItems}
-        currentStep={index}
-        onSelectStep={(stepIdx) => changeStep(stepIdx)}
+        currentStep={showVerbForms ? steps.length : index}
+        onSelectStep={(stepIdx) => {
+          if (hasVerbForms && stepIdx === steps.length) setShowVerbForms(true);
+          else { setShowVerbForms(false); changeStep(stepIdx); }
+        }}
       />
-      <ProgressBar current={current.number} total={steps.length} title={current.title} headingRef={stepHeadingRef} />
-      <p className="text-sm text-stone-600">{current.instruction}</p>
+      <ProgressBar current={showVerbForms ? steps.length + 1 : current.number} total={steps.length + Number(hasVerbForms)} title={showVerbForms ? 'Verb forms' : current.title} headingRef={stepHeadingRef} />
+      <p className="text-sm text-stone-600">{showVerbForms ? 'Practise past participles in short sentences. Mistakes come back in your Review.' : current.instruction}</p>
       {finishError && <p role="alert" className="text-sm text-red-700">{finishError}</p>}
       {displayedSummary && (
         <div className="space-y-3">
@@ -660,9 +670,10 @@ export default function GrammarPractice({
           <p>{grammar.useItModel}</p>
         </div>
       )}
-      {!signedIn && (
+      {!signedIn && !showVerbForms && (
         <p className="rounded-lg bg-amber-50 p-3 text-sm">Sign in to check and save your answers.</p>
       )}
+      {hasVerbForms && <section aria-label="Verb forms" hidden={!showVerbForms} className="space-y-3"><ParticipleSession items={participleItems!} source="grammar" week={week} signedIn={signedIn} onProgressChange={setParticipleCount} /></section>}
       {steps.map((step, stepIndex) => {
         // The same adaptive rules and restored results decide which questions
         // exist before the pager counts or displays them.
@@ -709,7 +720,7 @@ export default function GrammarPractice({
           const selectedItemId = rememberedTitle
             ? grammarPositionItem(step.items, shown, initialAnswers, position?.items[rememberedTitle])
             : undefined;
-          return <div key={step.number} hidden={stepIndex !== index}>
+          return <div key={step.number} hidden={showVerbForms || stepIndex !== index}>
             <PracticeItemPager
               label={`Grammar ${step.title}`}
               items={pages}
@@ -724,9 +735,9 @@ export default function GrammarPractice({
             />
           </div>;
         }
-        return <div key={step.number} hidden={stepIndex !== index} className="space-y-3">{pages.map((page) => page.content)}</div>;
+        return <div key={step.number} hidden={showVerbForms || stepIndex !== index} className="space-y-3">{pages.map((page) => page.content)}</div>;
       })}
-      {missedNote && missedNote.stepIndex === index && (
+      {!showVerbForms && missedNote && missedNote.stepIndex === index && (
         <MissedQuestionsNote
           missed={missedNote.items}
           onGoToItem={(itemId) => jumpToItem(index, itemId)}
@@ -736,13 +747,13 @@ export default function GrammarPractice({
       <div className="mt-6 flex flex-wrap items-center justify-between gap-2">
         <button
           type="button"
-          disabled={index === 0}
-          onClick={() => changeStep(index - 1)}
+          disabled={!showVerbForms && index === 0}
+          onClick={() => { if (showVerbForms) setShowVerbForms(false); else changeStep(index - 1); }}
           className="min-h-11 rounded-lg border border-stone-300 px-4 py-2 text-sm font-semibold disabled:opacity-40"
         >
           Previous step
         </button>
-        {lastStep ? (
+        {!showVerbForms && lastStep ? (
           <div className="flex flex-col items-end gap-1">
             <button
               type="button"
@@ -758,7 +769,7 @@ export default function GrammarPractice({
               <span className="text-sm text-stone-600">{finishHint(planned, results)}</span>
             )}
           </div>
-        ) : showNextStepButton ? (
+        ) : !showVerbForms && showNextStepButton ? (
           <button
             type="button"
             onClick={tryAdvanceStep}

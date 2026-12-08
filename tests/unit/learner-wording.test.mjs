@@ -192,6 +192,6 @@ test('the grammar and vocabulary banks say it in B1', () => {
   assert.match(items.find((item) => item.id === 'W3-L1').reason, /auxiliary/i);
   assert.match(items.find((item) => item.id === 'W4-L1').reason, /full clause/);
   // Both a newly checked answer and a restored one use the learner copy.
-  assert.match(readFileSync(resolve('src/app/api/week/grammar/mark/route.ts'), 'utf8'), /learnerGrammarReason\(item\)/);
+  assert.match(readFileSync(resolve('src/app/api/week/grammar/mark/route.ts'), 'utf8'), /learnerGrammarPraise\(item, answer\)/);
   assert.match(readFileSync(resolve('lib/curriculum/week-practice-progress.ts'), 'utf8'), /learnerGrammarReason\(item\)/);
 });
