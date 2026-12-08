@@ -1,5 +1,5 @@
 {
-  "status": "draft audit; owner rewrites pending",
+  "status": "draft audit; owner rewrites applied",
   "items": [
     {
       "id": "R1-D1",
@@ -37,13 +37,13 @@
       "question": "What was her first challenge in Manchester?",
       "options": [
         "the weather",
-        "the food",
-        "finding a flat"
+        "understanding her manager's accent",
+        "finding a conversation group"
       ],
       "key": "the weather",
       "needsText": true,
-      "distractorsFromText": false,
-      "note": "“the food” and “finding a flat” are not mentioned."
+      "distractorsFromText": true,
+      "note": "Both wrong options re-use real details from the same text, put in the wrong place."
     },
     {
       "id": "R1-D4",
@@ -51,14 +51,14 @@
       "skill": "reading",
       "question": "Why was work difficult at first?",
       "options": [
-        "It was hard to understand people.",
-        "She worked at night.",
-        "Her colleagues were unfriendly."
+        "She couldn't understand people or answer their questions.",
+        "It was dark by five o'clock.",
+        "She missed eating outside with her friends."
       ],
-      "key": "It was hard to understand people.",
+      "key": "She couldn't understand people or answer their questions.",
       "needsText": true,
-      "distractorsFromText": false,
-      "note": "Night work and unfriendly colleagues are not in the passage."
+      "distractorsFromText": true,
+      "note": "Both wrong options re-use real details from the same text, put in the wrong place."
     },
     {
       "id": "R1-D5",
@@ -81,14 +81,14 @@
       "skill": "reading",
       "question": "How long has she been going to the group?",
       "options": [
-        "nine months",
+        "for nine months",
         "since last October",
-        "two years"
+        "for a year"
       ],
-      "key": "nine months",
+      "key": "for nine months",
       "needsText": true,
-      "distractorsFromText": false,
-      "note": "“two years” is not a duration given in the passage (unlike nine months and last October)."
+      "distractorsFromText": true,
+      "note": "Both wrong options re-use real details from the same text, put in the wrong place."
     },
     {
       "id": "R2-D1",
@@ -97,13 +97,13 @@
       "question": "How old is Daniel?",
       "options": [
         "28",
-        "38",
-        "48"
+        "in his thirties",
+        "in his forties"
       ],
       "key": "28",
       "needsText": true,
-      "distractorsFromText": false,
-      "note": "38 and 48 are invented ages; the text gives 28 and thirties/forties, not these exact ages."
+      "distractorsFromText": true,
+      "note": "Both wrong options re-use real details from the same text, put in the wrong place."
     },
     {
       "id": "R2-D2",
@@ -112,13 +112,13 @@
       "question": "What job does Daniel want?",
       "options": [
         "primary school teacher",
-        "college lecturer",
-        "call-centre manager"
+        "a job in a call centre",
+        "a job at a college"
       ],
       "key": "primary school teacher",
       "needsText": true,
-      "distractorsFromText": false,
-      "note": "“college lecturer” and “call-centre manager” are not jobs named in the text."
+      "distractorsFromText": true,
+      "note": "Both wrong options re-use real details from the same text, put in the wrong place."
     },
     {
       "id": "R2-D3",
@@ -155,29 +155,29 @@
       "skill": "reading",
       "question": "Why does Sam suggest volunteering?",
       "options": [
-        "to find out if he enjoys it",
-        "to earn extra money",
-        "to meet the college staff"
+        "to find out if he really enjoys it",
+        "to get the right qualifications",
+        "to meet teachers and talk about their job"
       ],
-      "key": "to find out if he enjoys it",
-      "needsText": false,
-      "distractorsFromText": false,
-      "note": "Volunteering implies unpaid work, making “earn extra money” easy to reject; neither that option nor meeting college staff is in the text."
+      "key": "to find out if he really enjoys it",
+      "needsText": true,
+      "distractorsFromText": true,
+      "note": "Both wrong options re-use real details from the same text, put in the wrong place."
     },
     {
       "id": "R2-D6",
       "week": 2,
       "skill": "reading",
-      "question": "What can Daniel do if he doesn't get a place this year?",
+      "question": "What does Sam say about not getting a place this year?",
       "options": [
-        "apply again next year",
-        "ask for his money back",
-        "choose a different job"
+        "He'll still learn a lot, and he can apply again next year.",
+        "It means he's too old to start a new career.",
+        "He should wait until he has volunteered for a year."
       ],
-      "key": "apply again next year",
-      "needsText": false,
-      "distractorsFromText": false,
-      "note": "Applying again next year is an obvious general option; asking for money back and choosing another job are not in the text."
+      "key": "He'll still learn a lot, and he can apply again next year.",
+      "needsText": true,
+      "distractorsFromText": true,
+      "note": "Both wrong options re-use real details from the same text, put in the wrong place."
     },
     {
       "id": "R3-D1",
@@ -201,13 +201,13 @@
       "question": "How often does everyone clean the kitchen and bathroom?",
       "options": [
         "once a fortnight",
-        "once a week",
-        "once a month"
+        "once a month",
+        "twice a week"
       ],
       "key": "once a fortnight",
       "needsText": true,
-      "distractorsFromText": false,
-      "note": "“once a week” and “once a month” are not cleaning frequencies in the email (which mentions fortnightly cleaning and twice-weekly night work)."
+      "distractorsFromText": true,
+      "note": "Both wrong options re-use real details from the same text, put in the wrong place."
     },
     {
       "id": "R3-D3",
@@ -229,14 +229,14 @@
       "skill": "reading",
       "question": "When should Jess ask the others before having a guest?",
       "options": [
-        "if the guest stays more than two nights",
-        "every time",
-        "never"
+        "if someone is staying more than two nights",
+        "if her friends want to play music after 11 p.m.",
+        "if her guests want to use the pans and plates"
       ],
-      "key": "if the guest stays more than two nights",
+      "key": "if someone is staying more than two nights",
       "needsText": true,
-      "distractorsFromText": false,
-      "note": "“every time” and “never” are invented blanket conditions, not other guest conditions from the email."
+      "distractorsFromText": true,
+      "note": "Both wrong options re-use real details from the same text, put in the wrong place."
     },
     {
       "id": "R3-D5",
@@ -244,14 +244,14 @@
       "skill": "reading",
       "question": "Why should Jess label her food?",
       "options": [
-        "Sam sometimes takes things.",
-        "The fridge is very small.",
-        "It's the landlord's rule."
+        "because Sam often \"borrows\" things",
+        "because everyone cooks together on Sundays",
+        "because they split the bills equally"
       ],
-      "key": "Sam sometimes takes things.",
+      "key": "because Sam often \"borrows\" things",
       "needsText": true,
-      "distractorsFromText": false,
-      "note": "A small fridge and a landlord’s rule are not mentioned."
+      "distractorsFromText": true,
+      "note": "Both wrong options re-use real details from the same text, put in the wrong place."
     },
     {
       "id": "R3-D6",
@@ -287,16 +287,16 @@
       "id": "R4-D2",
       "week": 4,
       "skill": "reading",
-      "question": "Who built the Roman Baths?",
+      "question": "When were the Roman Baths built?",
       "options": [
-        "the Romans",
-        "the Victorians",
-        "the Normans"
+        "nearly 2,000 years ago",
+        "between 1767 and 1774",
+        "in 1987"
       ],
-      "key": "the Romans",
-      "needsText": false,
-      "distractorsFromText": false,
-      "note": "“Roman Baths” gives away “the Romans”; neither Victorians nor Normans is mentioned."
+      "key": "nearly 2,000 years ago",
+      "needsText": true,
+      "distractorsFromText": true,
+      "note": "Both wrong options re-use real details from the same text, put in the wrong place."
     },
     {
       "id": "R4-D3",
@@ -319,13 +319,13 @@
       "question": "How many houses are there in the Royal Crescent?",
       "options": [
         "thirty",
-        "thirteen",
-        "three hundred"
+        "forty-eight",
+        "ninety"
       ],
       "key": "thirty",
       "needsText": true,
-      "distractorsFromText": false,
-      "note": "Thirteen and three hundred are not quantities from the text."
+      "distractorsFromText": true,
+      "note": "Both wrong options re-use real details from the same text, put in the wrong place."
     },
     {
       "id": "R4-D5",
@@ -334,13 +334,13 @@
       "question": "What is special about Pulteney Bridge?",
       "options": [
         "It has shops along both sides.",
-        "It is the oldest bridge in England.",
-        "It was built by the Romans."
+        "You can bathe in natural hot water next to it.",
+        "The Christmas market is held on it."
       ],
       "key": "It has shops along both sides.",
       "needsText": true,
-      "distractorsFromText": false,
-      "note": "“the oldest bridge in England” is not stated anywhere; Romans are mentioned for a different attraction."
+      "distractorsFromText": true,
+      "note": "Both wrong options re-use real details from the same text, put in the wrong place."
     },
     {
       "id": "R4-D6",
@@ -363,14 +363,14 @@
       "skill": "listening",
       "question": "Where did Ellie use to work?",
       "options": [
-        "in a bank",
-        "in a school",
-        "in a supermarket"
+        "in a bank in the city",
+        "from home",
+        "in her own online business"
       ],
-      "key": "in a bank",
+      "key": "in a bank in the city",
       "needsText": true,
-      "distractorsFromText": false,
-      "note": "A school is not mentioned (the bank and supermarket are)."
+      "distractorsFromText": true,
+      "note": "Both wrong options re-use real details from the same text, put in the wrong place."
     },
     {
       "id": "L1-D2",
@@ -379,13 +379,13 @@
       "question": "Why did Ellie realise she could leave London?",
       "options": [
         "She started working from home.",
-        "She lost her job.",
-        "Her grandmother was ill."
+        "She couldn't sleep because of the noise.",
+        "She had always wanted to live in a village."
       ],
       "key": "She started working from home.",
       "needsText": true,
-      "distractorsFromText": false,
-      "note": "Losing her job and an ill grandmother are invented events."
+      "distractorsFromText": true,
+      "note": "Both wrong options re-use real details from the same text, put in the wrong place."
     },
     {
       "id": "L1-D3",
@@ -408,13 +408,13 @@
       "question": "What was Ellie's biggest challenge?",
       "options": [
         "the quiet",
-        "the weather",
-        "the neighbours"
+        "the noise",
+        "driving twenty minutes to the supermarket"
       ],
       "key": "the quiet",
       "needsText": true,
-      "distractorsFromText": false,
-      "note": "The weather is not mentioned as a detail in the recording."
+      "distractorsFromText": true,
+      "note": "Both wrong options re-use real details from the same text, put in the wrong place."
     },
     {
       "id": "L1-D5",
@@ -436,14 +436,14 @@
       "skill": "listening",
       "question": "How did Ellie meet her neighbour?",
       "options": [
-        "He helped her fix a window.",
-        "He sold her a car.",
-        "They met at the supermarket."
+        "He came over to help her fix a broken window.",
+        "His wife introduced them.",
+        "He fixed his own window and she went to help."
       ],
-      "key": "He helped her fix a window.",
+      "key": "He came over to help her fix a broken window.",
       "needsText": true,
-      "distractorsFromText": false,
-      "note": "Selling Ellie a car is invented; the car is only mentioned for the supermarket journey."
+      "distractorsFromText": true,
+      "note": "Both wrong options re-use real details from the same text, put in the wrong place."
     },
     {
       "id": "L2-D1",
@@ -451,14 +451,14 @@
       "skill": "listening",
       "question": "When does Tom's course start?",
       "options": [
-        "5 March",
-        "15 March",
-        "5 May"
+        "on the fifth of March",
+        "on Thursday",
+        "in the summer"
       ],
-      "key": "5 March",
+      "key": "on the fifth of March",
       "needsText": true,
-      "distractorsFromText": false,
-      "note": "15 March and 5 May are invented dates."
+      "distractorsFromText": true,
+      "note": "Both wrong options re-use real details from the same text, put in the wrong place."
     },
     {
       "id": "L2-D2",
@@ -467,13 +467,13 @@
       "question": "Why does Tom want to change career?",
       "options": [
         "He wants to do something more creative.",
-        "He doesn't like his job.",
-        "He wants more money."
+        "He doesn't enjoy his job.",
+        "He wants to work fewer hours."
       ],
       "key": "He wants to do something more creative.",
       "needsText": true,
-      "distractorsFromText": false,
-      "note": "Wanting more money is not mentioned; disliking his job only negates what he actually says."
+      "distractorsFromText": true,
+      "note": "Both wrong options re-use real details from the same text, put in the wrong place."
     },
     {
       "id": "L2-D3",
@@ -495,14 +495,14 @@
       "skill": "listening",
       "question": "What will Tom do when he finishes the course?",
       "options": [
-        "build a portfolio",
-        "move abroad",
-        "start another course"
+        "start building a portfolio",
+        "leave his job",
+        "ask to change his hours"
       ],
-      "key": "build a portfolio",
+      "key": "start building a portfolio",
       "needsText": true,
-      "distractorsFromText": false,
-      "note": "Moving abroad and starting another course are not mentioned."
+      "distractorsFromText": true,
+      "note": "Both wrong options re-use real details from the same text, put in the wrong place."
     },
     {
       "id": "L2-D5",
@@ -512,12 +512,12 @@
       "options": [
         "Sarah from HR",
         "his cousin",
-        "a web designer"
+        "Aisha"
       ],
       "key": "Sarah from HR",
       "needsText": true,
-      "distractorsFromText": false,
-      "note": "“a web designer” is not a person in the conversation; the cousin is mentioned."
+      "distractorsFromText": true,
+      "note": "Both wrong options re-use real details from the same text, put in the wrong place."
     },
     {
       "id": "L2-D6",
@@ -525,14 +525,14 @@
       "skill": "listening",
       "question": "Why isn't Aisha applying for a master's this year?",
       "options": [
-        "It's too expensive.",
-        "She's too busy.",
-        "The deadline has passed."
+        "It's too expensive, so she's saving first.",
+        "She thinks the deadline has already passed.",
+        "She's going to do a web design course first."
       ],
-      "key": "It's too expensive.",
+      "key": "It's too expensive, so she's saving first.",
       "needsText": true,
-      "distractorsFromText": false,
-      "note": "“The deadline has passed” is invented: she says it is probably soon. Being busy is mentioned for Tom, not Aisha."
+      "distractorsFromText": true,
+      "note": "Both wrong options re-use real details from the same text, put in the wrong place."
     },
     {
       "id": "L3-D1",
@@ -540,14 +540,14 @@
       "skill": "listening",
       "question": "Why do they label their food?",
       "options": [
-        "Jack eats everything.",
-        "The fridge is small.",
-        "The landlord asks them to."
+        "Otherwise Jack eats everything.",
+        "So everyone knows whose turn it is to clean.",
+        "Because the council asks them to."
       ],
-      "key": "Jack eats everything.",
+      "key": "Otherwise Jack eats everything.",
       "needsText": true,
-      "distractorsFromText": false,
-      "note": "A small fridge and a landlord’s request are invented."
+      "distractorsFromText": true,
+      "note": "Both wrong options re-use real details from the same text, put in the wrong place."
     },
     {
       "id": "L3-D2",
@@ -555,14 +555,14 @@
       "skill": "listening",
       "question": "When do the bins go out?",
       "options": [
-        "Wednesday night",
-        "Thursday morning",
-        "Friday night"
+        "on Wednesday night",
+        "on Friday night",
+        "after ten in the evening"
       ],
-      "key": "Wednesday night",
+      "key": "on Wednesday night",
       "needsText": true,
-      "distractorsFromText": false,
-      "note": "Thursday morning is not in the recording (Wednesday night and Friday pub visits are)."
+      "distractorsFromText": true,
+      "note": "Both wrong options re-use real details from the same text, put in the wrong place."
     },
     {
       "id": "L3-D3",
@@ -584,14 +584,14 @@
       "skill": "listening",
       "question": "Until what time can Marta use the washing machine?",
       "options": [
-        "10 p.m.",
-        "8 p.m.",
-        "midnight"
+        "until ten",
+        "any time, if she tells the others first",
+        "until Jack gets home from work"
       ],
-      "key": "10 p.m.",
+      "key": "until ten",
       "needsText": true,
-      "distractorsFromText": false,
-      "note": "8 p.m. and midnight are not times given in the recording."
+      "distractorsFromText": true,
+      "note": "Both wrong options re-use real details from the same text, put in the wrong place."
     },
     {
       "id": "L3-D5",
@@ -599,14 +599,14 @@
       "skill": "listening",
       "question": "Why don't they usually eat together?",
       "options": [
-        "They have different routines.",
-        "They don't get on.",
-        "The kitchen is too small."
+        "Everyone has a different routine.",
+        "They usually go to the pub instead.",
+        "Jack eats everyone's food."
       ],
-      "key": "They have different routines.",
+      "key": "Everyone has a different routine.",
       "needsText": true,
-      "distractorsFromText": false,
-      "note": "A small kitchen is invented; not getting on only negates a detail they do mention."
+      "distractorsFromText": true,
+      "note": "Both wrong options re-use real details from the same text, put in the wrong place."
     },
     {
       "id": "L3-D6",
@@ -616,12 +616,12 @@
       "options": [
         "Jack",
         "Dan",
-        "the landlord"
+        "the neighbours"
       ],
       "key": "Jack",
       "needsText": true,
-      "distractorsFromText": false,
-      "note": "The landlord is not mentioned (Jack and Dan are)."
+      "distractorsFromText": true,
+      "note": "Both wrong options re-use real details from the same text, put in the wrong place."
     },
     {
       "id": "L4-D1",
@@ -629,44 +629,44 @@
       "skill": "listening",
       "question": "When was York Minster finished?",
       "options": [
-        "1472",
-        "1272",
-        "1742"
+        "in 1472",
+        "in the thirteenth century",
+        "when the Romans built the city walls"
       ],
-      "key": "1472",
+      "key": "in 1472",
       "needsText": true,
-      "distractorsFromText": false,
-      "note": "1272 and 1742 are not dates from the recording."
+      "distractorsFromText": true,
+      "note": "Both wrong options re-use real details from the same text, put in the wrong place."
     },
     {
       "id": "L4-D2",
       "week": 4,
       "skill": "listening",
-      "question": "How long did it take to build?",
+      "question": "How long did it take to build York Minster?",
       "options": [
         "more than 250 years",
-        "about 50 years",
-        "about 100 years"
+        "about thirteen years",
+        "since 1472"
       ],
       "key": "more than 250 years",
       "needsText": true,
-      "distractorsFromText": false,
-      "note": "50 and 100 years are not durations from the recording."
+      "distractorsFromText": true,
+      "note": "Both wrong options re-use real details from the same text, put in the wrong place."
     },
     {
       "id": "L4-D3",
       "week": 4,
       "skill": "listening",
-      "question": "Who first built the city walls?",
+      "question": "Why does Joanne recommend the city walls?",
       "options": [
-        "the Romans",
-        "the Vikings",
-        "the Normans"
+        "You get the best views of the city.",
+        "The streets below are safer to walk on.",
+        "They're the oldest part of York Minster."
       ],
-      "key": "the Romans",
+      "key": "You get the best views of the city.",
       "needsText": true,
-      "distractorsFromText": false,
-      "note": "Vikings and Normans are not mentioned. A knowledgeable visitor might also know the historical answer, but it is not obvious general knowledge."
+      "distractorsFromText": true,
+      "note": "Both wrong options re-use real details from the same text, put in the wrong place."
     },
     {
       "id": "L4-D4",
@@ -686,16 +686,16 @@
       "id": "L4-D5",
       "week": 4,
       "skill": "listening",
-      "question": "What did people do in the Shambles in the past?",
+      "question": "What are the old shops in the Shambles used for today?",
       "options": [
-        "Butchers sold meat there.",
-        "Fishermen sold fish there.",
-        "Soldiers guarded the city there."
+        "cafés and gift shops",
+        "butchers' shops",
+        "Christmas market stalls"
       ],
-      "key": "Butchers sold meat there.",
+      "key": "cafés and gift shops",
       "needsText": true,
-      "distractorsFromText": false,
-      "note": "Fishermen selling fish and soldiers guarding the city are not in the recording; “butchers” also strongly cues meat."
+      "distractorsFromText": true,
+      "note": "Both wrong options re-use real details from the same text, put in the wrong place."
     },
     {
       "id": "L4-D6",

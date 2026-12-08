@@ -115,13 +115,14 @@ For **every week, including Weeks 5–32 when authored**:
   `distractorsFromText` and a short note. A missing/stale review or failing new
   item blocks `ready`. Automated checks cannot replace semantic teacher review.
 
-### Existing questions awaiting owner rewrite
+### Rewritten questions (owner rewrites applied)
 
-The [48-item audit](teacher-review/detail-question-audit-weeks-01-04.md) identifies
-31 existing detail questions for the owner to rewrite. Task 22 explicitly leaves
-these unchanged, apart from L4-D6. They remain visible as **pending owner
-rewrites** in the content report, not as passed semantic checks. The immutable
-question/options/key fingerprints in `input-detail-rewrite-baseline.json` limit
-this transitional treatment to those exact existing items. Do not extend that
-baseline: changed and future items must satisfy both rules. This adds no waiver
-to any pre-existing check and changes no week visibility or audio release state.
+The [48-item audit](teacher-review/detail-question-audit-weeks-01-04.md) identified
+31 existing detail questions for the owner to rewrite. The owner's rewrites are now
+applied, including the L4-D1 and L2-D5 owner fixes, so the content report shows no
+**pending owner rewrites** (only the natural-speed audio dependencies remain). The
+immutable question/options/key fingerprints in `input-detail-rewrite-baseline.json`
+are kept as history and no longer match any authored item: do not extend that
+baseline, because changed and future items must satisfy both rules. This adds no
+waiver to any pre-existing check and changes no week visibility or audio release
+state.

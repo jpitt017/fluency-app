@@ -37,7 +37,7 @@
       "id": "R1-D3",
       "question": "What was her first challenge in Manchester?",
       "key": "the weather",
-      "reason": "“The first challenge I faced was the weather.”",
+      "reason": "Work and her manager's accent were hard too, but she says the weather came first.",
       "sourceLine": "The first challenge I faced was the weather.",
       "reasonStatus": "draft, pending teacher review"
     },
@@ -46,8 +46,8 @@
       "skill": "reading",
       "id": "R1-D4",
       "question": "Why was work difficult at first?",
-      "key": "It was hard to understand people.",
-      "reason": "“while I was trying to understand my manager's accent, guests were asking me questions I couldn't answer”",
+      "key": "She couldn't understand people or answer their questions.",
+      "reason": "The dark evenings and missing her friends were about life in Manchester, not about her job.",
       "sourceLine": "while I was trying to understand my manager's accent, guests were asking me questions I couldn't answer",
       "reasonStatus": "draft, pending teacher review"
     },
@@ -66,8 +66,8 @@
       "skill": "reading",
       "id": "R1-D6",
       "question": "How long has she been going to the group?",
-      "key": "nine months",
-      "reason": "“I've been going to the group every Tuesday for nine months now.”",
+      "key": "for nine months",
+      "reason": "She moved in October and has been there about a year, but she started the group in January.",
       "sourceLine": "I've been going to the group every Tuesday for nine months now.",
       "reasonStatus": "draft, pending teacher review"
     },
@@ -117,7 +117,7 @@
       "id": "R2-D1",
       "question": "How old is Daniel?",
       "key": "28",
-      "reason": "“I'm 28 and I work in a call centre.”",
+      "reason": "Sam mentions people in their thirties or forties, but Daniel says he is 28.",
       "sourceLine": "I'm 28 and I work in a call centre.",
       "reasonStatus": "draft, pending teacher review"
     },
@@ -127,7 +127,7 @@
       "id": "R2-D2",
       "question": "What job does Daniel want?",
       "key": "primary school teacher",
-      "reason": "“My goal is to become a primary school teacher”",
+      "reason": "He works in a call centre now, and the college runs the course; neither is his goal.",
       "sourceLine": "My goal is to become a primary school teacher",
       "reasonStatus": "draft, pending teacher review"
     },
@@ -156,19 +156,19 @@
       "skill": "reading",
       "id": "R2-D5",
       "question": "Why does Sam suggest volunteering?",
-      "key": "to find out if he enjoys it",
-      "reason": "“you'll find out whether you really enjoy it”",
-      "sourceLine": "you'll find out whether you really enjoy it",
+      "key": "to find out if he really enjoys it",
+      "reason": "Sam gives separate advice about qualifications and talking to teachers; volunteering is to test the job.",
+      "sourceLine": "you'll find out whether you really enjoy it, and it will look great on your application",
       "reasonStatus": "draft, pending teacher review"
     },
     {
       "week": 2,
       "skill": "reading",
       "id": "R2-D6",
-      "question": "What can Daniel do if he doesn't get a place this year?",
-      "key": "apply again next year",
-      "reason": "Sam says that if Daniel doesn't get a place, \"you can apply again next year.\"",
-      "sourceLine": "you can apply again next year",
+      "question": "What does Sam say about not getting a place this year?",
+      "key": "He'll still learn a lot, and he can apply again next year.",
+      "reason": "Sam says it's definitely not too late, and he tells Daniel to apply before the deadline.",
+      "sourceLine": "Even if you don't get a place this year, you'll learn a lot from the process, and you can apply again next year.",
       "reasonStatus": "draft, pending teacher review"
     },
     {
@@ -227,7 +227,7 @@
       "id": "R3-D2",
       "question": "How often does everyone clean the kitchen and bathroom?",
       "key": "once a fortnight",
-      "reason": "“Everyone has to clean the kitchen and bathroom once a fortnight.”",
+      "reason": "Once a month is for paying bills, and twice a week is when Priya works nights.",
       "sourceLine": "Everyone has to clean the kitchen and bathroom once a fortnight.",
       "reasonStatus": "draft, pending teacher review"
     },
@@ -246,8 +246,8 @@
       "skill": "reading",
       "id": "R3-D4",
       "question": "When should Jess ask the others before having a guest?",
-      "key": "if the guest stays more than two nights",
-      "reason": "“please ask the others politely first if someone is staying more than two nights”",
+      "key": "if someone is staying more than two nights",
+      "reason": "Loud music after 11 p.m. isn't allowed at all, and anyone can use the pans and plates.",
       "sourceLine": "please ask the others politely first if someone is staying more than two nights",
       "reasonStatus": "draft, pending teacher review"
     },
@@ -256,9 +256,9 @@
       "skill": "reading",
       "id": "R3-D5",
       "question": "Why should Jess label her food?",
-      "key": "Sam sometimes takes things.",
-      "reason": "“Sam has a habit of \"borrowing\" things!” Sam sometimes takes food.",
-      "sourceLine": "Sam has a habit of \"borrowing\" things!",
+      "key": "because Sam often \"borrows\" things",
+      "reason": "Sunday cooking and the bills are in the email, but they aren't the reason for labels.",
+      "sourceLine": "You should label your food, because Sam has a habit of \"borrowing\" things!",
       "reasonStatus": "draft, pending teacher review"
     },
     {
@@ -325,9 +325,9 @@
       "week": 4,
       "skill": "reading",
       "id": "R4-D2",
-      "question": "Who built the Roman Baths?",
-      "key": "the Romans",
-      "reason": "“They were built by the Romans nearly 2,000 years ago”",
+      "question": "When were the Roman Baths built?",
+      "key": "nearly 2,000 years ago",
+      "reason": "1767–1774 is when the Royal Crescent was built, and 1987 is the UNESCO date.",
       "sourceLine": "They were built by the Romans nearly 2,000 years ago",
       "reasonStatus": "draft, pending teacher review"
     },
@@ -347,7 +347,7 @@
       "id": "R4-D4",
       "question": "How many houses are there in the Royal Crescent?",
       "key": "thirty",
-      "reason": "The text describes the Royal Crescent as \"a curved row of thirty houses.\"",
+      "reason": "Forty-eight is the hours in the title, and ninety is the minutes from London by train.",
       "sourceLine": "a curved row of thirty houses",
       "reasonStatus": "draft, pending teacher review"
     },
@@ -357,7 +357,7 @@
       "id": "R4-D5",
       "question": "What is special about Pulteney Bridge?",
       "key": "It has shops along both sides.",
-      "reason": "“one of the few bridges in the world with shops along both sides”",
+      "reason": "The hot water spa is near the Roman Baths, and the market is around the Abbey.",
       "sourceLine": "one of the few bridges in the world with shops along both sides",
       "reasonStatus": "draft, pending teacher review"
     },
@@ -416,8 +416,8 @@
       "skill": "listening",
       "id": "L1-D1",
       "question": "Where did Ellie use to work?",
-      "key": "in a bank",
-      "reason": "“I used to work in a bank in the city”",
+      "key": "in a bank in the city",
+      "reason": "She started working from home later, and the online business is what she does now.",
       "sourceLine": "I used to work in a bank in the city",
       "reasonStatus": "draft, pending teacher review"
     },
@@ -427,7 +427,7 @@
       "id": "L1-D2",
       "question": "Why did Ellie realise she could leave London?",
       "key": "She started working from home.",
-      "reason": "“I started working from home, and I realised I didn't need to live in London any more.”",
+      "reason": "The noise problem was in Scotland, and she had never thought about living anywhere else.",
       "sourceLine": "I started working from home, and I realised I didn't need to live in London any more.",
       "reasonStatus": "draft, pending teacher review"
     },
@@ -447,7 +447,7 @@
       "id": "L1-D4",
       "question": "What was Ellie's biggest challenge?",
       "key": "the quiet",
-      "reason": "“The biggest challenge I faced was the quiet.”",
+      "reason": "London was noisy, and the supermarket was a problem, but the quiet was the biggest one.",
       "sourceLine": "The biggest challenge I faced was the quiet.",
       "reasonStatus": "draft, pending teacher review"
     },
@@ -466,8 +466,8 @@
       "skill": "listening",
       "id": "L1-D6",
       "question": "How did Ellie meet her neighbour?",
-      "key": "He helped her fix a window.",
-      "reason": "“while I was trying to fix a broken window, the man from the next house came over to help”",
+      "key": "He came over to help her fix a broken window.",
+      "reason": "His wife became a friend later, and it was Ellie's window, not his, that was broken.",
       "sourceLine": "while I was trying to fix a broken window, the man from the next house came over to help",
       "reasonStatus": "draft, pending teacher review"
     },
@@ -520,8 +520,8 @@
       "skill": "listening",
       "id": "L2-D1",
       "question": "When does Tom's course start?",
-      "key": "5 March",
-      "reason": "Tom says the course \"starts on the fifth of March\", so that's the date.",
+      "key": "on the fifth of March",
+      "reason": "Thursday is his meeting with Sarah, and summer is when he intends to finish.",
       "sourceLine": "It starts on the fifth of March.",
       "reasonStatus": "draft, pending teacher review"
     },
@@ -531,7 +531,7 @@
       "id": "L2-D2",
       "question": "Why does Tom want to change career?",
       "key": "He wants to do something more creative.",
-      "reason": "“I enjoy this job, but I want to do something more creative.”",
+      "reason": "He says he enjoys his job, and he'll only change his hours if it gets busy.",
       "sourceLine": "I enjoy this job, but I want to do something more creative.",
       "reasonStatus": "draft, pending teacher review"
     },
@@ -550,8 +550,8 @@
       "skill": "listening",
       "id": "L2-D4",
       "question": "What will Tom do when he finishes the course?",
-      "key": "build a portfolio",
-      "reason": "“when I finish, I'll start building a portfolio”",
+      "key": "start building a portfolio",
+      "reason": "He's not leaving yet, and changing his hours is only if the course is too much.",
       "sourceLine": "when I finish, I'll start building a portfolio",
       "reasonStatus": "draft, pending teacher review"
     },
@@ -561,8 +561,8 @@
       "id": "L2-D5",
       "question": "Who is Tom meeting on Thursday?",
       "key": "Sarah from HR",
-      "reason": "Tom says \"I'm meeting Sarah from HR on Thursday\" to talk about his hours.",
-      "sourceLine": "I'm meeting Sarah from HR on Thursday",
+      "reason": "His cousin got a scholarship, and Aisha is the person he's talking to now.",
+      "sourceLine": "I'm meeting Sarah from HR on Thursday to talk about it.",
       "reasonStatus": "draft, pending teacher review"
     },
     {
@@ -570,8 +570,8 @@
       "skill": "listening",
       "id": "L2-D6",
       "question": "Why isn't Aisha applying for a master's this year?",
-      "key": "It's too expensive.",
-      "reason": "“But it's really expensive, so I'm saving first.”",
+      "key": "It's too expensive, so she's saving first.",
+      "reason": "She thinks the deadline is probably soon, and the web design course is Tom's plan.",
       "sourceLine": "But it's really expensive, so I'm saving first.",
       "reasonStatus": "draft, pending teacher review"
     },
@@ -624,8 +624,8 @@
       "skill": "listening",
       "id": "L3-D1",
       "question": "Why do they label their food?",
-      "key": "Jack eats everything.",
-      "reason": "“We have to label our food in the fridge, otherwise Jack eats everything!”",
+      "key": "Otherwise Jack eats everything.",
+      "reason": "The rota shows the cleaning turns, and the council only matters for the bins.",
       "sourceLine": "We have to label our food in the fridge, otherwise Jack eats everything!",
       "reasonStatus": "draft, pending teacher review"
     },
@@ -634,8 +634,8 @@
       "skill": "listening",
       "id": "L3-D2",
       "question": "When do the bins go out?",
-      "key": "Wednesday night",
-      "reason": "Dan says the bins \"go out on Wednesday night\", so the answer is Wednesday.",
+      "key": "on Wednesday night",
+      "reason": "Friday is when they go to the pub, and ten is the time for the washing machine.",
       "sourceLine": "They go out on Wednesday night.",
       "reasonStatus": "draft, pending teacher review"
     },
@@ -654,8 +654,8 @@
       "skill": "listening",
       "id": "L3-D4",
       "question": "Until what time can Marta use the washing machine?",
-      "key": "10 p.m.",
-      "reason": "Dan says \"You can use it until ten\", because after that the neighbours can hear it.",
+      "key": "until ten",
+      "reason": "Telling the others is the rule for guests, and Jack's late work isn't about the machine.",
       "sourceLine": "You can use it until ten.",
       "reasonStatus": "draft, pending teacher review"
     },
@@ -664,9 +664,9 @@
       "skill": "listening",
       "id": "L3-D5",
       "question": "Why don't they usually eat together?",
-      "key": "They have different routines.",
-      "reason": "Dan says \"Everyone has a different routine\", so they don't usually eat together.",
-      "sourceLine": "Everyone has a different routine.",
+      "key": "Everyone has a different routine.",
+      "reason": "The pub is only on Fridays, and Jack eating food is why they use labels.",
+      "sourceLine": "Not really. Everyone has a different routine.",
       "reasonStatus": "draft, pending teacher review"
     },
     {
@@ -675,8 +675,8 @@
       "id": "L3-D6",
       "question": "Who will show Marta how the heating works?",
       "key": "Jack",
-      "reason": "“You should ask Jack. He can fix anything. I'll arrange a time for him to show you.”",
-      "sourceLine": "You should ask Jack. He can fix anything. I'll arrange a time for him to show you.",
+      "reason": "Dan will only arrange the time, and the neighbours are mentioned for the washing machine.",
+      "sourceLine": "You should ask Jack. He can fix anything.",
       "reasonStatus": "draft, pending teacher review"
     },
     {
@@ -724,8 +724,8 @@
       "skill": "listening",
       "id": "L4-D1",
       "question": "When was York Minster finished?",
-      "key": "1472",
-      "reason": "Joanne says the Minster \"was finished in 1472\", after more than 250 years of work.",
+      "key": "in 1472",
+      "reason": "Work started in the thirteenth century, and the Romans built the walls, not the cathedral.",
       "sourceLine": "it was finished in 1472",
       "reasonStatus": "draft, pending teacher review"
     },
@@ -733,9 +733,9 @@
       "week": 4,
       "skill": "listening",
       "id": "L4-D2",
-      "question": "How long did it take to build?",
+      "question": "How long did it take to build York Minster?",
       "key": "more than 250 years",
-      "reason": "“it took more than two hundred and fifty years to build”",
+      "reason": "\"Thirteenth\" is the century it started, and 1472 is the year it was finished.",
       "sourceLine": "it took more than two hundred and fifty years to build",
       "reasonStatus": "draft, pending teacher review"
     },
@@ -743,10 +743,10 @@
       "week": 4,
       "skill": "listening",
       "id": "L4-D3",
-      "question": "Who first built the city walls?",
-      "key": "the Romans",
-      "reason": "Joanne says the city walls \"were first built by the Romans.\"",
-      "sourceLine": "They were first built by the Romans",
+      "question": "Why does Joanne recommend the city walls?",
+      "key": "You get the best views of the city.",
+      "reason": "She warns that the streets are uneven, and the walls aren't part of the cathedral.",
+      "sourceLine": "you get the best views of the city from the top",
       "reasonStatus": "draft, pending teacher review"
     },
     {
@@ -763,10 +763,10 @@
       "week": 4,
       "skill": "listening",
       "id": "L4-D5",
-      "question": "What did people do in the Shambles in the past?",
-      "key": "Butchers sold meat there.",
-      "reason": "“a narrow street where butchers used to sell meat”",
-      "sourceLine": "a narrow street where butchers used to sell meat",
+      "question": "What are the old shops in the Shambles used for today?",
+      "key": "cafés and gift shops",
+      "reason": "Butchers sold meat there in the past, and the Christmas market is in the city centre.",
+      "sourceLine": "Today the old shops are used as cafés and gift shops",
       "reasonStatus": "draft, pending teacher review"
     },
     {
