@@ -36,6 +36,12 @@ function firstDraftResponse() {
     corrected: DRAFT_1_CORRECTED,
     feedback: 'A clear account of your trip to Pamplona.',
     notes: [],
+    developmentPoint: {
+      area: 'content',
+      label: 'Task completion',
+      advice: 'Add one sentence saying which place you like best and why.',
+      reason: 'Answer every part of the task.',
+    },
     corrections: [
       {
         original: 'with my family, we stayed',
@@ -76,12 +82,20 @@ function secondDraftResponse() {
     ...firstDraftResponse(),
     submissionId: '11111111-2222-4333-8444-555555555552',
     corrected: DRAFT_2,
+    developmentPoint: null,
     corrections: [],
     b2Upgrades: [],
     b2Text: DRAFT_2,
     closingNote: null,
     areas: areas(3, 4),
   };
+}
+
+async function chooseTwoNoticingPoints(writing) {
+  const noticing = writing.getByRole('region', { name: 'Compare with the model' });
+  await noticing.getByRole('button', { name: 'It groups ideas into clear paragraphs.' }).click();
+  await noticing.getByRole('button', { name: 'It uses more precise words.' }).click();
+  await expect(noticing.getByText('2 selected — now improve your draft.')).toBeVisible();
 }
 
 async function signIn(page, user) {
@@ -116,6 +130,10 @@ test('Draft 1 shows fixes, Corrected and Make it B2; Draft 2 shows tabs, highlig
 
     // Draft 1 feedback: the fixes first, then Corrected, Make it B2 and the B2 text.
     await expect(body.getByText('Improve your writing')).toBeVisible();
+    const mainPoints = body.getByRole('region', { name: 'Main points' });
+    await expect(mainPoints.getByTestId('writing-development-point')).toContainText('Task completion');
+    await expect(mainPoints.getByTestId('writing-development-point')).toContainText('which place you like best and why');
+    await expect(mainPoints.locator('li')).toHaveCount(3);
     await expect(body.getByText('Corrected', { exact: true })).toBeVisible();
     await expect(body.getByText('Make it B2', { exact: true })).toBeVisible();
     await expect(body.getByText('Your text at B2', { exact: true })).toBeVisible();
@@ -130,6 +148,7 @@ test('Draft 1 shows fixes, Corrected and Make it B2; Draft 2 shows tabs, highlig
     const box = body.locator('textarea').first();
     await box.fill('');
     const model = body.getByRole('region', { name: 'Model answer' });
+    await chooseTwoNoticingPoints(body);
     await model.getByRole('button', { name: 'Improve it', exact: true }).click();
     await expect(box).toHaveValue(DRAFT_1);
     await expect(box).toBeFocused();
@@ -278,6 +297,7 @@ test('saved weekly Draft 1 can be improved after reload, and a linked saved Draf
     const box = body.locator('textarea').first();
     const model = body.getByRole('region', { name: 'Model answer' });
     await expect(model.getByRole('button', { name: 'Improve it' })).toBeVisible();
+    await chooseTwoNoticingPoints(body);
     await model.getByRole('button', { name: 'Improve it' }).click();
     await expect(box).toHaveValue(DRAFT_1);
     await expect(box).toBeFocused();

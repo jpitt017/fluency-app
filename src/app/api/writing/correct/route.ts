@@ -8,6 +8,7 @@ import {
   buildWritingSystemPrompt,
   persistLearnerErrors,
   validateWritingFeedback,
+  writingTargetLevelForWeek,
   type WritingFeedback,
   type WritingWeekGoals,
 } from '@/lib/b1b2/feedback-schema';
@@ -154,20 +155,24 @@ export async function POST(req: NextRequest) {
       ? weekGoals?.grammar ?? getWeek(weekNumber)?.mainGrammar ?? ''
       : '';
     const targetLinkers = weekGoals?.linkers ?? [];
+    const targetLevel = writingTargetLevelForWeek(weekNumber);
+    const needsGeneratedModel = weekNumber === null;
     const validationOptions = {
       weekNumber,
       skipUnder100Cap: isPlacementSample,
       targetGrammar,
       targetLinkers,
+      targetLevel,
       prompt,
     };
 
-    // v7: prompt and validation require concrete, text-type-appropriate advice
-    // and only explained changes; older cached feedback used different rules.
+    // v9: reserve one of three main points for a real Content/Organisation
+    // issue, prefer cohesion/precise vocabulary in Make it B2, and generate a
+    // comparison model for free Labs. Older cached feedback lacked these guarantees.
     const cacheKey = buildEvalCacheKey({
       endpoint: ENDPOINT,
       model: MODEL_ID,
-      prompt: `writing-cambridge-v7|w:${weekNumber ?? ''}|${prompt}|${targetKeywords.join(',')}`,
+      prompt: `writing-cambridge-v9|level:${targetLevel}|model:${needsGeneratedModel}|w:${weekNumber ?? ''}|${prompt}|${targetKeywords.join(',')}`,
       input: text,
       variety,
     });
@@ -184,7 +189,7 @@ export async function POST(req: NextRequest) {
     }
 
     if (!validated) {
-      const systemPrompt = buildWritingSystemPrompt(variety, weekGoals);
+      const systemPrompt = buildWritingSystemPrompt(variety, weekGoals, targetLevel, needsGeneratedModel);
       const userPrompt = `Task Prompt: ${prompt}
 Target Vocabulary: ${targetKeywords.length > 0 ? targetKeywords.join(', ') : 'None specified'}
 
@@ -269,6 +274,7 @@ ${wrapLearnerSubmission(text)}`;
               b2Text: validated.b2Text,
               closingNote: validated.closingNote,
               notes: validated.notes,
+              developmentPoint: validated.developmentPoint,
               errorPatterns: validated.errorPatterns,
               variety,
               areas: validated.areas,
@@ -323,15 +329,17 @@ ${wrapLearnerSubmission(text)}`;
 
     // A checked but unsaved text must not unlock the model or count as a
     // weekly submission. The learner can retry without losing the draft.
-    const modelAnswer =
+    const weeklyModelAnswer =
       weeklyTask && guard.userId && submissionId && !savingFailed
         ? await recordWeekSubmission(guard.userId, body.weekNumber, 'writing')
         : null;
+    const modelAnswer = weeklyModelAnswer
+      ?? (needsGeneratedModel ? validated.modelAnswer ?? validated.b2Text : null);
 
     return NextResponse.json(
       {
         modelAnswer,
-        weekRecorded: weekTask ? Boolean(modelAnswer) : null,
+        weekRecorded: weekTask ? Boolean(weeklyModelAnswer) : null,
         submissionId,
         saved: Boolean(submissionId) || !guard.userId,
         savingFailed,
@@ -341,6 +349,7 @@ ${wrapLearnerSubmission(text)}`;
         closingNote: validated.closingNote,
         feedback: validated.feedback,
         notes: validated.notes,
+        developmentPoint: validated.developmentPoint,
         corrections: uiCorrections,
         errorPatterns: validated.errorPatterns,
         areas: validated.areas,

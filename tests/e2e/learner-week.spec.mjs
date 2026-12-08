@@ -369,7 +369,11 @@ test('Labs loads week-specific B1 targets, hides C1 terms, steps through B1 writ
   await modelSection.getByRole('button', { name: /my goal is to/i }).first().click();
   await expect(modelSection.getByText('States your main goal clearly at the start.')).toBeVisible();
 
-  // "Improve it" lets the learner revise once and links revisedFrom to the first submission.
+  // The learner first notices two differences in the model; then "Improve it"
+  // unlocks the revision and links revisedFrom to the first submission.
+  const noticing = modelSection.getByRole('region', { name: 'Compare with the model' });
+  await noticing.getByRole('button', { name: 'It answers every part of the task.' }).click();
+  await noticing.getByRole('button', { name: 'It uses linking words to connect ideas.' }).click();
   await modelSection.getByRole('button', { name: 'Improve it' }).click();
   await writing.locator('textarea').fill(`${details.weeks[1].writing.modelAnswer} Talk soon!`);
   await writing.getByRole('button', { name: 'Check and save Draft 2' }).click();
