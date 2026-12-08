@@ -122,3 +122,11 @@ test('generic projections and word validation apply to a future week, not just t
     assert.ok(inputSupportIssues(authored, source, skill).some((s) => s.includes('overlaps a gloss check')));
   }
 });
+
+test('unquoted evidence and repeated reason/whyNot do not add extra copies of a quote', () => {
+  const sourceLine = 'the first challenge was the weather';
+  assert.equal(choiceFeedbackText({ reason: `The text says ${sourceLine}.`, sourceLine }), 'The text says “The first challenge was the weather”.');
+  const reason = '“the first challenge was the weather”';
+  assert.equal(choiceFeedbackText({ reason, whyNot: reason, sourceLine }), '“The first challenge was the weather”');
+  assert.equal(choiceFeedbackText({ reason: `${reason} ${reason}`, sourceLine }).match(/first challenge/g).length, 1);
+});

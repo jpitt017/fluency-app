@@ -151,7 +151,6 @@ function Question({
               <p><strong>{marked.correct ? 'Correct.' : 'Not quite.'}</strong></p>
               <p><span className="font-semibold">Correct answer: </span>{marked.correctAnswer || (marked.correct ? marked.answer : '')}</p>
               <p>{choiceFeedbackText(marked)}</p>
-              {marked.whyNot && <p>{marked.whyNot}</p>}
               {!marked.correct && <NextItemButton id={question.id} />}
             </div>
           ) : marked.retry ? (
