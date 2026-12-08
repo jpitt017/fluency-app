@@ -31,7 +31,13 @@ type Input = { title: string; text?: string; audioUrl?: string; questions: Learn
  * across that boundary silently gives every field `any`.
  */
 export type LearnerTranscriptSegment = { text: string; gloss?: string; card?: string };
-export type LearnerListeningSupport = {
+export type InputPreparation = {
+  before: string;
+  after: string;
+  wordsToKnow: { word: string; term: string; meaning: string; es: string }[];
+};
+export type LearnerListeningSupport = InputPreparation & {
+  noticing: string;
   intro: { title: string; context: string; predict: string; ideas: string[]; pictureUrl: string | null };
   keyWords: { word: string; meaning: string; es: string; example: string; note: string | null }[];
   /** The transcript's 7 tap-to-see glosses; null until the transcript unlocks. */
@@ -62,12 +68,13 @@ export type LearnerListening = {
   total: number;
   transcriptUnlocked: boolean;
 };
-export type LearnerReadingSupport = {
+export type LearnerReadingSupport = InputPreparation & {
+  noticeForTask: string;
   context: string;
   keyWords: { word: string; meaning: string; es: string; example: string; note: string | null }[];
   glosses: { tap: string; meaning: string; es: string }[];
   cardWords: { word: string; meaning?: string }[];
-  text: { text: string; gloss?: string; card?: string }[];
+  text: { text: string; gloss?: string; card?: string; known?: boolean }[];
   glossCheck: { id: string; stem: string; options: string[] }[] | null;
 };
 export type LearnerReading = {

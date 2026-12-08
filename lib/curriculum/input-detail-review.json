@@ -1,0 +1,716 @@
+{
+  "status": "draft audit; owner rewrites pending",
+  "items": [
+    {
+      "id": "R1-D1",
+      "week": 1,
+      "skill": "reading",
+      "question": "Before she moved, Lucía had never been to the UK.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "key": "False (she had visited twice on holiday)",
+      "needsText": true,
+      "distractorsFromText": true,
+      "note": "No clear common-knowledge shortcut or unsupported content distractor found. True/False items are assessed on the claim, not on the literal labels."
+    },
+    {
+      "id": "R1-D2",
+      "week": 1,
+      "skill": "reading",
+      "question": "What did Lucía use to do in Seville in the evenings?",
+      "options": [
+        "eat outside with friends",
+        "work in a hotel",
+        "study English"
+      ],
+      "key": "eat outside with friends",
+      "needsText": true,
+      "distractorsFromText": true,
+      "note": "No clear common-knowledge shortcut or unsupported content distractor found. True/False items are assessed on the claim, not on the literal labels."
+    },
+    {
+      "id": "R1-D3",
+      "week": 1,
+      "skill": "reading",
+      "question": "What was her first challenge in Manchester?",
+      "options": [
+        "the weather",
+        "the food",
+        "finding a flat"
+      ],
+      "key": "the weather",
+      "needsText": true,
+      "distractorsFromText": false,
+      "note": "“the food” and “finding a flat” are not mentioned."
+    },
+    {
+      "id": "R1-D4",
+      "week": 1,
+      "skill": "reading",
+      "question": "Why was work difficult at first?",
+      "options": [
+        "It was hard to understand people.",
+        "She worked at night.",
+        "Her colleagues were unfriendly."
+      ],
+      "key": "It was hard to understand people.",
+      "needsText": true,
+      "distractorsFromText": false,
+      "note": "Night work and unfriendly colleagues are not in the passage."
+    },
+    {
+      "id": "R1-D5",
+      "week": 1,
+      "skill": "reading",
+      "question": "Who invited her to the conversation group?",
+      "options": [
+        "a colleague",
+        "a hotel guest",
+        "her manager"
+      ],
+      "key": "a colleague",
+      "needsText": true,
+      "distractorsFromText": true,
+      "note": "No clear common-knowledge shortcut or unsupported content distractor found. True/False items are assessed on the claim, not on the literal labels."
+    },
+    {
+      "id": "R1-D6",
+      "week": 1,
+      "skill": "reading",
+      "question": "How long has she been going to the group?",
+      "options": [
+        "nine months",
+        "since last October",
+        "two years"
+      ],
+      "key": "nine months",
+      "needsText": true,
+      "distractorsFromText": false,
+      "note": "“two years” is not a duration given in the passage (unlike nine months and last October)."
+    },
+    {
+      "id": "R2-D1",
+      "week": 2,
+      "skill": "reading",
+      "question": "How old is Daniel?",
+      "options": [
+        "28",
+        "38",
+        "48"
+      ],
+      "key": "28",
+      "needsText": true,
+      "distractorsFromText": false,
+      "note": "38 and 48 are invented ages; the text gives 28 and thirties/forties, not these exact ages."
+    },
+    {
+      "id": "R2-D2",
+      "week": 2,
+      "skill": "reading",
+      "question": "What job does Daniel want?",
+      "options": [
+        "primary school teacher",
+        "college lecturer",
+        "call-centre manager"
+      ],
+      "key": "primary school teacher",
+      "needsText": true,
+      "distractorsFromText": false,
+      "note": "“college lecturer” and “call-centre manager” are not jobs named in the text."
+    },
+    {
+      "id": "R2-D3",
+      "week": 2,
+      "skill": "reading",
+      "question": "Daniel has already applied for the course.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "key": "False (he hasn't decided yet)",
+      "needsText": true,
+      "distractorsFromText": true,
+      "note": "No clear common-knowledge shortcut or unsupported content distractor found. True/False items are assessed on the claim, not on the literal labels."
+    },
+    {
+      "id": "R2-D4",
+      "week": 2,
+      "skill": "reading",
+      "question": "What does Sam tell him to do first?",
+      "options": [
+        "check what the course needs",
+        "volunteer at a school",
+        "talk to teachers"
+      ],
+      "key": "check what the course needs",
+      "needsText": true,
+      "distractorsFromText": true,
+      "note": "No clear common-knowledge shortcut or unsupported content distractor found. True/False items are assessed on the claim, not on the literal labels."
+    },
+    {
+      "id": "R2-D5",
+      "week": 2,
+      "skill": "reading",
+      "question": "Why does Sam suggest volunteering?",
+      "options": [
+        "to find out if he enjoys it",
+        "to earn extra money",
+        "to meet the college staff"
+      ],
+      "key": "to find out if he enjoys it",
+      "needsText": false,
+      "distractorsFromText": false,
+      "note": "Volunteering implies unpaid work, making “earn extra money” easy to reject; neither that option nor meeting college staff is in the text."
+    },
+    {
+      "id": "R2-D6",
+      "week": 2,
+      "skill": "reading",
+      "question": "What can Daniel do if he doesn't get a place this year?",
+      "options": [
+        "apply again next year",
+        "ask for his money back",
+        "choose a different job"
+      ],
+      "key": "apply again next year",
+      "needsText": false,
+      "distractorsFromText": false,
+      "note": "Applying again next year is an obvious general option; asking for money back and choosing another job are not in the text."
+    },
+    {
+      "id": "R3-D1",
+      "week": 3,
+      "skill": "reading",
+      "question": "When does Jess have to pay her share of the bills?",
+      "options": [
+        "by the first of each month",
+        "every Sunday",
+        "when she arrives"
+      ],
+      "key": "by the first of each month",
+      "needsText": true,
+      "distractorsFromText": true,
+      "note": "No clear common-knowledge shortcut or unsupported content distractor found. True/False items are assessed on the claim, not on the literal labels."
+    },
+    {
+      "id": "R3-D2",
+      "week": 3,
+      "skill": "reading",
+      "question": "How often does everyone clean the kitchen and bathroom?",
+      "options": [
+        "once a fortnight",
+        "once a week",
+        "once a month"
+      ],
+      "key": "once a fortnight",
+      "needsText": true,
+      "distractorsFromText": false,
+      "note": "“once a week” and “once a month” are not cleaning frequencies in the email (which mentions fortnightly cleaning and twice-weekly night work)."
+    },
+    {
+      "id": "R3-D3",
+      "week": 3,
+      "skill": "reading",
+      "question": "Loud music is never allowed in the house.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "key": "False (only not after 11 p.m. on weeknights)",
+      "needsText": true,
+      "distractorsFromText": true,
+      "note": "No clear common-knowledge shortcut or unsupported content distractor found. True/False items are assessed on the claim, not on the literal labels."
+    },
+    {
+      "id": "R3-D4",
+      "week": 3,
+      "skill": "reading",
+      "question": "When should Jess ask the others before having a guest?",
+      "options": [
+        "if the guest stays more than two nights",
+        "every time",
+        "never"
+      ],
+      "key": "if the guest stays more than two nights",
+      "needsText": true,
+      "distractorsFromText": false,
+      "note": "“every time” and “never” are invented blanket conditions, not other guest conditions from the email."
+    },
+    {
+      "id": "R3-D5",
+      "week": 3,
+      "skill": "reading",
+      "question": "Why should Jess label her food?",
+      "options": [
+        "Sam sometimes takes things.",
+        "The fridge is very small.",
+        "It's the landlord's rule."
+      ],
+      "key": "Sam sometimes takes things.",
+      "needsText": true,
+      "distractorsFromText": false,
+      "note": "A small fridge and a landlord’s rule are not mentioned."
+    },
+    {
+      "id": "R3-D6",
+      "week": 3,
+      "skill": "reading",
+      "question": "What does Priya want to know?",
+      "options": [
+        "what time Jess is arriving",
+        "whether Jess can cook",
+        "when Jess works"
+      ],
+      "key": "what time Jess is arriving",
+      "needsText": true,
+      "distractorsFromText": true,
+      "note": "No clear common-knowledge shortcut or unsupported content distractor found. True/False items are assessed on the claim, not on the literal labels."
+    },
+    {
+      "id": "R4-D1",
+      "week": 4,
+      "skill": "reading",
+      "question": "Since when has Bath been a World Heritage Site?",
+      "options": [
+        "1987",
+        "1767",
+        "1774"
+      ],
+      "key": "1987",
+      "needsText": true,
+      "distractorsFromText": true,
+      "note": "No clear common-knowledge shortcut or unsupported content distractor found. True/False items are assessed on the claim, not on the literal labels."
+    },
+    {
+      "id": "R4-D2",
+      "week": 4,
+      "skill": "reading",
+      "question": "Who built the Roman Baths?",
+      "options": [
+        "the Romans",
+        "the Victorians",
+        "the Normans"
+      ],
+      "key": "the Romans",
+      "needsText": false,
+      "distractorsFromText": false,
+      "note": "“Roman Baths” gives away “the Romans”; neither Victorians nor Normans is mentioned."
+    },
+    {
+      "id": "R4-D3",
+      "week": 4,
+      "skill": "reading",
+      "question": "Visitors can swim in the Roman Baths.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "key": "False (they can bathe in a modern spa nearby)",
+      "needsText": true,
+      "distractorsFromText": true,
+      "note": "No clear common-knowledge shortcut or unsupported content distractor found. True/False items are assessed on the claim, not on the literal labels."
+    },
+    {
+      "id": "R4-D4",
+      "week": 4,
+      "skill": "reading",
+      "question": "How many houses are there in the Royal Crescent?",
+      "options": [
+        "thirty",
+        "thirteen",
+        "three hundred"
+      ],
+      "key": "thirty",
+      "needsText": true,
+      "distractorsFromText": false,
+      "note": "Thirteen and three hundred are not quantities from the text."
+    },
+    {
+      "id": "R4-D5",
+      "week": 4,
+      "skill": "reading",
+      "question": "What is special about Pulteney Bridge?",
+      "options": [
+        "It has shops along both sides.",
+        "It is the oldest bridge in England.",
+        "It was built by the Romans."
+      ],
+      "key": "It has shops along both sides.",
+      "needsText": true,
+      "distractorsFromText": false,
+      "note": "“the oldest bridge in England” is not stated anywhere; Romans are mentioned for a different attraction."
+    },
+    {
+      "id": "R4-D6",
+      "week": 4,
+      "skill": "reading",
+      "question": "Where is the Christmas market held?",
+      "options": [
+        "in the streets around the Abbey",
+        "by the river",
+        "at the Roman Baths"
+      ],
+      "key": "in the streets around the Abbey",
+      "needsText": true,
+      "distractorsFromText": true,
+      "note": "No clear common-knowledge shortcut or unsupported content distractor found. True/False items are assessed on the claim, not on the literal labels."
+    },
+    {
+      "id": "L1-D1",
+      "week": 1,
+      "skill": "listening",
+      "question": "Where did Ellie use to work?",
+      "options": [
+        "in a bank",
+        "in a school",
+        "in a supermarket"
+      ],
+      "key": "in a bank",
+      "needsText": true,
+      "distractorsFromText": false,
+      "note": "A school is not mentioned (the bank and supermarket are)."
+    },
+    {
+      "id": "L1-D2",
+      "week": 1,
+      "skill": "listening",
+      "question": "Why did Ellie realise she could leave London?",
+      "options": [
+        "She started working from home.",
+        "She lost her job.",
+        "Her grandmother was ill."
+      ],
+      "key": "She started working from home.",
+      "needsText": true,
+      "distractorsFromText": false,
+      "note": "Losing her job and an ill grandmother are invented events."
+    },
+    {
+      "id": "L1-D3",
+      "week": 1,
+      "skill": "listening",
+      "question": "Ellie bought the house in Scotland.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "key": "False (her grandmother had left it to her)",
+      "needsText": true,
+      "distractorsFromText": true,
+      "note": "No clear common-knowledge shortcut or unsupported content distractor found. True/False items are assessed on the claim, not on the literal labels."
+    },
+    {
+      "id": "L1-D4",
+      "week": 1,
+      "skill": "listening",
+      "question": "What was Ellie's biggest challenge?",
+      "options": [
+        "the quiet",
+        "the weather",
+        "the neighbours"
+      ],
+      "key": "the quiet",
+      "needsText": true,
+      "distractorsFromText": false,
+      "note": "The weather is not mentioned as a detail in the recording."
+    },
+    {
+      "id": "L1-D5",
+      "week": 1,
+      "skill": "listening",
+      "question": "The nearest supermarket is a twenty-minute walk away.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "key": "False (twenty minutes by car)",
+      "needsText": true,
+      "distractorsFromText": true,
+      "note": "No clear common-knowledge shortcut or unsupported content distractor found. True/False items are assessed on the claim, not on the literal labels."
+    },
+    {
+      "id": "L1-D6",
+      "week": 1,
+      "skill": "listening",
+      "question": "How did Ellie meet her neighbour?",
+      "options": [
+        "He helped her fix a window.",
+        "He sold her a car.",
+        "They met at the supermarket."
+      ],
+      "key": "He helped her fix a window.",
+      "needsText": true,
+      "distractorsFromText": false,
+      "note": "Selling Ellie a car is invented; the car is only mentioned for the supermarket journey."
+    },
+    {
+      "id": "L2-D1",
+      "week": 2,
+      "skill": "listening",
+      "question": "When does Tom's course start?",
+      "options": [
+        "5 March",
+        "15 March",
+        "5 May"
+      ],
+      "key": "5 March",
+      "needsText": true,
+      "distractorsFromText": false,
+      "note": "15 March and 5 May are invented dates."
+    },
+    {
+      "id": "L2-D2",
+      "week": 2,
+      "skill": "listening",
+      "question": "Why does Tom want to change career?",
+      "options": [
+        "He wants to do something more creative.",
+        "He doesn't like his job.",
+        "He wants more money."
+      ],
+      "key": "He wants to do something more creative.",
+      "needsText": true,
+      "distractorsFromText": false,
+      "note": "Wanting more money is not mentioned; disliking his job only negates what he actually says."
+    },
+    {
+      "id": "L2-D3",
+      "week": 2,
+      "skill": "listening",
+      "question": "Tom is going to leave his job before the course starts.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "key": "False (he's going to keep working)",
+      "needsText": true,
+      "distractorsFromText": true,
+      "note": "No clear common-knowledge shortcut or unsupported content distractor found. True/False items are assessed on the claim, not on the literal labels."
+    },
+    {
+      "id": "L2-D4",
+      "week": 2,
+      "skill": "listening",
+      "question": "What will Tom do when he finishes the course?",
+      "options": [
+        "build a portfolio",
+        "move abroad",
+        "start another course"
+      ],
+      "key": "build a portfolio",
+      "needsText": true,
+      "distractorsFromText": false,
+      "note": "Moving abroad and starting another course are not mentioned."
+    },
+    {
+      "id": "L2-D5",
+      "week": 2,
+      "skill": "listening",
+      "question": "Who is Tom meeting on Thursday?",
+      "options": [
+        "Sarah from HR",
+        "his cousin",
+        "a web designer"
+      ],
+      "key": "Sarah from HR",
+      "needsText": true,
+      "distractorsFromText": false,
+      "note": "“a web designer” is not a person in the conversation; the cousin is mentioned."
+    },
+    {
+      "id": "L2-D6",
+      "week": 2,
+      "skill": "listening",
+      "question": "Why isn't Aisha applying for a master's this year?",
+      "options": [
+        "It's too expensive.",
+        "She's too busy.",
+        "The deadline has passed."
+      ],
+      "key": "It's too expensive.",
+      "needsText": true,
+      "distractorsFromText": false,
+      "note": "“The deadline has passed” is invented: she says it is probably soon. Being busy is mentioned for Tom, not Aisha."
+    },
+    {
+      "id": "L3-D1",
+      "week": 3,
+      "skill": "listening",
+      "question": "Why do they label their food?",
+      "options": [
+        "Jack eats everything.",
+        "The fridge is small.",
+        "The landlord asks them to."
+      ],
+      "key": "Jack eats everything.",
+      "needsText": true,
+      "distractorsFromText": false,
+      "note": "A small fridge and a landlord’s request are invented."
+    },
+    {
+      "id": "L3-D2",
+      "week": 3,
+      "skill": "listening",
+      "question": "When do the bins go out?",
+      "options": [
+        "Wednesday night",
+        "Thursday morning",
+        "Friday night"
+      ],
+      "key": "Wednesday night",
+      "needsText": true,
+      "distractorsFromText": false,
+      "note": "Thursday morning is not in the recording (Wednesday night and Friday pub visits are)."
+    },
+    {
+      "id": "L3-D3",
+      "week": 3,
+      "skill": "listening",
+      "question": "Marta has to ask before inviting friends round.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "key": "False (she only needs to tell them if someone stays the night)",
+      "needsText": true,
+      "distractorsFromText": true,
+      "note": "No clear common-knowledge shortcut or unsupported content distractor found. True/False items are assessed on the claim, not on the literal labels."
+    },
+    {
+      "id": "L3-D4",
+      "week": 3,
+      "skill": "listening",
+      "question": "Until what time can Marta use the washing machine?",
+      "options": [
+        "10 p.m.",
+        "8 p.m.",
+        "midnight"
+      ],
+      "key": "10 p.m.",
+      "needsText": true,
+      "distractorsFromText": false,
+      "note": "8 p.m. and midnight are not times given in the recording."
+    },
+    {
+      "id": "L3-D5",
+      "week": 3,
+      "skill": "listening",
+      "question": "Why don't they usually eat together?",
+      "options": [
+        "They have different routines.",
+        "They don't get on.",
+        "The kitchen is too small."
+      ],
+      "key": "They have different routines.",
+      "needsText": true,
+      "distractorsFromText": false,
+      "note": "A small kitchen is invented; not getting on only negates a detail they do mention."
+    },
+    {
+      "id": "L3-D6",
+      "week": 3,
+      "skill": "listening",
+      "question": "Who will show Marta how the heating works?",
+      "options": [
+        "Jack",
+        "Dan",
+        "the landlord"
+      ],
+      "key": "Jack",
+      "needsText": true,
+      "distractorsFromText": false,
+      "note": "The landlord is not mentioned (Jack and Dan are)."
+    },
+    {
+      "id": "L4-D1",
+      "week": 4,
+      "skill": "listening",
+      "question": "When was York Minster finished?",
+      "options": [
+        "1472",
+        "1272",
+        "1742"
+      ],
+      "key": "1472",
+      "needsText": true,
+      "distractorsFromText": false,
+      "note": "1272 and 1742 are not dates from the recording."
+    },
+    {
+      "id": "L4-D2",
+      "week": 4,
+      "skill": "listening",
+      "question": "How long did it take to build?",
+      "options": [
+        "more than 250 years",
+        "about 50 years",
+        "about 100 years"
+      ],
+      "key": "more than 250 years",
+      "needsText": true,
+      "distractorsFromText": false,
+      "note": "50 and 100 years are not durations from the recording."
+    },
+    {
+      "id": "L4-D3",
+      "week": 4,
+      "skill": "listening",
+      "question": "Who first built the city walls?",
+      "options": [
+        "the Romans",
+        "the Vikings",
+        "the Normans"
+      ],
+      "key": "the Romans",
+      "needsText": true,
+      "distractorsFromText": false,
+      "note": "Vikings and Normans are not mentioned. A knowledgeable visitor might also know the historical answer, but it is not obvious general knowledge."
+    },
+    {
+      "id": "L4-D4",
+      "week": 4,
+      "skill": "listening",
+      "question": "It is noisier on the walls than in the streets below.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "key": "False (it's much quieter)",
+      "needsText": true,
+      "distractorsFromText": true,
+      "note": "No clear common-knowledge shortcut or unsupported content distractor found. True/False items are assessed on the claim, not on the literal labels."
+    },
+    {
+      "id": "L4-D5",
+      "week": 4,
+      "skill": "listening",
+      "question": "What did people do in the Shambles in the past?",
+      "options": [
+        "Butchers sold meat there.",
+        "Fishermen sold fish there.",
+        "Soldiers guarded the city there."
+      ],
+      "key": "Butchers sold meat there.",
+      "needsText": true,
+      "distractorsFromText": false,
+      "note": "Fishermen selling fish and soldiers guarding the city are not in the recording; “butchers” also strongly cues meat."
+    },
+    {
+      "id": "L4-D6",
+      "week": 4,
+      "skill": "listening",
+      "question": "Where is the Christmas market held?",
+      "options": [
+        "in the city centre",
+        "on the city walls",
+        "in the Shambles"
+      ],
+      "key": "in the city centre",
+      "needsText": true,
+      "distractorsFromText": true,
+      "note": "No clear common-knowledge shortcut or unsupported content distractor found. True/False items are assessed on the claim, not on the literal labels."
+    }
+  ]
+}

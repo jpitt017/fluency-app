@@ -5,13 +5,13 @@ import { answerReadingAndFinish, canUseReadingGateFixture, createReadingLearner,
 const content = JSON.parse(readFileSync(new URL('../../supabase-b1-b2/content/curriculum/reading-support-weeks-01-04.json', import.meta.url), 'utf8'));
 const items = content.weeks.find((week) => week.week === 1).glossCheck;
 
-test('reading context, two key words and tappable glosses appear before the questions, with no predict line', async ({ page }) => {
+test('reading purpose, words to know and tappable glosses appear before the questions, with no predict line', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   const response = await page.goto('/week/1#reading-practice');
   expect(response.ok()).toBeTruthy();
   const reading = page.locator('#reading-practice');
-  await expect(reading.getByText('Lucía is from Seville, in the south of Spain.', { exact: false })).toBeVisible();
-  await expect(reading.getByRole('heading', { name: 'Two words to know' })).toBeVisible();
+  await expect(reading.getByText(content.weeks[0].before, { exact: true })).toBeVisible();
+  await expect(reading.getByRole('heading', { name: 'Words to know' })).toBeVisible();
 
   // The old "Title: … First line: … ?" predict line is gone from the learner
   // page. It stays in the JSON for teachers (pinned by the unit test).
@@ -103,3 +103,31 @@ test('card meanings and the one-word-at-a-time gloss check open only after saved
     await removeReadingLearner(admin, user);
   }
 });
+
+for (const support of content.weeks) {
+  test(`Week ${support.week}: reading Before, Words to know, underlines and optional unmarked After`, async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto(`/week/${support.week}#reading-practice`);
+    const reading = page.locator('#reading-practice');
+    await expect(reading.getByRole('heading', { name: 'Before you read', exact: true })).toBeVisible();
+    await expect(reading.getByText(support.before, { exact: true })).toBeVisible();
+    const words = reading.getByRole('region', { name: 'Words to know', exact: true });
+    await expect(words.locator('li')).toHaveCount(support.wordsToKnow.length);
+    for (const [index, word] of support.wordsToKnow.entries()) {
+      const card = words.locator('li').nth(index);
+      await expect(card.locator('p').nth(0)).toHaveText(word.word);
+      await expect(card.locator('p').nth(0)).toBeVisible();
+      await expect(card.locator('p').nth(1)).toHaveText(word.meaning);
+      await expect(card.locator('p').nth(1)).toBeVisible();
+      await expect(card.locator('[lang="es"]')).toHaveText(word.es);
+      await expect(card.locator('[lang="es"]')).toBeVisible();
+      await expect(reading.locator('u[data-word-to-know]').filter({ hasText: new RegExp(word.term, 'i') }).first()).toBeVisible();
+    }
+    const after = reading.getByRole('region', { name: 'After you read', exact: true });
+    await expect(after.getByText(support.after, { exact: true })).toBeVisible();
+    await expect(after).toContainText(support.noticeForTask);
+    await after.getByRole('textbox').fill('My optional personal answer.');
+    await expect(after.getByRole('textbox')).toHaveValue('My optional personal answer.');
+    await expect(after.getByRole('button', { name: /Check|Submit|Save/ })).toHaveCount(0);
+  });
+}

@@ -26,45 +26,17 @@ const key = process.env.E2E_SUPABASE_SERVICE_ROLE_KEY;
 /** The week's real listening question ids, straight from the item bank. */
 const listeningIds = week1Listening.questions.map((question) => question.id);
 
-test('the intro replaces the old predict line and shows the key words', async ({ page }) => {
+test('Before you listen and all preparation meanings are shown without the old predict line', async ({ page }) => {
   await page.goto('/week/1#listening-practice');
-
-  // The new intro: title, context, prediction, ideas and two key words.
-  await expect(page.getByRole('heading', { name: 'Fresh Starts, a podcast about big changes' })).toBeVisible();
-  await expect(page.getByText('Ellie lived in London.', { exact: false })).toBeVisible();
-  await expect(page.getByText('What could be difficult about moving from a big city to a small village?')).toBeVisible();
   const listening = page.locator('#listening-practice');
-  await expect(listening.getByRole('heading', { name: 'Two words to know' })).toBeVisible();
-  // The empty picture box is gone until the week has a real picture.
+  await expect(listening.getByRole('heading', { name: 'Before you listen' })).toBeVisible();
+  await expect(listening.getByText('Ellie moved from London to a village in Scotland.', { exact: false })).toBeVisible();
+  await expect(listening.getByRole('heading', { name: 'Words to know' })).toBeVisible();
+  await expect(listening.getByText('when there is no noise at all', { exact: true })).toBeVisible();
+  await expect(listening.getByText('el silencio', { exact: true })).toBeVisible();
   await expect(listening.getByTestId('listening-picture-placeholder')).toHaveCount(0);
-
-  // The old "Title: … Caption: … ?" predict line is nowhere on the learner
-  // page. It stays in the teacher's JSON; the structured intro above is the
-  // replacement, not a second copy of the old sentence.
-  const copy = await listening.textContent();
-  expect(copy).not.toContain(week1Listening.predict);
-  expect(copy).not.toContain('Caption:');
-
-  // Ideas are not rendered at all until asked for, which also keeps them out of
-  // the initial payload rather than merely hiding them.
-  await expect(page.getByText('no shops nearby')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Show some ideas' }).click();
-  await expect(page.getByText('no shops nearby')).toBeVisible();
-
-  // A key word meaning is in the markup but closed: the reveal is the `hidden`
-  // attribute, so the assertion is on visibility, not on presence.
-  await expect(page.getByText('when there is no sound at all')).not.toBeVisible();
-  await page.getByRole('button', { name: 'silence', exact: true }).click();
-  await expect(page.getByText('when there is no sound at all')).toBeVisible();
-  await expect(page.getByText('el silencio')).toBeVisible();
-
-  // Tapping the same word again closes it.
-  await page.getByRole('button', { name: 'silence', exact: true }).click();
-  await expect(page.getByText('when there is no sound at all')).not.toBeVisible();
-
-  // The old copy is gone.
-  const html = await page.content();
-  expect(html).not.toContain('The transcript stays hidden for now');
+  expect(await listening.textContent()).not.toContain(week1Listening.predict);
+  expect(await listening.textContent()).not.toContain('Caption:');
 });
 
 test('the transcript is not in the page before the listening questions are answered', async ({ page }) => {
@@ -297,3 +269,29 @@ test.describe('with a signed-in learner', () => {
     }
   });
 });
+
+const preparation = JSON.parse(readFileSync(new URL('../../supabase-b1-b2/content/curriculum/listening-support-weeks-01-04.json', import.meta.url), 'utf8'));
+for (const support of preparation.weeks) {
+  test(`Week ${support.week}: listening Before, bilingual Words to know and optional After`, async ({ page }) => {
+    await page.goto(`/week/${support.week}#listening-practice`);
+    const listening = page.locator('#listening-practice');
+    await expect(listening.getByRole('heading', { name: 'Before you listen', exact: true })).toBeVisible();
+    await expect(listening.getByText(support.before, { exact: true })).toBeVisible();
+    const words = listening.getByRole('region', { name: 'Words to know', exact: true });
+    await expect(words.locator('li')).toHaveCount(support.wordsToKnow.length);
+    for (const [index, word] of support.wordsToKnow.entries()) {
+      const card = words.locator('li').nth(index);
+      await expect(card.locator('p').nth(0)).toHaveText(word.word);
+      await expect(card.locator('p').nth(0)).toBeVisible();
+      await expect(card.locator('p').nth(1)).toHaveText(word.meaning);
+      await expect(card.locator('p').nth(1)).toBeVisible();
+      await expect(card.locator('[lang="es"]')).toHaveText(word.es);
+      await expect(card.locator('[lang="es"]')).toBeVisible();
+    }
+    const after = listening.getByRole('region', { name: 'After you listen', exact: true });
+    await expect(after.getByText(support.after, { exact: true })).toBeVisible();
+    await after.getByRole('textbox').fill('My optional answer.');
+    await expect(after.getByRole('textbox')).toHaveValue('My optional answer.');
+    await expect(after.getByRole('button', { name: /Check|Submit|Save/ })).toHaveCount(0);
+  });
+}

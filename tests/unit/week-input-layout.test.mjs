@@ -77,8 +77,8 @@ test('the reading predict line is gone from the learner page but stays in the te
   assert.doesNotMatch(before, /\{support\.predict\}|First line:/, 'no old predict copy rendered');
   assert.doesNotMatch(projection, /predict\s*[:,=]/, 'the learner projection has no predict field at all');
   assert.doesNotMatch(loader, /reading\.predict/, 'the loader no longer passes the authored predict');
-  assert.match(before, /support\.context/, 'the context line stays');
-  assert.match(before, /Two words to know/, 'the two key words stay');
+  assert.match(before, /support\.before/, 'the purpose-for-reading line is shown');
+  assert.match(before, /<WordsToKnow words=\{support\.wordsToKnow\}/, 'the new 4–6 word preparation replaces two key words');
   assert.match(page, /ReadingPracticeLayout/);
   // Teachers keep the authored prompt: JSON, validator and teacher page.
   for (const week of details.reading.weeks) assert.ok(week.predict.startsWith('Title:'), `week ${week.week} keeps its predict`);
@@ -102,7 +102,7 @@ test('no week can project the predict line, even if a caller passes one', () => 
 test('listening keeps the structured intro and never renders the old predict line', () => {
   const intro = read('components/b1b2/ListeningSupport.tsx');
   const loader = read('lib/curriculum/learner-week.ts');
-  assert.match(intro, /support\.intro\.predict/, 'the new structured intro stays');
+  assert.match(intro, /support\.before/, 'the brief’s purpose-for-listening prompt replaces prediction');
   assert.doesNotMatch(loader, /listening\.predict/, 'the old Title/Caption line is not projected');
   for (const week of details.listening.weeks) assert.ok(week.predict.startsWith('Title:'), 'teacher JSON keeps the old line');
 });

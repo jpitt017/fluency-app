@@ -4,6 +4,8 @@
  * checklist; pilot and draft gaps are reported as warnings so authors can see
  * remaining work without blocking the learner pilot or unrelated development.
  */
+import { createHash } from 'node:crypto';
+import { inputSupportIssues } from '../lib/curriculum/input-support-check.mjs';
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -16,7 +18,12 @@ const loadJson = (name) => JSON.parse(readFileSync(resolve(CURRICULUM, name), 'u
 const words = (value) => typeof value === 'string' ? value.trim().split(/\s+/).filter(Boolean).length : 0;
 const hasText = (value) => typeof value === 'string' && value.trim().length > 0;
 
+const legacyDetailRewrites = JSON.parse(readFileSync(resolve(ROOT, 'lib/curriculum/input-detail-rewrite-baseline.json'), 'utf8'));
+
 const CHECKLIST_SECTIONS = [
+  'reading and listening Before / Words to know / After',
+  'text-dependent detail questions with text-based distractors',
+  'reading and listening short source quotes',
   'grammar sayIt',
   'grammar whyNot',
   'grammar ruleExamples',
@@ -98,7 +105,7 @@ function checkAnsweredItem(item, week, section, missing, { requireAccepted = fal
 }
 
 /** Audit an already-loaded course bundle; exported for fast unit tests. */
-export function auditWeekContent({ syllabus, statuses, details, vocabulary, reading, listening, writingSupport, speakingSupport, speakingRoutes, vocabReview, vocabSentences, inputReasons }) {
+export function auditWeekContent({ syllabus, statuses, details, vocabulary, reading, listening, writingSupport, speakingSupport, speakingRoutes, vocabReview, vocabSentences, inputReasons, inputDetailReview }) {
   const missing = [];
   const pending = [];
   const errors = [];
@@ -125,6 +132,7 @@ export function auditWeekContent({ syllabus, statuses, details, vocabulary, read
   const listeningWeeks = new Map((listening?.weeks ?? []).map((week) => [week.week, week]));
   const speakingWeeks = new Map((speakingSupport?.weeks ?? []).map((week) => [week.week, week]));
   const speakingRouteWeeks = new Map((speakingRoutes?.weeks ?? []).map((row) => [row.week, row]));
+  const detailReviewById = new Map((inputDetailReview?.items ?? []).map((item) => [item.id, item]));
   const inputReasonById = new Map((inputReasons?.items ?? []).map((item) => [item.id, item]));
 
   for (const week of [...knownWeeks].sort((a, b) => a - b)) {
@@ -189,6 +197,10 @@ export function auditWeekContent({ syllabus, statuses, details, vocabulary, read
       }
     }
     for (const [mode, supportWeek] of [['reading', readingWeeks.get(week)], ['listening', listeningWeeks.get(week)]]) {
+      const inputWeek = details?.[mode]?.weeks?.find((entry) => entry.week === week);
+      for (const issue of inputSupportIssues(supportWeek, inputWeek?.text ?? inputWeek?.script ?? '', mode)) {
+        addMissing(missing, week, 'reading and listening Before / Words to know / After', `W${week}-${mode}-support`, issue);
+      }
       for (const [index, item] of (supportWeek?.glossCheck ?? []).entries()) {
         if (!hasText(item.feedback) || words(item.feedback) < 8) {
           addMissing(missing, week, 'reading and listening gloss-check reasons', `W${week}-${mode}-glossCheck-${index + 1}`, 'answer feedback is missing or shorter than eight words');
@@ -201,10 +213,31 @@ export function auditWeekContent({ syllabus, statuses, details, vocabulary, read
     for (const mode of ['reading', 'listening']) {
       const inputWeek = details?.[mode]?.weeks?.find((entry) => entry.week === week);
       const questions = inputWeek?.questions ?? [];
+      if (!questions.some((question) => question.step === 'Detail')) addMissing(missing, week, 'text-dependent detail questions with text-based distractors', `W${week}-${mode}-detail`, 'no detail questions are authored');
       const gistItems = questions.filter((question) => question.step === 'Gist');
       if (!gistItems.length) addMissing(missing, week, 'Gist questions with main-idea keys and plausible details', `W${week}-${mode}-gist`, `${mode} has no gist question`);
       for (const question of questions) {
         const authored = inputReasonById.get(question.id);
+        const source = inputWeek?.text ?? inputWeek?.script ?? '';
+        if (!hasText(authored?.sourceLine) || !source.includes(authored.sourceLine) || words(authored.sourceLine) > 50) {
+          addMissing(missing, week, 'reading and listening short source quotes', question.id, 'needs a short exact quote from this text (at most 50 words)');
+        }
+        if (question.step === 'Detail') {
+          const review = detailReviewById.get(question.id);
+          const snapshot = JSON.stringify([question.question, question.options, question.key]);
+          const current = review && JSON.stringify([review.question, review.options, review.key]) === snapshot
+            && review.week === week && review.skill === mode;
+          if (!current || typeof review.needsText !== 'boolean' || typeof review.distractorsFromText !== 'boolean' || !hasText(review.note)) {
+            addMissing(missing, week, 'text-dependent detail questions with text-based distractors', question.id, 'needs current human review of text-dependence and every distractor, tied to the exact question/options/key');
+          } else if (!review.needsText || !review.distractorsFromText) {
+            const digest = createHash('sha256').update(snapshot).digest('hex');
+            if (legacyDetailRewrites[question.id] === digest) {
+              addPending(pending, week, 'text-dependent detail questions with text-based distractors', question.id, 'Task 22 owner question rewrites', review.note);
+            } else {
+              addMissing(missing, week, 'text-dependent detail questions with text-based distractors', question.id, review.note);
+            }
+          }
+        }
         if (question.step === 'Gist') {
           const choices = Array.isArray(question.options) ? question.options : [];
           if (choices.length !== 3 || new Set(choices).size !== 3) {
@@ -397,6 +430,7 @@ function getData() {
     speakingRoutes: loadJson('speaking-routes-weeks-01-04.json'),
     vocabReview: loadJson('vocab-review-practice-weeks-01-04.json'),
     vocabSentences: loadJson('vocab-sentence-support-weeks-01-04.json'),
+    inputDetailReview: JSON.parse(readFileSync(resolve(ROOT, 'lib/curriculum/input-detail-review.json'), 'utf8')),
     inputReasons: JSON.parse(readFileSync(resolve(ROOT, 'lib/curriculum/input-reasons.json'), 'utf8')),
   };
 }
