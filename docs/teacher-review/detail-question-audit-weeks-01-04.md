@@ -1,12 +1,16 @@
 # Reading/listening detail-question audit — Weeks 1–4
 
-Reviewed all 48 detail items against the full passage/script and every option. 31 items are flagged below. This is a draft audit for the owner to rewrite, not permission to change questions.
+Reviewed all 48 detail items against the full passage/script and every option. 31 items were flagged below. This draft audit recorded the owner's rewrite list; all 31 flagged items have now been rewritten (task 22b), so the table is kept only as the audit record.
 
 **Criteria:** the answer should require this particular text; wrong options should draw on actual details in it, not invented people, events, numbers or claims. Recombining real details is acceptable. True/False labels are exempt from the distractor-source test; the claim must still require the source. A plausible real-world guess is not proof, so common-knowledge risks are distinguished from definite unsupported options.
 
 The requested L4-D6 market-location replacement is already applied and passes this audit. The previous seasonal question was answerable from Christmas alone. No other question, gloss check or marking key was changed.
 
-| ID | Question | Concern |
+## Flagged items (all rewritten)
+
+Every wrong option below now re-uses a real detail from the same text, put in the wrong place (another date, person, reason or time), or says the opposite of what the text says; nothing is invented. Each rewritten item has a current text-dependence and distractor review tied to its exact question/options/key in `lib/curriculum/input-detail-review.json`, and a reason plus short exact quote in `lib/curriculum/input-reasons.json`. Two items carry the owner's explicit fixes: L4-D1's wrong option “when the Romans built the city walls” (replacing “more than 250 years ago”), and L2-D5's wrong option “Aisha” (replacing “his web design teacher”).
+
+| ID | Question (at audit time) | Original concern |
 | --- | --- | --- |
 | R1-D3 | What was her first challenge in Manchester? | “the food” and “finding a flat” are not mentioned. |
 | R1-D4 | Why was work difficult at first? | Night work and unfriendly colleagues are not in the passage. |
@@ -44,6 +48,10 @@ The requested L4-D6 market-location replacement is already applied and passes th
 
 R1-D1, R1-D2, R1-D5, R2-D3, R2-D4, R3-D1, R3-D3, R3-D6, R4-D1, R4-D3, R4-D6, L1-D3, L1-D5, L2-D3, L3-D3, L4-D4, L4-D6
 
+## Open points
+
+None. All 31 flagged items have been rewritten and reviewed; no detail question is awaiting an owner decision.
+
 ## Readiness handling
 
-The executable content check requires a current review tied to the exact question/options/key. These 31 existing findings are tracked as pending owner rewrites, not silently marked as passing. Only those exact grandfathered items qualify for pending status; a new/changed failing detail item blocks ready status. Weeks 5–32 must meet the full rule when authored. Human review is still needed to judge whether a paraphrase is text-dependent.
+The executable content check requires a current review tied to the exact question/options/key. The 31 findings are no longer pending: `check:week-content` reports 0 “Task 22 owner question rewrites” pending items (only the four natural-speed audio dependencies remain). The immutable question/options/key fingerprints in `lib/curriculum/input-detail-rewrite-baseline.json` stay as history and must not be extended: a new or changed failing detail item blocks ready status. Weeks 5–32 must meet the full rule when authored. Human review is still needed to judge whether a paraphrase is text-dependent.

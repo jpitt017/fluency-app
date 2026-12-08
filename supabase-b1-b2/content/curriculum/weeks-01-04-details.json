@@ -4715,11 +4715,11 @@
             "step": "Detail",
             "question": "Where did Ellie use to work?",
             "options": [
-              "in a bank",
-              "in a school",
-              "in a supermarket"
+              "in a bank in the city",
+              "from home",
+              "in her own online business"
             ],
-            "key": "in a bank"
+            "key": "in a bank in the city"
           },
           {
             "id": "L1-D2",
@@ -4727,8 +4727,8 @@
             "question": "Why did Ellie realise she could leave London?",
             "options": [
               "She started working from home.",
-              "She lost her job.",
-              "Her grandmother was ill."
+              "She couldn't sleep because of the noise.",
+              "She had always wanted to live in a village."
             ],
             "key": "She started working from home."
           },
@@ -4748,8 +4748,8 @@
             "question": "What was Ellie's biggest challenge?",
             "options": [
               "the quiet",
-              "the weather",
-              "the neighbours"
+              "the noise",
+              "driving twenty minutes to the supermarket"
             ],
             "key": "the quiet"
           },
@@ -4768,11 +4768,11 @@
             "step": "Detail",
             "question": "How did Ellie meet her neighbour?",
             "options": [
-              "He helped her fix a window.",
-              "He sold her a car.",
-              "They met at the supermarket."
+              "He came over to help her fix a broken window.",
+              "His wife introduced them.",
+              "He fixed his own window and she went to help."
             ],
-            "key": "He helped her fix a window."
+            "key": "He came over to help her fix a broken window."
           },
           {
             "id": "L1-X1",
@@ -4829,11 +4829,11 @@
             "step": "Detail",
             "question": "When does Tom's course start?",
             "options": [
-              "5 March",
-              "15 March",
-              "5 May"
+              "on the fifth of March",
+              "on Thursday",
+              "in the summer"
             ],
-            "key": "5 March"
+            "key": "on the fifth of March"
           },
           {
             "id": "L2-D2",
@@ -4841,8 +4841,8 @@
             "question": "Why does Tom want to change career?",
             "options": [
               "He wants to do something more creative.",
-              "He doesn't like his job.",
-              "He wants more money."
+              "He doesn't enjoy his job.",
+              "He wants to work fewer hours."
             ],
             "key": "He wants to do something more creative."
           },
@@ -4861,11 +4861,11 @@
             "step": "Detail",
             "question": "What will Tom do when he finishes the course?",
             "options": [
-              "build a portfolio",
-              "move abroad",
-              "start another course"
+              "start building a portfolio",
+              "leave his job",
+              "ask to change his hours"
             ],
-            "key": "build a portfolio"
+            "key": "start building a portfolio"
           },
           {
             "id": "L2-D5",
@@ -4874,7 +4874,7 @@
             "options": [
               "Sarah from HR",
               "his cousin",
-              "a web designer"
+              "Aisha"
             ],
             "key": "Sarah from HR"
           },
@@ -4883,11 +4883,11 @@
             "step": "Detail",
             "question": "Why isn't Aisha applying for a master's this year?",
             "options": [
-              "It's too expensive.",
-              "She's too busy.",
-              "The deadline has passed."
+              "It's too expensive, so she's saving first.",
+              "She thinks the deadline has already passed.",
+              "She's going to do a web design course first."
             ],
-            "key": "It's too expensive."
+            "key": "It's too expensive, so she's saving first."
           },
           {
             "id": "L2-X1",
@@ -4944,22 +4944,22 @@
             "step": "Detail",
             "question": "Why do they label their food?",
             "options": [
-              "Jack eats everything.",
-              "The fridge is small.",
-              "The landlord asks them to."
+              "Otherwise Jack eats everything.",
+              "So everyone knows whose turn it is to clean.",
+              "Because the council asks them to."
             ],
-            "key": "Jack eats everything."
+            "key": "Otherwise Jack eats everything."
           },
           {
             "id": "L3-D2",
             "step": "Detail",
             "question": "When do the bins go out?",
             "options": [
-              "Wednesday night",
-              "Thursday morning",
-              "Friday night"
+              "on Wednesday night",
+              "on Friday night",
+              "after ten in the evening"
             ],
-            "key": "Wednesday night"
+            "key": "on Wednesday night"
           },
           {
             "id": "L3-D3",
@@ -4976,22 +4976,22 @@
             "step": "Detail",
             "question": "Until what time can Marta use the washing machine?",
             "options": [
-              "10 p.m.",
-              "8 p.m.",
-              "midnight"
+              "until ten",
+              "any time, if she tells the others first",
+              "until Jack gets home from work"
             ],
-            "key": "10 p.m."
+            "key": "until ten"
           },
           {
             "id": "L3-D5",
             "step": "Detail",
             "question": "Why don't they usually eat together?",
             "options": [
-              "They have different routines.",
-              "They don't get on.",
-              "The kitchen is too small."
+              "Everyone has a different routine.",
+              "They usually go to the pub instead.",
+              "Jack eats everyone's food."
             ],
-            "key": "They have different routines."
+            "key": "Everyone has a different routine."
           },
           {
             "id": "L3-D6",
@@ -5000,7 +5000,7 @@
             "options": [
               "Jack",
               "Dan",
-              "the landlord"
+              "the neighbours"
             ],
             "key": "Jack"
           },
@@ -5062,33 +5062,33 @@
             "step": "Detail",
             "question": "When was York Minster finished?",
             "options": [
-              "1472",
-              "1272",
-              "1742"
+              "in 1472",
+              "in the thirteenth century",
+              "when the Romans built the city walls"
             ],
-            "key": "1472"
+            "key": "in 1472"
           },
           {
             "id": "L4-D2",
             "step": "Detail",
-            "question": "How long did it take to build?",
+            "question": "How long did it take to build York Minster?",
             "options": [
               "more than 250 years",
-              "about 50 years",
-              "about 100 years"
+              "about thirteen years",
+              "since 1472"
             ],
             "key": "more than 250 years"
           },
           {
             "id": "L4-D3",
             "step": "Detail",
-            "question": "Who first built the city walls?",
+            "question": "Why does Joanne recommend the city walls?",
             "options": [
-              "the Romans",
-              "the Vikings",
-              "the Normans"
+              "You get the best views of the city.",
+              "The streets below are safer to walk on.",
+              "They're the oldest part of York Minster."
             ],
-            "key": "the Romans"
+            "key": "You get the best views of the city."
           },
           {
             "id": "L4-D4",
@@ -5103,13 +5103,13 @@
           {
             "id": "L4-D5",
             "step": "Detail",
-            "question": "What did people do in the Shambles in the past?",
+            "question": "What are the old shops in the Shambles used for today?",
             "options": [
-              "Butchers sold meat there.",
-              "Fishermen sold fish there.",
-              "Soldiers guarded the city there."
+              "cafés and gift shops",
+              "butchers' shops",
+              "Christmas market stalls"
             ],
-            "key": "Butchers sold meat there."
+            "key": "cafés and gift shops"
           },
           {
             "id": "L4-D6",
@@ -5317,8 +5317,8 @@
             "question": "What was her first challenge in Manchester?",
             "options": [
               "the weather",
-              "the food",
-              "finding a flat"
+              "understanding her manager's accent",
+              "finding a conversation group"
             ],
             "key": "the weather"
           },
@@ -5327,11 +5327,11 @@
             "step": "Detail",
             "question": "Why was work difficult at first?",
             "options": [
-              "It was hard to understand people.",
-              "She worked at night.",
-              "Her colleagues were unfriendly."
+              "She couldn't understand people or answer their questions.",
+              "It was dark by five o'clock.",
+              "She missed eating outside with her friends."
             ],
-            "key": "It was hard to understand people."
+            "key": "She couldn't understand people or answer their questions."
           },
           {
             "id": "R1-D5",
@@ -5349,11 +5349,11 @@
             "step": "Detail",
             "question": "How long has she been going to the group?",
             "options": [
-              "nine months",
+              "for nine months",
               "since last October",
-              "two years"
+              "for a year"
             ],
-            "key": "nine months"
+            "key": "for nine months"
           },
           {
             "id": "R1-X1",
@@ -5409,8 +5409,8 @@
             "question": "How old is Daniel?",
             "options": [
               "28",
-              "38",
-              "48"
+              "in his thirties",
+              "in his forties"
             ],
             "key": "28"
           },
@@ -5420,8 +5420,8 @@
             "question": "What job does Daniel want?",
             "options": [
               "primary school teacher",
-              "college lecturer",
-              "call-centre manager"
+              "a job in a call centre",
+              "a job at a college"
             ],
             "key": "primary school teacher"
           },
@@ -5451,22 +5451,22 @@
             "step": "Detail",
             "question": "Why does Sam suggest volunteering?",
             "options": [
-              "to find out if he enjoys it",
-              "to earn extra money",
-              "to meet the college staff"
+              "to find out if he really enjoys it",
+              "to get the right qualifications",
+              "to meet teachers and talk about their job"
             ],
-            "key": "to find out if he enjoys it"
+            "key": "to find out if he really enjoys it"
           },
           {
             "id": "R2-D6",
             "step": "Detail",
-            "question": "What can Daniel do if he doesn't get a place this year?",
+            "question": "What does Sam say about not getting a place this year?",
             "options": [
-              "apply again next year",
-              "ask for his money back",
-              "choose a different job"
+              "He'll still learn a lot, and he can apply again next year.",
+              "It means he's too old to start a new career.",
+              "He should wait until he has volunteered for a year."
             ],
-            "key": "apply again next year"
+            "key": "He'll still learn a lot, and he can apply again next year."
           },
           {
             "id": "R2-X1",
@@ -5533,8 +5533,8 @@
             "question": "How often does everyone clean the kitchen and bathroom?",
             "options": [
               "once a fortnight",
-              "once a week",
-              "once a month"
+              "once a month",
+              "twice a week"
             ],
             "key": "once a fortnight"
           },
@@ -5553,22 +5553,22 @@
             "step": "Detail",
             "question": "When should Jess ask the others before having a guest?",
             "options": [
-              "if the guest stays more than two nights",
-              "every time",
-              "never"
+              "if someone is staying more than two nights",
+              "if her friends want to play music after 11 p.m.",
+              "if her guests want to use the pans and plates"
             ],
-            "key": "if the guest stays more than two nights"
+            "key": "if someone is staying more than two nights"
           },
           {
             "id": "R3-D5",
             "step": "Detail",
             "question": "Why should Jess label her food?",
             "options": [
-              "Sam sometimes takes things.",
-              "The fridge is very small.",
-              "It's the landlord's rule."
+              "because Sam often \"borrows\" things",
+              "because everyone cooks together on Sundays",
+              "because they split the bills equally"
             ],
-            "key": "Sam sometimes takes things."
+            "key": "because Sam often \"borrows\" things"
           },
           {
             "id": "R3-D6",
@@ -5643,13 +5643,13 @@
           {
             "id": "R4-D2",
             "step": "Detail",
-            "question": "Who built the Roman Baths?",
+            "question": "When were the Roman Baths built?",
             "options": [
-              "the Romans",
-              "the Victorians",
-              "the Normans"
+              "nearly 2,000 years ago",
+              "between 1767 and 1774",
+              "in 1987"
             ],
-            "key": "the Romans"
+            "key": "nearly 2,000 years ago"
           },
           {
             "id": "R4-D3",
@@ -5667,8 +5667,8 @@
             "question": "How many houses are there in the Royal Crescent?",
             "options": [
               "thirty",
-              "thirteen",
-              "three hundred"
+              "forty-eight",
+              "ninety"
             ],
             "key": "thirty"
           },
@@ -5678,8 +5678,8 @@
             "question": "What is special about Pulteney Bridge?",
             "options": [
               "It has shops along both sides.",
-              "It is the oldest bridge in England.",
-              "It was built by the Romans."
+              "You can bathe in natural hot water next to it.",
+              "The Christmas market is held on it."
             ],
             "key": "It has shops along both sides."
           },
