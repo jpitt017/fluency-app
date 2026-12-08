@@ -9,6 +9,8 @@ import PracticeItemPager from './PracticeItemPager';
 import { inputSummary, isInputQuestionResolved, isShortOptionSet, seededOptionRandom, shuffleInputOptions } from '@/lib/curriculum/week-input-ui.mjs';
 import { DiffSentence, NextItemButton, TryLabel } from './FeedbackBits';
 
+import { choiceFeedbackText } from '@/lib/curriculum/input-choice-feedback.mjs';
+
 type Marked = SavedInputAnswer;
 
 function Question({
@@ -144,7 +146,14 @@ function Question({
       </div>
       {marked && (
         <div role="status" className={marked.correct ? 'mt-2 text-emerald-800' : 'mt-2 text-amber-900'}>
-          {marked.retry ? (
+          {!typed ? (
+            <div className="space-y-1" data-testid="input-choice-feedback">
+              <p><strong>{marked.correct ? 'Correct.' : 'Not quite.'}</strong></p>
+              <p><span className="font-semibold">Correct answer: </span>{marked.correctAnswer || (marked.correct ? marked.answer : '')}</p>
+              <p>{choiceFeedbackText(marked)}</p>
+              {!marked.correct && <NextItemButton id={question.id} />}
+            </div>
+          ) : marked.retry ? (
             <div className="space-y-1">
               <p><strong>Not quite. Try again.</strong></p>
               {marked.hint && <p>{marked.hint}</p>}

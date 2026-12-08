@@ -133,7 +133,36 @@
           "feedback": "Gradually = poco a poco, a little at a time. Manchester slowly felt like home."
         }
       ],
-      "wordCount": 219
+      "wordCount": 219,
+      "before": "You're thinking of living abroad. Find two things that were hard for Lucía and one thing that helped her.",
+      "after": "Have you ever moved somewhere new, or started something new? What was the hardest part?",
+      "wordsToKnow": [
+        {
+          "word": "accent",
+          "term": "accent",
+          "meaning": "the way someone pronounces words",
+          "es": "acento"
+        },
+        {
+          "word": "colleague",
+          "term": "colleague",
+          "meaning": "someone you work with",
+          "es": "compañero/a de trabajo"
+        },
+        {
+          "word": "a conversation group",
+          "term": "conversation group",
+          "meaning": "people who meet to practise speaking a language",
+          "es": "un intercambio"
+        },
+        {
+          "word": "feel like home",
+          "term": "feel like home",
+          "meaning": "feel comfortable, like the place you're from",
+          "es": "sentirse como en casa"
+        }
+      ],
+      "noticeForTask": "\"It took me a long time to get used to it.\" · \"Since then, I've…\" — use them in your writing."
     },
     {
       "week": 2,
@@ -261,7 +290,42 @@
           "feedback": "Set a goal = fijarse una meta: decide what you want to achieve."
         }
       ],
-      "wordCount": 213
+      "wordCount": 213,
+      "before": "A friend wants to change job. Find three things Sam tells Daniel to do.",
+      "after": "Is there a job or skill you'd like to start? What would your first step be?",
+      "wordsToKnow": [
+        {
+          "word": "a call centre",
+          "term": "call centre",
+          "meaning": "an office where people answer phone calls for a company",
+          "es": "un centro de llamadas"
+        },
+        {
+          "word": "qualifications",
+          "term": "qualifications",
+          "meaning": "exams or courses you have passed",
+          "es": "titulación"
+        },
+        {
+          "word": "a training course",
+          "term": "training course",
+          "meaning": "a course that teaches you a job",
+          "es": "un curso de formación"
+        },
+        {
+          "word": "experience",
+          "term": "experience",
+          "meaning": "knowledge you get by doing something",
+          "es": "experiencia"
+        },
+        {
+          "word": "the process",
+          "term": "process",
+          "meaning": "all the steps you go through",
+          "es": "el proceso"
+        }
+      ],
+      "noticeForTask": "\"If I were you, I'd…\" · \"Even if you don't…, you'll…\" — useful for advice and plans."
     },
     {
       "week": 3,
@@ -381,7 +445,42 @@
           "feedback": "Have a lot in common = tener mucho en común."
         }
       ],
-      "wordCount": 221
+      "wordCount": 221,
+      "before": "You're moving into this house. Find one thing you have to do, one thing you mustn't do, and one thing you don't have to do.",
+      "after": "Would you like to live in this house? Which rule do you like or not like?",
+      "wordsToKnow": [
+        {
+          "word": "a rota",
+          "term": "rota",
+          "meaning": "a list showing whose turn it is to do a job",
+          "es": "un turno / cuadrante"
+        },
+        {
+          "word": "share",
+          "term": "share",
+          "meaning": "the part that you must pay",
+          "es": "tu parte"
+        },
+        {
+          "word": "a habit",
+          "term": "habit",
+          "meaning": "something you do often, usually without thinking",
+          "es": "una costumbre"
+        },
+        {
+          "word": "weeknights",
+          "term": "weeknights",
+          "meaning": "Monday to Thursday or Friday evenings",
+          "es": "entre semana, por la noche"
+        },
+        {
+          "word": "feel free to",
+          "term": "feel free to",
+          "meaning": "you can, it's OK to",
+          "es": "no dudes en…"
+        }
+      ],
+      "noticeForTask": "\"You don't have to…, but you'd be very welcome.\" · \"On the other hand,…\" — friendly ways to explain rules."
     },
     {
       "week": 4,
@@ -505,7 +604,42 @@
           "feedback": "Travel light = viajar con poco equipaje: take only a small bag."
         }
       ],
-      "wordCount": 219
+      "wordCount": 219,
+      "before": "You're planning a weekend in Bath. Find one place you'd like to visit, one event or tradition, and one fact about the past.",
+      "after": "For a first visit, would you choose the Roman Baths, the Royal Crescent or a walk by the river? Why?",
+      "wordsToKnow": [
+        {
+          "word": "set off",
+          "term": "set off",
+          "meaning": "start a journey",
+          "es": "salir, ponerse en camino"
+        },
+        {
+          "word": "curved",
+          "term": "curved",
+          "meaning": "shaped like part of a circle, not straight",
+          "es": "curvo"
+        },
+        {
+          "word": "is held",
+          "term": "is held",
+          "meaning": "happens, takes place (an event)",
+          "es": "se celebra"
+        },
+        {
+          "word": "round the corner",
+          "term": "round the corner",
+          "meaning": "very near",
+          "es": "a la vuelta de la esquina"
+        },
+        {
+          "word": "scones",
+          "term": "scones",
+          "meaning": "small, simple British cakes, eaten with cream and jam",
+          "es": "bollos típicos ingleses"
+        }
+      ],
+      "noticeForTask": "\"It's quieter than the busy centre.\" · \"…is held in the streets around the Abbey.\" · \"It was built…\" — the same patterns your guide needs."
     }
   ]
 }

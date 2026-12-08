@@ -52,7 +52,12 @@ test('the pre-question page projection contains no card meanings, even as hidden
       cardMeanings: meaningsFor(source.week),
       questionsAnswered: false,
     }));
-    for (const definition of Object.values(meaningsFor(source.week))) assert.equal(serialized.includes(definition), false, `week ${source.week}: leaked ${definition}`);
+    // Task 22 explicitly pre-teaches some card words (e.g. set off).
+    // That approved preparation must not unlock any card popup definitions.
+    const { wordsToKnow, ...gatedProjection } = JSON.parse(serialized);
+    assert.deepEqual(wordsToKnow, source.wordsToKnow);
+    const gated = JSON.stringify(gatedProjection);
+    for (const definition of Object.values(meaningsFor(source.week))) assert.equal(gated.includes(definition), false, `week ${source.week}: leaked gated card meaning ${definition}`);
     const projection = JSON.parse(serialized);
     assert.ok(projection.cardWords.every((word) => !Object.hasOwn(word, 'meaning')));
     assert.equal(projection.glossCheck.some((item) => Object.hasOwn(item, 'answerIndex')), false);

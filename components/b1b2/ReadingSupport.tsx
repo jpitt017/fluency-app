@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { WordsToKnow, PersonalResponse } from './InputPreparation';
 import { GlossCheck, TapWord } from '@/components/b1b2/ListeningSupport';
 import type { LearnerReadingSupport, LearnerReading } from '@/lib/curriculum/learner-week';
 import {
@@ -9,35 +10,16 @@ import {
   readingTextPanelClass,
 } from '@/lib/curriculum/week-input-ui.mjs';
 
-/**
- * Before reading: the context line and the two key words, and nothing else.
- *
- * The old predict prompt stays in the teacher's JSON and on the teacher page;
- * it is deliberately not part of the learner's projection. The amber/green key
- * belongs beside the text, where the tap words are, and is rendered by
- * ReadingPracticeLayout.
- */
+/** Optional preparation, shown before the passage in every authored week. */
 export function ReadingBeforeQuestions({ support }: { support: LearnerReadingSupport | null }) {
   if (!support) return null;
-  return (
-    <div className="space-y-4">
-      <p className="text-sm leading-6 text-stone-700">{support.context}</p>
-      <section aria-labelledby="reading-key-words-heading">
-        <h3 id="reading-key-words-heading" className="font-semibold">Two words to know</h3>
-        <ul className="mt-2 grid gap-3 sm:grid-cols-2">
-          {support.keyWords.map((word) => (
-            <li key={word.word} className="rounded-xl border border-stone-200 p-4">
-              <p className="font-semibold text-indigo-800">{word.word}</p>
-              <p className="mt-1 text-sm text-stone-800">{word.meaning}</p>
-              <p lang="es" className="text-sm text-stone-600">{word.es}</p>
-              <p className="mt-1 text-sm italic text-stone-600">{word.example}</p>
-              {word.note && <p className="mt-1 text-sm text-amber-900">{word.note}</p>}
-            </li>
-          ))}
-        </ul>
-      </section>
-    </div>
-  );
+  return <div className="space-y-4">
+    <section aria-label="Before you read">
+      <h3 className="text-lg font-semibold">Before you read</h3>
+      <p className="mt-2 text-sm leading-6 text-stone-700">{support.before}</p>
+    </section>
+    <WordsToKnow words={support.wordsToKnow} />
+  </div>;
 }
 
 /**
@@ -170,16 +152,19 @@ export function ReadingText({ support }: { support: LearnerReadingSupport | null
   return (
     <p className="whitespace-pre-line leading-7">
       {support.text.map((segment, index) => {
+        const wrap = (node: ReactNode) => segment.known
+          ? <u key={index} className="underline-offset-4" data-word-to-know>{node}</u>
+          : <span key={index}>{node}</span>;
         if (segment.gloss) {
           const gloss = glossByWord.get(segment.gloss.toLowerCase());
-          return <TapWord key={index} kind="gloss" label={segment.text} meaning={gloss?.meaning ?? ''} spanish={gloss?.es} />;
+          return wrap(<TapWord kind="gloss" label={segment.text} meaning={gloss?.meaning ?? ''} spanish={gloss?.es} />);
         }
         if (segment.card) {
           const card = cardByWord.get(segment.card.toLowerCase());
-          if (card?.meaning) return <TapWord key={index} kind="card" label={segment.text} meaning={card.meaning} />;
-          return <span key={index} className="rounded bg-emerald-100 px-1 font-semibold text-emerald-950 underline decoration-emerald-500 decoration-dotted underline-offset-2">{segment.text}</span>;
+          if (card?.meaning) return wrap(<TapWord kind="card" label={segment.text} meaning={card.meaning} />);
+          return wrap(<span className="rounded bg-emerald-100 px-1 font-semibold text-emerald-950 underline decoration-emerald-500 decoration-dotted underline-offset-2">{segment.text}</span>);
         }
-        return <span key={index}>{segment.text}</span>;
+        return wrap(segment.text);
       })}
     </p>
   );
@@ -189,6 +174,8 @@ export function ReadingAfterQuestions({ week, reading }: { week: number; reading
   const support = reading.support;
   if (!support) return null;
   return (
+    <div className="space-y-5">
+    <PersonalResponse skill="read" prompt={support.after} notice={support.noticeForTask} />
     <details className="rounded-xl border border-stone-200 p-5">
       <summary className="cursor-pointer text-lg font-semibold">Go further (2–3 min)</summary>
       <div className="mt-4 space-y-4">
@@ -211,5 +198,6 @@ export function ReadingAfterQuestions({ week, reading }: { week: number; reading
         )}
       </div>
     </details>
+    </div>
   );
 }

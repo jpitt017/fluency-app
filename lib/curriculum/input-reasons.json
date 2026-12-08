@@ -773,9 +773,9 @@
       "week": 4,
       "skill": "listening",
       "id": "L4-D6",
-      "question": "When is the Christmas market held?",
-      "key": "every winter",
-      "reason": "“every winter, a Christmas market is held in the city centre”",
+      "question": "Where is the Christmas market held?",
+      "key": "in the city centre",
+      "reason": "Joanne says the market is held in the city centre. The walls and the Shambles are other stops on the tour.",
       "sourceLine": "every winter, a Christmas market is held in the city centre",
       "reasonStatus": "draft, pending teacher review"
     },

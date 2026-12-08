@@ -131,7 +131,36 @@
           "answerIndex": 0,
           "feedback": "Get used to = start to feel something new is normal."
         }
-      ]
+      ],
+      "before": "Ellie moved from London to a village in Scotland. Listen for one thing that was difficult and one thing that helped her.",
+      "after": "Would you prefer to live in a big city or a small village? Why?",
+      "wordsToKnow": [
+        {
+          "word": "a podcast",
+          "term": "podcast",
+          "meaning": "a radio-style show you listen to online",
+          "es": "un pódcast"
+        },
+        {
+          "word": "a village",
+          "term": "village",
+          "meaning": "a very small town in the countryside",
+          "es": "un pueblo"
+        },
+        {
+          "word": "the silence",
+          "term": "silence",
+          "meaning": "when there is no noise at all",
+          "es": "el silencio"
+        },
+        {
+          "word": "an online business",
+          "term": "online business",
+          "meaning": "a small company that sells or works on the internet",
+          "es": "un negocio online"
+        }
+      ],
+      "noticing": "two things Ellie used to do in London · one challenge · one sentence with \"since then\" or \"have been …ing\" · three phrases you could use to talk about a change in your life."
     },
     {
       "week": 2,
@@ -255,7 +284,36 @@
           "answerIndex": 0,
           "feedback": "Look forward to = feel happy about something in the future."
         }
-      ]
+      ],
+      "before": "Tom and Aisha talk about their plans. Listen for one thing that is already arranged and one plan for the future.",
+      "after": "What's one thing you're looking forward to this year?",
+      "wordsToKnow": [
+        {
+          "word": "web design",
+          "term": "web design",
+          "meaning": "making websites",
+          "es": "diseño web"
+        },
+        {
+          "word": "a portfolio",
+          "term": "portfolio",
+          "meaning": "examples of your work to show employers",
+          "es": "un portafolio"
+        },
+        {
+          "word": "HR",
+          "term": "HR",
+          "meaning": "the department that looks after staff",
+          "es": "Recursos Humanos"
+        },
+        {
+          "word": "a master's",
+          "term": "master's",
+          "meaning": "a university course after your first degree",
+          "es": "un máster"
+        }
+      ],
+      "noticing": "one arrangement with a day or date · one sentence with \"when\" or \"as soon as\" + will · one sentence with \"if\" · three phrases you could use to talk about your goal."
     },
     {
       "week": 3,
@@ -377,7 +435,36 @@
           "answerIndex": 0,
           "feedback": "Get on with = have a friendly relationship."
         }
-      ]
+      ],
+      "before": "Marta is moving into a shared flat. Listen for two rules and one thing she doesn't have to do.",
+      "after": "Which rule in Dan's flat would be hardest for you? Why?",
+      "wordsToKnow": [
+        {
+          "word": "a rota",
+          "term": "rota",
+          "meaning": "a list showing whose turn it is to do a job",
+          "es": "un turno / cuadrante"
+        },
+        {
+          "word": "the bins",
+          "term": "bins",
+          "meaning": "containers for rubbish",
+          "es": "los cubos de basura"
+        },
+        {
+          "word": "the council",
+          "term": "council",
+          "meaning": "the local government of a town",
+          "es": "el ayuntamiento"
+        },
+        {
+          "word": "the heating",
+          "term": "heating",
+          "meaning": "the system that keeps a house warm",
+          "es": "la calefacción"
+        }
+      ],
+      "noticing": "one sentence with \"have to\" · one with \"mustn't\" · one with \"don't have to\" · three phrases you could use to welcome a new flatmate."
     },
     {
       "week": 4,
@@ -500,7 +587,42 @@
           "answerIndex": 0,
           "feedback": "Set off = start a journey. Joanne says the group will set off in five minutes."
         }
-      ]
+      ],
+      "before": "Joanne is a tour guide in York. Listen for three places the group will visit.",
+      "after": "Which stop on Joanne's tour would you most like to see? Why?",
+      "wordsToKnow": [
+        {
+          "word": "a tour guide",
+          "term": "guide",
+          "meaning": "a person who shows visitors around a place",
+          "es": "un guía turístico"
+        },
+        {
+          "word": "a cathedral",
+          "term": "cathedral",
+          "meaning": "a very large, important church",
+          "es": "una catedral"
+        },
+        {
+          "word": "medieval",
+          "term": "medieval",
+          "meaning": "from the Middle Ages, about 500–1500",
+          "es": "medieval"
+        },
+        {
+          "word": "butchers",
+          "term": "butchers",
+          "meaning": "people who sell meat",
+          "es": "carniceros"
+        },
+        {
+          "word": "the city walls",
+          "term": "city walls",
+          "meaning": "old stone walls built round a city",
+          "es": "las murallas"
+        }
+      ],
+      "noticing": "two facts about the past (was built / was finished) · one comparison · one local custom or tradition · three phrases you could use in your own town guide."
     }
   ]
 }

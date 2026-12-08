@@ -3,93 +3,23 @@
 import { ACTION_BUTTON_CLASS } from '@/lib/curriculum/week-tasks.mjs';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { LearnerListening, LearnerListeningSupport } from '@/lib/curriculum/learner-week';
+import { WordsToKnow, PersonalResponse } from './InputPreparation';
 import PracticeItemPager from './PracticeItemPager';
 import { glossCheckScore } from '@/lib/curriculum/week-input-ui.mjs';
 
-/**
- * Before you listen: the topic intro, the predictions and the two key words.
- *
- * Replaces the old one-line predict sentence. Every part of it is optional
- * preparation: nothing here is marked, and nothing blocks the player.
- *
- * The picture shows only when the week has a real image URL. The pilot content
- * carries a brief for the illustrator ("Map of the UK with London and Inverness
- * marked…"), not an image, and the empty box helped nobody, so weeks without a
- * picture show none. The brief itself is not sent to learners.
- */
+/** Preparation is optional and never blocks playback. */
 export function ListeningIntro({ support }: { support: LearnerListeningSupport }) {
-  const [ideasShown, setIdeasShown] = useState(false);
-  const [openWord, setOpenWord] = useState<string | null>(null);
-
-  return (
-    <section aria-labelledby="listening-intro-heading" className="space-y-4">
-      <div className="space-y-2">
-        <h3 id="listening-intro-heading" className="text-lg font-semibold">
-          {support.intro.title}
-        </h3>
-        <p className="text-sm leading-6 text-stone-700">{support.intro.context}</p>
-      </div>
-
-      {support.intro.pictureUrl ? (
-        <figure data-testid="listening-picture" className="overflow-hidden rounded-xl border border-stone-200">
-          {/* eslint-disable-next-line @next/next/no-img-element -- a content-provided URL is not a static import */}
-          <img src={support.intro.pictureUrl} alt={support.intro.title} className="w-full" />
-        </figure>
-      ) : null}
-
-      <div className="rounded-xl bg-indigo-50 p-4">
-        <p className="font-medium text-indigo-950">{support.intro.predict}</p>
-        <button
-          type="button"
-          onClick={() => setIdeasShown((shown) => !shown)}
-          aria-expanded={ideasShown}
-          aria-controls="listening-ideas"
-          className={`mt-2 ${ACTION_BUTTON_CLASS}`}
-        >
-          {ideasShown ? 'Hide ideas' : 'Show some ideas'}
-        </button>
-        {ideasShown && (
-          <ul id="listening-ideas" className="mt-3 list-disc space-y-1 pl-5 text-sm text-indigo-950">
-            {support.intro.ideas.map((idea) => (
-              <li key={idea}>{idea}</li>
-            ))}
-          </ul>
-        )}
-      </div>
-
-      <div>
-        <h4 className="font-medium">Two words to know</h4>
-        <ul className="mt-2 grid gap-3 sm:grid-cols-2">
-          {support.keyWords.map((word) => {
-            const open = openWord === word.word;
-            return (
-              <li key={word.word} className="rounded-xl border border-stone-200 p-4">
-                <button
-                  type="button"
-                  onClick={() => setOpenWord(open ? null : word.word)}
-                  aria-expanded={open}
-                  aria-controls={`key-word-${word.word}`}
-                  className="min-h-11 w-full text-left font-semibold text-indigo-800 underline decoration-indigo-300"
-                >
-                  {word.word}
-                </button>
-                {/* Hidden visually but not from assistive tech when closed is
-                    wrong for a reveal: the meaning is the reward for tapping. */}
-                <div id={`key-word-${word.word}`} hidden={!open} className="mt-2 space-y-1 text-sm">
-                  <p className="text-stone-800">{word.meaning}</p>
-                  <p lang="es" className="text-stone-600">
-                    {word.es}
-                  </p>
-                  <p className="italic text-stone-600">{word.example}</p>
-                  {word.note && <p className="text-amber-900">{word.note}</p>}
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-      </div>
-    </section>
-  );
+  return <section aria-label="Before you listen" className="space-y-4">
+    <h3 className="text-lg font-semibold">Before you listen</h3>
+    <p className="text-sm leading-6 text-stone-700">{support.before}</p>
+    {support.intro.pictureUrl ? (
+      <figure data-testid="listening-picture" className="overflow-hidden rounded-xl border border-stone-200">
+        {/* eslint-disable-next-line @next/next/no-img-element -- authored remote image */}
+        <img src={support.intro.pictureUrl} alt={support.intro.title} className="w-full" />
+      </figure>
+    ) : null}
+    <WordsToKnow words={support.wordsToKnow} />
+  </section>;
 }
 
 /**
@@ -175,16 +105,7 @@ export function TapWord({
 export function Transcript({ support }: { support: LearnerListeningSupport }) {
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-4 text-sm">
-        <span className="flex items-center gap-2">
-          <span className="inline-block h-3 w-3 rounded bg-amber-200" aria-hidden="true" />
-          Tap for a meaning
-        </span>
-        <span className="flex items-center gap-2">
-          <span className="inline-block h-3 w-3 rounded bg-emerald-200" aria-hidden="true" />
-          A word from your cards
-        </span>
-      </div>
+      <p className="text-sm text-stone-700">Tap an amber word to see its meaning. Green words are from this week&apos;s vocabulary — try to remember the meaning first, then tap.</p>
       <div className="whitespace-pre-line rounded-xl bg-stone-50 p-4 text-sm leading-7">
         {support.transcript?.map((segment, index) =>
           segment.gloss ? (
@@ -207,9 +128,18 @@ export function Transcript({ support }: { support: LearnerListeningSupport }) {
           ),
         )}
       </div>
-      <p className="text-sm text-stone-600">Read it as often as you like.</p>
+      <TranscriptNoticing task={support.noticing} />
     </div>
   );
+}
+
+/** Optional noticing instructions; never marked or saved. */
+function TranscriptNoticing({ task }: { task: string }) {
+  return <section className="space-y-2" aria-label="Find and underline">
+    <h4 className="font-semibold">Find and underline (optional, not marked)</h4>
+    <p>Find and underline: {task}</p>
+    <p>Choose one phrase and use it in your speaking recording this week.</p>
+  </section>;
 }
 
 /**
@@ -374,6 +304,7 @@ export function ListeningAfterQuestions({
 
   return (
     <div className="space-y-8">
+      <PersonalResponse skill="listen" prompt={support.after} />
       <section aria-labelledby="transcript-heading" className="space-y-3">
         <h3 id="transcript-heading" className="text-lg font-semibold">
           Transcript
@@ -399,10 +330,9 @@ export function ListeningAfterQuestions({
       <details className="rounded-xl border border-stone-200 p-5">
         <summary className="cursor-pointer text-lg font-semibold">Go further (3–4 min)</summary>
         <div className="mt-4 space-y-6">
-          <p className="text-sm text-stone-600">
-            Extra practice with the transcript. It is here to help, not to mark: finishing the listening
-            questions completes the listening task.
-          </p>
+          {transcriptUnlocked && <p className="text-sm text-stone-600">
+            Finished the questions? Read the transcript to check words you didn&apos;t hear and find useful phrases. It&apos;s extra practice — it isn&apos;t marked. You&apos;ve already finished the listening task.
+          </p>}
           {transcriptUnlocked ? (
             <>
               <Transcript support={support} />
