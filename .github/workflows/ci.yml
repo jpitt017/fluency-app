@@ -694,11 +694,20 @@ jobs:
           # spelling of the week_output_submissions delete, which 0044 rewrites
           # by design, so 0041-after-0044 is not a state that can occur: the real
           # order is 0041 then 0044, which the replay above already exercises.
+          #
+          # 0044 is not re-applied any more either. Re-applied over a database
+          # that already has 0060's week_speaking_* deletes, its step-1 regexp
+          # guards those four deletes — a mutation that never happened in the
+          # real order (0044 ran before 0060) and that a later 0101 re-apply
+          # then silently masked by rewriting the function in full. With 0101
+          # no longer re-applied, the mask is gone: the re-apply left the live
+          # body differing from 0100's definition and the part3 function-delta
+          # proof failed, correctly. The real order is exercised by the full
+          # replay above; the deletion proofs below run against that body.
           echo "re-applying the additive migrations (must be no-ops)"
           psql "$db" -v ON_ERROR_STOP=1 -q -f supabase-b1-b2/migrations/0043_week_input_answers.sql
-          psql "$db" -v ON_ERROR_STOP=1 -q -f supabase-b1-b2/migrations/0044_repair_deletion_function.sql
-          # Test deletion BEFORE reapplying 0059: the older repair must not drop
-          # the new branch and a rerun must not hide such a regression.
+          # Test deletion BEFORE reapplying 0059: the rerun must not drop
+          # the new branch, and this order must not hide such a regression.
           psql "$db" -v ON_ERROR_STOP=1 -f tests/database/week-sentence-practice.sql
           psql "$db" -v ON_ERROR_STOP=1 -f tests/database/delete-learning-data.sql
           psql "$db" -v ON_ERROR_STOP=1 -q -f supabase-b1-b2/migrations/0059_week_sentence_writing_support.sql
