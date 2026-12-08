@@ -356,6 +356,13 @@ export const ImprovedHighlightSchema = z.object({
   before: z.string().trim().max(160).optional(),
 });
 
+export const SpeakingInteractionSchema = z.object({
+  /** The learner asked the partner a follow-up question during the talk. */
+  followUp: z.boolean(),
+  /** The partner disagreed or challenged the choice, and the learner answered it. */
+  disagreement: z.boolean(),
+});
+
 export const SpeakingFeedbackSchema = z.object({
   cleanedTranscript: z.string().trim(),
   repairedWords: z.array(z.string()),
@@ -377,6 +384,9 @@ export const SpeakingFeedbackSchema = z.object({
     pronunciation: z.null(),
     interactive_communication: AreaFeedbackSchema.nullable(),
   }),
+  /** Task 20 · Discuss and decide only: did the learner ask a follow-up
+   * question and answer a disagreement. Null outside includeInteractive. */
+  interaction: SpeakingInteractionSchema.nullable(),
 });
 
 export type SpeakingFeedback = z.infer<typeof SpeakingFeedbackSchema>;
@@ -575,6 +585,21 @@ ${options.optionsList?.length ? `- Discuss-and-decide options: ${options.options
     ? '{ "score": 4, "strength": "One plain B1 sentence.", "improvement": "One plain B1 sentence." }'
     : 'null';
 
+  // Task 20: Part 3 feedback also states whether the learner asked a follow-up
+  // question and answered a disagreement (judged from the conversation in the
+  // user message; the client renders fixed positive-first B1 wording).
+  const interactionBlock = options.includeInteractive
+    ? `Interaction facts (also return them as "interaction"):
+  * Judge ONLY from the full conversation given in the user message (messages are labelled "Partner" and "Learner").
+  * "followUp" is true only if the LEARNER asked the partner a follow-up question during the conversation.
+  * "disagreement" is true only if the partner disagreed or challenged the choice AND the LEARNER answered that disagreement.
+  * Never guess from the last line alone, and never mention pronunciation.`
+    : 'Set "interaction": null (only marked in Discuss and decide).';
+
+  const interactionJsonExample = options.includeInteractive
+    ? '{ "followUp": true, "disagreement": false }'
+    : 'null';
+
   return `You are a helpful English speaking teacher preparing learners for B1 Preliminary and B2 First formats.
 Prompt given to the learner: "${prompt}"${options.partLabel ? ` (${options.partLabel})` : ''}
 
@@ -599,6 +624,7 @@ AREAS TO MARK (0 to 5 whole numbers; NO overall score, NO pronunciation mark):
    - 3: ${SPEAKING_AREA_SPECS.discourse_management.band3}
    - 1: ${SPEAKING_AREA_SPECS.discourse_management.band1}
 ${interactiveBlock}
+${interactionBlock}
 - Write every "strength" and "improvement" as ONE plain B1 sentence in British English.
 
 "YOUR ANSWER, IMPROVED" ("improvedResponse" & "highlights"):
@@ -634,6 +660,7 @@ Return ONLY valid JSON with this exact structure (no overall score, no pronuncia
     "interactive_communication": ${interactiveJsonExample}
   },
   "offTopic": false,
+  "interaction": ${interactionJsonExample},
   "feedback": "1–2 encouraging plain B1 sentences.",
   "nextStep": "One clear B1 thing to try next time.",
   "improvedResponse": "The learner's own ideas with errors fixed, no filler, within ~20% length, B1–B2 words only, <= 20 words per sentence.",
@@ -1089,6 +1116,16 @@ export function validateSpeakingFeedback(
   const showExampleFirst = isShortOrOffTopicTranscript(cleanedTranscript, offTopic);
   const examplePromptMessage = showExampleFirst ? SHORT_OR_OFF_TOPIC_MESSAGE : null;
 
+  // Task 20: Part 3 only. Booleans only, defaulting to false when the model
+  // omitted them; null everywhere else (the client hides the section then).
+  const rawInteraction =
+    obj.interaction && typeof obj.interaction === 'object'
+      ? (obj.interaction as Record<string, unknown>)
+      : {};
+  const interaction = options.includeInteractive
+    ? { followUp: Boolean(rawInteraction.followUp), disagreement: Boolean(rawInteraction.disagreement) }
+    : null;
+
   return SpeakingFeedbackSchema.parse({
     cleanedTranscript: cleanedTranscript || 'No speech detected.',
     repairedWords,
@@ -1105,6 +1142,7 @@ export function validateSpeakingFeedback(
     errorPatterns: corrections.length > 0 ? derivedPatterns : rawPatterns,
     tips: cleanList(obj.tips),
     areas,
+    interaction,
   });
 }
 

@@ -69,6 +69,9 @@ export async function POST(req: NextRequest) {
     let transcript = '';
     let targetPhrase = '';
     let promptContext = '';
+    // Task 20 · Part 3: the full conversation lets the feedback say whether
+    // the learner asked a follow-up question and answered a disagreement.
+    let conversation: { role: 'user' | 'assistant'; content: string }[] = [];
     let taskId = '';
     let lessonId = '';
     let audioPath = '';
@@ -133,6 +136,15 @@ export async function POST(req: NextRequest) {
         grammarWeek = body.grammarWeek;
       }
       transcript = sanitizeLearnerText(body.transcript, MAX_TRANSCRIPT_CHARS).text;
+      if (Array.isArray(body.conversation)) {
+        conversation = body.conversation
+          .slice(0, 40)
+          .map((entry: { role?: unknown; content?: unknown }) => ({
+            role: entry?.role === 'assistant' ? ('assistant' as const) : ('user' as const),
+            content: sanitizeLearnerText(entry?.content, 2_000).text,
+          }))
+          .filter((entry) => entry.content);
+      }
       targetPhrase = sanitizeLearnerText(body.targetPhrase, 400).text;
       promptContext = sanitizeLearnerText(body.prompt, 500).text;
       taskId = typeof body.taskId === 'string' ? body.taskId.trim() : '';
@@ -232,6 +244,7 @@ export async function POST(req: NextRequest) {
       partLabel: partType ? PART_LABELS[partType] : undefined,
       optionsList: optionsList.length > 0 ? optionsList : undefined,
       decisionTask: decisionTask || undefined,
+      conversation: includeInteractive && conversation.length ? conversation : null,
     });
     const { validated, structure, cuePoints, cueChecklist } = evaluation;
     cacheHit = evaluation.cacheHit;
@@ -318,6 +331,9 @@ export async function POST(req: NextRequest) {
               corrections: uiCorrections,
               errorPatterns: validated.errorPatterns,
               areas: validated.areas,
+              // Task 20: the two Part 3 interaction facts travel with the
+              // feedback (null for every other part).
+              interaction: validated.interaction ?? null,
               // Persist which weekly audio was the required long turn; other
               // Labs/optional-part recordings cannot complete Part 2 by accident.
               partType: weeklyTask ? 'long_turn' : partType || null,
@@ -381,6 +397,7 @@ export async function POST(req: NextRequest) {
         errorPatterns: validated.errorPatterns,
         tips: validated.tips,
         areas: validated.areas,
+        interaction: validated.interaction ?? null,
         structure,
         cuePoints,
         cueChecklist,

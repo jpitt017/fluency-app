@@ -4,9 +4,18 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import SpeakingFeedbackDetails, { RecordButton } from '@/components/b1b2/SpeakingFeedbackDetails';
 import SpeakingRecording from '@/components/b1b2/SpeakingRecording';
+import SpeakingPlanCard from '@/components/b1b2/SpeakingPlanCard';
 import { playAudioOrSpeak } from '@/lib/b1b2/speech';
 import { DELETION_EPOCH_HEADER } from '@/lib/b1b2/deletion-epoch.mjs';
 import { PART3_MAX_TURNS_PER_WEEK } from '@/lib/b1b2/speaking-part3.mjs';
+import {
+  PART3_REPORT_PROMPT,
+  SELF_CHECK_ITEMS,
+  SELF_CHECK_RATINGS,
+  part3PlanGoal,
+  selfCheckSummaryLines,
+} from '@/lib/b1b2/speaking-plan.mjs';
+import { speakingRouteForWeek } from '@/lib/curriculum/speaking-route.mjs';
 import type { DiscussAndDecidePart } from '@/lib/curriculum/details';
 import type { ShortSpeakingFeedback } from '@/lib/b1b2/speaking-feedback.mjs';
 import type { SavedPart3Conversation } from '@/lib/curriculum/part3-conversation';
@@ -25,7 +34,15 @@ interface ConversationalSpeakingLabProps {
   weekNumber?: number;
   discussAndDecide?: DiscussAndDecidePart | null;
   initialConversation?: SavedPart3Conversation;
+  /** Render the planning card inside this component (Labs). The week page
+   * renders it outside the discuss-and-decide section and passes false. */
+  planCard?: boolean;
+  /** Reports start/stop of any recording, so an outer plan card can keep its
+   * notes bar on screen while the learner speaks. */
+  onRecordingChange?: (recording: boolean) => void;
 }
+
+type FinishStage = 'idle' | 'report' | 'selfcheck';
 
 interface TurnResponse {
   turnId?: string;
@@ -55,6 +72,8 @@ export default function ConversationalSpeakingLab({
   weekNumber,
   discussAndDecide = null,
   initialConversation,
+  planCard = true,
+  onRecordingChange,
 }: ConversationalSpeakingLabProps) {
   const initialGreeting =
     discussAndDecide?.openingLine ||
@@ -74,12 +93,19 @@ export default function ConversationalSpeakingLab({
   const [evaluating, setEvaluating] = useState(false);
   const [evalResult, setEvalResult] = useState<DiscussEvalResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Task 20: Finish → one recorded report turn → three self-check ratings →
+  // feedback. All of it is client-side state; the report turn itself is an
+  // ordinary speaking_part3_turns row (12-turn cap, Delete my data).
+  const [finishStage, setFinishStage] = useState<FinishStage>('idle');
+  const [reportRecorded, setReportRecorded] = useState(false);
+  const [ratings, setRatings] = useState<Record<string, 1 | 2 | 3>>({});
+  const [recording, setRecording] = useState(false);
 
   const userTurns = messages.filter((m) => m.role === 'user');
   const turnsRemaining = Math.max(0, PART3_MAX_TURNS_PER_WEEK - turnsUsed);
 
-  async function handleTurn(blob: Blob, generation: string) {
-    if (sending || turnsRemaining <= 0) return;
+  async function handleTurn(blob: Blob, generation: string): Promise<boolean> {
+    if (sending || turnsRemaining <= 0) return false;
     setSending(true);
     setError(null);
     try {
@@ -106,7 +132,7 @@ export default function ConversationalSpeakingLab({
       if (!res.ok || !data || typeof data.transcript !== 'string') {
         console.error('[part3] turn failed:', data?.error ?? res.status);
         setError(data?.error || 'Something went wrong. Please try again, or message your teacher.');
-        return;
+        return false;
       }
       const next: Message[] = [
         ...messages,
@@ -121,11 +147,23 @@ export default function ConversationalSpeakingLab({
         router.refresh();
       }
       if (data.reply) void playAudioOrSpeak(null, data.reply);
+      return true;
     } catch (err: unknown) {
       console.error('[part3] turn failed:', err);
       setError('Something went wrong. Please try again, or message your teacher.');
+      return false;
     } finally {
       setSending(false);
+    }
+  }
+
+  async function handleReport(blob: Blob, generation: string) {
+    // The report turn is an ordinary speaking_part3_turns row, so the 12-turn
+    // cap and Delete my data cover it without any extra storage.
+    const saved = await handleTurn(blob, generation);
+    if (saved) {
+      setReportRecorded(true);
+      setFinishStage('selfcheck');
     }
   }
 
@@ -143,6 +181,9 @@ export default function ConversationalSpeakingLab({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           transcript,
+          // The full conversation lets the feedback say whether the learner
+          // asked a follow-up question and answered a disagreement.
+          conversation: messages.map(({ role, content }) => ({ role, content })),
           prompt: promptText,
           targetPhrase: keyLanguage.join(', '),
           weekNumber,
@@ -159,6 +200,7 @@ export default function ConversationalSpeakingLab({
         return;
       }
       setEvalResult(data);
+      setFinishStage('idle');
       if (weekNumber && (!data.attemptId || data.discussionSaved !== true)) {
         setFinished(false);
         setError('Your feedback is ready, but the finished discussion was not saved. Refresh the page and try again.');
@@ -174,8 +216,39 @@ export default function ConversationalSpeakingLab({
     }
   }
 
+  function handleFinish() {
+    if (sending || evaluating) return;
+    if (finished) {
+      // A restored finished conversation was already reported and rated.
+      void handleEvaluateDiscussion();
+      return;
+    }
+    // Skippable only when the 12-turn cap leaves no recording to make.
+    if (reportRecorded || turnsRemaining <= 0) setFinishStage('selfcheck');
+    else setFinishStage('report');
+  }
+
+  function handleRecordingChange(next: boolean) {
+    setRecording(next);
+    onRecordingChange?.(next);
+  }
+
+  const selfCheckComplete = SELF_CHECK_ITEMS.every((item) => ratings[item.id] !== undefined);
+  const selfCheckLines = selfCheckSummaryLines(ratings);
+  // The week's after-recording checklist travels with the self-check so the
+  // learner can run through their plan points before asking for feedback.
+  const selfCheckChecklist = speakingRouteForWeek(weekNumber)?.checklist ?? [];
+
   return (
     <div className="space-y-4">
+      {planCard && (
+        <SpeakingPlanCard
+          part="part3"
+          goal={part3PlanGoal(discussAndDecide)}
+          phrases={keyLanguage}
+          recording={recording}
+        />
+      )}
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <h2 className="text-lg font-bold text-stone-900">
@@ -274,17 +347,18 @@ export default function ConversationalSpeakingLab({
           label={sending ? 'Saving your answer…' : userTurns.length === 0 ? 'Record your first answer' : 'Record your next answer'}
           disabled={sending || evaluating || turnsRemaining <= 0}
           onRecorded={(blob, generation) => void handleTurn(blob, generation)}
+          onRecordingChange={handleRecordingChange}
         />
         <span className="text-xs text-stone-500">
           {turnsRemaining > 0
             ? `${userTurns.length}/${PART3_MAX_TURNS_PER_WEEK} answers recorded — speak, then stop to send.`
             : 'Discussion limit reached for this week — finish and get feedback.'}
         </span>
-        {userTurns.length > 0 && (
+        {userTurns.length > 0 && finishStage === 'idle' && (
           <button
             type="button"
             disabled={evaluating || sending}
-            onClick={() => void handleEvaluateDiscussion()}
+            onClick={handleFinish}
             className="ml-auto rounded-xl border border-indigo-300 bg-white px-4 py-2.5 text-sm font-semibold text-indigo-900 hover:bg-indigo-50 disabled:opacity-50"
           >
             {evaluating ? 'Checking…' : 'Finish and get feedback'}
@@ -292,8 +366,101 @@ export default function ConversationalSpeakingLab({
         )}
       </div>
 
+      {finishStage === 'report' && (
+        <section
+          aria-label="Part 3 report turn"
+          className="space-y-2 rounded-xl border border-indigo-300 bg-indigo-50 p-4"
+        >
+          <p className="text-sm font-semibold text-indigo-950">
+            One more recording before your feedback
+          </p>
+          <p className="text-sm text-stone-800">{PART3_REPORT_PROMPT}</p>
+          <RecordButton
+            label={sending ? 'Saving your report…' : 'Record your report'}
+            disabled={sending || evaluating}
+            onRecorded={(blob, generation) => void handleReport(blob, generation)}
+            onRecordingChange={handleRecordingChange}
+          />
+        </section>
+      )}
+
+      {finishStage === 'selfcheck' && (
+        <section
+          aria-label="Self-check before your feedback"
+          className="space-y-3 rounded-xl border border-teal-200 bg-teal-50/70 p-4"
+        >
+          <p className="text-sm font-semibold text-teal-950">
+            Quick self-check before your feedback
+          </p>
+          {selfCheckChecklist.length > 0 && (
+            <div aria-label="Your plan checklist" className="space-y-1 rounded-lg border border-teal-100 bg-white p-3">
+              <p className="text-xs font-bold uppercase tracking-wider text-teal-800">
+                Your plan checklist
+              </p>
+              <ul className="space-y-0.5 text-sm text-stone-700">
+                {selfCheckChecklist.map((item) => (
+                  <li key={item}>☐ {item}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {SELF_CHECK_ITEMS.map((item) => (
+            <div key={item.id} className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-sm font-medium text-stone-800">{item.label}</p>
+              <div role="group" aria-label={item.label} className="flex gap-1.5">
+                {SELF_CHECK_RATINGS.map((rating) => (
+                  <button
+                    key={rating.value}
+                    type="button"
+                    aria-pressed={ratings[item.id] === rating.value}
+                    aria-label={`${item.label} — ${rating.emoji} ${rating.word}`}
+                    onClick={() =>
+                      setRatings((current) => ({ ...current, [item.id]: rating.value }))
+                    }
+                    className={`min-h-11 min-w-11 rounded-lg border px-3 py-1.5 text-lg ${
+                      ratings[item.id] === rating.value
+                        ? 'border-teal-600 bg-white shadow'
+                        : 'border-teal-200 bg-white/70'
+                    }`}
+                  >
+                    {rating.emoji}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ))}
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={!selfCheckComplete || evaluating}
+              onClick={() => void handleEvaluateDiscussion()}
+              className="rounded-xl border border-teal-600 bg-teal-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-teal-700 disabled:opacity-50"
+            >
+              {evaluating ? 'Checking…' : 'See my feedback'}
+            </button>
+            {!selfCheckComplete && (
+              <p className="text-xs text-stone-600">
+                Choose one face on each line to see your feedback.
+              </p>
+            )}
+          </div>
+        </section>
+      )}
+
       {evalResult && (
         <div className="rounded-xl border border-stone-200 bg-stone-50 p-4">
+          {selfCheckLines.length > 0 && (
+            <div aria-label="Your self-check" className="mb-3 space-y-1 rounded-lg border border-teal-200 bg-white p-3">
+              <p className="text-sm font-semibold text-teal-950">Your self-check</p>
+              <ul className="space-y-0.5 text-sm text-stone-800">
+                {selfCheckLines.map((line) => (
+                  <li key={line.id}>
+                    {line.label} {line.emoji}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
           <SpeakingFeedbackDetails
             feedback={evalResult}
             showImprovedInline
