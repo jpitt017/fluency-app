@@ -132,3 +132,18 @@ are kept as history and no longer match any authored item: do not extend that
 baseline, because changed and future items must satisfy both rules. This adds no
 waiver to any pre-existing check and changes no week visibility or audio release
 state.
+
+## Post-pilot log: week-practice-finish-advice e2e waits (2026-12-08)
+
+`tests/e2e/week-practice-finish-advice.spec.mjs` still relies on a fixed
+`RESTORE_TIMEOUT = 15_000` (11 call sites) to wait for the restore flow after a
+Finish — saved answers re-rendered, steps re-focused, and the "latest answers
+may not match this score" note. It passes in CI as of 2026-12-08, but a fixed
+sleep is the wrong long-term shape: it can mask a slow restore and it costs
+15 s whenever the invariant regresses quietly. Do not raise the timeout and do
+not rework the spec during the pilot. After the pilot, replace the fixed
+timeouts with event waits — the `waitForResponse` on `/api/week/grammar/mark`
+and `expect.poll` pattern used in `week-practice-finish.spec.mjs` — so the
+spec returns as soon as the restore has actually happened. Any change to the
+waits should land with a CI run whose playwright-e2e step is green, and it
+belongs to the post-pilot maintenance pass, not to a content-readiness PR.

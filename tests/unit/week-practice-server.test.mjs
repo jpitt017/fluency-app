@@ -365,7 +365,7 @@ function sevenGrammarAnswers(fixture) {
   const values = [
     ['W1-M1', 'No', true], ['W1-M2', 'waiting', true], ['W1-M3', 'Yes', true],
     ['W1-C1', 'have moved', false], ['W1-C2', 'have made', true], ['W1-C3', 'had left', true],
-    // An old false mark for a valid alternative is corrected on read.
+    // "Did ... live" is Nearly now, not an accepted answer: an old false mark stays false.
     ['W1-C5', 'Did ... live', false],
   ];
   for (const [id, answer, correct] of values) fixture.addAttempt('week_grammar_attempts', id, answer, correct);
@@ -385,29 +385,34 @@ test('real finish route counts seven checked questions, adds only the wrong one,
   assert.equal(response.status, 200);
   const summary = plain(response.body.summary);
   assert.deepEqual({ total: summary.total, answered: summary.answered, correct: summary.correct, wrong: summary.wrong },
-    { total: 22, answered: 7, correct: 6, wrong: 1 });
+    { total: 22, answered: 7, correct: 5, wrong: 2 });
   assert.equal(
     summary.sentence,
-    "You answered 7 of 22. 6 were right. Great work! You know this grammar well. You can come back and finish the other questions. Your 1 mistake is now in Review. You'll see it again in a few days.",
+    "You answered 7 of 22. 5 were right. Good effort! You can come back and finish the other questions. Your 2 mistakes are now in Review. You'll see them again in a few days.",
   );
-  assert.equal(fixture.tables.error_review_cards.length, 1);
-  assert.equal(fixture.tables.error_review_cards[0].prompt_sentence, 'I ___ to Bristol three years ago.');
-  assert.equal(fixture.tables.error_review_cards[0].corrected_sentence, 'I moved to Bristol three years ago.');
+  assert.equal(fixture.tables.error_review_cards.length, 2);
+  assert.deepEqual(
+    [...fixture.tables.error_review_cards.map((row) => row.prompt_sentence)].sort(),
+    ['___ you ever ___ in another country?', 'I ___ to Bristol three years ago.'].sort(),
+    'both mistakes make a Review card',
+  );
   assert.deepEqual(plain(fixture.tables.week_skill_completions[0]).answered, 7);
+  const c1Card = fixture.tables.error_review_cards.find((row) => row.prompt_sentence === 'I ___ to Bristol three years ago.');
+  assert.equal(c1Card?.corrected_sentence, 'I moved to Bristol three years ago.');
 
   const reloaded = await fixture.progress.loadWeekPracticeProgress(1);
   assert.equal(reloaded.grammar.summary.sentence, summary.sentence);
-  assert.equal(reloaded.grammar.summary.wrong, 1);
+  assert.equal(reloaded.grammar.summary.wrong, 2);
   assert.equal(reloaded.grammar.answers['W1-C5'].answer, 'Did ... live');
-  assert.equal(reloaded.grammar.answers['W1-C5'].correct, true);
+  assert.equal(reloaded.grammar.answers['W1-C5'].correct, false);
   assert.equal(reloaded.grammar.summary.scoreNeedsRefresh, false);
   assert.equal(fixture.tables.week_grammar_attempts.find((row) => row.item_id === 'W1-C5').correct, false,
-    'reading a corrected mark does not rewrite the historical attempt');
+    'reading a mark never rewrites the historical attempt');
 
   const repeat = await fixture.finish(request('grammar'));
   assert.equal(repeat.status, 200);
-  assert.equal(repeat.body.summary.wrong, 1);
-  assert.equal(fixture.tables.error_review_cards.length, 1, 'a duplicate card is not a new mistake');
+  assert.equal(repeat.body.summary.wrong, 2);
+  assert.equal(fixture.tables.error_review_cards.length, 2, 'duplicate cards are not new mistakes');
   assert.equal(fixture.tables.week_skill_completions.length, 1);
 
   // A score is a snapshot until Finish is pressed again; returning to answer
@@ -418,10 +423,10 @@ test('real finish route counts seven checked questions, adds only the wrong one,
   assert.equal(changed.scoreNeedsRefresh, true);
   const nextFinish = await fixture.finish(request('grammar'));
   assert.equal(nextFinish.body.summary.answered, 8);
-  assert.equal(nextFinish.body.summary.correct, 7);
-  assert.equal(nextFinish.body.summary.wrong, 1);
+  assert.equal(nextFinish.body.summary.correct, 6);
+  assert.equal(nextFinish.body.summary.wrong, 2);
   assert.equal((await fixture.progress.loadWeekPracticeProgress(1)).grammar.summary.sentence, nextFinish.body.summary.sentence);
-  assert.equal(fixture.tables.error_review_cards.length, 1);
+  assert.equal(fixture.tables.error_review_cards.length, 2);
 });
 
 test('vocabulary wrong answers use real word cards or a repair card, never an invented alias', async () => {
@@ -506,7 +511,7 @@ test('the latest mark wins across pages and wrong multi-blank arrays restore and
   assert.equal(fixture.tables.error_review_cards[0].corrected_sentence, 'Where was your car made?');
 });
 
-test('old false grammar marks are corrected on read without changing stored attempts or the saved snapshot', async () => {
+test('old false grammar marks are corrected on read except the Nearly past-simple question', async () => {
   const fixture = setup();
   fixture.addAttempt('week_grammar_attempts', 'W1-F2', 'when i got home my flatmate had already cooked dinner', false);
   fixture.addAttempt('week_grammar_attempts', 'W1-C5', 'Did ... live', false);
@@ -517,7 +522,7 @@ test('old false grammar marks are corrected on read without changing stored atte
 
   const loaded = await fixture.progress.loadWeekPracticeProgress(1);
   assert.equal(loaded.grammar.answers['W1-F2'].correct, true);
-  assert.equal(loaded.grammar.answers['W1-C5'].correct, true);
+  assert.equal(loaded.grammar.answers['W1-C5'].correct, false, '"Did ... live" is Nearly now, not an accepted answer');
   assert.equal(loaded.grammar.answers['W1-R2'].correct, true);
   assert.equal(loaded.grammar.answers['W1-U1'].correct, false, 'open answers are not guessed on read');
   assert.equal(loaded.grammar.summary.correct, 0, 'a completion is still a snapshot');
@@ -526,8 +531,9 @@ test('old false grammar marks are corrected on read without changing stored atte
 
   const finished = await fixture.finish(request('grammar'));
   assert.deepEqual(plain({ answered: finished.body.summary.answered, correct: finished.body.summary.correct, wrong: finished.body.summary.wrong }),
-    { answered: 2, correct: 2, wrong: 0 });
-  assert.equal(fixture.tables.error_review_cards.length, 0, 'corrected and optional answers do not make a card');
+    { answered: 2, correct: 1, wrong: 1 });
+  assert.equal(fixture.tables.error_review_cards.length, 1);
+  assert.equal(fixture.tables.error_review_cards[0].prompt_sentence, '___ you ever ___ in another country?');
   assert.equal((await fixture.progress.loadWeekPracticeProgress(1)).grammar.summary.scoreNeedsRefresh, false);
 });
 

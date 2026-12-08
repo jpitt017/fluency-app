@@ -7,6 +7,9 @@
  *   2. a note never repeats the full sentence shown above it;
  *   3. no "you can also say …" aside unless the item accepts another answer;
  *   4. praise generation does not throw for any authored answer.
+ *   5. "Correct + tip": an accepted alternative whose form family differs from
+ *      the item's target form carries an acceptedWhy tip naming this week's
+ *      form (the six pilot decision-3 items are exempt).
  * Synthetic items are fed through the same audit to prove the failure path.
  */
 import assert from 'node:assert/strict';
@@ -103,6 +106,46 @@ test('the content check FAILS on a "you can also say" aside without an accepted 
   assert.deepEqual(viaMap, []);
 });
 
+test('the content check FAILS a non-target accepted alternative with no tip naming this week’s form', () => {
+  // used-to-would item whose alternative is the past simple — a second form to practise.
+  const item = { id: 'WX-T10', rule: 'used-to-would', prompt: 'Every summer, my grandfather ___ us fishing.', key: 'would take', accepted: ['took'] };
+  // A non-target alternative without a tip is flagged, naming the alternative.
+  const missing = auditGrammarItem(item);
+  assert.equal(missing.length, 1);
+  assert.match(missing[0], /WX-T10/);
+  assert.match(missing[0], /took/);
+  assert.match(missing[0], /no tip naming this week's form/);
+  // A tip naming this week's form clears the failure.
+  assert.deepEqual(auditGrammarItem({ ...item, acceptedWhy: { took: 'Also practise: would take.' } }), []);
+  // A tip that merely repeats the alternative is not a tip.
+  const junk = auditGrammarItem({ ...item, acceptedWhy: { took: 'took' } });
+  assert.equal(junk.length, 1);
+  assert.match(junk[0], /no tip/);
+  // A same-family alternative (contraction, reordering, synonym) never needs a tip.
+  const contraction = { ...item, accepted: ['used to take'] };
+  assert.deepEqual(auditGrammarItem(contraction), []);
+  const shrunk = { id: 'WX-T11', rule: 'past-perfect', prompt: 'She ___ already ___.', key: "hadn't slept", accepted: ['had not slept'] };
+  assert.deepEqual(auditGrammarItem(shrunk), []);
+  // A new Weeks 1–4 item follows the rule even though the six pilot
+  // decision-3 items are exempt from it.
+  const newWeekOneItem = { ...item, id: 'W1-Z9' };
+  assert.equal(auditGrammarItem(newWeekOneItem).length, 1);
+});
+
+test('the content check keeps the six pilot decision-3 exemptions, whatever their acceptedWhy', () => {
+  const exempt = [
+    { id: 'W1-E3', rule: 'present-perfect-experience', prompt: 'She ___ (work) here since 2019.', key: 'has worked', accepted: ['has been working'], acceptedWhy: { 'has been working': 'has been working' } },
+    { id: 'W2-V1', rule: 'present-perfect-experience', prompt: 'I ___ in this city since 2021.', key: "'ve lived", accepted: ["'ve been living"] },
+    { id: 'W2-E3', rule: 'time-clauses-present-simple', prompt: 'Call me after you ___ (land).', key: 'land', accepted: ["'ve landed"] },
+    { id: 'W3-C6', rule: 'prohibition-mustnt', prompt: 'Passengers ___ use their phones during take-off.', key: "mustn't", accepted: ["can't"] },
+    { id: 'W2-F2', rule: 'present-continuous-arrangement', prompt: "I can't come on Saturday. I will visit my parents. We arranged it last week.", key: "I'm visiting my parents.", accepted: ["I can't come on Saturday. I'm visiting my parents. We arranged it last week."] },
+    { id: 'W2-R2', rule: 'time-clauses-present-simple', prompt: 'Finish work, then phone you. (as soon as)', key: "I'll phone you as soon as I finish work.", accepted: ["As soon as I finish work, I'll phone you."] },
+  ];
+  for (const item of exempt) {
+    assert.deepEqual(auditGrammarItem(item), [], `${item.id} must stay exempt`);
+  }
+});
+
 test('sentence counter handles abbreviations and decimals', () => {
   assert.equal(countSentences('The train leaves at 7 p.m. It is late.'), 2);
   assert.equal(countSentences('It costs 3.50 euros. Bring cash.'), 2);
@@ -119,6 +162,20 @@ test('praise generation does not throw for any authored answer in any discovered
       assert.doesNotThrow(() => learnerGrammarPraise(item, answer));
     }
   }
+});
+
+test('W2-E3 form box teaches the target (present simple after a time word) and notes the accepted alternative', () => {
+  const item = byId.get('W2-E3');
+  assert.ok(item, 'W2-E3 must exist');
+  assert.equal(item.formBox?.pattern, 'present simple after a time word');
+  assert.match(item.formBox?.example ?? '', /after you land/);
+  assert.match(item.formBox?.line ?? '', /'ve landed is also accepted/);
+  assert.doesNotMatch(item.formBox?.line ?? '', /past participle/);
+  assert.doesNotMatch(item.formBox?.pattern ?? '', /past participle/);
+  assert.doesNotMatch(item.formBox?.example ?? '', /have landed/);
+  // Both the target and the accepted alternative still mark Correct.
+  assert.equal(markLearnerGrammarAnswer(item, 'land'), true);
+  assert.equal(markLearnerGrammarAnswer(item, "'ve landed"), true);
 });
 
 test('drove is Nearly with the label naming the past simple; were driving is Correct', () => {
