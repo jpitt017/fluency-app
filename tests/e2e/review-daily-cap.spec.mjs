@@ -299,12 +299,13 @@ test.describe('with a signed-in learner', () => {
     try {
       await signIn(page, user);
 
-      // A real weekly exercise answer: V1-M1 is "turning point", which exists in
-      // the weekly vocabulary deck, answered wrongly on purpose. A match item is
-      // answered with one of the meanings on offer, so a wrong answer is another
-      // of them rather than the right meaning edited.
+      // A real weekly exercise answer: V1-R1 is "take up", which exists in the
+      // weekly vocabulary deck, answered wrongly on purpose. A typed recall item
+      // is used because a checked choice is final on the first check, so a choice
+      // can never show the same word answered again; the typed recall keeps its
+      // two tries and still updates the card on each saved check.
       const wrong = await page.request.post('/api/week/vocabulary/mark', {
-        data: { week: 1, id: 'V1-M1', answer: 'think about something in the past' },
+        data: { week: 1, id: 'V1-R1', answer: 'take off' },
       });
       expect(wrong.status()).toBe(200);
       expect((await wrong.json()).correct).toBe(false);
@@ -316,7 +317,7 @@ test.describe('with a signed-in learner', () => {
         .from('vocab_cards')
         .select('id, vocab_item_id, due_at, reps, lapses, vocab_items!inner(term)')
         .eq('user_id', user.id)
-        .eq('vocab_items.term', 'turning point');
+        .eq('vocab_items.term', 'take up');
       if (cards.error) throw cards.error;
       expect(cards.data?.length, 'exactly one card for the word').toBe(1);
 
@@ -334,9 +335,10 @@ test.describe('with a signed-in learner', () => {
       expect(first.lapses).toBe(0);
       expect(first.reps).toBe(1);
 
-      // Answering the same word right must not create a second card.
+      // Answering the same word right must not create a second card. A typed
+      // recall answered on its second try is still the same first-check card.
       const right = await page.request.post('/api/week/vocabulary/mark', {
-        data: { week: 1, id: 'V1-M1', answer: 'a time when something important changes' },
+        data: { week: 1, id: 'V1-R1', answer: 'take up' },
       });
       expect(right.status()).toBe(200);
       expect((await right.json()).correct).toBe(true);
@@ -345,7 +347,7 @@ test.describe('with a signed-in learner', () => {
         .from('vocab_cards')
         .select('id, due_at, reps, vocab_items!inner(term)')
         .eq('user_id', user.id)
-        .eq('vocab_items.term', 'turning point');
+        .eq('vocab_items.term', 'take up');
       if (after.error) throw after.error;
       expect(after.data?.length, 'no duplicate card for the same word').toBe(1);
       expect(after.data[0].reps).toBeGreaterThan(first.reps);
@@ -354,6 +356,76 @@ test.describe('with a signed-in learner', () => {
       const dueAfterRight = new Date(after.data[0].due_at).getTime();
       expect(dueAfterRight).toBeGreaterThan(dueAfterMiss);
       expect((dueAfterRight - Date.now()) / DAY_MS).toBeGreaterThan(6);
+    } finally {
+      await releaseTestUser(admin, user.id);
+    }
+  });
+});
+
+test.describe('review card: Easy grade and Report this card', () => {
+  test.skip(!url || !key, 'Live test needs the service key');
+
+  test('an Easy grade finishes the card so it does not come back', async ({ page }) => {
+    test.setTimeout(150_000);
+    const admin = createClient(url, key, { auth: { persistSession: false } });
+    const user = await acquireTestUser(admin, 'review-easy');
+    try {
+      const cardId = await seedErrorCard(admin, user.id, {
+        prompt: 'I have moved to Leeds in 2023.',
+        corrected: 'I moved to Leeds in 2023.',
+      });
+      await signIn(page, user);
+      await page.goto('/review');
+
+      await page.getByLabel('Your corrected sentence').fill('I moved to Leeds in 2023.');
+      await checkInReview(page);
+      await expect(page.getByText('✓ Correct')).toBeVisible({ timeout: 20_000 });
+      // Good stays available; Easy finishes the card instead of scheduling it.
+      await gradeInReview(page, /^Easy/);
+      await expect(page.getByRole('status').filter({ hasText: 'Finished ✓' })).toBeVisible();
+
+      const { data: card, error } = await admin
+        .from('error_review_cards')
+        .select('finished_at, suspended')
+        .eq('id', cardId)
+        .single();
+      if (error) throw error;
+      expect(card.finished_at, 'Easy should finish the card').toBeTruthy();
+      expect(card.suspended).toBe(true);
+    } finally {
+      await releaseTestUser(admin, user.id);
+    }
+  });
+
+  test('Report this card hides it and sends it to the teacher inbox', async ({ page }) => {
+    test.setTimeout(150_000);
+    const admin = createClient(url, key, { auth: { persistSession: false } });
+    const user = await acquireTestUser(admin, 'review-report');
+    try {
+      const cardId = await seedErrorCard(admin, user.id, {
+        prompt: 'She go to work by bike.',
+        corrected: 'She goes to work by bike.',
+      });
+      await signIn(page, user);
+      await page.goto('/review');
+
+      await page.getByRole('button', { name: 'Report this card', exact: true }).click();
+      await page.getByRole('button', { name: 'Unclear rule', exact: true }).click();
+      await postFromReview(page, 'Send report & hide card', '/api/review/report');
+
+      const { data: card, error } = await admin
+        .from('error_review_cards')
+        .select('suspended')
+        .eq('id', cardId)
+        .single();
+      if (error) throw error;
+      expect(card.suspended).toBe(true);
+      const { data: issues, error: issuesError } = await admin
+        .from('issue_reports')
+        .select('message')
+        .eq('user_id', user.id);
+      if (issuesError) throw issuesError;
+      expect(issues?.some((row) => row.message?.includes('[Reported Review card]'))).toBe(true);
     } finally {
       await releaseTestUser(admin, user.id);
     }

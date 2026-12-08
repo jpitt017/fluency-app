@@ -175,6 +175,13 @@ export async function finishPractice({
   const grammarGapFills = new Set(
     skill === 'grammar' ? plan.items.filter(isGrammarGapFill).map((item) => item.id) : [],
   );
+  // Fix-it repairs written by hand get the same two quiet checks as typed
+  // gap fills in the mark route, so they are scored the same way here.
+  const grammarFixes = new Set(
+    skill === 'grammar'
+      ? plan.items.filter((item) => item.step === 'Fix' && (item.options?.length ?? 0) === 0).map((item) => item.id)
+      : [],
+  );
   const rewrites = new Set(
     skill === 'grammar' ? plan.items.filter((item) => item.step === 'Rewrite').map((item) => item.id) : [],
   );
@@ -182,14 +189,20 @@ export async function finishPractice({
     const attempts = typedRecall.has(id) ? finalTypedVocabularyAttempts(history)
       : rewrites.has(id)
         ? finalRewriteAttempts(history, (attempt: typeof history[number]) => effectiveGrammarMark(week, id, attempt.answer, attempt.correct))
-        : history;
+        // Typed gap fills and hand-written Fix repairs keep both tries; a
+        // single-check item is scored on its first check, the same answer
+        // the UI shows after a reload.
+        : grammarGapFills.has(id) || grammarFixes.has(id)
+          ? history
+          : history.slice(0, 1);
     const row = attempts[attempts.length - 1];
     const correct = skill === 'grammar'
       ? effectiveGrammarMark(week, id, row.answer, row.correct)
       : row.correct;
-    // Typed recall, grammar gap fills and Rewrites wait for a second try
-    // before a wrong answer is final. A correct first answer is final.
-    if ((typedRecall.has(id) || grammarGapFills.has(id) || rewrites.has(id)) && !correct && attempts.length < 2) continue;
+    // Typed recall, grammar gap fills, hand-written Fix repairs and Rewrites
+    // wait for a second try before a wrong answer is final. A correct first
+    // answer is final.
+    if ((typedRecall.has(id) || grammarGapFills.has(id) || grammarFixes.has(id) || rewrites.has(id)) && !correct && attempts.length < 2) continue;
     results[id] = correct;
     answers[id] = row.answer;
     const first = attempts[0];

@@ -643,6 +643,33 @@ test('an old take-on spelling mark is reinterpreted consistently on reload and f
   assert.equal(finished.body.summary.correct, 1);
 });
 
+test('hand-written Fix repairs wait for the second check on Finish, like gap fills', async () => {
+  const pending = setup({ currentWeek: 1 });
+  pending.addAttempt('week_grammar_attempts', 'W1-F1', 'I move to Leeds in 2023.', false);
+  const restored = await pending.progress.loadWeekPracticeProgress(1);
+  assert.equal(restored.grammar.answers['W1-F1'].retry, true);
+  const premature = await pending.finish(request('grammar'));
+  assert.equal(premature.status, 400, 'a pending Fix repair is not final progress');
+  assert.equal(pending.tables.error_review_cards.length, 0);
+
+  pending.addAttempt('week_grammar_attempts', 'W1-F1', 'I moved to Leeds in 2023.', true);
+  const finished = await pending.finish(request('grammar'));
+  assert.equal(finished.status, 200, JSON.stringify(pending.logs));
+  assert.equal(finished.body.summary.answered, 1);
+  assert.equal(finished.body.summary.correct, 1);
+  assert.equal(pending.tables.error_review_cards.length, 0);
+
+  const missed = setup({ currentWeek: 1 });
+  missed.addAttempt('week_grammar_attempts', 'W1-F1', 'I move to Leeds in 2023.', false);
+  missed.addAttempt('week_grammar_attempts', 'W1-F1', 'I am moving to Leeds in 2023.', false);
+  const done = await missed.finish(request('grammar'));
+  assert.equal(done.status, 200);
+  assert.equal(done.body.summary.answered, 1);
+  assert.equal(done.body.summary.correct, 0);
+  assert.equal(done.body.summary.wrong, 1);
+  assert.equal(missed.tables.error_review_cards.length, 1);
+});
+
 test('unfinished and spelling-slip vocabulary feedback restores the same two-try state', async () => {
   const unfinished = setup({ currentWeek: 4 });
   unfinished.addAttempt('week_vocabulary_attempts', 'V4-R1', 'try the local fo', false, 'learner', 4);
