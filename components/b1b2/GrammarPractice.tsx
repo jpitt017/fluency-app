@@ -223,8 +223,9 @@ function Item({
 
   const correctText = marked?.correctSentence || marked?.correctAnswer || null;
   const typed = !isChoice;
-  const isGapFill = item.step === 'Complete' && !isChoice;
-  const resolved = (isGapFill || (item.step === 'Fix' && typed)) && Boolean(marked && !marked.retry);
+  // A checked fixed-choice item is final — the first Check ends the item.
+  // Only typed gap-fill and fix-it repairs keep the two-try flow.
+  const resolved = Boolean(marked && !marked.retry);
 
   return (
     <div id={`practice-item-${item.id}`} tabIndex={-1} className="scroll-mt-20 space-y-2 rounded-xl bg-stone-50 p-4">
@@ -245,7 +246,7 @@ function Item({
                 type="radio"
                 name={`${item.id}-options`}
                 checked={answer[0] === option}
-                disabled={largeOptions && busy}
+                disabled={busy || resolved}
                 onChange={() => {
                   setAnswer([option]);
                   setMarked(null);

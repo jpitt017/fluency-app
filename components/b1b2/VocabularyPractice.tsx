@@ -279,9 +279,11 @@ function PracticeQuestion({
     finally { setBusy(false); onCheckingChange(question.id, false); }
   }
 
-  // Typed recall locks after its second try. Choice answers stay open so a
-  // learner can change a mark and check it again (the saved row is replaced).
-  const resolved = Boolean(result && typedRecall && !result.retry);
+  // Typed recall locks after its second try; every other exercise is final
+  // on the first check, matching the server, which replays the first saved
+  // answer for any later request. The "Complete the text" gaps follow the
+  // same two-try rule.
+  const resolved = Boolean(result && !result.retry);
   const shownAnswer = result?.answer ?? answer;
   const correctText = result?.correctSentence || result?.correctAnswer || null;
   const prompt = (

@@ -65,6 +65,9 @@ test('the E2E job starts its own local stack and waits for no other branch', () 
   const startStep = e2e.steps[start];
   assert.match(startStep.run, /supabase init/);
   assert.match(startStep.run, /supabase start/);
+  // A reused runner can hold a stale stack on the fixed ports (54322 was
+  // reported in use). The start step must free them first.
+  assert.match(startStep.run, /supabase stop --no-backup \|\| true[\s\S]*supabase init/);
   assert.match(startStep.run, /supabase status -o json/);
   assert.match(startStep.run, /node scripts\/export-local-supabase-env\.mjs/);
   assert.match(startStep.run, /E2E_POOL_LEASE_DIR=\$RUNNER_TEMP\/e2e-pool-leases/);
@@ -100,6 +103,24 @@ test('PRs select affected specs and main/schedule/dispatch run the full suite', 
 
   const fence = stepNamed(e2e, 'Verify post-overlap upload fence on the local E2E stack');
   assert.match(fence.if, /steps\.e2e_scope\.outputs\.run_deletion_fence == 'true'/);
+});
+
+// 54322 was once reported in use before `supabase start`; both jobs must
+// stop any stale stack before starting their own, and both must stop at the
+// end no matter the outcome.
+test('both Supabase-starting jobs stop a stale stack before starting', () => {
+  for (const name of ['playwright-e2e', 'isolated-deletion']) {
+    const job = jobs[name];
+    assert.ok(job, `${name} job exists`);
+    const start = job.steps.find((step) => typeof step.run === 'string' && /supabase start/.test(step.run));
+    assert.ok(start, `${name} starts its own stack`);
+    assert.match(start.run, /supabase stop --no-backup \|\| true[\s\S]*supabase start/,
+      `${name} stops a stale stack before starting`);
+    const stop = job.steps.find((step) => step.name === 'Stop local Supabase');
+    assert.ok(stop, `${name} stops the stack afterwards`);
+    assert.equal(stop.if, 'always()');
+    assert.match(stop.run, /supabase stop --no-backup \|\| true/);
+  }
 });
 
 test('every job that installs npm dependencies caches node_modules and the npm download cache', () => {

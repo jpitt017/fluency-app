@@ -306,6 +306,10 @@ jobs:
           exec > >(tee /tmp/supabase-start.log) 2>&1
           report_failure() { while IFS= read -r line; do echo "::error::$line"; done < <(tail -n 25 /tmp/supabase-start.log); }
           trap report_failure ERR
+          # A reused runner can hold containers and a stale Docker network
+          # from a previous job (port 54322 was reported in use). Stop any
+          # leftover stack first so the fixed ports are free.
+          supabase stop --no-backup || true
           supabase init
           supabase start
           # Hand this stack's own URLs and keys to every later step. The
@@ -501,7 +505,7 @@ jobs:
 
       - name: Stop local Supabase
         if: always()
-        run: supabase stop --no-backup
+        run: supabase stop --no-backup || true
 
   # Manual dispatch only, and only with its input ticked. Never on a pull request,
   # and no longer nightly (see docs/CI.md for why and how to bring the schedule back).
@@ -572,6 +576,9 @@ jobs:
           exec > >(tee /tmp/supabase-start.log) 2>&1
           report_failure() { while IFS= read -r line; do echo "::error::$line"; done < <(tail -n 12 /tmp/supabase-start.log); }
           trap report_failure ERR
+          # Same port-clash guard as the E2E job: a reused runner can hold
+          # containers from a previous run; free the fixed ports first.
+          supabase stop --no-backup || true
           supabase init
           supabase start
       - name: Check every migration number is unique
@@ -734,7 +741,7 @@ jobs:
 
       - name: Stop local Supabase
         if: always()
-        run: supabase stop --no-backup
+        run: supabase stop --no-backup || true
 
   # Preserve the required check name. Its tests run inside playwright-e2e's
   # uninterrupted lock above. Run even if the prerequisite failed, was

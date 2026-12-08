@@ -262,12 +262,23 @@ function progressFor({
       ? vocabularyBank.weeks.find((entry) => entry.week === week)
       : null;
     const typedRecall = Boolean(weekBank?.typeTheWord.items.some((entry) => entry.id === id));
+    // The "Complete the text" gaps are typed items too: two tries each.
+    const gapText = Boolean(weekBank?.text.items.some((entry) => entry.id === id));
+    const vocabularyTwoTry = typedRecall || gapText;
     const planItem = plan.items.find((entry) => entry.id === id);
-    // Historical extra checks cannot override the first final typed answer.
-    const attempts = typedRecall ? finalTypedVocabularyAttempts(history)
+    const aiGrammarStep = skill === 'grammar' && (planItem?.step === 'Rewrite' || planItem?.step === 'Use it');
+    const grammarGapFill = skill === 'grammar' && isGrammarGapFill(planItem);
+    const grammarFix = skill === 'grammar' && planItem?.step === 'Fix' && (planItem.options?.length ?? 0) === 0;
+    const twoTry = vocabularyTwoTry || aiGrammarStep || grammarGapFill || grammarFix;
+    // A single-check item shows its first saved answer after a reload, the
+    // same answer it is locked to. Typed two-try items (including the gap
+    // text) keep their full history, sliced to the final state.
+    const attempts = vocabularyTwoTry ? finalTypedVocabularyAttempts(history)
       : skill === 'grammar' && planItem?.step === 'Rewrite'
         ? finalRewriteAttempts(history, (attempt: PracticeAttempt) => effectiveGrammarMark(week, id, attempt.answer, attempt.correct))
-        : history;
+        : twoTry
+          ? history
+          : history.slice(0, 1);
     const row: PracticeAttempt = attempts[attempts.length - 1];
     const answer = Array.isArray(row.answer)
       ? row.answer.filter((part): part is string => typeof part === 'string').join(' ... ')
@@ -275,13 +286,8 @@ function progressFor({
     const correct = skill === 'grammar'
       ? effectiveGrammarMark(week, id, row.answer, row.correct)
       : row.correct;
-    const aiGrammar = skill === 'grammar'
-      && (planItem?.step === 'Rewrite' || planItem?.step === 'Use it');
-    const grammarGapFill = skill === 'grammar' && isGrammarGapFill(planItem);
-    const grammarFix = skill === 'grammar' && planItem?.step === 'Fix' && (planItem.options?.length ?? 0) === 0;
-    const twoTry = typedRecall || aiGrammar || grammarGapFill || grammarFix;
     const retry = twoTry && !correct && attempts.length < 2;
-    const tries = (skill === 'vocabulary' || aiGrammar || grammarGapFill || grammarFix) ? Math.min(attempts.length, 2) : undefined;
+    const tries = (skill === 'vocabulary' || aiGrammarStep || grammarGapFill || grammarFix) ? Math.min(attempts.length, 2) : undefined;
     // A small spelling slip is stored as correct, so reconstruct its
     // "with help" state rather than losing it on reload.
     const typedMark = typedRecall && weekBank ? (() => {

@@ -297,20 +297,20 @@ test.describe('with a signed-in learner', () => {
     const user = await acquireTestUser(admin, 'week-vocab-finish');
     try {
       await signIn(page, user);
-      // The previously flaky CI request was V1-F1. Exercise both its correct
-      // and wrong choices repeatedly, and check the saved marks as well as the
-      // HTTP responses before finishing the whole section.
+      // The previously flaky CI request was V1-F1. Choice items are final on
+      // the first check, so a wrong re-check replays the saved first answer
+      // without writing another row. Exercise both and check the saved marks
+      // as well as the HTTP responses before finishing the whole section.
       const form = vocabularyBank.weeks[0].wordForms.find((item) => item.id === 'V1-F1');
       const right = form.options[form.answer_index];
       const wrong = form.options.find((option) => option !== right);
-      for (const [value, correct] of [[right, true], [wrong, false], [right, true], [right, true]]) {
-        await markVocabulary(page, form.id, value, correct);
+      for (const value of [right, wrong, right, right]) {
+        await markVocabulary(page, form.id, value, true);
       }
       const attempts = await admin.from('week_vocabulary_attempts').select('answer,correct')
         .eq('user_id', user.id).eq('week_number', 1).eq('item_id', form.id);
       if (attempts.error) throw attempts.error;
-      expect(attempts.data.filter((row) => row.answer === right && row.correct).length).toBe(3);
-      expect(attempts.data.filter((row) => row.answer === wrong && !row.correct).length).toBe(1);
+      expect(attempts.data).toEqual([{ answer: right, correct: true }]);
 
       await answerVocabulary(page);
 

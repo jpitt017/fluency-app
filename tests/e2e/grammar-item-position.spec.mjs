@@ -133,21 +133,22 @@ for (const width of [375, 1280]) {
       await position(grammar, 'Practise', 2, 11);
       await expect(grammar.getByRole('radio', { name: 'made', exact: true })).toBeChecked();
       await expect(grammar.getByRole('status').filter({ hasText: 'Not quite.' })).toContainText('"Since then" means up to now.');
-      await grammar.getByRole('radio', { name: 'have made', exact: true }).check();
-      await submit(page, grammar.getByRole('button', { name: 'Check', exact: true }), '/api/week/grammar/mark');
-      await expect(grammar.getByRole('status').filter({ hasText: '✓ Correct' })).toBeVisible();
-      await expect(grammar.getByRole('status').filter({ hasText: 'Saved ✓' })).toBeVisible();
+      // Choice items are final on the first check: after the wrong mark, the
+      // other option can no longer be picked and there is nothing to submit.
+      await expect(grammar.getByRole('radio', { name: 'have made', exact: true })).toBeDisabled();
+      await expect(grammar.getByRole('radio', { name: 'made', exact: true })).toBeDisabled();
+      await expect(grammar.getByRole('button', { name: 'Check', exact: true })).toBeDisabled();
 
       await goToStep(grammar, 3);
       await position(grammar, 'Fix it', 1, 6);
       await grammar.getByRole('textbox', { name: 'Your answer' }).fill('I moved to Leeds in 2023.');
       await submit(page, grammar.getByRole('button', { name: 'Check', exact: true }), '/api/week/grammar/mark');
-      await expect(grammar.getByRole('status').filter({ hasText: '✓ Correct' })).toContainText('You used the past simple: I moved to Leeds in 2023.');
+      await expect(grammar.getByRole('status').filter({ hasText: '✓ Correct' })).toContainText('You used the past simple: moved');
       await expect(grammar.getByRole('status').filter({ hasText: 'Saved ✓' })).toBeVisible();
       await page.reload();
       await position(grammar, 'Fix it', 1, 6);
       await expect(grammar.getByRole('textbox', { name: 'Your answer' })).toHaveValue('I moved to Leeds in 2023.');
-      await expect(grammar.getByRole('status').filter({ hasText: '✓ Correct' })).toContainText('You used the past simple: I moved to Leeds in 2023.');
+      await expect(grammar.getByRole('status').filter({ hasText: '✓ Correct' })).toContainText('You used the past simple: moved');
 
       await tab(grammar, 4, 6).click();
       await page.reload();
@@ -156,10 +157,13 @@ for (const width of [375, 1280]) {
       await goToStep(grammar, 5);
       await submit(page, grammar.getByRole('button', { name: 'Finish grammar' }), '/api/week/practice/finish');
       const summary = grammar.getByRole('status').filter({ hasText: 'You answered' });
-      await expect(summary).toHaveText('You answered 6 of 22. 6 were right. Great work! You know this grammar well. You can come back and finish the other questions.');
+      // The wrong 'made' mark is final, so 5 of 6 answered questions are right
+      // and the one mistake goes to Review.
+      const afterWrongChoice = "You answered 6 of 22. 5 were right. Great work! You know this grammar well. You can come back and finish the other questions. Your 1 mistake is now in Review. You'll see it again in a few days.";
+      await expect(summary).toHaveText(afterWrongChoice);
       await page.reload();
       await expect(grammar.getByRole('heading', { name: 'Step 5 of 6: Remember' })).toBeVisible();
-      await expect(summary).toHaveText('You answered 6 of 22. 6 were right. Great work! You know this grammar well. You can come back and finish the other questions.');
+      await expect(summary).toHaveText(afterWrongChoice);
       await prevStep(grammar).click();
       await prevStep(grammar).click();
       await position(grammar, 'Fix it', 1, 6);
@@ -196,7 +200,7 @@ test('invalid stored positions fall back safely, and blocked storage still allow
   await position(grammar, 'Practise', 2, 11);
 });
 
-test('an adaptive hidden rewrite returns to the remembered item when its branch reopens', async ({ page }) => {
+test('an adaptive hidden rewrite stays remembered while its branch is closed', async ({ page }) => {
   test.skip(!canUseReadingGateFixture, 'Needs a service-key test learner and server storage');
   test.setTimeout(240_000);
   await page.setViewportSize({ width: 375, height: 667 });
@@ -214,8 +218,11 @@ test('an adaptive hidden rewrite returns to the remembered item when its branch 
     await position(grammar, 'Fix it', 5, 6);
     await prevStep(grammar).click();
     await position(grammar, 'Practise', 1, 11);
+    // Ten right and one wrong is ≥90% of the core items, so the rewrites
+    // stay hidden. A checked choice is final, so the branch cannot reopen
+    // by re-marking; the remembered rewrite is kept for a future reopen.
     const answers = [
-      ['W1-C1', 'moved'], ['W1-C2', 'have made'], ['W1-C3', 'had left'],
+      ['W1-C1', 'have moved'], ['W1-C2', 'have made'], ['W1-C3', 'had left'],
       ['W1-C4', 'was cooking'], ['W1-C5', 'Have ... lived'], ['W1-C6', 'left'],
       ['W1-G1', 'were driving'], ['W1-G2', 'had gone'], ['W1-G3', 'have known'],
       ['W1-G4', 'spent'], ['W1-G5', "hadn't slept"],
@@ -223,22 +230,19 @@ test('an adaptive hidden rewrite returns to the remembered item when its branch 
     for (const [id, answer] of answers) {
       const response = await page.request.post('/api/week/grammar/mark', { data: { week: 1, id, answer } });
       expect(response.ok(), `marking ${id}: HTTP ${response.status()}`).toBe(true);
-      expect((await response.json()).correct, id).toBe(true);
+      expect((await response.json()).correct, id).toBe(id !== 'W1-C1');
     }
     await page.reload();
-    // Wait for localStorage hydration to restore Practise (11 tabs) before
-    // advancing; SSR initially renders unpaginated Step 1 (See it, 0 tabs).
-    await position(grammar, 'Practise', 1, 11);
-    await advanceStep(grammar);
-    await position(grammar, 'Fix it', 1, 3); // Rewrite is no longer visible.
-    for (const [id, answer] of [['W1-C1', 'have moved'], ['W1-C2', 'made']]) {
-      const response = await page.request.post('/api/week/grammar/mark', { data: { week: 1, id, answer } });
-      expect(response.ok(), `marking ${id}: HTTP ${response.status()}`).toBe(true);
-      expect((await response.json()).correct, id).toBe(false);
-    }
-    await page.reload();
-    await position(grammar, 'Fix it', 5, 6);
-    await expect(grammar.getByText('First the film started. Then we arrived. (When ... already)', { exact: true })).toBeVisible();
+    // Everything counted is answered, so a reload resumes at the last step;
+    // navigate back to Fix it. The remembered rewrite is not shown; the pager
+    // falls back to the first visible page and the remember store keeps the
+    // hidden item for later.
+    await goToStep(grammar, 3);
+    await position(grammar, 'Fix it', 1, 3);
+    await expect(grammar.getByRole('textbox')).toHaveCount(1);
+    const key = grammarPositionKey(1, user.id);
+    const stored = await page.evaluate((storageKey) => localStorage.getItem(storageKey), key);
+    expect(stored).toContain('W1-R2');
   } finally {
     await removeReadingLearner(admin, user);
   }

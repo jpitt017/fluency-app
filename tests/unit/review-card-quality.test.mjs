@@ -140,7 +140,7 @@ test('Part B: Weeks 1–4 accepted grammar answers and W3-V2 nearly-right guidan
   assert.equal(markLearnerGrammarAnswer(w3v2, 'was closed'), false);
   assert.equal(
     nearlyRightGrammarFeedback(w3v2, 'was closed'),
-    'Good English! Here, try the past perfect: had closed.',
+    'was closed is the past passive. Use the past perfect for the earlier action, the thing that was already finished before we got there: had closed.',
   );
   const reviewCheck = enricher.checkReviewCardAnswer(
     { prompt_sentence: w3v2.prompt, corrected_sentence: 'By the time we got there, the shop had closed.' },
@@ -149,7 +149,7 @@ test('Part B: Weeks 1–4 accepted grammar answers and W3-V2 nearly-right guidan
   assert.equal(reviewCheck.matched, true);
   assert.equal(reviewCheck.fixed, false);
   assert.equal(reviewCheck.nearly, true);
-  assert.equal(reviewCheck.reason, 'Good English! Here, try the past perfect: had closed.');
+  assert.equal(reviewCheck.reason, 'was closed is the past passive. Use the past perfect for the earlier action, the thing that was already finished before we got there: had closed.');
 });
 
 test('Requirement 5: reading & listening gap items show word counts, accept variants, and give nearly-right guidance', () => {

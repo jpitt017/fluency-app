@@ -570,7 +570,7 @@ test('a first wrong Rewrite is retry-only and leaves no answer in Review', async
   assert.equal(second.body.tries, 2);
   assert.equal(second.body.correct, false);
   assert.equal(second.body.corrected, "You mustn't smoke here.");
-  assert.equal(second.body.reason, `"Not allowed" means it is forbidden, so we use mustn't + the base form: You mustn't smoke here.`);
+  assert.equal(second.body.reason, `"Not allowed" means it is forbidden, so use mustn't + the base form.`);
   assert.equal(second.body.addedToReview, true);
   assert.equal(fixture.tables.error_review_cards.length, 1);
 });
@@ -590,7 +590,7 @@ test('a one-word content omission names the missing word on both tries', async (
   assert.equal(second.body.verdict, 'nearly');
   assert.match(second.body.good, /add the rest of the sentence: here/);
   assert.equal(second.body.corrected, "You mustn't smoke here.");
-  assert.equal(second.body.reason, `"Not allowed" means it is forbidden, so we use mustn't + the base form: You mustn't smoke here.`);
+  assert.equal(second.body.reason, `"Not allowed" means it is forbidden, so use mustn't + the base form.`);
   assert.equal(second.body.tip, '');
   assert.doesNotMatch(JSON.stringify(second.body), /Good job|Good English/i);
 });

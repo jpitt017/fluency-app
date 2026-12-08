@@ -114,6 +114,10 @@ export default function ReviewExtraPractice({
             const result = results[item.id];
             const itemError = errors[item.id];
             const isBusy = busyId === item.id;
+            const isChoiceItem = item.options.length >= 2;
+            // A choice item is final on its first check, even in extra
+            // practice — match the rule everywhere "Check" appears.
+            const choiceLocked = isChoiceItem && Boolean(result);
             return (
               <div key={item.id} className="space-y-2 rounded-lg border border-stone-200 bg-white p-3">
                 <p className="text-xs font-medium text-stone-900">
@@ -127,7 +131,7 @@ export default function ReviewExtraPractice({
                         key={option}
                         type="button"
                         aria-pressed={answer === option}
-                        disabled={isBusy}
+                        disabled={isBusy || choiceLocked}
                         onClick={() => {
                           setAnswers((prev) => ({ ...prev, [item.id]: option }));
                           setResults((prev) => {
@@ -176,7 +180,7 @@ export default function ReviewExtraPractice({
 
                 <button
                   type="button"
-                  disabled={isBusy || !answer.trim()}
+                  disabled={isBusy || !answer.trim() || choiceLocked}
                   onClick={() => void checkItem(item)}
                   className="rounded-lg bg-indigo-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-800 disabled:opacity-50"
                 >

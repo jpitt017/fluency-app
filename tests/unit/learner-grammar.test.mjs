@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { markFixedGrammarAnswer, matchesGrammarAnswer, grammarBranch, projectLearnerGrammar } from '../../lib/curriculum/grammar-marking.mjs';
-import { LEARNER_GRAMMAR_ALTERNATIVES, markLearnerGrammarAnswer } from '../../lib/curriculum/learner-grammar-marking.mjs';
+import { LEARNER_GRAMMAR_ALTERNATIVES, markLearnerGrammarAnswer, nearlyRightGrammarFeedback } from '../../lib/curriculum/learner-grammar-marking.mjs';
 import { fullSentenceFor } from '../../lib/curriculum/answer-feedback.mjs';
 import { learnerGrammarPraise } from '../../lib/curriculum/learner-grammar-reasons.mjs';
 import { grammarAnswerSentence } from '../../lib/curriculum/grammar-marking.mjs';
@@ -92,7 +92,6 @@ test('learner alternatives are explicit, grammatical answers to the specified am
   assert.deepEqual(LEARNER_GRAMMAR_ALTERNATIVES, {
     'W1-C3': ['left'],
     'W1-C5': ['Did ... live'],
-    'W1-G1': ['drove'],
     'W1-F3': ['I knew her for years before we worked together.'],
     'W1-E2': ['never saw'],
   });
@@ -101,6 +100,15 @@ test('learner alternatives are explicit, grammatical answers to the specified am
     const item = items.find((entry) => entry.id === id);
     for (const answer of alternatives) assert.equal(markLearnerGrammarAnswer(item, answer), true, `${id}: ${answer}`);
   }
+  // W1-G1 (while/when + interrupted action): past simple is not the target form.
+  const w1g1 = items.find((entry) => entry.id === 'W1-G1');
+  assert.equal(markLearnerGrammarAnswer(w1g1, 'were driving'), true);
+  assert.equal(markLearnerGrammarAnswer(w1g1, 'drove'), false);
+  assert.equal(
+    nearlyRightGrammarFeedback(w1g1, 'drove'),
+    'drove is the past simple. Use the past continuous for the longer action that was happening when something else happened: were driving.',
+  );
+  assert.equal(learnerGrammarPraise(w1g1, 'were driving'), 'You used the past continuous: were driving — it shows what was happening when the rain interrupted it.');
   // A two-part answer can be restored as an array as well as as an option.
   assert.equal(markLearnerGrammarAnswer(items.find((item) => item.id === 'W1-C5'), ['Did', 'live']), true);
   assert.equal(markLearnerGrammarAnswer(items.find((item) => item.id === 'W1-G1'), 'drive'), false);
@@ -257,11 +265,15 @@ test('Fix-it marking accepts repair-only and harmless reduced-clause equivalents
 });
 
 
-test('correct grammar praise names the target form, uses the learner answer, and stays clean B1 copy', () => {
+test('correct grammar praise names the form the learner used, shows the whole verb form, and stays clean B1 copy', () => {
   const item = details.weeks[0].grammar.practice.items.find((entry) => entry.id === 'W1-R1');
   const feedback = learnerGrammarPraise(item, "I've been learning English since 2020");
-  assert.match(feedback, /You used the present perfect continuous with since: I've been learning English since 2020/);
+  assert.equal(feedback, "You used the present perfect continuous: I've been learning — the activity started in the past and continues up to now.");
   assert.doesNotMatch(feedback, /;/);
   assert.doesNotMatch(feedback, /\.\./);
+  // The label names the learner's form, never only the participle, never the target when they used another.
+  const fixed = details.weeks[0].grammar.practice.items.find((entry) => entry.id === 'W1-F3');
+  assert.equal(learnerGrammarPraise(fixed, 'I had known her for years before we worked together.'), "You used the past perfect: had known — know is a state verb, so we don't say 'was knowing'. Use had + past participle for something that started before another past action. 'I knew her for years' is also accepted, with almost the same meaning.");
+  assert.match(learnerGrammarPraise(fixed, 'I knew her for years before we worked together.'), /^You used the past simple: knew — /);
   assert.equal(learnerGrammarPraise({ rule: 'present-perfect-continuous' }, 'answer'), null);
 });

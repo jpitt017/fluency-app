@@ -252,7 +252,11 @@ test('phone: an in-flight vocabulary check survives navigation and Finish waits'
     const finish = vocabulary.getByRole('button', { name: 'Finish vocabulary' });
     await expect(finish).toBeDisabled();
     await expect(vocabulary.getByRole('status').filter({ hasText: 'Please wait to finish' })).toBeVisible();
+    const markResponse = page.waitForResponse((response) => new URL(response.url()).pathname === '/api/week/vocabulary/mark'
+      && response.request().method() === 'POST'
+      && response.request().postDataJSON()?.id === 'V1-C1', { timeout: 30_000 });
     release();
+    expect((await markResponse).ok()).toBe(true);
     await expect(finish).toBeEnabled();
 
     await prevStep(vocabulary).click();
@@ -279,8 +283,12 @@ test('phone: an in-flight vocabulary check survives navigation and Finish waits'
     await prevStep(vocabulary).click();
     await prevStep(vocabulary).click();
     await expect(vocabulary.getByRole('button', { name: 'Check', exact: true })).toBeDisabled();
+    const finishResponse = page.waitForResponse((response) => new URL(response.url()).pathname === '/api/week/practice/finish'
+      && response.request().method() === 'POST', { timeout: 30_000 });
     releaseFinish();
-    await expect(vocabulary.getByRole('button', { name: 'Check', exact: true })).toBeEnabled();
+    expect((await finishResponse).ok()).toBe(true);
+    // The visible item stays resolved after Finish saves; the summary proves
+    // the save completed.
     await expect(vocabulary.getByRole('status').filter({ hasText: 'You answered 3 of 16' })).toBeVisible();
   } finally {
     release();
@@ -385,7 +393,7 @@ test('grammar save failures show one neutral retry message for app, 400, 500 and
   }
 });
 
-test('phone: adaptive grammar pages keep a pending rewrite when the branch changes', async ({ page }) => {
+test('phone: at 90% or better core marks the rewrites stay hidden', async ({ page }) => {
   test.skip(!canUseReadingGateFixture, 'Needs a signed-in test learner');
   test.setTimeout(180_000);
   await page.setViewportSize(phone);
@@ -393,11 +401,9 @@ test('phone: adaptive grammar pages keep a pending rewrite when the branch chang
   const { admin, user } = await createReadingLearner(page, 'item-grammar-adaptive');
   let release;
   const held = new Promise((resolve) => { release = resolve; });
-  const wrong = new Set();
   try {
     await page.route('**/api/week/grammar/mark', async (route) => {
-      const { id } = route.request().postDataJSON();
-      await route.fulfill({ status: 200, json: { correct: !wrong.has(id), reason: 'Practice feedback.' } });
+      await route.fulfill({ status: 200, json: { correct: true, reason: 'Practice feedback.' } });
     });
     await page.route('**/api/week/sentence', async (route) => {
       await held;
@@ -412,7 +418,8 @@ test('phone: adaptive grammar pages keep a pending rewrite when the branch chang
     await grammar.getByRole('button', { name: 'Check', exact: true }).click();
     await expect(grammar.getByRole('button', { name: 'Checking…' })).toBeDisabled();
 
-    // Complete all eleven core items: at >=90%, rewrites are hidden.
+    // Complete all eleven core items: at >=90%, rewrites are hidden. A checked
+    // choice is final, so the branch can only open from unanswered to answered.
     await prevStep(grammar).click();
     for (let n = 1; n <= 11; n += 1) {
       await tab(grammar, n, 11).click();
@@ -429,31 +436,45 @@ test('phone: adaptive grammar pages keep a pending rewrite when the branch chang
     const finish = grammar.getByRole('button', { name: 'Finish grammar' });
     // An optional rewrite never blocks finishing the counted questions.
     await expect(finish).toBeEnabled();
+    // The hidden rewrite's pending check still completes silently.
+    const sentenceResponse = page.waitForResponse((response) => new URL(response.url()).pathname === '/api/week/sentence'
+      && response.request().method() === 'POST', { timeout: 30_000 });
     release();
+    expect((await sentenceResponse).ok()).toBe(true);
+  } finally {
+    release();
+    await removeReadingLearner(admin, user);
+  }
+});
 
-    // Two changed marks reopen rewrites. The hidden request completed and its
-    // draft and feedback must still be there on the same item.
-    await goToStep(grammar, 2);
-    for (let n = 1; n <= 2; n += 1) {
-      wrong.add(`W1-C${n}`);
+test('phone: below 60% core marks the Extra items join Remember and rewrites stay', async ({ page }) => {
+  test.skip(!canUseReadingGateFixture, 'Needs a signed-in test learner');
+  test.setTimeout(180_000);
+  await page.setViewportSize(phone);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const { admin, user } = await createReadingLearner(page, 'item-grammar-adaptive-extra');
+  const wrong = new Set(['W1-C1', 'W1-C2', 'W1-C3', 'W1-C4', 'W1-C5']);
+  try {
+    await page.route('**/api/week/grammar/mark', async (route) => {
+      const { id } = route.request().postDataJSON();
+      await route.fulfill({ status: 200, json: { correct: !wrong.has(id), reason: 'Practice feedback.' } });
+    });
+    await page.goto('/week/1');
+    const grammar = page.getByTestId('grammar-practice');
+    await advanceStep(grammar);
+    // Answer all eleven core items with five wrong from the start: 6 of 11 is
+    // below 60%, so Remember gains the three Extra items.
+    for (let n = 1; n <= 11; n += 1) {
       await tab(grammar, n, 11).click();
+      if (n <= 6) await grammar.getByRole('radio').first().check();
+      else await grammar.getByRole('textbox', { name: 'Your answer' }).fill('test');
       await grammar.getByRole('button', { name: 'Check', exact: true }).click();
-      await expect(grammar.getByRole('status').filter({ hasText: 'Not quite.' })).toBeVisible();
+      await expect(grammar.getByRole('status').filter({ hasText: n <= 5 ? 'Not quite.' : '✓ Correct' })).toBeVisible();
     }
-    await goToStep(grammar, 3);
-    await assertPosition(grammar, 'Grammar Fix it', 4, 6);
-    await expect(grammar.getByRole('textbox')).toHaveValue('A sentence while the check is pending.');
-    await expect(grammar.getByRole('status').filter({ hasText: 'Nice work.' })).toBeVisible();
-
-    // Five wrong core answers are below 60%: three Extra items become separate
-    // pages in Remember. A draft also survives leaving and returning to it.
-    await prevStep(grammar).click();
-    for (let n = 3; n <= 5; n += 1) {
-      wrong.add(`W1-C${n}`);
-      await tab(grammar, n, 11).click();
-      await grammar.getByRole('button', { name: 'Check', exact: true }).click();
-      await expect(grammar.getByRole('status').filter({ hasText: 'Not quite.' })).toBeVisible();
-    }
+    await advanceStep(grammar);
+    // Below 90%, the three rewrites stay in Fix it.
+    await assertPosition(grammar, 'Grammar Fix it', 1, 6);
+    await expect(grammar.getByRole('tab')).toHaveCount(6);
     await goToStep(grammar, 5);
     await assertPosition(grammar, 'Grammar Remember', 1, 8);
     await tab(grammar, 6, 8).click();
@@ -464,7 +485,6 @@ test('phone: adaptive grammar pages keep a pending rewrite when the branch chang
     await expect(grammar.getByRole('textbox', { name: 'Your answer' })).toHaveValue('extra draft');
     await noHorizontalOverflow(page);
   } finally {
-    release();
     await removeReadingLearner(admin, user);
   }
 });

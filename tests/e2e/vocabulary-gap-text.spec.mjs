@@ -220,30 +220,86 @@ test.describe('with a signed-in learner', () => {
       if (cards.error) throw cards.error;
       expect(cards.data?.length, 'made a big decision updates the make a big decision card').toBe(1);
 
-      // A wrong retry: swap gap 1 to an unused word and check again.
-      await pickWord(vocabulary, 1, 'memorable');
-      await expect(vocabulary.getByTestId('gap-result-1')).toHaveCount(0);
-      await check.click();
-      await expect(vocabulary.getByTestId('gap-summary')).toHaveText(
-        'You got 4 of 5 right. Change a word and check again.',
-        { timeout: 30_000 },
-      );
-      const wrong = vocabulary.getByTestId('gap-result-1');
-      await expect(wrong).toContainText('Not quite.');
-      await expect(wrong).toContainText(week1.text.items[0].reason);
-
-      // Reload: the words and the marks come back from the server. Only the
-      // gap text is answered, so the page resumes at the first unfinished
-      // step (Match); one Next returns to the gap text.
+      // Reload: the words and the final marks come back from the server.
+      // Only the gap text is answered, so the page resumes at the first
+      // unfinished step (Match); one Next returns to the gap text.
       await page.reload();
       const reloaded = page.getByRole('region', { name: 'Vocabulary practice' });
       await expect(reloaded.getByText('Step 2 of 7: Match')).toBeVisible();
       await advanceStep(reloaded);
       await expect(reloaded.getByText('Step 3 of 7: Complete the text')).toBeVisible();
-      await expect(reloaded.getByTestId('gap-button-1')).toHaveText('memorable');
+      await expect(reloaded.getByTestId('gap-button-1')).toHaveText('made a big decision');
+      await expect(reloaded.getByTestId('gap-button-1')).toBeDisabled();
       await expect(reloaded.getByTestId('gap-button-2')).toHaveText('challenge');
-      await expect(reloaded.getByTestId('gap-result-1')).toContainText('Not quite.');
+      await expect(reloaded.getByTestId('gap-result-1')).toContainText('Correct!');
       await expect(reloaded.getByTestId('gap-result-2')).toContainText('Correct!');
+      await expect(reloaded.getByTestId('gap-summary')).toHaveText('You got 5 of 5 right.');
+    } finally {
+      await releaseTestUser(admin, user.id);
+    }
+  });
+
+  test('a wrong first check gives one retry; the second check is final', async ({ page }) => {
+    test.setTimeout(240_000);
+    await page.setViewportSize({ width: 375, height: 667 });
+    const admin = createClient(url, key, { auth: { persistSession: false } });
+    const user = await acquireTestUser(admin, 'vocab-gap-text-retry');
+    try {
+      await page.goto('/login');
+      await page.getByLabel(/Email/i).fill(user.email);
+      await page.getByLabel('Password', { exact: true }).fill(user.password);
+      await page.getByRole('button', { name: /Sign in/i }).click();
+      await page.waitForURL(/\/dashboard|\/labs/, { timeout: 60_000 });
+      const vocabulary = await locateGapStep(page);
+
+      // First check: gap 1 is wrong, so it gets feedback and stays editable;
+      // the gaps that are already right are final.
+      const check = vocabulary.getByTestId('gap-check');
+      await pickWord(vocabulary, 1, 'memorable');
+      for (const item of week1.text.items) {
+        if (item.gap !== 1) await pickWord(vocabulary, item.gap, item.key);
+      }
+      await expect(check).toBeEnabled();
+      await check.click();
+      await expect(vocabulary.getByTestId('gap-result-1')).toContainText('Not quite. Try again.');
+      await expect(vocabulary.getByTestId('gap-result-1')).not.toContainText(week1.text.items[0].reason);
+      await expect(vocabulary.getByTestId('gap-button-1')).toBeEnabled();
+      await expect(vocabulary.getByTestId('gap-button-2')).toBeDisabled();
+      await expect(vocabulary.getByTestId('gap-summary')).toHaveCount(0);
+      await expect(vocabulary.getByTestId('gap-result-2')).toContainText('Correct!');
+
+      // Second check: the gap locks. Wrong-then-right counts as correct with help.
+      await pickWord(vocabulary, 1, 'made a big decision');
+      await expect(vocabulary.getByTestId('gap-result-1')).toHaveCount(0);
+      await check.click();
+      await expect(vocabulary.getByTestId('gap-result-1')).toContainText('Correct with help!', { timeout: 30_000 });
+      await expect(vocabulary.getByTestId('gap-summary')).toHaveText('You got 5 of 5 right.');
+      await expect(vocabulary.getByTestId('gap-button-1')).toBeDisabled();
+
+      // The server kept both attempts, in order.
+      const attempts = await admin
+        .from('week_vocabulary_attempts')
+        .select('answer, correct, created_at, id')
+        .eq('user_id', user.id)
+        .eq('week_number', 1)
+        .eq('item_id', 'V1-T1')
+        .order('created_at', { ascending: true })
+        .order('id', { ascending: true });
+      if (attempts.error) throw attempts.error;
+      expect(attempts.data?.length).toBe(2);
+      expect(attempts.data?.[0]?.correct).toBe(false);
+      expect(attempts.data?.[1]?.correct).toBe(true);
+
+      // Reload: the gap shows its final state — correct with help, locked.
+      await page.reload();
+      const reloaded = page.getByRole('region', { name: 'Vocabulary practice' });
+      await expect(reloaded.getByText('Step 2 of 7: Match')).toBeVisible();
+      await advanceStep(reloaded);
+      await expect(reloaded.getByText('Step 3 of 7: Complete the text')).toBeVisible();
+      await expect(reloaded.getByTestId('gap-button-1')).toHaveText('made a big decision');
+      await expect(reloaded.getByTestId('gap-button-1')).toBeDisabled();
+      await expect(reloaded.getByTestId('gap-result-1')).toContainText('Correct with help!');
+      await expect(reloaded.getByTestId('gap-summary')).toHaveText('You got 5 of 5 right.');
     } finally {
       await releaseTestUser(admin, user.id);
     }

@@ -104,7 +104,32 @@ export async function POST(request: Request) {
   let tryNumber = 1;
   let alreadyFinal = false;
   let previousFirstTryWasWrong = false;
-  if (twoTry) {
+  if (!twoTry) {
+    // A choice (or any other single-check) item is final on the first check,
+    // on the server as well as in the UI. A later request replays the first
+    // saved answer instead of inserting another one.
+    let previous: { answer: unknown; correct: boolean }[];
+    try {
+      const { data, error } = await admin.from('week_grammar_attempts')
+        .select('answer,correct')
+        .eq('user_id', user.id)
+        .eq('week_number', week.number)
+        .eq('item_id', item.id)
+        .order('created_at', { ascending: true })
+        .order('id', { ascending: true })
+        .limit(1);
+      if (error) throw error;
+      previous = (data ?? []) as { answer: unknown; correct: boolean }[];
+    } catch (error) {
+      console.error('[grammar] Could not read saved attempts:', error);
+      return NextResponse.json({ error: 'Could not save your answer. Please try again.' }, { status: 503 });
+    }
+    if (previous.length) {
+      alreadyFinal = true;
+      tryNumber = 1;
+      answer = previous[0].answer;
+    }
+  } else {
     let previous: { answer: unknown; correct: boolean }[];
     try {
       const { data, error } = await admin.from('week_grammar_attempts')
@@ -211,7 +236,7 @@ export async function POST(request: Request) {
   const feedbackMessage = participle
     ?? wrongPhrase
     ?? partial
-    ?? (nearlyFeedback ? nearlyFeedback.replace(/^Good English!\s*/i, '') : null);
+    ?? nearlyFeedback;
   const nearly = Boolean(participle || partial || nearlyFeedback || near);
   return NextResponse.json(payload({
     item,
