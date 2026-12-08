@@ -158,6 +158,7 @@ jobs:
       - run: node --test tests/unit/chat-language.test.mjs
       - run: node --test tests/unit/ai-route-auth.test.mjs
       - run: node --test tests/unit/ai-request-logging.test.mjs
+      - run: node --test tests/unit/error-monitoring-schema.test.mjs tests/unit/error-monitoring-route.test.mjs tests/unit/error-monitoring-ui.test.mjs
       - run: node --test tests/unit/usage-messages.test.mjs
       - run: node --test tests/unit/text-utils.test.mjs
       - run: node --test tests/unit/placement-questions.test.mjs
@@ -647,6 +648,9 @@ jobs:
           # staff-only writes, learner-only reads, Review cards, the seen
           # marker, deletion coverage.
           psql "$db" -v ON_ERROR_STOP=1 -f tests/database/teacher-feedback-0101.sql
+          # 0102: operational error aggregates — privacy shape, grants, route-only
+          # write RPC, fixed-label rate limit, and no user identity/content.
+          psql "$db" -v ON_ERROR_STOP=1 -f tests/database/app-error-monitoring-0102.sql
           # 0100 wrote four functions out in full: prove the live definitions
           # equal the pre-0100 ones plus exactly the marked Part 3 blocks.
           TEST_DATABASE_URL="$db" PART3_DELTA_FILE=/tmp/part3-pre-defs.json node tests/database/part3-function-delta.mjs verify
@@ -687,6 +691,9 @@ jobs:
           # functions are replaced in full) and its acceptance test still pass.
           psql "$db" -v ON_ERROR_STOP=1 -q -f supabase-b1-b2/migrations/0101_teacher_feedback.sql
           psql "$db" -v ON_ERROR_STOP=1 -f tests/database/teacher-feedback-0101.sql
+          # 0102's functions and grants are re-entrant; the table stays intact.
+          psql "$db" -v ON_ERROR_STOP=1 -q -f supabase-b1-b2/migrations/0102_error_monitoring.sql
+          psql "$db" -v ON_ERROR_STOP=1 -f tests/database/app-error-monitoring-0102.sql
           TEST_DATABASE_URL="$db" PART3_DELTA_FILE=/tmp/part3-pre-defs.json node tests/database/part3-function-delta.mjs verify
           psql "$db" -v ON_ERROR_STOP=1 -f tests/database/delete-learning-data.sql
 

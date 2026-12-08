@@ -2,7 +2,8 @@ import Link from 'next/link';
 import IssueList from '@/components/b1b2/IssueList';
 import TeacherConsoleClient from '@/components/b1b2/TeacherConsoleClient';
 import TeacherFeedbackComposer from '@/components/b1b2/TeacherFeedbackComposer';
-import { loadTeacherFeedbackQueue, loadTeacherRoster } from '@/lib/b1b2/data';
+import ErrorMonitoringPanel from '@/components/b1b2/ErrorMonitoringPanel';
+import { loadErrorMonitoringSummary, loadTeacherFeedbackQueue, loadTeacherRoster } from '@/lib/b1b2/data';
 
 export const dynamic = 'force-dynamic';
 
@@ -69,11 +70,17 @@ export default async function TeacherPage({ searchParams }: { searchParams: Prom
     );
   }
 
+  // Monitoring data is queried only after the teacher gate above. The read
+  // uses a service-only summary RPC; learners never see the raw table.
+  const monitoring = await loadErrorMonitoringSummary();
+  const today = new Date().toISOString().slice(0, 10);
+  const failedSavesToday = monitoring.rows
+    .filter((row) => row.day_utc === today && row.event_kind === 'save_failure')
+    .reduce((sum, row) => sum + row.event_count, 0);
+
   // The review queue is loaded only for an authorised teacher and only when
   // that tab is showing; the roster read above has already established the role.
-  const queue = authorized && params.tab === 'feedback'
-    ? await loadTeacherFeedbackQueue(learners)
-    : null;
+  const queue = params.tab === 'feedback' ? await loadTeacherFeedbackQueue(learners) : null;
 
   return (
     <main className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6 sm:py-10">
@@ -100,15 +107,20 @@ export default async function TeacherPage({ searchParams }: { searchParams: Prom
       </header>
 
       <nav aria-label="Teacher console" className="flex gap-2">
-        <Link href="/teacher" aria-current={params.tab !== 'issues' && params.tab !== 'feedback' ? 'page' : undefined} className="rounded-lg border bg-white px-4 py-2">Learners</Link>
+        <Link href="/teacher" aria-current={params.tab !== 'issues' && params.tab !== 'feedback' && params.tab !== 'errors' ? 'page' : undefined} className="rounded-lg border bg-white px-4 py-2">Learners</Link>
         <Link href="/teacher?tab=feedback" aria-current={params.tab === 'feedback' ? 'page' : undefined} className="rounded-lg border bg-white px-4 py-2">Feedback</Link>
         <Link href="/teacher?tab=issues" aria-current={params.tab === 'issues' ? 'page' : undefined} className="rounded-lg border bg-white px-4 py-2">Issues</Link>
+        <Link href="/teacher?tab=errors" aria-current={params.tab === 'errors' ? 'page' : undefined} className="rounded-lg border bg-white px-4 py-2" aria-label={failedSavesToday > 0 ? `${failedSavesToday} failed saves today` : 'Operational errors'}>
+          Errors{failedSavesToday > 0 && <span className="ml-2 rounded-full bg-rose-100 px-2 py-0.5 text-xs font-bold text-rose-800">{failedSavesToday}</span>}
+        </Link>
       </nav>
-      {params.tab === 'issues'
-        ? <IssueList type={params.type} status={params.status} />
-        : params.tab === 'feedback' && queue
-          ? <TeacherFeedbackComposer items={queue.items} supported={queue.supported} loadError={queue.loadError} />
-          : <TeacherConsoleClient learners={learners} />}
+      {params.tab === 'errors'
+        ? <ErrorMonitoringPanel rows={monitoring.rows} supported={monitoring.supported} />
+        : params.tab === 'issues'
+          ? <IssueList type={params.type} status={params.status} />
+          : params.tab === 'feedback' && queue
+            ? <TeacherFeedbackComposer items={queue.items} supported={queue.supported} loadError={queue.loadError} />
+            : <TeacherConsoleClient learners={learners} />}
     </main>
   );
 }

@@ -83,5 +83,15 @@
       "tests/unit/e2e-pool-reset-tables.test.mjs"
     ],
     "overlap_notes": "0101 is purely additive for the old app: one new table (teacher_feedback) with RLS on and SELECT-only learner access, one nullable profile column (teacher_feedback_seen_at), two staff/learner RPCs, a superset rebuild of learner_errors_source_type_check, and verify_app_schema() extended with the new objects. Nothing is dropped, renamed or revoked, and no existing row is touched, so an instance still running the previous build sees exactly the schema it expects. The new app tolerates the previous schema: lib/curriculum/teacher-feedback.ts and the console's queue treat a missing teacher_feedback table (42P01/PGRST205) as supported:false and show no comment (the console says comments cannot be saved yet) instead of throwing, a missing teacher_feedback_seen_at column is read through isMissingColumn, and the learner pages render no teacher block at all. During the overlap the one deliberate behavioural gap is that teacher comments are unavailable in both directions until every instance runs the new app; nothing else degrades. delete_my_learning_data() is rewritten from 0100's definition with two marked blocks (owner_id delete plus the same delete inside the per-recording path) and the deletion census now also counts owner_id tables, so an older branch that clears only user_id tables cannot pass the coverage guard while leaving comments behind; tests/database/teacher-feedback-0101.sql proves the learner sees only their own comments, staff see all, anon sees none, and deletion removes one learner's without touching another's. See docs/rollouts/teacher-feedback-0101.md."
+  },
+  "0102_error_monitoring.sql": {
+    "old_app_new_schema": [
+      "tests/unit/error-monitoring-schema.test.mjs"
+    ],
+    "new_app_old_schema": [
+      "tests/unit/error-monitoring-route.test.mjs",
+      "tests/unit/error-monitoring-ui.test.mjs"
+    ],
+    "overlap_notes": "0102 is additive: one forced-RLS daily aggregate table with no user identity, learner content, request metadata, or direct API-role grants; its only write/read/retention paths are SECURITY DEFINER RPCs granted to service_role, and the record RPC enforces one event per fixed label each second plus a 500/day ceiling. The previous app ignores the table and functions, so all old behavior continues. The new app checks for a missing summary RPC and renders monitoring as temporarily unavailable on the old schema; the POST receiver degrades without logging if its function is absent. Daily cleanup uses a separate 90-day RPC called by the existing scheduled retention route, which treats a missing function as expected during overlap. No function is rewritten in full, and delete_my_learning_data() is intentionally unchanged: the aggregate contains no user IDs to erase, so deleting user learning data does not alter service-wide operational counts. The database test checks only the migration's own grants: a missing service_role execute grant or any anon/authenticated access grant fails, with no test-created privileges."
   }
 }
