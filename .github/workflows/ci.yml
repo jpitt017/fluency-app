@@ -709,22 +709,25 @@ jobs:
           # state that can occur: 0100 writes delete_my_learning_data() out in
           # full, so re-applying it would drop 0101's teacher_feedback delete and
           # its own coverage postcondition would then fail — correctly. The real
-          # order is 0100 then 0101, which the full replay above exercises. What
-          # this block is for (a replay-safe additive migration) is proved by
-          # re-applying 0101 itself.
+          # order is 0100 then 0101, which the full replay above exercises.
+          #
+          # 0101 is not re-applied any more either. 0101 replaces
+          # verify_app_schema() with a definition whose allowlist expects the
+          # "public read course audio" storage policy; 0106 dropped that policy
+          # by design, so a re-applied 0101 fails its own coverage postcondition
+          # even though the real order (0101 then 0106) is fine — that order is
+          # what the full replay above exercises. Same reasoning as 0100.
+          # Its acceptance test still runs here, against the post-0106 database.
           psql "$db" -v ON_ERROR_STOP=1 -f tests/database/speaking-part3-turns-0100.sql
-          # 0101 is additive and replay-safe: re-applying it must be a no-op (the
-          # table, the profile column and the indexes are "if not exists"; the
-          # functions are replaced in full) and its acceptance test still pass.
-          psql "$db" -v ON_ERROR_STOP=1 -q -f supabase-b1-b2/migrations/0101_teacher_feedback.sql
           psql "$db" -v ON_ERROR_STOP=1 -f tests/database/teacher-feedback-0101.sql
           # 0102's functions and grants are re-entrant; the table stays intact.
           psql "$db" -v ON_ERROR_STOP=1 -q -f supabase-b1-b2/migrations/0102_error_monitoring.sql
           psql "$db" -v ON_ERROR_STOP=1 -f tests/database/app-error-monitoring-0102.sql
           # 0103 and 0104 are idempotent (ALTER ... SET, revoke/grant, default ACL).
-          # The re-applied 0059 and 0101 rewrite claim/finish_week_sentence_check
-          # and delete_my_learning_data in full, which resets their search_path,
-          # so re-run 0103 after them and prove the pins and the anon denials again.
+          # The re-applied 0059 rewrites claim/finish_week_sentence_check in
+          # full, which resets their search_path, so re-run 0103 after it and
+          # prove the pins and the anon denials again. (0101 is no longer
+          # re-applied; see above.)
           psql "$db" -v ON_ERROR_STOP=1 -q -f supabase-b1-b2/migrations/0103_security_definer_search_path.sql
           psql "$db" -v ON_ERROR_STOP=1 -q -f supabase-b1-b2/migrations/0104_anon_privilege_reduction.sql
           psql "$db" -v ON_ERROR_STOP=1 -f tests/database/search-path-0103.sql
