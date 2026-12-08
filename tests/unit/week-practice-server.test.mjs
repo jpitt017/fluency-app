@@ -473,6 +473,24 @@ test('zero checked fixed questions cannot be finished even if an optional answer
   assert.equal(fixture.tables.error_review_cards.length, 0);
 });
 
+test('restored correct grammar without target-specific copy gets no generic reason', async () => {
+  const fixture = setup({ currentWeek: 1 });
+  const practicePlan = fixture.plan.practicePlan;
+  fixture.plan.practicePlan = (skill, week) => {
+    const result = practicePlan(skill, week);
+    if (skill === 'grammar' && week === 1) {
+      const item = result.items.find((entry) => entry.id === 'W1-C1');
+      delete item.rule;
+      delete item.reason;
+    }
+    return result;
+  };
+  fixture.addAttempt('week_grammar_attempts', 'W1-C1', 'moved', true);
+  const restored = await fixture.progress.loadWeekPracticeProgress(1);
+  assert.equal(restored.grammar.answers['W1-C1'].correct, true);
+  assert.equal(restored.grammar.answers['W1-C1'].reason, null);
+});
+
 test('the latest mark wins across pages and wrong multi-blank arrays restore and reach Review', async () => {
   const fixture = setup({ currentWeek: 4 });
   for (let index = 0; index < 500; index += 1) fixture.addAttempt('week_grammar_attempts', 'W4-G5', ['was', 'made'], true, 'learner', 4);

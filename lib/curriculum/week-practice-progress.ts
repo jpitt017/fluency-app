@@ -309,7 +309,11 @@ function progressFor({
       answer,
       correct,
       // Never send an explanation or the key while a typed retry is pending.
-      reason: mayReveal ? spellingReason ?? (skill === 'grammar' && correct ? learnerGrammarPraise(planItem, answer) : null) ?? reveal?.reason ?? authoredReason : null,
+      reason: mayReveal
+        ? spellingReason ?? (skill === 'grammar' && correct
+          ? learnerGrammarPraise(planItem, answer)
+          : reveal?.reason ?? authoredReason)
+        : null,
       tries,
       retry,
       withHelp,
