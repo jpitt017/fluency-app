@@ -37,7 +37,7 @@ test('phone: counted grammar and gap checks finish after leaving their steps', a
     await expect(finishGrammar).toBeEnabled();
     await goToStep(grammar, 2);
     await expect(grammar.getByRole('radio', { name: 'moved', exact: true })).toBeChecked();
-    await expect(grammar.getByRole('status').filter({ hasText: 'Correct!' })).toBeVisible();
+    await expect(grammar.getByRole('status').filter({ hasText: '✓ Correct' })).toBeVisible();
 
     await openWeekTask(page, 'vocabulary-practice');
     const vocabulary = page.getByRole('region', { name: 'Vocabulary practice', exact: true });

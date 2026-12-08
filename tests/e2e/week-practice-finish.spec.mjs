@@ -141,7 +141,7 @@ test('signed out, the last grammar step offers Finish rather than a dead Next', 
   await expect(finish).toBeVisible();
   // Nothing can be saved signed out, so the button says so by staying disabled.
   await expect(finish).toBeDisabled();
-  await expect(grammar.getByText(/Sign in to check and save/)).toBeVisible();
+  await expect(grammar.getByText(/Sign in to check and save/).first()).toBeVisible();
 });
 
 test('signed out, reading card meanings stay gated while vocabulary remains available', async ({ page }) => {
@@ -238,7 +238,7 @@ test.describe('with a signed-in learner', () => {
 
       // Step 1: a saved choice is the one that is checked.
       await expect(reloaded.getByRole('radio', { name: 'No', exact: true }).first()).toBeChecked();
-      await expect(reloaded.getByText(/Correct! /).first()).toBeVisible();
+      await expect(reloaded.getByText(/✓ Correct/).first()).toBeVisible();
 
       // Step 2: another saved choice, and a typed completion in its box.
       await advanceStep(reloaded);
@@ -257,7 +257,7 @@ test.describe('with a signed-in learner', () => {
       await advanceStep(reloaded);
       await expect(reloaded.getByText('Step 3 of 6: Fix it')).toBeVisible();
       await expect(reloaded.getByRole('textbox', { name: 'Your answer', exact: true })).toHaveValue('I moved to Leeds in 2023.');
-      await expect(reloaded.getByRole('status').filter({ hasText: 'Correct!' })).toBeVisible();
+      await expect(reloaded.getByRole('status').filter({ hasText: '✓ Correct' })).toBeVisible();
 
       // One completion row, not one per visit.
       const rows = await admin
@@ -473,13 +473,13 @@ test.describe('with a signed-in learner', () => {
       const more = grammar.locator('div.rounded-xl.bg-stone-50').filter({ hasText: 'I ___ dinner when my phone rang.' });
       await more.getByRole('radio', { name: 'was cooking', exact: true }).check();
       await postFromUi(page, more.getByRole('button', { name: 'Check', exact: true }), '/api/week/grammar/mark');
-      await expect(more.getByRole('status').filter({ hasText: 'Correct!' })).toBeVisible();
+      await expect(more.getByRole('status').filter({ hasText: '✓ Correct' })).toBeVisible();
       await expect(grammar.getByText('Your latest answers may not match this score. Press Finish again to update it.')).toBeVisible();
       await expect(grammar.getByRole('status').filter({ hasText: 'You answered' })).toContainText('You answered 8 of 22. 7 were right.');
       await goToStep(grammar, 3);
       await grammar.getByRole('button', { name: 'Previous step', exact: true }).click();
       await expect(more.getByRole('radio', { name: 'was cooking', exact: true })).toBeChecked();
-      await expect(more.getByRole('status').filter({ hasText: 'Correct!' })).toBeVisible();
+      await expect(more.getByRole('status').filter({ hasText: '✓ Correct' })).toBeVisible();
 
       await openWeekTask(page, 'vocabulary-practice');
       const vocabulary = page.getByRole('region', { name: 'Vocabulary practice', exact: true });

@@ -117,7 +117,7 @@ for (const width of [375, 1280]) {
 
       await grammar.getByRole('radio', { name: 'moved', exact: true }).check();
       await submit(page, grammar.getByRole('button', { name: 'Check', exact: true }), '/api/week/grammar/mark');
-      await expect(grammar.getByRole('status').filter({ hasText: 'Correct!' })).toContainText('"Three years ago" is a finished time.');
+      await expect(grammar.getByRole('status').filter({ hasText: '✓ Correct' })).toContainText('You used the past simple: moved');
       await expect(grammar.getByRole('status').filter({ hasText: 'Saved ✓' })).toBeVisible();
       await page.reload();
       await position(grammar, 'Practise', 1, 11);
@@ -135,19 +135,19 @@ for (const width of [375, 1280]) {
       await expect(grammar.getByRole('status').filter({ hasText: 'Not quite.' })).toContainText('"Since then" means up to now.');
       await grammar.getByRole('radio', { name: 'have made', exact: true }).check();
       await submit(page, grammar.getByRole('button', { name: 'Check', exact: true }), '/api/week/grammar/mark');
-      await expect(grammar.getByRole('status').filter({ hasText: 'Correct!' })).toBeVisible();
+      await expect(grammar.getByRole('status').filter({ hasText: '✓ Correct' })).toBeVisible();
       await expect(grammar.getByRole('status').filter({ hasText: 'Saved ✓' })).toBeVisible();
 
       await goToStep(grammar, 3);
       await position(grammar, 'Fix it', 1, 6);
       await grammar.getByRole('textbox', { name: 'Your answer' }).fill('I moved to Leeds in 2023.');
       await submit(page, grammar.getByRole('button', { name: 'Check', exact: true }), '/api/week/grammar/mark');
-      await expect(grammar.getByRole('status').filter({ hasText: 'Correct!' })).toContainText('"In 2023" is a finished time, so use the past simple.');
+      await expect(grammar.getByRole('status').filter({ hasText: '✓ Correct' })).toContainText('You used the past simple: I moved to Leeds in 2023.');
       await expect(grammar.getByRole('status').filter({ hasText: 'Saved ✓' })).toBeVisible();
       await page.reload();
       await position(grammar, 'Fix it', 1, 6);
       await expect(grammar.getByRole('textbox', { name: 'Your answer' })).toHaveValue('I moved to Leeds in 2023.');
-      await expect(grammar.getByRole('status').filter({ hasText: 'Correct!' })).toContainText('"In 2023" is a finished time, so use the past simple.');
+      await expect(grammar.getByRole('status').filter({ hasText: '✓ Correct' })).toContainText('You used the past simple: I moved to Leeds in 2023.');
 
       await tab(grammar, 4, 6).click();
       await page.reload();
