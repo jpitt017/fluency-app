@@ -577,10 +577,10 @@
               "accepted": [
                 "I knew her for years before we worked together."
               ],
-              "reason": "Know is a state verb, so we don't say 'was knowing'. Use had + past participle for something that started before another past action. 'I knew her for years' is also accepted, with almost the same meaning.",
+              "reason": "Know is a state verb, so we don't say 'was knowing'. Use had + past participle for something that started before another past action.",
               "rule": "past-perfect",
               "acceptedWhy": {
-                "I knew her for years before we worked together.": "You can also say I knew her for years."
+                "I knew her for years before we worked together.": "Also practise: had known."
               },
               "formBox": {
                 "verb": "know",
@@ -679,6 +679,9 @@
               ],
               "reason": "Live is a state, so would is not possible.",
               "rule": "used-to-would",
+              "acceptedWhy": {
+                "lived": "Also practise: used to live."
+              },
               "whyNot": {
                 "would live": "\"Would\" is only for repeated actions, not states like live, have or love."
               }
@@ -699,6 +702,10 @@
               ],
               "reason": "Would take describes a repeated action in the past.",
               "rule": "used-to-would",
+              "acceptedWhy": {
+                "used to take": "Also practise: would take.",
+                "took": "Also practise: would take."
+              },
               "whyNot": {
                 "has taken": "\"Has taken\" connects to now. This is a finished habit from the past."
               }
@@ -820,6 +827,9 @@
               "accepted": [],
               "reason": "We use the past perfect with never for something that had not happened before another past event, like moving to Canada.",
               "rule": "past-perfect",
+              "acceptedWhy": {
+                "never saw": "Also practise: had never seen."
+              },
               "formBox": {
                 "verb": "see",
                 "tense": "past",
@@ -1534,6 +1544,9 @@
               ],
               "reason": "The lunch is booked, so it's a fixed arrangement. We use the present continuous for arrangements.",
               "rule": "present-continuous-arrangement",
+              "acceptedWhy": {
+                "'m going to have": "Also practise: 'm having."
+              },
               "whyNot": {
                 "have": "\"I have lunch\" is a habit. For a fixed plan tomorrow, use the present continuous."
               }
@@ -1553,6 +1566,9 @@
               ],
               "reason": "Flight times are timetables. We use the present simple for timetables, even in the future.",
               "rule": "present-simple-timetable",
+              "acceptedWhy": {
+                "is leaving": "Also practise: leaves."
+              },
               "whyNot": {
                 "is leave": "\"Is leave\" isn't correct. Timetables use the present simple: leaves."
               }
@@ -1620,7 +1636,11 @@
                 "are going to move"
               ],
               "reason": "The contract is signed, so it's a fixed arrangement: use the present continuous.",
-              "rule": "present-continuous-arrangement"
+              "rule": "present-continuous-arrangement",
+              "acceptedWhy": {
+                "are moving": "Also practise: 're moving.",
+                "are going to move": "Also practise: 're moving."
+              }
             },
             {
               "id": "W2-G2",
@@ -1634,7 +1654,11 @@
                 "are going to enjoy"
               ],
               "reason": "\"I'm sure\" shows an opinion about the future, so we use will (not going to or the present).",
-              "rule": "will-offer-opinion"
+              "rule": "will-offer-opinion",
+              "acceptedWhy": {
+                "will enjoy": "Also practise: 'll enjoy.",
+                "are going to enjoy": "Also practise: 'll enjoy."
+              }
             },
             {
               "id": "W2-G3",
@@ -1659,7 +1683,11 @@
                 "am not going to come"
               ],
               "reason": "The dentist appointment is arranged, so use the present continuous negative: I'm not coming.",
-              "rule": "present-continuous-arrangement"
+              "rule": "present-continuous-arrangement",
+              "acceptedWhy": {
+                "am not coming": "Also practise: 'm not coming.",
+                "am not going to come": "Also practise: 'm not coming."
+              }
             },
             {
               "id": "W2-G5",
@@ -1888,7 +1916,11 @@
                 "'m going to see"
               ],
               "reason": "\"It's booked\" shows a fixed arrangement, so use the present continuous: I'm seeing the doctor.",
-              "rule": "present-continuous-arrangement"
+              "rule": "present-continuous-arrangement",
+              "acceptedWhy": {
+                "am seeing": "Also practise: 'm seeing.",
+                "'m going to see": "Also practise: 'm seeing."
+              }
             },
             {
               "id": "W2-E2",
@@ -1902,7 +1934,11 @@
                 "'s going to be"
               ],
               "reason": "\"I think\" shows an opinion about the future, so we use will.",
-              "rule": "will-offer-opinion"
+              "rule": "will-offer-opinion",
+              "acceptedWhy": {
+                "will be": "Also practise: 'll be.",
+                "'s going to be": "Also practise: 'll be."
+              }
             },
             {
               "id": "W2-E3",
@@ -1920,10 +1956,10 @@
                 "verb": "land",
                 "tense": "present",
                 "continuous": false,
-                "pattern": "have/has + past participle",
-                "forms": "land → landed → landed",
-                "example": "I have landed / I've landed",
-                "line": "have/has + past participle · land → landed → landed · I have landed / I've landed",
+                "pattern": "present simple after a time word",
+                "forms": "land / lands",
+                "example": "after you land / after he lands",
+                "line": "present simple after a time word · after you land / after he lands · 've landed is also accepted",
                 "sayIt": null,
                 "like": null
               }

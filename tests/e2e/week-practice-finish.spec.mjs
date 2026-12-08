@@ -34,11 +34,12 @@ const GRAMMAR_ANSWERS = [
   { id: 'W1-M1', answer: 'No' },
   { id: 'W1-M2', answer: 'waiting' },
   { id: 'W1-M3', answer: 'Yes' },
-  // Practise: six choices. One is deliberately wrong, so the summary has a
-  // mistake to report and a Review card to add.
+  // Practise: six choices. One is deliberately wrong (W1-C2), so the summary
+  // has a mistake to report and a Review card to add. W1-C3 uses the target
+  // "had left" — "left" is Nearly now and would add a second mistake.
   { id: 'W1-C1', answer: 'moved' },
   { id: 'W1-C2', answer: 'made' },
-  { id: 'W1-C3', answer: 'left' },
+  { id: 'W1-C3', answer: 'had left' },
   { id: 'W1-C4', answer: 'was cooking' },
   { id: 'W1-C5', answer: 'Have ... lived' },
   { id: 'W1-C6', answer: 'left' },
@@ -401,7 +402,7 @@ test.describe('with a signed-in learner', () => {
       const grammarAnswers = [
         ['W1-M1', 'No', true], ['W1-M2', 'waiting', true], ['W1-M3', 'Yes', true],
         ['W1-C1', 'have moved', false], ['W1-C2', 'have made', true], ['W1-C3', 'had left', true],
-        ['W1-C5', 'Did ... live', true],
+        ['W1-C5', 'Did ... live', false],
       ];
       for (const [id, answer, correct] of grammarAnswers) {
         const response = await page.request.post('/api/week/grammar/mark', { data: { week: 1, id, answer } });
@@ -430,7 +431,7 @@ test.describe('with a signed-in learner', () => {
       const finishGrammar = grammar.getByRole('button', { name: 'Finish grammar' });
       await expect(finishGrammar).toBeEnabled();
       await finishFromUi(page, finishGrammar, true);
-      const grammarSummary = "You answered 7 of 22. 6 were right. Great work! You know this grammar well. You can come back and finish the other questions. Your 1 mistake is now in Review. You'll see it again in a few days.";
+      const grammarSummary = "You answered 7 of 22. 5 were right. Good effort! You can come back and finish the other questions. Your 2 mistakes are now in Review. You'll see them again in a few days.";
       await expect(grammar.getByRole('status').filter({ hasText: 'You answered' })).toHaveText(grammarSummary);
       await expect(grammar.getByRole('heading', { name: 'Step 5 of 6: Remember' })).toBeFocused();
       // The scroll target is the task panel, not the component inside it.
@@ -444,7 +445,11 @@ test.describe('with a signed-in learner', () => {
       expect((await page.evaluate(() => window.practiceScrolls)).filter((call) => call.id === 'grammar-practice').at(-1)?.behavior).toBe('instant');
       const cards = await admin.from('error_review_cards').select('category, corrected_sentence').eq('user_id', user.id);
       if (cards.error) throw cards.error;
-      expect(cards.data).toEqual([{ category: 'tense', corrected_sentence: 'I moved to Bristol three years ago.' }]);
+      expect(cards.data.length).toBe(2);
+      expect(cards.data).toEqual(expect.arrayContaining([
+        { category: 'tense', corrected_sentence: 'I moved to Bristol three years ago.' },
+        { category: 'tense', corrected_sentence: 'Have you ever lived in another country?' },
+      ]));
 
       // The same Finish action scrolls smoothly when motion is not reduced.
       await page.emulateMedia({ reducedMotion: 'no-preference' });
@@ -475,7 +480,7 @@ test.describe('with a signed-in learner', () => {
       await postFromUi(page, more.getByRole('button', { name: 'Check', exact: true }), '/api/week/grammar/mark');
       await expect(more.getByRole('status').filter({ hasText: '✓ Correct' })).toBeVisible();
       await expect(grammar.getByText('Your latest answers may not match this score. Press Finish again to update it.')).toBeVisible();
-      await expect(grammar.getByRole('status').filter({ hasText: 'You answered' })).toContainText('You answered 8 of 22. 7 were right.');
+      await expect(grammar.getByRole('status').filter({ hasText: 'You answered' })).toContainText('You answered 8 of 22. 6 were right.');
       await goToStep(grammar, 3);
       await grammar.getByRole('button', { name: 'Previous step', exact: true }).click();
       await expect(more.getByRole('radio', { name: 'was cooking', exact: true })).toBeChecked();
@@ -504,11 +509,11 @@ test.describe('with a signed-in learner', () => {
       expect(cardsAfter.data).toEqual(expect.arrayContaining([
         { category: 'collocation', corrected_sentence: 'I took a risk and applied for a job abroad.' },
       ]));
-      expect(cardsAfter.data.length).toBe(2);
+      expect(cardsAfter.data.length).toBe(3);
       const completion = await admin.from('week_skill_completions').select('skill,answered,correct,total,review_count').eq('user_id', user.id);
       if (completion.error) throw completion.error;
       expect(completion.data).toEqual(expect.arrayContaining([
-        { skill: 'grammar', answered: 7, correct: 6, total: 22, review_count: 1 },
+        { skill: 'grammar', answered: 7, correct: 5, total: 22, review_count: 2 },
         { skill: 'vocabulary', answered: 3, correct: 2, total: 16, review_count: 1 },
       ]));
 
@@ -516,7 +521,7 @@ test.describe('with a signed-in learner', () => {
       await expect(vocabulary.getByRole('status').filter({ hasText: 'You answered' })).toHaveText(vocabularySummary);
       await openWeekTask(page, 'grammar-practice');
       await expect(grammar.getByRole('status').filter({ hasText: 'You answered' })).toHaveText(
-        'You answered 8 of 22. 7 were right. Great work! You know this grammar well. You can come back and finish the other questions.',
+        'You answered 8 of 22. 6 were right. Good effort! Press Finish again to add your mistakes to Review. You can come back and finish the other questions.',
       );
       await expect(grammar.getByText('Your latest answers may not match this score. Press Finish again to update it.')).toBeVisible();
       await openWeekTask(page, 'vocabulary-practice');
