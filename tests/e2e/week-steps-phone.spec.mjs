@@ -26,6 +26,10 @@ import { SPEAKING_STEP_LABELS, WRITING_STEP_LABELS } from '../../lib/curriculum/
  */
 
 const expect = baseExpect.configure({ timeout: 20_000 });
+// These phone flows stub only their paid API calls with page.route(). The app
+// registers an offline service worker on every page; block it here so WebKit
+// does not route those API calls around Playwright's request interception.
+test.use({ serviceWorkers: 'block' });
 
 const canUseFixture = Boolean(
   process.env.E2E_SUPABASE_URL
