@@ -948,7 +948,7 @@ test('the route rejects extra sentences when an item is authored for exactly one
   const fixture = setup({ currentWeek: 3, result: feedback(true, answer) });
   const response = await fixture.post('V3-S1', answer, 1, 3);
   assert.equal(response.status, 400);
-  assert.equal(response.body.error, 'Write 1 sentence for this task, then press Check.');
+  assert.equal(response.body.error, 'Write 1 sentence. You wrote 2.');
   assert.equal(fixture.calls.rpc.length, 0);
   assert.deepEqual(fixture.counts(), { guardCalls: 0, modelCalls: 0 });
 });
@@ -968,7 +968,7 @@ test('V1-S2 flags present-simple regret, shows its pattern reminder, and honours
   const tooMany = setup({ currentWeek: 1 });
   const rejected = await tooMany.post('V1-S2', 'One. Two. Three.', 1, 1);
   assert.equal(rejected.status, 400);
-  assert.equal(rejected.body.error, 'Write 1–2 sentences for this task, then press Check.');
+  assert.equal(rejected.body.error, 'Write 1–2 sentences. You wrote 3.');
   assert.doesNotMatch(rejected.body.error, /one sentence/i);
   assert.equal(tooMany.calls.rpc.length, 0);
 });
@@ -1015,15 +1015,16 @@ test('each learner-correctable rejection carries the reason the box shows', asyn
 
   // The task's own sentence count, in the task's own words.
   for (const [id, week, answer, expected] of [
-    ['W1-U1', 1, 'One sentence only.', 'Write 2 sentences for this task, then press Check.'],
-    ['W2-U1', 2, 'One. Two. Three.', 'Write 2 sentences for this task, then press Check.'],
-    ['W3-U1', 3, 'Two sentences only. That is all.', 'Write 3 sentences for this task, then press Check.'],
-    ['W4-U1', 4, 'One. Two. Three.', 'Write 2 sentences for this task, then press Check.'],
+    ['W1-U1', 1, 'One sentence only.', 'Write 2 sentences. You wrote 1.'],
+    ['W2-U1', 2, 'One. Two. Three.', 'Write 2 sentences. You wrote 3.'],
+    ['W3-U1', 3, 'Two sentences only. That is all.', 'Write 3 sentences. You wrote 2.'],
+    ['W4-U1', 4, 'One. Two. Three.', 'Write 2 sentences. You wrote 3.'],
   ]) {
     const response = await fixture.post(id, answer, 1, week);
     assert.equal(response.status, 400, id);
     assert.equal(response.body.error, expected, id);
-    assert.doesNotMatch(response.body.error, /save/i, `${id} must not read as a failed save`);
+    assert.match(response.body.error, /\bsentences?\b/, `${id} names the count the task asks for`);
+    assert.doesNotMatch(response.body.error, /save|press Check|try again/i, `${id} must not read as a failed save`);
   }
 
   // An unfinished starter, an empty box and an over-long answer all explain
@@ -1056,4 +1057,36 @@ test('each learner-correctable rejection carries the reason the box shows', asyn
   const failed = await broken.post('W1-U1', 'I used to walk. Now I cycle.', 1, 1);
   assert.equal(failed.status, 503);
   assert.equal(failed.body.error, learnerMessages.LEARNER_MESSAGES.saveFailed);
+});
+
+test('a wrong sentence count costs no check, and the next valid answer is still the first one', async () => {
+  const fixture = setup({ currentWeek: 3, model: async (_kind, _context, answer) => feedback(true, answer) });
+  const item = 'W3-U1';
+  for (const wrong of ['Two sentences only. That is all.', 'Four. Sentences. Are. Here.']) {
+    const rejected = await fixture.post(item, wrong, 1, 3);
+    assert.equal(rejected.status, 400, wrong);
+    assert.match(rejected.body.error, /^Write 3 sentences\. You wrote \d\.$/);
+  }
+  // Neither rejection reached the claim RPC or the model, so both checks remain.
+  assert.equal(fixture.calls.rpc.length, 0);
+  assert.deepEqual(fixture.counts(), { guardCalls: 0, modelCalls: 0 });
+
+  const accepted = await fixture.post(
+    item,
+    "You have to clean the bathroom every Saturday. You mustn't smoke in the flat. You don't have to buy your own food.",
+    1,
+    3,
+  );
+  assert.equal(accepted.status, 200);
+  assert.equal(accepted.body.version, 1, 'the accepted answer is still the first check');
+  assert.equal(accepted.body.second, null, 'a second check is still available');
+  assert.equal(fixture.tables.week_grammar_attempts.length, 1);
+});
+
+test('the count message names the count for a range as well as an exact number', () => {
+  assert.equal(copyChecks.sentenceCountMessage({ min: 2, max: 2 }, 1), 'Write 2 sentences. You wrote 1.');
+  assert.equal(copyChecks.sentenceCountMessage({ min: 1, max: 1 }, 3), 'Write 1 sentence. You wrote 3.');
+  assert.equal(copyChecks.sentenceCountMessage({ min: 2, max: 3 }, 1), 'Write 2–3 sentences. You wrote 1.');
+  assert.equal(copyChecks.sentenceCountMessage({ min: 2, max: 2 }, 0), 'Write 2 sentences.');
+  assert.equal(copyChecks.sentenceCountMessage(null, 2), 'Follow the sentence number shown in the task.');
 });

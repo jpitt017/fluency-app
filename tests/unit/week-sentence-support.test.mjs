@@ -365,9 +365,9 @@ test('a rejected check shows the route’s own explanation, not a failed save', 
   let html = await box.check({
     ok: false,
     status: 400,
-    json: async () => ({ error: 'Write 2 sentences for this task, then press Check.' }),
+    json: async () => ({ error: 'Write 2 sentences. You wrote 1.' }),
   });
-  assert.match(html, /Write 2 sentences for this task, then press Check\./);
+  assert.match(html, /Write 2 sentences\. You wrote 1\./);
   assert.doesNotMatch(html, /couldn/, 'a rejection with a reason is not a failed save');
 
   // 2. A copied example is a suggestion, not an error at all.
@@ -420,4 +420,41 @@ test('a saved check still replaces the editor with the checked version', async (
   assert.match(html, /Your first version/);
   assert.match(html, /Your sentence is correct\./);
   assert.doesNotMatch(html, /role="alert"/);
+});
+
+/**
+ * Check 2 of the hotfix review: the number a learner reads must be the rule the
+ * checker applies. The prompt is the only place the count is stated, so a task
+ * that says "2 sentences" while the data asks for three would refuse a learner
+ * who did exactly what they were told.
+ */
+test('every Use it prompt states the sentence count the checker enforces', () => {
+  const stated = (prompt) => {
+    const match = /(\d+)(?:\s*[–-]\s*(\d+))?\s+(?:sentences?|questions?)/i.exec(prompt ?? '');
+    return match ? `${match[1]}-${match[2] ?? match[1]}` : null;
+  };
+  // The authored prompt the learner sees, from the same bundle the page renders.
+  const prompts = new Map();
+  for (const week of details.weeks) {
+    for (const item of week.grammar.practice.items) {
+      if (item.step === 'Use it') prompts.set(item.id, item.prompt);
+    }
+  }
+  const cases = [
+    ...grammar.weeks.flatMap((week) => week.items.map((item) => ({ ...item, kind: 'grammar' }))),
+    ...vocabulary.items.map((item) => ({ ...item, kind: 'vocabulary' })),
+  ];
+  assert.equal(cases.length, 16, 'Weeks 1–4 have eight grammar and eight vocabulary sentence tasks');
+  for (const item of cases) {
+    const prompt = item.prompt ?? prompts.get(item.id);
+    assert.ok(prompt, `${item.id} has a prompt`);
+    const rule = `${item.sentenceCount.min}-${item.sentenceCount.max}`;
+    assert.equal(stated(prompt), rule, `${item.id} prompt "${prompt}" must state ${rule}`);
+    // The example a learner may copy is itself a valid answer for the task.
+    for (const example of item.examples) {
+      const count = grammarSentenceCount(example);
+      assert.ok(count >= item.sentenceCount.min && count <= item.sentenceCount.max,
+        `${item.id} example has ${count} sentences, outside the ${rule} rule`);
+    }
+  }
 });
