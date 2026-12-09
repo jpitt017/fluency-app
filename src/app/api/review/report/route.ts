@@ -1,3 +1,4 @@
+import { LEARNER_MESSAGES } from '@/lib/curriculum/learner-messages.mjs';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { createServerSupabase } from '@/utils/supabase/server';
@@ -136,7 +137,7 @@ export async function POST(request: NextRequest) {
 
   if (insertErr) {
     console.error('[review/report] failed to insert report:', insertErr.message);
-    return NextResponse.json({ error: 'Card hidden, but could not save report.' }, { status: 503 });
+    return NextResponse.json({ error: LEARNER_MESSAGES.saveFailed }, { status: 503 });
   }
 
   return NextResponse.json({ ok: true, hidden: true, cardId }, { status: 201 });

@@ -1,3 +1,4 @@
+import * as learnerMessages from '../../lib/curriculum/learner-messages.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -95,6 +96,7 @@ function setup({ signedIn = true, progressError = false, currentWeek = 1, adminA
   runInNewContext(compiled, {
     exports,
     require(name) {
+      if (name === '@/lib/curriculum/learner-messages.mjs' || name === './learner-messages.mjs') return learnerMessages;
       if (!(name in modules)) throw new Error(`Unexpected dependency: ${name}`);
       return modules[name];
     },
@@ -233,7 +235,7 @@ test('an unfinished last word gets Nearly and a second try without revealing foo
   assert.equal(first.body.retry, true);
   assert.equal(first.body.nearly, true);
   assert.equal(first.body.verdict, 'nearly');
-  assert.equal(first.body.feedback, 'Nearly — finish the last word. Try again.');
+  assert.equal(first.body.feedback, 'Nearly. Finish the last word. Try again.');
   assert.equal(first.body.correctAnswer, null);
   assert.equal(first.body.reason, null);
   assert.equal(first.body.example, null);

@@ -1,3 +1,4 @@
+import * as learnerMessages from '../../lib/curriculum/learner-messages.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -75,6 +76,7 @@ function setup({ cards = [], items = null, failRpc = false } = {}) {
         isMissingColumn: () => false,
         isMissingFunction: () => false,
       };
+      if (name === '@/lib/curriculum/learner-messages.mjs' || name === './learner-messages.mjs') return learnerMessages;
       throw new Error(`Unexpected dependency: ${name}`);
     },
     console: { error() {} },

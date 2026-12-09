@@ -1,3 +1,4 @@
+import * as learnerMessages from '../../lib/curriculum/learner-messages.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -22,7 +23,7 @@ function load(path, modules) {
   const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true } }).outputText;
   const exports = {};
   runInNewContext(compiled, {
-    exports, require: (name) => { if (!(name in modules)) throw new Error(`Unexpected dependency ${name}`); return modules[name]; },
+    exports, require: (name) => { if (name === '@/lib/curriculum/learner-messages.mjs') return learnerMessages; if (!(name in modules)) throw new Error(`Unexpected dependency ${name}`); return modules[name]; },
     process: { env: { GROQ_API_KEY: 'fake-key' } }, crypto: { randomUUID }, File, Blob, Date,
     console: { error() {} },
   });

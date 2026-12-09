@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { ACTION_BUTTON_CLASS } from '@/lib/curriculum/week-tasks.mjs';
+import { LEARNER_MESSAGES } from '@/lib/curriculum/learner-messages.mjs';
 import SpeakingModelPlayer from './SpeakingModelPlayer';
 import SpeakingFeedbackDetails, { RecordButton } from './SpeakingFeedbackDetails';
 import SpeakingPlanCard from './SpeakingPlanCard';
@@ -117,7 +118,7 @@ function AnotherExampleBlock({
           {promptMessage}
         </p>
       )}
-      <SpeakingModelPlayer text={model.text.replace(/^>\s*/, '')} audioUrl={model.audioUrl} />
+      <SpeakingModelPlayer audioUrl={model.audioUrl} />
       <button
         type="button"
         onClick={() => setScriptShown((shown) => !shown)}
@@ -246,7 +247,7 @@ export default function WeekSpeakingSupport(props: Props) {
       const response = await fetch('/api/week/speaking/capture', { method: 'POST', headers: { [DELETION_EPOCH_HEADER]: generation }, body: form });
       const data = (await response.json()) as { takeId?: string; error?: string };
       if (!response.ok || !data.takeId) {
-        throw new Error(data.error || 'We could not save your recording.');
+        throw new Error(LEARNER_MESSAGES.saveFailed);
       }
       if (kind !== 'first') {
         const checked = await check(data.takeId, generation);
@@ -256,7 +257,7 @@ export default function WeekSpeakingSupport(props: Props) {
       }
       return null;
     } catch (cause) {
-      const message = cause instanceof Error ? cause.message : 'We could not save your recording.';
+      const message = cause instanceof Error ? cause.message : LEARNER_MESSAGES.saveFailed;
       if (kind === 'structure') throw new Error(message);
       setError(message);
       return null;
@@ -434,7 +435,7 @@ export default function WeekSpeakingSupport(props: Props) {
                   Your kept first recording counts for Week {week}.
                 </p>
               ) : props.weekRecorded === false ? (
-                <p className="font-semibold text-amber-800">Your first recording is saved, but it has not been counted for this week. Please contact your teacher.</p>
+                <p className="font-semibold text-amber-800">Your first recording is saved but not counted this week. Please contact your teacher.</p>
               ) : (
                 <p className="text-sm">
                   We could not check whether this recording counts. Please refresh the page.
@@ -525,7 +526,7 @@ export default function WeekSpeakingSupport(props: Props) {
               <p>
                 {chosen.length
                   ? chosen.join(' · ')
-                  : 'Choose up to two structures from your improved answer to keep them here while you record.'}
+                  : 'Choose up to two phrases to keep on screen while you record.'}
               </p>
             </div>
             {needsCheck && lastTry?.id ? (

@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { randomUUID } from 'node:crypto';
 import ts from 'typescript';
+import * as learnerMessages from '../../lib/curriculum/learner-messages.mjs';
 import * as deletionGeneration from '../../lib/b1b2/deletion-generation.mjs';
 import { freshRecordingKeyId } from '../../lib/b1b2/recording-key.mjs';
 import * as part3 from '../../lib/b1b2/speaking-part3.mjs';
@@ -21,7 +22,7 @@ function load(path, modules) {
   const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true } }).outputText;
   const exports = {};
   runInNewContext(compiled, {
-    exports, require: (name) => { if (!(name in modules)) throw new Error(`Unexpected dependency ${name}`); return modules[name]; },
+    exports, require: (name) => { if (name === '@/lib/curriculum/learner-messages.mjs') return learnerMessages; if (!(name in modules)) throw new Error(`Unexpected dependency ${name}`); return modules[name]; },
     process: { env: { GROQ_API_KEY: 'fake-key' } }, crypto: { randomUUID }, File, Blob, Date, Headers, console: { error() {} },
   });
   return exports.POST;

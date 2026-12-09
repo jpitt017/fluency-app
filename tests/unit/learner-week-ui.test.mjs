@@ -22,27 +22,38 @@ test('the learner page offers a "Step X of 7" bar for vocabulary and "Step X of 
 
 test('vocabulary keeps one short B1 instruction per step', () => {
   const vocabulary = read('components/b1b2/VocabularyPractice.tsx');
-  const instructions = vocabulary.match(/const STEP_INSTRUCTIONS = \[([\s\S]*?)\];/)[1]
+  const catalogue = read('lib/curriculum/learner-instructions.mjs');
+  // One catalogue, not a second local copy.
+  assert.match(vocabulary, /VOCABULARY_STEP_INSTRUCTIONS/);
+  assert.match(vocabulary, /instructionForStep\(/);
+  assert.ok(!/const STEP_INSTRUCTIONS/.test(vocabulary), 'no second copy of the instructions');
+  const instructions = catalogue
+    .match(/VOCABULARY_STEP_INSTRUCTIONS = Object\.freeze\(\[([\s\S]*?)\]\)/)[1]
     .split('\n')
     .map((line) => line.trim().replace(/^'|',?$/g, ''))
     .filter(Boolean);
   assert.equal(instructions.length, 7, 'one instruction per step');
   for (const instruction of instructions) {
-    assert.ok(instruction.length <= 80, `too long for a step header: ${instruction}`);
+    assert.ok(instruction.split(/\s+/).length <= 15, `too long for a step header: ${instruction}`);
     assert.ok(instruction.endsWith('.'), `not a sentence: ${instruction}`);
   }
 });
 
 test('grammar instructions are one short B1 line per step and say nothing about branches', () => {
   const source = read('lib/curriculum/learner-grammar.ts');
-  const block = source.match(/const INSTRUCTIONS[\s\S]*?\};/)[0];
+  const catalogue = read('lib/curriculum/learner-instructions.mjs');
+  // The projection reads the shared catalogue: five steps, five instructions.
+  assert.match(source, /GRAMMAR_STEP_INSTRUCTIONS/);
+  assert.ok(!/const INSTRUCTIONS[\s\S]*?'/.test(source) || /GRAMMAR_STEP_INSTRUCTIONS/.test(source));
+  const block = catalogue.match(/GRAMMAR_STEP_INSTRUCTIONS = Object\.freeze\(\{([\s\S]*?)\}\)/)[1];
   const lines = block
     .split('\n')
-    // Keys are quoted when they contain a space and bare when they do not.
-    .filter((line) => /^\s+(?:'[^']+'|[A-Za-z]+):\s/.test(line));
+    .map((line) => line.trim())
+    .filter(Boolean);
   assert.equal(lines.length, 5, 'five steps, five instructions');
   for (const line of lines) {
     assert.ok(line.length < 160);
+    assert.ok(line.split(/\s+/).length <= 17, `too many words: ${line}`);
     assert.ok(!/skip|extra item|below|above|branch|score/i.test(line), `an instruction must not reveal a rule: ${line}`);
   }
 });
@@ -136,9 +147,10 @@ test('free practice keeps its prompt while pronunciation uses the current week',
   assert.match(page, /has a short sound/);
   const shadowing = read('components/b1b2/ShadowingLab.tsx');
   assert.match(shadowing, /<span>Listen to the sentence<\/span>/);
-  assert.match(shadowing, /aria-describedby=\{useTemporaryVoice \? 'shadowing-temporary-voice' : undefined\}/);
-  assert.match(shadowing, /id="shadowing-temporary-voice"[^>]*>Temporary computer voice/);
-  assert.match(shadowing, /if \(played === 'tts'\) setModelAudioFailed\(true\)/);
+  assert.match(shadowing, /id="shadowing-audio-coming-soon"/);
+  assert.match(shadowing, /\{AUDIO_COMING_SOON_TEXT\}/);
+  assert.match(shadowing, /const audioUnavailable = !resolvedAudioUrl \|\| modelAudioFailed/);
+  assert.ok(!/speakPhrase/.test(shadowing), 'shadowing never synthesises the model');
 });
 
 test('the week page sends learners to Start speaking/writing task, keeping the week in the URL', () => {

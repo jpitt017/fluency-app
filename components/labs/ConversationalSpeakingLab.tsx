@@ -5,7 +5,8 @@ import { useRouter } from 'next/navigation';
 import SpeakingFeedbackDetails, { RecordButton } from '@/components/b1b2/SpeakingFeedbackDetails';
 import SpeakingRecording from '@/components/b1b2/SpeakingRecording';
 import SpeakingPlanCard from '@/components/b1b2/SpeakingPlanCard';
-import { playAudioOrSpeak } from '@/lib/b1b2/speech';
+import { speakPhrase } from '@/lib/b1b2/speech';
+import { useBritishVoice } from '@/lib/b1b2/use-british-voice';
 import { DELETION_EPOCH_HEADER } from '@/lib/b1b2/deletion-epoch.mjs';
 import { PART3_MAX_TURNS_PER_WEEK } from '@/lib/b1b2/speaking-part3.mjs';
 import {
@@ -90,6 +91,9 @@ export default function ConversationalSpeakingLab({
   const [finished, setFinished] = useState(initialConversation?.finished ?? false);
   const router = useRouter();
   const [sending, setSending] = useState(false);
+  // The partner has no recorded voice yet, so replies are spoken by a British
+  // device voice only. Without one the reply stays as text.
+  const britishVoice = useBritishVoice();
   const [evaluating, setEvaluating] = useState(false);
   const [evalResult, setEvalResult] = useState<DiscussEvalResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -146,7 +150,7 @@ export default function ConversationalSpeakingLab({
         setFinished(false);
         router.refresh();
       }
-      if (data.reply) void playAudioOrSpeak(null, data.reply);
+      if (data.reply && britishVoice) void speakPhrase(data.reply);
       return true;
     } catch (err: unknown) {
       console.error('[part3] turn failed:', err);
@@ -312,11 +316,11 @@ export default function ConversationalSpeakingLab({
                   <SpeakingRecording recordingUrl={msg.href} label={`Your recorded answer ${i > 0 ? `(${userTurns.indexOf(msg) + 1})` : ''}`} />
                 </div>
               )}
-              {msg.role === 'assistant' && (
+              {msg.role === 'assistant' && britishVoice && (
                 <button
                   type="button"
-                  onClick={() => void playAudioOrSpeak(null, msg.content)}
-                  className="mt-1.5 rounded-lg border border-stone-200 bg-stone-50 px-2 py-1 text-[11px] font-semibold text-stone-600 hover:bg-stone-100"
+                  onClick={() => void speakPhrase(msg.content)}
+                  className="mt-1.5 min-h-11 rounded-lg border border-stone-200 bg-stone-50 px-2 py-1 text-[11px] font-semibold text-stone-600 hover:bg-stone-100"
                 >
                   Listen again
                 </button>

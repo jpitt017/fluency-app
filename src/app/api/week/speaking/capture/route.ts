@@ -1,3 +1,4 @@
+import { LEARNER_MESSAGES } from '@/lib/curriculum/learner-messages.mjs';
 import { NextRequest, NextResponse } from 'next/server';
 import { createServerSupabase } from '@/utils/supabase/server';
 import { createAdminSupabase } from '@/utils/supabase/admin';
@@ -96,7 +97,7 @@ export async function POST(req: NextRequest) {
       uploadConflicted = uploaded.error.status === 409 || uploaded.error.statusCode === '409'
         || ('code' in uploaded.error && ['Duplicate', 'ResourceAlreadyExists', 'KeyAlreadyExists'].includes(String(uploaded.error.code)));
       console.error('[week-speaking] upload failed:', uploaded.error);
-      return NextResponse.json({ error: 'We could not save this recording. Please try again.' }, { status: 503, headers: NO_STORE });
+      return NextResponse.json({ error: LEARNER_MESSAGES.saveFailed }, { status: 503, headers: NO_STORE });
     }
     // Once this call starts, an error or timeout can mean it committed. Do
     // not cancel or delete a potentially saved recording on a lost response.
@@ -119,7 +120,7 @@ export async function POST(req: NextRequest) {
     console.error('[week-speaking] capture failed:', cause);
     return NextResponse.json({ error: finalisationStarted
       ? 'Your recording may have been saved. Refresh the page to check.'
-      : 'We could not save this recording. Please try again.' }, { status: 503, headers: NO_STORE });
+      : LEARNER_MESSAGES.saveFailed }, { status: 503, headers: NO_STORE });
   } finally {
     if (reservation && !finalisationStarted && admin && userId) {
       // An upload error can be a lost acknowledgement after Storage accepted

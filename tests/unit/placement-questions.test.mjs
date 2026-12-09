@@ -1,3 +1,4 @@
+import * as learnerMessages from '../../lib/curriculum/learner-messages.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -71,6 +72,7 @@ test('every placement question renders its skill without rendering its area', ()
       if (name === '@/lib/b1b2/text-utils.mjs') return textUtils;
       if (name === '@/lib/b1b2/deletion-epoch.mjs') return deletionEpoch;
       if (name === '@/lib/curriculum/placement-start.mjs') return { placementStartWeek: () => 1 };
+      if (name === '@/lib/curriculum/learner-messages.mjs' || name === './learner-messages.mjs') return learnerMessages;
       throw new Error(`Unexpected dependency: ${name}`);
     },
   });

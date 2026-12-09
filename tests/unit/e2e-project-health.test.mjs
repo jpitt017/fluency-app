@@ -105,8 +105,17 @@ test('playwright-e2e checks the local stack before touching the schema and keeps
   // migration replay, seed and build, plus Playwright and the post-suite
   // verifications. A job whose every step passed was once cancelled at
   // 35 minutes, so keep the generous budget.
+  // The 8-minute screenshot capture (all learner pages at 375 px) runs in the
+  // same job, so the verification budget covers it too.
+  const screens = e2e.steps.find((step) => step.name === 'Capture every learner page at 375 px');
+  assert.ok(screens, 'the phone screenshot set has its own step');
+  assert.equal(screens['timeout-minutes'], 8);
+  assert.match(screens.run, /playwright-screens\.config\.mjs/);
+  const upload = e2e.steps.find((step) => step.name === 'Upload the 375 px learner screenshots');
+  assert.ok(upload, 'the screenshot set is uploaded as an artifact');
+  assert.equal(upload.with.name, 'learner-screens-375');
   const setupMinutes = 25;
-  const verificationMinutes = 8;
+  const verificationMinutes = 8 + screens['timeout-minutes'];
   assert.ok(
     setupMinutes + playwright['timeout-minutes'] + verificationMinutes <= e2e['timeout-minutes'],
     `the ${e2e['timeout-minutes']}-minute job cannot cover ${setupMinutes} min of setup + a ${playwright['timeout-minutes']}-minute suite + ${verificationMinutes} min of verification`,

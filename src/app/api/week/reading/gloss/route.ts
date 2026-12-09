@@ -1,3 +1,4 @@
+import { LEARNER_MESSAGES } from '@/lib/curriculum/learner-messages.mjs';
 import { NextResponse } from 'next/server';
 import details from '@/supabase-b1-b2/content/curriculum/weeks-01-04-details.json';
 import content from '@/supabase-b1-b2/content/curriculum/reading-support-weeks-01-04.json';
@@ -62,7 +63,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Please check your answer.' }, { status: 400 });
   }
   const admin = createAdminSupabase();
-  if (!admin) return NextResponse.json({ error: 'Could not save your answer.' }, { status: 503 });
+  if (!admin) return NextResponse.json({ error: LEARNER_MESSAGES.saveFailed }, { status: 503 });
   const { error } = await admin.from('week_input_answers').upsert(
     {
       user_id: user.id,
@@ -76,7 +77,7 @@ export async function POST(request: Request) {
   );
   if (error) {
     console.error('[reading-gloss] Failed to save attempt:', error.message);
-    return NextResponse.json({ error: 'Could not save your answer. Please try again.' }, { status: 503 });
+    return NextResponse.json({ error: LEARNER_MESSAGES.saveFailed }, { status: 503 });
   }
   return NextResponse.json(
     { correct: marked.correct, answer: marked.answer, feedback: marked.feedback },

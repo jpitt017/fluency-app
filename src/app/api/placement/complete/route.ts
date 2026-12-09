@@ -1,3 +1,4 @@
+import { LEARNER_MESSAGES } from '@/lib/curriculum/learner-messages.mjs';
 import { NextResponse } from 'next/server';
 import { createAdminSupabase } from '@/utils/supabase/admin';
 import { createServerSupabase } from '@/utils/supabase/server';
@@ -35,7 +36,7 @@ export async function POST(request: Request) {
 
   const admin = createAdminSupabase();
   if (!admin) {
-    return NextResponse.json({ error: 'Placement could not be saved.' }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
+    return NextResponse.json({ error: LEARNER_MESSAGES.saveFailed }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
   }
   const { error } = await admin.from('profiles').update({
     onboarding_completed: true,
@@ -53,7 +54,7 @@ export async function POST(request: Request) {
 
   if (error) {
     console.error('[placement] Could not save result:', error.message);
-    return NextResponse.json({ error: 'Placement could not be saved.' }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
+    return NextResponse.json({ error: LEARNER_MESSAGES.saveFailed }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
   }
   return NextResponse.json({ saved: true, currentWeek: 1 }, { headers: { 'Cache-Control': 'no-store' } });
 }

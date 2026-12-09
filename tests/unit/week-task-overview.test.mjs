@@ -175,10 +175,10 @@ test('feedback colours: green for correct, amber for "not quite", red only for r
       }
     }
   }
-  // The speaking count failure ("Your first recording is saved, but it has
-  // not been counted…") is a "not quite": amber, not the red error colour.
+  // The speaking count failure ("Your first recording is saved but not
+  // counted…") is a "not quite": amber, not the red error colour.
   const speaking = read('components/b1b2/WeekSpeakingSupport.tsx');
-  assert.match(speaking, /text-amber-800">Your first recording is saved, but it has not been counted/);
+  assert.match(speaking, /text-amber-800">Your first recording is saved but not counted/);
   // Red/rose stays on real errors and the live Stop recording control only.
   for (const line of speaking.split('\n')) {
     if (/rose-/.test(line)) {

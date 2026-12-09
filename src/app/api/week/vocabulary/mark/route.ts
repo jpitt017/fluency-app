@@ -1,3 +1,4 @@
+import { LEARNER_MESSAGES, verdictSentence } from '@/lib/curriculum/learner-messages.mjs';
 import { NextResponse } from 'next/server';
 import bank from '@/supabase-b1-b2/content/curriculum/vocabulary-exercises-weeks-01-04-v2.json';
 import { effectiveVocabularyMark, markVocabularyAnswer } from '@/lib/curriculum/vocabulary-marking.mjs';
@@ -65,7 +66,7 @@ export async function POST(request: Request) {
   const twoTry = week.typeTheWord.items.some((entry) => entry.id === body.id)
     || week.text.items.some((entry) => entry.id === body.id);
   const admin = createAdminSupabase();
-  if (!admin) return NextResponse.json({ error: 'Could not save your answer.' }, { status: 503 });
+  if (!admin) return NextResponse.json({ error: LEARNER_MESSAGES.saveFailed }, { status: 503 });
 
   const history = await readAttempts(admin, user.id, week.week, body.id);
   if (!history) return NextResponse.json({ error: 'Could not load your saved answer. Please try again.' }, { status: 503 });
@@ -132,7 +133,7 @@ export async function POST(request: Request) {
   });
   if (error) {
     console.error('[vocabulary] Failed to save attempt:', error.message);
-    return NextResponse.json({ error: 'Could not save your answer. Please try again.' }, { status: 503 });
+    return NextResponse.json({ error: LEARNER_MESSAGES.saveFailed }, { status: 503 });
   }
   if (twoTry && usedWordList) {
     const helpInsert = await admin.from('week_vocabulary_attempts').insert({
@@ -187,7 +188,9 @@ export async function POST(request: Request) {
       maxTries,
       withHelp: false,
       answer: body.answer,
-      feedback: result.unfinished ? 'Nearly — finish the last word. Try again.' : 'Not quite. Try again.',
+      feedback: result.unfinished
+        ? `${LEARNER_MESSAGES.nearly}. Finish the last word. ${LEARNER_MESSAGES.tryAgain}.`
+        : verdictSentence('wrong', { retry: true }),
       reason: null,
       correctAnswer: null,
       correctSentence: null,

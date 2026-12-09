@@ -138,6 +138,7 @@ export async function loadLearnerWeek(number: number): Promise<LearnerWeek | nul
             ...(detail.speaking?.prompt ? { prompt: detail.speaking.prompt } : {}),
             ...(detail.speaking?.cueCard ? { cueCard: detail.speaking.cueCard } : {}),
             ...(detail.speaking?.parts ? { parts: detail.speaking.parts } : {}),
+            ...(detail.speaking?.audioUrl ? { audioUrl: detail.speaking.audioUrl } : {}),
             ...(detail.speaking?.record ? {
               flow: { ...bundledWeek.speaking.flow, record: detail.speaking.record },
             } : {}),

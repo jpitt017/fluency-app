@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { createClient } from '@/utils/supabase/client';
 import { browserDeletionGeneration, DELETION_EPOCH_HEADER } from '@/lib/b1b2/deletion-epoch.mjs';
+import { LEARNER_MESSAGES } from '@/lib/curriculum/learner-messages.mjs';
 
 const PACE_OPTIONS = [
   { hours: 3, label: '3h / wk', hint: 'Light pace' },
@@ -42,10 +43,10 @@ export function WeeklyPaceSelector({
         .eq('id', user.id)
         .setHeader(DELETION_EPOCH_HEADER, deletionEpoch);
       if (error) throw error;
-      setStatus(`Saved (${nextHours}h/wk)`);
+      setStatus(`${LEARNER_MESSAGES.saved} (${nextHours}h/wk)`);
       router.refresh();
     } catch (caught) {
-      setStatus(caught instanceof Error ? caught.message : 'Save failed');
+      setStatus(LEARNER_MESSAGES.saveFailed);
     } finally {
       setSaving(false);
     }

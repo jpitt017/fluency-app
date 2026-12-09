@@ -1,3 +1,5 @@
+import * as learnerMessages from '../../lib/curriculum/learner-messages.mjs';
+import { LEARNER_MESSAGES } from '../../lib/curriculum/learner-messages.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -33,6 +35,7 @@ function route(path, dependencies, logs) {
   runInNewContext(compiled, {
     exports,
     require: (name) => {
+      if (name === '@/lib/curriculum/learner-messages.mjs' || name === './learner-messages.mjs') return learnerMessages;
       if (!(name in modules)) throw new Error(`Unexpected dependency: ${name}`);
       return modules[name];
     },
@@ -132,7 +135,7 @@ test('an input mark succeeds only after the answer is saved', async () => {
     const fixture = setup(config);
     const result = await fixture.mark(request({ week: 1, skill: 'reading', id: first.id, answer: wrongChoice }));
     assert.equal(result.status, 503);
-    assert.equal(result.body.error, 'We could not save your answer. Please try again.');
+    assert.equal(result.body.error, LEARNER_MESSAGES.saveFailed);
     assert.equal(fixture.attempts.length, 0);
     assert.ok(fixture.logs.length > 0, 'the cause is logged');
     assert.doesNotMatch(JSON.stringify(result.body), /SQL|private|admin/i);
@@ -243,7 +246,7 @@ test('a previous-answer read failure cannot overwrite a final choice or claim fe
     fixture.attempts.push(original);
     const result = await fixture.mark(request({ week: 1, skill: 'reading', id: question.id, answer: question.options[1] }));
     assert.equal(result.status, 503);
-    assert.equal(result.body.error, 'We could not save your answer. Please try again.');
+    assert.equal(result.body.error, LEARNER_MESSAGES.saveFailed);
     assert.equal(fixture.attempts.length, 1);
     assert.deepEqual(fixture.attempts[0], original);
     assert.equal(fixture.completions.length, 0);
@@ -286,7 +289,7 @@ test('a read failure cannot report a saved completion', async () => {
   const fixture = setup({ readError: { message: 'private read failure' } });
   const result = await fixture.finish(request({ week: 1, skill: 'reading' }));
   assert.equal(result.status, 503);
-  assert.equal(result.body.error, 'We could not save your answers. Please try again.');
+  assert.equal(result.body.error, LEARNER_MESSAGES.saveFailed);
   assert.ok(fixture.logs.some((line) => line.includes('private read failure')));
   assert.equal(fixture.completions.length, 0);
 });
@@ -299,7 +302,7 @@ test('a completion-write failure never reports that the week was saved', async (
     }
     const result = await fixture.finish(request({ week: 1, skill: 'reading' }));
     assert.equal(result.status, 503);
-    assert.equal(result.body.error, 'We could not save your answers. Please try again.');
+    assert.equal(result.body.error, LEARNER_MESSAGES.saveFailed);
     assert.equal(fixture.completions.length, 0);
     assert.ok(fixture.logs.length > 0);
     assert.doesNotMatch(JSON.stringify(result.body), /SQL|private|admin/i);
@@ -441,7 +444,7 @@ test('saved input loader filters owner, week and known questions without project
     '@/utils/supabase/server': { createServerSupabase: async () => client },
   };
   const exports = {};
-  runInNewContext(compiled, { exports, require: (name) => modules[name] ?? (() => { throw new Error(`Unexpected dependency ${name}`); })(), console });
+  runInNewContext(compiled, { exports, require: (name) => modules[name] ?? (name === '@/lib/curriculum/learner-messages.mjs' || name === './learner-messages.mjs' ? learnerMessages : (() => { throw new Error(`Unexpected dependency ${name}`); })()), console });
   const restored = await exports.loadSavedInputAnswers(1);
   assert.deepEqual(Object.keys(restored.reading).sort(), [choice.id, typed.id].sort());
   assert.equal(restored.reading[choice.id].retry, false);

@@ -1,3 +1,4 @@
+import { LEARNER_MESSAGES } from '@/lib/curriculum/learner-messages.mjs';
 import { NextResponse } from 'next/server';
 import { createServerSupabase } from '@/utils/supabase/server';
 import { readStoredCurrentWeek } from '@/lib/curriculum/stored-current-week';
@@ -39,7 +40,7 @@ export async function POST(request: Request) {
     .eq('skill', body.skill);
   if (readError) {
     console.error('[input] Could not read checked answers:', readError);
-    return NextResponse.json({ error: 'We could not save your answers. Please try again.' }, { status: 503 });
+    return NextResponse.json({ error: LEARNER_MESSAGES.saveFailed }, { status: 503 });
   }
   const typed = new Set(task.questions.filter((question) => question.options.length === 0).map((question) => question.id));
   const checked = new Set((answers ?? [])
@@ -53,16 +54,16 @@ export async function POST(request: Request) {
     const admin = createAdminSupabase();
     if (!admin) {
       console.error('[input] Could not save completion: admin client is not configured');
-      return NextResponse.json({ error: 'We could not save your answers. Please try again.' }, { status: 503 });
+      return NextResponse.json({ error: LEARNER_MESSAGES.saveFailed }, { status: 503 });
     }
     const { error } = await admin.from('week_input_submissions').upsert({ user_id: user.id, week_number: weekNumber, skill: body.skill }, { onConflict: 'user_id,week_number,skill', ignoreDuplicates: true });
     if (error) {
       console.error('[input] Could not save completion:', error);
-      return NextResponse.json({ error: 'We could not save your answers. Please try again.' }, { status: 503 });
+      return NextResponse.json({ error: LEARNER_MESSAGES.saveFailed }, { status: 503 });
     }
   } catch (error) {
     console.error('[input] Could not save completion:', error);
-    return NextResponse.json({ error: 'We could not save your answers. Please try again.' }, { status: 503 });
+    return NextResponse.json({ error: LEARNER_MESSAGES.saveFailed }, { status: 503 });
   }
   // Progress recomputes on the next explicit page visit, not on every task POST.
   return NextResponse.json({ saved: true, currentWeek: current });

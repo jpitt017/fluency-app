@@ -14,6 +14,8 @@ import { inputFeedback, restoreInputAnswer } from '../../lib/curriculum/input-fe
 import { markInputAnswer } from '../../lib/curriculum/input-marking.mjs';
 import * as inputUi from '../../lib/curriculum/week-input-ui.mjs';
 import * as tasks from '../../lib/curriculum/week-tasks.mjs';
+import * as learnerMessages from '../../lib/curriculum/learner-messages.mjs';
+import * as learnerInstructions from '../../lib/curriculum/learner-instructions.mjs';
 
 const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
 const json = (path) => JSON.parse(read(path));
@@ -34,6 +36,8 @@ function component(name) {
     if (id === 'next/navigation') return { useRouter: () => ({ refresh() {} }) };
     if (id.endsWith('/week-input-ui.mjs')) return inputUi;
     if (id.endsWith('/week-tasks.mjs')) return tasks;
+    if (id.endsWith('/learner-messages.mjs')) return learnerMessages;
+    if (id.endsWith('/learner-instructions.mjs')) return learnerInstructions;
     if (id.endsWith('/input-choice-feedback.mjs')) return { choiceFeedbackText };
     if (id === './PracticeItemPager') return { __esModule: true, default: ({ items }) => React.createElement('div', null, items.map((item) => React.createElement('div', { key: item.id }, item.content))) };
     if (id === './FeedbackBits') return { DiffSentence: () => null, NextItemButton: () => null, TryLabel: () => null };
@@ -80,10 +84,10 @@ for (const week of [1, 2, 3, 4]) {
     assert.ok(afterL.includes(l.after) && afterL.includes(l.noticing));
     assert.ok(afterL.includes('After you listen') && afterL.includes('Find and underline'));
     assert.equal(afterL.split('Tap an amber word').length - 1, 1);
-    assert.equal(afterL.split('Finished the questions?').length - 1, 1);
+    assert.equal(afterL.split('Read the transcript to check words and find phrases.').length - 1, 1);
     assert.ok(afterL.includes('Choose one phrase and use it in your speaking recording this week.'));
     const locked = plain(render(L.ListeningAfterQuestions, { week, listening: { support: { ...l, transcript: null, glosses: null, glossCheck: null }, answered: 0, total: 10, transcriptUnlocked: false } }));
-    assert.ok(!locked.includes('Tap an amber word') && !locked.includes('Finished the questions?'));
+    assert.ok(!locked.includes('Tap an amber word') && !locked.includes('Read the transcript to check words'));
   });
 }
 

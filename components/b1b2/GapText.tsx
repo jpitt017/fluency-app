@@ -1,10 +1,12 @@
 'use client';
 
-import { ACTION_BUTTON_CLASS } from '@/lib/curriculum/week-tasks.mjs';
+import { ACTION_BUTTON_CLASS, ACTION_ROW_CLASS } from '@/lib/curriculum/week-tasks.mjs';
 import { useEffect, useRef, useState } from 'react';
 import { parseGapText, gapsCoverItems } from '@/lib/curriculum/vocabulary-gap-text.mjs';
 import { SavedTick } from './PracticeFeedback';
 import { DiffSentence, ExampleWithWord, NextItemButton } from './FeedbackBits';
+import { LEARNER_MESSAGES, verdictSentence, verdictTextClass } from '@/lib/curriculum/learner-messages.mjs';
+import { VerdictLabel } from './LearnerFeedback';
 
 type GapItem = { id: string; gap: number };
 type Mark = {
@@ -47,7 +49,7 @@ type Saved = {
   hint?: string | null;
 };
 
-const CHECK_ERROR = 'We could not check your answer. Please try again.';
+const CHECK_ERROR = LEARNER_MESSAGES.saveFailed;
 
 /**
  * Step 3: the gaps live inside the text.
@@ -105,7 +107,7 @@ export default function GapText({
           correct: false,
           verdict: 'retry',
           retry: true,
-          feedback: 'Not quite. Try again.',
+          feedback: verdictSentence('wrong', { retry: true }),
           tries: entry.tries ?? 1,
           answer: entry.answer,
           hint: entry.hint,
@@ -128,7 +130,7 @@ export default function GapText({
         restored[item.gap] = {
           correct: false,
           verdict: 'wrong',
-          feedback: entry.reason ?? 'Not quite.',
+          feedback: entry.reason ?? verdictSentence('wrong'),
           reason: entry.reason,
           tries: entry.tries ?? 1,
           answer: entry.answer,
@@ -290,7 +292,7 @@ export default function GapText({
         const data = result.data;
         nextMarks[result.item.gap] = {
           ...data,
-          feedback: data.feedback ?? data.reason ?? (data.correct ? 'That is right.' : 'Not quite.'),
+          feedback: data.feedback ?? data.reason ?? (data.correct ? 'That is right.' : verdictSentence('wrong')),
         };
         if (!data.retry) onAnswered(result.item.id, data.correct);
       } else {
@@ -425,16 +427,16 @@ export default function GapText({
                 <span
                   id={resultId}
                   data-testid={`gap-result-${gap}`}
-                  className={`mt-1 block text-sm ${error ? 'text-red-700' : mark?.correct ? 'text-emerald-800' : 'text-amber-900'}`}
+                  className={`mt-1 block text-sm ${error ? 'text-red-700' : verdictTextClass(mark?.correct ? 'correct' : mark?.verdict === 'nearly' ? 'nearly' : 'wrong')}`}
                 >
                   {error ?? (mark?.retry ? (
                     <span>
-                      <strong>Not quite. Try again.</strong>
+                      <VerdictLabel verdict="wrong" retry />
                       {mark.hint && <span className="block">{mark.hint}</span>}
                     </span>
                   ) : mark?.correct ? (
                     <span>
-                      <strong>{mark.withHelp ? 'Correct with help! ' : 'Correct! '}</strong>
+                      <VerdictLabel verdict="correct" withHelp={mark.withHelp} className="mr-1" />
                       {mark.feedback}
                       {mark.example && (
                         <span className="block">
@@ -447,7 +449,7 @@ export default function GapText({
                     </span>
                   ) : (
                     <span className="block space-y-1">
-                      <strong>{mark?.verdict === 'nearly' ? 'Nearly!' : 'Not quite.'}</strong>
+                      <VerdictLabel verdict={mark?.verdict === 'nearly' ? 'nearly' : 'wrong'} />
                       {mark?.correctAnswer && (
                         <span className="block">
                           <span className="font-semibold">Correct: </span>
@@ -475,7 +477,7 @@ export default function GapText({
           );
         })}
       </p>
-      <div className="flex flex-wrap items-center gap-3">
+      <div className={ACTION_ROW_CLASS}>
         <button
           type="button"
           data-testid="gap-check"

@@ -1,3 +1,4 @@
+import { LEARNER_MESSAGES } from '@/lib/curriculum/learner-messages.mjs';
 import { NextResponse } from 'next/server';
 import details from '@/supabase-b1-b2/content/curriculum/weeks-01-04-details.json';
 import { markLearnerGrammarAnswer, nearlyRightGrammarFeedback } from '@/lib/curriculum/learner-grammar-marking.mjs';
@@ -97,7 +98,7 @@ export async function POST(request: Request) {
   if (week.number > currentWeek) return NextResponse.json({ error: 'This week is not open yet.' }, { status: 403 });
 
   const admin = createAdminSupabase();
-  if (!admin) return NextResponse.json({ error: 'Could not save your answer.' }, { status: 503 });
+  if (!admin) return NextResponse.json({ error: LEARNER_MESSAGES.saveFailed }, { status: 503 });
 
   const gapFill = isGrammarGapFill(item);
   const twoTry = gapFill || (item.step === 'Fix' && item.options.length === 0);
@@ -122,7 +123,7 @@ export async function POST(request: Request) {
       previous = (data ?? []) as { answer: unknown; correct: boolean }[];
     } catch (error) {
       console.error('[grammar] Could not read saved attempts:', error);
-      return NextResponse.json({ error: 'Could not save your answer. Please try again.' }, { status: 503 });
+      return NextResponse.json({ error: LEARNER_MESSAGES.saveFailed }, { status: 503 });
     }
     if (previous.length) {
       alreadyFinal = true;
@@ -143,7 +144,7 @@ export async function POST(request: Request) {
       previous = (data ?? []) as { answer: unknown; correct: boolean }[];
     } catch (error) {
       console.error('[grammar] Could not read saved typed attempts:', error);
-      return NextResponse.json({ error: 'Could not save your answer. Please try again.' }, { status: 503 });
+      return NextResponse.json({ error: LEARNER_MESSAGES.saveFailed }, { status: 503 });
     }
     tryNumber = Math.min(previous.length + 1, 2);
     alreadyFinal = previous.length >= 2 || previous[0]?.correct === true;
@@ -169,7 +170,7 @@ export async function POST(request: Request) {
     const { error } = await admin.from('week_grammar_attempts').insert({
       user_id: user.id, week_number: week.number, item_id: item.id, answer, correct,
     });
-    if (error) return NextResponse.json({ error: 'Could not save your answer. Please try again.' }, { status: 503 });
+    if (error) return NextResponse.json({ error: LEARNER_MESSAGES.saveFailed }, { status: 503 });
   }
 
   const text = answerText(answer);

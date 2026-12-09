@@ -1,3 +1,4 @@
+import { LEARNER_MESSAGES } from '../../lib/curriculum/learner-messages.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -195,9 +196,11 @@ test('generic AI advice is removed when it does not describe the answer', () => 
 
 test('the personal writing card uses Nearly, a word-level correction, and no corrected-sentence label', () => {
   const source = read('components/b1b2/PersonalSentenceBox.tsx');
-  assert.match(source, /Nearly/);
+  // Nearly / Not quite / Correct come from the shared messages, not local copy.
+  assert.match(source, /verdictLabel\(verdict\)/);
+  assert.equal(LEARNER_MESSAGES.nearly, 'Nearly');
   assert.match(source, /Your answer → Better/);
-  assert.match(source, /✓ Your sentence is correct\./);
+  assert.match(source, /Your sentence is correct\./);
   assert.match(source, /writingCapitalisationNote/);
   assert.equal(
     writingCapitalisationNote('we should arrange a cleaning routine.'),

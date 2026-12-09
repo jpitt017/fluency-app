@@ -1,3 +1,4 @@
+import { LEARNER_MESSAGES } from '../../lib/curriculum/learner-messages.mjs';
 import { expect, test } from './helpers/isolated-test.mjs';
 import { createClient } from '@supabase/supabase-js';
 import { acquireTestUser, releaseTestUser } from '../../scripts/lib/e2e-user-pool.mjs';
@@ -362,7 +363,7 @@ test('checking waits for an in-flight autosave and keeps a failed check retryabl
     await expect(writing.getByRole('button', { name: 'Checking…' })).toBeDisabled();
     expect(checks).toBe(0, 'the check must not overtake an in-flight draft save');
     releaseSave();
-    await expect(writing.getByRole('alert')).toContainText('we could not save this to your account');
+    await expect(writing.getByRole('alert')).toContainText(LEARNER_MESSAGES.saveFailed);
     await expect(box).toHaveValue(DRAFT_1);
     await expect(box).toBeEnabled();
     await expect(writing.getByRole('button', { name: 'Check and save Draft 1' })).toBeEnabled();

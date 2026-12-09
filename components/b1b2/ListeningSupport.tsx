@@ -1,11 +1,13 @@
 'use client';
 
 import { ACTION_BUTTON_CLASS } from '@/lib/curriculum/week-tasks.mjs';
+import { verdictSentence } from '@/lib/curriculum/learner-messages.mjs';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { LearnerListening, LearnerListeningSupport } from '@/lib/curriculum/learner-week';
 import { WordsToKnow, PersonalResponse } from './InputPreparation';
 import PracticeItemPager from './PracticeItemPager';
 import { glossCheckScore } from '@/lib/curriculum/week-input-ui.mjs';
+import { GLOSS_CHECK_INSTRUCTION, TRANSCRIPT_INSTRUCTION, WORD_LEGEND_INSTRUCTION } from '@/lib/curriculum/learner-instructions.mjs';
 
 /** Preparation is optional and never blocks playback. */
 export function ListeningIntro({ support }: { support: LearnerListeningSupport }) {
@@ -105,7 +107,7 @@ export function TapWord({
 export function Transcript({ support }: { support: LearnerListeningSupport }) {
   return (
     <div className="space-y-3">
-      <p className="text-sm text-stone-700">Tap an amber word to see its meaning. Green words are from this week&apos;s vocabulary — try to remember the meaning first, then tap.</p>
+      <p className="text-sm text-stone-700">{WORD_LEGEND_INSTRUCTION}</p>
       <div className="whitespace-pre-line rounded-xl bg-stone-50 p-4 text-sm leading-7">
         {support.transcript?.map((segment, index) =>
           segment.gloss ? (
@@ -137,7 +139,7 @@ export function Transcript({ support }: { support: LearnerListeningSupport }) {
 function TranscriptNoticing({ task }: { task: string }) {
   return <section className="space-y-2" aria-label="Find and underline">
     <h4 className="font-semibold">Find and underline (optional, not marked)</h4>
-    <p>Find and underline: {task}</p>
+    <p>{task}</p>
     <p>Choose one phrase and use it in your speaking recording this week.</p>
   </section>;
 }
@@ -240,8 +242,8 @@ export function GlossCheck({
             {busy === item.id ? 'Checking…' : 'Check'}
           </button>
           {marked && (
-            <div role="status" className={marked.correct ? 'mt-2 text-sm text-emerald-800' : 'mt-2 text-sm text-amber-900'}>
-              <strong>{marked.correct ? 'Correct. ' : `Not quite. The answer is "${marked.answer}". `}</strong>
+            <div role="status" data-verdict={marked.correct ? 'correct' : 'not-quite'} className={`mt-2 space-y-1 rounded-lg border p-3 text-sm ${marked.correct ? 'border-emerald-300 bg-emerald-50 text-emerald-900' : 'border-rose-300 bg-rose-50 text-rose-900'}`}>
+              <strong>{marked.correct ? verdictSentence('correct') : `${verdictSentence('wrong')} The answer is "${marked.answer}".`}</strong>
               {marked.feedback}
             </div>
           )}
@@ -330,9 +332,7 @@ export function ListeningAfterQuestions({
       <details className="rounded-xl border border-stone-200 p-5">
         <summary className="cursor-pointer text-lg font-semibold">Go further (3–4 min)</summary>
         <div className="mt-4 space-y-6">
-          {transcriptUnlocked && <p className="text-sm text-stone-600">
-            Finished the questions? Read the transcript to check words you didn&apos;t hear and find useful phrases. It&apos;s extra practice — it isn&apos;t marked. You&apos;ve already finished the listening task.
-          </p>}
+          {transcriptUnlocked && <p className="text-sm text-stone-600">{TRANSCRIPT_INSTRUCTION}</p>}
           {transcriptUnlocked ? (
             <>
               <Transcript support={support} />
@@ -340,7 +340,7 @@ export function ListeningAfterQuestions({
                 <h3 id="gloss-check-heading" className="text-lg font-semibold">
                   Check four words
                 </h3>
-                <GlossCheck week={week} items={support.glossCheck ?? []} />
+                <GlossCheck week={week} items={support.glossCheck ?? []} description={GLOSS_CHECK_INSTRUCTION} />
               </section>
             </>
           ) : (

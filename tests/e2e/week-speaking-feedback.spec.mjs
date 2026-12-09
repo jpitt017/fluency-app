@@ -1,3 +1,4 @@
+import { LEARNER_MESSAGES } from '../../lib/curriculum/learner-messages.mjs';
 import { expect as baseExpect, test } from './helpers/isolated-test.mjs';
 import { randomUUID } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
@@ -166,7 +167,7 @@ test('weekly versions, model, phrase card, three comparisons and deletion surviv
     await page.getByRole('button', { name: 'When I look back on' }).first().click();
     await expect(page.getByText('Introduces your reflection clearly.')).toBeVisible();
     await expect(page.getByTestId('improved-answer-card').getByRole('button', { name: 'Listen' })).toBeVisible();
-    await expect(page.getByTestId('improved-answer-card').getByText('Computer voice', { exact: true })).toBeVisible();
+    await expect(page.getByTestId('improved-answer-card').getByText('Audio coming soon.', { exact: true })).toBeVisible();
     await expect(page.locator('summary').filter({ hasText: 'Practise these sounds' }).first()).toBeVisible();
     await expect(page.locator('summary').filter({ hasText: 'Your transcript' }).first()).toBeVisible();
 
@@ -244,12 +245,12 @@ test('saved recordings recover from quota, provider and retry-check errors after
     await page.route('**/api/week/speaking/capture', (route) => {
       if (!failCapture) return route.continue();
       failCapture = false;
-      return route.fulfill({ status: 503, json: { error: 'We could not save this recording. Please try again.' } });
+      return route.fulfill({ status: 503, json: { error: LEARNER_MESSAGES.saveFailed } });
     });
     await page.goto('/week/1');
     await openWeekTask(page, 'speaking-practice');
     await record(page, 'Start recording');
-    await expect(page.getByRole('alert').filter({ hasText: 'We could not save this recording.' })).toBeVisible();
+    await expect(page.getByRole('alert').filter({ hasText: LEARNER_MESSAGES.saveFailed })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Start recording', exact: true })).toBeEnabled();
     await record(page, 'Start recording');
     await expect(page.getByText('First recording version 1 of 3 is ready to keep.')).toBeVisible();
@@ -269,7 +270,7 @@ test('saved recordings recover from quota, provider and retry-check errors after
 
     failCapture = true;
     await record(page, 'Record try 1');
-    await expect(page.getByRole('alert').filter({ hasText: 'We could not save this recording.' })).toBeVisible();
+    await expect(page.getByRole('alert').filter({ hasText: LEARNER_MESSAGES.saveFailed })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Record try 1' })).toBeEnabled();
     responses.push('failed');
     await record(page, 'Record try 1');

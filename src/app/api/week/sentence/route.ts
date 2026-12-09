@@ -1,3 +1,4 @@
+import { LEARNER_MESSAGES } from '@/lib/curriculum/learner-messages.mjs';
 import { NextResponse } from 'next/server';
 import details from '@/supabase-b1-b2/content/curriculum/weeks-01-04-details.json';
 import vocabularyBank from '@/supabase-b1-b2/content/curriculum/vocabulary-exercises-weeks-01-04-v2.json';
@@ -366,12 +367,12 @@ async function checkPersonalSentence({
     p_answer: answer, p_version: requestedVersion,
   });
   const claim = data as Claim | null;
-  if (claimError || !claim) return NextResponse.json({ error: 'Could not save your answer. Please try again.' }, { status: 503 });
+  if (claimError || !claim) return NextResponse.json({ error: LEARNER_MESSAGES.saveFailed }, { status: 503 });
   if (claim.status === 'limit') return NextResponse.json({ error: 'You have checked this item twice.' }, { status: 409 });
   if (claim.status === 'busy') return NextResponse.json({ error: 'A check is already in progress. Please wait.' }, { status: 409 });
   if (claim.status === 'stale') return NextResponse.json({ error: 'Your saved work has changed. Please reload this page.' }, { status: 409 });
   if (claim.status !== 'claimed' || typeof claim.claimToken !== 'string' || claim.version !== requestedVersion) {
-    return NextResponse.json({ error: 'Could not save your answer. Please try again.' }, { status: 503 });
+    return NextResponse.json({ error: LEARNER_MESSAGES.saveFailed }, { status: 503 });
   }
   const token = claim.claimToken;
   let completed = false;
@@ -482,7 +483,7 @@ async function checkPersonalSentence({
       p_on_target: result.onTarget, p_feedback: result.feedback,
     });
     if (saveError || !saved || saved.status !== 'completed') {
-      return NextResponse.json({ error: 'Could not save your answer. Please try again.' }, { status: 503, headers });
+      return NextResponse.json({ error: LEARNER_MESSAGES.saveFailed }, { status: 503, headers });
     }
     completed = true;
 
@@ -722,7 +723,7 @@ export async function POST(request: Request) {
   }
 
   const admin = createAdminSupabase();
-  if (!admin) return NextResponse.json({ error: 'Could not save your answer.' }, { status: 503 });
+  if (!admin) return NextResponse.json({ error: LEARNER_MESSAGES.saveFailed }, { status: 503 });
 
   if (item.context.kind !== 'grammar-rewrite') {
     return checkPersonalSentence({ client, admin, userId: user.id, week, id: body.id, answer, item, version: body.version, startedAt });
@@ -911,7 +912,7 @@ export async function POST(request: Request) {
   });
   if (attemptError) {
     console.error('[week-sentence] Failed to save attempt:', attemptError.message);
-    return NextResponse.json({ error: 'Could not save your answer. Please try again.' }, { status: 503 });
+    return NextResponse.json({ error: LEARNER_MESSAGES.saveFailed }, { status: 503 });
   }
 
   let addedToReview = false;

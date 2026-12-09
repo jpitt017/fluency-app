@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { LEARNER_MESSAGES } from '../../lib/curriculum/learner-messages.mjs';
 
 /**
  * lib/curriculum/work-storage.ts is server-only TypeScript, so exercise it the
@@ -346,15 +347,15 @@ test('the save label only says Saved when the server has the words', () => {
   const source = readFileSync(new URL('../../components/labs/useWorkDraft.ts', import.meta.url), 'utf8');
   const label = source.slice(source.indexOf('export function saveLabel'));
 
-  assert.match(label, /'Saving…'/);
-  assert.match(label, /Not saved yet — check your connection/);
+  assert.match(label, /LEARNER_SAVE_STATES\.saving/);
+  assert.match(label, /LEARNER_MESSAGES\.saveFailed/);
   assert.match(label, /Not saved — sign in to keep this on your other devices/);
-  assert.match(label, /Saved ✓ \(\$\{hh\}:\$\{mm\}\)/);
+  assert.match(label, /LEARNER_MESSAGES\.saved\} \(\$\{hh\}:\$\{mm\}\)/);
   // "Check your connection" is only for a failed save. Before the first save
   // there is nothing to warn about, so the label is blank.
   assert.match(label, /if \(state === 'idle'\) return '';/);
   const idleBranch = label.slice(label.indexOf("if (state === 'idle')"), label.indexOf("if (state === 'saving')"));
-  assert.doesNotMatch(idleBranch, /connection/);
+  assert.doesNotMatch(idleBranch, /saveFailed|connection/);
   // A signed-in learner with no saved draft starts idle, not 'saved': the first
   // paint must not show a tick before any request has succeeded.
   assert.match(source, /signedIn \? \(initialDraft \? 'saved' : 'idle'\) : 'signed-out'/);

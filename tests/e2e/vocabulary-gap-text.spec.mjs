@@ -188,7 +188,7 @@ test.describe('with a signed-in learner', () => {
       await expect(vocabulary.getByTestId('gap-summary')).toHaveText('You got 5 of 5 right.', { timeout: 30_000 });
       for (const item of week1.text.items) {
         const result = vocabulary.getByTestId(`gap-result-${item.gap}`);
-        await expect(result).toContainText('Correct!');
+        await expect(result).toContainText('Correct');
         await expect(result).toContainText(item.reason);
       }
       await expect(vocabulary.getByText('Saved ✓')).toBeVisible();
@@ -231,8 +231,8 @@ test.describe('with a signed-in learner', () => {
       await expect(reloaded.getByTestId('gap-button-1')).toHaveText('made a big decision');
       await expect(reloaded.getByTestId('gap-button-1')).toBeDisabled();
       await expect(reloaded.getByTestId('gap-button-2')).toHaveText('challenge');
-      await expect(reloaded.getByTestId('gap-result-1')).toContainText('Correct!');
-      await expect(reloaded.getByTestId('gap-result-2')).toContainText('Correct!');
+      await expect(reloaded.getByTestId('gap-result-1')).toContainText('Correct');
+      await expect(reloaded.getByTestId('gap-result-2')).toContainText('Correct');
       await expect(reloaded.getByTestId('gap-summary')).toHaveText('You got 5 of 5 right.');
     } finally {
       await releaseTestUser(admin, user.id);
@@ -266,13 +266,13 @@ test.describe('with a signed-in learner', () => {
       await expect(vocabulary.getByTestId('gap-button-1')).toBeEnabled();
       await expect(vocabulary.getByTestId('gap-button-2')).toBeDisabled();
       await expect(vocabulary.getByTestId('gap-summary')).toHaveCount(0);
-      await expect(vocabulary.getByTestId('gap-result-2')).toContainText('Correct!');
+      await expect(vocabulary.getByTestId('gap-result-2')).toContainText('Correct');
 
       // Second check: the gap locks. Wrong-then-right counts as correct with help.
       await pickWord(vocabulary, 1, 'made a big decision');
       await expect(vocabulary.getByTestId('gap-result-1')).toHaveCount(0);
       await check.click();
-      await expect(vocabulary.getByTestId('gap-result-1')).toContainText('Correct with help!', { timeout: 30_000 });
+      await expect(vocabulary.getByTestId('gap-result-1')).toContainText('Correct with help', { timeout: 30_000 });
       await expect(vocabulary.getByTestId('gap-summary')).toHaveText('You got 5 of 5 right.');
       await expect(vocabulary.getByTestId('gap-button-1')).toBeDisabled();
 
@@ -298,7 +298,7 @@ test.describe('with a signed-in learner', () => {
       await expect(reloaded.getByText('Step 3 of 7: Complete the text')).toBeVisible();
       await expect(reloaded.getByTestId('gap-button-1')).toHaveText('made a big decision');
       await expect(reloaded.getByTestId('gap-button-1')).toBeDisabled();
-      await expect(reloaded.getByTestId('gap-result-1')).toContainText('Correct with help!');
+      await expect(reloaded.getByTestId('gap-result-1')).toContainText('Correct with help');
       await expect(reloaded.getByTestId('gap-summary')).toHaveText('You got 5 of 5 right.');
     } finally {
       await releaseTestUser(admin, user.id);

@@ -796,7 +796,7 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
     await expect(fixPanel).toBeVisible();
     await fixPanel.locator('input[type="radio"][value="have made"]').check();
     await submitAndWait(page, fixPanel.getByRole('button', { name: 'Check', exact: true }), '/api/week/practice/fix');
-    await expect(fixPanel.getByTestId('fix-mistake-feedback')).toContainText(/Well done/i);
+    await expect(fixPanel.getByTestId('fix-mistake-feedback')).toContainText(/Correct/);
     await expect(grammar.getByText(/All 1 mistake checked in Fix your mistakes\./)).toBeVisible();
 
     // 4b. Verb forms is the final grammar step; the check is hidden until selected.

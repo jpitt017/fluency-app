@@ -1,9 +1,10 @@
 'use client';
 
-import { ACTION_BUTTON_CLASS, SECONDARY_ACTION_BUTTON_CLASS } from '@/lib/curriculum/week-tasks.mjs';
+import { ACTION_BUTTON_CLASS, ACTION_ROW_CLASS, SECONDARY_ACTION_BUTTON_CLASS } from '@/lib/curriculum/week-tasks.mjs';
 import Link from 'next/link';
 import { useId } from 'react';
 import { formatMissedQuestionsNote, practiceScoreBand } from '@/lib/curriculum/week-practice.mjs';
+import { SaveStatus } from '@/components/b1b2/LearnerFeedback';
 
 export type MissingStepGroup = {
   stepIndex: number;
@@ -157,20 +158,9 @@ export function MissingQuestionsList({
  * some fonts and invisible to some assistive technology.
  */
 export function SavedTick({ saved, error, saving }: { saved: boolean; error?: string; saving?: boolean }) {
-  if (error) {
-    return (
-      <p role="alert" className="text-sm font-medium text-red-700">
-        {error}
-      </p>
-    );
-  }
-  if (saving) return <p className="text-sm text-stone-500">Saving…</p>;
-  if (!saved) return null;
-  return (
-    <p role="status" className="text-sm font-medium text-emerald-800">
-      Saved ✓
-    </p>
-  );
+  // One save line for every practice: the message and the roles come from the
+  // shared module, so grammar and vocabulary cannot drift apart.
+  return <SaveStatus saved={saved} error={error} saving={saving} />;
 }
 
 export type PracticeSummary = {
@@ -244,7 +234,7 @@ export function FinishSummary({
           ✓ All {mistakesCount} {mistakesCount === 1 ? 'mistake' : 'mistakes'} checked in Fix your mistakes.
         </p>
       )}
-      <div className="flex flex-wrap gap-2">
+      <div className={ACTION_ROW_CLASS}>
         {mistakesCount > 0 && onOpenFix && (
           <button
             type="button"

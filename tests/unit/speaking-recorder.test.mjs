@@ -67,7 +67,8 @@ function fixture(kind, { constructorFails = false } = {}) {
   const modules = {
     react,
     'react/jsx-runtime': { jsx, jsxs: jsx, Fragment: Symbol('Fragment') },
-    '@/lib/b1b2/speech': { speakPhrase() {}, playImprovedAnswerTts: async () => {} },
+    '@/lib/b1b2/speech': { speakPhrase() {}, playImprovedAnswerTts: async () => {}, AUDIO_COMING_SOON_TEXT: 'Audio coming soon.' },
+    '@/lib/b1b2/use-british-voice': { useBritishVoice: () => true },
     '@/lib/b1b2/speaking-feedback.mjs': { structureUsed: () => false, cueChecklistFromEvidence: () => [] },
     '@/lib/b1b2/deletion-epoch.mjs': deletionEpoch,
     // Task 20: the plan card is a rendering-only sibling of the recorder.

@@ -1,6 +1,11 @@
 'use client';
 
-import { ACTION_BUTTON_CLASS, SECONDARY_ACTION_BUTTON_CLASS } from '@/lib/curriculum/week-tasks.mjs';
+import { ACTION_BUTTON_CLASS, ACTION_ROW_CLASS, SECONDARY_ACTION_BUTTON_CLASS } from '@/lib/curriculum/week-tasks.mjs';
+import { LEARNER_MESSAGES, verdictSentence, verdictTextClass } from '@/lib/curriculum/learner-messages.mjs';
+import { speakPhrase } from '@/lib/b1b2/speech';
+import { useBritishVoice } from '@/lib/b1b2/use-british-voice';
+import { VOCABULARY_STEP_INSTRUCTIONS, instructionForStep } from '@/lib/curriculum/learner-instructions.mjs';
+import { VerdictLabel } from './LearnerFeedback';
 import { useCallback, useMemo, useRef, useState, type RefObject } from 'react';
 import { useRouter } from 'next/navigation';
 import type { LearnerVocabularyCard } from '@/lib/curriculum/learner-vocabulary';
@@ -83,16 +88,7 @@ function cleanTypeWordSentence(sentence: string): string {
   return sentence.replace(/\s*\(=\s*[^)]+\)\s*$/, '').trim();
 }
 
-/** One short B1 instruction per step: what to do now, nothing else. */
-const STEP_INSTRUCTIONS = [
-  'Read the new words for this week. Tap Listen to hear each one.',
-  'Match each word to its meaning.',
-  'Choose a word for each gap in the text.',
-  'Choose the verb that fits the sentence.',
-  'Choose the right form of the word.',
-  'Complete the sentence. The first letters are given.',
-  'Write your own sentences about your life.',
-];
+
 
 /** Four or five cards at a time: enough to scan, not enough to overwhelm. */
 const CARDS_PER_PAGE = 4;
@@ -131,6 +127,10 @@ function WordCard({
   onPlay: () => void;
   compact?: boolean;
 }) {
+  // A recorded word clip is always available; the device voice is the fallback,
+  // and only when it is British.
+  const britishVoice = useBritishVoice();
+  const canListen = Boolean(card.audioUrl) || britishVoice;
   return (
     <article className={compact ? 'rounded-lg border border-stone-200 p-3' : 'rounded-xl border border-stone-200 p-4'}>
       <h4 className={compact ? 'text-sm font-semibold' : 'font-semibold'}>
@@ -140,9 +140,11 @@ function WordCard({
       <p className={compact ? 'text-sm' : ''}>{card.meaning}</p>
       <p className="mt-1 text-sm italic">{card.example}</p>
       {note && <p className="mt-2 text-sm text-amber-900">{note}</p>}
-      <button type="button" onClick={onPlay} className="mt-2 inline-flex min-h-11 items-center text-sm text-indigo-700 underline">
-        Listen{!card.audioUrl && ' · Temporary computer voice'}
-      </button>
+      {canListen && (
+        <button type="button" onClick={onPlay} className="mt-2 inline-flex min-h-11 items-center text-sm text-indigo-700 underline">
+          Listen
+        </button>
+      )}
     </article>
   );
 }
@@ -185,7 +187,7 @@ function PracticeQuestion({
         verdict: saved.unfinished ? 'nearly' : 'retry',
         retry: true,
         unfinished: saved.unfinished,
-        feedback: saved.unfinished ? 'Nearly — finish the last word. Try again.' : 'Not quite. Try again.',
+        feedback: saved.unfinished ? `${LEARNER_MESSAGES.nearly}. Finish the last word. ${LEARNER_MESSAGES.tryAgain}.` : verdictSentence('wrong', { retry: true }),
         tries: saved.tries ?? 1,
         answer: saved.answer,
         hint: saved.hint ?? null,
@@ -212,7 +214,7 @@ function PracticeQuestion({
     return {
       correct: false,
       verdict: 'wrong',
-      feedback: saved.reason ?? 'Not quite.',
+      feedback: saved.reason ?? verdictSentence('wrong'),
       reason: saved.reason,
       tries: saved.tries ?? 1,
       answer: saved.answer,
@@ -326,14 +328,18 @@ function PracticeQuestion({
       {question.options ? <select id={question.id} value={answer} disabled={busy || resolved} onChange={e => { setAnswer(e.target.value); setResult(null); setSavedAt(false); }} className="w-full rounded-lg border border-stone-300 bg-white p-2"><option value="">Choose an answer</option>{question.options.map(option => <option key={option} value={option}>{option}</option>)}</select>
         : <input id={question.id} value={answer} disabled={busy || resolved} onChange={e => { setAnswer(e.target.value); setResult(null); setSavedAt(false); }} maxLength={500} className={`w-full rounded-lg border border-stone-300 bg-white p-2 ${largeOptions ? 'min-h-12' : ''}`} />}
     </>}
-    <div className="flex flex-wrap items-center gap-3">
+    <div className={ACTION_ROW_CLASS}>
       <button type="button" disabled={!signedIn || !answer.trim() || busy || finishing || resolved} onClick={check} className={ACTION_BUTTON_CLASS}>{busy ? 'Checking…' : 'Check'}</button>
       {typedRecall && !resolved && <TryLabel tries={tries + 1} />}
     </div>
-    {result && <div role="status" className={result.correct ? 'text-emerald-800' : 'text-amber-900'}>
+    {result && <div role="status" data-verdict={result.correct ? 'correct' : result.verdict === 'nearly' ? 'nearly' : 'not-quite'} className={verdictTextClass(result.correct ? 'correct' : result.verdict === 'nearly' ? 'nearly' : 'wrong')}>
       {result.retry ? (
         <div className="space-y-2">
-          <p><strong>{result.unfinished ? 'Nearly — finish the last word.' : 'Not quite.'} Try again.</strong></p>
+          <p>
+            {result.unfinished
+              ? <><VerdictLabel verdict="nearly" /> Finish the last word. {LEARNER_MESSAGES.tryAgain}.</>
+              : <VerdictLabel verdict="wrong" retry />}
+          </p>
           {/* The typed prompt already carries the first letters; do not
               repeat the hint underneath the one retry message. */}
           {result.hint && !question.prompt.includes(result.hint) && !question.sentence?.includes(result.hint) && (
@@ -360,9 +366,9 @@ function PracticeQuestion({
       ) : result.correct ? (
         <div className="space-y-1">
           {result.spelling && result.withHelp ? (
-            <p><strong>Correct with help</strong> — {(result.reason ?? result.feedback).replace(/^Check\b/, 'check')}</p>
+            <p><VerdictLabel verdict="correct" withHelp /> — {(result.reason ?? result.feedback).replace(/^Check\b/, 'check')}</p>
           ) : (
-            <p><strong>{result.withHelp ? 'Correct with help! ' : 'Correct! '}</strong>{result.reason ?? result.feedback}</p>
+            <p><VerdictLabel verdict="correct" withHelp={result.withHelp} className="mr-1" />{result.reason ?? result.feedback}</p>
           )}
           {result.spelling && shownAnswer && <p>Your answer: {shownAnswer}</p>}
           {result.meaning && <p><span className="font-semibold">Meaning: </span>{result.meaning}</p>}
@@ -377,7 +383,7 @@ function PracticeQuestion({
         </div>
       ) : (
         <div className="space-y-1">
-          <p><strong>Not quite.</strong></p>
+          <p><VerdictLabel verdict="wrong" /></p>
           {!question.options && shownAnswer && <p>Your answer: {shownAnswer}</p>}
           {correctText && (
             <p>
@@ -697,7 +703,9 @@ export default function VocabularyPractice({
 
   function play(card: LearnerVocabularyCard) {
     if (card.audioUrl) { void new Audio(card.audioUrl).play(); return; }
-    if ('speechSynthesis' in window) { const speech = new SpeechSynthesisUtterance(card.word); speech.lang = 'en-GB'; window.speechSynthesis.cancel(); window.speechSynthesis.speak(speech); }
+    // A recorded word clip plays as recorded; otherwise a British device voice
+    // speaks it, or nothing does (the meaning and example stay on screen).
+    void speakPhrase(card.word);
   }
 
   async function finish() {
@@ -715,14 +723,14 @@ export default function VocabularyPractice({
       };
       if (!response.ok || !data.summary) {
         console.error('[vocabulary] finish failed:', data.error ?? response.status);
-        setFinishError(data.error || 'We could not save your progress. Please try again.');
+        setFinishError(LEARNER_MESSAGES.saveFailed);
         return;
       }
       setSummary({ ...data.summary, next: 'reading' });
       router.refresh();
     } catch (err) {
       console.error('[vocabulary] finish failed:', err);
-      setFinishError('We could not save your progress. Please try again.');
+      setFinishError(LEARNER_MESSAGES.saveFailed);
     } finally {
       setBusy(false);
       focusStep();
@@ -790,6 +798,13 @@ export default function VocabularyPractice({
     [stepPlans, results],
   );
 
+  // One instruction per step: the authored line when this step has one,
+  // otherwise the general line. The step used to show both.
+  const stepInstruction = instructionForStep({
+    generic: VOCABULARY_STEP_INSTRUCTIONS[step],
+    authored: step === 1 ? exercises.match.instruction : step === 2 ? exercises.text.instruction : '',
+  });
+
   return <section ref={(node) => { sectionRef.current = node?.closest<HTMLElement>('section[id]') ?? node; }} className="scroll-mt-20 space-y-4">
     <PracticeStepMenu
       label="Vocabulary steps"
@@ -798,7 +813,7 @@ export default function VocabularyPractice({
       onSelectStep={(stepIdx) => changeStep(stepIdx)}
     />
     <StepProgress current={step + 1} total={steps.length} label={steps[step]} headingRef={stepHeadingRef} />
-    <p className="text-sm text-stone-600">{STEP_INSTRUCTIONS[step]}</p>
+    <p className="text-sm text-stone-600">{stepInstruction}</p>
     {finishError && <p role="alert" className="text-sm text-red-700">{finishError}</p>}
     {displayedSummary && (
       <div className="space-y-3">
@@ -842,7 +857,7 @@ export default function VocabularyPractice({
     {step === 0 && <div ref={wordsRef} id="vocabulary-words" role="group" aria-label="Words for this week" tabIndex={-1} className="scroll-mt-20">
       <WordGroups cards={cards} careful={exercises.careful} onPlay={play} onPageChanged={focusStep} />
     </div>}
-    {step === 1 && <p className="text-sm text-stone-600">{exercises.match.instruction}</p>}
+
     {/* Step 3: the gaps sit inside the text. The plain version below only runs
         if a future bank edit leaves a gap without an item — the parse tests
         pin the current bank, so learners see the inline version. */}
@@ -875,7 +890,7 @@ export default function VocabularyPractice({
         />
       </div>
     )}
-    {step === 2 && !gapTextReady && <><p>{exercises.text.instruction}</p><p className="leading-7">{exercises.text.body}</p><p className="text-sm">Word box: {exercises.text.wordBox.join(' · ')}</p></>}
+    {step === 2 && !gapTextReady && <><p className="leading-7">{exercises.text.body}</p><p className="text-sm">Word box: {exercises.text.wordBox.join(' · ')}</p></>}
     {step === 5 && (
       <div className="space-y-3">
         <div className="flex flex-wrap items-center justify-end gap-2">

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { LEARNER_MESSAGES } from '../../lib/curriculum/learner-messages.mjs';
 import {
   isSyllabusWeek,
   weekNumberOfRow,
@@ -90,8 +91,9 @@ test('speaking completion follows a recording for that week only', () => {
 
 test('the acceptance wording exists in the draft indicator', () => {
   const hook = read('components/labs/useWorkDraft.ts');
-  assert.match(hook, /Saved ✓/, 'the saved confirmation shows a tick');
-  assert.match(hook, /Not saved yet — check your connection/);
+  assert.match(hook, /LEARNER_MESSAGES\.saved/, 'the saved confirmation comes from the shared module');
+  assert.match(hook, /LEARNER_MESSAGES\.saveFailed/);
+  assert.equal(LEARNER_MESSAGES.saved, 'Saved ✓');
   assert.match(hook, /localStorage/, 'localStorage is used');
   assert.match(hook, /offline backup/i, 'localStorage is only an offline backup');
 });

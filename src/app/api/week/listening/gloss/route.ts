@@ -1,3 +1,4 @@
+import { LEARNER_MESSAGES } from '@/lib/curriculum/learner-messages.mjs';
 import { NextResponse } from 'next/server';
 import content from '@/supabase-b1-b2/content/curriculum/listening-support-weeks-01-04.json';
 import { markGloss } from '@/lib/curriculum/listening-support.mjs';
@@ -54,7 +55,7 @@ export async function POST(request: Request) {
   }
 
   const admin = createAdminSupabase();
-  if (!admin) return NextResponse.json({ error: 'Could not save your answer.' }, { status: 503 });
+  if (!admin) return NextResponse.json({ error: LEARNER_MESSAGES.saveFailed }, { status: 503 });
   try {
     const { error } = await admin.from('week_input_answers').upsert(
       {
@@ -69,13 +70,13 @@ export async function POST(request: Request) {
     );
     if (error) {
       console.error('[gloss] Failed to save attempt:', error);
-      return NextResponse.json({ error: 'Could not save your answer. Please try again.' }, { status: 503 });
+      return NextResponse.json({ error: LEARNER_MESSAGES.saveFailed }, { status: 503 });
     }
   } catch (error) {
     // Network/database timeouts may reject instead of returning PostgREST's
     // { error } result. Treat either failure the same so the learner can retry.
     console.error('[gloss] Failed to save attempt:', error);
-    return NextResponse.json({ error: 'Could not save your answer. Please try again.' }, { status: 503 });
+    return NextResponse.json({ error: LEARNER_MESSAGES.saveFailed }, { status: 503 });
   }
 
   return NextResponse.json(

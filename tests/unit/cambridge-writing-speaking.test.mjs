@@ -250,7 +250,7 @@ test('B1-B2 level guard flags C1+ words, enforces <= 20-word sentences, and keep
   assert.equal(preserved, learner);
 });
 
-test('improved-tts is feature-flagged OFF by default, enforces 2/day and 40k/month caps when enabled, logs inputChars, and labels browser voice "Computer voice"', async () => {
+test('improved-tts is feature-flagged OFF by default, enforces 2/day and 40k/month caps when enabled, logs inputChars, and never falls back to a browser voice', async () => {
   // 1. Flag off by default + approved British voice + 2/day + 40,000/month defaults.
   assert.equal(improvedTtsConfig.isImprovedAnswerTtsEnabled(undefined), false);
   assert.equal(improvedTtsConfig.isImprovedAnswerTtsEnabled(''), false);
@@ -298,9 +298,10 @@ test('improved-tts is feature-flagged OFF by default, enforces 2/day and 40k/mon
     '2026-10-31T23:00:00.000Z',
   );
 
-  // Browser en-GB fallback is labelled simply "Computer voice" and staff dashboard shows monthly TTS chars.
+  // A missing recording shows "Audio coming soon." — the browser voice is never a substitute.
   const improvedCardSource = read('components/b1b2/ImprovedAnswerCard.tsx');
-  assert.match(improvedCardSource, />[\s\r\n]*Computer voice[\s\r\n]*</);
+  assert.match(improvedCardSource, /\{AUDIO_COMING_SOON_TEXT\}/);
+  assert.ok(!/Computer voice|web-speech/.test(improvedCardSource), 'no browser-voice label');
   const dashboardSource = read('src/app/dashboard/page.tsx');
   assert.match(dashboardSource, /TTS characters this month:/);
 

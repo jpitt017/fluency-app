@@ -1,3 +1,5 @@
+import * as learnerMessages from '../../lib/curriculum/learner-messages.mjs';
+import { LEARNER_MESSAGES } from '../../lib/curriculum/learner-messages.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
@@ -53,6 +55,7 @@ function makePost({ missingCurrentWeek = false, saveThrows = false, saveError = 
   runInNewContext(compiled, {
     exports,
     require: (name) => {
+      if (name === '@/lib/curriculum/learner-messages.mjs' || name === './learner-messages.mjs') return learnerMessages;
       if (!(name in modules)) throw new Error(`Unexpected dependency: ${name}`);
       return modules[name];
     },
@@ -78,7 +81,7 @@ test('a thrown database timeout while saving returns a generic retryable error',
   const fixture = makePost({ saveThrows: true });
   const response = await fixture.post(validRequest());
   assert.equal(response.status, 503);
-  assert.equal(response.body.error, 'Could not save your answer. Please try again.');
+  assert.equal(response.body.error, LEARNER_MESSAGES.saveFailed);
   assert.match(fixture.logs.join('\n'), /database timeout while saving/);
   assert.doesNotMatch(JSON.stringify(response.body), /database|timeout/i);
 });

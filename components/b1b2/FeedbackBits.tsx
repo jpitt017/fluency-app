@@ -5,6 +5,7 @@ import { computeWordDiff } from '@/lib/b1b2/diff';
 import { expandContraction, sayItFor, splitContractions, type SayItEntry } from '@/lib/curriculum/say-it';
 import { highlightSegments } from '@/lib/curriculum/example-highlight.mjs';
 import { speakPhrase } from '@/lib/b1b2/speech';
+import { useBritishVoice } from '@/lib/b1b2/use-british-voice';
 import type { PerfectFormBox } from '@/lib/curriculum/form-box';
 
 /** The correct sentence with the words the learner missed highlighted. */
@@ -44,6 +45,9 @@ export function NextItemButton({ id }: { id: string }) {
 
 /** A small pronunciation box for a week's grammar explanation. */
 export function SayItBox({ entries }: { entries: SayItEntry[] }) {
+  // Only offer a voice when the device has a British one; otherwise the
+  // written form and the tip are the whole lesson (no American substitute).
+  const britishVoice = useBritishVoice();
   if (!entries.length) return null;
   return (
     <section aria-label="Say it" className="space-y-2 rounded-xl border border-indigo-200 bg-indigo-50 p-4">
@@ -54,14 +58,16 @@ export function SayItBox({ entries }: { entries: SayItEntry[] }) {
             <p className="font-medium">{entry.written}</p>
             <p className="text-stone-700">{entry.said}</p>
             <p className="text-stone-700">{entry.tip}</p>
-            <button
-              type="button"
-              onClick={() => { void speakPhrase(entry.written, 'en-GB'); }}
-              className="mt-1 min-h-11 text-sm font-semibold text-indigo-700 underline"
-              aria-label={`Listen: ${entry.written}`}
-            >
-              ▶ Listen
-            </button>
+            {britishVoice && (
+              <button
+                type="button"
+                onClick={() => { void speakPhrase(entry.written); }}
+                className="mt-1 min-h-11 text-sm font-semibold text-indigo-700 underline"
+                aria-label={`Listen: ${entry.written}`}
+              >
+                ▶ Listen
+              </button>
+            )}
           </li>
         ))}
       </ul>
@@ -112,6 +118,7 @@ export function ContractionText({ text, sayIt, className = '' }: { text: string;
 
 /** The pattern, three forms and contracted example for a perfect-tense card. */
 export function FormBox({ formBox }: { formBox: PerfectFormBox }) {
+  const britishVoice = useBritishVoice();
   return (
     <div className="space-y-1 rounded-lg border border-indigo-200 bg-indigo-50 p-3 text-sm text-indigo-950">
       <p className="font-semibold">Form</p>
@@ -120,14 +127,16 @@ export function FormBox({ formBox }: { formBox: PerfectFormBox }) {
       {formBox.sayIt && (
         <p>
           Say it: <span className="font-medium">{formBox.sayIt.written}</span> {formBox.sayIt.ipa}
-          <button
-            type="button"
-            onClick={() => { void speakPhrase(formBox.sayIt!.written, 'en-GB'); }}
-            className="ml-2 min-h-11 font-semibold text-indigo-700 underline"
-            aria-label={`Listen: ${formBox.sayIt.written}`}
-          >
-            ▶ Listen
-          </button>
+          {britishVoice && (
+            <button
+              type="button"
+              onClick={() => { void speakPhrase(formBox.sayIt!.written); }}
+              className="ml-2 min-h-11 font-semibold text-indigo-700 underline"
+              aria-label={`Listen: ${formBox.sayIt.written}`}
+            >
+              ▶ Listen
+            </button>
+          )}
         </p>
       )}
     </div>

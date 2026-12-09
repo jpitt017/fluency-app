@@ -40,9 +40,10 @@ test('step 1 states the week total and the promise of later practice', () => {
   assert.match(source, /You&apos;ll practise them in the next steps\./);
 });
 
-test('the listen button and the careful notes survive the regrouping', () => {
+test('the listen button is recorded-clip or British-voice only, and the notes survive', () => {
   assert.match(source, /Listen/);
-  assert.match(source, /Temporary computer voice/);
+  assert.match(source, /const canListen = Boolean\(card\.audioUrl\) \|\| britishVoice/);
+  assert.ok(!/Temporary computer voice/.test(source), 'no temporary-voice label');
   assert.match(source, /noteFor\(card\.word\)/);
   assert.match(source, /exercises\.careful/);
 });

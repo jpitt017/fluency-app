@@ -4,6 +4,7 @@ import { ACTION_BUTTON_CLASS } from '@/lib/curriculum/week-tasks.mjs';
 import { answersEquivalent } from '@/lib/b1b2/contractions.mjs';
 import { computeWordDiff } from '@/lib/b1b2/diff';
 import { writingCapitalisationNote } from '@/lib/curriculum/answer-feedback.mjs';
+import { LEARNER_MESSAGES, verdictLabel, verdictTextClass } from '@/lib/curriculum/learner-messages.mjs';
 import { useRef, useState } from 'react';
 import type { SentencePractice, SentenceVersion } from '@/lib/curriculum/week-sentence-practice';
 import type { GrammarUseItFeedback } from '@/lib/b1b2/grammar-use-it-feedback';
@@ -38,8 +39,8 @@ function Feedback({ version, rewrite }: { version: SentenceVersion; rewrite: boo
   if ('target' in feedback) {
     const grammar = feedback as GrammarUseItFeedback;
     const verdict = grammar.verdict ?? (version.onTarget ? 'correct' : 'nearly');
-    return <div className={`space-y-1 rounded-lg bg-white p-3 text-sm ${verdict === 'correct' ? 'text-emerald-900' : 'text-amber-900'}`}>
-      <p className="font-semibold">{verdict === 'correct' ? '✓ Correct' : verdict === 'nearly' ? 'Nearly' : 'Not quite'}</p>
+    return <div data-verdict={verdict} className={`space-y-1 rounded-lg border border-stone-200 bg-white p-3 text-sm ${verdictTextClass(verdict)}`}>
+      <p className="font-semibold">{verdictLabel(verdict)}</p>
       <p><strong>{grammar.mainPointKind === 'meaning' ? 'Meaning: ' : "This week's grammar: "}</strong>{grammar.target}</p>
       {grammar.otherPoints.length > 0 && <ul className="list-disc pl-5">
         {grammar.otherPoints.slice(0, 2).map((point, index) => <li key={`${index}:${point}`}>{point}</li>)}
@@ -51,7 +52,7 @@ function Feedback({ version, rewrite }: { version: SentenceVersion; rewrite: boo
       </>}
       {hasCorrection
         ? <Correction answer={version.answer} corrected={corrected} />
-        : verdict === 'correct' && <p>✓ Your sentence is correct.</p>}
+        : verdict === 'correct' && <p>Your sentence is correct.</p>}
       {note && <p className="text-sm text-stone-600">{note}</p>}
     </div>;
   }
@@ -59,9 +60,9 @@ function Feedback({ version, rewrite }: { version: SentenceVersion; rewrite: boo
   const sentence = feedback as SentenceFeedback;
   const verdict = sentence.verdict ?? (version.onTarget ? 'correct' : 'nearly');
   const correct = verdict === 'correct';
-  return <div className={`space-y-1 rounded-lg bg-white p-3 text-sm ${correct ? 'text-emerald-900' : 'text-amber-900'}`}>
-    <p className="font-semibold">{correct ? '✓ Correct' : verdict === 'nearly' ? 'Nearly' : 'Not quite'}</p>
-    {correct ? <p>✓ Your sentence is correct.</p> : <>
+  return <div data-verdict={verdict} className={`space-y-1 rounded-lg border border-stone-200 bg-white p-3 text-sm ${verdictTextClass(verdict)}`}>
+    <p className="font-semibold">{verdictLabel(verdict)}</p>
+    {correct ? <p>Your sentence is correct.</p> : <>
       {sentence.good && <p>{sentence.good}</p>}
       {hasCorrection && <Correction answer={version.answer} corrected={corrected} />}
       {sentence.tip && <p>{sentence.tip}</p>}
@@ -148,7 +149,7 @@ export default function PersonalSentenceBox({
         onTarget?: boolean; addedToReview?: boolean;
       };
       if (!response.ok) {
-        setError(data.error || 'We could not check your answer. Please try again.');
+        setError(LEARNER_MESSAGES.saveFailed);
         return;
       }
       if (data.copiedExample) {
@@ -156,7 +157,7 @@ export default function PersonalSentenceBox({
         return;
       }
       if (!data.first || typeof data.onTarget !== 'boolean') {
-        setError('We could not save your answer. Please try again.');
+        setError(LEARNER_MESSAGES.saveFailed);
         return;
       }
       setSaved({ first: data.first, second: data.second ?? null, draft: null });
@@ -164,7 +165,7 @@ export default function PersonalSentenceBox({
       setEditing(false);
       onChecked?.(data.onTarget, answer);
     } catch {
-      setError('We could not check your answer. Please try again.');
+      setError(LEARNER_MESSAGES.saveFailed);
     } finally {
       setBusy(false);
     }
@@ -237,7 +238,7 @@ export default function PersonalSentenceBox({
     </>}
     {saved.first && !saved.second && !editing && <button type="button" onClick={improve}
       className={ACTION_BUTTON_CLASS}>
-      {kind === 'grammar-use-it' ? 'Improve it' : 'Try again'}
+      {kind === 'grammar-use-it' ? 'Improve it' : LEARNER_MESSAGES.tryAgain}
     </button>}
     {saved.second && <p className="text-sm text-stone-600">You have checked this item twice.</p>}
     {copyMessage && <p role="status" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">{copyMessage}</p>}

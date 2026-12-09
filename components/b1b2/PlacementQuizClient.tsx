@@ -176,7 +176,7 @@ export default function PlacementQuizClient({ questions, texts }: { questions: P
             // The same simple prompt the learner reads on screen — the only
             // placement writing prompt there is.
             prompt:
-              'Write 3–5 sentences (60–100 words). Say why you are learning English and what you find hard to talk about.',
+              'Write 3–5 sentences (60–100 words) about why you are learning English.',
             variety: 'British',
           }),
         }, WRITING_TIMEOUT_MS, 'We could not read your writing this time. Your quiz result still shows your level.');
@@ -402,7 +402,7 @@ export default function PlacementQuizClient({ questions, texts }: { questions: P
             </div>
             {loading && (
               <p role="status" className="text-xs text-stone-600">
-                This can take up to 20 seconds. If it is slow, choose Skip sample to keep your quiz result.
+                This can take 20 seconds. If it is slow, choose Skip sample.
               </p>
             )}
           </div>

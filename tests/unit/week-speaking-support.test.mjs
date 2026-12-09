@@ -81,7 +81,7 @@ test('the model script is hidden until asked for, with labelled parts and compar
   assert.match(component, /const \[scriptShown, setScriptShown\] = useState\(false\)/);
   assert.match(component, /Show the script/);
   assert.match(component, /aria-expanded=\{scriptShown\}/);
-  assert.match(component, /<SpeakingModelPlayer text=\{model\.text/);
+  assert.match(component, /<SpeakingModelPlayer audioUrl=\{model\.audioUrl\}/);
   assert.match(component, /part\.cuePoints\.join/);
   assert.match(component, /part\.purpose/);
   assert.match(component, /<Transcript text=\{part\.text\} phrases=\{usefulPhrases\}/);

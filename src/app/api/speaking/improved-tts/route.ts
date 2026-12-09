@@ -22,8 +22,8 @@ const NO_STORE = { 'cache-control': 'private, no-store' };
  * "Your answer, improved", gated behind `IMPROVED_ANSWER_TTS_ENABLED` (off by default).
  *
  * - When `IMPROVED_ANSWER_TTS_ENABLED` is unset or not `'true'`/`'1'`, returns 204
- *   immediately so the browser uses its `en-GB` "Computer voice" and ElevenLabs is
- *   never called in production on the free plan.
+ *   immediately and the card shows "Audio coming soon." on the text alone. The
+ *   browser voice is never used, so ElevenLabs is never called on the free plan.
  * - When enabled, caps new syntheses at 2 per learner per Europe/Madrid day and
  *   at `ELEVENLABS_MONTHLY_CHAR_LIMIT` (default 40,000) characters per month across
  *   all learners, logging `inputChars` to `ai_request_logs`.
@@ -104,7 +104,7 @@ export async function GET(req: NextRequest) {
   if (usedToday >= DAILY_TTS_LIMIT) {
     return NextResponse.json(
       {
-        error: 'Daily voice limit reached. Playing with Computer voice instead.',
+        error: 'Daily voice limit reached. The improvement stays as text for now.',
         reason: 'daily_limit',
         dailyLimit: DAILY_TTS_LIMIT,
         remainingToday: 0,
@@ -141,7 +141,7 @@ export async function GET(req: NextRequest) {
   if (monthlyCharsUsed >= monthlyLimit || monthlyCharsUsed + textToSynthesize.length > monthlyLimit) {
     return NextResponse.json(
       {
-        error: 'Monthly voice character limit reached. Playing with Computer voice instead.',
+        error: 'Monthly voice character limit reached. The improvement stays as text for now.',
         reason: 'monthly_char_limit',
         monthlyCharLimit: monthlyLimit,
         monthlyCharsUsed,

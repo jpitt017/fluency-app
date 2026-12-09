@@ -1,3 +1,4 @@
+import { LEARNER_MESSAGES } from '../../lib/curriculum/learner-messages.mjs';
 import { expect, test } from './helpers/isolated-test.mjs';
 
 // These tests mock the writing endpoint, never the AI provider or a live DB.
@@ -177,7 +178,7 @@ test('a failed save stays on Draft 1 and does not show the saved completion mess
   const box = writing.locator('textarea');
   await box.fill(FIRST);
   await writing.getByRole('button', { name: 'Check and save Draft 1' }).click();
-  await expect(writing.getByRole('alert')).toContainText('we could not save this to your account');
+  await expect(writing.getByRole('alert')).toContainText(LEARNER_MESSAGES.saveFailed);
   await expect(box).toHaveValue(FIRST);
   await expect(writing.getByRole('button', { name: 'Check and save Draft 1' })).toBeEnabled();
   await expect(writing.getByTestId('revision-complete')).toHaveCount(0);

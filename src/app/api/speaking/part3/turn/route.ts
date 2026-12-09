@@ -1,3 +1,4 @@
+import { LEARNER_MESSAGES } from '@/lib/curriculum/learner-messages.mjs';
 import { NextRequest, NextResponse } from 'next/server';
 import Groq from 'groq-sdk';
 import { createServerSupabase } from '@/utils/supabase/server';
@@ -212,7 +213,7 @@ export async function POST(req: NextRequest) {
       console.error('[speaking-part3] upload failed:', uploaded.error);
       statusCode = 503;
       return NextResponse.json(
-        { error: 'We could not save this recording. Please try again.' },
+        { error: LEARNER_MESSAGES.saveFailed },
         { status: 503, headers: { ...NO_STORE, ...guard.headers } },
       );
     }

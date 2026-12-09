@@ -1,3 +1,4 @@
+import { LEARNER_MESSAGES } from '@/lib/curriculum/learner-messages.mjs';
 import { NextResponse } from 'next/server';
 import { createServerSupabase } from '@/utils/supabase/server';
 import { createAdminSupabase } from '@/utils/supabase/admin';
@@ -29,7 +30,7 @@ export async function POST(request: Request) {
 
   const admin = createAdminSupabase();
   if (!admin) {
-    return NextResponse.json({ error: 'Could not save your answer.' }, { status: 503 });
+    return NextResponse.json({ error: LEARNER_MESSAGES.saveFailed }, { status: 503 });
   }
 
   const outcome = await fixPracticeAttempt({
