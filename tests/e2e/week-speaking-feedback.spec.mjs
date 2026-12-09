@@ -431,7 +431,7 @@ test('at 375px the phone shows the labelled Record try buttons, one step at a ti
     expect(firstBox.height).toBeGreaterThanOrEqual(44);
     await firstTry.click();
     await retryStep.getByRole('button', { name: 'Stop recording', exact: true }).click();
-    await expect(page.getByRole('heading', { name: 'Try 2', exact: true })).toBeVisible();
+    await expect(retryStep.getByRole('heading', { name: 'Try 1', exact: true })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   } finally { await releaseTestUser(admin, learner.id); }
 });
