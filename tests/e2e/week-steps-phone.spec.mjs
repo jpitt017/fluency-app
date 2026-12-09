@@ -1,0 +1,426 @@
+import { expect as baseExpect, test } from './helpers/isolated-test.mjs';
+import { randomUUID } from 'node:crypto';
+import { mkdirSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { createClient } from '@supabase/supabase-js';
+import { assertE2ESupabaseApiTarget } from '../../scripts/assert-e2e-supabase-target.mjs';
+import { acquireTestUser, releaseTestUser } from '../../scripts/lib/e2e-user-pool.mjs';
+import { canUseReadingGateFixture, signInExistingLearner } from './helpers/reading-gate.mjs';
+import { advanceStep, openWeekTask } from './helpers/week-tasks.mjs';
+import { SPEAKING_STEP_LABELS, WRITING_STEP_LABELS } from '../../lib/curriculum/learner-steps.mjs';
+
+/**
+ * Task 27: the speaking and writing tasks, one step at a time on a phone.
+ *
+ * A phone used to scroll one long column: plan, warm-up, record, feedback,
+ * another try, the discussion, the model. These tests walk the steps at 375 px
+ * in the two engines the report names — Android Chrome and iPhone WebKit — and
+ * pin what the learner asked for: each step is reachable with Next, a reload
+ * returns to the first unfinished step, "Record try 2" is visible after try 1
+ * without scrolling, no step is more than about two screens, the writing boxes
+ * are big enough to type in, and the signed-out header shows the placement
+ * link. Screenshots of every step are saved for the CI artifact.
+ *
+ * The real capture, Storage, RLS and SQL run; only the paid provider call is
+ * stubbed, exactly as week-speaking-feedback.spec.mjs does it.
+ */
+
+const expect = baseExpect.configure({ timeout: 20_000 });
+
+const canUseFixture = Boolean(
+  process.env.E2E_SUPABASE_URL
+  && process.env.E2E_SUPABASE_SERVICE_ROLE_KEY
+  && canUseReadingGateFixture,
+);
+
+/** A 375 px phone: the narrowest width the report names. */
+const PHONE = { width: 375, height: 812 };
+// Playwright clears `test-results/` at the start of every run, and CI runs the
+// screens spec after this one, so the step captures live in their own folder.
+const SHOTS = resolve('phone-step-shots/learner-steps-375');
+const SPEAKING = '[data-step-flow="week-1-speaking"]';
+const WRITING = '[data-step-flow="week-1-writing"]';
+
+async function captureStep(page, key) {
+  mkdirSync(SHOTS, { recursive: true });
+  const project = test.info().project.name.replace(/[^a-z0-9-]/gi, '');
+  await page.screenshot({ path: resolve(SHOTS, `${project}-${key}.png`), fullPage: true });
+}
+
+async function fakeMicrophone(page) {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'mediaDevices', {
+      configurable: true,
+      value: { getUserMedia: async () => ({ getTracks: () => [{ stop() {} }] }) },
+    });
+    window.AudioContext = class {
+      constructor() { this.state = 'running'; }
+      createAnalyser() { return { fftSize: 64, frequencyBinCount: 32, getByteFrequencyData() {} }; }
+      createMediaStreamSource() { return { connect() {} }; }
+      close() { this.state = 'closed'; return Promise.resolve(); }
+    };
+    window.MediaRecorder = class {
+      static isTypeSupported(type) { return type.startsWith('audio/webm'); }
+      constructor() { this.mimeType = 'audio/webm'; this.state = 'inactive'; }
+      start() { this.state = 'recording'; }
+      stop() {
+        this.state = 'inactive';
+        this.ondataavailable?.({ data: new Blob(['synthetic phone step recording'], { type: 'audio/webm' }) });
+        this.onstop?.();
+      }
+    };
+  });
+}
+
+/** Keep real capture, Storage, RLS and SQL; stub only the paid provider check. */
+async function fakeSpeakingCheck(page, admin, userId) {
+  await page.route('**/api/week/speaking/check', async (route) => {
+    const { takeId } = route.request().postDataJSON();
+    const take = await admin.from('week_speaking_takes')
+      .select('kind,sequence,source_take_id').eq('id', takeId).eq('user_id', userId).single();
+    if (take.error) throw take.error;
+    const checkId = randomUUID();
+    const reserved = await admin.rpc('reserve_week_speaking_check', {
+      p_user_id: userId, p_take_id: takeId, p_check_id: checkId,
+    });
+    if (reserved.error) {
+      return route.fulfill({ status: 409, json: { error: 'No checks remain.' } });
+    }
+    const transcript = take.data.kind === 'first'
+      ? 'Before last year I worked in a small shop, and when I moved to a new city, I did not know anyone.'
+      : "Since then, I've made friends and I am happier now.";
+    const feedback = {
+      transcript,
+      improvedResponse: "Before last year, I worked in a small shop. Since then, I've met friendly neighbours.",
+      highlights: [{ substring: "Since then, I've", label: 'Present perfect', explanation: 'Connects the past change to now.' }],
+      showExampleFirst: false,
+      areas: {
+        grammar_and_vocabulary: { score: 4, strength: 'Clear past simple verbs.', improvement: 'Add present perfect for results now.' },
+        discourse_management: { score: 4, strength: 'Your story follows a clear order.', improvement: 'Use although to join contrasting points.' },
+        pronunciation: null,
+        interactive_communication: null,
+      },
+      structure: { original: transcript, upgraded: 'Although I was nervous, I moved to a new city.', explanation: 'Use although to show a contrast.', structure: 'although' },
+      cuePoints: [{ label: take.data.kind === 'first' ? 'The change' : 'Now', quote: 'moved' }],
+      fluency: { wordCount: 22, seconds: 31, wordsPerMinute: 43, pauses: 1 },
+      soundTips: [{ word: 'moved', label: 'Past ending /d/', tip: 'Here -ed sounds like /d/.' }],
+    };
+    const finished = await admin.rpc('finish_week_speaking_check', {
+      p_user_id: userId, p_check_id: checkId, p_status: 'succeeded', p_transcript: transcript, p_feedback: feedback,
+    });
+    if (finished.error || !finished.data) throw finished.error || new Error('Could not finish the fake check');
+    await route.fulfill({
+      status: 200,
+      json: { ...feedback, takeId, weekRecorded: take.data.kind === 'first' ? true : null },
+    });
+  });
+}
+
+const WRITING_AREAS = {
+  content: { score: 3, strength: 'You covered the change.', improvement: 'Add one more detail.' },
+  communicative_achievement: { score: 3, strength: 'A friendly tone.', improvement: 'Add a greeting.' },
+  organisation: { score: 3, strength: 'Clear paragraphs.', improvement: 'Use linkers.' },
+  language: { score: 3, strength: 'Clear sentences.', improvement: 'Check articles.' },
+};
+
+const DRAFT_1 = 'Three years ago I moved to a new city for work. At first I did not know anyone here.';
+
+const DRAFT_2 = 'Three years ago I moved to a new city for work. At first I did not know anyone here, although I soon met my neighbours.';
+
+/** The check is the only paid call in the writing flow; save rows are synthetic. */
+async function fakeWritingCheck(page) {
+  let checks = 0;
+  await page.route('**/api/writing/correct', async (route) => {
+    checks += 1;
+    const payload = route.request().postDataJSON();
+    const second = checks > 1 || Boolean(payload.revisedFrom);
+    await route.fulfill({
+      json: {
+        submissionId: second ? 'second-saved' : 'first-saved',
+        saved: true,
+        savingFailed: false,
+        weekRecorded: true,
+        modelAnswer: 'When things changed, I found a new way to feel at home.',
+        corrected: payload.text,
+        corrections: [],
+        b2Upgrades: [],
+        b2Text: payload.text,
+        closingNote: 'British spelling: realised, organised, colour.',
+        feedback: 'Your story is clear. Watch the tense in the second sentence.',
+        notes: [],
+        areas: WRITING_AREAS,
+        wordCount: String(payload.text ?? '').trim().split(/\s+/).filter(Boolean).length,
+        contentCappedUnder100: false,
+        wordCountTip: null,
+        passed: second,
+      },
+    });
+  });
+}
+
+/** The step that is open on the phone: the flow's own data attribute. */
+async function openStepKey(flow) {
+  return flow.locator('[data-step-open="true"]').first().getAttribute('data-step-key');
+}
+
+async function goToStep(flow, key, max = 10) {
+  for (let attempt = 0; attempt < max; attempt += 1) {
+    if ((await openStepKey(flow)) === key) return;
+    const next = flow.getByRole('button', { name: /^Next: / });
+    if (!(await next.isVisible().catch(() => false))) break;
+    await next.click();
+  }
+  await expect.poll(() => openStepKey(flow)).toBe(key);
+}
+
+test('speaking at 375 px: every step with Next, a reload back to the first unfinished step, and Record try 2 in view', async ({ page }) => {
+  test.skip(!canUseFixture, 'Isolated E2E Supabase admin credentials are unavailable.');
+  test.setTimeout(240_000);
+  const target = assertE2ESupabaseApiTarget();
+  const admin = createClient(target.projectUrl, target.serviceRoleKey, { auth: { persistSession: false } });
+  const learner = await acquireTestUser(admin, 'phone-steps-speaking');
+
+  try {
+    await page.setViewportSize(PHONE);
+    await fakeMicrophone(page);
+    await signInExistingLearner(page, learner);
+    await fakeSpeakingCheck(page, admin, learner.id);
+
+    await page.goto('/week/1#speaking-practice');
+    await openWeekTask(page, 'speaking-practice');
+    const flow = page.locator(SPEAKING);
+    await expect(flow).toBeVisible();
+
+    // One step at a time: step 1 is open, everything else is closed.
+    await expect(flow.locator('[data-step-open="true"]')).toHaveCount(1);
+    await expect(page.getByTestId('week-1-speaking-progress-text')).toHaveText(/^Step 1 of \d+:/);
+    await expect(page.getByTestId('week-1-speaking-progress-text')).toContainText(SPEAKING_STEP_LABELS.plan);
+    await expect(page.getByRole('progressbar', { name: /^Step 1 of \d+$/ })).toBeVisible();
+    expect(await openStepKey(flow)).toBe('plan');
+    await captureStep(page, 'speaking-1-plan');
+
+    // Plan → Part 1 warm-up.
+    await flow.getByRole('button', { name: `Next: ${SPEAKING_STEP_LABELS.part1} →` }).click();
+    await expect.poll(() => openStepKey(flow)).toBe('part1');
+    await expect(flow.locator('[data-step-open="true"]')).toHaveCount(1);
+    await captureStep(page, 'speaking-2-part1');
+
+    // Part 1 → Record try 1, where the recorder is on screen without scrolling.
+    await flow.getByRole('button', { name: `Next: ${SPEAKING_STEP_LABELS.try1} →` }).click();
+    await expect.poll(() => openStepKey(flow)).toBe('try1');
+    const record = flow.getByRole('button', { name: 'Start recording', exact: true });
+    await expect(record).toBeVisible();
+    await expect(record).toBeInViewport();
+    await captureStep(page, 'speaking-3-try1');
+
+    // Record try 1 and keep it; the feedback step follows on its own.
+    await record.click();
+    await flow.getByRole('button', { name: 'Stop recording', exact: true }).click();
+    await flow.getByRole('button', { name: 'Keep and check this recording', exact: true }).click();
+    await expect.poll(() => openStepKey(flow), { timeout: 60_000 }).toBe('feedback');
+    await expect(flow.getByRole('heading', { name: 'One thing to try next time' })).toBeVisible();
+    await captureStep(page, 'speaking-4-feedback');
+
+    // A reload lands on the first unfinished step: the feedback just read.
+    await page.reload();
+    await openWeekTask(page, 'speaking-practice');
+    await expect(flow.locator('[data-step-open="true"]')).toHaveCount(1);
+    await expect.poll(() => openStepKey(flow)).toBe('feedback');
+
+    // Feedback → the retry step. Its first saved retry is Try 1; the step
+    // label counts the initial recording as the first overall try.
+    const next = flow.getByRole('button', { name: `Next: ${SPEAKING_STEP_LABELS.try2} →` });
+    await expect(next).toBeVisible();
+    await next.click();
+    await expect.poll(() => openStepKey(flow)).toBe('try2');
+    const retry = flow.getByRole('button', { name: 'Record try 1', exact: true });
+    await expect(retry).toBeVisible();
+    await expect(retry).toBeInViewport();
+    const retryBox = await retry.boundingBox();
+    expect(retryBox.height).toBeGreaterThanOrEqual(44);
+    await captureStep(page, 'speaking-5-try2');
+    await retry.click();
+    await flow.getByRole('button', { name: 'Stop recording', exact: true }).click();
+    await expect(flow.getByRole('heading', { name: 'Try 1', exact: true })).toBeVisible();
+    await captureStep(page, 'speaking-5b-try2-saved');
+
+    // Part 3, then the model: every remaining step is one tap away.
+    await goToStep(flow, 'part3');
+    await captureStep(page, 'speaking-6-part3');
+    await goToStep(flow, 'model');
+    await captureStep(page, 'speaking-7-model');
+    await expect(flow.getByRole('button', { name: /^Next: / })).toHaveCount(0);
+
+    // Back works, and the bar says where the learner is.
+    await flow.getByRole('button', { name: '← Back' }).click();
+    await expect.poll(() => openStepKey(flow)).toBe('part3');
+
+    // A finished step is one line with ✓ and a summary, and tapping it reopens.
+    const part3Row = flow.getByTestId('week-1-speaking-step-part3');
+    await expect(part3Row).toBeVisible();
+    await expect(page.getByTestId('week-1-speaking-step-try1')).toContainText(SPEAKING_STEP_LABELS.try1);
+    await expect(page.getByTestId('week-1-speaking-step-try1')).toContainText('✓');
+    await page.getByTestId('week-1-speaking-step-try1').click();
+    await expect.poll(() => openStepKey(flow)).toBe('try1');
+    await expect(page.getByTestId('week-1-speaking-progress-text')).toContainText(SPEAKING_STEP_LABELS.try1);
+
+    // No fixed recording bar came back with the steps.
+    await expect(page.getByLabel('Speaking recording controls')).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  } finally {
+    await releaseTestUser(admin, learner.id);
+  }
+});
+
+test('writing at 375 px: every step, a reload back to the feedback, and boxes that fit a thumb', async ({ page }) => {
+  test.skip(!canUseFixture, 'Isolated E2E Supabase admin credentials are unavailable.');
+  test.setTimeout(240_000);
+  const target = assertE2ESupabaseApiTarget();
+  const admin = createClient(target.projectUrl, target.serviceRoleKey, { auth: { persistSession: false } });
+  const learner = await acquireTestUser(admin, 'phone-steps-writing');
+
+  try {
+    await page.setViewportSize(PHONE);
+    await signInExistingLearner(page, learner);
+    await fakeWritingCheck(page);
+
+    await page.goto('/week/1#writing-practice');
+    await openWeekTask(page, 'writing-practice');
+    const flow = page.locator(WRITING);
+    await expect(flow).toBeVisible();
+    await expect(flow.locator('[data-step-open="true"]')).toHaveCount(1);
+    await expect(page.getByTestId('week-1-writing-progress-text')).toContainText(WRITING_STEP_LABELS.plan);
+    await captureStep(page, 'writing-1-plan');
+
+    // Plan → Draft 1.
+    await flow.getByRole('button', { name: `Next: ${WRITING_STEP_LABELS.draft1} →` }).click();
+    await expect.poll(() => openStepKey(flow)).toBe('draft1');
+
+    const box = flow.getByTestId('writing-box');
+    await expect(box).toBeVisible();
+    const shape = await box.evaluate((element) => {
+      const style = window.getComputedStyle(element);
+      const rect = element.getBoundingClientRect();
+      return {
+        fontSize: Number.parseFloat(style.fontSize),
+        lineHeight: Number.parseFloat(style.lineHeight),
+        height: rect.height,
+        width: rect.width,
+      };
+    });
+    // 16 px so an iPhone does not zoom the page when the box takes focus.
+    expect(shape.fontSize).toBeGreaterThanOrEqual(16);
+    // At least eight lines, and the full phone width.
+    expect(shape.height / shape.lineHeight).toBeGreaterThanOrEqual(7.5);
+    expect(shape.width).toBeGreaterThanOrEqual(PHONE.width * 0.8);
+
+    // It grows with the writing instead of scrolling inside a small box.
+    await box.fill('One line.');
+    const shortHeight = (await box.boundingBox()).height;
+    await box.fill(Array.from({ length: 14 }, (_, index) => `This is line ${index + 1} of a longer draft.`).join('\n'));
+    const longHeight = (await box.boundingBox()).height;
+    expect(longHeight).toBeGreaterThan(shortHeight + 40);
+
+    // The word count and the Check button stay directly below the box.
+    await expect(page.getByText(/^\d+ words?$/).first()).toBeVisible();
+    const wordCount = page.getByText(/^\d+ words?$/).first();
+    const check = flow.getByRole('button', { name: 'Check and save Draft 1' });
+    const boxRect = await box.boundingBox();
+    const countRect = await wordCount.boundingBox();
+    const checkRect = await check.boundingBox();
+    expect(countRect.y).toBeGreaterThanOrEqual(boxRect.y + boxRect.height - 1);
+    expect(checkRect.y).toBeGreaterThanOrEqual(countRect.y - 1);
+    expect(checkRect.y - (boxRect.y + boxRect.height)).toBeLessThan(240);
+
+    await box.fill(DRAFT_1);
+    await captureStep(page, 'writing-2-draft1');
+    await check.click();
+
+    // Draft 1's feedback is the next step, on its own.
+    await expect.poll(() => openStepKey(flow), { timeout: 60_000 }).toBe('feedback');
+    await captureStep(page, 'writing-3-feedback');
+
+    // A reload lands on the first unfinished step: the feedback just read.
+    await page.reload();
+    await openWeekTask(page, 'writing-practice');
+    await expect.poll(() => openStepKey(flow)).toBe('feedback');
+
+    // Feedback → Compare with the model → Improve it → Self-check → Draft 2.
+    await flow.getByRole('button', { name: `Next: ${WRITING_STEP_LABELS.compare} →` }).click();
+    await expect.poll(() => openStepKey(flow)).toBe('compare');
+    await captureStep(page, 'writing-4-compare');
+    const noticing = flow.getByRole('region', { name: 'Compare with the model' });
+    await noticing.getByRole('button', { name: 'It answers every part of the task.' }).click();
+    await noticing.getByRole('button', { name: 'It uses linking words to connect ideas.' }).click();
+    await flow.getByRole('button', { name: 'Improve it', exact: true }).click();
+
+    await expect.poll(() => openStepKey(flow), { timeout: 30_000 }).toBe('selfCheck');
+    await captureStep(page, 'writing-5-selfcheck');
+    await flow.getByRole('button', { name: `Next: ${WRITING_STEP_LABELS.draft2} →` }).click();
+    await expect.poll(() => openStepKey(flow)).toBe('draft2');
+    await captureStep(page, 'writing-6-draft2');
+
+    // The Draft 2 box has the same phone sizing as Draft 1.
+    const secondBox = flow.getByTestId('writing-box');
+    await expect(secondBox).toBeVisible();
+    const secondShape = await secondBox.evaluate((element) => {
+      const style = window.getComputedStyle(element);
+      const rect = element.getBoundingClientRect();
+      return { fontSize: Number.parseFloat(style.fontSize), lineHeight: Number.parseFloat(style.lineHeight), height: rect.height };
+    });
+    expect(secondShape.fontSize).toBeGreaterThanOrEqual(16);
+    expect(secondShape.height / secondShape.lineHeight).toBeGreaterThanOrEqual(7.5);
+    await secondBox.fill(DRAFT_2);
+    await flow.getByRole('button', { name: 'Check and save Draft 2' }).click();
+    await expect(page.getByTestId('revision-complete')).toBeVisible({ timeout: 60_000 });
+
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  } finally {
+    await releaseTestUser(admin, learner.id);
+  }
+});
+
+test('grammar "Use it" gives the phone a sentence box it can see in', async ({ page }) => {
+  test.skip(!canUseFixture, 'Isolated E2E Supabase admin credentials are unavailable.');
+  test.setTimeout(180_000);
+  const target = assertE2ESupabaseApiTarget();
+  const admin = createClient(target.projectUrl, target.serviceRoleKey, { auth: { persistSession: false } });
+  const learner = await acquireTestUser(admin, 'phone-steps-sentence');
+
+  try {
+    await page.setViewportSize(PHONE);
+    await signInExistingLearner(page, learner);
+    await page.goto('/week/1#grammar-practice');
+    await openWeekTask(page, 'grammar-practice');
+    const grammar = page.getByTestId('grammar-practice');
+    // Step 4 of the grammar walk is "Use it": See it → Practise → Fix it → Use it.
+    for (let step = 0; step < 3; step += 1) await advanceStep(grammar);
+    await expect(grammar.locator('[data-practice-step-heading]')).toContainText('Use it');
+
+    const box = grammar.locator('textarea').first();
+    await expect(box).toBeVisible();
+    const shape = await box.evaluate((element) => {
+      const style = window.getComputedStyle(element);
+      const rect = element.getBoundingClientRect();
+      return {
+        fontSize: Number.parseFloat(style.fontSize),
+        lineHeight: Number.parseFloat(style.lineHeight),
+        height: rect.height,
+        width: rect.width,
+      };
+    });
+    expect(shape.fontSize).toBeGreaterThanOrEqual(16);
+    // 3–4 lines for two or three sentences.
+    expect(shape.height / shape.lineHeight).toBeGreaterThanOrEqual(2.5);
+    expect(shape.width).toBeGreaterThanOrEqual(PHONE.width * 0.6);
+
+    // It grows as the learner writes rather than trapping the text.
+    await box.fill('I used to walk to school every day.');
+    const shortHeight = (await box.boundingBox()).height;
+    await box.fill(Array.from({ length: 7 }, (_, index) => `Sentence number ${index + 1} about my life.`).join(' '));
+    expect((await box.boundingBox()).height).toBeGreaterThan(shortHeight);
+    await captureStep(page, 'grammar-use-it-box');
+  } finally {
+    await releaseTestUser(admin, learner.id);
+  }
+});

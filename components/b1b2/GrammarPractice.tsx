@@ -35,6 +35,7 @@ import {
   type PracticeSummary,
 } from './PracticeFeedback';
 import { focusNextTask, usePracticeNavigation } from './usePracticeNavigation';
+import { useFeedbackScroll } from './useFeedbackScroll';
 import { ACTION_BUTTON_CLASS, ACTION_ROW_CLASS, SECONDARY_ACTION_BUTTON_CLASS } from '@/lib/curriculum/week-tasks.mjs';
 import { usePendingChecks } from './usePendingChecks';
 import { ContractionText, DiffSentence, FormBox, NextItemButton, SayItBox } from './FeedbackBits';
@@ -138,6 +139,14 @@ function Item({
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [savedAt, setSavedAt] = useState(false);
+  const feedbackRef = useRef<HTMLDivElement>(null);
+  const { scrollFeedbackIntoView } = useFeedbackScroll();
+
+  // After Check, scroll the feedback/verdict into view so a phone learner sees
+  // it without scrolling. Do not jump when it is already visible.
+  useEffect(() => {
+    if (marked) scrollFeedbackIntoView(feedbackRef);
+  }, [marked, scrollFeedbackIntoView]);
 
   // Personal Use it writing has its own guidance and two saved versions.
   // Fix it rewrites keep their existing sentence box and marking.
@@ -293,7 +302,13 @@ function Item({
         <SavedTick saved={savedAt} error={error || undefined} saving={busy} />
       </div>
       {marked && (
-        <div role="status" data-verdict={marked.correct ? 'correct' : marked.nearly ? 'nearly' : 'not-quite'} className={verdictTextClass(marked.correct ? 'correct' : marked.nearly ? 'nearly' : 'wrong')}>
+        <div
+          ref={feedbackRef}
+          role="status"
+          aria-live="polite"
+          data-verdict={marked.correct ? 'correct' : marked.nearly ? 'nearly' : 'not-quite'}
+          className={verdictTextClass(marked.correct ? 'correct' : marked.nearly ? 'nearly' : 'wrong')}
+        >
           {marked.retry ? (
             <div className="space-y-1">
               <p><VerdictLabel verdict="retry" retry /></p>

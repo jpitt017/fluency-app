@@ -270,6 +270,7 @@ export default async function LearnerWeekPage({ params }: { params: Promise<{ n:
       body: <div className="space-y-4">
         <WritingLab
           key={`${number}:${viewer.user?.id ?? 'guest'}`}
+          stepped
           initialDraft={writingDraft}
           savedCount={savedWork.writing.length}
           savedDrafts={restorableWeeklyDrafts(savedWork.writing, number, Boolean(unlockedModels?.writing))}

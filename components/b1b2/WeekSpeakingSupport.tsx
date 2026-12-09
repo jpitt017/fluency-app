@@ -12,11 +12,14 @@ import { PART2_HEADER, PART2_LISTEN_COPY, PART2_PLAN_COPY, PLAN_GOALS } from '@/
 import { speakingRouteForWeek } from '@/lib/curriculum/speaking-route.mjs';
 import { OptionalPart1Questions, SpeakingPart3And4 } from './WeekSpeakingParts';
 import WeekSpeakingRecordings, { type WeekSpeakingRecordingLink } from './WeekSpeakingRecordings';
+import PhoneStepFlow, { type FlowStep } from './PhoneStepFlow';
+import { SPEAKING_STEP_LABELS, SPEAKING_STEP_SUMMARIES } from '@/lib/curriculum/learner-steps.mjs';
 import { phrasesUsed, splitHighlightedText } from '@/lib/curriculum/speaking-support.mjs';
 import type { SpeakingParts } from '@/lib/curriculum/details';
 import { browserDeletionGeneration, DELETION_EPOCH_HEADER } from '@/lib/b1b2/deletion-epoch.mjs';
 import type { ModelPart, WeekTake } from '@/lib/curriculum/week-speaking-support';
 import type { SavedPart3Conversation } from '@/lib/curriculum/part3-conversation';
+import { useFeedbackScroll } from './useFeedbackScroll';
 
 type Model = { text: string; audioUrl: string | null; parts: ModelPart[] };
 type Props = {
@@ -187,14 +190,14 @@ export default function WeekSpeakingSupport(props: Props) {
   const latestChecked = [...props.tries].reverse().find((take) => take.feedback) ?? (props.first?.feedback ? props.first : null);
   const latestFeedbackKey = latestChecked?.id ?? null;
   const previousFeedbackKey = useRef(latestFeedbackKey);
-  const feedbackStartRef = useRef<HTMLDivElement | null>(null);
+  const feedbackRef = useRef<HTMLDivElement>(null);
+  const { scrollFeedbackIntoView } = useFeedbackScroll();
   useEffect(() => {
     if (latestFeedbackKey && previousFeedbackKey.current !== latestFeedbackKey) {
-      feedbackStartRef.current?.scrollIntoView({ block: 'start', behavior: 'instant' });
-      feedbackStartRef.current?.focus({ preventScroll: true });
+      scrollFeedbackIntoView(feedbackRef);
     }
     previousFeedbackKey.current = latestFeedbackKey;
-  }, [latestFeedbackKey]);
+  }, [latestFeedbackKey, scrollFeedbackIntoView]);
   const checksRemaining = Math.max(0, 5 - props.checksUsed);
   const blocked = busy || props.pending || !signedIn || !props.available;
 
@@ -302,6 +305,331 @@ export default function WeekSpeakingSupport(props: Props) {
   const needsCheck = lastTry?.status === 'ready' || lastTry?.status === 'checking';
   const chosen = selected.filter(Boolean);
   const showExampleFirst = Boolean(first?.feedback?.showExampleFirst);
+  const hasCheckedTry = Boolean(first?.feedback) || tries.some((take) => take.feedback);
+  const part1Questions = speakingParts?.questionsAboutYou ?? [];
+
+  // The phone walks these one at a time; a desktop shows them stacked, in the
+  // same order, exactly as the page has always looked. A step only exists when
+  // it has something to show: the feedback arrives with the first check, the
+  // retry and the model with the unlock, and Part 3 with the authored parts.
+  const steps: FlowStep[] = [
+    {
+      key: 'plan',
+      label: SPEAKING_STEP_LABELS.plan,
+      summary: SPEAKING_STEP_SUMMARIES.plan,
+      done: Boolean(first) || Object.values(notes).some((note) => note.trim().length > 0),
+      content: (
+        <>
+          {/* Task 20: the planning card comes first; while recording it stays on
+              screen as a sticky notes bar above the record controls. */}
+          <SpeakingPlanCard
+            part="part2"
+            goal={PLAN_GOALS.part2}
+            phrases={usefulPhrases}
+            route={speakingRouteForWeek(week)}
+            recording={planRecording}
+          />
+
+          <section aria-labelledby="speaking-plan-title" className="space-y-3 rounded-xl bg-indigo-50 p-4">
+            <h3 id="speaking-plan-title" className="font-semibold">
+              1. Plan · about 2 minutes
+            </h3>
+            <p className="text-sm">
+              Cue card: <strong>{cueCard}</strong>
+            </p>
+            <p className="text-sm text-stone-600">{PART2_PLAN_COPY}</p>
+            {first && <p className="text-sm text-stone-600">{PART2_LISTEN_COPY}</p>}
+            <div className="grid gap-3 sm:grid-cols-2">
+              {planNotes.map((label) => (
+                <label key={label} className="space-y-1 text-sm font-medium">
+                  <span>{label}</span>
+                  <textarea
+                    value={notes[label] ?? ''}
+                    onChange={(event) =>
+                      setNotes((current) => ({ ...current, [label]: event.target.value }))
+                    }
+                    maxLength={600}
+                    rows={2}
+                    className="w-full rounded-lg border border-indigo-200 bg-white p-2 font-normal"
+                    aria-label={`Notes for ${label}`}
+                  />
+                </label>
+              ))}
+            </div>
+          </section>
+        </>
+      ),
+    },
+  ];
+
+  if (part1Questions.length > 0) {
+    steps.push({
+      key: 'part1',
+      label: SPEAKING_STEP_LABELS.part1,
+      summary: SPEAKING_STEP_SUMMARIES.part1,
+      optional: true,
+      done: false,
+      content: <OptionalPart1Questions week={week} questions={part1Questions} />,
+    });
+  }
+
+  steps.push({
+    key: 'try1',
+    label: SPEAKING_STEP_LABELS.try1,
+    summary: SPEAKING_STEP_SUMMARIES.try1,
+    // The step is record *and* keep: an unchecked take is still this step, so
+    // a reload brings the learner back to keep and check it.
+    done: Boolean(first?.feedback),
+    content: (
+      <section className="space-y-3 rounded-xl border border-stone-200 p-4">
+        <h3 className="font-semibold">2. Record · 60–90 seconds</h3>
+        <p className="text-sm text-stone-600">
+          Listen to your recording and, if you like, record again up to twice before checking.
+        </p>
+        {!model && (
+          <div className="flex flex-wrap gap-2">
+            <RecordButton
+              label={
+                first
+                  ? `Record again (${Math.max(0, 3 - props.firstVersions)} left)`
+                  : 'Start recording'
+              }
+              disabled={blocked || props.firstVersions >= 3 || !checksRemaining}
+              onRecorded={(blob, generation) => void save(blob, 'first', undefined, generation)}
+              onRecordingChange={setPlanRecording}
+            />
+            {first?.id && ['ready', 'checking'].includes(first.status) && (
+              <button
+                type="button"
+                disabled={blocked || !checksRemaining}
+                onClick={() => void checkMain(first.id!)}
+                className={ACTION_BUTTON_CLASS}
+              >
+                {busy ? 'Checking…' : 'Keep and check this recording'}
+              </button>
+            )}
+          </div>
+        )}
+        {!model && first && (
+          <p className="text-sm">
+            First recording version {props.firstVersions} of 3 is ready to keep.
+          </p>
+        )}
+        {!model && checksRemaining === 0 && (
+          <p className="text-sm">
+            You have used all five checks. This recording cannot be checked or counted.
+          </p>
+        )}
+        <p className="text-sm font-medium text-stone-700">Checks left: {checksRemaining}</p>
+        <WeekSpeakingRecordings recordings={props.recordings} />
+      </section>
+    ),
+  });
+
+  if (hasCheckedTry) {
+    steps.push({
+      key: 'feedback',
+      label: SPEAKING_STEP_LABELS.feedback,
+      summary: SPEAKING_STEP_SUMMARIES.feedback,
+      // A retry means the learner has already moved on from this feedback; the
+      // browser's own step history also settles it once they tap Next.
+      done: tries.length > 0,
+      content: (
+        <section className="space-y-4 rounded-xl border border-indigo-200 bg-indigo-50/30 p-4">
+          <h3 className="font-semibold">3. Your answer, improved</h3>
+          {model && first && (
+            <div className="space-y-3">
+              {props.weekRecorded === true ? (
+                <p className="font-semibold text-emerald-800">
+                  Your kept first recording counts for Week {week}.
+                </p>
+              ) : props.weekRecorded === false ? (
+                <p className="font-semibold text-amber-800">Your first recording is saved but not counted this week. Please contact your teacher.</p>
+              ) : (
+                <p className="text-sm">
+                  We could not check whether this recording counts. Please refresh the page.
+                </p>
+              )}
+            </div>
+          )}
+          {/* The feedback sits directly under the recording step, and the way to
+              the next try is the step's own Next button, right below. */}
+          {first && (
+            <div ref={feedbackRef} tabIndex={-1} className="scroll-mt-2 outline-none">
+              {details(first, true)}
+            </div>
+          )}
+        </section>
+      ),
+    });
+  }
+
+  if (model) {
+    // Derive the next try number from what the learner has actually saved:
+    // try 1 exists → next is try 2; each saved retry bumps the number by one.
+    // props.tries already contains only retry takes (see loadWeekSpeakingSupport).
+    const nextTryNumber = props.first ? props.tries.length + 2 : 1;
+    steps.push({
+      key: 'try2',
+      label: `Record try ${nextTryNumber}`,
+      summary: SPEAKING_STEP_SUMMARIES.try2,
+      optional: true,
+      done: tries.length > 0,
+      content: (
+        <section className="space-y-4 rounded-xl border border-amber-200 bg-amber-50/60 p-4">
+          <h3 className="font-semibold">4. Record again · optional</h3>
+          <p className="text-sm">
+            {props.retryGoal} You can make up to three tries while checks remain.
+          </p>
+          <p className="text-sm font-medium text-stone-700">Checks left: {checksRemaining}</p>
+          <div className="space-y-2">
+            <p className="text-sm font-semibold text-stone-900">Take with you</p>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {([0, 1] as const).map((index) => (
+                <label key={index} className="space-y-1 text-sm font-medium">
+                  <span>Structure {index + 1} (optional)</span>
+                  <select
+                    value={selected[index]}
+                    onChange={(event) =>
+                      setSelected((current) =>
+                        index === 0
+                          ? [event.target.value, current[1]]
+                          : [current[0], event.target.value],
+                      )
+                    }
+                    className="w-full rounded-lg border border-amber-300 bg-white p-2"
+                  >
+                    <option value="">Choose a structure</option>
+                    {takeWithYouChoices.map((choice) => (
+                      <option
+                        key={choice.value}
+                        value={choice.value}
+                        disabled={selected[index === 0 ? 1 : 0] === choice.value}
+                      >
+                        {choice.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ))}
+            </div>
+          </div>
+          <div
+            className="rounded-lg border border-amber-300 bg-white p-3 text-sm"
+            aria-label="Take with you card"
+          >
+            <p className="font-semibold">Take with you</p>
+            <p>
+              {chosen.length
+                ? chosen.join(' · ')
+                : 'Choose up to two phrases to keep on screen while you record.'}
+            </p>
+          </div>
+          {needsCheck && lastTry?.id ? (
+            <div className="space-y-2">
+              <button
+                type="button"
+                disabled={blocked || !checksRemaining}
+                onClick={() => void checkMain(lastTry.id!)}
+                className={ACTION_BUTTON_CLASS}
+              >
+                Check your saved try
+              </button>
+              {lastTry.canMoveOn && props.retryCount < 3 && checksRemaining > 0 && (
+                <>
+                  <p className="text-sm">
+                    The check failed. You can check this recording again, or record the next try. The unchecked recording stays saved.
+                  </p>
+                  <RecordButton
+                    label={`Record try ${props.retryCount + 1}`}
+                    disabled={blocked}
+                    onRecorded={(blob, generation) => void save(blob, 'retry', first?.id ?? undefined, generation)}
+                    onRecordingChange={setPlanRecording}
+                  />
+                </>
+              )}
+              {!checksRemaining && (
+                <p className="text-sm">You have used all five checks for this task.</p>
+              )}
+            </div>
+          ) : props.retryCount < 3 && checksRemaining > 0 ? (
+            <RecordButton
+              label={`Record try ${props.retryCount + 1}`}
+              disabled={blocked}
+              onRecorded={(blob, generation) => void save(blob, 'retry', first?.id ?? undefined, generation)}
+              onRecordingChange={setPlanRecording}
+            />
+          ) : (
+            <p className="text-sm">
+              {checksRemaining === 0
+                ? 'You have used all five checks for this task.'
+                : 'You have recorded all three tries.'}
+            </p>
+          )}
+          {tries.map((take, index) => (
+            <article key={take.id ?? `legacy-${index}`} className="space-y-3 rounded-lg bg-white p-4">
+              <h4 className="font-semibold">Try {take.sequence}</h4>
+              {take.status !== 'checked' && (
+                <p className="text-sm">This saved recording has not been checked yet.</p>
+              )}
+              {take.feedback && <div ref={latestFeedbackKey === take.id ? feedbackRef : undefined} tabIndex={-1} className="scroll-mt-2 outline-none">{details(take, true)}</div>}
+              {index === 0
+                ? first && (
+                    <Comparison before={first} after={take} phrases={comparisonPhrases} />
+                  )
+                : (
+                    <Comparison
+                      before={tries[index - 1]}
+                      after={take}
+                      phrases={comparisonPhrases}
+                    />
+                  )}
+            </article>
+          ))}
+        </section>
+      ),
+    });
+  }
+
+  if (speakingParts) {
+    steps.push({
+      key: 'part3',
+      label: SPEAKING_STEP_LABELS.part3,
+      summary: SPEAKING_STEP_SUMMARIES.part3,
+      done: props.part3Conversation.finished,
+      content: (
+        <SpeakingPart3And4
+          week={week}
+          parts={speakingParts}
+          usefulPhrases={usefulPhrases}
+          initialConversation={props.part3Conversation}
+        />
+      ),
+    });
+  }
+
+  if (model) {
+    steps.push({
+      key: 'model',
+      label: SPEAKING_STEP_LABELS.model,
+      summary: SPEAKING_STEP_SUMMARIES.model,
+      done: false,
+      content: (
+        <section className="space-y-4 rounded-xl border border-indigo-200 bg-indigo-50/30 p-4">
+          <h3 className="font-semibold">5. Compare with the model</h3>
+          <AnotherExampleBlock
+            model={model}
+            usefulPhrases={usefulPhrases}
+            promptMessage={
+              showExampleFirst
+                ? first?.feedback?.examplePromptMessage || 'Try again using this example to help you.'
+                : null
+            }
+          />
+        </section>
+      ),
+    });
+  }
 
   return (
     <section
@@ -319,289 +647,42 @@ export default function WeekSpeakingSupport(props: Props) {
         <p className="mt-2 text-sm leading-6 text-stone-700">{prompt}</p>
       </div>
 
-      {speakingParts && (
-        <OptionalPart1Questions week={week} questions={speakingParts.questionsAboutYou} />
+      {/* One set of messages, above the steps, so a save failure is visible
+          whatever step the learner is on. */}
+      {!signedIn && (
+        <p className="rounded-lg bg-amber-50 p-3 text-sm">
+          Sign in to save your notes and recordings.{' '}
+          <Link href="/login" className="font-semibold text-indigo-700 underline">
+            Sign in
+          </Link>
+        </p>
+      )}
+      {!props.available && (
+        <p role="alert" className="text-sm text-rose-700">
+          Saved speaking practice is temporarily unavailable. Please try again later.
+        </p>
+      )}
+      {props.pending && (
+        <p className="text-sm">
+          A recording is being saved or checked. Refresh in a moment. If it stays stuck, try again after 30 minutes.
+        </p>
+      )}
+      {error && (
+        <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">
+          {error}
+        </p>
       )}
 
       <div className="space-y-4 rounded-2xl border border-indigo-100 bg-white p-1 sm:p-2">
         <p className="px-2 text-xs font-bold uppercase tracking-wider text-indigo-800">
           {PART2_HEADER(week)}
         </p>
-
-        {/* Task 20: the planning card comes first; while recording it stays on
-            screen as a sticky notes bar above the record controls. */}
-        <SpeakingPlanCard
-          part="part2"
-          goal={PLAN_GOALS.part2}
-          phrases={usefulPhrases}
-          route={speakingRouteForWeek(week)}
-          recording={planRecording}
+        <PhoneStepFlow
+          flow={`week-${week}-speaking`}
+          ariaLabel={`Speaking steps for Week ${week}`}
+          steps={steps}
         />
-
-        <section aria-labelledby="speaking-plan-title" className="space-y-3 rounded-xl bg-indigo-50 p-4">
-          <h3 id="speaking-plan-title" className="font-semibold">
-            1. Plan · about 2 minutes
-          </h3>
-          <p className="text-sm">
-            Cue card: <strong>{cueCard}</strong>
-          </p>
-          <p className="text-sm text-stone-600">{PART2_PLAN_COPY}</p>
-          {first && <p className="text-sm text-stone-600">{PART2_LISTEN_COPY}</p>}
-          <div className="grid gap-3 sm:grid-cols-2">
-            {planNotes.map((label) => (
-              <label key={label} className="space-y-1 text-sm font-medium">
-                <span>{label}</span>
-                <textarea
-                  value={notes[label] ?? ''}
-                  onChange={(event) =>
-                    setNotes((current) => ({ ...current, [label]: event.target.value }))
-                  }
-                  maxLength={600}
-                  rows={2}
-                  className="w-full rounded-lg border border-indigo-200 bg-white p-2 font-normal"
-                  aria-label={`Notes for ${label}`}
-                />
-              </label>
-            ))}
-          </div>
-        </section>
-
-        <section className="space-y-3 rounded-xl border border-stone-200 p-4">
-          <h3 className="font-semibold">2. Record · 60–90 seconds</h3>
-          <p className="text-sm text-stone-600">
-            Listen to your recording and, if you like, record again up to twice before checking.
-          </p>
-          {!signedIn && (
-            <p className="rounded-lg bg-amber-50 p-3 text-sm">
-              Sign in to save your notes and recordings.{' '}
-              <Link href="/login" className="font-semibold text-indigo-700 underline">
-                Sign in
-              </Link>
-            </p>
-          )}
-          {!props.available && (
-            <p role="alert" className="text-sm text-rose-700">
-              Saved speaking practice is temporarily unavailable. Please try again later.
-            </p>
-          )}
-          {props.pending && (
-            <p className="text-sm">
-              A recording is being saved or checked. Refresh in a moment. If it stays stuck, try again after 30 minutes.
-            </p>
-          )}
-          {error && (
-            <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">
-              {error}
-            </p>
-          )}
-          {!model && (
-            <div className="flex flex-wrap gap-2">
-              <RecordButton
-                label={
-                  first
-                    ? `Record again (${Math.max(0, 3 - props.firstVersions)} left)`
-                    : 'Start recording'
-                }
-                disabled={blocked || props.firstVersions >= 3 || !checksRemaining}
-                onRecorded={(blob, generation) => void save(blob, 'first', undefined, generation)}
-                onRecordingChange={setPlanRecording}
-              />
-              {first?.id && ['ready', 'checking'].includes(first.status) && (
-                <button
-                  type="button"
-                  disabled={blocked || !checksRemaining}
-                  onClick={() => void checkMain(first.id!)}
-                  className={ACTION_BUTTON_CLASS}
-                >
-                  {busy ? 'Checking…' : 'Keep and check this recording'}
-                </button>
-              )}
-            </div>
-          )}
-          {!model && first && (
-            <p className="text-sm">
-              First recording version {props.firstVersions} of 3 is ready to keep.
-            </p>
-          )}
-          {!model && checksRemaining === 0 && (
-            <p className="text-sm">
-              You have used all five checks. This recording cannot be checked or counted.
-            </p>
-          )}
-          {model && first && (
-            <div className="space-y-3">
-              {props.weekRecorded === true ? (
-                <p className="font-semibold text-emerald-800">
-                  Your kept first recording counts for Week {week}.
-                </p>
-              ) : props.weekRecorded === false ? (
-                <p className="font-semibold text-amber-800">Your first recording is saved but not counted this week. Please contact your teacher.</p>
-              ) : (
-                <p className="text-sm">
-                  We could not check whether this recording counts. Please refresh the page.
-                </p>
-              )}
-            </div>
-          )}
-          <p className="text-sm font-medium text-stone-700">Checks left: {checksRemaining}</p>
-          <WeekSpeakingRecordings recordings={props.recordings} />
-        </section>
-
-        {model && (
-          <section className="space-y-4 rounded-xl border border-indigo-200 bg-indigo-50/30 p-4">
-            <h3 className="font-semibold">3. Your answer, improved</h3>
-            {showExampleFirst ? (
-              <>
-                <AnotherExampleBlock
-                  model={model}
-                  usefulPhrases={usefulPhrases}
-                  promptMessage={
-                    first?.feedback?.examplePromptMessage ||
-                    'Try again using this example to help you.'
-                  }
-                />
-                {first && <div ref={latestFeedbackKey === first.id ? feedbackStartRef : undefined} tabIndex={-1} className="scroll-mt-2 outline-none">{details(first, true)}</div>}
-              </>
-            ) : (
-              <>
-                {first && <div ref={latestFeedbackKey === first.id ? feedbackStartRef : undefined} tabIndex={-1} className="scroll-mt-2 outline-none">{details(first, true)}</div>}
-                <AnotherExampleBlock
-                  model={model}
-                  usefulPhrases={usefulPhrases}
-                />
-              </>
-            )}
-          </section>
-        )}
-
-        {/* There is no phone-only copy of the retry control: the labelled
-            "Record try N" button below is the same button on every screen. A
-            fixed bar used to stand in for it in the narrow layout, labelled
-            "Record again", while the labelled button was desktop-only — so a
-            phone had no button called "Record try 2" at all. */}
-        {model && (
-          <section className="space-y-4 rounded-xl border border-amber-200 bg-amber-50/60 p-4">
-            <h3 className="font-semibold">4. Record again · optional</h3>
-            <p className="text-sm">
-              {props.retryGoal} You can make up to three tries while checks remain.
-            </p>
-            <p className="text-sm font-medium text-stone-700">Checks left: {checksRemaining}</p>
-            <div className="space-y-2">
-              <p className="text-sm font-semibold text-stone-900">Take with you</p>
-              <div className="grid gap-2 sm:grid-cols-2">
-                {([0, 1] as const).map((index) => (
-                  <label key={index} className="space-y-1 text-sm font-medium">
-                    <span>Structure {index + 1} (optional)</span>
-                    <select
-                      value={selected[index]}
-                      onChange={(event) =>
-                        setSelected((current) =>
-                          index === 0
-                            ? [event.target.value, current[1]]
-                            : [current[0], event.target.value],
-                        )
-                      }
-                      className="w-full rounded-lg border border-amber-300 bg-white p-2"
-                    >
-                      <option value="">Choose a structure</option>
-                      {takeWithYouChoices.map((choice) => (
-                        <option
-                          key={choice.value}
-                          value={choice.value}
-                          disabled={selected[index === 0 ? 1 : 0] === choice.value}
-                        >
-                          {choice.label}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                ))}
-              </div>
-            </div>
-            <div
-              className="rounded-lg border border-amber-300 bg-white p-3 text-sm"
-              aria-label="Take with you card"
-            >
-              <p className="font-semibold">Take with you</p>
-              <p>
-                {chosen.length
-                  ? chosen.join(' · ')
-                  : 'Choose up to two phrases to keep on screen while you record.'}
-              </p>
-            </div>
-            {needsCheck && lastTry?.id ? (
-              <div className="space-y-2">
-                <button
-                  type="button"
-                  disabled={blocked || !checksRemaining}
-                  onClick={() => void checkMain(lastTry.id!)}
-                  className={ACTION_BUTTON_CLASS}
-                >
-                  Check your saved try
-                </button>
-                {lastTry.canMoveOn && props.retryCount < 3 && checksRemaining > 0 && (
-                  <>
-                    <p className="text-sm">
-                      The check failed. You can check this recording again, or record the next try. The unchecked recording stays saved.
-                    </p>
-                    <RecordButton
-                      label={`Record try ${props.retryCount + 1}`}
-                      disabled={blocked}
-                      onRecorded={(blob, generation) => void save(blob, 'retry', first?.id ?? undefined, generation)}
-                      onRecordingChange={setPlanRecording}
-                    />
-                  </>
-                )}
-                {!checksRemaining && (
-                  <p className="text-sm">You have used all five checks for this task.</p>
-                )}
-              </div>
-            ) : props.retryCount < 3 && checksRemaining > 0 ? (
-              <RecordButton
-                label={`Record try ${props.retryCount + 1}`}
-                disabled={blocked}
-                onRecorded={(blob, generation) => void save(blob, 'retry', first?.id ?? undefined, generation)}
-                onRecordingChange={setPlanRecording}
-              />
-            ) : (
-              <p className="text-sm">
-                {checksRemaining === 0
-                  ? 'You have used all five checks for this task.'
-                  : 'You have recorded all three tries.'}
-              </p>
-            )}
-            {tries.map((take, index) => (
-              <article key={take.id ?? `legacy-${index}`} className="space-y-3 rounded-lg bg-white p-4">
-                <h4 className="font-semibold">Try {take.sequence}</h4>
-                {take.status !== 'checked' && (
-                  <p className="text-sm">This saved recording has not been checked yet.</p>
-                )}
-                {take.feedback && <div ref={latestFeedbackKey === take.id ? feedbackStartRef : undefined} tabIndex={-1} className="scroll-mt-2 outline-none">{details(take, true)}</div>}
-                {index === 0
-                  ? first && (
-                      <Comparison before={first} after={take} phrases={comparisonPhrases} />
-                    )
-                  : (
-                      <Comparison
-                        before={tries[index - 1]}
-                        after={take}
-                        phrases={comparisonPhrases}
-                      />
-                    )}
-              </article>
-            ))}
-          </section>
-        )}
       </div>
-
-      {speakingParts && (
-        <SpeakingPart3And4
-          week={week}
-          parts={speakingParts}
-          usefulPhrases={usefulPhrases}
-          initialConversation={props.part3Conversation}
-        />
-      )}
     </section>
   );
 }

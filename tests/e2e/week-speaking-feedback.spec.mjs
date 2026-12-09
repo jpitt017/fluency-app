@@ -123,6 +123,28 @@ async function record(page, buttonName) {
   await page.getByRole('button', { name: 'Stop recording', exact: true }).click();
 }
 
+/**
+ * Task 27: a phone shows one speaking step at a time. The flow's own data
+ * attributes say which step is open, so these helpers never guess from layout.
+ */
+function speakingFlow(page) {
+  return page.locator('[data-step-flow="week-1-speaking"]');
+}
+
+async function openStepKey(flow) {
+  return flow.locator('[data-step-open="true"]').first().getAttribute('data-step-key');
+}
+
+async function goToStep(flow, key, max = 10) {
+  for (let attempt = 0; attempt < max; attempt += 1) {
+    if ((await openStepKey(flow)) === key) return;
+    const next = flow.getByRole('button', { name: /^Next: / });
+    if (!(await next.isVisible().catch(() => false))) break;
+    await next.click();
+  }
+  await baseExpect.poll(() => openStepKey(flow)).toBe(key);
+}
+
 test('weekly versions, model, phrase card, three comparisons and deletion survive reload', async ({ page }) => {
   test.skip(!canUseFixture, 'Isolated E2E Supabase admin credentials are unavailable.');
   test.setTimeout(240_000);
@@ -340,7 +362,7 @@ test('the speaking lab shows recording, improved answer, one next step, Record a
   } finally { await releaseTestUser(admin, learner.id); }
 });
 
-test('at 375px the phone shows the labelled Record try buttons, one after the other', async ({ page }) => {
+test('at 375px the phone shows the labelled Record try buttons, one step at a time', async ({ page }) => {
   test.skip(!canUseFixture, 'Isolated E2E Supabase admin credentials are unavailable.');
   test.setTimeout(180_000);
   await page.setViewportSize({ width: 375, height: 812 });
@@ -353,43 +375,47 @@ test('at 375px the phone shows the labelled Record try buttons, one after the ot
     await fakeChecks(page, admin, learner.id);
     await page.goto('/week/1');
     await openWeekTask(page, 'speaking-practice');
+    const flow = speakingFlow(page);
+    // One step at a time: the phone opens the recording step with its own Next.
+    await goToStep(flow, 'try1');
+    await expect(flow.locator('[data-step-open="true"]')).toHaveCount(1);
     await record(page, 'Start recording');
     await expect(page.getByRole('button', { name: 'Keep and check this recording' })).toBeVisible();
     await page.getByRole('button', { name: 'Keep and check this recording' }).click();
+
+    // The feedback is the next step and opens on its own, with the improved
+    // answer on screen rather than several screens down.
+    await expect.poll(() => openStepKey(flow), { timeout: 60_000 }).toBe('feedback');
     const card = page.getByTestId('improved-answer-card').first();
     await expect(card).toBeVisible();
-    await expect.poll(() => card.evaluate((el) => el.closest('[tabindex="-1"]') === document.activeElement)).toBe(true);
-    await expect.poll(async () => {
-      const rect = await card.boundingBox();
-      return rect && rect.y >= 0 && rect.y < 40;
-    }).toBe(true);
-    // The task accordion also reacts to the server refresh. Wait for any
-    // competing scroll to finish before asserting where the card finally is.
+    await expect(card).toBeInViewport();
     await waitForScrollToSettle(page);
-    await expect.poll(async () => {
-      const rect = await card.boundingBox();
-      return rect && rect.y >= 0 && rect.y < 40;
-    }).toBe(true);
+    await expect(card).toBeInViewport();
     await expect(page.getByRole('heading', { name: 'One thing to try next time' }).first()).toBeVisible();
     for (const text of ['Practise these sounds', 'Your transcript']) {
       const details = page.locator('details').filter({ has: page.locator('summary', { hasText: text }) }).first();
       await expect(details).not.toHaveAttribute('open', '');
     }
-    await expect(page.getByText('Checks left: 4').first()).toBeVisible();
     // The retry control is the same labelled button as on a desktop. It used to
     // be desktop-only, with a fixed bar labelled "Record again" standing in for
     // it on a phone, so no button called "Record try 2" existed there.
     await expect(page.getByLabel('Speaking recording controls')).toHaveCount(0);
+    await flow.getByRole('button', { name: 'Next: Record try 2 →' }).click();
+    await expect.poll(() => openStepKey(flow)).toBe('try2');
+    // One check was used for try 1, so four remain on the retry step.
+    await expect(flow.locator('[data-step-open="true"]').getByText('Checks left: 4')).toBeVisible();
+
+    // The retry step is the second recording overall, but its first retry is
+    // still called Try 1 by the saved-recording flow. After it is checked, the
+    // same button advances to Record try 2.
     const firstTry = page.getByRole('button', { name: 'Record try 1', exact: true });
     await expect(firstTry).toBeVisible();
-    await firstTry.scrollIntoViewIfNeeded();
+    await expect(firstTry).toBeInViewport();
     const firstBox = await firstTry.boundingBox();
     expect(firstBox.height).toBeGreaterThanOrEqual(44);
     await firstTry.click();
     await page.getByRole('button', { name: 'Stop recording', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Try 1', exact: true })).toBeVisible();
-    // Once try 1 is saved and checked, the next try is offered by its own name,
-    // visible and tappable at 375 px.
     const secondTry = page.getByRole('button', { name: 'Record try 2', exact: true });
     await expect(secondTry).toBeVisible();
     await secondTry.scrollIntoViewIfNeeded();

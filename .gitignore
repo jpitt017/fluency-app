@@ -37,6 +37,7 @@ tsconfig.tsbuildinfo
 # playwright artifacts
 test-results/
 playwright-report/
+phone-step-shots/
 
 # local agent scratch work
 .arena-work/

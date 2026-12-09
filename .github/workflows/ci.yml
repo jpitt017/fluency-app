@@ -79,6 +79,7 @@ jobs:
       - run: node --test tests/unit/review-schedule-compat.test.mjs
       - run: node --test tests/unit/placement.test.mjs
       - run: node --test tests/unit/learner-wording.test.mjs
+      - run: node --test tests/unit/learner-messages.test.mjs
       # Recorded audio only for model answers, listening and shadowing: a missing
       # clip shows "Audio coming soon." and never calls speechSynthesis, and the
       # small TTS controls speak only with a British (en-GB) device voice.
@@ -438,6 +439,18 @@ jobs:
           NODE_OPTIONS: --require=${{ github.workspace }}/tests/e2e/helpers/mock-ai-provider.cjs
           E2E_STUB_LLM: 'true'
           GROQ_API_KEY: ''
+
+      # Task 27: one 375 px screenshot of every speaking and writing step, taken
+      # as the phone spec walks them. The folder is not Playwright's own output
+      # directory, so the screens capture that runs later cannot clear it.
+      - name: Upload the 375 px step screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: learner-steps-375
+          path: phone-step-shots/learner-steps-375
+          if-no-files-found: warn
+          retention-days: 14
 
       - name: Report AI logging E2E stage timings
         if: always() && steps.init_e2e_audit.outcome == 'success' && steps.run_e2e.outcome != 'skipped'
