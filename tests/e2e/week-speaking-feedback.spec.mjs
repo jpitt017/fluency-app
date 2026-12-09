@@ -183,7 +183,10 @@ test('weekly versions, model, phrase card, three comparisons and deletion surviv
     expect((await admin.from('week_output_submissions').select('skill').eq('user_id', learner.id).eq('skill', 'speaking')).data).toHaveLength(1);
 
     await page.locator('summary').filter({ hasText: 'Another example' }).click();
-    await expect(page.getByRole('button', { name: 'Play model', exact: true })).toBeVisible();
+    // This fixture week has no recorded model clip, so the player says so rather
+    // than offering a transport bar or a browser voice. The script and structure
+    // pickers must stay usable either way.
+    await expect(page.getByTestId('speaking-model-player')).toContainText('Audio coming soon.');
     await page.getByRole('button', { name: 'Show the script' }).click();
     await expect(page.getByText('The change — Introduces the change.')).toBeVisible();
     await page.getByLabel('Structure 1 (optional)').selectOption("Since then, I've");
