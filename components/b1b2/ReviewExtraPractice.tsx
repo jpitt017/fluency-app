@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import { findCollocationSpan } from '@/lib/b1b2/collocation-highlight.mjs';
-import { verdictSentence, verdictPanelClass } from '@/lib/curriculum/learner-messages.mjs';
+import { verdictSentence } from '@/lib/curriculum/learner-messages.mjs';
 import type { ReviewPracticeItem } from '@/lib/b1b2/types';
 
 interface PracticeCheckResult {
@@ -191,7 +191,13 @@ export default function ReviewExtraPractice({
                 {result && (
                   <div
                     role="status"
-                    className={`p-2 text-xs ${verdictPanelClass(result.correct ? 'correct' : result.nearly ? 'nearly' : 'wrong')}`}
+                    className={`rounded-md border p-2 text-xs ${
+                      result.correct
+                        ? 'border-emerald-300 bg-emerald-50 text-emerald-900'
+                        : result.nearly
+                          ? 'border-amber-300 bg-amber-50 text-amber-900'
+                          : 'border-rose-300 bg-rose-50 text-rose-900'
+                    }`}
                   >
                     <p className="font-semibold">
                       {result.correct ? `${verdictSentence('correct')} ` : result.nearly ? `${verdictSentence('nearly')} ` : `${verdictSentence('wrong')} `}

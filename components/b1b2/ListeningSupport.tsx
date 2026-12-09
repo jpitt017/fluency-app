@@ -1,7 +1,7 @@
 'use client';
 
 import { ACTION_BUTTON_CLASS } from '@/lib/curriculum/week-tasks.mjs';
-import { verdictSentence, verdictPanelClass } from '@/lib/curriculum/learner-messages.mjs';
+import { verdictSentence } from '@/lib/curriculum/learner-messages.mjs';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { LearnerListening, LearnerListeningSupport } from '@/lib/curriculum/learner-week';
 import { WordsToKnow, PersonalResponse } from './InputPreparation';
@@ -242,7 +242,7 @@ export function GlossCheck({
             {busy === item.id ? 'Checking…' : 'Check'}
           </button>
           {marked && (
-            <div role="status" data-verdict={marked.correct ? 'correct' : 'not-quite'} className={`mt-2 space-y-1 p-3 text-sm ${verdictPanelClass(marked.correct ? 'correct' : 'wrong')}`}>
+            <div role="status" data-verdict={marked.correct ? 'correct' : 'not-quite'} className={`mt-2 space-y-1 rounded-lg border p-3 text-sm ${marked.correct ? 'border-emerald-300 bg-emerald-50 text-emerald-900' : 'border-amber-300 bg-amber-50 text-amber-900'}`}>
               <strong>{marked.correct ? verdictSentence('correct') : `${verdictSentence('wrong')} The answer is "${marked.answer}".`}</strong>
               {marked.feedback}
             </div>
