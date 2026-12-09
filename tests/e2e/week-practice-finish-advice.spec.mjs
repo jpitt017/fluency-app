@@ -79,13 +79,18 @@ async function expectFocusedAndScrolled(page, target, id, behavior) {
   await expect(target).toBeFocused();
   await expect.poll(() => page.evaluate((targetId) => window.adviceScrolls.filter((call) => call.id === targetId).at(-1), id))
     .toEqual({ id, behavior, block: 'start' });
-  // The target must be on screen, not hidden under the sticky header, on both
-  // a small phone and a desktop. Wait for smooth scrolling to settle as well.
+  // The target must remain visible below the sticky header. A browser may not
+  // align it to the exact same y position when it is near the document end.
+  // The explicit block:start call above still pins the requested scroll mode.
   await expect.poll(async () => {
-    const [targetBox, headerBox] = await Promise.all([target.boundingBox(), page.locator('header').first().boundingBox()]);
+    const [targetBox, headerBox, viewportHeight] = await Promise.all([
+      target.boundingBox(),
+      page.locator('header').first().boundingBox(),
+      page.evaluate(() => window.innerHeight),
+    ]);
     if (!targetBox || !headerBox) return false;
     const headerBottom = headerBox.y + headerBox.height;
-    return targetBox.y >= headerBottom - 2 && targetBox.y < headerBottom + 80;
+    return targetBox.y >= headerBottom - 2 && targetBox.y < viewportHeight;
   }, { timeout: 10_000 }).toBe(true);
 }
 

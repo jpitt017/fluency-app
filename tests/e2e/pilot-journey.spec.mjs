@@ -1115,6 +1115,9 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
     await writing.getByRole('button', { name: 'Check and save Draft 2', exact: true }).click();
     await expect(writing.getByTestId('revision-complete')).toBeVisible();
     await expect(writing.getByTestId('band-changes')).toContainText(/Organisation:\s*2\s*→\s*3/);
+    // The feedback/comparison content remains in its own collapsed step on a
+    // phone after completion; open it before checking its word-level diff.
+    await goToStep(writingFlow, 'feedback');
     await expect(writing.locator('mark[data-change="added"]').first()).toBeVisible();
     expect(state.draft2Id).toBeTruthy();
 

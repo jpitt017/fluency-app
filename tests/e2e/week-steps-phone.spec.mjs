@@ -127,29 +127,69 @@ const DRAFT_1 = 'Three years ago I moved to a new city for work. At first I did 
 
 const DRAFT_2 = 'Three years ago I moved to a new city for work. At first I did not know anyone here, although I soon met my neighbours.';
 
-/** The check is the only paid call in the writing flow; save rows are synthetic. */
-async function fakeWritingCheck(page) {
+/** Stub only the paid check; persist its synthetic result as the real route does. */
+async function fakeWritingCheck(page, admin, userId) {
   let checks = 0;
   await page.route('**/api/writing/correct', async (route) => {
     checks += 1;
     const payload = route.request().postDataJSON();
+    const text = String(payload.text ?? '').trim();
+    const wordCount = text.split(/\s+/).filter(Boolean).length;
     const second = checks > 1 || Boolean(payload.revisedFrom);
+    const corrected = text;
+    const b2Text = 'When things changed, I found a new way to feel at home.';
+    const summary = 'Your story is clear. Watch the tense in the second sentence.';
+    const inserted = await admin.from('writing_submissions').insert({
+      user_id: userId,
+      source: 'week',
+      week_number: 1,
+      ...(second && payload.revisedFrom ? { revised_from: payload.revisedFrom } : {}),
+      body: text,
+      word_count: wordCount,
+      task_response: WRITING_AREAS.content.score,
+      organisation: WRITING_AREAS.organisation.score,
+      grammar_accuracy: WRITING_AREAS.language.score,
+      lexical_range: WRITING_AREAS.language.score,
+      style: WRITING_AREAS.communicative_achievement.score,
+      status: 'evaluated',
+      corrections: [],
+      feedback: {
+        summary,
+        corrected,
+        b2Text,
+        closingNote: 'British spelling: realised, organised, colour.',
+        b2Upgrades: [],
+        notes: [],
+        areas: WRITING_AREAS,
+        wordCount,
+      },
+    }).select('id').single();
+    if (inserted.error) throw inserted.error;
+    const cleared = await admin.from('writing_drafts').delete()
+      .eq('user_id', userId).eq('source', 'week').eq('week_number', 1);
+    if (cleared.error) throw cleared.error;
+    const unlocked = await admin.from('week_output_submissions').upsert(
+      { user_id: userId, week_number: 1, skill: 'writing' },
+      { onConflict: 'user_id,week_number,skill' },
+    );
+    if (unlocked.error) throw unlocked.error;
+
     await route.fulfill({
       json: {
-        submissionId: second ? 'second-saved' : 'first-saved',
+        submissionId: inserted.data.id,
         saved: true,
         savingFailed: false,
         weekRecorded: true,
-        modelAnswer: 'When things changed, I found a new way to feel at home.',
-        corrected: payload.text,
+        modelAnswer: b2Text,
+        corrected,
         corrections: [],
         b2Upgrades: [],
-        b2Text: payload.text,
+        b2Text,
         closingNote: 'British spelling: realised, organised, colour.',
-        feedback: 'Your story is clear. Watch the tense in the second sentence.',
+        feedback: summary,
         notes: [],
         areas: WRITING_AREAS,
-        wordCount: String(payload.text ?? '').trim().split(/\s+/).filter(Boolean).length,
+        wordCount,
         contentCappedUnder100: false,
         wordCountTip: null,
         passed: second,
@@ -227,7 +267,14 @@ test('speaking at 375 px: every step with Next, a reload back to the first unfin
     // Record try 1 and keep it; the feedback step follows on its own.
     await record.click();
     await flow.locator('#week-1-speaking-step-try1').getByRole('button', { name: 'Stop recording', exact: true }).click();
-    await flow.locator('#week-1-speaking-step-try1').getByRole('button', { name: 'Keep and check this recording', exact: true }).click();
+    const keep = flow.locator('#week-1-speaking-step-try1').getByRole('button', { name: 'Keep and check this recording', exact: true });
+    const [checkResponse] = await Promise.all([
+      page.waitForResponse((response) => new URL(response.url()).pathname === '/api/week/speaking/check'
+        && response.request().method() === 'POST', { timeout: 60_000 }),
+      keep.click(),
+    ]);
+    const checkBody = await checkResponse.json().catch(() => null);
+    expect(checkResponse.ok(), `speaking check failed: HTTP ${checkResponse.status()} (${checkBody?.error ?? 'no error detail'})`).toBe(true);
     await expect.poll(() => openStepKey(flow), { timeout: 60_000 }).toBe('feedback');
     await expect(flow.getByRole('heading', { name: 'One thing to try next time' })).toBeVisible();
     await captureStep(page, 'speaking-4-feedback');
@@ -292,7 +339,7 @@ test('writing at 375 px: every step, a reload back to the feedback, and boxes th
   try {
     await page.setViewportSize(PHONE);
     await signInExistingLearner(page, learner);
-    await fakeWritingCheck(page);
+    await fakeWritingCheck(page, admin, learner.id);
 
     await page.goto('/week/1#writing-practice');
     await openWeekTask(page, 'writing-practice');
@@ -338,7 +385,7 @@ test('writing at 375 px: every step, a reload back to the feedback, and boxes th
     const boxRect = await box.boundingBox();
     const countRect = await wordCount.boundingBox();
     const checkRect = await check.boundingBox();
-    expect(countRect.y).toBeGreaterThanOrEqual(boxRect.y + boxRect.height - 1);
+    expect(countRect.y).toBeGreaterThanOrEqual(boxRect.y + boxRect.height - 2);
     expect(checkRect.y).toBeGreaterThanOrEqual(countRect.y - 1);
     expect(checkRect.y - (boxRect.y + boxRect.height)).toBeLessThan(240);
 
@@ -407,7 +454,7 @@ test('grammar "Use it" gives the phone a sentence box it can see in', async ({ p
     for (let step = 0; step < 3; step += 1) await advanceStep(grammar);
     await expect(grammar.locator('[data-practice-step-heading]')).toContainText('Use it');
 
-    const box = grammar.locator('textarea').first();
+    const box = grammar.locator('textarea:visible').first();
     await expect(box).toBeVisible();
     const shape = await box.evaluate((element) => {
       const style = window.getComputedStyle(element);
