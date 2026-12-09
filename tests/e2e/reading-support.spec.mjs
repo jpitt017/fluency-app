@@ -5,6 +5,36 @@ import { answerReadingAndFinish, canUseReadingGateFixture, createReadingLearner,
 const content = JSON.parse(readFileSync(new URL('../../supabase-b1-b2/content/curriculum/reading-support-weeks-01-04.json', import.meta.url), 'utf8'));
 const items = content.weeks.find((week) => week.week === 1).glossCheck;
 
+test('a signed-in learner saves, restores and clears an optional reading reflection', async ({ page }) => {
+  test.skip(!canUseReadingGateFixture, 'Cross-device reflection storage needs a service-key test learner');
+  test.setTimeout(180_000);
+  const { admin, user } = await createReadingLearner(page, 'week-input-reflection');
+  const reflection = 'The writer changes their mind after the first paragraph.';
+  try {
+    await page.goto('/week/1#reading-practice');
+    let after = page.getByRole('region', { name: 'After you read', exact: true });
+    const input = after.getByRole('textbox');
+    await input.fill(reflection);
+    await expect(after.getByRole('status')).toHaveText('Saved to your account.', { timeout: 30_000 });
+
+    await page.goto('/portfolio');
+    const portfolio = page.getByTestId('portfolio-reflections');
+    await expect(portfolio).toContainText(reflection);
+    await expect(portfolio).toContainText('Week 1 · Reading');
+
+    await page.goto('/week/1#reading-practice');
+    after = page.getByRole('region', { name: 'After you read', exact: true });
+    await expect(after.getByRole('textbox')).toHaveValue(reflection);
+    await after.getByRole('textbox').fill('');
+    await expect(after.getByRole('status')).toHaveText('Removed from your saved work.', { timeout: 30_000 });
+
+    await page.goto('/portfolio');
+    await expect(page.getByTestId('portfolio-reflections')).toContainText('No reflections saved yet.');
+  } finally {
+    await removeReadingLearner(admin, user);
+  }
+});
+
 test('reading purpose, words to know and tappable glosses appear before the questions, with no predict line', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   const response = await page.goto('/week/1#reading-practice');

@@ -43,7 +43,7 @@ jobs:
       - name: Check rolling migration compatibility evidence
         if: github.event_name == 'pull_request'
         run: node scripts/check-migration-compatibility.mjs "${{ github.event.pull_request.base.sha }}"
-      - run: node --test tests/unit/migration-compatibility-contract.test.mjs tests/unit/deletion-cors.test.mjs tests/unit/retryable-deletion-rollout.test.mjs tests/unit/search-path-pin-0103.test.mjs tests/unit/anon-privilege-reduction-0104.test.mjs tests/unit/live-drift-0105.test.mjs tests/unit/authenticated-revoke-0106.test.mjs
+      - run: node --test tests/unit/migration-compatibility-contract.test.mjs tests/unit/deletion-cors.test.mjs tests/unit/retryable-deletion-rollout.test.mjs tests/unit/search-path-pin-0103.test.mjs tests/unit/anon-privilege-reduction-0104.test.mjs tests/unit/live-drift-0105.test.mjs tests/unit/authenticated-revoke-0106.test.mjs tests/unit/week-input-reflections-0107-compat.test.mjs
       - run: npm run validate:syllabus
       - run: node --test tests/unit/week-content-status.test.mjs
       # Task 18b: the dashboard shows the current week plus every earlier week
@@ -120,7 +120,7 @@ jobs:
       # 0090: a learner's week/Labs work is stored on the account. A completion
       # marker with no submission behind it is not a ✓, drafts are per
       # learner/week/source, and the storage layer degrades on the old schema.
-      - run: node --test tests/unit/week-work-done.test.mjs tests/unit/week-work-storage.test.mjs
+      - run: node --test tests/unit/week-work-done.test.mjs tests/unit/week-work-storage.test.mjs tests/unit/week-input-reflection-route.test.mjs
       # Finishing grammar and vocabulary: what counts, what may be skipped, and
       # that the score comes from saved rows rather than the browser.
       - run: node --test tests/unit/week-practice-finish.test.mjs
@@ -133,7 +133,7 @@ jobs:
       - run: node --test tests/unit/grammar-practice-position.test.mjs
       # Grammar alternatives, sentence verdicts, and Review scheduling stay
       # server-side and are exercised with fake providers and an in-memory DB.
-      - run: node --test tests/unit/learner-grammar.test.mjs tests/unit/free-text-marking.test.mjs tests/unit/week-sentence-feedback.test.mjs tests/unit/week-sentence-route.test.mjs tests/unit/week-sentence-server.test.mjs tests/unit/week-sentence-support.test.mjs tests/unit/week-sentence-practice.test.mjs tests/unit/week-sentence-rollout.test.mjs tests/unit/grammar-use-it-feedback.test.mjs tests/unit/grammar-use-it-priority.test.mjs tests/unit/week-vocab-review-server.test.mjs tests/unit/review-marking-contract.test.mjs tests/unit/review-card-quality.test.mjs tests/unit/ai-review-card-eval.test.mjs tests/unit/vocabulary-target-check.test.mjs
+      - run: node --test tests/unit/learner-grammar.test.mjs tests/unit/free-text-marking.test.mjs tests/unit/week-sentence-feedback.test.mjs tests/unit/week-sentence-route.test.mjs tests/unit/week-sentence-server.test.mjs tests/unit/week-sentence-support.test.mjs tests/unit/week-sentence-practice.test.mjs tests/unit/week-sentence-rollout.test.mjs tests/unit/grammar-use-it-feedback.test.mjs tests/unit/grammar-use-it-priority.test.mjs tests/unit/grammar-use-it-target-check.test.mjs tests/unit/week-vocab-review-server.test.mjs tests/unit/review-marking-contract.test.mjs tests/unit/review-card-quality.test.mjs tests/unit/ai-review-card-eval.test.mjs tests/unit/vocabulary-target-check.test.mjs
       # The vocabulary exercise bank and its learner projection: no keys or
       # reasons ship to the browser, and every gap has an authored reason.
       - run: node --test tests/unit/vocabulary-exercises.test.mjs
@@ -715,6 +715,10 @@ jobs:
           # the course-audio listing policy is gone; the nine non-definer functions
           # are pinned to the search_path.
           psql "$db" -v ON_ERROR_STOP=1 -f tests/database/authenticated-revoke-0106.sql
+          # 0107: optional reading/listening reflections are private, limited,
+          # upserted per owner/week/skill, deleted with learner data, and listed
+          # in the live schema guard. The script rolls back all fixtures.
+          psql "$db" -v ON_ERROR_STOP=1 -f tests/database/week-input-reflections-0107.sql
           # 0100 wrote four functions out in full: prove the live definitions
           # equal the pre-0100 ones plus exactly the marked Part 3 blocks.
           TEST_DATABASE_URL="$db" PART3_DELTA_FILE=/tmp/part3-pre-defs.json node tests/database/part3-function-delta.mjs verify
@@ -789,6 +793,12 @@ jobs:
           # must change nothing, and its proof must still pass.
           psql "$db" -v ON_ERROR_STOP=1 -q -f supabase-b1-b2/migrations/0106_authenticated_revoke_and_audio_listing.sql
           psql "$db" -v ON_ERROR_STOP=1 -f tests/database/authenticated-revoke-0106.sql
+          # 0107 is additive and re-entrant: re-apply the table, policy, trigger,
+          # function patches and grants, then prove the schema/deletion guards
+          # and owner isolation still hold.
+          psql "$db" -v ON_ERROR_STOP=1 -q -f supabase-b1-b2/migrations/0107_week_input_reflections.sql
+          psql "$db" -v ON_ERROR_STOP=1 -f tests/database/week-input-reflections-0107.sql
+          psql "$db" -v ON_ERROR_STOP=1 -f tests/database/delete-learning-data.sql
 
       - name: Stop local Supabase
         if: always()

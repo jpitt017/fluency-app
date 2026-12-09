@@ -58,7 +58,7 @@ function fakeClient({ tables = {}, missing = null } = {}) {
   const writes = [];
   function builder(table) {
     const rows = (tables[table] ?? []);
-    const state = { filters: {}, update: null, limit: Infinity };
+    const state = { filters: {}, update: null, upsert: null, deleting: false, limit: Infinity };
 
     function missingError() {
       if (missing?.table !== table) return null;
@@ -83,6 +83,23 @@ function fakeClient({ tables = {}, missing = null } = {}) {
         // how the module knows to insert instead.
         return Promise.resolve({ data: hits, error: null });
       }
+      if (state.upsert) {
+        const columns = String(state.upsert.options?.onConflict ?? '').split(',').filter(Boolean);
+        const row = state.upsert.row;
+        const existing = rows.find((candidate) => columns.length && columns.every((column) => candidate[column] === row[column]));
+        const saved = existing ?? { ...row, updated_at: '2026-12-09T12:00:00.000Z' };
+        if (existing) Object.assign(existing, row, { updated_at: '2026-12-09T12:00:00.000Z' });
+        else rows.push(saved);
+        writes.push({ table, upsert: row, conflict: columns.join(',') });
+        return Promise.resolve({ data: existing ?? saved, error: null });
+      }
+      if (state.deleting) {
+        const hits = matched();
+        writes.push({ table, deleting: true, filters: state.filters, hits: hits.length });
+        const keep = rows.filter((row) => !hits.includes(row));
+        rows.splice(0, rows.length, ...keep);
+        return Promise.resolve({ data: null, error: null });
+      }
       return Promise.resolve({ data: matched().slice(0, state.limit), error: null });
     }
     const api = {
@@ -95,6 +112,8 @@ function fakeClient({ tables = {}, missing = null } = {}) {
       maybeSingle: () => finish().then(({ data, error }) => ({ data: Array.isArray(data) ? data[0] ?? null : data, error })),
       then: (resolve, reject) => finish().then(resolve, reject),
       update: (values) => { state.update = values; return api; },
+      upsert: (values, options) => { state.upsert = { row: values, options }; return api; },
+      delete: () => { state.deleting = true; return api; },
       insert: (values) => {
         writes.push({ table, values });
         const error = missingError();
@@ -151,6 +170,52 @@ test('new app on the old schema: a missing draft table is reported, not thrown',
   assert.equal(draft, null);
   const saved = await storage.saveDraft(client, USER, { source: 'week', weekNumber: 4 }, 'words');
   assert.deepEqual(saved, { ok: false, reason: 'unsupported' });
+});
+
+test('input reflections upsert by learner/week/skill, restore on the account and clear without affecting another learner', async () => {
+  const other = '22222222-2222-4222-8222-222222222222';
+  const client = fakeClient({ tables: { week_input_reflections: [
+    { user_id: other, week: 2, skill: 'reading', response: 'Private to the other learner', updated_at: '2026-12-08T12:00:00.000Z' },
+  ] } });
+  const first = await storage.saveInputReflection(client, USER, { week: 2, skill: 'reading', response: 'I noticed a change.' });
+  assert.deepEqual(first, { ok: true, supported: true, updatedAt: '2026-12-09T12:00:00.000Z' });
+  const second = await storage.saveInputReflection(client, USER, { week: 2, skill: 'reading', response: 'I noticed something different.' });
+  assert.equal(second.ok, true);
+  const insert = client.__writes.filter((write) => write.upsert);
+  assert.equal(insert.length, 2);
+  assert.equal(insert[0].conflict, 'user_id,week,skill');
+
+  const restored = await storage.loadInputReflections(client, USER, { weekNumber: 2, limit: 2 });
+  assert.equal(restored.supported, true);
+  assert.deepEqual(restored.items, [{
+    week: 2,
+    skill: 'reading',
+    response: 'I noticed something different.',
+    updatedAt: '2026-12-09T12:00:00.000Z',
+  }]);
+  const rows = client.__writes;
+  const cleared = await storage.saveInputReflection(client, USER, { week: 2, skill: 'reading', response: '  ' });
+  assert.deepEqual(cleared, { ok: true, supported: true, updatedAt: null });
+  assert.ok(rows.some((write) => write.deleting && write.filters.user_id === USER));
+  const otherReflections = await storage.loadInputReflections(client, '22222222-2222-4222-8222-222222222222');
+  assert.equal(otherReflections.items[0].response, 'Private to the other learner');
+});
+
+test('new app on the old schema: reflection read, save and clear report unsupported rather than failing', async () => {
+  const client = fakeClient({ missing: { table: 'week_input_reflections' } });
+  assert.deepEqual(await storage.loadInputReflections(client, USER), { items: [], supported: false });
+  assert.deepEqual(await storage.saveInputReflection(client, USER, { week: 1, skill: 'listening', response: 'A thought.' }), {
+    ok: false,
+    supported: false,
+  });
+  assert.deepEqual(await storage.saveInputReflection(client, USER, { week: 1, skill: 'listening', response: '' }), {
+    ok: false,
+    supported: false,
+  });
+  assert.deepEqual(await storage.saveInputReflection(null, null, { week: 1, skill: 'reading', response: 'A thought.' }), {
+    ok: false,
+    supported: true,
+  });
 });
 
 test('new app on the old schema: writing falls back to the week-less query', async () => {

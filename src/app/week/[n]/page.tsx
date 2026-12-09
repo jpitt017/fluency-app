@@ -14,7 +14,7 @@ import WritingLab from '@/components/labs/WritingLab';
 import WeekTaskLayout, { type WeekTaskEntry } from '@/components/b1b2/WeekTaskLayout';
 import TeacherFeedbackCard from '@/components/b1b2/TeacherFeedbackCard';
 import { getViewer } from '@/lib/b1b2/data';
-import { loadDraft, loadWritings, loadRecordings } from '@/lib/curriculum/work-storage';
+import { loadDraft, loadWritings, loadRecordings, loadInputReflections } from '@/lib/curriculum/work-storage';
 import { restorableWeeklyDrafts } from '@/lib/b1b2/writing-revision.mjs';
 import { loadTeacherFeedback } from '@/lib/curriculum/teacher-feedback';
 import { recordingTargetKey } from '@/lib/b1b2/teacher-feedback.mjs';
@@ -54,6 +54,13 @@ async function loadSavedDraft(week: number) {
   const user = client ? (await client.auth.getUser()).data.user : null;
   if (!client || !user) return null;
   return loadDraft(client, user.id, { source: 'week', weekNumber: week });
+}
+
+async function loadSavedReflections(week: number) {
+  const client = await createServerSupabase();
+  const user = client ? (await client.auth.getUser()).data.user : null;
+  if (!client || !user) return { items: [], supported: false } as const;
+  return loadInputReflections(client, user.id, { weekNumber: week, limit: 2 });
 }
 
 async function loadSavedWork(week: number) {
@@ -110,7 +117,7 @@ export default async function LearnerWeekPage({ params }: { params: Promise<{ n:
     <section id="week-activities-unavailable" className="scroll-mt-20 rounded-xl border border-stone-200 p-5"><h2 tabIndex={-1} className="font-semibold">Week {number} activities are coming soon</h2><p className="mt-2 text-sm">This week&apos;s tasks aren&apos;t ready yet. You can practise in Practice.</p><Link className="mt-3 inline-block text-indigo-700 underline" href="/labs">Free practice</Link></section>
   </main>;
   if (viewer.user?.id) await ensureWeeklyPracticeSummary(number);
-  const [practice, weekProgress, unlockedModels, writingDraft, savedWork, participleHistory, inputAnswers, part3Conversation] = await Promise.all([
+  const [practice, weekProgress, unlockedModels, writingDraft, savedWork, participleHistory, inputAnswers, inputReflections, part3Conversation] = await Promise.all([
     loadWeekPracticeProgress(number),
     loadWeekProgress(viewer.user?.id ?? null, number),
     viewer.signedIn ? loadUnlockedModels(number) : Promise.resolve(null),
@@ -120,6 +127,7 @@ export default async function LearnerWeekPage({ params }: { params: Promise<{ n:
     // a second session does not ask again what they got right in the last one.
     viewer.signedIn ? loadParticipleHistory() : Promise.resolve([]),
     loadSavedInputAnswers(number),
+    loadSavedReflections(number),
     loadPart3Conversation(number),
   ]);
   const weekGrammarIdeas = viewer.signedIn ? grammarWritingIdeas(sentencePractice, number) : [];
@@ -147,8 +155,16 @@ export default async function LearnerWeekPage({ params }: { params: Promise<{ n:
   const readingText = details.readingSupport.support
     ? <ReadingText support={details.readingSupport.support} />
     : <p className="whitespace-pre-line leading-7">{details.reading.text}</p>;
+  const readingReflection = inputReflections.items.find((item) => item.skill === 'reading')?.response ?? '';
+  const listeningReflection = inputReflections.items.find((item) => item.skill === 'listening')?.response ?? '';
   const listeningQuestions = <div id="listening-questions"><WeekInputTask key={`${number}:${viewer.user?.id ?? 'guest'}:listening`} week={number} skill="listening" questions={details.listening.questions} available={Boolean(trialAudio || details.listening.audioUrl)} signedIn={viewer.signedIn} initiallyAnswered={inputAnswers.listening} /></div>;
-  const listeningAfterQuestions = <ListeningAfterQuestions week={number} listening={details.listeningSupport} />;
+  const listeningAfterQuestions = <ListeningAfterQuestions
+    week={number}
+    listening={details.listeningSupport}
+    signedIn={viewer.signedIn}
+    reflectionSupported={inputReflections.supported}
+    initialReflection={listeningReflection}
+  />;
 
   // One task is open at a time, walked in the order the finish buttons already
   // use: grammar → vocabulary → reading → listening → speaking → writing. The
@@ -195,7 +211,13 @@ export default async function LearnerWeekPage({ params }: { params: Promise<{ n:
           before={<ReadingBeforeQuestions support={details.readingSupport.support} />}
           text={readingText}
           questions={<div id="reading-questions"><WeekInputTask key={`${number}:${viewer.user?.id ?? 'guest'}:reading`} week={number} skill="reading" questions={details.reading.questions} available signedIn={viewer.signedIn} initiallyAnswered={inputAnswers.reading} /></div>}
-          after={<ReadingAfterQuestions week={number} reading={details.readingSupport} />}
+          after={<ReadingAfterQuestions
+            week={number}
+            reading={details.readingSupport}
+            signedIn={viewer.signedIn}
+            reflectionSupported={inputReflections.supported}
+            initialReflection={readingReflection}
+          />}
         />,
       }];
     }

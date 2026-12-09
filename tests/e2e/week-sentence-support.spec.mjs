@@ -6,8 +6,8 @@ import { canUseReadingGateFixture, createReadingLearner, removeReadingLearner } 
 // whole test budget.
 test.use({ actionTimeout: 30_000 });
 
-const grammarPrompt = "Tell me about something you used to do as a child that you don't do now.";
-const vocabularyPrompt = 'Write about something that was difficult at first, but now feels normal.';
+const grammarPrompt = 'Write 2 sentences about something you used to do as a child and what you do now.';
+const vocabularyPrompt = 'Write 1 sentence about something that was difficult at first but now feels normal.';
 const grammarExample = 'I used to ride my bike to school. I walk to work now.';
 const vocabularyExample1 = 'It took me a few weeks to get used to working from home.';
 const vocabularyExample2 = 'It took me a long time to get used to the cold weather.';
@@ -88,12 +88,14 @@ test('each of Weeks 2–4 shows its own imaginary learner model', async ({ page 
     await expect(grammar.getByText(models[week - 2], { exact: true })).toBeVisible();
     await expect(grammar.getByText(/Pattern:/).first()).toBeVisible();
     if (week === 4) {
-      const instruction = 'Describe a famous building or place in your town: when was it built, and what happens there now?';
-      await expect(grammar.locator('#sentence-W4-U1-help')).toContainText(instruction);
+      const instruction = 'Write 2 sentences about a famous building or place in your town: when it was built and what happens there now.';
+      await expect(grammar.getByText(instruction, { exact: true })).toBeVisible();
+      await expect(grammar.locator('#sentence-W4-U1-help')).toContainText('Write your response and press Check. The app will give you feedback.');
+      await expect(grammar.locator('#sentence-W4-U1-help')).not.toContainText(instruction);
       await expect(grammar.locator('#sentence-W4-U1-help')).not.toContainText('Write about your own life.');
     }
     if (week === 2) {
-      const item = grammar.getByText('What would you do if you had a free year with no work or study?', { exact: true }).locator('..');
+      const item = grammar.getByText('Write 2–3 sentences about what you would do if you had a free year with no work or study.', { exact: true }).locator('..');
       await item.getByRole('button', { name: 'Help me start' }).click();
       const starter = 'If I had more money, I would ______ .';
       await item.getByRole('button', { name: starter, exact: true }).click();
@@ -106,7 +108,7 @@ test('Week 4 vocabulary reveals the revised first example before the unchanged s
   const first = "In my town, it's a tradition to have a big festival in August, and visitors are invited to join.";
   const second = "It's a local custom to eat grapes at midnight on New Year's Eve.";
   await page.goto('/week/4');
-  const { vocabulary, item } = await openVocabularySentences(page, 'Tell a visitor about a custom or tradition in your town.');
+  const { vocabulary, item } = await openVocabularySentences(page, 'Write 1 sentence to tell a visitor about a custom or tradition in your town.');
   await vocabulary.getByRole('tab', { name: 'Go to item 2 of 2' }).click();
   await expect(item).toBeVisible();
   await expect(item.getByText(first)).toHaveCount(0);
@@ -161,7 +163,8 @@ test('copied examples do not spend a check; the UI displays one rewrite and both
     await expect(item.getByRole('region', { name: 'Your first version' })).toContainText('I used to play chess. Now I swim.');
     await item.getByRole('button', { name: 'Improve it' }).click();
     await expect(item.getByText('Write your improved version')).toBeVisible();
-    await expect(item.locator('#sentence-W1-U1-help')).toContainText(grammarPrompt);
+    await expect(item.locator('#sentence-W1-U1-help')).toContainText('Write your response and press Check. The app will give you feedback.');
+    await expect(item.locator('#sentence-W1-U1-help')).not.toContainText(grammarPrompt);
     await expect(item.locator('#sentence-W1-U1-help')).not.toContainText('Write about your own life.');
     await item.getByRole('textbox').fill('I used to play chess. Now I swim every week.');
     await item.getByRole('button', { name: 'Check', exact: true }).click();

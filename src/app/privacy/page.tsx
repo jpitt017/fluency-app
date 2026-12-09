@@ -7,13 +7,13 @@ export default async function PrivacyPage() {
     <main className="mx-auto max-w-3xl px-4 py-12 text-stone-800 sm:px-6">
       <div className="rounded-2xl border border-stone-200 bg-white p-8 shadow-xs">
         <h1 className="text-3xl font-bold text-stone-900">Privacy Policy &amp; Data Controls</h1>
-        <p className="mt-2 mb-8 text-xs text-stone-500">Last updated: November 19, 2026</p>
+        <p className="mt-2 mb-8 text-xs text-stone-500">Last updated: December 9, 2026</p>
 
         <section className="space-y-6 text-sm leading-relaxed text-stone-700">
           <div>
             <h2 className="text-base font-semibold text-stone-900">1. Information We Collect</h2>
             <p className="mt-1.5">
-              We collect information you provide directly when creating an account, such as your email address and authentication credentials via Supabase. When you use our speaking and writing studios, we process your voice audio and text submissions to store your progress and generate AI-driven feedback. Issue reports include your message and device details. You may choose to add a screenshot, recording or last saved answer.
+              We collect information you provide directly when creating an account, such as your email address and authentication credentials via Supabase. When you use our speaking and writing studios, we process your voice audio and text submissions to store your progress and generate AI-driven feedback. You may also choose to save optional, unmarked reading and listening reflections to your account; these are not sent for AI feedback. Issue reports include your message and device details. You may choose to add a screenshot, recording or last saved answer.
             </p>
           </div>
 
@@ -61,7 +61,7 @@ export default async function PrivacyPage() {
           <div className="rounded-xl border border-stone-200 bg-stone-50 p-5">
             <h2 className="text-base font-semibold text-stone-900">5. Your EU / GDPR Rights &amp; Data Deletion</h2>
             <p className="mt-1.5 text-xs leading-5 text-stone-600">
-              Confirming <strong>Delete my learning data &amp; recordings</strong> below starts erasing your lesson progress, vocabulary and mistake review cards, learner error logs, writing drafts, speaking transcripts, issue reports, their attachments, AI request logs, and voice recordings in Supabase Storage. If deletion is interrupted, some files may already be gone. Please retry on this device until you see the confirmation; saving new work is paused while deletion is pending. We retain a small deletion security marker with your login account to prevent late uploads from restoring deleted files; it is removed when the account closes. Your login email and any active Stripe subscription remain intact so paid access is not lost unexpectedly; to close your login account or cancel Stripe billing permanently, visit Billing or contact support.
+              Confirming <strong>Delete my learning data &amp; recordings</strong> below starts erasing your lesson progress, vocabulary and mistake review cards, learner error logs, writing drafts, saved reading and listening reflections, speaking transcripts, issue reports, their attachments, AI request logs, and voice recordings in Supabase Storage. If deletion is interrupted, some files may already be gone. Please retry on this device until you see the confirmation; saving new work is paused while deletion is pending. We retain a small deletion security marker with your login account to prevent late uploads from restoring deleted files; it is removed when the account closes. Your login email and any active Stripe subscription remain intact so paid access is not lost unexpectedly; to close your login account or cancel Stripe billing permanently, visit Billing or contact support.
             </p>
             <div className="mt-4">
               <DeleteDataButton userId={user?.id ?? null} />

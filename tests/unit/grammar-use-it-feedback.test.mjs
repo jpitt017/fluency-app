@@ -14,7 +14,12 @@ function load(path, modules = {}) {
   return exports;
 }
 const guard = load('lib/b1b2/prompt-guard.ts');
-const context = { prompt: 'Write about your childhood.', target: 'used to or would', kind: 'grammar-use-it' };
+const context = {
+  prompt: 'Write about your childhood.',
+  target: 'used to or would',
+  kind: 'grammar-use-it',
+  sentenceCount: { min: 2, max: 2 },
+};
 
 function setup(parsed) {
   const calls = [];
@@ -27,6 +32,11 @@ function setup(parsed) {
     } },
     '@/lib/b1b2/prompt-guard': guard,
     '@/lib/b1b2/level-guard.mjs': levelGuard,
+    '@/lib/curriculum/week-sentence-copy.mjs': {
+      sentenceCountLabel: (range) => !range ? '' : range.min === range.max
+        ? `${range.min} ${range.min === 1 ? 'sentence' : 'sentences'}`
+        : `${range.min}–${range.max} sentences`,
+    },
   });
   return { ...feedbackApi, calls };
 }
@@ -57,6 +67,13 @@ test('first feedback provides candidate points for the route to prioritise and a
   assert.match(prompt, /sentence structure, vocabulary, then spelling and capitals/i);
   assert.match(prompt, /Use the passive: The statue was built/i);
   assert.match(prompt, /do not invent personal details/i);
+});
+
+test('the authored sentence-count range reaches the model as a clear learner-task instruction', () => {
+  const api = setup(valid);
+  const prompt = api.buildGrammarUseItUserPrompt(context, 'I used to swim. Now I walk.');
+  assert.match(prompt, /Required sentence count: 2 sentences/);
+  assert.match(api.buildGrammarUseItSystemPrompt(false), /Follow the exact sentence-count instruction supplied with the task/);
 });
 
 test('rewrite feedback compares both answers and explicitly reports improvements and remaining fixes', async () => {

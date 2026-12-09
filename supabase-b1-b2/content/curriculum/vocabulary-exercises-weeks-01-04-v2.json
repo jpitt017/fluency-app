@@ -215,15 +215,15 @@
       "yourSentence": [
         {
           "id": "V1-S1",
-          "prompt": "Write one sentence about something that was difficult at first. Use get used to + a noun or -ing.",
+          "prompt": "Write 1 sentence about something that was difficult at first. Use get used to + a noun or -ing.",
           "model": "It took me a few weeks to get used to working from home.",
           "onTargetWhen": "get used to is followed by a noun or an -ing form (not the infinitive), and the sentence is about the learner"
         },
         {
           "id": "V1-S2",
-          "prompt": "Write one sentence about a decision you made. Use regret or challenge.",
+          "prompt": "Write 1–2 sentences about a decision you made. Use regret or challenge.",
           "model": "I've never regretted learning to drive.",
-          "onTargetWhen": "regret or challenge is used with a natural meaning, and the sentence is about the learner"
+          "onTargetWhen": "the present perfect pattern have/has never regretted + -ing, or The biggest challenge was + a noun or -ing, is used with a natural meaning about the learner's decision"
         }
       ]
     },
@@ -436,13 +436,13 @@
       "yourSentence": [
         {
           "id": "V2-S1",
-          "prompt": "Write one sentence about a goal you have for this year. Use intend to or going to.",
+          "prompt": "Write 1 sentence about a goal you have for this year. Use intend to or going to.",
           "model": "I intend to take an English exam in June.",
           "onTargetWhen": "intend to + infinitive, or be going to + infinitive, for a future plan, and the sentence is about the learner"
         },
         {
           "id": "V2-S2",
-          "prompt": "Write one sentence about something you're excited about. Use look forward to + a noun or -ing.",
+          "prompt": "Write 1 sentence about something you're excited about. Use look forward to + a noun or -ing.",
           "model": "I'm looking forward to visiting my cousins in May.",
           "onTargetWhen": "look forward to is followed by a noun or an -ing form, and the sentence is about the learner"
         }
@@ -649,13 +649,13 @@
       "yourSentence": [
         {
           "id": "V3-S1",
-          "prompt": "Write one house rule for a shared flat. Use have to, don't have to or should, and arrange or routine.",
+          "prompt": "Write 1 sentence about a rule for a shared flat. Use have to, don't have to or should, and arrange or routine.",
           "model": "We should arrange a time to clean the kitchen together.",
           "onTargetWhen": "a modal (have to / don't have to / should) + infinitive is used, with arrange or routine, and the rule suits a shared flat"
         },
         {
           "id": "V3-S2",
-          "prompt": "Write one sentence about someone you know. Use get on with.",
+          "prompt": "Write 1 sentence about someone you know. Use get on with.",
           "model": "I get on well with my neighbours, so we often chat in the lift.",
           "onTargetWhen": "get on (well) with + a person, and the sentence is about the learner's own life"
         }
@@ -863,13 +863,13 @@
       "yourSentence": [
         {
           "id": "V4-S1",
-          "prompt": "Write one sentence about a place you know. Use the passive (is / are + past participle) and local.",
+          "prompt": "Write 1 sentence about a place you know. Use the passive and the word local.",
           "model": "Fresh fish is sold at the local market every morning.",
           "onTargetWhen": "the present simple passive (is / are + past participle) is used, with local, about a real place"
         },
         {
           "id": "V4-S2",
-          "prompt": "Write one sentence to tell a visitor about a custom or tradition in your town.",
+          "prompt": "Write 1 sentence about a custom or tradition in your town.",
           "model": "In my town, visitors are invited to join the summer festival in August.",
           "onTargetWhen": "custom or tradition is used correctly, with a clear meaning, about the learner's own town"
         }

@@ -10,83 +10,123 @@
   "items": [
     {
       "id": "V1-S1",
-      "prompt": "Write about something that was difficult at first, but now feels normal.",
+      "prompt": "Write 1 sentence about something that was difficult at first but now feels normal.",
       "pattern": "get used to + something / doing something",
       "starter": "I got used to ______ .",
       "examples": [
         "It took me a few weeks to get used to working from home.",
         "It took me a long time to get used to the cold weather."
-      ]
+      ],
+      "targetCheck": "get-used-to",
+      "sentenceCount": {
+        "min": 1,
+        "max": 1
+      }
     },
     {
       "id": "V1-S2",
-      "prompt": "Write about a decision you made. Are you happy about it now?",
+      "prompt": "Write 1–2 sentences about a decision you made. Are you happy about it now?",
       "pattern": "I've never regretted + doing something  ·  The biggest challenge was + something",
       "starter": "I've never regretted ______ .",
       "examples": [
         "I've never regretted learning to drive.",
         "The biggest challenge was finding a flat."
-      ]
+      ],
+      "targetCheck": "regret-or-challenge",
+      "sentenceCount": {
+        "min": 1,
+        "max": 2
+      }
     },
     {
       "id": "V2-S1",
-      "prompt": "Write about a plan you have for this year.",
+      "prompt": "Write 1 sentence about a plan you have for this year.",
       "pattern": "I intend to ...  ·  I'm going to ...",
       "starter": "This year, I intend to ______ .",
       "examples": [
         "I intend to take an English exam in June.",
         "I'm going to save money for a holiday."
-      ]
+      ],
+      "targetCheck": "intention-or-going-to",
+      "sentenceCount": {
+        "min": 1,
+        "max": 1
+      }
     },
     {
       "id": "V2-S2",
-      "prompt": "Write about something you're excited about.",
+      "prompt": "Write 1 sentence about something you're excited about.",
       "pattern": "I'm looking forward to + something / doing something",
       "starter": "I'm really looking forward to ______ .",
       "examples": [
         "I'm looking forward to visiting my cousins in May.",
         "I'm looking forward to the summer holidays."
-      ]
+      ],
+      "targetCheck": "look-forward-to",
+      "sentenceCount": {
+        "min": 1,
+        "max": 1
+      }
     },
     {
       "id": "V3-S1",
-      "prompt": "Write one rule for a shared flat.",
+      "prompt": "Write 1 sentence about a rule for a shared flat.",
       "pattern": "We have to / We don't have to / We should ...  ·  with arrange or routine",
       "starter": "We should arrange ______ .",
       "examples": [
         "We should arrange a time to clean the kitchen together.",
         "We have to keep to a cleaning routine."
-      ]
+      ],
+      "targetCheck": "modal-with-arrange-or-routine",
+      "sentenceCount": {
+        "min": 1,
+        "max": 1
+      }
     },
     {
       "id": "V3-S2",
-      "prompt": "Write about someone you know well.",
+      "prompt": "Write 1 sentence about someone you know well.",
       "pattern": "I get on (well) with + a person",
       "starter": "I get on well with ______ because ______ .",
       "examples": [
         "I get on well with my neighbours, so we often chat in the lift.",
         "I don't get on with my upstairs neighbour, because he's very noisy."
-      ]
+      ],
+      "targetCheck": "get-on-with-person",
+      "sentenceCount": {
+        "min": 1,
+        "max": 1
+      }
     },
     {
       "id": "V4-S1",
-      "prompt": "Write about a place in your town. Say what is done or sold there.",
+      "prompt": "Write 1 sentence about a place in your town. Say what is done or sold there.",
       "pattern": "______ is / are + sold, made, held, built…  ·  and use local",
       "starter": "______ is sold at the local ______ .",
       "examples": [
         "Fresh fish is sold at the local market every morning.",
         "Local cheese is made in the village near my town."
-      ]
+      ],
+      "targetCheck": "present-passive-with-local",
+      "sentenceCount": {
+        "min": 1,
+        "max": 1
+      }
     },
     {
       "id": "V4-S2",
-      "prompt": "Tell a visitor about a custom or tradition in your town.",
+      "prompt": "Write 1 sentence to tell a visitor about a custom or tradition in your town.",
       "pattern": "It's a tradition to ...  ·  It's a local custom to ...",
       "starter": "In my town, it's a tradition to ______ .",
       "examples": [
         "In my town, it's a tradition to have a big festival in August, and visitors are invited to join.",
         "It's a local custom to eat grapes at midnight on New Year's Eve."
-      ]
+      ],
+      "targetCheck": "custom-or-tradition",
+      "sentenceCount": {
+        "min": 1,
+        "max": 1
+      }
     }
   ]
 }

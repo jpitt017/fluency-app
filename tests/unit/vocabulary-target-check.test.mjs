@@ -60,6 +60,24 @@ test('every yourSentence item rejects an answer that is missing its target', () 
   }
 });
 
+test('V1-S2 requires one of its present-perfect regret or biggest-challenge patterns', () => {
+  for (const answer of ['I never regret going.', 'I regret going.', 'I have never regretted to go.']) {
+    const result = check('V1-S2', answer);
+    assert.equal(result.checked, true, answer);
+    assert.equal(result.met, false, answer);
+    assert.equal(result.patternReminder, 'Use the pattern shown above.');
+    assert.equal(targetFeedbackMessage(result, targetExample('V1-S2', '')),
+      'Use the pattern shown above.');
+  }
+  for (const answer of [
+    "I've never regretted going.",
+    'I have never regretted changing jobs.',
+    'The biggest challenge was finding a flat.',
+  ]) {
+    assert.equal(check('V1-S2', answer).met, true, answer);
+  }
+});
+
 test('the V3-S1 target check names the forms that are present and missing', () => {
   const answer = 'we should all cook. we have to make house rules';
   const result = check('V3-S1', answer);

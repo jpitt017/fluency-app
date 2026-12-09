@@ -31,13 +31,13 @@ import {
   matchesRewriteAnswer,
   rewriteContentOmission,
 } from '@/lib/curriculum/rewrite-feedback.mjs';
-import { copiesExample, grammarSentenceCount, hasUnfilledStarter } from '@/lib/curriculum/week-sentence-copy.mjs';
+import { copiesExample, grammarSentenceCount, hasUnfilledStarter, isSentenceCountValid, sentenceCountMessage } from '@/lib/curriculum/week-sentence-copy.mjs';
+import { checkGrammarUseItTarget } from '@/lib/curriculum/grammar-use-it-target-check.mjs';
 import { sentenceExamples, sentenceSupport } from '@/lib/curriculum/week-sentence-support';
 import { grammarUseItFeedback, type GrammarUseItFeedback } from '@/lib/b1b2/grammar-use-it-feedback';
-import { prioritiseGrammarUseItFeedback } from '@/lib/curriculum/grammar-use-it-priority.mjs';
+import { prioritiseGrammarUseItFeedback, summariseUseItRevision } from '@/lib/curriculum/grammar-use-it-priority.mjs';
 import {
   checkVocabularyTarget,
-  oneSentenceGuidance,
   repairVocabularyTarget,
   targetExample,
   targetFeedbackMessage,
@@ -116,6 +116,9 @@ function resolveItem(week: number, id: string): Resolved | null {
     const requiredForm = grammarItem.step === 'Rewrite'
       ? requiredFormFor(grammarItem.id, grammarWeek?.grammar.main ?? 'the grammar from this week')
       : undefined;
+    const useItSupport = grammarItem.step === 'Use it' ? sentenceSupport(week, id) : null;
+    const sentenceCount = useItSupport?.kind === 'grammar-use-it' ? useItSupport.sentenceCount : undefined;
+    const targetCheck = useItSupport?.kind === 'grammar-use-it' ? useItSupport.targetCheck : undefined;
     return {
       context: {
         prompt: grammarItem.prompt,
@@ -126,6 +129,8 @@ function resolveItem(week: number, id: string): Resolved | null {
         key: grammarItem.step === 'Rewrite' ? key : undefined,
         accepted: grammarItem.step === 'Rewrite' ? acceptedList : undefined,
         requiredForm,
+        sentenceCount,
+        targetCheck,
       },
       category: 'tense',
       accepted: concrete,
@@ -148,6 +153,7 @@ function resolveItem(week: number, id: string): Resolved | null {
         prompt: support?.kind === 'vocabulary-sentence' ? support.prompt : sentence.prompt,
         target: sentence.onTargetWhen,
         kind: 'vocabulary-sentence',
+        sentenceCount: support?.kind === 'vocabulary-sentence' ? support.sentenceCount : undefined,
       },
       category: 'word_choice',
       accepted: [],
@@ -166,24 +172,24 @@ type CheckedResult = {
   feedback: SentenceFeedback | GrammarUseItFeedback;
   promptTokens: number;
   completionTokens: number;
-  /** Built by the authored target check, so its wording must not be re-filtered. */
+  /** Built by an authored check, so its specific wording must not be re-filtered. */
   deterministic?: boolean;
 };
 
 /** A deterministic result for a vocabulary sentence whose target is observable. */
 function deterministicVocabularyResult({
-  id, model, onTargetWhen, answer, check, sentenceCount, note,
+  id, model, onTargetWhen, answer, check, sentenceCountValid, note,
 }: {
   id: string;
   model?: string;
   onTargetWhen: string;
   answer: string;
   check: TargetCheck;
-  sentenceCount: number;
+  sentenceCountValid: boolean;
   note: string | null;
 }): CheckedResult {
   const example = targetExample(id, model);
-  if (check.modelAnswer || (check.met && sentenceCount === 1)) {
+  if (check.modelAnswer || (check.met && sentenceCountValid)) {
     return {
       onTarget: true,
       feedback: {
@@ -204,7 +210,7 @@ function deterministicVocabularyResult({
   const good = check.met
     ? 'Your sentence needs one change.'
     : targetFeedbackMessage(check, example) || 'Your sentence needs one change.';
-  const tip = sentenceCount > 1 ? oneSentenceGuidance(check) : '';
+  const tip = '';
   return {
     onTarget: false,
     feedback: {
@@ -318,8 +324,19 @@ function applyVocabularyFeedbackRules({
 }
 
 
+function uniqueFeedbackLines(points: string[]): string[] {
+  const seen = new Set<string>();
+  return points.map((point) => point.trim()).filter((point) => {
+    const key = point.toLocaleLowerCase('en-GB').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+    if (!key || seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
 /** Personal items have a durable, server-enforced two-check limit per item. */
 async function checkPersonalSentence({
+
   client, admin, userId, week, id, answer, item, version, startedAt,
 }: {
   client: SupabaseClient;
@@ -350,11 +367,15 @@ async function checkPersonalSentence({
   if (hasUnfilledStarter(answer)) {
     return NextResponse.json({ error: 'Fill in the blanks with your own ideas first.' }, { status: 400 });
   }
-  if (item.context.kind === 'grammar-use-it' && ![2, 3].includes(grammarSentenceCount(answer))) {
-    return NextResponse.json({ error: 'Write 2–3 sentences for this task, then press Check.' }, { status: 400 });
-  }
   if (item.context.kind === 'vocabulary-sentence' && answer.length > 500) {
     return NextResponse.json({ error: 'Please keep your sentence under 500 characters.' }, { status: 400 });
+  }
+  const sentenceCount = grammarSentenceCount(answer);
+  const sentenceCountRange = item.context.sentenceCount
+    ?? (item.context.kind === 'grammar-use-it' ? { min: 2, max: 3 } : { min: 1, max: 1 });
+  const sentenceCountValid = isSentenceCountValid(sentenceCount, sentenceCountRange);
+  if (!sentenceCountValid) {
+    return NextResponse.json({ error: sentenceCountMessage(sentenceCountRange) }, { status: 400 });
   }
   // A stale first-check request is never silently treated as a rewrite. Older
   // clients that omit the field can only request the first check.
@@ -382,26 +403,26 @@ async function checkPersonalSentence({
       return NextResponse.json({ error: 'Could not load your first answer. Please try again.' }, { status: 503 });
     }
     const isVocabulary = item.context.kind === 'vocabulary-sentence';
-    const sentenceCount = isVocabulary ? grammarSentenceCount(answer) : 0;
     const capitalNote = writingCapitalisationNote(answer);
     const targetCheck = isVocabulary
       ? checkVocabularyTarget({ id, onTargetWhen: item.context.target, answer, model: item.model })
       : null;
-    // The authored target is checked before the model is called. A missing
-    // required word or form, a copied model answer, or a one-sentence task with
-    // several sentences is decided here and never depends on a friendly AI
-    // verdict. The model is only asked about the personal meaning when the
-    // observable target is present.
+    const grammarTarget = item.context.kind === 'grammar-use-it'
+      ? checkGrammarUseItTarget({ targetCheck: item.context.targetCheck, answer })
+      : null;
+    // An authored grammar or vocabulary form is checked before the model
+    // verdict is trusted. Sentence count was also checked against the item's
+    // own range above, so a 1–2 sentence vocabulary task is not mistaken for
+    // one-only. The model still supplies a useful correction; an observed
+    // missing grammar form can only make its final verdict more conservative.
     const targetDecides = Boolean(
-      isVocabulary && targetCheck?.checked && (
-        targetCheck.modelAnswer || !targetCheck.met || sentenceCount !== 1
-      ),
+      isVocabulary && targetCheck?.checked && (targetCheck.modelAnswer || !targetCheck.met),
     );
 
     let result: CheckedResult | null;
     let usedAi = false;
-    if (targetDecides && targetCheck) {
-      result = deterministicVocabularyResult({ id, model: item.model, onTargetWhen: item.context.target, answer, check: targetCheck, sentenceCount, note: capitalNote });
+    if (targetDecides && isVocabulary && targetCheck) {
+      result = deterministicVocabularyResult({ id, model: item.model, onTargetWhen: item.context.target, answer, check: targetCheck, sentenceCountValid, note: capitalNote });
     } else {
       if (!process.env.GROQ_API_KEY) {
         await logAiRequest(client, {
@@ -450,21 +471,35 @@ async function checkPersonalSentence({
       const surfaceOnly = onlySurfaceDifference(answer, grammar.corrected);
       // Generic model suggestions can be stylistic alternatives. Only a
       // high-confidence observed error may overturn a positive model verdict.
-      const onTarget = !ordered.targetError && !ordered.knownError
+      const authoredTargetMet = grammarTarget?.checked !== true || grammarTarget.met;
+      const onTarget = authoredTargetMet && !ordered.targetError && !ordered.knownError
         && (result.onTarget || (surfaceOnly && !ordered.hasChanges));
+      const targetFeedback = !authoredTargetMet && !ordered.targetError && !ordered.meaningError
+        ? (grammarTarget?.message ?? ordered.feedback.target)
+        : ordered.feedback.target;
+      const remainingPoints = uniqueFeedbackLines([targetFeedback, ...ordered.feedback.otherPoints]);
       const comparison = requestedVersion === 2 ? {
-        improved: ordered.targetError ? 'Compare this version with your first answer.' : (ordered.feedback.improved ?? 'Compare this version with your first answer.'),
-        stillToFix: onTarget ? 'There is nothing else to fix.' : ordered.feedback.target,
+        // Do not trust model praise about changes that did not happen (including
+        // capitalization or punctuation). Describe the actual word-level diff.
+        improved: summariseUseItRevision(claim.previous?.answer ?? '', answer),
+        // Keep every distinct remaining fix in the stored v2 summary. The card
+        // suppresses this line when the same points are already shown above.
+        stillToFix: onTarget ? 'There is nothing else to fix.'
+          : (remainingPoints.join(' ') || 'Check the grammar feedback above.'),
       } : {};
+      const corrected = onTarget ? answer : ordered.feedback.corrected;
+      const correctionMeetsTarget = grammarTarget?.checked !== true || grammarTarget.met
+        || checkGrammarUseItTarget({ targetCheck: item.context.targetCheck, answer: corrected }).met;
       result = {
         ...result,
         onTarget,
         feedback: {
           ...ordered.feedback,
+          ...(!onTarget && targetFeedback !== ordered.feedback.target ? { target: targetFeedback } : {}),
           ...(onTarget ? { target: "You used this week's grammar.", otherPoints: [], also: undefined } : {}),
           ...comparison,
           mainPointKind: !onTarget && ordered.meaningError ? 'meaning' : 'grammar',
-          corrected: onTarget ? answer : ordered.feedback.corrected,
+          corrected: onTarget ? answer : (correctionMeetsTarget ? corrected : answer),
           verdict: onTarget ? 'correct' : 'nearly',
           note: capitalNote,
         },
