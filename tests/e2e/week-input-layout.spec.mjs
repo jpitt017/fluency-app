@@ -2,8 +2,9 @@ import { expect, test } from './helpers/isolated-test.mjs';
 import { readFileSync } from 'node:fs';
 import {
   MINI_PLAYER_WRAPPER_CLASS,
+  READING_TEXT_INNER_CLASS,
+  READING_TEXT_PANEL_CLASS,
   questionPositionLabel,
-  readingTextPanelClass,
   wordPositionLabel,
 } from '../../lib/curriculum/week-input-ui.mjs';
 import { answerReadingAndFinish, canUseReadingGateFixture, createReadingLearner, removeReadingLearner } from './helpers/reading-gate.mjs';
@@ -33,34 +34,38 @@ async function measure(page, className) {
   }, className);
 }
 
-test('at 375 px: one question at a time, short option buttons, text panel over the question', async ({ page }) => {
+test('at 375 px: the reading text is on the page, then one question at a time', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 667 });
   await page.goto('/week/1#reading-practice');
   const reading = page.locator('#reading-practice');
   const questions = reading.locator('#reading-questions');
-  await questions.scrollIntoViewIfNeeded();
-  const show = page.getByTestId('show-reading-text');
   const panel = reading.getByTestId('reading-text-panel');
 
-  // The fixed phone button opens the text in front of the question.
-  await expect(show).toBeVisible();
-  expect(await show.evaluate((el) => getComputedStyle(el).position)).toBe('fixed');
-  await expect(panel).toBeHidden();
+  // The passage is an ordinary card in the reading task on a phone: no tap, no
+  // overlay, no fixed button to find. It renders above the questions.
+  await expect(panel).toBeVisible();
+  await expect(panel.getByRole('heading', { name: 'Reading text' })).toBeVisible();
+  await expect(panel).toContainText('When I moved from Seville');
+  expect(await panel.evaluate((el) => getComputedStyle(el).position)).toBe('static');
+  await expect(page.getByTestId('show-reading-text')).toHaveCount(0);
+
+  // A thumb scroll reaches it, and nothing fixed covers it once there.
+  await panel.scrollIntoViewIfNeeded();
+  const reached = await panel.evaluate((el) => {
+    const box = el.getBoundingClientRect();
+    const middle = document.elementFromPoint(box.x + box.width / 2, Math.min(box.bottom, window.innerHeight) - 24);
+    return { onScreen: box.bottom > 0 && box.top < window.innerHeight, covered: !el.contains(middle) };
+  });
+  expect(reached.onScreen).toBe(true);
+  expect(reached.covered).toBe(false);
+  const panelBox = await panel.boundingBox();
+  const questionsBox = await questions.boundingBox();
+  expect(questionsBox.y).toBeGreaterThan(panelBox.y);
+
+  await questions.scrollIntoViewIfNeeded();
   await expect(questions.getByRole('heading', { name: questionPositionLabel(0, 10) })).toBeVisible();
   await expect(questions.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '1');
   await expect(questions.getByRole('progressbar')).toHaveAttribute('aria-valuetext', questionPositionLabel(0, 10));
-
-  await show.click();
-  const dialog = page.getByRole('dialog', { name: 'Reading text' });
-  await expect(dialog).toBeVisible();
-  await expect(dialog).toContainText('When I moved from Seville');
-  expect(await panel.evaluate((el) => getComputedStyle(el).position)).toBe('fixed');
-  await page.keyboard.press('Escape');
-  await expect(panel).toBeHidden();
-  await expect(show).toBeFocused();
-  await show.click();
-  await page.getByRole('button', { name: 'Close the text' }).click();
-  await expect(panel).toBeHidden();
 
   // Previous / Next, a jump from the bar, and arrow keys on the tab list.
   await questions.getByRole('button', { name: 'Next', exact: true }).click();
@@ -95,7 +100,7 @@ test('at 1280 px: the text stays on the left with the questions on the right', a
 
   await expect(panel).toBeVisible();
   await expect(panel).toContainText('When I moved from Seville');
-  await expect(page.getByTestId('show-reading-text')).toBeHidden();
+  await expect(page.getByTestId('show-reading-text')).toHaveCount(0);
   expect(await panel.evaluate((el) => getComputedStyle(el).position)).toBe('static');
   expect(await panel.locator('div').first().evaluate((el) => getComputedStyle(el).position)).toBe('sticky');
   const textBox = await panel.boundingBox();
@@ -107,20 +112,24 @@ test('at 1280 px: the text stays on the left with the questions on the right', a
   await expect(column.getByRole('progressbar')).toHaveAttribute('aria-valuetext', questionPositionLabel(0, 10));
 });
 
-test('375 px and 1280 px: the replay player and reading panel classes really switch layout', async ({ page }) => {
+test('375 px and 1280 px: the replay player and reading text classes really switch layout', async ({ page }) => {
   await page.goto('/week/1'); // loads the app's compiled Tailwind stylesheet
   await page.setViewportSize({ width: 375, height: 667 });
   const phoneMini = await measure(page, MINI_PLAYER_WRAPPER_CLASS);
   expect(phoneMini.position).toBe('fixed');
   expect(phoneMini.bottom).toBe('0px');
-  expect((await measure(page, readingTextPanelClass(false))).display).toBe('none');
-  expect((await measure(page, readingTextPanelClass(true))).position).toBe('fixed');
+  // The passage is a plain block on a phone and never an overlay.
+  expect((await measure(page, READING_TEXT_PANEL_CLASS)).display).toBe('block');
+  expect((await measure(page, READING_TEXT_PANEL_CLASS)).position).toBe('static');
+  expect((await measure(page, READING_TEXT_INNER_CLASS)).position).toBe('static');
 
   await page.setViewportSize({ width: 1280, height: 800 });
   const desktopMini = await measure(page, MINI_PLAYER_WRAPPER_CLASS);
   expect(desktopMini.position).toBe('static');
-  expect((await measure(page, readingTextPanelClass(false))).display).toBe('block');
-  expect((await measure(page, readingTextPanelClass(true))).position).toBe('static');
+  expect((await measure(page, READING_TEXT_PANEL_CLASS)).display).toBe('block');
+  expect((await measure(page, READING_TEXT_PANEL_CLASS)).position).toBe('static');
+  // The inner card is what sticks in the left column on a computer.
+  expect((await measure(page, READING_TEXT_INNER_CLASS)).position).toBe('sticky');
 });
 
 test('the real replay player keeps its controls when approved audio is present', async ({ page }) => {
@@ -218,8 +227,7 @@ test('Check four words is one word at a time at 375 px and 1280 px', async ({ pa
       await page.reload();
       const reading = page.locator('#reading-practice');
       const summary = reading.getByText('Go further (2–3 min)', { exact: true });
-      // The phone's fixed "Show the text" button sits at the bottom; centre the
-      // summary so the click is not near it.
+      // Centre the summary so the click is not near the viewport edge.
       await summary.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
       await summary.click();
       const check = reading.locator('section[aria-labelledby="reading-gloss-check-heading"]');

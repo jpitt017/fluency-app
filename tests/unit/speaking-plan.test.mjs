@@ -139,7 +139,10 @@ test('every speaking surface renders the plan card before its part, and Part 3 k
   const weekSupport = read('components/b1b2/WeekSpeakingSupport.tsx');
   assert.ok(weekSupport.includes('<SpeakingPlanCard'));
   assert.ok(weekSupport.includes('part="part2"'));
-  assert.equal(weekSupport.match(/onRecordingChange=\{setPlanRecording\}/g)?.length, 4, 'every Part 2 record button lifts recording');
+  // Three buttons now: the first recording and both retry branches. The
+  // phone-only retry copy was removed, and every remaining button still lifts
+  // and lowers the sticky plan notes.
+  assert.equal(weekSupport.match(/onRecordingChange=\{setPlanRecording\}/g)?.length, 3, 'every Part 2 record button lifts recording');
 
   const weekParts = read('components/b1b2/WeekSpeakingParts.tsx');
   const cardAt = weekParts.indexOf('<SpeakingPlanCard');

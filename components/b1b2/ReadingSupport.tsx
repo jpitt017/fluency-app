@@ -1,13 +1,12 @@
 'use client';
 
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { WordsToKnow, PersonalResponse } from './InputPreparation';
 import { GlossCheck, TapWord } from '@/components/b1b2/ListeningSupport';
 import type { LearnerReadingSupport, LearnerReading } from '@/lib/curriculum/learner-week';
 import {
-  READING_TEXT_BUTTON_CLASS,
   READING_TEXT_INNER_CLASS,
-  readingTextPanelClass,
+  READING_TEXT_PANEL_CLASS,
 } from '@/lib/curriculum/week-input-ui.mjs';
 
 /** Optional preparation, shown before the passage in every authored week. */
@@ -23,15 +22,18 @@ export function ReadingBeforeQuestions({ support }: { support: LearnerReadingSup
 }
 
 /**
- * Reading layout: the text stays in view beside the questions on a computer;
- * on a phone a fixed "Show the text" button opens it in a panel over the
- * question and closes it again.
+ * Reading layout: the passage and the questions.
  *
- * One text node is rendered, never two copies: on a wide screen CSS makes it the
- * left (sticky) column, and on a narrow screen the same node is a fixed dialog.
- * The dialog is a real focusable, Escape-closable region; the fixed button is
- * shown only while the reading section is on screen, so it cannot overlap the
- * listening player's bottom bar further down the page.
+ * The passage is rendered once, in the page, on every screen. On a computer CSS
+ * turns it into the sticky left column beside the questions. On a phone it is
+ * an ordinary card between "Words to know" and the questions, so it is always
+ * there when the learner scrolls. It used to live in a fixed overlay that only a
+ * floating button could open, and that button was rendered only while the
+ * question column was on screen — so a learner who arrived at the top of the
+ * reading task had no reading text on the page and no control to ask for it.
+ *
+ * Nothing here can hide the text: no display, max-height, overflow or overlay
+ * rule applies to the panel on a narrow screen.
  */
 export function ReadingPracticeLayout({
   before,
@@ -44,102 +46,25 @@ export function ReadingPracticeLayout({
   questions: ReactNode;
   after: ReactNode;
 }) {
-  const [textOpen, setTextOpen] = useState(false);
-  const [inView, setInView] = useState(true);
-  const questionColumnRef = useRef<HTMLDivElement | null>(null);
-  const showButtonRef = useRef<HTMLButtonElement | null>(null);
-  const closeButtonRef = useRef<HTMLButtonElement | null>(null);
-  const panelId = useId();
-
-  // Watch the question column, not the whole section: the fixed button belongs
-  // to the questions and must disappear once "Go further" or the listening
-  // player is on screen.
-  useEffect(() => {
-    const node = questionColumnRef.current;
-    if (!node || typeof IntersectionObserver === 'undefined') return;
-    const observer = new IntersectionObserver(([entry]) => {
-      setInView(entry.isIntersecting);
-      // Leaving the reading section closes the overlay and hides its fixed
-      // button, so neither can cover the listening player further down.
-      if (!entry.isIntersecting) setTextOpen(false);
-    });
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, []);
-
-  // A desktop visit must never inherit a phone-sized overlay dialog.
-  useEffect(() => {
-    if (typeof window === 'undefined' || !window.matchMedia) return;
-    const query = window.matchMedia('(min-width: 1024px)');
-    const onChange = () => { if (query.matches) setTextOpen(false); };
-    query.addEventListener?.('change', onChange);
-    return () => query.removeEventListener?.('change', onChange);
-  }, []);
-
-  useEffect(() => {
-    if (!textOpen) return;
-    closeButtonRef.current?.focus();
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') close();
-    };
-    document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
-  }, [textOpen]);
-
-  function close() {
-    setTextOpen(false);
-    // The trigger is re-rendered (it is absent while the overlay is open), so
-    // return focus on the next frame rather than focusing a hidden/stale node.
-    requestAnimationFrame(() => showButtonRef.current?.focus());
-  }
-
   return (
     <div className="space-y-4">
       {before}
       <div className="lg:grid lg:grid-cols-2 lg:items-start lg:gap-6">
         <section
-          id={panelId}
-          role={textOpen ? 'dialog' : undefined}
-          aria-modal={textOpen ? true : undefined}
-          aria-label={textOpen ? 'Reading text' : undefined}
+          aria-label="Reading text"
           data-testid="reading-text-panel"
-          className={readingTextPanelClass(textOpen)}
+          className={READING_TEXT_PANEL_CLASS}
         >
-          {textOpen && (
-            <div className="sticky top-0 z-10 flex justify-end bg-white pb-3 lg:hidden">
-              <button
-                ref={closeButtonRef}
-                type="button"
-                onClick={close}
-                className="min-h-11 rounded-xl border border-stone-300 bg-white px-4 py-2 font-semibold"
-              >
-                Close the text
-              </button>
-            </div>
-          )}
           <div className={READING_TEXT_INNER_CLASS}>
-            <h3 className="sr-only">Reading text</h3>
-            <div className="space-y-3">{text}</div>
+            <h3 className="text-lg font-semibold lg:sr-only">Reading text</h3>
+            <div className="mt-2 space-y-3 lg:mt-0">{text}</div>
             <p className="mt-3 text-sm text-stone-600">Amber words open a meaning and Spanish translation. Green words come from your vocabulary cards.</p>
           </div>
         </section>
-        <div ref={questionColumnRef} className="min-w-0 pb-24 lg:pb-0" data-testid="reading-question-column">
+        <div className="min-w-0" data-testid="reading-question-column">
           {questions}
         </div>
       </div>
-      {inView && !textOpen && (
-        <button
-          ref={showButtonRef}
-          type="button"
-          onClick={() => setTextOpen(true)}
-          aria-expanded={textOpen}
-          aria-controls={panelId}
-          data-testid="show-reading-text"
-          className={READING_TEXT_BUTTON_CLASS}
-        >
-          Show the text
-        </button>
-      )}
       {after}
     </div>
   );
