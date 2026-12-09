@@ -19,6 +19,7 @@ function loadRoute({ user = { id: 'learner-1' }, currentWeek = 2, saved = { ok: 
     } },
     '@/lib/curriculum/stored-current-week': { readStoredCurrentWeek: async () => currentWeek },
     '@/lib/curriculum/work-storage': { saveInputReflection: async (...args) => { calls.push(args); return saved; } },
+    '@/lib/curriculum/learner-messages.mjs': { LEARNER_MESSAGES: { saveFailed: 'Sorry, we couldn\'t save — please try again.' } },
   };
   runInNewContext(compiled, {
     exports,
@@ -93,7 +94,7 @@ test('successful save and clear return confirmed state without exposing storage 
   const failed = loadRoute({ saved: { ok: false, supported: true } });
   const failure = await failed.post(request({ week: 2, skill: 'reading', response: 'A thought.' }));
   assert.equal(failure.status, 503);
-  assert.deepEqual(failure.body, { error: 'We could not save your reflection. Please try again.' });
+  assert.deepEqual(failure.body, { error: "Sorry, we couldn't save — please try again." });
   assert.doesNotMatch(JSON.stringify(failure.body), /database|storage|SQL|private/i);
 });
 
