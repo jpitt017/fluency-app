@@ -52,6 +52,32 @@ function passageOpening(week) {
 
 const weeks = details.reading.weeks.map((week) => week.week);
 
+/**
+ * A stub recorder, so the phone layout can be driven without a microphone.
+ *
+ * The capture path (save, Storage, server check) is covered with the real
+ * service-key fixtures in week-speaking-feedback.spec.mjs; here the question is
+ * only whether the phone can reach and use the recorder at all.
+ */
+async function fakeMicrophone(page) {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'mediaDevices', {
+      configurable: true,
+      value: { getUserMedia: async () => ({ getTracks: () => [{ stop() {} }] }) },
+    });
+    window.MediaRecorder = class {
+      static isTypeSupported(type) { return type.startsWith('audio/webm'); }
+      constructor() { this.mimeType = 'audio/webm'; this.state = 'inactive'; }
+      start() { this.state = 'recording'; }
+      stop() {
+        this.state = 'inactive';
+        this.ondataavailable?.({ data: new Blob(['synthetic recording'], { type: 'audio/webm' }) });
+        this.onstop?.();
+      }
+    };
+  });
+}
+
 for (const week of weeks) {
   test(`Week ${week} at 375–430 px: the reading text is on the page, not behind a missing button`, async ({ page }, testInfo) => {
     test.skip(!phoneProject(testInfo.project.name), 'Phone layout: covered by the phone projects');
@@ -146,6 +172,47 @@ for (const week of weeks) {
       expect(await revealed.innerText()).toMatch(/transcript/i);
     }
     expect(problems).toEqual([]);
+  });
+
+  test(`Week ${week} at 375–430 px: the Part 2 and Part 3 record controls are on the phone`, async ({ page }, testInfo) => {
+    test.skip(!phoneProject(testInfo.project.name), 'Phone layout: covered by the phone projects');
+    await fakeMicrophone(page);
+    for (const width of PHONE_WIDTHS) {
+      await page.setViewportSize({ width, height: PHONE_HEIGHT });
+      await page.goto(`/week/${week}#speaking-practice`);
+      // A same-URL goto does not reload, and this walk leaves a recorded take
+      // in the component's state: reload so each width starts from the top.
+      await page.reload();
+      const section = page.locator('#speaking-practice');
+      await expect(section.locator('#speaking-practice-toggle')).toHaveAttribute('aria-expanded', 'true');
+
+      // Part 2: the labelled retry control is in the flow on a phone. It used
+      // to be desktop-only, replaced in the narrow layout by a fixed bar
+      // labelled "Record again", so "Record try 2" did not exist on a phone.
+      const part2 = section.locator('section').filter({ has: page.getByRole('heading', { name: '2. Record · 60–90 seconds' }) }).first();
+      const start = part2.getByRole('button', { name: 'Record your first answer', exact: true });
+      await expect(start).toBeVisible();
+      await start.scrollIntoViewIfNeeded();
+      const startBox = await start.boundingBox();
+      expect(startBox.height).toBeGreaterThanOrEqual(40);
+      expect(startBox.x + startBox.width).toBeLessThanOrEqual(width + 1);
+      // One tap reaches the recorder, and the stop control replaces it in the
+      // same place, so the phone never loses the button it just used.
+      await start.click();
+      const stop = part2.getByRole('button', { name: 'Stop recording', exact: true });
+      await expect(stop).toBeVisible();
+      await stop.click();
+
+      // Part 3 (discuss and decide) has its own recorder, visible on the phone.
+      const part3 = section.locator('section[aria-label="Part 3 discuss and decide"]');
+      await expect(part3).toBeVisible();
+      const part3Record = part3.getByRole('button', { name: 'Record your first answer', exact: true });
+      await expect(part3Record).toBeVisible();
+      await part3Record.scrollIntoViewIfNeeded();
+      const part3Box = await part3Record.boundingBox();
+      expect(part3Box.height).toBeGreaterThanOrEqual(40);
+      expect(part3Box.x + part3Box.width).toBeLessThanOrEqual(width + 1);
+    }
   });
 
   test(`Week ${week} on a desktop: the passage is the left column and the transcript button is visible`, async ({ page }, testInfo) => {

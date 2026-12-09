@@ -324,7 +324,7 @@ test('the speaking lab shows recording, improved answer, one next step, Record a
   } finally { await releaseTestUser(admin, learner.id); }
 });
 
-test('phone feedback gets focus and keeps retry controls visible at 375px', async ({ page }) => {
+test('at 375px the phone shows the labelled Record try buttons, one after the other', async ({ page }) => {
   test.skip(!canUseFixture, 'Isolated E2E Supabase admin credentials are unavailable.');
   test.setTimeout(180_000);
   await page.setViewportSize({ width: 375, height: 812 });
@@ -359,15 +359,29 @@ test('phone feedback gets focus and keeps retry controls visible at 375px', asyn
       const details = page.locator('details').filter({ has: page.locator('summary', { hasText: text }) }).first();
       await expect(details).not.toHaveAttribute('open', '');
     }
-    const controls = page.getByLabel('Speaking recording controls');
-    await expect(controls.getByText('Checks left: 4')).toBeVisible();
-    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-    await expect(controls.getByRole('button', { name: 'Record again' })).toBeVisible();
-    const bar = await controls.boundingBox();
-    expect(bar.y + bar.height).toBeLessThanOrEqual(812);
-    await controls.getByRole('button', { name: 'Record again' }).click();
-    await controls.getByRole('button', { name: 'Stop recording' }).click();
+    await expect(page.getByText('Checks left: 4').first()).toBeVisible();
+    // The retry control is the same labelled button as on a desktop. It used to
+    // be desktop-only, with a fixed bar labelled "Record again" standing in for
+    // it on a phone, so no button called "Record try 2" existed there.
+    await expect(page.getByLabel('Speaking recording controls')).toHaveCount(0);
+    const firstTry = page.getByRole('button', { name: 'Record try 1', exact: true });
+    await expect(firstTry).toBeVisible();
+    await firstTry.scrollIntoViewIfNeeded();
+    const firstBox = await firstTry.boundingBox();
+    expect(firstBox.height).toBeGreaterThanOrEqual(44);
+    await firstTry.click();
+    await page.getByRole('button', { name: 'Stop recording', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Try 1', exact: true })).toBeVisible();
+    // Once try 1 is saved and checked, the next try is offered by its own name,
+    // visible and tappable at 375 px.
+    const secondTry = page.getByRole('button', { name: 'Record try 2', exact: true });
+    await expect(secondTry).toBeVisible();
+    await secondTry.scrollIntoViewIfNeeded();
+    const secondBox = await secondTry.boundingBox();
+    expect(secondBox.height).toBeGreaterThanOrEqual(44);
+    await secondTry.click();
+    await page.getByRole('button', { name: 'Stop recording', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Try 2', exact: true })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   } finally { await releaseTestUser(admin, learner.id); }
 });
