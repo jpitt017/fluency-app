@@ -119,7 +119,7 @@ export default function WeekTaskLayout({ tasks }: { tasks: WeekTaskEntry[] }) {
 
   return (
     <div className="space-y-4">
-      <section id={WEEK_OVERVIEW_ANCHOR} className="scroll-mt-20 rounded-2xl border border-indigo-200 bg-white p-5 shadow-sm">
+      <section id={WEEK_OVERVIEW_ANCHOR} className="scroll-mt-28 rounded-2xl border border-indigo-200 bg-white p-5 shadow-sm sm:scroll-mt-20">
         <h2 className="text-xl font-semibold">This week&apos;s tasks</h2>
         <ul className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
           {tasks.map((task) => (
@@ -168,7 +168,7 @@ export default function WeekTaskLayout({ tasks }: { tasks: WeekTaskEntry[] }) {
             key={task.key}
             id={task.anchor}
             aria-label={task.regionLabel}
-            className="scroll-mt-20 space-y-4 rounded-xl border border-stone-200 bg-white p-5 shadow-sm"
+            className="scroll-mt-28 space-y-4 rounded-xl border border-stone-200 bg-white p-5 shadow-sm sm:scroll-mt-20"
           >
             <div className="flex items-baseline justify-between gap-3">
               <h2 tabIndex={-1} className="text-xl font-semibold">

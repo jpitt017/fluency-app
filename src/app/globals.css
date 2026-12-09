@@ -29,6 +29,13 @@ html {
   scroll-margin-top: 5rem;
 }
 
+/* The two-row phone header can be taller than the desktop header. */
+@media (max-width: 639px) {
+  [data-week-link-target] {
+    scroll-margin-top: 7rem;
+  }
+}
+
 body {
   background-color: var(--background);
   background-image: radial-gradient(ellipse 85% 40% at 50% -8%, rgba(67, 56, 202, 0.055), transparent 70%);

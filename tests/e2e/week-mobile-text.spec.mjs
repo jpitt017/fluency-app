@@ -177,6 +177,12 @@ for (const week of weeks) {
   test(`Week ${week} at 375–430 px: the Part 2 and Part 3 record controls are on the phone`, async ({ page }, testInfo) => {
     test.skip(!phoneProject(testInfo.project.name), 'Phone layout: covered by the phone projects');
     await fakeMicrophone(page);
+    // Each width is an independent phone layout pass; the first pass advances
+    // PhoneStepFlow and persists its seen-step history, so clear that history
+    // before every reload rather than letting the 430 px pass start at Part 3.
+    await page.addInitScript((storageKey) => {
+      try { window.localStorage.removeItem(storageKey); } catch { /* storage unavailable */ }
+    }, `fluency:steps:week-${week}-speaking`);
     for (const width of PHONE_WIDTHS) {
       await page.setViewportSize({ width, height: PHONE_HEIGHT });
       await page.goto(`/week/${week}#speaking-practice`);

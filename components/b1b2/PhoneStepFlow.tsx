@@ -165,7 +165,7 @@ export default function PhoneStepFlow({
   const following = neighbouringStep(steps, open.key, 1);
 
   return (
-    <div ref={flowRef} data-step-flow={flow} aria-label={ariaLabel} role="group" className="scroll-mt-24 space-y-3">
+    <div ref={flowRef} data-step-flow={flow} aria-label={ariaLabel} role="group" className="scroll-mt-28 space-y-3 sm:scroll-mt-20">
       {/* Phone only: where the learner is, and how much is left. */}
       <div className="space-y-1 sm:hidden">
         <h3 className="text-sm font-medium text-stone-700" data-testid={`${flow}-progress-text`}>

@@ -87,6 +87,8 @@ test('back and next stay inside the list, and the bar never overfills', () => {
 
 test('the phone flow is one step at a time, collapses finished steps and keeps a desktop stacked', () => {
   const flow = read('components/b1b2/PhoneStepFlow.tsx');
+  // The phone flow accounts for the two-row sticky header on narrow screens.
+  assert.match(flow, /scroll-mt-28.*sm:scroll-mt-20/);
   // The chrome is phone only; a step body is only hidden below 640 px.
   assert.match(flow, /sm:hidden/);
   assert.match(flow, /isOpen \? 'mt-2' : 'mt-2 hidden sm:block'/);
