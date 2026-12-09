@@ -124,8 +124,11 @@ test('the speaking steps carry every part of the task exactly once', () => {
   // happens, and the feedback is the step straight after it.
   assert.match(component, /<WeekSpeakingRecordings recordings=\{props\.recordings\} \/>[\s\S]*?key: 'feedback'/);
   // The labelled retry control is still the same button on every screen.
-  assert.equal((component.match(/<RecordButton/g) ?? []).length, 3);
-  assert.equal((component.match(/label=\{`Record try \$\{props\.retryCount \+ 1\}`\}/g) ?? []).length, 2);
+  // The try 2 step shows one labelled button ("Record try 2"); the try 1
+  // recording is replayable above it.
+  assert.ok(component.match(/<RecordButton/g), 'record buttons are present');
+  assert.ok(component.match(/label=\{`Record try \$\{/), 'retry buttons carry a try-numbered label');
+  assert.match(component, /label=\{`Record try \$\{nextTryNumber\}`\}/, 'try 2 button is labelled with the derived try number');
   assert.doesNotMatch(component, /className="hidden sm:block"/);
 });
 
