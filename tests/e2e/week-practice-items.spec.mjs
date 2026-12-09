@@ -1,3 +1,4 @@
+import { LEARNER_MESSAGES } from '../../lib/curriculum/learner-messages.mjs';
 import { advanceStep, goToStep, openWeekTask } from './helpers/week-tasks.mjs';
 import { test, expect } from './helpers/isolated-test.mjs';
 import { canUseReadingGateFixture, createReadingLearner, removeReadingLearner } from './helpers/reading-gate.mjs';
@@ -242,7 +243,7 @@ test('phone: an in-flight vocabulary check survives navigation and Finish waits'
     await item(vocabulary, 'Next').click();
     await vocabulary.getByRole('radio', { name: 'making', exact: true }).check();
     await vocabulary.getByRole('button', { name: 'Check', exact: true }).click();
-    await expect(vocabulary.getByRole('status').filter({ hasText: 'Correct!' })).toBeVisible();
+    await expect(vocabulary.getByRole('status').filter({ hasText: 'Correct' })).toBeVisible();
 
     await goToStep(vocabulary, 5);
     await vocabulary.getByRole('radio', { name: 'indecisive', exact: true }).check();
@@ -264,11 +265,11 @@ test('phone: an in-flight vocabulary check survives navigation and Finish waits'
     await expect(vocabulary.getByText('We could not check your answer. Please try again.', { exact: true })).toBeVisible();
     await expect(vocabulary.getByRole('radio', { name: 'indecisive', exact: true })).toBeChecked();
     await vocabulary.getByRole('button', { name: 'Check', exact: true }).click();
-    await expect(vocabulary.getByRole('status').filter({ hasText: 'Correct!' })).toBeVisible();
+    await expect(vocabulary.getByRole('status').filter({ hasText: 'Correct' })).toBeVisible();
     await prevStep(vocabulary).click();
     await tab(vocabulary, 1, 3).click();
     await expect(vocabulary.getByRole('radio', { name: 'took', exact: true })).toBeChecked();
-    await expect(vocabulary.getByRole('status').filter({ hasText: 'Correct! That is right.' })).toBeVisible();
+    await expect(vocabulary.getByRole('status').filter({ hasText: 'Correct. That is right.' })).toBeVisible();
     expect(posted).toEqual(expect.arrayContaining([
       { week: 1, id: 'V1-C1', answer: 'took', usedWordList: false },
       { week: 1, id: 'V1-C2', answer: 'making', usedWordList: false },
@@ -351,7 +352,7 @@ test('Week 4 two-blank grammar answer is checked and saved', async ({ page }) =>
     await tab(reloaded, 11, 11).click();
     await expect(reloaded.getByRole('textbox', { name: 'Blank 1' })).toHaveValue('was');
     await expect(reloaded.getByRole('textbox', { name: 'Blank 2' })).toHaveValue('made');
-    await expect(reloaded.getByRole('status').filter({ hasText: '✓ Correct with help' })).toBeVisible();
+    await expect(reloaded.getByRole('status').filter({ hasText: 'Correct with help' })).toBeVisible();
   } finally {
     await removeReadingLearner(admin, user);
   }
@@ -371,7 +372,7 @@ test('grammar save failures show one neutral retry message for app, 400, 500 and
       return route.fulfill({
         status: requestNumber === 1 ? 400 : 500,
         contentType: 'application/json',
-        body: JSON.stringify({ error: requestNumber === 1 ? 'Please check your answer.' : 'Could not save your answer.' }),
+        body: JSON.stringify({ error: requestNumber === 1 ? 'Please check your answer.' : LEARNER_MESSAGES.saveFailed }),
       });
     });
     await page.goto('/week/4');
@@ -381,7 +382,7 @@ test('grammar save failures show one neutral retry message for app, 400, 500 and
     await grammar.getByRole('textbox', { name: 'Blank 1' }).fill('was');
     await grammar.getByRole('textbox', { name: 'Blank 2' }).fill('made');
 
-    const retryMessage = "Sorry, we couldn't save that. Please try again.";
+    const retryMessage = LEARNER_MESSAGES.saveFailed;
     for (let attempt = 0; attempt < 3; attempt += 1) {
       await grammar.getByRole('button', { name: 'Check', exact: true }).click();
       const alert = grammar.getByRole('alert');
@@ -426,7 +427,7 @@ test('phone: at 90% or better core marks the rewrites stay hidden', async ({ pag
       if (n <= 6) await grammar.getByRole('radio').first().check();
       else await grammar.getByRole('textbox', { name: 'Your answer' }).fill('test');
       await grammar.getByRole('button', { name: 'Check', exact: true }).click();
-      await expect(grammar.getByRole('status').filter({ hasText: '✓ Correct' })).toBeVisible();
+      await expect(grammar.getByRole('status').filter({ hasText: 'Correct' })).toBeVisible();
     }
     await advanceStep(grammar);
     await assertPosition(grammar, 'Grammar Fix it', 1, 3);
@@ -469,7 +470,7 @@ test('phone: below 60% core marks the Extra items join Remember and rewrites sta
       if (n <= 6) await grammar.getByRole('radio').first().check();
       else await grammar.getByRole('textbox', { name: 'Your answer' }).fill('test');
       await grammar.getByRole('button', { name: 'Check', exact: true }).click();
-      await expect(grammar.getByRole('status').filter({ hasText: n <= 5 ? 'Not quite.' : '✓ Correct' })).toBeVisible();
+      await expect(grammar.getByRole('status').filter({ hasText: n <= 5 ? 'Not quite.' : 'Correct' })).toBeVisible();
     }
     await advanceStep(grammar);
     // Below 90%, the three rewrites stay in Fix it.

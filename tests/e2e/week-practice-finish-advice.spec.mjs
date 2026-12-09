@@ -1,3 +1,4 @@
+import { LEARNER_MESSAGES } from '../../lib/curriculum/learner-messages.mjs';
 import { advanceStep, openWeekTask } from './helpers/week-tasks.mjs';
 import { expect, test } from './helpers/isolated-test.mjs';
 import { canUseReadingGateFixture, createReadingLearner, removeReadingLearner } from './helpers/reading-gate.mjs';
@@ -26,7 +27,7 @@ async function mark(page, skill, id, answer, correct) {
     'Sign in to check your answer.', 'Please check your answer.',
     'This activity is not available.', 'This question is not available.',
     'Could not check your progress.', 'This week is not open yet.',
-    'Could not save your answer.', 'Could not save your answer. Please try again.',
+    LEARNER_MESSAGES.saveFailed,
     'Something went wrong. Please try again, or message your teacher.',
   ]);
   const detail = safeErrors.has(result?.error) ? result.error : 'other or non-JSON error (redacted)';

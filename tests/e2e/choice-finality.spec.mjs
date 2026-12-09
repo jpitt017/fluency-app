@@ -140,7 +140,7 @@ test('typed items still get two tries: grammar gap fill and vocabulary recall', 
     ]);
     const secondBody = await second.json();
     expect(secondBody.correct, `second try should be accepted: ${JSON.stringify(secondBody)}`).toBe(true);
-    await expect(grammar.getByRole('status').filter({ hasText: '✓ Correct' })).toBeVisible();
+    await expect(grammar.getByRole('status').filter({ hasText: 'Correct' })).toBeVisible();
 
     // Vocabulary typed recall: same two-try shape.
     await page.goto('/week/1#vocabulary-practice');
@@ -165,7 +165,7 @@ test('typed items still get two tries: grammar gap fill and vocabulary recall', 
     ]);
     const vocabSecondBody = await vocabSecond.json();
     expect(vocabSecondBody.correct, `second typed try should be accepted: ${JSON.stringify(vocabSecondBody)}`).toBe(true);
-    await expect(vocabulary.getByRole('status').filter({ hasText: 'Correct with help!' })).toBeVisible();
+    await expect(vocabulary.getByRole('status').filter({ hasText: 'Correct with help' })).toBeVisible();
   } finally {
     await removeReadingLearner(admin, user);
   }

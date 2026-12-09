@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { WordsToKnow, PersonalResponse } from './InputPreparation';
 import { GlossCheck, TapWord } from '@/components/b1b2/ListeningSupport';
 import type { LearnerReadingSupport, LearnerReading } from '@/lib/curriculum/learner-week';
+import { GLOSS_CHECK_INSTRUCTION, WORD_LEGEND_INSTRUCTION } from '@/lib/curriculum/learner-instructions.mjs';
 import {
   READING_TEXT_INNER_CLASS,
   READING_TEXT_PANEL_CLASS,
@@ -56,9 +57,12 @@ export function ReadingPracticeLayout({
           className={READING_TEXT_PANEL_CLASS}
         >
           <div className={READING_TEXT_INNER_CLASS}>
+            {/* The heading is visible on a phone: a hidden one made the panel
+                look empty below the fold. The legend comes from the shared
+                instruction catalogue so reading and listening agree. */}
             <h3 className="text-lg font-semibold lg:sr-only">Reading text</h3>
             <div className="mt-2 space-y-3 lg:mt-0">{text}</div>
-            <p className="mt-3 text-sm text-stone-600">Amber words open a meaning and Spanish translation. Green words come from your vocabulary cards.</p>
+            <p className="mt-3 text-sm text-stone-600">{WORD_LEGEND_INSTRUCTION}</p>
           </div>
         </section>
         <div className="min-w-0" data-testid="reading-question-column">
@@ -104,7 +108,7 @@ export function ReadingAfterQuestions({ week, reading }: { week: number; reading
     <details className="rounded-xl border border-stone-200 p-5">
       <summary className="cursor-pointer text-lg font-semibold">Go further (2–3 min)</summary>
       <div className="mt-4 space-y-4">
-        <p className="text-sm text-stone-600">An optional check of the key words. It does not count towards unlocking another week.</p>
+        <p className="text-sm text-stone-600">{GLOSS_CHECK_INSTRUCTION}</p>
         {reading.questionsAnswered ? (
           <>
             <p className="text-sm text-emerald-900">Your reading answers are saved. Card-word meanings are now open in the text.</p>
@@ -114,7 +118,7 @@ export function ReadingAfterQuestions({ week, reading }: { week: number; reading
                 week={week}
                 items={support.glossCheck ?? []}
                 endpoint="/api/week/reading/gloss"
-                description="A short check of words from the reading. It is optional and does not finish or unlock a week."
+                description=""
               />
             </section>
           </>

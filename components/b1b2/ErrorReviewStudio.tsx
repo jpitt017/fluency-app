@@ -1,5 +1,6 @@
 'use client';
 
+import { ACTION_BUTTON_CLASS, SECONDARY_ACTION_BUTTON_CLASS } from '@/lib/curriculum/week-tasks.mjs';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { CheckCircle2, Clock, RotateCcw, Sparkles } from 'lucide-react';
@@ -25,6 +26,7 @@ import { REVIEW_QUESTION_PREFIX, reviewCardLabel } from '@/lib/b1b2/review-card-
 import type { ReviewQueueCard } from '@/lib/b1b2/types';
 import ReviewExtraPractice, { HighlightedCollocation } from './ReviewExtraPractice';
 import { FormBox } from './FeedbackBits';
+import { verdictSentence } from '@/lib/curriculum/learner-messages.mjs';
 import type { PerfectFormBox } from '@/lib/curriculum/form-box';
 
 const SELF_GRADES: ReviewGrade[] = ['again', 'hard', 'good', 'easy'];
@@ -637,7 +639,7 @@ export default function ErrorReviewStudio({
                       type="button"
                       disabled={checking}
                       onClick={() => void checkAndReveal()}
-                      className="min-h-11 rounded-xl bg-indigo-700 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-800 disabled:opacity-60"
+                      className={ACTION_BUTTON_CLASS}
                     >
                       {checking ? 'Checking…' : attempt.trim() ? 'Check my answer' : 'Reveal answer'}
                     </button>
@@ -650,7 +652,7 @@ export default function ErrorReviewStudio({
                       role="status"
                       className="space-y-1 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-950"
                     >
-                      <p className="font-semibold">Not quite. Try again.</p>
+                      <p className="font-semibold">{verdictSentence('wrong', { retry: true })}</p>
                       {retryHint && <p>{retryHint}</p>}
                     </div>
                   )}
@@ -679,7 +681,7 @@ export default function ErrorReviewStudio({
                       type="button"
                       disabled={checking}
                       onClick={() => void checkAndReveal()}
-                      className="rounded-xl bg-indigo-700 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-800 disabled:opacity-60"
+                      className={ACTION_BUTTON_CLASS}
                     >
                       {checking ? 'Checking…' : attempt.trim() ? 'Check my answer' : 'Reveal answer'}
                     </button>
@@ -690,7 +692,7 @@ export default function ErrorReviewStudio({
               <button
                 type="button"
                 onClick={() => setRevealed(true)}
-                className="rounded-xl bg-indigo-700 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-800"
+                className={ACTION_BUTTON_CLASS}
               >
                 Show the meaning
               </button>
@@ -745,7 +747,7 @@ export default function ErrorReviewStudio({
                   <div className="space-y-1 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-900">
                     <p className="inline-flex items-center gap-1.5">
                       <Sparkles className="h-3.5 w-3.5 text-emerald-700" />
-                      <span>✓ Correct</span>
+                      <span>{verdictSentence('correct')}</span>
                     </p>
                     {!isQuestion && <p>Full sentence: {displayTargetSentence}</p>}
                     {isQuestion && <p>Answer: {displayTargetSentence}</p>}
@@ -860,7 +862,7 @@ export default function ErrorReviewStudio({
                           type="button"
                           disabled={busy}
                           onClick={() => void gradeFromMarking(false)}
-                          className="rounded-xl bg-indigo-700 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-800 disabled:opacity-50"
+                          className={ACTION_BUTTON_CLASS}
                         >
                           {atCheck ? 'Good — finish this card' : 'Good — see it once more in about a week'}
                         </button>
@@ -869,7 +871,7 @@ export default function ErrorReviewStudio({
                             type="button"
                             disabled={busy}
                             onClick={() => void gradeFromMarking(true)}
-                            className="rounded-xl border border-indigo-300 bg-white px-4 py-2 text-xs font-semibold text-indigo-800 hover:bg-indigo-50 disabled:opacity-50"
+                            className={SECONDARY_ACTION_BUTTON_CLASS}
                           >
                             Easy — I know it, finish this card
                           </button>
@@ -890,7 +892,7 @@ export default function ErrorReviewStudio({
                         type="button"
                         disabled={busy}
                         onClick={() => void gradeFromMarking(false)}
-                        className="rounded-xl bg-indigo-700 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-800 disabled:opacity-50"
+                        className={ACTION_BUTTON_CLASS}
                       >
                         {buttonLabel('again')}
                       </button>

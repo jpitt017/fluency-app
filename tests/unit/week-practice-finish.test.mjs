@@ -1,3 +1,4 @@
+import * as learnerMessages from '../../lib/curriculum/learner-messages.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -159,6 +160,10 @@ test('the Finish panel warns about incomplete Review and later answers', () => {
       if (name === 'next/link') return Link;
       if (name === '@/lib/curriculum/week-practice.mjs') return { practiceScoreBand };
       if (name === '@/lib/curriculum/week-tasks.mjs') return { ACTION_BUTTON_CLASS: '' };
+      if (name === '@/components/b1b2/LearnerFeedback') {
+        return { SaveStatus: ({ saved, error, saving }) => null };
+      }
+      if (name === '@/lib/curriculum/learner-messages.mjs' || name === './learner-messages.mjs') return learnerMessages;
       throw new Error(`Unexpected dependency: ${name}`);
     },
   });

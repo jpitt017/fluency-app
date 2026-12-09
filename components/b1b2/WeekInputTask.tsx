@@ -1,6 +1,8 @@
 'use client';
 
-import { ACTION_BUTTON_CLASS } from '@/lib/curriculum/week-tasks.mjs';
+import { ACTION_BUTTON_CLASS, ACTION_ROW_CLASS } from '@/lib/curriculum/week-tasks.mjs';
+import { LEARNER_MESSAGES } from '@/lib/curriculum/learner-messages.mjs';
+import { VerdictLabel } from './LearnerFeedback';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { LearnerQuestion } from '@/lib/curriculum/learner-week';
@@ -8,7 +10,6 @@ import type { SavedInputAnswer, SavedInputAnswers } from '@/lib/curriculum/week-
 import PracticeItemPager from './PracticeItemPager';
 import { inputSummary, isInputQuestionResolved, isShortOptionSet, seededOptionRandom, shuffleInputOptions } from '@/lib/curriculum/week-input-ui.mjs';
 import { DiffSentence, NextItemButton, TryLabel } from './FeedbackBits';
-
 import { choiceFeedbackText } from '@/lib/curriculum/input-choice-feedback.mjs';
 
 type Marked = SavedInputAnswer;
@@ -133,7 +134,7 @@ function Question({
           />
         )}
       </fieldset>
-      <div className="mt-3 flex flex-wrap items-center gap-3">
+      <div className={`mt-3 ${ACTION_ROW_CLASS}`}>
         <button
           type="button"
           disabled={!signedIn || busy || finishing || resolved || !answer.trim()}
@@ -145,28 +146,28 @@ function Question({
         {typed && !resolved && <TryLabel tries={tries + 1} />}
       </div>
       {marked && (
-        <div role="status" className={marked.correct ? 'mt-2 text-emerald-800' : 'mt-2 text-amber-900'}>
+        <div role="status" data-verdict={marked.correct ? 'correct' : marked.verdict === 'nearly' ? 'nearly' : 'not-quite'} className={`mt-2 space-y-1 rounded-lg border p-3 text-sm ${marked.correct ? 'border-emerald-300 bg-emerald-50 text-emerald-900' : 'border-amber-300 bg-amber-50 text-amber-900'}`}>
           {!typed ? (
             <div className="space-y-1" data-testid="input-choice-feedback">
-              <p><strong>{marked.correct ? 'Correct.' : 'Not quite.'}</strong></p>
+              <p><VerdictLabel verdict={marked.correct ? 'correct' : 'wrong'} /></p>
               <p><span className="font-semibold">Correct answer: </span>{marked.correctAnswer || (marked.correct ? marked.answer : '')}</p>
               <p>{choiceFeedbackText(marked)}</p>
               {!marked.correct && <NextItemButton id={question.id} />}
             </div>
           ) : marked.retry ? (
             <div className="space-y-1">
-              <p><strong>Not quite. Try again.</strong></p>
+              <p><VerdictLabel verdict="wrong" retry /></p>
               {marked.hint && <p>{marked.hint}</p>}
             </div>
           ) : marked.correct ? (
             <div className="space-y-1">
-              <p><strong>{marked.withHelp ? 'Correct with help. ' : 'Correct. '}</strong></p>
+              <p><VerdictLabel verdict="correct" withHelp={marked.withHelp} /></p>
               {marked.reason && <p>{marked.reason}</p>}
               {marked.sourceLine && <p className="text-sm italic text-stone-600">“{marked.sourceLine}”</p>}
             </div>
           ) : (
             <div className="space-y-1">
-              <p><strong>{marked.verdict === 'nearly' ? 'Nearly!' : 'Not quite.'}</strong></p>
+              <p><VerdictLabel verdict={marked.verdict === 'nearly' ? 'nearly' : 'wrong'} /></p>
               {typed && marked.answer && <p>You wrote: {marked.answer}</p>}
               {typed ? (
                 (marked.correctSentence || marked.correctAnswer) && (
@@ -257,14 +258,14 @@ export default function WeekInputTask({
       const result = (await response.json()) as { error?: string };
       if (!response.ok) {
         console.error('[week-input] save failed:', result.error ?? response.status);
-        setMessage(result.error || 'We could not save your progress. Please try again.');
+        setMessage(LEARNER_MESSAGES.saveFailed);
         return;
       }
       setMessage('Your answers are saved.');
       router.refresh();
     } catch (error) {
       console.error('[week-input] save failed:', error);
-      setMessage('We could not save your progress. Please try again.');
+      setMessage(LEARNER_MESSAGES.saveFailed);
     } finally {
       setBusy(false);
     }

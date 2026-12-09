@@ -386,7 +386,7 @@ function LoginForm({ emailLinks, signupsOpen }: { emailLinks: boolean; signupsOp
         <button
           type="submit"
           disabled={pendingAction !== null}
-          className="w-full cursor-pointer rounded-xl bg-indigo-700 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-indigo-800 disabled:bg-indigo-400"
+          className="min-h-11 w-full cursor-pointer rounded-xl bg-indigo-700 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-indigo-800 disabled:bg-indigo-400"
         >
           {pendingAction === 'auth'
             ? isUpdatePassword

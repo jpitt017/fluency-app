@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { LEARNER_MESSAGES } from '@/lib/curriculum/learner-messages.mjs';
 
 export const metadata = { title: 'Offline · Fluency Studio' };
 
@@ -22,7 +23,7 @@ export default function OfflinePage() {
           href="/dashboard"
           className="inline-block rounded-xl bg-indigo-700 px-4 py-2.5 text-sm font-semibold text-white"
         >
-          Try again
+          {LEARNER_MESSAGES.tryAgain}
         </Link>
       </div>
     </main>

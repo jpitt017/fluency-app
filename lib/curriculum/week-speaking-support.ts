@@ -3,6 +3,7 @@ import details from '../../supabase-b1-b2/content/curriculum/weeks-01-04-details
 import speakingSupport from '../../supabase-b1-b2/content/curriculum/speaking-support-weeks-01-04.json';
 import { createServerSupabase } from '@/utils/supabase/server';
 import { publicSpeakingSupport } from './speaking-support.mjs';
+import { getCachedSafeWeekDetails } from './syllabus-cache';
 import { weekSpeakingAttemptRecordings, weekSpeakingTakeRecording } from '@/lib/b1b2/week-speaking-recordings.mjs';
 import {
   cueChecklistFromEvidence,
@@ -238,8 +239,12 @@ export async function loadWeekSpeakingSupport(weekNumber: number) {
   }
 
   const unlocked = Boolean(flow?.model_unlocked && attempt?.first_recording_path && attempt.first_transcript);
+  // The recorded model clip is the only audio this player offers. Its URL comes
+  // from the published week content (the same row the learner reads) and falls
+  // back to the bundled copy; there is no synthesised substitute.
+  const safeDetail = await getCachedSafeWeekDetails(weekNumber);
   const modelAudioUrl =
-    (staticWeek.speaking as typeof staticWeek.speaking & { audioUrl?: string }).audioUrl ?? null;
+    safeDetail?.speaking?.audioUrl ?? (staticWeek.speaking as { audioUrl?: string }).audioUrl ?? null;
   const visibleTakes = takes.filter((take) =>
     ['ready', 'checking', 'checked', 'abandoned'].includes(take.status),
   );

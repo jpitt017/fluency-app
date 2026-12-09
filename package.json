@@ -16,7 +16,8 @@
     "test:rls": "node scripts/test-rls.mjs",
     "check:live-schema": "node scripts/check-live-schema.mjs",
     "test:mediation": "node --experimental-strip-types --test tests/unit/mediation.test.mjs",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "screens:learner": "playwright test -c playwright-screens.config.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1169.0",

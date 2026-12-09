@@ -138,7 +138,7 @@ export default function AppHeader({ summary, week, pricingEnabled }: { summary: 
               </Link>
               <Link
                 href="/login"
-                className="rounded-lg bg-indigo-700 px-3.5 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:bg-indigo-800"
+                className="inline-flex min-h-11 items-center rounded-lg bg-indigo-700 px-3.5 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:bg-indigo-800"
               >
                 Sign in
               </Link>

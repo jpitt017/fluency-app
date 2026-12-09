@@ -1,5 +1,6 @@
 'use client';
 
+import { ACTION_BUTTON_CLASS } from '@/lib/curriculum/week-tasks.mjs';
 import { useState } from 'react';
 import ParticipleSession from './ParticipleSession';
 import type { ParticipleItem } from '@/lib/curriculum/participle-practice.mjs';
@@ -52,8 +53,7 @@ export default function ParticipleLabs({ signedIn, week }: { signedIn: boolean; 
       <div>
         <h3 className="font-semibold">Verb forms</h3>
         <p className="mt-1 text-sm text-stone-600">
-          Practise irregular past participles in short rounds, in context. Mistakes you make
-          come back in your Review.
+          Practise irregular past participles in short rounds. Mistakes go to Review.
         </p>
       </div>
       <div role="radiogroup" aria-label="Verb group" className="flex flex-wrap gap-2">
@@ -85,7 +85,7 @@ export default function ParticipleLabs({ signedIn, week }: { signedIn: boolean; 
           type="button"
           disabled={busy}
           onClick={() => void start(group, offset)}
-          className="min-h-11 rounded-lg bg-indigo-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+          className={ACTION_BUTTON_CLASS}
         >
           {busy ? 'Starting…' : items ? 'Start again' : 'Start verb practice'}
         </button>

@@ -1,3 +1,6 @@
+import * as learnerMessages from '../../lib/curriculum/learner-messages.mjs';
+import { LEARNER_MESSAGES } from '../../lib/curriculum/learner-messages.mjs';
+import * as learnerInstructions from '../../lib/curriculum/learner-instructions.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -43,6 +46,8 @@ function loadTs(path, modules) {
   runInNewContext(compiled, {
     exports,
     require(name) {
+      if (name === '@/lib/curriculum/learner-messages.mjs' || name === './learner-messages.mjs') return learnerMessages;
+      if (/learner-instructions\.mjs$/.test(name)) return learnerInstructions;
       if (!(name in modules)) throw new Error(`Unexpected dependency: ${name}`);
       return modules[name];
     },
@@ -197,7 +202,7 @@ test('fixPracticeAttempt marks deterministically without AI and records fix:<id>
   });
   assert.equal(rightGrammar.ok, true);
   assert.equal(rightGrammar.result.correct, true);
-  assert.equal(rightGrammar.result.message, '✓ Well done');
+  assert.equal(rightGrammar.result.message, 'Correct.');
   assert.equal(attempts.week_grammar_attempts[0].item_id, 'fix:W1-C1');
 
   const wrongVocab = await fixMod.fixPracticeAttempt({
@@ -212,7 +217,8 @@ test('fixPracticeAttempt marks deterministically without AI and records fix:<id>
 test('Type the word uses one instruction across all weeks and removes week unlocking copy', () => {
   const vocabComponent = read('components/b1b2/VocabularyPractice.tsx');
   assert.doesNotMatch(vocabComponent, /does not affect week unlocking/i);
-  assert.match(vocabComponent, /Complete the sentence\. The first letters are given\./);
+  assert.match(vocabComponent, /VOCABULARY_STEP_INSTRUCTIONS/);
+  assert.match(read('lib/curriculum/learner-instructions.mjs'), /Complete the sentence\. The first letters are given\./);
   assert.doesNotMatch(vocabComponent, /exercises\.typeTheWord\.instruction/);
   for (const week of bank.weeks) {
     assert.equal(week.typeTheWord.instruction, 'Complete the sentence. The first letters are given.');

@@ -2,6 +2,7 @@ import 'server-only';
 import details from '../../supabase-b1-b2/content/curriculum/weeks-01-04-details.json';
 import { projectLearnerGrammar } from './grammar-marking.mjs';
 import { grammarUseItSupport } from './week-sentence-support';
+import { GRAMMAR_STEP_INSTRUCTIONS } from './learner-instructions.mjs';
 import type { SayItEntry } from './say-it';
 
 /**
@@ -56,13 +57,9 @@ export type LearnerGrammar = {
   steps: LearnerGrammarStep[];
 };
 
-const INSTRUCTIONS: Record<LearnerGrammarStep['title'], string> = {
-  'See it': 'Read the short text, then answer what each form means.',
-  Practise: 'Choose the right form, then complete each sentence.',
-  'Fix it': 'Find the mistake, then write the sentence again correctly.',
-  'Use it': 'Write 2–3 sentences for each task. The app will check them.',
-  Remember: 'Try one more point from this week, then an item from an earlier week.',
-};
+// The instruction copy lives in one shared module so the word limit and the
+// wording are checked in one place (tests/unit/learner-instructions.test.mjs).
+const INSTRUCTIONS: Record<LearnerGrammarStep['title'], string> = GRAMMAR_STEP_INSTRUCTIONS;
 
 const LEARNER_STEPS: { number: number; title: LearnerGrammarStep['title']; matches: RegExp }[] = [
   { number: 1, title: 'See it', matches: /^(Notice|Meaning)$/ },

@@ -35,9 +35,11 @@ import {
   type PracticeSummary,
 } from './PracticeFeedback';
 import { focusNextTask, usePracticeNavigation } from './usePracticeNavigation';
-import { ACTION_BUTTON_CLASS, SECONDARY_ACTION_BUTTON_CLASS } from '@/lib/curriculum/week-tasks.mjs';
+import { ACTION_BUTTON_CLASS, ACTION_ROW_CLASS, SECONDARY_ACTION_BUTTON_CLASS } from '@/lib/curriculum/week-tasks.mjs';
 import { usePendingChecks } from './usePendingChecks';
 import { ContractionText, DiffSentence, FormBox, NextItemButton, SayItBox } from './FeedbackBits';
+import { LEARNER_MESSAGES, verdictTextClass } from '@/lib/curriculum/learner-messages.mjs';
+import { VerdictLabel } from './LearnerFeedback';
 import type { PerfectFormBox } from '@/lib/curriculum/form-box';
 import ParticipleSession from './ParticipleSession';
 import type { ParticipleItem } from '@/lib/curriculum/participle-practice.mjs';
@@ -194,7 +196,7 @@ function Item({
       const data = (await response.json()) as Marked & { error?: string };
       if (!response.ok) {
         console.error('[grammar] check failed:', data.error ?? response.status);
-        setError("Sorry, we couldn't save that. Please try again.");
+        setError(LEARNER_MESSAGES.saveFailed);
         return;
       }
       setMarked(data);
@@ -214,7 +216,7 @@ function Item({
       });
     } catch (err) {
       console.error('[grammar] check failed:', err);
-      setError("Sorry, we couldn't save that. Please try again.");
+      setError(LEARNER_MESSAGES.saveFailed);
     } finally {
       setBusy(false);
       onCheckingChange?.(item.id, false);
@@ -279,7 +281,7 @@ function Item({
           ))}
         </div>
       )}
-      <div className="flex flex-wrap items-center gap-3">
+      <div className={ACTION_ROW_CLASS}>
         <button
           type="button"
           disabled={!signedIn || busy || finishing || resolved || answer.every((part) => !part.trim())}
@@ -291,15 +293,15 @@ function Item({
         <SavedTick saved={savedAt} error={error || undefined} saving={busy} />
       </div>
       {marked && (
-        <div role="status" className={marked.correct ? 'text-emerald-800' : 'text-amber-900'}>
+        <div role="status" data-verdict={marked.correct ? 'correct' : marked.nearly ? 'nearly' : 'not-quite'} className={verdictTextClass(marked.correct ? 'correct' : marked.nearly ? 'nearly' : 'wrong')}>
           {marked.retry ? (
             <div className="space-y-1">
-              <p><strong>Not quite. Try again.</strong></p>
+              <p><VerdictLabel verdict="retry" retry /></p>
               {marked.hint && <p className="text-sm">{marked.hint}</p>}
             </div>
           ) : marked.correct ? (
             <div className="space-y-1">
-              <p><strong>{marked.withHelp ? '✓ Correct with help' : '✓ Correct'}</strong></p>
+              <p><VerdictLabel verdict="correct" withHelp={marked.withHelp} /></p>
               {typed && correctText && <p>Full sentence: {correctText}</p>}
               {marked.reason && <p>{marked.reason}</p>}
               {marked.formBox && <FormBox formBox={marked.formBox} />}
@@ -307,7 +309,7 @@ function Item({
           ) : (
             <div className="space-y-1">
               <p>
-                <strong>{marked.nearly ? 'Nearly! ' : 'Not quite. '}</strong>
+                <VerdictLabel verdict={marked.nearly ? 'nearly' : 'wrong'} />{' '}
                 {marked.missingWord && <>You missed one word: <strong>{marked.missingWord}</strong>.</>}
                 {marked.extraWord && <>You added one word: <strong>{marked.extraWord}</strong>.</>}
               </p>
@@ -525,14 +527,14 @@ export default function GrammarPractice({
       };
       if (!response.ok || !data.summary) {
         console.error('[grammar] finish failed:', data.error ?? response.status);
-        setFinishError(data.error || 'We could not save your progress. Please try again.');
+        setFinishError(LEARNER_MESSAGES.saveFailed);
         return;
       }
       setSummary({ ...data.summary, next: hasVocabulary ? 'vocabulary' : 'reading' });
       router.refresh();
     } catch (err) {
       console.error('[grammar] finish failed:', err);
-      setFinishError('We could not save your progress. Please try again.');
+      setFinishError(LEARNER_MESSAGES.saveFailed);
     } finally {
       setBusy(false);
       focusStep();

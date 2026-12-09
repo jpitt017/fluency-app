@@ -1,3 +1,4 @@
+import * as learnerMessages from '../../lib/curriculum/learner-messages.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -41,6 +42,7 @@ function loadRoute(options = {}) {
         return { createServerSupabase: async () => (options.noClient ? null : supabase) };
       }
       if (name === '@/lib/b1b2/teacher-feedback.mjs') return teacherFeedback;
+      if (name === '@/lib/curriculum/learner-messages.mjs' || name === './learner-messages.mjs') return learnerMessages;
       throw new Error(`Unexpected dependency ${name}`);
     },
   });

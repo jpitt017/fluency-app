@@ -84,7 +84,10 @@ test('free practice keeps the B1 prompt and still uses the current week for pron
   await expect(speaking.getByText('Practise speaking for 1–2 minutes. Use linking words like however and so to connect your ideas.')).toBeVisible();
   await expect(speaking.getByText(/This task counts for Week/)).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Week 1 · Sentence 1' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Listen to the sentence', exact: true })).toBeVisible();
+  // Free practice has no recorded clip, so the sentence stays and the note
+  // replaces the Listen button; the browser voice is never used.
+  await expect(page.locator('#shadowing-audio-coming-soon')).toHaveText('Audio coming soon.');
+  await expect(page.getByRole('button', { name: 'Listen to the sentence', exact: true })).toHaveCount(0);
 
   // Current-week pronunciation notes use the B1 "short sound" wording without
   // changing the teacher's authored bank.

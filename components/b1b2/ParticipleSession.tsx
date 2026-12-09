@@ -2,6 +2,9 @@
 
 import { useRef, useState } from 'react';
 import { FormBox } from './FeedbackBits';
+import { verdictTextClass } from '@/lib/curriculum/learner-messages.mjs';
+import { ACTION_BUTTON_CLASS, ACTION_ROW_CLASS } from '@/lib/curriculum/week-tasks.mjs';
+import { VerdictLabel } from './LearnerFeedback';
 import type { ParticipleItem, ParticipleMark } from '@/lib/curriculum/participle-practice.mjs';
 
 type MarkResponse = ParticipleMark & {
@@ -112,12 +115,12 @@ function ParticipleItemCard({
           className="min-h-11 w-full min-w-0 rounded-lg border border-stone-300 bg-white p-2"
         />
       )}
-      <div className="flex flex-wrap items-center gap-3">
+      <div className={ACTION_ROW_CLASS}>
         <button
           type="button"
           disabled={!canCheck}
           onClick={() => void check()}
-          className="min-h-11 rounded-lg bg-indigo-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+          className={ACTION_BUTTON_CLASS}
         >
           {busy ? 'Checking…' : 'Check'}
         </button>
@@ -126,22 +129,22 @@ function ParticipleItemCard({
         )}
       </div>
       {result && (
-        <div role="status" className={result.correct ? 'space-y-1 text-emerald-800' : 'space-y-1 text-amber-900'}>
+        <div role="status" data-verdict={result.correct ? 'correct' : 'not-quite'} className={`space-y-1 ${verdictTextClass(result.correct ? 'correct' : 'wrong')}`}>
           {result.retry ? (
             <>
-              <p><strong>Not quite. Try again.</strong></p>
+              <p><VerdictLabel verdict="wrong" retry /></p>
               {result.hint && <p className="text-sm">{result.hint}</p>}
             </>
           ) : result.correct ? (
             <>
-              <p><strong>{result.withHelp ? 'Correct with help!' : 'Correct!'}</strong></p>
+              <p><VerdictLabel verdict="correct" withHelp={result.withHelp} /></p>
               {result.reason && <p>{result.reason}</p>}
               {result.formBox && <FormBox formBox={result.formBox} />}
               {result.sayItNote && <p className="text-sm">{result.sayItNote}</p>}
             </>
           ) : (
             <>
-              <p><strong>Not quite.</strong></p>
+              <p><VerdictLabel verdict="wrong" /></p>
               {result.reason && <p>{result.reason}</p>}
               {result.correctSentence && (
                 <p><span className="font-semibold">Correct: </span>{result.correctSentence}</p>

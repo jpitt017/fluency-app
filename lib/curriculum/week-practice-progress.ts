@@ -6,6 +6,7 @@ import { createServerSupabase } from '@/utils/supabase/server';
 import { learnerGrammar } from './learner-grammar';
 import { learnerVocabularyExercises } from './learner-vocabulary-exercises';
 import { learnerGrammarPraise, learnerGrammarReason } from './learner-grammar-reasons.mjs';
+import { verdictSentence } from './learner-messages.mjs';
 import { practicePlan, type PracticePlan } from './week-practice-plan';
 import { readPracticeAttempts, type PracticeAttempt } from './week-practice-attempts';
 import { effectiveGrammarMark } from './week-grammar-saved-mark';
@@ -354,7 +355,7 @@ function progressFor({
         fixAnswers[id] = {
           answer: fixAnswer,
           correct: fixCorrect,
-          message: fixCorrect ? '✓ Well done' : undefined,
+          message: fixCorrect ? verdictSentence('correct') : undefined,
           reason: reasons?.get(id) ?? feedback?.get(id) ?? fixReveal?.reason ?? null,
           correctAnswer: fixCorrect ? null : fixReveal?.correctAnswer ?? null,
           correctSentence: fixReveal?.correctSentence ?? null,

@@ -7,6 +7,7 @@ import { effectiveGrammarMark } from './week-grammar-saved-mark';
 import { finalTypedVocabularyAttempts } from './vocabulary-marking.mjs';
 import { finalRewriteAttempts } from './rewrite-feedback.mjs';
 import { isGrammarGapFill } from './grammar-marking.mjs';
+import { LEARNER_MESSAGES } from './learner-messages.mjs';
 import vocabularyBank from '../../supabase-b1-b2/content/curriculum/vocabulary-exercises-weeks-01-04-v2.json';
 import { updateReviewFromWeeklyPractice } from '@/lib/b1b2/week-vocab-review';
 import { practiceErrorCard } from './week-practice-review.mjs';
@@ -263,7 +264,7 @@ export async function finishPractice({
   );
   if (saveError) {
     console.error('[week-finish] Could not save the completion:', saveError.message);
-    return { ok: false, status: 503, error: 'Could not save your progress. Please try again.' };
+    return { ok: false, status: 503, error: LEARNER_MESSAGES.saveFailed };
   }
 
   return { ok: true, summary: { ...counts, reviewMistakes: counts.wrong, sentence } };

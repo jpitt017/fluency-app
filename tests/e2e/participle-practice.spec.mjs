@@ -61,7 +61,7 @@ test('375px: labs verb forms — gap gets a hint-only first try, choose is final
   // Second try: correct, marked with help, and the three forms appear.
   await gap.getByLabel('Your answer', { exact: true }).fill('been');
   await check(gap).click();
-  await expect(gap).toContainText('Correct with help!');
+  await expect(gap).toContainText('Correct with help');
   await expect(gap).toContainText('be → was / were → been');
 
   // Choose (do): final on the first check, even when wrong.
@@ -80,7 +80,7 @@ test('375px: labs verb forms — gap gets a hint-only first try, choose is final
   await expect(fix).toContainText("He's went to the shops.");
   await fix.getByLabel('Your answer', { exact: true }).fill("He's gone to the shops. He'll be back soon.");
   await check(fix).click();
-  await expect(fix).toContainText('Correct!');
+  await expect(fix).toContainText('Correct');
 
   await expect(section).toContainText('3 of 10 done');
   await fits(page);

@@ -37,14 +37,14 @@ test('phone: counted grammar and gap checks finish after leaving their steps', a
     await expect(finishGrammar).toBeEnabled();
     await goToStep(grammar, 2);
     await expect(grammar.getByRole('radio', { name: 'moved', exact: true })).toBeChecked();
-    await expect(grammar.getByRole('status').filter({ hasText: '✓ Correct' })).toBeVisible();
+    await expect(grammar.getByRole('status').filter({ hasText: 'Correct' })).toBeVisible();
 
     await openWeekTask(page, 'vocabulary-practice');
     const vocabulary = page.getByRole('region', { name: 'Vocabulary practice', exact: true });
     for (let n = 0; n < 3; n += 1) await advanceStep(vocabulary);
     await vocabulary.getByRole('radio', { name: 'took', exact: true }).check();
     await vocabulary.getByRole('button', { name: 'Check', exact: true }).click();
-    await expect(vocabulary.getByRole('status').filter({ hasText: 'Correct!' })).toBeVisible();
+    await expect(vocabulary.getByRole('status').filter({ hasText: 'Correct' })).toBeVisible();
     await prevStep(vocabulary).click();
     for (let n = 1; n <= 5; n += 1) {
       await vocabulary.getByTestId(`gap-button-${n}`).click();

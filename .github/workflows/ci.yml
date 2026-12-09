@@ -79,6 +79,12 @@ jobs:
       - run: node --test tests/unit/review-schedule-compat.test.mjs
       - run: node --test tests/unit/placement.test.mjs
       - run: node --test tests/unit/learner-wording.test.mjs
+      # Recorded audio only for model answers, listening and shadowing: a missing
+      # clip shows "Audio coming soon." and never calls speechSynthesis, and the
+      # small TTS controls speak only with a British (en-GB) device voice.
+      - run: node --test tests/unit/learner-audio.test.mjs
+      # One instruction per step, B1 wording, 15 words or fewer.
+      - run: node --test tests/unit/learner-instructions.test.mjs
       - run: node --test tests/unit/learner-errors.test.mjs
       # Input feedback cannot claim success when saving fails, and completion
       # counts only server-checked answers (including approved trial audio).
@@ -488,6 +494,30 @@ jobs:
         if: always() && steps.verify_e2e_target.outcome == 'success' && steps.replay_e2e_migrations.outcome == 'success'
         timeout-minutes: 5
         run: node scripts/cleanup-e2e-supabase.mjs
+
+      # Every learner page at 375 px, uploaded as one artifact so the set can be
+      # reviewed from a phone. Not part of the suite: it asserts nothing about
+      # the pages, it only captures them.
+      - name: Capture every learner page at 375 px
+        if: always() && steps.verify_e2e_target.outcome == 'success' && steps.replay_e2e_migrations.outcome == 'success'
+        timeout-minutes: 8
+        env:
+          E2E_NETWORK_AUDIT_FILE: ${{ runner.temp }}/e2e-live-host-requests.jsonl
+          E2E_AI_MOCK_AUDIT_FILE: ${{ runner.temp }}/e2e-ai-provider-audit.txt
+          GROQ_BASE_URL: http://127.0.0.1:1
+          NODE_OPTIONS: --require=${{ github.workspace }}/tests/e2e/helpers/mock-ai-provider.cjs
+          E2E_STUB_LLM: 'true'
+          GROQ_API_KEY: ''
+        run: npx playwright test -c playwright-screens.config.mjs --reporter=line,github
+
+      - name: Upload the 375 px learner screenshots
+        if: always() && steps.verify_e2e_target.outcome == 'success' && steps.replay_e2e_migrations.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: learner-screens-375
+          path: test-results/learner-screens
+          if-no-files-found: warn
+          retention-days: 14
 
       - name: Turn the Playwright report into readable annotations
         if: always()

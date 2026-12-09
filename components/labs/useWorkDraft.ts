@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { LEARNER_MESSAGES, LEARNER_SAVE_STATES } from '@/lib/curriculum/learner-messages.mjs';
 
 /**
  * Draft autosave with an honest save indicator.
@@ -246,14 +247,14 @@ export function saveLabel(state: SaveState, savedAt: string | null): string {
   // Nothing typed yet: say nothing rather than warn about a connection that has
   // not been used.
   if (state === 'idle') return '';
-  if (state === 'saving') return 'Saving…';
+  if (state === 'saving') return LEARNER_SAVE_STATES.saving;
   if (state === 'saved') {
-    if (!savedAt) return 'Saved ✓';
+    if (!savedAt) return LEARNER_MESSAGES.saved;
     const time = new Date(savedAt);
     const hh = String(time.getHours()).padStart(2, '0');
     const mm = String(time.getMinutes()).padStart(2, '0');
-    return `Saved ✓ (${hh}:${mm})`;
+    return `${LEARNER_MESSAGES.saved} (${hh}:${mm})`;
   }
   if (state === 'signed-out') return 'Not saved — sign in to keep this on your other devices';
-  return 'Not saved yet — check your connection';
+  return LEARNER_MESSAGES.saveFailed;
 }

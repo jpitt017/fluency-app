@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { Volume2, Square } from 'lucide-react';
-import { playImprovedAnswerTts, stopActiveAudio } from '@/lib/b1b2/speech';
+import { AUDIO_COMING_SOON_TEXT, playImprovedAnswerTts, stopActiveAudio } from '@/lib/b1b2/speech';
 import type { ImprovedHighlight } from '@/lib/b1b2/speaking-feedback.mjs';
 
 type Segment =
@@ -60,7 +60,9 @@ export default function ImprovedAnswerCard({
     cappedHighlights.length > 0 ? 0 : null,
   );
   const [playing, setPlaying] = useState(false);
-  const [voiceMode, setVoiceMode] = useState<'audio' | 'web-speech'>('web-speech');
+  // The recording is the British server voice; when it is not ready the card
+  // shows "Audio coming soon" instead of switching to the browser voice.
+  const [voiceMode, setVoiceMode] = useState<'audio' | 'coming-soon'>('audio');
 
   const segments = segmentImprovedText(improvedResponse, cappedHighlights);
   const activeHighlight =
@@ -81,7 +83,7 @@ export default function ImprovedAnswerCard({
       id: ttsId,
       onEnd: () => setPlaying(false),
     });
-    setVoiceMode(mode);
+    setVoiceMode(mode === 'audio' ? 'audio' : 'coming-soon');
   }
 
   return (
@@ -102,7 +104,7 @@ export default function ImprovedAnswerCard({
           <button
             type="button"
             onClick={() => void handleToggleAudio()}
-            aria-describedby={voiceMode === 'web-speech' ? 'improved-tts-computer-voice' : undefined}
+            aria-describedby={voiceMode === 'coming-soon' ? 'improved-tts-coming-soon' : undefined}
             className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-indigo-300 bg-white px-3 py-2 text-sm font-semibold text-indigo-900 hover:bg-indigo-100"
           >
             {playing ? (
@@ -117,12 +119,9 @@ export default function ImprovedAnswerCard({
               </>
             )}
           </button>
-          {voiceMode === 'web-speech' && (
-            <span
-              id="improved-tts-computer-voice"
-              className="rounded-full border border-stone-200 bg-white px-2.5 py-1 text-xs font-medium text-stone-600"
-            >
-              Computer voice
+          {voiceMode === 'coming-soon' && (
+            <span id="improved-tts-coming-soon" className="text-xs font-medium text-amber-900">
+              {AUDIO_COMING_SOON_TEXT}
             </span>
           )}
         </div>

@@ -1,10 +1,12 @@
 'use client';
 
-import { ACTION_BUTTON_CLASS } from '@/lib/curriculum/week-tasks.mjs';
+import { ACTION_BUTTON_CLASS, ACTION_ROW_CLASS } from '@/lib/curriculum/week-tasks.mjs';
 import { useState } from 'react';
 import type { SayItEntry } from '@/lib/curriculum/say-it';
 import type { PerfectFormBox } from '@/lib/curriculum/form-box';
 import { ContractionText, DiffSentence, FormBox, NextItemButton, TryLabel } from './FeedbackBits';
+import { verdictTextClass } from '@/lib/curriculum/learner-messages.mjs';
+import { VerdictLabel } from './LearnerFeedback';
 
 type Feedback = {
   onTarget: boolean;
@@ -125,7 +127,7 @@ export default function SentenceBox({
       <p id={`${inputId}-help`} className="text-sm text-stone-600">
         Write your sentences and press Check. The app will give you feedback.
       </p>
-      <div className="flex flex-wrap items-center gap-3">
+      <div className={ACTION_ROW_CLASS}>
         <button
           type="button"
           disabled={!signedIn || busy || !answer.trim() || (wrongResolved && (feedback?.tries ?? 0) >= 2)}
@@ -137,16 +139,16 @@ export default function SentenceBox({
         {showTry && <TryLabel tries={tries + 1} />}
       </div>
       {feedback && (
-        <div role="status" className={`space-y-1 rounded-lg bg-white p-3 text-sm ${feedback.onTarget ? 'text-emerald-800' : 'text-amber-900'}`}>
+        <div role="status" data-verdict={feedback.onTarget ? 'correct' : feedback.verdict === 'nearly' ? 'nearly' : 'not-quite'} className={`space-y-1 rounded-lg border border-stone-200 bg-white p-3 text-sm ${verdictTextClass(feedback.onTarget ? 'correct' : feedback.verdict === 'nearly' ? 'nearly' : 'wrong')}`}>
           {feedback.retry ? (
             <>
-              <p><strong>{feedback.verdict === 'nearly' ? 'Nearly. Try again.' : 'Not quite. Try again.'}</strong></p>
+              <p><VerdictLabel verdict={feedback.verdict === 'nearly' ? 'nearly' : 'wrong'} retry /></p>
               {feedback.good && <p>{feedback.good}</p>}
               {feedback.hint && <p>{feedback.hint}</p>}
             </>
           ) : feedback.onTarget ? (
             <>
-              <p className="font-semibold">✓ Correct{feedback.withHelp ? ' with help' : ''}</p>
+              <p><VerdictLabel verdict="correct" withHelp={feedback.withHelp} /></p>
               <p>{feedback.answer || answer}</p>
               {feedback.good && <p>{feedback.good}</p>}
               {feedback.note && <p className="text-stone-700">{feedback.note}</p>}
@@ -155,7 +157,7 @@ export default function SentenceBox({
           ) : (
             <>
               <p>
-                <strong>{feedback.verdict === 'nearly' ? 'Nearly!' : 'Not quite.'}</strong>
+                <VerdictLabel verdict={feedback.verdict === 'nearly' ? 'nearly' : 'wrong'} />{' '}
                 {feedback.missingWord && <> You missed one word: <strong>{feedback.missingWord}</strong>.</>}
                 {feedback.extraWord && <> You added one word: <strong>{feedback.extraWord}</strong>.</>}
               </p>

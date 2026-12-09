@@ -402,7 +402,7 @@ export default function PlacementQuizClient({ questions, texts }: { questions: P
             </div>
             {loading && (
               <p role="status" className="text-xs text-stone-600">
-                This can take up to 20 seconds. If it is slow, choose Skip sample to keep your quiz result.
+                This can take 20 seconds. If it is slow, choose Skip sample.
               </p>
             )}
           </div>

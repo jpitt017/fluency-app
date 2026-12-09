@@ -14,14 +14,24 @@ const hasRealSupabase = Boolean(
 );
 
 test.describe('B1 -> B2 Core Learning Loop', () => {
-  test('unreleased speaking audio uses the temporary computer voice fallback', async ({ page }) => {
-    // Draft weeks are not learner-visible. The accessible free-practice lab
-    // keeps its fallback label attached to the Listen action instead.
+  test('unrecorded speaking audio says "Audio coming soon" instead of using a device voice', async ({ page }) => {
+    // Free practice has no recorded clip, so the learner sees the sentence plus
+    // the coming-soon line. The browser voice must never stand in for it.
+    await page.addInitScript(() => {
+      window.__speechCalls = 0;
+      if ('speechSynthesis' in window) {
+        const speak = window.speechSynthesis.speak.bind(window.speechSynthesis);
+        window.speechSynthesis.speak = (utterance) => {
+          window.__speechCalls += 1;
+          return speak(utterance);
+        };
+      }
+    });
     await page.goto('/labs');
-    const listen = page.getByRole('button', { name: 'Listen to the sentence', exact: true });
-    await listen.click();
-    await expect(listen).toHaveAttribute('aria-describedby', 'shadowing-temporary-voice');
-    await expect(page.locator('#shadowing-temporary-voice')).toHaveText('Temporary computer voice');
+    // No dead Listen button either: the note replaces it.
+    await expect(page.getByRole('button', { name: 'Listen to the sentence', exact: true })).toHaveCount(0);
+    await expect(page.locator('#shadowing-audio-coming-soon')).toHaveText('Audio coming soon.');
+    await expect.poll(() => page.evaluate(() => window.__speechCalls)).toBe(0);
   });
 
   test('public routes, privacy controls, and labs render cleanly', async ({ page }) => {
@@ -29,17 +39,14 @@ test.describe('B1 -> B2 Core Learning Loop', () => {
     expect(homeRes?.status()).toBeLessThan(500);
     await expect(page).toHaveTitle(/B1|B2|Fluency/i);
 
-    // A released recording may now be available. Block audio so the fallback
-    // is exercised in either case and must be labelled for all learners.
+    // A released recording may now be available. Block audio so a failed clip
+    // is also reported as coming soon rather than spoken by the browser.
     await page.route('**/*.mp3*', (route) => route.abort());
     await page.goto('/labs');
     await expect(page.getByText(/Pronunciation practice/i).first()).toBeVisible();
     await expect(page.getByText(/Check your pronunciation/i)).toBeVisible();
     await expect(page.getByText(/Speaker plays:/i)).toBeVisible();
-    const listen = page.getByRole('button', { name: 'Listen to the sentence', exact: true });
-    await listen.click();
-    await expect(listen).toHaveAttribute('aria-describedby', 'shadowing-temporary-voice');
-    await expect(page.locator('#shadowing-temporary-voice')).toHaveText('Temporary computer voice');
+    await expect(page.getByText('Audio coming soon.').first()).toBeVisible();
     await page.unroute('**/*.mp3*');
 
     await page.goto('/privacy');

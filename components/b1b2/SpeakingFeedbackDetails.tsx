@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { speakPhrase } from '@/lib/b1b2/speech';
+import { useBritishVoice } from '@/lib/b1b2/use-british-voice';
 import ImprovedAnswerCard from './ImprovedAnswerCard';
 import { browserDeletionGeneration } from '@/lib/b1b2/deletion-epoch.mjs';
 import { part3InteractionNote } from '@/lib/b1b2/speaking-plan.mjs';
@@ -150,6 +151,7 @@ export function RecordButton({ label, disabled, onRecorded, onRecordingChange }:
 
 function SoundPractice({ word, label, tip }: { word: string; label: string; tip: string }) {
   const [url, setUrl] = useState<string | null>(null);
+  const britishVoice = useBritishVoice();
   useEffect(
     () => () => {
       if (url) URL.revokeObjectURL(url);
@@ -163,13 +165,15 @@ function SoundPractice({ word, label, tip }: { word: string; label: string; tip:
       </p>
       <p>{tip}</p>
       <div className="flex flex-wrap gap-2">
-        <button
-          type="button"
-          onClick={() => void speakPhrase(word, 'en-GB')}
-          className="min-h-11 rounded-lg border border-stone-300 px-3 py-2 font-semibold"
-        >
-          Listen to {word}
-        </button>
+        {britishVoice && (
+          <button
+            type="button"
+            onClick={() => void speakPhrase(word)}
+            className="min-h-11 rounded-lg border border-stone-300 px-3 py-2 font-semibold"
+          >
+            Listen to {word}
+          </button>
+        )}
         <RecordButton
           label={`Record ${word}`}
           onRecorded={(blob) => setUrl(URL.createObjectURL(blob))}

@@ -1,3 +1,4 @@
+import * as learnerMessages from '../../lib/curriculum/learner-messages.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -155,6 +156,7 @@ test('the example route reveals only the requested example for the correct week 
         if (id.startsWith(`V${week}-`)) return vocabulary.items.find((entry) => entry.id === id) ?? null;
         return null;
       } };
+      if (name === '@/lib/curriculum/learner-messages.mjs' || name === './learner-messages.mjs') return learnerMessages;
       throw new Error(`Unexpected dependency ${name}`);
     },
   });

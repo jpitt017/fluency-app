@@ -1,3 +1,4 @@
+import { LEARNER_MESSAGES } from '../../lib/curriculum/learner-messages.mjs';
 import { expect as baseExpect, test } from './helpers/isolated-test.mjs';
 import { randomUUID } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
@@ -165,8 +166,12 @@ test('weekly versions, model, phrase card, three comparisons and deletion surviv
     await expect(page.getByText('Connects the past change to now.')).toBeVisible();
     await page.getByRole('button', { name: 'When I look back on' }).first().click();
     await expect(page.getByText('Introduces your reflection clearly.')).toBeVisible();
-    await expect(page.getByTestId('improved-answer-card').getByRole('button', { name: 'Listen' })).toBeVisible();
-    await expect(page.getByTestId('improved-answer-card').getByText('Computer voice', { exact: true })).toBeVisible();
+    const improvedCard = page.getByTestId('improved-answer-card');
+    await expect(improvedCard.getByRole('button', { name: 'Listen' })).toBeVisible();
+    // With the server voice flag off there is no clip: the card says so once
+    // Listen has tried, and never switches to the browser voice.
+    await improvedCard.getByRole('button', { name: 'Listen' }).click();
+    await expect(improvedCard.getByText('Audio coming soon.', { exact: true })).toBeVisible();
     await expect(page.locator('summary').filter({ hasText: 'Practise these sounds' }).first()).toBeVisible();
     await expect(page.locator('summary').filter({ hasText: 'Your transcript' }).first()).toBeVisible();
 
@@ -178,7 +183,10 @@ test('weekly versions, model, phrase card, three comparisons and deletion surviv
     expect((await admin.from('week_output_submissions').select('skill').eq('user_id', learner.id).eq('skill', 'speaking')).data).toHaveLength(1);
 
     await page.locator('summary').filter({ hasText: 'Another example' }).click();
-    await expect(page.getByRole('button', { name: 'Play model', exact: true })).toBeVisible();
+    // This fixture week has no recorded model clip, so the player says so rather
+    // than offering a transport bar or a browser voice. The script and structure
+    // pickers must stay usable either way.
+    await expect(page.getByTestId('speaking-model-player')).toContainText('Audio coming soon.');
     await page.getByRole('button', { name: 'Show the script' }).click();
     await expect(page.getByText('The change — Introduces the change.')).toBeVisible();
     await page.getByLabel('Structure 1 (optional)').selectOption("Since then, I've");
@@ -244,12 +252,12 @@ test('saved recordings recover from quota, provider and retry-check errors after
     await page.route('**/api/week/speaking/capture', (route) => {
       if (!failCapture) return route.continue();
       failCapture = false;
-      return route.fulfill({ status: 503, json: { error: 'We could not save this recording. Please try again.' } });
+      return route.fulfill({ status: 503, json: { error: LEARNER_MESSAGES.saveFailed } });
     });
     await page.goto('/week/1');
     await openWeekTask(page, 'speaking-practice');
     await record(page, 'Start recording');
-    await expect(page.getByRole('alert').filter({ hasText: 'We could not save this recording.' })).toBeVisible();
+    await expect(page.getByRole('alert').filter({ hasText: LEARNER_MESSAGES.saveFailed })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Start recording', exact: true })).toBeEnabled();
     await record(page, 'Start recording');
     await expect(page.getByText('First recording version 1 of 3 is ready to keep.')).toBeVisible();
@@ -269,7 +277,7 @@ test('saved recordings recover from quota, provider and retry-check errors after
 
     failCapture = true;
     await record(page, 'Record try 1');
-    await expect(page.getByRole('alert').filter({ hasText: 'We could not save this recording.' })).toBeVisible();
+    await expect(page.getByRole('alert').filter({ hasText: LEARNER_MESSAGES.saveFailed })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Record try 1' })).toBeEnabled();
     responses.push('failed');
     await record(page, 'Record try 1');
@@ -303,6 +311,14 @@ test('the speaking lab shows recording, improved answer, one next step, Record a
       soundTips: [{ word: 'moved', label: 'Past ending /d/', tip: 'The -ed ending sounds like /d/.' }, { word: 'city', label: 'A sound to practise', tip: 'Listen and compare.' }],
     } }));
     await page.route('**/api/speaking/transcribe', (route) => { transcriptions++; return route.fulfill({ status: 200, json: { transcript: 'Although I was nervous, I moved to a new city.' } }); });
+    // The per-word Listen control is British-voice only. Headless Chromium ships
+    // no speech voices, so declare an en-GB one; the American-only case is
+    // covered by tests/unit/learner-audio.test.mjs.
+    await page.addInitScript(() => {
+      if (!('speechSynthesis' in window)) return;
+      const voice = { lang: 'en-GB', name: 'British English', localService: true, default: true, voiceURI: 'en-GB' };
+      window.speechSynthesis.getVoices = () => [voice];
+    });
     await page.goto('/labs#speaking');
     const lab = page.locator('#speaking');
     await lab.getByRole('button', { name: 'Start recording' }).click();

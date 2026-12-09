@@ -1,5 +1,6 @@
 'use client';
 
+import { ACTION_BUTTON_CLASS } from '@/lib/curriculum/week-tasks.mjs';
 import { useRef, useState } from 'react';
 import { countWords, writingTaskStatus } from '@/lib/b1b2/text-utils.mjs';
 import { filterWritingAdvice, specificWritingNextStep } from '@/lib/b1b2/writing-feedback-quality.mjs';
@@ -35,6 +36,7 @@ import WritingFeedbackView, {
 import type { LessonLabContext } from './LessonLabContext';
 import type { SavedWriting } from '@/lib/curriculum/work-storage';
 import { useWorkDraft, saveLabel, type ServerDraft } from './useWorkDraft';
+import { LEARNER_MESSAGES } from '@/lib/curriculum/learner-messages.mjs';
 
 export interface WritingScaffold {
   prompt?: string;
@@ -407,7 +409,7 @@ function WritingLabContent({
         body: JSON.stringify({ submissionId, reason: skipReason.trim() }),
       });
       if (!response.ok) {
-        setSkipMessage('We could not save that. Please try again.');
+        setSkipMessage(LEARNER_MESSAGES.saveFailed);
         return;
       }
       setSkipped({ reason: skipReason.trim() });
@@ -416,7 +418,7 @@ function WritingLabContent({
       setSkipMessage(null);
     } catch (caught) {
       console.error('[writing] skip failed:', caught);
-      setSkipMessage('We could not save that. Please try again.');
+      setSkipMessage(LEARNER_MESSAGES.saveFailed);
     }
   }
 
@@ -424,7 +426,7 @@ function WritingLabContent({
     if (!text.trim()) return;
     if (stage === 'complete' || stage === 'skipped') return;
     if (stage === 'revise' && !isRevisedText(countedDrafts[0]?.text ?? '', text)) {
-      setError('Your second draft is the same as your first. Change at least one thing, then check it again, or skip with a reason.');
+      setError('Draft 2 is the same as Draft 1. Change one thing, then check again.');
       return;
     }
     setLoading(true);
@@ -477,7 +479,7 @@ function WritingLabContent({
         submitted = true;
       }
       if (data.savingFailed || data.saved === false) {
-        setError('Your feedback is ready, but we could not save this to your account. Keep this page open and try again.');
+        setError(`Your feedback is ready, but ${LEARNER_MESSAGES.saveFailed}`);
       }
       lessonContext?.onComplete?.({ text, passed: data.passed });
     } catch (caught) {
@@ -496,7 +498,7 @@ function WritingLabContent({
           {bothSaved ? (
             <>Done ✓ Both drafts are saved — see them in <a href="/portfolio" className="underline">My work</a></>
           ) : (
-            <>Done ✓ Both drafts were checked, but they were not saved to your account.</>
+            <>Both drafts were checked. {LEARNER_MESSAGES.saveFailed}</>
           )}
         </p>
       )}
@@ -814,7 +816,7 @@ function WritingLabContent({
             type="button"
             onClick={handleCheckWriting}
             disabled={loading || !text.trim() || (stage === 'revise' && !improving)}
-            className="min-h-11 rounded-xl bg-indigo-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-800 disabled:cursor-not-allowed disabled:opacity-50"
+            className={`${ACTION_BUTTON_CLASS} transition disabled:cursor-not-allowed`}
           >
             {loading ? 'Checking…' : stage === 'revise' ? 'Check and save Draft 2' : 'Check and save Draft 1'}
           </button>

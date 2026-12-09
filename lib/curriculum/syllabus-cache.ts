@@ -35,6 +35,8 @@ export type SafeWeekDetails = {
     cueCard?: string;
     record?: string;
     parts?: SafeSpeakingParts;
+    /** Recorded model answer. A public URL only; no private key is projected. */
+    audioUrl?: string;
     shadowingChunks?: { chunk: string; listenFor: string; audioUrl?: string }[];
   };
   writing?: {
@@ -130,6 +132,7 @@ export function projectSafeWeekDetails(value: unknown): SafeWeekDetails | null {
         ...(stringField(rawSpeaking.prompt) ? { prompt: stringField(rawSpeaking.prompt) } : {}),
         ...(stringField(rawSpeaking.cueCard) ? { cueCard: stringField(rawSpeaking.cueCard) } : {}),
         ...(stringField(rawFlow?.record) ? { record: stringField(rawFlow?.record) } : {}),
+        ...(stringField(rawSpeaking.audioUrl) ? { audioUrl: stringField(rawSpeaking.audioUrl) } : {}),
         ...(parts ? { parts } : {}),
         ...(shadowingChunks.length ? { shadowingChunks } : {}),
       },

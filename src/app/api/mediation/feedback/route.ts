@@ -1,3 +1,4 @@
+import { LEARNER_MESSAGES } from '@/lib/curriculum/learner-messages.mjs';
 import { NextRequest, NextResponse } from 'next/server';
 import Groq from 'groq-sdk';
 import { createServerSupabase } from '@/utils/supabase/server';
@@ -238,7 +239,7 @@ export async function POST(req: NextRequest) {
       statusCode = 500;
       console.error('Failed to save mediation_attempts row:', insertError?.message);
       return NextResponse.json(
-        { error: 'Could not save your mediation attempt. Please try again.' },
+        { error: LEARNER_MESSAGES.saveFailed },
         { status: 500, headers: guard.headers },
       );
     }

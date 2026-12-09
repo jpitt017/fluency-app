@@ -1,0 +1,191 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
+import { createRequire } from 'node:module';
+import ts from 'typescript';
+import * as deletionEpoch from '../../lib/b1b2/deletion-epoch.mjs';
+
+const nodeRequire = createRequire(import.meta.url);
+const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
+
+function transpile(path, jsx = false) {
+  return ts.transpileModule(read(path), {
+    compilerOptions: {
+      module: ts.ModuleKind.CommonJS,
+      target: ts.ScriptTarget.ES2022,
+      jsx: jsx ? ts.JsxEmit.ReactJSX : undefined,
+      esModuleInterop: true,
+    },
+  }).outputText;
+}
+
+/**
+ * A fake browser whose only speech voices are the ones a test passes in, and
+ * which records every `speechSynthesis.speak` call. Recorded files can be made
+ * to fail by pointing `Audio` at a constructor that throws.
+ */
+function fakeBrowser({ voices = [], audioFails = false } = {}) {
+  const spoken = [];
+  class FakeUtterance {
+    constructor(text) {
+      this.text = text;
+      this.lang = '';
+      this.rate = 1;
+      this.voice = null;
+    }
+  }
+  class FakeAudio {
+    constructor(src) {
+      this.src = src;
+      this.playbackRate = 1;
+      if (audioFails) throw new Error('clip missing');
+    }
+    play() {
+      return Promise.reject(new Error('clip missing'));
+    }
+    pause() {}
+    get currentTime() {
+      return 0;
+    }
+    set currentTime(_value) {}
+  }
+  const window = {
+    speechSynthesis: {
+      getVoices: () => voices.map((voice) => ({ ...voice })),
+      addEventListener() {},
+      removeEventListener() {},
+      cancel() {},
+      speak(utterance) {
+        spoken.push(utterance);
+      },
+      pause() {},
+      resume() {},
+    },
+    setTimeout(fn) {
+      fn();
+      return 0;
+    },
+  };
+  window.window = window;
+  return { window, spoken, FakeUtterance, FakeAudio };
+}
+
+function loadSpeech(options) {
+  const env = fakeBrowser(options);
+  const exports = {};
+  runInNewContext(transpile('lib/b1b2/speech.ts'), {
+    exports,
+    module: { exports },
+    require(name) {
+      if (name === './deletion-epoch.mjs') return deletionEpoch;
+      throw new Error(`Unexpected import ${name}`);
+    },
+    window: env.window,
+    SpeechSynthesisUtterance: env.FakeUtterance,
+    Audio: env.FakeAudio,
+    URL: { createObjectURL: () => 'blob:fake', revokeObjectURL() {} },
+    fetch: () => Promise.reject(new Error('offline')),
+    console,
+  });
+  return { speech: exports, spoken: env.spoken };
+}
+
+const GB = { lang: 'en-GB', name: 'British English' };
+const US = { lang: 'en-US', name: 'American English' };
+
+test('a device with no British voice never speaks, even when an American voice exists', async () => {
+  const { speech, spoken } = loadSpeech({ voices: [US] });
+  assert.equal(await speech.speakPhrase('I have made new friends.'), 'no-british-voice');
+  assert.equal(spoken.length, 0, 'no speechSynthesis.speak call without an en-GB voice');
+  assert.equal(await speech.britishVoiceAvailable(), false);
+});
+
+test('an en-GB voice speaks with lang en-GB and that exact voice', async () => {
+  const { speech, spoken } = loadSpeech({ voices: [US, GB] });
+  assert.equal(await speech.speakPhrase('I have made new friends.'), 'spoken');
+  assert.equal(spoken.length, 1);
+  assert.equal(spoken[0].lang, 'en-GB');
+  assert.equal(spoken[0].voice.lang, 'en-GB');
+  assert.equal(await speech.britishVoiceAvailable(), true);
+});
+
+test('a missing recorded clip reports unavailable and never triggers speech synthesis', async () => {
+  const { speech, spoken } = loadSpeech({ voices: [GB], audioFails: true });
+  assert.equal(await speech.playRecordedAudio(null), 'unavailable');
+  assert.equal(await speech.playRecordedAudio('/course-audio/missing.mp3'), 'unavailable');
+  assert.equal(spoken.length, 0);
+});
+
+test('playAudioOrSpeak only synthesises when the device is British', async () => {
+  const american = loadSpeech({ voices: [US] });
+  assert.equal(await american.speech.playAudioOrSpeak(null, 'A chat reply.'), 'no-british-voice');
+  assert.equal(american.spoken.length, 0);
+
+  const british = loadSpeech({ voices: [GB] });
+  assert.equal(await british.speech.playAudioOrSpeak(null, 'A chat reply.'), 'spoken');
+  assert.equal(british.spoken[0].lang, 'en-GB');
+});
+
+test('the improved answer has no browser-voice path at all', async () => {
+  const { speech, spoken } = loadSpeech({ voices: [GB] });
+  assert.equal(
+    await speech.playImprovedAnswerTts({ cacheKey: 'test:1', text: 'Since then, I have settled in.' }),
+    'unavailable',
+  );
+  assert.equal(spoken.length, 0);
+  assert.ok(!/web-speech/.test(read('lib/b1b2/speech.ts')));
+});
+
+test('the speaking model player shows "Audio coming soon." and never speaks', () => {
+  const source = read('components/b1b2/SpeakingModelPlayer.tsx');
+  assert.ok(!/speechSynthesis|SpeechSynthesisUtterance/.test(source), 'no browser voice in the player');
+
+  const React = nodeRequire('react');
+  const { renderToStaticMarkup } = nodeRequire('react-dom/server');
+  const env = fakeBrowser({ voices: [GB] });
+  env.window.speechSynthesis.speak = () => {
+    throw new Error('the model player must not use speechSynthesis');
+  };
+
+  let compiled = transpile('components/b1b2/SpeakingModelPlayer.tsx', true);
+  const exported = {};
+  // `window` must exist for the module's client guard, and speech is stubbed so
+  // any attempt to speak would fail loudly.
+  runInNewContext(compiled, {
+    exports: exported,
+    module: { exports: exported },
+    require(name) {
+      if (name === 'react') return React;
+      if (name === 'react/jsx-runtime') return nodeRequire('react/jsx-runtime');
+      if (name === './AudioTransportControls')
+        return { __esModule: true, default: () => null, formatClock: () => '0:00' };
+      if (name === '@/lib/b1b2/speech') return { AUDIO_COMING_SOON_TEXT: 'Audio coming soon.' };
+      throw new Error(`Unexpected import ${name}`);
+    },
+    window: env.window,
+    setTimeout: env.window.setTimeout,
+    console,
+  });
+  compiled = null;
+
+  const markup = renderToStaticMarkup(React.createElement(exported.default, { audioUrl: null }));
+  assert.match(markup, /Audio coming soon\./);
+  assert.match(markup, /data-testid="audio-coming-soon"/);
+  assert.doesNotMatch(markup, /<audio/);
+  assert.equal(env.spoken.length, 0);
+});
+
+test('shadowing, listening and improvement cards carry no device-voice fallback', () => {
+  const shadowing = read('components/b1b2/ShadowingLab.tsx');
+  assert.match(shadowing, /Audio coming soon/);
+  assert.ok(!/speakPhrase|speechSynthesis|playAudioOrSpeak/.test(shadowing));
+
+  const listening = read('components/b1b2/ListeningSupport.tsx');
+  assert.ok(!/speechSynthesis|SpeechSynthesisUtterance/.test(listening));
+
+  const improved = read('components/b1b2/ImprovedAnswerCard.tsx');
+  assert.match(improved, /AUDIO_COMING_SOON_TEXT/);
+  assert.ok(!/web-speech/.test(improved));
+  assert.ok(!/Computer voice/.test(improved));
+});

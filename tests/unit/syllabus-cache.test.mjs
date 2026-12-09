@@ -1,3 +1,4 @@
+import * as learnerMessages from '../../lib/curriculum/learner-messages.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
@@ -19,6 +20,7 @@ runInNewContext(compiled, {
       return (...args) => fn(...args);
     } };
     if (name === '@/utils/supabase/admin') return { createAdminSupabase: () => null };
+    if (name === '@/lib/curriculum/learner-messages.mjs' || name === './learner-messages.mjs') return learnerMessages;
     throw new Error(`Unexpected dependency: ${name}`);
   },
 });
@@ -32,6 +34,7 @@ test('detail cache allowlists learner content and drops model answers and gramma
       cueCard: 'Before · Now',
       flow: { record: '60-90 seconds', modelAnswer: 'secret' },
       model: 'secret',
+      audioUrl: 'https://example.supabase.co/storage/v1/object/public/course-audio/weeks-01-04/ai-trial/speaking-week-1-model.mp3',
       shadowingChunks: [{ chunk: 'A short line', listenFor: 'linking', key: 'secret', answer: 'secret' }],
     },
     writing: { prompt: 'Write a story', modelAnswer: 'secret' },
@@ -45,6 +48,7 @@ test('detail cache allowlists learner content and drops model answers and gramma
       prompt: 'Speak about a change',
       cueCard: 'Before · Now',
       record: '60-90 seconds',
+      audioUrl: 'https://example.supabase.co/storage/v1/object/public/course-audio/weeks-01-04/ai-trial/speaking-week-1-model.mp3',
       shadowingChunks: [{ chunk: 'A short line', listenFor: 'linking' }],
     },
     writing: { prompt: 'Write a story' },

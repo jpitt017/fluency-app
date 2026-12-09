@@ -93,9 +93,11 @@ export interface SpeakingDetail {
   parts?: SpeakingPartsSpec;
   phraseBank: string[];
   model: string;
+  /** Public URL or bucket key for the recorded model answer, when one exists. */
+  audioUrl?: string;
   onTarget: string;
   correctionPriority: string;
-  shadowingChunks: { chunk: string; listenFor: string }[];
+  shadowingChunks: { chunk: string; listenFor: string; audioUrl?: string }[];
   conversation: {
     title: string;
     turns: { partner: string; learner: string; followUp: string }[];

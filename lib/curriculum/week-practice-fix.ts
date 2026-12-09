@@ -6,6 +6,8 @@ import { markLearnerGrammarAnswer } from './learner-grammar-marking.mjs';
 import { learnerGrammarReason } from './learner-grammar-reasons.mjs';
 import { markVocabularyAnswer } from './vocabulary-marking.mjs';
 import { grammarReveal, vocabularyReveal } from './fixed-answer-feedback';
+import { verdictSentence } from './learner-messages.mjs';
+import { LEARNER_MESSAGES } from './learner-messages.mjs';
 import { practicePlan } from './week-practice-plan';
 import type { FinishSkill } from './week-practice-finish';
 import { readStoredCurrentWeek } from './stored-current-week';
@@ -93,7 +95,7 @@ export async function fixPracticeAttempt({
       correct,
     });
     if (error) {
-      return { ok: false, status: 503, error: 'Could not save your answer. Please try again.' };
+      return { ok: false, status: 503, error: LEARNER_MESSAGES.saveFailed };
     }
 
     const text = Array.isArray(answer) ? answer.join(' ... ') : (answer as string);
@@ -105,7 +107,7 @@ export async function fixPracticeAttempt({
         ok: true,
         result: {
           correct: true,
-          message: '✓ Well done',
+          message: verdictSentence('correct'),
           answer: text,
           correctAnswer: reveal?.correctAnswer ?? null,
           correctSentence: reveal?.correctSentence ?? null,
@@ -153,7 +155,7 @@ export async function fixPracticeAttempt({
     correct: marked.correct,
   });
   if (error) {
-    return { ok: false, status: 503, error: 'Could not save your answer. Please try again.' };
+    return { ok: false, status: 503, error: LEARNER_MESSAGES.saveFailed };
   }
 
   const reveal = vocabularyReveal(week, id, answer);
@@ -162,7 +164,7 @@ export async function fixPracticeAttempt({
       ok: true,
       result: {
         correct: true,
-        message: '✓ Well done',
+        message: verdictSentence('correct'),
         spelling: Boolean(marked.spelling),
         answer: answer.trim(),
         correctAnswer: reveal?.correctAnswer ?? null,

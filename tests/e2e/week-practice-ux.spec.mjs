@@ -180,7 +180,7 @@ test('phone: Step 6 Word list toggle, Show a letter hint, partial finish missing
     await expect(fixPanel).toContainText('Mistake 1 of 1');
     await fixPanel.getByRole('textbox', { name: 'Your answer' }).fill('take up');
     await fixPanel.getByRole('button', { name: 'Check', exact: true }).click();
-    await expect(fixPanel.getByTestId('fix-mistake-feedback')).toContainText('✓ Well done');
+    await expect(fixPanel.getByTestId('fix-mistake-feedback')).toContainText('Correct.');
     await fixPanel.getByRole('button', { name: 'Done', exact: true }).click();
     await expect(vocabAfter.getByText('✓ All 1 mistake checked in Fix your mistakes.')).toBeVisible();
     await expectNoOverflow(page);

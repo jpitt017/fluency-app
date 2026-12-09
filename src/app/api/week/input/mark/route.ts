@@ -1,3 +1,4 @@
+import { LEARNER_MESSAGES } from '@/lib/curriculum/learner-messages.mjs';
 import { NextResponse } from 'next/server';
 import details from '@/supabase-b1-b2/content/curriculum/weeks-01-04-details.json';
 import reasons from '@/lib/curriculum/input-reasons.json';
@@ -114,7 +115,7 @@ export async function POST(request: Request) {
   const admin = createAdminSupabase();
   if (!admin) {
     console.error('[input] Could not save attempt: admin client is not configured');
-    return NextResponse.json({ error: 'We could not save your answer. Please try again.' }, { status: 503 });
+    return NextResponse.json({ error: LEARNER_MESSAGES.saveFailed }, { status: 503 });
   }
 
   const completionFailure = 'Your answer was saved, but task completion could not be saved. Check this answer again to retry.';
@@ -162,14 +163,14 @@ export async function POST(request: Request) {
       .eq('item_id', item.id);
     if (readError || !Array.isArray(data)) {
       console.error('[input] Could not read the previous answer:', readError ?? 'invalid result');
-      return NextResponse.json({ error: 'We could not save your answer. Please try again.' }, { status: 503 });
+      return NextResponse.json({ error: LEARNER_MESSAGES.saveFailed }, { status: 503 });
     }
     if (data.length) previous = data[0] as AttemptRow;
   } catch (error) {
     // Treating an unavailable history as try one could overwrite a final
     // answer or expose feedback on the wrong try. Fail closed instead.
     console.error('[input] Could not read the previous answer:', error);
-    return NextResponse.json({ error: 'We could not save your answer. Please try again.' }, { status: 503 });
+    return NextResponse.json({ error: LEARNER_MESSAGES.saveFailed }, { status: 503 });
   }
 
   const typed = item.options.length === 0;
@@ -238,7 +239,7 @@ export async function POST(request: Request) {
     );
     if (error) {
       console.error('[input] Failed to save attempt:', error);
-      return NextResponse.json({ error: 'We could not save your answer. Please try again.' }, { status: 503 });
+      return NextResponse.json({ error: LEARNER_MESSAGES.saveFailed }, { status: 503 });
     }
 
     // A first wrong typed check cannot finish the task, so don't report a
@@ -249,7 +250,7 @@ export async function POST(request: Request) {
     }
   } catch (error) {
     console.error('[input] Failed to save attempt:', error);
-    return NextResponse.json({ error: 'We could not save your answer. Please try again.' }, { status: 503 });
+    return NextResponse.json({ error: LEARNER_MESSAGES.saveFailed }, { status: 503 });
   }
 
   let addedToReview = false;

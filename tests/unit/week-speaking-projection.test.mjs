@@ -16,7 +16,7 @@ const FIRST = '44444444-4444-4444-8444-444444444444';
 const RETRY = '55555555-5555-4555-8555-555555555555';
 const key = (id) => `${USER}/week-speaking/1/${ATTEMPT}/recording-${id}.webm`;
 
-function load(rows, { cap = Infinity, flowError = false } = {}) {
+function load(rows, { cap = Infinity, flowError = false, publishedAudioUrl = null } = {}) {
   const client = {
     auth: { getUser: async () => ({ data: { user: { id: USER } } }) },
     from(table) {
@@ -39,6 +39,11 @@ function load(rows, { cap = Infinity, flowError = false } = {}) {
     '../../supabase-b1-b2/content/curriculum/speaking-support-weeks-01-04.json': support,
     '@/utils/supabase/server': { createServerSupabase: async () => client },
     './speaking-support.mjs': { publicSpeakingSupport },
+    // The published week row is where the recorded model URL lives; the bundled
+    // curriculum JSON has no audio URLs at all.
+    './syllabus-cache': {
+      getCachedSafeWeekDetails: async () => (publishedAudioUrl ? { speaking: { audioUrl: publishedAudioUrl } } : null),
+    },
     '@/lib/b1b2/week-speaking-recordings.mjs': { weekSpeakingAttemptRecordings, weekSpeakingTakeRecording },
     '@/lib/b1b2/speaking-feedback.mjs': speakingFeedback,
   };
@@ -89,6 +94,21 @@ test('a checked kept take unlocks labelled content, reports actual completion an
   assert.equal(result.tries[0].canMoveOn, true);
   assert.equal(result.recordings.length, 2);
   assert.equal(JSON.stringify(result).includes('/week-speaking/'), false);
+});
+
+test('the model player gets the recorded clip from the published week, not a browser voice', async () => {
+  const checked = { ...first, status: 'checked', transcript: 'I moved to a new city.', feedback: {} };
+  const rows = {
+    week_speaking_flows: [{ ...flow, model_unlocked: true, checks_used: 1 }],
+    week_speaking_attempts: [{ ...attempt, first_recording_path: key(FIRST), first_transcript: checked.transcript }],
+    week_speaking_takes: [checked],
+  };
+  const withClip = await load(rows, { publishedAudioUrl: 'https://example.test/speaking-week-1-model.mp3' });
+  assert.equal(withClip.model.audioUrl, 'https://example.test/speaking-week-1-model.mp3');
+
+  // Nothing published and nothing bundled: the player shows "Audio coming soon."
+  const withoutClip = await load(rows);
+  assert.equal(withoutClip.model.audioUrl, null);
 });
 
 test('a checked first take remains accessible if completion is missing, without claiming credit', async () => {

@@ -1,3 +1,4 @@
+import * as learnerMessages from '../../lib/curriculum/learner-messages.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
@@ -31,6 +32,7 @@ function loadRoute({ admin = true, rpcError = null } = {}) {
         return { createAdminSupabase: () => admin ? { rpc: async (...args) => { calls.push(args); return { error: rpcError }; } } : null };
       }
       if (name === '@/lib/observability/error-labels.mjs') return labels;
+      if (name === '@/lib/curriculum/learner-messages.mjs' || name === './learner-messages.mjs') return learnerMessages;
       throw new Error(`Unexpected dependency ${name}`);
     },
   });

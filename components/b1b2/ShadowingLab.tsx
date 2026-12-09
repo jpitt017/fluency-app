@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { CheckSquare, Headphones, Mic, Play, RotateCcw, Square, Volume2 } from 'lucide-react';
 import { resolveAudioUrl } from '@/lib/b1b2/audio';
-import { playAudioOrSpeak, speakPhrase, stopActiveAudio } from '@/lib/b1b2/speech';
+import { AUDIO_COMING_SOON_TEXT, playRecordedAudio, stopActiveAudio } from '@/lib/b1b2/speech';
 
 export interface ShadowingTarget {
   label: string;
@@ -60,7 +60,9 @@ export default function ShadowingLab({
         ];
   const active = safeTargets[Math.min(selectedIdx, safeTargets.length - 1)];
   const resolvedAudioUrl = resolveAudioUrl(active.audioUrl);
-  const useTemporaryVoice = !resolvedAudioUrl || modelAudioFailed;
+  // Recorded clip only. When it is missing the learner reads the sentence and
+  // sees "Audio coming soon." — never a device voice standing in for it.
+  const audioUnavailable = !resolvedAudioUrl || modelAudioFailed;
 
   useEffect(() => {
     return () => {
@@ -122,14 +124,9 @@ export default function ShadowingLab({
     setPlayingModel(true);
     setModelPlayCount((n) => n + 1);
     try {
-      if (useTemporaryVoice) {
-        await speakPhrase(active.text, 'en-GB', rate);
-      } else {
-        const played = await playAudioOrSpeak(resolvedAudioUrl, active.text, 'en-GB', rate);
-        // If the recording fails and speech synthesis is used, label that
-        // fallback immediately rather than presenting it as the recording.
-        if (played === 'tts') setModelAudioFailed(true);
-      }
+      if (audioUnavailable) return;
+      const played = await playRecordedAudio(resolvedAudioUrl, rate);
+      if (played === 'unavailable') setModelAudioFailed(true);
     } finally {
       window.setTimeout(() => setPlayingModel(false), 1200);
     }
@@ -212,7 +209,7 @@ export default function ShadowingLab({
           <div>
             <h4 className="text-xs font-bold uppercase tracking-wider text-indigo-900">{title}</h4>
             <p className="text-[11px] text-stone-500">
-              Listen to the sentence. Say it at the same time as the speaker. Then record yourself and compare.
+              Listen, then say it at the same time. Record yourself and compare.
             </p>
             {pronunciationFocus && (
               <p className="mt-1 text-[11px] font-semibold text-emerald-800">
@@ -265,15 +262,21 @@ export default function ShadowingLab({
         {active.note && <p className="mt-1 text-xs text-stone-500">{active.note}</p>}
 
         <div className="mt-3 flex flex-wrap items-center gap-2.5">
-          <button
-            type="button"
-            onClick={() => void playModel()}
-            aria-describedby={useTemporaryVoice ? 'shadowing-temporary-voice' : undefined}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-800"
-          >
-            {playingModel ? <Volume2 className="h-3.5 w-3.5" /> : <Play className="h-3 w-3 fill-current" />}
-            <span>Listen to the sentence</span>
-          </button>
+          {audioUnavailable ? (
+            // No dead button: the learner reads the sentence and the note.
+            <p id="shadowing-audio-coming-soon" className="text-xs font-medium text-amber-900">
+              {AUDIO_COMING_SOON_TEXT}
+            </p>
+          ) : (
+            <button
+              type="button"
+              onClick={() => void playModel()}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-indigo-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-800"
+            >
+              {playingModel ? <Volume2 className="h-3.5 w-3.5" /> : <Play className="h-3 w-3 fill-current" />}
+              <span>Listen to the sentence</span>
+            </button>
+          )}
 
           {!recording ? (
             <button
@@ -317,32 +320,20 @@ export default function ShadowingLab({
           </div>
         )}
 
-        {(useTemporaryVoice || recordedUrl) && (
+        {(audioUnavailable || recordedUrl) && (
           <div className="mt-3 grid gap-3 border-t border-stone-100 pt-3 sm:grid-cols-2">
             <div className="rounded-lg bg-stone-50 p-2.5">
               <p className="mb-1 text-[11px] font-bold uppercase tracking-wide text-indigo-800">
                 1. The speaker
               </p>
-              {useTemporaryVoice ? (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => void speakPhrase(active.text, 'en-GB', rate)}
-                    className="rounded-md border border-stone-200 bg-white px-2.5 py-1 text-xs font-semibold text-stone-700 hover:bg-stone-100"
-                  >
-                    Listen again ({rate}×)
-                  </button>
-                  <p id="shadowing-temporary-voice" className="mt-1 text-[10px] font-semibold text-amber-700">Temporary computer voice</p>
-                </>
+              {audioUnavailable ? (
+                <p className="text-xs font-medium text-amber-900">{AUDIO_COMING_SOON_TEXT}</p>
               ) : (
                 <audio
                   controls
                   src={resolvedAudioUrl ?? undefined}
                   onPlay={() => setModelPlayCount((n) => n + 1)}
-                  onError={() => {
-                    setModelAudioFailed(true);
-                    void speakPhrase(active.text, 'en-GB', rate);
-                  }}
+                  onError={() => setModelAudioFailed(true)}
                   className="h-8 w-full"
                 />
               )}
@@ -360,16 +351,11 @@ export default function ShadowingLab({
                   className="h-8 w-full"
                 />
               ) : recordedUrl ? (
-                <div>
-                  <button
-                    type="button"
-                    onClick={() => void speakPhrase(active.text, 'en-GB', rate)}
-                    className="rounded-md border border-stone-200 bg-white px-2.5 py-1 text-xs font-semibold text-stone-700 hover:bg-stone-100"
-                  >
-                    Listen to the sentence
-                  </button>
-                  <p className="mt-1 text-[10px] font-semibold text-amber-700">Temporary computer voice</p>
-                </div>
+                audioUnavailable ? (
+                  <p className="text-xs font-medium text-amber-900">{AUDIO_COMING_SOON_TEXT}</p>
+                ) : (
+                  <audio controls src={resolvedAudioUrl ?? undefined} className="h-8 w-full" />
+                )
               ) : (
                 <p className="text-xs text-stone-500">Record yourself, then listen to both.</p>
               )}
