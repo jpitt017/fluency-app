@@ -537,7 +537,7 @@ test.describe('with a signed-in learner', () => {
       await expect(page.getByText(/I ___ to Bristol three years ago\./)).toBeVisible();
       await page.getByRole('button', { name: 'moved', exact: true }).click();
       await postFromUi(page, page.getByRole('button', { name: 'Check my answer' }), '/api/review/check-rewrite');
-      await expect(page.getByText('Correct')).toBeVisible();
+      await expect(page.getByText('Correct.', { exact: true })).toBeVisible();
     } finally {
       await releaseTestUser(admin, user.id);
     }

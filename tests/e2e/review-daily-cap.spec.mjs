@@ -95,7 +95,7 @@ test.describe('with a signed-in learner', () => {
       await checkInReview(page);
 
       // Marking decides: Good is offered, and Easy as a deliberate upgrade.
-      await expect(page.getByText('Correct')).toBeVisible({ timeout: 20_000 });
+      await expect(page.getByText('Correct.', { exact: true })).toBeVisible({ timeout: 20_000 });
       await expect(page.getByText('How easy was it?')).toBeVisible();
       await expect(page.getByText(/This card comes back once more/)).toHaveCount(0);
       await expect(page.getByRole('button', { name: 'Good — see it once more in about a week' })).toBeVisible();
@@ -195,7 +195,7 @@ test.describe('with a signed-in learner', () => {
       await expect(page.getByText('Context:', { exact: false })).toContainText('We arranged it last week.');
       await page.getByLabel('Your corrected sentence').fill("I'm visiting my parents.");
       await checkInReview(page);
-      await expect(page.getByText('Correct')).toBeVisible({ timeout: 20_000 });
+      await expect(page.getByText('Correct.', { exact: true })).toBeVisible({ timeout: 20_000 });
       // Marking decides the grade; the learner still presses it, and the card
       // moves on rather than disappearing.
       await gradeInReview(page, /^Good/);
@@ -204,7 +204,7 @@ test.describe('with a signed-in learner', () => {
       await expect(page.getByText('What time you usually do get home?', { exact: false })).toBeVisible();
       await page.getByLabel('Your corrected sentence').fill('What time do you usually get home?');
       await checkInReview(page);
-      await expect(page.getByText('Correct')).toBeVisible({ timeout: 20_000 });
+      await expect(page.getByText('Correct.', { exact: true })).toBeVisible({ timeout: 20_000 });
     } finally {
       await releaseTestUser(admin, user.id);
     }
@@ -379,7 +379,7 @@ test.describe('review card: Easy grade and Report this card', () => {
 
       await page.getByLabel('Your corrected sentence').fill('I moved to Leeds in 2023.');
       await checkInReview(page);
-      await expect(page.getByText('Correct')).toBeVisible({ timeout: 20_000 });
+      await expect(page.getByText('Correct.', { exact: true })).toBeVisible({ timeout: 20_000 });
       // Good stays available; Easy finishes the card instead of scheduling it.
       await gradeInReview(page, /^Easy/);
       await expect(page.getByRole('status').filter({ hasText: 'Finished ✓' })).toBeVisible();
