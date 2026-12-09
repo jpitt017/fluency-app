@@ -299,7 +299,8 @@ test('Requirement 7: AI Review card filter rejects multi-point/style rewrites, e
   assert.equal(extracted.contextSentence, longOrig);
 
   // Requirement 7c: all AI feedback prompts include the idea-preservation rule.
-  const requiredRule = "The corrected sentence must keep the learner's ideas. Don't add new information or phrases.";
+  const requiredSentenceRule = "The corrected sentence must keep the learner's ideas. Don't add new information or phrases.";
+  const requiredResponseRule = "The corrected response must keep the learner's ideas. Don't add new information or phrases.";
   for (const file of [
     'lib/b1b2/feedback-schema.ts',
     'src/app/api/mediation/feedback/route.ts',
@@ -307,7 +308,8 @@ test('Requirement 7: AI Review card filter rejects multi-point/style rewrites, e
     'lib/b1b2/grammar-use-it-feedback.ts',
   ]) {
     const src = readFileSync(new URL(`../../${file}`, import.meta.url), 'utf8');
-    assert.ok(src.includes(requiredRule), `${file} must include the idea-preservation rule`);
+    const rule = file === 'lib/b1b2/week-sentence-feedback.ts' ? requiredResponseRule : requiredSentenceRule;
+    assert.ok(src.includes(rule), `${file} must include the idea-preservation rule`);
   }
 });
 

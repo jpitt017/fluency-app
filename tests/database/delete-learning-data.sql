@@ -90,6 +90,12 @@ begin
     -- cover it like any other row here.
     execute 'insert into public.week_input_answers(user_id,week_number,skill,item_id,answer,correct) values ($1,1,''listening'',''gloss-1-1'',''suddenly understood'',true)' using u;
   end if;
+  -- 0107: an optional reading/listening reflection is learner-owned data too.
+  -- Give the other learner a row so deletion cannot silently cross accounts.
+  if to_regclass('public.week_input_reflections') is not null then
+    execute 'insert into public.week_input_reflections(user_id,week,skill,response) values ($1,1,''reading'',''a private reflection'')' using u;
+    execute 'insert into public.week_input_reflections(user_id,week,skill,response) values ($1,1,''reading'',''another learner keeps this'')' using other_user;
+  end if;
   -- 0090: a draft belongs to the account like any other learner row. Without a
   -- fixture here the coverage sweep below would reject the new table, which is
   -- the point: every learner-owned table must be exercised by this test.
@@ -149,6 +155,10 @@ begin
   end loop;
   if not exists (select 1 from public.week_sentence_practice where user_id=other_user and first_answer='other learner') then
     raise exception 'Deleting one learner removed another learner’s sentence';
+  end if;
+  if to_regclass('public.week_input_reflections') is not null
+     and not exists (select 1 from public.week_input_reflections where user_id=other_user and response='another learner keeps this') then
+    raise exception 'Deleting one learner removed another learner’s reflection';
   end if;
   if to_regclass('public.writing_drafts') is not null
      and not exists (select 1 from public.writing_drafts where user_id=other_user and text='another learner keeps this') then

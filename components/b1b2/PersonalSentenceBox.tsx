@@ -29,6 +29,20 @@ function Correction({ answer, corrected }: { answer: string; corrected: string }
   </div>;
 }
 
+function feedbackLineKey(value: string): string {
+  return value.toLocaleLowerCase('en-GB').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+}
+
+function shouldShowStillToFix(grammar: GrammarUseItFeedback): boolean {
+  const stillToFix = typeof grammar.stillToFix === 'string' ? grammar.stillToFix.trim() : '';
+  if (!stillToFix) return false;
+  const visiblePoints = [grammar.target, ...grammar.otherPoints].map(feedbackLineKey).filter(Boolean);
+  const stillKey = feedbackLineKey(stillToFix);
+  if (visiblePoints.includes(stillKey)) return false;
+  const joinedVisible = feedbackLineKey([grammar.target, ...grammar.otherPoints].join(' '));
+  return !joinedVisible || stillKey !== joinedVisible;
+}
+
 function Feedback({ version, rewrite }: { version: SentenceVersion; rewrite: boolean }) {
   const feedback = version.feedback;
   const corrected = typeof feedback.corrected === 'string' ? feedback.corrected : '';
@@ -47,7 +61,7 @@ function Feedback({ version, rewrite }: { version: SentenceVersion; rewrite: boo
       {grammar.also && <p>{grammar.also}</p>}
       {rewrite && <>
         <p><strong>What improved: </strong>{grammar.improved}</p>
-        <p><strong>Still to fix: </strong>{grammar.stillToFix}</p>
+        {shouldShowStillToFix(grammar) && <p><strong>Still to fix: </strong>{grammar.stillToFix}</p>}
       </>}
       {hasCorrection
         ? <Correction answer={version.answer} corrected={corrected} />
@@ -227,8 +241,8 @@ export default function PersonalSentenceBox({
         onChange={(event) => { setAnswer(event.target.value); setCopyMessage(''); }}
         className="w-full rounded-lg border border-stone-300 bg-white p-2" placeholder="Write your answer here." />
       <p id={`${inputId}-help`} className="text-sm text-stone-600">
-        Write your sentences and press Check. The app will give you feedback.{' '}
-        {kind === 'grammar-use-it' ? prompt : 'Write about your own life.'}
+        Write your response and press Check. The app will give you feedback.{' '}
+        {kind === 'vocabulary-sentence' ? 'Write about your own life.' : ''}
       </p>
       <button type="button" disabled={!signedIn || busy || !answer.trim()} onClick={check}
         className={ACTION_BUTTON_CLASS}>

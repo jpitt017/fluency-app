@@ -295,16 +295,30 @@ export function ListeningBeforePlayer({ support }: { support: LearnerListeningSu
 export function ListeningAfterQuestions({
   week,
   listening,
+  signedIn,
+  reflectionSupported,
+  initialReflection,
 }: {
   week: number;
   listening: LearnerListening;
+  signedIn: boolean;
+  reflectionSupported: boolean;
+  initialReflection: string;
 }) {
   const { support, answered, total, transcriptUnlocked } = listening;
   if (!support) return null;
 
   return (
     <div className="space-y-8">
-      <PersonalResponse skill="listen" prompt={support.after} />
+      <PersonalResponse
+        key={`${week}:listening-reflection`}
+        week={week}
+        skill="listen"
+        prompt={support.after}
+        signedIn={signedIn}
+        supported={reflectionSupported}
+        initialResponse={initialReflection}
+      />
       <section aria-labelledby="transcript-heading" className="space-y-3">
         <h3 id="transcript-heading" className="text-lg font-semibold">
           Transcript

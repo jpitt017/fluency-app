@@ -54,6 +54,97 @@ function isMissingRelation(error: unknown): boolean {
   return /relation .* does not exist|could not find the table|schema cache/i.test(message);
 }
 
+export type InputReflectionSkill = 'reading' | 'listening';
+export type SavedInputReflection = {
+  week: number;
+  skill: InputReflectionSkill;
+  response: string;
+  updatedAt: string;
+};
+export type InputReflectionsResult = { items: SavedInputReflection[]; supported: boolean };
+
+/** Load private, optional reading/listening reflections across weeks. */
+export async function loadInputReflections(
+  client: SupabaseClient | null,
+  userId: string | null,
+  options: { weekNumber?: number; limit?: number } = {},
+): Promise<InputReflectionsResult> {
+  if (!client || !userId) return { items: [], supported: false };
+  const limit = Math.min(Math.max(options.limit ?? 200, 1), 500);
+  try {
+    let query = client.from('week_input_reflections')
+      .select('week,skill,response,updated_at')
+      .eq('user_id', userId)
+      .order('updated_at', { ascending: false })
+      .limit(limit);
+    if (typeof options.weekNumber === 'number') query = query.eq('week', options.weekNumber);
+    const { data, error } = await query;
+    if (error) {
+      if (isMissingRelation(error)) return { items: [], supported: false };
+      console.error('[work-storage] Could not load input reflections:', error.message);
+      return { items: [], supported: true };
+    }
+    const items = (data ?? []).flatMap((row): SavedInputReflection[] => {
+      if (!Number.isInteger(row.week) || (row.skill !== 'reading' && row.skill !== 'listening') || typeof row.response !== 'string' || !row.response.trim()) return [];
+      return [{
+        week: row.week as number,
+        skill: row.skill,
+        response: row.response,
+        updatedAt: typeof row.updated_at === 'string' ? row.updated_at : new Date(0).toISOString(),
+      }];
+    });
+    return { items, supported: true };
+  } catch (error) {
+    console.error('[work-storage] Could not load input reflections:', error);
+    return { items: [], supported: true };
+  }
+}
+
+export type SaveInputReflectionResult =
+  | { ok: true; supported: true; updatedAt: string | null }
+  | { ok: false; supported: false }
+  | { ok: false; supported: true };
+
+/** Persist one reflection using the authenticated owner's RLS policies. */
+export async function saveInputReflection(
+  client: SupabaseClient | null,
+  userId: string | null,
+  input: { week: number; skill: InputReflectionSkill; response: string },
+): Promise<SaveInputReflectionResult> {
+  if (!client || !userId) return { ok: false, supported: true };
+  try {
+    if (!input.response.trim()) {
+      const { error } = await client.from('week_input_reflections').delete()
+        .eq('user_id', userId).eq('week', input.week).eq('skill', input.skill);
+      if (error) {
+        if (isMissingRelation(error)) return { ok: false, supported: false };
+        console.error('[work-storage] Could not clear input reflection:', error.message);
+        return { ok: false, supported: true };
+      }
+      return { ok: true, supported: true, updatedAt: null };
+    }
+    const { data, error } = await client.from('week_input_reflections').upsert({
+      user_id: userId,
+      week: input.week,
+      skill: input.skill,
+      response: input.response,
+    }, { onConflict: 'user_id,week,skill' }).select('updated_at').maybeSingle();
+    if (error) {
+      if (isMissingRelation(error)) return { ok: false, supported: false };
+      console.error('[work-storage] Could not save input reflection:', error.message);
+      return { ok: false, supported: true };
+    }
+    return {
+      ok: true,
+      supported: true,
+      updatedAt: typeof data?.updated_at === 'string' ? data.updated_at : null,
+    };
+  } catch (error) {
+    console.error('[work-storage] Could not save input reflection:', error);
+    return { ok: false, supported: true };
+  }
+}
+
 /** Map a source to the draft table's stored value ('free' is an empty string). */
 export function draftSourceValue(source: DraftKey['source']): string {
   return source === 'free' ? '' : source;

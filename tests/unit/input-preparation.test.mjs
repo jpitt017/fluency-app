@@ -73,12 +73,27 @@ for (const week of [1, 2, 3, 4]) {
     }
     assert.ok(markedText.includes('data-word-to-know'));
     assert.equal(r.text.map((s) => s.text).join(''), readingWeek.text);
-    const afterR = plain(render(R.ReadingAfterQuestions, { week, reading: { support: r, answered: 0, total: 10, questionsAnswered: false } }));
+    const afterR = plain(render(R.ReadingAfterQuestions, {
+      week,
+      reading: { support: r, answered: 0, total: 10, questionsAnswered: false },
+      signedIn: false,
+      reflectionSupported: false,
+      initialReflection: '',
+    }));
     assert.ok(afterR.includes(r.after) && afterR.includes(r.noticeForTask));
-    assert.ok(afterR.includes('After you read') && afterR.includes("isn't marked or saved"));
-    const afterL = plain(render(L.ListeningAfterQuestions, { week, listening: { support: l, answered: 10, total: 10, transcriptUnlocked: true } }));
+    assert.ok(afterR.includes('After you read') && afterR.includes("isn't marked"));
+    assert.ok(afterR.includes('Sign in to save this reflection across devices.'));
+    const afterL = plain(render(L.ListeningAfterQuestions, {
+      week,
+      listening: { support: l, answered: 10, total: 10, transcriptUnlocked: true },
+      signedIn: false,
+      reflectionSupported: false,
+      initialReflection: '',
+    }));
     assert.ok(afterL.includes(l.after) && afterL.includes(l.noticing));
     assert.ok(afterL.includes('After you listen') && afterL.includes('Find and underline'));
+    assert.ok(afterL.includes('Optional — say your answer aloud or type it below. It isn\'t marked.'));
+    assert.ok(afterL.includes('Sign in to save this reflection across devices.'));
     assert.equal(afterL.split('Tap an amber word').length - 1, 1);
     assert.equal(afterL.split('Finished the questions?').length - 1, 1);
     assert.ok(afterL.includes('Choose one phrase and use it in your speaking recording this week.'));

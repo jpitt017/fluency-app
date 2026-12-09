@@ -9,14 +9,36 @@
         {
           "id": "W1-U1",
           "pattern": "Say what you used to do, then say what you do now: I used to ... . Now I ... .",
-          "starters": ["When I was a child, I used to ______ .", "After school, I would ______ .", "Now I ______ ."],
-          "examples": ["I used to ride my bike to school. I walk to work now."]
+          "starters": [
+            "When I was a child, I used to ______ .",
+            "After school, I would ______ .",
+            "Now I ______ ."
+          ],
+          "examples": [
+            "I used to ride my bike to school. I walk to work now."
+          ],
+          "targetCheck": "used-to-contrast",
+          "sentenceCount": {
+            "min": 2,
+            "max": 2
+          }
         },
         {
           "id": "W1-U2",
           "pattern": "Say when the change started and what has changed since then: Since I started ... , I have ... .",
-          "starters": ["Since I started ______, I have ______ .", "I have also ______ .", "Now I feel ______ ."],
-          "examples": ["Since I started my course, I have met new people. I feel more confident now."]
+          "starters": [
+            "Since I started ______, I have ______ .",
+            "I have also ______ .",
+            "Now I feel ______ ."
+          ],
+          "examples": [
+            "Since I started my course, I have met new people. I feel more confident now."
+          ],
+          "targetCheck": "present-perfect-since",
+          "sentenceCount": {
+            "min": 2,
+            "max": 3
+          }
         }
       ]
     },
@@ -27,14 +49,36 @@
         {
           "id": "W2-U1",
           "pattern": "Say what you plan to do: I'm going to ... . Then say what you have arranged: I'm meeting ... on ... .",
-          "starters": ["Next month, I'm going to ______ .", "I'm meeting ______ on ______ .", "I'm also going to ______ ."],
-          "examples": ["I'm going to visit my aunt next month. I'm meeting her at the station on Saturday."]
+          "starters": [
+            "Next month, I'm going to ______ .",
+            "I'm meeting ______ on ______ .",
+            "I'm also going to ______ ."
+          ],
+          "examples": [
+            "I'm going to visit my aunt next month. I'm meeting her at the station on Saturday."
+          ],
+          "targetCheck": "plans-arrangements",
+          "sentenceCount": {
+            "min": 2,
+            "max": 2
+          }
         },
         {
           "id": "W2-U2",
           "pattern": "Imagine a different situation: If I had ... , I would ... .",
-          "starters": ["If I had a free year, I would ______ .", "I would also ______ .", "If I had more money, I would ______ ."],
-          "examples": ["If I had a free year, I would travel around Scotland. I would learn to take better photos too."]
+          "starters": [
+            "If I had a free year, I would ______ .",
+            "I would also ______ .",
+            "If I had more money, I would ______ ."
+          ],
+          "examples": [
+            "If I had a free year, I would travel around Scotland. I would learn to take better photos too."
+          ],
+          "targetCheck": "second-conditional",
+          "sentenceCount": {
+            "min": 2,
+            "max": 3
+          }
         }
       ]
     },
@@ -45,14 +89,36 @@
         {
           "id": "W3-U1",
           "pattern": "Give your flatmate a rule with have to, a rule with mustn't, and a choice with don't have to.",
-          "starters": ["You have to ______ .", "You mustn't ______ .", "You don't have to ______ ."],
-          "examples": ["You have to wash your dishes. You mustn't leave the door open. You don't have to cook for everyone."]
+          "starters": [
+            "You have to ______ .",
+            "You mustn't ______ .",
+            "You don't have to ______ ."
+          ],
+          "examples": [
+            "You have to wash your dishes. You mustn't leave the door open. You don't have to cook for everyone."
+          ],
+          "targetCheck": "flat-rules",
+          "sentenceCount": {
+            "min": 3,
+            "max": 3
+          }
         },
         {
           "id": "W3-U2",
           "pattern": "Ask about your flatmate's usual day: Do you ... ? What time do you ... ?",
-          "starters": ["What time do you ______ ?", "Do you usually ______ ?", "When do you ______ ?"],
-          "examples": ["What time do you usually leave home? Do you cook in the evening?"]
+          "starters": [
+            "What time do you ______ ?",
+            "Do you usually ______ ?",
+            "When do you ______ ?"
+          ],
+          "examples": [
+            "What time do you usually leave home? Do you cook in the evening?"
+          ],
+          "targetCheck": "routine-questions",
+          "sentenceCount": {
+            "min": 2,
+            "max": 2
+          }
         }
       ]
     },
@@ -63,14 +129,36 @@
         {
           "id": "W4-U1",
           "pattern": "Say when the place was built, then say what happens there now: It was built ... . It is used ... .",
-          "starters": ["The ______ in my town was built ______ .", "Today, it is used for ______ .", "It is visited by ______ ."],
-          "examples": ["The old library in my town was built in 1900. Today, it is used for music classes."]
+          "starters": [
+            "The ______ in my town was built ______ .",
+            "Today, it is used for ______ .",
+            "It is visited by ______ ."
+          ],
+          "examples": [
+            "The old library in my town was built in 1900. Today, it is used for music classes."
+          ],
+          "targetCheck": "past-present-passive",
+          "sentenceCount": {
+            "min": 2,
+            "max": 2
+          }
         },
         {
           "id": "W4-U2",
           "pattern": "Say how two places are different: My town is quieter than ... . Then say which place you like best.",
-          "starters": ["My town is ______ than ______ .", "It is the ______ place I know.", "I like ______ best because ______ ."],
-          "examples": ["My town is quieter than the city nearby. It is the friendliest place I know."]
+          "starters": [
+            "My town is ______ than ______ .",
+            "It is the ______ place I know.",
+            "I like ______ best because ______ ."
+          ],
+          "examples": [
+            "My town is quieter than the city nearby. It is the friendliest place I know."
+          ],
+          "targetCheck": "comparative-superlative",
+          "sentenceCount": {
+            "min": 2,
+            "max": 2
+          }
         }
       ]
     }

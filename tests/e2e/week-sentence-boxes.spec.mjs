@@ -80,7 +80,7 @@ test('vocabulary step 7 has a text box and Check button', async ({ page }) => {
     const vocabulary = page.getByRole('region', { name: 'Vocabulary practice' });
     await goToStep(vocabulary, 7);
     await expect(vocabulary.getByText('Step 7 of 7: Your sentences')).toBeVisible();
-    await expect(vocabulary.getByText('Write about something that was difficult at first, but now feels normal.')).toBeVisible();
+    await expect(vocabulary.getByText('Write 1 sentence about something that was difficult at first but now feels normal.')).toBeVisible();
     await expect(vocabulary.getByRole('textbox').first()).toBeVisible();
     await expect(vocabulary.getByRole('button', { name: 'Check', exact: true }).first()).toBeDisabled();
     await expect(vocabulary.getByText('Write your sentences and press Check. The app will give you feedback.').first()).toBeVisible();

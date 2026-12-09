@@ -2,6 +2,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import * as ReactJsxRuntime from 'react/jsx-runtime';
+import * as contractions from '../../lib/b1b2/contractions.mjs';
 import ts from 'typescript';
 import { copiesExample, grammarSentenceCount, hasUnfilledStarter } from '../../lib/curriculum/week-sentence-copy.mjs';
 import { projectVocabularyExercises } from '../../lib/curriculum/vocabulary-exercise-projection.mjs';
@@ -14,16 +18,97 @@ const bank = JSON.parse(read('supabase-b1-b2/content/curriculum/vocabulary-exerc
 const revisedWeek3Model = "In our flat, you have to wash your dishes. You mustn't leave the front door open. You don't have to cook for everyone. What time do you usually leave home?";
 const revisedV4Example = "In my town, it's a tradition to have a big festival in August, and visitors are invited to join.";
 
+function renderPersonalSentenceBox(props) {
+  const compiled = ts.transpileModule(read('components/b1b2/PersonalSentenceBox.tsx'), {
+    compilerOptions: {
+      module: ts.ModuleKind.CommonJS,
+      target: ts.ScriptTarget.ES2022,
+      jsx: ts.JsxEmit.ReactJSX,
+      esModuleInterop: true,
+    },
+  }).outputText;
+  const exports = {};
+  runInNewContext(compiled, {
+    exports,
+    require(name) {
+      if (name === 'react') return React;
+      if (name === 'react/jsx-runtime') return ReactJsxRuntime;
+      if (name === '@/lib/curriculum/week-tasks.mjs') return { ACTION_BUTTON_CLASS: 'action-button' };
+      if (name === '@/lib/b1b2/contractions.mjs') return contractions;
+      if (name === '@/lib/b1b2/diff') return { computeWordDiff: () => [] };
+      if (name === '@/lib/curriculum/answer-feedback.mjs') return { writingCapitalisationNote: () => null };
+      throw new Error(`Unexpected dependency ${name}`);
+    },
+  });
+  return renderToStaticMarkup(React.createElement(exports.default, props));
+}
+
 const expectedVocabulary = [
-  ['V1-S1', 'Write about something that was difficult at first, but now feels normal.', 'I got used to ______ .', 'It took me a long time to get used to the cold weather.'],
-  ['V1-S2', 'Write about a decision you made. Are you happy about it now?', "I've never regretted ______ .", 'The biggest challenge was finding a flat.'],
-  ['V2-S1', 'Write about a plan you have for this year.', 'This year, I intend to ______ .', "I'm going to save money for a holiday."],
-  ['V2-S2', "Write about something you're excited about.", "I'm really looking forward to ______ .", "I'm looking forward to the summer holidays."],
-  ['V3-S1', 'Write one rule for a shared flat.', 'We should arrange ______ .', 'We have to keep to a cleaning routine.'],
-  ['V3-S2', 'Write about someone you know well.', 'I get on well with ______ because ______ .', "I don't get on with my upstairs neighbour, because he's very noisy."],
-  ['V4-S1', 'Write about a place in your town. Say what is done or sold there.', '______ is sold at the local ______ .', 'Local cheese is made in the village near my town.'],
-  ['V4-S2', 'Tell a visitor about a custom or tradition in your town.', "In my town, it's a tradition to ______ .", "It's a local custom to eat grapes at midnight on New Year's Eve."],
+  ['V1-S1', 'Write 1 sentence about something that was difficult at first but now feels normal.', 'I got used to ______ .', 'It took me a long time to get used to the cold weather.'],
+  ['V1-S2', 'Write 1–2 sentences about a decision you made. Are you happy about it now?', "I've never regretted ______ .", 'The biggest challenge was finding a flat.'],
+  ['V2-S1', 'Write 1 sentence about a plan you have for this year.', 'This year, I intend to ______ .', "I'm going to save money for a holiday."],
+  ['V2-S2', "Write 1 sentence about something you're excited about.", "I'm really looking forward to ______ .", "I'm looking forward to the summer holidays."],
+  ['V3-S1', 'Write 1 sentence about a rule for a shared flat.', 'We should arrange ______ .', 'We have to keep to a cleaning routine.'],
+  ['V3-S2', 'Write 1 sentence about someone you know well.', 'I get on well with ______ because ______ .', "I don't get on with my upstairs neighbour, because he's very noisy."],
+  ['V4-S1', 'Write 1 sentence about a place in your town. Say what is done or sold there.', '______ is sold at the local ______ .', 'Local cheese is made in the village near my town.'],
+  ['V4-S2', 'Write 1 sentence to tell a visitor about a custom or tradition in your town.', "In my town, it's a tradition to ______ .", "It's a local custom to eat grapes at midnight on New Year's Eve."],
 ];
+
+test('the task reminder and an already-shown v2 fix are each rendered once', () => {
+  const prompt = 'Write 2 sentences about past habits.';
+  const target = 'Use used to or would for a past habit.';
+  const firstAnswer = 'I used play. Now I goes to school.';
+  const secondAnswer = 'I used to play. Now I goes to school.';
+  const html = renderPersonalSentenceBox({
+    week: 1,
+    id: 'W1-U1',
+    prompt,
+    kind: 'grammar-use-it',
+    guidance: { pattern: 'used to or would + base verb', starters: [] },
+    signedIn: true,
+    initial: {
+      first: { answer: firstAnswer, onTarget: false, feedback: { target, otherPoints: [], corrected: firstAnswer } },
+      second: { answer: secondAnswer, onTarget: false, feedback: {
+        target, otherPoints: [], corrected: secondAnswer, improved: 'You added “to”.', stillToFix: target,
+      } },
+      draft: null,
+    },
+  });
+  assert.equal(html.split(prompt).length - 1, 1, 'the authored task prompt is not repeated in the help text');
+  const secondStart = html.indexOf('aria-label="Your second version"');
+  const secondEnd = html.indexOf('</section>', secondStart);
+  const secondMarkup = html.slice(secondStart, secondEnd);
+  assert.equal(secondMarkup.split(target).length - 1, 1, 'the remaining grammar reminder is not repeated as Still to fix');
+  assert.match(secondMarkup, /What improved:/);
+  assert.match(secondMarkup, /You added “to”\./);
+  assert.doesNotMatch(secondMarkup, /Still to fix:/);
+});
+
+test('V1-S2 Nearly feedback points to its visible pattern without a one-sentence claim', () => {
+  const item = vocabulary.items.find((entry) => entry.id === 'V1-S2');
+  assert.ok(item);
+  const answer = 'i never regret going';
+  const html = renderPersonalSentenceBox({
+    week: 1,
+    id: 'V1-S2',
+    prompt: item.prompt,
+    kind: 'vocabulary-sentence',
+    guidance: { pattern: item.pattern, starter: item.starter },
+    signedIn: true,
+    initial: {
+      first: { answer, onTarget: false, feedback: {
+        good: 'Use the pattern shown above.', corrected: answer, tip: '', verdict: 'nearly',
+      } },
+      second: null,
+      draft: null,
+    },
+  });
+  assert.match(html, /Nearly/);
+  const patternMarkup = item.pattern.replaceAll("'", '&#x27;');
+  assert.equal(html.split(patternMarkup).length - 1, 1, 'the authored pattern is visible once above the feedback');
+  assert.match(html, /Use the pattern shown above\./);
+  assert.doesNotMatch(html, /one sentence/i);
+});
 
 test('each Week 1–4 grammar model and item has its own plain-language support', () => {
   assert.deepEqual(grammar.weeks.map((entry) => entry.week), [1, 2, 3, 4]);

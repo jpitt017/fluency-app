@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { prioritiseGrammarUseItFeedback } from '../../lib/curriculum/grammar-use-it-priority.mjs';
+import { prioritiseGrammarUseItFeedback, summariseUseItRevision } from '../../lib/curriculum/grammar-use-it-priority.mjs';
 
 const compare = 'A correct comparative and superlative';
 const prompt = 'Compare your town with another place you know. Which do you like best?';
@@ -8,6 +8,16 @@ const prompt = 'Compare your town with another place you know. Which do you like
 function check(answer, corrected, target = compare, otherPoints = [], lead = 'Check this sentence.') {
   return prioritiseGrammarUseItFeedback({ target, prompt, answer, feedback: { target: lead, otherPoints, corrected } });
 }
+
+test('v2 improvement prose is limited to real word changes, not since/capital praise', () => {
+  const original = 'Since I started work, I have made good friends. I feel happier now.';
+  assert.equal(summariseUseItRevision(original, original), 'No word changes yet.');
+  assert.equal(summariseUseItRevision(original, original.toLowerCase()), 'No word changes yet.');
+  assert.equal(
+    summariseUseItRevision('I used play. Now I goes to school.', 'I used to play. Now I go to school.'),
+    'You added “to” and changed “goes” to “go”.',
+  );
+});
 
 test('meaning comes first: neighbour is a person, the area is a neighbourhood', () => {
   const answer = 'My neighbour is much quieter than other. I love live here.';

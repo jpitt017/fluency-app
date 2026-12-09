@@ -4,7 +4,7 @@ import { ChangedText } from '@/components/labs/WritingFeedbackView';
 import { bandChangeGroups, writingFeedbackDisplay } from '@/lib/b1b2/writing-revision.mjs';
 import { filterWritingAdvice } from '@/lib/b1b2/writing-feedback-quality.mjs';
 import { createServerSupabase } from '@/utils/supabase/server';
-import { loadPortfolio, type SavedRecording, type SavedWriting } from '@/lib/curriculum/work-storage';
+import { loadPortfolio, loadInputReflections, type SavedInputReflection, type SavedRecording, type SavedWriting } from '@/lib/curriculum/work-storage';
 import { loadTeacherFeedback, type LearnerTeacherFeedback } from '@/lib/curriculum/teacher-feedback';
 import { recordingTargetKey } from '@/lib/b1b2/teacher-feedback.mjs';
 import TeacherFeedbackCard from '@/components/b1b2/TeacherFeedbackCard';
@@ -328,6 +328,16 @@ function WritingGroup({
   );
 }
 
+function ReflectionCard({ item }: { item: SavedInputReflection }) {
+  return <article className="space-y-2 rounded-2xl border border-stone-200 bg-white p-5">
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <span className="text-xs font-semibold text-indigo-700">Week {item.week} · {item.skill === 'reading' ? 'Reading' : 'Listening'}</span>
+      <span className="text-xs text-stone-500">Saved {new Date(item.updatedAt).toLocaleString()}</span>
+    </div>
+    <p className="whitespace-pre-line rounded-xl bg-stone-50 p-3 text-sm leading-6 text-stone-800">{item.response}</p>
+  </article>;
+}
+
 export default async function PortfolioPage() {
   const supabase = await createServerSupabase();
   const user = supabase ? (await supabase.auth.getUser()).data.user : null;
@@ -366,9 +376,10 @@ export default async function PortfolioPage() {
 
   // Every submitted writing and every kept recording, from all weeks and Labs,
   // read only through the learner's own rows (RLS) — recordings stay private.
-  const [{ writing, recordings }, feedback] = await Promise.all([
+  const [{ writing, recordings }, feedback, reflections] = await Promise.all([
     loadPortfolio(supabase, user.id, 100),
     loadTeacherFeedback(supabase, user.id, { limit: 200 }),
+    loadInputReflections(supabase, user.id, { limit: 200 }),
   ]);
   // Comments keyed the same way the cards already identify their work: a
   // writing's id, or a recording's playback route (which names its own row).
@@ -388,8 +399,8 @@ export default async function PortfolioPage() {
             My work
           </h1>
           <p className="mt-2 max-w-2xl text-sm text-stone-600">
-            Every speaking recording and every piece of writing you have saved, from all weeks and
-            from Practice. Only you and your teacher can see them.
+            Speaking and writing from all weeks and Practice are visible to you and your teacher.
+            Your optional reading and listening reflections are unmarked and private to you.
           </p>
         </div>
         <div className="flex gap-2">
@@ -449,6 +460,26 @@ export default async function PortfolioPage() {
           )}
         </section>
       </div>
+
+      <section className="space-y-4" data-testid="portfolio-reflections">
+        <div>
+          <h2 className="font-serif text-xl font-bold text-stone-900">
+            Reading &amp; listening reflections ({reflections.items.length})
+          </h2>
+          <p className="mt-1 text-sm text-stone-600">Optional, unmarked responses saved from the week pages. Only you can see these.</p>
+        </div>
+        {reflections.items.length > 0 ? (
+          <div className="grid gap-3 md:grid-cols-2">
+            {reflections.items.map((item) => <ReflectionCard key={`${item.week}:${item.skill}`} item={item} />)}
+          </div>
+        ) : (
+          <div className="rounded-2xl border border-dashed border-stone-300 bg-white p-6 text-sm text-stone-500">
+            {reflections.supported
+              ? 'No reflections saved yet. Add an optional reflection after a reading or listening task.'
+              : 'Cross-device reflection storage will appear here once the database update is active.'}
+          </div>
+        )}
+      </section>
     </main>
   );
 }

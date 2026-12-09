@@ -170,12 +170,33 @@ export function ReadingText({ support }: { support: LearnerReadingSupport | null
   );
 }
 
-export function ReadingAfterQuestions({ week, reading }: { week: number; reading: LearnerReading }) {
+export function ReadingAfterQuestions({
+  week,
+  reading,
+  signedIn,
+  reflectionSupported,
+  initialReflection,
+}: {
+  week: number;
+  reading: LearnerReading;
+  signedIn: boolean;
+  reflectionSupported: boolean;
+  initialReflection: string;
+}) {
   const support = reading.support;
   if (!support) return null;
   return (
     <div className="space-y-5">
-    <PersonalResponse skill="read" prompt={support.after} notice={support.noticeForTask} />
+    <PersonalResponse
+      key={`${week}:reading-reflection`}
+      week={week}
+      skill="read"
+      prompt={support.after}
+      notice={support.noticeForTask}
+      signedIn={signedIn}
+      supported={reflectionSupported}
+      initialResponse={initialReflection}
+    />
     <details className="rounded-xl border border-stone-200 p-5">
       <summary className="cursor-pointer text-lg font-semibold">Go further (2–3 min)</summary>
       <div className="mt-4 space-y-4">

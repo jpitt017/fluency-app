@@ -73,6 +73,7 @@ export const USER_TABLES = [
   'week_grammar_attempts',
   'week_sentence_practice',
   'week_input_answers',
+  'week_input_reflections',
   'week_skill_completions',
   'week_speaking_checks',
   'week_speaking_takes',
