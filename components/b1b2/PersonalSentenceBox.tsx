@@ -41,7 +41,7 @@ function shouldShowStillToFix(grammar: GrammarUseItFeedback): boolean {
   const stillKey = feedbackLineKey(stillToFix);
   if (visiblePoints.includes(stillKey)) return false;
   const joinedVisible = feedbackLineKey([grammar.target, ...grammar.otherPoints].join(' '));
-  return !joinedVisible || stillKey !== joinedVisible;
+  return !joinedVisible || (stillKey !== joinedVisible && !joinedVisible.includes(stillKey));
 }
 
 function Feedback({ version, rewrite }: { version: SentenceVersion; rewrite: boolean }) {
