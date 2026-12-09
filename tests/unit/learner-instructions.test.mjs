@@ -78,7 +78,6 @@ test('the long instruction copy this pass shortened stays shortened', () => {
     ['components/b1b2/WeekSpeakingSupport.tsx', /has not been counted for this week/],
     ['components/b1b2/WeekSpeakingSupport.tsx', /Choose up to two structures/],
     ['components/labs/WritingLab.tsx', /Your second draft is the same as your first/],
-    ['components/b1b2/PlacementQuizClient.tsx', /Say why you are learning English and what you find hard/],
     ['components/b1b2/ShadowingLab.tsx', /Then record yourself and compare/],
     ['components/b1b2/ParticipleLabs.tsx', /Mistakes you make come back in your Review/],
   ];
@@ -86,4 +85,8 @@ test('the long instruction copy this pass shortened stays shortened', () => {
     assert.doesNotMatch(read(file), pattern, `${file} still has the long instruction`);
   }
   assert.match(read('components/labs/WritingLab.tsx'), /Draft 2 is the same as Draft 1\. Change one thing, then check again\./);
+  // The placement writing prompt is the task itself, not an instruction: both
+  // halves stay, and the marker receives the same words the learner reads.
+  const placement = read('components/b1b2/PlacementQuizClient.tsx');
+  assert.match(placement, /Write 3–5 sentences \(60–100 words\)\. Say why you are learning English and what you find hard to talk about\./);
 });

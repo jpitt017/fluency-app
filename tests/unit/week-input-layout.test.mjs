@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   MINI_PLAYER_WRAPPER_CLASS,
-  READING_TEXT_BUTTON_CLASS,
+  READING_TEXT_INNER_CLASS,
+  READING_TEXT_PANEL_CLASS,
   formatClock,
   glossCheckScore,
   inputSummary,
@@ -13,7 +14,6 @@ import {
   seededOptionRandom,
   shuffleInputOptions,
   questionPositionLabel,
-  readingTextPanelClass,
   wordPositionLabel,
 } from '../../lib/curriculum/week-input-ui.mjs';
 import { projectReadingSupport } from '../../lib/curriculum/reading-support.mjs';
@@ -164,23 +164,30 @@ test('Check four words is one word at a time, with feedback and a short score', 
   assert.equal(readingContent.weeks.every((week) => week.glossCheck.length === 4), true);
 });
 
-test('the reading text is a fixed phone panel and a sticky desktop left column', () => {
+test('the reading text is on the page on a phone and a sticky left column on a computer', () => {
   const reading = read('components/b1b2/ReadingSupport.tsx');
-  assert.match(reading, /Show the text/);
-  assert.match(reading, /Close the text/);
-  assert.match(reading, /readingTextPanelClass\(textOpen\)/);
+  const ui = read('lib/curriculum/week-input-ui.mjs');
+  // The phone used to get the passage only through a fixed "Show the text"
+  // button, which was rendered only while the question column was on screen.
+  // A learner arriving at #reading-practice saw "Before you read" and "Words to
+  // know" and no text at all, with no control to ask for it. The passage is now
+  // an ordinary card in the reading task, so no state, observer or button can
+  // stand between a phone and its reading text.
+  assert.doesNotMatch(reading, /Show the text|Close the text/);
+  assert.doesNotMatch(reading, /useState|IntersectionObserver|matchMedia/);
+  assert.doesNotMatch(ui, /readingTextPanelClass|READING_TEXT_BUTTON_CLASS/);
+  assert.equal((reading.match(/data-testid="reading-text-panel"/g) ?? []).length, 1, 'one text node, always rendered');
+  assert.match(reading, /READING_TEXT_PANEL_CLASS/);
   assert.match(reading, /READING_TEXT_INNER_CLASS/);
-  assert.match(reading, /role=\{textOpen \? 'dialog' : undefined\}/);
-  assert.match(reading, /aria-modal=\{textOpen \? true : undefined\}/);
-  assert.match(reading, /event\.key === 'Escape'/);
+  assert.match(reading, /<h3 className="text-lg font-semibold lg:sr-only">Reading text<\/h3>/, 'the passage is named on a phone');
+  // Nothing in the phone class string can hide or clip the passage.
+  for (const banned of ['hidden', 'fixed', 'absolute', 'inset-', 'max-h-', 'overflow-', 'sr-only', 'display']) {
+    assert.equal(READING_TEXT_PANEL_CLASS.includes(banned), false, `panel class must not contain ${banned}`);
+  }
+  // The computer keeps its two columns, with the text as the sticky one.
   assert.match(reading, /lg:grid lg:grid-cols-2 lg:items-start/);
-  assert.match(reading, /IntersectionObserver/, 'the fixed button leaves with its section');
-  assert.match(reading, /matchMedia\('\(min-width: 1024px\)'\)/, 'no phone dialog survives a desktop resize');
-  assert.match(readingTextPanelClass(true), /fixed inset-0 z-40/);
-  assert.match(readingTextPanelClass(true), /lg:static/);
-  assert.match(readingTextPanelClass(false), /^hidden lg:block/);
-  assert.match(READING_TEXT_BUTTON_CLASS, /fixed bottom-4 left-4/);
-  assert.match(READING_TEXT_BUTTON_CLASS, /lg:hidden/);
+  assert.match(READING_TEXT_INNER_CLASS, /lg:sticky lg:top-20 lg:max-h-\[calc\(100vh-6rem\)\]/);
+  assert.equal(/max-h-|overflow-|fixed|hidden/.test(READING_TEXT_INNER_CLASS.replace(/lg:[^ ]*/g, '')), false, 'the phone card is never clipped');
 });
 
 test('the replay player appears only when the rendered full player is above the viewport', () => {

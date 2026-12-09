@@ -474,18 +474,18 @@ export default function WeekSpeakingSupport(props: Props) {
           </section>
         )}
 
-        {model && first?.feedback && (
-          <div className="fixed inset-x-0 bottom-0 z-50 flex items-center justify-between gap-3 border-t border-stone-200 bg-white px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-lg sm:hidden" aria-label="Speaking recording controls">
-            <span className="text-sm font-semibold">Checks left: {checksRemaining}</span>
-            <RecordButton label="Record again" disabled={blocked || !checksRemaining || props.retryCount >= 3 || Boolean(needsCheck && !lastTry?.canMoveOn)} onRecorded={(blob, generation) => void save(blob, 'retry', first.id ?? undefined, generation)} onRecordingChange={setPlanRecording} />
-          </div>
-        )}
+        {/* There is no phone-only copy of the retry control: the labelled
+            "Record try N" button below is the same button on every screen. A
+            fixed bar used to stand in for it in the narrow layout, labelled
+            "Record again", while the labelled button was desktop-only — so a
+            phone had no button called "Record try 2" at all. */}
         {model && (
           <section className="space-y-4 rounded-xl border border-amber-200 bg-amber-50/60 p-4">
             <h3 className="font-semibold">4. Record again · optional</h3>
             <p className="text-sm">
               {props.retryGoal} You can make up to three tries while checks remain.
             </p>
+            <p className="text-sm font-medium text-stone-700">Checks left: {checksRemaining}</p>
             <div className="space-y-2">
               <p className="text-sm font-semibold text-stone-900">Take with you</p>
               <div className="grid gap-2 sm:grid-cols-2">
@@ -544,12 +544,12 @@ export default function WeekSpeakingSupport(props: Props) {
                     <p className="text-sm">
                       The check failed. You can check this recording again, or record the next try. The unchecked recording stays saved.
                     </p>
-                    <div className="hidden sm:block"><RecordButton
+                    <RecordButton
                       label={`Record try ${props.retryCount + 1}`}
                       disabled={blocked}
                       onRecorded={(blob, generation) => void save(blob, 'retry', first?.id ?? undefined, generation)}
                       onRecordingChange={setPlanRecording}
-                    /></div>
+                    />
                   </>
                 )}
                 {!checksRemaining && (
@@ -557,12 +557,12 @@ export default function WeekSpeakingSupport(props: Props) {
                 )}
               </div>
             ) : props.retryCount < 3 && checksRemaining > 0 ? (
-              <div className="hidden sm:block"><RecordButton
+              <RecordButton
                 label={`Record try ${props.retryCount + 1}`}
                 disabled={blocked}
                 onRecorded={(blob, generation) => void save(blob, 'retry', first?.id ?? undefined, generation)}
                 onRecordingChange={setPlanRecording}
-              /></div>
+              />
             ) : (
               <p className="text-sm">
                 {checksRemaining === 0

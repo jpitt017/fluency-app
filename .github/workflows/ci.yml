@@ -380,13 +380,13 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: ${{ runner.os }}-playwright-${{ hashFiles('package-lock.json') }}
-      - name: Install Playwright Chromium
-        run: |
-          if [ "${{ steps.playwright-browsers.cache-hit }}" = "true" ]; then
-            npx playwright install-deps chromium
-          else
-            npx playwright install --with-deps chromium
-          fi
+      # Chromium runs the suite; WebKit runs the phone layout spec
+      # (tests/e2e/week-mobile-text.spec.mjs) because the reading-text bug had to
+      # be reproduced on iPhone Safari as well as Android Chrome. `install` is
+      # idempotent, so it is always run: a cache restored from an older key holds
+      # Chromium only, and `install-deps` alone would leave WebKit missing.
+      - name: Install Playwright browsers (Chromium and WebKit)
+        run: npx playwright install --with-deps chromium webkit
       - name: Select Playwright scope
         id: e2e_scope
         env:

@@ -1,4 +1,4 @@
-import { defineConfig } from '@playwright/test';
+import { defineConfig, devices } from '@playwright/test';
 
 export default defineConfig({
   testDir: './tests/e2e',
@@ -8,6 +8,31 @@ export default defineConfig({
     baseURL: process.env.PLAYWRIGHT_BASE_URL || 'http://127.0.0.1:3000',
     headless: true,
   },
+  /**
+   * The suite runs in Chromium, as before. `tests/e2e/week-mobile-text.spec.mjs`
+   * is the exception: it reproduces a phone-only layout bug, so it runs in the
+   * two phone engines the report names — Android Chrome and iPhone WebKit — and
+   * once on a desktop viewport. Each of those projects is scoped to that one
+   * spec, so no other suite doubles its runtime.
+   */
+  projects: [
+    { name: 'chromium', testIgnore: /week-mobile-text\.spec\.mjs/ },
+    {
+      name: 'android-chrome',
+      testMatch: /week-mobile-text\.spec\.mjs/,
+      use: { ...devices['Pixel 7'] },
+    },
+    {
+      name: 'iphone-webkit',
+      testMatch: /week-mobile-text\.spec\.mjs/,
+      use: { ...devices['iPhone 13'] },
+    },
+    {
+      name: 'desktop-chromium',
+      testMatch: /week-mobile-text\.spec\.mjs/,
+      use: { viewport: { width: 1280, height: 800 } },
+    },
+  ],
   webServer: process.env.PLAYWRIGHT_BASE_URL
     ? undefined
     : {
