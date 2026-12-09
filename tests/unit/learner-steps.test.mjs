@@ -159,6 +159,7 @@ test('the writing boxes are big enough to type in on a phone', () => {
   // At least eight lines on the Draft steps, growing as the learner writes.
   assert.match(lab, /useAutoGrowTextarea\(textareaRef, text, \{ minRows: 8 \}\)/);
   assert.match(autoGrow, /minRows = 8/);
+  assert.match(autoGrow, /Math\.ceil\(wanted \/ lineBox\) \* lineBox/, 'the measured line count must be converted back to pixels');
   assert.match(autoGrow, /element\.style\.height = 'auto'/);
   // 16 px text on a phone: an iPhone zooms the page for anything smaller.
   assert.match(autoGrow, /text-base/);

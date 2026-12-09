@@ -205,19 +205,19 @@ for (const week of weeks) {
         await flow.getByRole('button', { name: /^Next: / }).click();
       }
       await expect.poll(openKey).toBe('try1');
-      const part2 = section.getByRole('heading', { name: '2. Record · 60–90 seconds' });
+      const try1 = flow.locator('[data-step-key="try1"]');
+      const part2 = try1.getByRole('heading', { name: '2. Record · 60–90 seconds' });
       await expect(part2).toBeVisible();
       // A signed-out visitor cannot record, but the control is laid out on the
       // phone and named; the recording itself is covered by the signed-in spec.
-      const part2Section = section.locator('section').filter({ has: part2 }).last();
-      await expect(part2Section.getByText(/Checks left:/)).toBeVisible();
+      await expect(try1.getByText(/Checks left:/)).toBeVisible();
 
       // Part 3 (discuss and decide) has its own recorder, one step further on.
       for (let step = 0; step < 10 && (await openKey()) !== 'part3'; step += 1) {
         await flow.getByRole('button', { name: /^Next: / }).click();
       }
       await expect.poll(openKey).toBe('part3');
-      const part3 = section.locator('section[aria-label="Part 3 discuss and decide"]');
+      const part3 = flow.locator('[data-step-key="part3"] section[aria-label="Part 3 discuss and decide"]');
       await expect(part3).toBeVisible();
       const part3Record = part3.getByRole('button', { name: 'Record your first answer', exact: true });
       await expect(part3Record).toBeVisible();
