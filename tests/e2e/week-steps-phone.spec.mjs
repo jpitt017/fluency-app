@@ -219,15 +219,15 @@ test('speaking at 375 px: every step with Next, a reload back to the first unfin
     // Part 1 → Record try 1, where the recorder is on screen without scrolling.
     await flow.getByRole('button', { name: `Next: ${SPEAKING_STEP_LABELS.try1} →` }).click();
     await expect.poll(() => openStepKey(flow)).toBe('try1');
-    const record = flow.getByRole('button', { name: 'Record try 1', exact: true });
+    const record = flow.locator('#week-1-speaking-step-try1').getByRole('button', { name: 'Record try 1', exact: true });
     await expect(record).toBeVisible();
     await expect(record).toBeInViewport();
     await captureStep(page, 'speaking-3-try1');
 
     // Record try 1 and keep it; the feedback step follows on its own.
     await record.click();
-    await flow.getByRole('button', { name: 'Stop recording', exact: true }).click();
-    await flow.getByRole('button', { name: 'Keep and check this recording', exact: true }).click();
+    await flow.locator('#week-1-speaking-step-try1').getByRole('button', { name: 'Stop recording', exact: true }).click();
+    await flow.locator('#week-1-speaking-step-try1').getByRole('button', { name: 'Keep and check this recording', exact: true }).click();
     await expect.poll(() => openStepKey(flow), { timeout: 60_000 }).toBe('feedback');
     await expect(flow.getByRole('heading', { name: 'One thing to try next time' })).toBeVisible();
     await captureStep(page, 'speaking-4-feedback');
@@ -243,14 +243,14 @@ test('speaking at 375 px: every step with Next, a reload back to the first unfin
     await expect(next).toBeVisible();
     await next.click();
     await expect.poll(() => openStepKey(flow)).toBe('try2');
-    const retry = flow.getByRole('button', { name: 'Record try 2', exact: true });
+    const retry = flow.locator('#week-1-speaking-step-try2').getByRole('button', { name: 'Record try 2', exact: true });
     await expect(retry).toBeVisible();
     await expect(retry).toBeInViewport();
     const retryBox = await retry.boundingBox();
     expect(retryBox.height).toBeGreaterThanOrEqual(44);
     await captureStep(page, 'speaking-5-try2');
     await retry.click();
-    await flow.getByRole('button', { name: 'Stop recording', exact: true }).click();
+    await flow.locator('#week-1-speaking-step-try2').getByRole('button', { name: 'Stop recording', exact: true }).click();
     await expect(flow.getByRole('heading', { name: 'Try 1', exact: true })).toBeVisible();
     await captureStep(page, 'speaking-5b-try2-saved');
 

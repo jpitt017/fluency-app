@@ -972,7 +972,7 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
     await goToStep(speakingFlow, 'try1');
 
     // Part 2 real capture -> real Storage -> RPC-backed check.
-    await speaking.getByRole('button', { name: 'Record try 1', exact: true }).click();
+    await speakingFlow.locator('#week-1-speaking-step-try1').getByRole('button', { name: 'Record try 1', exact: true }).click();
     await submitAndWait(page, speaking.getByRole('button', { name: 'Stop recording', exact: true }), '/api/week/speaking/capture');
     const keepBtn = speaking.getByRole('button', { name: 'Keep and check this recording', exact: true });
     await expect(keepBtn).toBeVisible();

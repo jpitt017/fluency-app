@@ -119,12 +119,11 @@ async function fakeChecks(page, admin, userId, responses = []) {
 }
 
 async function record(page, buttonName) {
-  const flow = speakingFlow(page);
   // Keep the locator inside the learner's actual recording step. The desktop
   // deliberately stacks every step, and a page-wide exact-name locator can
   // otherwise become ambiguous if another step or control uses the same label.
   const stepKey = buttonName === 'Record try 1' ? 'try1' : 'try2';
-  const step = flow.locator(`[data-step-key="${stepKey}"]`);
+  const step = speakingStepContent(page, stepKey);
   await step.getByRole('button', { name: buttonName, exact: true }).click();
   await step.getByRole('button', { name: 'Stop recording', exact: true }).click();
 }
@@ -135,6 +134,11 @@ async function record(page, buttonName) {
  */
 function speakingFlow(page) {
   return page.locator('[data-step-flow="week-1-speaking"]');
+}
+
+/** The content panel, not the step-row button that repeats its label. */
+function speakingStepContent(page, key) {
+  return speakingFlow(page).locator(`#week-1-speaking-step-${key}`);
 }
 
 async function openStepKey(flow) {
@@ -174,7 +178,7 @@ test('weekly versions, model, phrase card, three comparisons and deletion surviv
     await expect(page.getByText('First recording version 1 of 3 is ready to keep.')).toBeVisible();
     await page.reload();
     await openWeekTask(page, 'speaking-practice');
-    const firstRecordingStep = speakingFlow(page).locator('[data-step-key="try1"]');
+    const firstRecordingStep = speakingStepContent(page, 'try1');
     const firstRecordButton = firstRecordingStep.getByRole('button', { name: 'Record try 1', exact: true });
     await expect(firstRecordButton).toBeVisible();
     await record(page, 'Record try 1');
@@ -225,7 +229,8 @@ test('weekly versions, model, phrase card, three comparisons and deletion surviv
     await expect(page.getByLabel('Take with you card')).toContainText('When I look back on');
 
     for (const index of [1, 2, 3]) {
-      await record(page, `Record try ${index}`);
+      // The first saved take is try 1; this loop records retries 2–4.
+      await record(page, `Record try ${index + 1}`);
       try {
         await expect(page.getByRole('heading', { name: `Try ${index}`, exact: true })).toBeVisible();
       } catch (error) {
@@ -286,8 +291,7 @@ test('saved recordings recover from quota, provider and retry-check errors after
     });
     await page.goto('/week/1');
     await openWeekTask(page, 'speaking-practice');
-    const flow = speakingFlow(page);
-    const firstRecordingStep = flow.locator('[data-step-key="try1"]');
+    const firstRecordingStep = speakingStepContent(page, 'try1');
     const firstRecordButton = firstRecordingStep.getByRole('button', { name: 'Record try 1', exact: true });
     await record(page, 'Record try 1');
     await expect(page.getByRole('alert').filter({ hasText: LEARNER_MESSAGES.saveFailed })).toBeVisible();
@@ -309,7 +313,7 @@ test('saved recordings recover from quota, provider and retry-check errors after
     await expect(page.getByText('Checks left: 3').first()).toBeVisible();
 
     failCapture = true;
-    const retryStep = flow.locator('[data-step-key="try2"]');
+    const retryStep = speakingStepContent(page, 'try2');
     await record(page, 'Record try 2');
     await expect(page.getByRole('alert').filter({ hasText: LEARNER_MESSAGES.saveFailed })).toBeVisible();
     await expect(retryStep.getByRole('button', { name: 'Record try 2', exact: true })).toBeEnabled();
@@ -319,7 +323,7 @@ test('saved recordings recover from quota, provider and retry-check errors after
     await expect(page.getByText('Checks left: 2').first()).toBeVisible();
     await page.reload();
     await openWeekTask(page, 'speaking-practice');
-    await speakingFlow(page).locator('[data-step-key="try2"]').getByRole('button', { name: 'Check your saved try' }).click();
+    await speakingStepContent(page, 'try2').getByRole('button', { name: 'Check your saved try' }).click();
     await expect(page.getByRole('heading', { name: 'Try 1', exact: true })).toBeVisible();
     await expect(page.getByText('Checks left: 1').first()).toBeVisible();
   } finally { await releaseTestUser(admin, learner.id); }
@@ -419,7 +423,7 @@ test('at 375px the phone shows the labelled Record try buttons, one step at a ti
 
     // The retry step shows one labelled button: "Record try 2".
     // The try 1 recording and its feedback are replayable above this step.
-    const retryStep = flow.locator('[data-step-key="try2"]');
+    const retryStep = speakingStepContent(page, 'try2');
     const firstTry = retryStep.getByRole('button', { name: 'Record try 2', exact: true });
     await expect(firstTry).toBeVisible();
     await expect(firstTry).toBeInViewport();
@@ -471,7 +475,7 @@ test('the plan card shows the week route, a skippable timer and keeps notes on s
     // Notes typed into the card stay on screen while recording: the card
     // collapses to a sticky notes bar instead of burying the record button.
     await plan.getByLabel('Plan notes (optional)').fill('Keep the timeline clear');
-    const firstRecordingStep = speakingFlow(page).locator('[data-step-key="try1"]');
+    const firstRecordingStep = speakingStepContent(page, 'try1');
     await firstRecordingStep.getByRole('button', { name: 'Record try 1', exact: true }).click();
     await expect(plan).toHaveClass(/sticky/);
     await expect(plan.getByLabel('Plan notes (optional)')).toHaveValue('Keep the timeline clear');
