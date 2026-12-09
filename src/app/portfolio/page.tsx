@@ -5,6 +5,7 @@ import { bandChangeGroups, writingFeedbackDisplay } from '@/lib/b1b2/writing-rev
 import { filterWritingAdvice } from '@/lib/b1b2/writing-feedback-quality.mjs';
 import { createServerSupabase } from '@/utils/supabase/server';
 import { loadPortfolio, loadInputReflections, type SavedInputReflection, type SavedRecording, type SavedWriting } from '@/lib/curriculum/work-storage';
+import { LEARNER_MESSAGES } from '@/lib/curriculum/learner-messages.mjs';
 import { loadTeacherFeedback, type LearnerTeacherFeedback } from '@/lib/curriculum/teacher-feedback';
 import { recordingTargetKey } from '@/lib/b1b2/teacher-feedback.mjs';
 import TeacherFeedbackCard from '@/components/b1b2/TeacherFeedbackCard';
@@ -332,7 +333,7 @@ function ReflectionCard({ item }: { item: SavedInputReflection }) {
   return <article className="space-y-2 rounded-2xl border border-stone-200 bg-white p-5">
     <div className="flex flex-wrap items-center justify-between gap-2">
       <span className="text-xs font-semibold text-indigo-700">Week {item.week} · {item.skill === 'reading' ? 'Reading' : 'Listening'}</span>
-      <span className="text-xs text-stone-500">Saved {new Date(item.updatedAt).toLocaleString()}</span>
+      <span className="text-xs text-stone-500">{LEARNER_MESSAGES.saved} {new Date(item.updatedAt).toLocaleString()}</span>
     </div>
     <p className="whitespace-pre-line rounded-xl bg-stone-50 p-3 text-sm leading-6 text-stone-800">{item.response}</p>
   </article>;

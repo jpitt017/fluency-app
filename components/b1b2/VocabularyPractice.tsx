@@ -6,7 +6,7 @@ import { speakPhrase } from '@/lib/b1b2/speech';
 import { useBritishVoice } from '@/lib/b1b2/use-british-voice';
 import { VOCABULARY_STEP_INSTRUCTIONS, instructionForStep } from '@/lib/curriculum/learner-instructions.mjs';
 import { VerdictLabel } from './LearnerFeedback';
-import { useCallback, useMemo, useRef, useState, type RefObject } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { useRouter } from 'next/navigation';
 import type { LearnerVocabularyCard } from '@/lib/curriculum/learner-vocabulary';
 import type { VocabularyExercises } from '@/lib/curriculum/learner-vocabulary-exercises';
@@ -35,6 +35,7 @@ import {
   type PracticeSummary,
 } from './PracticeFeedback';
 import { focusNextTask, usePracticeNavigation } from './usePracticeNavigation';
+import { useFeedbackScroll } from './useFeedbackScroll';
 import { usePendingChecks } from './usePendingChecks';
 import { DiffSentence, ExampleWithWord, NextItemButton, TryLabel } from './FeedbackBits';
 
@@ -232,6 +233,14 @@ function PracticeQuestion({
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [savedAt, setSavedAt] = useState(false);
+  const feedbackRef = useRef<HTMLDivElement>(null);
+  const { scrollFeedbackIntoView } = useFeedbackScroll();
+
+  // After Check, scroll the feedback/verdict into view so a phone learner sees
+  // it without scrolling. Do not jump when it is already visible.
+  useEffect(() => {
+    if (result) scrollFeedbackIntoView(feedbackRef);
+  }, [result, scrollFeedbackIntoView]);
 
   async function check() {
     setError('');
@@ -332,7 +341,14 @@ function PracticeQuestion({
       <button type="button" disabled={!signedIn || !answer.trim() || busy || finishing || resolved} onClick={check} className={ACTION_BUTTON_CLASS}>{busy ? 'Checking…' : 'Check'}</button>
       {typedRecall && !resolved && <TryLabel tries={tries + 1} />}
     </div>
-    {result && <div role="status" data-verdict={result.correct ? 'correct' : result.verdict === 'nearly' ? 'nearly' : 'not-quite'} className={verdictTextClass(result.correct ? 'correct' : result.verdict === 'nearly' ? 'nearly' : 'wrong')}>
+    {result && (
+      <div
+        ref={feedbackRef}
+        role="status"
+        aria-live="polite"
+        data-verdict={result.correct ? 'correct' : result.verdict === 'nearly' ? 'nearly' : 'not-quite'}
+        className={verdictTextClass(result.correct ? 'correct' : result.verdict === 'nearly' ? 'nearly' : 'wrong')}
+      >
       {result.retry ? (
         <div className="space-y-2">
           <p>
@@ -408,7 +424,7 @@ function PracticeQuestion({
         </div>
       )}
       {result.addedToReview && <p className="mt-1 text-stone-600">I added this to your Review cards so you can practise it again.</p>}
-    </div>}
+    </div>)}
     {/* Saving is quiet and belongs below the feedback, not beside Check. */}
     <SavedTick saved={savedAt} saving={busy} />
     {error && <p role="alert" className="text-red-700">{error}</p>}

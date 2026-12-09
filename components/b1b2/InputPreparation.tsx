@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { LEARNER_MESSAGES } from '@/lib/curriculum/learner-messages.mjs';
 import type { InputPreparation } from '@/lib/curriculum/learner-week';
 
 type ReflectionSaveState = 'idle' | 'saving' | 'saved' | 'failed' | 'unsupported';
@@ -132,8 +133,8 @@ export function PersonalResponse({
         ? 'Saving to your account…'
         : saveState === 'saved'
           ? response.trim() ? 'Saved to your account.' : 'Removed from your saved work.'
-          : saveState === 'failed'
-            ? 'Not saved yet. Check your connection and try again.'
+: saveState === 'failed'
+          ? LEARNER_MESSAGES.saveFailed
             : 'Optional and unmarked. Write here to save this reflection to your account.';
 
   return <section className="space-y-3 rounded-xl bg-indigo-50 p-4" aria-labelledby={`${id}-heading`}>

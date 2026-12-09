@@ -5,6 +5,7 @@ import { WordsToKnow, PersonalResponse } from './InputPreparation';
 import { GlossCheck, TapWord } from '@/components/b1b2/ListeningSupport';
 import type { LearnerReadingSupport, LearnerReading } from '@/lib/curriculum/learner-week';
 import { GLOSS_CHECK_INSTRUCTION, WORD_LEGEND_INSTRUCTION } from '@/lib/curriculum/learner-instructions.mjs';
+import { dedupeHighlights } from '@/lib/curriculum/highlight-dedupe.mjs';
 import {
   READING_TEXT_INNER_CLASS,
   READING_TEXT_PANEL_CLASS,
@@ -78,9 +79,10 @@ export function ReadingText({ support }: { support: LearnerReadingSupport | null
   if (!support) return null;
   const glossByWord = new Map(support.glosses.map((gloss) => [gloss.tap.toLowerCase(), gloss]));
   const cardByWord = new Map(support.cardWords.map((card) => [card.word.toLowerCase(), card]));
+  const text = dedupeHighlights(support.text);
   return (
     <p className="whitespace-pre-line leading-7">
-      {support.text.map((segment, index) => {
+      {text.map((segment, index) => {
         const wrap = (node: ReactNode) => segment.known
           ? <u key={index} className="underline-offset-4" data-word-to-know>{node}</u>
           : <span key={index}>{node}</span>;

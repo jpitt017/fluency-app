@@ -7,6 +7,7 @@ import type { LearnerListening, LearnerListeningSupport } from '@/lib/curriculum
 import { WordsToKnow, PersonalResponse } from './InputPreparation';
 import PracticeItemPager from './PracticeItemPager';
 import { glossCheckScore } from '@/lib/curriculum/week-input-ui.mjs';
+import { dedupeHighlights } from '@/lib/curriculum/highlight-dedupe.mjs';
 import { GLOSS_CHECK_INSTRUCTION, TRANSCRIPT_INSTRUCTION, WORD_LEGEND_INSTRUCTION } from '@/lib/curriculum/learner-instructions.mjs';
 
 /** Preparation is optional and never blocks playback. */
@@ -109,7 +110,7 @@ export function Transcript({ support }: { support: LearnerListeningSupport }) {
     <div className="space-y-3">
       <p className="text-sm text-stone-700">{WORD_LEGEND_INSTRUCTION}</p>
       <div className="whitespace-pre-line rounded-xl bg-stone-50 p-4 text-sm leading-7">
-        {support.transcript?.map((segment, index) =>
+        {dedupeHighlights(support.transcript ?? []).map((segment, index) =>
           segment.gloss ? (
             <TapWord
               key={index}

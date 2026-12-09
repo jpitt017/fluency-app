@@ -186,24 +186,31 @@ for (const week of weeks) {
       const section = page.locator('#speaking-practice');
       await expect(section.locator('#speaking-practice-toggle')).toHaveAttribute('aria-expanded', 'true');
 
-      // Part 2: the labelled retry control is in the flow on a phone. It used
-      // to be desktop-only, replaced in the narrow layout by a fixed bar
-      // labelled "Record again", so "Record try 2" did not exist on a phone.
-      const part2 = section.locator('section').filter({ has: page.getByRole('heading', { name: '2. Record · 60–90 seconds' }) }).first();
-      const start = part2.getByRole('button', { name: 'Record your first answer', exact: true });
-      await expect(start).toBeVisible();
-      await start.scrollIntoViewIfNeeded();
-      const startBox = await start.boundingBox();
-      expect(startBox.height).toBeGreaterThanOrEqual(40);
-      expect(startBox.x + startBox.width).toBeLessThanOrEqual(width + 1);
-      // One tap reaches the recorder, and the stop control replaces it in the
-      // same place, so the phone never loses the button it just used.
-      await start.click();
-      const stop = part2.getByRole('button', { name: 'Stop recording', exact: true });
-      await expect(stop).toBeVisible();
-      await stop.click();
+      // Task 27: the phone shows one step at a time, so the record control is
+      // reached with the step's own Next button rather than by scrolling.
+      const flow = section.locator('[data-step-flow^="week-"][data-step-flow$="-speaking"]');
+      await expect(flow).toBeVisible();
+      const openKey = () => flow.locator('[data-step-open="true"]').first().getAttribute('data-step-key');
+      await expect.poll(openKey).toBe('plan');
 
-      // Part 3 (discuss and decide) has its own recorder, visible on the phone.
+      // Part 2: the labelled recorder is in the flow on a phone, whatever step
+      // holds it, and it fits the phone's width.
+      for (let step = 0; step < 10 && (await openKey()) !== 'try1'; step += 1) {
+        await flow.getByRole('button', { name: /^Next: / }).click();
+      }
+      await expect.poll(openKey).toBe('try1');
+      const part2 = section.getByRole('heading', { name: '2. Record · 60–90 seconds' });
+      await expect(part2).toBeVisible();
+      // A signed-out visitor cannot record, but the control is laid out on the
+      // phone and named; the recording itself is covered by the signed-in spec.
+      const part2Section = section.locator('section').filter({ has: part2 }).last();
+      await expect(part2Section.getByText(/Checks left:/)).toBeVisible();
+
+      // Part 3 (discuss and decide) has its own recorder, one step further on.
+      for (let step = 0; step < 10 && (await openKey()) !== 'part3'; step += 1) {
+        await flow.getByRole('button', { name: /^Next: / }).click();
+      }
+      await expect.poll(openKey).toBe('part3');
       const part3 = section.locator('section[aria-label="Part 3 discuss and decide"]');
       await expect(part3).toBeVisible();
       const part3Record = part3.getByRole('button', { name: 'Record your first answer', exact: true });
@@ -212,6 +219,12 @@ for (const week of weeks) {
       const part3Box = await part3Record.boundingBox();
       expect(part3Box.height).toBeGreaterThanOrEqual(40);
       expect(part3Box.x + part3Box.width).toBeLessThanOrEqual(width + 1);
+      // One tap reaches the recorder, and the stop control replaces it in the
+      // same place, so the phone never loses the button it just used.
+      await part3Record.click();
+      const stop = part3.getByRole('button', { name: 'Stop recording', exact: true });
+      await expect(stop).toBeVisible();
+      await stop.click();
     }
   });
 

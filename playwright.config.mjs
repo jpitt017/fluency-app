@@ -16,15 +16,16 @@ export default defineConfig({
    * spec, so no other suite doubles its runtime.
    */
   projects: [
-    { name: 'chromium', testIgnore: /week-mobile-text\.spec\.mjs/ },
+    { name: 'chromium', testIgnore: /week-mobile-text\.spec\.mjs|week-steps-phone\.spec\.mjs/ },
     {
+      // The phone layout specs: task 16b's reading text, and task 27's steps.
       name: 'android-chrome',
-      testMatch: /week-mobile-text\.spec\.mjs/,
+      testMatch: /week-mobile-text\.spec\.mjs|week-steps-phone\.spec\.mjs/,
       use: { ...devices['Pixel 7'] },
     },
     {
       name: 'iphone-webkit',
-      testMatch: /week-mobile-text\.spec\.mjs/,
+      testMatch: /week-mobile-text\.spec\.mjs|week-steps-phone\.spec\.mjs/,
       use: { ...devices['iPhone 13'] },
     },
     {
