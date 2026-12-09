@@ -44,7 +44,8 @@ test('grammar instructions are one short B1 line per step and say nothing about 
   const catalogue = read('lib/curriculum/learner-instructions.mjs');
   // The projection reads the shared catalogue: five steps, five instructions.
   assert.match(source, /GRAMMAR_STEP_INSTRUCTIONS/);
-  assert.ok(!/const INSTRUCTIONS[\s\S]*?'/.test(source) || /GRAMMAR_STEP_INSTRUCTIONS/.test(source));
+  // No second, local copy of the five lines.
+  assert.doesNotMatch(source, /title: '[^']+',\s*\n\s*instruction: '/);
   const block = catalogue.match(/GRAMMAR_STEP_INSTRUCTIONS = Object\.freeze\(\{([\s\S]*?)\}\)/)[1];
   const lines = block
     .split('\n')
@@ -52,9 +53,11 @@ test('grammar instructions are one short B1 line per step and say nothing about 
     .filter(Boolean);
   assert.equal(lines.length, 5, 'five steps, five instructions');
   for (const line of lines) {
-    assert.ok(line.length < 160);
-    assert.ok(line.split(/\s+/).length <= 17, `too many words: ${line}`);
-    assert.ok(!/skip|extra item|below|above|branch|score/i.test(line), `an instruction must not reveal a rule: ${line}`);
+    // Each line is `Key: 'instruction',` — check the instruction only.
+    const text = /:\s*'([^']+)'/.exec(line)?.[1];
+    assert.ok(text, `not an instruction line: ${line}`);
+    assert.ok(text.split(/\s+/).length <= 15, `more than 15 words: ${text}`);
+    assert.ok(!/skip|extra item|below|above|branch|score/i.test(text), `an instruction must not reveal a rule: ${text}`);
   }
 });
 
