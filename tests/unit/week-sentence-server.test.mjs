@@ -948,7 +948,7 @@ test('the route rejects extra sentences when an item is authored for exactly one
   const fixture = setup({ currentWeek: 3, result: feedback(true, answer) });
   const response = await fixture.post('V3-S1', answer, 1, 3);
   assert.equal(response.status, 400);
-  assert.equal(response.body.error, 'Write 1 sentence for this task, then press Check.');
+  assert.equal(response.body.error, 'Write 1 sentence. You wrote 2.');
   assert.equal(fixture.calls.rpc.length, 0);
   assert.deepEqual(fixture.counts(), { guardCalls: 0, modelCalls: 0 });
 });
@@ -968,7 +968,7 @@ test('V1-S2 flags present-simple regret, shows its pattern reminder, and honours
   const tooMany = setup({ currentWeek: 1 });
   const rejected = await tooMany.post('V1-S2', 'One. Two. Three.', 1, 1);
   assert.equal(rejected.status, 400);
-  assert.equal(rejected.body.error, 'Write 1–2 sentences for this task, then press Check.');
+  assert.equal(rejected.body.error, 'Write 1–2 sentences. You wrote 3.');
   assert.doesNotMatch(rejected.body.error, /one sentence/i);
   assert.equal(tooMany.calls.rpc.length, 0);
 });
@@ -1001,4 +1001,92 @@ test('a writing capitalisation note never becomes a Review fix-the-sentence expl
   const card = fixture.tables.error_review_cards[0];
   assert.doesNotMatch(card.explanation, /capital|full stop|punctuation/i);
   assert.doesNotMatch(card.corrected_sentence, /Remember:/);
+});
+
+/**
+ * Every rejection a learner can cause has to carry a reason the box can show.
+ *
+ * The box now displays `error`, so a rejection that returns no explanation (or
+ * a 2xx with no verdict) would fall back to "Sorry, we couldn't save" — the
+ * message that made a correctable answer look like a broken app.
+ */
+test('each learner-correctable rejection carries the reason the box shows', async () => {
+  const fixture = setup({ currentWeek: 4, model: async (_kind, _context, answer) => feedback(true, answer) });
+
+  // The task's own sentence count, in the task's own words.
+  for (const [id, week, answer, expected] of [
+    ['W1-U1', 1, 'One sentence only.', 'Write 2 sentences. You wrote 1.'],
+    ['W2-U1', 2, 'One. Two. Three.', 'Write 2 sentences. You wrote 3.'],
+    ['W3-U1', 3, 'Two sentences only. That is all.', 'Write 3 sentences. You wrote 2.'],
+    ['W4-U1', 4, 'One. Two. Three.', 'Write 2 sentences. You wrote 3.'],
+  ]) {
+    const response = await fixture.post(id, answer, 1, week);
+    assert.equal(response.status, 400, id);
+    assert.equal(response.body.error, expected, id);
+    assert.match(response.body.error, /\bsentences?\b/, `${id} names the count the task asks for`);
+    assert.doesNotMatch(response.body.error, /save|press Check|try again/i, `${id} must not read as a failed save`);
+  }
+
+  // An unfinished starter, an empty box and an over-long answer all explain
+  // themselves rather than reporting a save failure.
+  const starter = await fixture.post('W1-U1', 'When I was a child, I used to ______ .', 1, 1);
+  assert.equal(starter.status, 400);
+  assert.match(starter.body.error, /Fill in the blanks/i);
+  const empty = await fixture.post('W1-U1', '   ', 1, 1);
+  assert.equal(empty.status, 400);
+  assert.match(empty.body.error, /Write a sentence first/i);
+  // Over 600 characters is a malformed request, not a lesson about length.
+  const long = await fixture.post('V1-S1', `I got used to ${'very '.repeat(120)}long days.`, 1, 1);
+  assert.equal(long.status, 400);
+  assert.match(long.body.error, /Write a sentence first/i);
+  for (const body of [starter.body, empty.body, long.body]) {
+    assert.doesNotMatch(body.error, /save|couldn/i);
+  }
+
+  // A copied example is a 2xx suggestion with its own message, never an error.
+  const copied = await fixture.post('W1-U1', grammarSupport.weeks[0].items[0].examples[0], 1, 1);
+  assert.equal(copied.status, 200);
+  assert.equal(copied.body.copiedExample, true);
+  assert.equal(copied.body.message, 'Try to use your own ideas for this task.');
+  assert.equal(copied.body.error, undefined, 'a copied example is not an error');
+  assert.equal(copied.body.first, undefined, 'a copied example spends no check');
+
+  // An app-side failure keeps the neutral message, because there is nothing
+  // the learner can do with the detail.
+  const broken = setup({ currentWeek: 1, claimFails: true });
+  const failed = await broken.post('W1-U1', 'I used to walk. Now I cycle.', 1, 1);
+  assert.equal(failed.status, 503);
+  assert.equal(failed.body.error, learnerMessages.LEARNER_MESSAGES.saveFailed);
+});
+
+test('a wrong sentence count costs no check, and the next valid answer is still the first one', async () => {
+  const fixture = setup({ currentWeek: 3, model: async (_kind, _context, answer) => feedback(true, answer) });
+  const item = 'W3-U1';
+  for (const wrong of ['Two sentences only. That is all.', 'Four. Sentences. Are. Here.']) {
+    const rejected = await fixture.post(item, wrong, 1, 3);
+    assert.equal(rejected.status, 400, wrong);
+    assert.match(rejected.body.error, /^Write 3 sentences\. You wrote \d\.$/);
+  }
+  // Neither rejection reached the claim RPC or the model, so both checks remain.
+  assert.equal(fixture.calls.rpc.length, 0);
+  assert.deepEqual(fixture.counts(), { guardCalls: 0, modelCalls: 0 });
+
+  const accepted = await fixture.post(
+    item,
+    "You have to clean the bathroom every Saturday. You mustn't smoke in the flat. You don't have to buy your own food.",
+    1,
+    3,
+  );
+  assert.equal(accepted.status, 200);
+  assert.equal(accepted.body.version, 1, 'the accepted answer is still the first check');
+  assert.equal(accepted.body.second, null, 'a second check is still available');
+  assert.equal(fixture.tables.week_grammar_attempts.length, 1);
+});
+
+test('the count message names the count for a range as well as an exact number', () => {
+  assert.equal(copyChecks.sentenceCountMessage({ min: 2, max: 2 }, 1), 'Write 2 sentences. You wrote 1.');
+  assert.equal(copyChecks.sentenceCountMessage({ min: 1, max: 1 }, 3), 'Write 1 sentence. You wrote 3.');
+  assert.equal(copyChecks.sentenceCountMessage({ min: 2, max: 3 }, 1), 'Write 2–3 sentences. You wrote 1.');
+  assert.equal(copyChecks.sentenceCountMessage({ min: 2, max: 2 }, 0), 'Write 2 sentences.');
+  assert.equal(copyChecks.sentenceCountMessage(null, 2), 'Follow the sentence number shown in the task.');
 });
