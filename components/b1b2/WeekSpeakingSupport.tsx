@@ -535,19 +535,6 @@ export default function WeekSpeakingSupport(props: Props) {
               >
                 Check your saved try
               </button>
-              {lastTry.canMoveOn && props.retryCount < 3 && checksRemaining > 0 && (
-                <>
-                  <p className="text-sm">
-                    The check failed. You can check this recording again, or record the next try. The unchecked recording stays saved.
-                  </p>
-                  <RecordButton
-                    label={`Record try ${nextTryNumber}`}
-                    disabled={blocked}
-                    onRecorded={(blob, generation) => void save(blob, 'retry', first?.id ?? undefined, generation)}
-                    onRecordingChange={setPlanRecording}
-                  />
-                </>
-              )}
               {!checksRemaining && (
                 <p className="text-sm">You have used all five checks for this task.</p>
               )}
@@ -556,14 +543,14 @@ export default function WeekSpeakingSupport(props: Props) {
             <>
               {props.first && (
                 <RecordButton
-                  label="Record try 1"
+                  label={`Record try ${props.retryCount + 1}`}
                   disabled={blocked}
                   onRecorded={(blob, generation) => void save(blob, 'retry', first?.id ?? undefined, generation)}
                   onRecordingChange={setPlanRecording}
                 />
               )}
               <RecordButton
-                label={`Record try ${nextTryNumber}`}
+                label={`Record try ${props.retryCount + 1}`}
                 disabled={blocked}
                 onRecorded={(blob, generation) => void save(blob, 'retry', first?.id ?? undefined, generation)}
                 onRecordingChange={setPlanRecording}
