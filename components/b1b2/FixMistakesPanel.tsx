@@ -1,10 +1,11 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ACTION_BUTTON_CLASS, SECONDARY_ACTION_BUTTON_CLASS } from '@/lib/curriculum/week-tasks.mjs';
 import type { FixSavedAnswer } from '@/lib/curriculum/week-practice-progress';
 import { FormBox } from './FeedbackBits';
 import { verdictSentence } from '@/lib/curriculum/learner-messages.mjs';
+import { useFeedbackScroll } from './useFeedbackScroll';
 
 export type FixMistakeItem = {
   id: string;
@@ -53,11 +54,24 @@ export default function FixMistakesPanel({
   const [drafts, setDrafts] = useState<Record<string, string | string[]>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const feedbackRef = useRef<HTMLDivElement>(null);
+  const { scrollFeedbackIntoView } = useFeedbackScroll();
 
-  if (!items.length) return null;
-  const current = items[Math.min(index, items.length - 1)];
+  const currentItem = items.length > 0 ? items[Math.min(index, items.length - 1)] : null;
+
+  // After a fix check, scroll the feedback into view so a phone learner sees
+  // it without scrolling. Do not jump when it is already visible.
+  useEffect(() => {
+    if (currentItem) {
+      const savedFix = fixAnswers[currentItem.id] as FixResult | undefined;
+      if (savedFix) scrollFeedbackIntoView(feedbackRef);
+    }
+  }, [currentItem, fixAnswers, scrollFeedbackIntoView]);
+
+  if (!items.length || !currentItem) return null;
+
+  const current = currentItem;
   const savedFix = fixAnswers[current.id] as FixResult | undefined;
-
   const blankCount = current.kind === 'multi-gap' ? Math.max(2, current.blanks ?? 2) : 1;
   const rawDraft = drafts[current.id];
   const singleValue = typeof rawDraft === 'string' ? rawDraft : '';
@@ -249,6 +263,7 @@ export default function FixMistakesPanel({
 
         {savedFix && (
           <div
+            ref={feedbackRef}
             aria-live="polite"
             data-testid="fix-mistake-feedback"
             className={`space-y-1 rounded-lg border p-3 text-sm ${
