@@ -162,8 +162,15 @@ export default function PersonalSentenceBox({
         first?: SentenceVersion; second?: SentenceVersion | null;
         onTarget?: boolean; addedToReview?: boolean;
       };
+      // The route explains what a learner can act on: the sentence count the
+      // task asks for, an unfinished starter, a check already used, or a draft
+      // that copies the example. Only a reply with no explanation of its own —
+      // a transport failure or an unexpected outage — falls back to the
+      // generic save message.
+      const explanation = typeof data.error === 'string' ? data.error.trim() : '';
       if (!response.ok) {
-        setError(LEARNER_MESSAGES.saveFailed);
+        if (!explanation) console.error('[sentence] check failed:', response.status);
+        setError(explanation || LEARNER_MESSAGES.saveFailed);
         return;
       }
       if (data.copiedExample) {
@@ -171,7 +178,8 @@ export default function PersonalSentenceBox({
         return;
       }
       if (!data.first || typeof data.onTarget !== 'boolean') {
-        setError(LEARNER_MESSAGES.saveFailed);
+        console.error('[sentence] check returned an unexpected body:', JSON.stringify(data).slice(0, 200));
+        setError(explanation || LEARNER_MESSAGES.saveFailed);
         return;
       }
       setSaved({ first: data.first, second: data.second ?? null, draft: null });

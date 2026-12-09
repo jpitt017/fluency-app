@@ -168,12 +168,12 @@ export async function POST(req: NextRequest) {
       paragraphPlan: weekGoals?.paragraphPlan,
     };
 
-    // v10: add P1–P4-labelled development actions and reject generated Labs
-    // models that introduce facts. Older cached feedback lacked these guarantees.
+    // v11: cache raw model output so every verified fix can be reapplied on a
+    // cache hit; teach three points without losing the rest of Corrected.
     const cacheKey = buildEvalCacheKey({
       endpoint: ENDPOINT,
       model: MODEL_ID,
-      prompt: `writing-cambridge-v10|level:${targetLevel}|model:${needsGeneratedModel}|w:${weekNumber ?? ''}|${prompt}|${targetKeywords.join(',')}`,
+      prompt: `writing-cambridge-v11|level:${targetLevel}|model:${needsGeneratedModel}|w:${weekNumber ?? ''}|${prompt}|${targetKeywords.join(',')}`,
       input: text,
       variety,
     });
@@ -215,7 +215,7 @@ ${wrapLearnerSubmission(text)}`;
         cacheKey,
         endpoint: ENDPOINT,
         model: MODEL_ID,
-        response: validated,
+        response: completion.parsed,
       });
     }
 
@@ -271,6 +271,7 @@ ${wrapLearnerSubmission(text)}`;
             feedback: {
               summary: validated.feedback,
               corrected: validated.corrected,
+              correctedAvailable: validated.correctedAvailable,
               b2Upgrades: validated.b2Upgrades,
               b2Text: validated.b2Text,
               closingNote: validated.closingNote,
@@ -345,6 +346,7 @@ ${wrapLearnerSubmission(text)}`;
         saved: Boolean(submissionId) || !guard.userId,
         savingFailed,
         corrected: validated.corrected,
+        correctedAvailable: validated.correctedAvailable,
         b2Upgrades: validated.b2Upgrades,
         b2Text: validated.b2Text,
         closingNote: validated.closingNote,

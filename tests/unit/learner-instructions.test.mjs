@@ -90,3 +90,13 @@ test('the long instruction copy this pass shortened stays shortened', () => {
   const placement = read('components/b1b2/PlacementQuizClient.tsx');
   assert.match(placement, /Write 3–5 sentences \(60–100 words\)\. Say why you are learning English and what you find hard to talk about\./);
 });
+
+test('the Use it line defers to the task instead of promising its own sentence count', () => {
+  // Each task states its own count (two, two-to-three, or three) and the check
+  // enforces exactly that range. A general line showing a different range made
+  // a learner who followed it get refused.
+  const line = GRAMMAR_STEP_INSTRUCTIONS['Use it'];
+  assert.equal(line, 'Write the number of sentences the task asks for.');
+  assert.doesNotMatch(line, /\d/, 'the general line does not restate a count');
+  assert.ok(instructionWordCount(line) <= INSTRUCTION_MAX_WORDS);
+});

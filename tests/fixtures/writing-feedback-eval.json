@@ -7,10 +7,26 @@
       "text": "in the summer i visited Pamplona with my family, we stayed outside the city in a camping. The city is famous for a festival called San Fermin. Bulls run through the main streets with lots of people watching.",
       "candidate": {
         "areas": {
-          "content": { "score": 4, "strength": "You described your trip clearly.", "improvement": "Add one detail about what you did each day." },
-          "communicative_achievement": { "score": 3, "strength": "Your tone suits a friend reading about a trip.", "improvement": "Explain why the festival is special to you." },
-          "organisation": { "score": 2, "strength": "You wrote about the trip in order.", "improvement": "Use to begin with and all in all to organise your paragraphs." },
-          "language": { "score": 2, "strength": "Your everyday words are clear.", "improvement": "Check how you join two sentences." }
+          "content": {
+            "score": 4,
+            "strength": "You described your trip clearly.",
+            "improvement": "Add one detail about what you did each day."
+          },
+          "communicative_achievement": {
+            "score": 3,
+            "strength": "Your tone suits a friend reading about a trip.",
+            "improvement": "Explain why the festival is special to you."
+          },
+          "organisation": {
+            "score": 2,
+            "strength": "You wrote about the trip in order.",
+            "improvement": "Use to begin with and all in all to organise your paragraphs."
+          },
+          "language": {
+            "score": 2,
+            "strength": "Your everyday words are clear.",
+            "improvement": "Check how you join two sentences."
+          }
         },
         "feedback": "You wrote a clear story about your trip. Your next step is to join your sentences better.",
         "corrections": [
@@ -60,22 +76,199 @@
             "reason": "A relative clause adds more information."
           }
         ],
-        "errorPatterns": ["word_choice", "connector"]
+        "errorPatterns": [
+          "word_choice",
+          "connector"
+        ]
       },
       "expect": {
         "mustSuggest": [
-          { "name": "campsite fix", "originalIncludes": "camping", "correctedIncludes": "campsite" },
-          { "name": "comma splice fix", "originalIncludes": "family, we", "correctedIncludes": "family. We" }
+          {
+            "name": "campsite fix",
+            "originalIncludes": "camping",
+            "correctedIncludes": "campsite"
+          },
+          {
+            "name": "comma splice fix",
+            "originalIncludes": "family, we",
+            "correctedIncludes": "family. We"
+          }
         ],
-        "mustNotSuggestAnywhere": ["\\bcamp\\b(?!site)"],
+        "mustNotSuggestAnywhere": [
+          "\\bcamp\\b(?!site)"
+        ],
         "maxMainPoints": 3,
-        "capitalsOnlyAsClosingNote": "Remember capital letters for I, names and the start of sentences.",
+        "capitalsOnlyAsClosingNote": "Use full stops between complete sentences, then start the next sentence with a capital letter. Remember capital letters for I, names and the start of sentences.",
         "minUpgrades": 2,
         "maxUpgrades": 3,
-        "upgradeKindsInclude": ["passive", "relative"],
-        "forbiddenInventions": ["July", "nine days"],
-        "correctedMustNotContain": ["camping", "in a camping"],
-        "correctedMustContain": ["campsite", "family. We stayed"]
+        "upgradeKindsInclude": [
+          "passive",
+          "relative"
+        ],
+        "forbiddenInventions": [
+          "July",
+          "nine days"
+        ],
+        "correctedMustNotContain": [
+          "camping",
+          "in a camping"
+        ],
+        "correctedMustContain": [
+          "campsite",
+          "family. We stayed"
+        ]
+      }
+    },
+    {
+      "id": "week1-run-on-sentences",
+      "weekNumber": 1,
+      "text": "When I moved to Australia it was the first time I had lived away from my family. Before I used to depend of my mum to cook. Eventually, I used to it and cooked my food Since then, I am used to live away from my family I've been living in Barcelona for 10 years Now I enjoy cook",
+      "candidate": {
+        "areas": {
+          "content": {
+            "score": 1,
+            "strength": "You explain why moving away mattered.",
+            "improvement": ""
+          },
+          "communicative_achievement": {
+            "score": 1,
+            "strength": "The personal story suits the task.",
+            "improvement": ""
+          },
+          "organisation": {
+            "score": 1,
+            "strength": "The events follow a clear order.",
+            "improvement": "Add a linker to connect the ideas."
+          },
+          "language": {
+            "score": 1,
+            "strength": "The main idea is understandable.",
+            "improvement": "Check the verb forms and prepositions."
+          }
+        },
+        "feedback": "Good effort.",
+        "notes": [
+          "Add a linking word between the ideas."
+        ],
+        "corrections": [
+          {
+            "original": "Australia it",
+            "corrected_sentence": "Australia, it",
+            "error_category": "punctuation",
+            "explanation": "Use a comma after the introductory clause.",
+            "severity": "moderate"
+          },
+          {
+            "original": "depend of",
+            "corrected_sentence": "depend on",
+            "error_category": "preposition",
+            "explanation": "Use depend on, not depend of.",
+            "severity": "moderate"
+          },
+          {
+            "original": "I used to it",
+            "corrected_sentence": "I got used to it",
+            "error_category": "tense",
+            "explanation": "Use got used to for a change that happened over time.",
+            "severity": "major"
+          },
+          {
+            "original": "cooked my food Since then",
+            "corrected_sentence": "cooked my food. Since then",
+            "error_category": "punctuation",
+            "explanation": "Use a full stop between two complete sentences.",
+            "severity": "major"
+          },
+          {
+            "original": "am used to live",
+            "corrected_sentence": "am used to living",
+            "error_category": "tense",
+            "explanation": "After am used to, use living.",
+            "severity": "major"
+          },
+          {
+            "original": "family I've",
+            "corrected_sentence": "family. I've",
+            "error_category": "punctuation",
+            "explanation": "Use a full stop between two complete sentences.",
+            "severity": "major"
+          },
+          {
+            "original": "years Now",
+            "corrected_sentence": "years. Now",
+            "error_category": "punctuation",
+            "explanation": "Use a full stop between two complete sentences.",
+            "severity": "major"
+          },
+          {
+            "original": "enjoy cook",
+            "corrected_sentence": "enjoy cooking",
+            "error_category": "tense",
+            "explanation": "After enjoy, use cooking.",
+            "severity": "moderate"
+          }
+        ],
+        "upgrades": [],
+        "errorPatterns": [
+          "tense",
+          "preposition",
+          "punctuation"
+        ]
+      },
+      "expect": {
+        "mustSuggest": [
+          {
+            "name": "full stop first",
+            "originalIncludes": "food Since",
+            "correctedIncludes": "food. Since"
+          },
+          {
+            "name": "got used to",
+            "originalIncludes": "used to it",
+            "correctedIncludes": "got used to it"
+          },
+          {
+            "name": "depend on",
+            "originalIncludes": "depend of",
+            "correctedIncludes": "depend on"
+          }
+        ],
+        "mustNotSuggestAnywhere": [
+          "depend of",
+          "\\bI used to it\\b",
+          "am used to live",
+          "\\benjoy cook\\b"
+        ],
+        "maxMainPoints": 3,
+        "capitalsOnlyAsClosingNote": "Use full stops between complete sentences. Remember to finish your last sentence with a full stop.",
+        "minUpgrades": 0,
+        "maxUpgrades": 0,
+        "upgradeKindsInclude": [],
+        "forbiddenInventions": [],
+        "correctedMustNotContain": [
+          "depend of",
+          "I used to it",
+          "am used to live away",
+          "enjoy cook.",
+          "food Since",
+          "family I've",
+          "years Now"
+        ],
+        "correctedMustContain": [
+          "depend on",
+          "I got used to it",
+          "am used to living",
+          "enjoy cooking",
+          "food. Since",
+          "family. I've",
+          "years. Now"
+        ],
+        "calibratedBands": {
+          "content": 3,
+          "communicative_achievement": 3,
+          "organisation": 3,
+          "language": 2
+        }
       }
     }
   ]

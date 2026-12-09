@@ -12,6 +12,7 @@ import * as britishEnglish from '../../lib/b1b2/british-english.mjs';
 import * as reviewNewCards from '../../lib/curriculum/review-new-cards.mjs';
 import * as diffModule from '../../lib/b1b2/diff.ts';
 import * as quality from '../../lib/b1b2/writing-feedback-quality.mjs';
+import * as writingRevision from '../../lib/b1b2/writing-revision.mjs';
 
 const require = createRequire(import.meta.url);
 const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
@@ -62,6 +63,7 @@ const week4Linkers = details.weeks[3].writing.linkers ?? [];
 function validate(candidate, text, weekNumber = 4) {
   return feedbackSchema.validateWritingFeedback(candidate, text, {
     weekNumber,
+    prompt: details.weeks[weekNumber - 1]?.writing.prompt ?? '',
     targetGrammar: weekNumber === 4 ? week4Grammar : '',
     targetLinkers: weekNumber === 4 ? week4Linkers : [],
   });
@@ -99,9 +101,15 @@ for (const testCase of evalSet.cases) {
       assert.notEqual(quality.changeKind(item.original, item.corrected_sentence), 'capitals', 'a capital-only fix is never a main point');
     }
 
-    // Capitals only ever appear as the last note.
-    assert.equal(out.closingNote, rules.capitalsOnlyAsClosingNote, `${testCase.id}: closing note is the capitals note`);
-    assert.ok(out.closingNote.endsWith('start of sentences.'), 'capitals note ends the feedback');
+    // Reminders name only real errors; capitals, when needed, are always last.
+    assert.equal(out.closingNote, rules.capitalsOnlyAsClosingNote, `${testCase.id}: closing note matches the real errors`);
+    if (rules.capitalsOnlyAsClosingNote.includes('Remember capital letters')) {
+      assert.ok(out.closingNote.endsWith('start of sentences.'), 'capitals note ends the feedback');
+    }
+    assert.equal(out.correctedAvailable, true, `${testCase.id}: every flagged error has a verified correction`);
+    for (const item of out.corrections) {
+      assert.ok(out.corrected.includes(item.corrected_sentence), `${testCase.id}: Corrected contains the taught fix`);
+    }
 
     assert.ok(out.b2Upgrades.length >= rules.minUpgrades, `${testCase.id}: at least ${rules.minUpgrades} B2 upgrades`);
     assert.ok(out.b2Upgrades.length <= rules.maxUpgrades, `${testCase.id}: at most ${rules.maxUpgrades} B2 upgrades`);
@@ -129,10 +137,11 @@ for (const testCase of evalSet.cases) {
 test('Pamplona eval: the text in the spec gets campsite, the comma splice, a passive and a relative upgrade', () => {
   const pamplona = evalSet.cases.find((c) => c.id === 'pamplona-week4');
   const out = validate(pamplona.candidate, pamplona.text, 4);
-  assert.equal(out.corrections[0].error_category, 'word_choice', 'the meaning-changing false friend comes first');
-  assert.equal(out.corrections[0].corrected_sentence, 'outside the city at a campsite.');
-  assert.match(out.corrections[0].explanation, /Careful: Spanish un camping = a campsite\./);
-  assert.equal(out.corrections[1].error_category, 'connector');
+  assert.equal(out.corrections[0].error_category, 'connector', 'the sentence boundary comes first');
+  assert.equal(out.corrections[0].corrected_sentence, 'with my family. We stayed');
+  assert.equal(out.corrections[1].error_category, 'word_choice', 'the meaning-changing false friend is next');
+  assert.equal(out.corrections[1].corrected_sentence, 'outside the city at a campsite.');
+  assert.match(out.corrections[1].explanation, /Careful: Spanish un camping = a campsite\./);
   assert.equal(
     out.corrected,
     'In the summer I visited Pamplona with my family. We stayed outside the city at a campsite. The city is famous for a festival called San Fermin. Bulls run through the main streets with lots of people watching.',
@@ -240,7 +249,7 @@ test('a comma splice is a structure point with a full-stop rule and a capital af
   }, { learnerText: text });
   assert.equal(result.ok, true);
   assert.equal(result.item.kind, 'structure');
-  assert.equal(quality.pointTier(result.item, quality.targetProfile(week4Grammar)), 2);
+  assert.equal(quality.pointTier(result.item, quality.targetProfile(week4Grammar)), 0);
 });
 
 test('capital-letter-only fixes are never main points', () => {
@@ -274,7 +283,7 @@ test('priority: meaning and target grammar first, structure next, vocabulary, th
   const picked = quality.selectCorrections(raw, { learnerText: text, targetGrammar: week4Grammar });
   assert.deepEqual(picked.accepted.map((item) => item.kind), ['structure', 'words', 'spelling']);
   const note = quality.closingNote({ spellingItems: picked.accepted.filter((i) => i.kind === 'spelling'), learnerText: text });
-  assert.equal(note, "Check these spellings: 'recieved' → 'received'. Remember capital letters for I, names and the start of sentences.");
+  assert.equal(note, "Check these spellings: 'recieved' → 'received'. Use full stops between complete sentences, then start the next sentence with a capital letter. Remember capital letters for I, names and the start of sentences.");
 });
 
 test('at most 3 main points are kept when more are proposed', () => {
@@ -308,7 +317,7 @@ test('a week 4 target-grammar point (passive) ranks ahead of a plain vocabulary 
   assert.equal(passive.ok, true);
   assert.equal(vocab.ok, true);
   assert.equal(quality.pointTier(passive.item, profile), 1);
-  assert.equal(quality.pointTier(vocab.item, profile), 3);
+  assert.equal(quality.pointTier(vocab.item, profile), 4);
 });
 
 test('B2 upgrades: C1 structures are rejected (inversion and cleft)', () => {
@@ -390,8 +399,8 @@ test('the validator returns corrected text, B2 text, a closing note and at most 
   }, text, 2);
   assert.equal(out.corrections.length, 1);
   assert.equal(out.corrected, 'Hi Alex, I moved to the flat last month. I enjoy living there. We have a big kitchen.');
-  // Capitals are all correct here, so there is no capitals note.
-  assert.equal(out.closingNote, null);
+  // Capitals are all correct here; the real reminder is the run-together sentence.
+  assert.equal(out.closingNote, 'Use full stops between complete sentences, then start the next sentence with a capital letter.');
   assert.equal(out.b2Upgrades.length, 1, 'the upgrade with invented words is dropped');
   assert.equal(out.b2Upgrades[0].kind, 'relative');
   assert.equal(out.b2Text, 'Hi Alex, I moved to the flat last month. I enjoy living there. We have a kitchen which is big.');
@@ -409,8 +418,8 @@ test('all Better edits are covered: neighbourhood first, then than the other and
   });
   assert.equal(out.corrections.length, 3);
   assert.match(out.corrections[0].explanation, /neighbour is a person \(vecino\).*neighbourhood \(barrio\)/i);
-  assert.match(out.corrections[1].explanation, /than the other/i);
-  assert.match(out.corrections[2].explanation, /love living/i);
+  assert.match(out.corrections[1].explanation, /love living/i);
+  assert.match(out.corrections[2].explanation, /than the other/i);
   assert.equal(out.corrected, 'My neighbourhood is much quieter than the other. I love living here.');
   for (const point of out.corrections) {
     assert.equal(quality.explainedBetterChanges(point.original, point.corrected_sentence, point.explanation), true,
@@ -509,13 +518,15 @@ test('weekly Content and Organisation points name the matching P1–P4 paragraph
     paragraphPlan,
   });
   assert.equal(output.developmentPoint.area, 'content');
-  assert.match(output.developmentPoint.advice, /^P3: Add a back-up plan/);
+  assert.match(output.developmentPoint.advice, /^In paragraph 3, add a back-up plan/);
+  assert.doesNotMatch(output.developmentPoint.advice, /\bP[1-4]:/);
 
   const prompt = feedbackSchema.buildWritingSystemPrompt('British', {
     weekNumber: 2, paragraphPlan,
   });
   assert.match(prompt, /P1–P4 paragraph plan/);
-  assert.match(prompt, /begin every Content or Organisation action with the matching paragraph/i);
+  assert.match(prompt, /name the paragraph in plain words/i);
+  assert.match(prompt, /Never use internal codes such as "P4:"/);
 });
 
 test('generated Labs models use British English and are dropped when they add a fact', () => {
@@ -564,7 +575,10 @@ test('writing prompts distinguish B1 priorities from B2 cohesion and precise voc
   assert.match(labs, /server rejects any new content word and falls back to its checked B2 text/i);
   assert.match(labs, /"modelAnswer": "A comparison model using only the learner’s checked facts and ideas\."/);
   for (const prompt of [b1, b2, labs]) {
-    assert.match(prompt, /reserves one of the learner's maximum 3 main points/i);
+    assert.match(prompt, /Content has a real problem[\s\S]*?reserves one of the learner's maximum 3 main points/i);
+    assert.match(prompt, /Return EVERY real language error/i);
+    assert.match(prompt, /Never tell the learner to add a linker when their text already contains one/i);
+    assert.match(prompt, /Score each of the four areas independently/i);
     assert.match(prompt, /Add one sentence saying which place you like best and why/);
     assert.match(prompt, /Prefer cohesion.*precise vocabulary/is);
   }
@@ -664,4 +678,97 @@ test('next steps name a real change, not just a location or a vague replacement'
     assert.equal(quality.specificWritingNextStep(tip, { prompt }), true, tip);
   }
   assert.equal(quality.filterWritingAdvice('Nice story. Change the wording to make it clearer.', { prompt }), 'Nice story.');
+});
+
+test('the Week 1 phone example is fully corrected in every week, with full stops, verb forms and prepositions first', () => {
+  const example = evalSet.cases.find((item) => item.id === 'week1-run-on-sentences');
+  const expected = "When I moved to Australia, it was the first time I had lived away from my family. Before I used to depend on my mum to cook. Eventually, I got used to it and cooked my food. Since then, I am used to living away from my family. I've been living in Barcelona for 10 years. Now I enjoy cooking.";
+  for (let weekNumber = 1; weekNumber <= 32; weekNumber += 1) {
+    const out = validate(example.candidate, example.text, weekNumber);
+    assert.equal(out.corrected, expected, `Week ${weekNumber} applies every verified fix`);
+    assert.equal(out.correctedAvailable, true);
+    assert.deepEqual(out.corrections.map((item) => item.error_category), ['punctuation', 'tense', 'preposition']);
+    assert.equal(out.closingNote, 'Use full stops between complete sentences. Remember to finish your last sentence with a full stop.');
+    assert.doesNotMatch(out.closingNote, /capital/i, 'capitals are already correct');
+    assert.doesNotMatch(JSON.stringify(out), /\bP[1-4]:/, 'no internal paragraph codes reach the learner');
+    assert.doesNotMatch(out.feedback, /good effort|well done|great job/i, 'no generic praise fallback');
+    assert.doesNotMatch(out.notes.join(' '), /add a link(?:er|ing word)/i, 'Since then already links the ideas');
+  }
+  assert.deepEqual(quality.sentenceBoundaryIssues(example.text).map((issue) => issue.original), [
+    'food Since then', "family I've", 'years Now',
+  ]);
+});
+
+test('Corrected is hidden when any flagged error has no verified correction', () => {
+  const text = 'I depend of my mum. I enjoy cook.';
+  const out = validate({
+    corrections: [
+      { original: 'depend of', corrected_sentence: 'depend on', error_category: 'preposition', explanation: 'Use depend on, not depend of.', severity: 'moderate' },
+      { original: 'enjoy cook', corrected_sentence: 'enjoy cooking thoroughly', error_category: 'tense', explanation: 'After enjoy, use cooking.', severity: 'moderate' },
+    ],
+    upgrades: [{ original: 'I depend on my mum', b2: 'I depend on my mum', reason: 'A relative clause adds detail.' }],
+  }, text, 1);
+  assert.equal(out.correctedAvailable, false);
+  assert.equal(out.corrected, text, 'the partial rewrite is not presented as Corrected');
+  assert.deepEqual(out.b2Upgrades, []);
+  const display = writingRevision.writingFeedbackDisplay({
+    draftText: text, corrected: out.corrected, correctedAvailable: out.correctedAvailable,
+    corrections: out.corrections, upgrades: out.b2Upgrades, b2Text: out.b2Text,
+  });
+  assert.equal(display.showCorrected, false);
+  assert.equal(display.showB2Text, false);
+  assert.equal(display.showNoCorrections, false);
+});
+
+test('existing linkers and internal paragraph codes are handled deterministically', () => {
+  const text = 'Since then, I have enjoyed living here.';
+  assert.equal(quality.hasLinker(text), true);
+  assert.equal(quality.specificWritingNextStep('Add a linker between the ideas.', { learnerText: text }), false);
+  assert.equal(quality.specificWritingNextStep('Add a full stop between the two sentences.', { learnerText: text }), true);
+  assert.equal(quality.learnerFacingText('P3: Add a back-up plan.'), 'In paragraph 3, add a back-up plan.');
+  assert.equal(quality.learnerFacingText('Paragraph 4: Say who would enjoy it.'), 'In paragraph 4, say who would enjoy it.');
+});
+
+test('area names use learner questions and Good notes quote each area without repeating language', () => {
+  const example = evalSet.cases.find((item) => item.id === 'week1-run-on-sentences');
+  const out = validate(example.candidate, example.text, 1);
+  assert.deepEqual(Object.values(out.areas).map((area) => area.strength), [
+    'You mention “lived away from my family” in your answer.',
+    'Your personal story includes “I moved to Australia”.',
+    'You use “Since then” to connect events.',
+    'You use “I\'ve been living” to describe an ongoing situation.',
+  ]);
+  for (const strength of Object.values(out.areas).map((area) => area.strength)) {
+    assert.equal((strength.match(/[“]/g) || []).length, 1);
+  }
+  const source = read('components/labs/WritingLab.tsx');
+  for (const label of ['Did you answer the task?', 'Right style for the reader?', 'Easy to follow?', 'Grammar and words']) {
+    assert.ok(source.includes(`label: '${label}'`));
+  }
+  assert.match(source, /Estimated band per area \(estimate/);
+  assert.doesNotMatch(source, /<strong>Next step:<\/strong>/);
+});
+
+test('flat 1/5 profiles are calibrated for three substantial B1 texts, not every grammar error', () => {
+  const calibration = JSON.parse(read('tests/fixtures/writing-feedback-calibration.json'));
+  const example = evalSet.cases.find((item) => item.id === 'week1-run-on-sentences');
+  for (const item of [example, ...calibration.cases]) {
+    const out = item.prompt
+      ? feedbackSchema.validateWritingFeedback(item.candidate, item.text, { weekNumber: item.weekNumber, prompt: item.prompt })
+      : validate(item.candidate, item.text, item.weekNumber);
+    assert.deepEqual(Object.fromEntries(Object.entries(out.areas).map(([key, area]) => [key, area.score])), item.expect.calibratedBands, item.id);
+    for (const area of Object.values(out.areas)) assert.match(area.strength, /[“]/, 'Good names real language');
+  }
+  const tiny = 'I like my mum.';
+  const unchanged = validate({ areas: { content: { score: 1 }, communicative_achievement: { score: 1 }, organisation: { score: 1 }, language: { score: 1 } } }, tiny, 1);
+  assert.equal(unchanged.areas.language.score, 1, 'a tiny fragment is not promoted');
+});
+
+test('the Content cap note is emitted only when it actually lowered a band', () => {
+  const text = 'I live in Barcelona with my family.';
+  const high = validate({ areas: { content: { score: 5 } } }, text, 1);
+  assert.equal(high.contentCapChangedScore, true);
+  const alreadyLow = validate({ areas: { content: { score: 2 } } }, text, 1);
+  assert.equal(alreadyLow.contentCapChangedScore, false);
+  assert.equal(alreadyLow.areas.content.score, 2);
 });

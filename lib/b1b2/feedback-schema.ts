@@ -9,13 +9,19 @@ import {
 } from '../curriculum/review-new-cards.mjs';
 import { evaluateAiCorrectionForCard } from './ai-review-card-filter.mjs';
 import {
+  applyCorrections,
   buildB2Text,
-  buildCorrectedText,
+  calibrateFlatB1Bands,
+  FALSE_FRIENDS,
   closingNote,
   filterWritingAdvice,
+  learnerFacingText,
   modelAnswerKeepsFacts,
   selectB2Upgrades,
   selectCorrections,
+  selectMainCorrections,
+  sentenceBoundaryCorrections,
+  specificAreaStrengths,
   specificWritingNextStep,
   targetKindsFor,
   writingDevelopmentPoint,
@@ -127,32 +133,28 @@ export type SpeakingAreaKey = (typeof SPEAKING_AREA_KEYS)[number];
 
 export const WRITING_AREA_SPECS: Record<
   WritingAreaKey,
-  { label: string; question: string; band5: string; band3: string; band1: string }
+  { label: string; band5: string; band3: string; band1: string }
 > = {
   content: {
-    label: 'Content',
-    question: 'Did you answer every part of the task?',
+    label: 'Did you answer the task?',
     band5: 'All parts answered clearly with relevant detail. Fits the reader.',
     band3: 'Most parts answered; one part is thin or missing.',
     band1: 'Important parts missing or off-topic.',
   },
   communicative_achievement: {
-    label: 'Communicative achievement',
-    question: 'Does it sound right for your reader?',
+    label: 'Right style for the reader?',
     band5: "Right tone and format (email, article, story). Holds the reader's interest.",
     band3: 'Mostly the right tone; format works.',
     band1: 'Wrong tone or format; hard to read as that text type.',
   },
   organisation: {
-    label: 'Organisation',
-    question: 'Is it easy to follow?',
+    label: 'Easy to follow?',
     band5: 'Clear paragraphs and smooth linking.',
     band3: 'Grouped ideas and simple linkers, with a few jumps.',
     band1: 'Little order; few or misused linkers.',
   },
   language: {
-    label: 'Language',
-    question: 'Are your grammar and words clear?',
+    label: 'Grammar and words',
     band5: "Good B1+ range; tries the week's grammar; errors don't confuse.",
     band3: 'Everyday words and simple grammar; some errors, meaning clear.',
     band1: 'Frequent basic errors sometimes hide the meaning.',
@@ -265,7 +267,7 @@ function oneB1Sentence(
   fallback: string,
   options: { weekNumber?: number | null; stripPronunciation?: boolean } = {},
 ): string {
-  const text = typeof raw === 'string' ? raw.trim().replace(/\s+/g, ' ') : '';
+  const text = learnerFacingText(typeof raw === 'string' ? raw : '');
   if (!text) return fallback;
   if (options.stripPronunciation && /\b(?:(?:mis)?pron(?:ounc|unci)\w*|accents?|phoneme\w*|intonation)\b/i.test(text)) {
     return fallback;
@@ -327,6 +329,7 @@ export type B2Upgrade = z.infer<typeof B2UpgradeSchema>;
 
 export const WritingFeedbackSchema = z.object({
   corrected: z.string().trim().min(1),
+  correctedAvailable: z.boolean().default(true),
   modelAnswer: z.string().trim().min(1).max(1600).nullable(),
   b2Upgrades: z.array(B2UpgradeSchema).max(3),
   b2Text: z.string().trim().min(1),
@@ -344,6 +347,7 @@ export const WritingFeedbackSchema = z.object({
   }),
   wordCount: z.number().int().min(0),
   contentCappedUnder100: z.boolean(),
+  contentCapChangedScore: z.boolean().default(false),
   wordCountTip: z.string().nullable(),
 });
 
@@ -465,22 +469,26 @@ export function buildWritingSystemPrompt(
   const modelAnswerRule = includeModelAnswer
     ? `- Write "modelAnswer" as a comparison model using only the learner's facts and ideas. Reorganise and improve them with clear paragraphs, linking words and precise B1–B2 vocabulary, but invent no names, places, dates, numbers or details. Use British English and stay within 160 words. The server rejects any new content word and falls back to its checked B2 text.`
     : '- Set "modelAnswer" to null; the course provides its own authored weekly model.';
+  const writingLevelRules = LEVEL_RULES_PROMPT_BLOCK.replace(
+    '- Return at most 3 corrections per text, putting mistakes with this week\'s grammar first.',
+    '- Return every real error in "corrections" (up to 24), one small error per item. The server applies all verified fixes but teaches only the three highest-impact points.',
+  );
   return `You are a helpful English writing teacher preparing learners for B1 Preliminary and B2 First formats.
 TARGET LEVEL: ${levelFocus}
 Mark the learner's writing on FOUR areas (0 to 5 whole numbers only; NO overall score):
-1. "content" — "${WRITING_AREA_SPECS.content.question}"
+1. "content" — "${WRITING_AREA_SPECS.content.label}"
    - 5: ${WRITING_AREA_SPECS.content.band5}
    - 3: ${WRITING_AREA_SPECS.content.band3}
    - 1: ${WRITING_AREA_SPECS.content.band1}
-2. "communicative_achievement" — "${WRITING_AREA_SPECS.communicative_achievement.question}"
+2. "communicative_achievement" — "${WRITING_AREA_SPECS.communicative_achievement.label}"
    - 5: ${WRITING_AREA_SPECS.communicative_achievement.band5}
    - 3: ${WRITING_AREA_SPECS.communicative_achievement.band3}
    - 1: ${WRITING_AREA_SPECS.communicative_achievement.band1}
-3. "organisation" — "${WRITING_AREA_SPECS.organisation.question}"
+3. "organisation" — "${WRITING_AREA_SPECS.organisation.label}"
    - 5: ${WRITING_AREA_SPECS.organisation.band5}
    - 3: ${WRITING_AREA_SPECS.organisation.band3}
    - 1: ${WRITING_AREA_SPECS.organisation.band1}
-4. "language" — "${WRITING_AREA_SPECS.language.question}"
+4. "language" — "${WRITING_AREA_SPECS.language.label}"
    - 5: ${WRITING_AREA_SPECS.language.band5}
    - 3: ${WRITING_AREA_SPECS.language.band3}
    - 1: ${WRITING_AREA_SPECS.language.band1}
@@ -488,32 +496,36 @@ ${weekChecksBlock}
 
 ${UNTRUSTED_DATA_SYSTEM_RULE}
 
-${LEVEL_RULES_PROMPT_BLOCK}
+${writingLevelRules}
 
 FEEDBACK & CORRECTION RULES:
-${STRETCH_MARKING_RULE}- Write every "strength", "improvement", "explanation", and "feedback" in plain B1 English (one short sentence each for "strength" and "improvement").
+${STRETCH_MARKING_RULE}- Score each of the four areas independently from its descriptors. CALIBRATION: a short B1 text can be understandable and relevant even with frequent errors. In that case Content, Communicative achievement and Organisation normally sit at 3/5 (or higher if deserved), while Language can be 2/5. Never give every area 1 just because the grammar has errors. Use 1 only when that area's band-1 description is true; a relevant, understandable answer is not off-topic. Reserve 5/5 for consistently accurate, well-controlled writing; do not give 5/5 for a short text with basic errors.
+- Write every "strength", "improvement", "explanation", and "feedback" in plain B1 English (one short sentence each for "strength" and "improvement"). Avoid generic praise such as "Good effort" or "Well done"; name something specific from the learner's text or leave "feedback" empty.
 - A next step must name the exact word, phrase, change or detail to add. Never say only "check the wording" or "add detail". If you cannot name one, return an empty improvement. Match the text type: do not ask for a greeting or sign-off in a personal story or article.
+- Never tell the learner to add a linker when their text already contains one (for example, "Since then" is already a linker). If sentences run together, ask for full stops and capital letters instead of another linker.
 - Never claim to be official or endorsed by Cambridge, and avoid technical linguistic jargon.
 - Use British English spelling in feedback ("colour", "practise" as a verb, "organised", "centre", "programme").
 ${modelAnswerRule}
 - Word count rules (Weeks 1–8): target is 100–120 words. Under 80 words caps "content" at 3. Over 150 words includes the tip "${OVER_WORD_LIMIT_TIP}".
 
 CONTENT / ORGANISATION MAIN POINT:
-- When Content or Organisation has a real problem, score that area 3 or below and put ONE exact action in its "improvement". This reserves one of the learner's maximum 3 main points, so only the two highest-priority language corrections will also be shown.
+- When Content has a real problem, score it 3 or below and put ONE exact action in its "improvement". This reserves one of the learner's maximum 3 main points, so only the two highest-priority language corrections will also be shown.
 - Content actions must name the missing task point, for example: "Add one sentence saying which place you like best and why." Never say only "add detail" or "complete the task".
-- For a weekly task with a P1–P4 plan, begin every Content or Organisation action with the matching paragraph, for example: "P4: Say who would enjoy the place most." or "P3: Add a back-up plan with 'If I don't…, I'll…'."
-- Organisation actions must name the paragraph move or the basic linking word to use, for example: "P3: Start a new paragraph before 'On Saturday'" or "P4: Use 'however' before the final idea."
+- For a weekly task with a four-paragraph plan, name the paragraph in plain words when useful, for example: "In paragraph 4, say who would enjoy the place most." Never use internal codes such as "P4:".
+- Organisation actions must name the paragraph move or the basic linking word to use, for example: "Start a new paragraph before 'On Saturday'" or "Use 'however' before the final idea to show contrast." Do not suggest a linker when one is already present.
+- An Organisation point is lower priority than sentence boundaries, verb forms and prepositions. Include it only when fewer than three higher-impact language points apply.
 - At B1/B1+, focus on task completion, paragraphs and basic linkers. At B2, focus on task completion and cohesion across sentences and paragraphs.
 - If Content and Organisation have no real issue, do not invent one; use score 4–5 and an empty improvement where there is no concrete next step.
 
 MAIN POINTS ("corrections"):
-- Return AT MOST 3 language items. The server keeps the total learner-facing main points at 3, including the Content / Organisation point above. Put mistakes that change meaning or are Spanish false friends first, then this week's target grammar, then sentence structure (e.g. a comma splice), then other vocabulary and spelling. NEVER list capital letters as a correction. A neighbour is a person (vecino); a neighbourhood is an area (barrio). Only change neighbour to neighbourhood when the learner means the area.
+- Return EVERY real language error, up to 24 small items, so the server can produce a fully corrected text. Do not stop at three. The server will show at most three teaching points, ranked by impact on meaning: sentence boundaries and full stops first, then verb forms (for example "got used to", "am used to living", "enjoy cooking"), then prepositions (for example "depend on"), then organisation, vocabulary and spelling.
+- Put mistakes that change meaning or are Spanish false friends in the same highest-priority group as sentence boundaries. NEVER list capital letters as a correction. A neighbour is a person (vecino); a neighbourhood is an area (barrio). Only change neighbour to neighbourhood when the learner means the area.
 - If the text has no real errors, return "corrections": [].
 - Every item MUST include:
-  - "original": the exact words from the learner's text (one clause or sentence, never a single word).
-  - "corrected_sentence": the same words with the SMALLEST change that fixes the error (at most 20 words). Keep the learner's meaning. Add no new ideas, facts or content words. Use British English (e.g. "move house", "got").
+  - "original": the exact words from the learner's text (one clause, phrase or sentence, never a single word).
+  - "corrected_sentence": the same words with the SMALLEST change that fixes the error (at most 20 words). Keep the learner's meaning. Add no new ideas, facts or content words. Use British English (e.g. "move house", "got"). Do not add an unrelated final full stop; the server adds final punctuation.
   - "error_category": ONE of ${CATEGORY_LIST_PROMPT}
-  - "explanation": ONE plain B1 sentence naming the specific rule in B1 words (e.g. "After 'enjoy', use -ing: I enjoy swimming."). If the mistake comes from Spanish, name the Spanish word (e.g. "Careful: Spanish un camping = a campsite."). Never suggest a word that is wrong in English.
+  - "explanation": ONE plain B1 sentence naming the specific rule in B1 words (e.g. "After 'enjoy', use -ing: I enjoy swimming."). If the mistake comes from Spanish, name the Spanish word (e.g. "Careful: Spanish un camping = a campsite."). Never suggest a word that is wrong in English. Never include internal paragraph codes.
   - "severity": "minor" | "moderate" | "major"
 
 MAKE IT B2 ("upgrades"):
@@ -797,6 +809,8 @@ export function validateWritingFeedback(
   const contentCappedUnder100 = !options.skipUnder100Cap && wordCount > 0 && wordCount < minUncappedWords;
   const wordCountTip = wordCount > maxWordsBeforeTip ? wordLimitTipText : null;
 
+  const areaStrengths = originalText.trim() ? specificAreaStrengths(originalText, options.prompt ?? '') : null;
+  let contentCapChangedScore = false;
   function parseArea(
     key: WritingAreaKey,
     legacyKey: string,
@@ -809,45 +823,74 @@ export function validateWritingFeedback(
     let score = clampAreaBand(areaObj.score ?? areaObj.mark ?? legacyRubric[legacyKey], 3);
     if (key === 'content' && contentCappedUnder100 && score > 3) {
       score = 3;
+      contentCapChangedScore = true;
     }
     const improvement = oneB1Sentence(areaObj.improvement, '', { weekNumber: options.weekNumber });
     return {
       score,
-      strength: oneB1Sentence(areaObj.strength, defaultStrength, { weekNumber: options.weekNumber }),
-      improvement: specificWritingNextStep(improvement, { prompt: options.prompt ?? '' }) ? improvement : '',
+      strength: areaStrengths?.[key] || oneB1Sentence(areaObj.strength, defaultStrength, { weekNumber: options.weekNumber }),
+      improvement: specificWritingNextStep(improvement, { prompt: options.prompt ?? '', learnerText: originalText }) ? improvement : '',
     };
   }
 
-  const areas = {
+  const areas = calibrateFlatB1Bands({
     content: parseArea('content', 'task_response', 'You answered the main topic clearly.'),
     communicative_achievement: parseArea('communicative_achievement', 'style', 'Your tone fits the reader well.'),
     organisation: parseArea('organisation', 'organisation', 'Your ideas follow a sensible order.'),
     language: parseArea('language', 'grammar_accuracy', 'Your meaning is clear to the reader.'),
-  };
+  }, originalText, options.prompt ?? '');
   const targetLevel = options.targetLevel ?? writingTargetLevelForWeek(options.weekNumber);
   const developmentPoint = writingDevelopmentPoint(areas, {
     prompt: options.prompt ?? '',
+    learnerText: originalText,
     targetLevel,
     paragraphPlan: options.paragraphPlan ?? [],
   }) as WritingDevelopmentPoint | null;
 
-  // Writing main points pass the quality gate (see writing-feedback-quality.mjs):
-  // a real error, the smallest change, the learner's meaning, a B1 rule, and the
-  // Spanish note where it applies. Capitals never become points.
-  const selected = selectCorrections(obj.corrections, {
+  // Writing fixes pass the quality gate (see writing-feedback-quality.mjs): a
+  // real error, the smallest change, the learner's meaning, a B1 rule, and the
+  // Spanish note where it applies. Every accepted fix is applied to Corrected;
+  // only the highest-impact, non-repetitive points are taught first.
+  const rawCorrections = Array.isArray(obj.corrections) ? obj.corrections : [];
+  const overlaps = (a: unknown, b: unknown) => {
+    const left = String(a ?? '').trim().toLowerCase();
+    const right = String(b ?? '').trim().toLowerCase();
+    return Boolean(left && right && (left.includes(right) || right.includes(left)));
+  };
+  const deterministicBoundaries = sentenceBoundaryCorrections(originalText)
+    .filter((issue) => !rawCorrections.some((raw) => overlaps(issue.original, raw?.original)));
+  const selected = selectCorrections([...rawCorrections, ...deterministicBoundaries], {
     learnerText: originalText,
     targetGrammar: options.targetGrammar ?? '',
     prompt: options.prompt ?? '',
     targetCategories: weekTargetCategories,
+    limit: 32,
   });
-  // A concrete Content/Organisation point occupies one of the three teaching
-  // slots. Keep at most two language fixes so the learner never sees four.
-  const acceptedCorrections = selected.accepted.slice(0, developmentPoint ? 2 : MAX_CORRECTIONS_PER_TEXT);
-  const corrections: CorrectionItem[] = acceptedCorrections.map((item) => ({
+  const acceptedCorrections = selected.accepted;
+  const uncoveredRejection = selected.rejected.some((rejection) => {
+    if (['capitals_only', 'no_change'].includes(rejection.reason)) return false;
+    const covering = acceptedCorrections.filter((item) => overlaps(item.original, rejection.original));
+    if (rejection.reason === 'false_friend_wrong_fix') {
+      const friend = FALSE_FRIENDS.find((entry) => entry.learner.test(rejection.original));
+      return !friend || !covering.some((item) => friend.fixMust.test(item.corrected_sentence)
+        && !friend.forbidden.some((pattern) => pattern.test(item.corrected_sentence)));
+    }
+    return covering.length === 0 || rejection.reason !== 'overlap';
+  });
+  const applied = applyCorrections(originalText, acceptedCorrections);
+  const correctedAvailable = !selected.truncated && !uncoveredRejection && applied.complete;
+  const corrected = correctedAvailable
+    ? applied.text || originalText.trim() || 'No text submitted.'
+    : originalText.trim() || 'No text submitted.';
+  // Content reserves a teaching slot. Organisation competes after boundaries,
+  // verb forms and prepositions, so it never pushes a higher-impact fix out.
+  const teachingLimit = developmentPoint?.area === 'content' ? 2 : MAX_CORRECTIONS_PER_TEXT;
+  const teachingCorrections = selectMainCorrections(acceptedCorrections, teachingLimit);
+  const corrections: CorrectionItem[] = teachingCorrections.map((item) => ({
     original: item.original.slice(0, 300),
     corrected_sentence: item.corrected_sentence.slice(0, 400),
     error_category: coerceErrorCategory(item.error_category),
-    explanation: item.explanation.slice(0, 500),
+    explanation: learnerFacingText(item.explanation).slice(0, 500),
     severity: coerceSeverity(item.severity),
   }));
   const derivedPatterns = Array.from(new Set(corrections.map((c) => c.error_category)));
@@ -867,26 +910,26 @@ export function validateWritingFeedback(
             maxSentenceWords: MAX_B1B2_SENTENCE_WORDS,
           }),
         )
-        .map((n) => filterWritingAdvice(n, { prompt: options.prompt ?? '' }))
+        .map((n) => filterWritingAdvice(n, { prompt: options.prompt ?? '', learnerText: originalText }))
         .filter(Boolean)
         .slice(0, 7)
     : [];
+  const uniqueNotes = Array.from(new Set(rawNotes));
   const notes = wordCountTip
-    ? [wordCountTip, ...rawNotes.filter((n) => n !== wordCountTip)].slice(0, 8)
-    : rawNotes;
+    ? [wordCountTip, ...uniqueNotes.filter((n) => n !== wordCountTip)].slice(0, 8)
+    : uniqueNotes;
 
-  // "Corrected" is built from the learner's own text plus the accepted fixes
-  // only, so the model cannot rewrite clear sentences or add ideas.
-  const corrected = buildCorrectedText(originalText, acceptedCorrections) || originalText.trim() || 'No text submitted.';
   const closing = closingNote({
-    spellingItems: acceptedCorrections.filter((item) => item.kind === 'spelling'),
+    spellingItems: acceptedCorrections.filter((item) => item.kind === 'spelling').slice(0, 3),
     learnerText: originalText,
   });
   // The cache stores validated `b2Upgrades`, whereas a fresh model sends `upgrades`.
-  const b2Upgrades = selectB2Upgrades(obj.upgrades ?? obj.b2Upgrades, {
-    correctedText: corrected,
-    targetKinds: targetKindsFor(options.targetGrammar ?? '', options.targetLinkers ?? []),
-  });
+  const b2Upgrades = correctedAvailable
+    ? selectB2Upgrades(obj.upgrades ?? obj.b2Upgrades, {
+        correctedText: corrected,
+        targetKinds: targetKindsFor(options.targetGrammar ?? '', options.targetLinkers ?? []),
+      })
+    : [];
   const b2Text = buildB2Text(corrected, b2Upgrades);
   const rawModelAnswer = typeof obj.modelAnswer === 'string' ? obj.modelAnswer.trim().slice(0, 1600) : '';
   const checkedModelAnswer = rawModelAnswer
@@ -913,15 +956,26 @@ export function validateWritingFeedback(
           weekNumber: options.weekNumber,
           maxSentenceWords: MAX_B1B2_SENTENCE_WORDS,
         })
-      : 'Good effort on this task. Read the four area notes below to plan your next draft.';
+      : '';
+  const specificFeedback = filterWritingAdvice(rawFeedback, { prompt: options.prompt ?? '', learnerText: originalText })
+    .split(/(?<=[.!?])\s+/)
+    .filter((sentence) => sentence && !/\b(?:good effort|well done|great job|good work|you did (?:a|an) (?:good|great)|your writing is (?:good|great))\b/i.test(sentence))
+    .join(' ')
+    .trim();
+  const fallbackFeedback = corrections.length
+    ? `Fix these ${corrections.length} language ${corrections.length === 1 ? 'point' : 'points'} first, then check every part of the task.`
+    : developmentPoint
+      ? 'Revise the task point below, then check your language again.'
+      : 'No language errors were flagged in this draft.';
 
   return WritingFeedbackSchema.parse({
     corrected,
+    correctedAvailable,
     modelAnswer,
     b2Upgrades,
     b2Text,
     closingNote: closing,
-    feedback: filterWritingAdvice(rawFeedback, { prompt: options.prompt ?? '' }) || 'Good effort on this task.',
+    feedback: specificFeedback || fallbackFeedback,
     notes,
     developmentPoint,
     corrections,
@@ -929,6 +983,7 @@ export function validateWritingFeedback(
     areas,
     wordCount,
     contentCappedUnder100,
+    contentCapChangedScore,
     wordCountTip,
   });
 }
