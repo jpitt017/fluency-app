@@ -298,11 +298,11 @@ test('saved recordings recover from quota, provider and retry-check errors after
     await expect(page.getByText('Checks left: 3').first()).toBeVisible();
 
     failCapture = true;
-    await record(page, 'Record try 1');
+    await record(page, 'Record try 2');
     await expect(page.getByRole('alert').filter({ hasText: LEARNER_MESSAGES.saveFailed })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Record try 1' })).toBeEnabled();
+    await expect(page.getByRole('button', { name: 'Record try 2' })).toBeEnabled();
     responses.push('failed');
-    await record(page, 'Record try 1');
+    await record(page, 'Record try 2');
     await expect(page.getByRole('button', { name: 'Check your saved try' })).toBeVisible();
     await expect(page.getByText('Checks left: 2').first()).toBeVisible();
     await page.reload();
@@ -405,21 +405,14 @@ test('at 375px the phone shows the labelled Record try buttons, one step at a ti
     // One check was used for try 1, so four remain on the retry step.
     await expect(flow.locator('[data-step-open="true"]').getByText('Checks left: 4')).toBeVisible();
 
-    // The first labelled try on the retry step, then the next one by name.
-    const firstTry = page.getByRole('button', { name: 'Record try 1', exact: true });
+    // The retry step shows one labelled button: "Record try 2".
+    // The try 1 recording and its feedback are replayable above this step.
+    const firstTry = page.getByRole('button', { name: 'Record try 2', exact: true });
     await expect(firstTry).toBeVisible();
     await expect(firstTry).toBeInViewport();
     const firstBox = await firstTry.boundingBox();
     expect(firstBox.height).toBeGreaterThanOrEqual(44);
     await firstTry.click();
-    await page.getByRole('button', { name: 'Stop recording', exact: true }).click();
-    await expect(page.getByRole('heading', { name: 'Try 1', exact: true })).toBeVisible();
-    const secondTry = page.getByRole('button', { name: 'Record try 2', exact: true });
-    await expect(secondTry).toBeVisible();
-    await secondTry.scrollIntoViewIfNeeded();
-    const secondBox = await secondTry.boundingBox();
-    expect(secondBox.height).toBeGreaterThanOrEqual(44);
-    await secondTry.click();
     await page.getByRole('button', { name: 'Stop recording', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Try 2', exact: true })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

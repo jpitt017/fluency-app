@@ -540,22 +540,12 @@ export default function WeekSpeakingSupport(props: Props) {
               )}
             </div>
           ) : props.retryCount < 3 && checksRemaining > 0 ? (
-            <>
-              {props.first && (
-                <RecordButton
-                  label={`Record try ${props.retryCount + 1}`}
-                  disabled={blocked}
-                  onRecorded={(blob, generation) => void save(blob, 'retry', first?.id ?? undefined, generation)}
-                  onRecordingChange={setPlanRecording}
-                />
-              )}
-              <RecordButton
-                label={`Record try ${props.retryCount + 1}`}
-                disabled={blocked}
-                onRecorded={(blob, generation) => void save(blob, 'retry', first?.id ?? undefined, generation)}
-                onRecordingChange={setPlanRecording}
-              />
-            </>
+            <RecordButton
+              label={`Record try ${nextTryNumber}`}
+              disabled={blocked}
+              onRecorded={(blob, generation) => void save(blob, 'retry', first?.id ?? undefined, generation)}
+              onRecordingChange={setPlanRecording}
+            />
           ) : (
             <p className="text-sm">
               {checksRemaining === 0
