@@ -150,7 +150,9 @@ test('model Improve it copies Draft 1, scrolls and focuses; completion has truth
   await expect(feedback.getByText('Highlighted words are the changes.')).toHaveCount(0);
   await expect(feedback.getByTestId('closing-note')).toContainText('realised, organised, colour');
   await expect(writing.getByText(/Watch the wording|Add a greeting|Check your grammar/)).toHaveCount(0);
-  await expect(writing.getByText('Use "however" before the last sentence.')).toBeVisible();
+  // Area notes are evidence for the estimated band, not a second copy of the
+  // development point. Only an authored, content-checked next step is shown.
+  await expect(writing.getByText('Use "however" before the last sentence.')).toHaveCount(0);
 
   // An empty editing box must be filled from the learner's saved Draft 1, not the model.
   await box.fill('');
@@ -184,7 +186,7 @@ test('model Improve it copies Draft 1, scrolls and focuses; completion has truth
   const bands = writing.getByTestId('band-changes');
   await expect(bands.getByText('Went up: Easy to follow?: 2 → 3', { exact: true })).toBeVisible();
   await expect(bands.getByText('Went down: Grammar and words: 5 → 4', { exact: true })).toBeVisible();
-  await expect(bands.getByText(/Stayed the same: Did you answer the task?: 3 → 3/)).toBeVisible();
+  await expect(bands.getByText(/Stayed the same: Did you answer the task\?: 3 → 3/)).toBeVisible();
   await expect(bands.locator('p').filter({ hasText: /^Went up:/ })).not.toContainText('Grammar and words: 5 → 4');
   const done = writing.getByTestId('revision-complete');
   await expect(done).toHaveText('Done ✓ Both drafts are saved — see them in My work');
@@ -248,7 +250,7 @@ test('an offline draft is restored on reload without a hydration error', async (
   expect(errors.filter((message) => /hydrat/i.test(message))).toEqual([]);
 });
 
-test('an explicit empty result hides incidental capital changes and B2 text', async ({ page }) => {
+test('capital-only corrections are shown without inventing B2 upgrades', async ({ page }) => {
   await page.route('**/api/writing/correct', async (route) => {
     const { text } = route.request().postDataJSON();
     await route.fulfill({ json: { ...response(text, 1), corrected: text.toUpperCase(), b2Text: text.toUpperCase() } });
@@ -258,10 +260,11 @@ test('an explicit empty result hides incidental capital changes and B2 text', as
   await writing.locator('textarea').fill(FIRST);
   await writing.getByRole('button', { name: 'Check and save Draft 1' }).click();
   const feedback = writing.getByTestId('writing-feedback');
-  await expect(feedback.getByText('No language errors were flagged in this draft.', { exact: true })).toBeVisible();
-  await expect(feedback.getByRole('region', { name: 'Corrected' })).toHaveCount(0);
+  await expect(feedback.getByText('No language errors were flagged in this draft.', { exact: true })).toHaveCount(0);
+  await expect(feedback.getByRole('region', { name: 'Corrected' })).toBeVisible();
+  await expect(feedback.getByRole('region', { name: 'Corrected' }).locator('mark').first()).toBeVisible();
   await expect(feedback.getByRole('region', { name: 'Your text at B2' })).toHaveCount(0);
-  await expect(feedback.getByText('Highlighted words are the changes.')).toHaveCount(0);
+  await expect(feedback.getByText('Highlighted words are the changes.')).toBeVisible();
 });
 
 test('a successful check clears the local backup and cancels the pending autosave', async ({ page }) => {

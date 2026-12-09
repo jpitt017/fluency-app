@@ -114,6 +114,10 @@ test('the labelled "Record try N" retry button is shown on a phone, with no phon
   assert.equal((component.match(/<RecordButton/g) ?? []).length, 3, 'the first recording, and both retry branches');
   // The checks-left count the bar carried still sits beside the retry copy.
   assert.equal((component.match(/Checks left: \{checksRemaining\}/g) ?? []).length, 2);
+  const retryStep = component.slice(component.indexOf("key: 'try2'"), component.indexOf('if (speakingParts)'));
+  assert.ok(retryStep.indexOf('<RecordButton') >= 0);
+  assert.ok(retryStep.indexOf('<RecordButton') < retryStep.indexOf('Take with you'),
+    'the retry action stays above optional phrase controls on a phone');
   // The lab keeps its own always-visible bar because its in-flow "Record
   // again" unmounts while recording, so the bar is the only stop control on a
   // phone. Nothing there is hidden behind a desktop-only class.

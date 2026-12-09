@@ -335,7 +335,7 @@ test('Week 4 two-blank grammar answer is checked and saved', async ({ page }) =>
     const firstCheck = await checkGrammarItem(page, grammar, 'W4-G5');
     expect(firstCheck.retry, `first wrong check response: ${JSON.stringify(firstCheck)}`).toBe(true);
     await expect(grammar.getByRole('status').filter({ hasText: 'Not quite. Try again.' })).toBeVisible();
-    await expect(grammar.getByText('Check the subject and tense, using the verb in brackets.')).toBeVisible();
+    await expect(grammar.getByText('Someone made the car in the past. Ask a past passive question with where.')).toBeVisible();
     await expect(grammar.getByText('Where was your car made?')).toHaveCount(0);
 
     await firstBlank.fill('was');

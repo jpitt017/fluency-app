@@ -154,6 +154,9 @@ test('the writing boxes are big enough to type in on a phone', () => {
   assert.match(lab, /useAutoGrowTextarea\(textareaRef, text, \{ minRows: 8 \}\)/);
   assert.match(autoGrow, /minRows = 8/);
   assert.match(autoGrow, /element\.style\.height = 'auto'/);
+  // Round to whole line boxes, not to a count of lines used as pixels. The
+  // latter collapses the eight-line draft box to the browser's tiny minimum.
+  assert.match(autoGrow, /Math\.ceil\(wanted \/ lineBox\) \* lineBox/);
   // 16 px text on a phone: an iPhone zooms the page for anything smaller.
   assert.match(autoGrow, /text-base/);
   assert.match(autoGrow, /sm:text-sm/);
@@ -182,4 +185,8 @@ test('the signed-out header shows "Placement check" on a phone', () => {
   // The signed-out header link is a real 44 px target at every width, like the
   // other header actions; it used to be `hidden` below 640 px.
   assert.ok(links.some((className) => className.includes('inline-flex') && className.includes('min-h-11')));
+  // Keep the signed-out actions on one phone row. The wordmark yields to the
+  // placement/sign-in actions below sm so the sticky header never doubles in
+  // height and covers the section it just scrolled to.
+  assert.match(header, /className="hidden items-center gap-2 sm:flex"/);
 });

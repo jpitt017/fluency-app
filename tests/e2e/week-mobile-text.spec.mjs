@@ -177,6 +177,9 @@ for (const week of weeks) {
   test(`Week ${week} at 375–430 px: the Part 2 and Part 3 record controls are on the phone`, async ({ page }, testInfo) => {
     test.skip(!phoneProject(testInfo.project.name), 'Phone layout: covered by the phone projects');
     await fakeMicrophone(page);
+    // Each width is an independent first visit. The flow deliberately restores
+    // the learner's last step, so clear only this flow's navigation history.
+    await page.addInitScript((key) => localStorage.removeItem(key), `fluency:steps:week-${week}-speaking`);
     for (const width of PHONE_WIDTHS) {
       await page.setViewportSize({ width, height: PHONE_HEIGHT });
       await page.goto(`/week/${week}#speaking-practice`);
@@ -203,7 +206,11 @@ for (const week of weeks) {
       await expect(part2).toBeVisible();
       // A signed-out visitor cannot record, but the control is laid out on the
       // phone and named; the recording itself is covered by the signed-in spec.
-      const part2Section = section.locator('section').filter({ has: part2 }).last();
+      // The heading sits in the recorder's own section, nested inside the
+      // phone step's section. Select the nearest section directly: a `has`
+      // filter rooted at #speaking-practice does not reliably match this
+      // nested structure in either browser engine.
+      const part2Section = part2.locator('xpath=ancestor::section[1]');
       await expect(part2Section.getByText(/Checks left:/)).toBeVisible();
 
       // Part 3 (discuss and decide) has its own recorder, one step further on.

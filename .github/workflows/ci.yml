@@ -160,6 +160,9 @@ jobs:
       # One question/word at a time, short options, the reading text overlay,
       # the small replay player, and the 0061 migration-history documentation.
       - run: node --test tests/unit/week-input-layout.test.mjs tests/unit/migration-history-docs.test.mjs
+      # Phone step order, eight-line writing boxes, 16 px sentence input, the
+      # retry action's position, and the compact signed-out sticky header.
+      - run: node --test tests/unit/learner-steps.test.mjs
       # The week overview cards, the one-task accordion and its "Next: … →"
       # tour, the shared main-action button, the text-size and feedback-colour
       # rules, and the listening picture slot.

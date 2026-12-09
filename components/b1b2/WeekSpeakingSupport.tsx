@@ -482,6 +482,47 @@ export default function WeekSpeakingSupport(props: Props) {
             {props.retryGoal} You can make up to three tries while checks remain.
           </p>
           <p className="text-sm font-medium text-stone-700">Checks left: {checksRemaining}</p>
+          {needsCheck && lastTry?.id ? (
+            <div className="space-y-2">
+              <button
+                type="button"
+                disabled={blocked || !checksRemaining}
+                onClick={() => void checkMain(lastTry.id!)}
+                className={ACTION_BUTTON_CLASS}
+              >
+                Check your saved try
+              </button>
+              {lastTry.canMoveOn && props.retryCount < 3 && checksRemaining > 0 && (
+                <>
+                  <p className="text-sm">
+                    The check failed. You can check this recording again, or record the next try. The unchecked recording stays saved.
+                  </p>
+                  <RecordButton
+                    label={`Record try ${props.retryCount + 1}`}
+                    disabled={blocked}
+                    onRecorded={(blob, generation) => void save(blob, 'retry', first?.id ?? undefined, generation)}
+                    onRecordingChange={setPlanRecording}
+                  />
+                </>
+              )}
+              {!checksRemaining && (
+                <p className="text-sm">You have used all five checks for this task.</p>
+              )}
+            </div>
+          ) : props.retryCount < 3 && checksRemaining > 0 ? (
+            <RecordButton
+              label={`Record try ${props.retryCount + 1}`}
+              disabled={blocked}
+              onRecorded={(blob, generation) => void save(blob, 'retry', first?.id ?? undefined, generation)}
+              onRecordingChange={setPlanRecording}
+            />
+          ) : (
+            <p className="text-sm">
+              {checksRemaining === 0
+                ? 'You have used all five checks for this task.'
+                : 'You have recorded all three tries.'}
+            </p>
+          )}
           <div className="space-y-2">
             <p className="text-sm font-semibold text-stone-900">Take with you</p>
             <div className="grid gap-2 sm:grid-cols-2">
@@ -525,47 +566,6 @@ export default function WeekSpeakingSupport(props: Props) {
                 : 'Choose up to two phrases to keep on screen while you record.'}
             </p>
           </div>
-          {needsCheck && lastTry?.id ? (
-            <div className="space-y-2">
-              <button
-                type="button"
-                disabled={blocked || !checksRemaining}
-                onClick={() => void checkMain(lastTry.id!)}
-                className={ACTION_BUTTON_CLASS}
-              >
-                Check your saved try
-              </button>
-              {lastTry.canMoveOn && props.retryCount < 3 && checksRemaining > 0 && (
-                <>
-                  <p className="text-sm">
-                    The check failed. You can check this recording again, or record the next try. The unchecked recording stays saved.
-                  </p>
-                  <RecordButton
-                    label={`Record try ${props.retryCount + 1}`}
-                    disabled={blocked}
-                    onRecorded={(blob, generation) => void save(blob, 'retry', first?.id ?? undefined, generation)}
-                    onRecordingChange={setPlanRecording}
-                  />
-                </>
-              )}
-              {!checksRemaining && (
-                <p className="text-sm">You have used all five checks for this task.</p>
-              )}
-            </div>
-          ) : props.retryCount < 3 && checksRemaining > 0 ? (
-            <RecordButton
-              label={`Record try ${props.retryCount + 1}`}
-              disabled={blocked}
-              onRecorded={(blob, generation) => void save(blob, 'retry', first?.id ?? undefined, generation)}
-              onRecordingChange={setPlanRecording}
-            />
-          ) : (
-            <p className="text-sm">
-              {checksRemaining === 0
-                ? 'You have used all five checks for this task.'
-                : 'You have recorded all three tries.'}
-            </p>
-          )}
           {tries.map((take, index) => (
             <article key={take.id ?? `legacy-${index}`} className="space-y-3 rounded-lg bg-white p-4">
               <h4 className="font-semibold">Try {take.sequence}</h4>

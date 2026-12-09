@@ -54,7 +54,7 @@ export function useAutoGrowTextarea(
     element.style.height = 'auto';
     const content = element.scrollHeight + border;
     const wanted = Math.max(min, Math.min(content, max));
-    element.style.height = `${Math.ceil(wanted / lineBox) * 1}px`;
+    element.style.height = `${Math.ceil(wanted / lineBox) * lineBox}px`;
     element.style.overflowY = content > max ? 'auto' : 'hidden';
   }, [ref, minRows, maxRows, phoneOnly]);
 

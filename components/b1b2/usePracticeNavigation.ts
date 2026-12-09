@@ -6,8 +6,16 @@ import { useEffect, useRef, useState, type RefObject } from 'react';
 function focusAndScroll(section: HTMLElement | null, heading: HTMLElement | null) {
   if (!section || !heading) return;
   heading.focus({ preventScroll: true });
-  const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-  section.scrollIntoView({ behavior: reducedMotion ? 'instant' : 'smooth', block: 'start' });
+  const behavior = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
+  section.scrollIntoView({ behavior, block: 'start' });
+  // A step can change height as its controls mount. Chromium may retarget a
+  // native smooth scroll to that later layout, leaving the heading far above
+  // the sticky header. Repeat the same destination on the next frame, after
+  // the step has settled, so the heading always lands below the header.
+  requestAnimationFrame(() => {
+    const margin = Number.parseFloat(getComputedStyle(section).scrollMarginTop) || 0;
+    window.scrollTo({ top: section.getBoundingClientRect().top + window.scrollY - margin, behavior });
+  });
 }
 
 /** Used only after a learner action, never on the initial page load. */
