@@ -389,11 +389,7 @@ export default function WeekSpeakingSupport(props: Props) {
         {!model && (
           <div className="flex flex-wrap gap-2">
             <RecordButton
-              label={
-                first
-                  ? `Record again (${Math.max(0, 3 - props.firstVersions)} left)`
-                  : 'Start recording'
-              }
+              label="Record try 1"
               disabled={blocked || props.firstVersions >= 3 || !checksRemaining}
               onRecorded={(blob, generation) => void save(blob, 'first', undefined, generation)}
               onRecordingChange={setPlanRecording}
@@ -465,10 +461,9 @@ export default function WeekSpeakingSupport(props: Props) {
   }
 
   if (model) {
-    // Derive the next try number from what the learner has actually saved:
-    // try 1 exists → next is try 2; each saved retry bumps the number by one.
-    // props.tries already contains only retry takes (see loadWeekSpeakingSupport).
-    const nextTryNumber = props.first ? props.tries.length + 2 : 1;
+    // retryCount persists successful retry uploads: try 1 exists → try 2;
+    // a failed upload does not consume a try or change the next label.
+    const nextTryNumber = props.first ? props.retryCount + 2 : 1;
     steps.push({
       key: 'try2',
       label: `Record try ${nextTryNumber}`,

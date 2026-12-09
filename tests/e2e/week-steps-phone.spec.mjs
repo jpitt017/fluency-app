@@ -173,6 +173,17 @@ async function goToStep(flow, key, max = 10) {
   await expect.poll(() => openStepKey(flow)).toBe(key);
 }
 
+test('the signed-out header keeps Placement check visible at 375 px', async ({ page }) => {
+  await page.setViewportSize(PHONE);
+  for (const path of ['/', '/login']) {
+    await page.goto(path);
+    const link = page.locator('header').getByRole('link', { name: 'Placement check', exact: true });
+    await expect(link).toBeVisible();
+    await expect(link).toBeInViewport();
+    expect((await link.boundingBox()).height).toBeGreaterThanOrEqual(44);
+  }
+});
+
 test('speaking at 375 px: every step with Next, a reload back to the first unfinished step, and Record try 2 in view', async ({ page }) => {
   test.skip(!canUseFixture, 'Isolated E2E Supabase admin credentials are unavailable.');
   test.setTimeout(240_000);
@@ -208,7 +219,7 @@ test('speaking at 375 px: every step with Next, a reload back to the first unfin
     // Part 1 → Record try 1, where the recorder is on screen without scrolling.
     await flow.getByRole('button', { name: `Next: ${SPEAKING_STEP_LABELS.try1} →` }).click();
     await expect.poll(() => openStepKey(flow)).toBe('try1');
-    const record = flow.getByRole('button', { name: 'Start recording', exact: true });
+    const record = flow.getByRole('button', { name: 'Record try 1', exact: true });
     await expect(record).toBeVisible();
     await expect(record).toBeInViewport();
     await captureStep(page, 'speaking-3-try1');

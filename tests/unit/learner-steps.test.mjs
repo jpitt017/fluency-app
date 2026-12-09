@@ -128,7 +128,8 @@ test('the speaking steps carry every part of the task exactly once', () => {
   // recording is replayable above it.
   assert.ok(component.match(/<RecordButton/g), 'record buttons are present');
   assert.ok(component.match(/label=\{`Record try \$\{/), 'retry buttons carry a try-numbered label');
-  assert.match(component, /label=\{`Record try \$\{nextTryNumber\}`\}/, 'try 2 button is labelled with the derived try number');
+  assert.match(component, /label="Record try 1"/, 'the first recording step has its try-numbered button');
+  assert.match(component, /label=\{`Record try \$\{nextTryNumber\}`\}/, 'the retry button uses the learner’s saved try count');
   assert.doesNotMatch(component, /className="hidden sm:block"/);
 });
 
@@ -182,7 +183,9 @@ test('the signed-out header shows "Placement check" on a phone', () => {
   for (const className of links) {
     assert.doesNotMatch(className, /\bhidden\b/, 'no phone-hidden class on a placement link');
   }
-  // The signed-out header link is a real 44 px target at every width, like the
-  // other header actions; it used to be `hidden` below 640 px.
-  assert.ok(links.some((className) => className.includes('inline-flex') && className.includes('min-h-11')));
+  // Both signed-out header links, including the login-page version, are real
+  // 44 px targets at every width; the main link used to be hidden below 640 px.
+  for (const className of links) {
+    assert.ok(className.includes('inline-flex') && className.includes('min-h-11') && className.includes('items-center'));
+  }
 });

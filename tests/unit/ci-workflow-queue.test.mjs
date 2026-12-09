@@ -100,7 +100,14 @@ test('PRs select affected specs and main/schedule/dispatch run the full suite', 
   assert.match(run.run, /E2E_FULL/);
   assert.match(run.run, /E2E_SPECS/);
   assert.match(run.run, /--grep-invert/);
+  assert.match(run.run, /--timeout=45000/, 'the regular suite has a per-test timeout');
+  assert.match(run.run, /--max-failures=10/, 'the regular suite stops after ten failures');
+  assert.match(run.run, /--reporter=line,github/, 'CI annotations use Playwright’s GitHub reporter');
 
+  const stepShots = stepNamed(e2e, 'Upload the 375 px step screenshots');
+  assert.ok(stepShots, 'the Task 27 phone-step captures are uploaded');
+  assert.equal(stepShots.with.name, 'learner-steps-375');
+  assert.equal(stepShots.with.path, 'phone-step-shots/learner-steps-375');
   const fence = stepNamed(e2e, 'Verify post-overlap upload fence on the local E2E stack');
   assert.match(fence.if, /steps\.e2e_scope\.outputs\.run_deletion_fence == 'true'/);
 });

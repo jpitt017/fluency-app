@@ -1,8 +1,8 @@
 'use client';
 
 import { ACTION_BUTTON_CLASS } from '@/lib/curriculum/week-tasks.mjs';
-import { useEffect, useRef, useState } from 'react';
-import { useFeedbackScroll } from '@/components/b1b2/useFeedbackScroll';
+import { useRef, useState } from 'react';
+import { useFeedbackScrollAfterCheck } from '@/components/b1b2/useFeedbackScroll';
 import { countWords, writingTaskStatus } from '@/lib/b1b2/text-utils.mjs';
 import { filterWritingAdvice, specificWritingNextStep } from '@/lib/b1b2/writing-feedback-quality.mjs';
 import {
@@ -296,13 +296,7 @@ function WritingLabContent({
   const [noticing, setNoticing] = useState<string[]>([]);
   const [selfChecked, setSelfChecked] = useState<string[]>([]);
   const result = drafts[activeDraft]?.result ?? null;
-  const feedbackRef = useRef<HTMLDivElement>(null);
-  const { scrollFeedbackIntoView } = useFeedbackScroll();
-  // After Check, scroll the writing feedback into view so a phone learner sees
-  // it without scrolling. Do not jump when it is already visible.
-  useEffect(() => {
-    if (result) scrollFeedbackIntoView(feedbackRef);
-  }, [result, scrollFeedbackIntoView]);
+  const { feedbackRef, requestFeedbackScroll } = useFeedbackScrollAfterCheck(result);
   // A check only closes a step once it has counted. A check that did not count
   // (week not recorded, or save failed) stays on screen, and the next check
   // replaces it, so the learner can always try again.
@@ -476,6 +470,7 @@ function WritingLabContent({
         return;
       }
       const checked: CheckedDraft = { text, result: data };
+      requestFeedbackScroll();
       if (countedDrafts.length === 0) {
         // First step (or a retry of a first draft that did not count).
         setDrafts([checked]);

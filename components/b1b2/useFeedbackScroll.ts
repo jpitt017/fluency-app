@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useRef, type RefObject } from 'react';
+import { useCallback, useEffect, useRef, type RefObject } from 'react';
 
 /**
  * Scroll a feedback/verdict area into view after a Check, so the learner on a
@@ -39,4 +39,32 @@ export function useFeedbackScroll() {
   }, []);
 
   return { scrollFeedbackIntoView, didScrollRef };
+}
+
+/**
+ * Scroll feedback only after a successful, explicit check. The feedback object
+ * may already exist on the first render because it was restored from the
+ * learner's account; that must never cause a page jump.
+ */
+export function useFeedbackScrollAfterCheck<T>(
+  feedback: T,
+  hasFeedback: boolean = Boolean(feedback),
+) {
+  const feedbackRef = useRef<HTMLDivElement>(null);
+  const scrollRequested = useRef(false);
+  const previousFeedback = useRef(feedback);
+  const { scrollFeedbackIntoView } = useFeedbackScroll();
+  const requestFeedbackScroll = useCallback(() => {
+    scrollRequested.current = true;
+  }, []);
+
+  useEffect(() => {
+    const changed = previousFeedback.current !== feedback;
+    previousFeedback.current = feedback;
+    if (!changed || !scrollRequested.current || !hasFeedback) return;
+    scrollRequested.current = false;
+    scrollFeedbackIntoView(feedbackRef);
+  }, [feedback, hasFeedback, scrollFeedbackIntoView]);
+
+  return { feedbackRef, requestFeedbackScroll };
 }
