@@ -263,3 +263,161 @@ test('the example route reveals only the requested example for the correct week 
   assert.equal((await get('week=2&id=V1-S1&number=1')).status, 404);
   assert.equal((await get('week=1&id=V1-S1&number=3')).status, 404);
 });
+
+/**
+ * The box's own reaction to each reply the route can send.
+ *
+ * Rendering the component cannot reach `check()`, so this renders it through a
+ * tiny hook harness: `useState` keeps state in a store, `renderToStaticMarkup`
+ * draws the markup, and a click on Check is dispatched to the real handler.
+ */
+function mountPersonalSentenceBox(props) {
+  const compiled = ts.transpileModule(read('components/b1b2/PersonalSentenceBox.tsx'), {
+    compilerOptions: {
+      module: ts.ModuleKind.CommonJS,
+      target: ts.ScriptTarget.ES2022,
+      jsx: ts.JsxEmit.ReactJSX,
+      esModuleInterop: true,
+    },
+  }).outputText;
+  const hooks = [];
+  let cursor = 0;
+  // The component calls `fetch` from its own context, so the reply has to be
+  // handed to that context rather than to this module's global.
+  let reply = null;
+  const react = {
+    ...React,
+    useState(initial) {
+      const index = cursor++;
+      if (!(index in hooks)) hooks[index] = { value: typeof initial === 'function' ? initial() : initial };
+      const slot = hooks[index];
+      return [slot.value, (next) => {
+        slot.value = typeof next === 'function' ? next(slot.value) : next;
+      }];
+    },
+    useRef(initial) {
+      const index = `ref:${cursor++}`;
+      if (!(index in hooks)) hooks[index] = { current: initial };
+      return hooks[index];
+    },
+  };
+  const exports = {};
+  runInNewContext(compiled, {
+    exports,
+    fetch: async () => reply,
+    require(name) {
+      if (name === 'react') return react;
+      if (name === 'react/jsx-runtime') return ReactJsxRuntime;
+      if (name === '@/lib/curriculum/week-tasks.mjs') return { ACTION_BUTTON_CLASS: 'action-button' };
+      if (name === '@/lib/b1b2/contractions.mjs') return contractions;
+      if (name === '@/lib/b1b2/diff') return { computeWordDiff: () => [] };
+      if (name === '@/lib/curriculum/answer-feedback.mjs') return { writingCapitalisationNote: () => null };
+      if (name === '@/lib/curriculum/learner-messages.mjs') return {
+        LEARNER_MESSAGES: { saveFailed: "Sorry, we couldn't save — please try again.", tryAgain: 'Try again' },
+        verdictLabel: (verdict) => verdict === 'correct' ? 'Correct' : verdict === 'nearly' ? 'Nearly' : 'Not quite',
+        verdictTextClass: () => '',
+      };
+      throw new Error(`Unexpected dependency ${name}`);
+    },
+  });
+  const render = () => {
+    cursor = 0;
+    return renderToStaticMarkup(React.createElement(exports.default, props));
+  };
+  /** Press Check with this reply and return the markup the box draws afterwards. */
+  const check = async (nextReply) => {
+    reply = nextReply;
+    cursor = 0;
+    const tree = exports.default(props);
+    const buttons = [];
+    (function walk(node) {
+      if (!node || typeof node !== 'object') return;
+      if (Array.isArray(node)) return node.forEach(walk);
+      if (node.type === 'button') buttons.push(node);
+      walk(node.props?.children);
+    }(tree));
+    const button = buttons.find((node) => node.props.children === 'Check');
+    assert.ok(button, 'the box renders a Check button');
+    assert.equal(button.props.disabled, false, 'the button accepts the press this test simulates');
+    button.props.onClick();
+    // The handler awaits one fetch; let its continuations settle.
+    for (let tick = 0; tick < 20; tick += 1) await Promise.resolve();
+    return render();
+  };
+  return { render, check };
+}
+
+test('a rejected check shows the route’s own explanation, not a failed save', async () => {
+  const prompt = grammar.weeks[0].items[0].prompt ?? 'Write 2 sentences about past habits.';
+  const box = mountPersonalSentenceBox({
+    week: 1,
+    id: 'W1-U1',
+    prompt,
+    kind: 'grammar-use-it',
+    guidance: { pattern: 'used to or would + base verb', starters: [] },
+    signedIn: true,
+    initialAnswer: 'I used play tennis.',
+  });
+  assert.match(box.render(), /Your answer/, 'the box starts editable');
+
+  // 1. A sentence count the task does not accept: a 400 that says how many
+  //    sentences to write.
+  let html = await box.check({
+    ok: false,
+    status: 400,
+    json: async () => ({ error: 'Write 2 sentences for this task, then press Check.' }),
+  });
+  assert.match(html, /Write 2 sentences for this task, then press Check\./);
+  assert.doesNotMatch(html, /couldn/, 'a rejection with a reason is not a failed save');
+
+  // 2. A copied example is a suggestion, not an error at all.
+  html = await box.check({
+    ok: true,
+    status: 200,
+    json: async () => ({ copiedExample: true, message: 'Try to use your own ideas for this task.' }),
+  });
+  assert.match(html, /Try to use your own ideas for this task\./);
+  assert.doesNotMatch(html, /couldn/, 'a rejection with a reason is not a failed save');
+  assert.doesNotMatch(html, /role="alert"/, 'a copied example is a suggestion, not an alert');
+
+  // 3. A 503 that carries its own explanation keeps that explanation.
+  html = await box.check({
+    ok: false,
+    status: 503,
+    json: async () => ({ error: 'We could not check your sentence. Please try again.' }),
+  });
+  assert.match(html, /We could not check your sentence\. Please try again\./);
+  assert.doesNotMatch(html, /couldn/, 'a rejection with a reason is not a failed save');
+
+  // 4. Only a reply with no explanation of its own falls back to the neutral
+  //    save message, so the alert is never blank.
+  html = await box.check({ ok: false, status: 503, json: async () => ({}) });
+  assert.match(html, /role="alert"[^>]*>Sorry, we couldn/, 'the generic message is still shown when there is nothing else');
+  assert.match(html, /try again/);
+});
+
+test('a saved check still replaces the editor with the checked version', async () => {
+  const answer = 'I used to play tennis. Now I swim every week.';
+  const box = mountPersonalSentenceBox({
+    week: 1,
+    id: 'W1-U1',
+    prompt: 'Write 2 sentences about past habits.',
+    kind: 'grammar-use-it',
+    guidance: { pattern: 'used to or would + base verb', starters: [] },
+    signedIn: true,
+    initialAnswer: answer,
+  });
+  const html = await box.check({
+    ok: true,
+    status: 200,
+    json: async () => ({
+      onTarget: true,
+      first: { answer, onTarget: true, feedback: { target: 'Good.', otherPoints: [], corrected: answer } },
+      second: null,
+      addedToReview: false,
+    }),
+  });
+  assert.match(html, /Your first version/);
+  assert.match(html, /Your sentence is correct\./);
+  assert.doesNotMatch(html, /role="alert"/);
+});

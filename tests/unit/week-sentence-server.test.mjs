@@ -1002,3 +1002,58 @@ test('a writing capitalisation note never becomes a Review fix-the-sentence expl
   assert.doesNotMatch(card.explanation, /capital|full stop|punctuation/i);
   assert.doesNotMatch(card.corrected_sentence, /Remember:/);
 });
+
+/**
+ * Every rejection a learner can cause has to carry a reason the box can show.
+ *
+ * The box now displays `error`, so a rejection that returns no explanation (or
+ * a 2xx with no verdict) would fall back to "Sorry, we couldn't save" — the
+ * message that made a correctable answer look like a broken app.
+ */
+test('each learner-correctable rejection carries the reason the box shows', async () => {
+  const fixture = setup({ currentWeek: 4, model: async (_kind, _context, answer) => feedback(true, answer) });
+
+  // The task's own sentence count, in the task's own words.
+  for (const [id, week, answer, expected] of [
+    ['W1-U1', 1, 'One sentence only.', 'Write 2 sentences for this task, then press Check.'],
+    ['W2-U1', 2, 'One. Two. Three.', 'Write 2 sentences for this task, then press Check.'],
+    ['W3-U1', 3, 'Two sentences only. That is all.', 'Write 3 sentences for this task, then press Check.'],
+    ['W4-U1', 4, 'One. Two. Three.', 'Write 2 sentences for this task, then press Check.'],
+  ]) {
+    const response = await fixture.post(id, answer, 1, week);
+    assert.equal(response.status, 400, id);
+    assert.equal(response.body.error, expected, id);
+    assert.doesNotMatch(response.body.error, /save/i, `${id} must not read as a failed save`);
+  }
+
+  // An unfinished starter, an empty box and an over-long answer all explain
+  // themselves rather than reporting a save failure.
+  const starter = await fixture.post('W1-U1', 'When I was a child, I used to ______ .', 1, 1);
+  assert.equal(starter.status, 400);
+  assert.match(starter.body.error, /Fill in the blanks/i);
+  const empty = await fixture.post('W1-U1', '   ', 1, 1);
+  assert.equal(empty.status, 400);
+  assert.match(empty.body.error, /Write a sentence first/i);
+  // Over 600 characters is a malformed request, not a lesson about length.
+  const long = await fixture.post('V1-S1', `I got used to ${'very '.repeat(120)}long days.`, 1, 1);
+  assert.equal(long.status, 400);
+  assert.match(long.body.error, /Write a sentence first/i);
+  for (const body of [starter.body, empty.body, long.body]) {
+    assert.doesNotMatch(body.error, /save|couldn/i);
+  }
+
+  // A copied example is a 2xx suggestion with its own message, never an error.
+  const copied = await fixture.post('W1-U1', grammarSupport.weeks[0].items[0].examples[0], 1, 1);
+  assert.equal(copied.status, 200);
+  assert.equal(copied.body.copiedExample, true);
+  assert.equal(copied.body.message, 'Try to use your own ideas for this task.');
+  assert.equal(copied.body.error, undefined, 'a copied example is not an error');
+  assert.equal(copied.body.first, undefined, 'a copied example spends no check');
+
+  // An app-side failure keeps the neutral message, because there is nothing
+  // the learner can do with the detail.
+  const broken = setup({ currentWeek: 1, claimFails: true });
+  const failed = await broken.post('W1-U1', 'I used to walk. Now I cycle.', 1, 1);
+  assert.equal(failed.status, 503);
+  assert.equal(failed.body.error, learnerMessages.LEARNER_MESSAGES.saveFailed);
+});
