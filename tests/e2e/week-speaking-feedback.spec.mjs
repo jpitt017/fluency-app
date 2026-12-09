@@ -166,8 +166,12 @@ test('weekly versions, model, phrase card, three comparisons and deletion surviv
     await expect(page.getByText('Connects the past change to now.')).toBeVisible();
     await page.getByRole('button', { name: 'When I look back on' }).first().click();
     await expect(page.getByText('Introduces your reflection clearly.')).toBeVisible();
-    await expect(page.getByTestId('improved-answer-card').getByRole('button', { name: 'Listen' })).toBeVisible();
-    await expect(page.getByTestId('improved-answer-card').getByText('Audio coming soon.', { exact: true })).toBeVisible();
+    const improvedCard = page.getByTestId('improved-answer-card');
+    await expect(improvedCard.getByRole('button', { name: 'Listen' })).toBeVisible();
+    // With the server voice flag off there is no clip: the card says so once
+    // Listen has tried, and never switches to the browser voice.
+    await improvedCard.getByRole('button', { name: 'Listen' }).click();
+    await expect(improvedCard.getByText('Audio coming soon.', { exact: true })).toBeVisible();
     await expect(page.locator('summary').filter({ hasText: 'Practise these sounds' }).first()).toBeVisible();
     await expect(page.locator('summary').filter({ hasText: 'Your transcript' }).first()).toBeVisible();
 
@@ -304,6 +308,14 @@ test('the speaking lab shows recording, improved answer, one next step, Record a
       soundTips: [{ word: 'moved', label: 'Past ending /d/', tip: 'The -ed ending sounds like /d/.' }, { word: 'city', label: 'A sound to practise', tip: 'Listen and compare.' }],
     } }));
     await page.route('**/api/speaking/transcribe', (route) => { transcriptions++; return route.fulfill({ status: 200, json: { transcript: 'Although I was nervous, I moved to a new city.' } }); });
+    // The per-word Listen control is British-voice only. Headless Chromium ships
+    // no speech voices, so declare an en-GB one; the American-only case is
+    // covered by tests/unit/learner-audio.test.mjs.
+    await page.addInitScript(() => {
+      if (!('speechSynthesis' in window)) return;
+      const voice = { lang: 'en-GB', name: 'British English', localService: true, default: true, voiceURI: 'en-GB' };
+      window.speechSynthesis.getVoices = () => [voice];
+    });
     await page.goto('/labs#speaking');
     const lab = page.locator('#speaking');
     await lab.getByRole('button', { name: 'Start recording' }).click();
