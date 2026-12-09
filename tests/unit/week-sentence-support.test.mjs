@@ -38,6 +38,11 @@ function renderPersonalSentenceBox(props) {
       if (name === '@/lib/b1b2/contractions.mjs') return contractions;
       if (name === '@/lib/b1b2/diff') return { computeWordDiff: () => [] };
       if (name === '@/lib/curriculum/answer-feedback.mjs') return { writingCapitalisationNote: () => null };
+      if (name === '@/lib/curriculum/learner-messages.mjs') return {
+        LEARNER_MESSAGES: { saveFailed: "Sorry, we couldn't save — please try again.", tryAgain: 'Try again' },
+        verdictLabel: (verdict) => verdict === 'correct' ? 'Correct' : verdict === 'nearly' ? 'Nearly' : 'Not quite',
+        verdictTextClass: (verdict) => verdict === 'correct' ? 'text-emerald-900' : verdict === 'nearly' ? 'text-amber-900' : 'text-rose-900',
+      };
       throw new Error(`Unexpected dependency ${name}`);
     },
   });
