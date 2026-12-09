@@ -126,7 +126,7 @@ test('model Improve it copies Draft 1, scrolls and focuses; completion has truth
   await expect(writing.getByRole('button', { name: 'Check and save Draft 2', exact: true })).toBeEnabled();
 
   await writing.getByRole('button', { name: 'Check and save Draft 2', exact: true }).click();
-  await expect(writing.getByRole('alert')).toContainText('Your second draft is the same as your first.');
+  await expect(writing.getByRole('alert')).toContainText('Draft 2 is the same as Draft 1. Change one thing, then check again.');
   expect(calls).toHaveLength(1);
 
   await box.fill(SECOND);

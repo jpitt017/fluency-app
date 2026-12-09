@@ -1,7 +1,7 @@
 'use client';
 
 import { ACTION_BUTTON_CLASS, ACTION_ROW_CLASS } from '@/lib/curriculum/week-tasks.mjs';
-import { LEARNER_MESSAGES } from '@/lib/curriculum/learner-messages.mjs';
+import { LEARNER_MESSAGES, verdictPanelClass } from '@/lib/curriculum/learner-messages.mjs';
 import { VerdictLabel } from './LearnerFeedback';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -146,7 +146,7 @@ function Question({
         {typed && !resolved && <TryLabel tries={tries + 1} />}
       </div>
       {marked && (
-        <div role="status" data-verdict={marked.correct ? 'correct' : marked.verdict === 'nearly' ? 'nearly' : 'not-quite'} className={`mt-2 space-y-1 rounded-lg border p-3 text-sm ${marked.correct ? 'border-emerald-300 bg-emerald-50 text-emerald-900' : marked.verdict === 'nearly' ? 'border-amber-300 bg-amber-50 text-amber-900' : 'border-rose-300 bg-rose-50 text-rose-900'}`}>
+        <div role="status" data-verdict={marked.correct ? 'correct' : marked.verdict === 'nearly' ? 'nearly' : 'not-quite'} className={`mt-2 space-y-1 p-3 text-sm ${verdictPanelClass(marked.correct ? 'correct' : marked.verdict === 'nearly' ? 'nearly' : 'wrong')}`}>
           {!typed ? (
             <div className="space-y-1" data-testid="input-choice-feedback">
               <p><VerdictLabel verdict={marked.correct ? 'correct' : 'wrong'} /></p>

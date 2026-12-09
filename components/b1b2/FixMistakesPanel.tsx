@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { ACTION_BUTTON_CLASS, SECONDARY_ACTION_BUTTON_CLASS } from '@/lib/curriculum/week-tasks.mjs';
 import type { FixSavedAnswer } from '@/lib/curriculum/week-practice-progress';
 import { FormBox } from './FeedbackBits';
-import { verdictSentence } from '@/lib/curriculum/learner-messages.mjs';
+import { verdictSentence, verdictPanelClass } from '@/lib/curriculum/learner-messages.mjs';
 
 export type FixMistakeItem = {
   id: string;
@@ -251,9 +251,7 @@ export default function FixMistakesPanel({
           <div
             aria-live="polite"
             data-testid="fix-mistake-feedback"
-            className={`space-y-1 rounded-lg border p-3 text-sm ${
-              savedFix.correct ? 'border-emerald-300 bg-emerald-50 text-emerald-900' : 'border-rose-300 bg-rose-50 text-rose-900'
-            }`}
+            className={`space-y-1 p-3 text-sm ${verdictPanelClass(savedFix.correct ? 'correct' : 'wrong')}`}
           >
             {savedFix.correct ? (
               <>

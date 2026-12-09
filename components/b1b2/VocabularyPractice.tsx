@@ -368,7 +368,7 @@ function PracticeQuestion({
           {result.spelling && result.withHelp ? (
             <p><VerdictLabel verdict="correct" withHelp /> — {(result.reason ?? result.feedback).replace(/^Check\b/, 'check')}</p>
           ) : (
-            <p><VerdictLabel verdict="correct" withHelp={result.withHelp} className="mr-1" />{result.reason ?? result.feedback}</p>
+            <p><VerdictLabel verdict="correct" withHelp={result.withHelp} />{' '}{result.reason ?? result.feedback}</p>
           )}
           {result.spelling && shownAnswer && <p>Your answer: {shownAnswer}</p>}
           {result.meaning && <p><span className="font-semibold">Meaning: </span>{result.meaning}</p>}

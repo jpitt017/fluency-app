@@ -436,7 +436,7 @@ export default function GapText({
                     </span>
                   ) : mark?.correct ? (
                     <span>
-                      <VerdictLabel verdict="correct" withHelp={mark.withHelp} className="mr-1" />
+                      <VerdictLabel verdict="correct" withHelp={mark.withHelp} />{' '}
                       {mark.feedback}
                       {mark.example && (
                         <span className="block">

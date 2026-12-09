@@ -160,8 +160,20 @@ test('the pages that render a verdict use the shared verdict component', () => {
     'components/b1b2/ParticipleSession.tsx',
     'components/b1b2/WeekInputTask.tsx',
     'components/b1b2/ListeningSupport.tsx',
+    'components/b1b2/ReviewExtraPractice.tsx',
+    'components/b1b2/FixMistakesPanel.tsx',
   ]) {
     assert.match(read(file), /VerdictLabel|verdictSentence/, `${file} does not use the shared verdict wording`);
+  }
+  // A wrong answer is "Not quite" in amber, never the red error colour, so the
+  // feedback panel takes its border and fill from the shared palette too.
+  for (const file of [
+    'components/b1b2/WeekInputTask.tsx',
+    'components/b1b2/ListeningSupport.tsx',
+    'components/b1b2/ReviewExtraPractice.tsx',
+    'components/b1b2/FixMistakesPanel.tsx',
+  ]) {
+    assert.match(read(file), /verdictPanelClass/, `${file} does not use the shared verdict panel colour`);
   }
   assert.match(read('components/b1b2/PracticeFeedback.tsx'), /SaveStatus/);
 });

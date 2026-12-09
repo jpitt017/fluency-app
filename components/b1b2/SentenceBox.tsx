@@ -157,7 +157,7 @@ export default function SentenceBox({
           ) : (
             <>
               <p>
-                <VerdictLabel verdict={feedback.verdict === 'nearly' ? 'nearly' : 'wrong'} className="mr-1" />
+                <VerdictLabel verdict={feedback.verdict === 'nearly' ? 'nearly' : 'wrong'} />{' '}
                 {feedback.missingWord && <> You missed one word: <strong>{feedback.missingWord}</strong>.</>}
                 {feedback.extraWord && <> You added one word: <strong>{feedback.extraWord}</strong>.</>}
               </p>

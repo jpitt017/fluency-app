@@ -309,7 +309,7 @@ function Item({
           ) : (
             <div className="space-y-1">
               <p>
-                <VerdictLabel verdict={marked.nearly ? 'nearly' : 'wrong'} className="mr-1" />
+                <VerdictLabel verdict={marked.nearly ? 'nearly' : 'wrong'} />{' '}
                 {marked.missingWord && <>You missed one word: <strong>{marked.missingWord}</strong>.</>}
                 {marked.extraWord && <>You added one word: <strong>{marked.extraWord}</strong>.</>}
               </p>
