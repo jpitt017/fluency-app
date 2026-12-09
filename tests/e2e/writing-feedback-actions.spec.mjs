@@ -50,6 +50,54 @@ async function openFirstDraft(page, { completeNoticing = true } = {}) {
   return { writing, box, calls };
 }
 
+test('Draft 1 teaches exact word pairs once and hides an incomplete Corrected section', async ({ page }) => {
+  const text = 'I depend of my mum. Since then, I have enjoyed living here.';
+  await page.route('**/api/writing/correct', async (route) => {
+    await route.fulfill({ json: {
+      submissionId: 'incomplete-feedback', saved: true, savingFailed: false, weekRecorded: true,
+      corrected: text, correctedAvailable: false, b2Text: text, b2Upgrades: [], closingNote: null,
+      feedback: 'Fix the preposition first.', notes: [],
+      developmentPoint: {
+        area: 'organisation', label: 'Organisation', advice: 'P3: Add a linker.',
+        reason: 'Connect the ideas clearly.',
+      },
+      corrections: [{
+        original: 'depend of', corrected_sentence: 'depend on',
+        explanation: 'P3: Use depend on, not depend of.', error_category: 'preposition',
+      }],
+      areas: {
+        content: { score: 4, strength: 'You answer the task.', improvement: '' },
+        communicative_achievement: { score: 4, strength: 'The tone fits.', improvement: '' },
+        organisation: { score: 3, strength: 'The order is clear.', improvement: 'P3: Add a linker.' },
+        language: { score: 3, strength: 'The meaning is clear.', improvement: '' },
+      },
+    } });
+  });
+  await page.goto('/labs?week=1#writing');
+  const writing = page.locator('#writing');
+  await writing.locator('textarea').fill(text);
+  await writing.getByRole('button', { name: 'Check and save Draft 1', exact: true }).click();
+
+  const fixes = writing.getByRole('region', { name: 'Fix these first' });
+  await expect(fixes).toContainText('Their words:');
+  await expect(fixes).toContainText('depend of');
+  await expect(fixes).toContainText('→ Corrected words:');
+  await expect(fixes).toContainText('depend on');
+  await expect(fixes).toContainText('In paragraph 3, use depend on, not depend of.');
+  await expect(fixes).not.toContainText('Add a linker.');
+  await expect(writing.getByText('P3:', { exact: false })).toHaveCount(0);
+  await expect(writing.getByRole('region', { name: 'Corrected' })).toHaveCount(0);
+  await expect(writing.getByText('Improve your writing', { exact: true })).toHaveCount(0);
+  await expect(writing.getByRole('region', { name: 'Main points' })).toHaveCount(0);
+  const bands = writing.getByRole('region', { name: 'Estimated band per area' });
+  for (const label of ['Did you answer the task?', 'Right style for the reader?', 'Easy to follow?', 'Grammar and words']) {
+    await expect(bands.getByText(label, { exact: true })).toBeVisible();
+  }
+  await expect(bands.getByText('Good:', { exact: true })).toHaveCount(4);
+  await expect(bands.getByText('Next step:', { exact: true })).toHaveCount(0);
+  await expect(bands.getByText(/Content is capped at 3/)).toHaveCount(0);
+});
+
 test('writing is not editable until the offline backup has been restored', async ({ page }) => {
   let releaseScripts = () => {};
   const scriptsReady = new Promise((resolve) => { releaseScripts = resolve; });
@@ -96,7 +144,7 @@ test('Draft 1 noticing offers four short choices and requires exactly two before
 test('model Improve it copies Draft 1, scrolls and focuses; completion has truthful labels and no empty editor', async ({ page }) => {
   const { writing, box, calls } = await openFirstDraft(page);
   const feedback = writing.getByTestId('writing-feedback');
-  await expect(feedback.getByText('No corrections needed — your text is already above B2.', { exact: true })).toBeVisible();
+  await expect(feedback.getByText('No language errors were flagged in this draft.', { exact: true })).toBeVisible();
   await expect(feedback.getByRole('region', { name: 'Corrected' })).toHaveCount(0);
   await expect(feedback.getByRole('region', { name: 'Your text at B2' })).toHaveCount(0);
   await expect(feedback.getByText('Highlighted words are the changes.')).toHaveCount(0);
@@ -134,10 +182,10 @@ test('model Improve it copies Draft 1, scrolls and focuses; completion has truth
   await expect.poll(() => calls.length).toBe(2);
   expect(calls[1].revisedFrom).toBe('first-saved');
   const bands = writing.getByTestId('band-changes');
-  await expect(bands.getByText('Went up: Organisation: 2 → 3', { exact: true })).toBeVisible();
-  await expect(bands.getByText('Went down: Language: 5 → 4', { exact: true })).toBeVisible();
-  await expect(bands.getByText(/Stayed the same: Content: 3 → 3/)).toBeVisible();
-  await expect(bands.locator('p').filter({ hasText: /^Went up:/ })).not.toContainText('Language: 5 → 4');
+  await expect(bands.getByText('Went up: Easy to follow?: 2 → 3', { exact: true })).toBeVisible();
+  await expect(bands.getByText('Went down: Grammar and words: 5 → 4', { exact: true })).toBeVisible();
+  await expect(bands.getByText(/Stayed the same: Did you answer the task?: 3 → 3/)).toBeVisible();
+  await expect(bands.locator('p').filter({ hasText: /^Went up:/ })).not.toContainText('Grammar and words: 5 → 4');
   const done = writing.getByTestId('revision-complete');
   await expect(done).toHaveText('Done ✓ Both drafts are saved — see them in My work');
   await expect(done.getByRole('link', { name: 'My work' })).toHaveAttribute('href', '/portfolio');
@@ -210,7 +258,7 @@ test('an explicit empty result hides incidental capital changes and B2 text', as
   await writing.locator('textarea').fill(FIRST);
   await writing.getByRole('button', { name: 'Check and save Draft 1' }).click();
   const feedback = writing.getByTestId('writing-feedback');
-  await expect(feedback.getByText('No corrections needed — your text is already above B2.', { exact: true })).toBeVisible();
+  await expect(feedback.getByText('No language errors were flagged in this draft.', { exact: true })).toBeVisible();
   await expect(feedback.getByRole('region', { name: 'Corrected' })).toHaveCount(0);
   await expect(feedback.getByRole('region', { name: 'Your text at B2' })).toHaveCount(0);
   await expect(feedback.getByText('Highlighted words are the changes.')).toHaveCount(0);

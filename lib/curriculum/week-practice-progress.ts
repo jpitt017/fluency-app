@@ -11,7 +11,7 @@ import { practicePlan, type PracticePlan } from './week-practice-plan';
 import { readPracticeAttempts, type PracticeAttempt } from './week-practice-attempts';
 import { effectiveGrammarMark } from './week-grammar-saved-mark';
 import { finalRewriteAttempts } from './rewrite-feedback.mjs';
-import { grammarFixHint, grammarGapHint, isGrammarGapFill } from './grammar-marking.mjs';
+import { grammarFixHint, grammarGapHint, grammarLearnerSentence, isGrammarGapFill } from './grammar-marking.mjs';
 import { grammarReveal, vocabularyReveal, type FixedReveal } from './fixed-answer-feedback';
 import type { PerfectFormBox } from './form-box';
 import {
@@ -267,6 +267,12 @@ function progressFor({
     const gapText = Boolean(weekBank?.text.items.some((entry) => entry.id === id));
     const vocabularyTwoTry = typedRecall || gapText;
     const planItem = plan.items.find((entry) => entry.id === id);
+    const authoredGrammarItem = skill === 'grammar'
+      ? details.weeks.find((entry) => entry.number === week)?.grammar.practice.items.find((entry) => entry.id === id)
+      : null;
+    const grammarFeedbackItem = authoredGrammarItem
+      ? { ...authoredGrammarItem, rule: planItem?.rule, reason: planItem?.reason }
+      : planItem;
     const aiGrammarStep = skill === 'grammar' && (planItem?.step === 'Rewrite' || planItem?.step === 'Use it');
     const grammarGapFill = skill === 'grammar' && isGrammarGapFill(planItem);
     const grammarFix = skill === 'grammar' && planItem?.step === 'Fix' && (planItem.options?.length ?? 0) === 0;
@@ -318,7 +324,7 @@ function progressFor({
       // Never send an explanation or the key while a typed retry is pending.
       reason: mayReveal
         ? spellingReason ?? (skill === 'grammar' && correct
-          ? learnerGrammarPraise(planItem, answer)
+          ? learnerGrammarPraise(grammarFeedbackItem, answer)
           : reveal?.reason ?? authoredReason)
         : null,
       tries,
@@ -329,7 +335,11 @@ function progressFor({
       correctAnswer: mayReveal && !correct ? reveal?.correctAnswer ?? null : null,
       // A correct typed answer can still show the learner's full sentence;
       // keys and explanations for a wrong answer wait for the final check.
-      correctSentence: mayReveal ? reveal?.correctSentence ?? null : null,
+      correctSentence: mayReveal
+        ? (correct
+          ? grammarLearnerSentence(authoredGrammarItem ?? planItem, row.answer) ?? reveal?.correctSentence ?? null
+          : reveal?.correctSentence ?? null)
+        : null,
       answerSentence: reveal?.answerSentence ?? null,
       whyNot: mayReveal && !correct ? reveal?.whyNot ?? null : null,
       meaning: reveal?.meaning ?? null,

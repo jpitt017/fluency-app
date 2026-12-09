@@ -2,7 +2,7 @@ import { LEARNER_MESSAGES } from '@/lib/curriculum/learner-messages.mjs';
 import { NextResponse } from 'next/server';
 import details from '@/supabase-b1-b2/content/curriculum/weeks-01-04-details.json';
 import { markLearnerGrammarAnswer, nearlyRightGrammarFeedback } from '@/lib/curriculum/learner-grammar-marking.mjs';
-import { grammarAnswerSentence, grammarFixHint, grammarGapHint, isGrammarGapFill } from '@/lib/curriculum/grammar-marking.mjs';
+import { grammarAnswerSentence, grammarFixHint, grammarGapHint, grammarLearnerSentence, isGrammarGapFill } from '@/lib/curriculum/grammar-marking.mjs';
 import { grammarReveal } from '@/lib/curriculum/fixed-answer-feedback';
 import { learnerGrammarPraise, learnerGrammarReason } from '@/lib/curriculum/learner-grammar-reasons.mjs';
 import { missingOrExtraWord } from '@/lib/curriculum/answer-feedback.mjs';
@@ -63,7 +63,7 @@ function payload({
     answer,
     answerSentence: answerSentence ?? null,
     correctAnswer: correct ? null : reveal?.correctAnswer ?? null,
-    correctSentence: reveal?.correctSentence ?? null,
+    correctSentence: correct ? (grammarLearnerSentence(item, answer) ?? reveal?.correctSentence ?? null) : (reveal?.correctSentence ?? null),
     reason: correct
       ? learnerGrammarPraise(item, answer)
       : nearlyMessage ?? reveal?.reason ?? learnerGrammarReason(item),

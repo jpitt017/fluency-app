@@ -19,7 +19,10 @@ test('the feedback view shows Corrected, Make it B2 and Your text at B2', () => 
   assert.match(view, /aria-label="Your text at B2"/);
   assert.match(view, /Cohesion/);
   assert.match(view, /Precise vocabulary/);
-  assert.match(view, /Improve your writing/);
+  assert.match(view, /Fix these first/);
+  assert.match(view, /Their words:/);
+  assert.match(view, /Corrected words:/);
+  assert.doesNotMatch(view, /Main points \(up to 3\)/);
 });
 
 test('the Lab keeps both drafts with Draft 1 / Draft 2 tabs and a skip control', () => {

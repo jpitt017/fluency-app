@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import type { InputPreparation } from '@/lib/curriculum/learner-week';
+import { LEARNER_MESSAGES } from '@/lib/curriculum/learner-messages.mjs';
 
 type ReflectionSaveState = 'idle' | 'saving' | 'saved' | 'failed' | 'unsupported';
 
@@ -133,7 +134,7 @@ export function PersonalResponse({
         : saveState === 'saved'
           ? response.trim() ? 'Saved to your account.' : 'Removed from your saved work.'
           : saveState === 'failed'
-            ? 'Not saved yet. Check your connection and try again.'
+            ? LEARNER_MESSAGES.saveFailed
             : 'Optional and unmarked. Write here to save this reflection to your account.';
 
   return <section className="space-y-3 rounded-xl bg-indigo-50 p-4" aria-labelledby={`${id}-heading`}>

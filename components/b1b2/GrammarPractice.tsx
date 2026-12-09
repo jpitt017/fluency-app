@@ -302,8 +302,8 @@ function Item({
           ) : marked.correct ? (
             <div className="space-y-1">
               <p><VerdictLabel verdict="correct" withHelp={marked.withHelp} /></p>
-              {typed && correctText && <p>Full sentence: {correctText}</p>}
               {marked.reason && <p>{marked.reason}</p>}
+              {typed && correctText && <p>Full sentence: {correctText}</p>}
               {marked.formBox && <FormBox formBox={marked.formBox} />}
             </div>
           ) : (

@@ -87,7 +87,7 @@ test('the task reminder and an already-shown v2 fix are each rendered once', () 
   assert.equal(secondMarkup.split(target).length - 1, 1, 'the remaining grammar reminder is not repeated as Still to fix');
   assert.match(secondMarkup, /What improved:/);
   assert.match(secondMarkup, /You added “to”\./);
-  assert.doesNotMatch(secondMarkup, /Still to fix:/);
+  assert.equal(secondMarkup.split('Still to fix:').length - 1, 1, 'the remaining fix has one label');
 });
 
 test('V1-S2 Nearly feedback points to its visible pattern without a one-sentence claim', () => {
@@ -262,4 +262,229 @@ test('the example route reveals only the requested example for the correct week 
   assert.equal((await get('week=1&id=W1-U1&number=2')).status, 404);
   assert.equal((await get('week=2&id=V1-S1&number=1')).status, 404);
   assert.equal((await get('week=1&id=V1-S1&number=3')).status, 404);
+});
+
+/**
+ * The box's own reaction to each reply the route can send.
+ *
+ * Rendering the component cannot reach `check()`, so this renders it through a
+ * tiny hook harness: `useState` keeps state in a store, `renderToStaticMarkup`
+ * draws the markup, and a click on Check is dispatched to the real handler.
+ */
+function mountPersonalSentenceBox(props) {
+  const compiled = ts.transpileModule(read('components/b1b2/PersonalSentenceBox.tsx'), {
+    compilerOptions: {
+      module: ts.ModuleKind.CommonJS,
+      target: ts.ScriptTarget.ES2022,
+      jsx: ts.JsxEmit.ReactJSX,
+      esModuleInterop: true,
+    },
+  }).outputText;
+  const hooks = [];
+  let cursor = 0;
+  // The component calls `fetch` from its own context, so the reply has to be
+  // handed to that context rather than to this module's global.
+  let reply = null;
+  const react = {
+    ...React,
+    useState(initial) {
+      const index = cursor++;
+      if (!(index in hooks)) hooks[index] = { value: typeof initial === 'function' ? initial() : initial };
+      const slot = hooks[index];
+      return [slot.value, (next) => {
+        slot.value = typeof next === 'function' ? next(slot.value) : next;
+      }];
+    },
+    useRef(initial) {
+      const index = `ref:${cursor++}`;
+      if (!(index in hooks)) hooks[index] = { current: initial };
+      return hooks[index];
+    },
+  };
+  const exports = {};
+  runInNewContext(compiled, {
+    exports,
+    fetch: async () => reply,
+    require(name) {
+      if (name === 'react') return react;
+      if (name === 'react/jsx-runtime') return ReactJsxRuntime;
+      if (name === '@/lib/curriculum/week-tasks.mjs') return { ACTION_BUTTON_CLASS: 'action-button' };
+      if (name === '@/lib/b1b2/contractions.mjs') return contractions;
+      if (name === '@/lib/b1b2/diff') return { computeWordDiff: () => [] };
+      if (name === '@/lib/curriculum/answer-feedback.mjs') return { writingCapitalisationNote: () => null };
+      if (name === '@/lib/curriculum/learner-messages.mjs') return {
+        LEARNER_MESSAGES: { saveFailed: "Sorry, we couldn't save — please try again.", tryAgain: 'Try again' },
+        verdictLabel: (verdict) => verdict === 'correct' ? 'Correct' : verdict === 'nearly' ? 'Nearly' : 'Not quite',
+        verdictTextClass: () => '',
+      };
+      throw new Error(`Unexpected dependency ${name}`);
+    },
+  });
+  const render = () => {
+    cursor = 0;
+    return renderToStaticMarkup(React.createElement(exports.default, props));
+  };
+  /** Press Check with this reply and return the markup the box draws afterwards. */
+  const check = async (nextReply) => {
+    reply = nextReply;
+    cursor = 0;
+    const tree = exports.default(props);
+    const buttons = [];
+    (function walk(node) {
+      if (!node || typeof node !== 'object') return;
+      if (Array.isArray(node)) return node.forEach(walk);
+      if (node.type === 'button') buttons.push(node);
+      walk(node.props?.children);
+    }(tree));
+    const button = buttons.find((node) => node.props.children === 'Check');
+    assert.ok(button, 'the box renders a Check button');
+    assert.equal(button.props.disabled, false, 'the button accepts the press this test simulates');
+    button.props.onClick();
+    // The handler awaits one fetch; let its continuations settle.
+    for (let tick = 0; tick < 20; tick += 1) await Promise.resolve();
+    return render();
+  };
+  return { render, check };
+}
+
+test('a rejected check shows the route’s own explanation, not a failed save', async () => {
+  const prompt = grammar.weeks[0].items[0].prompt ?? 'Write 2 sentences about past habits.';
+  const box = mountPersonalSentenceBox({
+    week: 1,
+    id: 'W1-U1',
+    prompt,
+    kind: 'grammar-use-it',
+    guidance: { pattern: 'used to or would + base verb', starters: [] },
+    signedIn: true,
+    initialAnswer: 'I used play tennis.',
+  });
+  assert.match(box.render(), /Your answer/, 'the box starts editable');
+
+  // 1. A sentence count the task does not accept: a 400 that says how many
+  //    sentences to write.
+  let html = await box.check({
+    ok: false,
+    status: 400,
+    json: async () => ({ error: 'Write 2 sentences. You wrote 1.' }),
+  });
+  assert.match(html, /Write 2 sentences\. You wrote 1\./);
+  assert.doesNotMatch(html, /couldn/, 'a rejection with a reason is not a failed save');
+
+  // 2. A copied example is a suggestion, not an error at all.
+  html = await box.check({
+    ok: true,
+    status: 200,
+    json: async () => ({ copiedExample: true, message: 'Try to use your own ideas for this task.' }),
+  });
+  assert.match(html, /Try to use your own ideas for this task\./);
+  assert.doesNotMatch(html, /couldn/, 'a rejection with a reason is not a failed save');
+  assert.doesNotMatch(html, /role="alert"/, 'a copied example is a suggestion, not an alert');
+
+  // 3. A 503 that carries its own explanation keeps that explanation.
+  html = await box.check({
+    ok: false,
+    status: 503,
+    json: async () => ({ error: 'We could not check your sentence. Please try again.' }),
+  });
+  assert.match(html, /We could not check your sentence\. Please try again\./);
+  assert.doesNotMatch(html, /couldn/, 'a rejection with a reason is not a failed save');
+
+  // 4. Only a reply with no explanation of its own falls back to the neutral
+  //    save message, so the alert is never blank.
+  html = await box.check({ ok: false, status: 503, json: async () => ({}) });
+  assert.match(html, /role="alert"[^>]*>Sorry, we couldn/, 'the generic message is still shown when there is nothing else');
+  assert.match(html, /try again/);
+});
+
+test('a saved check still replaces the editor with the checked version', async () => {
+  const answer = 'I used to play tennis. Now I swim every week.';
+  const box = mountPersonalSentenceBox({
+    week: 1,
+    id: 'W1-U1',
+    prompt: 'Write 2 sentences about past habits.',
+    kind: 'grammar-use-it',
+    guidance: { pattern: 'used to or would + base verb', starters: [] },
+    signedIn: true,
+    initialAnswer: answer,
+  });
+  const html = await box.check({
+    ok: true,
+    status: 200,
+    json: async () => ({
+      onTarget: true,
+      first: { answer, onTarget: true, feedback: { target: 'Good.', otherPoints: [], corrected: answer } },
+      second: null,
+      addedToReview: false,
+    }),
+  });
+  assert.match(html, /Your first version/);
+  assert.match(html, /Your sentence is correct\./);
+  assert.doesNotMatch(html, /role="alert"/);
+});
+
+/**
+ * Check 2 of the hotfix review: the number a learner reads must be the rule the
+ * checker applies. The prompt is the only place the count is stated, so a task
+ * that says "2 sentences" while the data asks for three would refuse a learner
+ * who did exactly what they were told.
+ */
+test('every Use it prompt states the sentence count the checker enforces', () => {
+  const stated = (prompt) => {
+    const match = /(\d+)(?:\s*[–-]\s*(\d+))?\s+(?:sentences?|questions?)/i.exec(prompt ?? '');
+    return match ? `${match[1]}-${match[2] ?? match[1]}` : null;
+  };
+  // The authored prompt the learner sees, from the same bundle the page renders.
+  const prompts = new Map();
+  for (const week of details.weeks) {
+    for (const item of week.grammar.practice.items) {
+      if (item.step === 'Use it') prompts.set(item.id, item.prompt);
+    }
+  }
+  const cases = [
+    ...grammar.weeks.flatMap((week) => week.items.map((item) => ({ ...item, kind: 'grammar' }))),
+    ...vocabulary.items.map((item) => ({ ...item, kind: 'vocabulary' })),
+  ];
+  assert.equal(cases.length, 16, 'Weeks 1–4 have eight grammar and eight vocabulary sentence tasks');
+  for (const item of cases) {
+    const prompt = item.prompt ?? prompts.get(item.id);
+    assert.ok(prompt, `${item.id} has a prompt`);
+    const rule = `${item.sentenceCount.min}-${item.sentenceCount.max}`;
+    assert.equal(stated(prompt), rule, `${item.id} prompt "${prompt}" must state ${rule}`);
+    // The example a learner may copy is itself a valid answer for the task.
+    for (const example of item.examples) {
+      const count = grammarSentenceCount(example);
+      assert.ok(count >= item.sentenceCount.min && count <= item.sentenceCount.max,
+        `${item.id} example has ${count} sentences, outside the ${rule} rule`);
+    }
+  }
+});
+
+test('grammar Nearly feedback shows specific praise before the learner-word fixes', () => {
+  const answer = 'If i had more time i will do exercise. Also i will travel to see my family';
+  const html = renderPersonalSentenceBox({
+    week: 2,
+    id: 'W2-U2',
+    prompt: 'Write 2–3 sentences about what you would do if you had a free year with no work or study.',
+    kind: 'grammar-use-it',
+    guidance: { pattern: 'If I had … , I would … .', starters: [] },
+    signedIn: true,
+    initial: {
+      first: { answer, onTarget: false, feedback: {
+        target: 'i will do → I would do',
+        otherPoints: ['i will travel → I would travel'],
+        good: 'Good: “If I had more time” uses the past after if.',
+        corrected: 'If I had more time, I would do exercise. Also I would travel to see my family.',
+        note: 'Remember: capital I and a comma after the if clause.',
+        verdict: 'nearly',
+      } },
+      second: null,
+      draft: null,
+    },
+  });
+  assert.match(html, /Nearly/);
+  assert.match(html, /Good: “If I had more time” uses the past after if\./);
+  assert.match(html, /Still to fix:/);
+  assert.match(html, /i will do → I would do/);
+  assert.match(html, /i will travel → I would travel/);
+  assert.doesNotMatch(html, /This week's grammar:/);
 });

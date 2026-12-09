@@ -133,33 +133,38 @@ test('learner alternatives are explicit; the two former alternatives are Nearly 
   assert.throws(() => markLearnerGrammarAnswer(items.find((item) => item.id === 'W1-C3'), 'left-ish'), /choose/);
 });
 
-test('Correct + tip: a non-target accepted alternative keeps Correct and the praise names this week’s form', () => {
+test('Correct + tip: an accepted alternative keeps Correct and its note explains why it is right', () => {
   const items = details.weeks[0].grammar.practice.items;
-  // W1-L1: "lived" stays Correct; the praise names the target form to practise.
+  // W1-L1: "lived" stays Correct; the note explains the past simple.
   const w1l1 = items.find((entry) => entry.id === 'W1-L1');
   assert.equal(markLearnerGrammarAnswer(w1l1, 'lived'), true);
   assert.equal(markLearnerGrammarAnswer(w1l1, 'used to live'), true);
   const altPraise = learnerGrammarPraise(w1l1, 'lived');
-  assert.match(altPraise, /^You used the past simple: lived — /);
-  assert.match(altPraise, /Also practise: used to live\.$/);
+  assert.match(altPraise, /^You used the past simple: lived\. Tip: /);
+  assert.match(altPraise, /finished period in the past\.$/);
+  assert.doesNotMatch(altPraise, /Also practise|used to live/);
   // The target answer gets no tip.
-  assert.doesNotMatch(learnerGrammarPraise(w1l1, 'used to live'), /Also practise/);
+  assert.doesNotMatch(learnerGrammarPraise(w1l1, 'used to live'), /Tip:/);
   // W2-C3: same pattern on a week-2 timetable item.
   const w2c3 = details.weeks[1].grammar.practice.items.find((entry) => entry.id === 'W2-C3');
   assert.equal(markLearnerGrammarAnswer(w2c3, 'is leaving'), true);
   const timetablePraise = learnerGrammarPraise(w2c3, 'is leaving');
-  assert.match(timetablePraise, /Also practise: leaves\.$/);
-  assert.doesNotMatch(learnerGrammarPraise(w2c3, 'leaves'), /Also practise/);
-  // W1-E2: the code-side alternative carries a content-side tip.
+  assert.match(timetablePraise, /^You used the present continuous: is leaving\. Tip: /);
+  assert.match(timetablePraise, /future plan that is already arranged\.$/);
+  assert.doesNotMatch(timetablePraise, /leaves/);
+  assert.doesNotMatch(learnerGrammarPraise(w2c3, 'leaves'), /Tip:/);
+  // W1-E2: the code-side alternative carries a content-side explanation.
   const w1e2 = items.find((entry) => entry.id === 'W1-E2');
   assert.equal(markLearnerGrammarAnswer(w1e2, 'never saw'), true);
-  assert.match(learnerGrammarPraise(w1e2, 'never saw'), /Also practise: had never seen\.$/);
-  // W2-E2: multi-alternative item tips from the week-2 will item.
+  assert.match(learnerGrammarPraise(w1e2, 'never saw'), /^You used the past simple: saw\. Tip: /);
+  assert.match(learnerGrammarPraise(w1e2, 'never saw'), /had not happened before you moved\.$/);
+  // W2-E2: the going-to alternative is Correct with a non-corrective tip.
   const w2e2 = details.weeks[1].grammar.practice.items.find((entry) => entry.id === 'W2-E2');
   assert.equal(markLearnerGrammarAnswer(w2e2, 'will be'), true);
-  assert.match(learnerGrammarPraise(w2e2, 'will be'), /Also practise: 'll be\.$/);
-  assert.match(learnerGrammarPraise(w2e2, "'s going to be"), /Also practise: 'll be\.$/);
-  assert.doesNotMatch(learnerGrammarPraise(w2e2, "'ll be"), /Also practise/);
+  assert.match(learnerGrammarPraise(w2e2, 'will be'), /^You used will for an offer or opinion: will be\. Tip: /);
+  assert.match(learnerGrammarPraise(w2e2, "'s going to be"), /^You used going to: 's going to be\. Tip: with I think/);
+  assert.match(learnerGrammarPraise(w2e2, "'s going to be"), /I think it'll be sunny\.$/);
+  assert.doesNotMatch(learnerGrammarPraise(w2e2, "'ll be"), /Tip:/);
 });
 
 test('only an introductory comma in an authored full-sentence grammar answer is optional', () => {
@@ -320,8 +325,8 @@ test('correct grammar praise names the form the learner used, shows the whole ve
   const fixed = details.weeks[0].grammar.practice.items.find((entry) => entry.id === 'W1-F3');
   assert.equal(learnerGrammarPraise(fixed, 'I had known her for years before we worked together.'), "You used the past perfect: had known — know is a state verb, so we don't say 'was knowing'. Use had + past participle for something that started before another past action.");
   const altPraise = learnerGrammarPraise(fixed, 'I knew her for years before we worked together.');
-  assert.match(altPraise, /^You used the past simple: knew — /);
-  // Correct + tip: the non-target accepted alternative carries the tip naming this week's form.
-  assert.match(altPraise, /Also practise: had known\.$/);
+  // Correct + tip: the non-target accepted alternative explains why it works.
+  assert.match(altPraise, /^You used the past simple: knew\. Tip: /);
+  assert.match(altPraise, /completed period in the past\.$/);
   assert.equal(learnerGrammarPraise({ rule: 'present-perfect-continuous' }, 'answer'), null);
 });

@@ -64,7 +64,7 @@ const feedbackSchema = transpileLoad('lib/b1b2/feedback-schema.ts', {
   './speaking-feedback.mjs': speakingFeedback,
 });
 
-test('writing feedback marks four 0-5 areas, has no overall score, caps Content under 80 words for Weeks 1-8, warns over 150 words ("Try to keep to 100–120 words."), and caps corrections at 3 with week grammar first', () => {
+test('writing feedback marks four 0-5 areas, has no overall score, caps Content under 80 words for Weeks 1-8, warns over 150 words, and caps teaching points at 3 with sentence boundaries first', () => {
   const shortText = 'Hi Alex, thanks for your message. I moved into the flat last month, I really enjoy living near the park. We must to share the bills and the kitchen. You have to cleaning the bathroom on Sundays. Some people is not happy about the noise.';
   const rawWriting = {
     score: 95,
@@ -91,7 +91,8 @@ test('writing feedback marks four 0-5 areas, has no overall score, caps Content 
   assert.equal(under80.areas.content.score, 3, 'under 80 words must cap Content at 3 for Weeks 1-8');
   assert.equal(under80.wordCountTip, null);
   assert.equal(under80.corrections.length, 3, 'at most 3 corrections per text');
-  assert.equal(under80.corrections[0].error_category, 'modal_verb', 'Week 3 modal grammar comes first');
+  assert.equal(under80.corrections[0].error_category, 'connector', 'the sentence boundary has the biggest effect on meaning');
+  assert.ok(under80.corrections.some((item) => item.error_category === 'modal_verb'), 'Week 3 modal grammar is still taught');
 
   // Placement samples opt out of the Content cap.
   const placementSample = feedbackSchema.validateWritingFeedback(rawWriting, shortText, {

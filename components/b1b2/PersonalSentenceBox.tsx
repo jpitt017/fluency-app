@@ -55,7 +55,8 @@ function Feedback({ version, rewrite }: { version: SentenceVersion; rewrite: boo
     const verdict = grammar.verdict ?? (version.onTarget ? 'correct' : 'nearly');
     return <div data-verdict={verdict} className={`space-y-1 rounded-lg border border-stone-200 bg-white p-3 text-sm ${verdictTextClass(verdict)}`}>
       <p className="font-semibold">{verdictLabel(verdict)}</p>
-      <p><strong>{grammar.mainPointKind === 'meaning' ? 'Meaning: ' : "This week's grammar: "}</strong>{grammar.target}</p>
+      {grammar.good && <p>{grammar.good}</p>}
+      <p><strong>{grammar.mainPointKind === 'meaning' ? 'Meaning: ' : verdict === 'correct' ? "This week's grammar: " : 'Still to fix: '}</strong>{grammar.target}</p>
       {grammar.otherPoints.length > 0 && <ul className="list-disc pl-5">
         {grammar.otherPoints.slice(0, 2).map((point, index) => <li key={`${index}:${point}`}>{point}</li>)}
       </ul>}
@@ -162,8 +163,15 @@ export default function PersonalSentenceBox({
         first?: SentenceVersion; second?: SentenceVersion | null;
         onTarget?: boolean; addedToReview?: boolean;
       };
+      // The route explains what a learner can act on: the sentence count the
+      // task asks for, an unfinished starter, a check already used, or a draft
+      // that copies the example. Only a reply with no explanation of its own —
+      // a transport failure or an unexpected outage — falls back to the
+      // generic save message.
+      const explanation = typeof data.error === 'string' ? data.error.trim() : '';
       if (!response.ok) {
-        setError(LEARNER_MESSAGES.saveFailed);
+        if (!explanation) console.error('[sentence] check failed:', response.status);
+        setError(explanation || LEARNER_MESSAGES.saveFailed);
         return;
       }
       if (data.copiedExample) {
@@ -171,7 +179,8 @@ export default function PersonalSentenceBox({
         return;
       }
       if (!data.first || typeof data.onTarget !== 'boolean') {
-        setError(LEARNER_MESSAGES.saveFailed);
+        console.error('[sentence] check returned an unexpected body:', JSON.stringify(data).slice(0, 200));
+        setError(explanation || LEARNER_MESSAGES.saveFailed);
         return;
       }
       setSaved({ first: data.first, second: data.second ?? null, draft: null });

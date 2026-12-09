@@ -375,7 +375,7 @@ async function checkPersonalSentence({
     ?? (item.context.kind === 'grammar-use-it' ? { min: 2, max: 3 } : { min: 1, max: 1 });
   const sentenceCountValid = isSentenceCountValid(sentenceCount, sentenceCountRange);
   if (!sentenceCountValid) {
-    return NextResponse.json({ error: sentenceCountMessage(sentenceCountRange) }, { status: 400 });
+    return NextResponse.json({ error: sentenceCountMessage(sentenceCountRange, sentenceCount) }, { status: 400 });
   }
   // A stale first-check request is never silently treated as a rewrite. Older
   // clients that omit the field can only request the first check.
@@ -501,7 +501,9 @@ async function checkPersonalSentence({
           mainPointKind: !onTarget && ordered.meaningError ? 'meaning' : 'grammar',
           corrected: onTarget ? answer : (correctionMeetsTarget ? corrected : answer),
           verdict: onTarget ? 'correct' : 'nearly',
-          note: capitalNote,
+          note: !onTarget && !/[.!?]\s*$/u.test(answer)
+            ? [ordered.feedback.note ?? capitalNote, 'Remember: full stop at the end.'].filter(Boolean).join(' ')
+            : (ordered.feedback.note ?? capitalNote),
         },
       };
     }

@@ -9,6 +9,8 @@ import { sentenceCountLabel } from '@/lib/curriculum/week-sentence-copy.mjs';
 export type GrammarUseItFeedback = {
   target: string;
   otherPoints: string[];
+  /** One specific strength, quoting the learner's own correct words. */
+  good?: string | null;
   corrected: string;
   /** One short line for explained changes beyond the three main points. */
   also?: string;
