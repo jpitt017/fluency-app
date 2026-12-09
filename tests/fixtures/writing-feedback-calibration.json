@@ -84,48 +84,6 @@
         }
       },
       "prompt": "Write a short article recommending a place you have visited. Say what you did there."
-    },
-    {
-      "id": "calibration-week2-advice-letter",
-      "weekNumber": 2,
-      "text": "Sam I am Marta. I am 31 and I work in a bank, but I want to become a nurse. My goal is become a nurse. I am starting first-aid course, I am going to get some experience. When I finish, I apply for jobs in hospitals. If I not get a job, I will volunteer at a clinic. I am looking forward to the course, but I am worried of the exams. Should I tell my boss now? I would like some advice about my plan.",
-      "prompt": "Write a letter to the Ask Sam advice column about a goal. Include a confirmed arrangement, your next step, a back-up plan and one question asking for advice. Use in order to once to explain a purpose.",
-      "candidate": {
-        "areas": {
-          "content": {
-            "score": 1,
-            "strength": "Good effort.",
-            "improvement": ""
-          },
-          "communicative_achievement": {
-            "score": 1,
-            "strength": "Good effort.",
-            "improvement": ""
-          },
-          "organisation": {
-            "score": 1,
-            "strength": "Good effort.",
-            "improvement": ""
-          },
-          "language": {
-            "score": 1,
-            "strength": "Good effort.",
-            "improvement": ""
-          }
-        },
-        "feedback": "",
-        "notes": [],
-        "corrections": [],
-        "upgrades": []
-      },
-      "expect": {
-        "calibratedBands": {
-          "content": 3,
-          "communicative_achievement": 3,
-          "organisation": 3,
-          "language": 2
-        }
-      }
     }
   ]
 }

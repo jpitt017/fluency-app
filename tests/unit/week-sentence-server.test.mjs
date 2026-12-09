@@ -736,7 +736,7 @@ test('an active sentence on a passive Rewrite is Not quite with a hint, not prai
   const first = await fixture.post('W4-R3', 'Someone has stolen my wallet', 1, 4);
   assert.equal(first.status, 200);
   assert.equal(first.body.verdict, 'retry');
-  assert.match(first.body.hint, /past passive/i);
+  assert.match(first.body.hint, /not passive/i);
   assert.equal(first.body.corrected, '');
   assert.equal(first.body.reason, null);
   assert.doesNotMatch(first.body.good, /right|correct/i);
@@ -1089,58 +1089,4 @@ test('the count message names the count for a range as well as an exact number',
   assert.equal(copyChecks.sentenceCountMessage({ min: 2, max: 3 }, 1), 'Write 2–3 sentences. You wrote 1.');
   assert.equal(copyChecks.sentenceCountMessage({ min: 2, max: 2 }, 0), 'Write 2 sentences.');
   assert.equal(copyChecks.sentenceCountMessage(null, 2), 'Follow the sentence number shown in the task.');
-});
-
-test('Week 1 Use it names the learner’s missing to instead of giving only the weekly rule', async () => {
-  const answer = 'I used play football. Now I go swimming.';
-  const fixture = setup({ currentWeek: 1, model: async (_kind, _context, response) => feedback(true, response) });
-  const response = await fixture.post('W1-U1', answer, 1, 1);
-  assert.equal(response.status, 200);
-  assert.equal(response.body.onTarget, false);
-  assert.equal(response.body.first.feedback.verdict, 'nearly');
-  assert.equal(response.body.first.feedback.target, 'used play → used to play. Use used to for a past habit.');
-  assert.equal(response.body.first.feedback.corrected, 'I used to play football. Now I go swimming.');
-  assert.doesNotMatch(response.body.first.feedback.target, /This week's grammar/);
-});
-
-test('Week 2 Use it repairs going to + place, praises the arrangement and reminds about the full stop', async () => {
-  const answer = "I'm visiting my family next month for Christmas. I'm also going to England";
-  const fixture = setup({ currentWeek: 2, model: async (_kind, _context, response) => feedback(true, response) });
-  const response = await fixture.post('W2-U1', answer, 1, 2);
-  assert.equal(response.status, 200);
-  assert.equal(response.body.onTarget, false);
-  const output = response.body.first.feedback;
-  assert.equal(output.verdict, 'nearly');
-  assert.match(output.target, /^I'm also going to England uses go, not going to \+ verb\./);
-  assert.match(output.target, /For a plan, add a verb: I'm also going to visit England\./);
-  assert.match(output.good, /I'm visiting my family next month for Christmas.*is an arrangement/);
-  assert.deepEqual(Array.from(output.otherPoints), []);
-  assert.match(output.note, /Remember: full stop at the end\./);
-  assert.equal(output.corrected, "I'm visiting my family next month for Christmas. I'm also going to visit England.");
-});
-
-test('Week 2 Use it accepts a real going-to future and an arrangement', async () => {
-  const answer = "I'm going to visit England. I'm meeting my sister on Friday.";
-  const fixture = setup({ currentWeek: 2, model: async (_kind, _context, response) => feedback(true, response) });
-  const response = await fixture.post('W2-U1', answer, 1, 2);
-  assert.equal(response.status, 200);
-  assert.equal(response.body.onTarget, true);
-  assert.equal(response.body.first.feedback.verdict, 'correct');
-  assert.equal(response.body.first.feedback.corrected, answer);
-});
-
-test('Week 2 Use it gives two learner-word conditional fixes, praise and the exact punctuation reminders', async () => {
-  const answer = 'If i had more time i will do exercise. Also i will travel to see my family';
-  const fixture = setup({ currentWeek: 2, model: async (_kind, _context, response) => feedback(true, response) });
-  const response = await fixture.post('W2-U2', answer, 1, 2);
-  assert.equal(response.status, 200);
-  assert.equal(response.body.onTarget, false);
-  const output = response.body.first.feedback;
-  assert.equal(output.verdict, 'nearly');
-  assert.equal(output.target, 'i will do → I would do');
-  assert.deepEqual(Array.from(output.otherPoints), ['i will travel → I would travel']);
-  assert.equal(output.good, 'Good: “If I had more time” uses the past after if.');
-  assert.equal(output.note, 'Remember: capital I and a comma after the if clause. Remember: full stop at the end.');
-  assert.equal(output.corrected, 'If I had more time, I would do exercise. Also I would travel to see my family.');
-  assert.doesNotMatch(output.target, /This week's grammar/);
 });

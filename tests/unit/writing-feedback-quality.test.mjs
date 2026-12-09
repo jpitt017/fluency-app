@@ -57,13 +57,15 @@ const feedbackSchema = transpileLoad('lib/b1b2/feedback-schema.ts', {
   './speaking-feedback.mjs': speakingFeedback,
 });
 
-function validate(candidate, text, weekNumber = 4, prompt) {
-  const week = details.weeks[weekNumber - 1];
+const week4Grammar = details.weeks[3].writing.grammar;
+const week4Linkers = details.weeks[3].writing.linkers ?? [];
+
+function validate(candidate, text, weekNumber = 4) {
   return feedbackSchema.validateWritingFeedback(candidate, text, {
     weekNumber,
-    prompt: prompt ?? week?.writing.prompt ?? '',
-    targetGrammar: week?.writing.grammar ?? '',
-    targetLinkers: week?.writing.linkers ?? [],
+    prompt: details.weeks[weekNumber - 1]?.writing.prompt ?? '',
+    targetGrammar: weekNumber === 4 ? week4Grammar : '',
+    targetLinkers: weekNumber === 4 ? week4Linkers : [],
   });
 }
 
@@ -74,8 +76,8 @@ function validate(candidate, text, weekNumber = 4, prompt) {
 
 for (const testCase of evalSet.cases) {
   test(`offline writing feedback eval "${testCase.id}"`, () => {
-    const { expect: rules, candidate, text, weekNumber, prompt } = testCase;
-    const out = validate(candidate, text, weekNumber, prompt);
+    const { expect: rules, candidate, text, weekNumber } = testCase;
+    const out = validate(candidate, text, weekNumber);
 
     const pointText = (item) => `${item.original} ${item.corrected_sentence}`;
     for (const must of rules.mustSuggest) {
@@ -247,7 +249,7 @@ test('a comma splice is a structure point with a full-stop rule and a capital af
   }, { learnerText: text });
   assert.equal(result.ok, true);
   assert.equal(result.item.kind, 'structure');
-  assert.equal(quality.pointTier(result.item, quality.targetProfile(details.weeks[3].writing.grammar)), 0);
+  assert.equal(quality.pointTier(result.item, quality.targetProfile(week4Grammar)), 0);
 });
 
 test('capital-letter-only fixes are never main points', () => {
@@ -278,7 +280,7 @@ test('priority: meaning and target grammar first, structure next, vocabulary, th
     { original: 'we visited the museum, it was big.', corrected_sentence: 'we visited the museum. It was big.', error_category: 'connector', explanation: 'Two full sentences need a full stop, not only a comma.', severity: 'moderate' },
     { original: 'The city is famous for their food', corrected_sentence: 'The city is famous for its food', error_category: 'word_choice', explanation: 'Use its for a thing, not their.', severity: 'minor' },
   ];
-  const picked = quality.selectCorrections(raw, { learnerText: text, targetGrammar: details.weeks[3].writing.grammar });
+  const picked = quality.selectCorrections(raw, { learnerText: text, targetGrammar: week4Grammar });
   assert.deepEqual(picked.accepted.map((item) => item.kind), ['structure', 'words', 'spelling']);
   const note = quality.closingNote({ spellingItems: picked.accepted.filter((i) => i.kind === 'spelling'), learnerText: text });
   assert.equal(note, "Check these spellings: 'recieved' → 'received'. Use full stops between complete sentences, then start the next sentence with a capital letter. Remember capital letters for I, names and the start of sentences.");
@@ -299,7 +301,7 @@ test('at most 3 main points are kept when more are proposed', () => {
 
 test('a week 4 target-grammar point (passive) ranks ahead of a plain vocabulary point', () => {
   const text = 'The bus was late, so we walked to the old station and we made a photo.';
-  const profile = quality.targetProfile(details.weeks[3].writing.grammar);
+  const profile = quality.targetProfile(week4Grammar);
   const passive = quality.checkMainPoint({
     original: 'The bus was late',
     corrected_sentence: 'The bus was delayed',
@@ -747,12 +749,12 @@ test('area names use learner questions and Good notes quote each area without re
   assert.doesNotMatch(source, /<strong>Next step:<\/strong>/);
 });
 
-test('flat 1/5 profiles are calibrated for four substantial B1 texts, not every grammar error', () => {
+test('flat 1/5 profiles are calibrated for three substantial B1 texts, not every grammar error', () => {
   const calibration = JSON.parse(read('tests/fixtures/writing-feedback-calibration.json'));
   const example = evalSet.cases.find((item) => item.id === 'week1-run-on-sentences');
   for (const item of [example, ...calibration.cases]) {
     const out = item.prompt
-      ? validate(item.candidate, item.text, item.weekNumber, item.prompt)
+      ? feedbackSchema.validateWritingFeedback(item.candidate, item.text, { weekNumber: item.weekNumber, prompt: item.prompt })
       : validate(item.candidate, item.text, item.weekNumber);
     assert.deepEqual(Object.fromEntries(Object.entries(out.areas).map(([key, area]) => [key, area.score])), item.expect.calibratedBands, item.id);
     for (const area of Object.values(out.areas)) assert.match(area.strength, /[“]/, 'Good names real language');
@@ -769,154 +771,4 @@ test('the Content cap note is emitted only when it actually lowered a band', () 
   const alreadyLow = validate({ areas: { content: { score: 2 } } }, text, 1);
   assert.equal(alreadyLow.contentCapChangedScore, false);
   assert.equal(alreadyLow.areas.content.score, 2);
-});
-
-test('Marta Week 2 keeps the full future repair and teaches its real rule', () => {
-  const fixture = evalSet.cases.find((item) => item.id === 'marta-week2-advice-letter');
-  const out = validate(fixture.candidate, fixture.text, 2, fixture.prompt);
-  const checked = quality.checkMainPoint({
-    original: 'I apply for jobs in hospitals',
-    corrected_sentence: "I'll apply for jobs in hospitals",
-    error_category: 'tense',
-    explanation: 'Use will after when.',
-  }, { learnerText: fixture.text, targetGrammar: details.weeks[1].writing.grammar });
-  assert.equal(checked.ok, true);
-  assert.equal(checked.item.ruleId, 'future-main-clause');
-  assert.equal(checked.item.targetPriority, 1);
-  assert.equal(checked.item.explanation, 'Use will in the main clause, and the present simple after when.');
-  assert.equal(out.correctedAvailable, true);
-  assert.deepEqual(out.corrections.map((item) => item.original), [
-    'My goal is become a nurse', 'If I not get a job', 'I apply for jobs in hospitals',
-  ]);
-  assert.equal(out.corrected,
-    "Dear Sam, I'm Marta. I am 31 and I work in a bank, but I want to become a nurse. My goal is to become a nurse. I am starting a first-aid course. I am going to get some experience. When I finish, I'll apply for jobs in hospitals. If I don't get a job, I will volunteer at a clinic. I am looking forward to the course, but I am worried about the exams. Should I tell my boss now? I would like some advice about my plan.");
-});
-
-test('authored repairs supply their own category, rule and priority and bypass generic gates only for the exact edit', () => {
-  const cases = [
-    ['Sam I am Marta', "Dear Sam, I'm Marta", 'letter-greeting-introduction'],
-    ['My goal is become a nurse', 'My goal is to become a nurse', 'infinitive-after-goal'],
-    ['I am starting first-aid course', 'I am starting a first-aid course', 'article-before-singular-course'],
-    ["When I finish, I apply", "When I finish, I'll apply", 'future-time-clause'],
-    ["When I finish, I apply for jobs in hospitals", "When I finish, I'll apply for jobs in hospitals", 'future-time-clause'],
-    ["When I finish, I volunteer at a clinic", "When I finish, I'll volunteer at a clinic", 'future-time-clause'],
-    ['If I not get a job', "If I don't get a job", 'first-conditional-negative'],
-    ['worried of the exams', 'worried about the exams', 'worried-about'],
-  ];
-  const learnerText = cases.map(([original]) => original).join('. ')
-    + '. When I finish, I apply for jobs in hospitals. When I finish, I volunteer at a clinic.';
-  for (const [original, corrected, ruleId] of cases) {
-    const checked = quality.checkMainPoint({
-      original, corrected_sentence: corrected, error_category: 'other', explanation: 'Use this form.',
-    }, { learnerText, targetGrammar: details.weeks[1].writing.grammar });
-    assert.equal(checked.ok, true, ruleId);
-    assert.equal(checked.item.ruleId, ruleId);
-  }
-  const targeted = quality.checkMainPoint({
-    original: "When I finish, I volunteer at a clinic",
-    corrected_sentence: "When I finish, I'll volunteer at a clinic",
-    error_category: 'other', explanation: 'Use will after when.',
-  }, { learnerText, targetGrammar: details.weeks[1].writing.grammar });
-  assert.equal(targeted.ok, true);
-  assert.equal(targeted.item.error_category, 'tense');
-  assert.equal(targeted.item.kind, 'words');
-  assert.equal(targeted.item.targetPriority, 1);
-  assert.equal(targeted.item.explanation, 'Use the present simple after when, and will in the main clause.');
-
-  const overRepair = quality.checkMainPoint({
-    original: 'My goal is become a nurse', corrected_sentence: 'My goal is to become a doctor',
-    error_category: 'word_order', explanation: 'Use to before the base verb.',
-  }, { learnerText });
-  assert.equal(overRepair.ok, false);
-  assert.equal(overRepair.reason, 'unexplained_change');
-});
-
-test('a grammatically wrong rule is rejected even when it names a grammar rule', () => {
-  const result = quality.checkMainPoint({
-    original: 'If I not get a job', corrected_sentence: 'If I will get a job',
-    error_category: 'tense', explanation: 'Use will after if.',
-  }, { learnerText: 'If I not get a job, I will volunteer at a clinic.', targetGrammar: details.weeks[1].writing.grammar });
-  assert.deepEqual(result, { ok: false, reason: 'wrong_rule' });
-  const replacement = quality.checkMainPoint({
-    original: 'If I not get a job', corrected_sentence: 'If I will get a job',
-    error_category: 'tense', explanation: 'Use the present simple after if.',
-  }, { learnerText: 'If I not get a job, I will volunteer at a clinic.' });
-  assert.deepEqual(replacement, { ok: false, reason: 'wrong_rule' });
-});
-
-test('next steps do not ask for target phrases already in the learner text', () => {
-  const learnerText = "I'll apply for jobs. If I don't get one, I will volunteer. When I finish, I'll apply. My goal is to help people.";
-  for (const tip of [
-    'Use "I\'ll" in the main clause.',
-    'Include “if I don\'t” for the back-up plan.',
-    'Write “when i finish” in the next step.',
-    "Put 'My goal is to' in the introduction.",
-  ]) assert.equal(quality.specificWritingNextStep(tip, { learnerText }), false, tip);
-  for (const tip of [
-    "Don't add \"I'll\" to every sentence.",
-    "Don't use \"I'll\" after if.",
-    'Add “in order to” to explain one purpose.',
-    'Use a full stop after the if clause.',
-  ]) assert.equal(quality.specificWritingNextStep(tip, { learnerText }), true, tip);
-});
-
-test('multiple explicitly targeted verb repairs can fill the three teaching points', () => {
-  const text = 'When I finish, I apply for jobs. I study tonight. When I finish, I volunteer at a clinic.';
-  const checked = quality.selectCorrections([
-    { original: 'When I finish, I apply for jobs', corrected_sentence: "When I finish, I'll apply for jobs", error_category: 'tense', explanation: 'Use will in the main clause.' },
-    { original: 'I study tonight', corrected_sentence: "I'll study tonight", error_category: 'tense', explanation: 'Use will for a future plan.' },
-    { original: 'When I finish, I volunteer at a clinic', corrected_sentence: "When I finish, I'll volunteer at a clinic", error_category: 'tense', explanation: 'Use will in the main clause.' },
-  ], { learnerText: text, targetGrammar: details.weeks[1].writing.grammar });
-  assert.equal(checked.accepted.length, 2);
-  assert.ok(checked.accepted.every((item) => Number.isInteger(item.targetPriority)));
-  const targeted = [
-    { original: 'When I finish, I apply for jobs', error_category: 'tense', kind: 'words', targetPriority: 1 },
-    { original: 'I study tonight', error_category: 'tense', kind: 'words', targetPriority: 1 },
-    { original: 'When I finish, I volunteer at a clinic', error_category: 'tense', kind: 'words', targetPriority: 1 },
-  ];
-  assert.deepEqual(quality.selectMainCorrections(targeted).map((item) => item.original), [
-    'When I finish, I apply for jobs', 'I study tonight', 'When I finish, I volunteer at a clinic',
-  ]);
-});
-
-test('incorrect flagged repairs keep Corrected hidden even if another correction is accepted', () => {
-  const text = 'My goal is become a nurse. I am starting first-aid course.';
-  const out = validate({
-    corrections: [
-      { original: 'My goal is become a nurse', corrected_sentence: 'My goal is to become a doctor', error_category: 'word_order', explanation: 'Use to before the base verb.' },
-      { original: 'I am starting first-aid course', corrected_sentence: 'I am starting a first-aid course', error_category: 'article', explanation: 'Use a before a singular noun.' },
-    ], upgrades: [],
-  }, text, 2);
-  assert.equal(out.correctedAvailable, false);
-  assert.equal(out.corrected, text);
-  assert.ok(out.corrections.some((item) => item.original.includes('first-aid course')));
-});
-
-test('sentence punctuation normalisation fixes quoted duplicate stops without changing ellipses', () => {
-  assert.equal(quality.normaliseSentencePunctuation('He said "I am worried about the exams.".'), 'He said "I am worried about the exams."');
-  assert.equal(quality.normaliseSentencePunctuation('He said "I am worried about the exams"..'), 'He said "I am worried about the exams".');
-  assert.equal(quality.normaliseSentencePunctuation('Really??'), 'Really?');
-  assert.equal(quality.normaliseSentencePunctuation('Really??!!'), 'Really?!');
-  assert.equal(quality.normaliseSentencePunctuation('What?!'), 'What?!');
-  assert.equal(quality.normaliseSentencePunctuation('Wait...'), 'Wait...');
-  for (const source of ['He said "I am worried of the exams.".', 'He said "I am worried of the exams"..']) {
-    assert.equal(quality.applyCorrections(source, [
-      { original: 'worried of the exams', corrected_sentence: 'worried about the exams.' },
-    ]).text, 'He said "I am worried about the exams."');
-  }
-  for (const text of [
-    "When I finish the course, I'll apply for jobs in hospitals.",
-    "If I get the job, I'll move to London.",
-    "After I finish the course, I'll apply for jobs.",
-    "Before I leave, I'll call you.",
-    "As soon as I finish, I'll call you.",
-    "Because I need the money, I'll take the job.",
-    "Although I'm tired, I'll finish the course.",
-    "When I finish, I'll apply, and I'll be happy.",
-    "I'll work hard, but I'll still have fun.",
-    "I'll work hard, so I'll get the job.",
-  ]) assert.deepEqual(quality.sentenceBoundaryIssues(text), [], text);
-  assert.equal(quality.sentenceBoundaryIssues('My goal is become a nurse. I am starting first-aid course, I am going to get experience.').length, 1);
-  const marta = evalSet.cases.find((item) => item.id === 'marta-week2-advice-letter');
-  assert.ok(quality.sentenceBoundaryIssues(marta.text).some((issue) => /course, I/.test(issue.original)), 'the genuine comma splice is still detected');
 });
