@@ -7,6 +7,7 @@ import { SavedTick } from './PracticeFeedback';
 import { DiffSentence, ExampleWithWord, NextItemButton } from './FeedbackBits';
 import { LEARNER_MESSAGES, verdictSentence, verdictTextClass } from '@/lib/curriculum/learner-messages.mjs';
 import { VerdictLabel } from './LearnerFeedback';
+import { useFeedbackScroll } from './useFeedbackScroll';
 
 type GapItem = { id: string; gap: number };
 type Mark = {
@@ -150,6 +151,15 @@ export default function GapText({
   const [openGap, setOpenGap] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [savedTick, setSavedTick] = useState(false);
+  const feedbackRef = useRef<HTMLDivElement>(null);
+  const { scrollFeedbackIntoView } = useFeedbackScroll();
+
+  // After Check, scroll the gap results into view so a phone learner sees
+  // them without scrolling. Do not jump when they are already visible.
+  useEffect(() => {
+    const hasMarks = Object.keys(marks).length > 0;
+    if (hasMarks) scrollFeedbackIntoView(feedbackRef);
+  }, [marks, scrollFeedbackIntoView]);
 
   const gapButtons = useRef(new Map<number, HTMLButtonElement | null>());
   const boxRef = useRef<HTMLSpanElement | null>(null);
@@ -315,7 +325,7 @@ export default function GapText({
   const boxId = 'gap-word-box';
 
   return (
-    <div className="space-y-3" data-testid="gap-text">
+    <div ref={feedbackRef} className="space-y-3" data-testid="gap-text">
       <p>{text.instruction}</p>
       <p className="leading-9" data-testid="gap-text-body">
         {segments.map((segment, index) => {
