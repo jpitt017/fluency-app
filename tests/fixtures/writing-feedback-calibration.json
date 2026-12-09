@@ -88,7 +88,7 @@
     {
       "id": "calibration-week2-advice-letter",
       "weekNumber": 2,
-      "text": "Sam I am Marta. I am 31 and I work in a bank, but I want to become a nurse. My goal is become a nurse. I am starting first-aid course, I am going to get some experience. When I finish, I apply for jobs in hospitals. If I not get a job, I will volunteer at a clinic. I am looking forward to the course, but I am worried of the exams. Should I tell my boss now? I would like some advice about my plan.",
+      "text": "Sam I am Marta. I work in an office. My goal is become a nurse. I intend to study part-time. I am starting first-aid course on 3 March. I am going to save money every month in order to pay for the course. When I finish the course, I apply for jobs in hospitals. If I not get a job, I will volunteer at a clinic. I am looking forward to the course, but I am worried of the exams. Should I tell my boss now? Marta",
       "prompt": "Write a letter to the Ask Sam advice column about a goal. Include a confirmed arrangement, your next step, a back-up plan and one question asking for advice. Use in order to once to explain a purpose.",
       "candidate": {
         "areas": {

@@ -101,7 +101,7 @@ for (const testCase of evalSet.cases) {
 
     // Reminders name only real errors; capitals, when needed, are always last.
     assert.equal(out.closingNote, rules.capitalsOnlyAsClosingNote, `${testCase.id}: closing note matches the real errors`);
-    if (rules.capitalsOnlyAsClosingNote.includes('Remember capital letters')) {
+    if (rules.capitalsOnlyAsClosingNote?.includes('Remember capital letters')) {
       assert.ok(out.closingNote.endsWith('start of sentences.'), 'capitals note ends the feedback');
     }
     assert.equal(out.correctedAvailable, true, `${testCase.id}: every flagged error has a verified correction`);
@@ -789,7 +789,7 @@ test('Marta Week 2 keeps the full future repair and teaches its real rule', () =
     'My goal is become a nurse', 'If I not get a job', 'I apply for jobs in hospitals',
   ]);
   assert.equal(out.corrected,
-    "Dear Sam, I'm Marta. I am 31 and I work in a bank, but I want to become a nurse. My goal is to become a nurse. I am starting a first-aid course. I am going to get some experience. When I finish, I'll apply for jobs in hospitals. If I don't get a job, I will volunteer at a clinic. I am looking forward to the course, but I am worried about the exams. Should I tell my boss now? I would like some advice about my plan.");
+    "Dear Sam, I'm Marta. I work in an office. My goal is to become a nurse. I intend to study part-time. I am starting a first-aid course on 3 March. I am going to save money every month in order to pay for the course. When I finish the course, I'll apply for jobs in hospitals. If I don't get a job, I will volunteer at a clinic. I am looking forward to the course, but I am worried about the exams. Should I tell my boss now? Marta");
 });
 
 test('authored repairs supply their own category, rule and priority and bypass generic gates only for the exact edit', () => {
@@ -917,6 +917,25 @@ test('sentence punctuation normalisation fixes quoted duplicate stops without ch
     "I'll work hard, so I'll get the job.",
   ]) assert.deepEqual(quality.sentenceBoundaryIssues(text), [], text);
   assert.equal(quality.sentenceBoundaryIssues('My goal is become a nurse. I am starting first-aid course, I am going to get experience.').length, 1);
+  const signature = 'Should I tell my boss now? Marta';
+  assert.deepEqual(quality.sentenceBoundaryCorrections(signature), [], 'a signature is not an unfinished sentence');
+  assert.equal(quality.applyCorrections(signature, []).text, signature);
+  assert.equal(quality.closingNote({ learnerText: signature }), null);
+  assert.equal(quality.applyCorrections('I live in Barcelona', []).text, 'I live in Barcelona.', 'ordinary unfinished sentences still get a full stop');
+});
+
+test('a genuine comma splice is detected in a separate example, not in the real Marta fixture', () => {
+  const commaSplice = 'I am starting first-aid course, I am going to get some experience.';
+  assert.deepEqual(quality.sentenceBoundaryIssues(commaSplice), [{
+    original: 'course, I',
+    corrected_sentence: 'course. I',
+    explanation: 'Use a full stop between two complete sentences, then start the next sentence with a capital letter.',
+    error_category: 'punctuation',
+    severity: 'major',
+    kind: 'structure',
+    position: 24,
+    needsCapital: false,
+  }]);
   const marta = evalSet.cases.find((item) => item.id === 'marta-week2-advice-letter');
-  assert.ok(quality.sentenceBoundaryIssues(marta.text).some((issue) => /course, I/.test(issue.original)), 'the genuine comma splice is still detected');
+  assert.deepEqual(quality.sentenceBoundaryIssues(marta.text), [], 'the real phone text has no comma splice');
 });
