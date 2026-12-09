@@ -36,6 +36,8 @@ test('the 0107 exact anchors match the current replayed deletion and schema-guar
   assert.ok(priorDeletion.includes(
     "if to_regclass('public.week_input_answers') is not null then execute 'delete from public.week_input_answers where user_id = $1' using v_uid; end if;",
   ), '0101 delete_my_learning_data() is missing the 0107 insertion anchor');
+  assert.match(migration, /-- >>> 0107 week input reflections[\s\S]*?delete from public\.week_input_reflections[\s\S]*?-- <<< 0107 week input reflections/,
+    'the 0107 deletion addition must be isolated for the Part 3 function-delta proof');
 });
 
 test('0107 extends the current deletion/schema guards by exact-anchor patch, not stale body replacement', () => {

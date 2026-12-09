@@ -14,10 +14,10 @@
 // re-flowed across two lines; the SQL token stream is unchanged.
 //
 // A later migration may add to one of these functions again, but only in its own
-// marked blocks (0101 does this for delete_my_learning_data). Those blocks are
-// stripped from the live definition before comparison, so this proof still says
-// exactly what it is for: after 0100, the function is the pre-0100 one plus the
-// Part 3 additions and nothing else.
+// marked blocks (0101 and 0107 do this for delete_my_learning_data). Those blocks
+// are stripped from the live definition before comparison, so this proof still
+// says exactly what it is for: after 0100, the function is the pre-0100 one plus
+// the Part 3 additions and nothing else.
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
 import pg from 'pg';
@@ -77,15 +77,16 @@ function stripMarked(body, begin = BEGIN, end = END) {
 
 /**
  * Later migrations that only append to a function 0100 rewrites, each in its own
- * marked block. Every entry is also enforced by
- * tests/unit/teacher-feedback-deletion-delta.test.mjs, which proves the surviving
- * token stream is 0100's, so adding one here cannot hide a real rewrite.
+ * marked block. 0101 is pinned by tests/unit/teacher-feedback-deletion-delta;
+ * 0107's exact anchor and marked deletion block are pinned by
+ * tests/unit/week-input-reflections-0107-compat.test.mjs and its SQL acceptance test.
  */
 // The setting 0103 gives every public SECURITY DEFINER function (proconfig::text).
 const PINNED_SEARCH_PATH = '{"search_path=pg_catalog, public, pg_temp"}';
 
 const LATER_ADDITIONS = [
   { name: 'delete_my_learning_data', begin: '-- >>> 0101 teacher feedback', end: '-- <<< 0101 teacher feedback' },
+  { name: 'delete_my_learning_data', begin: '-- >>> 0107 week input reflections', end: '-- <<< 0107 week input reflections' },
 ];
 
 // 0100 deliberately drops the guarded `pilot_learners` delete that migration

@@ -89,7 +89,9 @@ test('each of Weeks 2–4 shows its own imaginary learner model', async ({ page 
     await expect(grammar.getByText(/Pattern:/).first()).toBeVisible();
     if (week === 4) {
       const instruction = 'Write 2 sentences about a famous building or place in your town: when it was built and what happens there now.';
-      await expect(grammar.locator('#sentence-W4-U1-help')).toContainText(instruction);
+      await expect(grammar.getByText(instruction, { exact: true })).toBeVisible();
+      await expect(grammar.locator('#sentence-W4-U1-help')).toContainText('Write your response and press Check. The app will give you feedback.');
+      await expect(grammar.locator('#sentence-W4-U1-help')).not.toContainText(instruction);
       await expect(grammar.locator('#sentence-W4-U1-help')).not.toContainText('Write about your own life.');
     }
     if (week === 2) {
@@ -161,7 +163,8 @@ test('copied examples do not spend a check; the UI displays one rewrite and both
     await expect(item.getByRole('region', { name: 'Your first version' })).toContainText('I used to play chess. Now I swim.');
     await item.getByRole('button', { name: 'Improve it' }).click();
     await expect(item.getByText('Write your improved version')).toBeVisible();
-    await expect(item.locator('#sentence-W1-U1-help')).toContainText(grammarPrompt);
+    await expect(item.locator('#sentence-W1-U1-help')).toContainText('Write your response and press Check. The app will give you feedback.');
+    await expect(item.locator('#sentence-W1-U1-help')).not.toContainText(grammarPrompt);
     await expect(item.locator('#sentence-W1-U1-help')).not.toContainText('Write about your own life.');
     await item.getByRole('textbox').fill('I used to play chess. Now I swim every week.');
     await item.getByRole('button', { name: 'Check', exact: true }).click();

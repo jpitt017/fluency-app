@@ -63,7 +63,9 @@ do $$
 declare
   definition text;
   anchor constant text := '  if to_regclass(''public.week_input_answers'') is not null then execute ''delete from public.week_input_answers where user_id = $1'' using v_uid; end if;';
-  branch constant text := '  if to_regclass(''public.week_input_reflections'') is not null then execute ''delete from public.week_input_reflections where user_id = $1'' using v_uid; end if;';
+  branch constant text := '  -- >>> 0107 week input reflections
+  if to_regclass(''public.week_input_reflections'') is not null then execute ''delete from public.week_input_reflections where user_id = $1'' using v_uid; end if;
+  -- <<< 0107 week input reflections';
 begin
   select pg_get_functiondef('public.delete_my_learning_data()'::regprocedure) into definition;
   if position('public.week_input_reflections' in definition) = 0 then
