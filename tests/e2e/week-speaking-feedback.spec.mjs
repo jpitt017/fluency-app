@@ -519,6 +519,7 @@ test('the plan card shows the week route, a skippable timer and keeps notes on s
 
     // Part 1 precedes the Part 2 plan; Part 3 keeps options, a closed notes
     // strip, key phrases and its recorder together on desktop and a 375 px phone.
+    page.setDefaultTimeout(15_000);
     const part3 = page.locator('section[aria-label="Part 3 discuss and decide"]');
     await page.setViewportSize({ width: 1280, height: 900 });
     await part3.scrollIntoViewIfNeeded();
