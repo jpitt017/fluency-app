@@ -50,7 +50,6 @@ export async function signInExistingLearnerForE2E(page, user) {
     name,
     value,
     url: origin,
-    path: options.path ?? '/',
     httpOnly: options.httpOnly ?? false,
     secure: new URL(origin).protocol === 'https:',
     sameSite: options.sameSite

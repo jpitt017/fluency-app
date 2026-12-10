@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 
 // This spec checks page layout, not offline behavior. Block the app's service
 // worker so WebKit does not report cross-origin errors while opening a page.
-test.use({ serviceWorkers: 'block' });
+test.use({ serviceWorkers: 'block', reducedMotion: 'reduce' });
 
 /**
  * The reading text and the listening transcript reach a phone.
@@ -230,11 +230,10 @@ for (const week of weeks) {
       expect(part3Box.height).toBeGreaterThanOrEqual(40);
       expect(part3Box.x + part3Box.width).toBeLessThanOrEqual(width + 1);
       // One tap reaches the recorder, and the stop control replaces it in the
-      // same place, so the phone never loses the button it just used.
+      // same place. Saving and stopping a recording are covered by the
+      // signed-in speaking flow spec.
       await part3Record.click();
-      const stop = part3.getByRole('button', { name: 'Stop recording', exact: true });
-      await expect(stop).toBeVisible();
-      await stop.click();
+      await expect(part3.getByRole('button', { name: 'Stop recording', exact: true })).toBeVisible();
     }
   });
 

@@ -5,7 +5,7 @@ import { resolve } from 'node:path';
 import { createClient } from '@supabase/supabase-js';
 import { assertE2ESupabaseApiTarget } from '../../scripts/assert-e2e-supabase-target.mjs';
 import { acquireTestUser, releaseTestUser } from '../../scripts/lib/e2e-user-pool.mjs';
-import { canUseReadingGateFixture, signInExistingLearner, signInExistingLearnerForE2E } from './helpers/reading-gate.mjs';
+import { canUseReadingGateFixture, signInExistingLearnerForE2E } from './helpers/reading-gate.mjs';
 import { advanceStep, openWeekTask } from './helpers/week-tasks.mjs';
 import { SPEAKING_STEP_LABELS, WRITING_STEP_LABELS } from '../../lib/curriculum/learner-steps.mjs';
 
@@ -265,7 +265,7 @@ test('speaking at 375 px: every step with Next, a reload back to the first unfin
   try {
     await page.setViewportSize(PHONE);
     await fakeMicrophone(page);
-    await signInExistingLearner(page, learner);
+    await signInExistingLearnerForE2E(page, learner);
     await fakeSpeakingCheck(page, admin, learner.id);
 
     await page.goto('/week/1#speaking-practice');
@@ -499,7 +499,7 @@ test('grammar "Use it" gives the phone a sentence box it can see in', async ({ p
 
   try {
     await page.setViewportSize(PHONE);
-    await signInExistingLearner(page, learner);
+    await signInExistingLearnerForE2E(page, learner);
     await page.goto('/week/1#grammar-practice');
     await openWeekTask(page, 'grammar-practice');
     const grammar = page.getByTestId('grammar-practice');
