@@ -1,5 +1,6 @@
 'use client';
 
+import { useBritishVoice } from '@/lib/b1b2/use-british-voice';
 import { useState } from 'react';
 import { Volume2, Square } from 'lucide-react';
 import { AUDIO_COMING_SOON_TEXT, playImprovedAnswerTts, stopActiveAudio } from '@/lib/b1b2/speech';
@@ -98,6 +99,7 @@ export default function ImprovedAnswerCard({
   ttsId?: string | null;
   heading?: string;
 }) {
+  const serverAudio = useBritishVoice();
   const useChanges = Boolean(changes?.length);
   const cappedHighlights = useChanges ? [] : highlights.slice(0, 3);
   const [activeIndex, setActiveIndex] = useState<number | null>(
@@ -157,10 +159,10 @@ export default function ImprovedAnswerCard({
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <button
+          {serverAudio && voiceMode !== 'coming-soon' && <button
             type="button"
             onClick={() => void handleToggleAudio()}
-            aria-describedby={voiceMode === 'coming-soon' ? 'improved-tts-coming-soon' : undefined}
+            aria-label={playing ? 'Stop audio' : 'Listen'}
             className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-indigo-300 bg-white px-3 py-2 text-sm font-semibold text-indigo-900 hover:bg-indigo-100"
           >
             {playing ? (
@@ -174,7 +176,7 @@ export default function ImprovedAnswerCard({
                 <span>Listen</span>
               </>
             )}
-          </button>
+          </button>}
           {voiceMode === 'coming-soon' && (
             <span id="improved-tts-coming-soon" className="text-xs font-medium text-amber-900">
               {AUDIO_COMING_SOON_TEXT}

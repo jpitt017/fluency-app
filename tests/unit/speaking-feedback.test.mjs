@@ -123,6 +123,7 @@ function loadFeedbackSchema() {
     if (name === './writing-feedback-quality.mjs') return require('../../lib/b1b2/writing-feedback-quality.mjs');
     if (name === './speaking-feedback.mjs') return speakingFeedbackModule;
     // The try-2 fix ranking is a pure sibling module (task 30).
+    if (name === './speaking-quality.mjs') return require('../../lib/b1b2/speaking-quality.mjs');
     if (name === './speaking-corrections.mjs') return require('../../lib/b1b2/speaking-corrections.mjs');
     throw new Error(name);
   } });
@@ -162,7 +163,7 @@ test('Week 2: every error is corrected, try-2 fixes lead with the week grammar, 
     { original: 'I am go', corrected_sentence: 'I am going', error_category: 'tense',
       explanation: 'Use the present continuous for a fixed future plan: I am going.', severity: 'moderate' },
     { original: 'have went', corrected_sentence: 'have gone', error_category: 'tense',
-      explanation: 'Use the past participle with have: I have gone twice before.', severity: 'moderate' },
+      explanation: "Use been for completed visits; gone means the person is still away.", severity: 'moderate' },
     { original: 'will travelled', corrected_sentence: 'travelled', error_category: 'tense',
       explanation: 'Use the past simple for finished past time; will travelled is not English.', severity: 'major' },
     { original: 'more better', corrected_sentence: 'better', error_category: 'comparative',
@@ -196,7 +197,7 @@ test('Week 2: every error is corrected, try-2 fixes lead with the week grammar, 
   // 2. "Your words → Better": the full transcript with EVERY error corrected.
   assert.equal(
     validated.wordsToBetter?.text,
-    'Next year I am going to Spain. I have gone twice before. I travelled to France last summer. It was better than my friend says. We should visit my family too.',
+    "Next year I am going to Spain. I've been there twice before. I travelled to France last summer. It was better than my friend says. We should visit my family too.",
   );
   assert.equal(validated.wordsToBetter?.changes.length, 6);
   for (const change of validated.wordsToBetter.changes) {
@@ -225,4 +226,99 @@ test('Week 2: every error is corrected, try-2 fixes lead with the week grammar, 
   assert.doesNotMatch(json, /\d+\s*%/);
   assert.doesNotMatch(json, /"percent"|"pronunciation_mark"/);
   assert.doesNotMatch(validated.feedback, /pronunciation/i);
+});
+
+// Task 32: complete real transcripts through the production schema, not just
+// hand-built UI payloads. The proposal fixture models the provider boundary.
+import { T1, T2, T3, T1_CORRECTIONS, T2_CORRECTIONS, T3_CORRECTIONS, T1_CUES } from '../fixtures/speaking/task32.mjs';
+import { minimalSpeakingCorrection, targetGrammarChecklist, unusedSpeakingNextStep, cleanSpokenVersion } from '../../lib/b1b2/speaking-quality.mjs';
+import { cueChecklistFromEvidence } from '../../lib/b1b2/speaking-feedback.mjs';
+import { flagHardWords } from '../../lib/b1b2/pronunciation-flags.mjs';
+import { pronunciationWeek, ipaForWord } from '../../lib/curriculum/pronunciation-support.mjs';
+import { checkMainPoint } from '../../lib/b1b2/writing-feedback-quality.mjs';
+import { pickRerecordSentence } from '../../lib/b1b2/speaking-corrections.mjs';
+
+function checkedFixture(transcript, corrections, weekNumber = 3) {
+  return loadFeedbackSchema().validateSpeakingFeedback({ corrections,
+    nextStep: 'Use should to give advice.',
+  }, transcript, { weekNumber, weekGrammar: weekNumber === 3 ? 'have to, mustn’t, don’t have to, should, can / could; questions' : 'Future forms' });
+}
+
+test('T1: minimal fixes, clean Better, uncertain meaning, ranked rule, checklist and corrected sentence practice', () => {
+  const feedback = checkedFixture(T1, T1_CORRECTIONS);
+  assert.ok(feedback.wordsToBetter, 'full corrected version is available');
+  const better = feedback.wordsToBetter.text;
+  for (const expected of ['leave wet laundry sitting in the washing machine', "but the music has to stop at 11 o'clock", 'What time do you usually get up', 'do you want coffee in the morning', 'come to dinner', 'stay clean', "people can't use the washing machine"])
+    assert.ok(better.includes(expected), expected);
+  assert.doesNotMatch(better, /\b(?:er|erm|um)\b|clear, clean|you, you|because This/);
+  assert.ok(feedback.tryTwoFixes[0].after.includes('has to stop'), 'week grammar first');
+  assert.match(feedback.tryTwoFixes[1].reason, /Did you mean/);
+  assert.ok(feedback.tryTwoFixes.every((fix) => !/filler|tidy|capital/i.test(fix.reason)));
+  assert.match(feedback.grammarTip, /Must is correct/);
+  assert.equal(feedback.targetChecklist.find((item) => item.form === 'have to').used, false);
+  assert.equal(feedback.targetChecklist.find((item) => item.form === "don't have to").used, true);
+  assert.equal(feedback.targetChecklist.find((item) => item.form === "mustn't").used, true);
+  assert.equal(feedback.targetChecklist.find((item) => item.form === 'should').used, false);
+  assert.match(feedback.nextStep, /should/);
+  assert.equal(T1.includes('Erm,'), true, 'original transcript never cleaned in place');
+  const sentence = cleanSpokenVersion(pickRerecordSentence(better, feedback.tryTwoFixes.map((fix) => ({ before: fix.after }))));
+  assert.ok(sentence.includes(feedback.tryTwoFixes[0].after));
+});
+
+test('T1: all five cue points count by meaning, with grounded learner evidence despite fillers', () => {
+  const checklist = cueChecklistFromEvidence(T1_CUES, T1, T1_CUES.map((item) => item.label));
+  assert.equal(checklist.length, 5);
+  for (const item of checklist) { assert.equal(item.covered, true); assert.ok(T1.includes(item.quote)); }
+  const tolerant = cueChecklistFromEvidence([{ label: 'machine', quote: 'people can use the washing machine' }], T1, ['machine']);
+  assert.equal(tolerant[0].covered, true);
+  assert.match(tolerant[0].quote, /er,/);
+  assert.deepEqual(flagHardWords({ transcript: T1, keyPhrases: ['think'], result: { words: [{ word: 'think', probability: 0.01 }] }, ipaLookup: ipaForWord }), []);
+});
+
+test('T2: correct sentences untouched, fragments completed, final self-corrections, no already-used should tip', () => {
+  const feedback = checkedFixture(T2, T2_CORRECTIONS);
+  const better = feedback.wordsToBetter?.text;
+  assert.ok(better);
+  for (const expected of ['because they help prevent anyone getting injured', "However, maybe in the office you don't need to wear a uniform.", 'For instance, for safety and hygiene, you need to wear protective clothing.', "Maybe you don't see clients face to face."])
+    assert.ok(better.includes(expected), expected);
+  assert.doesNotMatch(better, /\b(?:er|erm|um)\b|meet, see|as maybe|If you wear protective clothing/);
+  assert.equal(unusedSpeakingNextStep('Use should for advice.', T2), '');
+  assert.doesNotMatch(feedback.nextStep, /Use should/);
+  assert.equal(targetGrammarChecklist(T2, '', 3).find((item) => item.form === 'should').used, true);
+  const flags = flagHardWords({ transcript: T2, result: { words: [{ word: 'Strict', probability: 0.1 }] }, ipaLookup: () => '/strɪkt/' });
+  assert.equal(flags[0].word, 'strict');
+  assert.ok(flags[0].sentence.startsWith('Strict rules'));
+  assert.equal(soundTips(T2)[0].word, 'strict');
+});
+
+test('T3: completed visits use been, not gone, in speaking AND writing', () => {
+  const feedback = checkedFixture(T3, T3_CORRECTIONS, 2);
+  assert.equal(feedback.wordsToBetter?.text, "Next year I am going to Spain. I've been there twice before. I travelled to France last summer. It was better than my friend says. We should visit my family too.");
+  assert.match(feedback.tryTwoFixes[0].after, /am going/);
+  const writing = checkMainPoint({ original: 'I have went twice before', corrected_sentence: 'I have gone twice before', explanation: 'Use the past participle with have.', error_category: 'tense' }, { learnerText: T3 });
+  assert.equal(writing.ok, true);
+  assert.match(writing.item.corrected_sentence, /have been/);
+});
+
+test('quality gate rejects replacement ideas, deletions of correct words, wrong reasons and wrong grammar rules', () => {
+  for (const [original, corrected_sentence, explanation] of [
+    ['leave wet laundry sitting in the washing machine', 'leave wet laundry in the washing machine', 'Remove sitting.'],
+    ['because they help prevent anyone getting injured', 'because they prevent injuries', 'Use a shorter sentence.'],
+    ["However, maybe in the office you don't need to wear a uniform.", 'You may wear whatever you like at work.', 'Use may for permission.'],
+    ['I am go', 'I am going', 'Use the past simple for yesterday.'],
+    ['If I will go', 'If I will travel', 'Use will after if.'],
+  ]) assert.equal(minimalSpeakingCorrection({ original, corrected_sentence, explanation, error_category: 'tense' }, `${T1} ${T2} ${T3} If I will go.`), false, original);
+  const withheld = checkedFixture(T1, [...T1_CORRECTIONS, { original: 'leave wet laundry sitting in the washing machine', corrected_sentence: 'leave wet laundry in the washing machine', explanation: 'Remove sitting.', error_category: 'other' }]);
+  assert.equal(withheld.wordsToBetter, null, 'rejecting a correction never leaves a half-corrected answer');
+});
+
+test('Week 3 stress model and every weak-form week distinguish modal have to from auxiliary have', () => {
+  assert.equal(pronunciationWeek(3).modelStress, "We HAVE to CLEAN the KITCHen, and you DON'T have to COOK for EVeryone.");
+  assert.match(pronunciationWeek(3).tip, /have in have to is not weak/);
+  for (let week = 1; week <= 32; week++) {
+    const content = pronunciationWeek(week);
+    assert.ok(content);
+    assert.doesNotMatch(content.modelStress, /[A-Za-z]-[A-Za-z]/, `week ${week}: one stress notation`);
+    if (content.focusKey === 'weak-forms') assert.match(content.tip, /have (?:in )?have to is not weak/);
+  }
 });

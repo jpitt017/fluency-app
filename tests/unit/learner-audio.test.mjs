@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { createRequire } from 'node:module';
 import ts from 'typescript';
@@ -101,13 +101,11 @@ test('a device with no British voice never speaks, even when an American voice e
   assert.equal(await speech.britishVoiceAvailable(), false);
 });
 
-test('an en-GB voice speaks with lang en-GB and that exact voice', async () => {
+test('even a British device voice is never used when server audio is unavailable', async () => {
   const { speech, spoken } = loadSpeech({ voices: [US, GB] });
-  assert.equal(await speech.speakPhrase('I have made new friends.'), 'spoken');
-  assert.equal(spoken.length, 1);
-  assert.equal(spoken[0].lang, 'en-GB');
-  assert.equal(spoken[0].voice.lang, 'en-GB');
-  assert.equal(await speech.britishVoiceAvailable(), true);
+  assert.equal(await speech.speakPhrase('I have made new friends.'), 'no-british-voice');
+  assert.equal(spoken.length, 0);
+  assert.equal(await speech.britishVoiceAvailable(), false);
 });
 
 test('a missing recorded clip reports unavailable and never triggers speech synthesis', async () => {
@@ -117,14 +115,14 @@ test('a missing recorded clip reports unavailable and never triggers speech synt
   assert.equal(spoken.length, 0);
 });
 
-test('playAudioOrSpeak only synthesises when the device is British', async () => {
+test('playAudioOrSpeak never uses a device voice, including British voices', async () => {
   const american = loadSpeech({ voices: [US] });
   assert.equal(await american.speech.playAudioOrSpeak(null, 'A chat reply.'), 'no-british-voice');
   assert.equal(american.spoken.length, 0);
 
   const british = loadSpeech({ voices: [GB] });
-  assert.equal(await british.speech.playAudioOrSpeak(null, 'A chat reply.'), 'spoken');
-  assert.equal(british.spoken[0].lang, 'en-GB');
+  assert.equal(await british.speech.playAudioOrSpeak(null, 'A chat reply.'), 'no-british-voice');
+  assert.equal(british.spoken.length, 0);
 });
 
 test('the improved answer has no browser-voice path at all', async () => {
@@ -188,4 +186,15 @@ test('shadowing, listening and improvement cards carry no device-voice fallback'
   assert.match(improved, /AUDIO_COMING_SOON_TEXT/);
   assert.ok(!/web-speech/.test(improved));
   assert.ok(!/Computer voice/.test(improved));
+});
+
+test('every production source file forbids device speech synthesis', () => {
+  function scan(directory) {
+    for (const entry of readdirSync(new URL(`../../${directory}`, import.meta.url), { withFileTypes: true })) {
+      const path = `${directory}/${entry.name}`;
+      if (entry.isDirectory()) scan(path);
+      else if (/\.(?:tsx?|mjs)$/.test(path)) assert.doesNotMatch(read(path), /speechSynthesis|SpeechSynthesisUtterance/, path);
+    }
+  }
+  for (const directory of ['src', 'components', 'lib']) scan(directory);
 });

@@ -301,6 +301,8 @@ export async function POST(req: NextRequest) {
           evaluation.validated.improvements?.[0] ??
           evaluation.validated.areas?.grammar_and_vocabulary?.improvement ??
           null,
+        targetChecklist: evaluation.validated.targetChecklist,
+        grammarTip: evaluation.validated.grammarTip,
         areas: evaluation.validated.areas ?? null,
         improvedResponse: evaluation.validated.improvedResponse ?? null,
         highlights: evaluation.validated.highlights ?? [],

@@ -6,6 +6,7 @@ import ts from 'typescript';
 import * as deletionEpoch from '../../lib/b1b2/deletion-epoch.mjs';
 import * as speakingPlan from '../../lib/b1b2/speaking-plan.mjs';
 import * as speakingRoute from '../../lib/curriculum/speaking-route.mjs';
+import * as speakingQuality from '../../lib/b1b2/speaking-quality.mjs';
 import * as speakingCorrections from '../../lib/b1b2/speaking-corrections.mjs';
 
 // Exercise the real component handlers with lightweight hooks and media fakes.
@@ -79,6 +80,8 @@ function fixture(kind, { constructorFails = false } = {}) {
     '@/components/b1b2/SpeakingFeedbackDetails': { __esModule: true, default() {} },
     '@/components/b1b2/SpeakingPlanCard': { __esModule: true, default() {} },
     '@/components/b1b2/ImprovedAnswerCard': { __esModule: true, default() {} },
+    './BritishAudioButton': { __esModule: true, default() {} },
+    '@/lib/b1b2/speaking-quality.mjs': speakingQuality,
     './ImprovedAnswerCard': { __esModule: true, default() {} },
     '@/components/labs/LessonLabContext': { LessonLabContext: {} },
   };

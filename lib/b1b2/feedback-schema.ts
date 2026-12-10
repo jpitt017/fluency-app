@@ -45,6 +45,7 @@ import {
   validateImprovedHighlights,
   type ImprovedHighlight,
 } from './speaking-feedback.mjs';
+import { checkedSpeakingCorrections, cleanSpokenVersion, unusedSpeakingNextStep, targetGrammarChecklist } from './speaking-quality.mjs';
 import { applyAllCorrections, rankTryTwoFixes } from './speaking-corrections.mjs';
 
 /**
@@ -385,6 +386,8 @@ export const SpeakingChangeSchema = z.object({
 export type SpeakingChange = z.infer<typeof SpeakingChangeSchema>;
 
 export const SpeakingFeedbackSchema = z.object({
+  targetChecklist: z.array(z.object({ form: z.string(), used: z.boolean(), quote: z.string().optional() })),
+  grammarTip: z.string().nullable(),
   cleanedTranscript: z.string().trim(),
   repairedWords: z.array(z.string()),
   nextStep: z.string().trim().min(1),
@@ -677,10 +680,10 @@ ${interactionBlock}
 - Rewrite the learner's own spoken answer into ONE clean version in "improvedResponse":
   - Keep ONLY their ideas; do NOT add new facts, places, people, or details they did not mention.
   - Fix real errors and keep clear, natural learner sentences as they are.
-  - Every change MUST fix an error or add one of this week's structures. NEVER add filler with no meaning (for example NEVER add "which is something I want to talk about").
+  - Every change MUST fix an error; do not add target structures to correct sentences. NEVER add filler with no meaning (for example NEVER add "which is something I want to talk about").
   - Keep roughly the same length (within about 20% of their word count when they spoke 20+ words).
   - Use ${variety} English, B1–B2 words only, and sentences of at most 20 words.
-  - Naturally use up to 3 of these target structures where they genuinely fit the learner's ideas:
+  - Never force these structures into the corrected version; use them only in a separate tip if missing:
 ${weekStructures.map((s) => `    * ${s}`).join('\n')}
 - Return AT MOST 3 changed phrases in "highlights" (only phrases that actually changed compared with what the learner said):
   - "substring": an EXACT verbatim changed substring copied character-for-character from "improvedResponse"
@@ -691,6 +694,17 @@ ${weekStructures.map((s) => `    * ${s}`).join('\n')}
 - Set "offTopic": true ONLY if the learner's transcript has nothing to do with the prompt.
 
 CORRECTIONS:
+- Minimal edits only: each changed sentence must retain at least 60% of the original words. Never replace a correct sentence or only remove correct words.
+- Keep "leave wet laundry sitting in the washing machine", "because they help prevent anyone getting injured" and "However, maybe in the office you don't need to wear a uniform." unchanged: all are grammatical.
+- Catch question order ("What do you usually time get up" → "What time do you usually get up"), "come to dinner" without the, and "coffee in the morning".
+- Resolve a confused stopping-time rule to "but the music has to stop at 11 o'clock" when that is clearly the context; do not mark the act of self-correction as an error or swap going to for will without a real reason.
+- A possible contradiction (e.g. wet laundry smells and people CAN use the machine) is uncertain: ask "Did you mean…?", never silently change the meaning.
+- Complete fragments with the fewest words, joining to the previous reason where needed: "For instance, safety and hygiene. If you wear protective clothing." → "For instance, for safety and hygiene, you need to wear protective clothing."
+- Completed visits: "I have went twice before" → "I've been there twice before", not gone (still away).
+- Remove er/erm/um, resolve self-corrections to the final choice (clear, clean → clean; don't meet, see clients → don't see clients), and remove stray "as" before "maybe" in Better only. Keep the transcript verbatim. Do not rank these tidy-ups as grammar fixes.
+- must is valid for a rule: have to is a target-language tip, NOT a correction. If advice with should is missing, suggest "You should ask if you need a blanket." as a tip, not a fix.
+- nextStep must never ask for a form the learner already used (including should).
+- Every area comment must quote learner words or name a specific form; never give generic advice like keep sentences short or use more modal verbs.
 - Only report real language errors; never rewrite an already-correct sentence or make style-only edits.
 - Return EVERY real language error in "corrections" (up to 24), one small error per item, so the server can show a fully corrected version of the learner's own words. Put mistakes with this week's grammar first, then errors that change the meaning, then the rest (never include speech-to-text transcription slips).
 - Every item MUST include:
@@ -1146,20 +1160,25 @@ export function validateSpeakingFeedback(
     stripPronunciation: true,
   });
   // Never correct ASR speech-to-text mistakes ("TV stroke podcast", "a state" -> "an estate")
-  const corrections = rawSanitizedCorrections.filter((item) => {
+  const corrections = checkedSpeakingCorrections(cleanedTranscript, rawSanitizedCorrections.filter((item) => {
     const origLower = item.original.toLowerCase();
     if (/\bstroke\b/.test(origLower) && repairedSet.has('stroke')) return false;
     if (/\ba state\b/.test(origLower) && repairedSet.has('estate')) return false;
     const origWords = origLower.match(/[a-z0-9]+/g) ?? [];
     if (origWords.length > 0 && origWords.every((w) => repairedSet.has(w))) return false;
     return true;
-  });
+  }));
 
   // "Your words → Better" (task 30): the full transcript with EVERY error
   // corrected, each change kept as "their words → corrected words". When one
   // correction cannot be applied exactly, the whole version is dropped — a
   // fully corrected version, or none.
   const applied = applyAllCorrections(cleanedTranscript, corrections);
+  // If a proposed real correction fails validation, withhold the whole answer.
+  const rejected = rawSanitizedCorrections.some((item) => !corrections.some((fix) =>
+    fix.original.toLowerCase().includes(item.original.toLowerCase()) || item.original.toLowerCase().includes(fix.original.toLowerCase())));
+  if (rejected) applied.text = null;
+  if (applied.text) applied.text = cleanSpokenVersion(applied.text);
   const wordsToBetter =
     corrections.length > 0 && applied.text && applied.text !== cleanedTranscript.trim()
       ? {
@@ -1237,11 +1256,12 @@ export function validateSpeakingFeedback(
     },
   );
   const improvementsList = cleanList(obj.improvements);
-  const nextStep = oneB1Sentence(
+  const nextStep = options.weekNumber === 3 && /\bblanket\b/i.test(cleanedTranscript) && !/\bshould\b/i.test(cleanedTranscript)
+    ? 'You should ask if you need a blanket.' : unusedSpeakingNextStep(oneB1Sentence(
     obj.nextStep ?? improvementsList[0] ?? areas.grammar_and_vocabulary.improvement,
     areas.grammar_and_vocabulary.improvement,
     { weekNumber: options.weekNumber, stripPronunciation: true },
-  );
+  ), cleanedTranscript) || (tryTwoFixes[0] ? `Practise “${tryTwoFixes[0].after}”.` : 'Choose one sentence and add a specific example.');
   const offTopic = Boolean(obj.offTopic);
   const showExampleFirst = isShortOrOffTopicTranscript(cleanedTranscript, offTopic);
   const examplePromptMessage = showExampleFirst ? SHORT_OR_OFF_TOPIC_MESSAGE : null;
@@ -1257,6 +1277,9 @@ export function validateSpeakingFeedback(
     : null;
 
   return SpeakingFeedbackSchema.parse({
+    targetChecklist: targetGrammarChecklist(cleanedTranscript, options.weekGrammar, options.weekNumber),
+    grammarTip: options.weekNumber === 3 && /\bmust\b/i.test(cleanedTranscript)
+      ? 'Must is correct for a rule; this week, also practise have to.' : null,
     cleanedTranscript: cleanedTranscript || 'No speech detected.',
     repairedWords,
     nextStep,

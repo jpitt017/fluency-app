@@ -100,6 +100,9 @@ async function fakeChecks(page, admin, userId, responses = []) {
         { substring: "Since then, I've", label: 'Present perfect', explanation: 'Connects the past change to now.' },
         { substring: 'When I look back on', label: 'Looking back', explanation: 'Introduces your reflection clearly.' },
       ],
+      wordsToBetter: { text: 'Before last year, I worked in a small shop. When I moved to a new city, I did not know anyone at all.', changes: [
+        { before: 'Before last year I worked', after: 'Before last year, I worked', reason: 'Use a comma after the opening time phrase.' },
+      ] },
       showExampleFirst: false,
       areas: {
         grammar_and_vocabulary: { score: 4, strength: 'Clear past simple verbs.', improvement: 'Add present perfect for results now.' },
@@ -199,16 +202,11 @@ test('weekly versions, model, phrase card, three comparisons and deletion surviv
     await expect(page.getByText(/There are five checks in total/)).toHaveCount(0);
     await expect(page.getByRole('heading', { name: 'One thing to try next time' })).toBeVisible();
     await expect(page.getByRole('heading', { name: '3. Your words → Better' })).toBeVisible();
-    // Highlight 0 is shown initially; tapping highlight 1 switches to its one-line B1 reason.
-    await expect(page.getByText('Connects the past change to now.')).toBeVisible();
-    await page.getByRole('button', { name: 'When I look back on' }).first().click();
-    await expect(page.getByText('Introduces your reflection clearly.')).toBeVisible();
     const improvedCard = page.getByTestId('improved-answer-card');
-    await expect(improvedCard.getByRole('button', { name: 'Listen' })).toBeVisible();
-    // With the server voice flag off there is no clip: the card says so once
-    // Listen has tried, and never switches to the browser voice.
-    await improvedCard.getByRole('button', { name: 'Listen' }).click();
-    await expect(improvedCard.getByText('Audio coming soon.', { exact: true })).toBeVisible();
+    await improvedCard.getByRole('button', { name: 'Before last year, I worked', exact: true }).click();
+    await expect(improvedCard.getByText('Use a comma after the opening time phrase.')).toBeVisible();
+    // Disabled server TTS leaves text, without a dead button or a device voice.
+    await expect(improvedCard.getByRole('button', { name: 'Listen', exact: true })).toHaveCount(0);
     await expect(page.locator('summary').filter({ hasText: 'Practise these sounds' }).first()).toBeVisible();
     await expect(page.locator('summary').filter({ hasText: 'Your transcript' }).first()).toBeVisible();
 
@@ -344,7 +342,8 @@ test('the speaking lab shows recording, improved answer, one next step, Record a
     let transcriptions = 0;
     await page.route('**/api/speaking/evaluate', (route) => route.fulfill({ status: 200, json: {
       transcript: 'I moved to a new city last year.',
-      improvedResponse: 'Although I was nervous, I moved to a new city last year.',
+      improvedResponse: 'I moved to a new city last year.',
+      wordsToBetter: { text: 'I moved to a new city last year.', changes: [] },
       highlights: [
         { substring: 'Although I was nervous', label: 'Contrast linker', explanation: 'Adds a clear contrast with although.' },
       ],
@@ -352,13 +351,10 @@ test('the speaking lab shows recording, improved answer, one next step, Record a
       soundTips: [{ word: 'moved', label: 'Past ending /d/', tip: 'The -ed ending sounds like /d/.' }, { word: 'city', label: 'A sound to practise', tip: 'Listen and compare.' }],
     } }));
     await page.route('**/api/speaking/transcribe', (route) => { transcriptions++; return route.fulfill({ status: 200, json: { transcript: 'Although I was nervous, I moved to a new city.' } }); });
-    // The per-word Listen control is British-voice only. Headless Chromium ships
-    // no speech voices, so declare an en-GB one; the American-only case is
-    // covered by tests/unit/learner-audio.test.mjs.
+    // The server flag is off on the isolated stack. Installing a device voice
+    // must not make a Listen button appear.
     await page.addInitScript(() => {
-      if (!('speechSynthesis' in window)) return;
-      const voice = { lang: 'en-GB', name: 'British English', localService: true, default: true, voiceURI: 'en-GB' };
-      window.speechSynthesis.getVoices = () => [voice];
+      if ('speechSynthesis' in window) window.speechSynthesis.speak = () => { throw new Error('Device voice forbidden'); };
     });
     await page.goto('/labs#speaking');
     const lab = page.locator('#speaking');
@@ -366,14 +362,14 @@ test('the speaking lab shows recording, improved answer, one next step, Record a
     await lab.getByRole('button', { name: 'Stop recording' }).click();
     await expect(lab.getByLabel('Your recording')).toBeVisible();
     await expect(lab.getByRole('heading', { name: 'Your words → Better' })).toBeVisible();
-    await expect(lab.getByText('Adds a clear contrast with although.')).toBeVisible();
+    await expect(lab.getByTestId('improved-answer-card')).toContainText('I moved to a new city last year.');
     await expect(lab.getByRole('heading', { name: 'One thing to try next time' })).toBeVisible();
     await expect(lab.getByRole('button', { name: 'Record again' })).toBeVisible();
     await expect(lab.getByRole('heading', { name: 'Build a better sentence' })).toHaveCount(0);
     await expect(lab.getByText(/We do not know how you pronounced them/)).toHaveCount(0);
     await expect(lab.locator('summary').filter({ hasText: 'Your transcript' })).toBeVisible();
     await lab.getByText('Practise these sounds', { exact: true }).click();
-    await expect(lab.getByRole('button', { name: 'Listen to moved' })).toBeVisible();
+    await expect(lab.getByRole('button', { name: 'Listen to moved' })).toHaveCount(0);
     await lab.getByRole('button', { name: 'Record moved' }).click();
     await lab.getByRole('button', { name: 'Stop recording' }).click();
     await expect(lab.getByLabel('Your recording of moved')).toBeVisible();

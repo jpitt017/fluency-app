@@ -1,5 +1,6 @@
 export type HardWordFlag = {
   word: string;
+  sentence?: string;
   ipa: string;
   audioUrl: string | null;
   reason: 'confidence' | 'keyPhrase';

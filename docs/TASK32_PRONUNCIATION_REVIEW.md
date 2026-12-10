@@ -1,0 +1,118 @@
+# Task 32 — pronunciation content review
+
+Reviewed all 32 weekly models and 64 phrase notes. Capitals within words mark sentence stress; IPA uses primary/secondary lexical stress, matching the Say it notation gate. No audio release flags changed.
+
+## Every changed field
+
+- Week 1, **since then**, `ipa`: /ˈsɪns ˈðen/ → /ˌsɪns ˈðen/
+- Week 2 `modelStress`: I LOOKED for a COURSE last SPRING, and I STAR-TED it in A-pril. → I LOOKED for a COURSE last SPRING, and I STARTED it in April.
+- Week 2, **look forward to**, `stress`: look for-WARD to → look FORward to
+- Week 2, **look forward to**, `tip`: Keep the -ed in “looked” as one short /t/ sound, with no extra syllable. → Stress FOR in forward, then keep to short: /tə/.
+- Week 2, **I'm going to**, `ipa`: /ˈaɪm ˈɡəʊɪŋ tə/ → /aɪm ˈɡəʊɪŋ tə/
+- Week 3 `focus`: Weak forms in a sentence → Sentence stress and have to
+- Week 3 `tip`: In a sentence, the little words go quiet: a, the, to, of, was, can, have. Stress the content words and let the small words fall. → Stress HAVE in have to: /ˈhæftə/. The to is short: /tə/. Remember: have in have to is not weak.
+- Week 3 `modelStress`: WE have to CLEAN the KIT-chen, and you DON'T have to COOK for EV-eryone. → We HAVE to CLEAN the KITCHen, and you DON'T have to COOK for EVeryone.
+- Week 3, **have to**, `weakForms`: the v sounds like f here, and “to” is short: /tə/. → Have is stressed: /hæf/; only to is weak: /tə/.
+- Week 3, **don't have to**, `ipa`: /ˌdəʊnt ˈhæftə/ → /ˈdəʊnt ˈhæftə/
+- Week 3, **don't have to**, `weakForms`: “don't” is quick: /dəʊnt/; “to” is short: /tə/. → Keep the full /hæf/ in have; only to is weak: /tə/.
+- Week 3, **don't have to**, `tip`: Stress the first word and keep the ending light. → Stress DON’T to show that it is optional; keep have clear.
+- Week 4 `modelStress`: the MAR-ket was BUILT in eigh-teen-NIN-ety, and it is HELD there ev-ery SAT-ur-day. → the MARket was BUILT in eighteenNINety, and it is HELD there every SATurday.
+- Week 5 `modelStress`: this APP must be USE-ful, but it CAN'T be PER-fect for EV-eryone. → this APP must be USEful, but it CAN'T be PERfect for EVeryone.
+- Week 5, **must be**, `ipa`: /ˈmʌst ˈbiː/ → /ˈmʌst ˌbiː/
+- Week 5, **must be**, `tip`: Touch your teeth to your lip for the v sound in “every”. → Keep the final /st/ in must before be.
+- Week 5, **can't be**, `ipa`: /ˈkɑːnt ˈbiː/ → /ˈkɑːnt ˌbiː/
+- Week 6 `modelStress`: I for-GET to CHECK the LIVE time-TA-ble, but I re-MEM-ber to SAVE my TI-cket. → I forGET to CHECK the LIVE TIMEtable, but I reMEMber to SAVE my TICKet.
+- Week 6, **forget to**, `stress`: for-GET to → forGET to
+- Week 6, **forget to**, `tip`: Short /ɪ/ in “forget”, then a clear /e/ in “get”. → The first syllable is weak: /fə/; stress GET: /ɡet/.
+- Week 6, **remember to**, `ipa`: /ˌrɪˈmembə tə/ → /rɪˈmembə tə/
+- Week 6, **remember to**, `stress`: re-MEM-ber to → reMEMber to
+- Week 7 `modelStress`: SOME REA-ders ad-MIT that the NEWS is NOT al-ways NEU-tral. → SOME REAders adMIT that the NEWS is NOT always NEUtral.
+- Week 7, **admit that**, `ipa`: /ədˈmɪt ˈðæt/ → /ədˈmɪt ðət/
+- Week 7, **admit that**, `stress`: ad-MIT that → adMIT that
+- Week 7, **suggest doing**, `stress`: sug-GEST doing → sugGEST doing
+- Week 7, **suggest doing**, `tip`: Start straight on /s/, then move to the /ɡ/. → Start with /sə/, then /dʒ/ as in job; do not add an e before s.
+- Week 8 `tip`: In a sentence, the little words go quiet: a, the, to, of, was, can, have. Stress the content words and let the small words fall. → Small words such as a, the, to and of can be weak. Auxiliary have can be /əv/, but have in have to is not weak: /ˈhæftə/.
+- Week 8 `modelStress`: IF it RAINS to-MOR-row, we will STAY at HOME, so that we can RE-lax. → IF it RAINS toMORrow, we will STAY at HOME, so that we can RElax.
+- Week 8, **because of**, `stress`: be-CAUSE of → beCAUSE of
+- Week 8, **so that**, `ipa`: /ˈsəʊ ˈðæt/ → /ˈsəʊ ðət/
+- Week 8, **so that**, `weakForms`: the first word is light and quick: /səʊ/. → That can be weak: /ðət/; SO carries the stress.
+- Week 9 `tip`: In a sentence, the little words go quiet: a, the, to, of, was, can, have. Stress the content words and let the small words fall. → Small words such as a, the, to and of can be weak. Auxiliary have can be /əv/, but have in have to is not weak: /ˈhæftə/.
+- Week 9 `modelStress`: you CAN have your EYES tes-ted at the CHE-mist with-OUT an ap-point-MENT. → you CAN have your EYES TESTed at the CHEMist withOUT an apPOINTment.
+- Week 9, **have a test**, `ipa`: /ˈhæv ə ˈtest/ → /ˌhæv ə ˈtest/
+- Week 9, **feel better**, `ipa`: /ˈfiːl ˈbetə/ → /ˌfiːl ˈbetə/
+- Week 9, **feel better**, `tip`: Long /iː/ in “feel”; the -ed ending sounds like /ə/ here. → Long /iː/ in feel; better ends with a short /ə/, not an -ed ending.
+- Week 10 `modelStress`: the NEW tram was O-pened LAST year, and it was BUILT by a LO-cal FIRM. → the NEW tram was Opened LAST year, and it was BUILT by a LOcal FIRM.
+- Week 10, **opened**, `stress`: O-pened → Opened
+- Week 11 `modelStress`: the LI-ving room is BIG-ger than the KIT-chen, and the WIN-dow looks O-ver the SQUARE. → the LIving room is BIGger than the KITchen, and the WINdow looks Over the SQUARE.
+- Week 11, **living room**, `stress`: LI-ving room → LIving room
+- Week 12 `modelStress`: CHOI-ces a-bout FAIR-ness of-ten de-PEND on the FACTS, not on FEE-lings. → CHOIces about FAIRness often dePEND on the FACTS, not on FEElings.
+- Week 12, **depend on**, `ipa`: /dɪˈpend ən/ → /dɪˈpend ˌɒn/
+- Week 12, **depend on**, `stress`: de-PEND on → dePEND on
+- Week 12, **depend on**, `weakForms`: “on” is weak: /ən/. → Keep on short: /ɒn/.
+- Week 13 `modelStress`: SOME SPE-cial-ists sug-GEST STAR-ting with SMAL-ler STEPS, so the PLAN STAYS SIM-ple. → SOME SPEcialists sugGEST STARting with SMALler STEPS, so the PLAN STAYS SIMple.
+- Week 13, **suggest starting**, `stress`: sug-GEST STAR-ting → sugGEST STARting
+- Week 13, **suggest starting**, `tip`: Two s sounds in a row: keep each one clean, without a vowel between. → Move from the final /st/ in suggest straight to /st/ in starting; do not add a vowel.
+- Week 13, **stays simple**, `stress`: STAYS SIM-ple → STAYS SIMple
+- Week 14 `modelStress`: by NEXT year I will have FIN-ished my COURSE, and I will be LOOK-ing for WORK. → by NEXT year I will have FINished my COURSE, and I will be LOOKing for WORK.
+- Week 14, **finished the course**, `stress`: FIN-ished the COURSE → FINished the COURSE
+- Week 14, **finished the course**, `tip`: Three beats in the phrase: FIN-ished, then the COURSE, with the -ed kept short. → Finished has two syllables; its -ed is /t/, with no extra syllable.
+- Week 15 `modelStress`: I be-LIEVE this VIEW is VA-lid, EV-en though the EV-i-dence is LIM-i-ted. → I beLIEVE this VIEW is VAlid, EVen though the EVidence is LIMited.
+- Week 15, **I believe**, `stress`: I be-LIEVE → I beLIEVE
+- Week 15, **even though**, `ipa`: /ˈiːvn ˈðəʊ/ → /ˈiːvn ˌðəʊ/
+- Week 15, **even though**, `stress`: E-ven though → Even though
+- Week 16 `tip`: In a sentence, the little words go quiet: a, the, to, of, was, can, have. Stress the content words and let the small words fall. → Small words such as a, the, to and of can be weak. Auxiliary have can be /əv/, but have in have to is not weak: /ˈhæftə/.
+- Week 16 `modelStress`: RE-view week: CHOOSE one POINT from your OWN mis-TAKES and PRAC-tise it a-GAIN. → REview week: CHOOSE one POINT from your OWN misTAKES and PRACtise it aGAIN.
+- Week 16, **from your**, `ipa`: /frəm jə ˈjɔː/ → /frəm ˈjɔː/
+- Week 16, **from your**, `weakForms`: “from” is weak: /frəm/; “your” is light: /jə/. → From is weak: /frəm/; YOUR is stressed here: /jɔː/.
+- Week 16, **again**, `stress`: a-GAIN → aGAIN
+- Week 17 `modelStress`: I SHOULD have LEFT ear-LI-er, but I LIVED in the CI-ty CEN-tre, so it was DIF-fi-cult. → I SHOULD have LEFT earLIer, but I LIVED in the CIty CENtre, so it was DIFficult.
+- Week 18 `modelStress`: the RE-sults were PUB-lished LAST month, and the QUES-tions were AN-swered QUICK-ly. → the REsults were PUBlished LAST month, and the QUEStions were ANswered QUICKly.
+- Week 18, **published**, `stress`: PUB-lished → PUBlished
+- Week 18, **were answered**, `stress`: were AN-swered → were ANswered
+- Week 18, **were answered**, `tip`: The -ed ending sounds like /d/ after a vowel: /əd/. → Answered ends with /d/ after the vowel; do not add another syllable.
+- Week 19 `modelStress`: I STOPPED BUY-ing that BRAND, and I now READ the LA-bel be-FORE I PAY. → I STOPPED BUYing that BRAND, and I now READ the LAbel beFORE I PAY.
+- Week 19, **before I pay**, `ipa`: /bɪˈfɔː aɪ ˈpeɪ/ → /bɪˈfɔːr aɪ ˈpeɪ/
+- Week 19, **before I pay**, `stress`: be-FORE I PAY → beFORE I PAY
+- Week 19, **before I pay**, `tip`: Keep the final /r/ sound away: British “before” ends /fɔː/. → In British English, link the r in before to the vowel in I: before‿I.
+- Week 20 `modelStress`: she was GO-ing to sug-GEST a SIM-ple so-LU-tion, so she SENT a SHORT mes-SAGE. → she was GOing to sugGEST a SIMple soLUtion, so she SENT a SHORT mesSAGE.
+- Week 20, **suggest a solution**, `stress`: sug-GEST a so-LU-tion → sugGEST a soLUtion
+- Week 20, **short message**, `stress`: SHORT mes-SAGE → short MESSage
+- Week 21 `tip`: In a sentence, the little words go quiet: a, the, to, of, was, can, have. Stress the content words and let the small words fall. → Small words such as a, the, to and of can be weak. Auxiliary have can be /əv/, but have in have to is not weak: /ˈhæftə/.
+- Week 21 `modelStress`: you MAY PARK here as LONG as you LEAVE be-FORE EIGHT in the MOR-ning. → you MAY PARK here as LONG as you LEAVE beFORE EIGHT in the MORning.
+- Week 21, **provided that**, `ipa`: /prəˈvaɪdɪd ˈðæt/ → /prəˈvaɪdɪd ðət/
+- Week 21, **provided that**, `stress`: pro-VI-ded that → proVIDed that
+- Week 21, **provided that**, `tip`: Four syllables, with the stress on VI. → Provided has three syllables; stress VID, then say that lightly.
+- Week 22 `modelStress`: the PLAY-er who SCORED the GOAL, which was his FIRST for the CLUB, thanked the TEAM. → the PLAYer who SCORED the GOAL, which was his FIRST for the CLUB, thanked the TEAM.
+- Week 23 `modelStress`: a HEALTH-y LIFE in-CLU-des VE-get-a-bles EV-ery DAY, and AD-vice from a DOC-tor HELPS too. → a HEALTHy LIFE inCLUDES VEGetables EVery DAY, and ADvice from a DOCtor HELPS too.
+- Week 23, **vegetable**, `stress`: VEG-tə-ble → VEGtəble
+- Week 23, **advice**, `stress`: ad-VICE → adVICE
+- Week 24 `modelStress`: the TEAM WORKED hard so THAT they could FIN-ish the LIST be-FORE the MEE-ting. → the TEAM WORKED hard so THAT they could FINish the LIST beFORE the MEEting.
+- Week 24, **worked hard**, `stress`: WORKED hard → worked HARD
+- Week 24, **finish the list**, `stress`: FIN-ish the LIST → FINish the LIST
+- Week 25 `modelStress`: she DID ex-PLAIN the RULES, and the GROUP ac-CEP-ted the de-CI-sion qui-et-ly. → she DID exPLAIN the RULES, and the GROUP acCEPted the deCIsion quietly.
+- Week 25, **explained**, `stress`: ex-PLAINED → exPLAINED
+- Week 25, **explained**, `tip`: One syllable added at most; keep the final /d/. → Explained has two syllables; -ed is /d/ and adds no syllable.
+- Week 25, **accepted**, `stress`: ac-CEP-ted → acCEPted
+- Week 27 `modelStress`: HIS-to-ri-ans SOME-times sug-GEST that SOUR-ces SHAPE the STO-ry as much as FACTS do. → HIStorians SOMEtimes sugGEST that SOURces SHAPE the STOry as much as FACTS do.
+- Week 27, **sometimes suggest**, `stress`: SOME-times sug-GEST → SOMEtimes sugGEST
+- Week 27, **sometimes suggest**, `tip`: Two s sounds in a row: keep each one clean. → Keep the final /mz/ in sometimes, then start suggest with /sə/.
+- Week 27, **sources shape**, `stress`: SOUR-ces SHAPE → SOURces SHAPE
+- Week 27, **sources shape**, `tip`: Start straight on /s/; keep the final /p/ in “shape”. → Start sources with /s/ and shape with /ʃ/; keep the final /p/ in shape.
+- Week 28 `tip`: In a sentence, the little words go quiet: a, the, to, of, was, can, have. Stress the content words and let the small words fall. → Small words such as a, the, to and of can be weak. Auxiliary have can be /əv/, but have in have to is not weak: /ˈhæftə/.
+- Week 28 `modelStress`: the RE-port PUTS FOR-ward a FOR-mal e-QUIV-a-lent for EACH eve-ry-DAY PHRA-sal VERB. → the REport PUTS FORward a FORmal eQUIValent for EACH everyDAY PHRAsal VERB.
+- Week 28, **puts forward**, `stress`: puts FOR-ward → puts FORward
+- Week 29 `modelStress`: I would RA-ther LEARN in a SMALL GROUP, and it is TIME to START the TASK. → I would RATHer LEARN in a SMALL GROUP, and it is TIME to START the TASK.
+- Week 29, **would rather**, `ipa`: /ˈwʊd ˈrɑːðə/ → /wʊd ˈrɑːðə/
+- Week 29, **would rather**, `stress`: WOULD ra-THER → would RATHer
+- Week 30 `modelStress`: this ROUTE is BOUND to be BUS-y, and TRAV-el by VAN will LI-kely take LONG-er. → this ROUTE is BOUND to be BUSy, and TRAVel by VAN will LIkely take LONGer.
+- Week 30, **bound to be**, `ipa`: /ˌbaʊnd tə ˈbiː/ → /ˈbaʊnd tə ˌbiː/
+- Week 30, **bound to be**, `tip`: Finish with your teeth on your lip for the v sound in “van” later. → Keep the final /nd/ in bound; to is short: /tə/.
+- Week 30, **travel**, `stress`: TRAV-el → TRAVel
+- Week 31 `modelStress`: if you GIVE me a MIN-ute, I will LIST three REA-sons in a CLEAR SE-quence. → if you GIVE me a MINute, I will LIST three REAsons in a CLEAR SEquence.
+- Week 31, **a minute**, `stress`: a MIN-ute → a MINute
+- Week 31, **clear sequence**, `stress`: CLEAR SE-quence → CLEAR SEquence
+- Week 31, **clear sequence**, `weakForms`: “clear” keeps its long sound: /ɪə/. → Clear has the diphthong /ɪə/ in this model.
+- Week 31, **clear sequence**, `tip`: The vowel in “clear” is long: /ɪə/, never a short /ɪ/. → Move from /ɪ/ towards /ə/ in clear, then use long /iː/ in sequence.
+- Week 32 `modelStress`: you PRAC-tised EV-ery POINT, and the FI-nal CHECK con-FIRMED your PRO-gress. → you PRACtised EVery POINT, and the FInal CHECK conFIRMED your PROgress.
+- Week 32, **practised**, `stress`: PRAC-tised → PRACtised
+- Week 32, **confirmed**, `stress`: con-FIRMED → conFIRMED
