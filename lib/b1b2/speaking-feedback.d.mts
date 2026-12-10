@@ -36,6 +36,36 @@ export type ShortSpeakingFeedback = {
   /** Task 20 · Discuss and decide: whether the learner asked a follow-up
    * question and answered a disagreement. Null for every other part. */
   interaction?: { followUp: boolean; disagreement: boolean } | null;
+  /** Task 30 · "Your words → Better": the full transcript with EVERY error
+   * corrected, or null when it could not be built (a fully corrected
+   * version, or none). */
+  wordsToBetter?: {
+    text: string;
+    changes: Array<{ before: string; after: string; reason: string }>;
+  } | null;
+  /** Task 30 · "Fix these in try 2": the top three ranked fixes (first take). */
+  tryTwoFixes?: Array<{ before: string; after: string; reason: string }>;
+  /** Task 30 · try-2 honesty: which try-2 fixes are really in this transcript.
+   * `used: null` means "cannot tell" and is never shown as a ✓. */
+  fixesUsed?: Array<{ before: string; after: string; used: boolean | null }>;
+  /** Task 30 · pronunciation: at most three hard words with British IPA plus
+   * unclear key phrases. Never a score, never a percentage. */
+  pronunciation?: {
+    hardWords: Array<{
+      word: string;
+      ipa: string | null;
+      audioUrl: string | null;
+      reason: 'confidence' | 'keyPhrase';
+      phrase?: string;
+    }>;
+    keyPhrases: Array<{
+      phrase: string;
+      ipa?: string;
+      stress?: string;
+      weakForms?: string;
+      tip?: string;
+    }>;
+  } | null;
 };
 export const MAX_IMPROVED_HIGHLIGHTS: 3;
 export function hasMeaninglessFiller(text: string): boolean;

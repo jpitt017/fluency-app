@@ -8,6 +8,9 @@ import { validSupportNotes } from '../../lib/curriculum/speaking-support.mjs';
 import { cueChecklistFromEvidence, fluencyFromWhisper, soundTips } from '../../lib/b1b2/speaking-feedback.mjs';
 import * as speakingPart3 from '../../lib/b1b2/speaking-part3.mjs';
 import { submissionSaveTarget } from '../../lib/b1b2/writing-save-target.mjs';
+import * as verbatimTranscription from '../../lib/b1b2/verbatim-transcription.mjs';
+import * as pronunciationFlags from '../../lib/b1b2/pronunciation-flags.mjs';
+import * as pronunciationSupport from '../../lib/curriculum/pronunciation-support.mjs';
 
 const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
 const details = JSON.parse(read('supabase-b1-b2/content/curriculum/weeks-01-04-details.json'));
@@ -205,6 +208,10 @@ function setup({ noAdmin = false, failWrite = false, throwWrite = false, failRef
       workSupport: async () => ({ drafts: true, weekColumns: true }),
     },
     '@/lib/curriculum/week-done.mjs': { isSyllabusWeek: (value) => Number.isInteger(value) && value >= 1 && value <= 32 },
+    '@/lib/b1b2/verbatim-transcription.mjs': verbatimTranscription,
+    '@/lib/b1b2/pronunciation-flags.mjs': pronunciationFlags,
+    '@/lib/curriculum/pronunciation-support.mjs': pronunciationSupport,
+    '@/lib/curriculum/learner-grammar': { learnerGrammar: () => null },
     '@/lib/b1b2/prompt-guard': {
       sanitizeLearnerText: (value, limit) => ({ text: String(value ?? '').slice(0, limit).trim() }),
       wrapLearnerSubmission: (value) => value,

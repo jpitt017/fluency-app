@@ -32,6 +32,7 @@ import { loadSavedInputAnswers } from '@/lib/curriculum/week-input-answers';
 import { ensureWeeklyPracticeSummary } from '@/lib/curriculum/week-practice-auto-finish';
 import { loadWeekProgress } from '@/lib/curriculum/week-progress';
 import { loadWeekSpeakingSupport } from '@/lib/curriculum/week-speaking-support';
+import { pronunciationWeek } from '@/lib/curriculum/pronunciation-support.mjs';
 import { loadPart3Conversation } from '@/lib/curriculum/part3-conversation';
 import { canViewWeek } from '@/lib/curriculum/week-content-status';
 import { grammarWritingIdeas, loadWeekSentencePractice } from '@/lib/curriculum/week-sentence-practice';
@@ -255,6 +256,20 @@ export default async function LearnerWeekPage({ params }: { params: Promise<{ n:
           retryCount={speakingSupport.retryCount} checksUsed={speakingSupport.checksUsed} pending={speakingSupport.pending}
           recordings={speakingSupport.recordings} model={speakingSupport.model} speakingParts={details.speakingParts}
           part3Conversation={part3Conversation}
+          weekPronunciationFocus={
+            (() => {
+              const pronunciation = pronunciationWeek(number);
+              return pronunciation
+                ? {
+                    focus: pronunciation.focus,
+                    tip: pronunciation.tip,
+                    model: pronunciation.model,
+                    modelStress: pronunciation.modelStress,
+                    modelAudioUrl: pronunciation.modelAudioUrl,
+                  }
+                : null;
+            })()
+          }
         />{recordingComments.length > 0 && <TeacherFeedbackCard items={recordingComments.map((item) => ({ id: item.id, comment: item.comment, teacherName: item.teacherName, age: item.age }))} />}</div> : <div className="space-y-3"><p>{details.speakingPrompt}</p><p><strong>Cue card: </strong>{details.cueCard}</p><Link href={`/labs?week=${number}#speaking`} className={ACTION_BUTTON_CLASS}>Start speaking task</Link></div>,
       }];
     }

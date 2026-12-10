@@ -21,6 +21,7 @@ import {
 import { buildPartnerSystemPrompt } from '@/lib/b1b2/partner-prompt.mjs';
 import { safeChatReply } from '@/lib/b1b2/chat-language.mjs';
 import { sanitizeLearnerText, wrapLearnerSubmission } from '@/lib/b1b2/prompt-guard';
+import { transcribeVerbatim } from '@/lib/b1b2/verbatim-transcription.mjs';
 import { logAiRequest } from '@/lib/b1b2/observability';
 import { providerFailureResponse } from '@/lib/b1b2/provider-failure-response';
 import { currentLearnerWeek } from '@/lib/curriculum/current-week';
@@ -154,14 +155,14 @@ export async function POST(req: NextRequest) {
       throw new Error('Invalid reserved Part 3 recording key');
     }
 
-    const transcription = await groq.audio.transcriptions.create({
-      file: audio,
-      model: WHISPER_MODEL,
-      language: 'en',
-      response_format: 'verbose_json',
-      timestamp_granularities: ['segment'],
-    });
-    const transcript = sanitizeLearnerText(transcription.text, MAX_TRANSCRIPT_CHARS).text;
+    // Verbatim settings (docs/SPEAKING_TRANSCRIPTION.md): errors stay in the
+    // transcript; word/segment timing feeds pronunciation flags.
+    const transcription = (await transcribeVerbatim(groq, audio)) as {
+      text?: string;
+      words?: unknown;
+      segments?: unknown;
+    };
+    const transcript = sanitizeLearnerText(transcription.text ?? '', MAX_TRANSCRIPT_CHARS).text;
     inputChars = transcript.length;
     if (!transcript) {
       statusCode = 400;

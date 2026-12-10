@@ -45,6 +45,14 @@ import {
   validateImprovedHighlights,
   type ImprovedHighlight,
 } from './speaking-feedback.mjs';
+import { applyAllCorrections, rankTryTwoFixes } from './speaking-corrections.mjs';
+
+/**
+ * Speaking returns every verified error so the server can build the fully
+ * corrected "Your words → Better" version; only the top three are taught as
+ * try-2 fixes. Writing keeps its own teaching cap in MAX_CORRECTIONS_PER_TEXT.
+ */
+export const SPEAKING_MAX_CORRECTIONS = 24;
 
 export const ERROR_CATEGORIES = [
   'article',
@@ -367,19 +375,42 @@ export const SpeakingInteractionSchema = z.object({
   disagreement: z.boolean(),
 });
 
+/** "their words → corrected words" with one plain B1 sentence of reason. */
+export const SpeakingChangeSchema = z.object({
+  before: z.string().trim().min(1).max(300),
+  after: z.string().trim().min(1).max(300),
+  reason: z.string().trim().min(1).max(300),
+});
+
+export type SpeakingChange = z.infer<typeof SpeakingChangeSchema>;
+
 export const SpeakingFeedbackSchema = z.object({
   cleanedTranscript: z.string().trim(),
   repairedWords: z.array(z.string()),
   nextStep: z.string().trim().min(1),
   improvedResponse: z.string().trim().min(1),
   highlights: z.array(ImprovedHighlightSchema).max(MAX_IMPROVED_HIGHLIGHTS),
+  /**
+   * The full transcript with EVERY error corrected (task 30 · "Your words →
+   * Better"): null when the corrections cannot all be applied — a fully
+   * corrected version, or none.
+   */
+  wordsToBetter: z
+    .object({
+      text: z.string().trim().min(1),
+      changes: z.array(SpeakingChangeSchema).max(40),
+    })
+    .nullable(),
+  /** The top three fixes to use in try 2, ranked: this week's grammar first,
+   *  then errors that change meaning, then the rest. */
+  tryTwoFixes: z.array(SpeakingChangeSchema).max(3),
   showExampleFirst: z.boolean(),
   examplePromptMessage: z.string().nullable(),
   offTopic: z.boolean(),
   feedback: z.string().trim().min(1),
   strengths: z.array(z.string().trim().min(1)).max(4),
   improvements: z.array(z.string().trim().min(1)).max(4),
-  corrections: z.array(CorrectionItemSchema).max(MAX_CORRECTIONS_PER_TEXT),
+  corrections: z.array(CorrectionItemSchema).max(SPEAKING_MAX_CORRECTIONS),
   errorPatterns: z.array(z.enum(ERROR_CATEGORIES)).max(8),
   tips: z.array(z.string().trim().min(1)).max(4),
   areas: z.object({
@@ -419,6 +450,8 @@ export interface SpeakingPromptOptions {
   partLabel?: string;
   optionsList?: string[];
   decisionTask?: string;
+  /** This week's target grammar, so corrections put it first. */
+  weekGrammar?: string | null;
 }
 
 const CATEGORY_LIST_PROMPT = ERROR_CATEGORIES.map((c) => `"${c}"`).join(' | ');
@@ -614,6 +647,7 @@ ${options.optionsList?.length ? `- Discuss-and-decide options: ${options.options
 
   return `You are a helpful English speaking teacher preparing learners for B1 Preliminary and B2 First formats.
 Prompt given to the learner: "${prompt}"${options.partLabel ? ` (${options.partLabel})` : ''}
+${options.weekGrammar ? `This week's target grammar: ${options.weekGrammar}.` : ''}
 
 ${UNTRUSTED_DATA_SYSTEM_RULE}
 
@@ -657,9 +691,14 @@ ${weekStructures.map((s) => `    * ${s}`).join('\n')}
 - Set "offTopic": true ONLY if the learner's transcript has nothing to do with the prompt.
 
 CORRECTIONS:
-- Only report real language errors; never rewrite an already-correct sentence or make style-only/meaning-changing edits.
-- Return AT MOST 3 items in "corrections", putting mistakes with this week's grammar first (never include speech-to-text transcription slips).
-- Each correction needs "original", "corrected_sentence" (<= 20 words, B1–B2 British English such as "move house" not "move houses" and "got" not "gotten"; keep the learner's meaning and change as few words as possible), "error_category" (${CATEGORY_LIST_PROMPT}), "explanation" (1 plain B1 sentence naming the specific rule, and naming the Spanish word if the mistake comes from Spanish), and "severity".
+- Only report real language errors; never rewrite an already-correct sentence or make style-only edits.
+- Return EVERY real language error in "corrections" (up to 24), one small error per item, so the server can show a fully corrected version of the learner's own words. Put mistakes with this week's grammar first, then errors that change the meaning, then the rest (never include speech-to-text transcription slips).
+- Every item MUST include:
+  - "original": the learner's own words, copied EXACTLY from the transcript (one clause, phrase or sentence — never a single word, never reworded).
+  - "corrected_sentence": the SAME words with the smallest change that fixes the error (<= 20 words, B1–B2 British English such as "move house" not "move houses" and "got" not "gotten"). Keep the learner's meaning and change as few words as possible. Add no new ideas, facts or content words.
+  - "error_category": ${CATEGORY_LIST_PROMPT}
+  - "explanation": ONE plain B1 sentence naming the specific rule (and naming the Spanish word if the mistake comes from Spanish). Never suggest a word that is wrong in English, and never suggest adding a word the learner already used.
+  - "severity": "major" when the error changes the meaning, otherwise "moderate" or "minor".
 
 Return ONLY valid JSON with this exact structure (no overall score, no pronunciation field):
 {
@@ -689,8 +728,8 @@ Return ONLY valid JSON with this exact structure (no overall score, no pronuncia
   "tips": ["1–2 practical tips"],
   "corrections": [
     {
-      "original": "Exact flawed spoken clause or sentence",
-      "corrected_sentence": "Natural spoken B1–B2 version (<= 20 words)",
+      "original": "Exact quote of the learner's own words from the transcript",
+      "corrected_sentence": "The same words with the smallest fix (<= 20 words)",
       "error_category": "tense",
       "explanation": "Plain B1 explanation.",
       "severity": "moderate"
@@ -764,12 +803,14 @@ function sanitizeCorrections(
     });
   }
 
-  // Week's target grammar mistakes first, preserving relative order otherwise, capped at 3
+  // Week's target grammar mistakes first, preserving relative order otherwise.
+  // Speaking keeps every verified error (up to SPEAKING_MAX_CORRECTIONS) so the
+  // fully corrected version can be built; only the teaching list is ranked.
   const prioritized = [
     ...valid.filter((item) => priority.has(item.error_category)),
     ...valid.filter((item) => !priority.has(item.error_category)),
   ];
-  return prioritized.slice(0, MAX_CORRECTIONS_PER_TEXT);
+  return prioritized.slice(0, SPEAKING_MAX_CORRECTIONS);
 }
 
 export function validateWritingFeedback(
@@ -1011,7 +1052,7 @@ function clampLengthNearTranscript(improved: string, transcript: string): string
 export function validateSpeakingFeedback(
   raw: unknown,
   originalTranscript: string,
-  options: { weekNumber?: number | null; includeInteractive?: boolean } = {},
+  options: { weekNumber?: number | null; includeInteractive?: boolean; weekGrammar?: string | null } = {},
 ): SpeakingFeedback {
   const obj = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
   const rawAreas = obj.areas && typeof obj.areas === 'object' ? (obj.areas as Record<string, unknown>) : {};
@@ -1113,6 +1154,40 @@ export function validateSpeakingFeedback(
     if (origWords.length > 0 && origWords.every((w) => repairedSet.has(w))) return false;
     return true;
   });
+
+  // "Your words → Better" (task 30): the full transcript with EVERY error
+  // corrected, each change kept as "their words → corrected words". When one
+  // correction cannot be applied exactly, the whole version is dropped — a
+  // fully corrected version, or none.
+  const applied = applyAllCorrections(cleanedTranscript, corrections);
+  const wordsToBetter =
+    corrections.length > 0 && applied.text && applied.text !== cleanedTranscript.trim()
+      ? {
+          text: applied.text,
+          changes: applied.changes.map((change) => ({
+            before: change.before.slice(0, 300),
+            after: change.after.slice(0, 300),
+            reason: oneB1Sentence(change.reason, 'Use this clearer B1 form here.', {
+              weekNumber: options.weekNumber,
+              stripPronunciation: true,
+            }),
+          })),
+        }
+      : null;
+
+  // "Fix these in try 2" (task 30): the top three fixes, ranked — this week's
+  // grammar first, then errors that change the meaning, then the rest.
+  const tryTwoFixes = rankTryTwoFixes(corrections, {
+    weekGrammar: options.weekGrammar ?? null,
+  }).map((fix) => ({
+    before: fix.before.slice(0, 300),
+    after: fix.after.slice(0, 300),
+    reason: oneB1Sentence(fix.reason, 'Use this clearer B1 form here.', {
+      weekNumber: options.weekNumber,
+      stripPronunciation: true,
+    }),
+  }));
+
   const derivedPatterns = Array.from(new Set(corrections.map((c) => c.error_category)));
   const rawPatterns = Array.isArray(obj.errorPatterns)
     ? obj.errorPatterns
@@ -1187,6 +1262,8 @@ export function validateSpeakingFeedback(
     nextStep,
     improvedResponse,
     highlights,
+    wordsToBetter,
+    tryTwoFixes,
     showExampleFirst,
     examplePromptMessage,
     offTopic,
