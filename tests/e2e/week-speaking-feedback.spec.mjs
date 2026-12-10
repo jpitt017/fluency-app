@@ -539,7 +539,7 @@ test('the plan card shows the week route, a skippable timer and keeps notes on s
     await expect(conversation).toBeInViewport();
 
     await page.setViewportSize({ width: 375, height: 812 });
-    await page.getByTestId('week-1-speaking-step-part3').click();
+    await goToStep(speakingFlow(page), 'part3');
     await part3.scrollIntoViewIfNeeded();
     await expect(options).toHaveCount(5);
     const notes = part3.locator('details').filter({ hasText: 'My notes' });
