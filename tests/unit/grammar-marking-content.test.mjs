@@ -156,3 +156,9 @@ test('Week 2 time-clause feedback explains the accepted present perfect without 
   assert.equal(grammarAnswerSentence(timeClause, "'ve landed"), "Call me after you've landed.");
   assert.equal(learnerGrammarPraise(timeClause, 'Have landed'), learnerGrammarPraise(timeClause, 'have landed'));
 });
+
+test('typed grammar feedback keeps the lowercase correct code and exact Full sentence label', () => {
+  const source = readFileSync(new URL('../../components/b1b2/GrammarPractice.tsx', import.meta.url), 'utf8');
+  assert.ok(source.includes("data-verdict={marked.correct ? 'correct' : marked.nearly ? 'nearly' : 'not-quite'}"));
+  assert.ok(source.includes('<p>Full sentence: {correctText}</p>'));
+});

@@ -796,6 +796,21 @@ test('legacy extra typed vocabulary attempts cannot contradict the first final m
   assert.equal(twoWrong.tables.week_vocabulary_attempts.length, 3, 'historic rows are not deleted or rewritten');
 });
 
+test('the Week 2 offer accepts a repeated subject as Correct with an explanatory note', async () => {
+  for (const [answer, sentence] of [
+    ["I'll help", "Wait, I'll help you carry that."],
+    ['I will help', 'Wait, I will help you carry that.'],
+  ]) {
+    const fixture = setup({ currentWeek: 2 });
+    const response = await fixture.markGrammar({ json: async () => ({ week: 2, id: 'W2-G5', answer }) });
+    assert.equal(response.status, 200, JSON.stringify(fixture.logs));
+    assert.equal(response.body.correct, true, answer);
+    assert.equal(response.body.verdict, 'correct', answer);
+    assert.equal(response.body.correctSentence, sentence, answer);
+    assert.equal(response.body.reason, "You don't need to type 'I' — it's already in the sentence.", answer);
+  }
+});
+
 test('correct typed grammar feedback shows the learner’s own full sentence and non-corrective accepted-answer notes', async () => {
   const opinionCases = [
     ['is going to be', 'I think it is going to be sunny at the weekend.', "You used going to: is going to be. Tip: with I think, we usually use will for an opinion: I think it'll be sunny."],

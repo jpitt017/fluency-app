@@ -747,14 +747,22 @@ test('area names use learner questions and Good notes quote each area without re
   assert.doesNotMatch(source, /<strong>Next step:<\/strong>/);
 });
 
-test('flat 1/5 profiles are calibrated for four substantial B1 texts, not every grammar error', () => {
+test('Week 1 phone and Marta texts recover calibrated bands from flat 1/5 profiles', () => {
   const calibration = JSON.parse(read('tests/fixtures/writing-feedback-calibration.json'));
   const example = evalSet.cases.find((item) => item.id === 'week1-run-on-sentences');
-  for (const item of [example, ...calibration.cases]) {
+  const marta = calibration.cases.find((item) => item.id === 'calibration-week2-advice-letter');
+  assert.ok(example, 'the named Week 1 phone text remains in the writing eval');
+  assert.ok(marta, 'the named Marta advice letter remains in the calibration fixtures');
+  const cases = [example, ...calibration.cases];
+  for (const item of cases) {
+    const before = Object.fromEntries(Object.entries(item.candidate.areas).map(([key, area]) => [key, area.score]));
+    assert.deepEqual(before, {
+      content: 1, communicative_achievement: 1, organisation: 1, language: 1,
+    }, `${item.id}: raw candidate bands before calibration`);
     const out = item.prompt
       ? validate(item.candidate, item.text, item.weekNumber, item.prompt)
       : validate(item.candidate, item.text, item.weekNumber);
-    assert.deepEqual(Object.fromEntries(Object.entries(out.areas).map(([key, area]) => [key, area.score])), item.expect.calibratedBands, item.id);
+    assert.deepEqual(Object.fromEntries(Object.entries(out.areas).map(([key, area]) => [key, area.score])), item.expect.calibratedBands, `${item.id}: calibrated bands after`);
     for (const area of Object.values(out.areas)) assert.match(area.strength, /[“]/, 'Good names real language');
   }
   const tiny = 'I like my mum.';
