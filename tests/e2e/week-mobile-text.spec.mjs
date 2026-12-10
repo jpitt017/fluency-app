@@ -1,6 +1,10 @@
 import { expect, test } from './helpers/isolated-test.mjs';
 import { readFileSync } from 'node:fs';
 
+// This spec checks page layout, not offline behavior. Block the app's service
+// worker so WebKit does not report cross-origin errors while opening a page.
+test.use({ serviceWorkers: 'block' });
+
 /**
  * The reading text and the listening transcript reach a phone.
  *
