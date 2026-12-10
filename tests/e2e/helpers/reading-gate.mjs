@@ -13,8 +13,12 @@ export async function signInExistingLearner(page, user) {
   await page.goto('/login');
   await page.getByLabel(/Email/i).fill(user.email);
   await page.getByLabel('Password', { exact: true }).fill(user.password);
-  await page.getByRole('button', { name: /Sign in/i }).click();
-  await page.waitForURL(/\/dashboard|\/labs/, { timeout: 60_000 });
+  // Start observing before the click and wait for navigation commit; WebKit can
+  // stall while waiting for the destination page's full load after auth.
+  await Promise.all([
+    page.waitForURL(/\/dashboard|\/labs/, { timeout: 60_000, waitUntil: 'commit' }),
+    page.getByRole('button', { name: /Sign in/i }).click(),
+  ]);
 }
 
 /** Create a confirmed test learner and sign in without sending auth email. */
