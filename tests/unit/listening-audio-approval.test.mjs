@@ -221,6 +221,9 @@ test('the workflow cannot release on production without an explicit override', (
   assert.match(workflow, /ALLOW_PRODUCTION_RELEASE: \$\{\{ inputs\.allow_production_release && inputs\.production_ack == 'release to learners' && '1' \|\| '' \}\}/);
   // Both the checkbox and the phrase are needed, so a stray tick cannot release.
   assert.match(workflow, /inputs\.production_ack != 'release to learners'/);
+  assert.match(workflow, /NEXT_PUBLIC_SUPABASE_URL: https:\/\/ebzmkhrssgnzmixfsuso\.supabase\.co/);
+  assert.doesNotMatch(workflow, /secrets\.NEXT_PUBLIC_SUPABASE_URL/,
+    'a generic URL secret must not redirect privileged audio operations to an old E2E project');
 });
 
 test('the approval modes list matches the workflow modes', () => {

@@ -43,7 +43,7 @@ test('fails closed on a surprising status instead of exporting it', () => {
   const cases = [
     [null, /must be a JSON object/],
     [{}, /missing API_URL/],
-    [{ ...goodStatus(), API_URL: 'https://frkciyjvjlnqpaifkwtz.supabase.co' }, /expected http:\/\/127\.0\.0\.1:54321/],
+    [{ ...goodStatus(), API_URL: 'https://another-project.supabase.co' }, /expected http:\/\/127\.0\.0\.1:54321/],
     [{ ...goodStatus(), API_URL: 'http://127.0.0.1:54399' }, /expected http:\/\/127\.0\.0\.1:54321/],
     [{ ...goodStatus(), DB_URL: 'postgresql://postgres:postgres@db.example:5432/postgres' }, /may not use/],
     [{ ...goodStatus(), DB_URL: 'postgresql://postgres:postgres@127.0.0.1:54322/other' }, /may not use/],

@@ -1,10 +1,9 @@
 #!/usr/bin/env node
-// Read-only preflight against the explicitly isolated E2E target (the pinned
-// hosted project in legacy mode, or this job's local loopback stack). Browser
-// database writes carry this custom header even before the fence is enabled;
-// a gateway that does not allow it would break ordinary work during rollout.
+// Read-only preflight against this job's local Supabase stack. Hosted E2E
+// projects are never targets; browser database writes carry this custom header
+// even before the fence is enabled.
 import { pathToFileURL } from 'node:url';
-import { E2E_LOCAL_PROJECT_URL, E2E_PROJECT_URL } from './assert-e2e-supabase-target.mjs';
+import { E2E_LOCAL_PROJECT_URL } from './assert-e2e-supabase-target.mjs';
 
 const ORIGIN = 'https://deletion-cors-check.example.invalid';
 const REQUEST_HEADERS = ['authorization', 'apikey', 'content-type', 'x-client-info',
@@ -12,8 +11,8 @@ const REQUEST_HEADERS = ['authorization', 'apikey', 'content-type', 'x-client-in
 const csv = (value) => new Set((value ?? '').split(',').map((part) => part.trim().toLowerCase()).filter(Boolean));
 
 export async function checkDeletionCors(projectUrl, fetchImpl = fetch) {
-  if (projectUrl !== E2E_PROJECT_URL && projectUrl !== E2E_LOCAL_PROJECT_URL) {
-    throw new Error('Refusing CORS check outside the dedicated E2E project');
+  if (projectUrl !== E2E_LOCAL_PROJECT_URL) {
+    throw new Error('Refusing CORS check outside this job\'s local Supabase stack');
   }
   for (const method of ['POST', 'PATCH', 'DELETE']) {
     const result = await fetchImpl(`${projectUrl}/rest/v1/profiles`, {

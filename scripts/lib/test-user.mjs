@@ -140,8 +140,8 @@ const TRANSIENT_RETRY_DELAYS_MS = [1_000, 3_000, 9_000, 20_000, 40_000];
 
 /**
  * Run `fn` (which resolves to a PostgREST-style `{ error }` or throws) with
- * bounded retries on transient infrastructure errors only. The shared E2E
- * database intermittently statement-times-out simple deletes under load;
+ * bounded retries on transient infrastructure errors only. The E2E database
+ * can intermittently statement-time-out simple deletes under load;
  * retrying the same idempotent delete is safe, and exhausting the retries
  * still surfaces the error to the caller's strict handling.
  */
@@ -163,7 +163,7 @@ export const COVERAGE_EXCLUDED_TABLES = ['subscriptions', 'pilot_learners'];
 /**
  * Per-run cache of `verify_delete_my_learning_data_coverage()`. The pool used
  * to call the RPC on every acquire (1,762 calls and up to 5 s each on the
- * shared E2E project). CI primes the cache once at setup — the seed step calls
+ * local E2E stack). CI primes the cache once at setup — the seed step calls
  * `primeLearnerTablesCache` — and every later acquire/reset in the same run
  * reads the table list from this file instead. Set
  * `E2E_LEARNER_TABLES_CACHE` to the cache file path; without it (unit tests,

@@ -8,11 +8,10 @@ import { callWithTransientRetry, listAllAuthUsers, resetTestUsersData } from './
 /**
  * Delete fixture users left behind by earlier failed or cancelled E2E runs.
  *
- * This runs at the start of every E2E job, *after* the shared-project lock is
- * acquired, so it can never see another active run's users. It is guarded by
- * the same fail-closed target check as the rest of E2E: the pinned isolated
- * project ref, its API URL, its direct/session-pooler database URL, and no
- * legacy production credentials. It never targets live.
+ * This legacy helper is not part of the fresh-stack CI workflow. It is guarded
+ * by the same fail-closed target check as the rest of E2E: the local-only ref,
+ * loopback API and database URLs, and no legacy production credentials. It
+ * cannot target a hosted project.
  *
  * Only legacy per-run fixture identities are candidates (the seeded learner
  * and run-tagged accounts), and only when their auth record is older than

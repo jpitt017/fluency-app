@@ -12,7 +12,7 @@ import {
 
 /**
  * The pool used to call verify_delete_my_learning_data_coverage() on every
- * acquire (1,762 calls, up to 5 s each on the shared E2E project). CI primes
+ * acquire (1,762 calls, up to 5 s each on the local E2E stack). CI primes
  * the cache once at seed time and every later acquire reads the file.
  */
 

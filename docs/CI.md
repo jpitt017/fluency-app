@@ -17,9 +17,9 @@ fresh, job-local Supabase stack; they never use the live service-role key.
 | `playwright-e2e` | starts its own local Supabase stack, replays every migration from the PR tree onto it, seeds the pool, runs browser tests and the AI, alert, RLS and real-Storage isolation fixtures, then cleans up this run's test users and resets the reusable user pool |
 | `rls-isolation` | preserves the required check name and succeeds only after `playwright-e2e` has passed its RLS and Storage fixtures |
 
-`playwright-e2e` no longer shares a hosted E2E project with other branches, so
-there is no in-job lock step and no queue wait: each run starts the same
-`supabase start` stack the `isolated-deletion` job uses, on its own runner.
+`playwright-e2e` uses no hosted E2E database: each run starts a fresh
+`supabase start` stack on its own runner, so there is no cross-run lock or
+queue wait.
 Different branches never cancel each other; the workflow-level `concurrency`
 group is scoped to `github.workflow + github.ref + github.event_name`, so
 pushing a new commit only cancels superseded runs of that same branch. The
@@ -56,7 +56,24 @@ GitHub Actions environment `live-schema-check`, and restrict that environment's
 deployment branches to `main`. The secret is passed to the `verify_app_schema()`
 RPC only; placement safe-view row counts continue to use the read-only anon key.
 This environment secret is not available to pull-request or E2E jobs, and the
-script fails closed if it is missing.
+script fails closed if it is missing. Migration 0071 revokes `verify_app_schema()`
+from `PUBLIC`, `anon` and `authenticated`, leaving `service_role` as the only
+client role that can execute the operational RPC. Fresh migration replay tests
+exercise denied calls under both client roles and a successful service-role
+call; a dedicated browser regression checks the home and Week 1 pages signed
+out and signed in, observing both browser requests and server-side fetches.
+The live-schema URL is pinned in the
+workflow to the live project's public URL; only the dedicated
+`SUPABASE_LIVE_ANON_KEY` and schema-check service-role secrets are read. Neither
+key falls back to a generic `NEXT_PUBLIC_SUPABASE_*` secret, which could belong
+to a retired test project. The manual course-audio and approved-card workflows
+also pin their Supabase URL to the live project instead of allowing a repository
+URL secret to redirect privileged operations.
+
+E2E API and database URLs and keys come from that run's `supabase status` output
+and are validated as loopback targets before use. `E2E_USER_EMAIL` is generated
+from the run ID and attempt; `E2E_USER_PASSWORD` is used only against the local
+stack. No GitHub workflow routes E2E credentials to a hosted project.
 
 ## PR scope: affected specs, not parallel shards
 

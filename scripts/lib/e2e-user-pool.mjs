@@ -14,9 +14,8 @@ import {
 /**
  * Fixed pool of reusable E2E auth users for the isolated project.
  *
- * Creating and deleting an auth user per test was the dominant load on
- * `fluency-app-e2e` (thousands of creates/deletes, seconds each under load).
- * Instead CI keeps `E2E_USER_POOL_SIZE` confirmed accounts with reserved
+ * Creating and deleting an auth user per test adds avoidable setup cost on
+ * each disposable local E2E stack. CI keeps `E2E_USER_POOL_SIZE` confirmed accounts with reserved
  * `e2e-pool-<slot>@example.invalid` addresses and server-controlled
  * `arena_e2e_pool` metadata. A test borrows a slot with `acquireTestUser`
  * (which wipes every learner-data table and that user's Storage objects, then
@@ -29,13 +28,12 @@ import {
  * Playwright worker processes sharing the machine). A lease carries a random
  * token plus owner metadata; leases left behind by a killed worker expire
  * after `E2E_POOL_LEASE_MAX_AGE_MS` (default 15 minutes, longer than any
- * single test timeout) and can be stolen by the next borrower. The shared
- * project lock in CI guarantees only one run borrows at a time.
+ * single test timeout) and can be stolen by the next borrower. Each CI run
+ * owns its local Supabase stack, while leases serialize workers within that run.
  *
- * Pool use is fail-closed: it requires the verified isolated E2E API target
- * (pinned ref + URL + keys) and `E2E_USER_PASSWORD`, so it cannot run against
- * live or accidentally fall back to per-test creation. Only CI holds those
- * secrets; sessions never run this against the E2E project locally.
+ * Pool use is fail-closed: it requires the verified local E2E API target
+ * (pinned loopback URL + per-run keys) and `E2E_USER_PASSWORD`, so it cannot
+ * run against a hosted project or fall back to per-test creation.
  */
 
 export const E2E_USER_POOL_SIZE = 20;

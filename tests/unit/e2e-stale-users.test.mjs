@@ -6,9 +6,22 @@ import {
   selectStaleE2EFixtures,
 } from '../../scripts/lib/stale-e2e-fixtures.mjs';
 import { cleanupStaleE2EUsers } from '../../scripts/cleanup-stale-e2e-users.mjs';
+import { E2E_LOCAL_PROJECT_REF, E2E_LOCAL_PROJECT_URL } from '../../scripts/assert-e2e-supabase-target.mjs';
 
 const NOW = Date.parse('2026-12-03T12:00:00Z');
 const hoursAgo = (hours) => new Date(NOW - hours * 60 * 60 * 1000).toISOString();
+const jwt = (ref) => `header.${Buffer.from(JSON.stringify({ ref })).toString('base64url')}.signature`;
+const localEnv = () => ({
+  E2E_SUPABASE_PROJECT_REF: E2E_LOCAL_PROJECT_REF,
+  E2E_SUPABASE_URL: E2E_LOCAL_PROJECT_URL,
+  E2E_SUPABASE_ANON_KEY: jwt('local-stack'),
+  E2E_SUPABASE_SERVICE_ROLE_KEY: jwt('local-stack'),
+  E2E_SUPABASE_DB_URL: 'postgresql://postgres:pw@127.0.0.1:54322/postgres',
+  E2E_RUN_ID: '123',
+  E2E_RUN_ATTEMPT: '1',
+  E2E_USER_EMAIL: 'e2e-123-1@example.invalid',
+  E2E_USER_PASSWORD: 'pw',
+});
 
 const seedUser = (overrides = {}) => ({
   id: 'seed-id',
@@ -56,35 +69,15 @@ test('only fixtures older than two hours are stale', () => {
 });
 
 test('stale cleanup refuses a client that is not the verified isolated project', async () => {
-  const env = {
-    E2E_SUPABASE_PROJECT_REF: 'frkciyjvjlnqpaifkwtz',
-    E2E_SUPABASE_URL: 'https://frkciyjvjlnqpaifkwtz.supabase.co',
-    E2E_SUPABASE_ANON_KEY: `header.${Buffer.from(JSON.stringify({ ref: 'frkciyjvjlnqpaifkwtz' })).toString('base64url')}.signature`,
-    E2E_SUPABASE_SERVICE_ROLE_KEY: `header.${Buffer.from(JSON.stringify({ ref: 'frkciyjvjlnqpaifkwtz' })).toString('base64url')}.signature`,
-    E2E_SUPABASE_DB_URL: 'postgresql://postgres.frkciyjvjlnqpaifkwtz:pw@aws-0-eu-west-1.pooler.supabase.com:5432/postgres',
-    E2E_RUN_ID: '123',
-    E2E_RUN_ATTEMPT: '1',
-    E2E_USER_EMAIL: 'e2e-123-1@example.invalid',
-    E2E_USER_PASSWORD: 'pw',
-  };
+  const env = localEnv();
   await assert.rejects(
-    cleanupStaleE2EUsers({ admin: { supabaseUrl: 'https://ebzmkhrssgnzmixfsuso.supabase.co' }, env, now: NOW }),
+    cleanupStaleE2EUsers({ admin: { supabaseUrl: 'https://other-project.supabase.co' }, env, now: NOW }),
     /Refusing stale cleanup on a different Supabase client/,
   );
 });
 
 test('stale cleanup deletes only old fixture users and clears their deletion barriers', async () => {
-  const env = {
-    E2E_SUPABASE_PROJECT_REF: 'frkciyjvjlnqpaifkwtz',
-    E2E_SUPABASE_URL: 'https://frkciyjvjlnqpaifkwtz.supabase.co',
-    E2E_SUPABASE_ANON_KEY: `header.${Buffer.from(JSON.stringify({ ref: 'frkciyjvjlnqpaifkwtz' })).toString('base64url')}.signature`,
-    E2E_SUPABASE_SERVICE_ROLE_KEY: `header.${Buffer.from(JSON.stringify({ ref: 'frkciyjvjlnqpaifkwtz' })).toString('base64url')}.signature`,
-    E2E_SUPABASE_DB_URL: 'postgresql://postgres.frkciyjvjlnqpaifkwtz:pw@aws-0-eu-west-1.pooler.supabase.com:5432/postgres',
-    E2E_RUN_ID: '123',
-    E2E_RUN_ATTEMPT: '1',
-    E2E_USER_EMAIL: 'e2e-123-1@example.invalid',
-    E2E_USER_PASSWORD: 'pw',
-  };
+  const env = localEnv();
   const poolUser = {
     id: 'pool-id',
     email: 'e2e-pool-3@example.invalid',

@@ -17,7 +17,7 @@ import {
   releaseTestUser,
 } from '../../scripts/lib/e2e-user-pool.mjs';
 import { COVERAGE_EXCLUDED_TABLES, USER_TABLES, deleteTestUser, isTransientInfraError, listAllAuthUsers, resetTestUsersData } from '../../scripts/lib/test-user.mjs';
-import { E2E_PROJECT_REF, E2E_PROJECT_URL, LIVE_PROJECT_REF } from '../../scripts/assert-e2e-supabase-target.mjs';
+import { E2E_LOCAL_PROJECT_REF, E2E_LOCAL_PROJECT_URL, LIVE_PROJECT_REF } from '../../scripts/assert-e2e-supabase-target.mjs';
 
 const jwt = (ref) => `header.${Buffer.from(JSON.stringify({ ref })).toString('base64url')}.signature`;
 
@@ -134,7 +134,7 @@ function fakeAdmin() {
     users,
     tables,
     objects,
-    supabaseUrl: E2E_PROJECT_URL,
+    supabaseUrl: E2E_LOCAL_PROJECT_URL,
     storage: { from: () => storageClient },
     from: (table) => new Builder(table),
     auth: {
@@ -183,11 +183,11 @@ function fakeAdmin() {
 async function poolEnv(overrides = {}) {
   const leaseDir = await mkdtemp(path.join(tmpdir(), 'e2e-pool-test-'));
   return {
-    E2E_SUPABASE_PROJECT_REF: E2E_PROJECT_REF,
-    E2E_SUPABASE_URL: E2E_PROJECT_URL,
-    E2E_SUPABASE_ANON_KEY: jwt(E2E_PROJECT_REF),
-    E2E_SUPABASE_SERVICE_ROLE_KEY: jwt(E2E_PROJECT_REF),
-    E2E_SUPABASE_DB_URL: `postgresql://postgres.${E2E_PROJECT_REF}:pw@aws-0-eu-west-1.pooler.supabase.com:5432/postgres`,
+    E2E_SUPABASE_PROJECT_REF: E2E_LOCAL_PROJECT_REF,
+    E2E_SUPABASE_URL: E2E_LOCAL_PROJECT_URL,
+    E2E_SUPABASE_ANON_KEY: jwt(E2E_LOCAL_PROJECT_REF),
+    E2E_SUPABASE_SERVICE_ROLE_KEY: jwt(E2E_LOCAL_PROJECT_REF),
+    E2E_SUPABASE_DB_URL: 'postgresql://postgres:pw@127.0.0.1:54322/postgres',
     E2E_RUN_ID: 'pool-run-1',
     E2E_RUN_ATTEMPT: '1',
     E2E_USER_EMAIL: 'e2e-pool-run-1-1@example.invalid',
@@ -392,7 +392,7 @@ test('pool refuses non-E2E targets and missing password before touching auth or 
   await assert.rejects(acquireTestUser(admin, 'nope', noPassword), /E2E_USER_PASSWORD/);
 
   const liveEnv = { ...env, E2E_SUPABASE_PROJECT_REF: LIVE_PROJECT_REF };
-  await assert.rejects(acquireTestUser(admin, 'nope', liveEnv), /dedicated project/);
+  await assert.rejects(acquireTestUser(admin, 'nope', liveEnv), /only local-e2e is allowed/);
 
   assert.equal(createCalls(admin).length, 0);
   assert.equal(deleteCalls(admin).length, 0);

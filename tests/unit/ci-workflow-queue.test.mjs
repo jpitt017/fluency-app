@@ -42,14 +42,14 @@ test('the E2E job starts its own local stack and waits for no other branch', () 
   assert.ok(browser > seed, 'browser tests run after the seed');
   assert.ok(cleanup > browser, 'the pool reset runs after the browser tests');
 
-  // The shared-project machinery is gone from the job: no lock, no stale
+  // No hosted E2E project or shared-project machinery is configured for the job: no lock, no stale
   // fixture sweep (the stack is fresh every run), no incremental push.
   const names = e2e.steps.map((step) => step.name ?? '');
-  assert.ok(!names.includes('Wait for the shared E2E project'), 'no lock step');
+  assert.ok(!names.includes('Wait for hosted E2E'), 'no lock step');
   assert.ok(!names.includes('Delete stale isolated E2E fixture users'), 'no stale sweep on a fresh stack');
   const jobText = JSON.stringify(e2e);
   assert.doesNotMatch(jobText, /ci-e2e-lock|cleanup-stale-e2e-users|apply-e2e-migrations|staged_0081/);
-  assert.doesNotMatch(jobText, /vars\.E2E_SUPABASE|secrets\.E2E_SUPABASE|frkciyjvjlnqpaifkwtz/);
+  assert.doesNotMatch(jobText, /vars\.E2E_SUPABASE|secrets\.E2E_SUPABASE|https:\/\/[a-z0-9]{20}\.supabase\.co/);
   assert.doesNotMatch(jobText, /ebzmkhrssgnzmixfsuso|SUPABASE_LIVE|secrets\.SUPABASE_SERVICE_ROLE_KEY/);
 
   // The target is this job's own loopback stack; the dynamic keys come from

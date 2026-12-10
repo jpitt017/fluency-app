@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 import { removeApprovedReviewCards } from '../../scripts/remove-approved-review-cards.mjs';
@@ -11,6 +12,12 @@ const timestamp = '2026-11-25T09:30:44.947338+00:00';
 const confirmation = 'the learner approved these cards';
 const ownerHash = createHash('sha256').update(owner).digest('hex');
 const approval = { ownerHash, cards: cardIds.map((id) => ({ id, updatedAt: timestamp })) };
+const workflow = readFileSync(new URL('../../.github/workflows/remove-approved-review-cards.yml', import.meta.url), 'utf8');
+
+test('manual approved-card removal is pinned to the live project URL', () => {
+  assert.match(workflow, /NEXT_PUBLIC_SUPABASE_URL: https:\/\/ebzmkhrssgnzmixfsuso\.supabase\.co/);
+  assert.doesNotMatch(workflow, /secrets\.NEXT_PUBLIC_SUPABASE_URL/);
+});
 
 /** Exercise the actual PostgREST query builder against a fake, filtered store. */
 function fixture({ changeBeforeDelete = false } = {}) {
