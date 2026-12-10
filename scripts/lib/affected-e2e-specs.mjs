@@ -3,8 +3,8 @@ import path from 'node:path';
 /**
  * Choose the Playwright specs a pull request can affect.
  *
- * The shared E2E project makes parallel shards unsafe: every shard would reset
- * the same schema and the same global fixtures. PRs therefore run the specs
+ * Each job-local E2E stack contains shared schema and global fixtures, so
+ * parallel shards inside one run would reset state another shard is using. PRs therefore run the specs
  * whose dependency graph contains a changed file, while pushes to main, the
  * nightly schedule and manual dispatches always run the whole suite.
  *

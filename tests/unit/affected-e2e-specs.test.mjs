@@ -94,6 +94,18 @@ test('a route change selects the specs that visit that route', () => {
   assert.ok(!result.specs.includes('tests/e2e/placement.spec.mjs'));
 });
 
+test('home, Week 1 and the verifier audit helper select the schema-regression spec only', () => {
+  for (const file of [
+    'src/app/page.tsx',
+    'src/app/week/[n]/page.tsx',
+    'tests/e2e/verify-app-schema-rpc-audit.cjs',
+  ]) {
+    const result = select([file]);
+    assert.equal(result.full, false, file);
+    assert.ok(result.specs.includes('tests/e2e/verify-app-schema-pages.spec.mjs'), file);
+  }
+});
+
 test('a component change selects only the specs whose routes render it', () => {
   const result = select(['components/b1b2/ErrorReviewStudio.tsx']);
   assert.equal(result.full, false);

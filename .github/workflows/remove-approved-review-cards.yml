@@ -31,5 +31,5 @@ jobs:
       - name: Remove only unchanged, unreviewed cards belonging to the approved owner
         run: node scripts/remove-approved-review-cards.mjs
         env:
-          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL || 'https://ebzmkhrssgnzmixfsuso.supabase.co' }}
+          NEXT_PUBLIC_SUPABASE_URL: https://ebzmkhrssgnzmixfsuso.supabase.co
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}

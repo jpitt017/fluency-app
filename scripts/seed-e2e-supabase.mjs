@@ -25,8 +25,8 @@ function silentWav() {
 
 /**
  * Approve a synthetic silent track ONLY inside this runner's disposable local
- * stack. Hosted E2E and production projects must never have release flags
- * changed by a test fixture. The local stack is destroyed after the run.
+ * stack. The target guard rejects every hosted project before this fixture can
+ * upload or change a release flag. The local stack is destroyed after the run.
  */
 export async function seedLocalListeningFixture({ admin, env = process.env }) {
   const target = assertE2ESupabaseTarget(env);
@@ -58,7 +58,7 @@ export async function seedLocalListeningFixture({ admin, env = process.env }) {
  * no production rows or recordings are imported.
  */
 export async function seedE2ESupabase({ admin, env = process.env }) {
-  const target = assertE2ESupabaseTarget(env);
+  assertE2ESupabaseTarget(env);
   // One coverage-RPC call per run: verify delete_my_learning_data() coverage
   // now, at setup, and cache the resolved table list so every later pool
   // acquire in this run reads the file instead of calling the RPC again.
@@ -155,10 +155,8 @@ export async function seedE2ESupabase({ admin, env = process.env }) {
   const pool = await ensureE2EUserPool(admin, env);
   console.log(`Isolated E2E user pool ready: ${pool.created} created, ${pool.reused} reused (${pool.users.length} slots).`);
 
-  if (target.projectRef === E2E_LOCAL_PROJECT_REF) {
-    await seedLocalListeningFixture({ admin, env });
-    console.log('Silent Week 1 listening fixture ready on the disposable local stack.');
-  }
+  await seedLocalListeningFixture({ admin, env });
+  console.log('Silent Week 1 listening fixture ready on the disposable local stack.');
   console.log('Isolated E2E learner and minimal writing-task fixture are ready.');
 }
 

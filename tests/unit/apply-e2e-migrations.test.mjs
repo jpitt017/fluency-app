@@ -9,16 +9,16 @@ import {
   planIncrementalApply,
   sha256Hex,
 } from '../../scripts/apply-e2e-migrations.mjs';
-import { E2E_PROJECT_REF, E2E_PROJECT_URL, LIVE_PROJECT_REF } from '../../scripts/assert-e2e-supabase-target.mjs';
+import { E2E_LOCAL_PROJECT_REF, E2E_LOCAL_PROJECT_URL, LIVE_PROJECT_REF } from '../../scripts/assert-e2e-supabase-target.mjs';
 
 const jwt = (ref) => `header.${Buffer.from(JSON.stringify({ ref })).toString('base64url')}.signature`;
 
 const env = () => ({
-  E2E_SUPABASE_PROJECT_REF: E2E_PROJECT_REF,
-  E2E_SUPABASE_URL: E2E_PROJECT_URL,
-  E2E_SUPABASE_ANON_KEY: jwt(E2E_PROJECT_REF),
-  E2E_SUPABASE_SERVICE_ROLE_KEY: jwt(E2E_PROJECT_REF),
-  E2E_SUPABASE_DB_URL: `postgresql://postgres.${E2E_PROJECT_REF}:pw@aws-0-eu-west-1.pooler.supabase.com:5432/postgres`,
+  E2E_SUPABASE_PROJECT_REF: E2E_LOCAL_PROJECT_REF,
+  E2E_SUPABASE_URL: E2E_LOCAL_PROJECT_URL,
+  E2E_SUPABASE_ANON_KEY: jwt(E2E_LOCAL_PROJECT_REF),
+  E2E_SUPABASE_SERVICE_ROLE_KEY: jwt(E2E_LOCAL_PROJECT_REF),
+  E2E_SUPABASE_DB_URL: 'postgresql://postgres:pw@127.0.0.1:54322/postgres',
   E2E_RUN_ID: 'mig-run-1',
   E2E_RUN_ATTEMPT: '1',
   E2E_USER_EMAIL: 'e2e-mig-run-1-1@example.invalid',
@@ -129,7 +129,7 @@ test('editing an applied migration fails loudly and never pushes', async () => {
       env: env(), migrationsDir: dir, workdir: '/work',
       connect: db.connect, runPush: async () => { pushCount += 1; }, log: () => {},
     }),
-    /Migration drift on the shared E2E project: 0001_first/,
+    /Migration drift on the local E2E stack: 0001_first/,
   );
   assert.equal(pushCount, 0);
   assert.equal(db.state.ended, true);
@@ -197,7 +197,7 @@ test('refuses a live database URL before connecting', async () => {
       connect: async () => { connected = true; throw new Error('must not connect'); },
       runPush: async () => {}, log: () => {},
     }),
-    /dedicated project/,
+    /only local-e2e is allowed/,
   );
   assert.equal(connected, false);
 });

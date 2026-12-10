@@ -118,5 +118,7 @@ test('the workflow exposes the dedicated secret only to the main/schedule/manual
     1,
     'the credential is referenced only by the live-schema check step',
   );
-  assert.equal(step.env.SUPABASE_LIVE_ANON_KEY, '${{ secrets.SUPABASE_LIVE_ANON_KEY || secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}');
+  assert.equal(step.env.SUPABASE_LIVE_URL, 'https://ebzmkhrssgnzmixfsuso.supabase.co', 'the privileged check has a fixed live target');
+  assert.equal(step.env.SUPABASE_LIVE_ANON_KEY, '${{ secrets.SUPABASE_LIVE_ANON_KEY }}', 'the anon key cannot fall back to a test-project key');
+  assert.doesNotMatch(source, /secrets\.NEXT_PUBLIC_SUPABASE_URL|secrets\.NEXT_PUBLIC_SUPABASE_ANON_KEY/);
 });

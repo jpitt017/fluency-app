@@ -3,18 +3,18 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import YAML from 'yaml';
 import {
-  E2E_PROJECT_REF,
-  E2E_PROJECT_URL,
+  E2E_LOCAL_PROJECT_REF,
+  E2E_LOCAL_PROJECT_URL,
   LIVE_PROJECT_REF,
 } from '../../scripts/assert-e2e-supabase-target.mjs';
 import { checkE2EProjectHealth } from '../../scripts/check-e2e-project-health.mjs';
 
 const jwt = (ref) => `header.${Buffer.from(JSON.stringify({ ref })).toString('base64url')}.signature`;
 const goodEnv = () => ({
-  E2E_SUPABASE_PROJECT_REF: E2E_PROJECT_REF,
-  E2E_SUPABASE_URL: E2E_PROJECT_URL,
-  E2E_SUPABASE_ANON_KEY: jwt(E2E_PROJECT_REF),
-  E2E_SUPABASE_SERVICE_ROLE_KEY: jwt(E2E_PROJECT_REF),
+  E2E_SUPABASE_PROJECT_REF: E2E_LOCAL_PROJECT_REF,
+  E2E_SUPABASE_URL: E2E_LOCAL_PROJECT_URL,
+  E2E_SUPABASE_ANON_KEY: jwt(E2E_LOCAL_PROJECT_REF),
+  E2E_SUPABASE_SERVICE_ROLE_KEY: jwt(E2E_LOCAL_PROJECT_REF),
 });
 
 function jsonResponse(status, body = {}) {
@@ -25,18 +25,18 @@ function jsonResponse(status, body = {}) {
   };
 }
 
-test('health check probes Auth and PostgREST on the pinned E2E project only', async () => {
+test('health check probes Auth and PostgREST on the job-local E2E stack only', async () => {
   const urls = [];
   const fetchImpl = async (url) => {
     urls.push(String(url));
     return jsonResponse(200);
   };
   assert.deepEqual(await checkE2EProjectHealth({ fetchImpl, env: goodEnv() }), {
-    projectRef: E2E_PROJECT_REF, healthy: true,
+    projectRef: E2E_LOCAL_PROJECT_REF, healthy: true,
   });
   assert.deepEqual(urls, [
-    `${E2E_PROJECT_URL}/auth/v1/health`,
-    `${E2E_PROJECT_URL}/rest/v1/profiles?select=id&limit=1`,
+    `${E2E_LOCAL_PROJECT_URL}/auth/v1/health`,
+    `${E2E_LOCAL_PROJECT_URL}/rest/v1/profiles?select=id&limit=1`,
   ]);
 });
 
@@ -46,7 +46,7 @@ test('health check stops with a clear message when a service is down or slow', a
       fetchImpl: async () => jsonResponse(503),
       env: goodEnv(),
     }),
-    /Isolated E2E project frkciyjvjlnqpaifkwtz is unhealthy \(Auth HTTP 503\).*ACTIVE_HEALTHY/,
+    /Isolated E2E project local-e2e is unhealthy \(Auth HTTP 503\).*ACTIVE_HEALTHY/,
   );
   await assert.rejects(
     checkE2EProjectHealth({
@@ -66,7 +66,7 @@ test('health check refuses live-project credentials and reports management UNHEA
   live.E2E_SUPABASE_URL = `https://${LIVE_PROJECT_REF}.supabase.co`;
   await assert.rejects(
     checkE2EProjectHealth({ fetchImpl: async () => jsonResponse(200), env: live }),
-    /URL must target the dedicated project/,
+    /local mode only accepts/,
   );
 
   const env = { ...goodEnv(), SUPABASE_ACCESS_TOKEN: 'token' };
@@ -123,5 +123,5 @@ test('playwright-e2e checks the local stack before touching the schema and keeps
   const ci = readFileSync('.github/workflows/ci.yml', 'utf8');
   assert.match(ci, /tests\/unit\/e2e-project-health\.test\.mjs/);
   // The lock wait it used to pin is gone with the shared project.
-  assert.doesNotMatch(ci, /Wait for the shared E2E project|E2E_LOCK_TIMEOUT_SECONDS/);
+  assert.doesNotMatch(ci, /Wait for hosted E2E|E2E_LOCK_TIMEOUT_SECONDS/);
 });
