@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { ACTION_BUTTON_CLASS, SECONDARY_ACTION_BUTTON_CLASS } from '@/lib/curriculum/week-tasks.mjs';
 import {
   completedStepTransition,
@@ -86,7 +86,10 @@ export default function PhoneStepFlow({
   const [openKey, setOpenKey] = useState<string | null>(() => firstUnfinishedStep(steps));
   const openKeyRef = useRef(openKey);
   const flowRef = useRef<HTMLDivElement | null>(null);
-  useEffect(() => {
+  // Completion can arrive immediately after the learner opens a step. Sync
+  // before paint so the following passive completion effect sees that step,
+  // not the one that was open on the previous render.
+  useLayoutEffect(() => {
     openKeyRef.current = openKey;
   }, [openKey]);
 
@@ -102,10 +105,10 @@ export default function PhoneStepFlow({
 
   // Restore this browser's step history once, after the server-rendered page
   // has matched the client. Until then the first unfinished step is open, which
-  // is also what the server laid out. The latest list is synced in an effect so
-  // the completion and restore effects always read the same committed render.
+  // is also what the server laid out. Sync the list in a layout effect so the
+  // completion and restore effects read this committed render's steps.
   const stepsRef = useRef(steps);
-  useEffect(() => {
+  useLayoutEffect(() => {
     stepsRef.current = steps;
   }, [steps]);
   const completionState = JSON.stringify(steps.map((step) => [step.key, step.done]));
@@ -145,10 +148,11 @@ export default function PhoneStepFlow({
     seenRef.current = transition.seen;
     writeSeen(storageKey, transition.seen);
     setSeen(transition.seen);
-    const frame = requestAnimationFrame(() => {
+    // Do not cancel this frame if a refresh adds later steps before it runs.
+    // The guard preserves any deliberate navigation made by the learner.
+    requestAnimationFrame(() => {
       setOpenKey((open) => open === completedKey ? transition.nextKey : open);
     });
-    return () => cancelAnimationFrame(frame);
   }, [completionState, storageKey]);
 
   const open = steps.find((step) => step.key === openKey) ?? steps[0] ?? null;

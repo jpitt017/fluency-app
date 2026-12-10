@@ -131,6 +131,9 @@ test('the phone flow is one step at a time, collapses finished steps and keeps a
   assert.match(flow, /completedStepTransition\(/);
   assert.match(flow, /writeSeen\(storageKey, transition\.seen\)/);
   assert.match(flow, /previousDoneRef\.current = new Map/);
+  const completionEffect = flow.slice(flow.indexOf('// A saved check'), flow.indexOf('  const open = steps'));
+  assert.match(completionEffect, /open === completedKey/);
+  assert.doesNotMatch(completionEffect, /cancelAnimationFrame/, 'a later refresh must not cancel an already-earned advance');
   // No fixed bar: the phone-only duplicate bar was removed in task 16b.
   assert.doesNotMatch(flow, /fixed inset-x-0 bottom-0/);
   assert.doesNotMatch(flow, /aria-label="Speaking recording controls"/);

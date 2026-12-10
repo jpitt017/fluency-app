@@ -334,7 +334,16 @@ test('speaking at 375 px: every step with Next, a reload back to the first unfin
     await captureStep(page, 'speaking-5-try2');
     await retry.click();
     await try2.getByRole('button', { name: 'Stop recording', exact: true }).click();
-    await expect(flow.getByRole('heading', { name: 'Try 1', exact: true })).toBeVisible();
+    // A newly saved retry completes the open step, so the phone flow records it
+    // in browser history and advances to Part 3 before the test reopens it.
+    await expect.poll(() => openStepKey(flow)).toBe('part3');
+    const retryRow = flow.getByTestId('week-1-speaking-step-try2');
+    await expect(retryRow).toContainText('✓');
+    const seen = await page.evaluate(() => JSON.parse(localStorage.getItem('fluency:steps:week-1-speaking') ?? '[]'));
+    expect(seen).toContain('try2');
+    await retryRow.click();
+    await expect.poll(() => openStepKey(flow)).toBe('try2');
+    await expect(try2.getByRole('heading', { name: 'Try 1', exact: true })).toBeVisible();
     await captureStep(page, 'speaking-5b-try2-saved');
 
     // Part 3, then the model: every remaining step is one tap away.

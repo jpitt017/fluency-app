@@ -1178,7 +1178,10 @@ function WritingLabContent({
       key: 'compare',
       label: WRITING_STEP_LABELS.compare,
       summary: WRITING_STEP_SUMMARIES.compare,
-      done: noticingComplete || improving,
+      // Selecting the two noticing points does not finish this step: the
+      // learner still needs to choose Improve it. Mark it done only when that
+      // action opens the self-check and Draft 2 steps.
+      done: improving,
       content: modelBlock,
     });
   }
