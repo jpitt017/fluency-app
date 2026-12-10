@@ -82,6 +82,7 @@ function loadSpeech(options) {
       throw new Error(`Unexpected import ${name}`);
     },
     window: env.window,
+    document: { documentElement: { dataset: { britishAudioEnabled: options?.serverAudioEnabled ? 'true' : 'false' } } },
     SpeechSynthesisUtterance: env.FakeUtterance,
     Audio: env.FakeAudio,
     URL: { createObjectURL: () => 'blob:fake', revokeObjectURL() {} },
@@ -219,14 +220,13 @@ test('short-phrase server files are played and cached, independently of device v
   assert.equal(calls.length, 2, 'learning-data reset clears phrase cache too');
 });
 
-test('server-audio availability uses one shared GET, not repeated HEAD requests', async () => {
+test('server-audio availability comes from the public HTML boolean with zero background requests', async () => {
   const calls = [];
-  const { speech } = loadSpeech({ fetch: async (url, init) => {
-    calls.push({ url, init });
-    return { status: 200, json: async () => ({ enabled: true }) };
-  } });
+  const { speech } = loadSpeech({ serverAudioEnabled: true, fetch: async (url) => { calls.push(url); throw new Error('No request permitted'); } });
   assert.deepEqual(await Promise.all([speech.britishVoiceAvailable(), speech.britishVoiceAvailable()]), [true, true]);
-  assert.equal(calls.length, 1);
-  assert.equal(calls[0].url, '/api/speaking/improved-tts?availability=1');
-  assert.notEqual(calls[0].init.method, 'HEAD');
+  assert.equal(calls.length, 0);
+  assert.equal(await loadSpeech({ serverAudioEnabled: false }).speech.britishVoiceAvailable(), false);
+  const layout = read('src/app/layout.tsx');
+  assert.match(layout, /data-british-audio-enabled=\{britishAudioEnabled \? 'true' : 'false'\}/);
+  assert.match(layout, /Boolean\(process\.env\.ELEVENLABS_API_KEY\)/);
 });

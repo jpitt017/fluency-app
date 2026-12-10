@@ -31,17 +31,7 @@ const NO_STORE = { 'cache-control': 'private, no-store' };
  */
 // Bounded, short-lived process cache: private audio never enters a public bucket.
 const clips = new Map<string, { expires: number; bytes: ArrayBuffer }>();
-export async function HEAD() {
-  const enabled = isImprovedAnswerTtsEnabled(process.env.IMPROVED_ANSWER_TTS_ENABLED) && Boolean(process.env.ELEVENLABS_API_KEY);
-  return new NextResponse(null, { status: enabled ? 200 : 204, headers: NO_STORE });
-}
-export async function GET(req: NextRequest) {
-  if ((req.nextUrl ?? new URL(req.url)).searchParams.get('availability') === '1') {
-    return NextResponse.json({ enabled: isImprovedAnswerTtsEnabled(process.env.IMPROVED_ANSWER_TTS_ENABLED)
-      && Boolean(process.env.ELEVENLABS_API_KEY) }, { headers: NO_STORE });
-  }
-  return serveAudio(req);
-}
+export async function GET(req: NextRequest) { return serveAudio(req); }
 export async function POST(req: NextRequest) {
   if (Number(req.headers.get('content-length')) > 8000) return new NextResponse(null, { status: 413 });
   let body;

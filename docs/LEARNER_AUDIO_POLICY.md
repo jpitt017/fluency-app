@@ -57,7 +57,8 @@ sentence) stays on screen, so the step is still usable.
 
 This supersedes the device-voice exceptions above. `useBritishVoice` is a
 compatibility name for **licensed server-audio availability**, not voice
-selection. All production source is scanned by `learner-audio.test.mjs`: any
+selection. The dynamic server layout projects a public true/false HTML attribute;
+capability detection makes no network request and never sends a key to the browser. All production source is scanned by `learner-audio.test.mjs`: any
 use of the browser synthesis API fails the test.
 
 | Button | Before Task 32 | After Task 32 |

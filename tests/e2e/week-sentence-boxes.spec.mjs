@@ -94,11 +94,14 @@ test('vocabulary step 1 groups the words and pages through them', async ({ page 
   test.setTimeout(180_000);
   const { admin, user } = await createReadingLearner(page, 'sentence-vocab-step1');
   try {
-    // Listen is gated by server-file availability, not installed device voices.
-    // Stub only that public capability response; no paid synthesis is made.
-    await page.route('**/api/speaking/improved-tts?availability=1', (route) => route.fulfill({
-      status: 200, json: { enabled: true },
-    }));
+    // Enable only the non-secret capability projected in the server HTML.
+    // No key or synthesis is supplied, and no device voice is installed.
+    await page.route('**/week/1', async (route) => {
+      const response = await route.fetch();
+      const html = await response.text();
+      expect(html).toContain('data-british-audio-enabled="false"');
+      await route.fulfill({ response, body: html.replace('data-british-audio-enabled="false"', 'data-british-audio-enabled="true"') });
+    });
     await page.goto('/week/1#vocabulary-practice');
     const vocabulary = page.getByRole('region', { name: 'Vocabulary practice' });
     await expect(vocabulary.getByText('Step 1 of 7: Words')).toBeVisible();

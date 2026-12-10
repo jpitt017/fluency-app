@@ -6,7 +6,7 @@ export const T3 = 'Next year I am go to Spain. I have went twice before. I will 
 const fix = (original, corrected_sentence, error_category, explanation, severity = 'moderate') => ({ original, corrected_sentence, error_category, explanation, severity });
 export const T1_CORRECTIONS = [
   fix("but finish I'm going to finish at 11 o'clock", "but the music has to stop at 11 o'clock", 'modal_verb', "Use the music has to stop at 11 o'clock to state the stopping-time rule, not finish I'm going to finish."),
-  fix('people can use er, the washing machine', "people can't use the washing machine", 'word_choice', "Use can't, not can, if the wet laundry prevents people using the washing machine.", 'major'),
+  fix('people can use er, the washing machine', "people can't use the washing machine", 'word_choice', "Use can't, not can, if the wet laundry prevents people using the washing machine.", 'minor'),
 ];
 export const T2_CORRECTIONS = [
   fix('And for instance, safety and hygiene. If you wear protective clothing.', 'For instance, for safety and hygiene, you need to wear protective clothing.', 'other', 'Complete the fragment with you need to wear to explain the safety requirement.'),

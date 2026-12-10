@@ -503,7 +503,6 @@ test('improved-tts is feature-flagged OFF by default, enforces 2/day and 40k/mon
   countShouldError = false;
   extraMonthlyChars = 0;
   envVars.ELEVENLABS_MONTHLY_CHAR_LIMIT = '40000';
-  assert.equal((await route.HEAD()).status, 200);
   const phraseRequest = () => ({ url: 'https://example.test/api/speaking/improved-tts', headers: new Headers(), json: async () => ({ text: 'strict' }) });
   const phrase = await route.POST(phraseRequest());
   assert.equal(phrase.status, 200);
@@ -515,7 +514,6 @@ test('improved-tts is feature-flagged OFF by default, enforces 2/day and 40k/mon
   assert.equal((await route.POST(phraseRequest())).status, 409, 'epoch fence runs even on a cache hit');
   epochRejected = false;
   envVars.IMPROVED_ANSWER_TTS_ENABLED = 'false';
-  assert.equal((await route.HEAD()).status, 204);
   assert.equal((await route.POST(phraseRequest())).status, 204);
   assert.equal(fetchedUrls.length, 3);
   assert.equal((await route.POST({ headers: new Headers(), json: async () => ({ text: 'a'.repeat(1801) }) })).status, 400);
