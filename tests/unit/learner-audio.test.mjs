@@ -1,3 +1,4 @@
+import { enableServerAudioFixture } from '../e2e/helpers/server-audio-fixture.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -229,4 +230,12 @@ test('server-audio availability comes from the public HTML boolean with zero bac
   const layout = read('src/app/layout.tsx');
   assert.match(layout, /data-british-audio-enabled=\{britishAudioEnabled \? 'true' : 'false'\}/);
   assert.match(layout, /Boolean\(process\.env\.ELEVENLABS_API_KEY\)/);
+});
+
+test('the enabled-audio browser fixture updates HTML and both Flight serialisation forms', () => {
+  const plain = JSON.stringify({ 'data-british-audio-enabled': 'false' });
+  const flight = JSON.stringify(plain);
+  assert.equal(enableServerAudioFixture('<html data-british-audio-enabled="false">'), '<html data-british-audio-enabled="true">');
+  assert.equal(JSON.parse(enableServerAudioFixture(plain))['data-british-audio-enabled'], 'true');
+  assert.equal(JSON.parse(JSON.parse(enableServerAudioFixture(flight)))['data-british-audio-enabled'], 'true');
 });

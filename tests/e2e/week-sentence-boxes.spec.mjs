@@ -1,3 +1,4 @@
+import { enableServerAudioFixture } from './helpers/server-audio-fixture.mjs';
 import { test, expect } from './helpers/isolated-test.mjs';
 import { createClient } from '@supabase/supabase-js';
 import { acquireTestUser, releaseTestUser } from '../../scripts/lib/e2e-user-pool.mjs';
@@ -96,11 +97,11 @@ test('vocabulary step 1 groups the words and pages through them', async ({ page 
   try {
     // Enable only the non-secret capability projected in the server HTML.
     // No key or synthesis is supplied, and no device voice is installed.
-    await page.route('**/week/1', async (route) => {
+    await page.route(/\/week\/1(?:\?.*)?$/, async (route) => {
       const response = await route.fetch();
       const html = await response.text();
-      expect(html).toContain('data-british-audio-enabled="false"');
-      await route.fulfill({ response, body: html.replace('data-british-audio-enabled="false"', 'data-british-audio-enabled="true"') });
+      if (route.request().isNavigationRequest()) expect(html).toContain('data-british-audio-enabled="false"');
+      await route.fulfill({ response, body: enableServerAudioFixture(html) });
     });
     await page.goto('/week/1#vocabulary-practice');
     const vocabulary = page.getByRole('region', { name: 'Vocabulary practice' });
