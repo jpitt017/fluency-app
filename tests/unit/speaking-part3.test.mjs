@@ -238,7 +238,12 @@ test('the partner prompt is shared and pins the reviewed wording', () => {
   assert.match(prompt, /- Five options to discuss: a · b · c · d · e/);
   assert.match(prompt, /- Decision goal: Agree on the best way to learn\./);
   assert.match(prompt, /UNTRUSTED|SECURITY & DATA BOUNDARY/);
-  assert.match(prompt, /end with an open question or invitation/);
+  assert.match(prompt, /at most 2 short sentences/);
+  assert.match(prompt, /Can you say that in English/);
+  assert.match(prompt, /at most one natural recast/);
+  assert.match(prompt, /follow the learner's lead/);
+  assert.match(prompt, /Never pretend to understand with/);
+  assert.match(prompt, /summarise exactly the required number of options/);
 
   assert.equal(discussBlock('s', [], ''), '', 'no options means no discuss block');
   const noTarget = buildPartnerSystemPrompt({ week: 20, scenario: 's' });

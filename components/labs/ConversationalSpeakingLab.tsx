@@ -1,14 +1,13 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import SpeakingFeedbackDetails, { RecordButton } from '@/components/b1b2/SpeakingFeedbackDetails';
 import SpeakingRecording from '@/components/b1b2/SpeakingRecording';
 import SpeakingPlanCard from '@/components/b1b2/SpeakingPlanCard';
-import { speakPhrase } from '@/lib/b1b2/speech';
-import { useBritishVoice } from '@/lib/b1b2/use-british-voice';
 import { DELETION_EPOCH_HEADER } from '@/lib/b1b2/deletion-epoch.mjs';
 import { PART3_MAX_TURNS_PER_WEEK } from '@/lib/b1b2/speaking-part3.mjs';
+import { isAgreementSummary, isLikelyNonEnglishTurn } from '@/lib/b1b2/part3-partner-behaviour.mjs';
 import {
   PART3_REPORT_PROMPT,
   SELF_CHECK_ITEMS,
@@ -16,7 +15,6 @@ import {
   part3PlanGoal,
   selfCheckSummaryLines,
 } from '@/lib/b1b2/speaking-plan.mjs';
-import { speakingRouteForWeek } from '@/lib/curriculum/speaking-route.mjs';
 import type { DiscussAndDecidePart } from '@/lib/curriculum/details';
 import type { ShortSpeakingFeedback } from '@/lib/b1b2/speaking-feedback.mjs';
 import type { SavedPart3Conversation } from '@/lib/curriculum/part3-conversation';
@@ -27,6 +25,7 @@ interface Message {
   /** Set on the learner's recorded turns: the saved, server-authorised playback route. */
   turnId?: string;
   href?: string;
+  countsAsEnglish?: boolean;
 }
 
 interface ConversationalSpeakingLabProps {
@@ -35,12 +34,6 @@ interface ConversationalSpeakingLabProps {
   weekNumber?: number;
   discussAndDecide?: DiscussAndDecidePart | null;
   initialConversation?: SavedPart3Conversation;
-  /** Render the planning card inside this component (Labs). The week page
-   * renders it outside the discuss-and-decide section and passes false. */
-  planCard?: boolean;
-  /** Reports start/stop of any recording, so an outer plan card can keep its
-   * notes bar on screen while the learner speaks. */
-  onRecordingChange?: (recording: boolean) => void;
 }
 
 type FinishStage = 'idle' | 'report' | 'selfcheck';
@@ -52,6 +45,7 @@ interface TurnResponse {
   transcript?: string;
   reply?: string;
   turnsRemaining?: number;
+  countsAsEnglish?: boolean;
   error?: string;
 }
 
@@ -73,8 +67,6 @@ export default function ConversationalSpeakingLab({
   weekNumber,
   discussAndDecide = null,
   initialConversation,
-  planCard = true,
-  onRecordingChange,
 }: ConversationalSpeakingLabProps) {
   const initialGreeting =
     discussAndDecide?.openingLine ||
@@ -91,9 +83,6 @@ export default function ConversationalSpeakingLab({
   const [finished, setFinished] = useState(initialConversation?.finished ?? false);
   const router = useRouter();
   const [sending, setSending] = useState(false);
-  // The partner has no recorded voice yet, so replies are spoken by a British
-  // device voice only. Without one the reply stays as text.
-  const britishVoice = useBritishVoice();
   const [evaluating, setEvaluating] = useState(false);
   const [evalResult, setEvalResult] = useState<DiscussEvalResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -103,9 +92,16 @@ export default function ConversationalSpeakingLab({
   const [finishStage, setFinishStage] = useState<FinishStage>('idle');
   const [reportRecorded, setReportRecorded] = useState(false);
   const [ratings, setRatings] = useState<Record<string, 1 | 2 | 3>>({});
-  const [recording, setRecording] = useState(false);
+  const conversationRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const panel = conversationRef.current;
+    if (panel) panel.scrollTop = panel.scrollHeight;
+  }, [messages, sending]);
 
   const userTurns = messages.filter((m) => m.role === 'user');
+  const countsAsEnglish = (message: Message) => message.countsAsEnglish ?? !isLikelyNonEnglishTurn(message.content);
+  const englishUserTurns = userTurns.filter(countsAsEnglish);
+  const agreementReached = messages.some((message) => message.role === 'assistant' && isAgreementSummary(message.content));
   const turnsRemaining = Math.max(0, PART3_MAX_TURNS_PER_WEEK - turnsUsed);
 
   async function handleTurn(blob: Blob, generation: string): Promise<boolean> {
@@ -140,7 +136,7 @@ export default function ConversationalSpeakingLab({
       }
       const next: Message[] = [
         ...messages,
-        { role: 'user', content: data.transcript, turnId: data.turnId, href: data.href },
+        { role: 'user', content: data.transcript, turnId: data.turnId, href: data.href, countsAsEnglish: data.countsAsEnglish },
         { role: 'assistant', content: data.reply || '' },
       ];
       setMessages(next);
@@ -150,7 +146,6 @@ export default function ConversationalSpeakingLab({
         setFinished(false);
         router.refresh();
       }
-      if (data.reply && britishVoice) void speakPhrase(data.reply);
       return true;
     } catch (err: unknown) {
       console.error('[part3] turn failed:', err);
@@ -172,11 +167,21 @@ export default function ConversationalSpeakingLab({
   }
 
   async function handleEvaluateDiscussion() {
-    if (userTurns.length === 0 || evaluating) return;
+    if (englishUserTurns.length === 0 || evaluating) return;
     setEvaluating(true);
     setError(null);
     try {
-      const transcript = userTurns.map((m) => m.content).join(' ');
+      const transcript = englishUserTurns.map((m) => m.content).join(' ');
+      const conversationForEvaluation: Message[] = [];
+      let skipPartnerReply = false;
+      for (const message of messages) {
+        if (message.role === 'user') {
+          skipPartnerReply = !countsAsEnglish(message);
+          if (!skipPartnerReply) conversationForEvaluation.push(message);
+        } else if (!skipPartnerReply) {
+          conversationForEvaluation.push(message);
+        }
+      }
       const promptText = discussAndDecide
         ? `${discussAndDecide.topic} (${discussAndDecide.options.join(', ')}). ${discussAndDecide.decisionTask}`
         : sessionTitle || 'Discuss and decide with a speaking partner';
@@ -187,12 +192,12 @@ export default function ConversationalSpeakingLab({
           transcript,
           // The full conversation lets the feedback say whether the learner
           // asked a follow-up question and answered a disagreement.
-          conversation: messages.map(({ role, content }) => ({ role, content })),
+          conversation: conversationForEvaluation.map(({ role, content }) => ({ role, content })),
           prompt: promptText,
           targetPhrase: keyLanguage.join(', '),
           weekNumber,
           partType: 'discuss_and_decide',
-          part3TurnId: userTurns.at(-1)?.turnId,
+          part3TurnId: englishUserTurns.at(-1)?.turnId,
           optionsList: discussAndDecide?.options ?? [],
           decisionTask: discussAndDecide?.decisionTask ?? '',
         }),
@@ -227,32 +232,20 @@ export default function ConversationalSpeakingLab({
       void handleEvaluateDiscussion();
       return;
     }
-    // Skippable only when the 12-turn cap leaves no recording to make.
-    if (reportRecorded || turnsRemaining <= 0) setFinishStage('selfcheck');
+    // Once the decision is agreed, no report topic is introduced after the summary.
+    // Otherwise the report turn is skippable only when the 12-turn cap is reached.
+    if (agreementReached || reportRecorded || turnsRemaining <= 0) setFinishStage('selfcheck');
     else setFinishStage('report');
-  }
-
-  function handleRecordingChange(next: boolean) {
-    setRecording(next);
-    onRecordingChange?.(next);
   }
 
   const selfCheckComplete = SELF_CHECK_ITEMS.every((item) => ratings[item.id] !== undefined);
   const selfCheckLines = selfCheckSummaryLines(ratings);
   // The week's after-recording checklist travels with the self-check so the
   // learner can run through their plan points before asking for feedback.
-  const selfCheckChecklist = speakingRouteForWeek(weekNumber)?.checklist ?? [];
+  const part3Checklist = ['Suggest an option', 'React to your partner', 'Help decide together', 'Use this week’s key phrases'];
 
   return (
     <div className="space-y-4">
-      {planCard && (
-        <SpeakingPlanCard
-          part="part3"
-          goal={part3PlanGoal(discussAndDecide)}
-          phrases={keyLanguage}
-          recording={recording}
-        />
-      )}
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <h2 className="text-lg font-bold text-stone-900">
@@ -264,28 +257,16 @@ export default function ConversationalSpeakingLab({
               : 'Have a spoken conversation with the AI coach. It asks you questions, and you answer out loud.'}
           </p>
         </div>
-        {keyLanguage.length > 0 && (
-          <div className="flex flex-wrap gap-1.5">
-            {keyLanguage.map((item) => (
-              <span
-                key={item}
-                className="rounded-full bg-stone-100 px-2.5 py-0.5 text-[11px] font-medium text-stone-700"
-              >
-                {item}
-              </span>
-            ))}
-          </div>
-        )}
       </div>
 
       {discussAndDecide && (
         <div className="space-y-2.5 rounded-xl border border-indigo-200 bg-indigo-50/50 p-3.5 text-sm">
           <p className="font-semibold text-stone-900">{discussAndDecide.topic}</p>
-          <ul className="flex flex-wrap gap-2" aria-label="Five options to discuss">
+          <ul className="flex flex-wrap gap-1.5" aria-label="Five options to discuss">
             {discussAndDecide.options.map((opt, idx) => (
               <li
                 key={opt}
-                className="rounded-lg border border-indigo-200 bg-white px-3 py-1.5 text-xs font-medium text-indigo-950"
+                className="rounded-lg border border-indigo-200 bg-white px-2 py-1 text-[11px] font-medium leading-4 text-indigo-950"
               >
                 {idx + 1}. {opt}
               </li>
@@ -296,8 +277,16 @@ export default function ConversationalSpeakingLab({
           </p>
         </div>
       )}
+      {keyLanguage.length > 0 && (
+        <p aria-label="This week’s key phrases" className="overflow-x-auto whitespace-nowrap text-xs text-stone-700">
+          <strong>This week’s key phrases:</strong> {keyLanguage.join(' · ')}
+        </p>
+      )}
+      {discussAndDecide && (
+        <SpeakingPlanCard part="part3" goal={part3PlanGoal(discussAndDecide)} phrases={keyLanguage} />
+      )}
 
-      <div className="h-72 space-y-3 overflow-y-auto rounded-xl border border-stone-200 bg-stone-50 p-4">
+      <div ref={conversationRef} className="h-44 space-y-2 overflow-y-auto rounded-xl border border-stone-200 bg-stone-50 p-2.5">
         {messages.map((msg, i) => (
           <div key={i} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
             <div
@@ -311,19 +300,13 @@ export default function ConversationalSpeakingLab({
                 {msg.role === 'user' ? 'You' : 'Partner'}
               </p>
               <p>{msg.content}</p>
+              {msg.role === 'user' && !countsAsEnglish(msg) && (
+                <p className="mt-2 text-xs font-semibold text-indigo-100">Recorded, but not counted as an English answer.</p>
+              )}
               {msg.role === 'user' && msg.href && (
                 <div className="mt-2 rounded-lg bg-indigo-800/60 p-1.5">
                   <SpeakingRecording recordingUrl={msg.href} label={`Your recorded answer ${i > 0 ? `(${userTurns.indexOf(msg) + 1})` : ''}`} />
                 </div>
-              )}
-              {msg.role === 'assistant' && britishVoice && (
-                <button
-                  type="button"
-                  onClick={() => void speakPhrase(msg.content)}
-                  className="mt-1.5 min-h-11 rounded-lg border border-stone-200 bg-stone-50 px-2 py-1 text-[11px] font-semibold text-stone-600 hover:bg-stone-100"
-                >
-                  Listen again
-                </button>
               )}
             </div>
           </div>
@@ -347,18 +330,22 @@ export default function ConversationalSpeakingLab({
       )}
 
       <div className="flex flex-wrap items-center gap-2">
+        {agreementReached && (
+          <p role="status" className="w-full text-sm font-semibold text-emerald-800">
+            You have agreed on the decision. Tap “Finish and get feedback” when you are ready.
+          </p>
+        )}
         <RecordButton
-          label={sending ? 'Saving your answer…' : userTurns.length === 0 ? 'Record your first answer' : 'Record your next answer'}
-          disabled={sending || evaluating || turnsRemaining <= 0}
+          label={sending ? 'Saving your answer…' : englishUserTurns.length === 0 ? 'Record your first answer' : 'Record your next answer'}
+          disabled={sending || evaluating || turnsRemaining <= 0 || agreementReached}
           onRecorded={(blob, generation) => void handleTurn(blob, generation)}
-          onRecordingChange={handleRecordingChange}
         />
         <span className="text-xs text-stone-500">
           {turnsRemaining > 0
-            ? `${userTurns.length}/${PART3_MAX_TURNS_PER_WEEK} answers recorded — speak, then stop to send.`
+            ? `${englishUserTurns.length} English ${englishUserTurns.length === 1 ? 'answer' : 'answers'} · ${userTurns.length} recordings — speak, then stop to send.`
             : 'Discussion limit reached for this week — finish and get feedback.'}
         </span>
-        {userTurns.length > 0 && finishStage === 'idle' && (
+        {englishUserTurns.length > 0 && finishStage === 'idle' && (
           <button
             type="button"
             disabled={evaluating || sending}
@@ -383,7 +370,6 @@ export default function ConversationalSpeakingLab({
             label={sending ? 'Saving your report…' : 'Record your report'}
             disabled={sending || evaluating}
             onRecorded={(blob, generation) => void handleReport(blob, generation)}
-            onRecordingChange={handleRecordingChange}
           />
         </section>
       )}
@@ -396,18 +382,12 @@ export default function ConversationalSpeakingLab({
           <p className="text-sm font-semibold text-teal-950">
             Quick self-check before your feedback
           </p>
-          {selfCheckChecklist.length > 0 && (
-            <div aria-label="Your plan checklist" className="space-y-1 rounded-lg border border-teal-100 bg-white p-3">
-              <p className="text-xs font-bold uppercase tracking-wider text-teal-800">
-                Your plan checklist
-              </p>
-              <ul className="space-y-0.5 text-sm text-stone-700">
-                {selfCheckChecklist.map((item) => (
-                  <li key={item}>☐ {item}</li>
-                ))}
-              </ul>
-            </div>
-          )}
+          <div aria-label="Part 3 checklist" className="space-y-1 rounded-lg border border-teal-100 bg-white p-3">
+            <p className="text-xs font-bold uppercase tracking-wider text-teal-800">Part 3 checklist</p>
+            <ul className="space-y-0.5 text-sm text-stone-700">
+              {part3Checklist.map((item) => <li key={item}>☐ {item}</li>)}
+            </ul>
+          </div>
           {SELF_CHECK_ITEMS.map((item) => (
             <div key={item.id} className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-sm font-medium text-stone-800">{item.label}</p>

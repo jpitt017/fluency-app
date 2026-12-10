@@ -157,7 +157,11 @@ export default function PhoneStepFlow({
 
   const open = steps.find((step) => step.key === openKey) ?? steps[0] ?? null;
   const currentIndex = open ? Math.max(0, steps.findIndex((step) => step.key === open.key)) : 0;
-  const total = steps.length;
+  const countedSteps = steps.filter((step) => !step.optional);
+  const currentCountedIndex = open?.optional
+    ? Math.max(0, countedSteps.findIndex((step) => steps.indexOf(step) > currentIndex))
+    : Math.max(0, countedSteps.findIndex((step) => step.key === open?.key));
+  const total = countedSteps.length;
 
   const goTo = useCallback((key: string | null, markSeen?: FlowStep) => {
     if (!key) return;
@@ -189,22 +193,30 @@ export default function PhoneStepFlow({
     <div ref={flowRef} data-step-flow={flow} aria-label={ariaLabel} role="group" className="scroll-mt-28 space-y-3 sm:scroll-mt-20">
       {/* Phone only: where the learner is, and how much is left. */}
       <div className="space-y-1 sm:hidden">
-        <h3 className="text-sm font-medium text-stone-700" data-testid={`${flow}-progress-text`}>
-          {stepProgressText(currentIndex + 1, total)}: {open.label}
-        </h3>
-        <div
-          className="h-2 w-full overflow-hidden rounded-full bg-stone-200"
-          role="progressbar"
-          aria-valuemin={0}
-          aria-valuemax={total}
-          aria-valuenow={currentIndex + 1}
-          aria-label={stepProgressText(currentIndex + 1, total)}
-        >
-          <div
-            className="h-full rounded-full bg-indigo-600 transition-all"
-            style={{ width: `${stepProgressPercent(currentIndex + 1, total)}%` }}
-          />
-        </div>
+        {open.optional ? (
+          <p className="text-sm font-medium text-stone-700" data-testid={`${flow}-progress-text`}>
+            Optional warm-up — this does not count for your week.
+          </p>
+        ) : (
+          <>
+            <h3 className="text-sm font-medium text-stone-700" data-testid={`${flow}-progress-text`}>
+              {stepProgressText(currentCountedIndex + 1, total)}: {open.label}
+            </h3>
+            <div
+              className="h-2 w-full overflow-hidden rounded-full bg-stone-200"
+              role="progressbar"
+              aria-valuemin={0}
+              aria-valuemax={total}
+              aria-valuenow={currentCountedIndex + 1}
+              aria-label={stepProgressText(currentCountedIndex + 1, total)}
+            >
+              <div
+                className="h-full rounded-full bg-indigo-600 transition-all"
+                style={{ width: `${stepProgressPercent(currentCountedIndex + 1, total)}%` }}
+              />
+            </div>
+          </>
+        )}
       </div>
 
       {steps.map((step, index) => {
