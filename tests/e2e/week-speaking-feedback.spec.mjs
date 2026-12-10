@@ -487,9 +487,10 @@ test('the plan card shows the week route, a skippable timer and keeps notes on s
     // Cue-card boxes are the only Part 2 notes. They remain editable and do
     // not create a second optional-notes box or a second planning step.
     const changeNote = plan.getByLabel('Cue-card notes: The change');
-    await expect(plan.getByText('Aim for 5–8 key words · 0/60 characters')).toBeVisible();
+    const cueNoteLabel = changeNote.locator('xpath=..');
+    await expect(cueNoteLabel.getByText('Aim for 5–8 key words · 0/60 characters', { exact: true })).toBeVisible();
     await changeNote.fill('Keep the timeline clear');
-    await expect(plan.getByText('Aim for 5–8 key words · 23/60 characters')).toBeVisible();
+    await expect(cueNoteLabel.getByText('Aim for 5–8 key words · 23/60 characters', { exact: true })).toBeVisible();
     const firstRecordingStep = speakingStepContent(page, 'try1');
     await firstRecordingStep.getByRole('button', { name: 'Record try 1', exact: true }).click();
     await expect(changeNote).toHaveValue('Keep the timeline clear');
