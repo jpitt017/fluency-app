@@ -98,6 +98,7 @@ ${wrapLearnerSubmission(preCleaned)}`;
           role: 'system',
           content: buildSpeakingSystemPrompt(prompt, 'British', {
             weekNumber,
+            cueLabels,
             includeInteractive,
             partLabel,
             optionsList,

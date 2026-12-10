@@ -79,37 +79,37 @@ async function serveAudio(req: NextRequest, phrase?: string) {
 
   let improvedResponse = phrase ?? '';
   if (!phrase) {
-  const table = kind === 'attempt' ? 'speaking_attempts' : 'week_speaking_takes';
-  const { data: row, error: readErr } = await admin
-    .from(table)
-    .select('id,user_id,feedback')
-    .eq('id', id)
-    .eq('user_id', user.id)
-    .maybeSingle();
+    const table = kind === 'attempt' ? 'speaking_attempts' : 'week_speaking_takes';
+    const { data: row, error: readErr } = await admin
+      .from(table)
+      .select('id,user_id,feedback')
+      .eq('id', id)
+      .eq('user_id', user.id)
+      .maybeSingle();
 
-  if (readErr || !row) {
-    return NextResponse.json({ error: 'Attempt not found.' }, { status: 404, headers: NO_STORE });
-  }
+    if (readErr || !row) {
+      return NextResponse.json({ error: 'Attempt not found.' }, { status: 404, headers: NO_STORE });
+    }
 
-  const feedback =
-    row.feedback && typeof row.feedback === 'object'
-      ? (row.feedback as Record<string, unknown>)
-      : {};
-  // Task 30: play the fully corrected "Your words → Better" version when it
-  // exists (every error fixed, the learner's own words kept); the older
-  // "Your answer, improved" text is the fallback.
-  const wordsToBetterText =
-    feedback.wordsToBetter &&
-    typeof feedback.wordsToBetter === 'object' &&
-    typeof (feedback.wordsToBetter as Record<string, unknown>).text === 'string'
-      ? ((feedback.wordsToBetter as Record<string, unknown>).text as string).trim()
-      : '';
-  improvedResponse =
-    wordsToBetterText ||
-    (typeof feedback.improvedResponse === 'string' ? feedback.improvedResponse.trim() : '');
-  if (!improvedResponse) {
-    return new NextResponse(null, { status: 204, headers: NO_STORE });
-  }
+    const feedback =
+      row.feedback && typeof row.feedback === 'object'
+        ? (row.feedback as Record<string, unknown>)
+        : {};
+    // Task 30: play the fully corrected "Your words → Better" version when it
+    // exists (every error fixed, the learner's own words kept); the older
+    // "Your answer, improved" text is the fallback.
+    const wordsToBetterText =
+      feedback.wordsToBetter &&
+      typeof feedback.wordsToBetter === 'object' &&
+      typeof (feedback.wordsToBetter as Record<string, unknown>).text === 'string'
+        ? ((feedback.wordsToBetter as Record<string, unknown>).text as string).trim()
+        : '';
+    improvedResponse =
+      wordsToBetterText ||
+      (typeof feedback.improvedResponse === 'string' ? feedback.improvedResponse.trim() : '');
+    if (!improvedResponse) {
+      return new NextResponse(null, { status: 204, headers: NO_STORE });
+    }
 
   }
   const elevenKey = process.env.ELEVENLABS_API_KEY;
@@ -119,6 +119,7 @@ async function serveAudio(req: NextRequest, phrase?: string) {
 
   const approvedVoice = resolveApprovedBritishVoice(process.env.ELEVENLABS_VOICE_ID);
   const clipKey = createHash('sha256').update(`${user.id}|${req.headers.get('x-fluency-data-generation')}|${approvedVoice.voiceId}|${improvedResponse}`).digest('hex');
+  for (const [key, entry] of clips) if (entry.expires <= Date.now()) clips.delete(key);
   const cached = clips.get(clipKey);
   if (cached && cached.expires > Date.now()) return new NextResponse(cached.bytes, {
     headers: { ...NO_STORE, 'content-type': 'audio/mpeg' },

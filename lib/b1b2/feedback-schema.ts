@@ -448,6 +448,7 @@ export interface WritingWeekGoals {
 }
 
 export interface SpeakingPromptOptions {
+  cueLabels?: string[];
   weekNumber?: number | null;
   includeInteractive?: boolean;
   partLabel?: string;
@@ -693,6 +694,11 @@ ${weekStructures.map((s) => `    * ${s}`).join('\n')}
 - Return "nextStep": ONE short plain B1 sentence telling the learner one clear thing to try next time.
 - Set "offTopic": true ONLY if the learner's transcript has nothing to do with the prompt.
 
+CUE COVERAGE:
+- Judge content by meaning, not exact task vocabulary or correct grammar. Fillers and grammar errors do not erase a covered idea.
+- Return a cuePoints entry for EVERY label in ${JSON.stringify(options.cueLabels ?? [])}.
+- Copy the label exactly. For a covered cue, quote a short span of the learner's actual words; for a missing cue use quote: null. Do not paraphrase evidence or require the target grammar for content coverage.
+
 CORRECTIONS:
 - Minimal edits only: each changed sentence must retain at least 60% of the original words. Never replace a correct sentence or only remove correct words.
 - Keep "leave wet laundry sitting in the washing machine", "because they help prevent anyone getting injured" and "However, maybe in the office you don't need to wear a uniform." unchanged: all are grammatical.
@@ -716,6 +722,7 @@ CORRECTIONS:
 
 Return ONLY valid JSON with this exact structure (no overall score, no pronunciation field):
 {
+  "cuePoints": [{ "label": "exact cue label", "quote": "exact learner words, or null if missing" }],
   "transcriptionFixes": [
     { "heard": "TV stroke podcast", "intended": "TV/podcast" }
   ],

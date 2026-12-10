@@ -21,7 +21,7 @@ fixture provider output, not a live AI call.
   leaving a half-corrected answer.
 - Clean-up of fillers and known self-correction patterns is separate from the
   three ranked real errors. The transcript is never cleaned for display.
-- The provider judges cue coverage by meaning; code checks that evidence is
+- Cue coverage is now in the system prompt’s JSON contract (previously only an extra user instruction, conflicting with the exact system schema). The provider judges cue coverage by meaning; code checks that evidence is
   actually in the transcript, tolerating fillers and punctuation. Unverifiable
   paraphrases cannot earn ticks.
 - Practice uses the corrected sentence, with the original displayed below.

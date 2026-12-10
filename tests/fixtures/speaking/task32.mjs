@@ -20,9 +20,9 @@ export const T3_CORRECTIONS = [
   fix('should to visit', 'should visit', 'modal_verb', 'Use should visit without to after should.'),
 ];
 export const T1_CUES = [
-  ['One requirement (have to)', 'we must take out the rubbish and the kitchen must stay clear, clean'],
-  ["One thing not allowed (mustn’t)", 'you must not leave wet laundry sitting in the washing machine'],
-  ["One optional thing (don’t have to)", "You don't have to come to the dinner"],
-  ['Advice for your flatmate', 'If you need a blanket, please ask'],
-  ['A question about routines', 'What do you usually time get up in the morning'],
+  ['A shared job', 'we must take out the rubbish and the kitchen must stay clear, clean'],
+  ["A rule", 'you must not leave wet laundry sitting in the washing machine'],
+  ["Something optional", "You don't have to come to the dinner"],
+  ['Advice', 'If you need a blanket, please ask'],
+  ['A question for them', 'What do you usually time get up in the morning'],
 ].map(([label, quote]) => ({ label, quote }));

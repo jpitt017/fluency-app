@@ -356,3 +356,14 @@ test('feedback view shows corrected practice with small original, cue evidence a
   assert.match(markup, /“If you need a blanket, please ask”/);
   assert.match(render({ ...feedback, interaction: { followUp: true, disagreement: false } }), /Interactive communication/);
 });
+
+test('cue coverage is part of the SYSTEM JSON contract, using the actual authored Week 3 labels', () => {
+  const labels = support.weeks.find((row) => row.week === 3).planNotes;
+  assert.deepEqual(T1_CUES.map((item) => item.label), labels);
+  const prompt = loadFeedbackSchema().buildSpeakingSystemPrompt('Welcome a flatmate', 'British', { weekNumber: 3, cueLabels: labels });
+  for (const label of labels) assert.ok(prompt.includes(label));
+  assert.match(prompt, /CUE COVERAGE/);
+  assert.match(prompt, /Judge content by meaning/);
+  assert.match(prompt, /"cuePoints": \[/);
+  assert.match(prompt, /grammar errors do not erase/);
+});
