@@ -110,9 +110,12 @@ test('the labelled "Record try N" retry button is shown on a phone, with no phon
   // "Record try 2" at all. One labelled button now serves every screen.
   assert.doesNotMatch(component, /className="hidden sm:block"/);
   assert.doesNotMatch(component, /aria-label="Speaking recording controls"/);
-  assert.equal((component.match(/label=\{`Record try \$\{props\.retryCount \+ 1\}`\}/g) ?? []).length, 2, 'both retry states use the labelled button');
+  // Retry buttons are labelled with the saved try number, not a generic "Record again".
+  assert.match(component, /const nextTryNumber = props\.first \? props\.retryCount \+ 2 : 1/);
+  assert.equal((component.match(/label=\{`Record try \$\{nextTryNumber\}`\}/g) ?? []).length, 2, 'both retry states use the labelled button');
+  assert.match(component, /label="Record try 1"/);
   assert.equal((component.match(/<RecordButton/g) ?? []).length, 3, 'the first recording, and both retry branches');
-  // The checks-left count the bar carried still sits beside the retry copy.
+  // Checks-left is shown on both the first-recording and retry steps.
   assert.equal((component.match(/Checks left: \{checksRemaining\}/g) ?? []).length, 2);
   const retryStep = component.slice(component.indexOf("key: 'try2'"), component.indexOf('if (speakingParts)'));
   assert.ok(retryStep.indexOf('<RecordButton') >= 0);

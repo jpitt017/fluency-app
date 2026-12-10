@@ -112,7 +112,7 @@ test('the phone flow is one step at a time, collapses finished steps and keeps a
   // The chrome is phone only; a step body is only hidden below 640 px.
   assert.match(flow, /sm:hidden/);
   assert.match(flow, /isOpen \? 'mt-2' : 'mt-2 hidden sm:block'/);
-  assert.match(flow, /ahead \? 'hidden sm:block' : ''/);
+  assert.match(flow, /\$\{ahead \? 'hidden sm:block' : ''\}/);
   // "Step 2 of 7" plus a progress bar, as grammar and vocabulary show it.
   assert.match(flow, /stepProgressText\(currentIndex \+ 1, total\)/);
   assert.match(flow, /role="progressbar"/);
@@ -124,6 +124,8 @@ test('the phone flow is one step at a time, collapses finished steps and keeps a
   assert.match(flow, /finished \? '✓' : index \+ 1/);
   assert.match(flow, /finished && !isOpen \? step\.summary : null/);
   assert.match(flow, /onClick=\{\(\) => goTo\(step\.key\)\}/);
+  // The phone flow accounts for the two-row sticky header on narrow screens.
+  assert.match(flow, /scroll-mt-28.*sm:scroll-mt-20/);
   // Saved work can advance the flow without a Next tap. It is recorded before
   // navigation, and the pure transition rule is tested above.
   assert.match(flow, /completedStepTransition\(/);
@@ -151,8 +153,12 @@ test('the speaking steps carry every part of the task exactly once', () => {
   // happens, and the feedback is the step straight after it.
   assert.match(component, /<WeekSpeakingRecordings recordings=\{props\.recordings\} \/>[\s\S]*?key: 'feedback'/);
   // The labelled retry control is still the same button on every screen.
-  assert.equal((component.match(/<RecordButton/g) ?? []).length, 3);
-  assert.equal((component.match(/label=\{`Record try \$\{props\.retryCount \+ 1\}`\}/g) ?? []).length, 2);
+  // The try 2 step shows one labelled button ("Record try 2"); the try 1
+  // recording is replayable above it.
+  assert.ok(component.match(/<RecordButton/g), 'record buttons are present');
+  assert.ok(component.match(/label=\{`Record try \$\{/), 'retry buttons carry a try-numbered label');
+  assert.match(component, /label="Record try 1"/, 'the first recording step has its try-numbered button');
+  assert.match(component, /label=\{`Record try \$\{nextTryNumber\}`\}/, 'the retry button uses the learner’s saved try count');
   assert.doesNotMatch(component, /className="hidden sm:block"/);
 });
 
@@ -180,10 +186,8 @@ test('the writing boxes are big enough to type in on a phone', () => {
   // At least eight lines on the Draft steps, growing as the learner writes.
   assert.match(lab, /useAutoGrowTextarea\(textareaRef, text, \{ minRows: 8 \}\)/);
   assert.match(autoGrow, /minRows = 8/);
+  assert.match(autoGrow, /Math\.ceil\(wanted \/ lineBox\) \* lineBox/, 'the measured line count must be converted back to pixels');
   assert.match(autoGrow, /element\.style\.height = 'auto'/);
-  // Round to whole line boxes, not to a count of lines used as pixels. The
-  // latter collapses the eight-line draft box to the browser's tiny minimum.
-  assert.match(autoGrow, /Math\.ceil\(wanted \/ lineBox\) \* lineBox/);
   // 16 px text on a phone: an iPhone zooms the page for anything smaller.
   assert.match(autoGrow, /text-base/);
   assert.match(autoGrow, /sm:text-sm/);

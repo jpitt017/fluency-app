@@ -125,7 +125,7 @@ test('all hosted browser phases use the offline guard and run the logging test e
     assert.match(step, /E2E_AI_MOCK_AUDIT_FILE:/);
     assert.match(step, /GROQ_API_KEY: ''/);
   }
-  assert.match(workflow, /GROQ_API_KEY=e2e-mock-only npm run test:e2e -- tests\/e2e\/ai-request-logging\.spec\.mjs/);
+  assert.match(workflow, /GROQ_API_KEY=e2e-mock-only run_playwright tests\/e2e\/ai-request-logging\.spec\.mjs/);
   assert.match(workflow, /report-e2e-ai-audit\.mjs --require-mock/);
   assert.match(workflow, /--grep-invert '[^'\n]*ai-request-logging/);
 

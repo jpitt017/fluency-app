@@ -11,6 +11,7 @@ import PracticeItemPager from './PracticeItemPager';
 import { inputSummary, isInputQuestionResolved, isShortOptionSet, seededOptionRandom, shuffleInputOptions } from '@/lib/curriculum/week-input-ui.mjs';
 import { DiffSentence, NextItemButton, TryLabel } from './FeedbackBits';
 import { choiceFeedbackText } from '@/lib/curriculum/input-choice-feedback.mjs';
+import { useFeedbackScrollAfterCheck } from './useFeedbackScroll';
 
 type Marked = SavedInputAnswer;
 
@@ -44,6 +45,7 @@ function Question({
   const shortOptions = isShortOptionSet(displayOptions);
   const typed = question.options.length === 0;
   const resolved = isInputQuestionResolved(marked, typed);
+  const { feedbackRef, requestFeedbackScroll } = useFeedbackScrollAfterCheck(marked);
 
   function choose(value: string) {
     if (resolved) return;
@@ -67,6 +69,7 @@ function Question({
         setError(data.error || 'We could not check your answer. Please try again.');
         return;
       }
+      requestFeedbackScroll();
       setMarked(data);
       if (typeof data.answer === 'string') setAnswer(data.answer);
       setTries(data.tries ?? 1);
@@ -146,7 +149,7 @@ function Question({
         {typed && !resolved && <TryLabel tries={tries + 1} />}
       </div>
       {marked && (
-        <div role="status" data-verdict={marked.correct ? 'correct' : marked.verdict === 'nearly' ? 'nearly' : 'not-quite'} className={`mt-2 space-y-1 rounded-lg border p-3 text-sm ${marked.correct ? 'border-emerald-300 bg-emerald-50 text-emerald-900' : 'border-amber-300 bg-amber-50 text-amber-900'}`}>
+        <div ref={feedbackRef} role="status" data-verdict={marked.correct ? 'correct' : marked.verdict === 'nearly' ? 'nearly' : 'not-quite'} className={`mt-2 space-y-1 rounded-lg border p-3 text-sm ${marked.correct ? 'border-emerald-300 bg-emerald-50 text-emerald-900' : 'border-amber-300 bg-amber-50 text-amber-900'}`}>
           {!typed ? (
             <div className="space-y-1" data-testid="input-choice-feedback">
               <p><VerdictLabel verdict={marked.correct ? 'correct' : 'wrong'} /></p>

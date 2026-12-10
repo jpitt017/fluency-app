@@ -1,9 +1,9 @@
 'use client';
 
 import { ACTION_BUTTON_CLASS, ACTION_ROW_CLASS } from '@/lib/curriculum/week-tasks.mjs';
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { useAutoGrowTextarea } from './useAutoGrow';
-import { useFeedbackScroll } from './useFeedbackScroll';
+import { useFeedbackScrollAfterCheck } from './useFeedbackScroll';
 import type { SayItEntry } from '@/lib/curriculum/say-it';
 import type { PerfectFormBox } from '@/lib/curriculum/form-box';
 import { ContractionText, DiffSentence, FormBox, NextItemButton, TryLabel } from './FeedbackBits';
@@ -80,14 +80,7 @@ export default function SentenceBox({
   const [tries, setTries] = useState(initialTries);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const feedbackRef = useRef<HTMLDivElement>(null);
-  const { scrollFeedbackIntoView } = useFeedbackScroll();
-
-  // After Check, scroll the feedback into view so a phone learner sees it
-  // without scrolling. Do not jump when it is already visible.
-  useEffect(() => {
-    if (feedback) scrollFeedbackIntoView(feedbackRef);
-  }, [feedback, scrollFeedbackIntoView]);
+  const { feedbackRef, requestFeedbackScroll } = useFeedbackScrollAfterCheck(feedback);
 
   async function check() {
     setError('');
@@ -104,6 +97,7 @@ export default function SentenceBox({
         setError(data.error || 'We could not check your answer. Please try again.');
         return;
       }
+      requestFeedbackScroll();
       setFeedback(data);
       setTries(data.tries ?? 1);
       if (!data.retry) onChecked?.(data.onTarget, answer, data);

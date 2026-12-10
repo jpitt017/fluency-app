@@ -26,6 +26,9 @@ import { SPEAKING_STEP_LABELS, WRITING_STEP_LABELS } from '../../lib/curriculum/
  */
 
 const expect = baseExpect.configure({ timeout: 20_000 });
+// The app registers an offline service worker on every page; disable it here
+// so WebKit requests still pass through Playwright's route interception.
+test.use({ serviceWorkers: 'block' });
 
 const canUseFixture = Boolean(
   process.env.E2E_SUPABASE_URL
@@ -169,6 +172,12 @@ async function fakeWritingCheck(page, admin, userId) {
       evaluated_at: new Date().toISOString(),
     }).select('id').single();
     if (inserted.error) throw inserted.error;
+    // The isolated test learner may have a restored draft from an earlier
+    // check. A counted submission is authoritative, so remove only this test
+    // user's Week 1 draft before the reload assertion.
+    const clearedDraft = await admin.from('writing_drafts').delete()
+      .eq('user_id', userId).eq('source', 'week').eq('week_number', weekNumber);
+    if (clearedDraft.error) throw clearedDraft.error;
     const marker = await admin.from('week_output_submissions').upsert(
       { user_id: userId, week_number: weekNumber, skill: 'writing' },
       { onConflict: 'user_id,week_number,skill' },
@@ -235,6 +244,17 @@ async function goToStep(flow, key, max = 10) {
   await expect.poll(() => openStepKey(flow)).toBe(key);
 }
 
+test('the signed-out header keeps Placement check visible at 375 px', async ({ page }) => {
+  await page.setViewportSize(PHONE);
+  for (const path of ['/', '/login']) {
+    await page.goto(path);
+    const link = page.locator('header').getByRole('link', { name: 'Placement check', exact: true });
+    await expect(link).toBeVisible();
+    await expect(link).toBeInViewport();
+    expect((await link.boundingBox()).height).toBeGreaterThanOrEqual(44);
+  }
+});
+
 test('speaking at 375 px: every step with Next, a reload back to the first unfinished step, and Record try 2 in view', async ({ page }) => {
   test.skip(!canUseFixture, 'Isolated E2E Supabase admin credentials are unavailable.');
   test.setTimeout(240_000);
@@ -270,20 +290,26 @@ test('speaking at 375 px: every step with Next, a reload back to the first unfin
     // Part 1 → Record try 1, where the recorder is on screen without scrolling.
     await flow.getByRole('button', { name: `Next: ${SPEAKING_STEP_LABELS.try1} →` }).click();
     await expect.poll(() => openStepKey(flow)).toBe('try1');
-    const record = flow.getByRole('button', { name: 'Start recording', exact: true });
+    const record = flow.locator('#week-1-speaking-step-try1').getByRole('button', { name: 'Record try 1', exact: true });
     await expect(record).toBeVisible();
     await expect(record).toBeInViewport();
     await captureStep(page, 'speaking-3-try1');
 
     // Record try 1 and keep it; the feedback step follows on its own.
     await record.click();
-    await flow.getByRole('button', { name: 'Stop recording', exact: true }).click();
-    const checkResponse = page.waitForResponse((response) =>
-      new URL(response.url()).pathname === '/api/week/speaking/check',
-      { timeout: 60_000 },
-    );
-    await flow.getByRole('button', { name: 'Keep and check this recording', exact: true }).click();
-    expect((await checkResponse).ok()).toBe(true);
+    const try1 = flow.locator('#week-1-speaking-step-try1');
+    await try1.getByRole('button', { name: 'Stop recording', exact: true }).click();
+    const keep = try1.getByRole('button', { name: 'Keep and check this recording', exact: true });
+    const [checkResponse] = await Promise.all([
+      page.waitForResponse((response) =>
+        new URL(response.url()).pathname === '/api/week/speaking/check'
+        && response.request().method() === 'POST',
+        { timeout: 60_000 },
+      ),
+      keep.click(),
+    ]);
+    const checkBody = await checkResponse.json().catch(() => null);
+    expect(checkResponse.ok(), `speaking check failed: HTTP ${checkResponse.status()} (${checkBody?.error ?? 'no error detail'})`).toBe(true);
     await expect.poll(() => openStepKey(flow), { timeout: 60_000 }).toBe('feedback');
     await expect(flow.getByRole('heading', { name: 'One thing to try next time' })).toBeVisible();
     await captureStep(page, 'speaking-4-feedback');
@@ -294,20 +320,20 @@ test('speaking at 375 px: every step with Next, a reload back to the first unfin
     await expect(flow.locator('[data-step-open="true"]')).toHaveCount(1);
     await expect.poll(() => openStepKey(flow)).toBe('feedback');
 
-    // Feedback → the retry step. Its first saved retry is Try 1; the step
-    // label counts the initial recording as the first overall try.
+    // Feedback → Record try 2, whose button is on screen without scrolling.
     const next = flow.getByRole('button', { name: `Next: ${SPEAKING_STEP_LABELS.try2} →` });
     await expect(next).toBeVisible();
     await next.click();
     await expect.poll(() => openStepKey(flow)).toBe('try2');
-    const retry = flow.getByRole('button', { name: 'Record try 1', exact: true });
+    const try2 = flow.locator('#week-1-speaking-step-try2');
+    const retry = try2.getByRole('button', { name: 'Record try 2', exact: true });
     await expect(retry).toBeVisible();
     await expect(retry).toBeInViewport();
     const retryBox = await retry.boundingBox();
     expect(retryBox.height).toBeGreaterThanOrEqual(44);
     await captureStep(page, 'speaking-5-try2');
     await retry.click();
-    await flow.getByRole('button', { name: 'Stop recording', exact: true }).click();
+    await try2.getByRole('button', { name: 'Stop recording', exact: true }).click();
     await expect(flow.getByRole('heading', { name: 'Try 1', exact: true })).toBeVisible();
     await captureStep(page, 'speaking-5b-try2-saved');
 

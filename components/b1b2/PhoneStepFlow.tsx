@@ -166,7 +166,10 @@ export default function PhoneStepFlow({
     setOpenKey(key);
     const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     requestAnimationFrame(() => {
-      flowRef.current?.scrollIntoView({ behavior: reducedMotion ? 'instant' : 'smooth', block: 'start' });
+      const section = Array.from(
+        flowRef.current?.querySelectorAll<HTMLElement>('[data-step-key]') ?? [],
+      ).find((candidate) => candidate.dataset.stepKey === key);
+      section?.scrollIntoView({ behavior: reducedMotion ? 'instant' : 'smooth', block: 'start' });
       // A writing box in the step that just opened measured itself while it had
       // no layout box; ask it to measure again now.
       window.dispatchEvent(new CustomEvent('learner-step:open'));
@@ -179,7 +182,7 @@ export default function PhoneStepFlow({
   const following = neighbouringStep(steps, open.key, 1);
 
   return (
-    <div ref={flowRef} data-step-flow={flow} aria-label={ariaLabel} role="group" className="scroll-mt-24 space-y-3">
+    <div ref={flowRef} data-step-flow={flow} aria-label={ariaLabel} role="group" className="scroll-mt-28 space-y-3 sm:scroll-mt-20">
       {/* Phone only: where the learner is, and how much is left. */}
       <div className="space-y-1 sm:hidden">
         <h3 className="text-sm font-medium text-stone-700" data-testid={`${flow}-progress-text`}>
@@ -211,7 +214,7 @@ export default function PhoneStepFlow({
             key={step.key}
             data-step-key={step.key}
             data-step-open={isOpen ? 'true' : 'false'}
-            className={ahead ? 'hidden sm:block' : ''}
+            className={`scroll-mt-28 sm:scroll-mt-20 ${ahead ? 'hidden sm:block' : ''}`}
           >
             <button
               type="button"

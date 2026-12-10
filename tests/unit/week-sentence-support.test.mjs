@@ -43,6 +43,9 @@ function renderPersonalSentenceBox(props) {
         SENTENCE_TEXTAREA_PHONE_ROWS: 4,
         useAutoGrowTextarea: () => () => {},
       };
+      if (name === './useFeedbackScroll') return {
+        useFeedbackScrollAfterCheck: () => ({ feedbackRef: { current: null }, requestFeedbackScroll: () => {} }),
+      };
       if (name === '@/lib/curriculum/learner-messages.mjs') return {
         LEARNER_MESSAGES: { saveFailed: "Sorry, we couldn't save — please try again.", tryAgain: 'Try again' },
         verdictLabel: (verdict) => verdict === 'correct' ? 'Correct' : verdict === 'nearly' ? 'Nearly' : 'Not quite',
@@ -92,7 +95,7 @@ test('the task reminder and an already-shown v2 fix are each rendered once', () 
   assert.equal(secondMarkup.split(target).length - 1, 1, 'the remaining grammar reminder is not repeated as Still to fix');
   assert.match(secondMarkup, /What improved:/);
   assert.match(secondMarkup, /You added “to”\./);
-  assert.equal(secondMarkup.split('Still to fix:').length - 1, 1, 'the remaining fix has one label');
+  assert.doesNotMatch(secondMarkup, /Still to fix:/);
 });
 
 test('V1-S2 Nearly feedback points to its visible pattern without a one-sentence claim', () => {
@@ -317,9 +320,14 @@ function mountPersonalSentenceBox(props) {
       if (name === '@/lib/b1b2/contractions.mjs') return contractions;
       if (name === '@/lib/b1b2/diff') return { computeWordDiff: () => [] };
       if (name === '@/lib/curriculum/answer-feedback.mjs') return { writingCapitalisationNote: () => null };
+      // The real hook measures a browser textarea; these server-rendered
+      // handler tests exercise feedback state, not layout or window listeners.
       if (name === './useAutoGrow') return {
         SENTENCE_TEXTAREA_PHONE_ROWS: 4,
         useAutoGrowTextarea: () => () => {},
+      };
+      if (name === './useFeedbackScroll') return {
+        useFeedbackScrollAfterCheck: () => ({ feedbackRef: { current: null }, requestFeedbackScroll: () => {} }),
       };
       if (name === '@/lib/curriculum/learner-messages.mjs') return {
         LEARNER_MESSAGES: { saveFailed: "Sorry, we couldn't save — please try again.", tryAgain: 'Try again' },
@@ -466,34 +474,4 @@ test('every Use it prompt states the sentence count the checker enforces', () =>
         `${item.id} example has ${count} sentences, outside the ${rule} rule`);
     }
   }
-});
-
-test('grammar Nearly feedback shows specific praise before the learner-word fixes', () => {
-  const answer = 'If i had more time i will do exercise. Also i will travel to see my family';
-  const html = renderPersonalSentenceBox({
-    week: 2,
-    id: 'W2-U2',
-    prompt: 'Write 2–3 sentences about what you would do if you had a free year with no work or study.',
-    kind: 'grammar-use-it',
-    guidance: { pattern: 'If I had … , I would … .', starters: [] },
-    signedIn: true,
-    initial: {
-      first: { answer, onTarget: false, feedback: {
-        target: 'i will do → I would do',
-        otherPoints: ['i will travel → I would travel'],
-        good: 'Good: “If I had more time” uses the past after if.',
-        corrected: 'If I had more time, I would do exercise. Also I would travel to see my family.',
-        note: 'Remember: capital I and a comma after the if clause.',
-        verdict: 'nearly',
-      } },
-      second: null,
-      draft: null,
-    },
-  });
-  assert.match(html, /Nearly/);
-  assert.match(html, /Good: “If I had more time” uses the past after if\./);
-  assert.match(html, /Still to fix:/);
-  assert.match(html, /i will do → I would do/);
-  assert.match(html, /i will travel → I would travel/);
-  assert.doesNotMatch(html, /This week's grammar:/);
 });

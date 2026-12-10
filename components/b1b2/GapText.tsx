@@ -7,7 +7,7 @@ import { SavedTick } from './PracticeFeedback';
 import { DiffSentence, ExampleWithWord, NextItemButton } from './FeedbackBits';
 import { LEARNER_MESSAGES, verdictSentence, verdictTextClass } from '@/lib/curriculum/learner-messages.mjs';
 import { VerdictLabel } from './LearnerFeedback';
-import { useFeedbackScroll } from './useFeedbackScroll';
+import { useFeedbackScrollAfterCheck } from './useFeedbackScroll';
 
 type GapItem = { id: string; gap: number };
 type Mark = {
@@ -151,15 +151,10 @@ export default function GapText({
   const [openGap, setOpenGap] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [savedTick, setSavedTick] = useState(false);
-  const feedbackRef = useRef<HTMLDivElement>(null);
-  const { scrollFeedbackIntoView } = useFeedbackScroll();
-
-  // After Check, scroll the gap results into view so a phone learner sees
-  // them without scrolling. Do not jump when they are already visible.
-  useEffect(() => {
-    const hasMarks = Object.keys(marks).length > 0;
-    if (hasMarks) scrollFeedbackIntoView(feedbackRef);
-  }, [marks, scrollFeedbackIntoView]);
+  const { feedbackRef, requestFeedbackScroll } = useFeedbackScrollAfterCheck(
+    marks,
+    Object.keys(marks).length > 0,
+  );
 
   const gapButtons = useRef(new Map<number, HTMLButtonElement | null>());
   const boxRef = useRef<HTMLSpanElement | null>(null);
@@ -310,6 +305,7 @@ export default function GapText({
         nextErrors[result.item.gap] = result.error as string;
       }
     }
+    requestFeedbackScroll();
     setMarks(nextMarks);
     setErrors(nextErrors);
     setSavedTick(failures === 0);

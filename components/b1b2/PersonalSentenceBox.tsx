@@ -7,6 +7,7 @@ import { writingCapitalisationNote } from '@/lib/curriculum/answer-feedback.mjs'
 import { LEARNER_MESSAGES, verdictLabel, verdictTextClass } from '@/lib/curriculum/learner-messages.mjs';
 import { useRef, useState } from 'react';
 import { SENTENCE_TEXTAREA_PHONE_ROWS, useAutoGrowTextarea } from './useAutoGrow';
+import { useFeedbackScrollAfterCheck } from './useFeedbackScroll';
 import type { SentencePractice, SentenceVersion } from '@/lib/curriculum/week-sentence-practice';
 import type { GrammarUseItFeedback } from '@/lib/b1b2/grammar-use-it-feedback';
 import type { SentenceFeedback } from '@/lib/b1b2/week-sentence-feedback';
@@ -42,7 +43,7 @@ function shouldShowStillToFix(grammar: GrammarUseItFeedback): boolean {
   const stillKey = feedbackLineKey(stillToFix);
   if (visiblePoints.includes(stillKey)) return false;
   const joinedVisible = feedbackLineKey([grammar.target, ...grammar.otherPoints].join(' '));
-  return !joinedVisible || (stillKey !== joinedVisible && !joinedVisible.includes(stillKey));
+  return !joinedVisible || stillKey !== joinedVisible;
 }
 
 function Feedback({ version, rewrite }: { version: SentenceVersion; rewrite: boolean }) {
@@ -56,8 +57,7 @@ function Feedback({ version, rewrite }: { version: SentenceVersion; rewrite: boo
     const verdict = grammar.verdict ?? (version.onTarget ? 'correct' : 'nearly');
     return <div data-verdict={verdict} className={`space-y-1 rounded-lg border border-stone-200 bg-white p-3 text-sm ${verdictTextClass(verdict)}`}>
       <p className="font-semibold">{verdictLabel(verdict)}</p>
-      {grammar.good && <p>{grammar.good}</p>}
-      <p><strong>{grammar.mainPointKind === 'meaning' ? 'Meaning: ' : verdict === 'correct' ? "This week's grammar: " : 'Still to fix: '}</strong>{grammar.target}</p>
+      <p><strong>{grammar.mainPointKind === 'meaning' ? 'Meaning: ' : "This week's grammar: "}</strong>{grammar.target}</p>
       {grammar.otherPoints.length > 0 && <ul className="list-disc pl-5">
         {grammar.otherPoints.slice(0, 2).map((point, index) => <li key={`${index}:${point}`}>{point}</li>)}
       </ul>}
@@ -113,6 +113,7 @@ export default function PersonalSentenceBox({
   const [exampleError, setExampleError] = useState('');
   const [copyMessage, setCopyMessage] = useState('');
   const [addedToReview, setAddedToReview] = useState(false);
+  const { feedbackRef, requestFeedbackScroll } = useFeedbackScrollAfterCheck(saved, Boolean(saved.first));
   const inputRef = useRef<HTMLTextAreaElement>(null);
   // "Use it" asks for 2–3 sentences: four lines on a phone, growing as the
   // learner writes. The authored `rows` still applies on a wider screen.
@@ -189,6 +190,7 @@ export default function PersonalSentenceBox({
         setError(explanation || LEARNER_MESSAGES.saveFailed);
         return;
       }
+      requestFeedbackScroll();
       setSaved({ first: data.first, second: data.second ?? null, draft: null });
       setAddedToReview(Boolean(data.addedToReview));
       setEditing(false);
@@ -237,11 +239,11 @@ export default function PersonalSentenceBox({
       </div>
     </div>}
 
-    {saved.first && <section aria-label="Your first version" className="space-y-2">
+    {saved.first && <section ref={saved.second ? undefined : feedbackRef} aria-label="Your first version" className="space-y-2">
       <p className="text-sm"><strong>Your first version: </strong>{saved.first.answer}</p>
       <Feedback version={saved.first} rewrite={false} />
     </section>}
-    {saved.second && <section aria-label="Your second version" className="space-y-2">
+    {saved.second && <section ref={feedbackRef} aria-label="Your second version" className="space-y-2">
       <p className="text-sm"><strong>Your second version: </strong>{saved.second.answer}</p>
       <Feedback version={saved.second} rewrite={kind === 'grammar-use-it'} />
     </section>}

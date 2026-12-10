@@ -1,11 +1,11 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { ACTION_BUTTON_CLASS, SECONDARY_ACTION_BUTTON_CLASS } from '@/lib/curriculum/week-tasks.mjs';
 import type { FixSavedAnswer } from '@/lib/curriculum/week-practice-progress';
 import { FormBox } from './FeedbackBits';
 import { verdictSentence } from '@/lib/curriculum/learner-messages.mjs';
-import { useFeedbackScroll } from './useFeedbackScroll';
+import { useFeedbackScrollAfterCheck } from './useFeedbackScroll';
 
 export type FixMistakeItem = {
   id: string;
@@ -54,24 +54,13 @@ export default function FixMistakesPanel({
   const [drafts, setDrafts] = useState<Record<string, string | string[]>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const feedbackRef = useRef<HTMLDivElement>(null);
-  const { scrollFeedbackIntoView } = useFeedbackScroll();
-
   const currentItem = items.length > 0 ? items[Math.min(index, items.length - 1)] : null;
-
-  // After a fix check, scroll the feedback into view so a phone learner sees
-  // it without scrolling. Do not jump when it is already visible.
-  useEffect(() => {
-    if (currentItem) {
-      const savedFix = fixAnswers[currentItem.id] as FixResult | undefined;
-      if (savedFix) scrollFeedbackIntoView(feedbackRef);
-    }
-  }, [currentItem, fixAnswers, scrollFeedbackIntoView]);
+  const savedFix = currentItem ? fixAnswers[currentItem.id] as FixResult | undefined : undefined;
+  const { feedbackRef, requestFeedbackScroll } = useFeedbackScrollAfterCheck(savedFix);
 
   if (!items.length || !currentItem) return null;
 
   const current = currentItem;
-  const savedFix = fixAnswers[current.id] as FixResult | undefined;
   const blankCount = current.kind === 'multi-gap' ? Math.max(2, current.blanks ?? 2) : 1;
   const rawDraft = drafts[current.id];
   const singleValue = typeof rawDraft === 'string' ? rawDraft : '';
@@ -104,6 +93,7 @@ export default function FixMistakesPanel({
         setError(data?.error ?? 'Could not check your answer. Please try again.');
         return;
       }
+      requestFeedbackScroll();
       onFixed(current.id, data);
     } catch {
       setError('Could not check your answer. Please try again.');

@@ -9,6 +9,7 @@ import PracticeItemPager from './PracticeItemPager';
 import { glossCheckScore } from '@/lib/curriculum/week-input-ui.mjs';
 import { dedupeHighlights } from '@/lib/curriculum/highlight-dedupe.mjs';
 import { GLOSS_CHECK_INSTRUCTION, TRANSCRIPT_INSTRUCTION, WORD_LEGEND_INSTRUCTION } from '@/lib/curriculum/learner-instructions.mjs';
+import { useFeedbackScroll } from './useFeedbackScroll';
 
 /** Preparation is optional and never blocks playback. */
 export function ListeningIntro({ support }: { support: LearnerListeningSupport }) {
@@ -168,6 +169,17 @@ export function GlossCheck({
   const [result, setResult] = useState<Record<string, { correct: boolean; answer: string; feedback: string }>>({});
   const [error, setError] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
+  const feedbackRefs = useRef(new Map<string, HTMLDivElement>());
+  const scrollRequestedId = useRef<string | null>(null);
+  const { scrollFeedbackIntoView } = useFeedbackScroll();
+
+  useEffect(() => {
+    const id = scrollRequestedId.current;
+    if (!id || !result[id]) return;
+    scrollRequestedId.current = null;
+    const element = feedbackRefs.current.get(id);
+    if (element) scrollFeedbackIntoView({ current: element });
+  }, [result, scrollFeedbackIntoView]);
 
   async function check(id: string) {
     setError('');
@@ -189,6 +201,7 @@ export function GlossCheck({
         setError(data.error || 'We could not check your answer. Please try again.');
         return;
       }
+      scrollRequestedId.current = id;
       setResult((previous) => ({ ...previous, [id]: data }));
     } catch (err) {
       console.error('[listening-support] check failed:', err);
@@ -243,7 +256,7 @@ export function GlossCheck({
             {busy === item.id ? 'Checking…' : 'Check'}
           </button>
           {marked && (
-            <div role="status" data-verdict={marked.correct ? 'correct' : 'not-quite'} className={`mt-2 space-y-1 rounded-lg border p-3 text-sm ${marked.correct ? 'border-emerald-300 bg-emerald-50 text-emerald-900' : 'border-amber-300 bg-amber-50 text-amber-900'}`}>
+            <div ref={(element) => { if (element) feedbackRefs.current.set(item.id, element); else feedbackRefs.current.delete(item.id); }} role="status" data-verdict={marked.correct ? 'correct' : 'not-quite'} className={`mt-2 space-y-1 rounded-lg border p-3 text-sm ${marked.correct ? 'border-emerald-300 bg-emerald-50 text-emerald-900' : 'border-amber-300 bg-amber-50 text-amber-900'}`}>
               <strong>{marked.correct ? verdictSentence('correct') : `${verdictSentence('wrong')} The answer is "${marked.answer}".`}</strong>
               {marked.feedback}
             </div>

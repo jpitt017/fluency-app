@@ -62,6 +62,11 @@ test('the layout keeps one task open at a time and jumps to the dashboard anchor
   assert.match(layout, /href=\{`#\$\{task\.anchor\}`\}/);
   assert.match(layout, /id=\{task\.anchor\}/);
   assert.match(layout, /id=\{WEEK_OVERVIEW_ANCHOR\}/);
+  // The signed-out phone header wraps to two rows, so task and overview
+  // anchors need a larger scroll margin on phones than on desktop.
+  assert.match(layout, /scroll-mt-28[^\"]*sm:scroll-mt-20/);
+  const globalCss = read('src/app/globals.css');
+  assert.match(globalCss, /@media \(max-width: 639px\)[\s\S]*?\[data-week-link-target\][\s\S]*?scroll-margin-top: 7rem/);
   // The "Next: … →" button opens the target and moves focus there.
   assert.match(layout, /focusNextTask\(next\.href\.slice\(1\)\)/);
   // A hash for a task (a dashboard deep link, or an overview card) opens it.

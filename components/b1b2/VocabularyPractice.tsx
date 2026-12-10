@@ -6,7 +6,7 @@ import { speakPhrase } from '@/lib/b1b2/speech';
 import { useBritishVoice } from '@/lib/b1b2/use-british-voice';
 import { VOCABULARY_STEP_INSTRUCTIONS, instructionForStep } from '@/lib/curriculum/learner-instructions.mjs';
 import { VerdictLabel } from './LearnerFeedback';
-import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { useCallback, useMemo, useRef, useState, type RefObject } from 'react';
 import { useRouter } from 'next/navigation';
 import type { LearnerVocabularyCard } from '@/lib/curriculum/learner-vocabulary';
 import type { VocabularyExercises } from '@/lib/curriculum/learner-vocabulary-exercises';
@@ -35,7 +35,7 @@ import {
   type PracticeSummary,
 } from './PracticeFeedback';
 import { focusNextTask, usePracticeNavigation } from './usePracticeNavigation';
-import { useFeedbackScroll } from './useFeedbackScroll';
+import { useFeedbackScrollAfterCheck } from './useFeedbackScroll';
 import { usePendingChecks } from './usePendingChecks';
 import { DiffSentence, ExampleWithWord, NextItemButton, TryLabel } from './FeedbackBits';
 
@@ -233,14 +233,7 @@ function PracticeQuestion({
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [savedAt, setSavedAt] = useState(false);
-  const feedbackRef = useRef<HTMLDivElement>(null);
-  const { scrollFeedbackIntoView } = useFeedbackScroll();
-
-  // After Check, scroll the feedback/verdict into view so a phone learner sees
-  // it without scrolling. Do not jump when it is already visible.
-  useEffect(() => {
-    if (result) scrollFeedbackIntoView(feedbackRef);
-  }, [result, scrollFeedbackIntoView]);
+  const { feedbackRef, requestFeedbackScroll } = useFeedbackScrollAfterCheck(result);
 
   async function check() {
     setError('');
@@ -259,6 +252,7 @@ function PracticeQuestion({
         setError(data.error || 'We could not check your answer. Please try again.');
         return;
       }
+      requestFeedbackScroll();
       setResult(data);
       setTries(data.tries ?? 1);
       setLetterShown(false);

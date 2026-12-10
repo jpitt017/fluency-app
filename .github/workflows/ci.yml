@@ -410,16 +410,19 @@ jobs:
         # hint, both request timeouts, and the service-worker install.
         run: |
           set -euo pipefail
-          run_playwright() { npx playwright test "$@" --reporter=line,github; }
+          # A default 45-second timeout is per test; specs that genuinely need
+          # longer setup state that explicitly with test.setTimeout(). Stop after
+          # ten failures, and keep GitHub's problem-matcher reporter enabled.
+          run_playwright() { npx playwright test "$@" --timeout=45000 --max-failures=10 --reporter=line,github; }
           if [ "$E2E_FULL" = "true" ]; then
             # Exercise the actual logging routes against a synthetic AI response.
             # The fake key is scoped to this invocation; the preload and loopback
             # URL ensure it cannot send a request to a paid provider.
-            GROQ_API_KEY=e2e-mock-only npm run test:e2e -- tests/e2e/ai-request-logging.spec.mjs --reporter=line,github
+            GROQ_API_KEY=e2e-mock-only run_playwright tests/e2e/ai-request-logging.spec.mjs
             node .github/scripts/report-e2e-ai-audit.mjs --require-mock
             # Run deletion and recording cases early, then every remaining test.
-            npm run test:e2e -- 'week-speaking-feedback\.spec\.mjs|retryable-data-deletion\.spec\.mjs' --reporter=line,github
-            npm run test:e2e -- --grep-invert 'week-speaking-feedback\.spec\.mjs|retryable-data-deletion\.spec\.mjs|ai-request-logging\.spec\.mjs' --reporter=line,github
+            run_playwright 'week-speaking-feedback\.spec\.mjs|retryable-data-deletion\.spec\.mjs'
+            run_playwright --grep-invert 'week-speaking-feedback\.spec\.mjs|retryable-data-deletion\.spec\.mjs|ai-request-logging\.spec\.mjs'
           else
             ai_specs=$(printf '%s\n' $E2E_SPECS | grep 'ai-request-logging\.spec\.mjs' || true)
             early_specs=$(printf '%s\n' $E2E_SPECS | grep -E 'week-speaking-feedback\.spec\.mjs|retryable-data-deletion\.spec\.mjs' || true)
@@ -480,7 +483,7 @@ jobs:
           GROQ_BASE_URL: http://127.0.0.1:1
           NODE_OPTIONS: --require=${{ github.workspace }}/tests/e2e/helpers/mock-ai-provider.cjs
           GROQ_API_KEY: ''
-        run: npx playwright test -c playwright-deletion-fence.config.mjs --reporter=line,github
+        run: npx playwright test -c playwright-deletion-fence.config.mjs --max-failures=10 --reporter=line,github
 
       # The browser tests, the AI/alert fixtures and the RLS/Storage checks
       # all share this job's local stack: same schema, same pool, no lock to
@@ -524,7 +527,7 @@ jobs:
           NODE_OPTIONS: --require=${{ github.workspace }}/tests/e2e/helpers/mock-ai-provider.cjs
           E2E_STUB_LLM: 'true'
           GROQ_API_KEY: ''
-        run: npx playwright test -c playwright-screens.config.mjs --reporter=line,github
+        run: npx playwright test -c playwright-screens.config.mjs --max-failures=10 --reporter=line,github
 
       - name: Upload the 375 px learner screenshots
         if: always() && steps.verify_e2e_target.outcome == 'success' && steps.replay_e2e_migrations.outcome == 'success'

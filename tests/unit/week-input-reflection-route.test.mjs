@@ -3,7 +3,6 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import test from 'node:test';
 import ts from 'typescript';
-import { LEARNER_MESSAGES } from '../../lib/curriculum/learner-messages.mjs';
 
 const source = readFileSync(new URL('../../src/app/api/week/input/reflection/route.ts', import.meta.url), 'utf8');
 
@@ -14,13 +13,13 @@ function loadRoute({ user = { id: 'learner-1' }, currentWeek = 2, saved = { ok: 
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true },
   }).outputText;
   const modules = {
-    '@/lib/curriculum/learner-messages.mjs': { LEARNER_MESSAGES },
     'next/server': { NextResponse: { json: (body, init = {}) => ({ body: JSON.parse(JSON.stringify(body)), status: init.status ?? 200, headers: init.headers ?? {} }) } },
     '@/utils/supabase/server': { createServerSupabase: async () => user === null ? null : {
       auth: { getUser: async () => ({ data: { user } }) },
     } },
     '@/lib/curriculum/stored-current-week': { readStoredCurrentWeek: async () => currentWeek },
     '@/lib/curriculum/work-storage': { saveInputReflection: async (...args) => { calls.push(args); return saved; } },
+    '@/lib/curriculum/learner-messages.mjs': { LEARNER_MESSAGES: { saveFailed: 'Sorry, we couldn\'t save — please try again.' } },
   };
   runInNewContext(compiled, {
     exports,
@@ -95,7 +94,7 @@ test('successful save and clear return confirmed state without exposing storage 
   const failed = loadRoute({ saved: { ok: false, supported: true } });
   const failure = await failed.post(request({ week: 2, skill: 'reading', response: 'A thought.' }));
   assert.equal(failure.status, 503);
-  assert.deepEqual(failure.body, { error: LEARNER_MESSAGES.saveFailed });
+  assert.deepEqual(failure.body, { error: "Sorry, we couldn't save — please try again." });
   assert.doesNotMatch(JSON.stringify(failure.body), /database|storage|SQL|private/i);
 });
 
