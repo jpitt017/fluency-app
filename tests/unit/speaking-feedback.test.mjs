@@ -322,3 +322,37 @@ test('Week 3 stress model and every weak-form week distinguish modal have to fro
     if (content.focusKey === 'weak-forms') assert.match(content.tip, /have (?:in )?have to is not weak/);
   }
 });
+
+test('feedback view shows corrected practice with small original, cue evidence and Part-3-only interaction', () => {
+  const require = createRequire(import.meta.url);
+  const React = require('react');
+  const { renderToStaticMarkup } = require('react-dom/server');
+  const quality = require('../../lib/b1b2/speaking-quality.mjs');
+  const corrections = require('../../lib/b1b2/speaking-corrections.mjs');
+  const exported = {};
+  const source = ts.transpileModule(readFileSync('components/b1b2/SpeakingFeedbackDetails.tsx', 'utf8'), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true },
+  }).outputText;
+  runInNewContext(source, { exports: exported, require(name) {
+    if (name === 'react' || name === 'react/jsx-runtime') return require(name);
+    if (name === './BritishAudioButton' || name === './ImprovedAnswerCard') return { __esModule: true, default: () => null };
+    if (name === '@/lib/b1b2/speaking-quality.mjs') return quality;
+    if (name === '@/lib/b1b2/speaking-corrections.mjs') return corrections;
+    if (name === '@/lib/b1b2/deletion-epoch.mjs') return {};
+    if (name === '@/lib/b1b2/speaking-plan.mjs') return require('../../lib/b1b2/speaking-plan.mjs');
+    throw new Error(`Unexpected view dependency ${name}`);
+  } });
+  const feedback = { ...checkedFixture(T1, T1_CORRECTIONS), transcript: T1,
+    cueChecklist: cueChecklistFromEvidence(T1_CUES, T1, T1_CUES.map((item) => item.label)) };
+  const render = (next) => renderToStaticMarkup(React.createElement(exported.default, {
+    feedback: next, weekPronunciationFocus: pronunciationWeek(3),
+  }));
+  const markup = render(feedback);
+  assert.match(markup, /See pronunciation practice above/);
+  assert.doesNotMatch(markup, /Teacher only|Interactive communication|keep sentences short|use more varied linkers/);
+  assert.match(markup, /text-xs text-stone-500[^>]*>Your words:/, 'small original under corrected practice');
+  assert.match(markup, /the music has to stop at 11 o/);
+  assert.match(markup, /we must take out the rubbish and the kitchen must stay clear, clean/);
+  assert.match(markup, /“If you need a blanket, please ask”/);
+  assert.match(render({ ...feedback, interaction: { followUp: true, disagreement: false } }), /Interactive communication/);
+});

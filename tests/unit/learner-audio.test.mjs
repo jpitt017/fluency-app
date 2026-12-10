@@ -25,7 +25,7 @@ function transpile(path, jsx = false) {
  * which records every `speechSynthesis.speak` call. Recorded files can be made
  * to fail by pointing `Audio` at a constructor that throws.
  */
-function fakeBrowser({ voices = [], audioFails = false } = {}) {
+function fakeBrowser({ voices = [], audioFails = false, audioWorks = false } = {}) {
   const spoken = [];
   class FakeUtterance {
     constructor(text) {
@@ -42,7 +42,7 @@ function fakeBrowser({ voices = [], audioFails = false } = {}) {
       if (audioFails) throw new Error('clip missing');
     }
     play() {
-      return Promise.reject(new Error('clip missing'));
+      return audioWorks ? Promise.resolve() : Promise.reject(new Error('clip missing'));
     }
     pause() {}
     get currentTime() {
@@ -85,7 +85,7 @@ function loadSpeech(options) {
     SpeechSynthesisUtterance: env.FakeUtterance,
     Audio: env.FakeAudio,
     URL: { createObjectURL: () => 'blob:fake', revokeObjectURL() {} },
-    fetch: () => Promise.reject(new Error('offline')),
+    fetch: options?.fetch ?? (() => Promise.reject(new Error('offline'))),
     console,
   });
   return { speech: exports, spoken: env.spoken };
@@ -197,4 +197,24 @@ test('every production source file forbids device speech synthesis', () => {
     }
   }
   for (const directory of ['src', 'components', 'lib']) scan(directory);
+});
+
+test('short-phrase server files are played and cached, independently of device voices', async () => {
+  const calls = [];
+  const { speech, spoken } = loadSpeech({ voices: [US], audioWorks: true,
+    fetch: async (url, init) => {
+      calls.push({ url, init });
+      return { status: 200, blob: async () => ({ size: 4 }) };
+    },
+  });
+  assert.equal(await speech.speakPhrase('strict'), 'spoken');
+  assert.equal(await speech.speakPhrase('strict'), 'spoken');
+  assert.equal(calls.length, 1, 'Blob cache avoids repeated requests');
+  assert.equal(calls[0].url, '/api/speaking/improved-tts');
+  assert.equal(calls[0].init.method, 'POST');
+  assert.equal(JSON.parse(calls[0].init.body).text, 'strict');
+  assert.equal(spoken.length, 0, 'even a successful Listen never calls device synthesis');
+  speech.clearImprovedAnswerTtsCache();
+  assert.equal(await speech.speakPhrase('strict'), 'spoken');
+  assert.equal(calls.length, 2, 'learning-data reset clears phrase cache too');
 });
