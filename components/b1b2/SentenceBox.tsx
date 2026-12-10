@@ -1,7 +1,9 @@
 'use client';
 
 import { ACTION_BUTTON_CLASS, ACTION_ROW_CLASS } from '@/lib/curriculum/week-tasks.mjs';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { useAutoGrowTextarea } from './useAutoGrow';
+import { useFeedbackScrollAfterCheck } from './useFeedbackScroll';
 import type { SayItEntry } from '@/lib/curriculum/say-it';
 import type { PerfectFormBox } from '@/lib/curriculum/form-box';
 import { ContractionText, DiffSentence, FormBox, NextItemButton, TryLabel } from './FeedbackBits';
@@ -70,10 +72,15 @@ export default function SentenceBox({
   sayIt?: SayItEntry[];
 }) {
   const [answer, setAnswer] = useState(initialAnswer ?? '');
+  const boxRef = useRef<HTMLTextAreaElement | null>(null);
+  // A phone gets at least three lines and grows as the learner writes; the
+  // desktop box keeps its authored `rows`.
+  useAutoGrowTextarea(boxRef, answer, { minRows: Math.max(rows, 3) });
   const [feedback, setFeedback] = useState<Feedback | null>(null);
   const [tries, setTries] = useState(initialTries);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const { feedbackRef, requestFeedbackScroll } = useFeedbackScrollAfterCheck(feedback);
 
   async function check() {
     setError('');
@@ -90,6 +97,7 @@ export default function SentenceBox({
         setError(data.error || 'We could not check your answer. Please try again.');
         return;
       }
+      requestFeedbackScroll();
       setFeedback(data);
       setTries(data.tries ?? 1);
       if (!data.retry) onChecked?.(data.onTarget, answer, data);
@@ -112,6 +120,7 @@ export default function SentenceBox({
       </label>
       <textarea
         id={inputId}
+        ref={boxRef}
         value={answer}
         rows={rows}
         maxLength={600}
@@ -121,7 +130,7 @@ export default function SentenceBox({
           setFeedback(null);
         }}
         aria-describedby={`${inputId}-help`}
-        className="w-full rounded-lg border border-stone-300 bg-white p-2"
+        className="w-full rounded-lg border border-stone-300 bg-white p-2 text-base leading-6 sm:text-sm"
         placeholder={label ?? 'Write your sentence here.'}
       />
       <p id={`${inputId}-help`} className="text-sm text-stone-600">
@@ -139,7 +148,12 @@ export default function SentenceBox({
         {showTry && <TryLabel tries={tries + 1} />}
       </div>
       {feedback && (
-        <div role="status" data-verdict={feedback.onTarget ? 'correct' : feedback.verdict === 'nearly' ? 'nearly' : 'not-quite'} className={`space-y-1 rounded-lg border border-stone-200 bg-white p-3 text-sm ${verdictTextClass(feedback.onTarget ? 'correct' : feedback.verdict === 'nearly' ? 'nearly' : 'wrong')}`}>
+        <div
+          ref={feedbackRef}
+          role="status"
+          data-verdict={feedback.onTarget ? 'correct' : feedback.verdict === 'nearly' ? 'nearly' : 'not-quite'}
+          className={`space-y-1 rounded-lg border border-stone-200 bg-white p-3 text-sm ${verdictTextClass(feedback.onTarget ? 'correct' : feedback.verdict === 'nearly' ? 'nearly' : 'wrong')}`}
+        >
           {feedback.retry ? (
             <>
               <p><VerdictLabel verdict={feedback.verdict === 'nearly' ? 'nearly' : 'wrong'} retry /></p>

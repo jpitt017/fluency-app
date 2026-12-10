@@ -35,6 +35,7 @@ import {
   type PracticeSummary,
 } from './PracticeFeedback';
 import { focusNextTask, usePracticeNavigation } from './usePracticeNavigation';
+import { useFeedbackScrollAfterCheck } from './useFeedbackScroll';
 import { usePendingChecks } from './usePendingChecks';
 import { DiffSentence, ExampleWithWord, NextItemButton, TryLabel } from './FeedbackBits';
 
@@ -232,6 +233,7 @@ function PracticeQuestion({
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [savedAt, setSavedAt] = useState(false);
+  const { feedbackRef, requestFeedbackScroll } = useFeedbackScrollAfterCheck(result);
 
   async function check() {
     setError('');
@@ -250,6 +252,7 @@ function PracticeQuestion({
         setError(data.error || 'We could not check your answer. Please try again.');
         return;
       }
+      requestFeedbackScroll();
       setResult(data);
       setTries(data.tries ?? 1);
       setLetterShown(false);
@@ -332,7 +335,14 @@ function PracticeQuestion({
       <button type="button" disabled={!signedIn || !answer.trim() || busy || finishing || resolved} onClick={check} className={ACTION_BUTTON_CLASS}>{busy ? 'Checking…' : 'Check'}</button>
       {typedRecall && !resolved && <TryLabel tries={tries + 1} />}
     </div>
-    {result && <div role="status" data-verdict={result.correct ? 'correct' : result.verdict === 'nearly' ? 'nearly' : 'not-quite'} className={verdictTextClass(result.correct ? 'correct' : result.verdict === 'nearly' ? 'nearly' : 'wrong')}>
+    {result && (
+      <div
+        ref={feedbackRef}
+        role="status"
+        aria-live="polite"
+        data-verdict={result.correct ? 'correct' : result.verdict === 'nearly' ? 'nearly' : 'not-quite'}
+        className={verdictTextClass(result.correct ? 'correct' : result.verdict === 'nearly' ? 'nearly' : 'wrong')}
+      >
       {result.retry ? (
         <div className="space-y-2">
           <p>
@@ -408,7 +418,7 @@ function PracticeQuestion({
         </div>
       )}
       {result.addedToReview && <p className="mt-1 text-stone-600">I added this to your Review cards so you can practise it again.</p>}
-    </div>}
+    </div>)}
     {/* Saving is quiet and belongs below the feedback, not beside Check. */}
     <SavedTick saved={savedAt} saving={busy} />
     {error && <p role="alert" className="text-red-700">{error}</p>}

@@ -10,6 +10,7 @@ import { PART3_BUCKET, part3TurnHref } from '../../lib/b1b2/speaking-part3.mjs';
 import { participleFor } from '../../lib/curriculum/past-participles.mjs';
 import { canUseReadingGateFixture } from './helpers/reading-gate.mjs';
 import { advanceStep, openWeekTask } from './helpers/week-tasks.mjs';
+import { goToStep, openStepKey, stepFlow } from './helpers/phone-steps.mjs';
 
 /**
  * Full phone-sized (375 px) learner pilot journey:
@@ -963,13 +964,21 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
     // 4f. Week 1 Speaking: Part 2 recording + spoken Part 3 (Discuss and decide).
     await openWeekTask(page, 'speaking-practice');
     const speaking = page.locator('#speaking-practice');
+    // Task 27: at 375 px the task is one step at a time with its own Next button,
+    // so the recording step is reached by walking the steps, not by scrolling.
+    const speakingFlow = stepFlow(speaking);
+    await expect(speakingFlow).toBeVisible();
+    await expect(page.getByTestId('week-1-speaking-progress-text')).toHaveText(/^Step 1 of \d+:/);
+    await goToStep(speakingFlow, 'try1');
 
     // Part 2 real capture -> real Storage -> RPC-backed check.
-    await speaking.getByRole('button', { name: 'Start recording', exact: true }).click();
+    await speakingFlow.locator('#week-1-speaking-step-try1').getByRole('button', { name: 'Record try 1', exact: true }).click();
     await submitAndWait(page, speaking.getByRole('button', { name: 'Stop recording', exact: true }), '/api/week/speaking/capture');
     const keepBtn = speaking.getByRole('button', { name: 'Keep and check this recording', exact: true });
     await expect(keepBtn).toBeVisible();
     await keepBtn.click();
+    // The feedback is the next step and opens by itself once the check lands.
+    await expect.poll(() => openStepKey(speakingFlow), { timeout: 60_000 }).toBe('feedback');
     await expect(speaking.getByText('Your kept first recording counts for Week 1.')).toBeVisible();
     await speaking.locator('summary').filter({ hasText: 'Your transcript' }).first().click();
     await expect(speaking.getByText(PART2_TRANSCRIPT).first()).toBeVisible();
@@ -977,7 +986,8 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
     await expectPrivateRedirect(page, `/api/week/speaking/take/${state.part2TakeId}`);
     await expect(page.locator('a[href="#speaking-practice"]')).not.toContainText('✓');
 
-    // Part 3 spoken Discuss and decide (required, no text input box).
+    // Part 3 spoken Discuss and decide (required, no text input box), own step.
+    await goToStep(speakingFlow, 'part3');
     const part3 = speaking.locator('section[aria-label="Part 3 discuss and decide"]');
     await expect(part3).toBeVisible();
     await expect(part3.getByRole('textbox')).toHaveCount(0);
@@ -990,9 +1000,11 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
     await expect(page.locator('a[href="#speaking-practice"]')).not.toContainText('✓');
 
     // A reload in the middle of the conversation keeps both sides of the turn
-    // and its private playable recording; an unfinished discussion is not done.
+    // and its private playable recording; an unfinished discussion is not done,
+    // so the reload lands on the Part 3 step the learner was on.
     await page.reload();
     await openWeekTask(page, 'speaking-practice');
+    await expect.poll(() => openStepKey(speakingFlow)).toBe('part3');
     await expect(part3.getByText(PART3_TURN_1)).toBeVisible();
     await expect(part3.getByText(PART3_REPLY_1)).toBeVisible();
     await expect(part3.getByText('1/12 answers recorded')).toBeVisible();
@@ -1065,6 +1077,13 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
     await writingDashLink.click();
     await page.waitForURL(/\/week\/1#writing-practice$/);
     const writing = page.locator('#writing-practice');
+    // Task 27: Plan -> Draft 1 -> feedback -> compare -> self-check -> Draft 2,
+    // one step at a time on the phone. The wall of text the learner used to
+    // scroll is gone; each step has its own Next button.
+    const writingFlow = stepFlow(writing);
+    await expect(writingFlow).toBeVisible();
+    await expect(page.getByTestId('week-1-writing-progress-text')).toHaveText(/^Step 1 of \d+:/);
+    await goToStep(writingFlow, 'draft1');
     const writingBox = writing.locator('textarea').first();
     await expect(writingBox).toBeVisible();
 
@@ -1078,18 +1097,29 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
     await expect(writing.getByTestId('draft-save-status')).toContainText(/Saved/i);
 
     await writing.getByRole('button', { name: 'Check and save Draft 1', exact: true }).click();
+    // Draft 1's feedback is its own step, opened by the check itself.
+    await expect.poll(() => openStepKey(writingFlow), { timeout: 60_000 }).toBe('feedback');
     await expect(writing.getByTestId('writing-feedback')).toBeVisible();
     expect(state.draft1Id).toBeTruthy();
 
     // Draft 2 revision starts with two noticing choices from the model.
+    await goToStep(writingFlow, 'compare');
     const noticing = writing.getByRole('region', { name: 'Compare with the model' });
     await noticing.getByRole('button', { name: 'It groups ideas into clear paragraphs.' }).click();
     await noticing.getByRole('button', { name: 'It uses more precise words.' }).click();
-    await writing.getByRole('button', { name: 'Write Draft 2', exact: true }).click();
+    await writingFlow.getByRole('button', { name: 'Improve it', exact: true }).click();
+    // Improving opens the self-check step; Draft 2 is one tap past it.
+    await goToStep(writingFlow, 'draft2');
+    await expect(writingBox).toBeVisible();
     await writingBox.fill(WEEK1_DRAFT_2);
     await writing.getByRole('button', { name: 'Check and save Draft 2', exact: true }).click();
     await expect(writing.getByTestId('revision-complete')).toBeVisible();
     await expect(writing.getByTestId('band-changes')).toContainText(/Organisation:\s*2\s*→\s*3/);
+    // The feedback/comparison content remains in its own collapsed steps on a
+    // phone after completion. The completed flow now ends at Compare, so reopen
+    // Feedback directly rather than trying to advance past the final step.
+    await writingFlow.getByTestId('week-1-writing-step-feedback').click();
+    await expect.poll(() => openStepKey(writingFlow)).toBe('feedback');
     await expect(writing.locator('mark[data-change="added"]').first()).toBeVisible();
     expect(state.draft2Id).toBeTruthy();
 
@@ -1350,10 +1380,15 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
 
       await openWeekTask(freshPage, 'speaking-practice');
       const freshSpeaking = freshPage.locator('#speaking-practice');
+      // A device with no step history lands on the first unfinished step: the
+      // feedback, which is where the saved take and its transcript live.
+      const freshSpeakingFlow = stepFlow(freshSpeaking);
+      await expect.poll(() => openStepKey(freshSpeakingFlow)).toBe('feedback');
       await expect(freshSpeaking.getByText('Your kept first recording counts for Week 1.')).toBeVisible();
       await freshSpeaking.locator('summary').filter({ hasText: 'Your transcript' }).first().click();
       await expect(freshSpeaking.getByText(PART2_TRANSCRIPT).first()).toBeVisible();
       await expectPrivateRedirect(freshPage, `/api/week/speaking/take/${state.part2TakeId}`);
+      await goToStep(freshSpeakingFlow, 'part3');
       const freshPart3 = freshSpeaking.locator('section[aria-label="Part 3 discuss and decide"]');
       for (const text of [PART3_TURN_1, PART3_REPLY_1, PART3_TURN_2, PART3_REPLY_2]) {
         await expect(freshPart3.getByText(text, { exact: true })).toBeVisible();

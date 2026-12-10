@@ -38,6 +38,14 @@ function renderPersonalSentenceBox(props) {
       if (name === '@/lib/b1b2/contractions.mjs') return contractions;
       if (name === '@/lib/b1b2/diff') return { computeWordDiff: () => [] };
       if (name === '@/lib/curriculum/answer-feedback.mjs') return { writingCapitalisationNote: () => null };
+      // The phone sizing hook only reads a ref and adds a window listener.
+      if (name === './useAutoGrow') return {
+        SENTENCE_TEXTAREA_PHONE_ROWS: 4,
+        useAutoGrowTextarea: () => () => {},
+      };
+      if (name === './useFeedbackScroll') return {
+        useFeedbackScrollAfterCheck: () => ({ feedbackRef: { current: null }, requestFeedbackScroll: () => {} }),
+      };
       if (name === '@/lib/curriculum/learner-messages.mjs') return {
         LEARNER_MESSAGES: { saveFailed: "Sorry, we couldn't save — please try again.", tryAgain: 'Try again' },
         verdictLabel: (verdict) => verdict === 'correct' ? 'Correct' : verdict === 'nearly' ? 'Nearly' : 'Not quite',
@@ -312,6 +320,15 @@ function mountPersonalSentenceBox(props) {
       if (name === '@/lib/b1b2/contractions.mjs') return contractions;
       if (name === '@/lib/b1b2/diff') return { computeWordDiff: () => [] };
       if (name === '@/lib/curriculum/answer-feedback.mjs') return { writingCapitalisationNote: () => null };
+      // The real hook measures a browser textarea; these server-rendered
+      // handler tests exercise feedback state, not layout or window listeners.
+      if (name === './useAutoGrow') return {
+        SENTENCE_TEXTAREA_PHONE_ROWS: 4,
+        useAutoGrowTextarea: () => () => {},
+      };
+      if (name === './useFeedbackScroll') return {
+        useFeedbackScrollAfterCheck: () => ({ feedbackRef: { current: null }, requestFeedbackScroll: () => {} }),
+      };
       if (name === '@/lib/curriculum/learner-messages.mjs') return {
         LEARNER_MESSAGES: { saveFailed: "Sorry, we couldn't save — please try again.", tryAgain: 'Try again' },
         verdictLabel: (verdict) => verdict === 'correct' ? 'Correct' : verdict === 'nearly' ? 'Nearly' : 'Not quite',

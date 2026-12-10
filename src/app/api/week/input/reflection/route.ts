@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { LEARNER_MESSAGES } from '@/lib/curriculum/learner-messages.mjs';
 import { createServerSupabase } from '@/utils/supabase/server';
 import { readStoredCurrentWeek } from '@/lib/curriculum/stored-current-week';
 import { saveInputReflection, type InputReflectionSkill } from '@/lib/curriculum/work-storage';
@@ -32,7 +33,7 @@ export async function POST(request: Request) {
     // reflection was saved; the client displays a clear compatibility status.
     return NextResponse.json({ supported: false, saved: false });
   }
-  if (!saved.ok) return NextResponse.json({ error: 'We could not save your reflection. Please try again.' }, { status: 503 });
+  if (!saved.ok) return NextResponse.json({ error: LEARNER_MESSAGES.saveFailed }, { status: 503 });
   return NextResponse.json({
     supported: true,
     saved: true,

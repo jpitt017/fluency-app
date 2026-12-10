@@ -2,6 +2,7 @@
 
 import { ACTION_BUTTON_CLASS } from '@/lib/curriculum/week-tasks.mjs';
 import { useRef, useState } from 'react';
+import { useFeedbackScrollAfterCheck } from '@/components/b1b2/useFeedbackScroll';
 import { countWords, writingTaskStatus } from '@/lib/b1b2/text-utils.mjs';
 import { filterWritingAdvice, specificWritingNextStep } from '@/lib/b1b2/writing-feedback-quality.mjs';
 import {
@@ -33,6 +34,9 @@ import WritingFeedbackView, {
   ImproveWritingPanel,
   type WritingFeedbackData,
 } from './WritingFeedbackView';
+import PhoneStepFlow, { type FlowStep } from '@/components/b1b2/PhoneStepFlow';
+import { WRITING_TEXTAREA_CLASS, useAutoGrowTextarea } from '@/components/b1b2/useAutoGrow';
+import { WRITING_STEP_LABELS, WRITING_STEP_SUMMARIES } from '@/lib/curriculum/learner-steps.mjs';
 import type { LessonLabContext } from './LessonLabContext';
 import type { SavedWriting } from '@/lib/curriculum/work-storage';
 import { useWorkDraft, saveLabel, type ServerDraft } from './useWorkDraft';
@@ -67,6 +71,8 @@ export interface WritingLabProps {
   signedIn?: boolean;
   /** How many submitted versions this account already has for the task. */
   savedCount?: number;
+  /** One step at a time on a phone: the /week/[n] task, not the free Lab. */
+  stepped?: boolean;
   /** Latest checked weekly sequence, loaded only for this account and task. */
   savedDrafts?: SavedWriting[];
 }
@@ -248,6 +254,7 @@ function WritingLabContent({
   callForArticles = null,
   savedCount = 0,
   savedDrafts = [],
+  stepped = false,
   draft,
 }: WritingLabProps & { draft: ReturnType<typeof useWorkDraft> }) {
   const activePrompt =
@@ -289,6 +296,7 @@ function WritingLabContent({
   const [noticing, setNoticing] = useState<string[]>([]);
   const [selfChecked, setSelfChecked] = useState<string[]>([]);
   const result = drafts[activeDraft]?.result ?? null;
+  const { feedbackRef, requestFeedbackScroll } = useFeedbackScrollAfterCheck(result);
   // A check only closes a step once it has counted. A check that did not count
   // (week not recorded, or save failed) stays on screen, and the next check
   // replaces it, so the learner can always try again.
@@ -301,6 +309,9 @@ function WritingLabContent({
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  // Eight lines on a phone, and it grows as the learner writes; a desktop keeps
+  // the box it has always had.
+  useAutoGrowTextarea(textareaRef, text, { minRows: 8 });
 
   const isWeeklyTask = Boolean(weekNum);
   const wordCount = countWords(text);
@@ -459,6 +470,7 @@ function WritingLabContent({
         return;
       }
       const checked: CheckedDraft = { text, result: data };
+      requestFeedbackScroll();
       if (countedDrafts.length === 0) {
         // First step (or a retry of a first draft that did not count).
         setDrafts([checked]);
@@ -491,451 +503,447 @@ function WritingLabContent({
     }
   }
 
-  return (
-    <div className={compactLesson ? 'space-y-3' : 'space-y-4'}>
-      {stage === 'complete' && (
-        <p role="status" data-testid="revision-complete" className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-900">
-          {bothSaved ? (
-            <>Done ✓ Both drafts are saved — see them in <a href="/portfolio" className="underline">My work</a></>
-          ) : (
-            <>Both drafts were checked. {LEARNER_MESSAGES.saveFailed}</>
-          )}
-        </p>
-      )}
-      {compactLesson ? (
-        <p className="text-sm leading-6 text-stone-700">
-          <span className="font-semibold text-stone-900">Task:</span> {activePrompt}
-        </p>
-      ) : (
-        <div className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-stone-200 bg-stone-50 p-3.5">
-          <div className="min-w-0 flex-1">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-indigo-700">
-              Writing practice
-              {lessonContext?.mode === 'drill'
-                ? ' · Guided task'
-                : isWeeklyTask
-                  ? ` · Week ${lessonContext?.weekNumber} (${minWords}–${maxWords} words)`
-                  : ' · Free practice'}
+  // Writing stays editable until both drafts are checked (or the second draft
+  // is skipped); the steps below only decide what is on screen.
+  const editable = stage !== 'complete' && stage !== 'skipped';
+
+  // The writing task is walked one step at a time on a phone and shown stacked
+  // on a desktop; both read the same blocks, in the same order, so the two
+  // layouts can never disagree about what comes next. Nothing here decides what
+  // is saved or counted: a step is finished from the drafts already on the
+  // account.
+  const planBlock = (
+    <>
+  {/* 3a. Plan step: 4 short note boxes, one per paragraph */}
+  {paragraphPrompts.length > 0 && (
+    <section
+      aria-label="Plan your four paragraphs"
+      className="space-y-3 rounded-xl border border-amber-200 bg-amber-50/50 p-3.5"
+    >
+      <div>
+        <h3 className="text-sm font-semibold text-stone-900">1. Plan your 4 paragraphs</h3>
+        <p className="text-sm text-stone-600">Write a few quick words for each paragraph before you start.</p>
+      </div>
+      <div className="grid gap-2.5 sm:grid-cols-2">
+        {paragraphPrompts.map((item, idx) => (
+          <label
+            key={item.label}
+            className="min-w-0 space-y-1.5 rounded-lg border border-amber-200 bg-white p-2.5 text-sm"
+          >
+            <span className="block font-semibold text-stone-900">
+              {item.label} · {item.prompt}
             </span>
-            <p className="mt-1 text-sm font-medium text-stone-800">{activePrompt}</p>
-          </div>
-          {onSpeak && (
-            <button
-              type="button"
-              onClick={() => onSpeak(activePrompt)}
-              className="shrink-0 rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-semibold text-stone-700"
-            >
-              Listen
-            </button>
-          )}
-        </div>
-      )}
+            {item.language.length > 0 && (
+              <span className="block text-xs leading-5 text-stone-500">
+                {item.language.join(' · ')}
+              </span>
+            )}
+            <input
+              type="text"
+              value={planNotes[idx] ?? ''}
+              disabled={loading}
+              onChange={(e) =>
+                setPlanNotes((current) => {
+                  const next = [...current];
+                  next[idx] = e.target.value;
+                  return next;
+                })
+              }
+              maxLength={160}
+              placeholder="A few words…"
+              aria-label={`${item.label} plan: ${item.prompt}`}
+              className="min-h-10 w-full rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-base text-stone-900 placeholder:text-stone-500 focus:border-indigo-500 focus:outline-none sm:text-sm"
+            />
+          </label>
+        ))}
+      </div>
+    </section>
+  )}
 
-      {!compactLesson && (lessonContext?.targetGrammar?.length ?? 0) > 0 && (
-        <div className="space-y-1.5">
-          <p className="text-xs font-semibold uppercase tracking-wide text-stone-600">
-            Grammar to try
-          </p>
-          <ul className="space-y-1">
-            {lessonContext?.targetGrammar?.map((item) => (
-              <li
-                key={item}
-                className="rounded-lg border border-indigo-100 bg-indigo-50/70 px-3 py-1.5 text-sm text-indigo-950"
-              >
-                {item}
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
+    </>
+  );
 
-      {activeKeywords.length > 0 && (
-        <div className="space-y-1.5">
-          <p className="text-xs font-semibold uppercase tracking-wide text-stone-600">
-            Target words
-          </p>
-          <div className="flex flex-wrap gap-1.5">
-            {activeKeywords.map((keyword) => {
-              const examples = featuredExampleFor(keyword);
-              return (
-                <span
-                  key={keyword}
-                  className="rounded-lg border border-stone-200 bg-stone-100 px-2.5 py-1 text-sm font-medium text-stone-800"
-                >
-                  <span className="block">{keyword}</span>
-                  {examples.length > 0 && (
-                    <span className="block text-xs font-normal text-stone-500">{examples.join(' · ')}</span>
-                  )}
-                </span>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
-      <WritingTaskInputs inputEmail={inputEmail} callForArticles={callForArticles} />
-
-      {savedCount > 0 && (
-        <p className="text-xs font-medium text-emerald-800" data-testid="writing-saved-coach">
-          {savedCount === 1
-            ? 'Your last piece for this task is saved on your account. Read it in My work.'
-            : `You have ${savedCount} saved pieces for this task. Read them in My work.`}{' '}
-          <a href="/portfolio" className="underline">My work</a>
-        </p>
-      )}
-
-      {/* Matching grammar-practice sentences, folded away */}
-      {matchingGrammarIdeas.length > 0 && (
-        <details className="rounded-xl border border-stone-200 bg-stone-50 p-3.5">
-          <summary className="cursor-pointer text-sm font-semibold text-stone-800">
-            Your grammar-practice sentences ({matchingGrammarIdeas.length})
-          </summary>
-          <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-stone-700">
-            {matchingGrammarIdeas.map((idea, index) => (
-              <li key={`${index}:${idea}`}>{idea}</li>
-            ))}
-          </ul>
-        </details>
-      )}
-
-      {stage !== 'complete' && stage !== 'skipped' && <>
-      {/* 3a. Plan step: 4 short note boxes, one per paragraph */}
+  const draftOneBlock = (
+    <>
       {paragraphPrompts.length > 0 && (
-        <section
-          aria-label="Plan your four paragraphs"
-          className="space-y-3 rounded-xl border border-amber-200 bg-amber-50/50 p-3.5"
-        >
-          <div>
-            <h3 className="text-sm font-semibold text-stone-900">1. Plan your 4 paragraphs</h3>
-            <p className="text-sm text-stone-600">Write a few quick words for each paragraph before you start.</p>
-          </div>
-          <div className="grid gap-2.5 sm:grid-cols-2">
+        <section aria-label="Paragraph prompts and starters" className="space-y-2">
+          <h3 className="text-sm font-semibold text-stone-900">
+            2. Write ({minWords}–{maxWords} words)
+          </h3>
+          <div className="grid gap-2 sm:grid-cols-2">
             {paragraphPrompts.map((item, idx) => (
-              <label
-                key={item.label}
-                className="min-w-0 space-y-1.5 rounded-lg border border-amber-200 bg-white p-2.5 text-sm"
+              <div
+                key={item.paragraph}
+                className="min-w-0 space-y-1.5 rounded-lg border border-stone-200 bg-stone-50/80 p-2.5"
               >
-                <span className="block font-semibold text-stone-900">
-                  {item.label} · {item.prompt}
-                </span>
-                {item.language.length > 0 && (
-                  <span className="block text-xs leading-5 text-stone-500">
-                    {item.language.join(' · ')}
-                  </span>
+                <p className="text-sm font-medium text-stone-800">
+                  <strong>{item.label}.</strong> {item.prompt}
+                </p>
+                {planNotes[idx]?.trim() && (
+                  <p className="text-sm text-indigo-900">
+                    <em>Note:</em> {planNotes[idx]}
+                  </p>
                 )}
-                <input
-                  type="text"
-                  value={planNotes[idx] ?? ''}
-                  disabled={loading}
-                  onChange={(e) =>
-                    setPlanNotes((current) => {
-                      const next = [...current];
-                      next[idx] = e.target.value;
-                      return next;
-                    })
-                  }
-                  maxLength={160}
-                  placeholder="A few words…"
-                  aria-label={`${item.label} plan: ${item.prompt}`}
-                  className="min-h-10 w-full rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-sm text-stone-900 placeholder:text-stone-500 focus:border-indigo-500 focus:outline-none"
-                />
-              </label>
+                {item.entries.length > 0 && (
+                  <div
+                    role="group"
+                    aria-label={`Paragraph ${item.paragraph} useful phrases`}
+                    className="space-y-1.5"
+                  >
+                    {item.entries.map((entry) =>
+                      entry.example ? (
+                        <div
+                          key={entry.phrase}
+                          className="min-w-0 rounded-md border border-indigo-200 bg-white p-2"
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <span className="min-w-0 break-words text-xs font-medium text-indigo-900">
+                              {entry.phrase}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => insertStarter(entry.phrase, item.paragraph > 1)}
+                              disabled={loading}
+                              aria-label={`Use ${entry.phrase}`}
+                              className="min-h-9 shrink-0 rounded-md border border-indigo-300 bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-900 transition hover:bg-indigo-100"
+                            >
+                              Use
+                            </button>
+                          </div>
+                          <p className="mt-1 break-words text-xs leading-5 text-stone-500">
+                            {entry.example}
+                          </p>
+                        </div>
+                      ) : (
+                        // Legacy string form: keep the original one-tap starter.
+                        <button
+                          key={entry.phrase}
+                          type="button"
+                          onClick={() => insertStarter(entry.phrase, item.paragraph > 1)}
+                          disabled={loading}
+                          className="min-h-9 max-w-full rounded-md border border-indigo-200 bg-white px-2 py-1 text-left text-xs font-medium text-indigo-900 transition hover:bg-indigo-50"
+                        >
+                          + {entry.phrase}
+                        </button>
+                      ),
+                    )}
+                  </div>
+                )}
+              </div>
             ))}
           </div>
         </section>
       )}
 
-      {/* 3b. Write step: paragraph prompts with their useful-phrase starters + writing box + live word count */}
-      <div className="space-y-3">
-        {paragraphPrompts.length > 0 && (
-          <section aria-label="Paragraph prompts and starters" className="space-y-2">
-            <h3 className="text-sm font-semibold text-stone-900">
-              2. Write ({minWords}–{maxWords} words)
-            </h3>
-            <div className="grid gap-2 sm:grid-cols-2">
-              {paragraphPrompts.map((item, idx) => (
-                <div
-                  key={item.paragraph}
-                  className="min-w-0 space-y-1.5 rounded-lg border border-stone-200 bg-stone-50/80 p-2.5"
-                >
-                  <p className="text-sm font-medium text-stone-800">
-                    <strong>{item.label}.</strong> {item.prompt}
-                  </p>
-                  {planNotes[idx]?.trim() && (
-                    <p className="text-sm text-indigo-900">
-                      <em>Note:</em> {planNotes[idx]}
-                    </p>
-                  )}
-                  {item.entries.length > 0 && (
-                    <div
-                      role="group"
-                      aria-label={`Paragraph ${item.paragraph} useful phrases`}
-                      className="space-y-1.5"
-                    >
-                      {item.entries.map((entry) =>
-                        entry.example ? (
-                          <div
-                            key={entry.phrase}
-                            className="min-w-0 rounded-md border border-indigo-200 bg-white p-2"
-                          >
-                            <div className="flex items-start justify-between gap-2">
-                              <span className="min-w-0 break-words text-xs font-medium text-indigo-900">
-                                {entry.phrase}
-                              </span>
-                              <button
-                                type="button"
-                                onClick={() => insertStarter(entry.phrase, item.paragraph > 1)}
-                                disabled={loading}
-                                aria-label={`Use ${entry.phrase}`}
-                                className="min-h-9 shrink-0 rounded-md border border-indigo-300 bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-900 transition hover:bg-indigo-100"
-                              >
-                                Use
-                              </button>
-                            </div>
-                            <p className="mt-1 break-words text-xs leading-5 text-stone-500">
-                              {entry.example}
-                            </p>
-                          </div>
-                        ) : (
-                          // Legacy string form: keep the original one-tap starter.
-                          <button
-                            key={entry.phrase}
-                            type="button"
-                            onClick={() => insertStarter(entry.phrase, item.paragraph > 1)}
-                            disabled={loading}
-                            className="min-h-9 max-w-full rounded-md border border-indigo-200 bg-white px-2 py-1 text-left text-xs font-medium text-indigo-900 transition hover:bg-indigo-50"
-                          >
-                            + {entry.phrase}
-                          </button>
-                        ),
-                      )}
-                    </div>
-                  )}
-                </div>
-              ))}
-            </div>
-          </section>
-        )}
+      <textarea
+        ref={textareaRef}
+        rows={7}
+        value={text}
+        disabled={loading}
+        onChange={(event) => setText(event.target.value)}
+        data-testid="writing-box"
+        placeholder={
+          compactLesson
+            ? 'Write your sentences here…'
+            : `Write your B1 → B2 response here (aim for ${minWords}–${maxWords} words)…`
+        }
+        className={WRITING_TEXTAREA_CLASS}
+      />
 
-        {improving && (
-          <div role="status" className="rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-sm font-medium text-indigo-950">
-            {revisionMessage === 'copied' ? (
-              <>
-                <p>Your Draft 1 is in the box. Change it, then press Check improved draft.</p>
-                <p>The button is called “Check and save Draft 2”.</p>
-              </>
-            ) : (
-              <p>Your text is still in the box. Change it, then press Check and save Draft 2.</p>
-            )}
-          </div>
-        )}
-
-        <textarea
-          ref={textareaRef}
-          rows={7}
-          value={text}
-          disabled={loading}
-          onChange={(event) => setText(event.target.value)}
-          placeholder={
-            compactLesson
-              ? 'Write your sentences here…'
-              : `Write your B1 → B2 response here (aim for ${minWords}–${maxWords} words)…`
-          }
-          className="w-full rounded-xl border border-stone-300 bg-white p-3.5 text-sm text-stone-900 placeholder:text-stone-500 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100"
-        />
-
-        {stage === 'revise' && improving && (
-          <section aria-label="Draft 2 self-check" className="space-y-2 rounded-xl border border-indigo-200 bg-indigo-50/60 p-3.5">
-            <div>
-              <h3 className="text-sm font-semibold text-indigo-950">Self-check before Draft 2</h3>
-              <p className="text-xs text-stone-600">Tick what you checked. These reminders never block your submission.</p>
-            </div>
-            {selfCheckCriteria.map((criterion) => {
-              const checked = selfChecked.includes(criterion.id);
-              return (
-                <div key={criterion.id} className="rounded-lg border border-indigo-100 bg-white px-3 py-2">
-                  <label className="flex min-h-8 items-start gap-2 text-sm font-medium text-stone-800">
-                    <input
-                      type="checkbox"
-                      checked={checked}
-                      disabled={loading}
-                      onChange={() => setSelfChecked((current) => current.includes(criterion.id)
-                        ? current.filter((item) => item !== criterion.id)
-                        : [...current, criterion.id])}
-                      className="mt-0.5 h-4 w-4 rounded border-stone-300 text-indigo-700"
-                    />
-                    <span>{criterion.label}</span>
-                  </label>
-                  {!checked && <p className="mt-1 text-xs text-amber-800">{criterion.reminder}</p>}
-                </div>
-              );
-            })}
-          </section>
-        )}
-
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-stone-100 pt-3">
-          <div className="flex flex-wrap items-center gap-2 text-sm text-stone-600">
-            <span className="font-semibold text-stone-800" aria-live="polite">
-              {wordCount} {wordCount === 1 ? 'word' : 'words'}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-stone-100 pt-3">
+        <div className="flex flex-wrap items-center gap-2 text-sm text-stone-600">
+          <span className="font-semibold text-stone-800" aria-live="polite">
+            {wordCount} {wordCount === 1 ? 'word' : 'words'}
+          </span>
+          <span aria-hidden="true">·</span>
+          <span className="font-medium">
+            Target: {minWords}–{maxWords} words
+          </span>
+          {wordCount >= minWords && wordCount <= maxWords && (
+            <span className="font-semibold text-emerald-700">
+              Target met ({minWords}–{maxWords} words)
             </span>
-            <span aria-hidden="true">·</span>
-            <span className="font-medium">
-              Target: {minWords}–{maxWords} words
+          )}
+          {wordCount > rules.warnOver && (
+            <span className="font-semibold text-amber-800">
+              Try to keep to {minWords}–{maxWords} words.
             </span>
-            {wordCount >= minWords && wordCount <= maxWords && (
-              <span className="font-semibold text-emerald-700">
-                Target met ({minWords}–{maxWords} words)
-              </span>
-            )}
-            {wordCount > rules.warnOver && (
-              <span className="font-semibold text-amber-800">
-                Try to keep to {minWords}–{maxWords} words.
-              </span>
-            )}
-            {wordCount > 0 && wordCount < rules.capUnder && (
-              <span className="text-stone-600">
-                Write at least {rules.capUnder} words so Content is not capped at 3.
-              </span>
-            )}
-            {!wordStatus.meetsMinimum && text.trim() && wordCount >= rules.capUnder && (
-              <span className="text-stone-600">{wordStatus.message}</span>
-            )}
-            {text.trim() && saveLabel(draft.state, draft.savedAt) && (
-              <span
-                data-testid="draft-save-status"
-                aria-live="polite"
-                className={draft.state === 'saved'
-                  ? 'font-medium text-emerald-700'
-                  : 'font-medium text-amber-800'}
-              >
-                {saveLabel(draft.state, draft.savedAt)}
-              </span>
-            )}
-          </div>
-          <button
-            type="button"
-            onClick={handleCheckWriting}
-            disabled={loading || !text.trim() || (stage === 'revise' && !improving)}
-            className={`${ACTION_BUTTON_CLASS} transition disabled:cursor-not-allowed`}
-          >
-            {loading ? 'Checking…' : stage === 'revise' ? 'Check and save Draft 2' : 'Check and save Draft 1'}
-          </button>
+          )}
+          {wordCount > 0 && wordCount < rules.capUnder && (
+            <span className="text-stone-600">
+              Write at least {rules.capUnder} words so Content is not capped at 3.
+            </span>
+          )}
+          {!wordStatus.meetsMinimum && text.trim() && wordCount >= rules.capUnder && (
+            <span className="text-stone-600">{wordStatus.message}</span>
+          )}
+          {text.trim() && saveLabel(draft.state, draft.savedAt) && (
+            <span
+              data-testid="draft-save-status"
+              aria-live="polite"
+              className={draft.state === 'saved'
+                ? 'font-medium text-emerald-700'
+                : 'font-medium text-amber-800'}
+            >
+              {saveLabel(draft.state, draft.savedAt)}
+            </span>
+          )}
         </div>
+        <button
+          type="button"
+          onClick={handleCheckWriting}
+          disabled={loading || !text.trim() || (stage === 'revise' && !improving)}
+          className={`${ACTION_BUTTON_CLASS} transition disabled:cursor-not-allowed`}
+        >
+          {loading ? 'Checking…' : stage === 'revise' ? 'Check and save Draft 2' : 'Check and save Draft 1'}
+        </button>
       </div>
-      </>}
+    </>
+  );
 
-      {error && (
-        <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">
-          {error}
-        </p>
+  // Draft 1 stays readable once the learner is on Draft 2, but the box they
+  // type in is a single element: the step it lives in is the one that applies.
+  const draftOneSavedBlock = (
+    <p
+      data-testid="draft-1-saved"
+      className="whitespace-pre-line rounded-xl border border-stone-200 bg-white p-3.5 text-sm leading-7 text-stone-800"
+    >
+      {countedDrafts[0]?.text ?? drafts[0]?.text ?? text}
+    </p>
+  );
+
+  const draftTwoBlock = (
+    <>
+      {improving && (
+        <div role="status" className="rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-sm font-medium text-indigo-950">
+          {revisionMessage === 'copied' ? (
+            <>
+              <p>Your Draft 1 is in the box. Change it, then press Check improved draft.</p>
+              <p>The button is called “Check and save Draft 2”.</p>
+            </>
+          ) : (
+            <p>Your text is still in the box. Change it, then press Check and save Draft 2.</p>
+          )}
+        </div>
       )}
 
-      {/* 3d. After first check: show modelAnswer with key phrases highlighted + one-line B1 reason on tap, then "Improve it" */}
-      {modelText && (
-        <section
-          aria-label="Model answer"
-          className="space-y-3 rounded-xl border border-emerald-200 bg-emerald-50/40 p-4"
+      <textarea
+        ref={textareaRef}
+        rows={7}
+        value={text}
+        disabled={loading}
+        onChange={(event) => setText(event.target.value)}
+        data-testid="writing-box"
+        placeholder={
+          compactLesson
+            ? 'Write your sentences here…'
+            : `Write your B1 → B2 response here (aim for ${minWords}–${maxWords} words)…`
+        }
+        className={WRITING_TEXTAREA_CLASS}
+      />
+
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-stone-100 pt-3">
+        <div className="flex flex-wrap items-center gap-2 text-sm text-stone-600">
+          <span className="font-semibold text-stone-800" aria-live="polite">
+            {wordCount} {wordCount === 1 ? 'word' : 'words'}
+          </span>
+          <span aria-hidden="true">·</span>
+          <span className="font-medium">
+            Target: {minWords}–{maxWords} words
+          </span>
+          {wordCount >= minWords && wordCount <= maxWords && (
+            <span className="font-semibold text-emerald-700">
+              Target met ({minWords}–{maxWords} words)
+            </span>
+          )}
+          {wordCount > rules.warnOver && (
+            <span className="font-semibold text-amber-800">
+              Try to keep to {minWords}–{maxWords} words.
+            </span>
+          )}
+          {wordCount > 0 && wordCount < rules.capUnder && (
+            <span className="text-stone-600">
+              Write at least {rules.capUnder} words so Content is not capped at 3.
+            </span>
+          )}
+          {!wordStatus.meetsMinimum && text.trim() && wordCount >= rules.capUnder && (
+            <span className="text-stone-600">{wordStatus.message}</span>
+          )}
+          {text.trim() && saveLabel(draft.state, draft.savedAt) && (
+            <span
+              data-testid="draft-save-status"
+              aria-live="polite"
+              className={draft.state === 'saved'
+                ? 'font-medium text-emerald-700'
+                : 'font-medium text-amber-800'}
+            >
+              {saveLabel(draft.state, draft.savedAt)}
+            </span>
+          )}
+        </div>
+        <button
+          type="button"
+          onClick={handleCheckWriting}
+          disabled={loading || !text.trim() || (stage === 'revise' && !improving)}
+          className={`${ACTION_BUTTON_CLASS} transition disabled:cursor-not-allowed`}
         >
+          {loading ? 'Checking…' : stage === 'revise' ? 'Check and save Draft 2' : 'Check and save Draft 1'}
+        </button>
+      </div>
+    </>
+  );
+
+  const selfCheckBlock = (
+    <>
+      {stage === 'revise' && improving && (
+        <section aria-label="Draft 2 self-check" className="space-y-2 rounded-xl border border-indigo-200 bg-indigo-50/60 p-3.5">
           <div>
-            <h3 className="text-sm font-semibold text-emerald-950">Model answer</h3>
-            {modelUsesLearnerIdeas && (
-              <p className="text-sm text-stone-600">This example keeps your ideas and shows a clearer version.</p>
-            )}
-            {modelHighlights.length > 0 && (
-              <p className="text-sm text-stone-600">
-                Tap a highlighted phrase to see why it works, then improve your own draft.
-              </p>
-            )}
+            <h3 className="text-sm font-semibold text-indigo-950">Self-check before Draft 2</h3>
+            <p className="text-xs text-stone-600">Tick what you checked. These reminders never block your submission.</p>
           </div>
-          <p data-testid="model-answer-text" className="whitespace-pre-line rounded-lg border border-emerald-100 bg-white p-3.5 text-sm leading-7 text-stone-900">
-            {modelSegments.map((seg, i) =>
-              seg.kind === 'plain' ? (
-                <span key={i}>{seg.text}</span>
-              ) : (
+          {selfCheckCriteria.map((criterion) => {
+            const checked = selfChecked.includes(criterion.id);
+            return (
+              <div key={criterion.id} className="rounded-lg border border-indigo-100 bg-white px-3 py-2">
+                <label className="flex min-h-8 items-start gap-2 text-sm font-medium text-stone-800">
+                  <input
+                    type="checkbox"
+                    checked={checked}
+                    disabled={loading}
+                    onChange={() => setSelfChecked((current) => current.includes(criterion.id)
+                      ? current.filter((item) => item !== criterion.id)
+                      : [...current, criterion.id])}
+                    className="mt-0.5 h-4 w-4 rounded border-stone-300 text-indigo-700"
+                  />
+                  <span>{criterion.label}</span>
+                </label>
+                {!checked && <p className="mt-1 text-xs text-amber-800">{criterion.reminder}</p>}
+              </div>
+            );
+          })}
+        </section>
+      )}
+
+    </>
+  );
+
+  const modelBlock = (
+    <>
+  {/* 3d. After first check: show modelAnswer with key phrases highlighted + one-line B1 reason on tap, then "Improve it" */}
+  {modelText && (
+    <section
+      aria-label="Model answer"
+      className="space-y-3 rounded-xl border border-emerald-200 bg-emerald-50/40 p-4"
+    >
+      <div>
+        <h3 className="text-sm font-semibold text-emerald-950">Model answer</h3>
+        {modelUsesLearnerIdeas && (
+          <p className="text-sm text-stone-600">This example keeps your ideas and shows a clearer version.</p>
+        )}
+        {modelHighlights.length > 0 && (
+          <p className="text-sm text-stone-600">
+            Tap a highlighted phrase to see why it works, then improve your own draft.
+          </p>
+        )}
+      </div>
+      <p data-testid="model-answer-text" className="whitespace-pre-line rounded-lg border border-emerald-100 bg-white p-3.5 text-sm leading-7 text-stone-900">
+        {modelSegments.map((seg, i) =>
+          seg.kind === 'plain' ? (
+            <span key={i}>{seg.text}</span>
+          ) : (
+            <button
+              key={i}
+              type="button"
+              onClick={() =>
+                setActiveModelIdx((prev) => (prev === seg.index ? null : seg.index))
+              }
+              aria-expanded={activeModelIdx === seg.index}
+              className={`inline rounded px-1 py-0.5 text-left font-medium underline decoration-emerald-600 decoration-2 underline-offset-2 transition ${
+                activeModelIdx === seg.index
+                  ? 'bg-emerald-200 text-emerald-950'
+                  : 'bg-amber-100 text-stone-900 hover:bg-amber-200'
+              }`}
+            >
+              {seg.text}
+            </button>
+          ),
+        )}
+      </p>
+
+      {activeModelHighlight && (
+        <div
+          role="region"
+          aria-label="Model phrase reason"
+          className="rounded-lg border border-emerald-200 bg-white p-3 text-sm text-stone-800"
+        >
+          <p className="font-semibold text-emerald-900">
+            {activeModelHighlight.label}: &ldquo;{activeModelHighlight.substring}&rdquo;
+          </p>
+          <p className="mt-1 text-stone-700">{activeModelHighlight.explanation}</p>
+        </div>
+      )}
+
+      {stage === 'revise' && !improving && (
+        <section aria-label="Compare with the model" className="space-y-2 rounded-lg border border-emerald-200 bg-white p-3">
+          <div>
+            <h4 className="text-sm font-semibold text-emerald-950">
+              Compare with the model: find 2 things it does that yours doesn&apos;t
+            </h4>
+            <p className="text-xs text-stone-600">Choose exactly two before you write Draft 2.</p>
+          </div>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {NOTICING_OPTIONS.map((option) => {
+              const selected = noticing.includes(option.id);
+              return (
                 <button
-                  key={i}
+                  key={option.id}
                   type="button"
-                  onClick={() =>
-                    setActiveModelIdx((prev) => (prev === seg.index ? null : seg.index))
-                  }
-                  aria-expanded={activeModelIdx === seg.index}
-                  className={`inline rounded px-1 py-0.5 text-left font-medium underline decoration-emerald-600 decoration-2 underline-offset-2 transition ${
-                    activeModelIdx === seg.index
-                      ? 'bg-emerald-200 text-emerald-950'
-                      : 'bg-amber-100 text-stone-900 hover:bg-amber-200'
+                  aria-pressed={selected}
+                  onClick={() => toggleNoticing(option.id)}
+                  disabled={!selected && noticingComplete}
+                  className={`min-h-11 rounded-lg border px-3 py-2 text-left text-sm font-medium transition ${
+                    selected
+                      ? 'border-emerald-600 bg-emerald-100 text-emerald-950'
+                      : 'border-stone-300 bg-white text-stone-700 hover:border-emerald-400 disabled:cursor-not-allowed disabled:opacity-50'
                   }`}
                 >
-                  {seg.text}
+                  {selected ? '✓ ' : ''}{option.label}
                 </button>
-              ),
-            )}
+              );
+            })}
+          </div>
+          <p aria-live="polite" className="text-xs font-medium text-stone-600">
+            {noticingComplete ? '2 selected — now improve your draft.' : `${noticing.length} of 2 selected`}
           </p>
-
-          {activeModelHighlight && (
-            <div
-              role="region"
-              aria-label="Model phrase reason"
-              className="rounded-lg border border-emerald-200 bg-white p-3 text-sm text-stone-800"
-            >
-              <p className="font-semibold text-emerald-900">
-                {activeModelHighlight.label}: &ldquo;{activeModelHighlight.substring}&rdquo;
-              </p>
-              <p className="mt-1 text-stone-700">{activeModelHighlight.explanation}</p>
-            </div>
-          )}
-
-          {stage === 'revise' && !improving && (
-            <section aria-label="Compare with the model" className="space-y-2 rounded-lg border border-emerald-200 bg-white p-3">
-              <div>
-                <h4 className="text-sm font-semibold text-emerald-950">
-                  Compare with the model: find 2 things it does that yours doesn&apos;t
-                </h4>
-                <p className="text-xs text-stone-600">Choose exactly two before you write Draft 2.</p>
-              </div>
-              <div className="grid gap-2 sm:grid-cols-2">
-                {NOTICING_OPTIONS.map((option) => {
-                  const selected = noticing.includes(option.id);
-                  return (
-                    <button
-                      key={option.id}
-                      type="button"
-                      aria-pressed={selected}
-                      onClick={() => toggleNoticing(option.id)}
-                      disabled={!selected && noticingComplete}
-                      className={`min-h-11 rounded-lg border px-3 py-2 text-left text-sm font-medium transition ${
-                        selected
-                          ? 'border-emerald-600 bg-emerald-100 text-emerald-950'
-                          : 'border-stone-300 bg-white text-stone-700 hover:border-emerald-400 disabled:cursor-not-allowed disabled:opacity-50'
-                      }`}
-                    >
-                      {selected ? '✓ ' : ''}{option.label}
-                    </button>
-                  );
-                })}
-              </div>
-              <p aria-live="polite" className="text-xs font-medium text-stone-600">
-                {noticingComplete ? '2 selected — now improve your draft.' : `${noticing.length} of 2 selected`}
-              </p>
-            </section>
-          )}
-
-          {stage === 'revise' && !improving && (
-            <div>
-              <button
-                type="button"
-                onClick={handleImproveIt}
-                disabled={!noticingComplete}
-                className="min-h-11 rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                Improve it
-              </button>
-            </div>
-          )}
         </section>
       )}
 
+      {stage === 'revise' && !improving && (
+        <div>
+          <button
+            type="button"
+            onClick={handleImproveIt}
+            disabled={!noticingComplete}
+            className="min-h-11 rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            Improve it
+          </button>
+        </div>
+      )}
+    </section>
+  )}
+
+    </>
+  );
+
+  const feedbackBlock = (
+    <>
       {result && (
-        <div role="status" className="space-y-4 rounded-xl border border-stone-200 bg-stone-50 p-4 text-sm">
+        <div
+          ref={feedbackRef}
+          role="status"
+          className="space-y-4 rounded-xl border border-stone-200 bg-stone-50 p-4 text-sm"
+        >
           {drafts.length === 2 && (
             <div role="tablist" aria-label="Your drafts" className="flex gap-2">
               {draftTabs(drafts).map((tab, index) => (
@@ -1135,6 +1143,204 @@ function WritingLabContent({
               })}
             </ul>
           )}
+        </div>
+      )}
+    </>
+  );
+
+  const writingSteps: FlowStep[] = [];
+  if (editable && paragraphPrompts.length > 0) {
+    writingSteps.push({
+      key: 'plan',
+      label: WRITING_STEP_LABELS.plan,
+      summary: WRITING_STEP_SUMMARIES.plan,
+      // The plan is done once there are notes, or once the learner has started
+      // writing: a returning learner with a saved draft should not be sent back
+      // to the plan, and the plan stays one tap away in its collapsed row.
+      done:
+        planNotes.some((note) => typeof note === 'string' && note.trim().length > 0)
+        || text.trim().length > 0
+        || countedDrafts.length > 0,
+      content: planBlock,
+    });
+  }
+  if (editable) {
+    writingSteps.push({
+      key: 'draft1',
+      label: WRITING_STEP_LABELS.draft1,
+      summary: WRITING_STEP_SUMMARIES.draft1,
+      done: countedDrafts.length > 0,
+      content: improving ? draftOneSavedBlock : draftOneBlock,
+    });
+  }
+  if (result) {
+    writingSteps.push({
+      key: 'feedback',
+      label: WRITING_STEP_LABELS.feedback,
+      summary: WRITING_STEP_SUMMARIES.feedback,
+      // Reading feedback saves nothing, so it is finished when the learner
+      // moves past it (this browser) rather than by a database row.
+      done: false,
+      content: feedbackBlock,
+    });
+  }
+  if (modelText) {
+    writingSteps.push({
+      key: 'compare',
+      label: WRITING_STEP_LABELS.compare,
+      summary: WRITING_STEP_SUMMARIES.compare,
+      done: noticingComplete || improving,
+      content: modelBlock,
+    });
+  }
+  if (editable && improving && selfCheckCriteria.length > 0) {
+    writingSteps.push({
+      key: 'selfCheck',
+      label: WRITING_STEP_LABELS.selfCheck,
+      summary: WRITING_STEP_SUMMARIES.selfCheck,
+      // The reminders never block a submission, so this step never becomes the
+      // step a reload lands on.
+      optional: true,
+      done: selfChecked.length > 0,
+      content: selfCheckBlock,
+    });
+  }
+  if (editable && improving) {
+    writingSteps.push({
+      key: 'draft2',
+      label: WRITING_STEP_LABELS.draft2,
+      summary: WRITING_STEP_SUMMARIES.draft2,
+      done: countedDrafts.length >= 2,
+      content: draftTwoBlock,
+    });
+  }
+
+  return (
+    <div className={compactLesson ? 'space-y-3' : 'space-y-4'}>
+      {stage === 'complete' && (
+        <p role="status" data-testid="revision-complete" className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-900">
+          {bothSaved ? (
+            <>Done ✓ Both drafts are saved — see them in <a href="/portfolio" className="underline">My work</a></>
+          ) : (
+            <>Both drafts were checked. {LEARNER_MESSAGES.saveFailed}</>
+          )}
+        </p>
+      )}
+      {compactLesson ? (
+        <p className="text-sm leading-6 text-stone-700">
+          <span className="font-semibold text-stone-900">Task:</span> {activePrompt}
+        </p>
+      ) : (
+        <div className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-stone-200 bg-stone-50 p-3.5">
+          <div className="min-w-0 flex-1">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-indigo-700">
+              Writing practice
+              {lessonContext?.mode === 'drill'
+                ? ' · Guided task'
+                : isWeeklyTask
+                  ? ` · Week ${lessonContext?.weekNumber} (${minWords}–${maxWords} words)`
+                  : ' · Free practice'}
+            </span>
+            <p className="mt-1 text-sm font-medium text-stone-800">{activePrompt}</p>
+          </div>
+          {onSpeak && (
+            <button
+              type="button"
+              onClick={() => onSpeak(activePrompt)}
+              className="shrink-0 rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-semibold text-stone-700"
+            >
+              Listen
+            </button>
+          )}
+        </div>
+      )}
+
+      {!compactLesson && (lessonContext?.targetGrammar?.length ?? 0) > 0 && (
+        <div className="space-y-1.5">
+          <p className="text-xs font-semibold uppercase tracking-wide text-stone-600">
+            Grammar to try
+          </p>
+          <ul className="space-y-1">
+            {lessonContext?.targetGrammar?.map((item) => (
+              <li
+                key={item}
+                className="rounded-lg border border-indigo-100 bg-indigo-50/70 px-3 py-1.5 text-sm text-indigo-950"
+              >
+                {item}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {activeKeywords.length > 0 && (
+        <div className="space-y-1.5">
+          <p className="text-xs font-semibold uppercase tracking-wide text-stone-600">
+            Target words
+          </p>
+          <div className="flex flex-wrap gap-1.5">
+            {activeKeywords.map((keyword) => {
+              const examples = featuredExampleFor(keyword);
+              return (
+                <span
+                  key={keyword}
+                  className="rounded-lg border border-stone-200 bg-stone-100 px-2.5 py-1 text-sm font-medium text-stone-800"
+                >
+                  <span className="block">{keyword}</span>
+                  {examples.length > 0 && (
+                    <span className="block text-xs font-normal text-stone-500">{examples.join(' · ')}</span>
+                  )}
+                </span>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      <WritingTaskInputs inputEmail={inputEmail} callForArticles={callForArticles} />
+
+      {savedCount > 0 && (
+        <p className="text-xs font-medium text-emerald-800" data-testid="writing-saved-coach">
+          {savedCount === 1
+            ? 'Your last piece for this task is saved on your account. Read it in My work.'
+            : `You have ${savedCount} saved pieces for this task. Read them in My work.`}{' '}
+          <a href="/portfolio" className="underline">My work</a>
+        </p>
+      )}
+
+      {/* Matching grammar-practice sentences, folded away */}
+      {matchingGrammarIdeas.length > 0 && (
+        <details className="rounded-xl border border-stone-200 bg-stone-50 p-3.5">
+          <summary className="cursor-pointer text-sm font-semibold text-stone-800">
+            Your grammar-practice sentences ({matchingGrammarIdeas.length})
+          </summary>
+          <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-stone-700">
+            {matchingGrammarIdeas.map((idea, index) => (
+              <li key={`${index}:${idea}`}>{idea}</li>
+            ))}
+          </ul>
+        </details>
+      )}
+
+      {error && (
+        <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">
+          {error}
+        </p>
+      )}
+
+      {stepped ? (
+        <PhoneStepFlow
+          flow={`week-${weekNum}-writing`}
+          ariaLabel={`Writing steps for Week ${weekNum}`}
+          steps={writingSteps}
+        />
+      ) : (
+        <div className={compactLesson ? 'space-y-3' : 'space-y-4'}>
+          {writingSteps.map((step) => (
+            <div key={step.key} className="space-y-3">
+              {step.content}
+            </div>
+          ))}
         </div>
       )}
     </div>

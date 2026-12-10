@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { createClient } from '@supabase/supabase-js';
 import { acquireTestUser, releaseTestUser } from '../../scripts/lib/e2e-user-pool.mjs';
 import { isShortOptionSet } from '../../lib/curriculum/week-input-ui.mjs';
+import { goToStep, stepFlow } from './helpers/phone-steps.mjs';
 
 const bank = JSON.parse(readFileSync(new URL('../fixtures/placement-questions-v2.json', import.meta.url)));
 const details = JSON.parse(readFileSync(new URL('../../supabase-b1-b2/content/curriculum/weeks-01-04-details.json', import.meta.url)));
@@ -262,6 +263,10 @@ test('week and labs writing show each useful phrase once under its paragraph wit
     await page.goto(target.path);
     const writing = page.locator(target.section);
     await expect(writing).toBeVisible();
+    // The week page walks writing one step at a time at 375 px (task 27), so the
+    // phrases under their paragraph live in the Draft 1 step; the Labs page
+    // still shows the whole task.
+    if (target.path.startsWith('/week/')) await goToStep(stepFlow(writing), 'draft1');
     await expect(writing.getByRole('heading', { name: 'Useful phrases' })).toHaveCount(0);
 
     const paragraphTwo = writing.getByRole('group', { name: 'Paragraph 2 useful phrases' });

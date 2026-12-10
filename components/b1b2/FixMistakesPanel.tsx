@@ -5,6 +5,7 @@ import { ACTION_BUTTON_CLASS, SECONDARY_ACTION_BUTTON_CLASS } from '@/lib/curric
 import type { FixSavedAnswer } from '@/lib/curriculum/week-practice-progress';
 import { FormBox } from './FeedbackBits';
 import { verdictSentence } from '@/lib/curriculum/learner-messages.mjs';
+import { useFeedbackScrollAfterCheck } from './useFeedbackScroll';
 
 export type FixMistakeItem = {
   id: string;
@@ -53,11 +54,13 @@ export default function FixMistakesPanel({
   const [drafts, setDrafts] = useState<Record<string, string | string[]>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const currentItem = items.length > 0 ? items[Math.min(index, items.length - 1)] : null;
+  const savedFix = currentItem ? fixAnswers[currentItem.id] as FixResult | undefined : undefined;
+  const { feedbackRef, requestFeedbackScroll } = useFeedbackScrollAfterCheck(savedFix);
 
-  if (!items.length) return null;
-  const current = items[Math.min(index, items.length - 1)];
-  const savedFix = fixAnswers[current.id] as FixResult | undefined;
+  if (!items.length || !currentItem) return null;
 
+  const current = currentItem;
   const blankCount = current.kind === 'multi-gap' ? Math.max(2, current.blanks ?? 2) : 1;
   const rawDraft = drafts[current.id];
   const singleValue = typeof rawDraft === 'string' ? rawDraft : '';
@@ -90,6 +93,7 @@ export default function FixMistakesPanel({
         setError(data?.error ?? 'Could not check your answer. Please try again.');
         return;
       }
+      requestFeedbackScroll();
       onFixed(current.id, data);
     } catch {
       setError('Could not check your answer. Please try again.');
@@ -249,6 +253,7 @@ export default function FixMistakesPanel({
 
         {savedFix && (
           <div
+            ref={feedbackRef}
             aria-live="polite"
             data-testid="fix-mistake-feedback"
             className={`space-y-1 rounded-lg border p-3 text-sm ${

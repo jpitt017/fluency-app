@@ -41,6 +41,11 @@ function component(name) {
     if (id.endsWith('/input-choice-feedback.mjs')) return { choiceFeedbackText };
     if (id === './PracticeItemPager') return { __esModule: true, default: ({ items }) => React.createElement('div', null, items.map((item) => React.createElement('div', { key: item.id }, item.content))) };
     if (id === './FeedbackBits') return { DiffSentence: () => null, NextItemButton: () => null, TryLabel: () => null };
+    if (id === './useFeedbackScroll') return {
+      useFeedbackScroll: () => ({ scrollFeedbackIntoView() {} }),
+      useFeedbackScrollAfterCheck: () => ({ feedbackRef: { current: null }, requestFeedbackScroll() {} }),
+    };
+    if (id.endsWith('/highlight-dedupe.mjs')) return { dedupeHighlights: (segments) => segments };
     return component(id.split('/').at(-1));
   } });
   cache[name] = exports;

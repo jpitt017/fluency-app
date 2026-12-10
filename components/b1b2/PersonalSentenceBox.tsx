@@ -6,6 +6,8 @@ import { computeWordDiff } from '@/lib/b1b2/diff';
 import { writingCapitalisationNote } from '@/lib/curriculum/answer-feedback.mjs';
 import { LEARNER_MESSAGES, verdictLabel, verdictTextClass } from '@/lib/curriculum/learner-messages.mjs';
 import { useRef, useState } from 'react';
+import { SENTENCE_TEXTAREA_PHONE_ROWS, useAutoGrowTextarea } from './useAutoGrow';
+import { useFeedbackScrollAfterCheck } from './useFeedbackScroll';
 import type { SentencePractice, SentenceVersion } from '@/lib/curriculum/week-sentence-practice';
 import type { GrammarUseItFeedback } from '@/lib/b1b2/grammar-use-it-feedback';
 import type { SentenceFeedback } from '@/lib/b1b2/week-sentence-feedback';
@@ -111,7 +113,13 @@ export default function PersonalSentenceBox({
   const [exampleError, setExampleError] = useState('');
   const [copyMessage, setCopyMessage] = useState('');
   const [addedToReview, setAddedToReview] = useState(false);
+  const { feedbackRef, requestFeedbackScroll } = useFeedbackScrollAfterCheck(saved, Boolean(saved.first));
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  // "Use it" asks for 2–3 sentences: four lines on a phone, growing as the
+  // learner writes. The authored `rows` still applies on a wider screen.
+  useAutoGrowTextarea(inputRef, answer, {
+    minRows: kind === 'grammar-use-it' ? SENTENCE_TEXTAREA_PHONE_ROWS : 3,
+  });
   const inputId = `sentence-${id}`;
   const maxExamples = kind === 'vocabulary-sentence' ? 2 : 1;
   const version = saved.first ? 2 : 1;
@@ -182,6 +190,7 @@ export default function PersonalSentenceBox({
         setError(explanation || LEARNER_MESSAGES.saveFailed);
         return;
       }
+      requestFeedbackScroll();
       setSaved({ first: data.first, second: data.second ?? null, draft: null });
       setAddedToReview(Boolean(data.addedToReview));
       setEditing(false);
@@ -230,11 +239,11 @@ export default function PersonalSentenceBox({
       </div>
     </div>}
 
-    {saved.first && <section aria-label="Your first version" className="space-y-2">
+    {saved.first && <section ref={saved.second ? undefined : feedbackRef} aria-label="Your first version" className="space-y-2">
       <p className="text-sm"><strong>Your first version: </strong>{saved.first.answer}</p>
       <Feedback version={saved.first} rewrite={false} />
     </section>}
-    {saved.second && <section aria-label="Your second version" className="space-y-2">
+    {saved.second && <section ref={feedbackRef} aria-label="Your second version" className="space-y-2">
       <p className="text-sm"><strong>Your second version: </strong>{saved.second.answer}</p>
       <Feedback version={saved.second} rewrite={kind === 'grammar-use-it'} />
     </section>}
@@ -248,7 +257,7 @@ export default function PersonalSentenceBox({
         maxLength={kind === 'grammar-use-it' ? 600 : 500} disabled={busy}
         aria-describedby={`${inputId}-prompt ${inputId}-help`}
         onChange={(event) => { setAnswer(event.target.value); setCopyMessage(''); }}
-        className="w-full rounded-lg border border-stone-300 bg-white p-2" placeholder="Write your answer here." />
+        className="w-full rounded-lg border border-stone-300 bg-white p-2 text-base leading-6 sm:text-sm" placeholder="Write your answer here." />
       <p id={`${inputId}-help`} className="text-sm text-stone-600">
         Write your response and press Check. The app will give you feedback.{' '}
         {kind === 'vocabulary-sentence' ? 'Write about your own life.' : ''}
