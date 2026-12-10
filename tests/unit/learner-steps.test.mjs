@@ -8,6 +8,7 @@ import {
   WRITING_STEP_LABELS,
   WRITING_STEP_ORDER,
   WRITING_STEP_SUMMARIES,
+  completedStepTransition,
   firstUnfinishedStep,
   neighbouringStep,
   nextStepLabel,
@@ -72,6 +73,27 @@ test('a reload lands on the first unfinished step and never on an optional one',
   assert.equal(firstUnfinishedStep([]), null);
 });
 
+test('a saved step is remembered before auto-advancing and restores at its new feedback step', () => {
+  const before = [
+    { key: 'plan', done: true },
+    { key: 'draft1', done: false },
+  ];
+  const after = [
+    { key: 'plan', done: true },
+    { key: 'draft1', done: true },
+    { key: 'feedback', done: false },
+  ];
+
+  const transition = completedStepTransition(after, 'draft1', before[1].done, ['plan']);
+  assert.deepEqual(transition, { seen: ['plan', 'draft1'], nextKey: 'feedback' });
+  assert.equal(
+    firstUnfinishedStep(after.map((step) => ({ ...step, done: step.done || transition.seen.includes(step.key) }))),
+    'feedback',
+  );
+  assert.equal(completedStepTransition(after, 'draft1', true, transition.seen), null, 'initially-complete steps do not cause another jump');
+  assert.equal(completedStepTransition(before, 'draft1', false, ['plan']), null, 'an unfinished step is not added to history');
+});
+
 test('back and next stay inside the list, and the bar never overfills', () => {
   const steps = [{ key: 'a', done: false }, { key: 'b', done: false }, { key: 'c', done: false }];
   assert.equal(neighbouringStep(steps, 'b', 1).key, 'c');
@@ -102,6 +124,11 @@ test('the phone flow is one step at a time, collapses finished steps and keeps a
   assert.match(flow, /finished \? '✓' : index \+ 1/);
   assert.match(flow, /finished && !isOpen \? step\.summary : null/);
   assert.match(flow, /onClick=\{\(\) => goTo\(step\.key\)\}/);
+  // Saved work can advance the flow without a Next tap. It is recorded before
+  // navigation, and the pure transition rule is tested above.
+  assert.match(flow, /completedStepTransition\(/);
+  assert.match(flow, /writeSeen\(storageKey, transition\.seen\)/);
+  assert.match(flow, /previousDoneRef\.current = new Map/);
   // No fixed bar: the phone-only duplicate bar was removed in task 16b.
   assert.doesNotMatch(flow, /fixed inset-x-0 bottom-0/);
   assert.doesNotMatch(flow, /aria-label="Speaking recording controls"/);
@@ -172,6 +199,15 @@ test('the writing boxes are big enough to type in on a phone', () => {
   assert.match(personal, /minRows: kind === 'grammar-use-it' \? SENTENCE_TEXTAREA_PHONE_ROWS : 3/);
   assert.match(autoGrow, /SENTENCE_TEXTAREA_PHONE_ROWS = 4/);
   assert.match(read('components/b1b2/SentenceBox.tsx'), /minRows: Math\.max\(rows, 3\)/);
+});
+
+test('the grammar phone test selects the textbox only from the open practice step', () => {
+  const grammar = read('components/b1b2/GrammarPractice.tsx');
+  const phoneTest = read('tests/e2e/week-steps-phone.spec.mjs');
+  assert.match(grammar, /data-practice-step=\{step\.title\}/);
+  assert.match(grammar, /data-practice-step-open=\{!showVerbForms && stepIndex === index \? 'true' : 'false'\}/);
+  assert.match(phoneTest, /grammar\.locator\('\[data-practice-step="Use it"\]\[data-practice-step-open="true"\]'\)/);
+  assert.doesNotMatch(phoneTest, /grammar\.locator\('textarea'\)\.first\(\)/);
 });
 
 test('the signed-out header shows "Placement check" on a phone', () => {

@@ -738,7 +738,12 @@ export default function GrammarPractice({
           const selectedItemId = rememberedTitle
             ? grammarPositionItem(step.items, shown, initialAnswers, position?.items[rememberedTitle])
             : undefined;
-          return <div key={step.number} hidden={showVerbForms || stepIndex !== index}>
+          return <div
+            key={step.number}
+            hidden={showVerbForms || stepIndex !== index}
+            data-practice-step={step.title}
+            data-practice-step-open={!showVerbForms && stepIndex === index ? 'true' : 'false'}
+          >
             <PracticeItemPager
               label={`Grammar ${step.title}`}
               items={pages}
@@ -753,7 +758,13 @@ export default function GrammarPractice({
             />
           </div>;
         }
-        return <div key={step.number} hidden={showVerbForms || stepIndex !== index} className="space-y-3">{pages.map((page) => page.content)}</div>;
+        return <div
+          key={step.number}
+          hidden={showVerbForms || stepIndex !== index}
+          data-practice-step={step.title}
+          data-practice-step-open={!showVerbForms && stepIndex === index ? 'true' : 'false'}
+          className="space-y-3"
+        >{pages.map((page) => page.content)}</div>;
       })}
       {!showVerbForms && missedNote && missedNote.stepIndex === index && (
         <MissedQuestionsNote

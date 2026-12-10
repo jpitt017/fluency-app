@@ -45,6 +45,12 @@ type Props = {
   part3Conversation: SavedPart3Conversation;
 };
 type PracticeResult = { transcript: string; used: boolean };
+type CheckResponse = NonNullable<WeekTake['feedback']> & {
+  error?: string;
+  takeId?: string;
+  used?: boolean;
+  weekRecorded?: boolean | null;
+};
 
 function Transcript({ text, phrases }: { text: string; phrases: string[] }) {
   return (
@@ -169,11 +175,18 @@ export default function WeekSpeakingSupport(props: Props) {
     signedIn,
     planNotes,
     usefulPhrases,
-    first,
-    tries,
     model,
     speakingParts = null,
   } = props;
+  const [localChecks, setLocalChecks] = useState<Record<string, CheckResponse>>({});
+  const first = props.first && (!props.first.feedback && props.first.id && localChecks[props.first.id]
+    ? { ...props.first, feedback: localChecks[props.first.id] }
+    : props.first);
+  const tries = props.tries.map((take) => !take.feedback && take.id && localChecks[take.id]
+    ? { ...take, feedback: localChecks[take.id] }
+    : take);
+  const [localWeekRecorded, setLocalWeekRecorded] = useState<boolean | null>(null);
+  const weekRecorded = localWeekRecorded ?? props.weekRecorded;
   const [notes, setNotes] = useState<Record<string, string>>(() =>
     Object.fromEntries((props.initialNotes ?? []).map((item) => [item.label, item.note])),
   );
@@ -209,19 +222,15 @@ export default function WeekSpeakingSupport(props: Props) {
   const comparisonPhrases =
     firstHighlights.length > 0 ? firstHighlights.map((h) => h.substring) : usefulPhrases;
 
-  async function check(takeId: string, generation = browserDeletionGeneration()) {
+  async function check(takeId: string, generation = browserDeletionGeneration()): Promise<CheckResponse> {
     const response = await fetch('/api/week/speaking/check', {
       method: 'POST',
       headers: { 'content-type': 'application/json', [DELETION_EPOCH_HEADER]: generation },
       body: JSON.stringify({ takeId }),
     });
-    const data = (await response.json()) as {
-      error?: string;
-      transcript?: string;
-      used?: boolean;
-    };
+    const data = (await response.json()) as CheckResponse;
     if (!response.ok) throw new Error(data.error || 'We could not check your recording.');
-    return data;
+    return { ...data, takeId: data.takeId ?? takeId };
   }
 
   async function save(
@@ -254,6 +263,9 @@ export default function WeekSpeakingSupport(props: Props) {
       }
       if (kind !== 'first') {
         const checked = await check(data.takeId, generation);
+        if (kind === 'retry') {
+          setLocalChecks((current) => ({ ...current, [data.takeId!]: checked }));
+        }
         if (kind === 'structure' && checked.transcript && typeof checked.used === 'boolean') {
           return { transcript: checked.transcript, used: checked.used };
         }
@@ -275,6 +287,10 @@ export default function WeekSpeakingSupport(props: Props) {
     setError('');
     try {
       const result = await check(takeId);
+      setLocalChecks((current) => ({ ...current, [takeId]: result }));
+      if (takeId === props.first?.id && typeof result.weekRecorded === 'boolean') {
+        setLocalWeekRecorded(result.weekRecorded);
+      }
       return { transcript: result.transcript ?? '', used: result.used === true };
     } finally {
       setBusy(false);
@@ -439,11 +455,11 @@ export default function WeekSpeakingSupport(props: Props) {
           <h3 className="font-semibold">3. Your answer, improved</h3>
           {model && first && (
             <div className="space-y-3">
-              {props.weekRecorded === true ? (
+              {weekRecorded === true ? (
                 <p className="font-semibold text-emerald-800">
                   Your kept first recording counts for Week {week}.
                 </p>
-              ) : props.weekRecorded === false ? (
+              ) : weekRecorded === false ? (
                 <p className="font-semibold text-amber-800">Your first recording is saved but not counted this week. Please contact your teacher.</p>
               ) : (
                 <p className="text-sm">

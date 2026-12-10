@@ -127,29 +127,70 @@ const DRAFT_1 = 'Three years ago I moved to a new city for work. At first I did 
 
 const DRAFT_2 = 'Three years ago I moved to a new city for work. At first I did not know anyone here, although I soon met my neighbours.';
 
-/** The check is the only paid call in the writing flow; save rows are synthetic. */
-async function fakeWritingCheck(page) {
+/** Stub only the paid evaluation; keep successful weekly saves reloadable. */
+async function fakeWritingCheck(page, admin, userId) {
   let checks = 0;
   await page.route('**/api/writing/correct', async (route) => {
     checks += 1;
     const payload = route.request().postDataJSON();
     const second = checks > 1 || Boolean(payload.revisedFrom);
+    const text = String(payload.text ?? '');
+    const wordCount = text.trim().split(/\s+/).filter(Boolean).length;
+    const weekNumber = Number(payload.weekNumber ?? 1);
+    const feedback = {
+      summary: 'Your story is clear. Watch the tense in the second sentence.',
+      corrected: text,
+      correctedAvailable: true,
+      b2Upgrades: [],
+      b2Text: text,
+      closingNote: 'British spelling: realised, organised, colour.',
+      notes: [],
+      areas: WRITING_AREAS,
+      wordCount,
+      contentCappedUnder100: false,
+      wordCountTip: null,
+    };
+    const inserted = await admin.from('writing_submissions').insert({
+      user_id: userId,
+      source: 'week',
+      week_number: weekNumber,
+      ...(payload.revisedFrom ? { revised_from: payload.revisedFrom } : {}),
+      body: text,
+      word_count: wordCount,
+      task_response: WRITING_AREAS.content.score,
+      organisation: WRITING_AREAS.organisation.score,
+      grammar_accuracy: WRITING_AREAS.language.score,
+      lexical_range: WRITING_AREAS.language.score,
+      style: WRITING_AREAS.communicative_achievement.score,
+      corrections: [],
+      feedback,
+      status: 'evaluated',
+      ai_model: 'playwright-fixture',
+      evaluated_at: new Date().toISOString(),
+    }).select('id').single();
+    if (inserted.error) throw inserted.error;
+    const marker = await admin.from('week_output_submissions').upsert(
+      { user_id: userId, week_number: weekNumber, skill: 'writing' },
+      { onConflict: 'user_id,week_number,skill' },
+    );
+    if (marker.error) throw marker.error;
+
     await route.fulfill({
       json: {
-        submissionId: second ? 'second-saved' : 'first-saved',
+        submissionId: inserted.data.id,
         saved: true,
         savingFailed: false,
         weekRecorded: true,
         modelAnswer: 'When things changed, I found a new way to feel at home.',
-        corrected: payload.text,
+        corrected: text,
         corrections: [],
         b2Upgrades: [],
-        b2Text: payload.text,
-        closingNote: 'British spelling: realised, organised, colour.',
-        feedback: 'Your story is clear. Watch the tense in the second sentence.',
+        b2Text: text,
+        closingNote: feedback.closingNote,
+        feedback: feedback.summary,
         notes: [],
         areas: WRITING_AREAS,
-        wordCount: String(payload.text ?? '').trim().split(/\s+/).filter(Boolean).length,
+        wordCount,
         contentCappedUnder100: false,
         wordCountTip: null,
         passed: second,
@@ -161,6 +202,27 @@ async function fakeWritingCheck(page) {
 /** The step that is open on the phone: the flow's own data attribute. */
 async function openStepKey(flow) {
   return flow.locator('[data-step-open="true"]').first().getAttribute('data-step-key');
+}
+
+/** Wait until smooth scrolling and the writing box's geometry have settled. */
+async function waitForStablePosition(locator) {
+  await locator.evaluate(async (element) => {
+    const position = () => {
+      const rect = element.getBoundingClientRect();
+      return [window.scrollX, window.scrollY, rect.x, rect.y, rect.width, rect.height];
+    };
+    let previous = position();
+    let stableFrames = 0;
+    for (let frame = 0; frame < 180; frame += 1) {
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+      const current = position();
+      if (current.every((value, index) => value === previous[index])) stableFrames += 1;
+      else stableFrames = 0;
+      if (stableFrames >= 4) return;
+      previous = current;
+    }
+    throw new Error('Timed out waiting for the writing box to stop moving');
+  });
 }
 
 async function goToStep(flow, key, max = 10) {
@@ -216,7 +278,12 @@ test('speaking at 375 px: every step with Next, a reload back to the first unfin
     // Record try 1 and keep it; the feedback step follows on its own.
     await record.click();
     await flow.getByRole('button', { name: 'Stop recording', exact: true }).click();
+    const checkResponse = page.waitForResponse((response) =>
+      new URL(response.url()).pathname === '/api/week/speaking/check',
+      { timeout: 60_000 },
+    );
     await flow.getByRole('button', { name: 'Keep and check this recording', exact: true }).click();
+    expect((await checkResponse).ok()).toBe(true);
     await expect.poll(() => openStepKey(flow), { timeout: 60_000 }).toBe('feedback');
     await expect(flow.getByRole('heading', { name: 'One thing to try next time' })).toBeVisible();
     await captureStep(page, 'speaking-4-feedback');
@@ -282,7 +349,7 @@ test('writing at 375 px: every step, a reload back to the feedback, and boxes th
   try {
     await page.setViewportSize(PHONE);
     await signInExistingLearner(page, learner);
-    await fakeWritingCheck(page);
+    await fakeWritingCheck(page, admin, learner.id);
 
     await page.goto('/week/1#writing-practice');
     await openWeekTask(page, 'writing-practice');
@@ -321,13 +388,19 @@ test('writing at 375 px: every step, a reload back to the feedback, and boxes th
     const longHeight = (await box.boundingBox()).height;
     expect(longHeight).toBeGreaterThan(shortHeight + 40);
 
-    // The word count and the Check button stay directly below the box.
-    await expect(page.getByText(/^\d+ words?$/).first()).toBeVisible();
+    // The word count and Check button stay directly below the box. Let the
+    // flow's smooth scroll finish before reading any rectangles, then keep the
+    // original strict geometry assertions unchanged.
     const wordCount = page.getByText(/^\d+ words?$/).first();
     const check = flow.getByRole('button', { name: 'Check and save Draft 1' });
-    const boxRect = await box.boundingBox();
-    const countRect = await wordCount.boundingBox();
-    const checkRect = await check.boundingBox();
+    await expect(wordCount).toBeVisible();
+    await expect(check).toBeVisible();
+    await waitForStablePosition(box);
+    const [boxRect, countRect, checkRect] = await Promise.all([
+      box.boundingBox(),
+      wordCount.boundingBox(),
+      check.boundingBox(),
+    ]);
     expect(countRect.y).toBeGreaterThanOrEqual(boxRect.y + boxRect.height - 1);
     expect(checkRect.y).toBeGreaterThanOrEqual(countRect.y - 1);
     expect(checkRect.y - (boxRect.y + boxRect.height)).toBeLessThan(240);
@@ -397,7 +470,11 @@ test('grammar "Use it" gives the phone a sentence box it can see in', async ({ p
     for (let step = 0; step < 3; step += 1) await advanceStep(grammar);
     await expect(grammar.locator('[data-practice-step-heading]')).toContainText('Use it');
 
-    const box = grammar.locator('textarea').first();
+    // Earlier grammar steps keep their sentence boxes mounted but hidden. Walk
+    // into the current step first, then query only its textbox.
+    const openUseIt = grammar.locator('[data-practice-step="Use it"][data-practice-step-open="true"]');
+    await expect(openUseIt).toBeVisible();
+    const box = openUseIt.locator('textarea').first();
     await expect(box).toBeVisible();
     const shape = await box.evaluate((element) => {
       const style = window.getComputedStyle(element);

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { ACTION_BUTTON_CLASS, SECONDARY_ACTION_BUTTON_CLASS } from '@/lib/curriculum/week-tasks.mjs';
 import {
+  completedStepTransition,
   firstUnfinishedStep,
   neighbouringStep,
   nextStepLabel,
@@ -83,7 +84,11 @@ export default function PhoneStepFlow({
   // render uses the same value as the server, so hydration stays identical.
   const seenRef = useRef<string[]>([]);
   const [openKey, setOpenKey] = useState<string | null>(() => firstUnfinishedStep(steps));
+  const openKeyRef = useRef(openKey);
   const flowRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    openKeyRef.current = openKey;
+  }, [openKey]);
 
   const isDone = useCallback(
     (step: Pick<FlowStep, 'key' | 'done'>) => step.done || seen.includes(step.key),
@@ -97,14 +102,14 @@ export default function PhoneStepFlow({
 
   // Restore this browser's step history once, after the server-rendered page
   // has matched the client. Until then the first unfinished step is open, which
-  // is also what the server laid out.
-  const keys = steps.map((step) => step.key).join('|');
-  // The step list is rebuilt on every render; the effects below need the one
-  // from the render that triggered them, without re-running on every change.
+  // is also what the server laid out. The latest list is synced in an effect so
+  // the completion and restore effects always read the same committed render.
   const stepsRef = useRef(steps);
   useEffect(() => {
     stepsRef.current = steps;
   }, [steps]);
+  const completionState = JSON.stringify(steps.map((step) => [step.key, step.done]));
+  const previousDoneRef = useRef(new Map<string, boolean>(steps.map((step) => [step.key, step.done])));
 
   useEffect(() => {
     const stored = readSeen(storageKey);
@@ -118,24 +123,33 @@ export default function PhoneStepFlow({
     return () => cancelAnimationFrame(frame);
   }, [storageKey]);
 
-  // A step that has just appeared (a checked recording, a checked draft) means
-  // the step the learner was on is finished: move them onto it rather than
-  // leaving them on a step that has already saved.
-  const previousKeys = useRef(keys);
+  // A saved check can turn the open step from unfinished to finished and add
+  // its next step in one render. Record the step as visited before advancing;
+  // relying only on an explicit Next tap loses this history for saved work.
   useEffect(() => {
-    if (previousKeys.current === keys) return;
-    previousKeys.current = keys;
+    const current = stepsRef.current;
+    const previousDone = previousDoneRef.current;
+    previousDoneRef.current = new Map<string, boolean>(current.map((step) => [step.key, step.done]));
+
+    const completedKey = openKeyRef.current;
+    if (!completedKey) return;
+    const transition = completedStepTransition(
+      current,
+      completedKey,
+      previousDone.get(completedKey),
+      seenRef.current,
+      SEEN_LIMIT,
+    );
+    if (!transition) return;
+
+    seenRef.current = transition.seen;
+    writeSeen(storageKey, transition.seen);
+    setSeen(transition.seen);
     const frame = requestAnimationFrame(() => {
-      const current = stepsRef.current.map((step) => ({ ...step, done: doneNow(step) }));
-      setOpenKey((open) => {
-        const index = current.findIndex((step) => step.key === open);
-        if (index < 0) return firstUnfinishedStep(current);
-        if (current[index].done) return current[index + 1]?.key ?? open;
-        return open;
-      });
+      setOpenKey((open) => open === completedKey ? transition.nextKey : open);
     });
     return () => cancelAnimationFrame(frame);
-  }, [keys, doneNow]);
+  }, [completionState, storageKey]);
 
   const open = steps.find((step) => step.key === openKey) ?? steps[0] ?? null;
   const currentIndex = open ? Math.max(0, steps.findIndex((step) => step.key === open.key)) : 0;

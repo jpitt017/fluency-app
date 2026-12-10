@@ -1107,7 +1107,9 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
     const noticing = writing.getByRole('region', { name: 'Compare with the model' });
     await noticing.getByRole('button', { name: 'It groups ideas into clear paragraphs.' }).click();
     await noticing.getByRole('button', { name: 'It uses more precise words.' }).click();
-    await writing.getByRole('button', { name: 'Write Draft 2', exact: true }).click();
+    // Use the action in the open comparison step; the feedback step keeps a
+    // second entry point, but it is not the control the learner is looking at.
+    await noticing.getByRole('button', { name: 'Improve it', exact: true }).click();
     // Improving opens the self-check step; Draft 2 is one tap past it.
     await goToStep(writingFlow, 'draft2');
     await expect(writingBox).toBeVisible();
