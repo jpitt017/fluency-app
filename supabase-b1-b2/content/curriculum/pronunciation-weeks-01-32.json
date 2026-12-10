@@ -15,7 +15,7 @@
       "week": 1,
       "focus": "Word stress",
       "focusKey": "word-stress",
-      "tip": "English words have one loud syllable. Spanish often stresses the last one, so clap the loud part first: COMF-tuh-bul, ar-RANGE.",
+      "tip": "English word stress does not always match Spanish or Catalan. Mark the loud syllable first: COMFtuhbul, arRANGE.",
       "model": "I moved to a new city last year, and it took me a few weeks to get used to it.",
       "modelStress": "I MOVED to a NEW city LAST year, and it TOOK me a FEW weeks to GET used to it.",
       "modelAudioUrl": null,
@@ -42,7 +42,7 @@
       "focusKey": "ed-endings",
       "tip": "In Spanish, -ado or -ido adds a syllable. In English, -ed stays short: walked is one syllable, and wanted adds a small /ɪd/ sound at the end.",
       "model": "I looked for a course last spring, and I started it in April.",
-      "modelStress": "I LOOKED for a COURSE last SPRING, and I STARTED it in April.",
+      "modelStress": "I LOOKED for a COURSE last SPRING, and I STARted it in April.",
       "modelAudioUrl": null,
       "keyPhrases": [
         {
@@ -340,7 +340,7 @@
       "week": 14,
       "focus": "Word stress",
       "focusKey": "word-stress",
-      "tip": "English words have one loud syllable. Spanish often stresses the last one, so clap the loud part first: COMF-tuh-bul, ar-RANGE.",
+      "tip": "English word stress does not always match Spanish or Catalan. Mark the loud syllable first: COMFtuhbul, arRANGE.",
       "model": "By next year I will have finished my course, and I will be looking for work.",
       "modelStress": "by NEXT year I will have FINished my COURSE, and I will be LOOKing for WORK.",
       "modelAudioUrl": null,
@@ -540,7 +540,7 @@
       "week": 22,
       "focus": "Word stress",
       "focusKey": "word-stress",
-      "tip": "English words have one loud syllable. Spanish often stresses the last one, so clap the loud part first: COMF-tuh-bul, ar-RANGE.",
+      "tip": "English word stress does not always match Spanish or Catalan. Mark the loud syllable first: COMFtuhbul, arRANGE.",
       "model": "The player who scored the goal, which was his first for the club, thanked the team.",
       "modelStress": "the PLAYer who SCORED the GOAL, which was his FIRST for the CLUB, thanked the TEAM.",
       "modelAudioUrl": null,
@@ -667,7 +667,7 @@
       "focusKey": "starting-with-s",
       "tip": "Spanish often starts words with es- before s plus a consonant. English starts straight on /s/: special, not es-pecial; station, not es-tation.",
       "model": "Historians sometimes suggest that sources shape the story as much as facts do.",
-      "modelStress": "HIStorians SOMEtimes sugGEST that SOURces SHAPE the STOry as much as FACTS do.",
+      "modelStress": "hisTORians SOMEtimes sugGEST that SOURces SHAPE the STOry as much as FACTS do.",
       "modelAudioUrl": null,
       "keyPhrases": [
         {
@@ -715,7 +715,7 @@
       "week": 29,
       "focus": "Word stress",
       "focusKey": "word-stress",
-      "tip": "English words have one loud syllable. Spanish often stresses the last one, so clap the loud part first: COMF-tuh-bul, ar-RANGE.",
+      "tip": "English word stress does not always match Spanish or Catalan. Mark the loud syllable first: COMFtuhbul, arRANGE.",
       "model": "I would rather learn in a small group, and it is time to start the task.",
       "modelStress": "I would RATHer LEARN in a SMALL GROUP, and it is TIME to START the TASK.",
       "modelAudioUrl": null,

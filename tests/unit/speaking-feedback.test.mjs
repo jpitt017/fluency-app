@@ -315,6 +315,8 @@ test('quality gate rejects replacement ideas, deletions of correct words, wrong 
 test('Week 3 stress model and every weak-form week distinguish modal have to from auxiliary have', () => {
   assert.equal(pronunciationWeek(3).modelStress, "We HAVE to CLEAN the KITCHen, and you DON'T have to COOK for EVeryone.");
   assert.match(pronunciationWeek(3).tip, /have in have to is not weak/);
+  assert.match(pronunciationWeek(2).modelStress, /STARted/);
+  assert.match(pronunciationWeek(27).modelStress, /hisTORians/);
   for (let week = 1; week <= 32; week++) {
     const content = pronunciationWeek(week);
     assert.ok(content);

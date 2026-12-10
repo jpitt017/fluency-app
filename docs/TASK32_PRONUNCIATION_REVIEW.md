@@ -116,3 +116,9 @@ Reviewed all 32 weekly models and 64 phrase notes. Capitals within words mark se
 - Week 32 `modelStress`: you PRAC-tised EV-ery POINT, and the FI-nal CHECK con-FIRMED your PRO-gress. → you PRACtised EVery POINT, and the FInal CHECK conFIRMED your PROgress.
 - Week 32, **practised**, `stress`: PRAC-tised → PRACtised
 - Week 32, **confirmed**, `stress`: con-FIRMED → conFIRMED
+
+## Additional review corrections
+
+- Weeks 1, 14, 22 and 29: replaced the inaccurate generalisation that Spanish often stresses the last syllable with “English word stress does not always match Spanish or Catalan. Mark the loud syllable first: COMFtuhbul, arRANGE.”
+- Week 2 model: STARTED → STARted (the ending is not stressed); April keeps its initial capital.
+- Week 27 model: HIStorians → hisTORians (stress on TOR, not HIS).
