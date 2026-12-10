@@ -3,15 +3,15 @@ import test from 'node:test';
 import { cleanupE2ESupabase } from '../../scripts/cleanup-e2e-supabase.mjs';
 import { seedE2ESupabase, seedLocalListeningFixture } from '../../scripts/seed-e2e-supabase.mjs';
 import { createTestUser, deleteTestUser } from '../../scripts/lib/test-user.mjs';
-import { E2E_LOCAL_PROJECT_REF, E2E_LOCAL_PROJECT_URL, E2E_PROJECT_REF, E2E_PROJECT_URL, LIVE_PROJECT_REF } from '../../scripts/assert-e2e-supabase-target.mjs';
+import { E2E_LOCAL_PROJECT_REF, E2E_LOCAL_PROJECT_URL, LIVE_PROJECT_REF } from '../../scripts/assert-e2e-supabase-target.mjs';
 
 const jwt = (ref) => `header.${Buffer.from(JSON.stringify({ ref })).toString('base64url')}.signature`;
 const env = () => ({
-  E2E_SUPABASE_PROJECT_REF: E2E_PROJECT_REF,
-  E2E_SUPABASE_URL: E2E_PROJECT_URL,
-  E2E_SUPABASE_ANON_KEY: jwt(E2E_PROJECT_REF),
-  E2E_SUPABASE_SERVICE_ROLE_KEY: jwt(E2E_PROJECT_REF),
-  E2E_SUPABASE_DB_URL: `postgresql://postgres.${E2E_PROJECT_REF}:not-a-real-password@aws-0-eu-west-1.pooler.supabase.com:5432/postgres`,
+  E2E_SUPABASE_PROJECT_REF: E2E_LOCAL_PROJECT_REF,
+  E2E_SUPABASE_URL: E2E_LOCAL_PROJECT_URL,
+  E2E_SUPABASE_ANON_KEY: jwt(E2E_LOCAL_PROJECT_REF),
+  E2E_SUPABASE_SERVICE_ROLE_KEY: jwt(E2E_LOCAL_PROJECT_REF),
+  E2E_SUPABASE_DB_URL: 'postgresql://postgres:not-a-real-password@127.0.0.1:54322/postgres',
   E2E_RUN_ID: 'seed-run-456',
   E2E_RUN_ATTEMPT: '1',
   E2E_USER_EMAIL: 'e2e-seed-run-456-1@example.invalid',
@@ -49,7 +49,29 @@ function fakeAdmin({ hasProfile = true, hasTask = false, pages } = {}) {
   const calls = [];
   return {
     calls,
-    supabaseUrl: E2E_PROJECT_URL,
+    supabaseUrl: E2E_LOCAL_PROJECT_URL,
+    storage: {
+      from(bucket) {
+        return {
+          async upload(key, body, options) {
+            calls.push(['storage.upload', bucket, key, body, options]);
+            return { error: null };
+          },
+          getPublicUrl(key) {
+            calls.push(['storage.publicUrl', bucket, key]);
+            return { data: { publicUrl: `${E2E_LOCAL_PROJECT_URL}/storage/v1/object/public/${bucket}/${key}` } };
+          },
+          async list(prefix) {
+            calls.push(['storage.list', bucket, prefix]);
+            return { data: [], error: null };
+          },
+          async remove(paths) {
+            calls.push(['storage.remove', bucket, paths]);
+            return { data: paths.map((name) => ({ name })), error: null };
+          },
+        };
+      },
+    },
     auth: {
       admin: {
         async listUsers({ page }) {
@@ -121,9 +143,9 @@ function fakeAdmin({ hasProfile = true, hasTask = false, pages } = {}) {
   };
 }
 
-test('silent listening fixture is a playable local-only track, never a hosted release', async () => {
+test('silent listening fixture is local-only and rejects any hosted client before storage or database access', async () => {
   const hosted = fakeAudioAdmin();
-  hosted.supabaseUrl = E2E_PROJECT_URL;
+  hosted.supabaseUrl = 'https://another-project.supabase.co';
   await assert.rejects(seedLocalListeningFixture({ admin: hosted, env: env() }), /outside the isolated local E2E stack/);
   assert.deepEqual(hosted.calls, []);
   const wrongClient = fakeAudioAdmin();
@@ -200,8 +222,14 @@ test('creates a unique per-run learner and ensures the reusable pool without del
   assert.deepEqual([...new Set(outputs[2].map((row) => row.week_number))], [1, 2, 3]);
   const inputs = admin.calls.find(([name, table]) => name === 'upsert' && table === 'week_input_submissions');
   assert.equal(inputs[2].length, 3);
-  assert.equal(admin.calls.some(([name, table]) => name === 'upsert' && table === 'listening_audio_trials'), false,
-    'the hosted E2E seed never changes audio release flags');
+  const listeningFixture = admin.calls.find(([name, table]) => name === 'upsert' && table === 'listening_audio_trials');
+  assert.deepEqual(listeningFixture, ['upsert', 'listening_audio_trials', {
+    week: 1,
+    source: 'ai-trial',
+    released: true,
+    audio_url: `${E2E_LOCAL_PROJECT_URL}/storage/v1/object/public/course-audio/e2e-fixtures/week-1-silence.wav`,
+    captions_url: null,
+  }, { onConflict: 'week' }], 'the only release fixture is pinned to this disposable local stack');
   const task = admin.calls.find(([name, table]) => name === 'insert' && table === 'writing_tasks');
   assert.deepEqual(task[2], {
     module_id: 'module-1',
@@ -296,6 +324,6 @@ test('does not touch Supabase when the project ref is not the dedicated E2E ref'
   const admin = fakeAdmin();
   const unsafe = env();
   unsafe.E2E_SUPABASE_PROJECT_REF = LIVE_PROJECT_REF;
-  await assert.rejects(seedE2ESupabase({ admin, env: unsafe }), /Refusing E2E database access/);
+  await assert.rejects(seedE2ESupabase({ admin, env: unsafe }), /Refusing E2E API access: only local-e2e is allowed/);
   assert.deepEqual(admin.calls, []);
 });

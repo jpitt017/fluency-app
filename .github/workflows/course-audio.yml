@@ -89,14 +89,13 @@ concurrency:
   group: course-audio
   cancel-in-progress: false
 
-# Only the project URL is job-wide: it is not a credential and every mode needs
-# it. The service-role key and the release override are set on the individual
-# steps that need them, so neither can leak into a step that should not have it -
-# in particular the unit tests at the bottom, where an ambient
-# ALLOW_PRODUCTION_RELEASE turned "production must be refused" into a pass-through
-# and the suite failed.
+# The project URL is pinned to the live project, not selected from a repository
+# secret that could redirect privileged audio operations to a retired test DB.
+# The service-role key and release override remain step-scoped so neither can
+# leak into tests or a step that should not have it - in particular, an ambient
+# ALLOW_PRODUCTION_RELEASE must not turn a refusal test into a pass-through.
 env:
-  NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL || 'https://ebzmkhrssgnzmixfsuso.supabase.co' }}
+  NEXT_PUBLIC_SUPABASE_URL: https://ebzmkhrssgnzmixfsuso.supabase.co
 
 jobs:
   run:

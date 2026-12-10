@@ -186,9 +186,8 @@ jobs:
       - run: node --test tests/unit/deploy-version.test.mjs
       - run: node --experimental-strip-types --test tests/unit/listening-trial.test.mjs
       - run: node --test tests/unit/e2e-supabase-target.test.mjs tests/unit/e2e-project-health.test.mjs tests/unit/e2e-supabase-seed.test.mjs tests/unit/e2e-ai-mock.test.mjs tests/unit/placement-request-filter.test.mjs
-      # The shared E2E project is migrated incrementally (never dropped or
-      # rebuilt there) and browser tests borrow from the fixed user pool
-      # instead of creating/deleting auth users per test.
+      # The per-run local stack is recreated for each CI job. Browser tests
+      # borrow from the fixed user pool instead of creating auth users per test.
       - run: node --test tests/unit/apply-e2e-migrations.test.mjs tests/unit/e2e-user-pool.test.mjs tests/unit/e2e-pool-reset-tables.test.mjs tests/unit/e2e-ai-timings-report.test.mjs
       # CI queue/affected-scope/stale-fixture helpers and workflow invariants.
       - run: node --test tests/unit/ci-workflow-queue.test.mjs tests/unit/e2e-job-lock.test.mjs tests/unit/affected-e2e-specs.test.mjs tests/unit/e2e-stale-users.test.mjs
@@ -253,8 +252,8 @@ jobs:
       - name: Check live Supabase schema
         run: npm run check:live-schema
         env:
-          SUPABASE_LIVE_URL: ${{ secrets.SUPABASE_LIVE_URL || secrets.NEXT_PUBLIC_SUPABASE_URL }}
-          SUPABASE_LIVE_ANON_KEY: ${{ secrets.SUPABASE_LIVE_ANON_KEY || secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+          SUPABASE_LIVE_URL: https://ebzmkhrssgnzmixfsuso.supabase.co
+          SUPABASE_LIVE_ANON_KEY: ${{ secrets.SUPABASE_LIVE_ANON_KEY }}
           # A dedicated key, passed only to the live-schema step and used only for verify_app_schema().
           SUPABASE_LIVE_SCHEMA_CHECK_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_LIVE_SCHEMA_CHECK_SERVICE_ROLE_KEY }}
 
@@ -369,11 +368,13 @@ jobs:
           E2E_NETWORK_AUDIT_FILE: ${{ runner.temp }}/e2e-live-host-requests.jsonl
           E2E_AI_MOCK_AUDIT_FILE: ${{ runner.temp }}/e2e-ai-provider-audit.txt
           E2E_AI_LOG_TIMING_FILE: ${{ runner.temp }}/e2e-ai-logging-timings.jsonl
+          E2E_SCHEMA_RPC_LOG_FILE: ${{ runner.temp }}/verify-app-schema-rpc.jsonl
         run: |
           mkdir -p "$(dirname "$E2E_NETWORK_AUDIT_FILE")"
           : > "$E2E_NETWORK_AUDIT_FILE"
           : > "$E2E_AI_MOCK_AUDIT_FILE"
           : > "$E2E_AI_LOG_TIMING_FILE"
+          : > "$E2E_SCHEMA_RPC_LOG_FILE"
       - name: Build against the local E2E stack
         run: npm run build
       - uses: actions/cache@v4
@@ -417,17 +418,22 @@ jobs:
             # URL ensure it cannot send a request to a paid provider.
             GROQ_API_KEY=e2e-mock-only run_playwright tests/e2e/ai-request-logging.spec.mjs
             node .github/scripts/report-e2e-ai-audit.mjs --require-mock
+            # Isolate this server-RPC audit from all other browser specs so
+            # parallel test requests cannot be mistaken for page-load calls.
+            run_playwright tests/e2e/verify-app-schema-pages.spec.mjs
             # Run deletion and recording cases early, then every remaining test.
             run_playwright 'week-speaking-feedback\.spec\.mjs|retryable-data-deletion\.spec\.mjs'
-            run_playwright --grep-invert 'week-speaking-feedback\.spec\.mjs|retryable-data-deletion\.spec\.mjs|ai-request-logging\.spec\.mjs'
+            run_playwright --grep-invert 'week-speaking-feedback\.spec\.mjs|retryable-data-deletion\.spec\.mjs|ai-request-logging\.spec\.mjs|verify-app-schema-pages\.spec\.mjs'
           else
             ai_specs=$(printf '%s\n' $E2E_SPECS | grep 'ai-request-logging\.spec\.mjs' || true)
+            schema_specs=$(printf '%s\n' $E2E_SPECS | grep 'verify-app-schema-pages\.spec\.mjs' || true)
             early_specs=$(printf '%s\n' $E2E_SPECS | grep -E 'week-speaking-feedback\.spec\.mjs|retryable-data-deletion\.spec\.mjs' || true)
-            rest_specs=$(printf '%s\n' $E2E_SPECS | grep -v -E 'ai-request-logging\.spec\.mjs|week-speaking-feedback\.spec\.mjs|retryable-data-deletion\.spec\.mjs' || true)
+            rest_specs=$(printf '%s\n' $E2E_SPECS | grep -v -E 'ai-request-logging\.spec\.mjs|verify-app-schema-pages\.spec\.mjs|week-speaking-feedback\.spec\.mjs|retryable-data-deletion\.spec\.mjs' || true)
             if [ -n "$ai_specs" ]; then
               GROQ_API_KEY=e2e-mock-only run_playwright $ai_specs
               node .github/scripts/report-e2e-ai-audit.mjs --require-mock
             fi
+            if [ -n "$schema_specs" ]; then run_playwright $schema_specs; fi
             if [ -n "$early_specs" ]; then run_playwright $early_specs; fi
             if [ -n "$rest_specs" ]; then run_playwright $rest_specs; fi
             if [ -z "$E2E_SPECS" ]; then echo "No Playwright specs are affected by this PR."; fi
@@ -438,8 +444,9 @@ jobs:
           E2E_NETWORK_AUDIT_FILE: ${{ runner.temp }}/e2e-live-host-requests.jsonl
           E2E_AI_MOCK_AUDIT_FILE: ${{ runner.temp }}/e2e-ai-provider-audit.txt
           E2E_AI_LOG_TIMING_FILE: ${{ runner.temp }}/e2e-ai-logging-timings.jsonl
+          E2E_SCHEMA_RPC_LOG_FILE: ${{ runner.temp }}/verify-app-schema-rpc.jsonl
           GROQ_BASE_URL: http://127.0.0.1:1
-          NODE_OPTIONS: --require=${{ github.workspace }}/tests/e2e/helpers/mock-ai-provider.cjs
+          NODE_OPTIONS: --require=${{ github.workspace }}/tests/e2e/helpers/mock-ai-provider.cjs --require=${{ github.workspace }}/tests/e2e/helpers/verify-app-schema-rpc-audit.cjs
           E2E_STUB_LLM: 'true'
           GROQ_API_KEY: ''
 

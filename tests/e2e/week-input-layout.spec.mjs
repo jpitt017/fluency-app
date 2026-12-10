@@ -138,7 +138,7 @@ test('the real replay player keeps its controls when approved audio is present',
   if (process.env.E2E_SUPABASE_PROJECT_REF === E2E_LOCAL_PROJECT_REF) {
     await expect(full).toHaveCount(1);
   } else {
-    test.skip((await full.count()) === 0, 'The hosted E2E project has no approved trial audio');
+    test.skip((await full.count()) === 0, 'The local E2E fixture has no approved trial audio');
   }
   // The week accordion starts closed until its hash-opening effect runs. A
   // scroll against a still-hidden question panel does nothing, so wait for
@@ -200,7 +200,7 @@ test('phone replay visibility follows scrolling even without observer APIs', asy
   if (process.env.E2E_SUPABASE_PROJECT_REF === E2E_LOCAL_PROJECT_REF) {
     await expect(full).toHaveCount(1);
   } else {
-    test.skip((await full.count()) === 0, 'The hosted E2E project has no approved trial audio');
+    test.skip((await full.count()) === 0, 'The local E2E fixture has no approved trial audio');
   }
   await expect(full).toBeVisible();
   await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));

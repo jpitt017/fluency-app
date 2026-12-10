@@ -7,21 +7,19 @@ import { Client } from 'pg';
 import { assertE2ESupabaseTarget } from './assert-e2e-supabase-target.mjs';
 
 /**
- * Incrementally apply repository migrations to the isolated E2E project.
+ * Incrementally apply repository migrations to a local E2E stack.
  *
- * This replaces the old every-run schema rebuild (`drop schema public
- * cascade` + full replay), which hammered the shared E2E project with
- * hundreds of DDL statements per CI run and kept it unhealthy. Full replays
- * still happen, but only on the disposable local Postgres in the
- * `isolated-deletion` CI job — never on `fluency-app-e2e`.
+ * CI now replays the full migration tree into a fresh disposable local
+ * Postgres stack for every run. This helper remains available for local
+ * incremental rehearsal only; it cannot connect to a hosted project.
  *
  * `supabase db push` already applies only versions missing from the remote
  * migration history, so it is incremental by construction. The missing piece
  * was drift detection: Supabase history records version + name, not file
  * content, so editing an already-applied migration file on a PR branch would
- * silently leave the shared schema stale. This script keeps a CI-only
- * bookkeeping table (`public.e2e_ci_migration_hashes`, created here on the
- * E2E project only — never on live, and never via a migration file) mapping
+ * silently leave a long-lived schema stale. This local rehearsal helper keeps
+ * a disposable bookkeeping table (`public.e2e_ci_migration_hashes`, created on
+ * the local E2E stack only — never on live, and never via a migration file) mapping
  * version -> SHA-256 of the applied file:
  *
  * - version recorded with the same hash: already applied, skip;
@@ -35,8 +33,7 @@ import { assertE2ESupabaseTarget } from './assert-e2e-supabase-target.mjs';
  *   disposable-DB replay job proves the exact main+PR schema from scratch.
  *
  * The target is pinned by `assertE2ESupabaseTarget`: this script refuses any
- * database URL that is not the isolated E2E project's direct host or its
- * session-pooler tenant, so it can never run against live.
+ * database URL that is not a loopback Postgres URL for the local stack.
  */
 
 export const E2E_MIGRATION_HASH_TABLE = 'public.e2e_ci_migration_hashes';
@@ -153,7 +150,7 @@ export async function applyE2EMigrations({
     if (plan.drift.length) {
       const versions = plan.drift.map((file) => `${file.version}_${file.name}`).join(', ');
       throw new Error(
-        `Migration drift on the shared E2E project: ${versions} changed after being applied. `
+        `Migration drift on the local E2E stack: ${versions} changed after being applied. `
         + 'Never edit an applied migration file; assign a new migration number instead.',
       );
     }
