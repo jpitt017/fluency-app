@@ -55,7 +55,10 @@ Read from check run `149533806991`, not dismissed as pre-existing:
 - WebKit's repeated HEAD capability requests reported access-control page errors
   during reload. An initial shared GET reduced but did not eliminate the navigation error (check run `149545028582`). The final fix projects a public boolean from the dynamic server layout; capability detection now makes zero background requests. Keys stay server-only.
 - The vocabulary fixture installed a device voice to make Listen visible. It now
-  explicitly enables the public server-audio capability in its HTML fixture; the Listen assertion stays.
+  explicitly enables the public server-audio capability in HTML and React Flight.
+  Its service worker is blocked because worker navigation fetches bypass the
+  interception (check runs `149555809216` and `149564308482`). The test asserts
+  the projected flag is true, then still requires Listen to be visible.
 - The pilot fixture expected an unsupported stylistic rewrite with added ideas.
   With no verified corrections, it now expects no Better card and checks the
   actual report remains in the transcript.

@@ -5,6 +5,10 @@ import { acquireTestUser, releaseTestUser } from '../../scripts/lib/e2e-user-poo
 import { canUseReadingGateFixture, createReadingLearner, removeReadingLearner } from './helpers/reading-gate.mjs';
 import { advanceStep, goToStep } from './helpers/week-tasks.mjs';
 
+// This spec intercepts its public-capability HTML fixture, not offline behaviour.
+// A service worker's navigation fetch bypasses page.route interception.
+test.use({ serviceWorkers: 'block' });
+
 /**
  * The three answer boxes on /week/[n]:
  *   grammar "Fix it" rewrite items, grammar "Use it", vocabulary step 7.
@@ -78,6 +82,7 @@ test('vocabulary step 7 has a text box and Check button', async ({ page }) => {
   const { admin, user } = await createReadingLearner(page, 'sentence-vocab-step7');
   try {
     await page.goto('/week/1#vocabulary-practice');
+    await expect(page.locator('html')).toHaveAttribute('data-british-audio-enabled', 'true');
     const vocabulary = page.getByRole('region', { name: 'Vocabulary practice' });
     await goToStep(vocabulary, 7);
     await expect(vocabulary.getByText('Step 7 of 7: Your sentences')).toBeVisible();
