@@ -1107,19 +1107,17 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
     const noticing = writing.getByRole('region', { name: 'Compare with the model' });
     await noticing.getByRole('button', { name: 'It groups ideas into clear paragraphs.' }).click();
     await noticing.getByRole('button', { name: 'It uses more precise words.' }).click();
-    await writingFlow.getByRole('button', { name: 'Improve it', exact: true }).click();
+    // Improve it follows the two noticing choices inside the Model answer
+    // section; it is a sibling of (not a child of) the comparison region.
+    await writing.getByRole('region', { name: 'Model answer' })
+      .getByRole('button', { name: 'Improve it', exact: true }).click();
     // Improving opens the self-check step; Draft 2 is one tap past it.
     await goToStep(writingFlow, 'draft2');
     await expect(writingBox).toBeVisible();
     await writingBox.fill(WEEK1_DRAFT_2);
     await writing.getByRole('button', { name: 'Check and save Draft 2', exact: true }).click();
     await expect(writing.getByTestId('revision-complete')).toBeVisible();
-    await expect(writing.getByTestId('band-changes')).toContainText(/Organisation:\s*2\s*→\s*3/);
-    // The feedback/comparison content remains in its own collapsed steps on a
-    // phone after completion. The completed flow now ends at Compare, so reopen
-    // Feedback directly rather than trying to advance past the final step.
-    await writingFlow.getByTestId('week-1-writing-step-feedback').click();
-    await expect.poll(() => openStepKey(writingFlow)).toBe('feedback');
+    await expect(writing.getByTestId('band-changes')).toContainText(/Easy to follow\?:\s*2\s*→\s*3/);
     await expect(writing.locator('mark[data-change="added"]').first()).toBeVisible();
     expect(state.draft2Id).toBeTruthy();
 
@@ -1241,7 +1239,7 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
     await expect(portfolioWriting).toContainText('Week 1');
     await expect(portfolioWriting).toContainText('Draft 1');
     await expect(portfolioWriting).toContainText('Draft 2');
-    await expect(portfolioWriting).toContainText(/Organisation:\s*2\s*→\s*3/);
+    await expect(portfolioWriting).toContainText(/Easy to follow\?:\s*2\s*→\s*3/);
     await expect(portfolioWriting).toContainText(WEEK1_DRAFT_2);
     await expect(portfolioWriting).toContainText('Practice');
     await expect(portfolioWriting).toContainText(FREE_LABS_WRITING);
@@ -1407,13 +1405,13 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
       await expect(freshWeekWriting.locator('textarea')).toHaveCount(0);
       await expect(freshWeekWriting.getByRole('region', { name: 'Model answer' }).getByRole('button', { name: 'Improve it' })).toHaveCount(0);
       await freshWeekWriting.getByRole('tab', { name: 'Draft 1' }).click();
-      await expect(freshWeekWriting.getByRole('region', { name: 'Main points' })).toContainText('Use past simple for a finished weekly habit here.');
+      await expect(freshWeekWriting.getByRole('region', { name: 'Fix these first' })).toContainText('Use past simple for a finished weekly habit here.');
 
       // Portfolio still holds Draft 1 + Draft 2, free Labs writing, and Part 2 + Part 3 recordings.
       await freshPage.goto('/portfolio');
       const freshWriting = freshPage.getByTestId('portfolio-writing');
       await expect(freshWriting).toContainText(WEEK1_DRAFT_2);
-      await expect(freshWriting).toContainText(/Organisation:\s*2\s*→\s*3/);
+      await expect(freshWriting).toContainText(/Easy to follow\?:\s*2\s*→\s*3/);
       await expect(freshWriting).toContainText('Practice');
       await expect(freshWriting).toContainText(FREE_LABS_WRITING);
       await expect(freshPage.getByText(PART2_TRANSCRIPT).first()).toBeVisible();

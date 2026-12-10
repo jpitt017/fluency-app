@@ -1,5 +1,7 @@
 import { readFileSync } from 'node:fs';
+import { createServerClient } from '@supabase/ssr';
 import { createClient } from '@supabase/supabase-js';
+import { assertE2ESupabaseApiTarget } from '../../../scripts/assert-e2e-supabase-target.mjs';
 import { acquireTestUser, releaseTestUser } from '../../../scripts/lib/e2e-user-pool.mjs';
 
 const url = process.env.E2E_SUPABASE_URL;
@@ -13,8 +15,47 @@ export async function signInExistingLearner(page, user) {
   await page.goto('/login');
   await page.getByLabel(/Email/i).fill(user.email);
   await page.getByLabel('Password', { exact: true }).fill(user.password);
-  await page.getByRole('button', { name: /Sign in/i }).click();
-  await page.waitForURL(/\/dashboard|\/labs/, { timeout: 60_000 });
+  // Start observing before the click and wait for navigation commit; WebKit can
+  // stall while waiting for the destination page's full load after auth.
+  await Promise.all([
+    page.waitForURL(/\/dashboard|\/labs/, { timeout: 60_000, waitUntil: 'commit' }),
+    page.getByRole('button', { name: /Sign in/i }).click(),
+  ]);
+}
+
+/** Authenticate a fixture directly when the test is not about the login UI. */
+export async function signInExistingLearnerForE2E(page, user) {
+  const target = assertE2ESupabaseApiTarget();
+  const cookieJar = new Map();
+  const auth = createServerClient(target.projectUrl, target.anonKey, {
+    cookies: {
+      getAll: () => [...cookieJar.values()].map(({ name, value }) => ({ name, value })),
+      setAll: (cookies) => {
+        for (const cookie of cookies) {
+          if (!cookie.value || cookie.options?.maxAge === 0) cookieJar.delete(cookie.name);
+          else cookieJar.set(cookie.name, cookie);
+        }
+      },
+    },
+  });
+  const { data, error } = await auth.auth.signInWithPassword({ email: user.email, password: user.password });
+  if (error) throw new Error(`Could not authenticate E2E learner ${user.email}: ${error.message}`);
+  if (!data.session || ![...cookieJar.keys()].some((name) => name.includes('-auth-token'))) {
+    throw new Error(`Could not create an auth cookie for E2E learner ${user.email}`);
+  }
+
+  await page.goto('/login');
+  const origin = new URL(page.url()).origin;
+  await page.context().addCookies([...cookieJar.values()].map(({ name, value, options = {} }) => ({
+    name,
+    value,
+    url: origin,
+    httpOnly: options.httpOnly ?? false,
+    secure: new URL(origin).protocol === 'https:',
+    sameSite: options.sameSite
+      ? options.sameSite[0].toUpperCase() + options.sameSite.slice(1).toLowerCase()
+      : 'Lax',
+  })));
 }
 
 /** Create a confirmed test learner and sign in without sending auth email. */

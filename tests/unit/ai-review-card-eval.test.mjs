@@ -83,7 +83,7 @@ test('1. Typed cards 2-try hint works for "I have moved to Leeds in 2023.", had 
     prompt: leedsCard.prompt_sentence,
     corrected: leedsEnriched.displayCorrectedSentence,
   });
-  assert.equal(leedsHint, '"In 2023" is a finished time, so use the past simple.');
+  assert.equal(leedsHint, 'The year 2023 is a finished time. Which tense fits a finished past time?');
   assert.equal(enricher.checkReviewCardAnswer(leedsCard, 'I moved to Leeds in 2023.').fixed, true);
   assert.equal(enricher.checkReviewCardAnswer(leedsCard, 'I have moved to Leeds yesterday.').fixed, false);
 

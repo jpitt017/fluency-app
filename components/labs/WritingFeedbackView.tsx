@@ -1,6 +1,8 @@
 'use client';
 
-import { highlightChanges, improvementSteps, writingFeedbackDisplay } from '@/lib/b1b2/writing-revision.mjs';
+import { highlightChanges, writingFeedbackDisplay } from '@/lib/b1b2/writing-revision.mjs';
+import { learnerFacingText, specificWritingNextStep } from '@/lib/b1b2/writing-feedback-quality.mjs';
+import { WRITING_FEEDBACK_INSTRUCTION } from '@/lib/curriculum/learner-instructions.mjs';
 
 /** What the writing check returns for one draft (see /api/writing/correct). */
 export interface WritingCorrectionItem {
@@ -33,6 +35,7 @@ export interface WritingDevelopmentPoint {
 
 export interface WritingFeedbackData {
   corrected?: string;
+  correctedAvailable?: boolean;
   b2Upgrades?: WritingUpgrade[];
   b2Text?: string;
   closingNote?: string | null;
@@ -48,6 +51,7 @@ export interface WritingFeedbackData {
   wordCount?: number;
   contentCappedUnder100?: boolean;
   wordCountTip?: string | null;
+  contentCapChangedScore?: boolean;
 }
 
 type Segment = { type: 'same' | 'added' | 'removed'; text: string };
@@ -98,41 +102,6 @@ function UpgradeSentence({ upgrade }: { upgrade: WritingUpgrade }) {
   );
 }
 
-/** "Improve your writing": the same maximum three points shown in detail below. */
-export function ImproveWritingPanel({
-  corrections,
-  developmentPoint = null,
-}: {
-  corrections: WritingCorrectionItem[];
-  developmentPoint?: WritingDevelopmentPoint | null;
-}) {
-  const languageLimit = developmentPoint ? 2 : 3;
-  const steps = improvementSteps(
-    corrections.filter((item) => item.error_category !== 'spelling'),
-    languageLimit,
-  );
-  if (!developmentPoint && steps.length === 0) return null;
-  return (
-    <section aria-label="Improve your writing" className="space-y-2 rounded-xl border border-indigo-200 bg-indigo-50/60 p-4">
-      <h3 className="text-sm font-semibold text-indigo-950">Improve your writing</h3>
-      <p className="text-sm text-stone-700">Fix these first in your next draft.</p>
-      <ol className="list-decimal space-y-2 pl-5 text-sm text-stone-800">
-        {developmentPoint && (
-          <li>
-            <span className="font-medium">{developmentPoint.label}: {developmentPoint.advice}</span>{' '}
-            <span className="text-stone-600">{developmentPoint.reason}</span>
-          </li>
-        )}
-        {steps.map((step) => (
-          <li key={step.id}>
-            <span className="font-medium">{step.action}.</span> <span className="text-stone-600">{step.reason}</span>
-          </li>
-        ))}
-      </ol>
-    </section>
-  );
-}
-
 /**
  * The feedback for one draft: estimated bands, up to 3 main points
  * (Your words → Better + reason), the closing note, Corrected, Make it B2 and
@@ -148,15 +117,22 @@ export default function WritingFeedbackView({
   draftText: string;
   onSpeak?: (text: string) => void;
 }) {
-  const developmentPoint = data.developmentPoint ?? null;
+  const rawDevelopmentPoint = data.developmentPoint ?? null;
+  const developmentPoint = rawDevelopmentPoint
+    && specificWritingNextStep(rawDevelopmentPoint.advice, { learnerText: draftText })
+    ? rawDevelopmentPoint
+    : null;
   const mainPoints = (data.corrections ?? [])
     .filter((item) => item.error_category !== 'spelling')
-    .slice(0, developmentPoint ? 2 : 3);
+    .slice(0, developmentPoint?.area === 'content' ? 2 : 3);
+  const showDevelopmentPoint = Boolean(developmentPoint)
+    && (developmentPoint?.area === 'content' || mainPoints.length < 3);
   const upgrades = data.b2Upgrades ?? [];
   const corrected = data.corrected ?? '';
   const display = writingFeedbackDisplay({
     draftText,
     corrected,
+    correctedAvailable: data.correctedAvailable,
     corrections: data.corrections,
     upgrades: data.b2Upgrades,
     b2Text: data.b2Text ?? '',
@@ -166,36 +142,37 @@ export default function WritingFeedbackView({
     <div className="space-y-4" data-testid="writing-feedback">
       {display.showNoCorrections && (
         <p className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
-          No corrections needed — your text is already above B2.
+          No language errors were flagged in this draft.
         </p>
       )}
-      {(developmentPoint || mainPoints.length > 0) && (
-        <section aria-label="Main points" className="space-y-2">
-          <p className="text-xs font-semibold uppercase tracking-wide text-stone-600">Main points (up to 3)</p>
-          <ul className="space-y-2">
-            {developmentPoint && (
+      {(showDevelopmentPoint || mainPoints.length > 0) && (
+        <section aria-label="Fix these first" className="space-y-2">
+          <h3 className="text-sm font-semibold text-stone-900">Fix these first</h3>
+          <p className="text-xs text-stone-600">{WRITING_FEEDBACK_INSTRUCTION}</p>
+          <ol className="space-y-2">
+            {mainPoints.map((item, index) => (
+              <li key={`${index}:${item.original}`} className="rounded-lg border border-stone-200 bg-white p-3 text-sm">
+                <p className="text-stone-600">
+                  <strong>Their words:</strong> {item.original}
+                </p>
+                <p className="mt-1 font-medium text-emerald-900">
+                  <span aria-hidden="true">→ </span><strong>Corrected words:</strong> {item.corrected_sentence}
+                </p>
+                <p className="mt-1 text-stone-700">{learnerFacingText(item.explanation)}</p>
+              </li>
+            ))}
+            {showDevelopmentPoint && developmentPoint && (
               <li data-testid="writing-development-point" className="rounded-lg border border-indigo-200 bg-indigo-50/50 p-3 text-sm">
                 <p className="font-semibold text-indigo-950">
                   {developmentPoint.label}
                 </p>
                 <p className="mt-1 text-stone-800">
-                  <strong>Do this:</strong> {developmentPoint.advice}
+                  <strong>Do this:</strong> {learnerFacingText(developmentPoint.advice)}
                 </p>
-                <p className="mt-1 text-stone-600">{developmentPoint.reason}</p>
+                <p className="mt-1 text-stone-600">{learnerFacingText(developmentPoint.reason)}</p>
               </li>
             )}
-            {mainPoints.map((item, index) => (
-              <li key={`${index}:${item.original}`} className="rounded-lg border border-stone-200 bg-white p-3 text-sm">
-                <p className="text-stone-600">
-                  <strong>Your words:</strong> {item.original}
-                </p>
-                <p className="mt-1 font-medium text-emerald-900">
-                  <strong>Better:</strong> {item.corrected_sentence}
-                </p>
-                <p className="mt-1 text-stone-700">{item.explanation}</p>
-              </li>
-            ))}
-          </ul>
+          </ol>
         </section>
       )}
 

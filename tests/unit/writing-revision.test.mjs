@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  revisionStage, savedWeeklyDrafts, restorableWeeklyDrafts, isRevisedText, bandChanges, bandChangeGroups, improvementSteps, highlightChanges, writingFeedbackDisplay,
+  revisionStage, savedWeeklyDrafts, restorableWeeklyDrafts, isRevisedText, bandChanges, bandChangeGroups, improvementSteps, highlightChanges, writingFeedbackDisplay, correctedTextCoversCorrections,
   addedWords, changedSpanCount, skipReasonError, portfolioDraftLabel, draftTabs, SKIP_COUNTED_AS,
 } from '../../lib/b1b2/writing-revision.mjs';
 
@@ -33,16 +33,16 @@ test('each estimated band is labelled up, down or unchanged by its actual direct
   };
   const changes = bandChanges(before, after);
   assert.deepEqual(changes.map(({ text, direction }) => [text, direction]), [
-    ['Content: 3 → 3', 'Stayed the same'],
-    ['Communicative achievement: 3 → 3', 'Stayed the same'],
-    ['Organisation: 2 → 3', 'Went up'],
-    ['Language: 5 → 4', 'Went down'],
+    ['Did you answer the task?: 3 → 3', 'Stayed the same'],
+    ['Right style for the reader?: 3 → 3', 'Stayed the same'],
+    ['Easy to follow?: 2 → 3', 'Went up'],
+    ['Grammar and words: 5 → 4', 'Went down'],
   ]);
   const groups = bandChangeGroups(before, after);
   assert.deepEqual(groups.map((group) => `${group.direction}: ${group.changes.map((c) => c.text).join(', ')}`), [
-    'Went up: Organisation: 2 → 3',
-    'Went down: Language: 5 → 4',
-    'Stayed the same: Content: 3 → 3, Communicative achievement: 3 → 3',
+    'Went up: Easy to follow?: 2 → 3',
+    'Went down: Grammar and words: 5 → 4',
+    'Stayed the same: Did you answer the task?: 3 → 3, Right style for the reader?: 3 → 3',
   ]);
   assert.deepEqual(bandChanges(before, null), []);
   assert.deepEqual(bandChangeGroups({}, {}), []);
@@ -101,7 +101,7 @@ test('empty feedback has no phantom Corrected, B2 text or highlight caption', ()
   });
   const deletion = writingFeedbackDisplay({
     draftText: 'I must to go.', corrected: 'I must go.',
-    corrections: [{ original: 'must to go' }], upgrades: [], b2Text: 'I must go.',
+    corrections: [{ original: 'must to go', corrected_sentence: 'must go' }], upgrades: [], b2Text: 'I must go.',
   });
   assert.equal(deletion.showCorrected, true, 'a deletion is a real correction');
   assert.equal(deletion.showHighlightCaption, false, 'nothing is added to highlight');
@@ -117,8 +117,8 @@ test('empty feedback has no phantom Corrected, B2 text or highlight caption', ()
     draftText: 'i like the colour blue.', corrected: 'I like the colour blue.', corrections: [], upgrades: [], b2Text: 'I like the colour blue.',
   });
   assert.deepEqual(capitalOnly, {
-    showCorrected: false, showHighlightCaption: false, showB2Text: false, showNoCorrections: true,
-  }, 'explicitly empty corrections and upgrades hide incidental corrected text too');
+    showCorrected: true, showHighlightCaption: true, showB2Text: false, showNoCorrections: false,
+  }, 'a real capital fix is shown and highlighted, not hidden as already above B2');
   assert.equal(writingFeedbackDisplay({ draftText: text, corrections: [], upgrades: [] }).showNoCorrections, true,
     'the explicit empty lists do not depend on a corrected-text field');
   assert.equal(writingFeedbackDisplay({ draftText: text, corrected: text, corrections: [] }).showNoCorrections, false,
@@ -134,6 +134,22 @@ test('empty feedback has no phantom Corrected, B2 text or highlight caption', ()
   }), {
     showCorrected: false, showHighlightCaption: false, showB2Text: false, showNoCorrections: false,
   }, 'a Content main point must not claim the draft is already above B2');
+});
+
+test('Corrected fails closed when a stored correction was not applied', () => {
+  const corrections = [{ original: 'depend of', corrected_sentence: 'depend on' }];
+  assert.equal(correctedTextCoversCorrections('I depend on my mum.', corrections), true);
+  assert.equal(correctedTextCoversCorrections('I depend of my mum.', corrections), false);
+  assert.deepEqual(writingFeedbackDisplay({
+    draftText: 'I depend of my mum.', corrected: 'I depend of my mum.',
+    corrections, upgrades: [], b2Text: 'I depend of my mum.',
+  }), {
+    showCorrected: false, showHighlightCaption: false, showB2Text: false, showNoCorrections: false,
+  });
+  assert.equal(writingFeedbackDisplay({
+    draftText: 'I depend of my mum.', corrected: 'I depend of my mum.', correctedAvailable: false,
+    corrections: [], upgrades: [], b2Text: 'I depend of my mum.',
+  }).showCorrected, false);
 });
 
 test('restore only the latest linked weekly pair or an open first draft', () => {

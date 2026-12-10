@@ -130,8 +130,8 @@ test('Draft 1 shows fixes, Corrected and Make it B2; Draft 2 shows tabs, highlig
     await body.getByRole('button', { name: 'Check and save Draft 1' }).click();
 
     // Draft 1 feedback: the fixes first, then Corrected, Make it B2 and the B2 text.
-    await expect(body.getByText('Improve your writing')).toBeVisible();
-    const mainPoints = body.getByRole('region', { name: 'Main points' });
+    await expect(body.getByText('Fix these first', { exact: true })).toBeVisible();
+    const mainPoints = body.getByRole('region', { name: 'Fix these first' });
     await expect(mainPoints.getByTestId('writing-development-point')).toContainText('Task completion');
     await expect(mainPoints.getByTestId('writing-development-point')).toContainText('which place you like best and why');
     await expect(mainPoints.locator('li')).toHaveCount(3);
@@ -140,7 +140,7 @@ test('Draft 1 shows fixes, Corrected and Make it B2; Draft 2 shows tabs, highlig
     await expect(body.getByText('Your text at B2', { exact: true })).toBeVisible();
     await expect(body.getByText(/Estimated band per area \(estimate/)).toBeVisible();
     // The same sentence also labels the summary, so check the main-point explanation specifically.
-    await expect(body.getByRole('region', { name: 'Main points' }).getByText('Careful: Spanish un camping means a campsite.')).toBeVisible();
+    await expect(body.getByRole('region', { name: 'Fix these first' }).getByText('Careful: Spanish un camping means a campsite.')).toBeVisible();
     await expect(body.getByText('A better way to say it')).toHaveCount(0);
     // Capitals are only a closing note, never a main point.
     await expect(body.getByText('Remember capital letters for I, names and the start of sentences.')).toBeVisible();
@@ -164,15 +164,15 @@ test('Draft 1 shows fixes, Corrected and Make it B2; Draft 2 shows tabs, highlig
     const tabs = body.getByRole('tab');
     await expect(tabs).toHaveCount(2);
     await expect(body.getByRole('tab', { name: 'Draft 2' })).toHaveAttribute('aria-selected', 'true');
-    await expect(body.getByTestId('band-changes')).toContainText('Went up: Organisation: 2 → 3');
-    await expect(body.getByTestId('band-changes')).toContainText('Went down: Language: 5 → 4');
-    await expect(body.getByTestId('band-changes')).not.toContainText('Went up: Language: 5 → 4');
+    await expect(body.getByTestId('band-changes')).toContainText('Went up: Easy to follow?: 2 → 3');
+    await expect(body.getByTestId('band-changes')).toContainText('Went down: Grammar and words: 5 → 4');
+    await expect(body.getByTestId('band-changes')).not.toContainText('Went up: Grammar and words: 5 → 4');
     await expect(body.getByTestId('revision-complete')).toHaveText('Done ✓ Both drafts are saved — see them in My work');
     await expect(body.getByTestId('revision-complete').getByRole('link', { name: 'My work' })).toHaveAttribute('href', '/portfolio');
     await expect(body.locator('textarea')).toHaveCount(0);
     await expect(model.getByRole('button', { name: 'Improve it', exact: true })).toHaveCount(0);
     const empty = body.getByTestId('writing-feedback');
-    await expect(empty.getByText('No corrections needed — your text is already above B2.')).toBeVisible();
+    await expect(empty.getByText('No language errors were flagged in this draft.')).toBeVisible();
     await expect(empty.getByText('Corrected', { exact: true })).toHaveCount(0);
     await expect(empty.getByText('Your text at B2', { exact: true })).toHaveCount(0);
     await expect(empty.getByText('Highlighted words are the changes.')).toHaveCount(0);
@@ -181,7 +181,7 @@ test('Draft 1 shows fixes, Corrected and Make it B2; Draft 2 shows tabs, highlig
 
     await body.getByRole('tab', { name: 'Draft 1' }).click();
     await expect(body.getByRole('tab', { name: 'Draft 1' })).toHaveAttribute('aria-selected', 'true');
-    await expect(body.getByText('Improve your writing')).toBeVisible();
+    await expect(body.getByText('Fix these first', { exact: true })).toBeVisible();
   } finally {
     await releaseTestUser(admin, user.id);
   }
@@ -263,9 +263,9 @@ test('Draft 1 and Draft 2 both appear on My work, paired, with the band change',
     await expect(pair).toHaveCount(1);
     await expect(pair).toContainText('Draft 1 · first draft');
     await expect(pair).toContainText('Draft 2 · revised');
-    await expect(pair.getByTestId('portfolio-band-changes')).toContainText('Went up: Organisation: 2 → 3');
-    await expect(pair.getByTestId('portfolio-band-changes')).toContainText('Went down: Language: 5 → 4');
-    await expect(pair.getByTestId('portfolio-band-changes')).not.toContainText('Went up: Language: 5 → 4');
+    await expect(pair.getByTestId('portfolio-band-changes')).toContainText('Went up: Easy to follow?: 2 → 3');
+    await expect(pair.getByTestId('portfolio-band-changes')).toContainText('Went down: Grammar and words: 5 → 4');
+    await expect(pair.getByTestId('portfolio-band-changes')).not.toContainText('Went up: Grammar and words: 5 → 4');
     await expect(pair).toContainText('Estimated band (estimate)');
     await expect(pair.getByText('Make it B2', { exact: true })).toBeVisible();
     await expect(pair.getByText('Your text at B2', { exact: true })).toBeVisible();
@@ -315,8 +315,8 @@ test('saved weekly Draft 1 can be improved after reload, and a linked saved Draf
     await expect(body.getByTestId('revision-complete').getByRole('link', { name: 'My work' })).toHaveAttribute('href', '/portfolio');
     await expect(body.locator('textarea')).toHaveCount(0);
     await expect(model.getByRole('button', { name: 'Improve it' })).toHaveCount(0);
-    await expect(body.getByTestId('band-changes')).toContainText('Went down: Language: 5 → 4');
-    await expect(body.getByTestId('writing-feedback')).toContainText('No corrections needed — your text is already above B2.');
+    await expect(body.getByTestId('band-changes')).toContainText('Went down: Grammar and words: 5 → 4');
+    await expect(body.getByTestId('writing-feedback')).toContainText('No language errors were flagged in this draft.');
 
     // A newer, different offline draft must not be hidden by the saved pair.
     const newer = 'A new piece that I have not checked yet.';

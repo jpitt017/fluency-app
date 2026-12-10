@@ -501,7 +501,9 @@ async function checkPersonalSentence({
           mainPointKind: !onTarget && ordered.meaningError ? 'meaning' : 'grammar',
           corrected: onTarget ? answer : (correctionMeetsTarget ? corrected : answer),
           verdict: onTarget ? 'correct' : 'nearly',
-          note: capitalNote,
+          note: !onTarget && !/[.!?]\s*$/u.test(answer)
+            ? [ordered.feedback.note ?? capitalNote, 'Remember: full stop at the end.'].filter(Boolean).join(' ')
+            : (ordered.feedback.note ?? capitalNote),
         },
       };
     }
@@ -669,11 +671,11 @@ function firstTryPayload(
   omission: ReturnType<typeof rewriteContentOmission>,
   activeNotPassive: boolean,
 ) {
-  const hint = item.hint ?? (activeNotPassive
-    ? 'This is not passive yet. Use the passive form from the question.'
-    : item.context.requiredForm
+  const hint = activeNotPassive
+    ? `This is not passive yet. Use ${item.context.requiredForm}.`
+    : (item.hint ?? (item.context.requiredForm
       ? `Hint: Use ${item.context.requiredForm}.`
-      : 'Hint: Use the grammar form in the question.');
+      : 'Hint: Use the grammar form in the question.'));
   return {
     onTarget: false,
     correct: false,

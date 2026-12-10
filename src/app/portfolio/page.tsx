@@ -1,11 +1,11 @@
 import Link from 'next/link';
+import { LEARNER_MESSAGES } from '@/lib/curriculum/learner-messages.mjs';
 import SpeakingRecording from '@/components/b1b2/SpeakingRecording';
 import { ChangedText } from '@/components/labs/WritingFeedbackView';
 import { bandChangeGroups, writingFeedbackDisplay } from '@/lib/b1b2/writing-revision.mjs';
-import { filterWritingAdvice } from '@/lib/b1b2/writing-feedback-quality.mjs';
+import { filterWritingAdvice, learnerFacingText, specificWritingNextStep } from '@/lib/b1b2/writing-feedback-quality.mjs';
 import { createServerSupabase } from '@/utils/supabase/server';
 import { loadPortfolio, loadInputReflections, type SavedInputReflection, type SavedRecording, type SavedWriting } from '@/lib/curriculum/work-storage';
-import { LEARNER_MESSAGES } from '@/lib/curriculum/learner-messages.mjs';
 import { loadTeacherFeedback, type LearnerTeacherFeedback } from '@/lib/curriculum/teacher-feedback';
 import { recordingTargetKey } from '@/lib/b1b2/teacher-feedback.mjs';
 import TeacherFeedbackCard from '@/components/b1b2/TeacherFeedbackCard';
@@ -156,14 +156,14 @@ function WritingCard({
   const areas = asRecord(feedback.areas);
   const badges = areaBadgeList(
     [
-      { key: 'content', label: 'Content', ai: areas.content as AreaMark | null },
-      { key: 'communicative_achievement', label: 'Communicative', ai: areas.communicative_achievement as AreaMark | null },
-      { key: 'organisation', label: 'Organisation', ai: areas.organisation as AreaMark | null },
-      { key: 'language', label: 'Language', ai: areas.language as AreaMark | null },
+      { key: 'content', label: 'Did you answer the task?', ai: areas.content as AreaMark | null },
+      { key: 'communicative_achievement', label: 'Right style for the reader?', ai: areas.communicative_achievement as AreaMark | null },
+      { key: 'organisation', label: 'Easy to follow?', ai: areas.organisation as AreaMark | null },
+      { key: 'language', label: 'Grammar and words', ai: areas.language as AreaMark | null },
     ],
     asRecord(feedback.teacherAreaMarks) as Record<string, number> | null,
   );
-  const summary = filterWritingAdvice(text(feedback.summary) ?? '');
+  const summary = filterWritingAdvice(text(feedback.summary) ?? '', { learnerText: item.body });
   const corrected = text(feedback.corrected) ?? text(feedback.upgrade);
   const b2Text = text(feedback.b2Text);
   const b2Upgrades = Array.isArray(feedback.b2Upgrades)
@@ -173,14 +173,22 @@ function WritingCard({
   const developmentArea = developmentPoint.area === 'content' || developmentPoint.area === 'organisation'
     ? developmentPoint.area : null;
   const developmentLabel = text(developmentPoint.label);
-  const developmentAdvice = text(developmentPoint.advice);
-  const developmentReason = text(developmentPoint.reason);
+  const developmentAdvice = learnerFacingText(text(developmentPoint.advice) ?? '');
+  const developmentReason = learnerFacingText(text(developmentPoint.reason) ?? '');
   const hasDevelopmentPoint = Boolean(
-    developmentArea && developmentLabel && developmentAdvice && developmentReason,
+    developmentArea && developmentLabel && developmentAdvice && developmentReason
+    && specificWritingNextStep(developmentAdvice, { learnerText: item.body }),
   );
+  const correctionPoints = item.corrections
+    .map((entry) => asRecord(entry))
+    .filter((entry) => text(entry.original) && text(entry.corrected_sentence) && entry.error_category !== 'spelling')
+    .slice(0, hasDevelopmentPoint && developmentArea === 'content' ? 2 : 3);
+  const showDevelopmentPoint = hasDevelopmentPoint
+    && (developmentArea === 'content' || correctionPoints.length < 3);
   const display = writingFeedbackDisplay({
     draftText: item.body,
     corrected: corrected ?? '',
+    correctedAvailable: feedback.correctedAvailable !== false,
     corrections: item.corrections,
     upgrades: Array.isArray(feedback.b2Upgrades) ? b2Upgrades : undefined,
     b2Text: b2Text ?? '',
@@ -235,14 +243,28 @@ function WritingCard({
 
       {summary && <p className="text-xs leading-5 text-stone-600">{summary}</p>}
       {display.showNoCorrections && Array.isArray(feedback.b2Upgrades) && (
-        <p className="text-xs text-emerald-900">No corrections needed — your text is already above B2.</p>
+        <p className="text-xs text-emerald-900">No language errors were flagged in this draft.</p>
       )}
-      {hasDevelopmentPoint && (
-        <div data-testid="portfolio-writing-development-point" className="rounded-lg border-l-4 border-indigo-500 bg-indigo-50/40 p-3 text-xs leading-5 text-stone-700">
-          <strong className="block text-indigo-900">Main point · {developmentLabel}</strong>
-          <span className="block"><strong>Do this:</strong> {developmentAdvice}</span>
-          <span>{developmentReason}</span>
-        </div>
+      {(correctionPoints.length > 0 || showDevelopmentPoint) && (
+        <section aria-label="Fix these first" className="space-y-2 rounded-lg border border-stone-200 bg-stone-50/60 p-3 text-xs leading-5 text-stone-700">
+          <strong className="block text-stone-900">Fix these first</strong>
+          <ol className="list-decimal space-y-2 pl-4">
+            {correctionPoints.map((point, index) => (
+              <li key={index}>
+                <span className="text-stone-600"><strong>Their words:</strong> {text(point.original)}</span>
+                <span className="block font-medium text-emerald-900"><span aria-hidden="true">→ </span><strong>Corrected words:</strong> {text(point.corrected_sentence)}</span>
+                <span className="block">{learnerFacingText(text(point.explanation) ?? '')}</span>
+              </li>
+            ))}
+            {showDevelopmentPoint && (
+              <li data-testid="portfolio-writing-development-point" className="rounded-lg border-l-4 border-indigo-500 bg-indigo-50/40 p-3 text-xs leading-5 text-stone-700">
+                <strong className="block text-indigo-900">{developmentLabel}</strong>
+                <span className="block"><strong>Do this:</strong> {developmentAdvice}</span>
+                <span>{developmentReason}</span>
+              </li>
+            )}
+          </ol>
+        </section>
       )}
       {closingNote && <p className="text-xs leading-5 text-stone-600">{closingNote}</p>}
 

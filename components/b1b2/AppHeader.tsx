@@ -62,7 +62,7 @@ export default function AppHeader({ summary, week, pricingEnabled }: { summary: 
             <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-600 to-indigo-800 text-xs font-bold tracking-tight text-white shadow-xs ring-1 ring-indigo-900/10 transition group-hover:scale-[1.03]">
               FS
             </span>
-            <div className="flex items-center gap-2">
+            <div className="hidden items-center gap-2 sm:flex">
               <span className="text-sm font-bold tracking-tight text-stone-900">Fluency Studio</span>
               <span className="hidden rounded-full border border-stone-200 bg-white px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-stone-600 sm:inline-flex">
                 B1 → B2

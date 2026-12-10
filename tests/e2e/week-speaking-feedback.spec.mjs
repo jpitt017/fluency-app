@@ -10,6 +10,9 @@ import { openWeekTask } from './helpers/week-tasks.mjs';
 // The real isolated Storage and server refreshes can take longer than a local
 // render. Still require each observable state; do not skip or mock the save.
 const expect = baseExpect.configure({ timeout: 20_000 });
+// The app registers its offline service worker on every page. Block it so the
+// synthetic provider route always goes through Playwright interception.
+test.use({ serviceWorkers: 'block' });
 // Every fixture is synthetic and requires the explicitly pinned E2E project.
 const canUseFixture = Boolean(process.env.E2E_SUPABASE_URL && process.env.E2E_SUPABASE_SERVICE_ROLE_KEY && canUseReadingGateFixture);
 
@@ -431,6 +434,15 @@ test('at 375px the phone shows the labelled Record try buttons, one step at a ti
     expect(firstBox.height).toBeGreaterThanOrEqual(44);
     await firstTry.click();
     await retryStep.getByRole('button', { name: 'Stop recording', exact: true }).click();
+    // A newly saved retry completes the open step, so the phone flow records it
+    // in browser history and advances to Part 3 before the test reopens it.
+    await expect.poll(() => openStepKey(flow)).toBe('part3');
+    const retryRow = flow.getByTestId('week-1-speaking-step-try2');
+    await expect(retryRow).toContainText('✓');
+    const seen = await page.evaluate(() => JSON.parse(localStorage.getItem('fluency:steps:week-1-speaking') ?? '[]'));
+    expect(seen).toContain('try2');
+    await retryRow.click();
+    await expect.poll(() => openStepKey(flow)).toBe('try2');
     await expect(retryStep.getByRole('heading', { name: 'Try 1', exact: true })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   } finally { await releaseTestUser(admin, learner.id); }

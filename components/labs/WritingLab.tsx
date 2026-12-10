@@ -1,10 +1,10 @@
 'use client';
 
 import { ACTION_BUTTON_CLASS } from '@/lib/curriculum/week-tasks.mjs';
-import { useRef, useState } from 'react';
-import { useFeedbackScrollAfterCheck } from '@/components/b1b2/useFeedbackScroll';
+import { useEffect, useRef, useState } from 'react';
+import { useFeedbackScroll } from '@/components/b1b2/useFeedbackScroll';
 import { countWords, writingTaskStatus } from '@/lib/b1b2/text-utils.mjs';
-import { filterWritingAdvice, specificWritingNextStep } from '@/lib/b1b2/writing-feedback-quality.mjs';
+import { filterWritingAdvice, learnerFacingText } from '@/lib/b1b2/writing-feedback-quality.mjs';
 import {
   buildParagraphPlanPrompts,
   filterTaskMatchingGrammarIdeas,
@@ -31,7 +31,6 @@ import {
 } from '@/lib/b1b2/writing-revision.mjs';
 import WritingFeedbackView, {
   ChangedText,
-  ImproveWritingPanel,
   type WritingFeedbackData,
 } from './WritingFeedbackView';
 import PhoneStepFlow, { type FlowStep } from '@/components/b1b2/PhoneStepFlow';
@@ -109,7 +108,7 @@ function checkedDraftFromSaved(row: SavedWriting): CheckedDraft {
     .filter((item) => value(item.original) && value(item.corrected_sentence) && value(item.explanation))
     .map((item) => ({
       original: value(item.original), corrected_sentence: value(item.corrected_sentence),
-      explanation: value(item.explanation), error_category: value(item.error_category),
+      explanation: learnerFacingText(value(item.explanation)), error_category: value(item.error_category),
     }));
   const b2Upgrades = records(feedback.b2Upgrades)
     .filter((item) => value(item.original) && value(item.b2) && value(item.reason))
@@ -135,15 +134,16 @@ function checkedDraftFromSaved(row: SavedWriting): CheckedDraft {
     ? {
         area: rawDevelopment.area as 'content' | 'organisation',
         label: value(rawDevelopment.label),
-        advice: value(rawDevelopment.advice),
-        reason: value(rawDevelopment.reason),
+        advice: learnerFacingText(value(rawDevelopment.advice)),
+        reason: learnerFacingText(value(rawDevelopment.reason)),
       }
     : null;
   return {
     text: row.body,
     result: {
       submissionId: row.id, saved: true, savingFailed: false,
-      corrected: value(feedback.corrected), feedback: value(feedback.summary),
+      corrected: value(feedback.corrected), correctedAvailable: feedback.correctedAvailable !== false,
+      feedback: value(feedback.summary),
       b2Text: value(feedback.b2Text), closingNote: value(feedback.closingNote) || null,
       corrections, b2Upgrades: Array.isArray(feedback.b2Upgrades) ? b2Upgrades : undefined,
       developmentPoint,
@@ -153,6 +153,7 @@ function checkedDraftFromSaved(row: SavedWriting): CheckedDraft {
       wordCount: row.wordCount,
       contentCappedUnder100: feedback.contentCappedUnder100 === true,
       wordCountTip: value(feedback.wordCountTip) || null,
+      contentCapChangedScore: feedback.contentCapChangedScore === true,
     },
   };
 }
@@ -167,23 +168,19 @@ const NOTICING_OPTIONS = [
 const WRITING_AREAS_META = [
   {
     key: 'content' as const,
-    label: 'Content',
-    question: 'Did you answer every part of the task?',
+    label: 'Did you answer the task?',
   },
   {
     key: 'communicative_achievement' as const,
-    label: 'Communicative achievement',
-    question: 'Does it sound right for your reader?',
+    label: 'Right style for the reader?',
   },
   {
     key: 'organisation' as const,
-    label: 'Organisation',
-    question: 'Is it easy to follow?',
+    label: 'Easy to follow?',
   },
   {
     key: 'language' as const,
-    label: 'Language',
-    question: 'Are your grammar and words clear?',
+    label: 'Grammar and words',
   },
 ];
 
@@ -296,7 +293,13 @@ function WritingLabContent({
   const [noticing, setNoticing] = useState<string[]>([]);
   const [selfChecked, setSelfChecked] = useState<string[]>([]);
   const result = drafts[activeDraft]?.result ?? null;
-  const { feedbackRef, requestFeedbackScroll } = useFeedbackScrollAfterCheck(result);
+  const feedbackRef = useRef<HTMLDivElement>(null);
+  const { scrollFeedbackIntoView } = useFeedbackScroll();
+  // After Check, scroll the writing feedback into view so a phone learner sees
+  // it without scrolling. Do not jump when it is already visible.
+  useEffect(() => {
+    if (result) scrollFeedbackIntoView(feedbackRef);
+  }, [result, scrollFeedbackIntoView]);
   // A check only closes a step once it has counted. A check that did not count
   // (week not recorded, or save failed) stays on screen, and the next check
   // replaces it, so the learner can always try again.
@@ -470,7 +473,6 @@ function WritingLabContent({
         return;
       }
       const checked: CheckedDraft = { text, result: data };
-      requestFeedbackScroll();
       if (countedDrafts.length === 0) {
         // First step (or a retry of a first draft that did not count).
         setDrafts([checked]);
@@ -1035,8 +1037,7 @@ function WritingLabContent({
                           {item.score} / 5 <span className="font-normal text-stone-500">(est.)</span>
                         </span>
                       </div>
-                      <p className="text-sm text-stone-600">{meta.question}</p>
-                      {meta.key === 'content' && result.contentCappedUnder100 && (
+                      {meta.key === 'content' && result.contentCapChangedScore && (
                         <p className="text-sm font-medium text-amber-800">
                           Under {rules.capUnder} words: Content is capped at 3 / 5.
                         </p>
@@ -1044,11 +1045,6 @@ function WritingLabContent({
                       <p className="text-sm text-emerald-900">
                         <strong>Good:</strong> {item.strength}
                       </p>
-                      {specificWritingNextStep(item.improvement, { prompt: activePrompt }) && (
-                        <p className="text-sm text-stone-700">
-                          <strong>Next step:</strong> {item.improvement}
-                        </p>
-                      )}
                     </div>
                   );
                 })}
@@ -1056,20 +1052,13 @@ function WritingLabContent({
             </section>
           )}
 
-          {result.feedback && filterWritingAdvice(result.feedback, { prompt: activePrompt }) && (
+          {result.feedback && filterWritingAdvice(result.feedback, { prompt: activePrompt, learnerText: drafts[activeDraft]?.text ?? text }) && (
             <div>
               <span className="text-xs font-semibold uppercase tracking-wide text-stone-600">
                 Feedback
               </span>
-              <p className="mt-1 whitespace-pre-wrap text-stone-700">{filterWritingAdvice(result.feedback, { prompt: activePrompt })}</p>
+              <p className="mt-1 whitespace-pre-wrap text-stone-700">{filterWritingAdvice(result.feedback, { prompt: activePrompt, learnerText: drafts[activeDraft]?.text ?? text })}</p>
             </div>
-          )}
-
-          {(stage === 'revise' || stage === 'complete') && activeDraft === 0 && (
-            <ImproveWritingPanel
-              corrections={result.corrections ?? []}
-              developmentPoint={result.developmentPoint}
-            />
           )}
 
           {stage === 'revise' && activeDraft === 0 && !improving && (
@@ -1135,10 +1124,10 @@ function WritingLabContent({
             />
           )}
 
-          {Array.isArray(result.notes) && result.notes.some((note) => filterWritingAdvice(note, { prompt: activePrompt })) && (
+          {Array.isArray(result.notes) && result.notes.some((note) => filterWritingAdvice(note, { prompt: activePrompt, learnerText: drafts[activeDraft]?.text ?? text })) && (
             <ul className="list-disc space-y-1 pl-5 text-stone-700">
               {result.notes.map((note, index) => {
-                const safe = filterWritingAdvice(note, { prompt: activePrompt });
+                const safe = filterWritingAdvice(note, { prompt: activePrompt, learnerText: drafts[activeDraft]?.text ?? text });
                 return safe ? <li key={index}>{safe}</li> : null;
               })}
             </ul>
@@ -1189,7 +1178,10 @@ function WritingLabContent({
       key: 'compare',
       label: WRITING_STEP_LABELS.compare,
       summary: WRITING_STEP_SUMMARIES.compare,
-      done: noticingComplete || improving,
+      // Selecting the two noticing points does not finish this step: the
+      // learner still needs to choose Improve it. Mark it done only when that
+      // action opens the self-check and Draft 2 steps.
+      done: improving,
       content: modelBlock,
     });
   }

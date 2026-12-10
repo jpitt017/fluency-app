@@ -444,7 +444,8 @@
               "key": "were driving",
               "accepted": [],
               "reason": "Use the past continuous (was/were + -ing) for the longer background action; the rain is the shorter action that interrupted it.",
-              "rule": "past-continuous"
+              "rule": "past-continuous",
+              "hint": "The rain interrupted a longer action. Which past tense describes an action in progress?"
             },
             {
               "id": "W1-G2",
@@ -469,7 +470,8 @@
                   "ipa": "/aɪd ˈɡɒn/"
                 },
                 "like": "be → was / were → been"
-              }
+              },
+              "hint": "Most people left before the speaker arrived. Which tense shows the earlier action?"
             },
             {
               "id": "W1-G3",
@@ -494,7 +496,8 @@
                   "ipa": "/aɪv ˈnəʊn/"
                 },
                 "like": "grow → grew → grown"
-              }
+              },
+              "hint": "The knowing started in the past and continues now. Which present tense connects those times?"
             },
             {
               "id": "W1-G4",
@@ -505,7 +508,8 @@
               "key": "spent",
               "accepted": [],
               "reason": "\"Last summer\" is a finished time, so we use the past simple, not the present perfect.",
-              "rule": "past-simple-finished"
+              "rule": "past-simple-finished",
+              "hint": "Last summer is a finished time. Which past form do we use with a finished time?"
             },
             {
               "id": "W1-G5",
@@ -532,7 +536,8 @@
                   "ipa": "/aɪd ˈslept/"
                 },
                 "like": "buy → bought → bought"
-              }
+              },
+              "hint": "The lack of sleep came before the tiredness. Which past tense shows the earlier action?"
             },
             {
               "id": "W1-F1",
@@ -543,7 +548,8 @@
               "key": "I moved to Leeds in 2023.",
               "accepted": [],
               "reason": "\"In 2023\" is a finished time, so use the past simple.",
-              "rule": "past-simple-finished"
+              "rule": "past-simple-finished",
+              "hint": "The year 2023 is a finished time. Which tense fits a finished past time?"
             },
             {
               "id": "W1-F2",
@@ -565,7 +571,8 @@
                 "line": "had + past participle · cook → cooked → cooked · I had cooked / I'd cooked",
                 "sayIt": null,
                 "like": null
-              }
+              },
+              "hint": "Dinner was already ready when the speaker got home. Which tense shows that earlier action?"
             },
             {
               "id": "W1-F3",
@@ -580,7 +587,7 @@
               "reason": "Know is a state verb, so we don't say 'was knowing'. Use had + past participle for something that started before another past action.",
               "rule": "past-perfect",
               "acceptedWhy": {
-                "I knew her for years before we worked together.": "Also practise: had known."
+                "I knew her for years before we worked together.": "The past simple also shows a completed period in the past."
               },
               "formBox": {
                 "verb": "know",
@@ -595,7 +602,8 @@
                   "ipa": "/aɪd ˈnəʊn/"
                 },
                 "like": "grow → grew → grown"
-              }
+              },
+              "hint": "Know describes a state, not an ongoing action. How do we form the earlier state with a past participle?"
             },
             {
               "id": "W1-R1",
@@ -622,7 +630,8 @@
                   "ipa": "/aɪv ˈbɪn/"
                 },
                 "like": "buy → bought → bought"
-              }
+              },
+              "hint": "Learning started in 2020 and continues now. Combine duration and continuation using since."
             },
             {
               "id": "W1-R2",
@@ -649,7 +658,8 @@
                 "line": "had + past participle · start → started → started · I had started / I'd started",
                 "sayIt": null,
                 "like": null
-              }
+              },
+              "hint": "One action finished before the other. Show the earlier action with when and already."
             },
             {
               "id": "W1-R3",
@@ -662,7 +672,8 @@
                 "I saw an accident while I was walking home."
               ],
               "reason": "Use the past continuous with while for the longer background action, and the past simple for the short event.",
-              "rule": "past-continuous"
+              "rule": "past-continuous",
+              "hint": "One action was in progress when the other happened. Join them using while."
             },
             {
               "id": "W1-L1",
@@ -680,7 +691,7 @@
               "reason": "Live is a state, so would is not possible.",
               "rule": "used-to-would",
               "acceptedWhy": {
-                "lived": "Also practise: used to live."
+                "lived": "The past simple also describes a finished period in the past."
               },
               "whyNot": {
                 "would live": "\"Would\" is only for repeated actions, not states like live, have or love."
@@ -703,8 +714,8 @@
               "reason": "Would take describes a repeated action in the past.",
               "rule": "used-to-would",
               "acceptedWhy": {
-                "used to take": "Also practise: would take.",
-                "took": "Also practise: would take."
+                "used to take": "Used to also describes a repeated action in the past.",
+                "took": "The past simple also describes a repeated action in the past."
               },
               "whyNot": {
                 "has taken": "\"Has taken\" connects to now. This is a finished habit from the past."
@@ -815,7 +826,8 @@
               "key": "were watching",
               "accepted": [],
               "reason": "We use the past continuous for the action in progress, like watching TV. The lights going out is the short action that interrupted it.",
-              "rule": "past-continuous"
+              "rule": "past-continuous",
+              "hint": "The lights went out during the action. Which past tense was already in progress?"
             },
             {
               "id": "W1-E2",
@@ -828,7 +840,7 @@
               "reason": "We use the past perfect with never for something that had not happened before another past event, like moving to Canada.",
               "rule": "past-perfect",
               "acceptedWhy": {
-                "never saw": "Also practise: had never seen."
+                "never saw": "Never saw also describes something that had not happened before you moved."
               },
               "formBox": {
                 "verb": "see",
@@ -843,7 +855,8 @@
                   "ipa": "/aɪd ˈsiːn/"
                 },
                 "like": "be → was / were → been"
-              }
+              },
+              "hint": "The move to Canada came first. Use never with the tense for an earlier past action."
             },
             {
               "id": "W1-E3",
@@ -858,7 +871,7 @@
               "reason": "We use it with since for something that started in the past and is still true. Both has worked and has been working are correct here.",
               "rule": "present-perfect-experience",
               "acceptedWhy": {
-                "has been working": "has been working"
+                "has been working": "Has been working also shows an activity that started in the past and continues now."
               },
               "formBox": {
                 "verb": "work",
@@ -870,7 +883,8 @@
                 "line": "have/has + past participle · work → worked → worked · I have worked / I've worked",
                 "sayIt": null,
                 "like": null
-              }
+              },
+              "hint": "The work started in 2019 and continues. Which tense connects a past start with now?"
             }
           ]
         },
@@ -1545,7 +1559,7 @@
               "reason": "The lunch is booked, so it's a fixed arrangement. We use the present continuous for arrangements.",
               "rule": "present-continuous-arrangement",
               "acceptedWhy": {
-                "'m going to have": "Also practise: 'm having."
+                "'m going to have": "Going to also describes an arrangement that is already planned."
               },
               "whyNot": {
                 "have": "\"I have lunch\" is a habit. For a fixed plan tomorrow, use the present continuous."
@@ -1567,7 +1581,7 @@
               "reason": "Flight times are timetables. We use the present simple for timetables, even in the future.",
               "rule": "present-simple-timetable",
               "acceptedWhy": {
-                "is leaving": "Also practise: leaves."
+                "is leaving": "The present continuous also describes a future plan that is already arranged."
               },
               "whyNot": {
                 "is leave": "\"Is leave\" isn't correct. Timetables use the present simple: leaves."
@@ -1638,9 +1652,10 @@
               "reason": "The contract is signed, so it's a fixed arrangement: use the present continuous.",
               "rule": "present-continuous-arrangement",
               "acceptedWhy": {
-                "are moving": "Also practise: 're moving.",
-                "are going to move": "Also practise: 're moving."
-              }
+                "are moving": "Are moving is the full form of 're moving and describes the same fixed arrangement.",
+                "are going to move": "Going to also describes a plan that is already decided."
+              },
+              "hint": "The contract is signed, so this is an arrangement. Which tense shows a future arrangement?"
             },
             {
               "id": "W2-G2",
@@ -1656,9 +1671,10 @@
               "reason": "\"I'm sure\" shows an opinion about the future, so we use will (not going to or the present).",
               "rule": "will-offer-opinion",
               "acceptedWhy": {
-                "will enjoy": "Also practise: 'll enjoy.",
-                "are going to enjoy": "Also practise: 'll enjoy."
-              }
+                "will enjoy": "Will enjoy is the full form of 'll enjoy and gives an opinion about the future.",
+                "are going to enjoy": "Going to also gives a prediction based on what you think now."
+              },
+              "hint": "The speaker is confident about a future result. Which future form expresses that opinion?"
             },
             {
               "id": "W2-G3",
@@ -1669,7 +1685,8 @@
               "key": "start",
               "accepted": [],
               "reason": "After before, use the present simple for the future.",
-              "rule": "time-clauses-present-simple"
+              "rule": "time-clauses-present-simple",
+              "hint": "This part comes after before and happens first. Which tense follows before for a future event?"
             },
             {
               "id": "W2-G4",
@@ -1685,9 +1702,10 @@
               "reason": "The dentist appointment is arranged, so use the present continuous negative: I'm not coming.",
               "rule": "present-continuous-arrangement",
               "acceptedWhy": {
-                "am not coming": "Also practise: 'm not coming.",
-                "am not going to come": "Also practise: 'm not coming."
-              }
+                "am not coming": "Am not coming is the full form of 'm not coming and describes the same arrangement.",
+                "am not going to come": "Going to also describes an arrangement that is already decided."
+              },
+              "hint": "The appointment is already arranged. Make the future arrangement negative."
             },
             {
               "id": "W2-G5",
@@ -1700,7 +1718,8 @@
                 "will help"
               ],
               "reason": "An offer you decide at the moment of speaking uses will: I'll help you.",
-              "rule": "will-offer-opinion"
+              "rule": "will-offer-opinion",
+              "hint": "This is an offer you decide now. Which future form do we use?"
             },
             {
               "id": "W2-F1",
@@ -1711,7 +1730,8 @@
               "key": "I'll tell you when I know the results.",
               "accepted": [],
               "reason": "After when, use the present simple for the future.",
-              "rule": "time-clauses-present-simple"
+              "rule": "time-clauses-present-simple",
+              "hint": "The knowing happens after the promise. Which tense follows when for a future event?"
             },
             {
               "id": "W2-F2",
@@ -1727,7 +1747,8 @@
               "rule": "present-continuous-arrangement",
               "acceptedWhy": {
                 "I can't come on Saturday. I'm visiting my parents. We arranged it last week.": "The full answer with the other two sentences is also correct."
-              }
+              },
+              "hint": "The visit was arranged last week. Change the future form to an arrangement."
             },
             {
               "id": "W2-F3",
@@ -1738,7 +1759,8 @@
               "key": "We're going to the cinema tonight.",
               "accepted": [],
               "reason": "The present continuous needs be plus the -ing form: are going.",
-              "rule": "present-continuous-arrangement"
+              "rule": "present-continuous-arrangement",
+              "hint": "The cinema plan is already in progress. Repair the present continuous form after we."
             },
             {
               "id": "W2-R1",
@@ -1749,7 +1771,8 @@
               "key": "I'm going to find a new flat.",
               "accepted": [],
               "reason": "It's a plan you've already decided, but nothing is booked, so use going to.",
-              "rule": "going-to-plan-prediction"
+              "rule": "going-to-plan-prediction",
+              "hint": "This is an intention made before now. Use the given words to describe that plan."
             },
             {
               "id": "W2-R2",
@@ -1762,7 +1785,8 @@
                 "As soon as I finish work, I'll phone you."
               ],
               "reason": "Use will in the main clause, and the present simple after as soon as.",
-              "rule": "time-clauses-present-simple"
+              "rule": "time-clauses-present-simple",
+              "hint": "Finish work happens first. Join the future promise with the given time words."
             },
             {
               "id": "W2-R3",
@@ -1779,7 +1803,8 @@
                 "I'm meeting Ana on Thursday at 3 pm."
               ],
               "reason": "The meeting is booked with a day and time, so it's a fixed arrangement. We use the present continuous for arrangements like this.",
-              "rule": "present-continuous-arrangement"
+              "rule": "present-continuous-arrangement",
+              "hint": "The booking is an arrangement. Use the given tense and keep all the meeting details."
             },
             {
               "id": "W2-L1",
@@ -1873,7 +1898,7 @@
                 "lived": "\"Lived\" would mean you don't live there now. With \"since\", use the present perfect."
               },
               "acceptedWhy": {
-                "'ve been living": "The present perfect continuous is also correct: 've been living."
+                "'ve been living": "The present perfect continuous also shows an activity that started in the past and continues now."
               },
               "formBox": {
                 "verb": "live",
@@ -1918,9 +1943,10 @@
               "reason": "\"It's booked\" shows a fixed arrangement, so use the present continuous: I'm seeing the doctor.",
               "rule": "present-continuous-arrangement",
               "acceptedWhy": {
-                "am seeing": "Also practise: 'm seeing.",
-                "'m going to see": "Also practise: 'm seeing."
-              }
+                "am seeing": "Am seeing is the full form of 'm seeing and describes the same fixed arrangement.",
+                "'m going to see": "Going to also describes a plan that is already decided."
+              },
+              "hint": "The appointment is booked. Which tense describes this future arrangement?"
             },
             {
               "id": "W2-E2",
@@ -1933,12 +1959,13 @@
                 "will be",
                 "'s going to be"
               ],
-              "reason": "\"I think\" shows an opinion about the future, so we use will.",
+              "reason": "With I think, we usually use will for an opinion.",
               "rule": "will-offer-opinion",
               "acceptedWhy": {
-                "will be": "Also practise: 'll be.",
-                "'s going to be": "Also practise: 'll be."
-              }
+                "will be": "Will be is the full form of 'll be and gives an opinion about the future.",
+                "'s going to be": "with I think, we usually use will for an opinion: I think it'll be sunny."
+              },
+              "hint": "This is a prediction based on an opinion now. Which future form do we use?"
             },
             {
               "id": "W2-E3",
@@ -1951,6 +1978,9 @@
                 "'ve landed"
               ],
               "reason": "In a clause that starts with \"after\", use the present simple for the future.",
+              "acceptedWhy": {
+                "'ve landed": "It shows the landing is finished first. Tip: we often use the present simple after after, when and as soon as: Call me after you land."
+              },
               "rule": "time-clauses-present-simple",
               "formBox": {
                 "verb": "land",
@@ -1962,7 +1992,8 @@
                 "line": "present simple after a time word · after you land / after he lands · 've landed is also accepted",
                 "sayIt": null,
                 "like": null
-              }
+              },
+              "hint": "Landing happens first. Which tense follows after for a future event?"
             }
           ]
         },
@@ -2718,6 +2749,10 @@
                 "aren't allowed to"
               ],
               "reason": "Using phones during take-off is forbidden, so use mustn't.",
+              "acceptedWhy": {
+                "can't": "Can't also shows that something is not allowed.",
+                "aren't allowed to": "Aren't allowed to also shows that something is not allowed."
+              },
               "rule": "prohibition-mustnt",
               "whyNot": {
                 "don't have to": "\"Don't have to\" means it's optional. Using phones during take-off is forbidden."
@@ -2734,7 +2769,8 @@
                 "'ll have to work"
               ],
               "reason": "It's something your job requires, so use have to + verb.",
-              "rule": "obligation-have-to-must"
+              "rule": "obligation-have-to-must",
+              "hint": "Tomorrow brings an obligation. Use have to with the base form of the second verb."
             },
             {
               "id": "W3-G2",
@@ -2745,7 +2781,8 @@
               "key": "don't have to bring",
               "accepted": [],
               "reason": "\"Don't have to\" means it isn't necessary: you can bring something, but you don't need to. Remember \"don't\": You don't have to…",
-              "rule": "no-obligation-dont-have-to"
+              "rule": "no-obligation-dont-have-to",
+              "hint": "There is plenty of food, so bringing is unnecessary. Make that idea negative."
             },
             {
               "id": "W3-G3",
@@ -2758,7 +2795,8 @@
                 "cannot hear"
               ],
               "reason": "The negative of can is can't (cannot) + verb, with no \"to\": I can't hear you.",
-              "rule": "ability-can-could"
+              "rule": "ability-can-could",
+              "hint": "The speaker cannot hear now. Join can and not with the base verb."
             },
             {
               "id": "W3-G4",
@@ -2769,7 +2807,8 @@
               "key": "should talk",
               "accepted": [],
               "reason": "Should + verb (no \"to\") gives advice: You should talk to your manager.",
-              "rule": "advice-should"
+              "rule": "advice-should",
+              "hint": "The speaker is giving advice. Use should with the base form of the second verb."
             },
             {
               "id": "W3-G5",
@@ -2780,7 +2819,8 @@
               "key": "Can I borrow",
               "accepted": [],
               "reason": "This is a permission question: put can before the subject.",
-              "rule": "permission-can-could"
+              "rule": "permission-can-could",
+              "hint": "This is a polite request. Put the modal first, then the subject and base verb."
             },
             {
               "id": "W3-F1",
@@ -2795,8 +2835,9 @@
               "reason": "Modals are followed by the verb without to. Have to also works here because showing your ticket is a rule.",
               "rule": "obligation-have-to-must",
               "acceptedWhy": {
-                "You have to show your ticket.": "Have to also works here"
-              }
+                "You have to show your ticket.": "Have to also shows that showing the ticket is a rule."
+              },
+              "hint": "Must is followed by a base verb. Remove the extra word."
             },
             {
               "id": "W3-F2",
@@ -2807,7 +2848,8 @@
               "key": "She can speak three languages.",
               "accepted": [],
               "reason": "After a modal (can, must, should), use the base verb: no -s and no \"to\".",
-              "rule": "ability-can-could"
+              "rule": "ability-can-could",
+              "hint": "Can is followed by a base verb. Check the ending of the second verb."
             },
             {
               "id": "W3-F3",
@@ -2825,7 +2867,8 @@
               "acceptedWhy": {
                 "Could I leave early today?": "Could I…? is also a polite way to ask for permission.",
                 "May I leave early today?": "May I…? is also a polite way to ask for permission."
-              }
+              },
+              "hint": "This is a permission question. Put the modal before the subject."
             },
             {
               "id": "W3-R1",
@@ -2838,7 +2881,8 @@
                 "We don't have to book a table."
               ],
               "reason": "\"It isn't necessary\" = don't have to. The restaurant has space, so booking is optional.",
-              "rule": "no-obligation-dont-have-to"
+              "rule": "no-obligation-dont-have-to",
+              "hint": "Booking is not necessary. Rewrite the idea with the given negative obligation phrase."
             },
             {
               "id": "W3-R2",
@@ -2851,7 +2895,8 @@
                 "We mustn't smoke here."
               ],
               "reason": "\"Not allowed\" means it is forbidden, so use mustn't + the base form.",
-              "rule": "prohibition-mustnt"
+              "rule": "prohibition-mustnt",
+              "hint": "Smoking is forbidden. Rewrite the rule with the given negative modal."
             },
             {
               "id": "W3-R3",
@@ -2864,7 +2909,8 @@
                 "Could I sit here, please?"
               ],
               "reason": "Could I…? is a polite way to ask for permission.",
-              "rule": "permission-can-could"
+              "rule": "permission-can-could",
+              "hint": "This is a polite permission question. Start with the given modal and subject."
             },
             {
               "id": "W3-L1",
@@ -2875,7 +2921,8 @@
               "key": "What time do you usually get home?",
               "accepted": [],
               "reason": "Put the auxiliary before the subject in questions.",
-              "rule": "question-word-order"
+              "rule": "question-word-order",
+              "hint": "The question asks about a usual time. Put the question word, auxiliary, subject and verb in order."
             },
             {
               "id": "W3-L2",
@@ -2989,7 +3036,8 @@
               "key": "don't have to",
               "accepted": [],
               "reason": "Uniforms aren't required at this school, so use don't have to (not mustn't).",
-              "rule": "no-obligation-dont-have-to"
+              "rule": "no-obligation-dont-have-to",
+              "hint": "A uniform is not necessary at this school. Use the negative obligation phrase."
             },
             {
               "id": "W3-E2",
@@ -3000,7 +3048,8 @@
               "key": "mustn't touch",
               "accepted": [],
               "reason": "Touching the paintings is forbidden, so use mustn't + verb.",
-              "rule": "prohibition-mustnt"
+              "rule": "prohibition-mustnt",
+              "hint": "Touching is forbidden. Use the negative modal with the base verb."
             },
             {
               "id": "W3-E3",
@@ -3011,7 +3060,8 @@
               "key": "Could I ask",
               "accepted": [],
               "reason": "Could I + verb is a polite way to ask for permission.",
-              "rule": "permission-can-could"
+              "rule": "permission-can-could",
+              "hint": "This is a polite request with could. Put the modal first, then the subject and base verb."
             }
           ]
         },
@@ -3816,7 +3866,8 @@
               "key": "is held",
               "accepted": [],
               "reason": "It happens every year, and the festival is the focus, so use the present passive. Hold changes to held.",
-              "rule": "present-simple-passive"
+              "rule": "present-simple-passive",
+              "hint": "The festival happens every August. Use the present passive with the given participle."
             },
             {
               "id": "W4-G2",
@@ -3827,7 +3878,8 @@
               "key": "were delivered",
               "accepted": [],
               "reason": "\"Yesterday\" is past and \"letters\" is plural, so use were + past participle.",
-              "rule": "past-simple-passive"
+              "rule": "past-simple-passive",
+              "hint": "The letters were delivered at a finished past time. Use the past passive."
             },
             {
               "id": "W4-G3",
@@ -3838,7 +3890,8 @@
               "key": "were taken",
               "accepted": [],
               "reason": "The subject is plural, so use were + past participle: were taken (take, took, taken).",
-              "rule": "past-simple-passive"
+              "rule": "past-simple-passive",
+              "hint": "Someone took the photos in 1975. Use the past passive with the given participle."
             },
             {
               "id": "W4-G4",
@@ -3851,7 +3904,8 @@
                 "is not included"
               ],
               "reason": "Present passive negative: isn't + past participle. The price doesn't include breakfast.",
-              "rule": "present-simple-passive"
+              "rule": "present-simple-passive",
+              "hint": "Breakfast is not part of the price. Make this present passive statement negative."
             },
             {
               "id": "W4-G5",
@@ -3868,7 +3922,8 @@
                 []
               ],
               "reason": "Past passive question: was + subject + past participle.",
-              "rule": "past-simple-passive"
+              "rule": "past-simple-passive",
+              "hint": "Someone made the car in the past. Ask a past passive question with where."
             },
             {
               "id": "W4-F1",
@@ -3879,7 +3934,8 @@
               "key": "The museum was built in 1920.",
               "accepted": [],
               "reason": "The passive needs be plus the past participle: was built.",
-              "rule": "past-simple-passive"
+              "rule": "past-simple-passive",
+              "hint": "Someone built the museum in 1920. Use the past passive with the correct participle."
             },
             {
               "id": "W4-F2",
@@ -3890,7 +3946,8 @@
               "key": "The windows are cleaned every week.",
               "accepted": [],
               "reason": "Someone cleans the windows: use are plus the past participle cleaned.",
-              "rule": "present-simple-passive"
+              "rule": "present-simple-passive",
+              "hint": "Someone cleans the windows every week. Change this routine to the present passive."
             },
             {
               "id": "W4-F3",
@@ -3901,7 +3958,8 @@
               "key": "The castle is visited by thousands of tourists every year.",
               "accepted": [],
               "reason": "The passive needs be + past participle: is visited.",
-              "rule": "present-simple-passive"
+              "rule": "present-simple-passive",
+              "hint": "Tourists visit the castle every year. Add the missing present passive auxiliary."
             },
             {
               "id": "W4-R1",
@@ -3914,7 +3972,8 @@
                 "The castle was built in the twelfth century."
               ],
               "reason": "In the passive, the castle (the focus) comes first: was built.",
-              "rule": "past-simple-passive"
+              "rule": "past-simple-passive",
+              "hint": "Someone built the castle in the past. Rewrite it in the passive."
             },
             {
               "id": "W4-R2",
@@ -3925,7 +3984,8 @@
               "key": "Oranges are grown in this region.",
               "accepted": [],
               "reason": "People adds nothing here, so leave it out and use the passive.",
-              "rule": "present-simple-passive"
+              "rule": "present-simple-passive",
+              "hint": "People grow oranges here as a general fact. Rewrite it in the present passive."
             },
             {
               "id": "W4-R3",
@@ -3936,7 +3996,8 @@
               "key": "My wallet was stolen on the train.",
               "accepted": [],
               "reason": "We do not know who did it, so the passive is the natural choice.",
-              "rule": "past-simple-passive"
+              "rule": "past-simple-passive",
+              "hint": "Someone stole the wallet on the train. Rewrite it in the past passive."
             },
             {
               "id": "W4-L1",
@@ -4056,7 +4117,8 @@
               "key": "is grown",
               "accepted": [],
               "reason": "Use the present passive for a general fact: coffee is grown.",
-              "rule": "present-simple-passive"
+              "rule": "present-simple-passive",
+              "hint": "Coffee grows in Colombia as a general fact. Use the present passive."
             },
             {
               "id": "W4-E2",
@@ -4067,7 +4129,8 @@
               "key": "was directed",
               "accepted": [],
               "reason": "Past passive with by: was directed by + the person who did it.",
-              "rule": "past-simple-passive"
+              "rule": "past-simple-passive",
+              "hint": "A director directed the film in the past. Use the past passive."
             },
             {
               "id": "W4-E3",
@@ -4078,7 +4141,8 @@
               "key": "was turned",
               "accepted": [],
               "reason": "Past passive: the station didn't change itself; someone turned it into a museum in 2005.",
-              "rule": "past-simple-passive"
+              "rule": "past-simple-passive",
+              "hint": "The station became a museum in 2005. Use the past passive with the given participle."
             }
           ]
         },

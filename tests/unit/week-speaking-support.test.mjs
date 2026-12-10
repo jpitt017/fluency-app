@@ -110,15 +110,17 @@ test('the labelled "Record try N" retry button is shown on a phone, with no phon
   // "Record try 2" at all. One labelled button now serves every screen.
   assert.doesNotMatch(component, /className="hidden sm:block"/);
   assert.doesNotMatch(component, /aria-label="Speaking recording controls"/);
-  // Retry buttons are labelled with the try number, not a generic "Record again".
-  assert.ok(component.match(/label=\{`Record try \$\{/), 'retry buttons carry a try-numbered label');
-  // Checks-left count is shown beside the retry controls on each step.
-  assert.ok(component.includes('Checks left: {checksRemaining}'), 'checks remaining is displayed');
-  // Retry numbering comes from the saved retry count; the first recording step
-  // always has one clearly named try-1 button, even when the learner saves a new version.
+  // Retry buttons are labelled with the saved try number, not a generic "Record again".
   assert.match(component, /const nextTryNumber = props\.first \? props\.retryCount \+ 2 : 1/);
-  assert.match(component, /label=\{`Record try \$\{nextTryNumber\}`\}/);
+  assert.equal((component.match(/label=\{`Record try \$\{nextTryNumber\}`\}/g) ?? []).length, 2, 'both retry states use the labelled button');
   assert.match(component, /label="Record try 1"/);
+  assert.equal((component.match(/<RecordButton/g) ?? []).length, 3, 'the first recording, and both retry branches');
+  // Checks-left is shown on both the first-recording and retry steps.
+  assert.equal((component.match(/Checks left: \{checksRemaining\}/g) ?? []).length, 2);
+  const retryStep = component.slice(component.indexOf("key: 'try2'"), component.indexOf('if (speakingParts)'));
+  assert.ok(retryStep.indexOf('<RecordButton') >= 0);
+  assert.ok(retryStep.indexOf('<RecordButton') < retryStep.indexOf('Take with you'),
+    'the retry action stays above optional phrase controls on a phone');
   // The lab keeps its own always-visible bar because its in-flow "Record
   // again" unmounts while recording, so the bar is the only stop control on a
   // phone. Nothing there is hidden behind a desktop-only class.

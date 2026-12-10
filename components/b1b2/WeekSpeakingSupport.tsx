@@ -45,6 +45,12 @@ type Props = {
   part3Conversation: SavedPart3Conversation;
 };
 type PracticeResult = { transcript: string; used: boolean };
+type CheckResponse = NonNullable<WeekTake['feedback']> & {
+  error?: string;
+  takeId?: string;
+  used?: boolean;
+  weekRecorded?: boolean | null;
+};
 
 function Transcript({ text, phrases }: { text: string; phrases: string[] }) {
   return (
@@ -169,11 +175,18 @@ export default function WeekSpeakingSupport(props: Props) {
     signedIn,
     planNotes,
     usefulPhrases,
-    first,
-    tries,
     model,
     speakingParts = null,
   } = props;
+  const [localChecks, setLocalChecks] = useState<Record<string, CheckResponse>>({});
+  const first = props.first && (!props.first.feedback && props.first.id && localChecks[props.first.id]
+    ? { ...props.first, feedback: localChecks[props.first.id] }
+    : props.first);
+  const tries = props.tries.map((take) => !take.feedback && take.id && localChecks[take.id]
+    ? { ...take, feedback: localChecks[take.id] }
+    : take);
+  const [localWeekRecorded, setLocalWeekRecorded] = useState<boolean | null>(null);
+  const weekRecorded = localWeekRecorded ?? props.weekRecorded;
   const [notes, setNotes] = useState<Record<string, string>>(() =>
     Object.fromEntries((props.initialNotes ?? []).map((item) => [item.label, item.note])),
   );
@@ -187,7 +200,7 @@ export default function WeekSpeakingSupport(props: Props) {
   // notes bar so the learner can still see what they planned.
   const [planRecording, setPlanRecording] = useState(false);
   const router = useRouter();
-  const latestChecked = [...props.tries].reverse().find((take) => take.feedback) ?? (props.first?.feedback ? props.first : null);
+  const latestChecked = [...tries].reverse().find((take) => take.feedback) ?? (first?.feedback ? first : null);
   const latestFeedbackKey = latestChecked?.id ?? null;
   const previousFeedbackKey = useRef(latestFeedbackKey);
   const feedbackRef = useRef<HTMLDivElement>(null);
@@ -209,19 +222,15 @@ export default function WeekSpeakingSupport(props: Props) {
   const comparisonPhrases =
     firstHighlights.length > 0 ? firstHighlights.map((h) => h.substring) : usefulPhrases;
 
-  async function check(takeId: string, generation = browserDeletionGeneration()) {
+  async function check(takeId: string, generation = browserDeletionGeneration()): Promise<CheckResponse> {
     const response = await fetch('/api/week/speaking/check', {
       method: 'POST',
       headers: { 'content-type': 'application/json', [DELETION_EPOCH_HEADER]: generation },
       body: JSON.stringify({ takeId }),
     });
-    const data = (await response.json()) as {
-      error?: string;
-      transcript?: string;
-      used?: boolean;
-    };
+    const data = (await response.json()) as CheckResponse;
     if (!response.ok) throw new Error(data.error || 'We could not check your recording.');
-    return data;
+    return { ...data, takeId: data.takeId ?? takeId };
   }
 
   async function save(
@@ -254,6 +263,9 @@ export default function WeekSpeakingSupport(props: Props) {
       }
       if (kind !== 'first') {
         const checked = await check(data.takeId, generation);
+        if (kind === 'retry') {
+          setLocalChecks((current) => ({ ...current, [data.takeId!]: checked }));
+        }
         if (kind === 'structure' && checked.transcript && typeof checked.used === 'boolean') {
           return { transcript: checked.transcript, used: checked.used };
         }
@@ -275,6 +287,10 @@ export default function WeekSpeakingSupport(props: Props) {
     setError('');
     try {
       const result = await check(takeId);
+      setLocalChecks((current) => ({ ...current, [takeId]: result }));
+      if (takeId === props.first?.id && typeof result.weekRecorded === 'boolean') {
+        setLocalWeekRecorded(result.weekRecorded);
+      }
       return { transcript: result.transcript ?? '', used: result.used === true };
     } finally {
       setBusy(false);
@@ -435,11 +451,11 @@ export default function WeekSpeakingSupport(props: Props) {
           <h3 className="font-semibold">3. Your answer, improved</h3>
           {model && first && (
             <div className="space-y-3">
-              {props.weekRecorded === true ? (
+              {weekRecorded === true ? (
                 <p className="font-semibold text-emerald-800">
                   Your kept first recording counts for Week {week}.
                 </p>
-              ) : props.weekRecorded === false ? (
+              ) : weekRecorded === false ? (
                 <p className="font-semibold text-amber-800">Your first recording is saved but not counted this week. Please contact your teacher.</p>
               ) : (
                 <p className="text-sm">
@@ -477,6 +493,47 @@ export default function WeekSpeakingSupport(props: Props) {
             {props.retryGoal} You can make up to three tries while checks remain.
           </p>
           <p className="text-sm font-medium text-stone-700">Checks left: {checksRemaining}</p>
+          {needsCheck && lastTry?.id ? (
+            <div className="space-y-2">
+              <button
+                type="button"
+                disabled={blocked || !checksRemaining}
+                onClick={() => void checkMain(lastTry.id!)}
+                className={ACTION_BUTTON_CLASS}
+              >
+                Check your saved try
+              </button>
+              {lastTry.canMoveOn && props.retryCount < 3 && checksRemaining > 0 && (
+                <>
+                  <p className="text-sm">
+                    The check failed. You can check this recording again, or record the next try. The unchecked recording stays saved.
+                  </p>
+                  <RecordButton
+                    label={`Record try ${nextTryNumber}`}
+                    disabled={blocked}
+                    onRecorded={(blob, generation) => void save(blob, 'retry', first?.id ?? undefined, generation)}
+                    onRecordingChange={setPlanRecording}
+                  />
+                </>
+              )}
+              {!checksRemaining && (
+                <p className="text-sm">You have used all five checks for this task.</p>
+              )}
+            </div>
+          ) : props.retryCount < 3 && checksRemaining > 0 ? (
+            <RecordButton
+              label={`Record try ${nextTryNumber}`}
+              disabled={blocked}
+              onRecorded={(blob, generation) => void save(blob, 'retry', first?.id ?? undefined, generation)}
+              onRecordingChange={setPlanRecording}
+            />
+          ) : (
+            <p className="text-sm">
+              {checksRemaining === 0
+                ? 'You have used all five checks for this task.'
+                : 'You have recorded all three tries.'}
+            </p>
+          )}
           <div className="space-y-2">
             <p className="text-sm font-semibold text-stone-900">Take with you</p>
             <div className="grid gap-2 sm:grid-cols-2">
@@ -520,34 +577,6 @@ export default function WeekSpeakingSupport(props: Props) {
                 : 'Choose up to two phrases to keep on screen while you record.'}
             </p>
           </div>
-          {needsCheck && lastTry?.id ? (
-            <div className="space-y-2">
-              <button
-                type="button"
-                disabled={blocked || !checksRemaining}
-                onClick={() => void checkMain(lastTry.id!)}
-                className={ACTION_BUTTON_CLASS}
-              >
-                Check your saved try
-              </button>
-              {!checksRemaining && (
-                <p className="text-sm">You have used all five checks for this task.</p>
-              )}
-            </div>
-          ) : props.retryCount < 3 && checksRemaining > 0 ? (
-            <RecordButton
-              label={`Record try ${nextTryNumber}`}
-              disabled={blocked}
-              onRecorded={(blob, generation) => void save(blob, 'retry', first?.id ?? undefined, generation)}
-              onRecordingChange={setPlanRecording}
-            />
-          ) : (
-            <p className="text-sm">
-              {checksRemaining === 0
-                ? 'You have used all five checks for this task.'
-                : 'You have recorded all three tries.'}
-            </p>
-          )}
           {tries.map((take, index) => (
             <article key={take.id ?? `legacy-${index}`} className="space-y-3 rounded-lg bg-white p-4">
               <h4 className="font-semibold">Try {take.sequence}</h4>

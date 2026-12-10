@@ -6,6 +6,7 @@
  */
 import { createHash } from 'node:crypto';
 import { inputSupportIssues } from '../lib/curriculum/input-support-check.mjs';
+import { typedGrammarContentIssues } from '../lib/curriculum/grammar-marking-content.mjs';
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -101,6 +102,7 @@ const CHECKLIST_SECTIONS = [
   'reading and listening short source quotes',
   'grammar sayIt',
   'grammar whyNot',
+  'typed grammar item hints and contraction keys',
   'grammar ruleExamples',
   'Spanish collocation contrasts',
   'vocabulary match examples',
@@ -201,6 +203,7 @@ export function auditWeekContent({ syllabus, statuses, details, vocabulary, read
   for (const week of knownWeeks) if (!seen.has(week)) errors.push(`Week ${week} has no ready/pilot/draft status`);
   for (const week of seen) if (!knownWeeks.has(week)) errors.push(`Status exists for unknown week ${week}`);
 
+  const typedGrammarIssues = typedGrammarContentIssues(details);
   const detailWeeks = new Map((details?.weeks ?? []).map((week) => [week.number, week]));
   const vocabularyWeeks = new Map((vocabulary?.weeks ?? []).map((week) => [week.week, week]));
   const readingWeeks = new Map((reading?.weeks ?? []).map((week) => [week.week, week]));
@@ -242,6 +245,9 @@ export function auditWeekContent({ syllabus, statuses, details, vocabulary, read
       });
     }
     const grammarItems = practice?.items ?? [];
+    for (const issue of typedGrammarIssues.filter((entry) => entry.week === week.number)) {
+      addMissing(missing, week, 'typed grammar item hints and contraction keys', issue.id, issue.message);
+    }
     // formBox.sayIt.ipa uses the same notation convention.
     for (const item of grammarItems) {
       const said = item?.formBox?.sayIt?.ipa;
@@ -531,6 +537,7 @@ function runReusedChecks() {
     { label: 'check-vocabulary-examples', command: process.execPath, args: ['scripts/check-vocabulary-examples.mjs'] },
     { label: 'validate:details', command: 'npm', args: ['run', 'validate:details'] },
     { label: '#129 target/reason checks and Rewrite eval cases', command: process.execPath, args: ['--test', 'tests/unit/vocabulary-exercises.test.mjs', 'tests/unit/vocabulary-target-check.test.mjs', 'tests/unit/review-fix-feedback.test.mjs', 'tests/unit/rewrite-feedback-evals.test.mjs'] },
+    { label: 'typed grammar hints and contraction keys (shared all-week gate)', command: process.execPath, args: ['--test', 'tests/unit/grammar-marking-content.test.mjs'] },
     { label: '#140 learner-feedback content rules (all weeks, incl. future bundles)', command: process.execPath, args: ['--test', 'tests/unit/learner-feedback-content.test.mjs'] },
   ];
   return checks.map(({ label, command, args }) => {

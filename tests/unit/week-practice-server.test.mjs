@@ -239,7 +239,7 @@ test('typed Fix-it accepts a bare repair and full corrected sentence, but hides 
   assert.equal(first.body.correctAnswer, null);
   assert.equal(first.body.reason, null);
   assert.equal(first.body.feedback, undefined);
-  assert.match(first.body.hint, /time phrase/);
+  assert.match(first.body.hint, /finished time/);
   const pending = await fixture.progress.loadWeekPracticeProgress(1);
   assert.equal(pending.grammar.answers['W1-F1'].retry, true);
   assert.equal(pending.grammar.answers['W1-F1'].correctSentence, null);
@@ -794,4 +794,50 @@ test('legacy extra typed vocabulary attempts cannot contradict the first final m
   assert.equal(finishedWrong.body.summary.correct, 0);
   assert.equal(finishedWrong.body.summary.wrong, 1);
   assert.equal(twoWrong.tables.week_vocabulary_attempts.length, 3, 'historic rows are not deleted or rewritten');
+});
+
+test('the Week 2 offer accepts a repeated subject as Correct with an explanatory note', async () => {
+  for (const [answer, sentence] of [
+    ["I'll help", "Wait, I'll help you carry that."],
+    ['I will help', 'Wait, I will help you carry that.'],
+  ]) {
+    const fixture = setup({ currentWeek: 2 });
+    const response = await fixture.markGrammar({ json: async () => ({ week: 2, id: 'W2-G5', answer }) });
+    assert.equal(response.status, 200, JSON.stringify(fixture.logs));
+    assert.equal(response.body.correct, true, answer);
+    assert.equal(response.body.verdict, 'correct', answer);
+    assert.equal(response.body.correctSentence, sentence, answer);
+    assert.equal(response.body.reason, "You don't need to type 'I' — it's already in the sentence.", answer);
+  }
+});
+
+test('correct typed grammar feedback shows the learner’s own full sentence and non-corrective accepted-answer notes', async () => {
+  const opinionCases = [
+    ['is going to be', 'I think it is going to be sunny at the weekend.', "You used going to: is going to be. Tip: with I think, we usually use will for an opinion: I think it'll be sunny."],
+    ["'ll be", "I think it'll be sunny at the weekend.", "You used will for an offer or opinion: 'll be — with I think, we usually use will for an opinion."],
+    ['will be', 'I think it will be sunny at the weekend.', "You used will for an offer or opinion: will be. Tip: Will be is the full form of 'll be and gives an opinion about the future."],
+  ];
+  for (const [answer, sentence, reason] of opinionCases) {
+    const fixture = setup({ currentWeek: 2 });
+    const response = await fixture.markGrammar({ json: async () => ({ week: 2, id: 'W2-E2', answer }) });
+    assert.equal(response.status, 200, JSON.stringify(fixture.logs));
+    assert.equal(response.body.correct, true, answer);
+    assert.equal(response.body.verdict, 'correct');
+    assert.equal(response.body.correctAnswer, null);
+    assert.equal(response.body.correctSentence, sentence, answer);
+    assert.equal(response.body.answerSentence, sentence, answer);
+    assert.equal(response.body.reason, reason, answer);
+    const restored = await fixture.progress.loadWeekPracticeProgress(2);
+    assert.equal(restored.grammar.answers['W2-E2'].correctSentence, sentence, `restored ${answer}`);
+    assert.equal(restored.grammar.answers['W2-E2'].reason, reason, `restored ${answer}`);
+  }
+
+  const timeClause = setup({ currentWeek: 2 });
+  const response = await timeClause.markGrammar({ json: async () => ({ week: 2, id: 'W2-E3', answer: 'have landed' }) });
+  assert.equal(response.status, 200, JSON.stringify(timeClause.logs));
+  assert.equal(response.body.correct, true);
+  assert.equal(response.body.correctSentence, 'Call me after you have landed.');
+  assert.equal(response.body.reason, 'You used the present perfect: have landed. It shows the landing is finished first. Tip: we often use the present simple after after, when and as soon as: Call me after you land.');
+  const restored = await timeClause.progress.loadWeekPracticeProgress(2);
+  assert.equal(restored.grammar.answers['W2-E3'].correctSentence, 'Call me after you have landed.');
 });
