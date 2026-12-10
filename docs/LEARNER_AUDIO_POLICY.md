@@ -52,3 +52,29 @@ sentence) stays on screen, so the step is still usable.
   `cambridge-writing-speaking` — assert the labels and the British-voice gate.
 - `tests/e2e/core-loop.spec.mjs` — the free-practice lab shows the coming-soon
   line, with no Listen button and zero speech calls.
+
+## Task 32 — no device synthesis, including British device voices
+
+This supersedes the device-voice exceptions above. `useBritishVoice` is a
+compatibility name for **licensed server-audio availability**, not voice
+selection. The dynamic server layout projects a public true/false HTML attribute;
+capability detection makes no network request and never sends a key to the browser. All production source is scanned by `learner-audio.test.mjs`: any
+use of the browser synthesis API fails the test.
+
+| Button | Before Task 32 | After Task 32 |
+| --- | --- | --- |
+| Your words → Better: Listen | Server TTS, button still visible when disabled | Server British file; disabled/unavailable hides Listen |
+| Week focus: Listen to the model | Device synthesis when modelAudioUrl missing | Recorded model first, else enabled server British TTS, else text only |
+| Flagged word: Listen and repeat | Recorded URL only; missing target phrases could be flagged | Recorded URL first, else enabled server British TTS; only actually spoken low-confidence words |
+| Practise these sounds: Listen to word | British device synthesis | Enabled server British TTS, else word/tip only |
+| Record this sentence again: Listen | No model audio control; erroneous original was shown | Corrected sentence with server British audio if enabled; original below in small text |
+| Part 3 partner: Listen again | British device synthesis via speakPhrase | Same shared helper now fetches server British audio; hidden when disabled; partner/layout files untouched |
+| Say it / vocabulary / free conversation | British device synthesis | Same shared server-file helper; no device fallback |
+
+Server files use the approved British ElevenLabs voice and the existing
+commercial-licence feature flag, authentication, deletion-generation fence,
+2-new-files/day limit and monthly character limit. The owner supplies keys and
+enables the flag. No flag was changed by this task. The server cache is bounded
+to 100 private entries with a 60-second expiry, partitioned by user, data
+generation, text and voice. Browser Blob caching is cleared with the existing
+learning-data cache reset. No learner audio or text is put in public Storage.

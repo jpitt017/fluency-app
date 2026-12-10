@@ -54,7 +54,7 @@ export async function evaluateSpeakingTranscript(params: {
   const cacheKey = buildEvalCacheKey({
     endpoint: '/api/speaking/evaluate',
     model: 'openai/gpt-oss-20b',
-    prompt: `speaking-cambridge-v5|${prompt}|${targetPhrase}|w:${weekNumber ?? ''}|g:${weekGrammar ?? ''}|int:${includeInteractive ? '1' : '0'}|${partLabel ?? ''}|${preferred ?? ''}|${JSON.stringify(cueLabels)}${conversationForPrompt ? `|conv:${JSON.stringify(conversationForPrompt)}` : ''}`,
+    prompt: `speaking-cambridge-v6|${prompt}|${targetPhrase}|w:${weekNumber ?? ''}|g:${weekGrammar ?? ''}|int:${includeInteractive ? '1' : '0'}|${partLabel ?? ''}|${preferred ?? ''}|${JSON.stringify(cueLabels)}${conversationForPrompt ? `|conv:${JSON.stringify(conversationForPrompt)}` : ''}`,
     input: preCleaned,
     variety: 'British',
   });
@@ -73,7 +73,7 @@ export async function evaluateSpeakingTranscript(params: {
   }
   if (!raw || !validated) {
     const extraJsonFields = cueLabels.length
-      ? `Also include "cuePoints": [{ "label": one of ${JSON.stringify(cueLabels)}, "quote": "exact words from the transcript" }] for each cue point actually covered.`
+      ? `Also include "cuePoints": [{ "label": one of ${JSON.stringify(cueLabels)}, "quote": "exact words from the transcript" }] for EVERY cue point covered in MEANING, even with grammar errors, fillers or different vocabulary. Do not require the target grammar to count content coverage. Copy a short evidence span; do not paraphrase it. A rule/shared job, optional dinner, music/friends with an 11 o’clock limit, blanket advice, and questions about routines cover their respective flatmate cues.`
       : '';
 
     const conversationFields = conversationForPrompt
@@ -98,6 +98,7 @@ ${wrapLearnerSubmission(preCleaned)}`;
           role: 'system',
           content: buildSpeakingSystemPrompt(prompt, 'British', {
             weekNumber,
+            cueLabels,
             includeInteractive,
             partLabel,
             optionsList,

@@ -17,6 +17,8 @@ export type TranscriptionFixPair = { heard: string; intended: string };
 export type CleanedTranscriptResult = { cleanedTranscript: string; repairedWords: string[] };
 export type DiffSpan = { substring: string; before: string; start: number; end: number };
 export type ShortSpeakingFeedback = {
+  targetChecklist?: Array<{ form: string; used: boolean; quote?: string }>;
+  grammarTip?: string | null;
   transcript?: string;
   feedback?: string;
   summary?: string;
@@ -53,6 +55,7 @@ export type ShortSpeakingFeedback = {
   pronunciation?: {
     hardWords: Array<{
       word: string;
+      sentence?: string;
       ipa: string | null;
       audioUrl: string | null;
       reason: 'confidence' | 'keyPhrase';

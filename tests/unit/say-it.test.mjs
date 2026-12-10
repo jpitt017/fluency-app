@@ -53,11 +53,12 @@ test('a contraction finds the Say it line that contains it', () => {
   assert.equal(sayItFor(entries, 'xyz'), null);
 });
 
-test('say-it components use British device speech only and show full forms', () => {
+test('say-it components use British server audio only and show full forms', () => {
   const feedback = readFileSync(new URL('../../components/b1b2/FeedbackBits.tsx', import.meta.url), 'utf8');
   const speech = readFileSync(new URL('../../lib/b1b2/speech.ts', import.meta.url), 'utf8');
   const route = readFileSync(new URL('../../src/app/api/week/sentence/route.ts', import.meta.url), 'utf8');
-  assert.match(speech, /utterance\.lang = 'en-GB'/);
+  assert.doesNotMatch(speech, /speechSynthesis|SpeechSynthesisUtterance/);
+  assert.match(speech, /api\/speaking\/improved-tts/);
   assert.match(speech, /pickBritishVoice/);
   assert.match(feedback, /speakPhrase\(entry\.written\)/);
   assert.match(feedback, /useBritishVoice/);

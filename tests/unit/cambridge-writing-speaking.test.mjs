@@ -4,9 +4,11 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { createRequire } from 'node:module';
 import { randomUUID } from 'node:crypto';
+import * as nodeCrypto from 'node:crypto';
 import ts from 'typescript';
 import * as levelGuard from '../../lib/b1b2/level-guard.mjs';
 import * as speakingFeedback from '../../lib/b1b2/speaking-feedback.mjs';
+import * as speakingQuality from '../../lib/b1b2/speaking-quality.mjs';
 import * as speakingCorrections from '../../lib/b1b2/speaking-corrections.mjs';
 import * as improvedTtsConfig from '../../lib/b1b2/improved-tts-config.mjs';
 import * as weekWritingSupport from '../../lib/curriculum/week-writing-support.mjs';
@@ -35,6 +37,7 @@ function transpileLoad(path, modules, extraGlobals = {}) {
   runInNewContext(compiled, {
     exports,
     require(name) {
+      if (name === 'node:crypto') return nodeCrypto;
       if (!(name in modules)) throw new Error(`Unexpected import ${name} in ${path}`);
       return modules[name];
     },
@@ -64,6 +67,7 @@ const feedbackSchema = transpileLoad('lib/b1b2/feedback-schema.ts', {
   './level-guard.mjs': levelGuard,
   './speaking-feedback.mjs': speakingFeedback,
   './speaking-corrections.mjs': speakingCorrections,
+  './speaking-quality.mjs': speakingQuality,
 });
 
 test('writing feedback marks four 0-5 areas, has no overall score, caps Content under 80 words for Weeks 1-8, warns over 150 words, and caps teaching points at 3 with sentence boundaries first', () => {
@@ -432,7 +436,7 @@ test('improved-tts is feature-flagged OFF by default, enforces 2/day and 40k/mon
 
   // Off by default: returns 204 immediately and NEVER calls ElevenLabs.
   const firstId = '22222222-2222-4222-8222-222222222221';
-  const disabledRes = await route.GET({ url: `https://example.test/api/speaking/improved-tts?kind=take&id=${firstId}` });
+  const disabledRes = await route.GET({ headers: new Headers(), url: `https://example.test/api/speaking/improved-tts?kind=take&id=${firstId}` });
   assert.equal(disabledRes.status, 204);
   assert.equal(disabledRes.headers['X-TTS-Disabled'], '1');
   assert.equal(fetchedUrls.length, 0);
@@ -441,7 +445,7 @@ test('improved-tts is feature-flagged OFF by default, enforces 2/day and 40k/mon
   envVars.IMPROVED_ANSWER_TTS_ENABLED = 'true';
   for (let i = 1; i <= 2; i++) {
     const id = `22222222-2222-4222-8222-22222222222${i}`;
-    const res = await route.GET({ url: `https://example.test/api/speaking/improved-tts?kind=take&id=${id}` });
+    const res = await route.GET({ headers: new Headers(), url: `https://example.test/api/speaking/improved-tts?kind=take&id=${id}` });
     assert.equal(res.status, 200);
     assert.equal(res.headers['X-TTS-Daily-Limit'], '2');
     assert.equal(res.headers['X-TTS-Remaining-Day'], String(2 - i));
@@ -461,39 +465,59 @@ test('improved-tts is feature-flagged OFF by default, enforces 2/day and 40k/mon
 
   // 3rd new uncached take on the same day is blocked with 429 (2/day cap) and does NOT call ElevenLabs.
   const thirdId = '22222222-2222-4222-8222-222222222223';
-  const third = await route.GET({ url: `https://example.test/api/speaking/improved-tts?kind=take&id=${thirdId}` });
+  const third = await route.GET({ headers: new Headers(), url: `https://example.test/api/speaking/improved-tts?kind=take&id=${thirdId}` });
   assert.equal(third.status, 429);
   assert.equal(third.body.reason, 'daily_limit');
   assert.equal(third.headers['X-TTS-Daily-Limit'], '2');
   assert.equal(third.headers['X-TTS-Remaining-Day'], '0');
   assert.equal(fetchedUrls.length, 2);
 
-  // A server replay also consumes the daily budget: only the browser keeps a transient Blob.
-  const cachedReplay = await route.GET({ url: `https://example.test/api/speaking/improved-tts?kind=take&id=${firstId}` });
-  assert.equal(cachedReplay.status, 429);
+  // A short-lived authenticated server cache replays without spending quota.
+  const cachedReplay = await route.GET({ headers: new Headers(), url: `https://example.test/api/speaking/improved-tts?kind=take&id=${firstId}` });
+  assert.equal(cachedReplay.status, 200);
   assert.equal(fetchedUrls.length, 2);
 
   // Monthly total character cap (default 40,000, configurable via ELEVENLABS_MONTHLY_CHAR_LIMIT):
   loggedSyntheses.length = 0;
   envVars.ELEVENLABS_MONTHLY_CHAR_LIMIT = '100';
   extraMonthlyChars = 90;
-  const monthBlocked = await route.GET({ url: `https://example.test/api/speaking/improved-tts?kind=take&id=${thirdId}` });
+  const monthBlocked = await route.GET({ headers: new Headers(), url: `https://example.test/api/speaking/improved-tts?kind=take&id=${thirdId}` });
   assert.equal(monthBlocked.status, 429);
   assert.equal(monthBlocked.body.reason, 'monthly_char_limit');
   assert.equal(monthBlocked.headers['X-TTS-Monthly-Char-Limit'], '100');
   assert.equal(fetchedUrls.length, 2);
 
   epochRejected = true;
-  const stale = await route.GET({ url: `https://example.test/api/speaking/improved-tts?kind=take&id=${thirdId}` });
+  const stale = await route.GET({ headers: new Headers(), url: `https://example.test/api/speaking/improved-tts?kind=take&id=${thirdId}` });
   assert.equal(stale.status, 409);
   assert.equal(storedObjects.size, 0);
   epochRejected = false;
 
-  // DB count failure fails closed with 204 so browser Web Speech takes over safely.
+  // DB count failure fails closed with 204; text only, never a device voice.
   countShouldError = true;
-  const closedOnError = await route.GET({ url: `https://example.test/api/speaking/improved-tts?kind=take&id=${thirdId}` });
+  const closedOnError = await route.GET({ headers: new Headers(), url: `https://example.test/api/speaking/improved-tts?kind=take&id=${thirdId}` });
   assert.equal(closedOnError.status, 204);
   assert.equal(fetchedUrls.length, 2);
+
+  // The short-phrase POST uses the same licence, limits and private cache.
+  countShouldError = false;
+  extraMonthlyChars = 0;
+  envVars.ELEVENLABS_MONTHLY_CHAR_LIMIT = '40000';
+  const phraseRequest = () => ({ url: 'https://example.test/api/speaking/improved-tts', headers: new Headers(), json: async () => ({ text: 'strict' }) });
+  const phrase = await route.POST(phraseRequest());
+  assert.equal(phrase.status, 200);
+  assert.equal(fetchedBodies.at(-1).text, 'strict');
+  assert.equal(fetchedUrls.length, 3);
+  assert.equal((await route.POST(phraseRequest())).status, 200);
+  assert.equal(fetchedUrls.length, 3, 'cached replay does not generate or spend');
+  epochRejected = true;
+  assert.equal((await route.POST(phraseRequest())).status, 409, 'epoch fence runs even on a cache hit');
+  epochRejected = false;
+  envVars.IMPROVED_ANSWER_TTS_ENABLED = 'false';
+  assert.equal((await route.POST(phraseRequest())).status, 204);
+  assert.equal(fetchedUrls.length, 3);
+  assert.equal((await route.POST({ headers: new Headers(), json: async () => ({ text: 'a'.repeat(1801) }) })).status, 400);
+
 });
 
 test('live prompt eval is wired exclusively to Groq (groq-sdk + GROQ_API_KEY + openai/gpt-oss-20b) without running live network calls', async () => {

@@ -3,14 +3,7 @@
 import { useEffect, useState } from 'react';
 import { britishVoiceAvailable } from './speech';
 
-/**
- * Whether this device has a British English (`en-GB`) speech voice.
- *
- * The small TTS controls (a "Say it" line, a vocabulary card, a single word in
- * speaking feedback) only appear when one exists. Without it the learner keeps
- * the written form and the IPA, rather than hearing an American or robotic
- * substitute.
- */
+/** Whether licensed British server audio is enabled; never detects device voices. */
 export function useBritishVoice(): boolean {
   const [available, setAvailable] = useState(false);
 

@@ -82,7 +82,7 @@ jobs:
       - run: node --test tests/unit/learner-messages.test.mjs
       # Recorded audio only for model answers, listening and shadowing: a missing
       # clip shows "Audio coming soon." and never calls speechSynthesis, and the
-      # small TTS controls speak only with a British (en-GB) device voice.
+      # small TTS controls use British server files, never device synthesis.
       - run: node --test tests/unit/learner-audio.test.mjs
       # One instruction per step, B1 wording, 15 words or fewer.
       - run: node --test tests/unit/learner-instructions.test.mjs

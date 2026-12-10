@@ -1,6 +1,7 @@
+import { enableServerAudioFixture } from '../e2e/helpers/server-audio-fixture.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { createRequire } from 'node:module';
 import ts from 'typescript';
@@ -25,7 +26,7 @@ function transpile(path, jsx = false) {
  * which records every `speechSynthesis.speak` call. Recorded files can be made
  * to fail by pointing `Audio` at a constructor that throws.
  */
-function fakeBrowser({ voices = [], audioFails = false } = {}) {
+function fakeBrowser({ voices = [], audioFails = false, audioWorks = false } = {}) {
   const spoken = [];
   class FakeUtterance {
     constructor(text) {
@@ -42,7 +43,7 @@ function fakeBrowser({ voices = [], audioFails = false } = {}) {
       if (audioFails) throw new Error('clip missing');
     }
     play() {
-      return Promise.reject(new Error('clip missing'));
+      return audioWorks ? Promise.resolve() : Promise.reject(new Error('clip missing'));
     }
     pause() {}
     get currentTime() {
@@ -82,10 +83,11 @@ function loadSpeech(options) {
       throw new Error(`Unexpected import ${name}`);
     },
     window: env.window,
+    document: { documentElement: { dataset: { britishAudioEnabled: options?.serverAudioEnabled ? 'true' : 'false' } } },
     SpeechSynthesisUtterance: env.FakeUtterance,
     Audio: env.FakeAudio,
     URL: { createObjectURL: () => 'blob:fake', revokeObjectURL() {} },
-    fetch: () => Promise.reject(new Error('offline')),
+    fetch: options?.fetch ?? (() => Promise.reject(new Error('offline'))),
     console,
   });
   return { speech: exports, spoken: env.spoken };
@@ -101,13 +103,11 @@ test('a device with no British voice never speaks, even when an American voice e
   assert.equal(await speech.britishVoiceAvailable(), false);
 });
 
-test('an en-GB voice speaks with lang en-GB and that exact voice', async () => {
+test('even a British device voice is never used when server audio is unavailable', async () => {
   const { speech, spoken } = loadSpeech({ voices: [US, GB] });
-  assert.equal(await speech.speakPhrase('I have made new friends.'), 'spoken');
-  assert.equal(spoken.length, 1);
-  assert.equal(spoken[0].lang, 'en-GB');
-  assert.equal(spoken[0].voice.lang, 'en-GB');
-  assert.equal(await speech.britishVoiceAvailable(), true);
+  assert.equal(await speech.speakPhrase('I have made new friends.'), 'no-british-voice');
+  assert.equal(spoken.length, 0);
+  assert.equal(await speech.britishVoiceAvailable(), false);
 });
 
 test('a missing recorded clip reports unavailable and never triggers speech synthesis', async () => {
@@ -117,14 +117,14 @@ test('a missing recorded clip reports unavailable and never triggers speech synt
   assert.equal(spoken.length, 0);
 });
 
-test('playAudioOrSpeak only synthesises when the device is British', async () => {
+test('playAudioOrSpeak never uses a device voice, including British voices', async () => {
   const american = loadSpeech({ voices: [US] });
   assert.equal(await american.speech.playAudioOrSpeak(null, 'A chat reply.'), 'no-british-voice');
   assert.equal(american.spoken.length, 0);
 
   const british = loadSpeech({ voices: [GB] });
-  assert.equal(await british.speech.playAudioOrSpeak(null, 'A chat reply.'), 'spoken');
-  assert.equal(british.spoken[0].lang, 'en-GB');
+  assert.equal(await british.speech.playAudioOrSpeak(null, 'A chat reply.'), 'no-british-voice');
+  assert.equal(british.spoken.length, 0);
 });
 
 test('the improved answer has no browser-voice path at all', async () => {
@@ -188,4 +188,54 @@ test('shadowing, listening and improvement cards carry no device-voice fallback'
   assert.match(improved, /AUDIO_COMING_SOON_TEXT/);
   assert.ok(!/web-speech/.test(improved));
   assert.ok(!/Computer voice/.test(improved));
+});
+
+test('every production source file forbids device speech synthesis', () => {
+  function scan(directory) {
+    for (const entry of readdirSync(new URL(`../../${directory}`, import.meta.url), { withFileTypes: true })) {
+      const path = `${directory}/${entry.name}`;
+      if (entry.isDirectory()) scan(path);
+      else if (/\.(?:tsx?|mjs)$/.test(path)) assert.doesNotMatch(read(path), /speechSynthesis|SpeechSynthesisUtterance/, path);
+    }
+  }
+  for (const directory of ['src', 'components', 'lib']) scan(directory);
+});
+
+test('short-phrase server files are played and cached, independently of device voices', async () => {
+  const calls = [];
+  const { speech, spoken } = loadSpeech({ voices: [US], audioWorks: true,
+    fetch: async (url, init) => {
+      calls.push({ url, init });
+      return { status: 200, blob: async () => ({ size: 4 }) };
+    },
+  });
+  assert.equal(await speech.speakPhrase('strict'), 'spoken');
+  assert.equal(await speech.speakPhrase('strict'), 'spoken');
+  assert.equal(calls.length, 1, 'Blob cache avoids repeated requests');
+  assert.equal(calls[0].url, '/api/speaking/improved-tts');
+  assert.equal(calls[0].init.method, 'POST');
+  assert.equal(JSON.parse(calls[0].init.body).text, 'strict');
+  assert.equal(spoken.length, 0, 'even a successful Listen never calls device synthesis');
+  speech.clearImprovedAnswerTtsCache();
+  assert.equal(await speech.speakPhrase('strict'), 'spoken');
+  assert.equal(calls.length, 2, 'learning-data reset clears phrase cache too');
+});
+
+test('server-audio availability comes from the public HTML boolean with zero background requests', async () => {
+  const calls = [];
+  const { speech } = loadSpeech({ serverAudioEnabled: true, fetch: async (url) => { calls.push(url); throw new Error('No request permitted'); } });
+  assert.deepEqual(await Promise.all([speech.britishVoiceAvailable(), speech.britishVoiceAvailable()]), [true, true]);
+  assert.equal(calls.length, 0);
+  assert.equal(await loadSpeech({ serverAudioEnabled: false }).speech.britishVoiceAvailable(), false);
+  const layout = read('src/app/layout.tsx');
+  assert.match(layout, /data-british-audio-enabled=\{britishAudioEnabled \? 'true' : 'false'\}/);
+  assert.match(layout, /Boolean\(process\.env\.ELEVENLABS_API_KEY\)/);
+});
+
+test('the enabled-audio browser fixture updates HTML and both Flight serialisation forms', () => {
+  const plain = JSON.stringify({ 'data-british-audio-enabled': 'false' });
+  const flight = JSON.stringify(plain);
+  assert.equal(enableServerAudioFixture('<html data-british-audio-enabled="false">'), '<html data-british-audio-enabled="true">');
+  assert.equal(JSON.parse(enableServerAudioFixture(plain))['data-british-audio-enabled'], 'true');
+  assert.equal(JSON.parse(JSON.parse(enableServerAudioFixture(flight)))['data-british-audio-enabled'], 'true');
 });

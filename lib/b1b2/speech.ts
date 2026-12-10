@@ -1,84 +1,43 @@
 import { browserDeletionGeneration, DELETION_EPOCH_HEADER } from './deletion-epoch.mjs';
 
-/**
- * Playback helpers.
- *
- * The rule for recorded audio (speaking models, listening tracks, shadowing
- * clips): play the file, or show "Audio coming soon". Never synthesise it in the
- * browser — the browser's voice differs per device (robotic on one machine, a
- * different accent on the next), which made the same model answer sound like a
- * different speaker to every learner.
- *
- * A small British-English TTS path remains for single words and short phrases
- * ("Say it", a vocabulary card, a chat reply). It forces `en-GB`, picks a
- * British voice, and gives up (text/IPA only) when the device has none — it
- * never falls back to an American or other English voice.
- */
-
+/** Recorded British audio only. The compatibility names below now refer to
+ * server-generated files, never the device voice. */
 export const AUDIO_COMING_SOON_TEXT = 'Audio coming soon.';
-
-/** A device voice that is actually British English (`en-GB`, en_GB). */
 export function isBritishEnglishVoice(voice: { lang?: string } | null | undefined): boolean {
-  return Boolean(voice?.lang && /^en[-_]gb$/i.test(String(voice.lang).trim()));
+  return Boolean(voice?.lang && /^en[-_]gb$/i.test(voice.lang.trim()));
 }
-
-/** The British voice to use, or `null` when the device has none. */
 export function pickBritishVoice<T extends { lang?: string }>(voices: T[]): T | null {
-  return voices.find((voice) => isBritishEnglishVoice(voice)) ?? null;
+  return voices.find(isBritishEnglishVoice) ?? null;
 }
-
-export function loadEnglishVoices(): Promise<SpeechSynthesisVoice[]> {
-  if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
-    return Promise.resolve([]);
-  }
-
-  const synth = window.speechSynthesis;
-  const existing = synth.getVoices().filter((v) => v.lang.toLowerCase().startsWith('en'));
-  if (existing.length > 0) {
-    return Promise.resolve(existing);
-  }
-
-  return new Promise((resolve) => {
-    let settled = false;
-    const finish = () => {
-      if (settled) return;
-      settled = true;
-      synth.removeEventListener('voiceschanged', finish);
-      resolve(synth.getVoices().filter((v) => v.lang.toLowerCase().startsWith('en')));
-    };
-
-    synth.addEventListener('voiceschanged', finish);
-    window.setTimeout(finish, 350);
-  });
-}
-
-/** True when this device can speak British English (used to show a Listen control). */
+export async function loadEnglishVoices(): Promise<SpeechSynthesisVoice[]> { return []; }
 export async function britishVoiceAvailable(): Promise<boolean> {
-  return Boolean(pickBritishVoice(await loadEnglishVoices()));
+  // The dynamic server layout projects only a public capability boolean.
+  // No background request can outlive a page during iPhone navigation.
+  return typeof document !== 'undefined'
+    && document.documentElement.dataset.britishAudioEnabled === 'true';
 }
-
 export type SpeakResult = 'spoken' | 'no-british-voice' | 'unsupported' | 'empty';
-
-/**
- * Speak a short phrase with a British voice.
- *
- * Returns `'no-british-voice'` instead of speaking when the device has only
- * other accents, so the caller can leave the answer as text/IPA. There is
- * deliberately no fallback voice and no `en-US` option.
- */
+const phraseAudio = new Map<string, string>();
 export async function speakPhrase(text: string, rate = 0.95): Promise<SpeakResult> {
-  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return 'unsupported';
   if (!text.trim()) return 'empty';
-  const voice = pickBritishVoice(await loadEnglishVoices());
-  if (!voice) return 'no-british-voice';
-  const synth = window.speechSynthesis;
-  synth.cancel();
-  const utterance = new SpeechSynthesisUtterance(text);
-  utterance.lang = 'en-GB';
-  utterance.rate = rate;
-  utterance.voice = voice;
-  synth.speak(utterance);
-  return 'spoken';
+  if (typeof window === 'undefined') return 'unsupported';
+  const key = `${browserDeletionGeneration()}:${text}`;
+  let url = phraseAudio.get(key);
+  if (!url) {
+    try {
+      const response = await fetch('/api/speaking/improved-tts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', [DELETION_EPOCH_HEADER]: browserDeletionGeneration() },
+        body: JSON.stringify({ text }), cache: 'no-store',
+      });
+      if (response.status !== 200) return 'no-british-voice';
+      const blob = await response.blob();
+      if (!blob.size) return 'no-british-voice';
+      url = URL.createObjectURL(blob);
+      phraseAudio.set(key, url);
+    } catch { return 'no-british-voice'; }
+  }
+  return await playRecordedAudio(url, rate) === 'audio' ? 'spoken' : 'no-british-voice';
 }
 
 let activeAudioElement: HTMLAudioElement | null = null;
@@ -88,9 +47,6 @@ export function stopActiveAudio() {
     activeAudioElement.pause();
     activeAudioElement.currentTime = 0;
     activeAudioElement = null;
-  }
-  if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-    window.speechSynthesis.cancel();
   }
 }
 
@@ -141,6 +97,8 @@ export function clearImprovedAnswerTtsCache() {
     }
   }
   improvedTtsBlobCache.clear();
+  for (const url of phraseAudio.values()) URL.revokeObjectURL(url);
+  phraseAudio.clear();
 }
 
 /**

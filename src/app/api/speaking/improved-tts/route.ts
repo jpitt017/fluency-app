@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { createServerSupabase } from '@/utils/supabase/server';
 import { createAdminSupabase } from '@/utils/supabase/admin';
@@ -28,7 +29,18 @@ const NO_STORE = { 'cache-control': 'private, no-store' };
  *   at `ELEVENLABS_MONTHLY_CHAR_LIMIT` (default 40,000) characters per month across
  *   all learners, logging `inputChars` to `ai_request_logs`.
  */
-export async function GET(req: NextRequest) {
+// Bounded, short-lived process cache: private audio never enters a public bucket.
+const clips = new Map<string, { expires: number; bytes: ArrayBuffer }>();
+export async function GET(req: NextRequest) { return serveAudio(req); }
+export async function POST(req: NextRequest) {
+  if (Number(req.headers.get('content-length')) > 8000) return new NextResponse(null, { status: 413 });
+  let body;
+  try { body = await req.json(); } catch { return new NextResponse(null, { status: 400 }); }
+  if (typeof body?.text !== 'string' || !body.text.trim() || body.text.length > 1800)
+    return new NextResponse(null, { status: 400 });
+  return serveAudio(req, body.text.trim());
+}
+async function serveAudio(req: NextRequest, phrase?: string) {
   const startedAt = Date.now();
   const supabase = await createServerSupabase();
   const admin = createAdminSupabase();
@@ -47,7 +59,7 @@ export async function GET(req: NextRequest) {
   const searchParams = (req.nextUrl ?? new URL(req.url)).searchParams;
   const kind = searchParams.get('kind');
   const id = searchParams.get('id') ?? '';
-  if ((kind !== 'attempt' && kind !== 'take') || !UUID.test(id)) {
+  if (!phrase && ((kind !== 'attempt' && kind !== 'take') || !UUID.test(id))) {
     return NextResponse.json({ error: 'Invalid audio request.' }, { status: 400, headers: NO_STORE });
   }
 
@@ -61,43 +73,53 @@ export async function GET(req: NextRequest) {
   try { await requireUploadEpochForFencedRequest(admin, req.headers); }
   catch { return NextResponse.json({ error: 'Please refresh the page before playing audio.' }, { status: 409, headers: NO_STORE }); }
 
-  const table = kind === 'attempt' ? 'speaking_attempts' : 'week_speaking_takes';
-  const { data: row, error: readErr } = await admin
-    .from(table)
-    .select('id,user_id,feedback')
-    .eq('id', id)
-    .eq('user_id', user.id)
-    .maybeSingle();
+  let improvedResponse = phrase ?? '';
+  if (!phrase) {
+    const table = kind === 'attempt' ? 'speaking_attempts' : 'week_speaking_takes';
+    const { data: row, error: readErr } = await admin
+      .from(table)
+      .select('id,user_id,feedback')
+      .eq('id', id)
+      .eq('user_id', user.id)
+      .maybeSingle();
 
-  if (readErr || !row) {
-    return NextResponse.json({ error: 'Attempt not found.' }, { status: 404, headers: NO_STORE });
+    if (readErr || !row) {
+      return NextResponse.json({ error: 'Attempt not found.' }, { status: 404, headers: NO_STORE });
+    }
+
+    const feedback =
+      row.feedback && typeof row.feedback === 'object'
+        ? (row.feedback as Record<string, unknown>)
+        : {};
+    // Task 30: play the fully corrected "Your words → Better" version when it
+    // exists (every error fixed, the learner's own words kept); the older
+    // "Your answer, improved" text is the fallback.
+    const wordsToBetterText =
+      feedback.wordsToBetter &&
+      typeof feedback.wordsToBetter === 'object' &&
+      typeof (feedback.wordsToBetter as Record<string, unknown>).text === 'string'
+        ? ((feedback.wordsToBetter as Record<string, unknown>).text as string).trim()
+        : '';
+    improvedResponse =
+      wordsToBetterText ||
+      (typeof feedback.improvedResponse === 'string' ? feedback.improvedResponse.trim() : '');
+    if (!improvedResponse) {
+      return new NextResponse(null, { status: 204, headers: NO_STORE });
+    }
+
   }
-
-  const feedback =
-    row.feedback && typeof row.feedback === 'object'
-      ? (row.feedback as Record<string, unknown>)
-      : {};
-  // Task 30: play the fully corrected "Your words → Better" version when it
-  // exists (every error fixed, the learner's own words kept); the older
-  // "Your answer, improved" text is the fallback.
-  const wordsToBetterText =
-    feedback.wordsToBetter &&
-    typeof feedback.wordsToBetter === 'object' &&
-    typeof (feedback.wordsToBetter as Record<string, unknown>).text === 'string'
-      ? ((feedback.wordsToBetter as Record<string, unknown>).text as string).trim()
-      : '';
-  const improvedResponse =
-    wordsToBetterText ||
-    (typeof feedback.improvedResponse === 'string' ? feedback.improvedResponse.trim() : '');
-  if (!improvedResponse) {
-    return new NextResponse(null, { status: 204, headers: NO_STORE });
-  }
-
   const elevenKey = process.env.ELEVENLABS_API_KEY;
   if (!elevenKey) {
     return new NextResponse(null, { status: 204, headers: NO_STORE });
   }
 
+  const approvedVoice = resolveApprovedBritishVoice(process.env.ELEVENLABS_VOICE_ID);
+  const clipKey = createHash('sha256').update(`${user.id}|${req.headers.get('x-fluency-data-generation')}|${approvedVoice.voiceId}|${improvedResponse}`).digest('hex');
+  for (const [key, entry] of clips) if (entry.expires <= Date.now()) clips.delete(key);
+  const cached = clips.get(clipKey);
+  if (cached && cached.expires > Date.now()) return new NextResponse(cached.bytes, {
+    headers: { ...NO_STORE, 'content-type': 'audio/mpeg' },
+  });
   const { count: usedToday, error: countErr } = await admin
     .from('ai_request_logs')
     .select('id', { count: 'exact', head: true })
@@ -167,7 +189,7 @@ export async function GET(req: NextRequest) {
     );
   }
 
-  const approvedVoice = resolveApprovedBritishVoice(process.env.ELEVENLABS_VOICE_ID);
+
 
   try {
     const ttsRes = await fetch(
@@ -205,6 +227,8 @@ export async function GET(req: NextRequest) {
       inputChars: textToSynthesize.length,
     }, true);
 
+    if (clips.size >= 100) clips.delete(clips.keys().next().value!);
+    clips.set(clipKey, { bytes: mp3Bytes, expires: Date.now() + 60_000 });
     const remainingToday = Math.max(0, DAILY_TTS_LIMIT - usedToday - 1);
     const updatedMonthlyChars = monthlyCharsUsed + textToSynthesize.length;
     return new NextResponse(mp3Bytes, {

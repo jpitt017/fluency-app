@@ -368,6 +368,8 @@ export async function POST(req: NextRequest) {
             overall: null,
             feedback: {
               summary: validated.feedback,
+              targetChecklist: validated.targetChecklist,
+              grammarTip: validated.grammarTip,
               nextStep: validated.nextStep,
               improvedResponse: validated.improvedResponse,
               wordsToBetter: validated.wordsToBetter ?? null,
@@ -434,6 +436,8 @@ export async function POST(req: NextRequest) {
         attemptId: savedAttemptId,
         discussionSaved: partType === 'discuss_and_decide' ? discussionSaved : null,
         transcript: cleanedTranscript,
+        targetChecklist: validated.targetChecklist,
+        grammarTip: validated.grammarTip,
         nextStep: validated.nextStep,
         improvedResponse: validated.improvedResponse,
         wordsToBetter: validated.wordsToBetter ?? null,

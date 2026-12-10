@@ -1,8 +1,8 @@
 'use client';
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { speakPhrase } from '@/lib/b1b2/speech';
-import { useBritishVoice } from '@/lib/b1b2/use-british-voice';
+import BritishAudioButton from './BritishAudioButton';
+import { cleanSpokenVersion, specificSpeakingComment, unusedSpeakingNextStep } from '@/lib/b1b2/speaking-quality.mjs';
 import ImprovedAnswerCard from './ImprovedAnswerCard';
 import { pickRerecordSentence } from '@/lib/b1b2/speaking-corrections.mjs';
 import { browserDeletionGeneration } from '@/lib/b1b2/deletion-epoch.mjs';
@@ -26,7 +26,7 @@ const SPEAKING_AREAS_META = [
     key: 'pronunciation' as const,
     label: 'Pronunciation',
     question: 'Could people understand you easily?',
-    emptyBadge: 'Teacher only',
+    emptyBadge: 'Not marked',
   },
   {
     key: 'interactive_communication' as const,
@@ -152,7 +152,6 @@ export function RecordButton({ label, disabled, onRecorded, onRecordingChange }:
 
 function SoundPractice({ word, label, tip }: { word: string; label: string; tip: string }) {
   const [url, setUrl] = useState<string | null>(null);
-  const britishVoice = useBritishVoice();
   useEffect(
     () => () => {
       if (url) URL.revokeObjectURL(url);
@@ -166,15 +165,7 @@ function SoundPractice({ word, label, tip }: { word: string; label: string; tip:
       </p>
       <p>{tip}</p>
       <div className="flex flex-wrap gap-2">
-        {britishVoice && (
-          <button
-            type="button"
-            onClick={() => void speakPhrase(word)}
-            className="min-h-11 rounded-lg border border-stone-300 px-3 py-2 font-semibold"
-          >
-            Listen to {word}
-          </button>
-        )}
+        <BritishAudioButton text={word} label={`Listen to ${word}`} />
         <RecordButton
           label={`Record ${word}`}
           onRecorded={(blob) => setUrl(URL.createObjectURL(blob))}
@@ -204,25 +195,7 @@ function WeekFocusPractice({ focus }: { focus: WeekPronunciationFocus }) {
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap gap-2">
-        {focus.modelAudioUrl ? (
-          <audio
-            controls
-            preload="none"
-            src={focus.modelAudioUrl}
-            aria-label="British audio of the model sentence"
-            className="max-w-full"
-          />
-        ) : (
-          <button
-            type="button"
-            onClick={() => {
-              void speakPhrase(focus.model);
-            }}
-            className="min-h-11 rounded-lg border border-violet-300 bg-white px-3 py-2 text-sm font-semibold text-violet-900"
-          >
-            Listen to the model
-          </button>
-        )}
+        <BritishAudioButton text={focus.model} audioUrl={focus.modelAudioUrl} label="Listen to the model" />
         <RecordButton
           label="Record this sentence"
           onRecorded={(blob) => setUrl(URL.createObjectURL(blob))}
@@ -249,8 +222,10 @@ function WeekFocusPractice({ focus }: { focus: WeekPronunciationFocus }) {
 function ReRecordSentence({
   sentence,
   originalHref,
+  originalSentence,
 }: {
   sentence: string;
+  originalSentence?: string | null;
   originalHref?: string | null;
 }) {
   const [url, setUrl] = useState<string | null>(null);
@@ -272,6 +247,8 @@ function ReRecordSentence({
           marked.
         </p>
         <p className="rounded-lg bg-white p-3 text-stone-900">{sentence}</p>
+        {originalSentence && <p className="text-xs text-stone-500">Your words: {originalSentence}</p>}
+        <BritishAudioButton text={sentence} />
       </div>
       <RecordButton
         label="Record this sentence"
@@ -337,10 +314,13 @@ export default function SpeakingFeedbackDetails({
   const pronunciation = feedback.pronunciation ?? null;
   const hardWords = pronunciation?.hardWords ?? [];
   const unclearKeyPhrases = pronunciation?.keyPhrases ?? [];
-  const rerecordSentence = pickRerecordSentence(
+  const originalSentence = pickRerecordSentence(
     feedback.transcript ?? '',
     tryTwoFixes.length > 0 ? tryTwoFixes : fixesUsed,
   );
+  const rerecordSentence = originalSentence && wordsToBetter?.text
+    ? cleanSpokenVersion(pickRerecordSentence(wordsToBetter.text,
+      tryTwoFixes.map((fix) => ({ before: fix.after }))) ?? '') : null;
   const teacherMarks = feedback.teacherAreaMarks;
   const oneThingToTry =
     feedback.nextStep ||
@@ -354,7 +334,7 @@ export default function SpeakingFeedbackDetails({
     <div className="space-y-3 text-sm">
       {/* 1. Your words → Better: the full transcript with EVERY error
           corrected (task 30). Legacy feedback keeps the older card. */}
-      {showImprovedInline && (wordsToBetter?.text || feedback.improvedResponse) && (
+      {showImprovedInline && wordsToBetter?.text && (
         <ImprovedAnswerCard
           improvedResponse={wordsToBetter?.text ?? feedback.improvedResponse ?? ''}
           {...(wordsToBetter ? { changes: wordsToBetter.changes } : { highlights: feedback.highlights ?? [] })}
@@ -416,6 +396,14 @@ export default function SpeakingFeedbackDetails({
           </ul>
         </section>
       )}
+
+      {!!feedback.targetChecklist?.length && <section aria-label="Target grammar checklist" className="space-y-1 rounded-lg border p-3">
+        <h4 className="font-semibold">This week&apos;s grammar</h4>
+        <ul>{feedback.targetChecklist.map((item) => <li key={item.form}>
+          {item.used ? '✓' : 'Not yet used:'} {item.form}{item.quote ? ` — “${item.quote}”` : ''}
+        </li>)}</ul>
+        {feedback.grammarTip && <p>{feedback.grammarTip}</p>}
+      </section>}
 
       {/* 2. One thing to try next time */}
       {oneThingToTry && (
@@ -505,19 +493,9 @@ export default function SpeakingFeedbackDetails({
                   )}
                 </p>
                 <p className="text-sm text-stone-700">
-                  {item.reason === 'keyPhrase' && item.phrase
-                    ? `This is part of the phrase “${item.phrase}”.`
-                    : 'The microphone was not sure it heard this word clearly.'}
+                  {item.sentence ? `In your words: “${item.sentence}”` : 'The microphone was not sure it heard this word clearly.'}
                 </p>
-                {item.audioUrl && (
-                  <audio
-                    controls
-                    preload="none"
-                    src={item.audioUrl}
-                    aria-label={`British audio for ${item.word}`}
-                    className="mt-2 max-w-full"
-                  />
-                )}
+                <BritishAudioButton text={item.word} audioUrl={item.audioUrl} label="Listen and repeat" />
               </li>
             ))}
           </ul>
@@ -538,15 +516,7 @@ export default function SpeakingFeedbackDetails({
                     {entry.stress && <p className="text-sm text-stone-700">{entry.stress}</p>}
                     {entry.weakForms && <p className="text-sm text-stone-700">{entry.weakForms}</p>}
                     {entry.tip && <p className="text-sm text-stone-700">{entry.tip}</p>}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        void speakPhrase(entry.phrase);
-                      }}
-                      className="mt-2 min-h-11 rounded-lg border border-violet-300 bg-white px-3 py-2 text-sm font-semibold text-violet-900"
-                    >
-                      Listen to this phrase
-                    </button>
+                    <BritishAudioButton text={entry.phrase} label="Listen to this phrase" />
                   </li>
                 ))}
               </ul>
@@ -585,7 +555,7 @@ export default function SpeakingFeedbackDetails({
           learner's own answer and play both recordings side by side. Private
           (kept in the browser), never scored. */}
       {rerecordSentence && (
-        <ReRecordSentence sentence={rerecordSentence} originalHref={recordingHref} />
+        <ReRecordSentence sentence={rerecordSentence} originalSentence={originalSentence} originalHref={recordingHref} />
       )}
 
       {/* 3. Practise these sounds (folded, <= 2 common B1-B2 wordlist words) */}
@@ -622,10 +592,10 @@ export default function SpeakingFeedbackDetails({
             {(areas || teacherMarks) && (
               <section aria-label="Speaking feedback by area" className="space-y-2">
                 <div className="grid gap-2 sm:grid-cols-2">
-                  {SPEAKING_AREAS_META.map((meta) => {
+                  {SPEAKING_AREAS_META.filter((meta) => meta.key !== 'interactive_communication' || feedback.interaction != null).map((meta) => {
                     const aiItem = areas ? areas[meta.key] : null;
                     const teacherOverride = teacherMarks?.[meta.key];
-                    const effectiveScore =
+                    const effectiveScore = meta.key === 'pronunciation' ? null :
                       typeof teacherOverride === 'number'
                         ? teacherOverride
                         : typeof aiItem?.score === 'number'
@@ -645,17 +615,17 @@ export default function SpeakingFeedbackDetails({
                             </span>
                           ) : (
                             <span className="rounded-full bg-stone-100 px-2.5 py-0.5 text-xs font-medium text-stone-600">
-                              {meta.emptyBadge}
+                              {meta.key === 'pronunciation' && (weekPronunciationFocus || hardWords.length) ? 'See pronunciation practice above' : meta.emptyBadge}
                             </span>
                           )}
                         </div>
                         {aiItem && (
                           <>
                             <p className="text-emerald-900">
-                              <strong>Good:</strong> {aiItem.strength}
+                              {specificSpeakingComment(aiItem.strength, feedback.transcript ?? '') && <><strong>Good:</strong> {aiItem.strength}</>}
                             </p>
                             <p className="text-stone-700">
-                              <strong>Next step:</strong> {aiItem.improvement}
+                              {specificSpeakingComment(aiItem.improvement, feedback.transcript ?? '') && unusedSpeakingNextStep(aiItem.improvement, feedback.transcript ?? '') && <><strong>Next step:</strong> {aiItem.improvement}</>}
                             </p>
                           </>
                         )}
@@ -679,7 +649,7 @@ export default function SpeakingFeedbackDetails({
                         {item.covered ? '✓' : '✗'}
                       </span>
                       <span>
-                        {item.label}{' '}
+                        {item.label}{item.covered && item.quote && <span className="block text-xs text-stone-600">“{item.quote}”</span>}{' '}
                         <span className="sr-only">
                           {item.covered ? 'covered' : 'not yet covered'}
                         </span>

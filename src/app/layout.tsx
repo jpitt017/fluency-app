@@ -15,6 +15,7 @@ import AppHeader from '@/components/b1b2/AppHeader';
 import IssueReporter from '@/components/b1b2/IssueReporter';
 import OfflineBanner from '@/components/b1b2/OfflineBanner';
 import { currentLearnerWeek } from '@/lib/curriculum/current-week';
+import { isImprovedAnswerTtsEnabled } from '@/lib/b1b2/improved-tts-config.mjs';
 import { loadHeaderSummary } from '@/lib/b1b2/data';
 
 export const dynamic = 'force-dynamic';
@@ -29,10 +30,13 @@ export const metadata: Metadata = {
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const [summary, week] = await Promise.all([loadHeaderSummary(), currentLearnerWeek()]);
   const pricingEnabled = process.env.NEXT_PUBLIC_PILOT_PRICING_ENABLED === 'true';
+  // Only this public boolean reaches HTML; the key remains on the server.
+  const britishAudioEnabled = isImprovedAnswerTtsEnabled(process.env.IMPROVED_ANSWER_TTS_ENABLED)
+    && Boolean(process.env.ELEVENLABS_API_KEY);
   const isStaff = summary.role === 'teacher' || summary.role === 'admin';
 
   return (
-    <html lang="en">
+    <html lang="en" data-british-audio-enabled={britishAudioEnabled ? 'true' : 'false'}>
       <body className="min-h-screen bg-[#faf9f6] text-stone-900 antialiased">
         <OfflineBanner />
         <AppHeader summary={summary} week={week} pricingEnabled={pricingEnabled} />

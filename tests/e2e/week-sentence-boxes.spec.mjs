@@ -1,8 +1,13 @@
+import { enableServerAudioFixture } from './helpers/server-audio-fixture.mjs';
 import { test, expect } from './helpers/isolated-test.mjs';
 import { createClient } from '@supabase/supabase-js';
 import { acquireTestUser, releaseTestUser } from '../../scripts/lib/e2e-user-pool.mjs';
 import { canUseReadingGateFixture, createReadingLearner, removeReadingLearner } from './helpers/reading-gate.mjs';
 import { advanceStep, goToStep } from './helpers/week-tasks.mjs';
+
+// This spec intercepts its public-capability HTML fixture, not offline behaviour.
+// A service worker's navigation fetch bypasses page.route interception.
+test.use({ serviceWorkers: 'block' });
 
 /**
  * The three answer boxes on /week/[n]:
@@ -94,14 +99,16 @@ test('vocabulary step 1 groups the words and pages through them', async ({ page 
   test.setTimeout(180_000);
   const { admin, user } = await createReadingLearner(page, 'sentence-vocab-step1');
   try {
-    // The per-card Listen control is British-voice only; headless Chromium has
-    // no speech voices, so declare an en-GB one for this page.
-    await page.addInitScript(() => {
-      if (!('speechSynthesis' in window)) return;
-      const voice = { lang: 'en-GB', name: 'British English', localService: true, default: true, voiceURI: 'en-GB' };
-      window.speechSynthesis.getVoices = () => [voice];
+    // Enable only the non-secret capability projected in the server HTML.
+    // No key or synthesis is supplied, and no device voice is installed.
+    await page.route(/\/week\/1(?:\?.*)?$/, async (route) => {
+      const response = await route.fetch();
+      const html = await response.text();
+      if (route.request().isNavigationRequest()) expect(html).toContain('data-british-audio-enabled="false"');
+      await route.fulfill({ response, body: enableServerAudioFixture(html) });
     });
     await page.goto('/week/1#vocabulary-practice');
+    await expect(page.locator('html')).toHaveAttribute('data-british-audio-enabled', 'true');
     const vocabulary = page.getByRole('region', { name: 'Vocabulary practice' });
     await expect(vocabulary.getByText('Step 1 of 7: Words')).toBeVisible();
     await expect(vocabulary.getByText(/This week: 14 new words\./)).toBeVisible();

@@ -53,7 +53,7 @@ test('low-confidence words are flagged, capped at three, each with British IPA a
   // Intelligibility only: the flag payload is words and IPA, never a score.
   const json = JSON.stringify(flags);
   assert.doesNotMatch(json, /%|score|percent|pronunciation_mark/i);
-  assert.deepEqual(Object.keys(flags[0]).sort(), ['audioUrl', 'ipa', 'reason', 'word']);
+  assert.deepEqual(Object.keys(flags[0]).sort(), ['audioUrl', 'ipa', 'reason', 'sentence', 'word']);
 });
 
 test('confidently heard words are never flagged, and words without British IPA are skipped', () => {
@@ -87,34 +87,11 @@ test('confidently heard words are never flagged, and words without British IPA a
   assert.deepEqual(repaired, []);
 });
 
-test('a key phrase whose content word is missing is flagged with the phrase it belongs to', () => {
-  const flags = flagHardWords({
-    result: confidenceResult([
-      { word: 'I', probability: 0.9 },
-      { word: 'to', probability: 0.9 },
-      { word: 'Paris', probability: 0.95 },
-    ]),
-    transcript: 'I to Paris next year.',
-    keyPhrases: ['look forward to', 'get used to'],
-    ipaLookup: IPA,
-  });
-  const phraseFlag = flags.find((flag) => flag.reason === 'keyPhrase');
-  assert.ok(phraseFlag, 'the missing content word of the key phrase is flagged');
-  assert.equal(phraseFlag.phrase, 'look forward to');
-  assert.ok(phraseFlag.ipa && phraseFlag.ipa.includes('ˈ'));
-  // The same words inside a complete phrase are not flagged.
-  const complete = flagHardWords({
-    result: confidenceResult([
-      { word: 'I', probability: 0.9 },
-      { word: 'look', probability: 0.9 },
-      { word: 'forward', probability: 0.9 },
-      { word: 'to', probability: 0.9 },
-    ]),
-    transcript: 'I look forward to it.',
-    keyPhrases: ['look forward to'],
-    ipaLookup: IPA,
-  });
-  assert.deepEqual(complete, []);
+test('a missing key phrase is never flagged as a pronunciation problem', () => {
+  const transcript = 'I would like to start a course.';
+  const flags = flagHardWords({ transcript, keyPhrases: ['look forward to', 'think'],
+    result: { words: [{ word: 'think', probability: 0.1 }] }, ipaLookup: ipaForWord });
+  assert.deepEqual(flags, []);
 });
 
 test('the authored pronunciation support covers all 32 weeks with the seven focus keys', () => {
@@ -164,4 +141,10 @@ test('the word dictionary answers with stress-marked British IPA only', () => {
   for (const word of ['get used to', 'look forward to', 'have to']) {
     assert.equal(ipaForWord(word), null, 'multi-word phrases are taught through key phrases, not the word dictionary');
   }
+});
+
+test('confirmed teaches /d/ after the final voiced consonant, not after the vowel', () => {
+  const confirmed = pronunciationWeek(32).keyPhrases.find((phrase) => phrase.phrase === 'confirmed');
+  assert.match(confirmed.tip, /after the voiced \/m\//);
+  assert.match(confirmed.tip, /adds no syllable/);
 });

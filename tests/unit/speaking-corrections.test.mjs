@@ -26,10 +26,10 @@ const CORRECTIONS = [
     severity: 'moderate',
   },
   {
-    original: 'have went',
-    corrected_sentence: 'have gone',
+    original: 'I have went twice before',
+    corrected_sentence: "I've been there twice before",
     error_category: 'tense',
-    explanation: 'Use the past participle with have: I have gone twice before.',
+    explanation: 'Use been for completed visits; gone means the person is still away.',
     severity: 'moderate',
   },
   {
@@ -67,7 +67,7 @@ test('a Week 2 transcript with six errors is fully corrected, keeping the learne
   assert.equal(applied.missing.length, 0);
   assert.equal(
     applied.text,
-    'Next year I am going to Spain. I have gone twice before. I travelled to France last summer. It was better than my friend says. We should visit my family too.',
+    "Next year I am going to Spain. I've been there twice before. I travelled to France last summer. It was better than my friend says. We should visit my family too.",
   );
   // Every change is the learner's words → the corrected words, minimal edits only.
   assert.equal(applied.changes.length, 6);
