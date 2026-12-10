@@ -446,7 +446,7 @@ jobs:
           E2E_AI_LOG_TIMING_FILE: ${{ runner.temp }}/e2e-ai-logging-timings.jsonl
           E2E_SCHEMA_RPC_LOG_FILE: ${{ runner.temp }}/verify-app-schema-rpc.jsonl
           GROQ_BASE_URL: http://127.0.0.1:1
-          NODE_OPTIONS: --require=${{ github.workspace }}/tests/e2e/helpers/mock-ai-provider.cjs --require=${{ github.workspace }}/tests/e2e/helpers/verify-app-schema-rpc-audit.cjs
+          NODE_OPTIONS: --require=${{ github.workspace }}/tests/e2e/helpers/mock-ai-provider.cjs --require=${{ github.workspace }}/tests/e2e/verify-app-schema-rpc-audit.cjs
           E2E_STUB_LLM: 'true'
           GROQ_API_KEY: ''
 

@@ -38,7 +38,7 @@ test('fresh replay tests denial for client roles and a successful verifier call 
 
 test('home and Week 1 E2E regression checks both routes signed out and signed in, including server RPCs', () => {
   const spec = readFileSync('tests/e2e/verify-app-schema-pages.spec.mjs', 'utf8');
-  const audit = readFileSync('tests/e2e/helpers/verify-app-schema-rpc-audit.cjs', 'utf8');
+  const audit = readFileSync('tests/e2e/verify-app-schema-rpc-audit.cjs', 'utf8');
   const workflow = readFileSync('.github/workflows/ci.yml', 'utf8');
   assert.match(spec, /visitWithoutVerifier\('\/'\)/);
   assert.match(spec, /visitWithoutVerifier\('\/week\/1'\)/);

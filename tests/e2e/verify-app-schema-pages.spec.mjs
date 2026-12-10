@@ -3,6 +3,7 @@ import { createClient } from '@supabase/supabase-js';
 import { assertE2ESupabaseApiTarget } from '../../scripts/assert-e2e-supabase-target.mjs';
 import { acquireTestUser, releaseTestUser } from '../../scripts/lib/e2e-user-pool.mjs';
 import { expect, test } from './helpers/isolated-test.mjs';
+import './verify-app-schema-rpc-audit.cjs';
 
 const auditFile = process.env.E2E_SCHEMA_RPC_LOG_FILE;
 
