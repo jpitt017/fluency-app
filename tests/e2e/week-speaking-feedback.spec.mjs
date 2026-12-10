@@ -527,6 +527,15 @@ test('the plan card shows the week route, a skippable timer and keeps notes on s
     const desktopRecord = part3.getByRole('button', { name: 'Record your first answer', exact: true });
     await expect(desktopRecord).toBeInViewport();
     for (const option of await options.all()) await expect(option).toBeInViewport();
+    const conversation = part3.locator('div.overflow-y-auto').filter({ hasText: 'Partner' });
+    await expect(conversation.getByText('Partner', { exact: true })).toBeVisible();
+    // Start capture on desktop, then verify the same active recording layout at
+    // 375 px. This keeps the test from clicking beneath a phone's sticky header.
+    await expect(desktopRecord).toBeEnabled();
+    await desktopRecord.click();
+    await expect(part3.getByRole('button', { name: 'Stop recording', exact: true })).toBeInViewport();
+    for (const option of await options.all()) await expect(option).toBeInViewport();
+    await expect(conversation).toBeInViewport();
 
     await page.setViewportSize({ width: 375, height: 812 });
     await page.getByTestId('week-1-speaking-step-part3').click();
@@ -536,17 +545,9 @@ test('the plan card shows the week route, a skippable timer and keeps notes on s
     await expect(notes).toBeVisible();
     await expect(notes).toHaveJSProperty('open', false);
     await expect(part3.getByLabel('This week’s key phrases')).toBeVisible();
-    const part3Record = part3.getByRole('button', { name: 'Record your first answer', exact: true });
-    await expect(part3Record).toBeVisible();
-    await expect(part3Record).toBeInViewport();
-    for (const option of await options.all()) await expect(option).toBeInViewport();
-    const conversation = part3.locator('div.overflow-y-auto').filter({ hasText: 'Partner' });
-    await expect(conversation.getByText('Partner', { exact: true })).toBeVisible();
-    // Keep the synthetic recorder active for the visibility assertions; the
-    // test context teardown stops it without submitting or saving a turn.
-    await expect(part3Record).toBeEnabled();
-    await part3Record.click();
-    await expect(part3.getByRole('button', { name: 'Stop recording', exact: true })).toBeInViewport();
+    const stopRecord = part3.getByRole('button', { name: 'Stop recording', exact: true });
+    await expect(stopRecord).toBeVisible();
+    await expect(stopRecord).toBeInViewport();
     for (const option of await options.all()) await expect(option).toBeInViewport();
     await expect(conversation).toBeInViewport();
     await expect(conversation.getByText('Partner', { exact: true })).toBeVisible();
