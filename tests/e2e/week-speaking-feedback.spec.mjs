@@ -542,14 +542,13 @@ test('the plan card shows the week route, a skippable timer and keeps notes on s
     for (const option of await options.all()) await expect(option).toBeInViewport();
     const conversation = part3.locator('div.overflow-y-auto').filter({ hasText: 'Partner' });
     await expect(conversation.getByText('Partner', { exact: true })).toBeVisible();
-    // The visibility check is about the in-recording layout, not a paid AI
-    // turn. Stop capture against a fast synthetic response without writing a turn.
-    await page.route('**/api/speaking/part3/turn', (route) => route.fulfill({ status: 503, json: { error: 'Layout test only.' } }));
+    // Keep the synthetic recorder active for the visibility assertions; the
+    // test context teardown stops it without submitting or saving a turn.
+    await expect(part3Record).toBeEnabled();
     await part3Record.click();
     await expect(part3.getByRole('button', { name: 'Stop recording', exact: true })).toBeInViewport();
     for (const option of await options.all()) await expect(option).toBeInViewport();
     await expect(conversation).toBeInViewport();
     await expect(conversation.getByText('Partner', { exact: true })).toBeVisible();
-    await part3.getByRole('button', { name: 'Stop recording', exact: true }).click();
   } finally { await releaseTestUser(admin, learner.id); }
 });
