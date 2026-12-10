@@ -10,10 +10,16 @@ export function pickBritishVoice<T extends { lang?: string }>(voices: T[]): T | 
   return voices.find(isBritishEnglishVoice) ?? null;
 }
 export async function loadEnglishVoices(): Promise<SpeechSynthesisVoice[]> { return []; }
+let availabilityRequest: Promise<boolean> | null = null;
 export async function britishVoiceAvailable(): Promise<boolean> {
   if (typeof window === 'undefined') return false;
-  try { return (await fetch('/api/speaking/improved-tts', { method: 'HEAD', cache: 'no-store' })).status === 200; }
-  catch { return false; }
+  // All Say it / vocabulary / speaking controls share one ordinary GET.
+  // Repeated HEAD requests during WebKit navigation can surface access-control
+  // page errors on document teardown, even though playback is same-origin.
+  availabilityRequest ??= fetch('/api/speaking/improved-tts?availability=1', { cache: 'no-store' })
+    .then(async (response) => response.status === 200 && (await response.json()).enabled === true)
+    .catch(() => false);
+  return availabilityRequest;
 }
 export type SpeakResult = 'spoken' | 'no-british-voice' | 'unsupported' | 'empty';
 const phraseAudio = new Map<string, string>();
@@ -96,6 +102,7 @@ export function clearImprovedAnswerTtsCache() {
     }
   }
   improvedTtsBlobCache.clear();
+  availabilityRequest = null;
   for (const url of phraseAudio.values()) URL.revokeObjectURL(url);
   phraseAudio.clear();
 }

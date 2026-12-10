@@ -48,6 +48,21 @@ fixture provider output, not a live AI call.
 - Recorder/schema unit harnesses register new pure/helper imports; assertions
   about microphone lifetimes and recording privacy are unchanged.
 
+## E2E annotation fixes
+
+Read from check run `149533806991`, not dismissed as pre-existing:
+
+- WebKit's repeated HEAD capability requests reported access-control page errors
+  during reload. Capability checks now share one normal JSON GET per document.
+- The vocabulary fixture installed a device voice to make Listen visible. It now
+  explicitly stubs server-audio availability; the Listen assertion stays.
+- The pilot fixture expected an unsupported stylistic rewrite with added ideas.
+  With no verified corrections, it now expects no Better card and checks the
+  actual report remains in the transcript.
+- The desktop word-box test read gap and panel rectangles in separate browser
+  round trips while focus could scroll the page. Both rectangles are now read
+  atomically; below-gap and horizontal-anchor requirements are unchanged.
+
 ## Task 31 boundary
 
 `WeekSpeakingSupport.tsx`, speaking-page layout and the Part 3 partner component

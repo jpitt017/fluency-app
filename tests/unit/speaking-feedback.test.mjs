@@ -351,6 +351,7 @@ test('feedback view shows corrected practice with small original, cue evidence a
   }));
   const markup = render(feedback);
   assert.match(markup, /See pronunciation practice above/);
+  assert.doesNotMatch(render({ ...feedback, teacherAreaMarks: { pronunciation: 5 } }), /5\/5/, 'no pronunciation score, including legacy teacher marks');
   assert.doesNotMatch(markup, /Teacher only|Interactive communication|keep sentences short|use more varied linkers/);
   assert.match(markup, /text-xs text-stone-500[^>]*>Your words:/, 'small original under corrected practice');
   assert.match(markup, /the music has to stop at 11 o/);

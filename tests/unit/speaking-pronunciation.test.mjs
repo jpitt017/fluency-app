@@ -142,3 +142,9 @@ test('the word dictionary answers with stress-marked British IPA only', () => {
     assert.equal(ipaForWord(word), null, 'multi-word phrases are taught through key phrases, not the word dictionary');
   }
 });
+
+test('confirmed teaches /d/ after the final voiced consonant, not after the vowel', () => {
+  const confirmed = pronunciationWeek(32).keyPhrases.find((phrase) => phrase.phrase === 'confirmed');
+  assert.match(confirmed.tip, /after the voiced \/m\//);
+  assert.match(confirmed.tip, /adds no syllable/);
+});

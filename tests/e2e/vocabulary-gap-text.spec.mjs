@@ -145,10 +145,15 @@ test('desktop: the word box opens beside the gap, not as a fixed panel', async (
   await expect(box).toBeVisible();
   const position = await box.evaluate((element) => getComputedStyle(element).position);
   expect(position).toBe('absolute');
-  const gapBox = await gap.boundingBox();
-  const panel = await box.boundingBox();
-  expect(panel.y, 'the box opens below its gap').toBeGreaterThanOrEqual(gapBox.y);
-  expect(Math.abs(panel.x - gapBox.x), 'the box is anchored at the gap').toBeLessThan(40);
+  // Read both rectangles in the same browser frame. Separate boundingBox
+  // requests can straddle the focus/scroll movement caused by opening the box.
+  const geometry = await box.evaluate((element) => {
+    const panel = element.getBoundingClientRect();
+    const gap = document.querySelector('[data-testid="gap-button-1"]').getBoundingClientRect();
+    return { below: panel.top >= gap.top, distance: Math.abs(panel.left - gap.left) };
+  });
+  expect(geometry.below, 'the box opens below its gap').toBe(true);
+  expect(geometry.distance, 'the box is anchored at the gap').toBeLessThan(40);
 });
 
 test.describe('with a signed-in learner', () => {

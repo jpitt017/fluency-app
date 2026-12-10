@@ -595,7 +595,7 @@ export default function SpeakingFeedbackDetails({
                   {SPEAKING_AREAS_META.filter((meta) => meta.key !== 'interactive_communication' || feedback.interaction != null).map((meta) => {
                     const aiItem = areas ? areas[meta.key] : null;
                     const teacherOverride = teacherMarks?.[meta.key];
-                    const effectiveScore =
+                    const effectiveScore = meta.key === 'pronunciation' ? null :
                       typeof teacherOverride === 'number'
                         ? teacherOverride
                         : typeof aiItem?.score === 'number'

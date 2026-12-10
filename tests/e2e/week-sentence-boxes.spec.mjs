@@ -94,13 +94,11 @@ test('vocabulary step 1 groups the words and pages through them', async ({ page 
   test.setTimeout(180_000);
   const { admin, user } = await createReadingLearner(page, 'sentence-vocab-step1');
   try {
-    // The per-card Listen control is British-voice only; headless Chromium has
-    // no speech voices, so declare an en-GB one for this page.
-    await page.addInitScript(() => {
-      if (!('speechSynthesis' in window)) return;
-      const voice = { lang: 'en-GB', name: 'British English', localService: true, default: true, voiceURI: 'en-GB' };
-      window.speechSynthesis.getVoices = () => [voice];
-    });
+    // Listen is gated by server-file availability, not installed device voices.
+    // Stub only that public capability response; no paid synthesis is made.
+    await page.route('**/api/speaking/improved-tts?availability=1', (route) => route.fulfill({
+      status: 200, json: { enabled: true },
+    }));
     await page.goto('/week/1#vocabulary-practice');
     const vocabulary = page.getByRole('region', { name: 'Vocabulary practice' });
     await expect(vocabulary.getByText('Step 1 of 7: Words')).toBeVisible();

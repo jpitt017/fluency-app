@@ -218,3 +218,15 @@ test('short-phrase server files are played and cached, independently of device v
   assert.equal(await speech.speakPhrase('strict'), 'spoken');
   assert.equal(calls.length, 2, 'learning-data reset clears phrase cache too');
 });
+
+test('server-audio availability uses one shared GET, not repeated HEAD requests', async () => {
+  const calls = [];
+  const { speech } = loadSpeech({ fetch: async (url, init) => {
+    calls.push({ url, init });
+    return { status: 200, json: async () => ({ enabled: true }) };
+  } });
+  assert.deepEqual(await Promise.all([speech.britishVoiceAvailable(), speech.britishVoiceAvailable()]), [true, true]);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].url, '/api/speaking/improved-tts?availability=1');
+  assert.notEqual(calls[0].init.method, 'HEAD');
+});

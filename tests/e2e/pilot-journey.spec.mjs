@@ -517,7 +517,8 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
       const feedback = {
         summary: 'You compared options clearly and reached a sensible decision.',
         nextStep: 'Ask your partner which option they prefer.',
-        improvedResponse: 'Joining a local club is useful; however, combining it with an evening class works even better.',
+        improvedResponse: PART3_REPORT,
+        wordsToBetter: null, // no verified language errors: do not invent a rewrite
         highlights: [],
         showExampleFirst: false,
         examplePromptMessage: null,
@@ -554,6 +555,7 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
           feedback: feedback.summary,
           nextStep: feedback.nextStep,
           improvedResponse: feedback.improvedResponse,
+          wordsToBetter: feedback.wordsToBetter,
           highlights: [],
           showExampleFirst: false,
           strengths: ['Clear decision.'],
@@ -1044,7 +1046,8 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
     await part3.getByRole('button', { name: 'See my feedback', exact: true }).click();
 
     await expect(part3.getByText('Ask your partner which option they prefer.')).toBeVisible();
-    await expect(part3.getByText(/combining it with an evening class works even better/i)).toBeVisible();
+    await expect(part3.getByTestId('improved-answer-card')).toHaveCount(0);
+    await expect(part3.locator('details').filter({ has: page.locator('summary', { hasText: 'Your transcript' }) })).toContainText(PART3_REPORT);
     // The self-check sits beside the AI feedback; the interaction facts are stated in B1.
     await expect(part3.getByText('Your self-check')).toBeVisible();
     await expect(part3.getByText('I spoke clearly 🙂')).toBeVisible();
