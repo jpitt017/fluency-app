@@ -159,6 +159,7 @@ test('Part 2 has one plan with a 60-second timer and labelled cue-card notes; Pa
   assert.doesNotMatch(weekParts, /<SpeakingPlanCard/, 'the week page does not put a second Part 3 plan card before the options');
   const conversation = read('components/labs/ConversationalSpeakingLab.tsx');
   assert.ok(conversation.indexOf('aria-label="Five options to discuss"') < conversation.indexOf('<SpeakingPlanCard part="part3"'), 'Part 3 notes sit below the five options');
+  assert.match(conversation, /planKeyPhrases\('part3', keyLanguage\)/, 'Part 3 always shows one key-phrase line, with a B1 fallback when needed');
   assert.ok(conversation.includes('conversationRef.current'));
   assert.ok(conversation.includes('Part 3 checklist'));
   assert.ok(conversation.includes('Use this week’s key phrases'));

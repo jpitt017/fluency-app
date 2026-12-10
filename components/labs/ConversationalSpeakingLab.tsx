@@ -13,6 +13,7 @@ import {
   SELF_CHECK_ITEMS,
   SELF_CHECK_RATINGS,
   part3PlanGoal,
+  planKeyPhrases,
   selfCheckSummaryLines,
 } from '@/lib/b1b2/speaking-plan.mjs';
 import type { DiscussAndDecidePart } from '@/lib/curriculum/details';
@@ -101,6 +102,7 @@ export default function ConversationalSpeakingLab({
   const userTurns = messages.filter((m) => m.role === 'user');
   const countsAsEnglish = (message: Message) => message.countsAsEnglish ?? !isLikelyNonEnglishTurn(message.content);
   const englishUserTurns = userTurns.filter(countsAsEnglish);
+  const visibleKeyLanguage = planKeyPhrases('part3', keyLanguage);
   const agreementReached = messages.some((message) => message.role === 'assistant' && isAgreementSummary(message.content));
   const turnsRemaining = Math.max(0, PART3_MAX_TURNS_PER_WEEK - turnsUsed);
 
@@ -277,9 +279,9 @@ export default function ConversationalSpeakingLab({
           </p>
         </div>
       )}
-      {keyLanguage.length > 0 && (
-        <p aria-label="This week’s key phrases" className="overflow-x-auto whitespace-nowrap text-xs text-stone-700">
-          <strong>This week’s key phrases:</strong> {keyLanguage.join(' · ')}
+      {visibleKeyLanguage.length > 0 && (
+        <p aria-label="This week’s key phrases" className="overflow-x-auto whitespace-nowrap text-sm text-stone-700">
+          <strong>This week’s key phrases:</strong> {visibleKeyLanguage.join(' · ')}
         </p>
       )}
       {discussAndDecide && (
