@@ -9,6 +9,45 @@ type Segment =
   | { kind: 'plain'; text: string }
   | { kind: 'highlight'; text: string; highlight: ImprovedHighlight; index: number };
 
+/** Every correction of the learner's own words (task 30 · "Your words → Better"). */
+export type WordsToBetterChange = { before: string; after: string; reason: string };
+
+function segmentFromChanges(text: string, changes: WordsToBetterChange[]): Segment[] {
+  if (!text || !changes.length) return [{ kind: 'plain', text }];
+  const valid = changes
+    .map((change, index) => ({
+      change,
+      index,
+      pos: text.indexOf(change.after),
+    }))
+    .filter((item) => item.pos >= 0 && item.change.after.length > 0)
+    .sort((a, b) => a.pos - b.pos || b.change.after.length - a.change.after.length);
+
+  if (!valid.length) return [{ kind: 'plain', text }];
+
+  const segments: Segment[] = [];
+  let cursor = 0;
+  for (const item of valid) {
+    const pos = text.indexOf(item.change.after, cursor);
+    if (pos < 0) continue;
+    if (pos > cursor) segments.push({ kind: 'plain', text: text.slice(cursor, pos) });
+    segments.push({
+      kind: 'highlight',
+      text: item.change.after,
+      highlight: {
+        substring: item.change.after,
+        before: item.change.before,
+        label: 'Correction',
+        explanation: item.change.reason,
+      },
+      index: item.index,
+    });
+    cursor = pos + item.change.after.length;
+  }
+  if (cursor < text.length) segments.push({ kind: 'plain', text: text.slice(cursor) });
+  return segments;
+}
+
 function segmentImprovedText(text: string, highlights: ImprovedHighlight[]): Segment[] {
   const capped = highlights.slice(0, 3);
   if (!text || !capped.length) return [{ kind: 'plain', text }];
@@ -45,17 +84,22 @@ function segmentImprovedText(text: string, highlights: ImprovedHighlight[]): Seg
 export default function ImprovedAnswerCard({
   improvedResponse,
   highlights = [],
+  changes,
   ttsKind,
   ttsId,
-  heading = 'Your answer, improved',
+  heading = 'Your words → Better',
 }: {
   improvedResponse: string;
   highlights?: ImprovedHighlight[];
+  /** When present, EVERY error-correcting change is highlighted (task 30),
+   *  instead of the legacy three-phrase highlight list. */
+  changes?: WordsToBetterChange[];
   ttsKind?: 'attempt' | 'take';
   ttsId?: string | null;
   heading?: string;
 }) {
-  const cappedHighlights = highlights.slice(0, 3);
+  const useChanges = Boolean(changes?.length);
+  const cappedHighlights = useChanges ? [] : highlights.slice(0, 3);
   const [activeIndex, setActiveIndex] = useState<number | null>(
     cappedHighlights.length > 0 ? 0 : null,
   );
@@ -64,9 +108,21 @@ export default function ImprovedAnswerCard({
   // shows "Audio coming soon" instead of switching to the browser voice.
   const [voiceMode, setVoiceMode] = useState<'audio' | 'coming-soon'>('audio');
 
-  const segments = segmentImprovedText(improvedResponse, cappedHighlights);
-  const activeHighlight =
-    activeIndex !== null ? cappedHighlights[activeIndex] ?? null : null;
+  const segments = useChanges
+    ? segmentFromChanges(improvedResponse, changes ?? [])
+    : segmentImprovedText(improvedResponse, cappedHighlights);
+  const activeChange =
+    activeIndex !== null && useChanges ? (changes ?? [])[activeIndex] ?? null : null;
+  const activeHighlight = activeChange
+    ? {
+        substring: activeChange.after,
+        before: activeChange.before,
+        label: 'Correction',
+        explanation: activeChange.reason,
+      }
+    : activeIndex !== null && !useChanges
+      ? cappedHighlights[activeIndex] ?? null
+      : null;
   const cacheKey = `${ttsKind ?? 'inline'}:${ttsId ?? improvedResponse.slice(0, 80)}`;
 
   async function handleToggleAudio() {
@@ -95,7 +151,7 @@ export default function ImprovedAnswerCard({
         <div>
           <h4 className="text-sm font-semibold text-indigo-950">{heading}</h4>
           <p className="text-sm text-stone-600">
-            {cappedHighlights.length > 0
+            {cappedHighlights.length > 0 || useChanges
               ? 'Tap a highlighted change to see the reason.'
               : 'Your own ideas in natural B1 English.'}
           </p>

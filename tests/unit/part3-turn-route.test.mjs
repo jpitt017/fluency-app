@@ -11,6 +11,7 @@ import * as part3 from '../../lib/b1b2/speaking-part3.mjs';
 import { buildPartnerSystemPrompt } from '../../lib/b1b2/partner-prompt.mjs';
 import { safeChatReply } from '../../lib/b1b2/chat-language.mjs';
 import { validDiscussAndDecide } from '../../lib/curriculum/discuss-decide.mjs';
+import * as verbatimTranscription from '../../lib/b1b2/verbatim-transcription.mjs';
 
 const USER = '11111111-1111-4111-8111-111111111111';
 const GEN = '44444444-4444-4444-8444-444444444444';
@@ -113,6 +114,7 @@ function fixture(options = {}) {
     '@/lib/b1b2/provider-failure-response': { providerFailureResponse: async () => ({ status: 503, errorMessage: 'redacted', response: { status: 503, body: { error: 'Please try again.' } } }) },
     '@/lib/curriculum/current-week': { currentLearnerWeek: async () => 9 },
     '@/lib/curriculum/discuss-decide.mjs': { validDiscussAndDecide },
+    '@/lib/b1b2/verbatim-transcription.mjs': verbatimTranscription,
   };
   return { turns, objects, events, POST: load('src/app/api/speaking/part3/turn/route.ts', modules) };
 }

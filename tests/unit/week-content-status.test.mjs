@@ -31,6 +31,8 @@ const data = {
   vocabSentences: read('vocab-sentence-support-weeks-01-04.json'),
   inputDetailReview: JSON.parse(readFileSync(new URL('../../lib/curriculum/input-detail-review.json', import.meta.url), 'utf8')),
   inputReasons: JSON.parse(readFileSync(new URL('../../lib/curriculum/input-reasons.json', import.meta.url), 'utf8')),
+  pronunciation: read('pronunciation-weeks-01-32.json'),
+  ipaDictionary: read('british-ipa-words.json'),
 };
 
 test('the content-status manifest classifies all 32 weeks and fails closed for unknown weeks', () => {
@@ -123,6 +125,32 @@ test('pilot and draft gaps warn; ready gaps fail', () => {
   const readyAudit = auditWeekContent(fixture);
   assert.ok(readyAudit.missing.some(({ week, itemId }) => week === 1 && itemId === 'VR-W1-adapt-1'));
   assert.equal(hasReadyWeekFailures(readyAudit), true);
+});
+
+test('every week has a valid pronunciation focus, key phrases with British IPA and a stress-marked model', () => {
+  const audit = auditWeekContent(data);
+  assert.equal(audit.missing.some(({ section }) => section === 'pronunciation focus, key phrases and feedback rules'), false);
+  assert.deepEqual(audit.errors, []);
+  // A ready week without its pronunciation focus blocks readiness.
+  const missingFocus = structuredClone(data);
+  missingFocus.pronunciation.weeks = missingFocus.pronunciation.weeks.filter((row) => row.week !== 2);
+  const focusAudit = auditWeekContent(missingFocus);
+  assert.ok(focusAudit.missing.some(({ week, section, itemId }) =>
+    week === 2 && section === 'pronunciation focus, key phrases and feedback rules' && itemId === 'W2-pronunciation'));
+  assert.equal(hasReadyWeekFailures(focusAudit), true);
+  // Non-British or unmarked IPA in a key phrase is caught by the real rules.
+  const brokenIpa = structuredClone(data);
+  brokenIpa.pronunciation.weeks.find((row) => row.week === 3).keyPhrases[0].ipa = '/hæv tə/';
+  const ipaAudit = auditWeekContent(brokenIpa);
+  assert.ok(ipaAudit.missing.some(({ week, section }) =>
+    week === 3 && section === 'pronunciation focus, key phrases and feedback rules'));
+  assert.equal(hasReadyWeekFailures(ipaAudit), true);
+  // The shared word dictionary fails closed for the whole course.
+  const rhotic = structuredClone(data);
+  rhotic.ipaDictionary.words.teacher = 'ˈtiːtʃɚ';
+  const dictAudit = auditWeekContent(rhotic);
+  assert.ok(dictAudit.errors.some((error) => error.includes('IPA dictionary: "teacher"')));
+  assert.equal(hasReadyWeekFailures(dictAudit), true);
 });
 
 test('the status manifest must explicitly classify each syllabus week exactly once', () => {

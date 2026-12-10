@@ -1,0 +1,815 @@
+{
+  "version": "2026-12-10",
+  "note": "Weekly pronunciation support for the speaking feedback (task 30): one Spanish/Catalan-speaker focus per week, a model sentence with its stress, and key phrases with British IPA for the 'words that were hard to understand' block. British English only; no rhotic or American symbols; strong syllables carry the stress mark ˈ (or ˌ).",
+  "focusKeys": [
+    "word-stress",
+    "ed-endings",
+    "weak-forms",
+    "final-consonants",
+    "v-sound",
+    "short-long-vowels",
+    "starting-with-s"
+  ],
+  "weeks": [
+    {
+      "week": 1,
+      "focus": "Word stress",
+      "focusKey": "word-stress",
+      "tip": "English words have one loud syllable. Spanish often stresses the last one, so clap the loud part first: COMF-tuh-bul, ar-RANGE.",
+      "model": "I moved to a new city last year, and it took me a few weeks to get used to it.",
+      "modelStress": "I MOVED to a NEW city LAST year, and it TOOK me a FEW weeks to GET used to it.",
+      "modelAudioUrl": null,
+      "keyPhrases": [
+        {
+          "phrase": "since then",
+          "ipa": "/ˈsɪns ˈðen/",
+          "stress": "since THEN",
+          "weakForms": "“since” stays light: /sɪns/; the loud word is THEN.",
+          "tip": "Say the two words as one quick group and put the loud stress on the second."
+        },
+        {
+          "phrase": "get used to",
+          "ipa": "/ˌɡet ˈjuːzd tə/",
+          "stress": "get USED to",
+          "weakForms": "“to” is weak: /tə/.",
+          "tip": "Link “used to” together and keep the final word short."
+        }
+      ]
+    },
+    {
+      "week": 2,
+      "focus": "The -ed ending",
+      "focusKey": "ed-endings",
+      "tip": "In Spanish, -ado or -ido adds a syllable. In English, -ed stays short: walked is one syllable, and wanted adds a small /ɪd/ sound at the end.",
+      "model": "I looked for a course last spring, and I started it in April.",
+      "modelStress": "I LOOKED for a COURSE last SPRING, and I STAR-TED it in A-pril.",
+      "modelAudioUrl": null,
+      "keyPhrases": [
+        {
+          "phrase": "look forward to",
+          "ipa": "/ˌlʊk ˈfɔːwəd tə/",
+          "stress": "look for-WARD to",
+          "weakForms": "“to” is weak: /tə/.",
+          "tip": "Keep the -ed in “looked” as one short /t/ sound, with no extra syllable."
+        },
+        {
+          "phrase": "I'm going to",
+          "ipa": "/ˈaɪm ˈɡəʊɪŋ tə/",
+          "stress": "I'm GOING to",
+          "weakForms": "“to” is weak: /tə/; “I'm” joins straight on: /aɪm/.",
+          "tip": "Say “going to” as one short group: GOING-tə."
+        }
+      ]
+    },
+    {
+      "week": 3,
+      "focus": "Weak forms in a sentence",
+      "focusKey": "weak-forms",
+      "tip": "In a sentence, the little words go quiet: a, the, to, of, was, can, have. Stress the content words and let the small words fall.",
+      "model": "We have to clean the kitchen, and you don't have to cook for everyone.",
+      "modelStress": "WE have to CLEAN the KIT-chen, and you DON'T have to COOK for EV-eryone.",
+      "modelAudioUrl": null,
+      "keyPhrases": [
+        {
+          "phrase": "have to",
+          "ipa": "/ˈhæftə/",
+          "stress": "HAVE to",
+          "weakForms": "the v sounds like f here, and “to” is short: /tə/.",
+          "tip": "One loud word: HAVE, then a short -tə."
+        },
+        {
+          "phrase": "don't have to",
+          "ipa": "/ˌdəʊnt ˈhæftə/",
+          "stress": "DON'T have to",
+          "weakForms": "“don't” is quick: /dəʊnt/; “to” is short: /tə/.",
+          "tip": "Stress the first word and keep the ending light."
+        }
+      ]
+    },
+    {
+      "week": 4,
+      "focus": "Final consonants",
+      "focusKey": "final-consonants",
+      "tip": "Do not drop the last sound and do not add a vowel after it: end /end/, not ‘enda’; world, not ‘wol’.",
+      "model": "The market was built in 1890, and it is held there every Saturday.",
+      "modelStress": "the MAR-ket was BUILT in eigh-teen-NIN-ety, and it is HELD there ev-ery SAT-ur-day.",
+      "modelAudioUrl": null,
+      "keyPhrases": [
+        {
+          "phrase": "was built",
+          "ipa": "/wəz ˈbɪlt/",
+          "stress": "was BUILT",
+          "weakForms": "“was” is weak: /wəz/.",
+          "tip": "Hold the final /t/ in “built” clearly; do not drop it."
+        },
+        {
+          "phrase": "is held",
+          "ipa": "/ɪz ˈheld/",
+          "stress": "is HELD",
+          "weakForms": "“is” is short: /ɪz/.",
+          "tip": "Keep the final /d/ in “held”; the sound ends the word."
+        }
+      ]
+    },
+    {
+      "week": 5,
+      "focus": "The v sound",
+      "focusKey": "v-sound",
+      "tip": "Spanish b and v sound the same. In English, /v/ touches your teeth to your lip: very, visit, love.",
+      "model": "This app must be useful, but it can't be perfect for everyone.",
+      "modelStress": "this APP must be USE-ful, but it CAN'T be PER-fect for EV-eryone.",
+      "modelAudioUrl": null,
+      "keyPhrases": [
+        {
+          "phrase": "must be",
+          "ipa": "/ˈmʌst ˈbiː/",
+          "stress": "MUST be",
+          "weakForms": "Keep “be” light after the loud word: /biː/.",
+          "tip": "Touch your teeth to your lip for the v sound in “every”."
+        },
+        {
+          "phrase": "can't be",
+          "ipa": "/ˈkɑːnt ˈbiː/",
+          "stress": "CAN'T be",
+          "weakForms": "Keep “be” short after the loud word: /biː/.",
+          "tip": "The vowel in “can't” is long and open: /ɑː/."
+        }
+      ]
+    },
+    {
+      "week": 6,
+      "focus": "Short i or long ee",
+      "focusKey": "short-long-vowels",
+      "tip": "Spanish has one vowel sound per letter. English has two for i: short /ɪ/ in ship, long /iː/ in sheep.",
+      "model": "I forget to check the live timetable, but I remember to save my ticket.",
+      "modelStress": "I for-GET to CHECK the LIVE time-TA-ble, but I re-MEM-ber to SAVE my TI-cket.",
+      "modelAudioUrl": null,
+      "keyPhrases": [
+        {
+          "phrase": "forget to",
+          "ipa": "/fəˈɡet tə/",
+          "stress": "for-GET to",
+          "weakForms": "“to” is weak: /tə/; the first syllable is light: /fə/.",
+          "tip": "Short /ɪ/ in “forget”, then a clear /e/ in “get”."
+        },
+        {
+          "phrase": "remember to",
+          "ipa": "/ˌrɪˈmembə tə/",
+          "stress": "re-MEM-ber to",
+          "weakForms": "“to” is weak: /tə/; “member” ends light: /membə/.",
+          "tip": "Three beats, with the loud one in the middle: re-MEM-ber."
+        }
+      ]
+    },
+    {
+      "week": 7,
+      "focus": "Starting with s",
+      "focusKey": "starting-with-s",
+      "tip": "Spanish often starts words with es- before s plus a consonant. English starts straight on /s/: special, not es-pecial; station, not es-tation.",
+      "model": "Some readers admit that the news is not always neutral.",
+      "modelStress": "SOME REA-ders ad-MIT that the NEWS is NOT al-ways NEU-tral.",
+      "modelAudioUrl": null,
+      "keyPhrases": [
+        {
+          "phrase": "admit that",
+          "ipa": "/ədˈmɪt ˈðæt/",
+          "stress": "ad-MIT that",
+          "weakForms": "the first syllable is light: /əd/.",
+          "tip": "Start straight on /ə/; do not add an extra e before the d."
+        },
+        {
+          "phrase": "suggest doing",
+          "ipa": "/səˈdʒest ˈduːɪŋ/",
+          "stress": "sug-GEST doing",
+          "weakForms": "the first syllable is light: /sə/.",
+          "tip": "Start straight on /s/, then move to the /ɡ/."
+        }
+      ]
+    },
+    {
+      "week": 8,
+      "focus": "Weak forms in a sentence",
+      "focusKey": "weak-forms",
+      "tip": "In a sentence, the little words go quiet: a, the, to, of, was, can, have. Stress the content words and let the small words fall.",
+      "model": "If it rains tomorrow, we will stay at home, so that we can relax.",
+      "modelStress": "IF it RAINS to-MOR-row, we will STAY at HOME, so that we can RE-lax.",
+      "modelAudioUrl": null,
+      "keyPhrases": [
+        {
+          "phrase": "because of",
+          "ipa": "/bɪˈkɒz əv/",
+          "stress": "be-CAUSE of",
+          "weakForms": "“of” is weak: /əv/.",
+          "tip": "Two quick words: the loud part is CAUSE, then a light /əv/."
+        },
+        {
+          "phrase": "so that",
+          "ipa": "/ˈsəʊ ˈðæt/",
+          "stress": "SO that",
+          "weakForms": "the first word is light and quick: /səʊ/.",
+          "tip": "Keep the two words together; the loud part is SO."
+        }
+      ]
+    },
+    {
+      "week": 9,
+      "focus": "Weak forms in a sentence",
+      "focusKey": "weak-forms",
+      "tip": "In a sentence, the little words go quiet: a, the, to, of, was, can, have. Stress the content words and let the small words fall.",
+      "model": "You can have your eyes tested at the chemist without an appointment.",
+      "modelStress": "you CAN have your EYES tes-ted at the CHE-mist with-OUT an ap-point-MENT.",
+      "modelAudioUrl": null,
+      "keyPhrases": [
+        {
+          "phrase": "have a test",
+          "ipa": "/ˈhæv ə ˈtest/",
+          "stress": "have a TEST",
+          "weakForms": "the article is weak: /ə/.",
+          "tip": "One loud word at the end; the little words fall."
+        },
+        {
+          "phrase": "feel better",
+          "ipa": "/ˈfiːl ˈbetə/",
+          "stress": "feel BETTER",
+          "weakForms": "the second word carries the stress: /ˈbetə/.",
+          "tip": "Long /iː/ in “feel”; the -ed ending sounds like /ə/ here."
+        }
+      ]
+    },
+    {
+      "week": 10,
+      "focus": "The -ed ending",
+      "focusKey": "ed-endings",
+      "tip": "In Spanish, -ado or -ido adds a syllable. In English, -ed stays short: walked is one syllable, and wanted adds a small /ɪd/ sound at the end.",
+      "model": "The new tram was opened last year, and it was built by a local firm.",
+      "modelStress": "the NEW tram was O-pened LAST year, and it was BUILT by a LO-cal FIRM.",
+      "modelAudioUrl": null,
+      "keyPhrases": [
+        {
+          "phrase": "opened",
+          "ipa": "/ˈəʊpənd/",
+          "stress": "O-pened",
+          "weakForms": "the -ed ending adds a small /d/: /pənd/.",
+          "tip": "Two syllables only: O-pened, with no extra vowel."
+        },
+        {
+          "phrase": "was built",
+          "ipa": "/wəz ˈbɪlt/",
+          "stress": "was BUILT",
+          "weakForms": "“was” is weak: /wəz/.",
+          "tip": "Keep the final /t/ in “built” short and clear."
+        }
+      ]
+    },
+    {
+      "week": 11,
+      "focus": "Short i or long ee",
+      "focusKey": "short-long-vowels",
+      "tip": "Spanish has one vowel sound per letter. English has two for i: short /ɪ/ in ship, long /iː/ in sheep.",
+      "model": "The living room is bigger than the kitchen, and the window looks over the square.",
+      "modelStress": "the LI-ving room is BIG-ger than the KIT-chen, and the WIN-dow looks O-ver the SQUARE.",
+      "modelAudioUrl": null,
+      "keyPhrases": [
+        {
+          "phrase": "living room",
+          "ipa": "/ˈlɪvɪŋ ˌruːm/",
+          "stress": "LI-ving room",
+          "weakForms": "both words keep clear vowels; “room” is long: /ruːm/.",
+          "tip": "Short /ɪ/ in “living”, long /uː/ in “room”."
+        },
+        {
+          "phrase": "as big as",
+          "ipa": "/əz ˈbɪɡ əz/",
+          "stress": "as BIG as",
+          "weakForms": "both “as” words are weak: /əz/.",
+          "tip": "Short /ɪ/ in “big”, not a long ee sound."
+        }
+      ]
+    },
+    {
+      "week": 12,
+      "focus": "Final consonants",
+      "focusKey": "final-consonants",
+      "tip": "Do not drop the last sound and do not add a vowel after it: end /end/, not ‘enda’; world, not ‘wol’.",
+      "model": "Choices about fairness often depend on the facts, not on feelings.",
+      "modelStress": "CHOI-ces a-bout FAIR-ness of-ten de-PEND on the FACTS, not on FEE-lings.",
+      "modelAudioUrl": null,
+      "keyPhrases": [
+        {
+          "phrase": "depend on",
+          "ipa": "/dɪˈpend ən/",
+          "stress": "de-PEND on",
+          "weakForms": "“on” is weak: /ən/.",
+          "tip": "Hold the final /d/ in “depend”; do not drop it."
+        },
+        {
+          "phrase": "the facts",
+          "ipa": "/ðə ˈfækts/",
+          "stress": "the FACTS",
+          "weakForms": "“the” is weak: /ðə/.",
+          "tip": "End with the full /kts/ cluster; do not add a vowel after it."
+        }
+      ]
+    },
+    {
+      "week": 13,
+      "focus": "Starting with s",
+      "focusKey": "starting-with-s",
+      "tip": "Spanish often starts words with es- before s plus a consonant. English starts straight on /s/: special, not es-pecial; station, not es-tation.",
+      "model": "Some specialists suggest starting with smaller steps, so the plan stays simple.",
+      "modelStress": "SOME SPE-cial-ists sug-GEST STAR-ting with SMAL-ler STEPS, so the PLAN STAYS SIM-ple.",
+      "modelAudioUrl": null,
+      "keyPhrases": [
+        {
+          "phrase": "suggest starting",
+          "ipa": "/səˈdʒest ˈstɑːtɪŋ/",
+          "stress": "sug-GEST STAR-ting",
+          "weakForms": "the first syllable is light: /sə/.",
+          "tip": "Two s sounds in a row: keep each one clean, without a vowel between."
+        },
+        {
+          "phrase": "stays simple",
+          "ipa": "/ˈsteɪz ˈsɪmpl/",
+          "stress": "STAYS SIM-ple",
+          "weakForms": "“stays” ends with a clear /z/: /steɪz/.",
+          "tip": "Start straight on /s/, and finish with the /l/ in “simple”."
+        }
+      ]
+    },
+    {
+      "week": 14,
+      "focus": "Word stress",
+      "focusKey": "word-stress",
+      "tip": "English words have one loud syllable. Spanish often stresses the last one, so clap the loud part first: COMF-tuh-bul, ar-RANGE.",
+      "model": "By next year I will have finished my course, and I will be looking for work.",
+      "modelStress": "by NEXT year I will have FIN-ished my COURSE, and I will be LOOK-ing for WORK.",
+      "modelAudioUrl": null,
+      "keyPhrases": [
+        {
+          "phrase": "look for work",
+          "ipa": "/ˌlʊk fə ˈwɜːk/",
+          "stress": "look for WORK",
+          "weakForms": "“for” is weak: /fə/.",
+          "tip": "The loud word is WORK; the first two words stay light."
+        },
+        {
+          "phrase": "finished the course",
+          "ipa": "/ˈfɪnɪʃt ðə ˈkɔːs/",
+          "stress": "FIN-ished the COURSE",
+          "weakForms": "the -ed ending is one short /t/: /fɪnɪʃt/.",
+          "tip": "Three beats in the phrase: FIN-ished, then the COURSE, with the -ed kept short."
+        }
+      ]
+    },
+    {
+      "week": 15,
+      "focus": "The v sound",
+      "focusKey": "v-sound",
+      "tip": "Spanish b and v sound the same. In English, /v/ touches your teeth to your lip: very, visit, love.",
+      "model": "I believe this view is valid, even though the evidence is limited.",
+      "modelStress": "I be-LIEVE this VIEW is VA-lid, EV-en though the EV-i-dence is LIM-i-ted.",
+      "modelAudioUrl": null,
+      "keyPhrases": [
+        {
+          "phrase": "I believe",
+          "ipa": "/aɪ bɪˈliːv/",
+          "stress": "I be-LIEVE",
+          "weakForms": "“I” is light: /aɪ/.",
+          "tip": "Finish with your teeth on your lip for /v/ in “believe”."
+        },
+        {
+          "phrase": "even though",
+          "ipa": "/ˈiːvn ˈðəʊ/",
+          "stress": "E-ven though",
+          "weakForms": "“though” is light: /ðəʊ/.",
+          "tip": "The v in “even” is sound, not a b: /iːvn/."
+        }
+      ]
+    },
+    {
+      "week": 16,
+      "focus": "Weak forms in a sentence",
+      "focusKey": "weak-forms",
+      "tip": "In a sentence, the little words go quiet: a, the, to, of, was, can, have. Stress the content words and let the small words fall.",
+      "model": "Review week: choose one point from your own mistakes and practise it again.",
+      "modelStress": "RE-view week: CHOOSE one POINT from your OWN mis-TAKES and PRAC-tise it a-GAIN.",
+      "modelAudioUrl": null,
+      "keyPhrases": [
+        {
+          "phrase": "from your",
+          "ipa": "/frəm jə ˈjɔː/",
+          "stress": "from YOUR",
+          "weakForms": "“from” is weak: /frəm/; “your” is light: /jə/.",
+          "tip": "The little words fall; the loud word is YOUR."
+        },
+        {
+          "phrase": "again",
+          "ipa": "/əˈɡen/",
+          "stress": "a-GAIN",
+          "weakForms": "the first syllable is weak: /ə/.",
+          "tip": "Two syllables only, with the stress on the second."
+        }
+      ]
+    },
+    {
+      "week": 17,
+      "focus": "Short i or long ee",
+      "focusKey": "short-long-vowels",
+      "tip": "Spanish has one vowel sound per letter. English has two for i: short /ɪ/ in ship, long /iː/ in sheep.",
+      "model": "I should have left earlier, but I lived in the city centre, so it was difficult.",
+      "modelStress": "I SHOULD have LEFT ear-LI-er, but I LIVED in the CI-ty CEN-tre, so it was DIF-fi-cult.",
+      "modelAudioUrl": null,
+      "keyPhrases": [
+        {
+          "phrase": "should have",
+          "ipa": "/ˈʃʊd əv/",
+          "stress": "SHOULD have",
+          "weakForms": "“have” is weak: /əv/.",
+          "tip": "Short /ʊ/ in “should”; the weak “have” is /əv/."
+        },
+        {
+          "phrase": "I lived",
+          "ipa": "/aɪ ˈlɪvd/",
+          "stress": "I LIVED",
+          "weakForms": "“I” is light: /aɪ/.",
+          "tip": "Short /ɪ/ in “lived”, and keep the final /d/."
+        }
+      ]
+    },
+    {
+      "week": 18,
+      "focus": "The -ed ending",
+      "focusKey": "ed-endings",
+      "tip": "In Spanish, -ado or -ido adds a syllable. In English, -ed stays short: walked is one syllable, and wanted adds a small /ɪd/ sound at the end.",
+      "model": "The results were published last month, and the questions were answered quickly.",
+      "modelStress": "the RE-sults were PUB-lished LAST month, and the QUES-tions were AN-swered QUICK-ly.",
+      "modelAudioUrl": null,
+      "keyPhrases": [
+        {
+          "phrase": "published",
+          "ipa": "/ˈpʌblɪʃt/",
+          "stress": "PUB-lished",
+          "weakForms": "the -ed ending is one short /t/: /ʃt/.",
+          "tip": "Two syllables only, ending on a clear /t/."
+        },
+        {
+          "phrase": "were answered",
+          "ipa": "/wə ˈɑːnsəd/",
+          "stress": "were AN-swered",
+          "weakForms": "“were” is weak: /wə/.",
+          "tip": "The -ed ending sounds like /d/ after a vowel: /əd/."
+        }
+      ]
+    },
+    {
+      "week": 19,
+      "focus": "Final consonants",
+      "focusKey": "final-consonants",
+      "tip": "Do not drop the last sound and do not add a vowel after it: end /end/, not ‘enda’; world, not ‘wol’.",
+      "model": "I stopped buying that brand, and I now read the label before I pay.",
+      "modelStress": "I STOPPED BUY-ing that BRAND, and I now READ the LA-bel be-FORE I PAY.",
+      "modelAudioUrl": null,
+      "keyPhrases": [
+        {
+          "phrase": "stopped",
+          "ipa": "/ˈstɒpt/",
+          "stress": "STOPPED",
+          "weakForms": "the -ed ending sounds like /t/: /pt/.",
+          "tip": "End on the /t/; do not drop it or add a vowel."
+        },
+        {
+          "phrase": "before I pay",
+          "ipa": "/bɪˈfɔː aɪ ˈpeɪ/",
+          "stress": "be-FORE I PAY",
+          "weakForms": "“I” is light: /aɪ/.",
+          "tip": "Keep the final /r/ sound away: British “before” ends /fɔː/."
+        }
+      ]
+    },
+    {
+      "week": 20,
+      "focus": "Starting with s",
+      "focusKey": "starting-with-s",
+      "tip": "Spanish often starts words with es- before s plus a consonant. English starts straight on /s/: special, not es-pecial; station, not es-tation.",
+      "model": "She was going to suggest a simple solution, so she sent a short message.",
+      "modelStress": "she was GO-ing to sug-GEST a SIM-ple so-LU-tion, so she SENT a SHORT mes-SAGE.",
+      "modelAudioUrl": null,
+      "keyPhrases": [
+        {
+          "phrase": "suggest a solution",
+          "ipa": "/səˈdʒest ə səˈluːʃn/",
+          "stress": "sug-GEST a so-LU-tion",
+          "weakForms": "the article is weak: /ə/.",
+          "tip": "Start straight on /s/ each time; no extra e before s."
+        },
+        {
+          "phrase": "short message",
+          "ipa": "/ˌʃɔːt ˈmesɪdʒ/",
+          "stress": "SHORT mes-SAGE",
+          "weakForms": "“short” carries a light secondary stress: /ˌʃɔːt/.",
+          "tip": "Keep the final /dʒ/ in “message” clear."
+        }
+      ]
+    },
+    {
+      "week": 21,
+      "focus": "Weak forms in a sentence",
+      "focusKey": "weak-forms",
+      "tip": "In a sentence, the little words go quiet: a, the, to, of, was, can, have. Stress the content words and let the small words fall.",
+      "model": "You may park here as long as you leave before eight in the morning.",
+      "modelStress": "you MAY PARK here as LONG as you LEAVE be-FORE EIGHT in the MOR-ning.",
+      "modelAudioUrl": null,
+      "keyPhrases": [
+        {
+          "phrase": "as long as",
+          "ipa": "/əz ˈlɒŋ əz/",
+          "stress": "as LONG as",
+          "weakForms": "both “as” words are weak: /əz/.",
+          "tip": "The loud word is LONG; the two little words fall."
+        },
+        {
+          "phrase": "provided that",
+          "ipa": "/prəˈvaɪdɪd ˈðæt/",
+          "stress": "pro-VI-ded that",
+          "weakForms": "the first syllable is light: /prə/.",
+          "tip": "Four syllables, with the stress on VI."
+        }
+      ]
+    },
+    {
+      "week": 22,
+      "focus": "Word stress",
+      "focusKey": "word-stress",
+      "tip": "English words have one loud syllable. Spanish often stresses the last one, so clap the loud part first: COMF-tuh-bul, ar-RANGE.",
+      "model": "The player who scored the goal, which was his first for the club, thanked the team.",
+      "modelStress": "the PLAY-er who SCORED the GOAL, which was his FIRST for the CLUB, thanked the TEAM.",
+      "modelAudioUrl": null,
+      "keyPhrases": [
+        {
+          "phrase": "scored the goal",
+          "ipa": "/ˌskɔːd ðə ˈɡəʊl/",
+          "stress": "scored the GOAL",
+          "weakForms": "“the” is weak: /ðə/.",
+          "tip": "The loud word is GOAL; “scored” keeps its final /d/."
+        },
+        {
+          "phrase": "first for the club",
+          "ipa": "/ˈfɜːst fə ðə ˈklʌb/",
+          "stress": "FIRST for the CLUB",
+          "weakForms": "“for” is weak: /fə/; “the” is weak: /ðə/.",
+          "tip": "Two loud words: FIRST and CLUB."
+        }
+      ]
+    },
+    {
+      "week": 23,
+      "focus": "The v sound",
+      "focusKey": "v-sound",
+      "tip": "Spanish b and v sound the same. In English, /v/ touches your teeth to your lip: very, visit, love.",
+      "model": "A healthy life includes vegetables every day, and advice from a doctor helps too.",
+      "modelStress": "a HEALTH-y LIFE in-CLU-des VE-get-a-bles EV-ery DAY, and AD-vice from a DOC-tor HELPS too.",
+      "modelAudioUrl": null,
+      "keyPhrases": [
+        {
+          "phrase": "vegetable",
+          "ipa": "/ˈvedʒtəbl/",
+          "stress": "VEG-tə-ble",
+          "weakForms": "the middle syllables are weak: /təbl/.",
+          "tip": "Three beats at most, with the stress on VEG."
+        },
+        {
+          "phrase": "advice",
+          "ipa": "/ədˈvaɪs/",
+          "stress": "ad-VICE",
+          "weakForms": "the first syllable is weak: /əd/.",
+          "tip": "Finish with your teeth on your lip for /v/, then /aɪs/."
+        }
+      ]
+    },
+    {
+      "week": 24,
+      "focus": "Short i or long ee",
+      "focusKey": "short-long-vowels",
+      "tip": "Spanish has one vowel sound per letter. English has two for i: short /ɪ/ in ship, long /iː/ in sheep.",
+      "model": "The team worked hard so that they could finish the list before the meeting.",
+      "modelStress": "the TEAM WORKED hard so THAT they could FIN-ish the LIST be-FORE the MEE-ting.",
+      "modelAudioUrl": null,
+      "keyPhrases": [
+        {
+          "phrase": "worked hard",
+          "ipa": "/ˌwɜːkt ˈhɑːd/",
+          "stress": "WORKED hard",
+          "weakForms": "both words keep long vowels: /wɜːkt/, /hɑːd/.",
+          "tip": "Short /ɪ/ is not used here; both vowels are long."
+        },
+        {
+          "phrase": "finish the list",
+          "ipa": "/ˈfɪnɪʃ ðə ˈlɪst/",
+          "stress": "FIN-ish the LIST",
+          "weakForms": "“the” is weak: /ðə/.",
+          "tip": "Short /ɪ/ in both “finish” and “list”, never a long ee."
+        }
+      ]
+    },
+    {
+      "week": 25,
+      "focus": "The -ed ending",
+      "focusKey": "ed-endings",
+      "tip": "In Spanish, -ado or -ido adds a syllable. In English, -ed stays short: walked is one syllable, and wanted adds a small /ɪd/ sound at the end.",
+      "model": "She did explain the rules, and the group accepted the decision quietly.",
+      "modelStress": "she DID ex-PLAIN the RULES, and the GROUP ac-CEP-ted the de-CI-sion qui-et-ly.",
+      "modelAudioUrl": null,
+      "keyPhrases": [
+        {
+          "phrase": "explained",
+          "ipa": "/ɪkˈspleɪnd/",
+          "stress": "ex-PLAINED",
+          "weakForms": "the -ed ending is one short /d/: /nd/.",
+          "tip": "One syllable added at most; keep the final /d/."
+        },
+        {
+          "phrase": "accepted",
+          "ipa": "/əkˈseptɪd/",
+          "stress": "ac-CEP-ted",
+          "weakForms": "the first syllable is weak: /ək/.",
+          "tip": "The -ed ending adds a small /ɪd/ after the /t/."
+        }
+      ]
+    },
+    {
+      "week": 26,
+      "focus": "Final consonants",
+      "focusKey": "final-consonants",
+      "tip": "Do not drop the last sound and do not add a vowel after it: end /end/, not ‘enda’; world, not ‘wol’.",
+      "model": "The trip was short, but the world we saw in the film stayed with us.",
+      "modelStress": "the TRIP was SHORT, but the WORLD we SAW in the FILM STAYED with US.",
+      "modelAudioUrl": null,
+      "keyPhrases": [
+        {
+          "phrase": "the world",
+          "ipa": "/ðə ˈwɜːld/",
+          "stress": "the WORLD",
+          "weakForms": "“the” is weak: /ðə/.",
+          "tip": "End with the full /ld/; do not drop the final sound."
+        },
+        {
+          "phrase": "they stayed",
+          "ipa": "/ðeɪ ˈsteɪd/",
+          "stress": "they STAYED",
+          "weakForms": "“they” is light: /ðeɪ/.",
+          "tip": "Keep the final /d/ in “stayed”; do not drop it."
+        }
+      ]
+    },
+    {
+      "week": 27,
+      "focus": "Starting with s",
+      "focusKey": "starting-with-s",
+      "tip": "Spanish often starts words with es- before s plus a consonant. English starts straight on /s/: special, not es-pecial; station, not es-tation.",
+      "model": "Historians sometimes suggest that sources shape the story as much as facts do.",
+      "modelStress": "HIS-to-ri-ans SOME-times sug-GEST that SOUR-ces SHAPE the STO-ry as much as FACTS do.",
+      "modelAudioUrl": null,
+      "keyPhrases": [
+        {
+          "phrase": "sometimes suggest",
+          "ipa": "/ˈsʌmtaɪmz səˈdʒest/",
+          "stress": "SOME-times sug-GEST",
+          "weakForms": "the second word starts light: /sə/.",
+          "tip": "Two s sounds in a row: keep each one clean."
+        },
+        {
+          "phrase": "sources shape",
+          "ipa": "/ˈsɔːsɪz ˈʃeɪp/",
+          "stress": "SOUR-ces SHAPE",
+          "weakForms": "the plural ending is short: /ɪz/.",
+          "tip": "Start straight on /s/; keep the final /p/ in “shape”."
+        }
+      ]
+    },
+    {
+      "week": 28,
+      "focus": "Weak forms in a sentence",
+      "focusKey": "weak-forms",
+      "tip": "In a sentence, the little words go quiet: a, the, to, of, was, can, have. Stress the content words and let the small words fall.",
+      "model": "The report puts forward a formal equivalent for each everyday phrasal verb.",
+      "modelStress": "the RE-port PUTS FOR-ward a FOR-mal e-QUIV-a-lent for EACH eve-ry-DAY PHRA-sal VERB.",
+      "modelAudioUrl": null,
+      "keyPhrases": [
+        {
+          "phrase": "puts forward",
+          "ipa": "/ˌpʊts ˈfɔːwəd/",
+          "stress": "puts FOR-ward",
+          "weakForms": "“puts” is light: /ˌpʊts/.",
+          "tip": "The loud word is FOR; link the two words together."
+        },
+        {
+          "phrase": "for each",
+          "ipa": "/fə ˈiːtʃ/",
+          "stress": "for EACH",
+          "weakForms": "“for” is weak: /fə/.",
+          "tip": "The little word falls; the loud word is EACH."
+        }
+      ]
+    },
+    {
+      "week": 29,
+      "focus": "Word stress",
+      "focusKey": "word-stress",
+      "tip": "English words have one loud syllable. Spanish often stresses the last one, so clap the loud part first: COMF-tuh-bul, ar-RANGE.",
+      "model": "I would rather learn in a small group, and it is time to start the task.",
+      "modelStress": "I would RA-ther LEARN in a SMALL GROUP, and it is TIME to START the TASK.",
+      "modelAudioUrl": null,
+      "keyPhrases": [
+        {
+          "phrase": "would rather",
+          "ipa": "/ˈwʊd ˈrɑːðə/",
+          "stress": "WOULD ra-THER",
+          "weakForms": "“would” is short: /wʊd/.",
+          "tip": "The loud word is RATHER, with two syllables only."
+        },
+        {
+          "phrase": "it's time",
+          "ipa": "/ɪts ˈtaɪm/",
+          "stress": "it's TIME",
+          "weakForms": "“it's” is short: /ɪts/.",
+          "tip": "Two quick words, with the stress on TIME."
+        }
+      ]
+    },
+    {
+      "week": 30,
+      "focus": "The v sound",
+      "focusKey": "v-sound",
+      "tip": "Spanish b and v sound the same. In English, /v/ touches your teeth to your lip: very, visit, love.",
+      "model": "This route is bound to be busy, and travel by van will likely take longer.",
+      "modelStress": "this ROUTE is BOUND to be BUS-y, and TRAV-el by VAN will LI-kely take LONG-er.",
+      "modelAudioUrl": null,
+      "keyPhrases": [
+        {
+          "phrase": "bound to be",
+          "ipa": "/ˌbaʊnd tə ˈbiː/",
+          "stress": "BOUND to be",
+          "weakForms": "“to” is weak: /tə/.",
+          "tip": "Finish with your teeth on your lip for the v sound in “van” later."
+        },
+        {
+          "phrase": "travel",
+          "ipa": "/ˈtrævl/",
+          "stress": "TRAV-el",
+          "weakForms": "the second syllable is light: /vl/.",
+          "tip": "The v in “travel” is a sound, not a b."
+        }
+      ]
+    },
+    {
+      "week": 31,
+      "focus": "Short i or long ee",
+      "focusKey": "short-long-vowels",
+      "tip": "Spanish has one vowel sound per letter. English has two for i: short /ɪ/ in ship, long /iː/ in sheep.",
+      "model": "If you give me a minute, I will list three reasons in a clear sequence.",
+      "modelStress": "if you GIVE me a MIN-ute, I will LIST three REA-sons in a CLEAR SE-quence.",
+      "modelAudioUrl": null,
+      "keyPhrases": [
+        {
+          "phrase": "a minute",
+          "ipa": "/ə ˈmɪnɪt/",
+          "stress": "a MIN-ute",
+          "weakForms": "the article is weak: /ə/.",
+          "tip": "Short /ɪ/ in “minute”; never a long ee."
+        },
+        {
+          "phrase": "clear sequence",
+          "ipa": "/ˈklɪə ˈsiːkwəns/",
+          "stress": "CLEAR SE-quence",
+          "weakForms": "“clear” keeps its long sound: /ɪə/.",
+          "tip": "The vowel in “clear” is long: /ɪə/, never a short /ɪ/."
+        }
+      ]
+    },
+    {
+      "week": 32,
+      "focus": "The -ed ending",
+      "focusKey": "ed-endings",
+      "tip": "In Spanish, -ado or -ido adds a syllable. In English, -ed stays short: walked is one syllable, and wanted adds a small /ɪd/ sound at the end.",
+      "model": "You practised every point, and the final check confirmed your progress.",
+      "modelStress": "you PRAC-tised EV-ery POINT, and the FI-nal CHECK con-FIRMED your PRO-gress.",
+      "modelAudioUrl": null,
+      "keyPhrases": [
+        {
+          "phrase": "practised",
+          "ipa": "/ˈpræktɪst/",
+          "stress": "PRAC-tised",
+          "weakForms": "the -ed ending is one short /t/: /tɪst/.",
+          "tip": "Two syllables only; British spelling, short ending."
+        },
+        {
+          "phrase": "confirmed",
+          "ipa": "/kənˈfɜːmd/",
+          "stress": "con-FIRMED",
+          "weakForms": "the first syllable is weak: /kən/.",
+          "tip": "The -ed ending sounds like /d/ after the long /ɜː/."
+        }
+      ]
+    }
+  ]
+}

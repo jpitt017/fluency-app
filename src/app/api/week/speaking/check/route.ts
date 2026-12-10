@@ -11,6 +11,16 @@ import {
   soundTips,
   structureUsed,
 } from '@/lib/b1b2/speaking-feedback.mjs';
+import { detectUsedFixes } from '@/lib/b1b2/speaking-corrections.mjs';
+import { transcribeVerbatim } from '@/lib/b1b2/verbatim-transcription.mjs';
+import { flagHardWords } from '@/lib/b1b2/pronunciation-flags.mjs';
+import {
+  ipaForWord,
+  pronunciationWeek,
+  resolveKeyPhraseNotes,
+} from '@/lib/curriculum/pronunciation-support.mjs';
+import { learnerGrammar } from '@/lib/curriculum/learner-grammar';
+import { getWeek } from '@/lib/curriculum/syllabus';
 import { parseWeekSpeakingTakePath } from '@/lib/b1b2/week-speaking-recordings.mjs';
 import { sanitizeLearnerText } from '@/lib/b1b2/prompt-guard';
 import { providerFailureResponse } from '@/lib/b1b2/provider-failure-response';
@@ -113,6 +123,7 @@ export async function POST(req: NextRequest) {
 
     let targetStructure = '';
     let sourceHighlights: Array<{ substring: string; label?: string }> = [];
+    let sourceFixes: Array<{ before: string; after: string; reason: string }> = [];
     if (info.kind === 'structure') {
       const source = await admin
         .from('week_speaking_takes')
@@ -143,6 +154,22 @@ export async function POST(req: NextRequest) {
             label: typeof h.label === 'string' ? h.label : String(h.substring).trim(),
           }));
       }
+      // The first take's ranked try-2 fixes, so this retry can say exactly
+      // which of them the learner really used (task 30). Legacy first takes
+      // have none, and then no claim is made at all.
+      if (Array.isArray(source.data?.feedback?.tryTwoFixes)) {
+        sourceFixes = (source.data.feedback.tryTwoFixes as Array<{
+          before?: unknown;
+          after?: unknown;
+          reason?: unknown;
+        }>)
+          .filter((fix) => typeof fix?.before === 'string' && typeof fix?.after === 'string')
+          .map((fix) => ({
+            before: String(fix.before),
+            after: String(fix.after),
+            reason: typeof fix.reason === 'string' ? fix.reason : '',
+          }));
+      }
     }
 
     const downloaded = await admin.storage.from('speaking-recordings').download(info.path);
@@ -160,13 +187,14 @@ export async function POST(req: NextRequest) {
     const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
     const mime = parsed.extension === 'm4a' ? 'audio/mp4' : `audio/${parsed.extension}`;
     const audio = new File([downloaded.data], `recording.${parsed.extension}`, { type: mime });
-    const transcription = await groq.audio.transcriptions.create({
-      file: audio,
-      model: 'whisper-large-v3-turbo',
-      language: 'en',
-      response_format: 'verbose_json',
-      timestamp_granularities: ['segment'],
-    });
+    // Verbatim settings (docs/SPEAKING_TRANSCRIPTION.md): the learner's errors
+    // stay in the transcript, and word/segment timing feeds the pronunciation
+    // flags below.
+    const transcription = (await transcribeVerbatim(groq, audio)) as {
+      text?: string;
+      words?: unknown;
+      segments?: unknown;
+    };
     const transcript = sanitizeLearnerText(transcription.text, 4000).text;
     inputChars = transcript.length;
     const fluency = fluencyFromWhisper(transcript, transcription);
@@ -200,6 +228,7 @@ export async function POST(req: NextRequest) {
         prompt: week.speakingPrompt,
         targetPhrase: phrases.join(', '),
         weekNumber: info.week,
+        weekGrammar: getWeek(info.week)?.mainGrammar ?? null,
         cueLabels: config.planNotes,
         partLabel: 'Part 2: Long turn (60–90 seconds)',
       });
@@ -225,6 +254,44 @@ export async function POST(req: NextRequest) {
         info.kind === 'retry' && highlightsToReport.length > 0
           ? detectUsedHighlights(cleanedTranscript, highlightsToReport)
           : [];
+      // Task 30 · pronunciation: word-level confidence plus key phrases that
+      // did not come through, capped at three words, each with authored
+      // British IPA. No score, no percentage, no accent judgement.
+      const weekPronunciation = pronunciationWeek(info.week);
+      const keyPhrasePool = [
+        ...new Set([
+          ...phrases,
+          ...(weekPronunciation?.keyPhrases.map((item) => item.phrase) ?? []),
+          ...config.noticePhrases,
+        ]),
+      ];
+      const hardWords = flagHardWords({
+        result: transcription,
+        transcript: cleanedTranscript,
+        keyPhrases: keyPhrasePool,
+        excludeWords: repairedWords,
+        ipaLookup: ipaForWord,
+      });
+      const unclearPhrases = [
+        ...new Set(
+          hardWords
+            .filter((item) => item.reason === 'keyPhrase' && item.phrase)
+            .map((item) => item.phrase as string),
+        ),
+      ];
+      const keyPhraseNotes = resolveKeyPhraseNotes(
+        info.week,
+        unclearPhrases,
+        learnerGrammar(info.week)?.sayIt ?? [],
+      );
+      const pronunciation = { hardWords, keyPhrases: keyPhraseNotes };
+      // Honest try-2 credit: which of the first take's three fixes are really
+      // in this transcript. `used: null` means "cannot tell" and is never
+      // shown as a ✓.
+      const fixesUsed =
+        info.kind === 'retry' && sourceFixes.length
+          ? detectUsedFixes(cleanedTranscript, sourceFixes)
+          : [];
       feedback = {
         transcript: cleanedTranscript,
         summary: evaluation.validated.feedback,
@@ -238,6 +305,12 @@ export async function POST(req: NextRequest) {
         improvedResponse: evaluation.validated.improvedResponse ?? null,
         highlights: evaluation.validated.highlights ?? [],
         ...(info.kind === 'retry' ? { usedHighlights } : {}),
+        ...(info.kind === 'retry' && fixesUsed.length ? { fixesUsed } : {}),
+        wordsToBetter: evaluation.validated.wordsToBetter ?? null,
+        // A retry teaches from the FIRST take's fixes (fixesUsed above); its
+        // own fixes would be shown in the wrong step ("try 2" while in it).
+        tryTwoFixes: info.kind === 'retry' ? [] : evaluation.validated.tryTwoFixes ?? [],
+        pronunciation,
         showExampleFirst: Boolean(evaluation.validated.showExampleFirst),
         examplePromptMessage: evaluation.validated.examplePromptMessage ?? null,
         corrections: evaluation.validated.corrections ?? [],

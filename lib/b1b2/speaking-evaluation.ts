@@ -29,6 +29,8 @@ export async function evaluateSpeakingTranscript(params: {
   /** The full Part 3 conversation, so the feedback can say whether the learner
    * asked a follow-up question and answered a disagreement. */
   conversation?: { role: 'user' | 'assistant'; content: string }[] | null;
+  /** This week's target grammar: corrections put it first (task 30). */
+  weekGrammar?: string | null;
 }) {
   const {
     groq,
@@ -43,6 +45,7 @@ export async function evaluateSpeakingTranscript(params: {
     optionsList,
     decisionTask,
     conversation = null,
+    weekGrammar = null,
   } = params;
   const conversationForPrompt =
     includeInteractive && conversation?.length ? conversation.slice(0, 40) : null;
@@ -51,7 +54,7 @@ export async function evaluateSpeakingTranscript(params: {
   const cacheKey = buildEvalCacheKey({
     endpoint: '/api/speaking/evaluate',
     model: 'openai/gpt-oss-20b',
-    prompt: `speaking-cambridge-v5|${prompt}|${targetPhrase}|w:${weekNumber ?? ''}|int:${includeInteractive ? '1' : '0'}|${partLabel ?? ''}|${preferred ?? ''}|${JSON.stringify(cueLabels)}${conversationForPrompt ? `|conv:${JSON.stringify(conversationForPrompt)}` : ''}`,
+    prompt: `speaking-cambridge-v5|${prompt}|${targetPhrase}|w:${weekNumber ?? ''}|g:${weekGrammar ?? ''}|int:${includeInteractive ? '1' : '0'}|${partLabel ?? ''}|${preferred ?? ''}|${JSON.stringify(cueLabels)}${conversationForPrompt ? `|conv:${JSON.stringify(conversationForPrompt)}` : ''}`,
     input: preCleaned,
     variety: 'British',
   });
@@ -62,7 +65,7 @@ export async function evaluateSpeakingTranscript(params: {
   let validated;
   if (raw) {
     try {
-      validated = validateSpeakingFeedback(raw, preCleaned, { weekNumber, includeInteractive });
+      validated = validateSpeakingFeedback(raw, preCleaned, { weekNumber, includeInteractive, weekGrammar });
     } catch {
       raw = null;
       cacheHit = false;
@@ -99,6 +102,7 @@ ${wrapLearnerSubmission(preCleaned)}`;
             partLabel,
             optionsList,
             decisionTask,
+            weekGrammar,
           }),
         },
         { role: 'user', content: userPrompt },
@@ -112,7 +116,7 @@ ${wrapLearnerSubmission(preCleaned)}`;
       evaluation.parsed && typeof evaluation.parsed === 'object'
         ? (evaluation.parsed as Record<string, unknown>)
         : {};
-    validated = validateSpeakingFeedback(raw, transcript, { weekNumber, includeInteractive });
+    validated = validateSpeakingFeedback(raw, transcript, { weekNumber, includeInteractive, weekGrammar });
     const effectiveTranscript = validated.cleanedTranscript || preCleaned;
     const structure = structurePoint(raw.structure, effectiveTranscript, weekNumber);
     const cuePoints = cuePointEvidence(raw.cuePoints, effectiveTranscript, cueLabels);

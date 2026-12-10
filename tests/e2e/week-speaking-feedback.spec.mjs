@@ -174,7 +174,7 @@ test('weekly versions, model, phrase card, three comparisons and deletion surviv
     });
     await page.goto('/week/1');
     await openWeekTask(page, 'speaking-practice');
-    await expect(page.getByRole('heading', { name: '3. Your answer, improved' })).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: '3. Your words → Better' })).toHaveCount(0);
     await expect(page.getByText("Since then, I've", { exact: true })).toHaveCount(0);
 
     await record(page, 'Record try 1');
@@ -198,7 +198,7 @@ test('weekly versions, model, phrase card, three comparisons and deletion surviv
     await expect(page.getByText(/We do not know how you pronounced them/)).toHaveCount(0);
     await expect(page.getByText(/There are five checks in total/)).toHaveCount(0);
     await expect(page.getByRole('heading', { name: 'One thing to try next time' })).toBeVisible();
-    await expect(page.getByRole('heading', { name: '3. Your answer, improved' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: '3. Your words → Better' })).toBeVisible();
     // Highlight 0 is shown initially; tapping highlight 1 switches to its one-line B1 reason.
     await expect(page.getByText('Connects the past change to now.')).toBeVisible();
     await page.getByRole('button', { name: 'When I look back on' }).first().click();
@@ -365,7 +365,7 @@ test('the speaking lab shows recording, improved answer, one next step, Record a
     await lab.getByRole('button', { name: 'Start recording' }).click();
     await lab.getByRole('button', { name: 'Stop recording' }).click();
     await expect(lab.getByLabel('Your recording')).toBeVisible();
-    await expect(lab.getByRole('heading', { name: 'Your answer, improved' })).toBeVisible();
+    await expect(lab.getByRole('heading', { name: 'Your words → Better' })).toBeVisible();
     await expect(lab.getByText('Adds a clear contrast with although.')).toBeVisible();
     await expect(lab.getByRole('heading', { name: 'One thing to try next time' })).toBeVisible();
     await expect(lab.getByRole('button', { name: 'Record again' })).toBeVisible();

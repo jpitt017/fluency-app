@@ -6,7 +6,10 @@ import Link from 'next/link';
 import { ACTION_BUTTON_CLASS } from '@/lib/curriculum/week-tasks.mjs';
 import { LEARNER_MESSAGES } from '@/lib/curriculum/learner-messages.mjs';
 import SpeakingModelPlayer from './SpeakingModelPlayer';
-import SpeakingFeedbackDetails, { RecordButton } from './SpeakingFeedbackDetails';
+import SpeakingFeedbackDetails, {
+  RecordButton,
+  type WeekPronunciationFocus,
+} from './SpeakingFeedbackDetails';
 import SpeakingPlanCard from './SpeakingPlanCard';
 import { PART2_HEADER, PART2_LISTEN_COPY, PART2_PLAN_COPY, PLAN_GOALS } from '@/lib/b1b2/speaking-plan.mjs';
 import { speakingRouteForWeek } from '@/lib/curriculum/speaking-route.mjs';
@@ -43,6 +46,8 @@ type Props = {
   model: Model | null;
   speakingParts?: SpeakingParts | null;
   part3Conversation: SavedPart3Conversation;
+  /** The week's Spanish/Catalan-speaker pronunciation focus (task 30 · c). */
+  weekPronunciationFocus?: WeekPronunciationFocus | null;
 };
 type PracticeResult = { transcript: string; used: boolean };
 type CheckResponse = NonNullable<WeekTake['feedback']> & {
@@ -314,6 +319,8 @@ export default function WeekSpeakingSupport(props: Props) {
         showImprovedInline={showImprovedInline}
         ttsKind="take"
         ttsId={take.id}
+        weekPronunciationFocus={props.weekPronunciationFocus ?? null}
+        recordingHref={take.href}
       />
     );
 
@@ -448,7 +455,7 @@ export default function WeekSpeakingSupport(props: Props) {
       done: tries.length > 0,
       content: (
         <section className="space-y-4 rounded-xl border border-indigo-200 bg-indigo-50/30 p-4">
-          <h3 className="font-semibold">3. Your answer, improved</h3>
+          <h3 className="font-semibold">3. Your words → Better</h3>
           {model && first && (
             <div className="space-y-3">
               {weekRecorded === true ? (

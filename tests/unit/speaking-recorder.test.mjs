@@ -6,6 +6,7 @@ import ts from 'typescript';
 import * as deletionEpoch from '../../lib/b1b2/deletion-epoch.mjs';
 import * as speakingPlan from '../../lib/b1b2/speaking-plan.mjs';
 import * as speakingRoute from '../../lib/curriculum/speaking-route.mjs';
+import * as speakingCorrections from '../../lib/b1b2/speaking-corrections.mjs';
 
 // Exercise the real component handlers with lightweight hooks and media fakes.
 // Permission promises can resolve after a user leaves; no browser or remote
@@ -74,6 +75,7 @@ function fixture(kind, { constructorFails = false } = {}) {
     // Task 20: the plan card is a rendering-only sibling of the recorder.
     '@/lib/b1b2/speaking-plan.mjs': speakingPlan,
     '@/lib/curriculum/speaking-route.mjs': speakingRoute,
+    '@/lib/b1b2/speaking-corrections.mjs': speakingCorrections,
     '@/components/b1b2/SpeakingFeedbackDetails': { __esModule: true, default() {} },
     '@/components/b1b2/SpeakingPlanCard': { __esModule: true, default() {} },
     '@/components/b1b2/ImprovedAnswerCard': { __esModule: true, default() {} },

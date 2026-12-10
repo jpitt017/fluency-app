@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { speakPhrase } from '@/lib/b1b2/speech';
 import { useBritishVoice } from '@/lib/b1b2/use-british-voice';
 import ImprovedAnswerCard from './ImprovedAnswerCard';
+import { pickRerecordSentence } from '@/lib/b1b2/speaking-corrections.mjs';
 import { browserDeletionGeneration } from '@/lib/b1b2/deletion-epoch.mjs';
 import { part3InteractionNote } from '@/lib/b1b2/speaking-plan.mjs';
 import type { ShortSpeakingFeedback } from '@/lib/b1b2/speaking-feedback.mjs';
@@ -191,20 +192,155 @@ function SoundPractice({ word, label, tip }: { word: string; label: string; tip:
   );
 }
 
+/** Task 30 · (c): listen to the model, record it, compare — never marked. */
+function WeekFocusPractice({ focus }: { focus: WeekPronunciationFocus }) {
+  const [url, setUrl] = useState<string | null>(null);
+  useEffect(
+    () => () => {
+      if (url) URL.revokeObjectURL(url);
+    },
+    [url],
+  );
+  return (
+    <div className="space-y-2">
+      <div className="flex flex-wrap gap-2">
+        {focus.modelAudioUrl ? (
+          <audio
+            controls
+            preload="none"
+            src={focus.modelAudioUrl}
+            aria-label="British audio of the model sentence"
+            className="max-w-full"
+          />
+        ) : (
+          <button
+            type="button"
+            onClick={() => {
+              void speakPhrase(focus.model);
+            }}
+            className="min-h-11 rounded-lg border border-violet-300 bg-white px-3 py-2 text-sm font-semibold text-violet-900"
+          >
+            Listen to the model
+          </button>
+        )}
+        <RecordButton
+          label="Record this sentence"
+          onRecorded={(blob) => setUrl(URL.createObjectURL(blob))}
+        />
+      </div>
+      {url && (
+        <div className="space-y-1">
+          <p className="text-xs font-bold uppercase text-stone-600">Your recording</p>
+          <audio
+            controls
+            src={url}
+            aria-label="Your recording of the model sentence"
+            className="max-w-full"
+          />
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Task 30 · (d): re-record one sentence and play both recordings side by
+ *  side. The new recording stays in the browser; the first one plays from the
+ *  existing private recording URL. Nothing is scored. */
+function ReRecordSentence({
+  sentence,
+  originalHref,
+}: {
+  sentence: string;
+  originalHref?: string | null;
+}) {
+  const [url, setUrl] = useState<string | null>(null);
+  useEffect(
+    () => () => {
+      if (url) URL.revokeObjectURL(url);
+    },
+    [url],
+  );
+  return (
+    <section
+      aria-label="Record this sentence again"
+      className="space-y-3 rounded-xl border border-violet-200 bg-violet-50/60 p-3.5"
+    >
+      <div className="space-y-1">
+        <h4 className="font-semibold text-violet-950">Record this sentence again</h4>
+        <p className="text-sm text-stone-600">
+          Say this sentence from your answer once more. Your recording stays private and is not
+          marked.
+        </p>
+        <p className="rounded-lg bg-white p-3 text-stone-900">{sentence}</p>
+      </div>
+      <RecordButton
+        label="Record this sentence"
+        onRecorded={(blob) => setUrl(URL.createObjectURL(blob))}
+      />
+      {(url || originalHref) && (
+        <div className="grid gap-2 sm:grid-cols-2">
+          {originalHref && (
+            <div className="space-y-1">
+              <p className="text-xs font-bold uppercase text-stone-600">Your first recording</p>
+              <audio
+                controls
+                preload="none"
+                src={originalHref}
+                aria-label="Your first recording"
+                className="max-w-full"
+              />
+            </div>
+          )}
+          {url && (
+            <div className="space-y-1">
+              <p className="text-xs font-bold uppercase text-stone-600">Your new recording</p>
+              <audio controls src={url} aria-label="Your new recording" className="max-w-full" />
+            </div>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
+
+export type WeekPronunciationFocus = {
+  focus: string;
+  tip: string;
+  model: string;
+  modelStress: string;
+  modelAudioUrl?: string | null;
+};
+
 export default function SpeakingFeedbackDetails({
   feedback,
   showImprovedInline = false,
   ttsKind,
   ttsId,
   afterNextStep,
+  weekPronunciationFocus = null,
+  recordingHref = null,
 }: {
   feedback: ShortSpeakingFeedback;
   showImprovedInline?: boolean;
   ttsKind?: 'attempt' | 'take';
   ttsId?: string | null;
   afterNextStep?: ReactNode;
+  /** The week's Spanish/Catalan-speaker pronunciation focus (task 30 · c). */
+  weekPronunciationFocus?: WeekPronunciationFocus | null;
+  /** The learner's own first recording, for the side-by-side compare (task 30 · d). */
+  recordingHref?: string | null;
 }) {
   const areas = feedback.areas;
+  const wordsToBetter = feedback.wordsToBetter ?? null;
+  const tryTwoFixes = feedback.tryTwoFixes ?? [];
+  const fixesUsed = feedback.fixesUsed ?? [];
+  const pronunciation = feedback.pronunciation ?? null;
+  const hardWords = pronunciation?.hardWords ?? [];
+  const unclearKeyPhrases = pronunciation?.keyPhrases ?? [];
+  const rerecordSentence = pickRerecordSentence(
+    feedback.transcript ?? '',
+    tryTwoFixes.length > 0 ? tryTwoFixes : fixesUsed,
+  );
   const teacherMarks = feedback.teacherAreaMarks;
   const oneThingToTry =
     feedback.nextStep ||
@@ -216,14 +352,69 @@ export default function SpeakingFeedbackDetails({
 
   return (
     <div className="space-y-3 text-sm">
-      {/* 1. Your answer, improved */}
-      {showImprovedInline && feedback.improvedResponse && (
+      {/* 1. Your words → Better: the full transcript with EVERY error
+          corrected (task 30). Legacy feedback keeps the older card. */}
+      {showImprovedInline && (wordsToBetter?.text || feedback.improvedResponse) && (
         <ImprovedAnswerCard
-          improvedResponse={feedback.improvedResponse}
-          highlights={feedback.highlights ?? []}
+          improvedResponse={wordsToBetter?.text ?? feedback.improvedResponse ?? ''}
+          {...(wordsToBetter ? { changes: wordsToBetter.changes } : { highlights: feedback.highlights ?? [] })}
           ttsKind={ttsKind}
           ttsId={ttsId}
         />
+      )}
+
+      {/* 2. Fix these in try 2 (first take) — top three ranked fixes with
+          their words → corrected words and one B1 sentence of reason. */}
+      {!fixesUsed.length && tryTwoFixes.length > 0 && (
+        <section
+          aria-label="Fix these in try 2"
+          className="space-y-2 rounded-xl border border-indigo-200 bg-indigo-50/60 p-3.5"
+        >
+          <h4 className="font-semibold text-indigo-950">Fix these in try 2</h4>
+          <p className="text-sm text-stone-600">
+            Try these three fixes in your next recording, using your own words.
+          </p>
+          <ul className="space-y-2">
+            {tryTwoFixes.map((fix) => (
+              <li key={`${fix.before}→${fix.after}`} className="rounded-lg bg-white p-2.5">
+                <p className="font-semibold text-stone-900">
+                  &ldquo;{fix.before}&rdquo; &rarr; &ldquo;{fix.after}&rdquo;
+                </p>
+                <p className="text-sm text-stone-700">{fix.reason}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {/* 5. Try-2 honesty: only fixes really present in this transcript get a
+          ✓. "Cannot tell" fixes are never claimed (task 30). */}
+      {fixesUsed.length > 0 && (
+        <section
+          aria-label="Your second try"
+          className="space-y-2 rounded-xl border border-emerald-200 bg-emerald-50/60 p-3.5"
+        >
+          <h4 className="font-semibold text-emerald-950">Your second try</h4>
+          <ul className="space-y-1.5">
+            {fixesUsed
+              .filter((item) => item.used !== null)
+              .map((item) => (
+                <li key={`${item.before}→${item.after}`} className="text-stone-800">
+                  {item.used ? (
+                    <span>
+                      You fixed: &ldquo;{item.before}&rdquo; &rarr; &ldquo;{item.after}&rdquo;{' '}
+                      <span aria-hidden="true" className="font-bold text-emerald-700">✓</span>
+                      <span className="sr-only"> (fixed)</span>
+                    </span>
+                  ) : (
+                    <span>
+                      Not fixed yet: &ldquo;{item.before}&rdquo; &rarr; &ldquo;{item.after}&rdquo;
+                    </span>
+                  )}
+                </li>
+              ))}
+          </ul>
+        </section>
       )}
 
       {/* 2. One thing to try next time */}
@@ -283,6 +474,118 @@ export default function SpeakingFeedbackDetails({
             ))}
           </ul>
         </details>
+      )}
+
+      {/* Task 30 · Pronunciation (a): word-level confidence plus key-phrase
+          mismatches, at most three words, British IPA with stress, never a
+          score or percentage, never a word the learner used clearly. */}
+      {hardWords.length > 0 && (
+        <section
+          aria-label="The app found these words hard to understand"
+          className="space-y-3 rounded-xl border border-violet-200 bg-violet-50/60 p-3.5"
+        >
+          <div className="space-y-1">
+            <h4 className="font-semibold text-violet-950">
+              The app found these words hard to understand
+            </h4>
+            <p className="text-sm text-stone-600">
+              Listen and repeat each word. This is practice, not a mark.
+            </p>
+          </div>
+          <ul className="space-y-2">
+            {hardWords.slice(0, 3).map((item) => (
+              <li
+                key={`${item.word}:${item.reason}:${item.phrase ?? ''}`}
+                className="rounded-lg bg-white p-3"
+              >
+                <p className="font-semibold text-stone-900">
+                  {item.word}
+                  {item.ipa && (
+                    <span className="ml-2 font-normal text-violet-900">/{item.ipa}/</span>
+                  )}
+                </p>
+                <p className="text-sm text-stone-700">
+                  {item.reason === 'keyPhrase' && item.phrase
+                    ? `This is part of the phrase “${item.phrase}”.`
+                    : 'The microphone was not sure it heard this word clearly.'}
+                </p>
+                {item.audioUrl && (
+                  <audio
+                    controls
+                    preload="none"
+                    src={item.audioUrl}
+                    aria-label={`British audio for ${item.word}`}
+                    className="mt-2 max-w-full"
+                  />
+                )}
+              </li>
+            ))}
+          </ul>
+          {unclearKeyPhrases.length > 0 && (
+            <div className="space-y-2">
+              <h5 className="text-sm font-bold uppercase text-violet-900">
+                Key phrases that were not clear
+              </h5>
+              <ul className="space-y-2">
+                {unclearKeyPhrases.map((entry) => (
+                  <li key={entry.phrase} className="rounded-lg bg-white p-3">
+                    <p className="font-semibold text-stone-900">
+                      &ldquo;{entry.phrase}&rdquo;
+                      {entry.ipa && (
+                        <span className="ml-2 font-normal text-violet-900">{entry.ipa}</span>
+                      )}
+                    </p>
+                    {entry.stress && <p className="text-sm text-stone-700">{entry.stress}</p>}
+                    {entry.weakForms && <p className="text-sm text-stone-700">{entry.weakForms}</p>}
+                    {entry.tip && <p className="text-sm text-stone-700">{entry.tip}</p>}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        void speakPhrase(entry.phrase);
+                      }}
+                      className="mt-2 min-h-11 rounded-lg border border-violet-300 bg-white px-3 py-2 text-sm font-semibold text-violet-900"
+                    >
+                      Listen to this phrase
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* Task 30 · Pronunciation (c): one Spanish/Catalan-speaker focus per
+          week with tip, model and a listen / record / compare loop. Never
+          marked. */}
+      {weekPronunciationFocus && (
+        <section
+          aria-label="This week's pronunciation focus"
+          className="space-y-3 rounded-xl border border-violet-200 bg-violet-50/60 p-3.5"
+        >
+          <div className="space-y-1">
+            <h4 className="font-semibold text-violet-950">
+              This week&apos;s pronunciation focus: {weekPronunciationFocus.focus}
+            </h4>
+            <p className="text-sm text-stone-700">{weekPronunciationFocus.tip}</p>
+          </div>
+          <div className="space-y-1 rounded-lg bg-white p-3">
+            <p className="text-sm font-bold uppercase text-violet-900">Model sentence</p>
+            <p className="text-stone-900">{weekPronunciationFocus.model}</p>
+            <p className="font-semibold text-violet-900">{weekPronunciationFocus.modelStress}</p>
+          </div>
+          <WeekFocusPractice focus={weekPronunciationFocus} />
+          <p className="text-xs text-stone-600">
+            Listen, record, compare. Nothing here is marked.
+          </p>
+        </section>
+      )}
+
+      {/* Task 30 · Pronunciation (d): re-record one sentence from the
+          learner's own answer and play both recordings side by side. Private
+          (kept in the browser), never scored. */}
+      {rerecordSentence && (
+        <ReRecordSentence sentence={rerecordSentence} originalHref={recordingHref} />
       )}
 
       {/* 3. Practise these sounds (folded, <= 2 common B1-B2 wordlist words) */}

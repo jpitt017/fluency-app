@@ -1,13 +1,25 @@
+/**
+ * Shared speech-to-text helpers.
+ *
+ * Verbatim settings live in `verbatim-transcription.mjs` (task 30): the
+ * transcription keeps the learner's grammar and vocabulary errors exactly as
+ * spoken — it is evidence, never a corrected version — and returns word and
+ * segment timing so pronunciation flags can use word-level confidence.
+ * `docs/SPEAKING_TRANSCRIPTION.md` documents the provider settings.
+ */
 import 'server-only';
 import Groq from 'groq-sdk';
 import { sanitizeLearnerText } from '@/lib/b1b2/prompt-guard';
+import { TRANSCRIPTION_SETTINGS, transcribeVerbatim } from './verbatim-transcription.mjs';
 
-/** Shared by speaking transcription and issue reporting. */
+export { TRANSCRIPTION_SETTINGS };
+
+/** Shared by speaking transcription and issue reporting: verbatim text. */
 export async function transcribeAudio(audio: File): Promise<string> {
   const apiKey = process.env.GROQ_API_KEY;
   if (!apiKey) throw new Error('Speech service is not configured.');
-  const result = await new Groq({ apiKey }).audio.transcriptions.create({
-    file: audio, model: 'whisper-large-v3-turbo', language: 'en', response_format: 'json',
-  });
-  return sanitizeLearnerText(result.text, 4000).text;
+  const result = (await transcribeVerbatim(new Groq({ apiKey }), audio)) as {
+    text?: string;
+  };
+  return sanitizeLearnerText(result.text ?? '', 4000).text;
 }

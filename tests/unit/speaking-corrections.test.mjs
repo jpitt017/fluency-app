@@ -1,0 +1,161 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  applyAllCorrections,
+  detectUsedFixes,
+  pickRerecordSentence,
+  rankTryTwoFixes,
+} from '../../lib/b1b2/speaking-corrections.mjs';
+
+/**
+ * Week 2 fixture (syllabus mainGrammar: "Future forms"): a transcript with
+ * six real errors. Every correction keeps the learner's own words and changes
+ * as little as possible.
+ */
+// Week 2 syllabus mainGrammar.
+const WEEK_GRAMMAR = 'Future forms';
+const TRANSCRIPT =
+  'Next year I am go to Spain. I have went twice before. I will travelled to France last summer. It was more better than my friend say. We should to visit my family too.';
+
+const CORRECTIONS = [
+  {
+    original: 'I am go',
+    corrected_sentence: 'I am going',
+    error_category: 'tense',
+    explanation: 'Use the present continuous for a fixed future plan: I am going.',
+    severity: 'moderate',
+  },
+  {
+    original: 'have went',
+    corrected_sentence: 'have gone',
+    error_category: 'tense',
+    explanation: 'Use the past participle with have: I have gone twice before.',
+    severity: 'moderate',
+  },
+  {
+    original: 'will travelled',
+    corrected_sentence: 'travelled',
+    error_category: 'tense',
+    explanation: 'Use the past simple for finished past time; will travelled is not English.',
+    severity: 'major',
+  },
+  {
+    original: 'more better',
+    corrected_sentence: 'better',
+    error_category: 'comparative',
+    explanation: 'Use better for the comparative, not more better.',
+    severity: 'moderate',
+  },
+  {
+    original: 'friend say',
+    corrected_sentence: 'friend says',
+    error_category: 'subject_verb',
+    explanation: 'Use says after my friend: third person singular takes -s.',
+    severity: 'moderate',
+  },
+  {
+    original: 'should to visit',
+    corrected_sentence: 'should visit',
+    error_category: 'modal_verb',
+    explanation: 'Use should visit without to after the modal verb.',
+    severity: 'moderate',
+  },
+];
+
+test('a Week 2 transcript with six errors is fully corrected, keeping the learner’s words', () => {
+  const applied = applyAllCorrections(TRANSCRIPT, CORRECTIONS);
+  assert.equal(applied.missing.length, 0);
+  assert.equal(
+    applied.text,
+    'Next year I am going to Spain. I have gone twice before. I travelled to France last summer. It was better than my friend says. We should visit my family too.',
+  );
+  // Every change is the learner's words → the corrected words, minimal edits only.
+  assert.equal(applied.changes.length, 6);
+  for (const change of applied.changes) {
+    assert.ok(TRANSCRIPT.includes(change.before), `original kept from the transcript: ${change.before}`);
+    assert.ok(change.after.trim().length > 0, 'each change carries the corrected words');
+    assert.ok(change.reason.trim().length > 0, 'each change carries a B1 reason');
+  }
+  // None of the error strings survive as errors (word-boundary check so
+  // "I am go" is not counted inside "I am going").
+  for (const error of ['have went', 'will travelled', 'more better', 'should to visit']) {
+    assert.equal(new RegExp(`\\b${error}\\b`).test(applied.text), false, `${error} must be gone`);
+  }
+  assert.equal(/\bam go\b(?!ing)/.test(applied.text), false, 'I am go must be gone');
+  assert.equal(/\bfriend say\b(?!s)/.test(applied.text), false, 'friend say must be gone');
+});
+
+test('a correction that cannot be applied exactly drops the whole corrected version', () => {
+  const applied = applyAllCorrections(TRANSCRIPT, [
+    ...CORRECTIONS,
+    {
+      original: 'words the learner never said',
+      corrected_sentence: 'words the learner never said either',
+      error_category: 'tense',
+      explanation: 'This original is not in the transcript at all.',
+      severity: 'moderate',
+    },
+  ]);
+  assert.equal(applied.text, null);
+});
+
+test('try-2 fixes rank this week’s grammar first, then meaning-changing errors, then the rest', () => {
+  const ranked = rankTryTwoFixes(CORRECTIONS, { weekGrammar: WEEK_GRAMMAR });
+  assert.equal(ranked.length, 3);
+  // Week 2 is "Future forms": the future-plan correction leads.
+  assert.equal(ranked[0].before, 'I am go');
+  // Then the meaning-changing errors in transcript order: severity major…
+  assert.equal(ranked[1].before, 'will travelled');
+  // …then the subject_verb error (meaning-changing category).
+  assert.equal(ranked[2].before, 'friend say');
+  for (const fix of ranked) {
+    assert.ok(fix.before.trim().length > 0);
+    assert.ok(fix.after.trim().length > 0);
+    assert.equal(fix.reason.includes('\n'), false, 'one plain B1 sentence of reason');
+  }
+  // The ranking is stable and capped at three even with a bigger list.
+  assert.equal(rankTryTwoFixes(CORRECTIONS, { weekGrammar: WEEK_GRAMMAR, limit: 2 }).length, 2);
+  assert.deepEqual(
+    rankTryTwoFixes(CORRECTIONS, { weekGrammar: WEEK_GRAMMAR }).map((fix) => fix.before),
+    rankTryTwoFixes(CORRECTIONS, { weekGrammar: WEEK_GRAMMAR }).map((fix) => fix.before),
+  );
+});
+
+test('try-2 credit is only claimed when the transcript really shows the fix', () => {
+  const fixes = [
+    { before: 'I am go', after: 'I am going', reason: 'Use the present continuous.' },
+    { before: 'more better', after: 'better', reason: 'Use better.' },
+    { before: 'friend say', after: 'friend says', reason: 'Use says.' },
+    { before: 'should to visit', after: 'should visit', reason: 'Use should visit.' },
+  ];
+  const [went, comparative, subjectVerb, untouched] = detectUsedFixes(
+    'Next year I am going to Spain. It was better than my friend says. We should to visit my family too.',
+    fixes,
+  );
+  // Fixed: the corrected words are there and the originals are not — even
+  // when the original is a prefix of the correction ("I am go" → "I am going").
+  assert.equal(went.used, true);
+  assert.equal(comparative.used, true);
+  assert.equal(subjectVerb.used, true);
+  // Still present: reported as not fixed, never as a ✓.
+  assert.equal(untouched.used, false);
+  // Nothing to judge: neither the original nor the correction appears.
+  const [unknown] = detectUsedFixes('I talked about other things.', [
+    { before: 'will travelled', after: 'travelled', reason: 'Use the past simple.' },
+  ]);
+  assert.equal(unknown.used, null);
+  // No fixes at all → no claims.
+  assert.deepEqual(detectUsedFixes('Anything.', []), []);
+});
+
+test('the sentence to re-record is the first fix’s sentence, with a sensible fallback', () => {
+  const fixes = [{ before: 'more better', after: 'better', reason: 'Use better.' }];
+  assert.equal(
+    pickRerecordSentence(TRANSCRIPT, fixes),
+    'It was more better than my friend say.',
+  );
+  // Without a fix the longest usable sentence is the practice sentence.
+  assert.equal(pickRerecordSentence(TRANSCRIPT, []), 'I will travelled to France last summer.');
+  assert.equal(pickRerecordSentence('Hi.', fixes), null);
+  assert.equal(pickRerecordSentence('', fixes), null);
+});

@@ -206,6 +206,7 @@ test('validateSpeakingFeedback keeps the interaction booleans only for Discuss a
       if (name === './level-guard.mjs') return levelGuardModule;
       if (name === './writing-feedback-quality.mjs') return require('../../lib/b1b2/writing-feedback-quality.mjs');
       if (name === './speaking-feedback.mjs') return speakingFeedbackModule;
+      if (name === './speaking-corrections.mjs') return require('../../lib/b1b2/speaking-corrections.mjs');
       throw new Error(name);
     },
   });

@@ -7,6 +7,7 @@ import { randomUUID } from 'node:crypto';
 import ts from 'typescript';
 import * as levelGuard from '../../lib/b1b2/level-guard.mjs';
 import * as speakingFeedback from '../../lib/b1b2/speaking-feedback.mjs';
+import * as speakingCorrections from '../../lib/b1b2/speaking-corrections.mjs';
 import * as aiReviewCardFilter from '../../lib/b1b2/ai-review-card-filter.mjs';
 import * as britishEnglish from '../../lib/b1b2/british-english.mjs';
 import * as reviewNewCards from '../../lib/curriculum/review-new-cards.mjs';
@@ -55,6 +56,7 @@ const feedbackSchema = transpileLoad('lib/b1b2/feedback-schema.ts', {
   './prompt-guard': promptGuard,
   './level-guard.mjs': levelGuard,
   './speaking-feedback.mjs': speakingFeedback,
+  './speaking-corrections.mjs': speakingCorrections,
 });
 
 function validate(candidate, text, weekNumber = 4, prompt) {

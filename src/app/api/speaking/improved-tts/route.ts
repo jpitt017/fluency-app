@@ -77,8 +77,18 @@ export async function GET(req: NextRequest) {
     row.feedback && typeof row.feedback === 'object'
       ? (row.feedback as Record<string, unknown>)
       : {};
+  // Task 30: play the fully corrected "Your words → Better" version when it
+  // exists (every error fixed, the learner's own words kept); the older
+  // "Your answer, improved" text is the fallback.
+  const wordsToBetterText =
+    feedback.wordsToBetter &&
+    typeof feedback.wordsToBetter === 'object' &&
+    typeof (feedback.wordsToBetter as Record<string, unknown>).text === 'string'
+      ? ((feedback.wordsToBetter as Record<string, unknown>).text as string).trim()
+      : '';
   const improvedResponse =
-    typeof feedback.improvedResponse === 'string' ? feedback.improvedResponse.trim() : '';
+    wordsToBetterText ||
+    (typeof feedback.improvedResponse === 'string' ? feedback.improvedResponse.trim() : '');
   if (!improvedResponse) {
     return new NextResponse(null, { status: 204, headers: NO_STORE });
   }

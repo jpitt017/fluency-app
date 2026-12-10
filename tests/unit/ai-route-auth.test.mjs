@@ -13,7 +13,9 @@ const paths = [...(pathBlock ?? '').matchAll(/'([^']+)'/g)].map(match => match[1
 test('all proxy-protected routes authenticate before any AI work', () => {
   const aiCalls = {
     '/api/speaking/chat': 'groq.chat.completions.create(',
-    '/api/speaking/evaluate': 'groq.audio.transcriptions.create(',
+    // Task 30: the evaluate route calls the shared verbatim transcriber
+    // (whisper, verbose_json, word+segment timing) instead of the SDK inline.
+    '/api/speaking/evaluate': 'await transcribeVerbatim(groq,',
     '/api/speaking/transcribe': 'transcribeAudio(audio)',
     '/api/writing/correct': 'createGroqJsonCompletion(groq,',
     '/api/mediation/feedback': 'createGroqJsonCompletion(new Groq(',

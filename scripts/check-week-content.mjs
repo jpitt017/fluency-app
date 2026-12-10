@@ -7,6 +7,7 @@
 import { createHash } from 'node:crypto';
 import { inputSupportIssues } from '../lib/curriculum/input-support-check.mjs';
 import { typedGrammarContentIssues } from '../lib/curriculum/grammar-marking-content.mjs';
+import { RHOTIC_OR_AME, hasLetters, ipaNotationIssues, sayItIssues } from '../lib/curriculum/ipa-notation.mjs';
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -18,81 +19,6 @@ const DEFAULT_REPORT = resolve(ROOT, '.arena-work/week-content-report.md');
 const loadJson = (name) => JSON.parse(readFileSync(resolve(CURRICULUM, name), 'utf8'));
 const words = (value) => typeof value === 'string' ? value.trim().split(/\s+/).filter(Boolean).length : 0;
 const hasText = (value) => typeof value === 'string' && value.trim().length > 0;
-
-// --- sayIt / IPA notation rules (British, single convention) ---
-// Lexical nuclei carry the primary stress mark ˈ; weak function-word forms
-// (schwa /ʊ/ and unstressed light auxiliaries) are shown unstressed and must
-// be pointed out in the tip when the whole said line is weak.
-// No rhotic or American-only symbols. Punctuation-only said/tip is rejected.
-const IPA_NUCLEUS = /(ɪə|eə|ʊə|eɪ|aɪ|ɔɪ|əʊ|aʊ|iː|uː|ɜː|ɑː|ɔː|æ|ʌ|ɒ|ɑ|e|i|u|ɪ|ʊ|ə|o|ɔ)/g;
-const REDUCED_NUCLEI = new Set(['ə', 'ʊ']);
-const WEAK_AUX_WORDS = new Set([
-  'aɪ', 'aɪv', 'aɪm', 'aɪl', 'aɪd', 'aɪz',
-  'iː', 'iːd', 'iːz', 'iːl',
-  'wiːd', 'wiːl', 'wɪə', 'weə', 'wen',
-  'jiː', 'jiːl', 'hiː', 'hiːz', 'hiːl',
-  'ʃiː', 'ʃiːz', 'ʃiːl', 'ðeɪ', 'ðeɪd', 'ðeɪl',
-  'ɪts', 'ɪtl', 'ɪz',
-]);
-const STRESS_MARKS = /[ˈˌ]/;
-const RHOTIC_OR_AME = /[ɹɚɝɾ]/;
-
-function sayItWords(value) {
-  if (typeof value !== 'string') return [];
-  return value
-    .replace(/[/·|()“”"]/g, ' ')
-    .split(/\s+/)
-    .map((word) => word.trim())
-    .filter(Boolean);
-}
-
-/** True when the word carries at least one non-reduced (strong) nucleus. */
-function wordIsStrong(word) {
-  const plain = word.replace(STRESS_MARKS, '');
-  if (WEAK_AUX_WORDS.has(plain)) return false;
-  const nuclei = plain.match(IPA_NUCLEUS) ?? [];
-  if (!nuclei.length) return false;
-  return nuclei.some((nucleus) => !REDUCED_NUCLEI.has(nucleus));
-}
-
-const hasLetters = (value) => typeof value === 'string' && /[A-Za-zÀ-ɏ]/.test(value);
-
-/** Notation issues for an IPA-bearing field (said / formBox.sayIt.ipa). */
-function ipaNotationIssues(value, label) {
-  const prefix = label ? `${label}: ` : '';
-  if (RHOTIC_OR_AME.test(value ?? '')) return [`${prefix}uses rhotic or American-only symbols`];
-  const issues = [];
-  for (const word of sayItWords(value)) {
-    if (wordIsStrong(word) && !STRESS_MARKS.test(word)) {
-      issues.push(`${prefix}"${word}" has a strong vowel but no stress mark (ˈ)`);
-    }
-  }
-  return issues;
-}
-
-/** Full issue list for one Say-it entry: trivial fields, stress, weak-form notes. */
-function sayItIssues(entry) {
-  const issues = [];
-  if (!hasText(entry?.written) || !hasText(entry?.tip)) issues.push('written form and tip are required');
-  if (entry?.said !== undefined && !hasLetters(entry.said)) issues.push('said carries no spoken form (dash-only is not allowed)');
-  if (hasText(entry?.tip) && !hasLetters(entry.tip)) issues.push('tip carries no text (dash-only is not allowed)');
-  if (typeof entry?.said === 'string' && hasText(entry.said)) {
-    issues.push(...ipaNotationIssues(entry.said, 'said'));
-    const spokenWords = sayItWords(entry.said);
-    if (spokenWords.length && spokenWords.every((word) => !wordIsStrong(word))) {
-      const plainTip = entry.tip ?? '';
-      const mentionsWeakForm = /weak|short/i.test(plainTip)
-        || spokenWords.some((word) => plainTip.includes(word.replace(STRESS_MARKS, '')));
-      if (!mentionsWeakForm) {
-        issues.push('said shows a weak form but the tip never points it out');
-      }
-    }
-  }
-  if (typeof entry?.tip === 'string' && RHOTIC_OR_AME.test(entry.tip)) {
-    issues.push('tip uses rhotic or American-only symbols');
-  }
-  return issues;
-}
 
 const legacyDetailRewrites = JSON.parse(readFileSync(resolve(ROOT, 'lib/curriculum/input-detail-rewrite-baseline.json'), 'utf8'));
 
@@ -123,7 +49,14 @@ const CHECKLIST_SECTIONS = [
   'Cambridge writing frame',
   'Rewrite evaluation cases',
   'natural-speed audio',
+  'pronunciation focus, key phrases and feedback rules',
 ];
+
+/** Sections whose content covers every syllabus week, not only weeks that
+ *  already have a detail bundle: they get their own loop below instead of the
+ *  bundle-absent fallback (weeks 5–32 have no detail bundle but do have
+ *  authored pronunciation content). */
+const ALL_WEEK_SECTIONS = new Set(['pronunciation focus, key phrases and feedback rules']);
 
 function addMissing(missing, week, section, itemId, detail) {
   missing.push({ week, section, itemId: itemId || `W${week}-section`, detail });
@@ -182,7 +115,7 @@ function checkAnsweredItem(item, week, section, missing, { requireAccepted = fal
 }
 
 /** Audit an already-loaded course bundle; exported for fast unit tests. */
-export function auditWeekContent({ syllabus, statuses, details, vocabulary, reading, listening, writingSupport, speakingSupport, speakingRoutes, vocabReview, vocabSentences, inputReasons, inputDetailReview }) {
+export function auditWeekContent({ syllabus, statuses, details, vocabulary, reading, listening, writingSupport, speakingSupport, speakingRoutes, vocabReview, vocabSentences, inputReasons, inputDetailReview, pronunciation, ipaDictionary }) {
   const missing = [];
   const pending = [];
   const errors = [];
@@ -213,6 +146,80 @@ export function auditWeekContent({ syllabus, statuses, details, vocabulary, read
   const detailReviewById = new Map((inputDetailReview?.items ?? []).map((item) => [item.id, item]));
   const inputReasonById = new Map((inputReasons?.items ?? []).map((item) => [item.id, item]));
 
+  // Task 30: every week carries one Spanish/Catalan-speaker pronunciation
+  // focus, its model sentence with stress, and key phrases with British IPA.
+  // Validated for all 32 weeks (ready weeks block, drafts warn); the shared
+  // word dictionary fails closed for the whole course.
+  const pronunciationSection = 'pronunciation focus, key phrases and feedback rules';
+  const pronunciationWeeks = new Map((pronunciation?.weeks ?? []).map((row) => [row.week, row]));
+  const focusKeys = new Set(Array.isArray(pronunciation?.focusKeys) ? pronunciation.focusKeys : []);
+  for (const week of [...knownWeeks].sort((a, b) => a - b)) {
+    const entry = pronunciationWeeks.get(week);
+    const itemId = `W${week}-pronunciation`;
+    if (!entry) {
+      addMissing(missing, week, pronunciationSection, itemId, 'no pronunciation focus is authored for this week');
+      continue;
+    }
+    if (!focusKeys.has(entry.focusKey)) {
+      addMissing(missing, week, pronunciationSection, itemId, `focusKey "${entry.focusKey}" is not one of the seven focus keys`);
+    }
+    if (!hasText(entry.focus) || !hasText(entry.tip) || !hasText(entry.model) || !hasText(entry.modelStress)) {
+      addMissing(missing, week, pronunciationSection, itemId, 'focus, tip, model sentence and model stress are all required');
+    } else if (!/[A-Z]{2,}/.test(entry.modelStress)) {
+      addMissing(missing, week, pronunciationSection, itemId, 'modelStress must mark the stressed word of the model sentence');
+    }
+    if (words(entry.tip) < 12) {
+      addMissing(missing, week, pronunciationSection, itemId, 'the focus tip needs at least twelve words of learner-facing guidance');
+    }
+    const phrases = Array.isArray(entry.keyPhrases) ? entry.keyPhrases : [];
+    if (phrases.length < 2) {
+      addMissing(missing, week, pronunciationSection, itemId, 'at least two key phrases with IPA are required');
+    }
+    phrases.forEach((phrase, index) => {
+      const phraseId = `W${week}-pronunciation-phrase-${index + 1}`;
+      if (!hasText(phrase?.phrase) || words(phrase.phrase) > 5) {
+        addMissing(missing, week, pronunciationSection, phraseId, 'the key phrase must be a short learner-facing phrase (at most five words)');
+      }
+      if (!hasText(phrase?.ipa) || !hasLetters(phrase.ipa)) {
+        addMissing(missing, week, pronunciationSection, phraseId, 'British IPA for the key phrase is required');
+        return;
+      }
+      if (RHOTIC_OR_AME.test(phrase.ipa)) {
+        addMissing(missing, week, pronunciationSection, phraseId, 'the IPA must be British: no rhotic /r/ after a vowel and no American symbols');
+      }
+      for (const issue of ipaNotationIssues(phrase.ipa, phrase.phrase)) {
+        addMissing(missing, week, pronunciationSection, phraseId, issue);
+      }
+      if (!hasText(phrase.stress)) {
+        addMissing(missing, week, pronunciationSection, phraseId, 'the stress guidance line is required');
+      }
+      if (!hasText(phrase.weakForms) || !hasText(phrase.tip)) {
+        addMissing(missing, week, pronunciationSection, phraseId, 'weak-form guidance and a B1 tip are both required');
+      } else if (words(phrase.tip) < 6) {
+        addMissing(missing, week, pronunciationSection, phraseId, 'the key-phrase tip needs at least six words');
+      }
+      for (const issue of sayItIssues({
+        written: phrase.phrase,
+        said: phrase.ipa,
+        tip: `${phrase.weakForms ?? ''} ${phrase.tip ?? ''}`.trim(),
+      })) {
+        addMissing(missing, week, pronunciationSection, phraseId, issue);
+      }
+    });
+  }
+  for (const [word, ipa] of Object.entries(ipaDictionary?.words ?? {})) {
+    if (!hasText(word) || !hasLetters(ipa)) {
+      errors.push(`IPA dictionary: "${word}" needs a spoken form with letters`);
+      continue;
+    }
+    if (RHOTIC_OR_AME.test(ipa)) {
+      errors.push(`IPA dictionary: "${word}" must be British, not rhotic/American (${ipa})`);
+    }
+    for (const issue of ipaNotationIssues(`/${ipa}/`, word)) {
+      errors.push(`IPA dictionary: "${word}" — ${issue}`);
+    }
+  }
+
   for (const week of [...knownWeeks].sort((a, b) => a - b)) {
     const detail = detailWeeks.get(week);
     const vocab = vocabularyWeeks.get(week);
@@ -221,6 +228,7 @@ export function auditWeekContent({ syllabus, statuses, details, vocabulary, read
       if (!detail) absent.push('week detail bundle');
       if (!vocab) absent.push('vocabulary exercise bundle');
       for (const section of CHECKLIST_SECTIONS) {
+        if (ALL_WEEK_SECTIONS.has(section)) continue;
         const slug = section.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
         addMissing(missing, week, section, `W${week}-${slug}`, `${absent.join(' and ')} is not authored; this checklist section has no items yet`);
       }
@@ -529,6 +537,8 @@ function getData() {
     vocabSentences: loadJson('vocab-sentence-support-weeks-01-04.json'),
     inputDetailReview: JSON.parse(readFileSync(resolve(ROOT, 'lib/curriculum/input-detail-review.json'), 'utf8')),
     inputReasons: JSON.parse(readFileSync(resolve(ROOT, 'lib/curriculum/input-reasons.json'), 'utf8')),
+    pronunciation: loadJson('pronunciation-weeks-01-32.json'),
+    ipaDictionary: loadJson('british-ipa-words.json'),
   };
 }
 
@@ -539,6 +549,7 @@ function runReusedChecks() {
     { label: '#129 target/reason checks and Rewrite eval cases', command: process.execPath, args: ['--test', 'tests/unit/vocabulary-exercises.test.mjs', 'tests/unit/vocabulary-target-check.test.mjs', 'tests/unit/review-fix-feedback.test.mjs', 'tests/unit/rewrite-feedback-evals.test.mjs'] },
     { label: 'typed grammar hints and contraction keys (shared all-week gate)', command: process.execPath, args: ['--test', 'tests/unit/grammar-marking-content.test.mjs'] },
     { label: '#140 learner-feedback content rules (all weeks, incl. future bundles)', command: process.execPath, args: ['--test', 'tests/unit/learner-feedback-content.test.mjs'] },
+    { label: '#30 speaking feedback rules, verbatim settings and pronunciation content', command: process.execPath, args: ['--test', 'tests/unit/speaking-feedback.test.mjs', 'tests/unit/speaking-verbatim.test.mjs', 'tests/unit/speaking-corrections.test.mjs', 'tests/unit/speaking-pronunciation.test.mjs'] },
   ];
   return checks.map(({ label, command, args }) => {
     try {

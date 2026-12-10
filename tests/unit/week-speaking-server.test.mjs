@@ -11,6 +11,10 @@ import * as speakingFeedbackAll from '../../lib/b1b2/speaking-feedback.mjs';
 import { hasExplicitUploadGeneration, readDeletionGeneration } from '../../lib/b1b2/deletion-generation.mjs';
 import { freshRecordingKeyId } from '../../lib/b1b2/recording-key.mjs';
 import { legacyRecordingKeyFixture } from '../helpers/legacy-recording-key-fixture.mjs';
+import * as verbatimTranscription from '../../lib/b1b2/verbatim-transcription.mjs';
+import * as speakingCorrections from '../../lib/b1b2/speaking-corrections.mjs';
+import * as pronunciationFlags from '../../lib/b1b2/pronunciation-flags.mjs';
+import * as pronunciationSupport from '../../lib/curriculum/pronunciation-support.mjs';
 
 const details = JSON.parse(readFileSync('supabase-b1-b2/content/curriculum/weeks-01-04-details.json'));
 const support = JSON.parse(readFileSync('supabase-b1-b2/content/curriculum/speaking-support-weeks-01-04.json')).weeks[0];
@@ -156,6 +160,12 @@ function fixture(options = {}) {
     '@/lib/b1b2/provider-failure-response': { providerFailureResponse: async () => ({ status: 503, errorMessage: 'redacted', response: { status: 503, body: { error: 'Please try again.' } } }) },
     '@/lib/b1b2/observability': { logAiRequest: async () => {} },
     '@/lib/curriculum/learner-week': { loadLearnerWeek: async () => ({ speakingPrompt: 'Tell me about a change.' }) },
+    '@/lib/b1b2/verbatim-transcription.mjs': verbatimTranscription,
+    '@/lib/b1b2/speaking-corrections.mjs': speakingCorrections,
+    '@/lib/b1b2/pronunciation-flags.mjs': pronunciationFlags,
+    '@/lib/curriculum/pronunciation-support.mjs': pronunciationSupport,
+    '@/lib/curriculum/learner-grammar': { learnerGrammar: () => null },
+    '@/lib/curriculum/syllabus': { getWeek: () => undefined },
   };
   return { takes, objects, events, checksUsed: () => checksUsed,
     capture: load('src/app/api/week/speaking/capture/route.ts', modules),
@@ -272,7 +282,7 @@ test('an unavailable 0080 identity fails closed before reservation or upload', a
   assert.ok(!f.events.some((event) => Array.isArray(event) && event[0] === 'upload'));
 });
 
-test('a checked weekly take requests Whisper segments and charges six units after reserving', async () => {
+test('a checked weekly take requests Whisper word and segment timing and charges six units after reserving', async () => {
   const f = fixture(); const capture = await f.capture(captureRequest());
   const response = await f.check(checkRequest(capture.body.takeId));
   assert.equal(response.status, 200);
@@ -284,7 +294,9 @@ test('a checked weekly take requests Whisper segments and charges six units afte
   assert.ok(f.events.indexOf('reserve_week_speaking_check') < f.events.findIndex((event) => Array.isArray(event) && event[0] === 'guard'));
   assert.deepEqual(f.events.find((event) => Array.isArray(event) && event[0] === 'guard'), ['guard', '/api/speaking/evaluate', 6]);
   const whisper = f.events.find((event) => Array.isArray(event) && event[0] === 'whisper');
-  assert.equal(whisper[1], 'verbose_json'); assert.equal(JSON.stringify(whisper[2]), '["segment"]');
+  // Task 30: the shared verbatim settings ask for word AND segment timing so
+  // pronunciation flags can use word-level confidence.
+  assert.equal(whisper[1], 'verbose_json'); assert.equal(JSON.stringify(whisper[2]), '["word","segment"]');
   assert.equal(JSON.stringify(response.body).includes('week-speaking/'), false);
   assert.equal(f.takes.get(capture.body.takeId).status, 'checked');
 });

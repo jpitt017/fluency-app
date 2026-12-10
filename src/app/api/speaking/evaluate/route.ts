@@ -15,6 +15,14 @@ import { speakingSupportConfig } from '@/lib/curriculum/week-speaking-support';
 import { recordWeekSubmission } from '@/lib/curriculum/week-models';
 import { sanitizeLearnerText } from '@/lib/b1b2/prompt-guard';
 import { parsePart3TurnPath, part3ContentTypeFromPath } from '@/lib/b1b2/speaking-part3.mjs';
+import { transcribeVerbatim } from '@/lib/b1b2/verbatim-transcription.mjs';
+import { flagHardWords } from '@/lib/b1b2/pronunciation-flags.mjs';
+import {
+  ipaForWord,
+  pronunciationWeek,
+  resolveKeyPhraseNotes,
+} from '@/lib/curriculum/pronunciation-support.mjs';
+import { learnerGrammar } from '@/lib/curriculum/learner-grammar';
 
 const ENDPOINT = '/api/speaking/evaluate';
 const MODEL_ID = 'openai/gpt-oss-20b';
@@ -206,15 +214,17 @@ export async function POST(req: NextRequest) {
     }
     const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
 
+    let transcriptionVar: { text?: string; words?: unknown; segments?: unknown } | null = null;
     if (audioFile) {
-      const transcription = await groq.audio.transcriptions.create({
-        file: audioFile,
-        model: 'whisper-large-v3-turbo',
-        language: 'en',
-        response_format: 'verbose_json',
-        timestamp_granularities: ['segment'],
-      });
-      transcript = sanitizeLearnerText(transcription.text, MAX_TRANSCRIPT_CHARS).text;
+      // Verbatim settings (docs/SPEAKING_TRANSCRIPTION.md): keep the learner's
+      // errors in the transcript; word/segment timing feeds pronunciation flags.
+      const transcription = (await transcribeVerbatim(groq, audioFile)) as {
+        text?: string;
+        words?: unknown;
+        segments?: unknown;
+      };
+      transcriptionVar = transcription;
+      transcript = sanitizeLearnerText(transcription.text ?? '', MAX_TRANSCRIPT_CHARS).text;
       fluency = fluencyFromWhisper(transcript, transcription);
       audioSeconds = fluency.seconds ?? 0;
     }
@@ -239,6 +249,7 @@ export async function POST(req: NextRequest) {
       prompt: promptContext,
       targetPhrase,
       weekNumber: effectiveWeek,
+      weekGrammar: getWeek(effectiveWeek ?? 0)?.mainGrammar ?? null,
       cueLabels,
       includeInteractive,
       partLabel: partType ? PART_LABELS[partType] : undefined,
@@ -259,6 +270,41 @@ export async function POST(req: NextRequest) {
       excludeWords: validated.repairedWords,
       weekNumber: effectiveWeek,
     });
+    // Task 30 · pronunciation: word confidence from the verbatim transcription
+    // plus this task's key phrases — at most three words with authored British
+    // IPA. Never a score, never a percentage, never an accent judgement.
+    const weekPronunciation = pronunciationWeek(effectiveWeek ?? 0);
+    const keyPhrasePool = [
+      ...new Set([
+        ...targetPhrase
+          .split(',')
+          .map((item) => item.trim())
+          .filter(Boolean),
+        ...(weekPronunciation?.keyPhrases.map((item) => item.phrase) ?? []),
+      ]),
+    ];
+    const hardWords = flagHardWords({
+      result: transcriptionVar,
+      transcript: cleanedTranscript,
+      keyPhrases: keyPhrasePool,
+      excludeWords: validated.repairedWords,
+      ipaLookup: ipaForWord,
+    });
+    const unclearPhrases = [
+      ...new Set(
+        hardWords
+          .filter((item) => item.reason === 'keyPhrase' && item.phrase)
+          .map((item) => item.phrase as string),
+      ),
+    ];
+    const pronunciation = {
+      hardWords,
+      keyPhrases: resolveKeyPhraseNotes(
+        effectiveWeek ?? 0,
+        unclearPhrases,
+        learnerGrammar(effectiveWeek ?? 0)?.sayIt ?? [],
+      ),
+    };
     const wordCount = cleanedTranscript.split(/\s+/).filter(Boolean).length;
     let savedAttemptId: string | null = null;
     let discussionSaved = false;
@@ -324,6 +370,9 @@ export async function POST(req: NextRequest) {
               summary: validated.feedback,
               nextStep: validated.nextStep,
               improvedResponse: validated.improvedResponse,
+              wordsToBetter: validated.wordsToBetter ?? null,
+              tryTwoFixes: validated.tryTwoFixes ?? [],
+              pronunciation,
               highlights: validated.highlights,
               showExampleFirst: validated.showExampleFirst,
               examplePromptMessage: validated.examplePromptMessage,
@@ -387,6 +436,9 @@ export async function POST(req: NextRequest) {
         transcript: cleanedTranscript,
         nextStep: validated.nextStep,
         improvedResponse: validated.improvedResponse,
+        wordsToBetter: validated.wordsToBetter ?? null,
+        tryTwoFixes: validated.tryTwoFixes ?? [],
+        pronunciation,
         highlights: validated.highlights,
         showExampleFirst: validated.showExampleFirst,
         examplePromptMessage: validated.examplePromptMessage,
