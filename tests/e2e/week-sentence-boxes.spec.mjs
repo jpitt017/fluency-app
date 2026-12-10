@@ -82,7 +82,6 @@ test('vocabulary step 7 has a text box and Check button', async ({ page }) => {
   const { admin, user } = await createReadingLearner(page, 'sentence-vocab-step7');
   try {
     await page.goto('/week/1#vocabulary-practice');
-    await expect(page.locator('html')).toHaveAttribute('data-british-audio-enabled', 'true');
     const vocabulary = page.getByRole('region', { name: 'Vocabulary practice' });
     await goToStep(vocabulary, 7);
     await expect(vocabulary.getByText('Step 7 of 7: Your sentences')).toBeVisible();
@@ -109,6 +108,7 @@ test('vocabulary step 1 groups the words and pages through them', async ({ page 
       await route.fulfill({ response, body: enableServerAudioFixture(html) });
     });
     await page.goto('/week/1#vocabulary-practice');
+    await expect(page.locator('html')).toHaveAttribute('data-british-audio-enabled', 'true');
     const vocabulary = page.getByRole('region', { name: 'Vocabulary practice' });
     await expect(vocabulary.getByText('Step 1 of 7: Words')).toBeVisible();
     await expect(vocabulary.getByText(/This week: 14 new words\./)).toBeVisible();
