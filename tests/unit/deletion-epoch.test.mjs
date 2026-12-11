@@ -180,6 +180,7 @@ test('transient speaking endpoints reject old tabs before reading audio or charg
     '@/lib/curriculum/week-models': {},
     '@/lib/b1b2/prompt-guard': { sanitizeLearnerText: () => ({ text: '' }) },
     '@/lib/b1b2/speaking-part3.mjs': speakingPart3,
+    '@/lib/b1b2/part3-feedback.mjs': { buildPart3Feedback: () => ({}) },
     '@/lib/b1b2/verbatim-transcription.mjs': verbatimTranscription,
     '@/lib/b1b2/pronunciation-flags.mjs': pronunciationFlags,
     '@/lib/curriculum/pronunciation-support.mjs': pronunciationSupport,

@@ -11,6 +11,7 @@ import * as part3 from '../../lib/b1b2/speaking-part3.mjs';
 import { buildPartnerSystemPrompt } from '../../lib/b1b2/partner-prompt.mjs';
 import { safeChatReply } from '../../lib/b1b2/chat-language.mjs';
 import * as partnerBehaviour from '../../lib/b1b2/part3-partner-behaviour.mjs';
+import * as part3Feedback from '../../lib/b1b2/part3-feedback.mjs';
 import { validDiscussAndDecide } from '../../lib/curriculum/discuss-decide.mjs';
 import * as verbatimTranscription from '../../lib/b1b2/verbatim-transcription.mjs';
 
@@ -102,6 +103,7 @@ function fixture(options = {}) {
     '@/lib/b1b2/partner-prompt.mjs': { buildPartnerSystemPrompt },
     '@/lib/b1b2/chat-language.mjs': { safeChatReply },
     '@/lib/b1b2/part3-partner-behaviour.mjs': partnerBehaviour,
+    '@/lib/b1b2/part3-feedback.mjs': part3Feedback,
     '@/lib/b1b2/prompt-guard': {
       sanitizeLearnerText: (value, max) => ({ text: String(value ?? '').trim().slice(0, max) }),
       wrapLearnerSubmission: (text) => `<learner_submission>${text}</learner_submission>`,
@@ -215,7 +217,7 @@ test('the learner can lead the discussion back to the food budget', async () => 
   } }));
   assert.equal(response.body.reply, 'Let us talk about the food budget. How much should we spend?');
   const chat = events.find((event) => event[0] === 'chat');
-  assert.match(chat[3][0].content, /if they introduce or return to an option, discuss it instead of pushing them to decide/);
+  assert.match(chat[3][0].content, /respond to their point, add a not-yet-discussed option when possible, and help compare options/);
 });
 
 test('the spoken route gives one natural recast and never talks about spelling', async () => {
@@ -328,4 +330,15 @@ test('an invalid week falls back to the current learner week', async () => {
   assert.equal(res.body.weekNumber, 9);
   const reserve = events.find((e) => e[0] === 'reserve_speaking_part3_turn')[1];
   assert.equal(reserve.p_week_number, 9);
+});
+
+test('a generic fallback after a direct learner question triggers one retry and a specific recovery', async () => {
+  const { POST, events } = fixture({ reply: 'I see. Could you tell me a little more?', transcript: 'What do you think?' });
+  const response = await POST(turnRequest({ messages: [{ role: 'assistant', content: 'I think the first option could work.' }] }));
+  assert.equal(response.status, 200);
+  assert.equal(events.filter(([name]) => name === 'chat').length, 2, 'one original request and exactly one retry');
+  const retry = events.filter(([name]) => name === 'chat')[1];
+  assert.match(retry[3][0].content, /answering their question first/);
+  assert.doesNotMatch(response.body.reply, /I see\. Could you tell me a little more/i);
+  assert.match(response.body.reply, /I think .* because/);
 });

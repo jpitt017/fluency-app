@@ -100,7 +100,7 @@ jobs:
       - run: node --test tests/unit/week-speaking-recordings.test.mjs
       # Spoken Part 3: reserved keys, language prompts, recasts, exact agreement
       # summaries, and the shared partner rules across all 32 weeks.
-      - run: node --test tests/unit/speaking-part3.test.mjs tests/unit/part3-turn-route.test.mjs tests/unit/part3-partner-behaviour.test.mjs
+      - run: node --test tests/unit/speaking-part3.test.mjs tests/unit/part3-turn-route.test.mjs tests/unit/part3-partner-behaviour.test.mjs tests/unit/part3-quality.test.mjs
       # 0100 guard: fail if any other migration changes the four functions
       # 0100 rewrites in full, so 0100 must be rebased on it first.
       - run: node --test tests/unit/part3-function-baseline.test.mjs

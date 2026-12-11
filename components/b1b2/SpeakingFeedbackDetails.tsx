@@ -343,6 +343,28 @@ export default function SpeakingFeedbackDetails({
 
   return (
     <div className="space-y-3 text-sm">
+      {feedback.part3Feedback && (
+        <section aria-label="Part 3 feedback" className="space-y-2 rounded-xl border border-teal-200 bg-teal-50/70 p-3.5">
+          <h4 className="font-semibold text-teal-950">Discuss and decide</h4>
+          <p>{feedback.part3Feedback.phraseLine}</p>
+          <p><strong>What went well:</strong> {feedback.part3Feedback.strength}</p>
+          <p><strong>From your turns:</strong> You asked {feedback.part3Feedback.questionsAsked} {feedback.part3Feedback.questionsAsked === 1 ? 'question' : 'questions'}; introduced {feedback.part3Feedback.optionsIntroduced} {feedback.part3Feedback.optionsIntroduced === 1 ? 'option' : 'options'}{feedback.part3Feedback.mentionedOptions.length ? ` (${feedback.part3Feedback.mentionedOptions.join(', ')})` : ''}; decision checked: {feedback.part3Feedback.decisionChecked ? 'yes' : 'not yet'}.</p>
+          {feedback.part3Feedback.corrections.length > 0 && (
+            <div>
+              <strong>Corrections</strong>
+              <ul className="mt-1 space-y-1">
+                {feedback.part3Feedback.corrections.map((item, index) => (
+                  <li key={`${item.before}-${index}`}>
+                    <strong>{item.before} → {item.after}</strong>{item.reason ? ` — ${item.reason}` : ''}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          <p><strong>Discourse tip:</strong> {feedback.part3Feedback.discourseTip}</p>
+        </section>
+      )}
+
       {/* 1. Your words → Better: the full transcript with EVERY error
           corrected (task 30). Legacy feedback keeps the older card. */}
       {showImprovedInline && wordsToBetter?.text && (
@@ -431,20 +453,14 @@ export default function SpeakingFeedbackDetails({
 
       {/* Task 20 · Part 3: whether the learner asked a follow-up question and
           answered a disagreement — B1 wording, positive first. */}
-      {feedback.interaction && (
+      {(feedback.interaction?.followUp || feedback.interaction?.disagreement) && (
         <section
           aria-label="Talking with your partner"
           className="space-y-1 rounded-xl border border-sky-200 bg-sky-50/70 p-3.5"
         >
           <h4 className="font-semibold text-sky-950">Talking with your partner</h4>
-          <p className="text-stone-800">
-            <strong>Follow-up question:</strong>{' '}
-            {part3InteractionNote('followUp', feedback.interaction.followUp)}
-          </p>
-          <p className="text-stone-800">
-            <strong>When you disagreed:</strong>{' '}
-            {part3InteractionNote('disagreement', feedback.interaction.disagreement)}
-          </p>
+          {feedback.interaction.followUp && <p className="text-stone-800">{part3InteractionNote('followUp', true)}</p>}
+          {feedback.interaction.disagreement && <p className="text-stone-800">{part3InteractionNote('disagreement', true)}</p>}
         </section>
       )}
 

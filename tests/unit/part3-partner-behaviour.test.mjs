@@ -57,7 +57,9 @@ test('the shared partner rules apply to every week from 1 through 32', () => {
     assert.match(prompt, /Can you say that in English/);
     assert.match(prompt, /at most one natural recast/);
     assert.match(prompt, /at most 2 short sentences/);
-    assert.match(prompt, /follow the learner's lead/);
+    assert.match(prompt, /equal B2 Part 3 candidate, not an interviewer/);
+    assert.match(prompt, /answer it first/);
+    assert.match(prompt, /bring in options from the five that have not yet been discussed/i);
     assert.match(prompt, /summarise exactly the required number/);
   }
 });

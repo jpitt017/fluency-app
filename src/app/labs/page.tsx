@@ -242,7 +242,7 @@ export default async function LabsPage({ searchParams }: LabsProps) {
         <ParticipleLabs signedIn={viewer.signedIn} week={weekNumber} />
       </section>
 
-      <section className="rounded-2xl border border-stone-200 bg-white p-6 shadow-xs">
+      <section aria-label="Part 3 role-play practice" className="rounded-2xl border border-stone-200 bg-white p-6 shadow-xs">
         <ConversationalSpeakingLab
           key={`${weekNumber}:${viewer.user?.id ?? 'guest'}`}
           sessionTitle="B1 → B2 role-play practice"

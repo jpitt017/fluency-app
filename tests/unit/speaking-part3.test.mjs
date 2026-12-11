@@ -241,7 +241,9 @@ test('the partner prompt is shared and pins the reviewed wording', () => {
   assert.match(prompt, /at most 2 short sentences/);
   assert.match(prompt, /Can you say that in English/);
   assert.match(prompt, /at most one natural recast/);
-  assert.match(prompt, /follow the learner's lead/);
+  assert.match(prompt, /equal B2 Part 3 candidate, not an interviewer/);
+  assert.match(prompt, /answer it first/);
+  assert.match(prompt, /So, shall we go with/);
   assert.match(prompt, /Never pretend to understand with/);
   assert.match(prompt, /summarise exactly the required number of options/);
 

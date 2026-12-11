@@ -38,6 +38,22 @@ export type ShortSpeakingFeedback = {
   /** Task 20 · Discuss and decide: whether the learner asked a follow-up
    * question and answered a disagreement. Null for every other part. */
   interaction?: { followUp: boolean; disagreement: boolean } | null;
+  /** Part 3-only claims checked against the learner/partner transcript. */
+  part3Feedback?: {
+    questionsAsked: number;
+    optionsIntroduced: number;
+    mentionedOptions: string[];
+    decisionChecked: boolean;
+    partnerDisagreed: boolean;
+    keyPhrases: Array<{ phrase: string; count: number }>;
+    phraseLine: string;
+    strength: string;
+    nextStep: string;
+    discourseTip: string;
+    corrections: Array<{ before: string; after: string; reason: string }>;
+    phrasesSelfRating: number | null;
+    phrasesFirst: boolean;
+  };
   /** Task 30 · "Your words → Better": the full transcript with EVERY error
    * corrected, or null when it could not be built (a fully corrected
    * version, or none). */
