@@ -26,6 +26,7 @@ import { logAiRequest } from '@/lib/b1b2/observability';
 import { providerFailureResponse } from '@/lib/b1b2/provider-failure-response';
 import { currentLearnerWeek } from '@/lib/curriculum/current-week';
 import { validDiscussAndDecide } from '@/lib/curriculum/discuss-decide.mjs';
+import { agreementReply, isAgreementSummary, isLikelyNonEnglishTurn, recastPartnerReply } from '@/lib/b1b2/part3-partner-behaviour.mjs';
 
 // One spoken Part 3 turn: the learner's recorded answer is saved to their
 // account (reserved key + upload, like the weekly takes), transcribed and
@@ -114,6 +115,10 @@ export async function POST(req: NextRequest) {
         }
       : null;
     const discuss = validDiscussAndDecide(sanitizedDiscuss);
+    if (messages.some((message) => message.role === 'assistant' && isAgreementSummary(message.content))) {
+      statusCode = 409;
+      return NextResponse.json({ error: 'The discussion has already reached its decision. Tap Finish and get feedback.' }, { status: 409, headers: NO_STORE });
+    }
     const targetPhrase = sanitizeLearnerText(form.get('targetPhrase'), 300).text;
     const scenario = discuss?.topic
       || sanitizeLearnerText(form.get('scenario'), 300).text
@@ -163,6 +168,7 @@ export async function POST(req: NextRequest) {
       segments?: unknown;
     };
     const transcript = sanitizeLearnerText(transcription.text ?? '', MAX_TRANSCRIPT_CHARS).text;
+    const countsAsEnglish = !isLikelyNonEnglishTurn(transcript);
     inputChars = transcript.length;
     if (!transcript) {
       statusCode = 400;
@@ -196,7 +202,15 @@ export async function POST(req: NextRequest) {
       reasoning_effort: 'low',
       include_reasoning: false,
     });
-    const reply = safeChatReply(completion.choices[0]?.message?.content, weekNumber);
+    const agreedReply = discuss
+      ? agreementReply({ transcript, messages, options: discuss.options, decisionTask: discuss.decisionTask })
+      : null;
+    const recastReply = !countsAsEnglish && discuss ? null : recastPartnerReply({ transcript, options: discuss?.options });
+    const modelReply = completion.choices[0]?.message?.content;
+    const guardedModelReply = !agreedReply && isAgreementSummary(modelReply)
+      ? 'Which option would you like us to choose together?'
+      : modelReply;
+    const reply = safeChatReply(agreedReply || recastReply || guardedModelReply, weekNumber);
 
     const contentType = part3ContentTypeFromPath(reserved.path) ?? `audio/${extension}`;
     uploadAttempted = true;
@@ -249,6 +263,7 @@ export async function POST(req: NextRequest) {
         href: part3TurnHref(turnId),
         transcript,
         reply,
+        countsAsEnglish,
         turnsUsed: Number(reserved.turnIndex),
         turnsRemaining: Math.max(0, PART3_MAX_TURNS_PER_WEEK - Number(reserved.turnIndex)),
       },

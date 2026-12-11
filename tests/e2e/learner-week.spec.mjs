@@ -47,7 +47,14 @@ test('learner week 1 renders safe content and opens the weekly practice task', a
   expect(html).not.toContain('"reason"');
   // The first speaking model stays server-gated until a saved first recording;
   // the writing model and answer keys remain hidden too.
-  await expect(page.getByRole('heading', { name: '1. Plan · about 2 minutes' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '1 · Plan before your long turn' })).toBeVisible();
+  const warmup = page.locator('section[aria-label="Part 1 optional warm-up"]');
+  const warmupBeforePlan = await warmup.evaluate((element) => {
+    const plan = document.querySelector('[data-step-key="plan"]');
+    const step = element.closest('[data-step-key="part1"]');
+    return Boolean(plan && step && (step.compareDocumentPosition(plan) & Node.DOCUMENT_POSITION_FOLLOWING));
+  });
+  expect(warmupBeforePlan).toBe(true);
   await expect(page.getByRole('heading', { name: 'Speaking: model answer' })).toHaveCount(0);
   expect(html).not.toContain(details.weeks[0].speaking.model);
   expect(html).not.toContain(details.weeks[0].writing.modelAnswer);

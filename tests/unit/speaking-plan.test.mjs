@@ -123,50 +123,52 @@ test('the interaction notes are B1, positive-first and never mention pronunciati
   assert.match(PART3_INTERACTION_NOTES.disagreement.notYet, /^You stayed friendly throughout\./);
 });
 
-test('every speaking surface renders the plan card before its part, and Part 3 keeps it outside the section', () => {
+test('Part 2 has one plan with a 60-second timer and labelled cue-card notes; Part 3 notes stay compact', () => {
   const planCard = read('components/b1b2/SpeakingPlanCard.tsx');
   for (const needle of [
     'Start 60-second plan',
     'Skip plan timer',
-    'Plan notes (optional)',
-    'aria-label="Three key phrases"',
-    'data-testid="speaking-plan-card"',
-    "'sticky top-0 z-40",
-  ]) {
-    assert.ok(planCard.includes(needle), `plan card must contain ${needle}`);
-  }
+    'Plan timer skipped — continue when you',
+    'children',
+    'My notes ▾',
+    '<details className="rounded-lg',
+  ]) assert.ok(planCard.includes(needle), `plan card must contain ${needle}`);
+  assert.doesNotMatch(planCard, /Notes \(optional\)/, 'the duplicated optional-notes field was removed');
+  assert.doesNotMatch(planCard, /<details[^>]*open/, 'Part 3 notes start closed');
 
   const weekSupport = read('components/b1b2/WeekSpeakingSupport.tsx');
-  assert.ok(weekSupport.includes('<SpeakingPlanCard'));
-  assert.ok(weekSupport.includes('part="part2"'));
-  // Every Part 2 record button lifts and lowers the sticky plan notes via
-  // setPlanRecording. The try 2 step shows one labelled button ("Record try 2");
-  // the try 1 recording is replayable above it.
-  assert.ok(weekSupport.match(/onRecordingChange=\{setPlanRecording\}/g), 'record buttons lift the sticky plan notes');
-  assert.ok(weekSupport.includes('label={`Record try ${nextTryNumber}`}'), 'try 2 button is labelled with the try number');
+  const warmupAt = weekSupport.indexOf("key: 'part1'");
+  const planAt = weekSupport.indexOf("key: 'plan'");
+  assert.ok(warmupAt >= 0 && planAt > warmupAt, 'optional Part 1 warm-up is before the Part 2 plan');
+  assert.match(weekSupport, /Cue-card notes/);
+  assert.match(weekSupport, /aria-label=\{`Cue-card notes: \${label}`\}/);
+  assert.match(weekSupport, /maxLength=\{60\}/);
+  assert.match(weekSupport, /Aim for 5–8 key words · \{value\.length\}\/60 characters/);
+  assert.match(weekSupport, /words} words — try fewer, just key words/);
+  assert.doesNotMatch(weekSupport, /1\. Plan · about 2 minutes/);
+  assert.match(weekSupport, /label=\{`Record try \${nextTryNumber}`\}/);
+
+  const planStep = weekSupport.slice(planAt, weekSupport.indexOf("key: 'try1'"));
+  for (const [before, after] of [
+    ['PART2_HEADER(week)', '<SpeakingPlanCard'],
+    ['route={speakingRouteForWeek(week)}', 'Cue-card notes'],
+  ]) assert.ok(planStep.indexOf(before) >= 0 && planStep.indexOf(after) > planStep.indexOf(before), `${before} comes before ${after}`);
+  assert.ok(planCard.indexOf('{children}') < planCard.indexOf('After you record:'), 'cue-card boxes render before the checklist');
 
   const weekParts = read('components/b1b2/WeekSpeakingParts.tsx');
-  const cardAt = weekParts.indexOf('<SpeakingPlanCard');
-  const sectionAt = weekParts.indexOf('aria-label="Part 3 discuss and decide"');
-  assert.ok(cardAt >= 0 && sectionAt > cardAt, 'the Part 3 plan card renders before (outside) the section');
-  assert.ok(weekParts.includes('planCard={false}'), 'the week page renders the card itself');
-  assert.ok(weekParts.includes('onRecordingChange={setPlanRecording}'));
+  assert.doesNotMatch(weekParts, /<SpeakingPlanCard/, 'the week page does not put a second Part 3 plan card before the options');
+  const conversation = read('components/labs/ConversationalSpeakingLab.tsx');
+  assert.ok(conversation.indexOf('aria-label="Five options to discuss"') < conversation.indexOf('<SpeakingPlanCard part="part3"'), 'Part 3 notes sit below the five options');
+  assert.match(conversation, /planKeyPhrases\('part3', keyLanguage\)/, 'Part 3 always shows one key-phrase line, with a B1 fallback when needed');
+  assert.ok(conversation.includes('conversationRef.current'));
+  assert.ok(conversation.includes('Part 3 checklist'));
+  assert.ok(conversation.includes('Use this week’s key phrases'));
+  assert.ok(!conversation.includes('useBritishVoice') && !conversation.includes('speakPhrase'), 'the partner never uses device speech');
+  assert.ok(conversation.includes('Finish and get feedback'));
 
   const labs = read('components/labs/SpeakingLab.tsx');
   assert.ok(labs.includes("const showPlanCard = !partType || partType === 'long_turn'"));
   assert.ok(labs.includes('part="part2"'));
-
-  const conversation = read('components/labs/ConversationalSpeakingLab.tsx');
-  for (const needle of [
-    'PART3_REPORT_PROMPT',
-    'Record your report',
-    'See my feedback',
-    'setFinishStage(\'selfcheck\')',
-    'conversation: messages.map(({ role, content }) => ({ role, content }))',
-    'part3PlanGoal(discussAndDecide)',
-  ]) {
-    assert.ok(conversation.includes(needle), `Part 3 lab must contain ${needle}`);
-  }
 });
 
 test('the evaluate route carries the conversation in and the interaction facts out', () => {
@@ -315,8 +317,7 @@ test('the week surfaces use the route wording, and Part 1 stays out of the week 
   assert.ok(labs.includes('route={speakingRouteForWeek(lessonContext?.weekNumber ?? grammarWeek)}'));
 
   const conversation = read('components/labs/ConversationalSpeakingLab.tsx');
-  assert.ok(conversation.includes('selfCheckChecklist'));
-  assert.ok(conversation.includes('Your plan checklist'), 'the checklist travels with the self-check');
+  assert.ok(conversation.includes('Part 3 checklist'), 'Part 3 uses its speaking checklist rather than the Part 2 plan checklist');
 
   // Part 1 really does not count: the evaluate route keeps optional parts out
   // of weeklyTask, so a Part 1 recording never writes the week's speaking row

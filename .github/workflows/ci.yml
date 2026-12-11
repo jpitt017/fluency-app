@@ -98,9 +98,9 @@ jobs:
       # Private weekly recording keys, 60-second server links, learner/teacher
       # playback views, deletion replay and the 0062 print-only rollout helper.
       - run: node --test tests/unit/week-speaking-recordings.test.mjs
-      # 0100: spoken Part 3 turns — reserved keys, the turn route, and the
-      # per-week discuss-and-decide generator shared with the chat prompt.
-      - run: node --test tests/unit/speaking-part3.test.mjs tests/unit/part3-turn-route.test.mjs
+      # Spoken Part 3: reserved keys, language prompts, recasts, exact agreement
+      # summaries, and the shared partner rules across all 32 weeks.
+      - run: node --test tests/unit/speaking-part3.test.mjs tests/unit/part3-turn-route.test.mjs tests/unit/part3-partner-behaviour.test.mjs
       # 0100 guard: fail if any other migration changes the four functions
       # 0100 rewrites in full, so 0100 must be rebased on it first.
       - run: node --test tests/unit/part3-function-baseline.test.mjs
