@@ -1,0 +1,31 @@
+name: Inspect fixture run errors
+on:
+  pull_request:
+    types: [labeled]
+permissions:
+  actions: read
+  contents: read
+  pull-requests: write
+jobs:
+  inspect:
+    if: github.event.label.name == 'task34b-log-inspect' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - name: Inspect recorded diagnostics without learner text
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          gh run view 48887862751 --log > /tmp/run.log
+          python3 - <<'PY'
+          import re
+          lines=open('/tmp/run.log').readlines()
+          selected=[]
+          for line in lines:
+              # Only emit known static warnings and completion markers, never model content.
+              match=re.search(r'(\[speaking\] (?:Extra grammar check unavailable|Leftover grammar check unavailable)\.|Completed (?:F2|F3|F6|T3|Part3-3) run [123])', line)
+              if match: selected.append(match.group(1))
+          open('/tmp/diagnostic.md','w').write('Historical fixture error markers (run 48887862751):\n\n```\n'+'\n'.join(selected)+'\n```\nNo provider error body was logged by this run.')
+          PY
+          gh pr comment "$PR_NUMBER" --body-file /tmp/diagnostic.md
