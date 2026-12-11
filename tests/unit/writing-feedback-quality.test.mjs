@@ -799,7 +799,8 @@ test('Marta Week 2 keeps the full future repair and teaches its real rule', () =
   assert.equal(checked.item.explanation, 'Use will in the main clause, and the present simple after when.');
   assert.equal(out.correctedAvailable, true);
   assert.deepEqual(out.corrections.map((item) => item.original), [
-    'My goal is become a nurse', 'If I not get a job', 'I apply for jobs in hospitals',
+    // Meaning-changing/major fixes precede the week's target grammar.
+    'If I not get a job', 'I apply for jobs in hospitals', 'My goal is become a nurse',
   ]);
   assert.equal(out.corrected,
     "Dear Sam, I'm Marta. I work in an office. My goal is to become a nurse. I intend to study part-time. I am starting a first-aid course on 3 March. I am going to save money every month in order to pay for the course. When I finish the course, I'll apply for jobs in hospitals. If I don't get a job, I will volunteer at a clinic. I am looking forward to the course, but I am worried about the exams. Should I tell my boss now? Marta");
