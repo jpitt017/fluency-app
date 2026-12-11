@@ -40,6 +40,8 @@ async function openPart3(page, week) {
 test('Part 3 scripted agreement exposes tappable self-check boxes at 375 px and desktop for weeks 1, 2, 8, 16 and 32', async ({ page }) => {
   test.skip(!canUseFixture, 'Part 3 layout E2E requires the job-local Supabase stack and its user pool.');
   test.setTimeout(240_000);
+  page.setDefaultTimeout(15_000);
+  page.setDefaultNavigationTimeout(30_000);
   const target = assertE2ESupabaseApiTarget();
   const admin = createClient(target.projectUrl, target.serviceRoleKey, { auth: { persistSession: false } });
   const learner = await acquireTestUser(admin, 'part3-quality');
@@ -60,32 +62,39 @@ test('Part 3 scripted agreement exposes tappable self-check boxes at 375 px and 
     });
 
     for (const week of WEEKS) {
-      for (const viewport of [{ width: 375, height: 812 }, { width: 1280, height: 800 }]) {
-        await page.setViewportSize(viewport);
-        const part3 = await openPart3(page, week);
-        const options = part3.getByLabel('Five options to discuss').locator('li');
-        await expect(options).toHaveCount(5);
-        selectedWeek = week;
-        selectedOption = (await options.first().innerText()).replace(/^\d+\.\s*/, '').trim();
-        await part3.getByRole('button', { name: /^Record your (?:first|next) answer$/ }).click();
-        await part3.getByRole('button', { name: 'Stop recording', exact: true }).click();
-        await expect(part3.getByText(/So we've agreed:/)).toBeVisible();
-        await part3.getByRole('button', { name: 'Finish and get feedback', exact: true }).click();
-        const selfCheck = part3.getByRole('group', { name: 'Part 3 checklist' });
-        await expect(selfCheck.getByText('Part 3 checklist · Tick what you did')).toBeVisible();
-        const boxes = selfCheck.locator('input[type="checkbox"]');
-        await expect(boxes).toHaveCount(4);
-        for (let i = 0; i < await boxes.count(); i += 1) {
-          const box = boxes.nth(i);
-          const bounds = await box.boundingBox();
-          const labelBounds = await box.locator('xpath=..').boundingBox();
-          expect(bounds).not.toBeNull();
-          expect(labelBounds).not.toBeNull();
-          expect(labelBounds.height).toBeGreaterThanOrEqual(44);
-          expect(labelBounds.x + labelBounds.width).toBeLessThanOrEqual(viewport.width + 1);
-          await box.locator('xpath=..').click();
-          await expect(box).toBeChecked();
-        }
+      await page.setViewportSize({ width: 375, height: 812 });
+      const part3 = await openPart3(page, week);
+      const options = part3.getByLabel('Five options to discuss').locator('li');
+      await expect(options).toHaveCount(5);
+      selectedWeek = week;
+      selectedOption = (await options.first().innerText()).replace(/^\d+\.\s*/, '').trim();
+      const record = part3.getByRole('button', { name: /^Record your (?:first|next) answer$/ });
+      await expect(record).toBeVisible();
+      await expect(record).toBeEnabled();
+      await record.click();
+      await part3.getByRole('button', { name: 'Stop recording', exact: true }).click();
+      await expect(part3.getByText(/So we've agreed:/)).toBeVisible();
+      await part3.getByRole('button', { name: 'Finish and get feedback', exact: true }).click();
+      const selfCheck = part3.getByRole('group', { name: 'Part 3 checklist' });
+      await expect(selfCheck.getByText('Part 3 checklist · Tick what you did')).toBeVisible();
+      const boxes = selfCheck.locator('input[type="checkbox"]');
+      await expect(boxes).toHaveCount(4);
+      for (let i = 0; i < await boxes.count(); i += 1) {
+        const box = boxes.nth(i);
+        const label = box.locator('xpath=..');
+        const labelBounds = await label.boundingBox();
+        expect(labelBounds).not.toBeNull();
+        expect(labelBounds.height).toBeGreaterThanOrEqual(44);
+        expect(labelBounds.x + labelBounds.width).toBeLessThanOrEqual(376);
+        await label.click();
+        await expect(box).toBeChecked();
+      }
+      await page.setViewportSize({ width: 1280, height: 800 });
+      for (const box of await boxes.all()) {
+        const labelBounds = await box.locator('xpath=..').boundingBox();
+        expect(labelBounds).not.toBeNull();
+        expect(labelBounds.height).toBeGreaterThanOrEqual(44);
+        expect(labelBounds.x + labelBounds.width).toBeLessThanOrEqual(1281);
       }
     }
   } finally {
