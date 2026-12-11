@@ -67,7 +67,7 @@ test('Part 3 scripted agreement exposes tappable self-check boxes at 375 px and 
         await expect(options).toHaveCount(5);
         selectedWeek = week;
         selectedOption = (await options.first().innerText()).replace(/^\d+\.\s*/, '').trim();
-        await part3.getByRole('button', { name: 'Record your first answer', exact: true }).click();
+        await part3.getByRole('button', { name: /^Record your (?:first|next) answer$/ }).click();
         await part3.getByRole('button', { name: 'Stop recording', exact: true }).click();
         await expect(part3.getByText(/So we've agreed:/)).toBeVisible();
         await part3.getByRole('button', { name: 'Finish and get feedback', exact: true }).click();
