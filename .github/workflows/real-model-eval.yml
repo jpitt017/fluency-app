@@ -2,31 +2,53 @@ name: Real-model fixture evaluation
 
 on:
   pull_request:
-    types: [labeled, synchronize]
+    types: [labeled]
+  issue_comment:
+    types: [created]
   workflow_dispatch:
 
 permissions:
   contents: read
+  pull-requests: write
 
 concurrency:
-  group: real-model-eval-${{ github.event.pull_request.number || github.ref }}
+  group: real-model-eval-${{ github.event.pull_request.number || github.event.issue.number || github.ref }}
   cancel-in-progress: false
 
 jobs:
   fixture-eval:
-    # Never expose a secret to fork code. Dispatch is restricted to main.
+    # The comment event is evaluated from the default branch by GitHub. It will
+    # be available once this workflow reaches main. Until then, use the label.
     if: >-
       (github.event_name == 'pull_request' &&
-       github.event.pull_request.head.repo.full_name == github.repository &&
-       contains(github.event.pull_request.labels.*.name, 'real-model-eval')) ||
+       github.event.label.name == 'real-model-eval' &&
+       github.event.pull_request.head.repo.full_name == github.repository) ||
+      (github.event_name == 'issue_comment' && github.event.issue.pull_request &&
+       github.event.comment.body == '/eval' && github.actor == github.repository_owner) ||
       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 120
     steps:
+      - name: Resolve and verify same-repository PR head
+        id: source
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          PR_NUMBER: ${{ github.event.pull_request.number || github.event.issue.number }}
+          PR_SHA: ${{ github.event.pull_request.head.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "$EVENT" = issue_comment ]; then
+            pr=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER")
+            [ "$(jq -r '.head.repo.full_name' <<< "$pr")" = "$GITHUB_REPOSITORY" ] || { echo 'Fork PRs are not eligible.'; exit 1; }
+            [ "$(jq -r '.state' <<< "$pr")" = open ] || { echo 'PR is not open.'; exit 1; }
+            PR_SHA=$(jq -r '.head.sha' <<< "$pr")
+          fi
+          echo "sha=${PR_SHA:-$GITHUB_SHA}" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v5
         with:
-          # Evaluate the actual PR head, not a synthetic merge commit.
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          ref: ${{ steps.source.outputs.sha }}
       - uses: actions/setup-node@v5
         with:
           node-version: 22
@@ -43,3 +65,13 @@ jobs:
           name: real-model-eval-${{ github.run_id }}-${{ github.run_attempt }}
           path: real-model-eval-results/
           if-no-files-found: warn
+      - name: Post fixture table to the PR
+        if: always() && github.event_name != 'workflow_dispatch' && hashFiles('real-model-eval-results/results.md') != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number || github.event.issue.number }}
+          EVAL_SHA: ${{ steps.source.outputs.sha }}
+        run: |
+          { echo "Evaluation of $EVAL_SHA (run $GITHUB_RUN_ID)."; cat real-model-eval-results/results.md; } > /tmp/eval-comment.md
+          gh pr comment "$PR_NUMBER" --body-file /tmp/eval-comment.md

@@ -1,0 +1,30 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { normalize, containsPhrase, matchExpected, outsideExpectedEdits } from '../../scripts/real-model-eval/matcher.mjs';
+import { pacedCompletion } from '../../scripts/real-model-eval/rate-limit.mjs';
+
+test('match requires wrong span gone and an accepted form, ignoring case, punctuation and contractions', () => {
+  const expected = [{ wrong: 'I already paid', accepted: ["I've already paid"] }];
+  assert.equal(matchExpected('I have already paid!', expected)[0].found, true);
+  assert.equal(matchExpected("I've already paid, but I already paid yesterday.", expected)[0].found, false);
+  assert.equal(matchExpected('I paid.', expected)[0].found, false);
+  assert.equal(containsPhrase('my best designs', 'my best design'), false);
+  assert.equal(normalize("I don't, I'll"), 'i do not i will');
+});
+
+test('edits outside expected spans are listed for review', () => {
+  const edits = outsideExpectedEdits('I want change my job. The beach is nice.', 'I want to change my job. The beach is awful.', [{ wrong: 'want change', accepted: ['want to change'] }]);
+  assert.ok(edits.some(e => e.before === 'nice' && e.after === 'awful'));
+  assert.ok(!edits.some(e => e.after === 'to'));
+});
+
+test('sequential calls retry 429 and 5xx with bounded exponential backoff', async () => {
+  const waits = []; let calls = 0;
+  const paced = pacedCompletion(async () => { calls++; if (calls < 3) throw Object.assign(new Error('no'), { status: calls === 1 ? 429 : 503 }); return 'ok'; }, { wait: async ms => waits.push(ms) });
+  assert.equal(await paced.call({}), 'ok');
+  assert.deepEqual(waits, [1500, 5500, 9500]);
+  assert.deepEqual(paced.stats, { calls: 1, attempts: 3, retried: 2, failed: 0 });
+  const failed = pacedCompletion(async () => { throw Object.assign(new Error('no'), { status: 429 }); }, { wait: async () => {} });
+  await assert.rejects(failed.call({}));
+  assert.deepEqual(failed.stats, { calls: 1, attempts: 5, retried: 4, failed: 1 });
+});

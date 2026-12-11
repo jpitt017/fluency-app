@@ -2,6 +2,9 @@
 /** Fixture-only evaluation. No Supabase client, cache, recordings or learner data. */
 import { mkdirSync, writeFileSync, appendFileSync } from 'node:fs';
 import Groq from 'groq-sdk';
+import { expected } from '../../tests/fixtures/speaking/task34b-expected.mjs';
+import { matchExpected, outsideExpectedEdits, containsPhrase } from './matcher.mjs';
+import { pacedCompletion } from './rate-limit.mjs';
 import { fixtures as old } from '../../tests/fixtures/speaking/task34-f1-f4.mjs';
 import { F6, F7, F8 } from '../../tests/fixtures/speaking/task34b.mjs';
 import * as f5 from '../../tests/fixtures/writing/task34_f5.mjs';
@@ -21,12 +24,14 @@ import { safeChatReply } from '../../lib/b1b2/chat-language.mjs';
 import { helpfulPart3Fallback, isGenericPart3Fallback, part3RetryInstruction, shouldRetryPart3Fallback } from '../../lib/b1b2/part3-feedback.mjs';
 
 if (!process.env.GROQ_API_KEY) throw new Error('GROQ_API_KEY is required');
-const client = new Groq({ apiKey: process.env.GROQ_API_KEY });
+const sdk = new Groq({ apiKey: process.env.GROQ_API_KEY, maxRetries: 0 });
+const pacing = pacedCompletion(params => sdk.chat.completions.create(params));
+const client = { chat: { completions: { create: pacing.call } } };
 const model = 'openai/gpt-oss-20b';
-const specs = Object.entries(old).map(([id, f]) => ({ id, text: f.transcript, week: id === 'F1' ? 2 : 4, grammar: f.weekGrammar ?? '', expected: (id === 'F4' ? f.candidates.slice(1) : f.candidates).map(x => [x.original, x.corrected_sentence]) }));
-for (const [id, f] of Object.entries({ F6, F7, F8 })) specs.push({ id, text: f.transcript, week: f.week, grammar: f.week === 2 ? 'future plans; first and second conditionals' : 'passive; comparatives and superlatives', expected: f.expected, protectedNames: f.protectedNames });
-specs.push({ id: 'F5', kind: 'writing', text: f5.text, week: 4, grammar: f5.targetGrammar, prompt: f5.prompt, expected: f5.expectedCorrections.map(x => [x.original, x.corrected]) });
-for (const id of ['T1', 'T2', 'T3']) specs.push({ id, text: t[id], week: 3, grammar: 'modal verbs', expected: t[`${id}_CORRECTIONS`].filter(x => !(id === 'T3' && x.original === 'have went')).map(x => [x.original, x.corrected_sentence]), protectedNames: [] });
+const specs = Object.entries(old).map(([id, f]) => ({ id, text: f.transcript, week: id === 'F1' ? 2 : 4, grammar: f.weekGrammar ?? '', expected: expected[id] }));
+for (const [id, f] of Object.entries({ F6, F7, F8 })) specs.push({ id, text: f.transcript, week: f.week, grammar: f.week === 2 ? 'future plans; first and second conditionals' : 'passive; comparatives and superlatives', expected: expected[id], protectedNames: f.protectedNames });
+specs.push({ id: 'F5', kind: 'writing', text: f5.text, week: 4, grammar: f5.targetGrammar, prompt: f5.prompt, expected: expected.F5 });
+for (const id of ['T1', 'T2', 'T3']) specs.push({ id, text: t[id], week: 3, grammar: 'modal verbs', expected: expected[id], protectedNames: [] });
 const normalized = s => String(s ?? '').toLowerCase().replace(/[’]/g, "'").replace(/\s+/g, ' ').trim();
 const includes = (text, part) => normalized(text).includes(normalized(part));
 const group = reasons => reasons.reduce((a, r) => ((a[r] = (a[r] ?? 0) + 1), a), {});
@@ -46,7 +51,7 @@ async function feedback(spec) {
     raw = completion.parsed;
     validation = validateWritingFeedback(raw, spec.text, options);
     const candidates = Array.isArray(raw.corrections) ? raw.corrections : [];
-    const selected = selectCorrections([...candidates, ...sentenceBoundaryCorrections(spec.text).filter(issue => !candidates.some(c => includes(c.original, issue.original) || includes(issue.original, c.original)))], { learnerText: spec.text, targetGrammar: spec.grammar, prompt: spec.prompt, limit: 32 });
+    const selected = selectCorrections([...candidates, ...sentenceBoundaryCorrections(spec.text).filter(issue => !candidates.some(c => includes(c.original, issue.original) || includes(issue.original, c.original)))], { learnerText: spec.text, targetGrammar: goals.grammar, targetCategories: ['tense', 'article', 'connector'], prompt: spec.prompt, limit: 32 });
     diagnostics = { proposed: candidates.length, kept: selected.accepted.length, dropped: selected.rejected.length, droppedByReason: group(selected.rejected.map(x => x.reason)), accepted: selected.accepted, rejected: selected.rejected };
   } else {
     let finalResponse;
@@ -57,11 +62,9 @@ async function feedback(spec) {
     diagnostics = { ...diagnoseSpeakingCorrections(spec.text, raw.corrections), accepted: validation.corrections };
   }
   const better = spec.kind === 'writing' ? (validation.correctedAvailable ? validation.corrected : '') : validation.wordsToBetter?.text ?? '';
-  const found = spec.expected.map(([before, ...alternatives]) => ({ before, alternatives, found: Boolean(better && alternatives.some(after => includes(better, after))) }));
-  // Exact matching is intentionally conservative: unmatched or surprising edits require
-  // human review, not a claim that they are definitively false or safe.
-  const review = (diagnostics.accepted ?? []).filter(c => !spec.expected.some(([before]) => includes(before, c.original) || includes(c.original, before)));
-  const protectedChanges = (spec.protectedNames ?? []).filter(name => better && !includes(better, name));
+  const found = matchExpected(better, spec.expected);
+  const review = outsideExpectedEdits(spec.text, better, spec.expected);
+  const protectedChanges = (spec.protectedNames ?? []).filter(name => better && !containsPhrase(better, name));
   return { id: spec.id, proposed: diagnostics.proposed, kept: diagnostics.kept, dropped: diagnostics.dropped, droppedByReason: diagnostics.droppedByReason, found, better, betterAvailable: Boolean(better), possibleFalseCorrectionsForReview: review, protectedChanges, rawCorrections: raw.corrections ?? [], validatedCorrections: validation.corrections, diagnostics };
 }
 
@@ -96,21 +99,25 @@ async function conversation(turns, index) {
 
 const results = [];
 for (const spec of specs) for (let run = 1; run <= 3; run++) {
+  const before = { ...pacing.stats };
   try { results.push({ run, ...await feedback(spec) }); }
-  catch (error) { results.push({ id: spec.id, run, error: String(error.message ?? error) }); }
+  catch (error) { results.push({ id: spec.id, run, error: `provider or validation failure (status ${error?.status ?? 'unknown'})` }); }
+  results.at(-1).calls = Object.fromEntries(Object.keys(before).map(key => [key, pacing.stats[key] - before[key]]));
   console.log(`Completed ${spec.id} run ${run}`);
 }
 for (let i = 0; i < conversationScripts.length; i++) for (let run = 1; run <= 3; run++) {
+  const before = { ...pacing.stats };
   try { results.push({ run, ...await conversation(conversationScripts[i], i) }); }
-  catch (error) { results.push({ id: `Part3-${i + 1}`, run, error: String(error.message ?? error) }); }
+  catch (error) { results.push({ id: `Part3-${i + 1}`, run, error: `provider or validation failure (status ${error?.status ?? 'unknown'})` }); }
+  results.at(-1).calls = Object.fromEntries(Object.keys(before).map(key => [key, pacing.stats[key] - before[key]]));
   console.log(`Completed Part3-${i + 1} run ${run}`);
 }
-const lines = ['# Real-model fixture evaluation', '', 'Exact-string matching is conservative; alternatives, false corrections and question answers require human review. Unmatched accepted edits are review candidates, not confirmed false corrections. Writing kept counts include deterministic corrections. Provider errors are not scores.', '', '| Fixture | Run | Proposed | Kept | Dropped by reason | Expected in Better | Possible false edits to review |', '|---|---:|---:|---:|---|---:|---:|'];
-for (const r of results.filter(x => !x.id.startsWith('Part3'))) lines.push(`| ${r.id} | ${r.run} | ${r.proposed ?? '—'} | ${r.kept ?? '—'} | ${r.error ? `ERROR: ${r.error.replaceAll('|', '/')}` : JSON.stringify(r.droppedByReason)} | ${r.found ? `${r.found.filter(x => x.found).length}/${r.found.length}` : '—'} | ${r.possibleFalseCorrectionsForReview?.length ?? '—'} |`);
-lines.push('', '## Part 3', '', '| Script | Run | Clarification ≤1 | Disagreement | Decision | Ends after agreement | Answers questions |', '|---|---:|---|---|---|---|---|');
+const lines = ['# Real-model fixture evaluation', '', 'Found means the wrong span is absent and an accepted form is present, ignoring case, punctuation and contractions. Outside-span edits are candidates requiring human review, not confirmed false corrections. Writing kept counts include deterministic corrections. Errors mean incomplete, not zero.', '', '| Fixture | Run | Proposed | Kept | Dropped by reason | Expected in Better | Outside-span changes to review | Retried / failed calls |', '|---|---:|---:|---:|---|---:|---|---|'];
+for (const r of results.filter(x => !x.id.startsWith('Part3'))) lines.push(`| ${r.id} | ${r.run} | ${r.proposed ?? '—'} | ${r.kept ?? '—'} | ${r.error ? `INCOMPLETE: ${r.error.replaceAll('|', '/')}` : JSON.stringify(r.droppedByReason)} | ${r.found ? `${r.found.filter(x => x.found).length}/${r.found.length}` : '—'} | ${r.possibleFalseCorrectionsForReview ? r.possibleFalseCorrectionsForReview.map(e => `${e.before || '∅'} → ${e.after || '∅'}`).join('; ').replaceAll('|', '/') || 'none' : '—'} | ${r.calls.retried} / ${r.calls.failed} |`);
+lines.push('', `Calls: ${pacing.stats.calls}; retried: ${pacing.stats.retried}; failed: ${pacing.stats.failed}.`, '', '## Part 3', '', '| Script | Run | Clarification ≤1 | Disagreement | Decision | Ends after agreement | Answers questions |', '|---|---:|---|---|---|---|---|');
 for (const r of results.filter(x => x.id.startsWith('Part3'))) lines.push(`| ${r.id} | ${r.run} | ${r.checks?.clarificationAtMostOnce ?? 'error'} | ${r.checks?.disagreement ?? 'error'} | ${r.checks?.decision ?? 'error'} | ${r.checks?.endedAfterAgreement ?? 'error'} | ${r.checks?.answersQuestions ?? r.error} |`);
 mkdirSync('real-model-eval-results', { recursive: true });
-writeFileSync('real-model-eval-results/results.json', JSON.stringify({ generatedAt: new Date().toISOString(), model, results }, null, 2));
+writeFileSync('real-model-eval-results/results.json', JSON.stringify({ generatedAt: new Date().toISOString(), model, callStats: pacing.stats, results }, null, 2));
 writeFileSync('real-model-eval-results/results.md', lines.join('\n') + '\n');
 if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join('\n') + '\n');
 if (results.some(x => x.error)) process.exitCode = 1;
