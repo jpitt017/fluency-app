@@ -53,3 +53,8 @@ fixture through the base commit's validator and the updated validator.
   fixture fields. A direct request with copied text now asserts 422, no model
   unlock, and no saved draft or week completion; existing counting assertions
   are unchanged.
+- CI check-run `149816574062` annotated the older 375 px Week/Labs phrase spec:
+  it opened Draft 1 to look for the removed duplicate plan. It now opens the
+  single Plan step and verifies that Use shows the writing box with the frame,
+  its internal blank intact. The grey-example, uniqueness and width checks
+  remain.

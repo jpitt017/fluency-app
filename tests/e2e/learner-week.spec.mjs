@@ -271,9 +271,9 @@ test('week and labs writing show each useful phrase once under its paragraph wit
     const writing = page.locator(target.section);
     await expect(writing).toBeVisible();
     // The week page walks writing one step at a time at 375 px (task 27), so the
-    // phrases under their paragraph live in the Draft 1 step; the Labs page
-    // still shows the whole task.
-    if (target.path.startsWith('/week/')) await goToStep(stepFlow(writing), 'draft1');
+    // phrases now live in the only Plan step. Use opens Draft 1 on the week
+    // page; Labs still shows the whole task.
+    if (target.path.startsWith('/week/')) await goToStep(stepFlow(writing), 'plan');
     await expect(writing.getByRole('heading', { name: 'Useful phrases' })).toHaveCount(0);
 
     const paragraphTwo = writing.getByRole('group', { name: 'Paragraph 2 useful phrases' });
@@ -285,7 +285,7 @@ test('week and labs writing show each useful phrase once under its paragraph wit
     await expect(writing.getByText("You mustn't... because...", { exact: true })).toHaveCount(1);
 
     await paragraphTwo.getByRole('button', { name: "Use You mustn't... because..." }).click();
-    await expect(writing.locator('textarea')).toHaveValue("You mustn't because ");
+    await expect(writing.locator('textarea')).toHaveValue("You mustn't… because ");
 
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - window.innerWidth,
