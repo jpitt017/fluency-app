@@ -1,0 +1,116 @@
+#!/usr/bin/env node
+/** Fixture-only evaluation. No Supabase client, cache, recordings or learner data. */
+import { mkdirSync, writeFileSync, appendFileSync } from 'node:fs';
+import Groq from 'groq-sdk';
+import { fixtures as old } from '../../tests/fixtures/speaking/task34-f1-f4.mjs';
+import { F6, F7, F8 } from '../../tests/fixtures/speaking/task34b.mjs';
+import * as f5 from '../../tests/fixtures/writing/task34_f5.mjs';
+import * as t from '../../tests/fixtures/speaking/task32.mjs';
+import { part3QualityFixture } from '../../tests/fixtures/speaking/part3-quality.mjs';
+import { evaluateSpeakingTranscript } from '../../lib/b1b2/speaking-evaluation.ts';
+import { buildWritingSystemPrompt, validateWritingFeedback, writingTargetLevelForWeek } from '../../lib/b1b2/feedback-schema.ts';
+import { createGroqJsonCompletion, parseJsonObjectFromText } from '../../lib/b1b2/groq-json.ts';
+import { readFileSync } from 'node:fs';
+const week4Writing = JSON.parse(readFileSync(new URL('../../supabase-b1-b2/content/curriculum/weeks-01-04-details.json', import.meta.url))).weeks.find(w => w.number === 4).writing;
+import { wrapLearnerSubmission } from '../../lib/b1b2/prompt-guard.ts';
+import { diagnoseSpeakingCorrections } from '../../lib/b1b2/speaking-quality.mjs';
+import { selectCorrections, sentenceBoundaryCorrections } from '../../lib/b1b2/writing-feedback-quality.mjs';
+import { buildPartnerSystemPrompt } from '../../lib/b1b2/partner-prompt.mjs';
+import { agreementReply, isAgreementSummary, recastPartnerReply } from '../../lib/b1b2/part3-partner-behaviour.mjs';
+import { safeChatReply } from '../../lib/b1b2/chat-language.mjs';
+import { helpfulPart3Fallback, isGenericPart3Fallback, part3RetryInstruction, shouldRetryPart3Fallback } from '../../lib/b1b2/part3-feedback.mjs';
+
+if (!process.env.GROQ_API_KEY) throw new Error('GROQ_API_KEY is required');
+const client = new Groq({ apiKey: process.env.GROQ_API_KEY });
+const model = 'openai/gpt-oss-20b';
+const specs = Object.entries(old).map(([id, f]) => ({ id, text: f.transcript, week: id === 'F1' ? 2 : 4, grammar: f.weekGrammar ?? '', expected: (id === 'F4' ? f.candidates.slice(1) : f.candidates).map(x => [x.original, x.corrected_sentence]) }));
+for (const [id, f] of Object.entries({ F6, F7, F8 })) specs.push({ id, text: f.transcript, week: f.week, grammar: f.week === 2 ? 'future plans; first and second conditionals' : 'passive; comparatives and superlatives', expected: f.expected, protectedNames: f.protectedNames });
+specs.push({ id: 'F5', kind: 'writing', text: f5.text, week: 4, grammar: f5.targetGrammar, prompt: f5.prompt, expected: f5.expectedCorrections.map(x => [x.original, x.corrected]) });
+for (const id of ['T1', 'T2', 'T3']) specs.push({ id, text: t[id], week: 3, grammar: 'modal verbs', expected: t[`${id}_CORRECTIONS`].filter(x => !(id === 'T3' && x.original === 'have went')).map(x => [x.original, x.corrected_sentence]), protectedNames: [] });
+const normalized = s => String(s ?? '').toLowerCase().replace(/[’]/g, "'").replace(/\s+/g, ' ').trim();
+const includes = (text, part) => normalized(text).includes(normalized(part));
+const group = reasons => reasons.reduce((a, r) => ((a[r] = (a[r] ?? 0) + 1), a), {});
+
+async function feedback(spec) {
+  let raw;
+  let validation;
+  let diagnostics;
+  if (spec.kind === 'writing') {
+    const targetLevel = writingTargetLevelForWeek(spec.week);
+    const goals = { weekNumber: spec.week, readerAndPurpose: week4Writing.readerAndPurpose, requiredPoints: week4Writing.requiredPoints, linkers: week4Writing.linkers, grammar: week4Writing.grammar, featuredWords: week4Writing.featuredWords, paragraphPlan: week4Writing.planFrame, inputContext: `${week4Writing.callForArticles.heading}:\n${week4Writing.callForArticles.body}` };
+    const options = { weekNumber: spec.week, minWords: week4Writing.words[0], targetGrammar: goals.grammar, targetLinkers: goals.linkers, targetLevel, prompt: spec.prompt, paragraphPlan: goals.paragraphPlan };
+    const completion = await createGroqJsonCompletion(client, { model, messages: [
+      { role: 'system', content: buildWritingSystemPrompt('British', goals, targetLevel, false) },
+      { role: 'user', content: `Task Prompt: ${spec.prompt}\nTarget Vocabulary: ${f5.targetKeywords.join(', ')}\n\n${wrapLearnerSubmission(spec.text)}` },
+    ], temperature: 0.25, maxCompletionTokens: 4096 });
+    raw = completion.parsed;
+    validation = validateWritingFeedback(raw, spec.text, options);
+    const candidates = Array.isArray(raw.corrections) ? raw.corrections : [];
+    const selected = selectCorrections([...candidates, ...sentenceBoundaryCorrections(spec.text).filter(issue => !candidates.some(c => includes(c.original, issue.original) || includes(issue.original, c.original)))], { learnerText: spec.text, targetGrammar: spec.grammar, prompt: spec.prompt, limit: 32 });
+    diagnostics = { proposed: candidates.length, kept: selected.accepted.length, dropped: selected.rejected.length, droppedByReason: group(selected.rejected.map(x => x.reason)), accepted: selected.accepted, rejected: selected.rejected };
+  } else {
+    let finalResponse;
+    const groq = { chat: { completions: { create: async params => { finalResponse = await client.chat.completions.create(params); return finalResponse; } } } };
+    const evaluation = await evaluateSpeakingTranscript({ groq, supabase: null, transcript: spec.text, prompt: 'Speaking practice', targetPhrase: '', weekNumber: spec.week, weekGrammar: spec.grammar });
+    raw = parseJsonObjectFromText(finalResponse.choices[0].message.content);
+    validation = evaluation.validated;
+    diagnostics = { ...diagnoseSpeakingCorrections(spec.text, raw.corrections), accepted: validation.corrections };
+  }
+  const better = spec.kind === 'writing' ? (validation.correctedAvailable ? validation.corrected : '') : validation.wordsToBetter?.text ?? '';
+  const found = spec.expected.map(([before, ...alternatives]) => ({ before, alternatives, found: Boolean(better && alternatives.some(after => includes(better, after))) }));
+  // Exact matching is intentionally conservative: unmatched or surprising edits require
+  // human review, not a claim that they are definitively false or safe.
+  const review = (diagnostics.accepted ?? []).filter(c => !spec.expected.some(([before]) => includes(before, c.original) || includes(c.original, before)));
+  const protectedChanges = (spec.protectedNames ?? []).filter(name => better && !includes(better, name));
+  return { id: spec.id, proposed: diagnostics.proposed, kept: diagnostics.kept, dropped: diagnostics.dropped, droppedByReason: diagnostics.droppedByReason, found, better, betterAvailable: Boolean(better), possibleFalseCorrectionsForReview: review, protectedChanges, rawCorrections: raw.corrections ?? [], validatedCorrections: validation.corrections, diagnostics };
+}
+
+const conversationScripts = [
+  part3QualityFixture.learnerTurns,
+  ['Which option would you choose and why?', 'I prefer the museum because it is indoors.', 'The beach would be more relaxing, what do you think?', 'I disagree because the weather may be bad.', 'What about the historic town?', 'Can we compare it with the coastal walk?', 'Shall we choose the museum?', "Yes, let's agree on the museum."],
+  ['What do you think of the beach?', 'I like the street market because we can eat together.', 'The museum may be too quiet.', 'I disagree, the coastal walk is more enjoyable.', 'Would the historic town suit the group?', 'Which would you choose?', 'We should decide together now.', "Yes, let's agree on the beach."],
+];
+async function conversation(turns, index) {
+  const options = part3QualityFixture.options, decisionTask = 'Agree on one.';
+  const system = buildPartnerSystemPrompt({ week: 2, scenario: 'Choose a day trip for a group.', targetPhrase: "I think · That's a good point, but · So, shall we go with", discussOptions: options, discussDecision: decisionTask });
+  const history = [];
+  for (const transcript of turns) {
+    const promptMessages = [...history.map(m => ({ role: m.role, content: m.role === 'assistant' ? m.content : wrapLearnerSubmission(m.content) })), { role: 'user', content: wrapLearnerSubmission(transcript) }];
+    const complete = async content => client.chat.completions.create({ model, messages: [{ role: 'system', content }, ...promptMessages], temperature: 0.65, max_completion_tokens: 1024, reasoning_effort: 'low', include_reasoning: false });
+    let completion = await complete(system);
+    const agreed = agreementReply({ transcript, messages: history, options, decisionTask });
+    const recast = recastPartnerReply({ transcript, options });
+    let reply = safeChatReply(agreed || recast || completion.choices[0]?.message?.content, 2);
+    if (!agreed && !recast && shouldRetryPart3Fallback({ reply, learnerTurn: transcript, history })) {
+      completion = await complete(`${system}\n\n${part3RetryInstruction({ learnerTurn: transcript, options, history })}`);
+      reply = safeChatReply(completion.choices[0]?.message?.content, 2);
+      if (isGenericPart3Fallback(reply)) reply = safeChatReply(helpfulPart3Fallback({ learnerTurn: transcript, options, history }), 2);
+    }
+    if (!agreed && isAgreementSummary(reply)) reply = safeChatReply(helpfulPart3Fallback({ learnerTurn: transcript, options, history }), 2);
+    history.push({ role: 'user', content: transcript }, { role: 'assistant', content: reply });
+  }
+  const replies = history.filter(x => x.role === 'assistant').map(x => x.content);
+  const final = replies.at(-1) ?? '';
+  return { id: `Part3-${index + 1}`, history, checks: { clarificationAtMostOnce: replies.filter(x => /could you tell me a little more/i.test(x)).length <= 1, disagreement: replies.some(x => /\bbut\b/i.test(x)), decision: replies.some(x => /shall we|let'?s (?:choose|go|agree)/i.test(x)), endedAfterAgreement: /finish and get feedback/i.test(final) && !final.includes('?'), answersQuestions: 'manual review required' } };
+}
+
+const results = [];
+for (const spec of specs) for (let run = 1; run <= 3; run++) {
+  try { results.push({ run, ...await feedback(spec) }); }
+  catch (error) { results.push({ id: spec.id, run, error: String(error.message ?? error) }); }
+  console.log(`Completed ${spec.id} run ${run}`);
+}
+for (let i = 0; i < conversationScripts.length; i++) for (let run = 1; run <= 3; run++) {
+  try { results.push({ run, ...await conversation(conversationScripts[i], i) }); }
+  catch (error) { results.push({ id: `Part3-${i + 1}`, run, error: String(error.message ?? error) }); }
+  console.log(`Completed Part3-${i + 1} run ${run}`);
+}
+const lines = ['# Real-model fixture evaluation', '', 'Exact-string matching is conservative; alternatives, false corrections and question answers require human review. Unmatched accepted edits are review candidates, not confirmed false corrections. Writing kept counts include deterministic corrections. Provider errors are not scores.', '', '| Fixture | Run | Proposed | Kept | Dropped by reason | Expected in Better | Possible false edits to review |', '|---|---:|---:|---:|---|---:|---:|'];
+for (const r of results.filter(x => !x.id.startsWith('Part3'))) lines.push(`| ${r.id} | ${r.run} | ${r.proposed ?? '—'} | ${r.kept ?? '—'} | ${r.error ? `ERROR: ${r.error.replaceAll('|', '/')}` : JSON.stringify(r.droppedByReason)} | ${r.found ? `${r.found.filter(x => x.found).length}/${r.found.length}` : '—'} | ${r.possibleFalseCorrectionsForReview?.length ?? '—'} |`);
+lines.push('', '## Part 3', '', '| Script | Run | Clarification ≤1 | Disagreement | Decision | Ends after agreement | Answers questions |', '|---|---:|---|---|---|---|---|');
+for (const r of results.filter(x => x.id.startsWith('Part3'))) lines.push(`| ${r.id} | ${r.run} | ${r.checks?.clarificationAtMostOnce ?? 'error'} | ${r.checks?.disagreement ?? 'error'} | ${r.checks?.decision ?? 'error'} | ${r.checks?.endedAfterAgreement ?? 'error'} | ${r.checks?.answersQuestions ?? r.error} |`);
+mkdirSync('real-model-eval-results', { recursive: true });
+writeFileSync('real-model-eval-results/results.json', JSON.stringify({ generatedAt: new Date().toISOString(), model, results }, null, 2));
+writeFileSync('real-model-eval-results/results.md', lines.join('\n') + '\n');
+if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join('\n') + '\n');
+if (results.some(x => x.error)) process.exitCode = 1;
