@@ -15,7 +15,7 @@ import {
 } from '@/lib/b1b2/speaking-feedback.mjs';
 
 export type ModelPart = { text: string; cuePoints: string[]; purpose: string };
-type Config = { week: number; noticePhrases: string[]; planNotes: string[]; retryGoal: string; modelParts: ModelPart[] };
+type Config = { week: number; noticePhrases: string[]; planNotes: string[]; modelParts: ModelPart[] };
 const pilot = speakingSupport as { weeks: Config[] };
 
 export function speakingSupportConfig(weekNumber: number): Config | null {
@@ -341,6 +341,5 @@ export async function loadWeekSpeakingSupport(weekNumber: number) {
     model: unlocked ? { text: staticWeek.speaking.model, audioUrl: modelAudioUrl, parts: config.modelParts } : null,
     unlocked,
     usefulPhrases: unlocked ? config.noticePhrases : [],
-    retryGoal: config.retryGoal,
   };
 }

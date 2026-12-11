@@ -981,7 +981,7 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
     await keepBtn.click();
     // The feedback is the next step and opens by itself once the check lands.
     await expect.poll(() => openStepKey(speakingFlow), { timeout: 60_000 }).toBe('feedback');
-    await expect(speaking.getByText('Your kept first recording counts for Week 1.')).toBeVisible();
+    await expect(speaking.getByText('Your first recording counts for Week 1.')).toBeVisible();
     await speaking.locator('summary').filter({ hasText: 'Your transcript' }).first().click();
     await expect(speaking.getByText(PART2_TRANSCRIPT).first()).toBeVisible();
     expect(state.part2TakeId).toBeTruthy();
@@ -1385,7 +1385,7 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
       // feedback, which is where the saved take and its transcript live.
       const freshSpeakingFlow = stepFlow(freshSpeaking);
       await expect.poll(() => openStepKey(freshSpeakingFlow)).toBe('feedback');
-      await expect(freshSpeaking.getByText('Your kept first recording counts for Week 1.')).toBeVisible();
+      await expect(freshSpeaking.getByText('Your first recording counts for Week 1.')).toBeVisible();
       await freshSpeaking.locator('summary').filter({ hasText: 'Your transcript' }).first().click();
       await expect(freshSpeaking.getByText(PART2_TRANSCRIPT).first()).toBeVisible();
       await expectPrivateRedirect(freshPage, `/api/week/speaking/take/${state.part2TakeId}`);

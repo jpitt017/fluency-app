@@ -34,7 +34,6 @@ type Props = {
   weekRecorded: boolean | null;
   planNotes: string[];
   usefulPhrases: string[];
-  retryGoal: string;
   initialNotes: { label: string; note: string }[] | null;
   first: WeekTake | null;
   tries: WeekTake[];
@@ -323,7 +322,7 @@ export default function WeekSpeakingSupport(props: Props) {
 
   const lastTry = tries.at(-1);
   const needsCheck = lastTry?.status === 'ready' || lastTry?.status === 'checking';
-  const chosen = selected.filter(Boolean);
+  const chosen = selected.filter((value) => value && takeWithYouChoices.some((choice) => choice.value === value));
   const showExampleFirst = Boolean(first?.feedback?.showExampleFirst);
   const hasCheckedTry = Boolean(first?.feedback) || tries.some((take) => take.feedback);
   const part1Questions = speakingParts?.questionsAboutYou ?? [];
@@ -454,7 +453,7 @@ export default function WeekSpeakingSupport(props: Props) {
             <div className="space-y-3">
               {weekRecorded === true ? (
                 <p className="font-semibold text-emerald-800">
-                  Your kept first recording counts for Week {week}.
+                  Your first recording counts for Week {week}.
                 </p>
               ) : weekRecorded === false ? (
                 <p className="font-semibold text-amber-800">Your first recording is saved but not counted this week. Please contact your teacher.</p>
@@ -491,7 +490,7 @@ export default function WeekSpeakingSupport(props: Props) {
         <section className="space-y-4 rounded-xl border border-amber-200 bg-amber-50/60 p-4">
           <h3 className="font-semibold">4. Record again · optional</h3>
           <p className="text-sm">
-            {props.retryGoal} You can make up to three tries while checks remain.
+            Record try {nextTryNumber}. Try the three fixes above.
           </p>
           <p className="text-sm font-medium text-stone-700">Checks left: {checksRemaining}</p>
           {needsCheck && lastTry?.id ? (
@@ -533,49 +532,49 @@ export default function WeekSpeakingSupport(props: Props) {
                 : 'You have recorded all three tries.'}
             </p>
           )}
-          <div className="space-y-2">
-            <p className="text-sm font-semibold text-stone-900">Take with you</p>
-            <div className="grid gap-2 sm:grid-cols-2">
-              {([0, 1] as const).map((index) => (
-                <label key={index} className="space-y-1 text-sm font-medium">
-                  <span>Structure {index + 1} (optional)</span>
-                  <select
-                    value={selected[index]}
-                    onChange={(event) =>
-                      setSelected((current) =>
-                        index === 0
-                          ? [event.target.value, current[1]]
-                          : [current[0], event.target.value],
-                      )
-                    }
-                    className="w-full rounded-lg border border-amber-300 bg-white p-2"
-                  >
-                    <option value="">Choose a structure</option>
-                    {takeWithYouChoices.map((choice) => (
-                      <option
-                        key={choice.value}
-                        value={choice.value}
-                        disabled={selected[index === 0 ? 1 : 0] === choice.value}
-                      >
-                        {choice.label}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              ))}
+          {takeWithYouChoices.length > 0 && (
+            <div className="space-y-2">
+              <p className="text-sm font-semibold text-stone-900">Take with you</p>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {([0, 1] as const).map((index) => (
+                  <label key={index} className="space-y-1 text-sm font-medium">
+                    <span>Structure {index + 1} (optional)</span>
+                    <select
+                      value={selected[index]}
+                      onChange={(event) =>
+                        setSelected((current) =>
+                          index === 0
+                            ? [event.target.value, current[1]]
+                            : [current[0], event.target.value],
+                        )
+                      }
+                      className="w-full rounded-lg border border-amber-300 bg-white p-2"
+                    >
+                      <option value="">Choose a structure</option>
+                      {takeWithYouChoices.map((choice) => (
+                        <option
+                          key={choice.value}
+                          value={choice.value}
+                          disabled={selected[index === 0 ? 1 : 0] === choice.value}
+                        >
+                          {choice.label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                ))}
+              </div>
             </div>
-          </div>
-          <div
-            className="rounded-lg border border-amber-300 bg-white p-3 text-sm"
-            aria-label="Take with you card"
-          >
-            <p className="font-semibold">Take with you</p>
-            <p>
-              {chosen.length
-                ? chosen.join(' · ')
-                : 'Choose up to two phrases to keep on screen while you record.'}
-            </p>
-          </div>
+          )}
+          {chosen.length > 0 && (
+            <div
+              className="rounded-lg border border-amber-300 bg-white p-3 text-sm"
+              aria-label="Take with you card"
+            >
+              <p className="font-semibold">Take with you</p>
+              <p>{chosen.join(' · ')}</p>
+            </div>
+          )}
           {tries.map((take, index) => (
             <article key={take.id ?? `legacy-${index}`} className="space-y-3 rounded-lg bg-white p-4">
               <h4 className="font-semibold">Try {take.sequence}</h4>

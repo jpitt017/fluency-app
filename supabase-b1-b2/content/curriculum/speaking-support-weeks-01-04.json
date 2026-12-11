@@ -3,10 +3,10 @@
   "status": "pilot draft: second-teacher review pending",
   "flow": [
     "1 Plan (2 min): one note box per cue-card point; model hidden",
-    "2 Record: keep one of up to three privately saved first versions",
-    "3 Check the kept first recording and listen to the model",
-    "4 Read the labelled model and choose up to two phrases for a reminder card",
-    "5 Try again up to three times; compare each checked try with the one before it"
+    "2 Record: keep your first recording",
+    "3 Check your first recording and listen to the model",
+    "4 Review the labelled model and note the phrases that help",
+    "5 Record try 2. Try the three fixes above; compare each checked try with the one before it"
   ],
   "rules": {
     "modelHiddenUntilFirstRecording": true,
@@ -45,7 +45,6 @@
         "What helped",
         "Now"
       ],
-      "retryGoal": "Choose up to two phrases and try them in your next recording.",
       "modelParts": [
         {
           "cuePoints": [
@@ -141,7 +140,6 @@
         "When it's done...",
         "If it doesn't work out..."
       ],
-      "retryGoal": "Choose up to two phrases and try them in your next recording.",
       "modelParts": [
         {
           "cuePoints": [
@@ -231,7 +229,6 @@
         "Advice",
         "A question for them"
       ],
-      "retryGoal": "Choose up to two phrases and try them in your next recording.",
       "modelParts": [
         {
           "cuePoints": [
@@ -328,7 +325,6 @@
         "A comparison",
         "My recommendation"
       ],
-      "retryGoal": "Choose up to two phrases and try them in your next recording.",
       "modelParts": [
         {
           "cuePoints": [

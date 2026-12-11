@@ -10,10 +10,11 @@ const details = require('../../supabase-b1-b2/content/curriculum/weeks-01-04-det
 const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
 
 for (const item of support.weeks) {
-  test(`Week ${item.week} projects only planning and retry guidance before the first recording`, () => {
+  test(`Week ${item.week} projects only the minimal planning notes before the first recording`, () => {
     const projected = publicSpeakingSupport(item);
-    assert.deepEqual(projected.planNotes, item.planNotes);
-    assert.equal(projected.retryGoal, item.retryGoal);
+    assert.deepEqual(projected, { planNotes: item.planNotes });
+    assert.equal(Object.hasOwn(projected, 'retryGoal'), false);
+    assert.equal(Object.hasOwn(item, 'retryGoal'), false);
     assert.equal(Object.hasOwn(projected, 'focusQuestion'), false);
     assert.equal(Object.hasOwn(projected, 'noticePhrases'), false);
     assert.equal(Object.hasOwn(projected, 'answerIndex'), false);
@@ -88,6 +89,19 @@ test('the model script is hidden until asked for, with labelled parts and compar
   assert.match(component, /phrasesUsed\(take\.transcript, phrases\)/);
   assert.match(component, /Cue-card points found/);
   assert.doesNotMatch(component, /focusQuestion|markFocusAnswer|saveNotice|noticeSelected|Check and continue|tap the phrases you hear/);
+});
+
+test('retry copy gives try 2 fixes and a check count, and empty Take with you choices stay hidden', () => {
+  const component = read('components/b1b2/WeekSpeakingSupport.tsx');
+  const retryStep = component.slice(component.indexOf("key: 'try2'"), component.indexOf('if (speakingParts)'));
+  assert.match(retryStep, /Record try \{nextTryNumber\}\. Try the three fixes above\./);
+  assert.match(retryStep, /Checks left: \{checksRemaining\}/);
+  assert.doesNotMatch(retryStep, /up to three tries|up to two phrases|Choose up to two phrases/);
+  assert.match(component, /Your first recording counts for Week \{week\}\./);
+  assert.doesNotMatch(component, /Your kept first recording counts/);
+  assert.match(retryStep, /takeWithYouChoices\.length > 0 &&/);
+  assert.match(retryStep, /chosen\.length > 0 &&/);
+  assert.doesNotMatch(retryStep, /Choose up to two phrases to keep on screen/);
 });
 
 test('system explanations are removed from learner speaking view and transcript is folded', () => {

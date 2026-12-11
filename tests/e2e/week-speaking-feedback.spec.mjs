@@ -196,7 +196,7 @@ test('weekly versions, model, phrase card, three comparisons and deletion surviv
     expect((await admin.from('week_output_submissions').select('skill').eq('user_id', learner.id).eq('skill', 'speaking')).data).toHaveLength(0);
 
     await page.getByRole('button', { name: 'Keep and check this recording' }).click();
-    await expect(page.getByText('Your kept first recording counts for Week 1.')).toBeVisible();
+    await expect(page.getByText('Your first recording counts for Week 1.')).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Build a better sentence' })).toHaveCount(0);
     await expect(page.getByText(/We do not know how you pronounced them/)).toHaveCount(0);
     await expect(page.getByText(/There are five checks in total/)).toHaveCount(0);
@@ -310,11 +310,13 @@ test('saved recordings recover from quota, provider and retry-check errors after
     await expect(page.getByRole('alert').filter({ hasText: 'The check is unavailable.' })).toBeVisible();
     await expect(page.getByText('Checks left: 4').first()).toBeVisible();
     await page.getByRole('button', { name: 'Keep and check this recording' }).click();
-    await expect(page.getByText('Your kept first recording counts for Week 1.')).toBeVisible();
+    await expect(page.getByText('Your first recording counts for Week 1.')).toBeVisible();
     await expect(page.getByText('Checks left: 3').first()).toBeVisible();
 
     failCapture = true;
     const retryStep = speakingStepContent(page, 'try2');
+    await expect(retryStep.getByText('Record try 2. Try the three fixes above.', { exact: true })).toBeVisible();
+    await expect(retryStep.getByText('Checks left: 3', { exact: true })).toBeVisible();
     await record(page, 'Record try 2');
     await expect(page.getByRole('alert').filter({ hasText: LEARNER_MESSAGES.saveFailed })).toBeVisible();
     await expect(retryStep.getByRole('button', { name: 'Record try 2', exact: true })).toBeEnabled();
