@@ -281,13 +281,21 @@ test('speaking at 375 px: every step with Next, a reload back to the first unfin
     expect(await openStepKey(flow)).toBe('plan');
     await captureStep(page, 'speaking-1-plan');
 
-    // Plan → Part 1 warm-up.
-    await flow.getByRole('button', { name: `Next: ${SPEAKING_STEP_LABELS.part1} →` }).click();
+    // The optional warm-up sits before the Part 2 plan in the page order and
+    // does not add a counted progress step. It is available with Back.
+    const warmupPrecedesPlan = await flow.locator('[data-step-key="part1"]').evaluate((element) => Boolean(
+      element.compareDocumentPosition(document.querySelector('[data-step-key="plan"]')) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ));
+    expect(warmupPrecedesPlan).toBe(true);
+    await flow.getByRole('button', { name: '← Back' }).click();
     await expect.poll(() => openStepKey(flow)).toBe('part1');
-    await expect(flow.locator('[data-step-open="true"]')).toHaveCount(1);
+    await expect(page.getByTestId('week-1-speaking-progress-text')).toContainText('Optional warm-up — this does not count');
     await captureStep(page, 'speaking-2-part1');
 
-    // Part 1 → Record try 1, where the recorder is on screen without scrolling.
+    // Return to Plan and then continue to Record try 1; the optional warm-up
+    // is never inserted between the plan and the recording step.
+    await flow.getByRole('button', { name: `Next: ${SPEAKING_STEP_LABELS.plan} →` }).click();
+    await expect.poll(() => openStepKey(flow)).toBe('plan');
     await flow.getByRole('button', { name: `Next: ${SPEAKING_STEP_LABELS.try1} →` }).click();
     await expect.poll(() => openStepKey(flow)).toBe('try1');
     const record = flow.locator('#week-1-speaking-step-try1').getByRole('button', { name: 'Record try 1', exact: true });

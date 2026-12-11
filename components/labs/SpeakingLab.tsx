@@ -241,7 +241,6 @@ export default function SpeakingLab({
           goal={PLAN_GOALS.part2}
           phrases={languages}
           route={speakingRouteForWeek(lessonContext?.weekNumber ?? grammarWeek)}
-          recording={isRecording}
         />
       )}
       {(lessonContext?.prompt || speakingFocus || languages.length > 0) && (

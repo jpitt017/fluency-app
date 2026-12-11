@@ -251,7 +251,7 @@ export default async function LearnerWeekPage({ params }: { params: Promise<{ n:
         body: speakingSupport ? <div className="space-y-3"><WeekSpeakingSupport
           week={number} prompt={details.speakingPrompt} cueCard={details.cueCard} signedIn={viewer.signedIn}
           planNotes={speakingSupport.planNotes} usefulPhrases={speakingSupport.usefulPhrases}
-          retryGoal={speakingSupport.retryGoal} initialNotes={speakingSupport.notes} available={speakingSupport.available} weekRecorded={speakingSupport.weekRecorded}
+          initialNotes={speakingSupport.notes} available={speakingSupport.available} weekRecorded={speakingSupport.weekRecorded}
           first={speakingSupport.first} tries={speakingSupport.tries} firstVersions={speakingSupport.firstVersions}
           retryCount={speakingSupport.retryCount} checksUsed={speakingSupport.checksUsed} pending={speakingSupport.pending}
           recordings={speakingSupport.recordings} model={speakingSupport.model} speakingParts={details.speakingParts}

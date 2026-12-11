@@ -27,8 +27,8 @@ const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), '
 
 test('speaking and writing keep the step order the task names', () => {
   assert.deepEqual([...SPEAKING_STEP_ORDER], [
-    'plan',
     'part1',
+    'plan',
     'try1',
     'feedback',
     'try2',
@@ -114,9 +114,11 @@ test('the phone flow is one step at a time, collapses finished steps and keeps a
   assert.match(flow, /isOpen \? 'mt-2' : 'mt-2 hidden sm:block'/);
   assert.match(flow, /\$\{ahead \? 'hidden sm:block' : ''\}/);
   // "Step 2 of 7" plus a progress bar, as grammar and vocabulary show it.
-  assert.match(flow, /stepProgressText\(currentIndex \+ 1, total\)/);
+  assert.match(flow, /stepProgressText\(currentCountedIndex \+ 1, total\)/);
+  assert.match(flow, /Optional warm-up — this does not count for your week/);
+  assert.match(flow, /countedSteps = steps\.filter\(\(step\) => !step\.optional\)/);
   assert.match(flow, /role="progressbar"/);
-  assert.match(flow, /aria-valuenow=\{currentIndex \+ 1\}/);
+  assert.match(flow, /aria-valuenow=\{currentCountedIndex \+ 1\}/);
   // Back / Next directly under the step, with the next step's own name.
   assert.match(flow, /← Back/);
   assert.match(flow, /nextStepLabel\(following\.label\)/);

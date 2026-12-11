@@ -34,7 +34,6 @@ type Props = {
   weekRecorded: boolean | null;
   planNotes: string[];
   usefulPhrases: string[];
-  retryGoal: string;
   initialNotes: { label: string; note: string }[] | null;
   first: WeekTake | null;
   tries: WeekTake[];
@@ -201,9 +200,6 @@ export default function WeekSpeakingSupport(props: Props) {
   });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  // Task 20: while Part 2 is recording, the plan card collapses to a sticky
-  // notes bar so the learner can still see what they planned.
-  const [planRecording, setPlanRecording] = useState(false);
   const router = useRouter();
   const latestChecked = [...tries].reverse().find((take) => take.feedback) ?? (first?.feedback ? first : null);
   const latestFeedbackKey = latestChecked?.id ?? null;
@@ -326,7 +322,7 @@ export default function WeekSpeakingSupport(props: Props) {
 
   const lastTry = tries.at(-1);
   const needsCheck = lastTry?.status === 'ready' || lastTry?.status === 'checking';
-  const chosen = selected.filter(Boolean);
+  const chosen = selected.filter((value) => value && takeWithYouChoices.some((choice) => choice.value === value));
   const showExampleFirst = Boolean(first?.feedback?.showExampleFirst);
   const hasCheckedTry = Boolean(first?.feedback) || tries.some((take) => take.feedback);
   const part1Questions = speakingParts?.questionsAboutYou ?? [];
@@ -335,55 +331,7 @@ export default function WeekSpeakingSupport(props: Props) {
   // same order, exactly as the page has always looked. A step only exists when
   // it has something to show: the feedback arrives with the first check, the
   // retry and the model with the unlock, and Part 3 with the authored parts.
-  const steps: FlowStep[] = [
-    {
-      key: 'plan',
-      label: SPEAKING_STEP_LABELS.plan,
-      summary: SPEAKING_STEP_SUMMARIES.plan,
-      done: Boolean(first) || Object.values(notes).some((note) => note.trim().length > 0),
-      content: (
-        <>
-          {/* Task 20: the planning card comes first; while recording it stays on
-              screen as a sticky notes bar above the record controls. */}
-          <SpeakingPlanCard
-            part="part2"
-            goal={PLAN_GOALS.part2}
-            phrases={usefulPhrases}
-            route={speakingRouteForWeek(week)}
-            recording={planRecording}
-          />
-
-          <section aria-labelledby="speaking-plan-title" className="space-y-3 rounded-xl bg-indigo-50 p-4">
-            <h3 id="speaking-plan-title" className="font-semibold">
-              1. Plan · about 2 minutes
-            </h3>
-            <p className="text-sm">
-              Cue card: <strong>{cueCard}</strong>
-            </p>
-            <p className="text-sm text-stone-600">{PART2_PLAN_COPY}</p>
-            {first && <p className="text-sm text-stone-600">{PART2_LISTEN_COPY}</p>}
-            <div className="grid gap-3 sm:grid-cols-2">
-              {planNotes.map((label) => (
-                <label key={label} className="space-y-1 text-sm font-medium">
-                  <span>{label}</span>
-                  <textarea
-                    value={notes[label] ?? ''}
-                    onChange={(event) =>
-                      setNotes((current) => ({ ...current, [label]: event.target.value }))
-                    }
-                    maxLength={600}
-                    rows={2}
-                    className="w-full rounded-lg border border-indigo-200 bg-white p-2 font-normal"
-                    aria-label={`Notes for ${label}`}
-                  />
-                </label>
-              ))}
-            </div>
-          </section>
-        </>
-      ),
-    },
-  ];
+  const steps: FlowStep[] = [];
 
   if (part1Questions.length > 0) {
     steps.push({
@@ -395,6 +343,52 @@ export default function WeekSpeakingSupport(props: Props) {
       content: <OptionalPart1Questions week={week} questions={part1Questions} />,
     });
   }
+
+  steps.push({
+    key: 'plan',
+    label: SPEAKING_STEP_LABELS.plan,
+    summary: SPEAKING_STEP_SUMMARIES.plan,
+    done: Boolean(first) || Object.values(notes).some((note) => note.trim().length > 0),
+    content: (
+      <div className="space-y-3">
+      <p className="text-xs font-bold uppercase tracking-wider text-indigo-800">{PART2_HEADER(week)}</p>
+      <SpeakingPlanCard
+        part="part2"
+        goal={PLAN_GOALS.part2}
+        prompt={prompt}
+        phrases={usefulPhrases}
+        route={speakingRouteForWeek(week)}
+      >
+        <section className="space-y-3 rounded-xl border border-indigo-100 bg-white p-3" aria-label="Cue-card notes">
+          <p className="text-sm text-stone-700">{PART2_PLAN_COPY}</p>
+          <p className="text-sm text-stone-600">Cue card: <strong>{cueCard}</strong></p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {planNotes.map((label) => {
+              const value = notes[label] ?? '';
+              const words = value.trim() ? value.trim().split(/\s+/).length : 0;
+              return (
+                <label key={label} className="min-w-0 space-y-1 rounded-lg border border-stone-200 bg-stone-50 p-2 text-sm font-medium">
+                  <span className="block">{label}</span>
+                  <textarea
+                    value={value}
+                    onChange={(event) => setNotes((current) => ({ ...current, [label]: event.target.value }))}
+                    maxLength={60}
+                    rows={2}
+                    className="max-h-16 w-full resize-y overflow-y-auto rounded-md border border-indigo-200 bg-white p-2 text-sm font-normal"
+                    aria-label={`Cue-card notes: ${label}`}
+                  />
+                  <span className="block text-sm font-normal text-stone-600">Aim for 5–8 key words · {value.length}/60 characters</span>
+                  {words > 8 && <span className="block text-sm font-normal text-amber-800">{words} words — try fewer, just key words.</span>}
+                </label>
+              );
+            })}
+          </div>
+          {first && <p className="text-sm text-stone-600">{PART2_LISTEN_COPY}</p>}
+        </section>
+      </SpeakingPlanCard>
+      </div>
+    ),
+  });
 
   steps.push({
     key: 'try1',
@@ -415,7 +409,6 @@ export default function WeekSpeakingSupport(props: Props) {
               label="Record try 1"
               disabled={blocked || props.firstVersions >= 3 || !checksRemaining}
               onRecorded={(blob, generation) => void save(blob, 'first', undefined, generation)}
-              onRecordingChange={setPlanRecording}
             />
             {first?.id && ['ready', 'checking'].includes(first.status) && (
               <button
@@ -460,7 +453,7 @@ export default function WeekSpeakingSupport(props: Props) {
             <div className="space-y-3">
               {weekRecorded === true ? (
                 <p className="font-semibold text-emerald-800">
-                  Your kept first recording counts for Week {week}.
+                  Your first recording counts for Week {week}.
                 </p>
               ) : weekRecorded === false ? (
                 <p className="font-semibold text-amber-800">Your first recording is saved but not counted this week. Please contact your teacher.</p>
@@ -497,7 +490,7 @@ export default function WeekSpeakingSupport(props: Props) {
         <section className="space-y-4 rounded-xl border border-amber-200 bg-amber-50/60 p-4">
           <h3 className="font-semibold">4. Record again · optional</h3>
           <p className="text-sm">
-            {props.retryGoal} You can make up to three tries while checks remain.
+            Record try {nextTryNumber}. Try the three fixes above.
           </p>
           <p className="text-sm font-medium text-stone-700">Checks left: {checksRemaining}</p>
           {needsCheck && lastTry?.id ? (
@@ -519,7 +512,6 @@ export default function WeekSpeakingSupport(props: Props) {
                     label={`Record try ${nextTryNumber}`}
                     disabled={blocked}
                     onRecorded={(blob, generation) => void save(blob, 'retry', first?.id ?? undefined, generation)}
-                    onRecordingChange={setPlanRecording}
                   />
                 </>
               )}
@@ -532,7 +524,6 @@ export default function WeekSpeakingSupport(props: Props) {
               label={`Record try ${nextTryNumber}`}
               disabled={blocked}
               onRecorded={(blob, generation) => void save(blob, 'retry', first?.id ?? undefined, generation)}
-              onRecordingChange={setPlanRecording}
             />
           ) : (
             <p className="text-sm">
@@ -541,49 +532,49 @@ export default function WeekSpeakingSupport(props: Props) {
                 : 'You have recorded all three tries.'}
             </p>
           )}
-          <div className="space-y-2">
-            <p className="text-sm font-semibold text-stone-900">Take with you</p>
-            <div className="grid gap-2 sm:grid-cols-2">
-              {([0, 1] as const).map((index) => (
-                <label key={index} className="space-y-1 text-sm font-medium">
-                  <span>Structure {index + 1} (optional)</span>
-                  <select
-                    value={selected[index]}
-                    onChange={(event) =>
-                      setSelected((current) =>
-                        index === 0
-                          ? [event.target.value, current[1]]
-                          : [current[0], event.target.value],
-                      )
-                    }
-                    className="w-full rounded-lg border border-amber-300 bg-white p-2"
-                  >
-                    <option value="">Choose a structure</option>
-                    {takeWithYouChoices.map((choice) => (
-                      <option
-                        key={choice.value}
-                        value={choice.value}
-                        disabled={selected[index === 0 ? 1 : 0] === choice.value}
-                      >
-                        {choice.label}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              ))}
+          {takeWithYouChoices.length > 0 && (
+            <div className="space-y-2">
+              <p className="text-sm font-semibold text-stone-900">Take with you</p>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {([0, 1] as const).map((index) => (
+                  <label key={index} className="space-y-1 text-sm font-medium">
+                    <span>Structure {index + 1} (optional)</span>
+                    <select
+                      value={selected[index]}
+                      onChange={(event) =>
+                        setSelected((current) =>
+                          index === 0
+                            ? [event.target.value, current[1]]
+                            : [current[0], event.target.value],
+                        )
+                      }
+                      className="w-full rounded-lg border border-amber-300 bg-white p-2"
+                    >
+                      <option value="">Choose a structure</option>
+                      {takeWithYouChoices.map((choice) => (
+                        <option
+                          key={choice.value}
+                          value={choice.value}
+                          disabled={selected[index === 0 ? 1 : 0] === choice.value}
+                        >
+                          {choice.label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                ))}
+              </div>
             </div>
-          </div>
-          <div
-            className="rounded-lg border border-amber-300 bg-white p-3 text-sm"
-            aria-label="Take with you card"
-          >
-            <p className="font-semibold">Take with you</p>
-            <p>
-              {chosen.length
-                ? chosen.join(' · ')
-                : 'Choose up to two phrases to keep on screen while you record.'}
-            </p>
-          </div>
+          )}
+          {chosen.length > 0 && (
+            <div
+              className="rounded-lg border border-amber-300 bg-white p-3 text-sm"
+              aria-label="Take with you card"
+            >
+              <p className="font-semibold">Take with you</p>
+              <p>{chosen.join(' · ')}</p>
+            </div>
+          )}
           {tries.map((take, index) => (
             <article key={take.id ?? `legacy-${index}`} className="space-y-3 rounded-lg bg-white p-4">
               <h4 className="font-semibold">Try {take.sequence}</h4>
@@ -662,7 +653,6 @@ export default function WeekSpeakingSupport(props: Props) {
         <h2 id="week-speaking-title" tabIndex={-1} className="mt-1 text-xl font-semibold">
           Plan, record and compare
         </h2>
-        <p className="mt-2 text-sm leading-6 text-stone-700">{prompt}</p>
       </div>
 
       {/* One set of messages, above the steps, so a save failure is visible
@@ -692,9 +682,6 @@ export default function WeekSpeakingSupport(props: Props) {
       )}
 
       <div className="space-y-4 rounded-2xl border border-indigo-100 bg-white p-1 sm:p-2">
-        <p className="px-2 text-xs font-bold uppercase tracking-wider text-indigo-800">
-          {PART2_HEADER(week)}
-        </p>
         <PhoneStepFlow
           flow={`week-${week}-speaking`}
           ariaLabel={`Speaking steps for Week ${week}`}

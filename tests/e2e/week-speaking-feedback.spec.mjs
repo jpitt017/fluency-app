@@ -196,7 +196,7 @@ test('weekly versions, model, phrase card, three comparisons and deletion surviv
     expect((await admin.from('week_output_submissions').select('skill').eq('user_id', learner.id).eq('skill', 'speaking')).data).toHaveLength(0);
 
     await page.getByRole('button', { name: 'Keep and check this recording' }).click();
-    await expect(page.getByText('Your kept first recording counts for Week 1.')).toBeVisible();
+    await expect(page.getByText('Your first recording counts for Week 1.')).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Build a better sentence' })).toHaveCount(0);
     await expect(page.getByText(/We do not know how you pronounced them/)).toHaveCount(0);
     await expect(page.getByText(/There are five checks in total/)).toHaveCount(0);
@@ -310,11 +310,13 @@ test('saved recordings recover from quota, provider and retry-check errors after
     await expect(page.getByRole('alert').filter({ hasText: 'The check is unavailable.' })).toBeVisible();
     await expect(page.getByText('Checks left: 4').first()).toBeVisible();
     await page.getByRole('button', { name: 'Keep and check this recording' }).click();
-    await expect(page.getByText('Your kept first recording counts for Week 1.')).toBeVisible();
+    await expect(page.getByText('Your first recording counts for Week 1.')).toBeVisible();
     await expect(page.getByText('Checks left: 3').first()).toBeVisible();
 
     failCapture = true;
     const retryStep = speakingStepContent(page, 'try2');
+    await expect(retryStep.getByText('Record try 2. Try the three fixes above.', { exact: true })).toBeVisible();
+    await expect(retryStep.getByText('Checks left: 3', { exact: true })).toBeVisible();
     await record(page, 'Record try 2');
     await expect(page.getByRole('alert').filter({ hasText: LEARNER_MESSAGES.saveFailed })).toBeVisible();
     await expect(retryStep.getByRole('button', { name: 'Record try 2', exact: true })).toBeEnabled();
@@ -480,14 +482,18 @@ test('the plan card shows the week route, a skippable timer and keeps notes on s
     await plan.getByRole('button', { name: 'Skip plan timer' }).click();
     await expect(plan.getByText("Plan timer skipped — continue when you're ready.")).toBeVisible();
 
-    // Notes typed into the card stay on screen while recording: the card
-    // collapses to a sticky notes bar instead of burying the record button.
-    await plan.getByLabel('Plan notes (optional)').fill('Keep the timeline clear');
+    // Cue-card boxes are the only Part 2 notes. They remain editable and do
+    // not create a second optional-notes box or a second planning step.
+    const changeNote = plan.getByLabel('Cue-card notes: The change');
+    const cueNoteLabel = changeNote.locator('xpath=..');
+    await expect(cueNoteLabel.getByText('Aim for 5–8 key words · 0/60 characters', { exact: true })).toBeVisible();
+    await changeNote.fill('Keep the timeline clear');
+    await expect(cueNoteLabel.getByText('Aim for 5–8 key words · 23/60 characters', { exact: true })).toBeVisible();
     const firstRecordingStep = speakingStepContent(page, 'try1');
     await firstRecordingStep.getByRole('button', { name: 'Record try 1', exact: true }).click();
-    await expect(plan).toHaveClass(/sticky/);
-    await expect(plan.getByLabel('Plan notes (optional)')).toHaveValue('Keep the timeline clear');
-    await expect(plan.getByText('Your route:')).toHaveCount(0);
+    await expect(changeNote).toHaveValue('Keep the timeline clear');
+    await expect(plan).not.toHaveClass(/sticky/);
+    await expect(plan.getByText('Your route:')).toBeVisible();
     await firstRecordingStep.getByRole('button', { name: 'Stop recording', exact: true }).click();
 
     await expect(page.getByText('First recording version 1 of 3 is ready to keep.')).toBeVisible();
@@ -495,16 +501,54 @@ test('the plan card shows the week route, a skippable timer and keeps notes on s
     // After a recording, the plan section shows the listen-check-record line.
     await expect(page.getByText('Listen to yourself. Did you include every point? Did you speak for about a minute? Then record an improved version.', { exact: true })).toBeVisible();
 
+    // The warm-up's section precedes the Part 2 plan in document order. It is
+    // optional and uncounted, but visible alongside the flow on desktop.
+    const part1Step = page.locator('[data-step-key="part1"]');
+    const warmupBeforePlan = await part1Step.evaluate((element) => Boolean(
+      element.compareDocumentPosition(document.querySelector('[data-step-key="plan"]')) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ));
+    expect(warmupBeforePlan).toBe(true);
+    await expect(part1Step).toBeVisible();
     // Part 1 says it does not count and shows the good-answer line per question.
-    const part1 = page.locator('details').filter({ hasText: 'Part 1 · Optional warm-up' });
-    await part1.locator('summary').click();
+    const part1 = page.locator('section[aria-label="Part 1 optional warm-up"]');
     await expect(part1.getByText("Part 1 · Optional warm-up · Doesn't count for Week 1", { exact: true })).toBeVisible();
     await expect(part1.getByText('Answer each question aloud for about 30 seconds. Give one reason or example.', { exact: true })).toBeVisible();
     await expect(part1.getByText('A good answer says: what / where, one detail, and why.').first()).toBeVisible();
 
-    // The Part 3 card keeps the generic discuss structure (no Part 2 route).
-    const part3Plan = page.getByTestId('speaking-plan-card').nth(1);
-    await expect(part3Plan.getByText('Structure: suggest, react, decide.')).toBeVisible();
-    await expect(part3Plan.getByLabel('Three key phrases').locator('li')).toHaveCount(3);
+    // Part 1 precedes the Part 2 plan; Part 3 keeps options, a closed notes
+    // strip, key phrases and its recorder together on desktop and a 375 px phone.
+    page.setDefaultTimeout(15_000);
+    const part3 = page.locator('section[aria-label="Part 3 discuss and decide"]');
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await part3.scrollIntoViewIfNeeded();
+    const options = part3.getByLabel('Five options to discuss').locator('li');
+    await expect(options).toHaveCount(5);
+    const desktopRecord = part3.getByRole('button', { name: 'Record your first answer', exact: true });
+    await expect(desktopRecord).toBeInViewport();
+    for (const option of await options.all()) await expect(option).toBeInViewport();
+    const conversation = part3.locator('div.overflow-y-auto').filter({ hasText: 'Partner' });
+    await expect(conversation.getByText('Partner', { exact: true })).toBeVisible();
+    // Start capture on desktop, then verify the same active recording layout at
+    // 375 px. This keeps the test from clicking beneath a phone's sticky header.
+    await expect(desktopRecord).toBeEnabled();
+    await desktopRecord.click();
+    await expect(part3.getByRole('button', { name: 'Stop recording', exact: true })).toBeInViewport();
+    for (const option of await options.all()) await expect(option).toBeInViewport();
+    await expect(conversation).toBeInViewport();
+
+    await page.setViewportSize({ width: 375, height: 812 });
+    await goToStep(speakingFlow(page), 'part3');
+    await part3.scrollIntoViewIfNeeded();
+    await expect(options).toHaveCount(5);
+    const notes = part3.locator('details').filter({ hasText: 'My notes' });
+    await expect(notes).toBeVisible();
+    await expect(notes).toHaveJSProperty('open', false);
+    await expect(part3.getByLabel('This week’s key phrases')).toBeVisible();
+    const stopRecord = part3.getByRole('button', { name: 'Stop recording', exact: true });
+    await expect(stopRecord).toBeVisible();
+    await expect(stopRecord).toBeInViewport();
+    for (const option of await options.all()) await expect(option).toBeInViewport();
+    await expect(conversation).toBeInViewport();
+    await expect(conversation.getByText('Partner', { exact: true })).toBeVisible();
   } finally { await releaseTestUser(admin, learner.id); }
 });

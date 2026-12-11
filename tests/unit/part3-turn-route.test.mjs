@@ -10,6 +10,7 @@ import { freshRecordingKeyId } from '../../lib/b1b2/recording-key.mjs';
 import * as part3 from '../../lib/b1b2/speaking-part3.mjs';
 import { buildPartnerSystemPrompt } from '../../lib/b1b2/partner-prompt.mjs';
 import { safeChatReply } from '../../lib/b1b2/chat-language.mjs';
+import * as partnerBehaviour from '../../lib/b1b2/part3-partner-behaviour.mjs';
 import { validDiscussAndDecide } from '../../lib/curriculum/discuss-decide.mjs';
 import * as verbatimTranscription from '../../lib/b1b2/verbatim-transcription.mjs';
 
@@ -86,7 +87,7 @@ function fixture(options = {}) {
       return { text: options.transcript ?? 'I think the first option is best because it is cheap.', segments: [{ start: 0, end: 2 }] };
     } } };
     chat = { completions: { create: async (params) => {
-      events.push(['chat', params.model, params.messages[0].content.includes('Discuss-and-decide task:')]);
+      events.push(['chat', params.model, params.messages[0].content.includes('Discuss-and-decide task:'), params.messages]);
       return { choices: [{ message: { content: options.reply ?? 'What about the second option? It is faster.' } }], usage: { prompt_tokens: 10, completion_tokens: 5 } };
     } } };
   }
@@ -100,6 +101,7 @@ function fixture(options = {}) {
     '@/lib/b1b2/speaking-part3.mjs': part3,
     '@/lib/b1b2/partner-prompt.mjs': { buildPartnerSystemPrompt },
     '@/lib/b1b2/chat-language.mjs': { safeChatReply },
+    '@/lib/b1b2/part3-partner-behaviour.mjs': partnerBehaviour,
     '@/lib/b1b2/prompt-guard': {
       sanitizeLearnerText: (value, max) => ({ text: String(value ?? '').trim().slice(0, max) }),
       wrapLearnerSubmission: (text) => `<learner_submission>${text}</learner_submission>`,
@@ -189,6 +191,73 @@ test('the partner prompt carries the sanitized discuss-and-decide block', async 
   await POST(turnRequest());
   const chat = events.find((e) => e[0] === 'chat');
   assert.equal(chat[2], true, 'the system prompt has the discuss block');
+});
+
+test('a Spanish recording gets an English translation prompt and is marked as not an English answer', async () => {
+  const { POST, events } = fixture({
+    transcript: 'Creo que no es el mejor momento.',
+    reply: "Can you say that in English? Try: I don't think it's the best time.",
+  });
+  const res = await POST(turnRequest());
+  assert.equal(res.status, 200);
+  assert.equal(res.body.countsAsEnglish, false);
+  assert.equal(res.body.reply, "Can you say that in English? Try: I don't think it's the best time.");
+  const chat = events.find((event) => event[0] === 'chat');
+  assert.match(chat[3][0].content, /If the learner speaks in Spanish or any other language/);
+});
+
+test('the learner can lead the discussion back to the food budget', async () => {
+  const { POST, events } = fixture({ transcript: "Let's talk about the food budget.", reply: 'Let us talk about the food budget. How much should we spend?' });
+  const response = await POST(turnRequest({ discuss: {
+    topic: 'Making a shared flat work well',
+    options: ['cleaning rota', 'quiet hours', 'shared food budget', 'guest rules', 'group chat'],
+    decisionTask: 'Agree on the two most important.',
+  } }));
+  assert.equal(response.body.reply, 'Let us talk about the food budget. How much should we spend?');
+  const chat = events.find((event) => event[0] === 'chat');
+  assert.match(chat[3][0].content, /if they introduce or return to an option, discuss it instead of pushing them to decide/);
+});
+
+test('the spoken route gives one natural recast and never talks about spelling', async () => {
+  const dates = fixture({ transcript: "Let's go in end of June…", reply: 'June is the right spelling. Which week works?' });
+  const dateReply = await dates.POST(turnRequest());
+  assert.equal(dateReply.body.reply, 'At the end of June — good idea. Which week suits everyone?');
+  assert.doesNotMatch(dateReply.body.reply, /spelling/i);
+  assert.ok((dateReply.body.reply.match(/[.!?](?:\\s|$)/g) ?? []).length <= 2);
+
+  const food = fixture({ transcript: 'one shot every week', reply: 'What do you mean?' });
+  const foodReply = await food.POST(turnRequest({ discuss: {
+    topic: 'Making a shared flat work well',
+    options: ['cleaning rota', 'quiet hours', 'shared food budget', 'guest rules', 'group chat'],
+    decisionTask: 'Agree on the two most important.',
+  } }));
+  assert.equal(foodReply.body.reply, 'One shop a week — good idea. Would that work for everyone?');
+});
+
+test('an explicit agreement produces the final summary and ends the conversation', async () => {
+  const { POST, events } = fixture({ transcript: "Yeah, let's agree on the beach." });
+  const response = await POST(turnRequest({
+    messages: [
+      { role: 'assistant', content: 'At the end of June — good idea. Which week suits everyone?' },
+    ],
+    discuss: {
+      topic: 'Planning a class day trip',
+      options: ['beach', 'museum', 'mountain walk', 'food market', 'historic town'],
+      decisionTask: 'Agree on one.',
+    },
+  }));
+  assert.equal(response.status, 200);
+  assert.equal(response.body.reply, "So we've agreed: the beach, at the end of June. Tap “Finish and get feedback” when you're ready.");
+  assert.equal(response.body.countsAsEnglish, true);
+  const followUp = await POST(turnRequest({
+    messages: [
+      { role: 'assistant', content: response.body.reply },
+      { role: 'user', content: "Yeah, let's agree on the beach." },
+    ],
+  }));
+  assert.equal(followUp.status, 409);
+  assert.match(followUp.body.error, /already reached its decision/);
+  assert.equal(events.filter((event) => event[0] === 'reserve_speaking_part3_turn').length, 1, 'no recording turn is reserved after agreement');
 });
 
 test('signed-out, missing audio and denied quota never reserve a key', async () => {

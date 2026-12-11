@@ -5,6 +5,7 @@ import { enforceAiUsage } from '@/lib/b1b2/ai-guard';
 import { currentLearnerWeek } from '@/lib/curriculum/current-week';
 import { safeChatReply } from '@/lib/b1b2/chat-language.mjs';
 import { buildPartnerSystemPrompt } from '@/lib/b1b2/partner-prompt.mjs';
+import { agreementReply, isAgreementSummary, isLikelyNonEnglishTurn, recastPartnerReply } from '@/lib/b1b2/part3-partner-behaviour.mjs';
 import { logAiRequest } from '@/lib/b1b2/observability';
 import { providerFailureResponse } from '@/lib/b1b2/provider-failure-response';
 import {
@@ -123,6 +124,9 @@ export async function POST(req: NextRequest) {
       };
     });
 
+    const priorSummary = sanitizedMessages.find((message) => message.role === 'assistant' && isAgreementSummary(message.content));
+    if (priorSummary) return NextResponse.json({ reply: priorSummary.content, countsAsEnglish: true }, { headers: guard.headers });
+
     const requestedWeek =
       typeof body.weekNumber === 'number' &&
       Number.isInteger(body.weekNumber) &&
@@ -154,9 +158,21 @@ export async function POST(req: NextRequest) {
     promptTokens = completion.usage?.prompt_tokens ?? 0;
     completionTokens = completion.usage?.completion_tokens ?? 0;
 
-    const reply = safeChatReply(completion.choices[0]?.message?.content, week);
+    const lastLearnerMessage = [...sanitizedMessages].reverse().find((message) => message.role === 'user')?.content ?? '';
+    const agreedReply = discussOptions.length
+      ? agreementReply({ transcript: lastLearnerMessage, messages: sanitizedMessages, options: discussOptions, decisionTask: discussDecision })
+      : null;
+    const recastReply = discussOptions.length && !isLikelyNonEnglishTurn(lastLearnerMessage)
+      ? recastPartnerReply({ transcript: lastLearnerMessage, options: discussOptions })
+      : null;
+    const modelReply = completion.choices[0]?.message?.content;
+    const guardedModelReply = !agreedReply && isAgreementSummary(modelReply)
+      ? 'Which option would you like us to choose together?'
+      : modelReply;
+    const reply = safeChatReply(agreedReply || recastReply || guardedModelReply, week);
+    const countsAsEnglish = !discussOptions.length || !isLikelyNonEnglishTurn(lastLearnerMessage);
 
-    return NextResponse.json({ reply }, { headers: guard.headers });
+    return NextResponse.json({ reply, countsAsEnglish }, { headers: guard.headers });
   } catch (err: unknown) {
     const failure = await providerFailureResponse({
       admin: supabase,
