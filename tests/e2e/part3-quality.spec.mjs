@@ -3,6 +3,7 @@ import { createClient } from '@supabase/supabase-js';
 import { assertE2ESupabaseApiTarget } from '../../scripts/assert-e2e-supabase-target.mjs';
 import { acquireTestUser, releaseTestUser } from '../../scripts/lib/e2e-user-pool.mjs';
 import { canUseReadingGateFixture, signInExistingLearner } from './helpers/reading-gate.mjs';
+import { openWeekTask } from './helpers/week-tasks.mjs';
 
 const canUseFixture = Boolean(process.env.E2E_SUPABASE_URL && process.env.E2E_SUPABASE_SERVICE_ROLE_KEY && canUseReadingGateFixture);
 const WEEKS = [1, 2, 8, 16, 32];
@@ -25,9 +26,9 @@ async function fakeMicrophone(page) {
 }
 
 async function openPart3(page, week) {
-  await page.goto(`/week/${week}#speaking-practice`);
+  await page.goto(`/week/${week}`);
+  await openWeekTask(page, 'speaking-practice');
   const section = page.locator('#speaking-practice');
-  await expect(section.locator('#speaking-practice-toggle')).toHaveAttribute('aria-expanded', 'true');
   const flow = section.locator('[data-step-flow^="week-"][data-step-flow$="-speaking"]');
   const openKey = () => flow.locator('[data-step-open="true"]').first().getAttribute('data-step-key');
   for (let attempt = 0; attempt < 12 && (await openKey()) !== 'part3'; attempt += 1) {
