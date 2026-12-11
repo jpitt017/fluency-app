@@ -6,6 +6,7 @@ import { requireUploadEpochForFencedRequest } from '@/lib/b1b2/deletion-generati
 import { enforceAiUsage } from '@/lib/b1b2/ai-guard';
 import { persistLearnerErrors } from '@/lib/b1b2/feedback-schema';
 import { evaluateSpeakingTranscript } from '@/lib/b1b2/speaking-evaluation';
+import { buildPart3Feedback } from '@/lib/b1b2/part3-feedback.mjs';
 import { fluencyFromWhisper, soundTips } from '@/lib/b1b2/speaking-feedback.mjs';
 import { logAiRequest } from '@/lib/b1b2/observability';
 import { providerFailureResponse } from '@/lib/b1b2/provider-failure-response';
@@ -88,6 +89,7 @@ export async function POST(req: NextRequest) {
     let part3TurnId = '';
     let optionsList: string[] = [];
     let decisionTask = '';
+    let selfCheckRatings: Record<string, unknown> = {};
     let cueLabels: string[] = [];
     let audioFile: File | null = null;
     let fluency = null;
@@ -169,6 +171,9 @@ export async function POST(req: NextRequest) {
       }
       if (typeof body.decisionTask === 'string') {
         decisionTask = sanitizeLearnerText(body.decisionTask, 180).text;
+      }
+      if (body.selfCheckRatings && typeof body.selfCheckRatings === 'object' && !Array.isArray(body.selfCheckRatings)) {
+        selfCheckRatings = body.selfCheckRatings as Record<string, unknown>;
       }
       if (Array.isArray(body.cueLabels)) {
         cueLabels = body.cueLabels
@@ -258,6 +263,34 @@ export async function POST(req: NextRequest) {
       conversation: includeInteractive && conversation.length ? conversation : null,
     });
     const { validated, structure, cuePoints, cueChecklist } = evaluation;
+    const part3Feedback = includeInteractive ? buildPart3Feedback({
+      conversation,
+      options: optionsList,
+      keyPhraseRating: Number.isInteger(selfCheckRatings.phrases)
+        && Number(selfCheckRatings.phrases) >= 1 && Number(selfCheckRatings.phrases) <= 3
+        ? Number(selfCheckRatings.phrases) : null,
+      corrections: validated.corrections,
+    }) : null;
+    const partnerDisagreed = Boolean(part3Feedback?.partnerDisagreed);
+    const feedbackInteraction = part3Feedback ? {
+      followUp: part3Feedback.questionsAsked > 0,
+      disagreement: partnerDisagreed && conversation.some((entry, index) => entry.role === 'assistant'
+        && /\b(?:I disagree|I don't agree|I'm not sure about that|I see your point, but|That's a good point, but|I understand, but|however, I think|but I think)\b/i.test(entry.content)
+        && conversation.slice(index + 1).some((later) => later.role === 'user')),
+    } : validated.interaction ?? null;
+    const feedbackSummary = part3Feedback?.strength ?? validated.feedback;
+    const feedbackNextStep = part3Feedback?.nextStep ?? validated.nextStep;
+    const feedbackAreas = part3Feedback ? {
+      ...validated.areas,
+      discourse_management: {
+        ...validated.areas.discourse_management,
+        strength: part3Feedback.strength,
+        improvement: part3Feedback.discourseTip,
+      },
+      interactive_communication: validated.areas.interactive_communication
+        ? { ...validated.areas.interactive_communication, strength: part3Feedback.strength, improvement: part3Feedback.nextStep }
+        : null,
+    } : validated.areas;
     cacheHit = evaluation.cacheHit;
     promptTokens = evaluation.promptTokens;
     completionTokens = evaluation.completionTokens;
@@ -367,10 +400,10 @@ export async function POST(req: NextRequest) {
             pronunciation: null,
             overall: null,
             feedback: {
-              summary: validated.feedback,
+              summary: feedbackSummary,
               targetChecklist: validated.targetChecklist,
               grammarTip: validated.grammarTip,
-              nextStep: validated.nextStep,
+              nextStep: feedbackNextStep,
               improvedResponse: validated.improvedResponse,
               wordsToBetter: validated.wordsToBetter ?? null,
               tryTwoFixes: validated.tryTwoFixes ?? [],
@@ -381,10 +414,11 @@ export async function POST(req: NextRequest) {
               tips: validated.tips,
               corrections: uiCorrections,
               errorPatterns: validated.errorPatterns,
-              areas: validated.areas,
-              // Task 20: the two Part 3 interaction facts travel with the
-              // feedback (null for every other part).
-              interaction: validated.interaction ?? null,
+              areas: feedbackAreas,
+              // Part 3 facts and coaching are checked against learner turns;
+              // unsupported partner-disagreement claims are never persisted.
+              interaction: feedbackInteraction,
+              part3Feedback,
               // Persist which weekly audio was the required long turn; other
               // Labs/optional-part recordings cannot complete Part 2 by accident.
               partType: weeklyTask ? 'long_turn' : partType || null,
@@ -438,7 +472,7 @@ export async function POST(req: NextRequest) {
         transcript: cleanedTranscript,
         targetChecklist: validated.targetChecklist,
         grammarTip: validated.grammarTip,
-        nextStep: validated.nextStep,
+        nextStep: feedbackNextStep,
         improvedResponse: validated.improvedResponse,
         wordsToBetter: validated.wordsToBetter ?? null,
         tryTwoFixes: validated.tryTwoFixes ?? [],
@@ -446,14 +480,15 @@ export async function POST(req: NextRequest) {
         highlights: validated.highlights,
         showExampleFirst: validated.showExampleFirst,
         examplePromptMessage: validated.examplePromptMessage,
-        feedback: validated.feedback,
+        feedback: feedbackSummary,
         strengths: validated.strengths,
         improvements: validated.improvements,
         corrections: uiCorrections,
         errorPatterns: validated.errorPatterns,
         tips: validated.tips,
-        areas: validated.areas,
-        interaction: validated.interaction ?? null,
+        areas: feedbackAreas,
+        interaction: feedbackInteraction,
+        part3Feedback,
         structure,
         cuePoints,
         cueChecklist,

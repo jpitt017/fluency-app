@@ -176,9 +176,9 @@ test('the evaluate route carries the conversation in and the interaction facts o
   assert.ok(route.includes('Array.isArray(body.conversation)'));
   assert.ok(route.includes('conversation: includeInteractive && conversation.length ? conversation : null'));
   assert.equal(
-    route.match(/interaction: validated\.interaction \?\? null/g)?.length,
+    route.match(/interaction: feedbackInteraction/g)?.length,
     2,
-    'persist interaction in the feedback insert and return it in the response',
+    'persist transcript-checked interaction in the feedback insert and return it in the response',
   );
 
   const schema = read('lib/b1b2/feedback-schema.ts');
