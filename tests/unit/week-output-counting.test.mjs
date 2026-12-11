@@ -212,6 +212,7 @@ function setup({ noAdmin = false, failWrite = false, throwWrite = false, failRef
     },
     '@/lib/curriculum/week-done.mjs': { isSyllabusWeek: (value) => Number.isInteger(value) && value >= 1 && value <= 32 },
     '@/lib/b1b2/verbatim-transcription.mjs': verbatimTranscription,
+    '@/lib/b1b2/writing-feedback-quality.mjs': { targetWordFeedback: () => null },
     '@/lib/b1b2/pronunciation-flags.mjs': pronunciationFlags,
     '@/lib/curriculum/pronunciation-support.mjs': pronunciationSupport,
     '@/lib/curriculum/learner-grammar': { learnerGrammar: () => null },
