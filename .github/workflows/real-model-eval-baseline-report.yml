@@ -1,0 +1,33 @@
+name: Publish initial real-model baseline
+
+on:
+  pull_request:
+    types: [synchronize]
+
+permissions:
+  contents: read
+  actions: read
+  pull-requests: write
+
+jobs:
+  publish:
+    if: >-
+      github.event.pull_request.number == 178 &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      contains(github.event.pull_request.labels.*.name, 'real-model-eval')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download the pre-change baseline
+        uses: actions/download-artifact@v4
+        with:
+          name: real-model-eval-48821529596-1
+          run-id: 48821529596
+          github-token: ${{ github.token }}
+          path: baseline
+      - name: Publish baseline table to the PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          { echo '<!-- real-model-baseline-48821529596 -->'; echo 'Baseline run failed; errors and incomplete cases are shown below. Automatic matching requires manual review.'; cat baseline/results.md; } > /tmp/baseline-comment.md
+          gh pr comment 178 --body-file /tmp/baseline-comment.md
