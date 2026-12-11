@@ -10,6 +10,7 @@ import {
   filterTaskMatchingGrammarIdeas,
   highlightModelAnswer,
   starterInsertText,
+  draftMostlyCopiesExamples,
   wordRangeForWeek,
   writingSelfCheckCriteria,
   type ModelPhraseHighlight,
@@ -39,7 +40,7 @@ import { WRITING_STEP_LABELS, WRITING_STEP_SUMMARIES } from '@/lib/curriculum/le
 import type { LessonLabContext } from './LessonLabContext';
 import type { SavedWriting } from '@/lib/curriculum/work-storage';
 import { useWorkDraft, saveLabel, type ServerDraft } from './useWorkDraft';
-import { LEARNER_MESSAGES } from '@/lib/curriculum/learner-messages.mjs';
+import { LEARNER_MESSAGES, WRITING_OWN_WORDS } from '@/lib/curriculum/learner-messages.mjs';
 
 export interface WritingScaffold {
   prompt?: string;
@@ -311,6 +312,7 @@ function WritingLabContent({
   const [activeModelIdx, setActiveModelIdx] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [requestedStep, setRequestedStep] = useState<{ key: string } | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   // Eight lines on a phone, and it grows as the learner writes; a desktop keeps
   // the box it has always had.
@@ -353,28 +355,21 @@ function WritingLabContent({
     activeModelIdx !== null ? modelHighlights[activeModelIdx] ?? null : null;
 
   function insertStarter(template: string, startNewParagraph = false) {
+    if (!canUseFrame) return;
     const snippet = starterInsertText(template);
     if (!snippet) return;
     const el = textareaRef.current;
-    setText((current) => {
-      if (!current.trim()) return snippet;
-      if (el && typeof el.selectionStart === 'number' && el.selectionStart < current.length) {
-        const start = el.selectionStart;
-        const end = el.selectionEnd ?? start;
-        const before = current.slice(0, start);
-        const after = current.slice(end);
-        const spacer = before && !/\s$/.test(before) ? ' ' : '';
-        return `${before}${spacer}${snippet}${after}`;
-      }
-      if (startNewParagraph && !current.endsWith('\n\n')) {
-        return `${current.replace(/\s+$/, '')}\n\n${snippet}`;
-      }
-      const spacer = /\s$/.test(current) ? '' : ' ';
-      return `${current}${spacer}${snippet}`;
-    });
-    window.requestAnimationFrame(() => {
+    const start = el?.selectionStart ?? text.length;
+    const end = el?.selectionEnd ?? start;
+    const before = text.slice(0, start);
+    const spacer = !before || /\s$/.test(before) ? '' : startNewParagraph && start === text.length ? '\n\n' : ' ';
+    const insertion = before + spacer + snippet;
+    setText(insertion + text.slice(end));
+    setRequestedStep({ key: improving ? 'draft2' : 'draft1' });
+    window.requestAnimationFrame(() => window.requestAnimationFrame(() => {
       textareaRef.current?.focus();
-    });
+      textareaRef.current?.setSelectionRange(insertion.length, insertion.length);
+    }));
   }
 
   function toggleNoticing(id: string) {
@@ -439,6 +434,10 @@ function WritingLabContent({
   async function handleCheckWriting() {
     if (!text.trim()) return;
     if (stage === 'complete' || stage === 'skipped') return;
+    if (draftMostlyCopiesExamples(text, usefulLanguage)) {
+      setError(WRITING_OWN_WORDS);
+      return;
+    }
     if (stage === 'revise' && !isRevisedText(countedDrafts[0]?.text ?? '', text)) {
       setError('Draft 2 is the same as Draft 1. Change one thing, then check again.');
       return;
@@ -514,63 +513,13 @@ function WritingLabContent({
   // layouts can never disagree about what comes next. Nothing here decides what
   // is saved or counted: a step is finished from the drafts already on the
   // account.
+  const canUseFrame = !loading && (countedDrafts.length === 0 || (stage === 'revise' && improving));
   const planBlock = (
     <>
-  {/* 3a. Plan step: 4 short note boxes, one per paragraph */}
-  {paragraphPrompts.length > 0 && (
-    <section
-      aria-label="Plan your four paragraphs"
-      className="space-y-3 rounded-xl border border-amber-200 bg-amber-50/50 p-3.5"
-    >
-      <div>
-        <h3 className="text-sm font-semibold text-stone-900">1. Plan your 4 paragraphs</h3>
-        <p className="text-sm text-stone-600">Write a few quick words for each paragraph before you start.</p>
-      </div>
-      <div className="grid gap-2.5 sm:grid-cols-2">
-        {paragraphPrompts.map((item, idx) => (
-          <label
-            key={item.label}
-            className="min-w-0 space-y-1.5 rounded-lg border border-amber-200 bg-white p-2.5 text-sm"
-          >
-            <span className="block font-semibold text-stone-900">
-              {item.label} · {item.prompt}
-            </span>
-            {item.language.length > 0 && (
-              <span className="block text-xs leading-5 text-stone-500">
-                {item.language.join(' · ')}
-              </span>
-            )}
-            <input
-              type="text"
-              value={planNotes[idx] ?? ''}
-              disabled={loading}
-              onChange={(e) =>
-                setPlanNotes((current) => {
-                  const next = [...current];
-                  next[idx] = e.target.value;
-                  return next;
-                })
-              }
-              maxLength={160}
-              placeholder="A few words…"
-              aria-label={`${item.label} plan: ${item.prompt}`}
-              className="min-h-10 w-full rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-base text-stone-900 placeholder:text-stone-500 focus:border-indigo-500 focus:outline-none sm:text-sm"
-            />
-          </label>
-        ))}
-      </div>
-    </section>
-  )}
-
-    </>
-  );
-
-  const draftOneBlock = (
-    <>
       {paragraphPrompts.length > 0 && (
-        <section aria-label="Paragraph prompts and starters" className="space-y-2">
+        <section aria-label="Plan your four paragraphs" className="space-y-2">
           <h3 className="text-sm font-semibold text-stone-900">
-            2. Write ({minWords}–{maxWords} words)
+            Plan your four paragraphs
           </h3>
           <div className="grid gap-2 sm:grid-cols-2">
             {paragraphPrompts.map((item, idx) => (
@@ -579,13 +528,21 @@ function WritingLabContent({
                 className="min-w-0 space-y-1.5 rounded-lg border border-stone-200 bg-stone-50/80 p-2.5"
               >
                 <p className="text-sm font-medium text-stone-800">
-                  <strong>{item.label}.</strong> {item.prompt}
+                  <strong>{item.label}</strong>
                 </p>
-                {planNotes[idx]?.trim() && (
-                  <p className="text-sm text-indigo-900">
-                    <em>Note:</em> {planNotes[idx]}
-                  </p>
-                )}
+                {item.description && <p className="text-sm text-stone-700">{item.description}</p>}
+                <input
+                  value={planNotes[idx] ?? ''}
+                  disabled={loading}
+                  onChange={(event) => {
+                    const value = event.target.value;
+                    setPlanNotes((current) => Object.assign([...current], { [idx]: value }));
+                  }}
+                  maxLength={160}
+                  placeholder="A few words…"
+                  aria-label={`${item.label} notes`}
+                  className="min-h-10 w-full rounded-lg border border-stone-300 bg-white px-3 text-base sm:text-sm"
+                />
                 {item.entries.length > 0 && (
                   <div
                     role="group"
@@ -602,28 +559,28 @@ function WritingLabContent({
                             <span className="min-w-0 break-words text-xs font-medium text-indigo-900">
                               {entry.phrase}
                             </span>
-                            <button
+                            {starterInsertText(entry.phrase) && <button
                               type="button"
                               onClick={() => insertStarter(entry.phrase, item.paragraph > 1)}
-                              disabled={loading}
+                              disabled={!canUseFrame}
                               aria-label={`Use ${entry.phrase}`}
-                              className="min-h-9 shrink-0 rounded-md border border-indigo-300 bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-900 transition hover:bg-indigo-100"
+                              className={`${ACTION_BUTTON_CLASS} shrink-0`}
                             >
                               Use
-                            </button>
+                            </button>}
                           </div>
-                          <p className="mt-1 break-words text-xs leading-5 text-stone-500">
+                          <p data-testid="writing-frame-example" className="mt-1 break-words text-xs leading-5 text-stone-500">
                             {entry.example}
                           </p>
                         </div>
-                      ) : (
+                      ) : !starterInsertText(entry.phrase) ? <p key={entry.phrase}>{entry.phrase}</p> : (
                         // Legacy string form: keep the original one-tap starter.
                         <button
                           key={entry.phrase}
                           type="button"
                           onClick={() => insertStarter(entry.phrase, item.paragraph > 1)}
-                          disabled={loading}
-                          className="min-h-9 max-w-full rounded-md border border-indigo-200 bg-white px-2 py-1 text-left text-xs font-medium text-indigo-900 transition hover:bg-indigo-50"
+                          disabled={!canUseFrame}
+                          className={ACTION_BUTTON_CLASS}
                         >
                           + {entry.phrase}
                         </button>
@@ -637,12 +594,25 @@ function WritingLabContent({
         </section>
       )}
 
+    </>
+  );
+
+  const ownWordsAlert = error === WRITING_OWN_WORDS && (
+    <p role="alert" className="text-sm font-medium text-amber-900">{WRITING_OWN_WORDS}</p>
+  );
+
+  const draftOneBlock = (
+    <>
+      {paragraphPrompts.length > 0 && <h3 className="text-sm font-semibold text-stone-900">Write ({minWords}–{maxWords} words)</h3>}
       <textarea
         ref={textareaRef}
         rows={7}
         value={text}
         disabled={loading}
-        onChange={(event) => setText(event.target.value)}
+        onChange={(event) => {
+          setText(event.target.value);
+          if (error === WRITING_OWN_WORDS) setError(null);
+        }}
         data-testid="writing-box"
         placeholder={
           compactLesson
@@ -651,6 +621,7 @@ function WritingLabContent({
         }
         className={WRITING_TEXTAREA_CLASS}
       />
+      {ownWordsAlert}
 
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-stone-100 pt-3">
         <div className="flex flex-wrap items-center gap-2 text-sm text-stone-600">
@@ -734,7 +705,10 @@ function WritingLabContent({
         rows={7}
         value={text}
         disabled={loading}
-        onChange={(event) => setText(event.target.value)}
+        onChange={(event) => {
+          setText(event.target.value);
+          if (error === WRITING_OWN_WORDS) setError(null);
+        }}
         data-testid="writing-box"
         placeholder={
           compactLesson
@@ -743,6 +717,7 @@ function WritingLabContent({
         }
         className={WRITING_TEXTAREA_CLASS}
       />
+      {ownWordsAlert}
 
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-stone-100 pt-3">
         <div className="flex flex-wrap items-center gap-2 text-sm text-stone-600">
@@ -802,6 +777,11 @@ function WritingLabContent({
           <div>
             <h3 className="text-sm font-semibold text-indigo-950">Self-check before Draft 2</h3>
             <p className="text-xs text-stone-600">Tick what you checked. These reminders never block your submission.</p>
+            {!!inputEmail?.notes.length && (
+              <ul className="list-disc pl-5 text-sm text-stone-700">
+                {inputEmail.notes.map((note) => <li key={note}>{note.replace(/^\d+[.)]\s*/, '')}</li>)}
+              </ul>
+            )}
           </div>
           {selfCheckCriteria.map((criterion) => {
             const checked = selfChecked.includes(criterion.id);
@@ -1037,14 +1017,17 @@ function WritingLabContent({
                           {item.score} / 5 <span className="font-normal text-stone-500">(est.)</span>
                         </span>
                       </div>
-                      {meta.key === 'content' && result.contentCapChangedScore && (
+                      {meta.key === 'content' && result.contentCapChangedScore && (result.wordCount ?? wordCount) < rules.capUnder && (
                         <p className="text-sm font-medium text-amber-800">
                           Under {rules.capUnder} words: Content is capped at 3 / 5.
                         </p>
                       )}
-                      <p className="text-sm text-emerald-900">
+                      {meta.key === 'content' && result.contentCapChangedScore && rules.capUnder === 80 && (result.wordCount ?? wordCount) >= 80 && (
+                        <p className="text-sm font-medium text-amber-800">Under 100 words: Content is capped at 4 / 5.</p>
+                      )}
+                      {item.strength && <p className="text-sm text-emerald-900">
                         <strong>Good:</strong> {item.strength}
-                      </p>
+                      </p>}
                     </div>
                   );
                 })}
@@ -1143,12 +1126,10 @@ function WritingLabContent({
       key: 'plan',
       label: WRITING_STEP_LABELS.plan,
       summary: WRITING_STEP_SUMMARIES.plan,
-      // The plan is done once there are notes, or once the learner has started
-      // writing: a returning learner with a saved draft should not be sent back
+      // The plan is done once the learner has started writing: a returning learner with a saved draft should not be sent back
       // to the plan, and the plan stays one tap away in its collapsed row.
       done:
-        planNotes.some((note) => typeof note === 'string' && note.trim().length > 0)
-        || text.trim().length > 0
+        text.trim().length > 0
         || countedDrafts.length > 0,
       content: planBlock,
     });
@@ -1314,7 +1295,7 @@ function WritingLabContent({
         </details>
       )}
 
-      {error && (
+      {error && error !== WRITING_OWN_WORDS && (
         <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">
           {error}
         </p>
@@ -1325,6 +1306,7 @@ function WritingLabContent({
           flow={`week-${weekNum}-writing`}
           ariaLabel={`Writing steps for Week ${weekNum}`}
           steps={writingSteps}
+          requestedStep={requestedStep}
         />
       ) : (
         <div className={compactLesson ? 'space-y-3' : 'space-y-4'}>

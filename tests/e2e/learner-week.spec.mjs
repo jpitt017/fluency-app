@@ -332,13 +332,14 @@ test('Labs loads week-specific B1 targets, hides C1 terms, steps through B1 writ
     expect(labsWeek2Text).not.toContain(forbidden);
   }
 
-  await expect(writing.getByText('1. Plan your 4 paragraphs')).toBeVisible();
-  await expect(writing.getByText('2. Write (100–120 words)')).toBeVisible();
+  await expect(writing.getByText('Plan your four paragraphs')).toBeVisible();
+  await expect(writing.getByText('Write (100–120 words)')).toBeVisible();
   await expect(writing.getByRole('heading', { name: 'Useful phrases' })).toHaveCount(0);
   const plan = writing.getByRole('region', { name: 'Plan your four paragraphs' });
-  await expect(plan.locator('label')).toHaveCount(4);
-  await expect(plan.getByText('P1 · Greeting and your goal: who you are and what you want to do.', { exact: true })).toBeVisible();
-  await expect(plan.getByText("Dear Sam, · I'm… and I work in… · My goal is to… / I intend to…", { exact: true })).toBeVisible();
+  await expect(plan).toHaveCount(1);
+  await expect(plan.locator('input')).toHaveCount(4);
+  await expect(plan.getByText('Paragraph 1 · Greeting and your goal', { exact: true })).toBeVisible();
+  await expect(plan.getByText("who you are and what you want to do.", { exact: true })).toBeVisible();
   await expect(writing.locator('input[type="text"]')).toHaveCount(4);
 
   // Each authored phrase appears once, under its own paragraph, with the grey

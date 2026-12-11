@@ -546,3 +546,42 @@ test('grammar "Use it" gives the phone a sentence box it can see in', async ({ p
     await releaseTestUser(admin, learner.id);
   }
 });
+
+test('Week 3 writing at 375 px: one plan, insert a frame, and block copied examples', async ({ page }) => {
+  test.skip(!canUseFixture, 'Isolated E2E Supabase admin credentials are unavailable.');
+  const target = assertE2ESupabaseApiTarget();
+  const admin = createClient(target.projectUrl, target.serviceRoleKey, { auth: { persistSession: false } });
+  const learner = await acquireTestUser(admin, 'phone-writing-own-words');
+  try {
+    await page.setViewportSize(PHONE);
+    await signInExistingLearnerForE2E(page, learner);
+    let markCalls = 0;
+    await page.route('**/api/writing/correct', async (route) => {
+      markCalls += 1;
+      await route.fulfill({ status: 500, json: { error: 'Unexpected marking request' } });
+    });
+    await page.goto('/week/3#writing-practice');
+    await openWeekTask(page, 'writing-practice');
+    const flow = page.locator('[data-step-flow="week-3-writing"]');
+    const plan = flow.getByRole('region', { name: 'Plan your four paragraphs' });
+    await expect(plan).toHaveCount(1);
+    await expect(plan.getByText('Paragraph 1 · Welcome', { exact: true })).toBeVisible();
+    await expect(plan.getByText(/\bP[1-4]\b|\b1\. 1\./)).toHaveCount(0);
+    await expect(page.getByText(/Your notes — cover all four/)).toHaveCount(0);
+    await expect(plan.getByText('We have to clean the bathroom once a week.')).toBeVisible();
+    const examples = await plan.getByTestId('writing-frame-example').allTextContents();
+    await plan.getByRole('button', { name: 'Use We have to...', exact: true }).click();
+    const box = flow.getByTestId('writing-box');
+    await expect(box).toBeVisible();
+    await expect(box).toHaveValue('We have to ');
+    await expect(box).toBeFocused();
+    expect(await box.evaluate((element) => element.selectionStart)).toBe('We have to '.length);
+    await box.fill(examples.join('\n\n'));
+    await flow.getByRole('button', { name: 'Check and save Draft 1' }).click();
+    await expect(page.getByRole('alert').filter({ hasText: 'Try to write it in your own words.' })).toBeVisible();
+    await expect(flow.getByTestId('writing-feedback')).toHaveCount(0);
+    expect(markCalls).toBe(0);
+  } finally {
+    await releaseTestUser(admin, learner.id);
+  }
+});

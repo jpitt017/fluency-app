@@ -72,11 +72,14 @@ export default function PhoneStepFlow({
   flow,
   ariaLabel,
   steps,
+  requestedStep,
 }: {
   /** Stable id for this task's step history, e.g. "week-1-speaking". */
   flow: string;
   ariaLabel: string;
   steps: FlowStep[];
+  /** A control inside a step may open another step (for example, Use a frame). */
+  requestedStep?: { key: string } | null;
 }) {
   const storageKey = `fluency:steps:${flow}`;
   const [seen, setSeen] = useState<string[]>([]);
@@ -183,6 +186,12 @@ export default function PhoneStepFlow({
       window.dispatchEvent(new CustomEvent('learner-step:open'));
     });
   }, [doneNow, storageKey]);
+
+  useEffect(() => {
+    if (!requestedStep || !stepsRef.current.some(({ key }) => key === requestedStep.key)) return;
+    const frame = requestAnimationFrame(() => goTo(requestedStep.key));
+    return () => cancelAnimationFrame(frame);
+  }, [requestedStep, goTo]);
 
   if (!steps.length || !open) return null;
 

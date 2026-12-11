@@ -1,3 +1,4 @@
+import { text as draftTwo, candidate as draftTwoCandidate } from "../fixtures/writing/task33.mjs";
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -736,12 +737,10 @@ test('area names use learner questions and Good notes quote each area without re
   const out = validate(example.candidate, example.text, 1);
   assert.deepEqual(Object.values(out.areas).map((area) => area.strength), [
     'You mention “lived away from my family” in your answer.',
-    'Your personal story includes “I moved to Australia”.',
-    'You use “Since then” to connect events.',
-    'You use “I\'ve been living” to describe an ongoing situation.',
+    '', '', '', // these quotes cross flagged error spans
   ]);
   for (const strength of Object.values(out.areas).map((area) => area.strength)) {
-    assert.equal((strength.match(/[“]/g) || []).length, 1);
+    if (strength) assert.equal((strength.match(/[“]/g) || []).length, 1);
   }
   const source = read('components/labs/WritingLab.tsx');
   for (const label of ['Did you answer the task?', 'Right style for the reader?', 'Easy to follow?', 'Grammar and words']) {
@@ -767,7 +766,9 @@ test('Week 1 phone and Marta texts recover calibrated bands from flat 1/5 profil
       ? validate(item.candidate, item.text, item.weekNumber, item.prompt)
       : validate(item.candidate, item.text, item.weekNumber);
     assert.deepEqual(Object.fromEntries(Object.entries(out.areas).map(([key, area]) => [key, area.score])), item.expect.calibratedBands, `${item.id}: calibrated bands after`);
-    for (const area of Object.values(out.areas)) assert.match(area.strength, /[“]/, 'Good names real language');
+    for (const area of Object.values(out.areas)) {
+      if (area.strength) assert.match(area.strength, /[“]/, 'Good names real language when shown');
+    }
   }
   const tiny = 'I like my mum.';
   const unchanged = validate({ areas: { content: { score: 1 }, communicative_achievement: { score: 1 }, organisation: { score: 1 }, language: { score: 1 } } }, tiny, 1);
@@ -950,4 +951,20 @@ test('a genuine comma splice is detected in a separate example, not in the real 
   }]);
   const marta = evalSet.cases.find((item) => item.id === 'marta-week2-advice-letter');
   assert.deepEqual(quality.sentenceBoundaryIssues(marta.text), [], 'the real phone text has no comma splice');
+});
+
+test('Task 33 flatmate Draft 2: safe praise, ranked fixes, consistent bands and clean spelling quotes', () => {
+  const out = validate(draftTwoCandidate, draftTwo, 3);
+  assert.equal(out.wordCount, 97);
+  assert.equal(out.corrections[0].corrected_sentence, 'flat. We');
+  assert.equal(out.corrections[1].corrected_sentence, 'We are very happy');
+  assert.ok(out.corrections.findIndex((point) => point.corrected_sentence === 'very well') < 0);
+  assert.equal(out.correctedAvailable, true);
+  assert.match(out.corrected, /Welcome to the flat\. We are very happy/);
+  assert.match(out.corrected, /get on with each other very well/);
+  for (const area of Object.values(out.areas)) assert.doesNotMatch(area.strength, /Welcom|We is/);
+  assert.deepEqual(Object.values(out.areas).map(({ score }) => score), [4, 4, 4, 2]);
+  assert.match(out.feedback, /“(?:get on with each other|have to take)”/);
+  assert.match(out.feedback, /First, change “flat We” to “flat\. We”/);
+  assert.match(out.closingNote, /'arange togther' → 'arrange together'/);
 });

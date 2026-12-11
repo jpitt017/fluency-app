@@ -1,3 +1,5 @@
+import { draftMostlyCopiesExamples } from '@/lib/curriculum/week-writing-support.mjs';
+import { WRITING_OWN_WORDS } from '@/lib/curriculum/learner-messages.mjs';
 import { NextRequest, NextResponse } from 'next/server';
 import Groq from 'groq-sdk';
 import weeks01To04 from '@/supabase-b1-b2/content/curriculum/weeks-01-04-details.json';
@@ -95,23 +97,6 @@ export async function POST(req: NextRequest) {
       return guard.response;
     }
 
-    let groq: Groq;
-    try {
-      groq = getGroqClient();
-    } catch {
-      statusCode = 503;
-      const failure = await providerFailureResponse({
-        admin: supabase,
-        endpoint: ENDPOINT,
-        model: MODEL_ID,
-        error: Object.assign(new Error('GROQ_API_KEY is not configured'), { status: 401 }),
-        workSaved: false,
-        headers: guard.headers,
-      });
-      errorMessage = failure.errorMessage;
-      return failure.response;
-    }
-
     const body = (await req.json().catch(() => ({}))) as WritingCorrectBody;
     const rawLength = String(body.text ?? '').trim().length;
     if (rawLength > MAX_WRITING_CHARS) {
@@ -149,6 +134,27 @@ export async function POST(req: NextRequest) {
     const weeklyTask = Boolean(
       weekTask && prompt.startsWith(sanitizeLearnerText(weekTask.writingPrompt, 500).text),
     );
+    if (weeklyTask && draftMostlyCopiesExamples(text, weekTask?.writingUsefulLanguage)) {
+      statusCode = 422;
+      return NextResponse.json({ error: WRITING_OWN_WORDS }, { status: statusCode, headers: guard.headers });
+    }
+    let groq: Groq;
+    try {
+      groq = getGroqClient();
+    } catch {
+      statusCode = 503;
+      const failure = await providerFailureResponse({
+        admin: supabase,
+        endpoint: ENDPOINT,
+        model: MODEL_ID,
+        error: Object.assign(new Error('GROQ_API_KEY is not configured'), { status: 401 }),
+        workSaved: false,
+        headers: guard.headers,
+      });
+      errorMessage = failure.errorMessage;
+      return failure.response;
+    }
+
     const weekGoals = weeklyTask ? buildWeekWritingGoals(weekNumber, weekTask) : undefined;
     const isPlacementSample = prompt.startsWith('Write 3–5 sentences (60–100 words)');
     // This week's target language ranks the main points and the B2 upgrades.
@@ -160,6 +166,7 @@ export async function POST(req: NextRequest) {
     const needsGeneratedModel = weekNumber === null;
     const validationOptions = {
       weekNumber,
+      minWords: weeklyTask ? weekTask?.writingWords[0] : undefined,
       skipUnder100Cap: isPlacementSample,
       targetGrammar,
       targetLinkers,
@@ -168,12 +175,12 @@ export async function POST(req: NextRequest) {
       paragraphPlan: weekGoals?.paragraphPlan,
     };
 
-    // v11: cache raw model output so every verified fix can be reapplied on a
+    // v12: cache raw model output so every verified fix can be reapplied on a
     // cache hit; teach three points without losing the rest of Corrected.
     const cacheKey = buildEvalCacheKey({
       endpoint: ENDPOINT,
       model: MODEL_ID,
-      prompt: `writing-cambridge-v11|level:${targetLevel}|model:${needsGeneratedModel}|w:${weekNumber ?? ''}|${prompt}|${targetKeywords.join(',')}`,
+      prompt: `writing-cambridge-v12|level:${targetLevel}|model:${needsGeneratedModel}|w:${weekNumber ?? ''}|${prompt}|${targetKeywords.join(',')}`,
       input: text,
       variety,
     });
