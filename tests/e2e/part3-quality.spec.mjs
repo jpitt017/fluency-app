@@ -47,6 +47,8 @@ test('Part 3 scripted agreement exposes tappable self-check boxes at 375 px and 
   const admin = createClient(target.projectUrl, target.serviceRoleKey, { auth: { persistSession: false } });
   const learner = await acquireTestUser(admin, 'part3-quality');
   try {
+    const { error: profileError } = await admin.from('profiles').update({ role: 'teacher' }).eq('id', learner.id);
+    if (profileError) throw new Error(`Could not enable draft-week E2E visibility: ${profileError.message}`);
     await signInExistingLearner(page, learner);
     await fakeMicrophone(page);
     let selectedOption = OPTIONS[0];
