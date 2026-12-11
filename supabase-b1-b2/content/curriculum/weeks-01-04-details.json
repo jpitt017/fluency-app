@@ -1187,6 +1187,11 @@
             "phrase": "Now...",
             "paragraph": 4,
             "example": "Now I can't imagine living anywhere else."
+          },
+          {
+            "phrase": "When you face a challenge, …",
+            "paragraph": 2,
+            "example": "When you face a challenge, it helps to talk to a friend."
           }
         ],
         "onTarget": "covers every required point; uses the past perfect or past continuous once and the present perfect once; uses two featured items; organises the story in a clear order.",
@@ -2298,6 +2303,16 @@
             "phrase": "Thanks,",
             "paragraph": 4,
             "example": "Thanks, Marta"
+          },
+          {
+            "phrase": "I’d like a career in…",
+            "paragraph": 1,
+            "example": "I’d like a career in design."
+          },
+          {
+            "phrase": "I look forward to…",
+            "paragraph": 4,
+            "example": "I look forward to hearing your advice."
           }
         ],
         "onTarget": "covers every required point; uses at least two future forms correctly; uses a first or second conditional; uses two featured items; ends with one clear question for Sam; has a greeting and close that suit an advice column.",
@@ -3380,6 +3395,26 @@
             "phrase": "See you on...!",
             "paragraph": 4,
             "example": "See you on Saturday!"
+          },
+          {
+            "phrase": "We can arrange a time to…",
+            "paragraph": 2,
+            "example": "We can arrange a time to clean the kitchen."
+          },
+          {
+            "phrase": "Our usual routine is to…",
+            "paragraph": 3,
+            "example": "Our usual routine is to have dinner at seven."
+          },
+          {
+            "phrase": "Could you…?",
+            "paragraph": 4,
+            "example": "Could you let me know what time you’ll arrive?"
+          },
+          {
+            "phrase": "You can ask politely if…",
+            "paragraph": 3,
+            "example": "You can ask politely if you need to borrow something."
           }
         ],
         "onTarget": "covers every required point; uses have to, mustn’t and don’t have to correctly between them; gives advice with should; uses one of the week’s linkers; uses two featured items.",
@@ -4450,6 +4485,26 @@
             "phrase": "If you go, set off early...",
             "paragraph": 4,
             "example": "If you go, set off early to avoid the heat."
+          },
+          {
+            "phrase": "It’s a popular destination for…",
+            "paragraph": 1,
+            "example": "It’s a popular destination for walkers."
+          },
+          {
+            "phrase": "At the local market, you can…",
+            "paragraph": 2,
+            "example": "At the local market, you can buy bread and cheese."
+          },
+          {
+            "phrase": "One local custom is to…",
+            "paragraph": 3,
+            "example": "One local custom is to share food with visitors."
+          },
+          {
+            "phrase": "An old tradition here is…",
+            "paragraph": 3,
+            "example": "An old tradition here is the spring dance."
           }
         ],
         "onTarget": "covers every required point; uses at least one present or past passive correctly; uses a comparative or superlative; uses to begin with and all in all; uses two featured items.",

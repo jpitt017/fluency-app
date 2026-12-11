@@ -742,7 +742,7 @@ test('Labs targets load plain-English grammar with examples and <= 4 target word
   for (const wk of details.weeks) {
     const grammarLines = weekWritingSupport.plainGrammarTargetsForWeek(wk.number, wk.writing.grammar);
     const words = weekWritingSupport.targetWordsForWeek(wk.writing.featuredWords, wk.writing.linkers);
-    assert.ok(grammarLines.length >= 1 && grammarLines.length <= 2);
+    assert.ok(grammarLines.length >= 1 && grammarLines.length <= (wk.number === 3 ? 3 : 2));
     for (const line of grammarLines) {
       assert.ok(line.includes(':'), `plain grammar line should include an example: ${line}`);
       assert.doesNotMatch(line, c1JargonRegex);
@@ -777,7 +777,14 @@ test('Labs targets load plain-English grammar with examples and <= 4 target word
       wk.number,
     );
     assert.equal(paraPrompts.length, 4);
-    assert.deepEqual(paraPrompts.map((item) => item.label), ['P1', 'P2', 'P3', 'P4']);
+    assert.deepEqual(paraPrompts.map((item) => item.label.split(' · ')[0]), ['Paragraph 1', 'Paragraph 2', 'Paragraph 3', 'Paragraph 4']);
+    const frames = paraPrompts.flatMap((item) => item.entries.flatMap(({ phrase, example }) => [phrase, example]));
+    for (const word of weekWritingSupport.targetWordsForWeek(wk.writing.featuredWords, wk.writing.linkers)) {
+      assert.ok(frames.some((frame) => frame.toLowerCase().includes(word.toLowerCase())), `Week ${wk.number}: frame or example for ${word}`);
+    }
+    for (const line of weekWritingSupport.plainGrammarTargetsForWeek(wk.number, wk.writing.grammar)) {
+      if (/Could you…/.test(line)) assert.match(line, /^Friendly requests:/);
+    }
     assert.ok(paraPrompts.every((item) => item.prompt.length > 0 && item.language.length > 0));
     const shown = [];
     for (const p of paraPrompts) {
@@ -892,7 +899,7 @@ test('useful language accepts authored objects and legacy strings, shows each ph
   assert.ok(legacy.every((prompt) => prompt.entries.every((entry) => entry.example === '')));
 
   const snippet = weekWritingSupport.starterInsertText(mustnT.phrase);
-  assert.equal(snippet, "You mustn't because ");
+  assert.equal(snippet, "You mustn't… because ");
   assert.doesNotMatch(snippet, /washing machine/);
 });
 
@@ -998,4 +1005,14 @@ test('teacher review route lets teachers override 0-5 area marks including Pronu
     }),
   });
   assert.equal(badRes.status, 400);
+});
+
+test('own-words check counts copied example coverage, not the use of a frame', () => {
+  const examples = details.weeks[2].writing.usefulLanguage;
+  const copied = examples.map(({ example }) => example.toUpperCase()).join('\n');
+  assert.equal(weekWritingSupport.draftMostlyCopiesExamples(copied, examples), true);
+  assert.equal(weekWritingSupport.draftMostlyCopiesExamples('We have to ', examples), false);
+  assert.equal(weekWritingSupport.draftMostlyCopiesExamples(
+    'We have to share the cost of internet access. My room is next to the kitchen. I hope you like the area.', examples,
+  ), false);
 });

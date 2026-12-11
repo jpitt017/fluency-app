@@ -21,7 +21,7 @@ import {
   selectCorrections,
   selectMainCorrections,
   sentenceBoundaryCorrections,
-  specificAreaStrengths,
+  checkedWritingStrengths,
   specificWritingNextStep,
   targetKindsFor,
   writingDevelopmentPoint,
@@ -302,6 +302,7 @@ export type AreaFeedback = z.infer<typeof AreaFeedbackSchema>;
 // A writing area can have no next step when the model did not name a concrete,
 // task-appropriate change. Speaking retains its existing non-empty schema.
 const WritingAreaFeedbackSchema = AreaFeedbackSchema.extend({
+  strength: z.string().trim().max(260),
   improvement: z.string().trim().max(260),
 });
 
@@ -343,7 +344,7 @@ export const WritingFeedbackSchema = z.object({
   b2Upgrades: z.array(B2UpgradeSchema).max(3),
   b2Text: z.string().trim().min(1),
   closingNote: z.string().trim().min(1).nullable(),
-  feedback: z.string().trim().min(1),
+  feedback: z.string().trim(),
   notes: z.array(z.string().trim().min(1)).max(8),
   developmentPoint: WritingDevelopmentPointSchema.nullable(),
   corrections: z.array(CorrectionItemSchema).max(MAX_CORRECTIONS_PER_TEXT),
@@ -543,7 +544,7 @@ ${STRETCH_MARKING_RULE}- Score each of the four areas independently from its des
 - Never claim to be official or endorsed by Cambridge, and avoid technical linguistic jargon.
 - Use British English spelling in feedback ("colour", "practise" as a verb, "organised", "centre", "programme").
 ${modelAnswerRule}
-- Word count rules (Weeks 1–8): target is 100–120 words. Under 80 words caps "content" at 3. Over 150 words includes the tip "${OVER_WORD_LIMIT_TIP}".
+- Word count rules (Weeks 1–8): target is 100–120 words. Under 80 words caps "content" at 3; 80–99 words caps it at 4. Over 150 words includes the tip "${OVER_WORD_LIMIT_TIP}".
 
 CONTENT / ORGANISATION MAIN POINT:
 - When Content has a real problem, score it 3 or below and put ONE exact action in its "improvement". This reserves one of the learner's maximum 3 main points, so only the two highest-priority language corrections will also be shown.
@@ -840,6 +841,7 @@ export function validateWritingFeedback(
   options: {
     weekNumber?: number | null;
     skipUnder100Cap?: boolean;
+    minWords?: number;
     /** This week's target grammar text (used to rank main points and B2 upgrades). */
     targetGrammar?: string;
     targetLinkers?: string[];
@@ -868,46 +870,40 @@ export function validateWritingFeedback(
   const wordLimitTipText = isWeeks9Plus
     ? 'Try to keep to 120–150 words.'
     : OVER_WORD_LIMIT_TIP;
-  const contentCappedUnder100 = !options.skipUnder100Cap && wordCount > 0 && wordCount < minUncappedWords;
+  const contentCappedUnder100 = !options.skipUnder100Cap && wordCount > 0 && wordCount < 100;
+  const contentCap = wordCount < minUncappedWords ? 3 : 4;
   const wordCountTip = wordCount > maxWordsBeforeTip ? wordLimitTipText : null;
 
-  const areaStrengths = originalText.trim() ? specificAreaStrengths(originalText, options.prompt ?? '') : null;
   let contentCapChangedScore = false;
   function parseArea(
     key: WritingAreaKey,
     legacyKey: string,
-    defaultStrength: string,
   ): AreaFeedback {
     const areaObj =
       rawAreas[key] && typeof rawAreas[key] === 'object'
         ? (rawAreas[key] as Record<string, unknown>)
         : {};
     let score = clampAreaBand(areaObj.score ?? areaObj.mark ?? legacyRubric[legacyKey], 3);
-    if (key === 'content' && contentCappedUnder100 && score > 3) {
-      score = 3;
+    if (key === 'content' && contentCappedUnder100 && score > contentCap) {
+      score = contentCap;
       contentCapChangedScore = true;
     }
     const improvement = oneB1Sentence(areaObj.improvement, '', { weekNumber: options.weekNumber });
     return {
       score,
-      strength: areaStrengths?.[key] || oneB1Sentence(areaObj.strength, defaultStrength, { weekNumber: options.weekNumber }),
+      strength: '',
       improvement: specificWritingNextStep(improvement, { prompt: options.prompt ?? '', learnerText: originalText }) ? improvement : '',
     };
   }
 
-  const areas = calibrateFlatB1Bands({
-    content: parseArea('content', 'task_response', 'You answered the main topic clearly.'),
-    communicative_achievement: parseArea('communicative_achievement', 'style', 'Your tone fits the reader well.'),
-    organisation: parseArea('organisation', 'organisation', 'Your ideas follow a sensible order.'),
-    language: parseArea('language', 'grammar_accuracy', 'Your meaning is clear to the reader.'),
+  const areas: Record<WritingAreaKey, AreaFeedback> = calibrateFlatB1Bands({
+    content: parseArea('content', 'task_response'),
+    communicative_achievement: parseArea('communicative_achievement', 'style'),
+    organisation: parseArea('organisation', 'organisation'),
+    language: parseArea('language', 'grammar_accuracy'),
   }, originalText, options.prompt ?? '');
   const targetLevel = options.targetLevel ?? writingTargetLevelForWeek(options.weekNumber);
-  const developmentPoint = writingDevelopmentPoint(areas, {
-    prompt: options.prompt ?? '',
-    learnerText: originalText,
-    targetLevel,
-    paragraphPlan: options.paragraphPlan ?? [],
-  }) as WritingDevelopmentPoint | null;
+
 
   // Writing fixes pass the quality gate (see writing-feedback-quality.mjs): a
   // real error, the smallest change, the learner's meaning, a B1 rule, and the
@@ -929,6 +925,22 @@ export function validateWritingFeedback(
     limit: 32,
   });
   const acceptedCorrections = selected.accepted;
+  const flagged = [...acceptedCorrections, ...selected.rejected.filter(({ reason }) =>
+    !['no_change', 'not_error'].includes(reason))];
+  const strengths = checkedWritingStrengths(originalText, options.prompt ?? '', flagged);
+  for (const key of Object.keys(areas) as WritingAreaKey[]) areas[key].strength = strengths[key];
+  if (!options.skipUnder100Cap && wordCount < (options.minWords ?? (isWeeks9Plus ? 120 : 100)) && flagged.length >= 3) {
+    areas.content.score = Math.min(areas.content.score, 4);
+    areas.communicative_achievement.score = Math.min(areas.communicative_achievement.score, 4);
+  }
+  const lowest = Math.min(...Object.values(areas).map(({ score }) => score));
+  for (const area of Object.values(areas)) area.score = Math.min(area.score, lowest + 2);
+  const developmentPoint = writingDevelopmentPoint(areas, {
+    prompt: options.prompt ?? '',
+    learnerText: originalText,
+    targetLevel,
+    paragraphPlan: options.paragraphPlan ?? [],
+  }) as WritingDevelopmentPoint | null;
   const uncoveredRejection = selected.rejected.some((rejection) => {
     if (['capitals_only', 'no_change'].includes(rejection.reason)) return false;
     const covering = acceptedCorrections.filter((item) => overlaps(item.original, rejection.original));
@@ -946,7 +958,8 @@ export function validateWritingFeedback(
     : originalText.trim() || 'No text submitted.';
   // Content reserves a teaching slot. Organisation competes after boundaries,
   // verb forms and prepositions, so it never pushes a higher-impact fix out.
-  const teachingLimit = developmentPoint?.area === 'content' ? 2 : MAX_CORRECTIONS_PER_TEXT;
+  const coreFixes = acceptedCorrections.filter((item) => item.kind === 'structure' || item.error_category === 'subject_verb');
+  const teachingLimit = developmentPoint?.area === 'content' && coreFixes.length < 3 ? 2 : MAX_CORRECTIONS_PER_TEXT;
   const teachingCorrections = selectMainCorrections(acceptedCorrections, teachingLimit);
   const corrections: CorrectionItem[] = teachingCorrections.map((item) => ({
     original: item.original.slice(0, 300),
@@ -1012,23 +1025,12 @@ export function validateWritingFeedback(
     ? checkedModelAnswer
     : null;
 
-  const rawFeedback =
-    typeof obj.feedback === 'string' && obj.feedback.trim()
-      ? simplifyToB1B2(obj.feedback.trim(), {
-          weekNumber: options.weekNumber,
-          maxSentenceWords: MAX_B1B2_SENTENCE_WORDS,
-        })
-      : '';
-  const specificFeedback = filterWritingAdvice(rawFeedback, { prompt: options.prompt ?? '', learnerText: originalText })
-    .split(/(?<=[.!?])\s+/)
-    .filter((sentence) => sentence && !/\b(?:good effort|well done|great job|good work|you did (?:a|an) (?:good|great)|your writing is (?:good|great))\b/i.test(sentence))
-    .join(' ')
-    .trim();
-  const fallbackFeedback = corrections.length
-    ? `Fix these ${corrections.length} language ${corrections.length === 1 ? 'point' : 'points'} first, then check every part of the task.`
-    : developmentPoint
-      ? 'Revise the task point below, then check your language again.'
-      : 'No language errors were flagged in this draft.';
+  const strength = areas.language.strength || Object.values(areas).find((area) => area.strength)?.strength;
+  const firstFix = corrections[0];
+  const action = firstFix
+    ? `First, change “${firstFix.original}” to “${firstFix.corrected_sentence}”.`
+    : developmentPoint?.advice;
+  const feedback = [strength, action].filter(Boolean).join(' ');
 
   return WritingFeedbackSchema.parse({
     corrected,
@@ -1037,7 +1039,7 @@ export function validateWritingFeedback(
     b2Upgrades,
     b2Text,
     closingNote: closing,
-    feedback: specificFeedback || fallbackFeedback,
+    feedback,
     notes,
     developmentPoint,
     corrections,

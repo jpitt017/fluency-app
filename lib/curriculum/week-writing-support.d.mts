@@ -30,7 +30,8 @@ export interface NormalizedUsefulLanguagePhrase {
 
 export interface ParagraphPlanPrompt {
   paragraph: number;
-  label: `P${1 | 2 | 3 | 4}`;
+  label: string;
+  description: string;
   prompt: string;
   /** The plan's language, shown in grey under what to say. */
   language: string[];
@@ -92,3 +93,5 @@ export declare function highlightModelAnswer(
   linkers?: string[],
 ): ModelPhraseHighlight[];
 export declare function wordRangeForWeek(weekNumber?: number | null): WeekWordRange;
+
+export declare function draftMostlyCopiesExamples(draft: string, usefulLanguage?: UsefulLanguageEntry[]): boolean;

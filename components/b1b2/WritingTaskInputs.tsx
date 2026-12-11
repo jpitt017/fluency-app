@@ -13,7 +13,7 @@ export default function WritingTaskInputs({
     <div className="space-y-3" data-testid="writing-task-inputs">
       {inputEmail && (
         <section
-          aria-label="Email and notes for your reply"
+          aria-label="Email for your reply"
           className="space-y-3 rounded-xl border border-amber-200 bg-amber-50/50 p-4 text-sm"
         >
           <div className="border-b border-amber-200/80 pb-2 text-xs text-stone-700">
@@ -26,23 +26,6 @@ export default function WritingTaskInputs({
             {inputEmail.signOff && (
               <p className="mt-2 font-medium text-stone-700">{inputEmail.signOff}</p>
             )}
-          </div>
-          <div>
-            <p className="text-xs font-bold uppercase tracking-wider text-amber-950">
-              Your notes — cover all four in your reply
-            </p>
-            <ol className="mt-2 grid gap-2 sm:grid-cols-2">
-              {inputEmail.notes.map((note, idx) => (
-                <li
-                  key={note}
-                  className="rounded-lg border border-amber-300 bg-white px-3 py-2 text-xs text-stone-800"
-                >
-                  <span className="font-bold text-indigo-800">
-                    {idx + 1}. {note}
-                  </span>
-                </li>
-              ))}
-            </ol>
           </div>
         </section>
       )}

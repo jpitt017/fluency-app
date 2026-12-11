@@ -42,11 +42,10 @@ test('the Lab keeps both drafts with Draft 1 / Draft 2 tabs and a skip control',
   assert.doesNotMatch(lab, /disabled=\{[^}]*selfChecked/);
 });
 
-test('the paragraph plan is rendered as four P1–P4 cards with grey task language', () => {
-  assert.match(lab, /key=\{item\.label\}/);
-  assert.match(lab, /\{item\.label\} · \{item\.prompt\}/);
-  assert.match(lab, /item\.language\.join\(' · '\)/);
-  assert.match(lab, /text-stone-500/);
+test('the paragraph plan is shown once with frames and read-only grey examples', () => {
+  assert.equal((lab.match(/aria-label="Plan your four paragraphs"/g) ?? []).length, 1);
+  assert.match(lab, /data-testid="writing-frame-example"[^>]*text-stone-500/);
+  assert.doesNotMatch(lab, /Paragraph prompts and starters/);
 });
 
 test('the Lab does not allow a second check of the same text', () => {

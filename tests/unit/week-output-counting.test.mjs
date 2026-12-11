@@ -1,3 +1,4 @@
+import * as weekWritingSupport from '../../lib/curriculum/week-writing-support.mjs';
 import * as learnerMessages from '../../lib/curriculum/learner-messages.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -193,8 +194,10 @@ function setup({ noAdmin = false, failWrite = false, throwWrite = false, failRef
     // The routes read this week's grammar so a new Review card can lead with it;
     // no week is needed for the counting behaviour under test.
     '@/lib/curriculum/syllabus': { getWeek: () => null },
+    '@/lib/curriculum/week-writing-support.mjs': weekWritingSupport,
     '@/lib/curriculum/learner-week': { loadLearnerWeek: async (number) => number === 1 ? {
       writingPrompt: week1.writing.prompt, speakingPrompt: week1.speaking.prompt,
+      writingWords: week1.writing.words, writingUsefulLanguage: week1.writing.usefulLanguage,
     } : number === 5 ? { speakingPrompt: laterWeek.speaking.prompt } : null },
     '@/lib/curriculum/week-models': recording,
     // 0090: the routes now keep every signed-in take/submission on the account.
@@ -414,4 +417,19 @@ test('a writing save failure returns feedback but never records the week or unlo
   assert.equal(result.body.weekRecorded, false);
   assert.equal(result.body.modelAnswer, null);
   assert.equal(fixture.rows.length, 0, 'a failed save must not write a completion marker');
+});
+
+
+test('a copied writing draft is rejected before feedback, saving or model unlock', async () => {
+  const fixture = setup();
+  const result = await fixture.writing({ json: async () => ({
+    text: week1.writing.usefulLanguage.map(({ example }) => example).join(' '),
+    prompt: week1.writing.prompt,
+    weekNumber: 1,
+  }) });
+  assert.equal(result.status, 422);
+  assert.equal(result.body.error, learnerMessages.WRITING_OWN_WORDS);
+  assert.equal(Object.hasOwn(result.body, 'modelAnswer'), false);
+  assert.equal(fixture.saved.length, 0);
+  assert.equal(fixture.rows.length, 0);
 });
