@@ -44,7 +44,9 @@ test('a two-option goal summarises exactly the two options in the learner’s ag
 });
 
 test('known learner errors receive one natural recast, and unclear wording gets a clarification', () => {
-  assert.equal(recastPartnerReply({ transcript: 'Let go in junio. It\'s the best time.', options: WEEK_2_OPTIONS }), "Let's go in June — good idea. Which week suits everyone?");
+  // Mixed-language speech gets the English word, not a mid-conversation grammar correction.
+  assert.equal(recastPartnerReply({ transcript: 'Let go in junio. It\'s the best time.', options: WEEK_2_OPTIONS }), 'In English: June. That sounds like a good time.');
+  assert.match(recastPartnerReply({ transcript: 'We can visit in junio.', options: WEEK_2_OPTIONS }), /^In English: June/);
   assert.equal(recastPartnerReply({ transcript: 'Let\'s go in end of June…', options: WEEK_2_OPTIONS }), 'At the end of June — good idea. Which week suits everyone?');
   assert.equal(recastPartnerReply({ transcript: 'one shot every week', options: WEEK_3_OPTIONS }), 'One shop a week — good idea. Would that work for everyone?');
   assert.equal(recastPartnerReply({ transcript: "But that's the case." }), "Sorry, do you mean that's fine?");

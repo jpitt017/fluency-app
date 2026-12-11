@@ -94,7 +94,11 @@ test('the model script is hidden until asked for, with labelled parts and compar
 test('retry copy gives try 2 fixes and a check count, and empty Take with you choices stay hidden', () => {
   const component = read('components/b1b2/WeekSpeakingSupport.tsx');
   const retryStep = component.slice(component.indexOf("key: 'try2'"), component.indexOf('if (speakingParts)'));
-  assert.match(retryStep, /Record try \{nextTryNumber\}\. Try the three fixes above\./);
+  // Copy reflects the actual number of available fixes, including none.
+  assert.match(retryStep, /latestChecked\?\.feedback\?\.tryTwoFixes\?\.length/);
+  assert.match(retryStep, /Try the fix above/);
+  assert.match(retryStep, /Try the two fixes above/);
+  assert.match(retryStep, /Try the three fixes above/);
   assert.match(retryStep, /Checks left: \{checksRemaining\}/);
   assert.doesNotMatch(retryStep, /up to three tries|up to two phrases|Choose up to two phrases/);
   assert.match(component, /Your first recording counts for Week \{week\}\./);
@@ -133,7 +137,7 @@ test('the labelled "Record try N" retry button is shown on a phone, with no phon
   assert.equal((component.match(/Checks left: \{checksRemaining\}/g) ?? []).length, 2);
   const retryStep = component.slice(component.indexOf("key: 'try2'"), component.indexOf('if (speakingParts)'));
   assert.ok(retryStep.indexOf('<RecordButton') >= 0);
-  assert.ok(retryStep.indexOf('<RecordButton') < retryStep.indexOf('Take with you'),
+  assert.ok(retryStep.indexOf('<RecordButton') < retryStep.indexOf('Choose a structure to practise'),
     'the retry action stays above optional phrase controls on a phone');
   // The lab keeps its own always-visible bar because its in-flow "Record
   // again" unmounts while recording, so the bar is the only stop control on a

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import BritishAudioButton from './BritishAudioButton';
-import { cleanSpokenVersion, specificSpeakingComment, unusedSpeakingNextStep } from '@/lib/b1b2/speaking-quality.mjs';
+import { cleanSpokenVersion, hasObviousLeftoverError, specificSpeakingComment, unusedSpeakingNextStep } from '@/lib/b1b2/speaking-quality.mjs';
 import ImprovedAnswerCard from './ImprovedAnswerCard';
 import { pickRerecordSentence } from '@/lib/b1b2/speaking-corrections.mjs';
 import { browserDeletionGeneration } from '@/lib/b1b2/deletion-epoch.mjs';
@@ -307,6 +307,7 @@ export default function SpeakingFeedbackDetails({
   afterNextStep,
   weekPronunciationFocus = null,
   recordingHref = null,
+  tryNumber = 1,
 }: {
   feedback: ShortSpeakingFeedback;
   showImprovedInline?: boolean;
@@ -317,6 +318,7 @@ export default function SpeakingFeedbackDetails({
   weekPronunciationFocus?: WeekPronunciationFocus | null;
   /** The learner's own first recording, for the side-by-side compare (task 30 · d). */
   recordingHref?: string | null;
+  tryNumber?: number;
 }) {
   const areas = feedback.areas;
   const wordsToBetter = feedback.wordsToBetter ?? null;
@@ -325,13 +327,18 @@ export default function SpeakingFeedbackDetails({
   const pronunciation = feedback.pronunciation ?? null;
   const hardWords = pronunciation?.hardWords ?? [];
   const unclearKeyPhrases = pronunciation?.keyPhrases ?? [];
-  const originalSentence = pickRerecordSentence(
-    feedback.transcript ?? '',
-    tryTwoFixes.length > 0 ? tryTwoFixes : fixesUsed,
-  );
-  const rerecordSentence = originalSentence && wordsToBetter?.text
-    ? cleanSpokenVersion(pickRerecordSentence(wordsToBetter.text,
-      tryTwoFixes.map((fix) => ({ before: fix.after }))) ?? '') : null;
+  // A practice model must come from an actual kept change, never a fallback
+  // sentence. Try another correction if a candidate still contains an obvious error.
+  const practice = (wordsToBetter?.changes ?? []).map((fix) => {
+    const original = pickRerecordSentence(feedback.transcript ?? '', [{ before: fix.before }]);
+    const corrected = cleanSpokenVersion(pickRerecordSentence(wordsToBetter?.text ?? '', [{ before: fix.after }]) ?? '');
+    return original && original.toLowerCase().includes(fix.before.toLowerCase())
+      && corrected.toLowerCase().includes(fix.after.toLowerCase())
+      && corrected.toLowerCase() !== original.toLowerCase()
+      && !hasObviousLeftoverError(corrected) ? { original, corrected } : null;
+  }).find(Boolean);
+  const originalSentence = practice?.original ?? null;
+  const rerecordSentence = practice?.corrected ?? null;
   const teacherMarks = feedback.teacherAreaMarks;
   const oneThingToTry =
     feedback.nextStep ||
@@ -378,12 +385,12 @@ export default function SpeakingFeedbackDetails({
 
       {/* 2. Fix these in try 2 (first take) — top three ranked fixes with
           their words → corrected words and one B1 sentence of reason. */}
-      {!fixesUsed.length && tryTwoFixes.length > 0 && (
+      {tryTwoFixes.length > 0 && (
         <section
-          aria-label="Fix these in try 2"
+          aria-label={`Fix these in try ${tryNumber + 1}`}
           className="space-y-2 rounded-xl border border-indigo-200 bg-indigo-50/60 p-3.5"
         >
-          <h4 className="font-semibold text-indigo-950">Fix these in try 2</h4>
+          <h4 className="font-semibold text-indigo-950">Fix these in try {tryNumber + 1}</h4>
           <p className="text-sm text-stone-600">
             {tryTwoFixes.length === 1 ? 'Try this fix' : tryTwoFixes.length === 2 ? 'Try these two fixes' : 'Try these three fixes'} in your next recording, using your own words.
           </p>

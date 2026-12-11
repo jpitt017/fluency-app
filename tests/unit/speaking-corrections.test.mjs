@@ -99,13 +99,12 @@ test('a correction that cannot be applied exactly drops the whole corrected vers
   assert.equal(applied.text, null);
 });
 
-test('try-2 fixes rank this week’s grammar first, then meaning-changing errors, then the rest', () => {
+test('try-2 fixes rank meaning-changing errors before this week’s grammar', () => {
   const ranked = rankTryTwoFixes(CORRECTIONS, { weekGrammar: WEEK_GRAMMAR });
   assert.equal(ranked.length, 3);
-  // Week 2 is "Future forms": the future-plan correction leads.
-  assert.equal(ranked[0].before, 'I am go');
-  // Then the meaning-changing errors in transcript order: severity major…
-  assert.equal(ranked[1].before, 'will travelled');
+  // Major meaning-changing errors lead; the week’s grammar follows.
+  assert.equal(ranked[0].before, 'will travelled');
+  assert.equal(ranked[1].before, 'I am go');
   // …then the subject_verb error (meaning-changing category).
   assert.equal(ranked[2].before, 'friend say');
   for (const fix of ranked) {

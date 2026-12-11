@@ -1,0 +1,47 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { evaluateSpeakingTranscript } from '../../lib/b1b2/speaking-evaluation.ts';
+import { buildSpeakingSystemPrompt } from '../../lib/b1b2/feedback-schema.ts';
+
+const correction = { original: 'want change', corrected_sentence: 'want to change', error_category: 'word_order', explanation: 'Use to after want: want to change.', severity: 'moderate' };
+const longText = `I want change my job. ${'I enjoy learning new skills and I have a clear plan for the future. '.repeat(6)}`;
+function fakeGroq({ failExtra = false } = {}) {
+  let calls = 0;
+  return {
+    groq: { chat: { completions: { async create() {
+      calls++;
+      if (calls > 1 && failExtra) throw Object.assign(new Error('quota'), { status: 429 });
+      const json = calls === 1 ? { corrections: [], feedback: 'You explained your plan.' } : { corrections: [correction] };
+      return { choices: [{ message: { content: JSON.stringify(json) } }], usage: { prompt_tokens: 10, completion_tokens: 10 } };
+    } } } },
+    count: () => calls,
+  };
+}
+
+test('speaking prompt does not contain a conflicting three-correction cap', () => {
+  const prompt = buildSpeakingSystemPrompt('Your plans', 'British', { weekNumber: 2 });
+  assert.doesNotMatch(prompt, /Return at most 3 corrections per text/i);
+  assert.match(prompt, /Return EVERY real language error/i);
+});
+
+test('long answers merge correction-only proposals through the normal validator', async () => {
+  const fake = fakeGroq();
+  const result = await evaluateSpeakingTranscript({ groq: fake.groq, supabase: null, transcript: longText, prompt: 'Your plans', targetPhrase: '', weekNumber: 2 });
+  assert.equal(fake.count(), 2);
+  assert.equal(result.proposedCorrections.length, 1);
+  assert.ok(result.validated.corrections.some(item => item.original === 'want change'));
+  assert.match(result.validated.wordsToBetter.text, /want to change/);
+});
+
+test('extra-pass failure retains the first response', async () => {
+  const fake = fakeGroq({ failExtra: true });
+  const result = await evaluateSpeakingTranscript({ groq: fake.groq, supabase: null, transcript: longText, prompt: 'Your plans', targetPhrase: '', weekNumber: 2 });
+  assert.equal(fake.count(), 2);
+  assert.ok(result.validated);
+});
+
+test('short answers do not request a second pass', async () => {
+  const fake = fakeGroq();
+  await evaluateSpeakingTranscript({ groq: fake.groq, supabase: null, transcript: 'I like reading books at home.', prompt: 'Free time', targetPhrase: '', weekNumber: 2 });
+  assert.equal(fake.count(), 1);
+});

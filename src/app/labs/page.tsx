@@ -87,7 +87,9 @@ export default async function LabsPage({ searchParams }: LabsProps) {
   // Every week has a Part 3: the authored scenario for weeks 1–4, and a
   // deterministic scenario generated from the syllabus theme for weeks 5–32.
   const weekRow = getWeek(weekNumber);
-  const discussAndDecide = selectedWeek?.speakingParts?.discussAndDecide
+  // The saved conversation is scoped to weekNumber even in free Labs, so its
+  // options must use that same week's authored Part 3, not a different fallback.
+  const discussAndDecide = pronunciationWeek?.speakingParts?.discussAndDecide
     ?? (weekRow ? discussAndDecideForWeek(weekRow) : null);
   const freeContext: LessonLabContext = {
     prompt:

@@ -12,7 +12,7 @@ import {
   structureUsed,
 } from '@/lib/b1b2/speaking-feedback.mjs';
 import { detectUsedFixes } from '@/lib/b1b2/speaking-corrections.mjs';
-import { transcribeVerbatim } from '@/lib/b1b2/verbatim-transcription.mjs';
+import { stripLeadingCountdown, transcribeVerbatim } from '@/lib/b1b2/verbatim-transcription.mjs';
 import { flagHardWords } from '@/lib/b1b2/pronunciation-flags.mjs';
 import {
   ipaForWord,
@@ -195,7 +195,8 @@ export async function POST(req: NextRequest) {
       words?: unknown;
       segments?: unknown;
     };
-    const transcript = sanitizeLearnerText(transcription.text, 4000).text;
+    const transcribedText = sanitizeLearnerText(transcription.text, 4000).text;
+    const transcript = info.kind === 'structure' ? transcribedText : stripLeadingCountdown(transcribedText);
     inputChars = transcript.length;
     const fluency = fluencyFromWhisper(transcript, transcription);
     seconds = fluency.seconds ?? 0;

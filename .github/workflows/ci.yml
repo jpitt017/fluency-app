@@ -118,7 +118,8 @@ jobs:
       # Task 30: verbatim transcription settings, the fully corrected "Your
       # words → Better" version with ranked try-2 fixes, and pronunciation
       # flags plus the authored all-week pronunciation support.
-      - run: node --test tests/unit/speaking-verbatim.test.mjs tests/unit/speaking-corrections.test.mjs tests/unit/speaking-pronunciation.test.mjs
+      - run: node --test tests/unit/speaking-verbatim.test.mjs tests/unit/speaking-corrections.test.mjs tests/unit/speaking-pronunciation.test.mjs tests/unit/task34b-coverage.test.mjs tests/unit/task34b-lab-gate.test.mjs tests/unit/task34b-update.test.mjs tests/unit/real-model-eval.test.mjs tests/unit/task34b-fixtures.test.mjs
+      - run: node --conditions=react-server --experimental-strip-types --experimental-loader ./scripts/real-model-eval/loader.mjs --test tests/unit/task34b-second-pass.test.mjs
       # The actual speaking/writing route and recording helper: weekly work
       # counts only when saved, while feedback survives a progress-save error.
       - run: node --test tests/unit/week-output-counting.test.mjs

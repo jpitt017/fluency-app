@@ -12,7 +12,7 @@ import * as t from '../../tests/fixtures/speaking/task32.mjs';
 import { part3QualityFixture } from '../../tests/fixtures/speaking/part3-quality.mjs';
 import { evaluateSpeakingTranscript } from '../../lib/b1b2/speaking-evaluation.ts';
 import { buildWritingSystemPrompt, validateWritingFeedback, writingTargetLevelForWeek } from '../../lib/b1b2/feedback-schema.ts';
-import { createGroqJsonCompletion, parseJsonObjectFromText } from '../../lib/b1b2/groq-json.ts';
+import { createGroqJsonCompletion } from '../../lib/b1b2/groq-json.ts';
 import { readFileSync } from 'node:fs';
 const week4Writing = JSON.parse(readFileSync(new URL('../../supabase-b1-b2/content/curriculum/weeks-01-04-details.json', import.meta.url))).weeks.find(w => w.number === 4).writing;
 import { wrapLearnerSubmission } from '../../lib/b1b2/prompt-guard.ts';
@@ -54,10 +54,9 @@ async function feedback(spec) {
     const selected = selectCorrections([...candidates, ...sentenceBoundaryCorrections(spec.text).filter(issue => !candidates.some(c => includes(c.original, issue.original) || includes(issue.original, c.original)))], { learnerText: spec.text, targetGrammar: goals.grammar, targetCategories: ['tense', 'article', 'connector'], prompt: spec.prompt, limit: 32 });
     diagnostics = { proposed: candidates.length, kept: selected.accepted.length, dropped: selected.rejected.length, droppedByReason: group(selected.rejected.map(x => x.reason)), accepted: selected.accepted, rejected: selected.rejected };
   } else {
-    let finalResponse;
-    const groq = { chat: { completions: { create: async params => { finalResponse = await client.chat.completions.create(params); return finalResponse; } } } };
-    const evaluation = await evaluateSpeakingTranscript({ groq, supabase: null, transcript: spec.text, prompt: 'Speaking practice', targetPhrase: '', weekNumber: spec.week, weekGrammar: spec.grammar });
-    raw = parseJsonObjectFromText(finalResponse.choices[0].message.content);
+    const evaluation = await evaluateSpeakingTranscript({ groq: client, supabase: null, transcript: spec.text, prompt: 'Speaking practice', targetPhrase: '', weekNumber: spec.week, weekGrammar: spec.grammar });
+    if (evaluation.extraPassFailed) throw new Error('Extra grammar pass failed');
+    raw = { corrections: evaluation.proposedCorrections };
     validation = evaluation.validated;
     diagnostics = { ...diagnoseSpeakingCorrections(spec.text, raw.corrections), accepted: validation.corrections };
   }

@@ -1,5 +1,6 @@
 import type { CorrectionLike } from './speaking-corrections.mjs';
 export function cleanSpokenVersion(text: string): string;
+export function hasObviousLeftoverError(text: string): boolean;
 export function speakingCorrectionDropReason(item: CorrectionLike, transcript: string): string | null;
 export function minimalSpeakingCorrection(item: CorrectionLike, transcript: string): boolean;
 export function diagnoseSpeakingCorrections(transcript: string, candidates: CorrectionLike[]): { proposed: number; kept: number; dropped: number; droppedByReason: Record<string, number> };

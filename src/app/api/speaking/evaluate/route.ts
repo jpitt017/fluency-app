@@ -16,7 +16,7 @@ import { speakingSupportConfig } from '@/lib/curriculum/week-speaking-support';
 import { recordWeekSubmission } from '@/lib/curriculum/week-models';
 import { sanitizeLearnerText } from '@/lib/b1b2/prompt-guard';
 import { parsePart3TurnPath, part3ContentTypeFromPath } from '@/lib/b1b2/speaking-part3.mjs';
-import { isUnusableTranscript, transcribeVerbatim } from '@/lib/b1b2/verbatim-transcription.mjs';
+import { isUnusableTranscript, stripLeadingCountdown, transcribeVerbatim } from '@/lib/b1b2/verbatim-transcription.mjs';
 import { flagHardWords } from '@/lib/b1b2/pronunciation-flags.mjs';
 import {
   ipaForWord,
@@ -230,6 +230,7 @@ export async function POST(req: NextRequest) {
       };
       transcriptionVar = transcription;
       transcript = sanitizeLearnerText(transcription.text ?? '', MAX_TRANSCRIPT_CHARS).text;
+      if (partType === 'long_turn' || weeklyTask) transcript = stripLeadingCountdown(transcript);
       fluency = fluencyFromWhisper(transcript, transcription);
       audioSeconds = fluency.seconds ?? 0;
     }

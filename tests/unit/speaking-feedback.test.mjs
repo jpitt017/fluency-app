@@ -206,12 +206,10 @@ test('Week 2: every error is corrected, try-2 fixes lead with the week grammar, 
     assert.ok(change.reason.length > 0 && !change.reason.includes('\n'));
   }
 
-  // 3. "Fix these in try 2": top three — this week's grammar first (the
-  // future-plan fix), then the meaning-changing errors (severity major, then
-  // the modal verb) in the order the week's corrections were taught.
+  // Meaning-changing errors now precede the week's grammar (task 34b A7).
   assert.deepEqual(
     validated.tryTwoFixes.map((fix) => fix.before),
-    ['I am go', 'will travelled', 'should to visit'],
+    ['will travelled', 'I am go', 'should to visit'],
   );
   assert.equal(validated.tryTwoFixes.length, 3);
 
@@ -251,8 +249,8 @@ test('T1: minimal fixes, clean Better, uncertain meaning, ranked rule, checklist
   for (const expected of ['leave wet laundry sitting in the washing machine', "but the music has to stop at 11 o'clock", 'What time do you usually get up', 'do you want coffee in the morning', 'come to dinner', 'stay clean', "people can't use the washing machine"])
     assert.ok(better.includes(expected), expected);
   assert.doesNotMatch(better, /\b(?:er|erm|um)\b|clear, clean|you, you|because This/);
-  assert.ok(feedback.tryTwoFixes[0].after.includes('has to stop'), 'week grammar first');
-  assert.match(feedback.tryTwoFixes[1].reason, /Did you mean/);
+  assert.match(feedback.tryTwoFixes[0].reason, /Did you mean/, 'uncertain meaning comes first');
+  assert.ok(feedback.tryTwoFixes.some((fix) => fix.after.includes('has to stop')), 'week grammar remains in the fixes');
   assert.ok(feedback.tryTwoFixes.every((fix) => !/filler|tidy|capital/i.test(fix.reason)));
   assert.match(feedback.grammarTip, /Must is correct/);
   assert.equal(feedback.targetChecklist.find((item) => item.form === 'have to').used, false);
@@ -294,7 +292,7 @@ test('T2: correct sentences untouched, fragments completed, final self-correctio
 test('T3: completed visits use been, not gone, in speaking AND writing', () => {
   const feedback = checkedFixture(T3, T3_CORRECTIONS, 2);
   assert.equal(feedback.wordsToBetter?.text, "Next year I am going to Spain. I've been there twice before. I travelled to France last summer. It was better than my friend says. We should visit my family too.");
-  assert.match(feedback.tryTwoFixes[0].after, /am going/);
+  assert.ok(feedback.tryTwoFixes.some((fix) => /am going/.test(fix.after)));
   const writing = checkMainPoint({ original: 'I have went twice before', corrected_sentence: 'I have gone twice before', explanation: 'Use the past participle with have.', error_category: 'tense' }, { learnerText: T3 });
   assert.equal(writing.ok, true);
   assert.match(writing.item.corrected_sentence, /have been/);

@@ -659,6 +659,10 @@ ${options.optionsList?.length ? `- Discuss-and-decide options: ${options.options
 - Keep this kind and encouraging.`
     : '';
 
+  const speakingLevelRules = LEVEL_RULES_PROMPT_BLOCK.replace(
+    '- Return at most 3 corrections per text, putting mistakes with this week\'s grammar first.',
+    '- Return every real error in corrections, up to 24 small items. The server selects up to three teaching points separately.',
+  );
   return `You are a helpful English speaking teacher preparing learners for B1 Preliminary and B2 First formats.
 Prompt given to the learner: "${prompt}"${options.partLabel ? ` (${options.partLabel})` : ''}
 ${options.weekGrammar ? `This week's target grammar: ${options.weekGrammar}.` : ''}
@@ -671,7 +675,7 @@ CRITICAL SPEAKING TRANSCRIPT RULES:
 - Never infer or penalise speaking speed or pauses from punctuation or transcript length.
 - Before giving feedback, spot obvious speech-to-text transcription mistakes (for example "TV stroke podcast" -> "TV/podcast", or "a state" -> "an estate" when context shows a country/housing estate) and list them in "transcriptionFixes": [{ "heard": "TV stroke podcast", "intended": "TV/podcast" }]. Silently use the intended words in "improvedResponse" and NEVER treat transcription mistakes as learner errors.
 ${STRETCH_MARKING_RULE}
-${LEVEL_RULES_PROMPT_BLOCK}
+${speakingLevelRules}
 - For every item in "corrections": The corrected sentence must keep the learner's ideas. Don't add new information or phrases.
 
 AREAS TO MARK (0 to 5 whole numbers; NO overall score, NO pronunciation mark):
@@ -722,7 +726,7 @@ CORRECTIONS:
 - nextStep must never ask for a form the learner already used (including should).
 - Every area comment must quote learner words or name a specific form; never give generic advice like keep sentences short or use more modal verbs.
 - Only report real language errors; never rewrite an already-correct sentence or make style-only edits.
-- Return EVERY real language error in "corrections" (up to 24), one small error per item, so the server can show a fully corrected version of the learner's own words. Put mistakes with this week's grammar first, then errors that change the meaning, then the rest (never include speech-to-text transcription slips).
+- Return EVERY real language error in "corrections" (up to 24), one small error per item, so the server can show a fully corrected version of the learner's own words. Put errors that change the meaning first, then this week's grammar, then the rest (never include speech-to-text transcription slips).
 - Every item MUST include:
   - "original": the learner's own words, copied EXACTLY from the transcript (one clause, phrase or sentence — never a single word, never reworded).
   - "corrected_sentence": the SAME words with the smallest change that fixes the error (<= 20 words, B1–B2 British English such as "move house" not "move houses" and "got" not "gotten"). Keep the learner's meaning and change as few words as possible. Add no new ideas, facts or content words.
@@ -834,12 +838,12 @@ function sanitizeCorrections(
     });
   }
 
-  // Week's target grammar mistakes first, preserving relative order otherwise.
-  // Speaking keeps every verified error (up to SPEAKING_MAX_CORRECTIONS) so the
-  // fully corrected version can be built; only the teaching list is ranked.
+  // Meaning-changing errors first, then this week's grammar. Keep every
+  // verified error up to the cap; the teaching list is ranked separately.
   const prioritized = [
-    ...valid.filter((item) => priority.has(item.error_category)),
-    ...valid.filter((item) => !priority.has(item.error_category)),
+    ...valid.filter((item) => item.severity === 'major'),
+    ...valid.filter((item) => item.severity !== 'major' && priority.has(item.error_category)),
+    ...valid.filter((item) => item.severity !== 'major' && !priority.has(item.error_category)),
   ];
   return prioritized.slice(0, SPEAKING_MAX_CORRECTIONS);
 }
