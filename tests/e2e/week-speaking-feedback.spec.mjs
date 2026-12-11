@@ -203,7 +203,7 @@ test('weekly versions, model, phrase card, three comparisons and deletion surviv
     await expect(page.getByText(/There are five checks in total/)).toHaveCount(0);
     await expect(page.getByRole('heading', { name: 'One thing to try next time' })).toBeVisible();
     // D7: step numbers are owned by PhoneStepFlow, not hardcoded in headings.
-    await expect(page.getByRole('heading', { name: 'Your words → Better' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Your words → Better', level: 3 })).toBeVisible();
     const improvedCard = page.getByTestId('improved-answer-card');
     await improvedCard.getByRole('button', { name: 'Before last year, I worked', exact: true }).click();
     await expect(improvedCard.getByText('Use a comma after the opening time phrase.')).toBeVisible();
