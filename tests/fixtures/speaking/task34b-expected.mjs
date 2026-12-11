@@ -172,7 +172,8 @@ export const expected = {
     {
       "wrong": "do pasta",
       "accepted": [
-        "make pasta"
+        "make pasta",
+        "cook pasta"
       ]
     }
   ],

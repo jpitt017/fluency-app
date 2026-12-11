@@ -702,7 +702,7 @@ test('the Week 1 phone example is fully corrected in every week, with full stops
   ]);
 });
 
-test('Corrected is hidden when any flagged error has no verified correction', () => {
+test('Corrected keeps verified fixes when another proposal is rejected', () => {
   const text = 'I depend of my mum. I enjoy cook.';
   const out = validate({
     corrections: [
@@ -711,14 +711,14 @@ test('Corrected is hidden when any flagged error has no verified correction', ()
     ],
     upgrades: [{ original: 'I depend on my mum', b2: 'I depend on my mum', reason: 'A relative clause adds detail.' }],
   }, text, 1);
-  assert.equal(out.correctedAvailable, false);
-  assert.equal(out.corrected, text, 'the partial rewrite is not presented as Corrected');
+  assert.equal(out.correctedAvailable, true);
+  assert.equal(out.corrected, 'I depend on my mum. I enjoy cook.', 'only the verified fix is applied');
   assert.deepEqual(out.b2Upgrades, []);
   const display = writingRevision.writingFeedbackDisplay({
     draftText: text, corrected: out.corrected, correctedAvailable: out.correctedAvailable,
     corrections: out.corrections, upgrades: out.b2Upgrades, b2Text: out.b2Text,
   });
-  assert.equal(display.showCorrected, false);
+  assert.equal(display.showCorrected, true);
   assert.equal(display.showB2Text, false);
   assert.equal(display.showNoCorrections, false);
 });
@@ -897,7 +897,7 @@ test('multiple explicitly targeted verb repairs can fill the three teaching poin
   ]);
 });
 
-test('incorrect flagged repairs keep Corrected hidden even if another correction is accepted', () => {
+test('incorrect flagged repairs do not hide a separately accepted correction', () => {
   const text = 'My goal is become a nurse. I am starting first-aid course.';
   const out = validate({
     corrections: [
@@ -905,8 +905,8 @@ test('incorrect flagged repairs keep Corrected hidden even if another correction
       { original: 'I am starting first-aid course', corrected_sentence: 'I am starting a first-aid course', error_category: 'article', explanation: 'Use a before a singular noun.' },
     ], upgrades: [],
   }, text, 2);
-  assert.equal(out.correctedAvailable, false);
-  assert.equal(out.corrected, text);
+  assert.equal(out.correctedAvailable, true);
+  assert.equal(out.corrected, 'My goal is to become a nurse. I am starting a first-aid course.');
   assert.ok(out.corrections.some((item) => item.original.includes('first-aid course')));
 });
 

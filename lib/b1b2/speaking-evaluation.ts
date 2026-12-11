@@ -57,7 +57,7 @@ export async function evaluateSpeakingTranscript(params: {
   const cacheKey = buildEvalCacheKey({
     endpoint: '/api/speaking/evaluate',
     model: 'openai/gpt-oss-20b',
-    prompt: `speaking-cambridge-v8|${prompt}|${targetPhrase}|w:${weekNumber ?? ''}|g:${weekGrammar ?? ''}|int:${includeInteractive ? '1' : '0'}|${partLabel ?? ''}|${preferred ?? ''}|${JSON.stringify(cueLabels)}${conversationForPrompt ? `|conv:${JSON.stringify(conversationForPrompt)}` : ''}`,
+    prompt: `speaking-cambridge-v9|${prompt}|${targetPhrase}|w:${weekNumber ?? ''}|g:${weekGrammar ?? ''}|int:${includeInteractive ? '1' : '0'}|${partLabel ?? ''}|${preferred ?? ''}|${JSON.stringify(cueLabels)}${conversationForPrompt ? `|conv:${JSON.stringify(conversationForPrompt)}` : ''}`,
     input: preCleaned,
     variety: 'British',
   });
@@ -66,6 +66,7 @@ export async function evaluateSpeakingTranscript(params: {
   let promptTokens = 0;
   let completionTokens = 0;
   let extraPassFailed = false;
+  let extraPassFailureReason: 'extra_pass_failed' | 'leftover_repair_failed' | 'leftover_unresolved' | null = null;
   let validated;
   if (raw) {
     try {
@@ -149,6 +150,7 @@ ${wrapLearnerSubmission(preCleaned)}`;
       } catch {
         // A provider failure must not discard the first pass or the recording.
         extraPassFailed = true;
+        extraPassFailureReason = 'extra_pass_failed';
         console.warn('[speaking] Extra grammar check unavailable.');
       }
     }
@@ -175,14 +177,14 @@ ${wrapLearnerSubmission(preCleaned)}`;
           validated = validateSpeakingFeedback(raw, transcript, { weekNumber, includeInteractive, weekGrammar });
         } catch {
           extraPassFailed = true;
+          extraPassFailureReason = 'leftover_repair_failed';
           console.warn('[speaking] Leftover grammar check unavailable.');
         }
       }
-      // Never present a known broken form as a model, even if the provider
-      // could not safely repair it. The learner's transcript remains intact.
+      // Keep the verified changes visible even if another error remains.
+      // The re-record practice separately hides sentences with known errors.
       if (validated.wordsToBetter?.text && hasObviousLeftoverError(validated.wordsToBetter.text)) {
-        validated.wordsToBetter = null;
-        extraPassFailed = true; // Do not cache or count this as a complete evaluation.
+        extraPassFailureReason ??= 'leftover_unresolved';
       }
     }
     const effectiveTranscript = validated.cleanedTranscript || preCleaned;
@@ -190,7 +192,7 @@ ${wrapLearnerSubmission(preCleaned)}`;
     const cuePoints = cuePointEvidence(raw.cuePoints, effectiveTranscript, cueLabels);
     const cueChecklist = cueChecklistFromEvidence(raw.cuePoints, effectiveTranscript, cueLabels);
     // A failed extra pass must not turn into a durable first-pass-only cache hit.
-    if (!extraPassFailed) await writeEvalCache(supabase, {
+    if (!extraPassFailed && !extraPassFailureReason) await writeEvalCache(supabase, {
       cacheKey,
       endpoint: '/api/speaking/evaluate',
       model: 'openai/gpt-oss-20b',
@@ -205,6 +207,7 @@ ${wrapLearnerSubmission(preCleaned)}`;
     // Server-side diagnostics only; callers do not send raw proposals to learners.
     proposedCorrections: Array.isArray(raw.corrections) ? raw.corrections : [],
     extraPassFailed,
+    extraPassFailureReason,
     structure: structurePoint(raw.structure, effectiveTranscript, weekNumber),
     cuePoints,
     cueChecklist,

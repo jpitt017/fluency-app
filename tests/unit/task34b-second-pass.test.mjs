@@ -55,7 +55,7 @@ test('a known leftover error gets one focused repair pass before display', async
   assert.doesNotMatch(result.validated.wordsToBetter.text, /will applying/);
 });
 
-test('a failed leftover repair hides the known broken model and is not cacheable', async () => {
+test('a failed leftover repair keeps verified edits visible and is not cacheable', async () => {
   let calls = 0;
   const groq = { chat: { completions: { async create() {
     calls++;
@@ -64,8 +64,10 @@ test('a failed leftover repair hides the known broken model and is not cacheable
   } } } };
   const result = await evaluateSpeakingTranscript({ groq, supabase: null, transcript: 'I want change my job. I will applying tomorrow.', prompt: 'Plans', targetPhrase: '' });
   assert.equal(calls, 2);
-  assert.equal(result.validated.wordsToBetter, null);
+  assert.match(result.validated.wordsToBetter.text, /want to change/);
+  assert.match(result.validated.wordsToBetter.text, /will applying/);
   assert.equal(result.extraPassFailed, true);
+  assert.equal(result.extraPassFailureReason, 'leftover_repair_failed');
 });
 
 test('short answers do not request a second pass', async () => {

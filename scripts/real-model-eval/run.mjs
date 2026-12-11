@@ -34,6 +34,10 @@ specs.push({ id: 'F5', kind: 'writing', text: f5.text, week: 4, grammar: f5.targ
 for (const id of ['T1', 'T2', 'T3']) specs.push({ id, text: t[id], week: 3, grammar: 'modal verbs', expected: expected[id], protectedNames: [] });
 const normalized = s => String(s ?? '').toLowerCase().replace(/[’]/g, "'").replace(/\s+/g, ' ').trim();
 const includes = (text, part) => normalized(text).includes(normalized(part));
+const safeErrorType = error => {
+  const candidate = error?.errorType ?? error?.error?.code ?? error?.error?.error?.code ?? error?.code ?? error?.name ?? 'unknown';
+  return /^[a-zA-Z0-9_.-]{1,80}$/.test(String(candidate)) ? String(candidate) : 'unknown';
+};
 const group = reasons => reasons.reduce((a, r) => ((a[r] = (a[r] ?? 0) + 1), a), {});
 
 async function feedback(spec) {
@@ -55,10 +59,11 @@ async function feedback(spec) {
     diagnostics = { proposed: candidates.length, kept: selected.accepted.length, dropped: selected.rejected.length, droppedByReason: group(selected.rejected.map(x => x.reason)), accepted: selected.accepted, rejected: selected.rejected };
   } else {
     const evaluation = await evaluateSpeakingTranscript({ groq: client, supabase: null, transcript: spec.text, prompt: 'Speaking practice', targetPhrase: '', weekNumber: spec.week, weekGrammar: spec.grammar });
-    if (evaluation.extraPassFailed) throw new Error('Extra grammar pass failed');
+    if (evaluation.extraPassFailed) throw Object.assign(new Error('Speaking extra pass incomplete'), { errorType: evaluation.extraPassFailureReason ?? 'extra_pass_unknown' });
     raw = { corrections: evaluation.proposedCorrections };
     validation = evaluation.validated;
-    diagnostics = { ...diagnoseSpeakingCorrections(spec.text, raw.corrections), accepted: validation.corrections };
+    const proposalGate = diagnoseSpeakingCorrections(spec.text, raw.corrections);
+    diagnostics = { ...proposalGate, proposalGateKept: proposalGate.kept, kept: validation.corrections.length, accepted: validation.corrections };
   }
   const better = spec.kind === 'writing' ? (validation.correctedAvailable ? validation.corrected : '') : validation.wordsToBetter?.text ?? '';
   const found = matchExpected(better, spec.expected);
@@ -100,18 +105,18 @@ const results = [];
 for (const spec of specs) for (let run = 1; run <= 3; run++) {
   const before = { ...pacing.stats };
   try { results.push({ run, ...await feedback(spec) }); }
-  catch (error) { results.push({ id: spec.id, run, error: `provider or validation failure (status ${error?.status ?? 'unknown'})` }); }
+  catch (error) { results.push({ id: spec.id, run, error: `incomplete (type ${safeErrorType(error)}, status ${error?.status ?? 'none'})` }); }
   results.at(-1).calls = Object.fromEntries(Object.keys(before).map(key => [key, pacing.stats[key] - before[key]]));
   console.log(`Completed ${spec.id} run ${run}`);
 }
 for (let i = 0; i < conversationScripts.length; i++) for (let run = 1; run <= 3; run++) {
   const before = { ...pacing.stats };
   try { results.push({ run, ...await conversation(conversationScripts[i], i) }); }
-  catch (error) { results.push({ id: `Part3-${i + 1}`, run, error: `provider or validation failure (status ${error?.status ?? 'unknown'})` }); }
+  catch (error) { results.push({ id: `Part3-${i + 1}`, run, error: `incomplete (type ${safeErrorType(error)}, status ${error?.status ?? 'none'})` }); }
   results.at(-1).calls = Object.fromEntries(Object.keys(before).map(key => [key, pacing.stats[key] - before[key]]));
   console.log(`Completed Part3-${i + 1} run ${run}`);
 }
-const lines = ['# Real-model fixture evaluation', '', 'Found means the wrong span is absent and an accepted form is present, ignoring case, punctuation and contractions. Outside-span edits are candidates requiring human review, not confirmed false corrections. Writing kept counts include deterministic corrections. Errors mean incomplete, not zero.', '', '| Fixture | Run | Proposed | Kept | Dropped by reason | Expected in Better | Outside-span changes to review | Retried / failed calls |', '|---|---:|---:|---:|---|---:|---|---|'];
+const lines = ['# Real-model fixture evaluation', '', 'Found means the wrong span is absent and an accepted form is present, ignoring case, punctuation and contractions. Outside-span edits are candidates requiring human review, not confirmed false corrections. Kept counts are final validated corrections (writing includes deterministic items); drop reasons count rejected proposals, some of which may have yielded salvaged edits, so the figures are not a balanced edit ledger. Errors mean incomplete, not zero.', '', '| Fixture | Run | Proposed | Kept | Dropped by reason | Expected in Better | Outside-span changes to review | Retried / failed calls |', '|---|---:|---:|---:|---|---:|---|---|'];
 for (const r of results.filter(x => !x.id.startsWith('Part3'))) lines.push(`| ${r.id} | ${r.run} | ${r.proposed ?? '—'} | ${r.kept ?? '—'} | ${r.error ? `INCOMPLETE: ${r.error.replaceAll('|', '/')}` : JSON.stringify(r.droppedByReason)} | ${r.found ? `${r.found.filter(x => x.found).length}/${r.found.length}` : '—'} | ${r.possibleFalseCorrectionsForReview ? r.possibleFalseCorrectionsForReview.map(e => `${e.before || '∅'} → ${e.after || '∅'}`).join('; ').replaceAll('|', '/') || 'none' : '—'} | ${r.calls.retried} / ${r.calls.failed} |`);
 lines.push('', `Calls: ${pacing.stats.calls}; retried: ${pacing.stats.retried}; failed: ${pacing.stats.failed}.`, '', '## Part 3', '', '| Script | Run | Clarification ≤1 | Disagreement | Decision | Ends after agreement | Answers questions |', '|---|---:|---|---|---|---|---|');
 for (const r of results.filter(x => x.id.startsWith('Part3'))) lines.push(`| ${r.id} | ${r.run} | ${r.checks?.clarificationAtMostOnce ?? 'error'} | ${r.checks?.disagreement ?? 'error'} | ${r.checks?.decision ?? 'error'} | ${r.checks?.endedAfterAgreement ?? 'error'} | ${r.checks?.answersQuestions ?? r.error} |`);

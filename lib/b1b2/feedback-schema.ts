@@ -964,8 +964,10 @@ export function validateWritingFeedback(
     }
     return covering.length === 0 || rejection.reason !== 'overlap';
   });
+  // A rejected proposal must not hide other independently verified edits.
+  // If none survived, do not present the unchanged draft as a correction.
   const applied = applyCorrections(originalText, acceptedCorrections);
-  const correctedAvailable = !selected.truncated && !uncoveredRejection && applied.complete;
+  const correctedAvailable = applied.complete && (acceptedCorrections.length > 0 || selected.rejected.length === 0);
   const corrected = correctedAvailable
     ? applied.text || originalText.trim() || 'No text submitted.'
     : originalText.trim() || 'No text submitted.';
@@ -1012,7 +1014,7 @@ export function validateWritingFeedback(
     learnerText: originalText,
   });
   // The cache stores validated `b2Upgrades`, whereas a fresh model sends `upgrades`.
-  const b2Upgrades = correctedAvailable
+  const b2Upgrades = correctedAvailable && !uncoveredRejection
     ? selectB2Upgrades(obj.upgrades ?? obj.b2Upgrades, {
         correctedText: corrected,
         targetKinds: targetKindsFor(options.targetGrammar ?? '', options.targetLinkers ?? []),
