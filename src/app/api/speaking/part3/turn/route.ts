@@ -27,6 +27,7 @@ import { providerFailureResponse } from '@/lib/b1b2/provider-failure-response';
 import { currentLearnerWeek } from '@/lib/curriculum/current-week';
 import { validDiscussAndDecide } from '@/lib/curriculum/discuss-decide.mjs';
 import { agreementReply, isAgreementSummary, isLikelyNonEnglishTurn, recastPartnerReply } from '@/lib/b1b2/part3-partner-behaviour.mjs';
+import { helpfulPart3Fallback, isGenericPart3Fallback, part3RetryInstruction, shouldRetryPart3Fallback } from '@/lib/b1b2/part3-feedback.mjs';
 
 // One spoken Part 3 turn: the learner's recorded answer is saved to their
 // account (reserved key + upload, like the weekly takes), transcribed and
@@ -178,39 +179,46 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const completion = await groq.chat.completions.create({
+    const partnerSystemPrompt = buildPartnerSystemPrompt({
+      week: weekNumber,
+      scenario,
+      targetPhrase,
+      discussOptions: discuss?.options ?? [],
+      discussDecision: discuss?.decisionTask ?? '',
+    });
+    const promptMessages = [
+      ...messages.map((m) => ({
+        role: m.role,
+        content: m.role === 'assistant' ? m.content : wrapLearnerSubmission(m.content),
+      })),
+      { role: 'user' as const, content: wrapLearnerSubmission(transcript) },
+    ];
+    const requestCompletion = (systemContent: string) => groq.chat.completions.create({
       model: CHAT_MODEL,
-      messages: [
-        {
-          role: 'system',
-          content: buildPartnerSystemPrompt({
-            week: weekNumber,
-            scenario,
-            targetPhrase,
-            discussOptions: discuss?.options ?? [],
-            discussDecision: discuss?.decisionTask ?? '',
-          }),
-        },
-        ...messages.map((m) => ({
-          role: m.role,
-          content: m.role === 'assistant' ? m.content : wrapLearnerSubmission(m.content),
-        })),
-        { role: 'user', content: wrapLearnerSubmission(transcript) },
-      ],
+      messages: [{ role: 'system', content: systemContent }, ...promptMessages],
       temperature: 0.65,
       max_completion_tokens: 1024,
       reasoning_effort: 'low',
       include_reasoning: false,
     });
+    let completion = await requestCompletion(partnerSystemPrompt);
     const agreedReply = discuss
       ? agreementReply({ transcript, messages, options: discuss.options, decisionTask: discuss.decisionTask })
       : null;
     const recastReply = !countsAsEnglish && discuss ? null : recastPartnerReply({ transcript, options: discuss?.options });
-    const modelReply = completion.choices[0]?.message?.content;
-    const guardedModelReply = !agreedReply && isAgreementSummary(modelReply)
-      ? 'Which option would you like us to choose together?'
-      : modelReply;
-    const reply = safeChatReply(agreedReply || recastReply || guardedModelReply, weekNumber);
+    let modelReply = completion.choices[0]?.message?.content;
+    let reply = safeChatReply(agreedReply || recastReply || modelReply, weekNumber);
+    if (!agreedReply && !recastReply && discuss && shouldRetryPart3Fallback({ reply, learnerTurn: transcript, history: messages })) {
+      completion = await requestCompletion(`${partnerSystemPrompt}\n\n${part3RetryInstruction({ learnerTurn: transcript, options: discuss.options, history: messages })}`);
+      modelReply = completion.choices[0]?.message?.content;
+      reply = safeChatReply(modelReply, weekNumber);
+      if (isGenericPart3Fallback(reply)) {
+        reply = safeChatReply(helpfulPart3Fallback({ learnerTurn: transcript, options: discuss.options, history: messages }), weekNumber);
+      }
+    }
+    if (!agreedReply && isAgreementSummary(reply)) {
+      reply = safeChatReply(helpfulPart3Fallback({ learnerTurn: transcript, options: discuss?.options ?? [], history: messages }), weekNumber);
+    }
 
     const contentType = part3ContentTypeFromPath(reserved.path) ?? `audio/${extension}`;
     uploadAttempted = true;

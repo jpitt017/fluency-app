@@ -1,0 +1,31 @@
+export const part3QualityFixture = {
+  options: ['street market', 'museum', 'coastal walk', 'beach', 'historic town'],
+  decisionTask: 'Agree on one.',
+  learnerTurns: [
+    'I think the street market is fun. What do you think?',
+    'I think the museum is interesting. Give me some ideas.',
+    'Do you have any extra ideas?',
+    'Could you compare the coastal walk with the street market?',
+    'Wow, museums are always indoors. Would you prefer the museum? Why?',
+    "Let's go for the coastal walk. What do you think?",
+    'Talk about street market. Could you compare it with the museum?',
+    'Are you happy with the coastal walk? We should decide now.',
+    "It's a good way to… I agree, let's agree on the coastal walk.",
+  ],
+  partnerTurns: [
+    'I think the street market is lively because we can try local food. What do you think?',
+    'I think the museum is interesting because we can learn about the city. Which matters more to you?',
+    'I think the beach could be relaxing because we can spend time outside. How does that sound?',
+    "That's a good point, but the historic town is worth comparing because it has more to see. Which feels better?",
+    'I think the coastal walk is peaceful because the views are beautiful. Would that suit the class?',
+    'I think the museum is more reliable if the weather changes. Shall we compare it with the beach?',
+    'So, shall we go with the coastal walk? It seems to fit what we both want. Are you happy with that?',
+    'I think the coastal walk fits both of us because we want to enjoy the views. Shall we agree on it?',
+    "Yes, I agree. So we've agreed: the coastal walk. Tap “Finish and get feedback” when you're ready.",
+  ],
+  corrections: [
+    { original: 'Talk about street market', corrected_sentence: 'Talk about the street market', explanation: 'Use “the” before this specific place.', error_category: 'article', severity: 'minor' },
+    { original: "It's a good way to…", corrected_sentence: "It's a good way to relax.", explanation: 'Finish the sentence so the listener knows what you mean.', error_category: 'sentence_structure', severity: 'moderate' },
+    { original: 'Wow, museums are always indoors', corrected_sentence: 'Well, museums are usually indoors', explanation: '“Well” and “usually” make this sound more polite and accurate.', error_category: 'word_choice', severity: 'minor' },
+  ],
+};

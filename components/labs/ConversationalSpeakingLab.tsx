@@ -69,9 +69,9 @@ export default function ConversationalSpeakingLab({
   discussAndDecide = null,
   initialConversation,
 }: ConversationalSpeakingLabProps) {
-  const initialGreeting =
-    discussAndDecide?.openingLine ||
-    "Good to meet you! Let's talk through the options together and agree on the best choice. Which one would you start with?";
+  const initialGreeting = discussAndDecide?.options?.length
+    ? `I think ${discussAndDecide.options[0]} could be a strong choice because it may help us most. What do you think?`
+    : discussAndDecide?.openingLine || "I think we should compare the options because each has a different benefit. What matters most to you?";
 
   const [messages, setMessages] = useState<Message[]>(() => [
     { role: 'assistant', content: initialGreeting },
@@ -124,7 +124,7 @@ export default function ConversationalSpeakingLab({
       } else if (sessionTitle) {
         form.set('scenario', sessionTitle);
       }
-      form.set('targetPhrase', keyLanguage.join(', '));
+      form.set('targetPhrase', visibleKeyLanguage.join(', '));
       const res = await fetch('/api/speaking/part3/turn', {
         method: 'POST',
         headers: { [DELETION_EPOCH_HEADER]: generation },
@@ -196,12 +196,13 @@ export default function ConversationalSpeakingLab({
           // asked a follow-up question and answered a disagreement.
           conversation: conversationForEvaluation.map(({ role, content }) => ({ role, content })),
           prompt: promptText,
-          targetPhrase: keyLanguage.join(', '),
+          targetPhrase: visibleKeyLanguage.join(', '),
           weekNumber,
           partType: 'discuss_and_decide',
           part3TurnId: englishUserTurns.at(-1)?.turnId,
           optionsList: discussAndDecide?.options ?? [],
           decisionTask: discussAndDecide?.decisionTask ?? '',
+          selfCheckRatings: ratings,
         }),
       });
       const data = (await res.json().catch(() => null)) as DiscussEvalResponse | null;
@@ -384,12 +385,19 @@ export default function ConversationalSpeakingLab({
           <p className="text-sm font-semibold text-teal-950">
             Quick self-check before your feedback
           </p>
-          <div aria-label="Part 3 checklist" className="space-y-1 rounded-lg border border-teal-100 bg-white p-3">
-            <p className="text-xs font-bold uppercase tracking-wider text-teal-800">Part 3 checklist</p>
+          <fieldset aria-label="Part 3 checklist" className="space-y-1 rounded-lg border border-teal-100 bg-white p-3">
+            <legend className="px-1 text-xs font-bold uppercase tracking-wider text-teal-800">Part 3 checklist · Tick what you did</legend>
             <ul className="space-y-0.5 text-sm text-stone-700">
-              {part3Checklist.map((item) => <li key={item}>☐ {item}</li>)}
+              {part3Checklist.map((item) => (
+                <li key={item}>
+                  <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-md px-1 py-1">
+                    <input type="checkbox" className="h-5 w-5 shrink-0 accent-teal-700" />
+                    <span>{item}</span>
+                  </label>
+                </li>
+              ))}
             </ul>
-          </div>
+          </fieldset>
           {SELF_CHECK_ITEMS.map((item) => (
             <div key={item.id} className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-sm font-medium text-stone-800">{item.label}</p>

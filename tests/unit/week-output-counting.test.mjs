@@ -8,6 +8,7 @@ import ts from 'typescript';
 import { validSupportNotes } from '../../lib/curriculum/speaking-support.mjs';
 import { cueChecklistFromEvidence, fluencyFromWhisper, soundTips } from '../../lib/b1b2/speaking-feedback.mjs';
 import * as speakingPart3 from '../../lib/b1b2/speaking-part3.mjs';
+import * as part3Feedback from '../../lib/b1b2/part3-feedback.mjs';
 import { submissionSaveTarget } from '../../lib/b1b2/writing-save-target.mjs';
 import * as verbatimTranscription from '../../lib/b1b2/verbatim-transcription.mjs';
 import * as pronunciationFlags from '../../lib/b1b2/pronunciation-flags.mjs';
@@ -188,6 +189,7 @@ function setup({ noAdmin = false, failWrite = false, throwWrite = false, failRef
     '@/lib/b1b2/speaking-evaluation': { evaluateSpeakingTranscript: async () => ({ validated, structure: null, cuePoints: [], cacheHit: true, promptTokens: 0, completionTokens: 0 }) },
     '@/lib/b1b2/speaking-feedback.mjs': { cueChecklistFromEvidence, fluencyFromWhisper, soundTips },
     '@/lib/b1b2/speaking-part3.mjs': speakingPart3,
+    '@/lib/b1b2/part3-feedback.mjs': part3Feedback,
     '@/lib/b1b2/writing-save-target.mjs': { submissionSaveTarget },
     '@/lib/b1b2/observability': { logAiRequest: async () => {} },
     '@/lib/b1b2/provider-failure-response': { providerFailureResponse: async ({ error }) => { throw error; } },
