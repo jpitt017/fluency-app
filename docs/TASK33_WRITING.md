@@ -49,3 +49,7 @@ fixture through the base commit's validator and the updated validator.
   quote overlaps an error. The new fixture checks both omissions and a
   positively verified form, ranking, all-or-nothing correction, bands and
   unpunctuated spelling pairs.
+- The week-output route harness loads the shared example checker and the actual
+  fixture fields. A direct request with copied text now asserts 422, no model
+  unlock, and no saved draft or week completion; existing counting assertions
+  are unchanged.
