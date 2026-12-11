@@ -33,7 +33,6 @@ import {
   MAX_B1B2_SENTENCE_WORDS,
   MAX_CORRECTIONS_PER_TEXT,
   countPlainWords,
-  preserveClearLearnerSentences,
   simplifyToB1B2,
   splitSentences,
 } from './level-guard.mjs';
@@ -470,6 +469,7 @@ export function buildWritingSystemPrompt(
   targetLevel: WritingTargetLevel = writingTargetLevelForWeek(weekGoals?.weekNumber),
   includeModelAnswer = false,
 ): string {
+  void variety;
   const weekChecksBlock = weekGoals
     ? [
         '\nWEEK GOALS (use these as checks inside Content, Communicative achievement, Organisation, and Language — NEVER as separate marks):',

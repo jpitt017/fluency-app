@@ -161,7 +161,7 @@ test('the Finish panel warns about incomplete Review and later answers', () => {
       if (name === '@/lib/curriculum/week-practice.mjs') return { practiceScoreBand };
       if (name === '@/lib/curriculum/week-tasks.mjs') return { ACTION_BUTTON_CLASS: '' };
       if (name === '@/components/b1b2/LearnerFeedback') {
-        return { SaveStatus: ({ saved, error, saving }) => null };
+        return { SaveStatus: () => null };
       }
       if (name === '@/lib/curriculum/learner-messages.mjs' || name === './learner-messages.mjs') return learnerMessages;
       throw new Error(`Unexpected dependency: ${name}`);

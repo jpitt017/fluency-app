@@ -958,7 +958,7 @@ test('a genuine comma splice is detected in a separate example, not in the real 
 });
 
 test('Task 34 F5 (W4 Draft 1): no false frame split, no generic full-stop for bare frame, target-word feedback', async () => {
-  const { text, prompt, targetGrammar, targetKeywords, expectedCorrections, forbiddenCorrections } = await import('../fixtures/writing/task34_f5.mjs');
+  const { text, prompt, targetGrammar, targetKeywords, forbiddenCorrections } = await import('../fixtures/writing/task34_f5.mjs');
   const { checkMainPoint, selectCorrections, sentenceBoundaryCorrections, splitsFixedLinkingFrame, targetWordFeedback } = await import('../../lib/b1b2/writing-feedback-quality.mjs');
 
   // (1) False correction: "To begin with, we" must never be split into two sentences.

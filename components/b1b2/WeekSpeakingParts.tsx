@@ -54,11 +54,11 @@ const PART3_KEY_PHRASES = [
 export function SpeakingPart3And4({
   week,
   parts,
-  usefulPhrases = [],
   initialConversation,
 }: {
   week: number;
   parts: SpeakingParts;
+  /** Kept for API compat; Part 3 uses fixed discussion phrases (D9). */
   usefulPhrases?: string[];
   initialConversation: SavedPart3Conversation;
 }) {

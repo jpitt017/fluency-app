@@ -1,5 +1,4 @@
 import * as learnerMessages from '../../lib/curriculum/learner-messages.mjs';
-import { LEARNER_MESSAGES } from '../../lib/curriculum/learner-messages.mjs';
 import * as learnerInstructions from '../../lib/curriculum/learner-instructions.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
