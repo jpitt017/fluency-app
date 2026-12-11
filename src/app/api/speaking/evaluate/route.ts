@@ -15,7 +15,7 @@ import { speakingSupportConfig } from '@/lib/curriculum/week-speaking-support';
 import { recordWeekSubmission } from '@/lib/curriculum/week-models';
 import { sanitizeLearnerText } from '@/lib/b1b2/prompt-guard';
 import { parsePart3TurnPath, part3ContentTypeFromPath } from '@/lib/b1b2/speaking-part3.mjs';
-import { transcribeVerbatim } from '@/lib/b1b2/verbatim-transcription.mjs';
+import { isUnusableTranscript, transcribeVerbatim } from '@/lib/b1b2/verbatim-transcription.mjs';
 import { flagHardWords } from '@/lib/b1b2/pronunciation-flags.mjs';
 import {
   ipaForWord,
@@ -229,13 +229,11 @@ export async function POST(req: NextRequest) {
       audioSeconds = fluency.seconds ?? 0;
     }
     inputChars = transcript.length;
-    if (!transcript) {
+    // B2: empty/very-short/no-speech or a Whisper prompt echo is not a real transcript.
+    if (isUnusableTranscript(transcript)) {
       statusCode = 400;
       return NextResponse.json(
-        {
-          error:
-            'Could not detect any speech in the recording. Please try speaking closer to the microphone.',
-        },
+        { error: "We didn't hear anything — try again." },
         { status: 400, headers: guard.headers },
       );
     }

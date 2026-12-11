@@ -24,6 +24,7 @@ import { saveDraft } from '@/lib/curriculum/work-storage';
 import { isSyllabusWeek } from '@/lib/curriculum/week-done.mjs';
 import { sanitizeLearnerText, wrapLearnerSubmission } from '@/lib/b1b2/prompt-guard';
 import { submissionSaveTarget } from '@/lib/b1b2/writing-save-target.mjs';
+import { targetWordFeedback } from '@/lib/b1b2/writing-feedback-quality.mjs';
 
 const ENDPOINT = '/api/writing/correct';
 const MODEL_ID = 'openai/gpt-oss-20b';
@@ -237,6 +238,7 @@ ${wrapLearnerSubmission(text)}`;
       severity: c.severity,
       rule: c.rule,
     }));
+    const targetWordReport = targetWordFeedback(text, targetKeywords, validated.corrections);
 
     const wordCount = validated.wordCount;
     let submissionId: string | null = null;
@@ -290,6 +292,7 @@ ${wrapLearnerSubmission(text)}`;
               wordCount: validated.wordCount,
               contentCappedUnder100: validated.contentCappedUnder100,
               wordCountTip: validated.wordCountTip,
+              targetWordFeedback: targetWordReport,
             },
             corrections: uiCorrections,
             status: 'evaluated',
@@ -366,6 +369,7 @@ ${wrapLearnerSubmission(text)}`;
         wordCount: validated.wordCount,
         contentCappedUnder100: validated.contentCappedUnder100,
         wordCountTip: validated.wordCountTip,
+        targetWordFeedback: targetWordReport,
         newBadges,
         cached: cacheHit,
       },

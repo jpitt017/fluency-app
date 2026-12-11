@@ -42,6 +42,30 @@ import type { SavedWriting } from '@/lib/curriculum/work-storage';
 import { useWorkDraft, saveLabel, type ServerDraft } from './useWorkDraft';
 import { LEARNER_MESSAGES, WRITING_OWN_WORDS } from '@/lib/curriculum/learner-messages.mjs';
 
+// Task 34 (F5): bare task-frame endings or a missing final sentence mean the
+// draft is not finished, so "Target met" would be misleading.
+const UNFINISHED_LAST_PARAGRAPH_MESSAGE = 'Your last paragraph is unfinished.';
+const BARE_FRAME_ENDINGS = [
+  'to begin with', 'all in all', 'in my opinion', 'on the other hand', 'on the one hand',
+  'in conclusion', 'to sum up', 'to summarise', 'to summarize', 'first of all',
+  'for example', 'for instance', 'as a result', 'in addition',
+  'for this reason', 'in contrast', 'apart from that', 'on top of that',
+  'at the same time', 'as i see it', 'from my point of view', 'in my view',
+  'last but not least', 'to conclude', 'overall', 'finally', 'in short',
+];
+
+function isUnfinishedLastParagraph(text: string) {
+  const trimmed = String(text || '').trim();
+  if (!trimmed) return false;
+  const paragraphs = trimmed.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
+  const last = paragraphs[paragraphs.length - 1] || trimmed;
+  const lastStripped = last.toLowerCase().replace(/[\s,:;\"'()\[\]]+$/g, '').trim();
+  if (BARE_FRAME_ENDINGS.some((frame) => lastStripped === frame)) return true;
+  // No sentence-ending punctuation = not a finished final sentence.
+  if (!/[.!?]["'()\[\]]?\s*$/.test(last)) return true;
+  return false;
+}
+
 export interface WritingScaffold {
   prompt?: string;
   targetKeywords?: string[];
@@ -633,9 +657,14 @@ function WritingLabContent({
           <span className="font-medium">
             Target: {minWords}–{maxWords} words
           </span>
-          {wordCount >= minWords && wordCount <= maxWords && (
+          {wordCount >= minWords && wordCount <= maxWords && !isUnfinishedLastParagraph(text) && (
             <span className="font-semibold text-emerald-700">
               Target met ({minWords}–{maxWords} words)
+            </span>
+          )}
+          {wordCount >= minWords && wordCount <= maxWords && isUnfinishedLastParagraph(text) && (
+            <span className="font-semibold text-amber-800">
+              {UNFINISHED_LAST_PARAGRAPH_MESSAGE}
             </span>
           )}
           {wordCount > rules.warnOver && (
@@ -729,9 +758,14 @@ function WritingLabContent({
           <span className="font-medium">
             Target: {minWords}–{maxWords} words
           </span>
-          {wordCount >= minWords && wordCount <= maxWords && (
+          {wordCount >= minWords && wordCount <= maxWords && !isUnfinishedLastParagraph(text) && (
             <span className="font-semibold text-emerald-700">
               Target met ({minWords}–{maxWords} words)
+            </span>
+          )}
+          {wordCount >= minWords && wordCount <= maxWords && isUnfinishedLastParagraph(text) && (
+            <span className="font-semibold text-amber-800">
+              {UNFINISHED_LAST_PARAGRAPH_MESSAGE}
             </span>
           )}
           {wordCount > rules.warnOver && (

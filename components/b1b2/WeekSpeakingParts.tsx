@@ -45,6 +45,12 @@ export function OptionalPart1Questions({
   );
 }
 
+const PART3_KEY_PHRASES = [
+  'I think...',
+  "That's a good point, but...",
+  'So, shall we go with...?',
+];
+
 export function SpeakingPart3And4({
   week,
   parts,
@@ -57,6 +63,8 @@ export function SpeakingPart3And4({
   initialConversation: SavedPart3Conversation;
 }) {
   const followUpPrompt = `Answer these follow-up questions in a little more detail (about 2 minutes): 1) ${parts.followUpQuestions[0] ?? ''} 2) ${parts.followUpQuestions[1] ?? ''}`.trim();
+  // D9: Part 3 uses discussion phrases, never the Part 2 route/notice phrases.
+  const part3KeyLanguage = PART3_KEY_PHRASES;
 
   return (
     <div className="space-y-3">
@@ -73,7 +81,7 @@ export function SpeakingPart3And4({
           <ConversationalSpeakingLab
             weekNumber={week}
             discussAndDecide={parts.discussAndDecide}
-            keyLanguage={usefulPhrases.slice(0, 4)}
+            keyLanguage={part3KeyLanguage}
             initialConversation={initialConversation}
           />
         </div>

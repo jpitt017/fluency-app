@@ -51,7 +51,7 @@ export async function POST(req: NextRequest) {
     if (!transcript) {
       statusCode = 400;
       return NextResponse.json(
-        { error: 'No speech was detected. Please try again or type your response.' },
+        { error: "We didn't hear anything — try again." },
         { status: 400, headers: guard.headers },
       );
     }

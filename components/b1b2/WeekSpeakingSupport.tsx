@@ -448,7 +448,7 @@ export default function WeekSpeakingSupport(props: Props) {
       done: tries.length > 0,
       content: (
         <section className="space-y-4 rounded-xl border border-indigo-200 bg-indigo-50/30 p-4">
-          <h3 className="font-semibold">3. Your words → Better</h3>
+          <h3 className="font-semibold">Your words → Better</h3>
           {model && first && (
             <div className="space-y-3">
               {weekRecorded === true ? (
@@ -488,7 +488,7 @@ export default function WeekSpeakingSupport(props: Props) {
       done: tries.length > 0,
       content: (
         <section className="space-y-4 rounded-xl border border-amber-200 bg-amber-50/60 p-4">
-          <h3 className="font-semibold">4. Record again · optional</h3>
+          <h3 className="font-semibold">Record again (optional)</h3>
           <p className="text-sm">
             Record try {nextTryNumber}. Try the three fixes above.
           </p>
@@ -625,7 +625,7 @@ export default function WeekSpeakingSupport(props: Props) {
       done: false,
       content: (
         <section className="space-y-4 rounded-xl border border-indigo-200 bg-indigo-50/30 p-4">
-          <h3 className="font-semibold">5. Compare with the model</h3>
+          <h3 className="font-semibold">Compare with the model</h3>
           <AnotherExampleBlock
             model={model}
             usefulPhrases={usefulPhrases}

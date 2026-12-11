@@ -288,6 +288,17 @@ export type WeekPronunciationFocus = {
   modelAudioUrl?: string | null;
 };
 
+function closeUnbalancedQuotes(text: string) {
+  let out = String(text ?? '').trim();
+  if (!out) return out;
+  const curlyOpen = (out.match(/\u201C/g) ?? []).length;
+  const curlyClose = (out.match(/\u201D/g) ?? []).length;
+  if (curlyOpen > curlyClose) out = `${out}\u201D`;
+  const straightDouble = (out.match(/"/g) ?? []).length;
+  if (straightDouble % 2 === 1) out = `${out}"`;
+  return out;
+}
+
 export default function SpeakingFeedbackDetails({
   feedback,
   showImprovedInline = false,
@@ -352,7 +363,7 @@ export default function SpeakingFeedbackDetails({
         >
           <h4 className="font-semibold text-indigo-950">Fix these in try 2</h4>
           <p className="text-sm text-stone-600">
-            Try these three fixes in your next recording, using your own words.
+            {tryTwoFixes.length === 1 ? 'Try this fix' : tryTwoFixes.length === 2 ? 'Try these two fixes' : 'Try these three fixes'} in your next recording, using your own words.
           </p>
           <ul className="space-y-2">
             {tryTwoFixes.map((fix) => (
@@ -412,7 +423,7 @@ export default function SpeakingFeedbackDetails({
           className="space-y-1 rounded-xl border border-emerald-200 bg-emerald-50/70 p-3.5"
         >
           <h4 className="font-semibold text-emerald-950">One thing to try next time</h4>
-          <p className="text-stone-800">{oneThingToTry}</p>
+          <p className="text-stone-800">{closeUnbalancedQuotes(oneThingToTry)}</p>
         </section>
       )}
 
@@ -559,18 +570,23 @@ export default function SpeakingFeedbackDetails({
       )}
 
       {/* 3. Practise these sounds (folded, <= 2 common B1-B2 wordlist words) */}
-      {(feedback.soundTips?.length ?? 0) > 0 && (
-        <details className="rounded-lg border border-amber-200 bg-amber-50 p-3">
-          <summary className="cursor-pointer font-semibold text-stone-900">
-            Practise these sounds
-          </summary>
-          <ul className="mt-2 space-y-2">
-            {feedback.soundTips?.slice(0, 2).map((tip) => (
-              <SoundPractice key={`${tip.word}:${tip.label}`} {...tip} />
-            ))}
-          </ul>
-        </details>
-      )}
+      {(() => {
+        const tips = (feedback.soundTips ?? []).filter((tip) => tip?.word?.trim()).slice(0, 2);
+        if (!tips.length) return null;
+        return (
+          <details className="rounded-lg border border-amber-200 bg-amber-50 p-3">
+            <summary className="cursor-pointer font-semibold text-stone-900">
+              Practise these sounds
+            </summary>
+            <p className="mt-2 text-xs text-stone-600">Common for Spanish speakers. These are general tips, not a score.</p>
+            <ul className="mt-2 space-y-2">
+              {tips.map((tip) => (
+                <SoundPractice key={`${tip.word}:${tip.label}`} {...tip} />
+              ))}
+            </ul>
+          </details>
+        );
+      })()}
 
       {/* Folded transcript */}
       {feedback.transcript && (
@@ -619,16 +635,19 @@ export default function SpeakingFeedbackDetails({
                             </span>
                           )}
                         </div>
-                        {aiItem && (
-                          <>
-                            <p className="text-emerald-900">
-                              {specificSpeakingComment(aiItem.strength, feedback.transcript ?? '') && <><strong>Good:</strong> {aiItem.strength}</>}
-                            </p>
-                            <p className="text-stone-700">
-                              {specificSpeakingComment(aiItem.improvement, feedback.transcript ?? '') && unusedSpeakingNextStep(aiItem.improvement, feedback.transcript ?? '') && <><strong>Next step:</strong> {aiItem.improvement}</>}
-                            </p>
-                          </>
-                        )}
+                        {aiItem && (() => {
+                          const good = specificSpeakingComment(aiItem.strength, feedback.transcript ?? '') ? aiItem.strength : '';
+                          const next = specificSpeakingComment(aiItem.improvement, feedback.transcript ?? '')
+                            ? unusedSpeakingNextStep(aiItem.improvement, feedback.transcript ?? '')
+                            : '';
+                          if (!good && !next) return null;
+                          return (
+                            <>
+                              {good && <p className="text-emerald-900"><strong>Good:</strong> {good}</p>}
+                              {next && <p className="text-stone-700"><strong>Next step:</strong> {next}</p>}
+                            </>
+                          );
+                        })()}
                       </div>
                     );
                   })}

@@ -47,7 +47,8 @@ test('learner week 1 renders safe content and opens the weekly practice task', a
   expect(html).not.toContain('"reason"');
   // The first speaking model stays server-gated until a saved first recording;
   // the writing model and answer keys remain hidden too.
-  await expect(page.getByRole('heading', { name: '1 · Plan before your long turn' })).toBeVisible();
+  // D7: step numbering is owned by PhoneStepFlow; card heading has no hardcoded number.
+  await expect(page.getByRole('heading', { name: 'Plan before your long turn' })).toBeVisible();
   const warmup = page.locator('section[aria-label="Part 1 optional warm-up"]');
   const warmupBeforePlan = await warmup.evaluate((element) => {
     const plan = document.querySelector('[data-step-key="plan"]');

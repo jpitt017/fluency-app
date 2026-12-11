@@ -4,6 +4,8 @@ import {
   TRANSCRIPTION_SETTINGS,
   VERBATIM_PROMPT,
   NEVER_FLAG_WORDS,
+  isPromptEchoTranscript,
+  isUnusableTranscript,
   transcribeVerbatim,
   verbatimText,
   wordConfidences,
@@ -29,14 +31,19 @@ test('the shared verbatim settings are frozen and ask for word and segment timin
   }
 });
 
-test('the verbatim prompt keeps the learner’s errors instead of correcting them', () => {
-  assert.match(VERBATIM_PROMPT, /exactly what was said/i);
-  assert.match(VERBATIM_PROMPT, /Never correct the grammar/i);
-  assert.match(VERBATIM_PROMPT, /"he go"/);
-  assert.match(VERBATIM_PROMPT, /"I have went"/);
-  assert.match(VERBATIM_PROMPT, /"more better"/);
-  assert.match(VERBATIM_PROMPT, /sentence breaks only/i);
-  assert.match(VERBATIM_PROMPT, /Do not add commentary/i);
+test('the verbatim prompt is example-only (no instruction sentences that Whisper can echo)', () => {
+  // Task 34 B3: instruction sentences like "Do not add commentary" were echoed
+  // back as fake transcripts on silent/short audio. Keep only example-style text.
+  assert.doesNotMatch(VERBATIM_PROMPT, /\bdo not\b/i);
+  assert.doesNotMatch(VERBATIM_PROMPT, /\bnever\b/i);
+  assert.doesNotMatch(VERBATIM_PROMPT, /\bwrite exactly\b/i);
+  assert.doesNotMatch(VERBATIM_PROMPT, /\bsentence breaks only\b/i);
+  // The examples that anchor verbatim grammar/filler preservation stay.
+  assert.match(VERBATIM_PROMPT, /\bHe go\b/);
+  assert.match(VERBATIM_PROMPT, /\bI have went\b/);
+  assert.match(VERBATIM_PROMPT, /\bmore better\b/);
+  assert.match(VERBATIM_PROMPT, /\bum\b/i);
+  assert.match(VERBATIM_PROMPT, /\ber\b/i);
   assert.equal(TRANSCRIPTION_SETTINGS.prompt, VERBATIM_PROMPT);
 });
 
@@ -69,6 +76,25 @@ test('transcribeVerbatim sends the shared settings with a mock clip and returns 
   assert.equal(calls[0].temperature, 0);
   assert.equal(calls[0].file, clip);
   assert.equal(verbatimText(result), 'Next year I am go to Spain.');
+});
+
+test('B4: prompt-echo and silent transcripts are unusable (never become a turn)', () => {
+  // The exact case reported: Whisper echoed the old prompt instruction.
+  assert.equal(isUnusableTranscript('Do not add commentary.'), true);
+  assert.equal(isUnusableTranscript('Do not add commentary'), true);
+  assert.equal(isPromptEchoTranscript('Use sentence breaks only.').reason, 'prompt_echo');
+  assert.equal(isUnusableTranscript(''), true);
+  assert.equal(isUnusableTranscript('   '), true);
+  assert.equal(isUnusableTranscript('um'), true);
+  assert.equal(isUnusableTranscript('Er.'), true);
+
+  // An overlap with the current prompt example is treated as no speech.
+  assert.equal(isUnusableTranscript('Um, er, like, you know.'), true);
+
+  // Real learner speech is NOT rejected.
+  assert.equal(isUnusableTranscript('I went to the park yesterday.'), false);
+  assert.equal(isUnusableTranscript('My goal is to run a half marathon.'), false);
+  assert.equal(isUnusableTranscript('He go to school every day.'), false);
 });
 
 test('word confidences come from word probability, then the segment midpoint, else null', () => {

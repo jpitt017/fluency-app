@@ -880,8 +880,12 @@ test('multiple explicitly targeted verb repairs can fill the three teaching poin
     { original: 'I study tonight', corrected_sentence: "I'll study tonight", error_category: 'tense', explanation: 'Use will for a future plan.' },
     { original: 'When I finish, I volunteer at a clinic', corrected_sentence: "When I finish, I'll volunteer at a clinic", error_category: 'tense', explanation: 'Use will in the main clause.' },
   ], { learnerText: text, targetGrammar: details.weeks[1].writing.grammar });
-  assert.equal(checked.accepted.length, 2);
-  assert.ok(checked.accepted.every((item) => Number.isInteger(item.targetPriority)));
+  // Task 34 A3 recall: all three valid will-insertion repairs are now kept
+  // (previously the validator dropped one valid correction). The two that
+  // match the week target grammar carry targetPriority; the third is still a
+  // valid correction.
+  assert.equal(checked.accepted.length, 3);
+  assert.ok(checked.accepted.filter((item) => Number.isInteger(item.targetPriority)).length >= 2);
   const targeted = [
     { original: 'When I finish, I apply for jobs', error_category: 'tense', kind: 'words', targetPriority: 1 },
     { original: 'I study tonight', error_category: 'tense', kind: 'words', targetPriority: 1 },
@@ -951,6 +955,66 @@ test('a genuine comma splice is detected in a separate example, not in the real 
   }]);
   const marta = evalSet.cases.find((item) => item.id === 'marta-week2-advice-letter');
   assert.deepEqual(quality.sentenceBoundaryIssues(marta.text), [], 'the real phone text has no comma splice');
+});
+
+test('Task 34 F5 (W4 Draft 1): no false frame split, no generic full-stop for bare frame, target-word feedback', async () => {
+  const { text, prompt, targetGrammar, targetKeywords, expectedCorrections, forbiddenCorrections } = await import('../fixtures/writing/task34_f5.mjs');
+  const { checkMainPoint, selectCorrections, sentenceBoundaryCorrections, splitsFixedLinkingFrame, targetWordFeedback } = await import('../../lib/b1b2/writing-feedback-quality.mjs');
+
+  // (1) False correction: "To begin with, we" must never be split into two sentences.
+  for (const bad of forbiddenCorrections) {
+    assert.equal(
+      splitsFixedLinkingFrame(text, bad.original, bad.corrected_sentence),
+      true,
+      `should detect frame split: ${bad.original} -> ${bad.corrected_sentence}`,
+    );
+    const checked = checkMainPoint(bad.original, bad.corrected_sentence, bad.explanation, bad.error_category, bad.severity, { learnerText: text, targetGrammar, prompt });
+    assert.equal(checked.ok, false, `must reject frame split: ${bad.original} -> ${bad.corrected_sentence}`);
+  }
+
+  // (1) Deterministic boundary corrections must not produce the frame split or a bare-frame full stop.
+  const boundaries = sentenceBoundaryCorrections(text);
+  assert.equal(boundaries.some((b) => /with, we/i.test(b.original) && /with\.\s+We/.test(b.corrected_sentence)), false,
+    `boundary corrections must not split "To begin with": ${JSON.stringify(boundaries)}`);
+  assert.equal(boundaries.some((b) => /^all$/i.test(b.original) && /all\./.test(b.corrected_sentence)), false,
+    `no generic full-stop for bare frame ending: ${JSON.stringify(boundaries)}`);
+
+  // (2) Recall: when the expected real errors are proposed, keep >= 9/11.
+  const candidates = [
+    { original: 'spend', corrected_sentence: 'spent', error_category: 'tense', explanation: 'Use the past simple for a finished action: spent.', severity: 'major' },
+    { original: 'was become', corrected_sentence: 'became', error_category: 'tense', explanation: 'Use the past simple became (not was become).', severity: 'major' },
+    { original: 'destiny', corrected_sentence: 'destination', error_category: 'word_choice', explanation: 'Use destination for a place you travel to.', severity: 'major' },
+    { original: 'people who likes', corrected_sentence: 'people who like', error_category: 'subject_verb', explanation: 'Use like with a plural subject (people who like).', severity: 'major' },
+    { original: 'who was builded', corrected_sentence: 'which was built', error_category: 'relative_pronoun', explanation: 'Use which for a thing, and use built (irregular past participle).', severity: 'major' },
+    { original: 'A busy market holds', corrected_sentence: 'A busy market is held', error_category: 'passive', explanation: 'Use the passive is held for a regular event.', severity: 'major' },
+    { original: 'nice memories', corrected_sentence: 'nice souvenirs', error_category: 'word_choice', explanation: 'Use souvenirs for things you buy to remember a place.', severity: 'moderate' },
+    { original: 'listen music', corrected_sentence: 'listen to music', error_category: 'preposition', explanation: 'Use listen to + noun.', severity: 'moderate' },
+    { original: 'more quiet', corrected_sentence: 'quieter', error_category: 'comparative', explanation: 'Use the comparative form quieter.', severity: 'moderate' },
+    { original: 'most pretty', corrected_sentence: 'the prettiest', error_category: 'superlative', explanation: 'Use the superlative form the prettiest.', severity: 'moderate' },
+    { original: 'builded', corrected_sentence: 'built', error_category: 'tense', explanation: 'Use the irregular past participle built (not builded).', severity: 'major' },
+  ];
+  const selected = selectCorrections(candidates, { learnerText: text, targetGrammar, prompt, targetCategories: ['passive', 'comparatives_superlatives'], limit: 12 });
+  const selectedItems = selected.accepted ?? selected;
+  const selectedPairs = selectedItems.map((c) => `${c.original} → ${c.corrected_sentence}`.toLowerCase());
+  const mustKeep = ['spent', 'became', 'destination', 'who like', 'built', 'is held', 'souvenirs', 'listen to music', 'quieter', 'prettiest'];
+  const keptCount = mustKeep.filter((needle) => selectedPairs.some((p) => p.includes(needle.toLowerCase()))).length;
+  assert.ok(keptCount >= 9, `F5 recall ${keptCount}/${mustKeep.length}; kept: ${selectedPairs.join(' | ')}`);
+
+  // (2b) Week grammar (passive/comparative/superlative) should be represented in Fix these.
+  // Meaning errors (destiny/souvenirs) may rank above them; the key F5 requirement is
+  // that week-grammar errors are kept and surfaced (not dropped).
+  const topAll = selectedItems.map((c) => `${c.original}→${c.corrected_sentence}`).join(' | ');
+  assert.match(topAll, /is held/i, `Fix these should include passive (week grammar): ${topAll}`);
+  assert.match(topAll, /quieter|prettiest/i, `Fix these should include comparative/superlative (week grammar): ${topAll}`);
+
+  // (3) Target words.
+  const tw = targetWordFeedback(text, targetKeywords, candidates);
+  assert.equal(tw.usedCount, 1);
+  assert.deepEqual(tw.used, ['tradition']);
+  assert.match(tw.message, /You used 1 of 4/);
+  assert.match(tw.message, /tradition/);
+  assert.match(tw.message, /habit\s*→\s*custom/);
+  assert.match(tw.message, /regional\s*→\s*local/);
 });
 
 test('Task 33 flatmate Draft 2: safe praise, ranked fixes, consistent bands and clean spelling quotes', () => {
