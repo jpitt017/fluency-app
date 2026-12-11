@@ -441,3 +441,15 @@ test('the restored Part 3 playback route signs only owner or staff recordings, n
     assert.equal(signedPaths.length, 0);
   }
 });
+
+test('Task 34 D9: Part 3 uses its own key phrases (never Part 2 route/notice phrases)', async () => {
+  const fs = await import('node:fs');
+  const source = fs.readFileSync(new URL('../../components/b1b2/WeekSpeakingParts.tsx', import.meta.url), 'utf8');
+  // Fixed Part 3 discussion phrases (must be present)
+  assert.match(source, /I think\.\.\./);
+  assert.match(source, /That(?:'|\\u2019)s a good point, but\.\.\./);
+  assert.match(source, /So, shall we go with\.\.\.\?/);
+  // The component must not pass the Part 2 usefulPhrases prop into the Part 3 lab.
+  assert.doesNotMatch(source, /keyLanguage=\{usefulPhrases/);
+  assert.match(source, /keyLanguage=\{part3KeyLanguage\}/);
+});

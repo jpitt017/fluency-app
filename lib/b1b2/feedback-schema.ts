@@ -33,7 +33,6 @@ import {
   MAX_B1B2_SENTENCE_WORDS,
   MAX_CORRECTIONS_PER_TEXT,
   countPlainWords,
-  preserveClearLearnerSentences,
   simplifyToB1B2,
   splitSentences,
 } from './level-guard.mjs';
@@ -470,6 +469,7 @@ export function buildWritingSystemPrompt(
   targetLevel: WritingTargetLevel = writingTargetLevelForWeek(weekGoals?.weekNumber),
   includeModelAnswer = false,
 ): string {
+  void variety;
   const weekChecksBlock = weekGoals
     ? [
         '\nWEEK GOALS (use these as checks inside Content, Communicative achievement, Organisation, and Language — NEVER as separate marks):',
@@ -650,6 +650,15 @@ ${options.optionsList?.length ? `- Discuss-and-decide options: ${options.options
     ? '{ "followUp": true, "disagreement": false }'
     : 'null';
 
+  const followUpBlock = options.partLabel?.toLowerCase().includes('follow-up')
+    ? `PART 4 FOLLOW-UP QUESTIONS:
+- The learner was asked two follow-up questions (see the cue labels and prompt).
+- If the learner answered both questions, say that clearly and kindly.
+- If the learner answered only one question, say kindly which question they did not answer yet. Use B1–B2 wording (for example: "You answered the first question well. Next time, also try to answer the second question: ...").
+- Do NOT count the unanswered question as an error and do NOT lower scores because of it.
+- Keep this kind and encouraging.`
+    : '';
+
   return `You are a helpful English speaking teacher preparing learners for B1 Preliminary and B2 First formats.
 Prompt given to the learner: "${prompt}"${options.partLabel ? ` (${options.partLabel})` : ''}
 ${options.weekGrammar ? `This week's target grammar: ${options.weekGrammar}.` : ''}
@@ -695,7 +704,7 @@ ${weekStructures.map((s) => `    * ${s}`).join('\n')}
 - Return "nextStep": ONE short plain B1 sentence telling the learner one clear thing to try next time.
 - Set "offTopic": true ONLY if the learner's transcript has nothing to do with the prompt.
 
-CUE COVERAGE:
+${followUpBlock ? `${followUpBlock}\n\n` : ''}CUE COVERAGE:
 - Judge content by meaning, not exact task vocabulary or correct grammar. Fillers and grammar errors do not erase a covered idea.
 - Return a cuePoints entry for EVERY label in ${JSON.stringify(options.cueLabels ?? [])}.
 - Copy the label exactly. For a covered cue, quote a short span of the learner's actual words; for a missing cue use quote: null. Do not paraphrase evidence or require the target grammar for content coverage.
@@ -1183,10 +1192,12 @@ export function validateSpeakingFeedback(
   // correction cannot be applied exactly, the whole version is dropped — a
   // fully corrected version, or none.
   const applied = applyAllCorrections(cleanedTranscript, corrections);
-  // If a proposed real correction fails validation, withhold the whole answer.
-  const rejected = rawSanitizedCorrections.some((item) => !corrections.some((fix) =>
-    fix.original.toLowerCase().includes(item.original.toLowerCase()) || item.original.toLowerCase().includes(fix.original.toLowerCase())));
-  if (rejected) applied.text = null;
+  // A validated correction that cannot be located in the transcript drops the
+  // whole Better text (applyAllCorrections returns text: null). A correction
+  // that the validator rejected is simply not in `corrections` — the kept edits
+  // still produce Better, so we never hide Better because one bad proposal was
+  // dropped. (Task 34 A2: "drop only the single unjustified edit, never the
+  // whole Better text; show Better with the kept edits".)
   if (applied.text) applied.text = cleanSpokenVersion(applied.text);
   const wordsToBetter =
     corrections.length > 0 && applied.text && applied.text !== cleanedTranscript.trim()
@@ -1265,12 +1276,17 @@ export function validateSpeakingFeedback(
     },
   );
   const improvementsList = cleanList(obj.improvements);
-  const nextStep = options.weekNumber === 3 && /\bblanket\b/i.test(cleanedTranscript) && !/\bshould\b/i.test(cleanedTranscript)
-    ? 'You should ask if you need a blanket.' : unusedSpeakingNextStep(oneB1Sentence(
+  const nextStepFromFix = tryTwoFixes[0]
+    ? `Try: “${tryTwoFixes[0].before}” → “${tryTwoFixes[0].after}”.`
+    : '';
+  const modelNextStep = unusedSpeakingNextStep(oneB1Sentence(
     obj.nextStep ?? improvementsList[0] ?? areas.grammar_and_vocabulary.improvement,
     areas.grammar_and_vocabulary.improvement,
     { weekNumber: options.weekNumber, stripPronunciation: true },
-  ), cleanedTranscript) || (tryTwoFixes[0] ? `Practise “${tryTwoFixes[0].after}”.` : 'Choose one sentence and add a specific example.');
+  ), cleanedTranscript);
+  const nextStep = options.weekNumber === 3 && /\bblanket\b/i.test(cleanedTranscript) && !/\bshould\b/i.test(cleanedTranscript)
+    ? 'You should ask if you need a blanket.'
+    : nextStepFromFix || modelNextStep || 'Choose one sentence and add a specific example.';
   const offTopic = Boolean(obj.offTopic);
   const showExampleFirst = isShortOrOffTopicTranscript(cleanedTranscript, offTopic);
   const examplePromptMessage = showExampleFirst ? SHORT_OR_OFF_TOPIC_MESSAGE : null;

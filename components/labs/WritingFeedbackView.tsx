@@ -52,6 +52,14 @@ export interface WritingFeedbackData {
   contentCappedUnder100?: boolean;
   wordCountTip?: string | null;
   contentCapChangedScore?: boolean;
+  targetWordFeedback?: {
+    usedCount: number;
+    total: number;
+    used: string[];
+    missing: string[];
+    swaps: string[];
+    message: string;
+  } | null;
 }
 
 type Segment = { type: 'same' | 'added' | 'removed'; text: string };
@@ -144,6 +152,12 @@ export default function WritingFeedbackView({
         <p className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
           No language errors were flagged in this draft.
         </p>
+      )}
+      {data.targetWordFeedback?.message && (
+        <section aria-label="Target words" className="rounded-lg border border-stone-200 bg-stone-50 px-3 py-2 text-sm text-stone-800">
+          <p className="font-semibold text-stone-900">Target words</p>
+          <p className="mt-1">{data.targetWordFeedback.message}</p>
+        </section>
       )}
       {(showDevelopmentPoint || mainPoints.length > 0) && (
         <section aria-label="Fix these first" className="space-y-2">

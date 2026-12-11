@@ -1,6 +1,5 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { LEARNER_MESSAGES } from '../../lib/curriculum/learner-messages.mjs';
 
 /**
  * lib/curriculum/work-storage.ts is server-only TypeScript, so exercise it the

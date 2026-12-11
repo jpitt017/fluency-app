@@ -21,7 +21,7 @@ import {
 import { buildPartnerSystemPrompt } from '@/lib/b1b2/partner-prompt.mjs';
 import { safeChatReply } from '@/lib/b1b2/chat-language.mjs';
 import { sanitizeLearnerText, wrapLearnerSubmission } from '@/lib/b1b2/prompt-guard';
-import { transcribeVerbatim } from '@/lib/b1b2/verbatim-transcription.mjs';
+import { isUnusableTranscript, transcribeVerbatim } from '@/lib/b1b2/verbatim-transcription.mjs';
 import { logAiRequest } from '@/lib/b1b2/observability';
 import { providerFailureResponse } from '@/lib/b1b2/provider-failure-response';
 import { currentLearnerWeek } from '@/lib/curriculum/current-week';
@@ -171,10 +171,11 @@ export async function POST(req: NextRequest) {
     const transcript = sanitizeLearnerText(transcription.text ?? '', MAX_TRANSCRIPT_CHARS).text;
     const countsAsEnglish = !isLikelyNonEnglishTurn(transcript);
     inputChars = transcript.length;
-    if (!transcript) {
+    // B2: empty/very-short/no-speech or a Whisper prompt echo is not a turn.
+    if (isUnusableTranscript(transcript)) {
       statusCode = 400;
       return NextResponse.json(
-        { error: 'Could not detect any speech in the recording. Please try speaking closer to the microphone.' },
+        { error: "We didn't hear anything — try again." },
         { status: 400, headers: { ...NO_STORE, ...guard.headers } },
       );
     }

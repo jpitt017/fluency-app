@@ -45,7 +45,7 @@ export function WeeklyPaceSelector({
       if (error) throw error;
       setStatus(`${LEARNER_MESSAGES.saved} (${nextHours}h/wk)`);
       router.refresh();
-    } catch (caught) {
+    } catch {
       setStatus(LEARNER_MESSAGES.saveFailed);
     } finally {
       setSaving(false);
