@@ -998,7 +998,7 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
     await part3.getByRole('button', { name: 'Stop recording', exact: true }).click();
     await expect(part3.getByText(PART3_TURN_1)).toBeVisible();
     await expect(part3.getByText(PART3_REPLY_1)).toBeVisible();
-    await expect(part3.getByText('1/12 answers recorded')).toBeVisible();
+    await expect(part3.getByText('1 English answer · 1 recording — speak, then stop to send.')).toBeVisible();
     await expect(page.locator('a[href="#speaking-practice"]')).not.toContainText('✓');
 
     // A reload in the middle of the conversation keeps both sides of the turn
@@ -1009,7 +1009,7 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
     await expect.poll(() => openStepKey(speakingFlow)).toBe('part3');
     await expect(part3.getByText(PART3_TURN_1)).toBeVisible();
     await expect(part3.getByText(PART3_REPLY_1)).toBeVisible();
-    await expect(part3.getByText('1/12 answers recorded')).toBeVisible();
+    await expect(part3.getByText('1 English answer · 1 recording — speak, then stop to send.')).toBeVisible();
     const restoredRecording = `/api/speaking/part3/recording/${state.part3TurnIds[0]}`;
     await expect(part3.locator(`audio[src="${restoredRecording}"]`)).toHaveCount(1);
     await expectPrivateRedirect(page, restoredRecording);
@@ -1022,7 +1022,7 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
     await part3.getByRole('button', { name: 'Stop recording', exact: true }).click();
     await expect(part3.getByText(PART3_TURN_2)).toBeVisible();
     await expect(part3.getByText(PART3_REPLY_2)).toBeVisible();
-    await expect(part3.getByText('2/12 answers recorded')).toBeVisible();
+    await expect(part3.getByText('2 English answers · 2 recordings — speak, then stop to send.')).toBeVisible();
 
     expect(state.part3TurnIds).toHaveLength(2);
     for (const turnId of state.part3TurnIds) {
@@ -1036,7 +1036,7 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
     await part3.getByRole('button', { name: 'Record your report', exact: true }).click();
     await part3.getByRole('button', { name: 'Stop recording', exact: true }).click();
     await expect(part3.getByText(PART3_REPORT)).toBeVisible();
-    await expect(part3.getByText('3/12 answers recorded')).toBeVisible();
+    await expect(part3.getByText('3 English answers · 3 recordings — speak, then stop to send.')).toBeVisible();
     expect(state.part3TurnIds).toHaveLength(3);
 
     await expect(part3.getByRole('group', { name: 'I spoke clearly' })).toBeVisible();

@@ -344,7 +344,7 @@ export default function ConversationalSpeakingLab({
         />
         <span className="text-xs text-stone-500">
           {turnsRemaining > 0
-            ? `${englishUserTurns.length} English ${englishUserTurns.length === 1 ? 'answer' : 'answers'} · ${userTurns.length} recordings — speak, then stop to send.`
+            ? `${englishUserTurns.length} English ${englishUserTurns.length === 1 ? 'answer' : 'answers'} · ${userTurns.length} ${userTurns.length === 1 ? 'recording' : 'recordings'} — speak, then stop to send.`
             : 'Discussion limit reached for this week — finish and get feedback.'}
         </span>
         {englishUserTurns.length > 0 && finishStage === 'idle' && (
