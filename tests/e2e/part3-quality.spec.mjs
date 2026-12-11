@@ -3,7 +3,6 @@ import { createClient } from '@supabase/supabase-js';
 import { assertE2ESupabaseApiTarget } from '../../scripts/assert-e2e-supabase-target.mjs';
 import { acquireTestUser, releaseTestUser } from '../../scripts/lib/e2e-user-pool.mjs';
 import { canUseReadingGateFixture, signInExistingLearner } from './helpers/reading-gate.mjs';
-import { openWeekTask } from './helpers/week-tasks.mjs';
 
 const canUseFixture = Boolean(process.env.E2E_SUPABASE_URL && process.env.E2E_SUPABASE_SERVICE_ROLE_KEY && canUseReadingGateFixture);
 const WEEKS = [1, 2, 8, 16, 32];
@@ -26,16 +25,8 @@ async function fakeMicrophone(page) {
 }
 
 async function openPart3(page, week) {
-  await page.goto(`/week/${week}`);
-  await openWeekTask(page, 'speaking-practice');
-  const section = page.locator('#speaking-practice');
-  const flow = section.locator('[data-step-flow^="week-"][data-step-flow$="-speaking"]');
-  const openKey = () => flow.locator('[data-step-open="true"]').first().getAttribute('data-step-key');
-  for (let attempt = 0; attempt < 12 && (await openKey()) !== 'part3'; attempt += 1) {
-    await flow.getByRole('button', { name: /^Next: / }).click();
-  }
-  await expect.poll(openKey).toBe('part3');
-  return flow.locator('[data-step-key="part3"] section[aria-label="Part 3 discuss and decide"]');
+  await page.goto(`/labs?week=${week}#speaking`);
+  return page.locator('section[aria-label="Part 3 role-play practice"]');
 }
 
 test('Part 3 scripted agreement exposes tappable self-check boxes at 375 px and desktop for weeks 1, 2, 8, 16 and 32', async ({ page }) => {
