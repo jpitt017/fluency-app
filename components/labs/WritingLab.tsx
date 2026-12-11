@@ -61,6 +61,13 @@ function isUnfinishedLastParagraph(text: string) {
   const last = paragraphs[paragraphs.length - 1] || trimmed;
   const lastStripped = last.toLowerCase().replace(/[\s,:;\"'()\[\]]+$/g, '').trim();
   if (BARE_FRAME_ENDINGS.some((frame) => lastStripped === frame)) return true;
+  // A letter/email sign-off ("Thanks,\nName") is complete, not unfinished.
+  const lastLines = last.split(/\n/).map((l) => l.trim()).filter(Boolean);
+  if (lastLines.length <= 2) {
+    const closingLine = (lastLines[0] || '').toLowerCase().replace(/[^a-z\s]/g, '').trim();
+    const signOffs = ['thanks', 'thank you', 'best regards', 'kind regards', 'regards', 'best wishes', 'all the best', 'yours sincerely', 'yours faithfully', 'love', 'cheers', 'see you soon', 'take care', 'write soon', 'best', 'sincerely'];
+    if (signOffs.some((s) => closingLine === s)) return false;
+  }
   // No sentence-ending punctuation = not a finished final sentence.
   if (!/[.!?]["'()\[\]]?\s*$/.test(last)) return true;
   return false;
