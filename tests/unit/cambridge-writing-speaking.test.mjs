@@ -1006,3 +1006,13 @@ test('teacher review route lets teachers override 0-5 area marks including Pronu
   });
   assert.equal(badRes.status, 400);
 });
+
+test('own-words check counts copied example coverage, not the use of a frame', () => {
+  const examples = details.weeks[2].writing.usefulLanguage;
+  const copied = examples.map(({ example }) => example.toUpperCase()).join('\n');
+  assert.equal(weekWritingSupport.draftMostlyCopiesExamples(copied, examples), true);
+  assert.equal(weekWritingSupport.draftMostlyCopiesExamples('We have to ', examples), false);
+  assert.equal(weekWritingSupport.draftMostlyCopiesExamples(
+    'We have to share the cost of internet access. My room is next to the kitchen. I hope you like the area.', examples,
+  ), false);
+});

@@ -532,6 +532,7 @@ function WritingLabContent({
                 </p>
                 {item.description && <p className="text-sm text-stone-700">{item.description}</p>}
                 <input
+                  type="text"
                   value={planNotes[idx] ?? ''}
                   disabled={loading}
                   onChange={(event) => {
