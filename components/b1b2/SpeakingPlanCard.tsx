@@ -56,7 +56,7 @@ export default function SpeakingPlanCard({ part, goal, prompt = '', phrases = []
       className="space-y-3 rounded-xl border border-indigo-200 bg-indigo-50/60 p-4"
     >
       <h3 className="text-sm font-bold text-indigo-900">Plan before your long turn</h3>
-      {prompt && <p className="text-sm text-stone-800"><strong>Prompt:</strong> {prompt}</p>}
+      {(route?.prompt || prompt) && <p className="text-sm text-stone-800"><strong>Prompt:</strong> {route?.prompt || prompt}</p>}
       {route ? (
         <>
           <div className="text-sm text-stone-800">

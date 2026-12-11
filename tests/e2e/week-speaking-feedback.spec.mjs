@@ -177,7 +177,8 @@ test('weekly versions, model, phrase card, three comparisons and deletion surviv
     });
     await page.goto('/week/1');
     await openWeekTask(page, 'speaking-practice');
-    await expect(page.getByRole('heading', { name: '3. Your words → Better' })).toHaveCount(0);
+    // D7: step numbers are owned by PhoneStepFlow, not hardcoded in headings.
+    await expect(page.getByRole('heading', { name: 'Your words → Better' })).toHaveCount(0);
     await expect(page.getByText("Since then, I've", { exact: true })).toHaveCount(0);
 
     await record(page, 'Record try 1');
@@ -201,7 +202,8 @@ test('weekly versions, model, phrase card, three comparisons and deletion surviv
     await expect(page.getByText(/We do not know how you pronounced them/)).toHaveCount(0);
     await expect(page.getByText(/There are five checks in total/)).toHaveCount(0);
     await expect(page.getByRole('heading', { name: 'One thing to try next time' })).toBeVisible();
-    await expect(page.getByRole('heading', { name: '3. Your words → Better' })).toBeVisible();
+    // D7: step numbers are owned by PhoneStepFlow, not hardcoded in headings.
+    await expect(page.getByRole('heading', { name: 'Your words → Better' })).toBeVisible();
     const improvedCard = page.getByTestId('improved-answer-card');
     await improvedCard.getByRole('button', { name: 'Before last year, I worked', exact: true }).click();
     await expect(improvedCard.getByText('Use a comma after the opening time phrase.')).toBeVisible();
