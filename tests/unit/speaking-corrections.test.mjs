@@ -85,6 +85,27 @@ test('a Week 2 transcript with six errors is fully corrected, keeping the learne
   assert.equal(/\bfriend say\b(?!s)/.test(applied.text), false, 'friend say must be gone');
 });
 
+test('overlapping compatible corrections are merged without hiding Better', () => {
+  const out = applyAllCorrections('It is more better travel by train.', [
+    { original: 'more better', corrected_sentence: 'better', explanation: 'Use better on its own.' },
+    { original: 'better travel', corrected_sentence: 'better to travel', explanation: 'Use to before travel.' },
+  ]);
+  assert.equal(out.text, 'It is better to travel by train.');
+  assert.deepEqual(out.missing, []);
+  assert.equal(out.changes.length, 1);
+  assert.equal(out.changes[0].before, 'more better travel');
+  assert.equal(out.changes[0].after, 'better to travel');
+});
+
+test('conflicting overlaps keep a usable version and identify the omitted edit', () => {
+  const out = applyAllCorrections('They are finish now.', [
+    { original: 'are finish', corrected_sentence: 'are finishing', explanation: 'Use the continuous.' },
+    { original: 'finish now', corrected_sentence: 'finished now', explanation: 'Use the past.' },
+  ]);
+  assert.ok(out.text);
+  assert.equal(out.missing.length, 1);
+});
+
 test('a correction that cannot be applied exactly drops the whole corrected version', () => {
   const applied = applyAllCorrections(TRANSCRIPT, [
     ...CORRECTIONS,

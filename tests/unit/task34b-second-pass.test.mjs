@@ -40,6 +40,34 @@ test('extra-pass failure retains the first response', async () => {
   assert.ok(result.validated);
 });
 
+test('a known leftover error gets one focused repair pass before display', async () => {
+  let calls = 0;
+  const groq = { chat: { completions: { async create() {
+    calls++;
+    const corrections = calls === 1
+      ? [{ original: 'want change', corrected_sentence: 'want to change', error_category: 'word_order', explanation: 'Use to after want.', severity: 'moderate' }]
+      : [{ original: 'will applying', corrected_sentence: 'will apply', error_category: 'modal_verb', explanation: 'Use apply, not applying, after will.', severity: 'moderate' }];
+    return { choices: [{ message: { content: JSON.stringify({ corrections }) } }], usage: {} };
+  } } } };
+  const result = await evaluateSpeakingTranscript({ groq, supabase: null, transcript: 'I want change my job. I will applying tomorrow.', prompt: 'Plans', targetPhrase: '' });
+  assert.equal(calls, 2);
+  assert.match(result.validated.wordsToBetter.text, /will apply/);
+  assert.doesNotMatch(result.validated.wordsToBetter.text, /will applying/);
+});
+
+test('a failed leftover repair hides the known broken model and is not cacheable', async () => {
+  let calls = 0;
+  const groq = { chat: { completions: { async create() {
+    calls++;
+    if (calls > 1) throw Object.assign(new Error('quota'), { status: 429 });
+    return { choices: [{ message: { content: JSON.stringify({ corrections: [correction] }) } }], usage: {} };
+  } } } };
+  const result = await evaluateSpeakingTranscript({ groq, supabase: null, transcript: 'I want change my job. I will applying tomorrow.', prompt: 'Plans', targetPhrase: '' });
+  assert.equal(calls, 2);
+  assert.equal(result.validated.wordsToBetter, null);
+  assert.equal(result.extraPassFailed, true);
+});
+
 test('short answers do not request a second pass', async () => {
   const fake = fakeGroq();
   await evaluateSpeakingTranscript({ groq: fake.groq, supabase: null, transcript: 'I like reading books at home.', prompt: 'Free time', targetPhrase: '', weekNumber: 2 });

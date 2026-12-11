@@ -1182,7 +1182,7 @@ export function validateSpeakingFeedback(
     stripPronunciation: true,
   });
   // Never correct ASR speech-to-text mistakes ("TV stroke podcast", "a state" -> "an estate")
-  const corrections = checkedSpeakingCorrections(cleanedTranscript, rawSanitizedCorrections.filter((item) => {
+  let corrections = checkedSpeakingCorrections(cleanedTranscript, rawSanitizedCorrections.filter((item) => {
     const origLower = item.original.toLowerCase();
     if (/\bstroke\b/.test(origLower) && repairedSet.has('stroke')) return false;
     if (/\ba state\b/.test(origLower) && repairedSet.has('estate')) return false;
@@ -1196,6 +1196,11 @@ export function validateSpeakingFeedback(
   // correction cannot be applied exactly, the whole version is dropped — a
   // fully corrected version, or none.
   const applied = applyAllCorrections(cleanedTranscript, corrections);
+  // Conflicting overlapping proposals are not kept if they were not applied.
+  if (applied.text && applied.missing.length) {
+    const omitted = new Set(applied.missing.map((value: string) => value.toLowerCase()));
+    corrections = corrections.filter((item) => !omitted.has(item.original.toLowerCase()));
+  }
   // A validated correction that cannot be located in the transcript drops the
   // whole Better text (applyAllCorrections returns text: null). A correction
   // that the validator rejected is simply not in `corrections` — the kept edits

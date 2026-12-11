@@ -6,6 +6,8 @@ import { buildSpeakingSystemPrompt, validateSpeakingFeedback } from './feedback-
 import { createGroqJsonCompletion } from './groq-json';
 import { wrapLearnerSubmission } from './prompt-guard';
 import { GRAMMAR_CORRECTION_PROMPT } from './grammar-correction-prompt.mjs';
+import { hasObviousLeftoverError } from './speaking-quality.mjs';
+import { transcriptSentences } from './speaking-corrections.mjs';
 import {
   cleanTranscriptionArtifacts,
   cueChecklistFromEvidence,
@@ -55,7 +57,7 @@ export async function evaluateSpeakingTranscript(params: {
   const cacheKey = buildEvalCacheKey({
     endpoint: '/api/speaking/evaluate',
     model: 'openai/gpt-oss-20b',
-    prompt: `speaking-cambridge-v7|${prompt}|${targetPhrase}|w:${weekNumber ?? ''}|g:${weekGrammar ?? ''}|int:${includeInteractive ? '1' : '0'}|${partLabel ?? ''}|${preferred ?? ''}|${JSON.stringify(cueLabels)}${conversationForPrompt ? `|conv:${JSON.stringify(conversationForPrompt)}` : ''}`,
+    prompt: `speaking-cambridge-v8|${prompt}|${targetPhrase}|w:${weekNumber ?? ''}|g:${weekGrammar ?? ''}|int:${includeInteractive ? '1' : '0'}|${partLabel ?? ''}|${preferred ?? ''}|${JSON.stringify(cueLabels)}${conversationForPrompt ? `|conv:${JSON.stringify(conversationForPrompt)}` : ''}`,
     input: preCleaned,
     variety: 'British',
   });
@@ -151,6 +153,38 @@ ${wrapLearnerSubmission(preCleaned)}`;
       }
     }
     validated = validateSpeakingFeedback(raw, transcript, { weekNumber, includeInteractive, weekGrammar });
+    if (validated.wordsToBetter?.text && hasObviousLeftoverError(validated.wordsToBetter.text)) {
+      const affected = transcriptSentences(preCleaned).filter(hasObviousLeftoverError);
+      if (affected.length) {
+        try {
+          const repair = await createGroqJsonCompletion(groq, {
+            model: 'openai/gpt-oss-20b',
+            messages: [
+              { role: 'system', content: GRAMMAR_CORRECTION_PROMPT },
+              { role: 'user', content: wrapLearnerSubmission(affected.join(' ')) },
+            ], temperature: 0.25, maxCompletionTokens: 4096,
+          });
+          promptTokens += repair.promptTokens;
+          completionTokens += repair.completionTokens;
+          const existing = Array.isArray(raw.corrections) ? raw.corrections : [];
+          const extra = Array.isArray(repair.parsed.corrections) ? repair.parsed.corrections : [];
+          // Prefer the repair for an identical source span; it still goes
+          // through all normal validators and overlap handling.
+          const replacements = new Set(extra.map((item: { original?: unknown }) => String(item?.original ?? '').trim().toLowerCase()).filter(Boolean));
+          raw = { ...raw, corrections: [...extra, ...existing.filter((item: { original?: unknown }) => !replacements.has(String(item?.original ?? '').trim().toLowerCase()))] };
+          validated = validateSpeakingFeedback(raw, transcript, { weekNumber, includeInteractive, weekGrammar });
+        } catch {
+          extraPassFailed = true;
+          console.warn('[speaking] Leftover grammar check unavailable.');
+        }
+      }
+      // Never present a known broken form as a model, even if the provider
+      // could not safely repair it. The learner's transcript remains intact.
+      if (validated.wordsToBetter?.text && hasObviousLeftoverError(validated.wordsToBetter.text)) {
+        validated.wordsToBetter = null;
+        extraPassFailed = true; // Do not cache or count this as a complete evaluation.
+      }
+    }
     const effectiveTranscript = validated.cleanedTranscript || preCleaned;
     const structure = structurePoint(raw.structure, effectiveTranscript, weekNumber);
     const cuePoints = cuePointEvidence(raw.cuePoints, effectiveTranscript, cueLabels);

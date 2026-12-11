@@ -44,4 +44,6 @@ test('only a complete leading countdown is stripped', () => {
 test('model sentence guard spots known leftover forms', () => {
   for (const sentence of ['I will applying for jobs.', 'I intend to studying tonight.', 'People who likes art.', 'I will cook cooking dinner.', 'I want change my job.', 'This is more better.']) assert.equal(hasObviousLeftoverError(sentence), true, sentence);
   assert.equal(hasObviousLeftoverError('I will apply for jobs.'), false);
+  assert.equal(hasObviousLeftoverError('I will bring a cake and sing.'), false);
+  assert.equal(hasObviousLeftoverError('I intend to bring a friend.'), false);
 });
