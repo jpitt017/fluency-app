@@ -71,7 +71,7 @@ async function feedback(spec) {
     verification = checked.verification;
     const candidates = Array.isArray(raw.corrections) ? raw.corrections : [];
     const selected = selectCorrections([...candidates, ...sentenceBoundaryCorrections(spec.text).filter(issue => !candidates.some(c => includes(c.original, issue.original) || includes(issue.original, c.original)))], { learnerText: spec.text, targetGrammar: goals.grammar, targetCategories: ['tense', 'article', 'connector'], prompt: spec.prompt, limit: 32 });
-    diagnostics = { proposed: candidates.length, kept: selected.accepted.length, dropped: selected.rejected.length, droppedByReason: group(selected.rejected.map(x => x.reason)), accepted: selected.accepted, rejected: selected.rejected };
+    diagnostics = { proposed: candidates.length, kept: verification.accepted.length, dropped: selected.rejected.length, droppedByReason: group(selected.rejected.map(x => x.reason)), accepted: verification.accepted, rejected: selected.rejected };
   } else {
     const evaluation = await evaluateSpeakingTranscript({ groq: client, supabase: null, transcript: spec.text, prompt: 'Speaking practice', targetPhrase: '', weekNumber: spec.week, weekGrammar: spec.grammar });
     if (evaluation.extraPassFailed) throw Object.assign(new Error('Speaking extra pass incomplete'), { errorType: evaluation.extraPassFailureReason ?? 'extra_pass_unknown' });
