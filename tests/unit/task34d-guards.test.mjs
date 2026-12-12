@@ -4,6 +4,7 @@ import { F7 } from '../fixtures/speaking/task34b.mjs';
 import { F9 } from '../fixtures/speaking/task34c-real-model.mjs';
 import { falseCorrectionReason, taskTipOnlyReason } from '../../lib/b1b2/false-correction-guard.mjs';
 import { taskTips } from '../../lib/b1b2/task-tips.mjs';
+import { checkedSpeakingCorrections } from '../../lib/b1b2/speaking-quality.mjs';
 import { cleanTranscriptionArtifacts } from '../../lib/b1b2/speaking-feedback.mjs';
 
 test('A1: F7 passive is a must-find correction while F9 age wording stays out of Better', () => {
@@ -61,6 +62,25 @@ test('A2: correct routine clauses and spoken topic markers are not rewritten', (
   assert.equal(falseCorrectionReason('a shared job', 'as a shared job', flatmate), 'meaning_changed');
   assert.equal(falseCorrectionReason('and people', 'people', flatmate), 'meaning_changed');
   assert.equal(falseCorrectionReason('people can use', "people can't use", flatmate), null, 'the intended polarity repair remains eligible');
+});
+
+test('A2: split intensity and optional day rewrites stay out of Better', () => {
+  assert.equal(falseCorrectionReason('practice more', 'practice much', 'I want to practice more better.'), 'meaning_changed');
+  assert.equal(falseCorrectionReason('train more better', 'train better', 'I train more better.'), null, 'the minimal comparative repair remains eligible');
+  assert.equal(taskTipOnlyReason('on the day', 'on that day', 'I decide on the day.'), 'task_tip_only');
+  assert.equal(taskTipOnlyReason('in the day', 'during the day', 'I work in the day.'), null, 'a separate preposition repair remains eligible');
+});
+
+test('A2: a grammar fix cannot lower-case the same sentence-opening word', () => {
+  const source = 'And they are still finish it today.';
+  const [kept] = checkedSpeakingCorrections(source, [{
+    original: source,
+    corrected_sentence: 'and it is still being finished today.',
+    error_category: 'tense',
+    explanation: 'Use the passive continuous form.',
+    severity: 'moderate',
+  }]);
+  assert.equal(kept?.corrected_sentence, 'And it is still being finished today.');
 });
 
 test('A2: AI transcription repair never replaces a capitalised learner name', () => {
