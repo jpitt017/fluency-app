@@ -111,8 +111,10 @@ test('F10 review: "was cook for us" is not "was a cook" — the meaning must not
   assert.equal(falseCorrectionReason(before, 'My mum was cooking for us and we would go to the park after that.', F10.transcript), null);
   assert.equal(taskTipOnlyReason(before, 'My mum was cooking for us and we would go to the park after that.', F10.transcript), null);
   // The small-span form the pipeline extracts ("cook" → "a cook") is caught
-  // through the transcript context.
+  // through the transcript context; "the cook" changes the meaning the same way.
   assert.equal(falseCorrectionReason('cook', 'a cook', F10.transcript), 'meaning_changed');
+  assert.equal(falseCorrectionReason('My mum was cook for us', 'My mum was the cook for us', F10.transcript), 'meaning_changed');
+  assert.equal(falseCorrectionReason('was cook', 'was the cook', F10.transcript), 'meaning_changed');
 });
 
 test('F7 review: an active with a by-agent is not "fixed" into the passive', () => {
