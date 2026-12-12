@@ -106,6 +106,7 @@ test('preserves exact time, referents, dialect and already correct phrases', asy
 test('aspectual verbs cannot be silently removed while fixing an adjacent error', async () => {
   const { speakingCorrectionDropReason } = await import('../../lib/b1b2/speaking-quality.mjs');
   assert.equal(speakingCorrectionDropReason(proposal('start training more hard', 'train harder'), 'I start training more hard.'), 'meaning_changed');
+  assert.equal(speakingCorrectionDropReason(proposal('start training more hard', 'start to train harder'), 'I start training more hard.'), 'meaning_changed');
   assert.equal(speakingCorrectionDropReason(proposal('continue to practice', 'practice'), 'I continue to practice.'), 'meaning_changed');
   assert.equal(speakingCorrectionDropReason(proposal('start running', 'begin running'), 'I start running.'), 'unexplained_change');
 });
