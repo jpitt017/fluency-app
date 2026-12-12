@@ -6,6 +6,8 @@ import { buildSpeakingSystemPrompt, validateSpeakingFeedback } from './feedback-
 import { createGroqJsonCompletion } from './groq-json';
 import { wrapLearnerSubmission } from './prompt-guard';
 import { GRAMMAR_CORRECTION_PROMPT, numberCorrectionSentences } from './grammar-correction-prompt.mjs';
+import { mergeGrammarCorrections, weekGrammarCheckPrompt } from './week-grammar-pass.mjs';
+import { weekGrammarBrief } from '../curriculum/week-grammar.mjs';
 import { hasObviousLeftoverError } from './speaking-quality.mjs';
 import { verifySelectedEdits } from './edit-verifier.mjs';
 import { applyAllCorrections, rankTryTwoFixes } from './speaking-corrections.mjs';
@@ -17,6 +19,9 @@ import {
   structurePoint,
   weekStructure,
 } from './speaking-feedback.mjs';
+
+/** Task 34c · A1: the week-grammar pass needs a little text to check. */
+export const WEEK_GRAMMAR_PASS_MIN_WORDS = 12;
 
 export function approvedSpeakingGroups<T extends { original: string; corrected_sentence: string }>(
   groups: T[], individual: T[], allowed: Set<T>, belongsTo: (item: T, group: T) => boolean,
@@ -45,6 +50,9 @@ export async function evaluateSpeakingTranscript(params: {
   conversation?: { role: 'user' | 'assistant'; content: string }[] | null;
   /** This week's target grammar: corrections put it first (task 30). */
   weekGrammar?: string | null;
+  /** The week's grammar points, route frames and key phrases (task 34c · A1).
+   *  Computed from the week when the caller does not supply it. */
+  grammarBrief?: string | null;
 }) {
   const {
     groq,
@@ -60,7 +68,16 @@ export async function evaluateSpeakingTranscript(params: {
     decisionTask,
     conversation = null,
     weekGrammar = null,
+    grammarBrief = null,
   } = params;
+  // A1: the correction step is told the week's grammar points, structures,
+  // route frames and key phrases, not only a label. Derived from the authored
+  // content so every week (1–32) gets its own brief.
+  const weekBrief = weekGrammarBrief(weekNumber);
+  const briefText = (typeof grammarBrief === 'string' && grammarBrief.trim()) || weekBrief?.text || '';
+  const briefForPrompt = briefText
+    ? `${briefText}\n- Check every instance of the week's structures in this answer and correct any that are wrong. Leave a correct structure unchanged.`
+    : '';
   const conversationForPrompt =
     includeInteractive && conversation?.length ? conversation.slice(0, 40) : null;
   const preferred = weekStructure(weekNumber);
@@ -68,7 +85,7 @@ export async function evaluateSpeakingTranscript(params: {
   const cacheKey = buildEvalCacheKey({
     endpoint: '/api/speaking/evaluate',
     model: 'openai/gpt-oss-120b',
-    prompt: `speaking-cambridge-v12|${prompt}|${targetPhrase}|w:${weekNumber ?? ''}|g:${weekGrammar ?? ''}|int:${includeInteractive ? '1' : '0'}|${partLabel ?? ''}|${preferred ?? ''}|${JSON.stringify(cueLabels)}${conversationForPrompt ? `|conv:${JSON.stringify(conversationForPrompt)}` : ''}`,
+    prompt: `speaking-cambridge-v13|${prompt}|${targetPhrase}|w:${weekNumber ?? ''}|g:${weekGrammar ?? ''}|gb:${briefText}|int:${includeInteractive ? '1' : '0'}|${partLabel ?? ''}|${preferred ?? ''}|${JSON.stringify(cueLabels)}${conversationForPrompt ? `|conv:${JSON.stringify(conversationForPrompt)}` : ''}`,
     input: preCleaned,
     variety: 'British',
   });
@@ -78,6 +95,7 @@ export async function evaluateSpeakingTranscript(params: {
   let completionTokens = 0;
   let extraPassFailed = false;
   let fallbackUsed = false;
+  let weekGrammarPassUsed = false;
   let extraPassFailureReason: 'extra_pass_failed' | 'leftover_repair_failed' | 'leftover_unresolved' | null = null;
   let validated;
   if (raw) {
@@ -122,6 +140,7 @@ ${wrapLearnerSubmission(preCleaned)}`;
             optionsList,
             decisionTask,
             weekGrammar,
+            grammarBrief: briefForPrompt,
           }),
         },
         { role: 'user', content: userPrompt },
@@ -136,6 +155,42 @@ ${wrapLearnerSubmission(preCleaned)}`;
       evaluation.parsed && typeof evaluation.parsed === 'object'
         ? (evaluation.parsed as Record<string, unknown>)
         : {};
+    // A1: a grammar-specific checking pass for the week's own structures. It
+    // runs for every week with a brief, not only long turns, and its proposals
+    // are merged into the same list that the shared validators check.
+    // A one-clause answer has little to check; the first pass already carries
+    // the brief, and this pass is for answers with room for the structures.
+    const weekPassWords = preCleaned.trim().split(/\s+/).filter(Boolean).length;
+    if (briefText && weekPassWords >= WEEK_GRAMMAR_PASS_MIN_WORDS) {
+      try {
+        const grammarPass = await createGroqJsonCompletion(groq, {
+          model: 'openai/gpt-oss-120b',
+          fallbackModel: 'openai/gpt-oss-20b',
+          messages: [
+            { role: 'system', content: weekGrammarCheckPrompt({
+              grammarPoints: weekBrief?.grammarPoints ?? (weekGrammar ? [weekGrammar] : []),
+              structures: weekBrief?.structures ?? [],
+              routePhrases: weekBrief?.routePhrases ?? [],
+              keyPhrases: weekBrief?.keyPhrases ?? [],
+              instruction: weekBrief?.instruction ?? '',
+              text: briefText,
+            }) },
+            { role: 'user', content: wrapLearnerSubmission(numberCorrectionSentences(preCleaned)) },
+          ],
+          temperature: 0.25,
+          maxCompletionTokens: 4096,
+        });
+        fallbackUsed ||= Boolean(grammarPass.fallbackUsed);
+        promptTokens += grammarPass.promptTokens;
+        completionTokens += grammarPass.completionTokens;
+        const extra = Array.isArray(grammarPass.parsed.corrections) ? grammarPass.parsed.corrections : [];
+        raw = { ...raw, corrections: mergeGrammarCorrections(Array.isArray(raw.corrections) ? raw.corrections : [], extra) };
+        weekGrammarPassUsed = extra.length > 0;
+      } catch {
+        // The first pass and the recording stand on their own.
+        console.warn('[speaking] Week grammar check unavailable.');
+      }
+    }
     // Long turns often need a second, narrow pass: inspect each sentence for
     // grammar, without changing ideas, names, or already-correct English. The
     // candidates go through exactly the same validation as the first pass.
@@ -241,6 +296,16 @@ ${wrapLearnerSubmission(preCleaned)}`;
   if (blockedGroups) console.info('[edit-verifier] ' + JSON.stringify({ overlap_group: blockedGroups }));
   const applied = applyAllCorrections(effectiveTranscript, approvedGroups);
   const kept = applied.text ? individual.filter(item => allowed.has(item) && approvedGroups.some(group => belongsTo(item, group))) : [];
+  // A5: which edits the verifier kept and why, by id and verdict, so a false
+  // correction in production can be traced without any learner text.
+  console.info('[speaking-verifier]', JSON.stringify({
+    week: weekNumber ?? null,
+    part: partLabel ?? null,
+    proposed: Array.isArray(raw.corrections) ? raw.corrections.length : 0,
+    kept: kept.length,
+    weekGrammarPass: weekGrammarPassUsed,
+    decisions: verification.decisions ?? [],
+  }));
   validated.corrections = kept;
   validated.tryTwoFixes = rankTryTwoFixes(kept, { weekGrammar }).map(fix => ({ before: fix.before.slice(0, 300), after: fix.after.slice(0, 300), reason: fix.reason }));
   validated.wordsToBetter = applied.text && applied.changes.length ? { text: applied.text, changes: applied.changes.map(change => ({ before: change.before, after: change.after, reason: change.reason })) } : null;

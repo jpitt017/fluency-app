@@ -208,8 +208,9 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Audio transcription and evaluation cost six units; typed text costs three.
-    const guard = await enforceAiUsage(supabase, ENDPOINT, isAudio ? 6 : 3);
+    // One request, one unit (task 34c · E2): the daily cap counts requests, so
+    // audio and typed checks cost the same and a whole week fits one sitting.
+    const guard = await enforceAiUsage(supabase, ENDPOINT, 1);
     isSignedIn = Boolean(guard.userId);
     if (!guard.allowed && guard.response) {
       statusCode = guard.response.status;

@@ -93,7 +93,8 @@ export async function POST(req: NextRequest) {
   let isSignedIn = false;
 
   try {
-    const guard = await enforceAiUsage(supabase, ENDPOINT, 2);
+    // One request, one unit (task 34c · E2).
+    const guard = await enforceAiUsage(supabase, ENDPOINT, 1);
     isSignedIn = Boolean(guard.userId);
     if (!guard.allowed && guard.response) {
       statusCode = guard.response.status;

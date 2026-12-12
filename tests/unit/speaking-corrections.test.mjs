@@ -132,11 +132,19 @@ test('a correction that cannot be applied exactly drops the whole corrected vers
 test('try-2 fixes rank meaning-changing errors before this week’s grammar', () => {
   const ranked = rankTryTwoFixes(CORRECTIONS, { weekGrammar: WEEK_GRAMMAR });
   assert.equal(ranked.length, 3);
-  // Major meaning-changing errors lead; the week’s grammar follows.
+  // Task 34c · A2: meaning-changing errors lead, in the learner's order
+  // ("will travelled" is major; "friend say" and "should to visit" are
+  // meaning-changing categories). The week's grammar ("I am go", future forms)
+  // comes next, after every decided meaning error.
   assert.equal(ranked[0].before, 'will travelled');
-  assert.equal(ranked[1].before, 'I am go');
-  // …then the subject_verb error (meaning-changing category).
-  assert.equal(ranked[2].before, 'friend say');
+  assert.equal(ranked[1].before, 'friend say');
+  // The week's grammar is kept in the top three after the meaning errors.
+  assert.equal(ranked[2].before, 'I am go');
+  assert.equal(
+    rankTryTwoFixes(CORRECTIONS, { weekGrammar: WEEK_GRAMMAR, limit: 6 }).findIndex((fix) => fix.before === 'I am go'),
+    3,
+    'with room for every fix, the week-grammar fix still follows the meaning errors',
+  );
   for (const fix of ranked) {
     assert.ok(fix.before.trim().length > 0);
     assert.ok(fix.after.trim().length > 0);

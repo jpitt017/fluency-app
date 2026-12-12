@@ -1,0 +1,11 @@
+export declare const UNITS: Record<string, number>;
+export declare const PART3_CONVERSATION_UNITS: number;
+export declare const DAILY_LIMITS: { free: number; pilot: number; pro: number; staff: number };
+export declare const WEEK_PRACTICE_BUDGET: Array<{ item: string; units: number }>;
+export declare function weekPracticeUnits(): number;
+export declare const WEEK_WORST_CASE_BUDGET: Array<{ item: string; units: number }>;
+export declare function weekWorstCaseUnits(): number;
+export declare function weekPracticeMargin(): number;
+export declare function unitsFor(endpoint: string): number;
+export declare function exemptUserIds(env?: Record<string, string | undefined>): Set<string>;
+export declare function isExemptUser(userId: string | null | undefined, env?: Record<string, string | undefined>): boolean;

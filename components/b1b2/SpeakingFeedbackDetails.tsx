@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import BritishAudioButton from './BritishAudioButton';
 import { cleanSpokenVersion, hasObviousLeftoverError, specificSpeakingComment, unusedSpeakingNextStep } from '@/lib/b1b2/speaking-quality.mjs';
 import ImprovedAnswerCard from './ImprovedAnswerCard';
-import { pickRerecordSentence } from '@/lib/b1b2/speaking-corrections.mjs';
+import { pickPracticeSentence } from '@/lib/b1b2/speaking-corrections.mjs';
 import { browserDeletionGeneration } from '@/lib/b1b2/deletion-epoch.mjs';
 import { part3InteractionNote } from '@/lib/b1b2/speaking-plan.mjs';
 import type { ShortSpeakingFeedback } from '@/lib/b1b2/speaking-feedback.mjs';
@@ -258,12 +258,14 @@ function ReRecordSentence({
         <div className="grid gap-2 sm:grid-cols-2">
           {originalHref && (
             <div className="space-y-1">
-              <p className="text-xs font-bold uppercase text-stone-600">Your first recording</p>
+              {/* F7 (task 34c): this is the learner's saved answer, not a
+                  "first recording" — the stray label is gone. */}
+              <p className="text-xs font-bold uppercase text-stone-600">Your saved answer</p>
               <audio
                 controls
                 preload="none"
                 src={originalHref}
-                aria-label="Your first recording"
+                aria-label="Your saved answer"
                 className="max-w-full"
               />
             </div>
@@ -327,18 +329,17 @@ export default function SpeakingFeedbackDetails({
   const pronunciation = feedback.pronunciation ?? null;
   const hardWords = pronunciation?.hardWords ?? [];
   const unclearKeyPhrases = pronunciation?.keyPhrases ?? [];
-  // A practice model must come from an actual kept change, never a fallback
-  // sentence. Try another correction if a candidate still contains an obvious error.
-  const practice = (wordsToBetter?.changes ?? []).map((fix) => {
-    const original = pickRerecordSentence(feedback.transcript ?? '', [{ before: fix.before }]);
-    const corrected = cleanSpokenVersion(pickRerecordSentence(wordsToBetter?.text ?? '', [{ before: fix.after }]) ?? '');
-    return original && original.toLowerCase().includes(fix.before.toLowerCase())
-      && corrected.toLowerCase().includes(fix.after.toLowerCase())
-      && corrected.toLowerCase() !== original.toLowerCase()
-      && !hasObviousLeftoverError(corrected) ? { original, corrected } : null;
-  }).find(Boolean);
+  // B1 (task 34c): the practice model comes from an actual kept change, and the
+  // corrected sentence must be the verified Better text with no error left in
+  // it. Otherwise another sentence is tried, and if none qualifies the card is
+  // hidden — a broken sentence is never put in front of the learner.
+  const practice = wordsToBetter?.text
+    ? pickPracticeSentence(feedback.transcript ?? '', wordsToBetter.text, wordsToBetter.changes ?? [], {
+        isClean: (text: string) => !hasObviousLeftoverError(cleanSpokenVersion(text)),
+      })
+    : null;
   const originalSentence = practice?.original ?? null;
-  const rerecordSentence = practice?.corrected ?? null;
+  const rerecordSentence = practice ? cleanSpokenVersion(practice.corrected) : null;
   const teacherMarks = feedback.teacherAreaMarks;
   const oneThingToTry =
     feedback.nextStep ||

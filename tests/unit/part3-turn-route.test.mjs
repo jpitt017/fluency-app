@@ -13,6 +13,9 @@ import { requestPartnerCompletion, requestPartnerWithFallback, PARTNER_MODEL, PA
 import { safeChatReply } from '../../lib/b1b2/chat-language.mjs';
 import * as partnerBehaviour from '../../lib/b1b2/part3-partner-behaviour.mjs';
 import * as part3Feedback from '../../lib/b1b2/part3-feedback.mjs';
+import * as partnerGuard from '../../lib/b1b2/part3-partner-guard.mjs';
+import * as usageCosts from '../../lib/b1b2/ai-usage-costs.mjs';
+import * as speakingFeedback from '../../lib/b1b2/speaking-feedback.mjs';
 import { validDiscussAndDecide } from '../../lib/curriculum/discuss-decide.mjs';
 import * as verbatimTranscription from '../../lib/b1b2/verbatim-transcription.mjs';
 
@@ -107,6 +110,12 @@ function fixture(options = {}) {
     '@/lib/b1b2/chat-language.mjs': { safeChatReply },
     '@/lib/b1b2/part3-partner-behaviour.mjs': partnerBehaviour,
     '@/lib/b1b2/part3-feedback.mjs': part3Feedback,
+    // Task 34c · D1–D6: the same partner guardrails the route applies.
+    '@/lib/b1b2/part3-partner-guard.mjs': partnerGuard,
+    // Task 34c · E2: Part 3 is charged per conversation, not per turn.
+    '@/lib/b1b2/ai-usage-costs.mjs': usageCosts,
+    // Task 34c · E1: the under-two-second guard reads the same fluency helper.
+    '@/lib/b1b2/speaking-feedback.mjs': speakingFeedback,
     '@/lib/b1b2/prompt-guard': {
       sanitizeLearnerText: (value, max) => ({ text: String(value ?? '').trim().slice(0, max) }),
       wrapLearnerSubmission: (text) => `<learner_submission>${text}</learner_submission>`,
@@ -169,7 +178,8 @@ test('a spoken turn is reserved, transcribed, answered, uploaded and finalised i
   const uploadAt = order.indexOf('upload');
   const finishAt = order.findIndex((n) => n === 'finish_speaking_part3_upload');
   assert.ok(guardAt >= 0 && guardAt < reserveAt, 'quota guard precedes the reservation');
-  assert.deepEqual(events[guardAt].slice(1), ['/api/speaking/evaluate', 3], 'one atomic charge: 2 whisper + 1 reply');
+  // Task 34c · E2: a Part 3 conversation is charged once, on its first turn.
+  assert.deepEqual(events[guardAt].slice(1), ['/api/speaking/evaluate', 4], 'one charge for the whole conversation, on the first turn');
   assert.ok(reserveAt < whisperAt && whisperAt < chatAt && chatAt < uploadAt && uploadAt < finishAt);
 
   const reserve = events[reserveAt][1];
@@ -188,7 +198,7 @@ test('a spoken turn is reserved, transcribed, answered, uploaded and finalised i
   assert.equal(turns.get(TURN).status, 'ready');
   assert.ok(objects.has(`${USER}/part3/7/${TURN}.webm`));
   assert.match(res.headers['cache-control'], /no-store/);
-  assert.equal(res.headers['X-AI-Units-Charged'], '3');
+  assert.equal(res.headers['X-AI-Units-Charged'], '4');
 });
 
 test('the partner prompt carries the sanitized discuss-and-decide block', async () => {

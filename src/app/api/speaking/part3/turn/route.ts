@@ -29,6 +29,9 @@ import { currentLearnerWeek } from '@/lib/curriculum/current-week';
 import { validDiscussAndDecide } from '@/lib/curriculum/discuss-decide.mjs';
 import { agreementReply, isAgreementSummary, isLikelyNonEnglishTurn, recastPartnerReply } from '@/lib/b1b2/part3-partner-behaviour.mjs';
 import { helpfulPart3Fallback, isGenericPart3Fallback, part3RetryInstruction, shouldRetryPart3Fallback } from '@/lib/b1b2/part3-feedback.mjs';
+import { decisionChangeReply, regulatePartnerReply } from '@/lib/b1b2/part3-partner-guard.mjs';
+import { fluencyFromWhisper, isTooShortRecording } from '@/lib/b1b2/speaking-feedback.mjs';
+import { PART3_CONVERSATION_UNITS } from '@/lib/b1b2/ai-usage-costs.mjs';
 
 // One spoken Part 3 turn: the learner's recorded answer is saved to their
 // account (reserved key + upload, like the weekly takes), transcribed and
@@ -128,8 +131,15 @@ export async function POST(req: NextRequest) {
       || 'A natural workplace or everyday B1 → B2 conversation';
     audioSeconds = Math.max(1, Math.round(audio.size / 16000));
 
-    // One atomic quota charge: 2 units transcription + 1 unit partner reply.
-    const guard = await enforceAiUsage(supabase, TRANSCRIBE_ENDPOINT, 3);
+    // Part 3 is charged once per conversation (task 34c · E2): the first turn
+    // pays for the whole conversation, and the later turns are authorised
+    // without charge. The 12-turn weekly cap bounds the conversation either way.
+    const conversationStarted = messages.some((message) => message.role === 'user');
+    const guard = await enforceAiUsage(
+      supabase,
+      TRANSCRIBE_ENDPOINT,
+      conversationStarted ? 0 : PART3_CONVERSATION_UNITS,
+    );
     isSignedIn = Boolean(guard.userId);
     if (!guard.allowed && guard.response) {
       statusCode = guard.response.status;
@@ -174,7 +184,8 @@ export async function POST(req: NextRequest) {
     const countsAsEnglish = !isLikelyNonEnglishTurn(transcript);
     inputChars = transcript.length;
     // B2: empty/very-short/no-speech or a Whisper prompt echo is not a turn.
-    if (isUnusableTranscript(transcript)) {
+    // E1 (task 34c): nor is a recording under ~2 seconds of speech.
+    if (isUnusableTranscript(transcript) || isTooShortRecording(fluencyFromWhisper(transcript, transcription))) {
       statusCode = 400;
       return NextResponse.json(
         { error: "We didn't hear anything — try again." },
@@ -213,8 +224,13 @@ export async function POST(req: NextRequest) {
       ? agreementReply({ transcript, messages, options: discuss.options, decisionTask: discuss.decisionTask })
       : null;
     const recastReply = !countsAsEnglish && discuss ? null : recastPartnerReply({ transcript, options: discuss?.options });
+    // A changed agreed decision is noticed once, before the model answers
+    // (task 34c · D4).
+    const changedReply = discuss && !agreedReply && !recastReply
+      ? decisionChangeReply({ transcript, messages, options: discuss.options })
+      : null;
     let modelReply = completion.choices[0]?.message?.content;
-    let reply = safeChatReply(agreedReply || recastReply || modelReply, weekNumber);
+    let reply = safeChatReply(agreedReply || recastReply || changedReply || modelReply, weekNumber);
     if (!agreedReply && !recastReply && discuss && shouldRetryPart3Fallback({ reply, learnerTurn: transcript, history: messages })) {
       completion = await requestCompletion(`${partnerSystemPrompt}\n\n${part3RetryInstruction({ learnerTurn: transcript, options: discuss.options, history: messages })}`);
       modelReply = completion.choices[0]?.message?.content;
@@ -225,6 +241,19 @@ export async function POST(req: NextRequest) {
     }
     if (!agreedReply && isAgreementSummary(reply)) {
       reply = safeChatReply(helpfulPart3Fallback({ learnerTurn: transcript, options: discuss?.options ?? [], history: messages }), weekNumber);
+    }
+    // The model's reply is the only one that can drift: answer-first,
+    // no early proposal, no false disagreement, no invented facts, no
+    // "Anything else?" (task 34c · D1–D6).
+    if (!agreedReply && !recastReply && !changedReply) {
+      reply = safeChatReply(regulatePartnerReply({
+        reply,
+        messages,
+        learnerTurn: transcript,
+        options: discuss?.options ?? [],
+        scenario: discuss?.topic ?? scenario,
+        decisionTask: discuss?.decisionTask ?? '',
+      }), weekNumber);
     }
 
     const contentType = part3ContentTypeFromPath(reserved.path) ?? `audio/${extension}`;

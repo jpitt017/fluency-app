@@ -1,4 +1,5 @@
 import * as taskTips from '../../lib/b1b2/task-tips.mjs';
+import * as feedbackDisplay from '../../lib/b1b2/feedback-display.mjs';
 import { text as draftTwo, candidate as draftTwoCandidate } from "../fixtures/writing/task33.mjs";
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -61,6 +62,7 @@ const feedbackSchema = transpileLoad('lib/b1b2/feedback-schema.ts', {
   './speaking-feedback.mjs': speakingFeedback,
   './speaking-corrections.mjs': speakingCorrections,
   './task-tips.mjs': taskTips,
+  './feedback-display.mjs': feedbackDisplay,
   './speaking-quality.mjs': speakingQuality,
 });
 

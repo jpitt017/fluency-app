@@ -1,0 +1,11 @@
+export type DisplayFix = { before: string; after: string; reason?: string };
+export declare function normaliseFixText(value: unknown): string;
+export declare function dedupeFixes<T extends { before?: string; after?: string }>(fixes?: T[]): T[];
+export declare function fixCountText(count: number): string;
+export declare function minimalFixDisplay(before: unknown, after: unknown, transcript?: string): { before: string; after: string };
+export declare function distinctNextStep(options?: {
+  modelNextStep?: string;
+  fixes?: DisplayFix[];
+  tips?: string[];
+  weekGrammar?: string;
+}): string;

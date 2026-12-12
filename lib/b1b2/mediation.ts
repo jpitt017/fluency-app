@@ -1,9 +1,11 @@
 /** Shared rules for safe, quota-aware mediation practice. */
 
-// Voice mediation transcribes only: 2 units, not the 6 units of a full speaking evaluation.
-export const MEDIATION_TRANSCRIBE_UNITS = 2;
-export const MEDIATION_FEEDBACK_UNITS = 2;
-export const SPEAKING_EVALUATE_UNITS = 6;
+// Task 34c · E2: one request, one unit. Voice mediation still transcribes only
+// (it never pays for a full speaking evaluation), and every endpoint costs the
+// same single unit so a whole week of practice fits inside the daily allowance.
+export const MEDIATION_TRANSCRIBE_UNITS = 1;
+export const MEDIATION_FEEDBACK_UNITS = 1;
+export const SPEAKING_EVALUATE_UNITS = 1;
 export const MEDIATION_LOW_CONFIDENCE_THRESHOLD = 0.6;
 
 export interface MediationReviewInput {

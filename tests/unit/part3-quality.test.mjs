@@ -89,7 +89,9 @@ test('the scripted partner and checked feedback apply to weeks 1, 2, 8, 16 and 3
     assert.match(prompt, /equal B2 Part 3 candidate/);
     assert.match(prompt, /answer it first/);
     assert.match(prompt, /That’s a good point, but/);
-    assert.match(prompt, /Around partner turn 6–7/);
+    // Task 34c · D2: no proposal before partner turn 5, and at most twice.
+    assert.match(prompt, /Never propose a final decision before partner turn 5/);
+    assert.match(prompt, /propose at most twice/);
     // Every week receives the same scripted behavior checks with its own five options.
     const simulatedPartner = [...task.options].map((option, index) => `I think ${option} is worth comparing because it offers a different benefit${index === 0 ? '. That’s a good point, but we should discuss it too.' : '.'}`);
     assert.ok(simulatedPartner.filter((reply) => /I think/i.test(reply)).length >= 5);

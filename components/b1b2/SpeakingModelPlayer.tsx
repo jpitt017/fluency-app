@@ -20,11 +20,24 @@ export default function SpeakingModelPlayer({ audioUrl }: { audioUrl: string | n
   const [seconds, setSeconds] = useState(0);
   const [duration, setDuration] = useState(0);
   const [announcement, setAnnouncement] = useState('');
+  // F7 (task 34c): a player that never loads used to sit at "0:00 / 0:00".
+  // Until the file reports a real duration the controls are not shown, and if
+  // it has not loaded within a few seconds the recorded audio counts as
+  // missing, so the learner sees "Audio coming soon." instead of a dead player.
+  const [loading, setLoading] = useState(Boolean(audioUrl));
   const unavailable = !audioUrl || failed;
 
   useEffect(() => {
     if (audioRef.current) audioRef.current.playbackRate = rate;
   }, [rate]);
+
+  useEffect(() => {
+    if (!audioUrl) return undefined;
+    const timer = setTimeout(() => {
+      if (audioRef.current && audioRef.current.readyState < 1) setFailed(true);
+    }, 8000);
+    return () => clearTimeout(timer);
+  }, [audioUrl]);
 
   useEffect(
     () => () => {
@@ -78,13 +91,19 @@ export default function SpeakingModelPlayer({ audioUrl }: { audioUrl: string | n
         </p>
       ) : (
         <>
+          {/* Mounted while loading, so the metadata can arrive at all. */}
           <audio
             ref={audioRef}
             src={audioUrl ?? undefined}
             preload="metadata"
             onLoadedMetadata={() => {
-              if (audioRef.current && Number.isFinite(audioRef.current.duration)) {
+              if (audioRef.current && Number.isFinite(audioRef.current.duration) && audioRef.current.duration > 0) {
                 setDuration(audioRef.current.duration);
+                // Never show transport controls at "0:00 / 0:00".
+                setLoading(false);
+              } else {
+                setFailed(true);
+                setLoading(false);
               }
               if (audioRef.current) audioRef.current.playbackRate = rate;
             }}
@@ -104,23 +123,30 @@ export default function SpeakingModelPlayer({ audioUrl }: { audioUrl: string | n
             onTimeUpdate={() => setSeconds(audioRef.current?.currentTime ?? 0)}
             onError={() => {
               setFailed(true);
+              setLoading(false);
               setPlaying(false);
             }}
           />
-          <AudioTransportControls
-            id="speaking-model-seek"
-            positionLabel="Position in the speaking model"
-            seconds={seconds}
-            duration={duration}
-            playing={playing}
-            rate={rate}
-            playLabel="Play model"
-            tone="indigo"
-            onToggle={toggle}
-            onStop={stop}
-            onSeek={seek}
-            onToggleRate={toggleRate}
-          />
+          {loading ? (
+            <p className="text-sm text-stone-700" data-testid="audio-loading">
+              Loading the model audio…
+            </p>
+          ) : (
+            <AudioTransportControls
+              id="speaking-model-seek"
+              positionLabel="Position in the speaking model"
+              seconds={seconds}
+              duration={duration}
+              playing={playing}
+              rate={rate}
+              playLabel="Play model"
+              tone="indigo"
+              onToggle={toggle}
+              onStop={stop}
+              onSeek={seek}
+              onToggleRate={toggleRate}
+            />
+          )}
         </>
       )}
       <p role="status" aria-live="polite" className="sr-only">

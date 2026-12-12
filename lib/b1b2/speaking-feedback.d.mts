@@ -95,6 +95,9 @@ export function structureUsed(text: string, structure: StructureKind | string): 
 export function sentenceList(text: string): string[];
 export function structurePoint(raw: unknown, transcript: string, weekNumber?: number | null): StructurePoint | null;
 export function fluencyFromWhisper(transcript: string, result: unknown): Fluency;
+/** Task 34c · E1: a recording under ~2 seconds is not a take. */
+export const MIN_USABLE_SPEECH_SECONDS: number;
+export function isTooShortRecording(fluency: { seconds?: number | null } | null | undefined): boolean;
 export function soundTips(transcript: string, options?: { excludeWords?: Iterable<string>; weekNumber?: number | null }): SoundTip[];
 export function cuePointEvidence(raw: unknown, transcript: string, labels: string[]): CuePointEvidence[];
 export function cueChecklistFromEvidence(rawCuePoints: unknown, transcript: string, labels: string[]): CueChecklistItem[];

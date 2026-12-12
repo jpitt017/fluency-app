@@ -282,7 +282,7 @@ test('an unavailable 0080 identity fails closed before reservation or upload', a
   assert.ok(!f.events.some((event) => Array.isArray(event) && event[0] === 'upload'));
 });
 
-test('a checked weekly take requests Whisper word and segment timing and charges six units after reserving', async () => {
+test('a checked weekly take requests Whisper word and segment timing and charges one unit after reserving', async () => {
   const f = fixture(); const capture = await f.capture(captureRequest());
   const response = await f.check(checkRequest(capture.body.takeId));
   assert.equal(response.status, 200);
@@ -292,7 +292,8 @@ test('a checked weekly take requests Whisper word and segment timing and charges
   assert.equal(response.body.soundTips.length <= 2, true);
   assert.equal(f.checksUsed(), 1);
   assert.ok(f.events.indexOf('reserve_week_speaking_check') < f.events.findIndex((event) => Array.isArray(event) && event[0] === 'guard'));
-  assert.deepEqual(f.events.find((event) => Array.isArray(event) && event[0] === 'guard'), ['guard', '/api/speaking/evaluate', 6]);
+  // Task 34c · E2: a full audio check is one request, so one unit.
+  assert.deepEqual(f.events.find((event) => Array.isArray(event) && event[0] === 'guard'), ['guard', '/api/speaking/evaluate', 1]);
   const whisper = f.events.find((event) => Array.isArray(event) && event[0] === 'whisper');
   // Task 30: the shared verbatim settings ask for word AND segment timing so
   // pronunciation flags can use word-level confidence.
@@ -313,7 +314,7 @@ test('daily quota denial cancels a reservation; provider failure consumes it but
   }
 });
 
-test('say it again checks the saved target, charges two units, and never asks AI to diagnose a sound', async () => {
+test('say it again checks the saved target, charges one unit, and never asks AI to diagnose a sound', async () => {
   const f = fixture({ transcript: 'Although I was nervous, I moved.' });
   const sourceId = randomUUID();
   f.takes.set(sourceId, { id: sourceId, user_id: USER, status: 'checked', feedback: { structure: { structure: 'although' } } });
@@ -322,7 +323,7 @@ test('say it again checks the saved target, charges two units, and never asks AI
   assert.equal(response.status, 200);
   assert.equal(response.body.used, true);
   assert.equal(response.body.structure, 'although');
-  assert.deepEqual(f.events.find((event) => Array.isArray(event) && event[0] === 'guard'), ['guard', '/api/speaking/evaluate', 2]);
+  assert.deepEqual(f.events.find((event) => Array.isArray(event) && event[0] === 'guard'), ['guard', '/api/speaking/evaluate', 1]);
   assert.equal(f.events.some((event) => Array.isArray(event) && event[0] === 'evaluate'), false);
 });
 
