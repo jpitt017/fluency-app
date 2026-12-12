@@ -1,0 +1,27 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { verifiedWritingFeedback } from '../../lib/b1b2/verify-writing-feedback.ts';
+const text = 'The people who likes music visit the park. I will to visit my family.';
+const raw = { corrections: [
+  { original: 'people who likes', corrected_sentence: 'people who like', explanation: 'Use like with people.', error_category: 'subject_verb', severity: 'moderate' },
+  { original: 'will to visit', corrected_sentence: 'will visit', explanation: 'Use the base verb after will.', error_category: 'modal_verb', severity: 'moderate' },
+] };
+test('writing verification drops only rejected edits and keeps the remaining Better edits', async () => {
+  let calls = 0;
+  const groq = { chat: { completions: { create: async params => {
+    calls++;
+    const input = JSON.parse(params.messages[1].content.split('\n').slice(1).join('\n'));
+    return { choices: [{ message: { content: JSON.stringify({ edits: input.edits.map((e) => ({ id: e.id, original_correct: e.original.includes('will') ? 'yes' : 'no', corrected_correct: 'yes', same_meaning: 'yes' })) }) } }], usage: {} };
+  } } } };
+  const { validated, verification } = await verifiedWritingFeedback(groq, raw, text, { weekNumber: 4 });
+  assert.equal(calls, 1); assert.equal(verification.counts.original_correct, 1);
+  assert.match(validated.corrected, /people who like music/);
+  assert.match(validated.corrected, /will to visit/);
+  assert.ok(validated.corrections.every(item => !item.original.includes('will')));
+});
+test('writing verifier outage cannot retain non-listed model edits', async () => {
+  const groq = { chat: { completions: { create: async () => { throw new Error('offline'); } } } };
+  const { verification } = await verifiedWritingFeedback(groq, raw, text, { weekNumber: 4 });
+  assert.equal(verification.failed, true);
+  assert.ok(verification.accepted.every(item => /^(people who likes|will to visit)$/i.test(item.original)));
+});

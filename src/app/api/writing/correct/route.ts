@@ -15,6 +15,7 @@ import {
   type WritingWeekGoals,
 } from '@/lib/b1b2/feedback-schema';
 import { createGroqJsonCompletion } from '@/lib/b1b2/groq-json';
+import { verifiedWritingFeedback } from '@/lib/b1b2/verify-writing-feedback';
 import { logAiRequest } from '@/lib/b1b2/observability';
 import { providerFailureResponse } from '@/lib/b1b2/provider-failure-response';
 import { loadLearnerWeek, type LearnerWeek } from '@/lib/curriculum/learner-week';
@@ -189,10 +190,12 @@ export async function POST(req: NextRequest) {
     });
 
     let validated: WritingFeedback | null = null;
+    let feedbackRaw: unknown = null;
     const cachedRaw = await readEvalCache<Record<string, unknown>>(supabase, cacheKey);
     if (cachedRaw) {
       try {
         validated = validateWritingFeedback(cachedRaw, text, validationOptions);
+        feedbackRaw = cachedRaw;
         cacheHit = true;
       } catch {
         validated = null;
@@ -221,6 +224,7 @@ ${wrapLearnerSubmission(text)}`;
       promptTokens = completion.promptTokens;
       completionTokens = completion.completionTokens;
 
+      feedbackRaw = completion.parsed;
       validated = validateWritingFeedback(completion.parsed, text, validationOptions);
 
       if (!completion.fallbackUsed) await writeEvalCache(supabase, {
@@ -230,6 +234,11 @@ ${wrapLearnerSubmission(text)}`;
         response: completion.parsed,
       });
     }
+
+    const verified = await verifiedWritingFeedback(groq, feedbackRaw, text, validationOptions);
+    validated = verified.validated;
+    promptTokens += verified.verification.promptTokens;
+    completionTokens += verified.verification.completionTokens;
 
     const uiCorrections = validated.corrections.map((c) => ({
       original: c.original,

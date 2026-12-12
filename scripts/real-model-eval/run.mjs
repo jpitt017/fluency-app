@@ -12,7 +12,8 @@ import * as f5 from '../../tests/fixtures/writing/task34_f5.mjs';
 import * as t from '../../tests/fixtures/speaking/task32.mjs';
 import { part3QualityFixture } from '../../tests/fixtures/speaking/part3-quality.mjs';
 import { evaluateSpeakingTranscript } from '../../lib/b1b2/speaking-evaluation.ts';
-import { buildWritingSystemPrompt, validateWritingFeedback, writingTargetLevelForWeek } from '../../lib/b1b2/feedback-schema.ts';
+import { verifiedWritingFeedback } from '../../lib/b1b2/verify-writing-feedback.ts';
+import { buildWritingSystemPrompt, writingTargetLevelForWeek } from '../../lib/b1b2/feedback-schema.ts';
 import { createGroqJsonCompletion } from '../../lib/b1b2/groq-json.ts';
 import { readFileSync } from 'node:fs';
 const week4Writing = JSON.parse(readFileSync(new URL('../../supabase-b1-b2/content/curriculum/weeks-01-04-details.json', import.meta.url))).weeks.find(w => w.number === 4).writing;
@@ -54,6 +55,7 @@ async function feedback(spec) {
   let validation;
   let diagnostics;
   let fallbackUsed = false;
+  let verification;
   if (spec.kind === 'writing') {
     const targetLevel = writingTargetLevelForWeek(spec.week);
     const goals = { weekNumber: spec.week, readerAndPurpose: week4Writing.readerAndPurpose, requiredPoints: week4Writing.requiredPoints, linkers: week4Writing.linkers, grammar: week4Writing.grammar, featuredWords: week4Writing.featuredWords, paragraphPlan: week4Writing.planFrame, inputContext: `${week4Writing.callForArticles.heading}:\n${week4Writing.callForArticles.body}` };
@@ -64,7 +66,9 @@ async function feedback(spec) {
     ], temperature: 0.25, maxCompletionTokens: 4096 });
     fallbackUsed = Boolean(completion.fallbackUsed);
     raw = completion.parsed;
-    validation = validateWritingFeedback(raw, spec.text, options);
+    const checked = await verifiedWritingFeedback(client, raw, spec.text, options);
+    validation = checked.validated;
+    verification = checked.verification;
     const candidates = Array.isArray(raw.corrections) ? raw.corrections : [];
     const selected = selectCorrections([...candidates, ...sentenceBoundaryCorrections(spec.text).filter(issue => !candidates.some(c => includes(c.original, issue.original) || includes(issue.original, c.original)))], { learnerText: spec.text, targetGrammar: goals.grammar, targetCategories: ['tense', 'article', 'connector'], prompt: spec.prompt, limit: 32 });
     diagnostics = { proposed: candidates.length, kept: selected.accepted.length, dropped: selected.rejected.length, droppedByReason: group(selected.rejected.map(x => x.reason)), accepted: selected.accepted, rejected: selected.rejected };
@@ -74,6 +78,7 @@ async function feedback(spec) {
     fallbackUsed = Boolean(evaluation.fallbackUsed);
     raw = { corrections: evaluation.proposedCorrections };
     validation = evaluation.validated;
+    verification = evaluation.verification;
     const proposalGate = diagnoseSpeakingCorrections(spec.text, raw.corrections);
     diagnostics = { ...proposalGate, proposalGateKept: proposalGate.kept, kept: validation.corrections.length, accepted: validation.corrections };
   }
@@ -82,7 +87,7 @@ async function feedback(spec) {
   const review = outsideExpectedEdits(spec.text, better, spec.expected);
   const protectedChanges = (spec.protectedNames ?? []).filter(name => better && !containsPhrase(better, name));
   const tipMatches = (expectedTips[spec.id] ?? []).map(item => ({ ...item, found: item.accepted.some(form => containsPhrase((validation.taskTips ?? []).join(' '), form)) }));
-  return { id: spec.id, fallbackUsed, tipMatches, taskTips: validation.taskTips ?? [], proposed: diagnostics.proposed, kept: diagnostics.kept, dropped: diagnostics.dropped, droppedByReason: diagnostics.droppedByReason, found, better, betterAvailable: Boolean(better), possibleFalseCorrectionsForReview: review, protectedChanges, rawCorrections: raw.corrections ?? [], validatedCorrections: validation.corrections, diagnostics };
+  return { id: spec.id, fallbackUsed, verification: { counts: verification.counts, failed: verification.failed }, tipMatches, taskTips: validation.taskTips ?? [], proposed: diagnostics.proposed, kept: diagnostics.kept, dropped: diagnostics.dropped, droppedByReason: diagnostics.droppedByReason, found, better, betterAvailable: Boolean(better), possibleFalseCorrectionsForReview: review, protectedChanges, rawCorrections: raw.corrections ?? [], validatedCorrections: validation.corrections, diagnostics };
 }
 
 const conversationScripts = [
@@ -141,6 +146,7 @@ for (const partner of (comparePartners ? ['openai/gpt-oss-20b', 'openai/gpt-oss-
 }
 const lines = ['# Real-model fixture evaluation', '', 'ERRORS: target ≥80% found in Better in at least two of three complete runs. Found means the wrong span is absent and an accepted form is present, ignoring case, punctuation and contractions. Outside-span edits are candidates requiring human review, not confirmed false corrections. Kept counts are final validated corrections (writing includes deterministic items); drop reasons count rejected proposals, some of which may have yielded salvaged edits, so the figures are not a balanced edit ledger. Errors mean incomplete, not zero.', '', '| Fixture | Run | Model | Proposed | Kept | Dropped by reason | Expected in Better | Outside-span changes to review | Retried / failed calls |', '|---|---:|---|---:|---:|---|---:|---|---|'];
 for (const r of results.filter(x => !x.id.startsWith('Part3'))) lines.push(`| ${r.id} | ${r.run} | ${r.error ? '—' : r.fallbackUsed ? '20B fallback' : '120B'} | ${r.proposed ?? '—'} | ${r.kept ?? '—'} | ${r.error ? `INCOMPLETE: ${r.error.replaceAll('|', '/')}` : JSON.stringify(r.droppedByReason)} | ${r.found ? `${r.found.filter(x => x.found).length}/${r.found.length}` : '—'} | ${r.possibleFalseCorrectionsForReview ? r.possibleFalseCorrectionsForReview.map(e => `${e.before || '∅'} → ${e.after || '∅'}`).join('; ').replaceAll('|', '/') || 'none' : '—'} | ${r.calls.retried} / ${r.calls.failed} |`);
+lines.push('', '## Verification drops', '', '| Fixture | Run | Original already correct | Correction incorrect | Meaning changed | Provider error drops | Unverifiable drops | Verifier failed |', '|---|---:|---:|---:|---:|---:|---:|---|', ...results.filter(r => !r.id.startsWith('Part3')).map(r => `| ${r.id} | ${r.run} | ${r.verification?.counts.original_correct ?? '—'} | ${r.verification?.counts.corrected_incorrect ?? '—'} | ${r.verification?.counts.meaning_changed ?? '—'} | ${r.verification?.counts.provider_error ?? '—'} | ${r.verification?.counts.unverifiable ?? '—'} | ${r.verification?.failed ?? 'incomplete'} |`));
 lines.push('', `Calls: ${pacing.stats.calls}; retried: ${pacing.stats.retried}; failed: ${pacing.stats.failed}; feedback runs using fallback: ${results.filter(r => r.fallbackUsed).length}.`, '', '## Tips for this task', '', '| Fixture | Run | Tips shown | Expected tips found |', '|---|---:|---|---:|', ...results.filter(x => !x.id.startsWith('Part3')).map(r => `| ${r.id} | ${r.run} | ${r.error ? 'INCOMPLETE' : (r.taskTips ?? []).join('; ').replaceAll('|', '/') || 'none'} | ${r.error ? '—' : `${(r.tipMatches ?? []).filter(t => t.found).length}/${(r.tipMatches ?? []).length}`} |`), '', '## Part 3', '', '| Script | Model | Run | Clarification ≤1 | Disagreement | Decision | Ends after agreement | Answers questions | Mean call ms |', '|---|---|---:|---|---|---|---|---|---:|');
 for (const r of results.filter(x => x.id.startsWith('Part3'))) lines.push(`| ${r.id} | ${r.partnerModel ?? partnerModel} | ${r.run} | ${r.checks?.clarificationAtMostOnce ?? 'error'} | ${r.checks?.disagreement ?? 'error'} | ${r.checks?.decision ?? 'error'} | ${r.checks?.endedAfterAgreement ?? 'error'} | ${r.checks?.answersQuestions ?? r.error} | ${r.latencyMs?.length ? Math.round(r.latencyMs.reduce((a, b) => a + b, 0) / r.latencyMs.length) : '—'} |`);
 if (comparePartners) {

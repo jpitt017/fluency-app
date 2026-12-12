@@ -7,6 +7,8 @@ import { createGroqJsonCompletion } from './groq-json';
 import { wrapLearnerSubmission } from './prompt-guard';
 import { GRAMMAR_CORRECTION_PROMPT, numberCorrectionSentences } from './grammar-correction-prompt.mjs';
 import { hasObviousLeftoverError } from './speaking-quality.mjs';
+import { verifySelectedEdits } from './edit-verifier.mjs';
+import { applyAllCorrections, rankTryTwoFixes } from './speaking-corrections.mjs';
 import { transcriptSentences } from './speaking-corrections.mjs';
 import {
   cleanTranscriptionArtifacts,
@@ -206,10 +208,27 @@ ${wrapLearnerSubmission(preCleaned)}`;
       response: { ...validated, structure, cuePoints, cueChecklist },
     });
   }
+  // Verify the actual merged changes, not merely the individual proposals:
+  // overlap composition can itself introduce a new error. Rebuild from the
+  // verified groups without unverified post-hoc transcription cleanups.
   const effectiveTranscript = validated.cleanedTranscript || preCleaned;
+  const selected = (validated.wordsToBetter?.changes ?? []).map(change => ({
+    original: change.before, corrected_sentence: change.after, explanation: change.reason,
+  }));
+  const verification = await verifySelectedEdits((params, requestOptions) => groq.chat.completions.create(params, requestOptions), effectiveTranscript, selected);
+  promptTokens += verification.promptTokens;
+  completionTokens += verification.completionTokens;
+  const applied = applyAllCorrections(effectiveTranscript, verification.accepted);
+  const kept = applied.text ? validated.corrections.filter(item => verification.accepted.some(group =>
+    group.original.toLowerCase().includes(item.original.toLowerCase())
+      && group.corrected_sentence.toLowerCase().includes(item.corrected_sentence.toLowerCase()))) : [];
+  validated.corrections = kept;
+  validated.tryTwoFixes = rankTryTwoFixes(kept, { weekGrammar }).map(fix => ({ before: fix.before.slice(0, 300), after: fix.after.slice(0, 300), reason: fix.reason }));
+  validated.wordsToBetter = applied.text && applied.changes.length ? { text: applied.text, changes: applied.changes.map(change => ({ before: change.before, after: change.after, reason: change.reason })) } : null;
   const cuePoints = cuePointEvidence(raw.cuePoints, effectiveTranscript, cueLabels);
   const cueChecklist = cueChecklistFromEvidence(raw.cuePoints, effectiveTranscript, cueLabels);
   return {
+    verification,
     validated,
     // Server-side diagnostics only; callers do not send raw proposals to learners.
     proposedCorrections: Array.isArray(raw.corrections) ? raw.corrections : [],

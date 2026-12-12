@@ -5,12 +5,17 @@ import { buildSpeakingSystemPrompt } from '../../lib/b1b2/feedback-schema.ts';
 import { GRAMMAR_CORRECTION_PROMPT, numberCorrectionSentences } from '../../lib/b1b2/grammar-correction-prompt.mjs';
 
 const correction = { original: 'want change', corrected_sentence: 'want to change', error_category: 'word_order', explanation: 'Use to after want: want to change.', severity: 'moderate' };
+function verdicts(params) {
+  const payload = JSON.parse(params.messages[1].content.split('\n').slice(1).join('\n'));
+  return { edits: payload.edits.map(({ id }) => ({ id, original_correct: 'no', corrected_correct: 'yes', same_meaning: 'yes' })) };
+}
 const longText = `I want change my job. ${'I enjoy learning new skills and I have a clear plan for the future. '.repeat(6)}`;
 function fakeGroq({ failExtra = false } = {}) {
   let calls = 0;
   return {
-    groq: { chat: { completions: { async create() {
+    groq: { chat: { completions: { async create(params) {
       calls++;
+      if (params.messages[0].content.includes('independent English correction verifier')) return { choices: [{ message: { content: JSON.stringify(verdicts(params)) } }], usage: {} };
       if (calls > 1 && failExtra) throw Object.assign(new Error('quota'), { status: 429 });
       const json = calls === 1 ? { corrections: [], feedback: 'You explained your plan.' } : { corrections: [correction] };
       return { choices: [{ message: { content: JSON.stringify(json) } }], usage: { prompt_tokens: 10, completion_tokens: 10 } };
@@ -36,7 +41,7 @@ test('speaking prompt does not contain a conflicting three-correction cap', () =
 test('long answers merge correction-only proposals through the normal validator', async () => {
   const fake = fakeGroq();
   const result = await evaluateSpeakingTranscript({ groq: fake.groq, supabase: null, transcript: longText, prompt: 'Your plans', targetPhrase: '', weekNumber: 2 });
-  assert.equal(fake.count(), 2);
+  assert.equal(fake.count(), 3);
   assert.equal(result.proposedCorrections.length, 1);
   assert.ok(result.validated.corrections.some(item => item.original === 'want change'));
   assert.match(result.validated.wordsToBetter.text, /want to change/);
@@ -51,28 +56,30 @@ test('extra-pass failure retains the first response', async () => {
 
 test('a known leftover error gets one focused repair pass before display', async () => {
   let calls = 0;
-  const groq = { chat: { completions: { async create() {
+  const groq = { chat: { completions: { async create(params) {
     calls++;
+    if (params.messages[0].content.includes('independent English correction verifier')) return { choices: [{ message: { content: JSON.stringify(verdicts(params)) } }], usage: {} };
     const corrections = calls === 1
       ? [{ original: 'want change', corrected_sentence: 'want to change', error_category: 'word_order', explanation: 'Use to after want.', severity: 'moderate' }]
       : [{ original: 'will applying', corrected_sentence: 'will apply', error_category: 'modal_verb', explanation: 'Use apply, not applying, after will.', severity: 'moderate' }];
     return { choices: [{ message: { content: JSON.stringify({ corrections }) } }], usage: {} };
   } } } };
   const result = await evaluateSpeakingTranscript({ groq, supabase: null, transcript: 'I want change my job. I will applying tomorrow.', prompt: 'Plans', targetPhrase: '' });
-  assert.equal(calls, 2);
+  assert.equal(calls, 3);
   assert.match(result.validated.wordsToBetter.text, /will apply/);
   assert.doesNotMatch(result.validated.wordsToBetter.text, /will applying/);
 });
 
 test('a failed leftover repair keeps verified edits visible and is not cacheable', async () => {
   let calls = 0;
-  const groq = { chat: { completions: { async create() {
+  const groq = { chat: { completions: { async create(params) {
     calls++;
+    if (params.messages[0].content.includes('independent English correction verifier')) return { choices: [{ message: { content: JSON.stringify(verdicts(params)) } }], usage: {} };
     if (calls > 1) throw Object.assign(new Error('quota'), { status: 429 });
     return { choices: [{ message: { content: JSON.stringify({ corrections: [correction] }) } }], usage: {} };
   } } } };
   const result = await evaluateSpeakingTranscript({ groq, supabase: null, transcript: 'I want change my job. I will applying tomorrow.', prompt: 'Plans', targetPhrase: '' });
-  assert.equal(calls, 3); // both primary and fallback failed
+  assert.equal(calls, 4); // both repair models failed, then verification ran
   assert.match(result.validated.wordsToBetter.text, /want to change/);
   assert.match(result.validated.wordsToBetter.text, /will applying/);
   assert.equal(result.extraPassFailed, true);

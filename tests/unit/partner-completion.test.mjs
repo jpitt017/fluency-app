@@ -66,3 +66,10 @@ test('both typed and recorded partner routes use the shared 120B fallback helper
     assert.match(route, /PARTNER_FALLBACK_MODEL/, file);
   }
 });
+
+test('partner prompt explicitly answers questions first and defers an unsolicited decision', async () => {
+  const { buildPartnerSystemPrompt } = await import('../../lib/b1b2/partner-prompt.mjs');
+  const prompt = buildPartnerSystemPrompt({ week: 4, scenario: 'Choose a trip', discussOptions: ['beach', 'museum'] });
+  assert.match(prompt, /If the learner's last turn contains a question, your first sentence answers it\./);
+  assert.match(prompt, /Don't propose a final decision before partner turn 5 unless the learner proposes one\./);
+});

@@ -868,6 +868,9 @@ export function validateWritingFeedback(
     prompt?: string;
     /** Authored P1–P4 plan used to name a Content/Organisation action. */
     paragraphPlan?: { paragraph: string; whatToSay: string; language: string[] }[];
+    /** Server-only verification hook; never trust model-provided approvals. */
+    approvedEditKeys?: Set<string>;
+    onSelectedEdits?: (items: CorrectionItem[]) => void;
   } = {},
 ): WritingFeedback {
   // Week grammar only: vocabulary categories in the week table are not target grammar.
@@ -941,7 +944,10 @@ export function validateWritingFeedback(
     targetCategories: weekTargetCategories,
     limit: 32,
   });
-  const acceptedCorrections = selected.accepted;
+  const verificationKey = (item: CorrectionItem) => [item.original, item.corrected_sentence]
+    .map(value => String(value ?? '').trim().toLowerCase().replace(/[’]/g, "'").replace(/\s+/g, ' ')).join('\u0000');
+  const acceptedCorrections = selected.accepted.filter((item: CorrectionItem) => !options.approvedEditKeys || options.approvedEditKeys.has(verificationKey(item)));
+  options.onSelectedEdits?.(acceptedCorrections);
   const flagged = [...acceptedCorrections, ...selected.rejected.filter(({ reason }) =>
     !['no_change', 'not_error'].includes(reason))];
   const strengths = checkedWritingStrengths(originalText, options.prompt ?? '', flagged);
