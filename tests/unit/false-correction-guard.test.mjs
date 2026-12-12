@@ -11,6 +11,7 @@ for (const [name, text, from, to] of [
   ['day to last minute', 'I decide on the day.', 'day', 'last minute'],
   ['has to may have', 'The job has a uniform.', 'has', 'may have'],
   ['plural to singular disagreement', 'It is one of the most nice areas for walking.', 'areas', 'area'],
+  ['plural disagreement alongside a comparative', 'It is one of the most nice areas for walking.', 'most nice areas', 'nicest area'],
 ]) test(`both correction paths and Better reject ${name}`, () => {
   assert.ok(falseCorrectionReason(from, to, text));
   const candidate = proposal(from, to);
