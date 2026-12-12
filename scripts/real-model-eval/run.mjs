@@ -101,15 +101,17 @@ async function conversation(turns, index) {
   return { id: `Part3-${index + 1}`, history, checks: { clarificationAtMostOnce: replies.filter(x => /could you tell me a little more/i.test(x)).length <= 1, disagreement: replies.some(x => /\bbut\b/i.test(x)), decision: replies.some(x => /shall we|let'?s (?:choose|go|agree)/i.test(x)), endedAfterAgreement: /finish and get feedback/i.test(final) && !final.includes('?'), answersQuestions: 'manual review required' } };
 }
 
+const requested = new Set(String(process.env.EVAL_FIXTURES ?? '').split(',').map(value => value.trim()).filter(Boolean));
+if ([...requested].some(id => !specs.some(spec => spec.id === id))) throw new Error('Unknown evaluation fixture');
 const results = [];
-for (const spec of specs) for (let run = 1; run <= 3; run++) {
+for (const spec of specs.filter(item => !requested.size || requested.has(item.id))) for (let run = 1; run <= 3; run++) {
   const before = { ...pacing.stats };
   try { results.push({ run, ...await feedback(spec) }); }
   catch (error) { results.push({ id: spec.id, run, error: `incomplete (type ${safeErrorType(error)}, status ${error?.status ?? 'none'})` }); }
   results.at(-1).calls = Object.fromEntries(Object.keys(before).map(key => [key, pacing.stats[key] - before[key]]));
   console.log(`Completed ${spec.id} run ${run}`);
 }
-for (let i = 0; i < conversationScripts.length; i++) for (let run = 1; run <= 3; run++) {
+for (let i = 0; !requested.size && i < conversationScripts.length; i++) for (let run = 1; run <= 3; run++) {
   const before = { ...pacing.stats };
   try { results.push({ run, ...await conversation(conversationScripts[i], i) }); }
   catch (error) { results.push({ id: `Part3-${i + 1}`, run, error: `incomplete (type ${safeErrorType(error)}, status ${error?.status ?? 'none'})` }); }

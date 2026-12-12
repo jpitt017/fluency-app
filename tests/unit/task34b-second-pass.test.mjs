@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { evaluateSpeakingTranscript } from '../../lib/b1b2/speaking-evaluation.ts';
 import { buildSpeakingSystemPrompt } from '../../lib/b1b2/feedback-schema.ts';
+import { GRAMMAR_CORRECTION_PROMPT, numberCorrectionSentences } from '../../lib/b1b2/grammar-correction-prompt.mjs';
 
 const correction = { original: 'want change', corrected_sentence: 'want to change', error_category: 'word_order', explanation: 'Use to after want: want to change.', severity: 'moderate' };
 const longText = `I want change my job. ${'I enjoy learning new skills and I have a clear plan for the future. '.repeat(6)}`;
@@ -17,6 +18,14 @@ function fakeGroq({ failExtra = false } = {}) {
     count: () => calls,
   };
 }
+
+test('correction-only prompt numbers every sentence without capping errors', () => {
+  assert.equal(numberCorrectionSentences('Yes. I will try! Why not?'), 'Sentence 1: Yes.\nSentence 2: I will try!\nSentence 3: Why not?');
+  assert.match(GRAMMAR_CORRECTION_PROMPT, /EVERY real/i);
+  assert.match(GRAMMAR_CORRECTION_PROMPT, /no limit/i);
+  assert.match(GRAMMAR_CORRECTION_PROMPT, /Fix these/i);
+  assert.doesNotMatch(GRAMMAR_CORRECTION_PROMPT, /up to \d+ corrections/i);
+});
 
 test('speaking prompt does not contain a conflicting three-correction cap', () => {
   const prompt = buildSpeakingSystemPrompt('Your plans', 'British', { weekNumber: 2 });

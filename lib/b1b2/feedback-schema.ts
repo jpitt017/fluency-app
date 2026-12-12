@@ -509,7 +509,7 @@ export function buildWritingSystemPrompt(
     : '- Set "modelAnswer" to null; the course provides its own authored weekly model.';
   const writingLevelRules = LEVEL_RULES_PROMPT_BLOCK.replace(
     '- Return at most 3 corrections per text, putting mistakes with this week\'s grammar first.',
-    '- Return every real error in "corrections" (up to 24), one small error per item. The server applies all verified fixes but teaches only the three highest-impact points.',
+    '- Return every real error in "corrections", one small error per item. The server applies all verified fixes but teaches only the three highest-impact points.',
   );
   return `You are a helpful English writing teacher preparing learners for B1 Preliminary and B2 First formats.
 TARGET LEVEL: ${levelFocus}
@@ -556,7 +556,7 @@ CONTENT / ORGANISATION MAIN POINT:
 - If Content and Organisation have no real issue, do not invent one; use score 4–5 and an empty improvement where there is no concrete next step.
 
 MAIN POINTS ("corrections"):
-- Return EVERY real language error, up to 24 small items, so the server can produce a fully corrected text. Do not stop at three. The server will show at most three teaching points, ranked by impact on meaning: sentence boundaries and full stops first, then verb forms (for example "got used to", "am used to living", "enjoy cooking"), then prepositions (for example "depend on"), then organisation, vocabulary and spelling.
+- Return EVERY real language error, with one small item per error, so the server can produce a fully corrected text. Do not stop at three. The server will show at most three teaching points, ranked by impact on meaning: sentence boundaries and full stops first, then verb forms (for example "got used to", "am used to living", "enjoy cooking"), then prepositions (for example "depend on"), then organisation, vocabulary and spelling.
 - Put mistakes that change meaning or are Spanish false friends in the same highest-priority group as sentence boundaries. NEVER list capital letters as a correction. A neighbour is a person (vecino); a neighbourhood is an area (barrio). Only change neighbour to neighbourhood when the learner means the area.
 - If the text has no real errors, return "corrections": [].
 - Every item MUST include:
@@ -661,7 +661,7 @@ ${options.optionsList?.length ? `- Discuss-and-decide options: ${options.options
 
   const speakingLevelRules = LEVEL_RULES_PROMPT_BLOCK.replace(
     '- Return at most 3 corrections per text, putting mistakes with this week\'s grammar first.',
-    '- Return every real error in corrections, up to 24 small items. The server selects up to three teaching points separately.',
+    '- Return every real error in corrections, one small item per error. The server selects up to three teaching points separately.',
   );
   return `You are a helpful English speaking teacher preparing learners for B1 Preliminary and B2 First formats.
 Prompt given to the learner: "${prompt}"${options.partLabel ? ` (${options.partLabel})` : ''}
@@ -726,7 +726,7 @@ CORRECTIONS:
 - nextStep must never ask for a form the learner already used (including should).
 - Every area comment must quote learner words or name a specific form; never give generic advice like keep sentences short or use more modal verbs.
 - Only report real language errors; never rewrite an already-correct sentence or make style-only edits.
-- Return EVERY real language error in "corrections" (up to 24), one small error per item, so the server can show a fully corrected version of the learner's own words. Put errors that change the meaning first, then this week's grammar, then the rest (never include speech-to-text transcription slips).
+- Return EVERY real language error in "corrections", one small error per item, so the server can show a fully corrected version of the learner's own words. Put errors that change the meaning first, then this week's grammar, then the rest (never include speech-to-text transcription slips).
 - Every item MUST include:
   - "original": the learner's own words, copied EXACTLY from the transcript (one clause, phrase or sentence — never a single word, never reworded).
   - "corrected_sentence": the SAME words with the smallest change that fixes the error (<= 20 words, B1–B2 British English such as "move house" not "move houses" and "got" not "gotten"). Keep the learner's meaning and change as few words as possible. Add no new ideas, facts or content words.

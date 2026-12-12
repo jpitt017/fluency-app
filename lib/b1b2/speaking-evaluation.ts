@@ -5,7 +5,7 @@ import { buildEvalCacheKey, readEvalCache, writeEvalCache } from './eval-cache';
 import { buildSpeakingSystemPrompt, validateSpeakingFeedback } from './feedback-schema';
 import { createGroqJsonCompletion } from './groq-json';
 import { wrapLearnerSubmission } from './prompt-guard';
-import { GRAMMAR_CORRECTION_PROMPT } from './grammar-correction-prompt.mjs';
+import { GRAMMAR_CORRECTION_PROMPT, numberCorrectionSentences } from './grammar-correction-prompt.mjs';
 import { hasObviousLeftoverError } from './speaking-quality.mjs';
 import { transcriptSentences } from './speaking-corrections.mjs';
 import {
@@ -57,7 +57,7 @@ export async function evaluateSpeakingTranscript(params: {
   const cacheKey = buildEvalCacheKey({
     endpoint: '/api/speaking/evaluate',
     model: 'openai/gpt-oss-20b',
-    prompt: `speaking-cambridge-v9|${prompt}|${targetPhrase}|w:${weekNumber ?? ''}|g:${weekGrammar ?? ''}|int:${includeInteractive ? '1' : '0'}|${partLabel ?? ''}|${preferred ?? ''}|${JSON.stringify(cueLabels)}${conversationForPrompt ? `|conv:${JSON.stringify(conversationForPrompt)}` : ''}`,
+    prompt: `speaking-cambridge-v10|${prompt}|${targetPhrase}|w:${weekNumber ?? ''}|g:${weekGrammar ?? ''}|int:${includeInteractive ? '1' : '0'}|${partLabel ?? ''}|${preferred ?? ''}|${JSON.stringify(cueLabels)}${conversationForPrompt ? `|conv:${JSON.stringify(conversationForPrompt)}` : ''}`,
     input: preCleaned,
     variety: 'British',
   });
@@ -131,7 +131,7 @@ ${wrapLearnerSubmission(preCleaned)}`;
           model: 'openai/gpt-oss-20b',
           messages: [
             { role: 'system', content: GRAMMAR_CORRECTION_PROMPT },
-            { role: 'user', content: wrapLearnerSubmission(preCleaned) },
+            { role: 'user', content: wrapLearnerSubmission(numberCorrectionSentences(preCleaned)) },
           ],
           temperature: 0.25,
           maxCompletionTokens: 4096,
@@ -163,7 +163,7 @@ ${wrapLearnerSubmission(preCleaned)}`;
             model: 'openai/gpt-oss-20b',
             messages: [
               { role: 'system', content: GRAMMAR_CORRECTION_PROMPT },
-              { role: 'user', content: wrapLearnerSubmission(affected.join(' ')) },
+              { role: 'user', content: wrapLearnerSubmission(numberCorrectionSentences(affected.join(' '))) },
             ], temperature: 0.25, maxCompletionTokens: 4096,
           });
           promptTokens += repair.promptTokens;

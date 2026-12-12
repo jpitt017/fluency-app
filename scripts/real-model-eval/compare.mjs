@@ -3,7 +3,7 @@
 import { mkdirSync, writeFileSync, appendFileSync } from 'node:fs';
 import { performance } from 'node:perf_hooks';
 import Groq from 'groq-sdk';
-import { GRAMMAR_CORRECTION_PROMPT } from '../../lib/b1b2/grammar-correction-prompt.mjs';
+import { GRAMMAR_CORRECTION_PROMPT, numberCorrectionSentences } from '../../lib/b1b2/grammar-correction-prompt.mjs';
 import { wrapLearnerSubmission } from '../../lib/b1b2/prompt-guard.ts';
 import { parseJsonObjectFromText } from '../../lib/b1b2/groq-json.ts';
 import { validateSpeakingFeedback, validateWritingFeedback } from '../../lib/b1b2/feedback-schema.ts';
@@ -42,7 +42,7 @@ for (const spec of fixtures) for (const model of models) for (let run = 1; run <
   try {
     const response = await pacing.call({ model: model.id, messages: [
       { role: 'system', content: GRAMMAR_CORRECTION_PROMPT },
-      { role: 'user', content: wrapLearnerSubmission(spec.text) },
+      { role: 'user', content: wrapLearnerSubmission(numberCorrectionSentences(spec.text)) },
     ], temperature: 0.25, max_completion_tokens: 4096, reasoning_effort: 'low', include_reasoning: false, response_format: { type: 'json_object' } });
     const raw = parseJsonObjectFromText(response.choices[0]?.message?.content);
     const candidates = Array.isArray(raw.corrections) ? raw.corrections : [];
