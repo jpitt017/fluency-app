@@ -37,3 +37,18 @@ test('ambiguous anchoring fails closed, and empty lists make no call', async () 
   assert.equal(a.failed, true); assert.equal(a.accepted.length, 0); assert.equal(calls, 0);
   const b = await verifySelectedEdits(create, '', []); assert.equal(b.failed, false); assert.equal(calls, 0);
 });
+
+test('an ambiguous edit does not discard separately anchored verified edits', async () => {
+  const source = 'I go. I go. It is more better.';
+  const mixed = [{ original: 'I go', corrected_sentence: 'I went' }, { original: 'more better', corrected_sentence: 'better' }];
+  let calls = 0;
+  const out = await verifySelectedEdits(async params => {
+    calls++;
+    const input = JSON.parse(params.messages[1].content.split('\n').slice(1).join('\n'));
+    assert.deepEqual(input.edits.map(e => e.id), [1]);
+    return result([row(1)]);
+  }, source, mixed);
+  assert.equal(calls, 1);
+  assert.deepEqual(out.accepted, [mixed[1]]);
+  assert.equal(out.counts.unverifiable, 1);
+});
