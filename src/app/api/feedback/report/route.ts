@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { LEARNER_MESSAGES } from '@/lib/curriculum/learner-messages.mjs';
 import { z } from 'zod';
 import { createServerSupabase } from '@/utils/supabase/server';
 import { createAdminSupabase } from '@/utils/supabase/admin';
@@ -32,6 +33,6 @@ export async function POST(req: NextRequest) {
     if (result.error) throw new Error('Report not saved');
     return NextResponse.json({ ok: true }, { status: 201 });
   } catch {
-    return NextResponse.json({ error: 'Could not save the report. Please try again.' }, { status: 503 });
+    return NextResponse.json({ error: LEARNER_MESSAGES.saveFailed }, { status: 503 });
   }
 }

@@ -19,7 +19,7 @@ import {
   PART3_MAX_TURNS_PER_WEEK,
 } from '@/lib/b1b2/speaking-part3.mjs';
 import { buildPartnerSystemPrompt } from '@/lib/b1b2/partner-prompt.mjs';
-import { requestPartnerCompletion } from '@/lib/b1b2/partner-completion.mjs';
+import { PARTNER_MODEL, PARTNER_FALLBACK_MODEL, requestPartnerWithFallback } from '@/lib/b1b2/partner-completion.mjs';
 import { safeChatReply } from '@/lib/b1b2/chat-language.mjs';
 import { sanitizeLearnerText, wrapLearnerSubmission } from '@/lib/b1b2/prompt-guard';
 import { isUnusableTranscript, transcribeVerbatim } from '@/lib/b1b2/verbatim-transcription.mjs';
@@ -38,7 +38,7 @@ import { helpfulPart3Fallback, isGenericPart3Fallback, part3RetryInstruction, sh
 const ENDPOINT = '/api/speaking/part3/turn';
 const TRANSCRIBE_ENDPOINT = '/api/speaking/evaluate';
 const WHISPER_MODEL = 'whisper-large-v3-turbo';
-const CHAT_MODEL = 'openai/gpt-oss-20b';
+const CHAT_MODEL = PARTNER_MODEL;
 const MAX_AUDIO_BYTES = 10 * 1024 * 1024;
 const MAX_TRANSCRIPT_CHARS = 4000;
 const NO_STORE = { 'cache-control': 'private, no-store' };
@@ -62,6 +62,7 @@ export async function POST(req: NextRequest) {
   let uploadConflicted = false;
   let finalisationStarted = false;
   let userId = '';
+  let partnerFallbackUsed = false;
 
   try {
     if (!supabase || !admin) {
@@ -195,14 +196,18 @@ export async function POST(req: NextRequest) {
       })),
       { role: 'user' as const, content: wrapLearnerSubmission(transcript) },
     ];
-    const requestCompletion = (systemContent: string) => requestPartnerCompletion((params) => groq.chat.completions.create(params), {
+    const requestCompletion = async (systemContent: string) => {
+      const result = await requestPartnerWithFallback((params) => groq.chat.completions.create(params), {
       model: CHAT_MODEL,
       messages: [{ role: 'system', content: systemContent }, ...promptMessages],
       temperature: 0.65,
       max_completion_tokens: 1024,
       reasoning_effort: 'low',
       include_reasoning: false,
-    });
+      });
+      partnerFallbackUsed ||= result.fallbackUsed;
+      return result.completion;
+    };
     let completion = await requestCompletion(partnerSystemPrompt);
     const agreedReply = discuss
       ? agreementReply({ transcript, messages, options: discuss.options, decisionTask: discuss.decisionTask })
@@ -283,7 +288,7 @@ export async function POST(req: NextRequest) {
     const failure = await providerFailureResponse({
       admin: supabase,
       endpoint: ENDPOINT,
-      model: `${WHISPER_MODEL},${CHAT_MODEL}`,
+      model: `${WHISPER_MODEL},${partnerFallbackUsed ? PARTNER_FALLBACK_MODEL : CHAT_MODEL}`,
       error: err,
       workSaved: finalisationStarted,
       workKind: 'recording',
@@ -294,7 +299,7 @@ export async function POST(req: NextRequest) {
   } finally {
     await logAiRequest(supabase, {
       endpoint: ENDPOINT,
-      model: `${WHISPER_MODEL},${CHAT_MODEL}`,
+      model: `${WHISPER_MODEL},${partnerFallbackUsed ? PARTNER_FALLBACK_MODEL : CHAT_MODEL}`,
       statusCode,
       latencyMs: Date.now() - startedAt,
       cacheHit: false,

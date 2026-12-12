@@ -20,7 +20,7 @@ import { wrapLearnerSubmission } from '../../lib/b1b2/prompt-guard.ts';
 import { diagnoseSpeakingCorrections } from '../../lib/b1b2/speaking-quality.mjs';
 import { selectCorrections, sentenceBoundaryCorrections } from '../../lib/b1b2/writing-feedback-quality.mjs';
 import { buildPartnerSystemPrompt } from '../../lib/b1b2/partner-prompt.mjs';
-import { requestPartnerCompletion } from '../../lib/b1b2/partner-completion.mjs';
+import { requestPartnerCompletion, requestPartnerWithFallback, PARTNER_MODEL } from '../../lib/b1b2/partner-completion.mjs';
 import { agreementReply, isAgreementSummary, recastPartnerReply } from '../../lib/b1b2/part3-partner-behaviour.mjs';
 import { safeChatReply } from '../../lib/b1b2/chat-language.mjs';
 import { helpfulPart3Fallback, isGenericPart3Fallback, part3RetryInstruction, shouldRetryPart3Fallback } from '../../lib/b1b2/part3-feedback.mjs';
@@ -35,7 +35,7 @@ const pacing = pacedCompletion(async params => {
 });
 const client = { chat: { completions: { create: pacing.call } } };
 const model = 'openai/gpt-oss-120b';
-const partnerModel = process.env.PARTNER_MODEL || 'openai/gpt-oss-20b';
+const partnerModel = process.env.PARTNER_MODEL || PARTNER_MODEL;
 const comparePartners = process.env.PART3_COMPARE_ONLY === '1';
 const specs = Object.entries(old).map(([id, f]) => ({ id, text: f.transcript, week: id === 'F1' ? 2 : 4, grammar: f.weekGrammar ?? '', expected: expected[id] }));
 for (const [id, f] of Object.entries({ F6, F7, F8 })) specs.push({ id, text: f.transcript, week: f.week, grammar: f.week === 2 ? 'future plans; first and second conditionals' : 'passive; comparatives and superlatives', expected: expected[id], protectedNames: f.protectedNames });
@@ -95,9 +95,16 @@ async function conversation(turns, index, selectedModel = partnerModel) {
   const options = part3QualityFixture.options, decisionTask = 'Agree on one.';
   const system = buildPartnerSystemPrompt({ week: 2, scenario: 'Choose a day trip for a group.', targetPhrase: "I think · That's a good point, but · So, shall we go with", discussOptions: options, discussDecision: decisionTask });
   const history = [];
+  let partnerFallbacks = 0;
   for (const transcript of turns) {
     const promptMessages = [...history.map(m => ({ role: m.role, content: m.role === 'assistant' ? m.content : wrapLearnerSubmission(m.content) })), { role: 'user', content: wrapLearnerSubmission(transcript) }];
-    const complete = async content => requestPartnerCompletion(client.chat.completions.create, { model: selectedModel, messages: [{ role: 'system', content }, ...promptMessages], temperature: 0.65, max_completion_tokens: 1024, reasoning_effort: 'low', include_reasoning: false });
+    const complete = async content => {
+      const params = { model: selectedModel, messages: [{ role: 'system', content }, ...promptMessages], temperature: 0.65, max_completion_tokens: 1024, reasoning_effort: 'low', include_reasoning: false };
+      if (comparePartners) return requestPartnerCompletion(client.chat.completions.create, params);
+      const result = await requestPartnerWithFallback(client.chat.completions.create, params);
+      if (result.fallbackUsed) partnerFallbacks++;
+      return result.completion;
+    };
     let completion = await complete(system);
     const agreed = agreementReply({ transcript, messages: history, options, decisionTask });
     const recast = recastPartnerReply({ transcript, options });
@@ -112,7 +119,7 @@ async function conversation(turns, index, selectedModel = partnerModel) {
   }
   const replies = history.filter(x => x.role === 'assistant').map(x => x.content);
   const final = replies.at(-1) ?? '';
-  return { id: `Part3-${index + 1}`, partnerModel: selectedModel, latencyMs: requestTimes.slice(timeOffset).map(x => Math.round(x.ms)), history, checks: { clarificationAtMostOnce: replies.filter(x => /could you tell me a little more/i.test(x)).length <= 1, disagreement: replies.some(x => /\bbut\b/i.test(x)), decision: replies.some(x => /shall we|let'?s (?:choose|go|agree)/i.test(x)), endedAfterAgreement: /finish and get feedback/i.test(final) && !final.includes('?'), answersQuestions: 'manual review required' } };
+  return { id: `Part3-${index + 1}`, partnerModel: selectedModel, partnerFallbacks, latencyMs: requestTimes.slice(timeOffset).map(x => Math.round(x.ms)), history, checks: { clarificationAtMostOnce: replies.filter(x => /could you tell me a little more/i.test(x)).length <= 1, disagreement: replies.some(x => /\bbut\b/i.test(x)), decision: replies.some(x => /shall we|let'?s (?:choose|go|agree)/i.test(x)), endedAfterAgreement: /finish and get feedback/i.test(final) && !final.includes('?'), answersQuestions: 'manual review required' } };
 }
 
 const requested = new Set(String(process.env.EVAL_FIXTURES ?? '').split(',').map(value => value.trim()).filter(Boolean));

@@ -1,0 +1,35 @@
+name: Inspect task34b fixture artifact
+on:
+  pull_request:
+    types: [labeled]
+permissions:
+  actions: read
+  contents: read
+  pull-requests: write
+jobs:
+  inspect:
+    if: github.event.label.name == 'task34b-artifact-inspect' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: real-model-eval-48959011358-1
+          run-id: 48959011358
+          github-token: ${{ github.token }}
+          path: artifact
+      - name: Publish compressed fixture diagnostics
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          python3 - <<'PY'
+          import json, gzip, base64
+          p='artifact/results.json'
+          data=json.load(open(p))
+          payload=base64.b64encode(gzip.compress(json.dumps(data,separators=(',',':')).encode())).decode()
+          chunks=[payload[i:i+50000] for i in range(0,len(payload),50000)]
+          for i,chunk in enumerate(chunks):
+              open(f'/tmp/fixture-{i}.md','w').write(f'Fixture diagnostics {i+1}/{len(chunks)} (gzip base64; no learner data)\n\n```\n{chunk}\n```')
+          PY
+          for f in /tmp/fixture-*.md; do gh pr comment "$PR_NUMBER" --body-file "$f"; done

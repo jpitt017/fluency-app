@@ -33,3 +33,25 @@ test('a failed retry is not retried a second time', async () => {
   await assert.rejects(requestPartnerCompletion(async () => { calls++; throw { error: { code: 'tool_use_failed' } }; }, params));
   assert.equal(calls, 2);
 });
+
+test('partner prefers 120B and falls back to 20B after a failed formatting retry', async () => {
+  const { requestPartnerWithFallback } = await import('../../lib/b1b2/partner-completion.mjs');
+  const calls = [];
+  const output = await requestPartnerWithFallback(async p => {
+    calls.push([p.model, p.response_format.type]);
+    if (p.model.endsWith('120b')) throw { error: { code: 'tool_use_failed' } };
+    return result('The beach is relaxing.');
+  }, params);
+  assert.equal(output.fallbackUsed, true);
+  assert.equal(output.completion.choices[0].message.content, 'The beach is relaxing.');
+  assert.deepEqual(calls, [['openai/gpt-oss-120b', 'text'], ['openai/gpt-oss-120b', 'json_object'], ['openai/gpt-oss-20b', 'text']]);
+});
+test('primary success avoids fallback and fallback failures propagate', async () => {
+  const { requestPartnerWithFallback } = await import('../../lib/b1b2/partner-completion.mjs');
+  let calls = 0;
+  const output = await requestPartnerWithFallback(async p => { calls++; assert.equal(p.model, 'openai/gpt-oss-120b'); return result('Yes.'); }, params);
+  assert.equal(output.fallbackUsed, false); assert.equal(calls, 1);
+  calls = 0;
+  await assert.rejects(requestPartnerWithFallback(async () => { calls++; throw new Error('unavailable'); }, params));
+  assert.equal(calls, 2);
+});
