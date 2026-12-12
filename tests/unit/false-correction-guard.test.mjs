@@ -110,3 +110,10 @@ test('aspectual verbs cannot be silently removed while fixing an adjacent error'
   assert.equal(speakingCorrectionDropReason(proposal('continue to practice', 'practice'), 'I continue to practice.'), 'meaning_changed');
   assert.equal(speakingCorrectionDropReason(proposal('start running', 'begin running'), 'I start running.'), 'unexplained_change');
 });
+
+
+test('preserves named places and avoids adding comparative intensity', () => {
+  assert.equal(falseCorrectionReason('Graffier neighborhood', 'Graffiti neighborhood', 'You should see the Graffier neighborhood.'), 'meaning_changed');
+  assert.equal(falseCorrectionReason('to practice more better', 'to practice much better', 'I want to practice more better.'), 'meaning_changed');
+  assert.equal(falseCorrectionReason('more better', 'better', 'It is more better.'), null);
+});
