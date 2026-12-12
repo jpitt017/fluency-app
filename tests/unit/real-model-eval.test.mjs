@@ -28,3 +28,10 @@ test('sequential calls retry 429 and 5xx with bounded exponential backoff', asyn
   await assert.rejects(failed.call({}));
   assert.deepEqual(failed.stats, { calls: 1, attempts: 5, retried: 4, failed: 1 });
 });
+
+test('F1 article evidence distinguishes the wrong phrase from the corrected one', async () => {
+  const { expected } = await import('../fixtures/speaking/task34b-expected.mjs');
+  const article = expected.F1.find(item => item.wrong.includes('half marathon'));
+  assert.equal(matchExpected('My goal is to run a half marathon.', [article])[0].found, true);
+  assert.equal(matchExpected('My goal is to run half marathon.', [article])[0].found, false);
+});

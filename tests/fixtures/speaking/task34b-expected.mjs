@@ -8,7 +8,7 @@ const allExpected = {
       ]
     },
     {
-      "wrong": "half marathon",
+      "wrong": "run half marathon",
       "accepted": [
         "a half marathon"
       ]
