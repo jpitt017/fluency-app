@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { evaluateSpeakingTranscript } from '../../lib/b1b2/speaking-evaluation.ts';
+import { approvedSpeakingGroups, evaluateSpeakingTranscript } from '../../lib/b1b2/speaking-evaluation.ts';
 import { buildSpeakingSystemPrompt } from '../../lib/b1b2/feedback-schema.ts';
 import { GRAMMAR_CORRECTION_PROMPT, numberCorrectionSentences } from '../../lib/b1b2/grammar-correction-prompt.mjs';
 
@@ -107,4 +107,12 @@ test('a rejected underlying edit cannot ride inside an accepted merged Better ch
   assert.equal(result.verification.counts.original_correct, 1);
   assert.equal(result.validated.wordsToBetter, null);
   assert.equal(result.validated.corrections.length, 0);
+});
+
+
+test('a verified group without a selected underlying correction is not shown', () => {
+  const group = { original: 'practice five hours', corrected_sentence: 'practice for five hours' };
+  assert.deepEqual(approvedSpeakingGroups([group], [], new Set([group]), () => true), []);
+  const item = { ...group };
+  assert.deepEqual(approvedSpeakingGroups([group], [item], new Set([group, item]), () => true), [group]);
 });

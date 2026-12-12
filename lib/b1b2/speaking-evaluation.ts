@@ -18,6 +18,15 @@ import {
   weekStructure,
 } from './speaking-feedback.mjs';
 
+export function approvedSpeakingGroups<T extends { original: string; corrected_sentence: string }>(
+  groups: T[], individual: T[], allowed: Set<T>, belongsTo: (item: T, group: T) => boolean,
+): T[] {
+  return groups.filter(group => {
+    const members = individual.filter(item => belongsTo(item, group));
+    return allowed.has(group) && members.length > 0 && members.every(item => allowed.has(item));
+  });
+}
+
 /** One text evaluation for free practice, optional weekly parts, and a saved weekly take. */
 export async function evaluateSpeakingTranscript(params: {
   groq: Groq;
@@ -225,7 +234,8 @@ ${wrapLearnerSubmission(preCleaned)}`;
   promptTokens += verification.promptTokens;
   completionTokens += verification.completionTokens;
   const allowed = new Set(verification.accepted);
-  const approvedGroups = groups.filter(group => allowed.has(group) && individual.filter(item => belongsTo(item, group)).every(item => allowed.has(item)));
+  // A generated group with no selected correction must not leak into Better.
+  const approvedGroups = approvedSpeakingGroups(groups, individual, allowed, belongsTo);
   const blockedGroups = groups.filter(group => allowed.has(group) && !approvedGroups.includes(group)).length;
   verification.counts.overlap_group = blockedGroups;
   if (blockedGroups) console.info('[edit-verifier] ' + JSON.stringify({ overlap_group: blockedGroups }));

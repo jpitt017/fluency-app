@@ -117,3 +117,9 @@ test('preserves named places and avoids adding comparative intensity', () => {
   assert.equal(falseCorrectionReason('to practice more better', 'to practice much better', 'I want to practice more better.'), 'meaning_changed');
   assert.equal(falseCorrectionReason('more better', 'better', 'It is more better.'), null);
 });
+
+
+test('bare durations do not need optional for', async () => {
+  const { taskTipOnlyReason } = await import('../../lib/b1b2/false-correction-guard.mjs');
+  assert.equal(taskTipOnlyReason('practice five hours a day', 'practice for five hours a day'), 'task_tip_only');
+});
