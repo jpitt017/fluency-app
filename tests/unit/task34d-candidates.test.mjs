@@ -4,8 +4,10 @@ import { findWeekGrammarCandidates, candidateChecklist } from '../../lib/b1b2/we
 import { weekGrammarCheckPrompt } from '../../lib/b1b2/week-grammar-pass.mjs';
 import { weekGrammarBrief } from '../../lib/curriculum/week-grammar.mjs';
 import { speakingCorrectionDropReason } from '../../lib/b1b2/speaking-quality.mjs';
-import { checkMainPoint } from '../../lib/b1b2/writing-feedback-quality.mjs';
+import { checkMainPoint, selectCorrections } from '../../lib/b1b2/writing-feedback-quality.mjs';
 import { verifySelectedEdits } from '../../lib/b1b2/edit-verifier.mjs';
+import { rankTryTwoFixes } from '../../lib/b1b2/speaking-corrections.mjs';
+import { weekGrammarNextStep } from '../../lib/b1b2/feedback-display.mjs';
 
 const spans = (text, week) => findWeekGrammarCandidates(text, week).map((item) => item.span.toLowerCase());
 
@@ -65,4 +67,33 @@ test('B3: independent verifier still judges every candidate edit', async () => {
   }), 'The church was build in 1500.', edits);
   assert.deepEqual(result.accepted, []);
   assert.equal(result.decisions[0].verdict, 'original_correct');
+});
+
+test('B4: finder-backed week grammar ranks after meaning even with a generic category', () => {
+  const corrections = [
+    { original: 'friend say', corrected_sentence: 'friend says', error_category: 'subject_verb', severity: 'major', explanation: 'Use says.' },
+    { original: 'in the coast', corrected_sentence: 'on the coast', error_category: 'preposition', severity: 'moderate', explanation: 'Use on.' },
+    { original: 'was build', corrected_sentence: 'was built', error_category: 'other', severity: 'moderate', explanation: 'Use the past participle.' },
+  ];
+  const ranked = rankTryTwoFixes(corrections, { weekGrammar: 'Passive voice', weekGrammarCandidates: ['was build'] });
+  assert.deepEqual(ranked.map((fix) => fix.before), ['friend say', 'was build', 'in the coast']);
+});
+
+test('B4: writing Fix these also ranks finder-backed grammar after meaning', () => {
+  const learnerText = 'My friend say it was build in 1500 and it stands in the coast.';
+  const raw = [
+    { original: 'My friend say', corrected_sentence: 'My friend says', error_category: 'subject_verb', severity: 'major', explanation: 'Use says for he or she.' },
+    { original: 'in the coast', corrected_sentence: 'on the coast', error_category: 'preposition', severity: 'moderate', explanation: 'Use on the coast.' },
+    { original: 'was build', corrected_sentence: 'was built', error_category: 'other', severity: 'moderate', explanation: 'Use the past participle built.' },
+  ];
+  const selected = selectCorrections(raw, { learnerText, candidateSpans: ['was build'], limit: 3 });
+  assert.deepEqual(selected.accepted.map((item) => item.original), ['My friend say', 'was build', 'in the coast']);
+});
+
+test('B4: next-time coaching names the structure with the learner example', () => {
+  assert.equal(
+    weekGrammarNextStep('Passive voice', { after: 'was built' }),
+    'Practise Passive voice again with your example: “was built”.',
+  );
+  assert.equal(weekGrammarNextStep('', { after: 'was built' }), '');
 });

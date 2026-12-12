@@ -172,11 +172,14 @@ export async function POST(req: NextRequest) {
     const targetLinkers = weekGoals?.linkers ?? [];
     const targetLevel = writingTargetLevelForWeek(weekNumber);
     const needsGeneratedModel = weekNumber === null;
+    const grammarBrief = weekGrammarBrief(weekNumber);
+    const grammarCandidates = findWeekGrammarCandidates(text, weekNumber, grammarBrief?.structures);
     const validationOptions = {
       weekNumber,
       minWords: weeklyTask ? weekTask?.writingWords[0] : undefined,
       skipUnder100Cap: isPlacementSample,
       targetGrammar,
+      weekGrammarCandidates: grammarCandidates.map((candidate) => candidate.span),
       targetLinkers,
       targetWords: targetKeywords,
       targetLevel,
@@ -232,8 +235,6 @@ ${wrapLearnerSubmission(text)}`;
       let combinedRaw = completion.parsed && typeof completion.parsed === 'object'
         ? completion.parsed as Record<string, unknown>
         : {};
-      const grammarBrief = weekGrammarBrief(weekNumber);
-      const grammarCandidates = findWeekGrammarCandidates(text, weekNumber, grammarBrief?.structures);
       const grammarChecklist = candidateChecklist(grammarCandidates);
       if (grammarBrief && grammarChecklist.length) {
         try {
