@@ -8,6 +8,7 @@ import { taskTips } from '../../lib/b1b2/task-tips.mjs';
 const proposal = (original, corrected_sentence) => ({ original, corrected_sentence, error_category: 'word_choice', explanation: 'Use the right word form here.', severity: 'moderate' });
 for (const [name, text, from, to] of [
   ['job to house', 'I want to change my job.', 'job', 'house'],
+  ['job to chore', 'A shared job is taking out the rubbish.', 'job', 'chore'],
   ['day to last minute', 'I decide on the day.', 'day', 'last minute'],
   ['has to may have', 'The job has a uniform.', 'has', 'may have'],
   ['plural to singular disagreement', 'It is one of the most nice areas for walking.', 'areas', 'area'],
