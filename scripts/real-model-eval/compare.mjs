@@ -56,7 +56,7 @@ for (const spec of fixtures) for (const model of models) for (let run = 1; run <
       const result = validateSpeakingFeedback(raw, spec.text, { weekNumber: spec.week, weekGrammar: spec.grammar });
       const diagnostic = diagnoseSpeakingCorrections(spec.text, candidates);
       text = result.wordsToBetter?.text ?? '';
-      kept = diagnostic.kept; dropped = diagnostic.dropped;
+      kept = result.corrections.length; dropped = diagnostic.dropped;
     }
     const matched = matchExpected(text, spec.expected);
     const review = outsideExpectedEdits(spec.text, text, spec.expected);
@@ -69,13 +69,13 @@ for (const spec of fixtures) for (const model of models) for (let run = 1; run <
   rows.at(-1).failedCalls = pacing.stats.failed - before.failed;
   console.log(`Completed ${spec.id} ${model.id} run ${run}`);
 }
-const lines = ['# Correction-only model comparison', '', 'The same correction-only prompt and production validators were used for each model. This is not the complete feedback pipeline and does not authorise a production model change. An unavailable Better counts as zero only when the call and validation completed. Outside-span edits are candidates for human review, not confirmed false corrections. Exact accepted forms can undercount valid alternatives.', '', 'Latency excludes the deliberate pacing delay. Approximate cost uses uncached list prices (USD per million input/output tokens): 20B $0.17/$0.36; 120B $0.33/$0.71; Qwen $0.80/$4.00. Source: https://console.groq.com/docs/models (11 December 2026). Qwen is a preview model. Costs exclude failed calls, cached-token discounts and other feedback passes.', '', '| Fixture | Model | Run | Proposed / kept / dropped | Found in Better | Outside-span edits for review | Latency ms | Est. USD | Retries / failed |', '|---|---|---:|---|---:|---|---:|---:|---|'];
-for (const r of rows) lines.push(`| ${r.fixture} | ${r.model} | ${r.run} | ${r.incomplete ? 'incomplete' : `${r.proposed} / ${r.kept} / ${r.dropped}`} | ${r.incomplete ? '—' : `${r.found}/${r.total}`} | ${r.incomplete ? `error ${r.status}` : r.outsideSpanEditsForReview.map(e => `${e.before || '∅'} → ${e.after || '∅'}`).join('; ').replaceAll('|', '/') || 'none'} | ${r.latencyMs} | ${r.estimatedUsd == null ? '—' : r.estimatedUsd.toFixed(6)} | ${r.retried} / ${r.failedCalls} |`);
-lines.push('', '## Averages over completed calls', '', '| Model | Completed | Mean latency ms | Mean estimated USD/answer |', '|---|---:|---:|---:|');
+const lines = ['# Correction-only model comparison', '', 'The same correction-only prompt and production validators were used for each model. This is not the complete feedback pipeline and does not authorise a production model change. Kept is the final validated correction count; dropped counts rejected proposals, which may have yielded salvaged edits, so those counts do not form a balanced ledger. An unavailable Better counts as zero only when the call and validation completed. Outside-span edits are candidates for human review, not confirmed false corrections. Exact accepted forms can undercount valid alternatives.', '', 'Latency excludes the deliberate pacing delay. Approximate cost uses uncached list prices (USD per million input/output tokens): 20B $0.17/$0.36; 120B $0.33/$0.71; Qwen $0.80/$4.00. Source: https://console.groq.com/docs/models (11 December 2026). Qwen is a preview model. Costs exclude failed calls, cached-token discounts and other feedback passes.', '', '| Fixture | Model | Run | Proposed / kept / dropped | Found in Better | Outside-span edits for review | Latency ms | Input / output tokens | Est. USD | Retries / failed |', '|---|---|---:|---|---:|---|---:|---:|---:|---|'];
+for (const r of rows) lines.push(`| ${r.fixture} | ${r.model} | ${r.run} | ${r.incomplete ? 'incomplete' : `${r.proposed} / ${r.kept} / ${r.dropped}`} | ${r.incomplete ? '—' : `${r.found}/${r.total}`} | ${r.incomplete ? `error ${r.status}` : r.outsideSpanEditsForReview.map(e => `${e.before || '∅'} → ${e.after || '∅'}`).join('; ').replaceAll('|', '/') || 'none'} | ${r.latencyMs} | ${r.incomplete ? '—' : `${r.inputTokens} / ${r.outputTokens}`} | ${r.estimatedUsd == null ? '—' : r.estimatedUsd.toFixed(6)} | ${r.retried} / ${r.failedCalls} |`);
+lines.push('', '## Averages over completed calls', '', '| Model | Completed | Mean latency ms | Mean input / output tokens | Mean estimated USD/answer |', '|---|---:|---:|---:|---:|');
 for (const model of models) {
   const complete = rows.filter(r => r.model === model.id && !r.incomplete);
   const avg = key => complete.reduce((sum, r) => sum + r[key], 0) / (complete.length || 1);
-  lines.push(`| ${model.id} | ${complete.length}/${fixtures.length * 3} | ${complete.length ? Math.round(avg('latencyMs')) : '—'} | ${complete.length ? avg('estimatedUsd').toFixed(6) : '—'} |`);
+  lines.push(`| ${model.id} | ${complete.length}/${fixtures.length * 3} | ${complete.length ? Math.round(avg('latencyMs')) : '—'} | ${complete.length ? `${Math.round(avg('inputTokens'))} / ${Math.round(avg('outputTokens'))}` : '—'} | ${complete.length ? avg('estimatedUsd').toFixed(6) : '—'} |`);
 }
 mkdirSync('model-comparison-results', { recursive: true });
 writeFileSync('model-comparison-results/results.json', JSON.stringify({ generatedAt: new Date().toISOString(), rows, calls: pacing.stats, prices: models }, null, 2));
