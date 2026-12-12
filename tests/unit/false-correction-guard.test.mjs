@@ -81,3 +81,10 @@ test('explained minimal article, gerund, and impossible future-plus-past repairs
   const bad = { ...proposal('go to restaurant', 'go to a house'), explanation: 'A singular countable noun needs an article.' };
   assert.notEqual(speakingCorrectionDropReason(bad, 'I go to restaurant.'), null);
 });
+
+test('context blocks newly duplicated articles, partway rewrites and optional like swaps', async () => {
+  const { speakingCorrectionDropReason } = await import('../../lib/b1b2/speaking-quality.mjs');
+  assert.equal(speakingCorrectionDropReason(proposal('simple dinner', 'a simple dinner'), 'I cook a simple dinner.'), 'new_repetition');
+  assert.equal(speakingCorrectionDropReason(proposal('to visit partway', 'to visit partly'), 'I recommend to visit partway.'), 'meaning_changed');
+  assert.equal(speakingCorrectionDropReason(proposal('like pasta', 'such as pasta'), 'I eat food like pasta.'), 'task_tip_only');
+});

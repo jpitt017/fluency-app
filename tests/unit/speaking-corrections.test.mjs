@@ -205,3 +205,12 @@ test('nested proposals cannot duplicate text or combine incompatible alternative
     assert.equal(result.text, expected);
   }
 });
+
+test('equivalent insertions anchored either side of whitespace apply only once', () => {
+  const text = 'popular because social media matters.';
+  const corrections = [
+    { original: 'because social media', corrected_sentence: 'because of social media' },
+    { original: 'popular because', corrected_sentence: 'popular because of' },
+  ];
+  assert.equal(applyAllCorrections(text, corrections).text, 'popular because of social media matters.');
+});
