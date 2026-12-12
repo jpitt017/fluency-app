@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  F9, F10, F11, F12, F13,
+  F9, F12, F13,
   PART3_WEEK1_CONVERSATIONS,
   SPEAKING_FIXTURES,
   WRITING_FIXTURES,

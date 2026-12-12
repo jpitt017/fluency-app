@@ -71,5 +71,8 @@ test('partner prompt explicitly answers questions first and defers an unsolicite
   const { buildPartnerSystemPrompt } = await import('../../lib/b1b2/partner-prompt.mjs');
   const prompt = buildPartnerSystemPrompt({ week: 4, scenario: 'Choose a trip', discussOptions: ['beach', 'museum'] });
   assert.match(prompt, /If the learner's last turn contains a question, your first sentence answers it\./);
-  assert.match(prompt, /Don't propose a final decision before partner turn 5 unless the learner proposes one\./);
+  // Task 34c (D2) reworded this line to "Never propose …" and added the
+  // at-most-twice cap; the old "Don't propose …" wording no longer exists.
+  assert.match(prompt, /Never propose a final decision before partner turn 5 unless the learner proposes one/);
+  assert.match(prompt, /propose at most twice in the whole conversation/);
 });

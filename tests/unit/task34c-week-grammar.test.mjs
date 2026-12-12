@@ -158,10 +158,19 @@ test('C1: matching tolerates contractions, -ing forms and a word inside a slot',
 });
 
 test('C1: a different content word is a different phrase', () => {
+  // "this spring" / "next summer" are both time words filling the same open
+  // slot, so they match — that is the standing F6 rule (green on main): the
+  // time in "If I don't get a place …" is not a required date. A different
+  // content word ("a job" for "a place") is a different phrase.
   assert.equal(
     matchesPhrase('If I do not get a place next summer I will try again', "If I don't get a place this spring, I'll"),
+    true,
+    'the time in the conditional is an open slot, not a required date',
+  );
+  assert.equal(
+    matchesPhrase('If I do not get a job next summer I will try again', "If I don't get a place this spring, I'll"),
     false,
-    'a promise about next summer is not a promise about this spring',
+    'a promise about a job is not a promise about a place',
   );
   assert.equal(
     matchesPhrase("If I don't get a place this spring, I'll try again", "If I don't get a place this spring, I'll"),

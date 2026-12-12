@@ -10,7 +10,10 @@ test('the lab sends Part 3 audio through the same no-speech and echo gate', () =
   const route = read('src/app/api/speaking/part3/turn/route.ts');
   assert.match(lab, /fetch\('\/api\/speaking\/part3\/turn'/);
   assert.match(route, /transcribeVerbatim\(groq, audio\)/);
-  const gate = route.indexOf('if (isUnusableTranscript(transcript))');
+  // Task 34c (E1) widened the gate: a recording under ~2 s of speech is also
+  // rejected, so the check is now the combined isUnusableTranscript(...) ||
+  // isTooShortRecording(...) condition.
+  const gate = route.indexOf('if (isUnusableTranscript(transcript) || isTooShortRecording(');
   assert.ok(gate > route.indexOf('transcribeVerbatim(groq, audio)'));
   assert.ok(gate < route.indexOf('requestCompletion(partnerSystemPrompt)'));
   assert.equal(isUnusableTranscript('Do not add commentary.'), true);
