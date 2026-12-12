@@ -1,14 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  F9, F12, F13,
+  F9, F10, F12, F13,
   PART3_WEEK1_CONVERSATIONS,
   SPEAKING_FIXTURES,
   WRITING_FIXTURES,
   expectedPairs,
 } from '../fixtures/speaking/task34c-real-model.mjs';
 import { matchExpected, containsPhrase } from '../../scripts/real-model-eval/matcher.mjs';
-import { correctWeekStructureReason } from '../../lib/b1b2/false-correction-guard.mjs';
+import { correctWeekStructureReason, falseCorrectionReason, taskTipOnlyReason } from '../../lib/b1b2/false-correction-guard.mjs';
+import { speakingCorrectionDropReason } from '../../lib/b1b2/speaking-quality.mjs';
 import { weekGrammarBrief } from '../../lib/curriculum/week-grammar.mjs';
 
 /**
@@ -75,6 +76,43 @@ test('F13 keeps the paragraph break that F5 protects', () => {
   assert.equal(F13.transcript.split('\n\n').length, 2, 'two paragraphs');
   assert.match(F13.transcript, /To begin with,/);
   assert.match(F13.transcript, /All in all,/);
+});
+
+test('F9 regression: "at 20 years old" is never rewritten in Better, only tipped', () => {
+  // Both live false fixes ("was 20 years old" and the eval's "when she was 20
+  // years old") must be dropped from Better; the correct form survives.
+  for (const after of [
+    'My sister moved to another country was 20 years old.',
+    'My sister moved to another country when she was 20 years old.',
+    'My sister moved to another country at the age of 20.',
+  ]) {
+    const before = 'My sister moved to another country at 20 years old.';
+    assert.equal(taskTipOnlyReason(before, after, F9.transcript), 'task_tip_only', after);
+    assert.equal(
+      speakingCorrectionDropReason({ original: before, corrected_sentence: after, error_category: 'grammar', reason: 'more natural' }, F9.transcript),
+      'task_tip_only',
+      after,
+    );
+  }
+  // Keeping the correct form is never a change at all.
+  const same = 'My sister moved to another country at 20 years old.';
+  assert.equal(taskTipOnlyReason(same, same, F9.transcript), null);
+  assert.equal(correctWeekStructureReason('at 20 years old', 'at 20 years old', F9.transcript), null);
+});
+
+test('F10 review: "was cook for us" is not "was a cook" — the meaning must not change', () => {
+  const before = 'My mum was cook for us and we would go to the park after that.';
+  assert.equal(falseCorrectionReason(before, 'My mum was a cook for us and we would go to the park after that.', F10.transcript), 'meaning_changed');
+  // The intended fix (was cooking) is still allowed.
+  assert.equal(falseCorrectionReason(before, 'My mum was cooking for us and we would go to the park after that.', F10.transcript), null);
+  assert.equal(taskTipOnlyReason(before, 'My mum was cooking for us and we would go to the park after that.', F10.transcript), null);
+});
+
+test('F7 review: an active with a by-agent is not "fixed" into the passive', () => {
+  const before = 'It started in 1882 by the architect Antoni Gaudi.';
+  assert.equal(taskTipOnlyReason(before, 'It was started in 1882 by the architect Antoni Gaudi.', before), 'task_tip_only');
+  // A genuinely missing "was" can still be corrected.
+  assert.equal(taskTipOnlyReason('The bridge built in 1500 by engineers', 'The bridge was built in 1500 by engineers', 'The bridge built in 1500 by engineers'), null);
 });
 
 test('the two Week 1 Part 3 conversations are complete scripts', () => {
