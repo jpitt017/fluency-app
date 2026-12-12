@@ -98,10 +98,13 @@ test('F9 regression: "at 20 years old" is never rewritten in Better, only tipped
   const same = 'My sister moved to another country at 20 years old.';
   assert.equal(taskTipOnlyReason(same, same, F9.transcript), null);
   assert.equal(correctWeekStructureReason('at 20 years old', 'at 20 years old', F9.transcript), null);
-  // The small-span form the pipeline actually extracts ("… at" → "… when she
-  // was") is caught through the transcript context, not just the span.
+  // The small-span forms the pipeline actually extracts are caught through
+  // the transcript context, not just the span — including "at 20" →
+  // "when she was 20" with "years old" left in place.
   assert.equal(taskTipOnlyReason('country at', 'country when she was', F9.transcript), 'task_tip_only');
   assert.equal(taskTipOnlyReason('at', 'when she was', F9.transcript), 'task_tip_only');
+  assert.equal(taskTipOnlyReason('at 20', 'when she was 20', F9.transcript), 'task_tip_only');
+  assert.equal(taskTipOnlyReason('at 20 years old', 'when she was 20 years old', F9.transcript), 'task_tip_only');
 });
 
 test('F10 review: "was cook for us" is not "was a cook" — the meaning must not change', () => {
