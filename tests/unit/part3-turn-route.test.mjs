@@ -9,6 +9,7 @@ import * as deletionGeneration from '../../lib/b1b2/deletion-generation.mjs';
 import { freshRecordingKeyId } from '../../lib/b1b2/recording-key.mjs';
 import * as part3 from '../../lib/b1b2/speaking-part3.mjs';
 import { buildPartnerSystemPrompt } from '../../lib/b1b2/partner-prompt.mjs';
+import { requestPartnerCompletion } from '../../lib/b1b2/partner-completion.mjs';
 import { safeChatReply } from '../../lib/b1b2/chat-language.mjs';
 import * as partnerBehaviour from '../../lib/b1b2/part3-partner-behaviour.mjs';
 import * as part3Feedback from '../../lib/b1b2/part3-feedback.mjs';
@@ -101,6 +102,7 @@ function fixture(options = {}) {
     '@/lib/b1b2/recording-key.mjs': { freshRecordingKeyId },
     '@/lib/b1b2/speaking-part3.mjs': part3,
     '@/lib/b1b2/partner-prompt.mjs': { buildPartnerSystemPrompt },
+    '@/lib/b1b2/partner-completion.mjs': { requestPartnerCompletion },
     '@/lib/b1b2/chat-language.mjs': { safeChatReply },
     '@/lib/b1b2/part3-partner-behaviour.mjs': partnerBehaviour,
     '@/lib/b1b2/part3-feedback.mjs': part3Feedback,
