@@ -55,3 +55,14 @@ test('primary success avoids fallback and fallback failures propagate', async ()
   await assert.rejects(requestPartnerWithFallback(async () => { calls++; throw new Error('unavailable'); }, params));
   assert.equal(calls, 2);
 });
+
+
+test('both typed and recorded partner routes use the shared 120B fallback helper', async () => {
+  const { readFileSync } = await import('node:fs');
+  for (const file of ['src/app/api/speaking/chat/route.ts', 'src/app/api/speaking/part3/turn/route.ts']) {
+    const route = readFileSync(file, 'utf8');
+    assert.match(route, /requestPartnerWithFallback\(/, file);
+    assert.match(route, /PARTNER_MODEL/, file);
+    assert.match(route, /PARTNER_FALLBACK_MODEL/, file);
+  }
+});

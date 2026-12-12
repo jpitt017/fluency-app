@@ -5,7 +5,7 @@ import { enforceAiUsage } from '@/lib/b1b2/ai-guard';
 import { currentLearnerWeek } from '@/lib/curriculum/current-week';
 import { safeChatReply } from '@/lib/b1b2/chat-language.mjs';
 import { buildPartnerSystemPrompt } from '@/lib/b1b2/partner-prompt.mjs';
-import { requestPartnerCompletion } from '@/lib/b1b2/partner-completion.mjs';
+import { PARTNER_MODEL, PARTNER_FALLBACK_MODEL, requestPartnerWithFallback } from '@/lib/b1b2/partner-completion.mjs';
 import { agreementReply, isAgreementSummary, isLikelyNonEnglishTurn, recastPartnerReply } from '@/lib/b1b2/part3-partner-behaviour.mjs';
 import { logAiRequest } from '@/lib/b1b2/observability';
 import { providerFailureResponse } from '@/lib/b1b2/provider-failure-response';
@@ -15,7 +15,7 @@ import {
 } from '@/lib/b1b2/prompt-guard';
 
 const ENDPOINT = '/api/speaking/chat';
-const MODEL_ID = 'openai/gpt-oss-20b';
+const MODEL_ID = PARTNER_MODEL;
 
 function getGroqClient(): Groq {
   const apiKey = process.env.GROQ_API_KEY;
@@ -56,6 +56,7 @@ export async function POST(req: NextRequest) {
   let completionTokens = 0;
   let errorMessage: string | null = null;
   let isSignedIn = false;
+  let partnerFallbackUsed = false;
 
   try {
     const guard = await enforceAiUsage(supabase, ENDPOINT, 1);
@@ -147,7 +148,7 @@ export async function POST(req: NextRequest) {
       discussDecision,
     });
 
-    const completion = await requestPartnerCompletion((params) => groq.chat.completions.create(params), {
+    const partner = await requestPartnerWithFallback((params) => groq.chat.completions.create(params), {
       model: MODEL_ID,
       messages: [{ role: 'system', content: systemPrompt }, ...sanitizedMessages],
       temperature: 0.65,
@@ -156,6 +157,8 @@ export async function POST(req: NextRequest) {
       include_reasoning: false,
     });
 
+    partnerFallbackUsed = partner.fallbackUsed;
+    const completion = partner.completion;
     promptTokens = completion.usage?.prompt_tokens ?? 0;
     completionTokens = completion.usage?.completion_tokens ?? 0;
 
@@ -188,7 +191,7 @@ export async function POST(req: NextRequest) {
   } finally {
     await logAiRequest(supabase, {
       endpoint: ENDPOINT,
-      model: MODEL_ID,
+      model: partnerFallbackUsed ? PARTNER_FALLBACK_MODEL : MODEL_ID,
       statusCode,
       latencyMs: Date.now() - startedAt,
       inputChars,
