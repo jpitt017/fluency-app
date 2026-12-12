@@ -62,6 +62,15 @@ const CORRECTIONS = [
   },
 ];
 
+test('word-sized fixes never alter matching letters inside other words', () => {
+  const source = 'Tourists visit cities in Europe is crowded.';
+  const out = applyAllCorrections(source, [{ original: 'is', corrected_sentence: 'are', explanation: 'Use are with a plural subject.' }]);
+  assert.equal(out.text, 'Tourists visit cities in Europe are crowded.');
+  assert.equal(out.changes.length, 1);
+  assert.equal(applyAllCorrections('Tourists visit cities.', [{ original: 'is', corrected_sentence: 'are' }]).text, null);
+  assert.equal(applyAllCorrections('The city is busy. The coast is quiet.', [{ original: 'is', corrected_sentence: 'are' }]).text, null, 'an ambiguous short source is not applied everywhere');
+});
+
 test('a Week 2 transcript with six errors is fully corrected, keeping the learner’s words', () => {
   const applied = applyAllCorrections(TRANSCRIPT, CORRECTIONS);
   assert.equal(applied.missing.length, 0);
