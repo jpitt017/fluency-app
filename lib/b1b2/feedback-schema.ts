@@ -46,6 +46,7 @@ import {
 } from './speaking-feedback.mjs';
 import { checkedSpeakingCorrections, cleanSpokenVersion, unusedSpeakingNextStep, targetGrammarChecklist } from './speaking-quality.mjs';
 import { applyAllCorrections, rankTryTwoFixes } from './speaking-corrections.mjs';
+import { taskTips } from './task-tips.mjs';
 
 /**
  * Speaking returns every verified error so the server can build the fully
@@ -339,6 +340,7 @@ export type B2Upgrade = z.infer<typeof B2UpgradeSchema>;
 export const WritingFeedbackSchema = z.object({
   corrected: z.string().trim().min(1),
   correctedAvailable: z.boolean().default(true),
+  taskTips: z.array(z.string()).max(2).default([]),
   modelAnswer: z.string().trim().min(1).max(1600).nullable(),
   b2Upgrades: z.array(B2UpgradeSchema).max(3),
   b2Text: z.string().trim().min(1),
@@ -386,6 +388,7 @@ export const SpeakingChangeSchema = z.object({
 export type SpeakingChange = z.infer<typeof SpeakingChangeSchema>;
 
 export const SpeakingFeedbackSchema = z.object({
+  taskTips: z.array(z.string()).max(2).default([]),
   targetChecklist: z.array(z.object({ form: z.string(), used: z.boolean(), quote: z.string().optional() })),
   grammarTip: z.string().nullable(),
   cleanedTranscript: z.string().trim(),
@@ -542,7 +545,7 @@ ${STRETCH_MARKING_RULE}- Score each of the four areas independently from its des
 - A next step must name the exact word, phrase, change or detail to add. Never say only "check the wording" or "add detail". If you cannot name one, return an empty improvement. Match the text type: do not ask for a greeting or sign-off in a personal story or article.
 - Never tell the learner to add a linker when their text already contains one (for example, "Since then" is already a linker). If sentences run together, ask for full stops and capital letters instead of another linker.
 - Never claim to be official or endorsed by Cambridge, and avoid technical linguistic jargon.
-- Use British English spelling in feedback ("colour", "practise" as a verb, "organised", "centre", "programme").
+- Use British English spelling in feedback ("colour", "practise" as a verb, "organised", "centre", "programme"). Valid American English and other correct task-fit choices are not errors: never lower a band for them or change them in the corrected version. Optional British or target-language alternatives belong only in task tips.
 ${modelAnswerRule}
 - Word count rules (Weeks 1–8): target is 100–120 words. Under 80 words caps "content" at 3; 80–99 words caps it at 4. Over 150 words includes the tip "${OVER_WORD_LIMIT_TIP}".
 
@@ -561,7 +564,7 @@ MAIN POINTS ("corrections"):
 - If the text has no real errors, return "corrections": [].
 - Every item MUST include:
   - "original": the exact words from the learner's text (one clause, phrase or sentence, never a single word).
-  - "corrected_sentence": the same words with the SMALLEST change that fixes the error (at most 20 words). Keep the learner's meaning. Add no new ideas, facts or content words. Use British English (e.g. "move house", "got"). Do not add an unrelated final full stop; the server adds final punctuation.
+  - "corrected_sentence": the same words with the SMALLEST change that fixes the error (at most 20 words). Keep the learner's meaning. Add no new ideas, facts or content words. Keep valid American variants unchanged. Do not add an unrelated final full stop; the server adds final punctuation.
   - "error_category": ONE of ${CATEGORY_LIST_PROMPT}
   - "explanation": ONE plain B1 sentence naming the specific rule in B1 words (e.g. "After 'enjoy', use -ing: I enjoy swimming."). If the mistake comes from Spanish, name the Spanish word (e.g. "Careful: Spanish un camping = a campsite."). Never suggest a word that is wrong in English. Never include internal paragraph codes.
   - "severity": "minor" | "moderate" | "major"
@@ -689,7 +692,7 @@ AREAS TO MARK (0 to 5 whole numbers; NO overall score, NO pronunciation mark):
    - 1: ${SPEAKING_AREA_SPECS.discourse_management.band1}
 ${interactiveBlock}
 ${interactionBlock}
-- Write every "strength" and "improvement" as ONE plain B1 sentence in British English.
+- Write every "strength" and "improvement" as ONE plain B1 sentence in British English. Valid American English and other correct task-fit choices are not errors: never lower a band for them or change them in Better. Optional British or target-language alternatives belong only in task tips.
 
 "YOUR ANSWER, IMPROVED" ("improvedResponse" & "highlights"):
 - Rewrite the learner's own spoken answer into ONE clean version in "improvedResponse":
@@ -803,11 +806,11 @@ function sanitizeCorrections(
       continue;
     }
 
-    const corrected_sentence = toBritishEnglish(simplifyToB1B2(rawCorrected, {
+    const corrected_sentence = simplifyToB1B2(rawCorrected, {
       weekNumber: options.weekNumber,
       learnerText: options.learnerText,
       maxSentenceWords: MAX_B1B2_SENTENCE_WORDS,
-    }));
+    });
     const explanation = oneB1Sentence(rawExplanation, 'Use this clearer B1 form here.', {
       weekNumber: options.weekNumber,
       stripPronunciation: options.stripPronunciation,
@@ -858,6 +861,7 @@ export function validateWritingFeedback(
     /** This week's target grammar text (used to rank main points and B2 upgrades). */
     targetGrammar?: string;
     targetLinkers?: string[];
+    targetWords?: string[];
     /** B1/B1+ prioritises completion, paragraphs and basic linkers; B2 prioritises cohesion. */
     targetLevel?: WritingTargetLevel;
     /** The actual task, so advice cannot impose the wrong text type. */
@@ -1050,6 +1054,7 @@ export function validateWritingFeedback(
   return WritingFeedbackSchema.parse({
     corrected,
     correctedAvailable,
+    taskTips: taskTips(originalText, { weekNumber: options.weekNumber, targetWords: options.targetWords }),
     modelAnswer,
     b2Upgrades,
     b2Text,
@@ -1313,6 +1318,7 @@ export function validateSpeakingFeedback(
     : null;
 
   return SpeakingFeedbackSchema.parse({
+    taskTips: taskTips(cleanedTranscript, { weekNumber: options.weekNumber }),
     targetChecklist: targetGrammarChecklist(cleanedTranscript, options.weekGrammar, options.weekNumber),
     grammarTip: options.weekNumber === 3 && /\bmust\b/i.test(cleanedTranscript)
       ? 'Must is correct for a rule; this week, also practise have to.' : null,

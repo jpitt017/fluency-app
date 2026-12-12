@@ -179,6 +179,7 @@ function checkedDraftFromSaved(row: SavedWriting): CheckedDraft {
       b2Text: value(feedback.b2Text), closingNote: value(feedback.closingNote) || null,
       corrections, b2Upgrades: Array.isArray(feedback.b2Upgrades) ? b2Upgrades : undefined,
       developmentPoint,
+      taskTips: Array.isArray(feedback.taskTips) ? feedback.taskTips.filter((item): item is string => typeof item === 'string').slice(0, 2) : [],
       notes: Array.isArray(feedback.notes) ? feedback.notes.filter((item): item is string => typeof item === 'string') : [],
       areas: content && communicative && organisation && language
         ? { content, communicative_achievement: communicative, organisation, language } : undefined,

@@ -45,7 +45,7 @@ test('long answers merge correction-only proposals through the normal validator'
 test('extra-pass failure retains the first response', async () => {
   const fake = fakeGroq({ failExtra: true });
   const result = await evaluateSpeakingTranscript({ groq: fake.groq, supabase: null, transcript: longText, prompt: 'Your plans', targetPhrase: '', weekNumber: 2 });
-  assert.equal(fake.count(), 2);
+  assert.equal(fake.count(), 3); // both primary and fallback failed
   assert.ok(result.validated);
 });
 
@@ -72,7 +72,7 @@ test('a failed leftover repair keeps verified edits visible and is not cacheable
     return { choices: [{ message: { content: JSON.stringify({ corrections: [correction] }) } }], usage: {} };
   } } } };
   const result = await evaluateSpeakingTranscript({ groq, supabase: null, transcript: 'I want change my job. I will applying tomorrow.', prompt: 'Plans', targetPhrase: '' });
-  assert.equal(calls, 2);
+  assert.equal(calls, 3); // both primary and fallback failed
   assert.match(result.validated.wordsToBetter.text, /want to change/);
   assert.match(result.validated.wordsToBetter.text, /will applying/);
   assert.equal(result.extraPassFailed, true);

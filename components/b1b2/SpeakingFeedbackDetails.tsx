@@ -372,6 +372,12 @@ export default function SpeakingFeedbackDetails({
         </section>
       )}
 
+      {(feedback.taskTips ?? []).length > 0 && (
+        <section aria-label="Tips for this task" className="rounded-lg border border-sky-200 bg-sky-50 p-3 text-sm text-sky-950">
+          <h4 className="font-semibold">Tips for this task</h4>
+          <ul className="mt-1 list-disc space-y-1 pl-5">{feedback.taskTips?.slice(0, 2).map((tip) => <li key={tip}>{tip}</li>)}</ul>
+        </section>
+      )}
       {/* 1. Your words → Better: the full transcript with EVERY error
           corrected (task 30). Legacy feedback keeps the older card. */}
       {showImprovedInline && wordsToBetter?.text && (

@@ -1,0 +1,52 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { falseCorrectionReason, taskTipOnlyReason } from '../../lib/b1b2/false-correction-guard.mjs';
+import { checkedSpeakingCorrections } from '../../lib/b1b2/speaking-quality.mjs';
+import { checkMainPoint, selectCorrections, applyCorrections } from '../../lib/b1b2/writing-feedback-quality.mjs';
+import { applyAllCorrections } from '../../lib/b1b2/speaking-corrections.mjs';
+import { taskTips } from '../../lib/b1b2/task-tips.mjs';
+const proposal = (original, corrected_sentence) => ({ original, corrected_sentence, error_category: 'word_choice', explanation: 'Use the right word form here.', severity: 'moderate' });
+for (const [name, text, from, to] of [
+  ['job to house', 'I want to change my job.', 'job', 'house'],
+  ['day to last minute', 'I decide on the day.', 'day', 'last minute'],
+  ['has to may have', 'The job has a uniform.', 'has', 'may have'],
+  ['plural to singular disagreement', 'It is one of the most nice areas for walking.', 'areas', 'area'],
+]) test(`both correction paths and Better reject ${name}`, () => {
+  assert.ok(falseCorrectionReason(from, to, text));
+  const candidate = proposal(from, to);
+  const speaking = checkedSpeakingCorrections(text, [candidate]);
+  assert.equal(speaking.some(c => c.original === from && c.corrected_sentence === to), false);
+  assert.equal(applyAllCorrections(text, speaking).text, text);
+  assert.equal(checkMainPoint(candidate, { learnerText: text }).ok, false);
+});
+
+test('meaning guard does not guess that known grammatical repairs change content', () => {
+  for (const [from, to] of [
+    ['buy', 'bought'], ['practice', 'practise'], ['nice', 'nicest'], ['finish', 'finishing'],
+    ['can to book', 'can book'], ['do pasta', 'make pasta'], ['do cycling', 'go cycling'],
+    ['do stamina', 'build stamina'], ['do lunch', 'have lunch'], ['do a photo', 'take a photo'],
+    ['destiny', 'destination'], ['listen music', 'listen to music'], ['memories', 'souvenirs'],
+    ['people who likes', 'people who like'], ['areas', 'area'], ['um um', 'um'],
+  ]) assert.equal(falseCorrectionReason(from, to), null, `${from} → ${to}`);
+  assert.equal(taskTipOnlyReason('practice', 'practise'), 'task_tip_only');
+  assert.equal(taskTipOnlyReason('habit', 'custom'), 'task_tip_only');
+});
+
+test('task tips are optional, bounded, and separate from Better', () => {
+  const text = 'I meet my running group on Saturday. I take a rest. I will practice every day.';
+  const tips = taskTips(text, { weekNumber: 2 });
+  assert.equal(tips.length, 2);
+  assert.match(tips[0], /I'm meeting my running group/);
+  for (const c of [proposal('I meet my running group', "I'm meeting my running group"), proposal('practice', 'practise')]) {
+    assert.equal(checkedSpeakingCorrections(text, [c]).some(x => x.corrected_sentence === c.corrected_sentence), false);
+  }
+});
+
+test('a comparative error beside a British spelling tip is salvaged in both paths', () => {
+  const text = 'I want to practice more better.';
+  const raw = { original: 'practice more better', corrected_sentence: 'practise better', error_category: 'comparative', explanation: 'Use better, not more better.', severity: 'moderate' };
+  const speaking = checkedSpeakingCorrections(text, [raw]);
+  assert.equal(applyAllCorrections(text, speaking).text, 'I want to practice better.');
+  const writing = selectCorrections([raw], { learnerText: text, limit: 32 });
+  assert.equal(applyCorrections(text, writing.accepted).text, 'I want to practice better.');
+});

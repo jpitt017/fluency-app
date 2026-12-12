@@ -42,6 +42,7 @@ export async function POST(req: NextRequest) {
   let outcome: 'cancelled' | 'failed' | null = null;
   let statusCode = 200;
   let cacheHit = false;
+  let modelUsed = 'openai/gpt-oss-120b';
   let seconds = 0;
   let inputChars = 0;
   let promptTokens = 0;
@@ -234,6 +235,7 @@ export async function POST(req: NextRequest) {
         partLabel: 'Part 2: Long turn (60–90 seconds)',
       });
       cacheHit = evaluation.cacheHit;
+      modelUsed = evaluation.fallbackUsed ? 'openai/gpt-oss-20b' : 'openai/gpt-oss-120b';
       promptTokens = evaluation.promptTokens;
       completionTokens = evaluation.completionTokens;
       const cleanedTranscript =
@@ -309,6 +311,7 @@ export async function POST(req: NextRequest) {
         highlights: evaluation.validated.highlights ?? [],
         ...(info.kind === 'retry' ? { usedHighlights } : {}),
         ...(info.kind === 'retry' && fixesUsed.length ? { fixesUsed } : {}),
+        taskTips: evaluation.validated.taskTips,
         wordsToBetter: evaluation.validated.wordsToBetter ?? null,
         // A retry teaches from the FIRST take's fixes (fixesUsed above); its
         // own fixes would be shown in the wrong step ("try 2" while in it).
@@ -354,7 +357,7 @@ export async function POST(req: NextRequest) {
     const failure = await providerFailureResponse({
       admin: supabase,
       endpoint: '/api/week/speaking/check',
-      model: 'openai/gpt-oss-20b',
+      model: modelUsed,
       error: cause,
       workSaved: true,
       workKind: 'recording',
@@ -379,7 +382,7 @@ export async function POST(req: NextRequest) {
       supabase,
       {
         endpoint: '/api/week/speaking/check',
-        model: 'openai/gpt-oss-20b',
+        model: modelUsed,
         statusCode,
         latencyMs: Date.now() - startedAt,
         cacheHit,

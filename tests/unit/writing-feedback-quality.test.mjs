@@ -1,3 +1,4 @@
+import * as taskTips from '../../lib/b1b2/task-tips.mjs';
 import { text as draftTwo, candidate as draftTwoCandidate } from "../fixtures/writing/task33.mjs";
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -59,6 +60,7 @@ const feedbackSchema = transpileLoad('lib/b1b2/feedback-schema.ts', {
   './level-guard.mjs': levelGuard,
   './speaking-feedback.mjs': speakingFeedback,
   './speaking-corrections.mjs': speakingCorrections,
+  './task-tips.mjs': taskTips,
   './speaking-quality.mjs': speakingQuality,
 });
 
@@ -230,7 +232,7 @@ test('a correction must come from the learner\'s own text', () => {
   }, { learnerText: LEARNER }), { ok: false, reason: 'not_in_text' });
 });
 
-test('British English is applied to the correction ("gotten" → "got")', () => {
+test('British spelling choice gotten → got is not presented as an error', () => {
   const text = 'Last week I have gotten a new bike.';
   const result = quality.checkMainPoint({
     original: 'I have gotten a new bike.',
@@ -238,8 +240,7 @@ test('British English is applied to the correction ("gotten" → "got")', () => 
     error_category: 'tense',
     explanation: 'Use got, not gotten, in British English.',
   }, { learnerText: text });
-  assert.equal(result.ok, true);
-  assert.equal(result.item.corrected_sentence, 'I have got a new bike.');
+  assert.deepEqual(result, { ok: false, reason: 'task_tip_only' });
 });
 
 test('a comma splice is a structure point with a full-stop rule and a capital after the stop', () => {
@@ -303,13 +304,15 @@ test('at most 3 main points are kept when more are proposed', () => {
 });
 
 test('a week 4 target-grammar point (passive) ranks ahead of a plain vocabulary point', () => {
-  const text = 'The bus was late, so we walked to the old station and we made a photo.';
+  const text = 'The bus was late, the market holds on Sunday, and we made a photo.';
   const profile = quality.targetProfile(details.weeks[3].writing.grammar);
+  const inventedCause = quality.checkMainPoint({ original: 'The bus was late', corrected_sentence: 'The bus was delayed', error_category: 'word_choice', explanation: 'Use the passive was delayed.' }, { learnerText: text });
+  assert.deepEqual(inventedCause, { ok: false, reason: 'content_lemma_changed' });
   const passive = quality.checkMainPoint({
-    original: 'The bus was late',
-    corrected_sentence: 'The bus was delayed',
-    error_category: 'word_choice',
-    explanation: 'Use the passive was delayed for a bus that is late because of something else.',
+    original: 'the market holds',
+    corrected_sentence: 'the market is held',
+    error_category: 'passive',
+    explanation: 'Use the passive is held for a regular event.',
   }, { learnerText: text });
   const vocab = quality.checkMainPoint({
     original: 'we made a photo',

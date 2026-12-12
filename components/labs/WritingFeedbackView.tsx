@@ -36,6 +36,7 @@ export interface WritingDevelopmentPoint {
 export interface WritingFeedbackData {
   corrected?: string;
   correctedAvailable?: boolean;
+  taskTips?: string[];
   b2Upgrades?: WritingUpgrade[];
   b2Text?: string;
   closingNote?: string | null;
@@ -157,6 +158,12 @@ export default function WritingFeedbackView({
         <section aria-label="Target words" className="rounded-lg border border-stone-200 bg-stone-50 px-3 py-2 text-sm text-stone-800">
           <p className="font-semibold text-stone-900">Target words</p>
           <p className="mt-1">{data.targetWordFeedback.message}</p>
+        </section>
+      )}
+      {(data.taskTips ?? []).length > 0 && (
+        <section aria-label="Tips for this task" className="rounded-lg border border-sky-200 bg-sky-50 p-3 text-sm text-sky-950">
+          <h3 className="font-semibold">Tips for this task</h3>
+          <ul className="mt-1 list-disc space-y-1 pl-5">{data.taskTips?.slice(0, 2).map((tip) => <li key={tip}>{tip}</li>)}</ul>
         </section>
       )}
       {(showDevelopmentPoint || mainPoints.length > 0) && (

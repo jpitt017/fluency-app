@@ -27,7 +27,7 @@ import { submissionSaveTarget } from '@/lib/b1b2/writing-save-target.mjs';
 import { targetWordFeedback } from '@/lib/b1b2/writing-feedback-quality.mjs';
 
 const ENDPOINT = '/api/writing/correct';
-const MODEL_ID = 'openai/gpt-oss-20b';
+const MODEL_ID = 'openai/gpt-oss-120b';
 const MAX_WRITING_CHARS = 3000;
 
 function getGroqClient(): Groq {
@@ -84,6 +84,7 @@ export async function POST(req: NextRequest) {
   const supabase = await createServerSupabase();
   let statusCode = 200;
   let cacheHit = false;
+  let modelUsed: string = MODEL_ID;
   let inputChars = 0;
   let promptTokens = 0;
   let completionTokens = 0;
@@ -171,6 +172,7 @@ export async function POST(req: NextRequest) {
       skipUnder100Cap: isPlacementSample,
       targetGrammar,
       targetLinkers,
+      targetWords: targetKeywords,
       targetLevel,
       prompt,
       paragraphPlan: weekGoals?.paragraphPlan,
@@ -206,6 +208,7 @@ ${wrapLearnerSubmission(text)}`;
 
       const completion = await createGroqJsonCompletion(groq, {
         model: MODEL_ID,
+        fallbackModel: 'openai/gpt-oss-20b',
         messages: [
           { role: 'system', content: systemPrompt },
           { role: 'user', content: userPrompt },
@@ -214,12 +217,13 @@ ${wrapLearnerSubmission(text)}`;
         maxCompletionTokens: 4096,
       });
 
+      modelUsed = completion.modelUsed;
       promptTokens = completion.promptTokens;
       completionTokens = completion.completionTokens;
 
       validated = validateWritingFeedback(completion.parsed, text, validationOptions);
 
-      await writeEvalCache(supabase, {
+      if (!completion.fallbackUsed) await writeEvalCache(supabase, {
         cacheKey,
         endpoint: ENDPOINT,
         model: MODEL_ID,
@@ -281,6 +285,7 @@ ${wrapLearnerSubmission(text)}`;
               summary: validated.feedback,
               corrected: validated.corrected,
               correctedAvailable: validated.correctedAvailable,
+              taskTips: validated.taskTips,
               b2Upgrades: validated.b2Upgrades,
               b2Text: validated.b2Text,
               closingNote: validated.closingNote,
@@ -296,7 +301,7 @@ ${wrapLearnerSubmission(text)}`;
             },
             corrections: uiCorrections,
             status: 'evaluated',
-            ai_model: MODEL_ID,
+            ai_model: modelUsed,
             evaluated_at: new Date().toISOString(),
           })
           .select('id')
@@ -357,6 +362,7 @@ ${wrapLearnerSubmission(text)}`;
         savingFailed,
         corrected: validated.corrected,
         correctedAvailable: validated.correctedAvailable,
+        taskTips: validated.taskTips,
         b2Upgrades: validated.b2Upgrades,
         b2Text: validated.b2Text,
         closingNote: validated.closingNote,
@@ -389,7 +395,7 @@ ${wrapLearnerSubmission(text)}`;
   } finally {
     await logAiRequest(supabase, {
       endpoint: ENDPOINT,
-      model: MODEL_ID,
+      model: modelUsed,
       statusCode,
       latencyMs: Date.now() - startedAt,
       cacheHit,

@@ -58,12 +58,14 @@ export interface GroqJsonResult {
   promptTokens: number;
   completionTokens: number;
   modelUsed: string;
+  fallbackUsed?: boolean;
 }
 
 export async function createGroqJsonCompletion(
   groq: Groq,
   params: {
     model?: string;
+    fallbackModel?: string;
     messages: ChatCompletionMessageParam[];
     temperature?: number;
     maxCompletionTokens?: number;
@@ -77,6 +79,36 @@ export async function createGroqJsonCompletion(
 
   let promptTokens = 0;
   let completionTokens = 0;
+
+  // Feedback requests use the chosen model and fall back to 20B on a provider
+  // or malformed-response error. Do not route these requests to a third model.
+  if (params.fallbackModel && params.fallbackModel !== primaryModel) {
+    for (const model of [primaryModel, params.fallbackModel]) {
+      let res;
+      try {
+        res = await groq.chat.completions.create({ model, messages: params.messages, temperature,
+          max_completion_tokens: maxCompletionTokens, reasoning_effort: reasoningEffort,
+          include_reasoning: false, response_format: { type: 'json_object' } });
+      } catch (err: unknown) {
+        // Connection and timeout errors may have no HTTP status. Only catch
+        // the provider call, so local programming errors are not hidden.
+        if (model !== primaryModel) throw err;
+        console.warn('[feedback] Primary provider failed; using fallback model.');
+        continue;
+      }
+      promptTokens += res.usage?.prompt_tokens ?? 0;
+      completionTokens += res.usage?.completion_tokens ?? 0;
+      try {
+        return { parsed: parseJsonObjectFromText(res.choices[0]?.message?.content), promptTokens,
+          completionTokens, modelUsed: model, fallbackUsed: model !== primaryModel };
+      } catch (err: unknown) {
+        const malformed = err instanceof SyntaxError || (err instanceof Error && /empty response|valid JSON/i.test(err.message));
+        if (model !== primaryModel || !malformed) throw err;
+        console.warn('[feedback] Primary returned invalid JSON; using fallback model.');
+      }
+    }
+    throw new Error('Feedback models unavailable.');
+  }
 
   try {
     const res = await groq.chat.completions.create({

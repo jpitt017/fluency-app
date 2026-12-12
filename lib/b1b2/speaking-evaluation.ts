@@ -56,8 +56,8 @@ export async function evaluateSpeakingTranscript(params: {
   const preCleaned = cleanTranscriptionArtifacts(transcript).cleanedTranscript || transcript;
   const cacheKey = buildEvalCacheKey({
     endpoint: '/api/speaking/evaluate',
-    model: 'openai/gpt-oss-20b',
-    prompt: `speaking-cambridge-v11|${prompt}|${targetPhrase}|w:${weekNumber ?? ''}|g:${weekGrammar ?? ''}|int:${includeInteractive ? '1' : '0'}|${partLabel ?? ''}|${preferred ?? ''}|${JSON.stringify(cueLabels)}${conversationForPrompt ? `|conv:${JSON.stringify(conversationForPrompt)}` : ''}`,
+    model: 'openai/gpt-oss-120b',
+    prompt: `speaking-cambridge-v12|${prompt}|${targetPhrase}|w:${weekNumber ?? ''}|g:${weekGrammar ?? ''}|int:${includeInteractive ? '1' : '0'}|${partLabel ?? ''}|${preferred ?? ''}|${JSON.stringify(cueLabels)}${conversationForPrompt ? `|conv:${JSON.stringify(conversationForPrompt)}` : ''}`,
     input: preCleaned,
     variety: 'British',
   });
@@ -66,6 +66,7 @@ export async function evaluateSpeakingTranscript(params: {
   let promptTokens = 0;
   let completionTokens = 0;
   let extraPassFailed = false;
+  let fallbackUsed = false;
   let extraPassFailureReason: 'extra_pass_failed' | 'leftover_repair_failed' | 'leftover_unresolved' | null = null;
   let validated;
   if (raw) {
@@ -97,7 +98,8 @@ ${conversationFields}
 
 ${wrapLearnerSubmission(preCleaned)}`;
     const evaluation = await createGroqJsonCompletion(groq, {
-      model: 'openai/gpt-oss-20b',
+      model: 'openai/gpt-oss-120b',
+      fallbackModel: 'openai/gpt-oss-20b',
       messages: [
         {
           role: 'system',
@@ -116,6 +118,7 @@ ${wrapLearnerSubmission(preCleaned)}`;
       temperature: 0.25,
       maxCompletionTokens: 4096,
     });
+    fallbackUsed ||= Boolean(evaluation.fallbackUsed);
     promptTokens = evaluation.promptTokens;
     completionTokens = evaluation.completionTokens;
     raw =
@@ -128,7 +131,8 @@ ${wrapLearnerSubmission(preCleaned)}`;
     if (preCleaned.split(/\s+/).filter(Boolean).length >= 65) {
       try {
         const grammarPass = await createGroqJsonCompletion(groq, {
-          model: 'openai/gpt-oss-20b',
+          model: 'openai/gpt-oss-120b',
+          fallbackModel: 'openai/gpt-oss-20b',
           messages: [
             { role: 'system', content: GRAMMAR_CORRECTION_PROMPT },
             { role: 'user', content: wrapLearnerSubmission(numberCorrectionSentences(preCleaned)) },
@@ -136,6 +140,7 @@ ${wrapLearnerSubmission(preCleaned)}`;
           temperature: 0.25,
           maxCompletionTokens: 4096,
         });
+        fallbackUsed ||= Boolean(grammarPass.fallbackUsed);
         promptTokens += grammarPass.promptTokens;
         completionTokens += grammarPass.completionTokens;
         const first = Array.isArray(raw.corrections) ? raw.corrections : [];
@@ -160,12 +165,14 @@ ${wrapLearnerSubmission(preCleaned)}`;
       if (affected.length) {
         try {
           const repair = await createGroqJsonCompletion(groq, {
-            model: 'openai/gpt-oss-20b',
+            model: 'openai/gpt-oss-120b',
+            fallbackModel: 'openai/gpt-oss-20b',
             messages: [
               { role: 'system', content: GRAMMAR_CORRECTION_PROMPT },
               { role: 'user', content: wrapLearnerSubmission(numberCorrectionSentences(affected.join(' '))) },
             ], temperature: 0.25, maxCompletionTokens: 4096,
           });
+          fallbackUsed ||= Boolean(repair.fallbackUsed);
           promptTokens += repair.promptTokens;
           completionTokens += repair.completionTokens;
           const existing = Array.isArray(raw.corrections) ? raw.corrections : [];
@@ -192,10 +199,10 @@ ${wrapLearnerSubmission(preCleaned)}`;
     const cuePoints = cuePointEvidence(raw.cuePoints, effectiveTranscript, cueLabels);
     const cueChecklist = cueChecklistFromEvidence(raw.cuePoints, effectiveTranscript, cueLabels);
     // A failed extra pass must not turn into a durable first-pass-only cache hit.
-    if (!extraPassFailed && !extraPassFailureReason) await writeEvalCache(supabase, {
+    if (!extraPassFailed && !extraPassFailureReason && !fallbackUsed) await writeEvalCache(supabase, {
       cacheKey,
       endpoint: '/api/speaking/evaluate',
-      model: 'openai/gpt-oss-20b',
+      model: 'openai/gpt-oss-120b',
       response: { ...validated, structure, cuePoints, cueChecklist },
     });
   }
@@ -208,6 +215,7 @@ ${wrapLearnerSubmission(preCleaned)}`;
     proposedCorrections: Array.isArray(raw.corrections) ? raw.corrections : [],
     extraPassFailed,
     extraPassFailureReason,
+    fallbackUsed,
     structure: structurePoint(raw.structure, effectiveTranscript, weekNumber),
     cuePoints,
     cueChecklist,

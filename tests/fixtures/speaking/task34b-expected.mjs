@@ -1,5 +1,5 @@
 /** Accepted forms for the real-model fixture matcher. Review additions explicitly. */
-export const expected = {
+const allExpected = {
   "F1": [
     {
       "wrong": "is run",
@@ -513,4 +513,29 @@ export const expected = {
       ]
     }
   ]
+};
+
+// Correct English or optional target-language choices are measured as tips,
+// never as errors or forced edits in Better.
+const optionalSpans = {
+  F1: new Set(['I meet my running group', 'I take a rest', 'I stay home', 'I will practice every day']),
+  F6: new Set(['I already paid', "I'd practice"]),
+  F7: new Set(['neighborhood']),
+  F8: new Set(['movie', 'on the weekend', 'book a table before']),
+};
+export const expected = Object.fromEntries(Object.entries(allExpected).map(([fixture, entries]) => [fixture,
+  entries.filter(item => !optionalSpans[fixture]?.has(item.wrong)).map(item => fixture === 'F6' && item.wrong === 'practice more better'
+    ? { ...item, accepted: ['practice more', 'practice better'] } : item),
+]));
+export const expectedTips = {
+  F1: [
+    { wrong: 'I meet my running group', accepted: ["I'm meeting my running group"] },
+    { wrong: 'I take a rest', accepted: ["I'll take a rest"] },
+    { wrong: 'I stay home', accepted: ["I'll stay home"] },
+    { wrong: 'practice', accepted: ['practise'] },
+  ],
+  F6: [{ wrong: 'I already paid', accepted: ["I've already paid"] }, { wrong: 'practice', accepted: ['practise'] }],
+  F7: [{ wrong: 'neighborhood', accepted: ['neighbourhood'] }],
+  F8: [{ wrong: 'movie', accepted: ['film'] }, { wrong: 'on the weekend', accepted: ['at the weekend'] }, { wrong: 'book a table before', accepted: ['book a table in advance'] }],
+  F5: [{ wrong: 'habit', accepted: ['custom'] }, { wrong: 'regional', accepted: ['local'] }],
 };

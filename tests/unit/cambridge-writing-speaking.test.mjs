@@ -1,3 +1,4 @@
+import * as taskTips from '../../lib/b1b2/task-tips.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -67,6 +68,7 @@ const feedbackSchema = transpileLoad('lib/b1b2/feedback-schema.ts', {
   './level-guard.mjs': levelGuard,
   './speaking-feedback.mjs': speakingFeedback,
   './speaking-corrections.mjs': speakingCorrections,
+  './task-tips.mjs': taskTips,
   './speaking-quality.mjs': speakingQuality,
 });
 

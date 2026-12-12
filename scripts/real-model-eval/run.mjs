@@ -2,7 +2,7 @@
 /** Fixture-only evaluation. No Supabase client, cache, recordings or learner data. */
 import { mkdirSync, writeFileSync, appendFileSync } from 'node:fs';
 import Groq from 'groq-sdk';
-import { expected } from '../../tests/fixtures/speaking/task34b-expected.mjs';
+import { expected, expectedTips } from '../../tests/fixtures/speaking/task34b-expected.mjs';
 import { matchExpected, outsideExpectedEdits, containsPhrase } from './matcher.mjs';
 import { pacedCompletion } from './rate-limit.mjs';
 import { fixtures as old } from '../../tests/fixtures/speaking/task34-f1-f4.mjs';
@@ -28,7 +28,8 @@ if (!process.env.GROQ_API_KEY) throw new Error('GROQ_API_KEY is required');
 const sdk = new Groq({ apiKey: process.env.GROQ_API_KEY, maxRetries: 0 });
 const pacing = pacedCompletion(params => sdk.chat.completions.create(params));
 const client = { chat: { completions: { create: pacing.call } } };
-const model = 'openai/gpt-oss-20b';
+const model = 'openai/gpt-oss-120b';
+const partnerModel = 'openai/gpt-oss-20b';
 const specs = Object.entries(old).map(([id, f]) => ({ id, text: f.transcript, week: id === 'F1' ? 2 : 4, grammar: f.weekGrammar ?? '', expected: expected[id] }));
 for (const [id, f] of Object.entries({ F6, F7, F8 })) specs.push({ id, text: f.transcript, week: f.week, grammar: f.week === 2 ? 'future plans; first and second conditionals' : 'passive; comparatives and superlatives', expected: expected[id], protectedNames: f.protectedNames });
 specs.push({ id: 'F5', kind: 'writing', text: f5.text, week: 4, grammar: f5.targetGrammar, prompt: f5.prompt, expected: expected.F5 });
@@ -45,14 +46,16 @@ async function feedback(spec) {
   let raw;
   let validation;
   let diagnostics;
+  let fallbackUsed = false;
   if (spec.kind === 'writing') {
     const targetLevel = writingTargetLevelForWeek(spec.week);
     const goals = { weekNumber: spec.week, readerAndPurpose: week4Writing.readerAndPurpose, requiredPoints: week4Writing.requiredPoints, linkers: week4Writing.linkers, grammar: week4Writing.grammar, featuredWords: week4Writing.featuredWords, paragraphPlan: week4Writing.planFrame, inputContext: `${week4Writing.callForArticles.heading}:\n${week4Writing.callForArticles.body}` };
-    const options = { weekNumber: spec.week, minWords: week4Writing.words[0], targetGrammar: goals.grammar, targetLinkers: goals.linkers, targetLevel, prompt: spec.prompt, paragraphPlan: goals.paragraphPlan };
-    const completion = await createGroqJsonCompletion(client, { model, messages: [
+    const options = { weekNumber: spec.week, minWords: week4Writing.words[0], targetGrammar: goals.grammar, targetLinkers: goals.linkers, targetWords: f5.targetKeywords, targetLevel, prompt: spec.prompt, paragraphPlan: goals.paragraphPlan };
+    const completion = await createGroqJsonCompletion(client, { model, fallbackModel: 'openai/gpt-oss-20b', messages: [
       { role: 'system', content: buildWritingSystemPrompt('British', goals, targetLevel, false) },
       { role: 'user', content: `Task Prompt: ${spec.prompt}\nTarget Vocabulary: ${f5.targetKeywords.join(', ')}\n\n${wrapLearnerSubmission(spec.text)}` },
     ], temperature: 0.25, maxCompletionTokens: 4096 });
+    fallbackUsed = Boolean(completion.fallbackUsed);
     raw = completion.parsed;
     validation = validateWritingFeedback(raw, spec.text, options);
     const candidates = Array.isArray(raw.corrections) ? raw.corrections : [];
@@ -61,6 +64,7 @@ async function feedback(spec) {
   } else {
     const evaluation = await evaluateSpeakingTranscript({ groq: client, supabase: null, transcript: spec.text, prompt: 'Speaking practice', targetPhrase: '', weekNumber: spec.week, weekGrammar: spec.grammar });
     if (evaluation.extraPassFailed) throw Object.assign(new Error('Speaking extra pass incomplete'), { errorType: evaluation.extraPassFailureReason ?? 'extra_pass_unknown' });
+    fallbackUsed = Boolean(evaluation.fallbackUsed);
     raw = { corrections: evaluation.proposedCorrections };
     validation = evaluation.validated;
     const proposalGate = diagnoseSpeakingCorrections(spec.text, raw.corrections);
@@ -70,7 +74,8 @@ async function feedback(spec) {
   const found = matchExpected(better, spec.expected);
   const review = outsideExpectedEdits(spec.text, better, spec.expected);
   const protectedChanges = (spec.protectedNames ?? []).filter(name => better && !containsPhrase(better, name));
-  return { id: spec.id, proposed: diagnostics.proposed, kept: diagnostics.kept, dropped: diagnostics.dropped, droppedByReason: diagnostics.droppedByReason, found, better, betterAvailable: Boolean(better), possibleFalseCorrectionsForReview: review, protectedChanges, rawCorrections: raw.corrections ?? [], validatedCorrections: validation.corrections, diagnostics };
+  const tipMatches = (expectedTips[spec.id] ?? []).map(item => ({ ...item, found: item.accepted.some(form => containsPhrase((validation.taskTips ?? []).join(' '), form)) }));
+  return { id: spec.id, fallbackUsed, tipMatches, taskTips: validation.taskTips ?? [], proposed: diagnostics.proposed, kept: diagnostics.kept, dropped: diagnostics.dropped, droppedByReason: diagnostics.droppedByReason, found, better, betterAvailable: Boolean(better), possibleFalseCorrectionsForReview: review, protectedChanges, rawCorrections: raw.corrections ?? [], validatedCorrections: validation.corrections, diagnostics };
 }
 
 const conversationScripts = [
@@ -84,7 +89,7 @@ async function conversation(turns, index) {
   const history = [];
   for (const transcript of turns) {
     const promptMessages = [...history.map(m => ({ role: m.role, content: m.role === 'assistant' ? m.content : wrapLearnerSubmission(m.content) })), { role: 'user', content: wrapLearnerSubmission(transcript) }];
-    const complete = async content => requestPartnerCompletion(client.chat.completions.create, { model, messages: [{ role: 'system', content }, ...promptMessages], temperature: 0.65, max_completion_tokens: 1024, reasoning_effort: 'low', include_reasoning: false });
+    const complete = async content => requestPartnerCompletion(client.chat.completions.create, { model: partnerModel, messages: [{ role: 'system', content }, ...promptMessages], temperature: 0.65, max_completion_tokens: 1024, reasoning_effort: 'low', include_reasoning: false });
     let completion = await complete(system);
     const agreed = agreementReply({ transcript, messages: history, options, decisionTask });
     const recast = recastPartnerReply({ transcript, options });
@@ -119,9 +124,9 @@ for (let i = 0; !requested.size && i < conversationScripts.length; i++) for (let
   results.at(-1).calls = Object.fromEntries(Object.keys(before).map(key => [key, pacing.stats[key] - before[key]]));
   console.log(`Completed Part3-${i + 1} run ${run}`);
 }
-const lines = ['# Real-model fixture evaluation', '', 'Found means the wrong span is absent and an accepted form is present, ignoring case, punctuation and contractions. Outside-span edits are candidates requiring human review, not confirmed false corrections. Kept counts are final validated corrections (writing includes deterministic items); drop reasons count rejected proposals, some of which may have yielded salvaged edits, so the figures are not a balanced edit ledger. Errors mean incomplete, not zero.', '', '| Fixture | Run | Proposed | Kept | Dropped by reason | Expected in Better | Outside-span changes to review | Retried / failed calls |', '|---|---:|---:|---:|---|---:|---|---|'];
-for (const r of results.filter(x => !x.id.startsWith('Part3'))) lines.push(`| ${r.id} | ${r.run} | ${r.proposed ?? '—'} | ${r.kept ?? '—'} | ${r.error ? `INCOMPLETE: ${r.error.replaceAll('|', '/')}` : JSON.stringify(r.droppedByReason)} | ${r.found ? `${r.found.filter(x => x.found).length}/${r.found.length}` : '—'} | ${r.possibleFalseCorrectionsForReview ? r.possibleFalseCorrectionsForReview.map(e => `${e.before || '∅'} → ${e.after || '∅'}`).join('; ').replaceAll('|', '/') || 'none' : '—'} | ${r.calls.retried} / ${r.calls.failed} |`);
-lines.push('', `Calls: ${pacing.stats.calls}; retried: ${pacing.stats.retried}; failed: ${pacing.stats.failed}.`, '', '## Part 3', '', '| Script | Run | Clarification ≤1 | Disagreement | Decision | Ends after agreement | Answers questions |', '|---|---:|---|---|---|---|---|');
+const lines = ['# Real-model fixture evaluation', '', 'ERRORS: target ≥80% found in Better in at least two of three complete runs. Found means the wrong span is absent and an accepted form is present, ignoring case, punctuation and contractions. Outside-span edits are candidates requiring human review, not confirmed false corrections. Kept counts are final validated corrections (writing includes deterministic items); drop reasons count rejected proposals, some of which may have yielded salvaged edits, so the figures are not a balanced edit ledger. Errors mean incomplete, not zero.', '', '| Fixture | Run | Model | Proposed | Kept | Dropped by reason | Expected in Better | Outside-span changes to review | Retried / failed calls |', '|---|---:|---|---:|---:|---|---:|---|---|'];
+for (const r of results.filter(x => !x.id.startsWith('Part3'))) lines.push(`| ${r.id} | ${r.run} | ${r.error ? '—' : r.fallbackUsed ? '20B fallback' : '120B'} | ${r.proposed ?? '—'} | ${r.kept ?? '—'} | ${r.error ? `INCOMPLETE: ${r.error.replaceAll('|', '/')}` : JSON.stringify(r.droppedByReason)} | ${r.found ? `${r.found.filter(x => x.found).length}/${r.found.length}` : '—'} | ${r.possibleFalseCorrectionsForReview ? r.possibleFalseCorrectionsForReview.map(e => `${e.before || '∅'} → ${e.after || '∅'}`).join('; ').replaceAll('|', '/') || 'none' : '—'} | ${r.calls.retried} / ${r.calls.failed} |`);
+lines.push('', `Calls: ${pacing.stats.calls}; retried: ${pacing.stats.retried}; failed: ${pacing.stats.failed}; feedback runs using fallback: ${results.filter(r => r.fallbackUsed).length}.`, '', '## Tips for this task', '', '| Fixture | Run | Tips shown | Expected tips found |', '|---|---:|---|---:|', ...results.filter(x => !x.id.startsWith('Part3')).map(r => `| ${r.id} | ${r.run} | ${r.error ? 'INCOMPLETE' : (r.taskTips ?? []).join('; ').replaceAll('|', '/') || 'none'} | ${r.error ? '—' : `${(r.tipMatches ?? []).filter(t => t.found).length}/${(r.tipMatches ?? []).length}`} |`), '', '## Part 3', '', '| Script | Run | Clarification ≤1 | Disagreement | Decision | Ends after agreement | Answers questions |', '|---|---:|---|---|---|---|---|');
 for (const r of results.filter(x => x.id.startsWith('Part3'))) lines.push(`| ${r.id} | ${r.run} | ${r.checks?.clarificationAtMostOnce ?? 'error'} | ${r.checks?.disagreement ?? 'error'} | ${r.checks?.decision ?? 'error'} | ${r.checks?.endedAfterAgreement ?? 'error'} | ${r.checks?.answersQuestions ?? r.error} |`);
 mkdirSync('real-model-eval-results', { recursive: true });
 writeFileSync('real-model-eval-results/results.json', JSON.stringify({ generatedAt: new Date().toISOString(), model, callStats: pacing.stats, results }, null, 2));
