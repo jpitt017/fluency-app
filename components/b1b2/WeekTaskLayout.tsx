@@ -168,7 +168,7 @@ export default function WeekTaskLayout({ tasks }: { tasks: WeekTaskEntry[] }) {
             key={task.key}
             id={task.anchor}
             aria-label={task.regionLabel}
-            className="scroll-mt-28 space-y-4 rounded-xl border border-stone-200 bg-white p-5 shadow-sm sm:scroll-mt-20"
+            className="scroll-mt-28 space-y-4 rounded-xl border border-stone-200 bg-white p-3 shadow-sm sm:scroll-mt-20 sm:p-5"
           >
             <div className="flex items-baseline justify-between gap-3">
               <h2 tabIndex={-1} className="text-xl font-semibold">

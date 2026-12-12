@@ -64,13 +64,22 @@ test('capture every learner page at 375 px', async ({ page }) => {
       await page.screenshot({ path: resolve(OUT, file), fullPage: true });
       captured.push({ ...entry, file });
     }
+    // Matching bottom-of-page captures make the footer/launcher change easy to
+    // inspect at phone and desktop widths, using the same isolated account.
+    for (const [width, height, name] of [[375, 667, 'footer-375'], [1280, 800, 'footer-desktop']]) {
+      await page.setViewportSize({ width, height });
+      await page.goto('/labs?week=1');
+      await page.locator('footer').scrollIntoViewIfNeeded();
+      await page.screenshot({ path: resolve(OUT, `${name}.png`) });
+      captured.push({ name, path: '/labs?week=1 (footer)', file: `${name}.png` });
+    }
   } finally {
     writeFileSync(resolve(OUT, 'index.html'), gallery(captured), 'utf8');
     // Return the pooled account empty for the next borrower.
     await releaseTestUser(admin, user.id).catch(() => {});
   }
 
-  expect(captured.length, 'every learner page was captured').toBe(pages.length);
+  expect(captured.length, 'every learner page and both footer views were captured').toBe(pages.length + 2);
 });
 
 function gallery(items) {

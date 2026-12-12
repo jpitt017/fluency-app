@@ -289,7 +289,7 @@ export default function ConversationalSpeakingLab({
         <SpeakingPlanCard part="part3" goal={part3PlanGoal(discussAndDecide)} phrases={keyLanguage} />
       )}
 
-      <div ref={conversationRef} className="h-44 space-y-2 overflow-y-auto rounded-xl border border-stone-200 bg-stone-50 p-2.5">
+      <div ref={conversationRef} aria-label="Conversation" className="h-44 space-y-2 overflow-y-auto rounded-xl border border-stone-200 bg-stone-50 p-2.5 sm:min-h-[40vh]">
         {messages.map((msg, i) => (
           <div key={i} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
             <div
@@ -340,7 +340,7 @@ export default function ConversationalSpeakingLab({
         )}
         <RecordButton
           label={sending ? 'Saving your answer…' : englishUserTurns.length === 0 ? 'Record your first answer' : 'Record your next answer'}
-          disabled={sending || evaluating || turnsRemaining <= 0 || agreementReached}
+          disabled={finished || sending || evaluating || turnsRemaining <= 0 || agreementReached}
           onRecorded={(blob, generation) => void handleTurn(blob, generation)}
         />
         <span className="text-xs text-stone-500">

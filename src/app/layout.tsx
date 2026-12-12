@@ -42,17 +42,17 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <AppHeader summary={summary} week={week} pricingEnabled={pricingEnabled} />
         <IssueReporter signedIn={summary.signedIn} isStaff={isStaff} />
         <div className="min-h-[calc(100vh-118px)]">{children}</div>
-        <footer className="border-t border-stone-200 bg-white/60 py-6">
+        <footer className="border-t border-stone-200 bg-white/60 pt-6 pb-20">
           <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 text-xs text-stone-500 sm:px-6">
             <p>Fluency Studio · English B1 → B2 (focused B2 preparation, not an exam guarantee)</p>
-            <div className="flex items-center gap-4">
-              {isStaff && <><Link href="/curriculum" className="hover:text-stone-800">Curriculum</Link>
-              <Link href="/assessments" className="hover:text-stone-800">Assessments</Link></>}
-              <Link href="/labs" className="hover:text-stone-800">{isStaff ? 'Labs' : 'Practice'}</Link>
-              <Link href="/review" className="hover:text-stone-800">Review</Link>
-              {pricingEnabled && <Link href="/pricing" className="hover:text-stone-800">Pricing</Link>}
-              <Link href="/privacy" className="hover:text-stone-800">Privacy</Link>
-              <Link href="/terms" className="hover:text-stone-800">Terms</Link>
+            <div className="flex flex-wrap items-center gap-x-4">
+              {isStaff && <><Link href="/curriculum" className="inline-flex min-h-11 min-w-11 items-center justify-center hover:text-stone-800">Curriculum</Link>
+              <Link href="/assessments" className="inline-flex min-h-11 min-w-11 items-center justify-center hover:text-stone-800">Assessments</Link></>}
+              <Link href="/labs" className="inline-flex min-h-11 min-w-11 items-center justify-center hover:text-stone-800">{isStaff ? 'Labs' : 'Practice'}</Link>
+              <Link href="/review" className="inline-flex min-h-11 min-w-11 items-center justify-center hover:text-stone-800">Review</Link>
+              {pricingEnabled && <Link href="/pricing" className="inline-flex min-h-11 min-w-11 items-center justify-center hover:text-stone-800">Pricing</Link>}
+              <Link href="/privacy" className="inline-flex min-h-11 min-w-11 items-center justify-center hover:text-stone-800">Privacy</Link>
+              <Link href="/terms" className="inline-flex min-h-11 min-w-11 items-center justify-center hover:text-stone-800">Terms</Link>
             </div>
           </div>
         </footer>
