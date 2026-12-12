@@ -976,7 +976,20 @@ export function validateWritingFeedback(
   });
   // A rejected proposal must not hide other independently verified edits.
   // If none survived, do not present the unchanged draft as a correction.
-  const applied = applyCorrections(originalText, acceptedCorrections);
+  // Once an independent verifier has approved specific spans, do not add
+  // unrelated global capitalization, punctuation or whitespace changes.
+  const exactVerifiedEdits = () => {
+    const located = acceptedCorrections.map((item: CorrectionItem) => ({ item, index: originalText.indexOf(item.original) }));
+    const complete = located.every(({ item, index }: { item: CorrectionItem; index: number }) =>
+      index >= 0 && originalText.indexOf(item.original, index + 1) < 0);
+    if (!complete) return { text: originalText, complete: false };
+    let text = originalText;
+    for (const { item, index } of located.sort((a: { index: number }, b: { index: number }) => b.index - a.index)) {
+      text = text.slice(0, index) + item.corrected_sentence + text.slice(index + item.original.length);
+    }
+    return { text, complete: true };
+  };
+  const applied = options.approvedEditKeys ? exactVerifiedEdits() : applyCorrections(originalText, acceptedCorrections);
   const correctedAvailable = applied.complete && (acceptedCorrections.length > 0 || selected.rejected.length === 0);
   const corrected = correctedAvailable
     ? applied.text || originalText.trim() || 'No text submitted.'

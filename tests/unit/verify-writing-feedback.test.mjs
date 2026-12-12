@@ -25,3 +25,13 @@ test('writing verifier outage cannot retain non-listed model edits', async () =>
   assert.equal(verification.failed, true);
   assert.ok(verification.accepted.every(item => /^(people who likes|will to visit)$/i.test(item.original)));
 });
+
+test('verified writing never applies unrelated automatic capitalization or punctuation', async () => {
+  const source = 'the people who likes music visit the park\n\nsecond paragraph stays unfinished';
+  const groq = { chat: { completions: { create: async params => {
+    const input = JSON.parse(params.messages[1].content.split('\n').slice(1).join('\n'));
+    return { choices: [{ message: { content: JSON.stringify({ edits: input.edits.map(e => ({ id: e.id, original_correct: e.original.includes('unfinished') ? 'yes' : 'no', corrected_correct: 'yes', same_meaning: 'yes' })) }) } }], usage: {} };
+  } } } };
+  const { validated } = await verifiedWritingFeedback(groq, { corrections: [raw.corrections[0]] }, source, { weekNumber: 4 });
+  assert.equal(validated.corrected, 'the people who like music visit the park\n\nsecond paragraph stays unfinished');
+});
