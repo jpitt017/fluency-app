@@ -5,6 +5,7 @@ import { F9 } from '../fixtures/speaking/task34c-real-model.mjs';
 import { falseCorrectionReason, taskTipOnlyReason } from '../../lib/b1b2/false-correction-guard.mjs';
 import { speakingCorrectionDropReason } from '../../lib/b1b2/speaking-quality.mjs';
 import { taskTips } from '../../lib/b1b2/task-tips.mjs';
+import { cleanTranscriptionArtifacts } from '../../lib/b1b2/speaking-feedback.mjs';
 
 const proposal = (original, corrected_sentence) => ({
   original, corrected_sentence, error_category: 'grammar', explanation: 'Use the correct form.', severity: 'moderate',
@@ -54,6 +55,14 @@ test('A2: general age expression guard protects new ages but permits real repair
   assert.equal(taskTipOnlyReason('She began university at twenty-one years old', 'She began university at the age of twenty-one', 'She began university at twenty-one years old.'), 'task_tip_only');
   assert.equal(taskTipOnlyReason('He moved abroad in 18 years old', 'He moved abroad at 18 years old', 'He moved abroad in 18 years old.'), null);
   assert.equal(taskTipOnlyReason('She was 21 year old', 'She was 21 years old', 'She was 21 year old.'), null);
+});
+
+test('A2: AI transcription repair never replaces a capitalised learner name', () => {
+  const source = 'You should see the Graffier neighborhood.';
+  assert.equal(
+    cleanTranscriptionArtifacts(source, [{ heard: 'Graffier', intended: 'Gràcia' }]).cleanedTranscript,
+    source,
+  );
 });
 
 test('C: F9 natural age wording and F11 British flat wording are deterministic tips', () => {

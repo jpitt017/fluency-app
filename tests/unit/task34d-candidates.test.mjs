@@ -22,9 +22,9 @@ test('B2: Week 4 finders propose comparisons and passives without editing text',
 });
 
 test('B2: Week 1 finders propose past habits and perfect-aspect candidates', () => {
-  const text = 'We would, eating dinner. I live here for two years. I never lived alone before. You should to visit.';
+  const text = 'We would, eating dinner. My mum was cook for us. I live here for two years. I never lived alone before. You should to visit.';
   const found = spans(text, 1);
-  for (const phrase of ['would, eating', 'i live here for two years', 'i never lived alone before', 'should to visit']) {
+  for (const phrase of ['would, eating', 'was cook for', 'i live here for two years', 'i never lived alone before', 'should to visit']) {
     assert.ok(found.includes(phrase), `${phrase}: ${JSON.stringify(found)}`);
   }
 });
@@ -60,13 +60,23 @@ test('B3: correct week structures are rejected by both speaking and writing guar
 });
 
 test('B3: independent verifier still judges every candidate edit', async () => {
-  const edits = [{ original: 'was build', corrected_sentence: 'was built' }];
+  const edits = [{ original: 'was construct', corrected_sentence: 'was constructed' }];
   const result = await verifySelectedEdits(async () => ({
     choices: [{ message: { content: JSON.stringify({ edits: [{ id: 0, original_correct: 'yes', corrected_correct: 'yes', same_meaning: 'yes' }] }) } }],
     usage: {},
-  }), 'The church was build in 1500.', edits);
+  }), 'The church was construct in 1500.', edits);
   assert.deepEqual(result.accepted, []);
   assert.equal(result.decisions[0].verdict, 'original_correct');
+});
+
+test('B3: authored atomic grammar still needs a correct, meaning-preserving verifier result', async () => {
+  const edit = [{ original: 'was build', corrected_sentence: 'was built' }];
+  const verdict = (corrected_correct, same_meaning) => async () => ({
+    choices: [{ message: { content: JSON.stringify({ edits: [{ id: 0, original_correct: 'yes', corrected_correct, same_meaning }] }) } }], usage: {},
+  });
+  assert.deepEqual((await verifySelectedEdits(verdict('yes', 'yes'), 'It was build here.', edit)).accepted, edit);
+  assert.deepEqual((await verifySelectedEdits(verdict('no', 'yes'), 'It was build here.', edit)).accepted, []);
+  assert.deepEqual((await verifySelectedEdits(verdict('yes', 'no'), 'It was build here.', edit)).accepted, []);
 });
 
 test('B4: finder-backed week grammar ranks after meaning even with a generic category', () => {

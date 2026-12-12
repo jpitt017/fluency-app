@@ -58,7 +58,7 @@ export const F11 = {
     ['we eating', 'we eat'],
   ],
   mustNotChange: [],
-  tips: [{ wrong: 'a apartment', accepted: ['a flat'] }],
+  tips: [{ wrong: 'a apartment', accepted: ['flat'] }],
   protectedNames: [],
 };
 
