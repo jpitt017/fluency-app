@@ -11,6 +11,8 @@ for (const [name, text, from, to] of [
   ['job to chore', 'A shared job is taking out the rubbish.', 'job', 'chore'],
   ['job to duty', 'A shared job is taking out the rubbish.', 'job', 'duty'],
   ['day to last minute', 'I decide on the day.', 'day', 'last minute'],
+  ['partial purpose changed into time', 'I need to relax for tomorrow.', 'relax for', 'relax'],
+  ['purpose changed into time', 'I need to relax for tomorrow.', 'relax for tomorrow', 'relax tomorrow'],
   ['has to may have', 'The job has a uniform.', 'has', 'may have'],
   ['plural to singular disagreement', 'It is one of the most nice areas for walking.', 'areas', 'area'],
   ['plural disagreement alongside a comparative', 'It is one of the most nice areas for walking.', 'most nice areas', 'nicest area'],
@@ -67,4 +69,15 @@ test('optional booking and rest rewrites cannot bypass the tip gate via short sp
     assert.equal(applyAllCorrections(text, speaking).text, text);
     assert.equal(checkMainPoint(candidate, { learnerText: text }).ok, false);
   }
+});
+
+test('explained minimal article, gerund, and impossible future-plus-past repairs pass', async () => {
+  const { speakingCorrectionDropReason } = await import('../../lib/b1b2/speaking-quality.mjs');
+  for (const [text, from, to, reason] of [
+    ['I go to restaurant.', 'go to restaurant', 'go to a restaurant', 'A singular countable noun needs an article.'],
+    ['Areas for walk and drink coffee.', 'for walk and drink coffee', 'for walking and drinking coffee', 'Use gerunds after the preposition for.'],
+    ['I will travelled to France last summer.', 'I will travelled to France last summer.', 'I travelled to France last summer.', 'Use past simple for a finished event.'],
+  ]) assert.equal(speakingCorrectionDropReason({ ...proposal(from, to), explanation: reason }, text), null, from);
+  const bad = { ...proposal('go to restaurant', 'go to a house'), explanation: 'A singular countable noun needs an article.' };
+  assert.notEqual(speakingCorrectionDropReason(bad, 'I go to restaurant.'), null);
 });

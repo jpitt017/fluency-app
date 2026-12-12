@@ -41,3 +41,23 @@ test('does not extract changes from an invented original or a large completion',
   assert.equal(result.edits.length, 0);
   assert.equal(result.rejected[0].reason, 'too_many_words');
 });
+
+test('a short named span with a full-sentence target yields only independently checked local edits', () => {
+  const transcript = "If I don't work out, I stay home and do cycling instead.";
+  const item = { original: 'do cycling', corrected_sentence: "If I don't work out, I stay home and go cycling instead.", explanation: "We 'go cycling', not 'do cycling'.", error_category: 'collocation', severity: 'moderate' };
+  const checked = checkedSpeakingCorrections(transcript, [item]);
+  const result = applyAllCorrections(transcript, checked);
+  assert.equal(result.text, "If I don't work out, I stay home and go cycling instead.");
+});
+
+test('alignment never strands punctuation when salvaging an insertion', () => {
+  for (const [text, target, explanation] of [
+    ['next week, Monday', 'next week, on Monday', 'Use on for days.'],
+    ['clear, clean', 'clear and clean', 'Coordinate adjectives with and.'],
+    ['meet, see clients', 'meet or see clients', 'Add or to connect verbs.'],
+  ]) {
+    const checked = checkedSpeakingCorrections(text, [{ original: text, corrected_sentence: target, explanation, error_category: 'preposition' }]);
+    const result = applyAllCorrections(text, checked).text;
+    assert.doesNotMatch(result, /(?:and|on|or),/);
+  }
+});

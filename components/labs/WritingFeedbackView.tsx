@@ -1,5 +1,6 @@
 'use client';
 
+import ReportFeedback from '@/components/b1b2/ReportFeedback';
 import { highlightChanges, writingFeedbackDisplay } from '@/lib/b1b2/writing-revision.mjs';
 import { learnerFacingText, specificWritingNextStep } from '@/lib/b1b2/writing-feedback-quality.mjs';
 import { WRITING_FEEDBACK_INSTRUCTION } from '@/lib/curriculum/learner-instructions.mjs';
@@ -34,6 +35,7 @@ export interface WritingDevelopmentPoint {
 }
 
 export interface WritingFeedbackData {
+  submissionId?: string | null;
   corrected?: string;
   correctedAvailable?: boolean;
   taskTips?: string[];
@@ -216,6 +218,8 @@ export default function WritingFeedbackView({
           <div className="rounded-lg border border-stone-200 bg-white p-3">
             <ChangedText before={draftText} after={corrected} />
           </div>
+          <p className="text-xs text-stone-600">We corrected the clearest mistakes. Your teacher may find more.</p>
+          <ReportFeedback kind="writing" feedbackId={data.submissionId} edits={(data.corrections ?? []).map(item => ({ before: item.original, after: item.corrected_sentence }))} />
           {display.showHighlightCaption && <p className="text-xs text-stone-500">Highlighted words are the changes.</p>}
         </section>
       )}

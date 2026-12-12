@@ -188,3 +188,20 @@ test('the sentence to re-record is the first fix’s sentence, with a sensible f
   assert.equal(pickRerecordSentence('Hi.', fixes), null);
   assert.equal(pickRerecordSentence('', fixes), null);
 });
+
+test('nested proposals cannot duplicate text or combine incompatible alternatives', () => {
+  const cases = [
+    ['My goal is run half marathon in spring and do more stamina.', [
+      ['My goal is run half marathon in spring and do more stamina', 'My goal is to run a half marathon in spring and build more stamina'],
+      ['goal is run', 'goal is to run'],
+    ], 'My goal is to run a half marathon in spring and build more stamina.'],
+    ["we don't have nowhere to go", [
+      ["we don't have nowhere to go", 'there is nowhere to go'],
+      ["don't have nowhere", "don't have anywhere"],
+    ], 'there is nowhere to go'],
+  ];
+  for (const [source, edits, expected] of cases) {
+    const result = applyAllCorrections(source, edits.map(([original, corrected_sentence]) => ({ original, corrected_sentence })));
+    assert.equal(result.text, expected);
+  }
+});

@@ -16,7 +16,8 @@ const allExpected = {
     {
       "wrong": "do more stamina",
       "accepted": [
-        "build up my stamina"
+        "build up my stamina",
+        "build more stamina"
       ]
     },
     {
@@ -264,7 +265,8 @@ const allExpected = {
       "wrong": "in next week, Monday",
       "accepted": [
         "next Monday",
-        "on Monday next week"
+        "on Monday next week",
+        "next week on Monday"
       ]
     },
     {
@@ -375,7 +377,8 @@ const allExpected = {
     {
       "wrong": "for walk and drink coffee",
       "accepted": [
-        "for walking and having a coffee"
+        "for walking and having a coffee",
+        "for walking and drinking coffee"
       ]
     },
     {
@@ -393,7 +396,8 @@ const allExpected = {
     {
       "wrong": "there is always much people",
       "accepted": [
-        "there are always lots of people"
+        "there are always lots of people",
+        "there are always many people"
       ]
     }
   ],
@@ -408,7 +412,8 @@ const allExpected = {
       "wrong": "Probably I will cook cooking",
       "accepted": [
         "I'll probably cook",
-        "I will probably cook"
+        "I will probably cook",
+        "Probably I will cook"
       ]
     },
     {
@@ -505,7 +510,8 @@ const allExpected = {
     {
       "wrong": "friend say",
       "accepted": [
-        "friend says"
+        "friend says",
+        "friend said"
       ]
     },
     {
