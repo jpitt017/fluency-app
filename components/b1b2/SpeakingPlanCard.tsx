@@ -53,7 +53,7 @@ export default function SpeakingPlanCard({ part, goal, prompt = '', phrases = []
     <section
       data-testid="speaking-plan-card"
       aria-label="Plan before Part 2"
-      className="space-y-3 rounded-xl border border-indigo-200 bg-indigo-50/60 p-4"
+      className="space-y-3 rounded-xl border border-indigo-200 bg-indigo-50/60 p-3 sm:p-4"
     >
       <h3 className="text-sm font-bold text-indigo-900">Plan before your long turn</h3>
       {(route?.prompt || prompt) && <p className="text-sm text-stone-800"><strong>Prompt:</strong> {route?.prompt || prompt}</p>}
@@ -65,7 +65,7 @@ export default function SpeakingPlanCard({ part, goal, prompt = '', phrases = []
               {route.route.map((item, index) => (
                 <li key={item.step} className="rounded-lg border border-indigo-100 bg-white p-2">
                   <p className="text-sm font-medium text-indigo-950">{index + 1} · {item.step}</p>
-                  <p className="mt-0.5 text-xs text-stone-500">{item.language}</p>
+                  <p className="mt-0.5 whitespace-normal break-words text-xs text-stone-500">{item.language}</p>
                 </li>
               ))}
             </ol>
