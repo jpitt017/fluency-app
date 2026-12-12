@@ -212,16 +212,25 @@ ${wrapLearnerSubmission(preCleaned)}`;
   // overlap composition can itself introduce a new error. Rebuild from the
   // verified groups without unverified post-hoc transcription cleanups.
   const effectiveTranscript = validated.cleanedTranscript || preCleaned;
-  const selected = (validated.wordsToBetter?.changes ?? []).map(change => ({
+  const groups = (validated.wordsToBetter?.changes ?? []).map(change => ({
     original: change.before, corrected_sentence: change.after, explanation: change.reason,
   }));
-  const verification = await verifySelectedEdits((params, requestOptions) => groq.chat.completions.create(params, requestOptions), effectiveTranscript, selected);
+  const belongsTo = (item: { original: string; corrected_sentence: string }, group: { original: string; corrected_sentence: string }) =>
+    group.original.toLowerCase().includes(item.original.toLowerCase())
+      && group.corrected_sentence.toLowerCase().includes(item.corrected_sentence.toLowerCase());
+  // Ask about each selected underlying correction as well as each merged
+  // group: one valid repair must not launder an unnecessary adjacent edit.
+  const individual = validated.corrections.filter(item => groups.some(group => belongsTo(item, group)));
+  const verification = await verifySelectedEdits((params, requestOptions) => groq.chat.completions.create(params, requestOptions), effectiveTranscript, [...individual, ...groups], groups);
   promptTokens += verification.promptTokens;
   completionTokens += verification.completionTokens;
-  const applied = applyAllCorrections(effectiveTranscript, verification.accepted);
-  const kept = applied.text ? validated.corrections.filter(item => verification.accepted.some(group =>
-    group.original.toLowerCase().includes(item.original.toLowerCase())
-      && group.corrected_sentence.toLowerCase().includes(item.corrected_sentence.toLowerCase()))) : [];
+  const allowed = new Set(verification.accepted);
+  const approvedGroups = groups.filter(group => allowed.has(group) && individual.filter(item => belongsTo(item, group)).every(item => allowed.has(item)));
+  const blockedGroups = groups.filter(group => allowed.has(group) && !approvedGroups.includes(group)).length;
+  verification.counts.overlap_group = blockedGroups;
+  if (blockedGroups) console.info('[edit-verifier] ' + JSON.stringify({ overlap_group: blockedGroups }));
+  const applied = applyAllCorrections(effectiveTranscript, approvedGroups);
+  const kept = applied.text ? individual.filter(item => allowed.has(item) && approvedGroups.some(group => belongsTo(item, group))) : [];
   validated.corrections = kept;
   validated.tryTwoFixes = rankTryTwoFixes(kept, { weekGrammar }).map(fix => ({ before: fix.before.slice(0, 300), after: fix.after.slice(0, 300), reason: fix.reason }));
   validated.wordsToBetter = applied.text && applied.changes.length ? { text: applied.text, changes: applied.changes.map(change => ({ before: change.before, after: change.after, reason: change.reason })) } : null;

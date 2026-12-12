@@ -91,3 +91,20 @@ test('short answers do not request a second pass', async () => {
   await evaluateSpeakingTranscript({ groq: fake.groq, supabase: null, transcript: 'I like reading books at home.', prompt: 'Free time', targetPhrase: '', weekNumber: 2 });
   assert.equal(fake.count(), 1);
 });
+
+test('a rejected underlying edit cannot ride inside an accepted merged Better change', async () => {
+  let calls = 0;
+  const groq = { chat: { completions: { async create(params) {
+    calls++;
+    if (params.messages[0].content.includes('independent English correction verifier')) {
+      const payload = JSON.parse(params.messages[1].content.split('\n').slice(1).join('\n'));
+      return { choices: [{ message: { content: JSON.stringify({ edits: payload.edits.map(e => ({ id: e.id, original_correct: e.id === 0 ? 'yes' : 'no', corrected_correct: 'yes', same_meaning: 'yes' })) }) } }], usage: {} };
+    }
+    return { choices: [{ message: { content: JSON.stringify({ corrections: [correction] }) } }], usage: {} };
+  } } } };
+  const result = await evaluateSpeakingTranscript({ groq, supabase: null, transcript: 'I want change my job.', prompt: 'Plans', targetPhrase: '' });
+  assert.equal(calls, 2);
+  assert.equal(result.verification.counts.original_correct, 1);
+  assert.equal(result.validated.wordsToBetter, null);
+  assert.equal(result.validated.corrections.length, 0);
+});

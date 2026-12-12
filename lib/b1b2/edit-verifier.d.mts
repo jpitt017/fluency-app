@@ -1,4 +1,4 @@
 import type { ChatCompletion, ChatCompletionCreateParamsNonStreaming } from 'groq-sdk/resources/chat/completions';
 export type VerifiableEdit = { original: string; corrected_sentence: string };
 export function editKey(item: VerifiableEdit): string;
-export function verifySelectedEdits<T extends VerifiableEdit>(create: (params: ChatCompletionCreateParamsNonStreaming, options?: { maxRetries: number }) => PromiseLike<ChatCompletion>, source: string, edits: T[]): Promise<{ accepted: T[]; counts: Record<string, number>; failed: boolean; promptTokens: number; completionTokens: number }>;
+export function verifySelectedEdits<T extends VerifiableEdit>(create: (params: ChatCompletionCreateParamsNonStreaming, options?: { maxRetries: number }) => PromiseLike<ChatCompletion>, source: string, edits: T[], combinedEdits?: VerifiableEdit[]): Promise<{ accepted: T[]; counts: Record<string, number>; failed: boolean; promptTokens: number; completionTokens: number }>;
