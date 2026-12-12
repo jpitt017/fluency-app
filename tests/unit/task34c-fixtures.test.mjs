@@ -98,6 +98,10 @@ test('F9 regression: "at 20 years old" is never rewritten in Better, only tipped
   const same = 'My sister moved to another country at 20 years old.';
   assert.equal(taskTipOnlyReason(same, same, F9.transcript), null);
   assert.equal(correctWeekStructureReason('at 20 years old', 'at 20 years old', F9.transcript), null);
+  // The small-span form the pipeline actually extracts ("… at" → "… when she
+  // was") is caught through the transcript context, not just the span.
+  assert.equal(taskTipOnlyReason('country at', 'country when she was', F9.transcript), 'task_tip_only');
+  assert.equal(taskTipOnlyReason('at', 'when she was', F9.transcript), 'task_tip_only');
 });
 
 test('F10 review: "was cook for us" is not "was a cook" — the meaning must not change', () => {
@@ -106,6 +110,9 @@ test('F10 review: "was cook for us" is not "was a cook" — the meaning must not
   // The intended fix (was cooking) is still allowed.
   assert.equal(falseCorrectionReason(before, 'My mum was cooking for us and we would go to the park after that.', F10.transcript), null);
   assert.equal(taskTipOnlyReason(before, 'My mum was cooking for us and we would go to the park after that.', F10.transcript), null);
+  // The small-span form the pipeline extracts ("cook" → "a cook") is caught
+  // through the transcript context.
+  assert.equal(falseCorrectionReason('cook', 'a cook', F10.transcript), 'meaning_changed');
 });
 
 test('F7 review: an active with a by-agent is not "fixed" into the passive', () => {
@@ -113,6 +120,10 @@ test('F7 review: an active with a by-agent is not "fixed" into the passive', () 
   assert.equal(taskTipOnlyReason(before, 'It was started in 1882 by the architect Antoni Gaudi.', before), 'task_tip_only');
   // A genuinely missing "was" can still be corrected.
   assert.equal(taskTipOnlyReason('The bridge built in 1500 by engineers', 'The bridge was built in 1500 by engineers', 'The bridge built in 1500 by engineers'), null);
+  // The small-span form the pipeline extracts ("started" → "was started") is
+  // caught through the transcript context's by-agent.
+  const f7text = 'It started in 1882 by the architect Antoni Gaudi.';
+  assert.equal(taskTipOnlyReason('started', 'was started', f7text), 'task_tip_only');
 });
 
 test('the two Week 1 Part 3 conversations are complete scripts', () => {
