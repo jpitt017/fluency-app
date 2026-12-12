@@ -9,6 +9,7 @@ const proposal = (original, corrected_sentence) => ({ original, corrected_senten
 for (const [name, text, from, to] of [
   ['job to house', 'I want to change my job.', 'job', 'house'],
   ['job to chore', 'A shared job is taking out the rubbish.', 'job', 'chore'],
+  ['job to duty', 'A shared job is taking out the rubbish.', 'job', 'duty'],
   ['day to last minute', 'I decide on the day.', 'day', 'last minute'],
   ['has to may have', 'The job has a uniform.', 'has', 'may have'],
   ['plural to singular disagreement', 'It is one of the most nice areas for walking.', 'areas', 'area'],
@@ -24,7 +25,7 @@ for (const [name, text, from, to] of [
 
 test('meaning guard does not guess that known grammatical repairs change content', () => {
   for (const [from, to] of [
-    ['buy', 'bought'], ['practice', 'practise'], ['nice', 'nicest'], ['finish', 'finishing'],
+    ['job', 'jobs'], ['buy', 'bought'], ['practice', 'practise'], ['nice', 'nicest'], ['finish', 'finishing'],
     ['can to book', 'can book'], ['do pasta', 'make pasta'], ['do cycling', 'go cycling'],
     ['do stamina', 'build stamina'], ['do lunch', 'have lunch'], ['do a photo', 'take a photo'],
     ['destiny', 'destination'], ['listen music', 'listen to music'], ['memories', 'souvenirs'],
