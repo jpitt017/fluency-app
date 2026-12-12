@@ -81,6 +81,11 @@ test('E2: a tester or the owner is exempt through an env allowlist, with no migr
   assert.equal(isExemptUser('33333333-3333-4333-8333-333333333333', env), false);
   assert.equal(isExemptUser(owner, {}), false);
   assert.deepEqual([...exemptUserIds({ AI_LIMIT_EXEMPT_USER_IDS: 'not-a-uuid, ,' })], []);
+  assert.deepEqual(
+    [...exemptUserIds({ NEXT_PUBLIC_AI_LIMIT_EXEMPT_USER_IDS: owner })],
+    [],
+    'a browser-exposed variable must never grant a server limit exemption',
+  );
 });
 
 test('E2: the guard charges nothing for an exempt user and reports the exemption', () => {

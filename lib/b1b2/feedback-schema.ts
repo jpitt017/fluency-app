@@ -867,6 +867,8 @@ export function validateWritingFeedback(
     targetWords?: string[];
     /** B1/B1+ prioritises completion, paragraphs and basic linkers; B2 prioritises cohesion. */
     targetLevel?: WritingTargetLevel;
+    /** Deterministic finder spans; these rank as week grammar after meaning errors. */
+    weekGrammarCandidates?: string[];
     /** The actual task, so advice cannot impose the wrong text type. */
     prompt?: string;
     /** Authored P1–P4 plan used to name a Content/Organisation action. */
@@ -945,6 +947,7 @@ export function validateWritingFeedback(
     targetGrammar: options.targetGrammar ?? '',
     prompt: options.prompt ?? '',
     targetCategories: weekTargetCategories,
+    candidateSpans: options.weekGrammarCandidates ?? [],
     limit: 32,
   });
   const verificationKey = (item: CorrectionItem) => [item.original, item.corrected_sentence]

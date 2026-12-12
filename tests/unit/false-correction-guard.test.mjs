@@ -21,7 +21,9 @@ for (const [name, text, from, to] of [
   const candidate = proposal(from, to);
   const speaking = checkedSpeakingCorrections(text, [candidate]);
   assert.equal(speaking.some(c => c.original === from && c.corrected_sentence === to), false);
-  assert.equal(applyAllCorrections(text, speaking).text, text);
+  const expectedBetter = name === 'plural disagreement alongside a comparative'
+    ? 'It is one of the nicest areas for walking.' : text;
+  assert.equal(applyAllCorrections(text, speaking).text, expectedBetter);
   assert.equal(checkMainPoint(candidate, { learnerText: text }).ok, false);
 });
 

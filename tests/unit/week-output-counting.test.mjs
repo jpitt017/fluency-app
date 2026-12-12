@@ -216,6 +216,16 @@ function setup({ noAdmin = false, failWrite = false, throwWrite = false, failRef
     '@/lib/curriculum/week-done.mjs': { isSyllabusWeek: (value) => Number.isInteger(value) && value >= 1 && value <= 32 },
     '@/lib/b1b2/verbatim-transcription.mjs': verbatimTranscription,
     '@/lib/b1b2/writing-feedback-quality.mjs': { targetWordFeedback: () => null },
+    // Candidate-gated grammar is outside this counting suite; no candidate
+    // means the route follows its normal no-extra-pass path.
+    '@/lib/b1b2/week-grammar-candidates.mjs': {
+      candidateChecklist: () => '', findWeekGrammarCandidates: () => [],
+    },
+    '@/lib/b1b2/week-grammar-pass.mjs': {
+      mergeGrammarCorrections: (base) => base, weekGrammarCheckPrompt: () => '',
+    },
+    '@/lib/b1b2/grammar-correction-prompt.mjs': { numberCorrectionSentences: (text) => text },
+    '@/lib/curriculum/week-grammar.mjs': { weekGrammarBrief: () => null },
     '@/lib/b1b2/pronunciation-flags.mjs': pronunciationFlags,
     '@/lib/curriculum/pronunciation-support.mjs': pronunciationSupport,
     '@/lib/curriculum/learner-grammar': { learnerGrammar: () => null },

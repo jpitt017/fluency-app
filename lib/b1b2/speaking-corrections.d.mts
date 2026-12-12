@@ -26,7 +26,7 @@ export declare function applyAllCorrections(
 ): ApplyResult;
 export declare function rankTryTwoFixes(
   corrections: CorrectionLike[],
-  options?: { weekGrammar?: string | null; limit?: number },
+  options?: { weekGrammar?: string | null; weekGrammarCandidates?: string[]; limit?: number },
 ): TryTwoFix[];
 export declare function detectUsedFixes(
   retryTranscript: string,

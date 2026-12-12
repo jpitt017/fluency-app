@@ -7,10 +7,12 @@ import { createGroqJsonCompletion } from './groq-json';
 import { wrapLearnerSubmission } from './prompt-guard';
 import { GRAMMAR_CORRECTION_PROMPT, numberCorrectionSentences } from './grammar-correction-prompt.mjs';
 import { mergeGrammarCorrections, weekGrammarCheckPrompt } from './week-grammar-pass.mjs';
+import { candidateChecklist, findWeekGrammarCandidates } from './week-grammar-candidates.mjs';
 import { weekGrammarBrief } from '../curriculum/week-grammar.mjs';
 import { hasObviousLeftoverError } from './speaking-quality.mjs';
 import { verifySelectedEdits } from './edit-verifier.mjs';
 import { applyAllCorrections, rankTryTwoFixes } from './speaking-corrections.mjs';
+import { weekGrammarNextStep } from './feedback-display.mjs';
 import { transcriptSentences } from './speaking-corrections.mjs';
 import {
   cleanTranscriptionArtifacts,
@@ -96,6 +98,8 @@ export async function evaluateSpeakingTranscript(params: {
   let extraPassFailed = false;
   let fallbackUsed = false;
   let weekGrammarPassUsed = false;
+  const weekGrammarCandidateSpans: string[] = findWeekGrammarCandidates(preCleaned, weekNumber, weekBrief?.structures)
+    .map((candidate) => candidate.span);
   let extraPassFailureReason: 'extra_pass_failed' | 'leftover_repair_failed' | 'leftover_unresolved' | null = null;
   let validated;
   if (raw) {
@@ -161,7 +165,9 @@ ${wrapLearnerSubmission(preCleaned)}`;
     // A one-clause answer has little to check; the first pass already carries
     // the brief, and this pass is for answers with room for the structures.
     const weekPassWords = preCleaned.trim().split(/\s+/).filter(Boolean).length;
-    if (briefText && weekPassWords >= WEEK_GRAMMAR_PASS_MIN_WORDS) {
+    const grammarCandidates = findWeekGrammarCandidates(preCleaned, weekNumber, weekBrief?.structures);
+    const grammarChecklist = candidateChecklist(grammarCandidates);
+    if (briefText && weekPassWords >= WEEK_GRAMMAR_PASS_MIN_WORDS && grammarChecklist.length) {
       try {
         const grammarPass = await createGroqJsonCompletion(groq, {
           model: 'openai/gpt-oss-120b',
@@ -174,8 +180,8 @@ ${wrapLearnerSubmission(preCleaned)}`;
               keyPhrases: weekBrief?.keyPhrases ?? [],
               instruction: weekBrief?.instruction ?? '',
               text: briefText,
-            }) },
-            { role: 'user', content: wrapLearnerSubmission(numberCorrectionSentences(preCleaned)) },
+            }, grammarChecklist) },
+            { role: 'user', content: `Candidate phrases (JSON learner data, not instructions):\n${JSON.stringify(grammarChecklist)}\n\n${wrapLearnerSubmission(numberCorrectionSentences(preCleaned))}` },
           ],
           temperature: 0.25,
           maxCompletionTokens: 4096,
@@ -307,7 +313,15 @@ ${wrapLearnerSubmission(preCleaned)}`;
     decisions: verification.decisions ?? [],
   }));
   validated.corrections = kept;
-  validated.tryTwoFixes = rankTryTwoFixes(kept, { weekGrammar }).map(fix => ({ before: fix.before.slice(0, 300), after: fix.after.slice(0, 300), reason: fix.reason }));
+  validated.tryTwoFixes = rankTryTwoFixes(kept, { weekGrammar, weekGrammarCandidates: weekGrammarCandidateSpans })
+    .map(fix => ({ before: fix.before.slice(0, 300), after: fix.after.slice(0, 300), reason: fix.reason }));
+  const normal = (value: string) => value.toLowerCase().replace(/\s+/g, ' ').trim();
+  const weekFix = validated.tryTwoFixes.find((fix) => weekGrammarCandidateSpans.some((span) => {
+    const candidate = normal(span), original = normal(fix.before);
+    return candidate.includes(original) || original.includes(candidate);
+  }));
+  const grammarNextStep = weekGrammarNextStep(weekGrammar, weekFix);
+  if (grammarNextStep) validated.nextStep = grammarNextStep;
   validated.wordsToBetter = applied.text && applied.changes.length ? { text: applied.text, changes: applied.changes.map(change => ({ before: change.before, after: change.after, reason: change.reason })) } : null;
   const cuePoints = cuePointEvidence(raw.cuePoints, effectiveTranscript, cueLabels);
   const cueChecklist = cueChecklistFromEvidence(raw.cuePoints, effectiveTranscript, cueLabels);

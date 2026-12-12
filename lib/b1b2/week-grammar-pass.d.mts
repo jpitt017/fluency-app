@@ -6,5 +6,6 @@ export type GrammarBrief = {
   instruction: string;
   text: string;
 };
-export function weekGrammarCheckPrompt(brief: GrammarBrief | null): string;
+export type GrammarCandidate = { kind: string; phrase: string };
+export function weekGrammarCheckPrompt(brief: GrammarBrief | null, candidates?: GrammarCandidate[]): string;
 export function mergeGrammarCorrections<T>(first?: T[], extra?: T[]): T[];
