@@ -163,6 +163,7 @@ const allExpected = {
     }
   ],
   "F4": [
+    { "wrong": "before relax", "accepted": ["before relaxing"] },
     {
       "wrong": "I probably put on",
       "accepted": [
@@ -355,7 +356,8 @@ const allExpected = {
     {
       "wrong": "they are still finish it",
       "accepted": [
-        "it is still being finished"
+        "it is still being finished",
+        "is still being finished"
       ]
     },
     {
