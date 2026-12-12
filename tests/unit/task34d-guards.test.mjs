@@ -4,6 +4,7 @@ import { F7 } from '../fixtures/speaking/task34b.mjs';
 import { F9 } from '../fixtures/speaking/task34c-real-model.mjs';
 import { falseCorrectionReason, taskTipOnlyReason } from '../../lib/b1b2/false-correction-guard.mjs';
 import { speakingCorrectionDropReason } from '../../lib/b1b2/speaking-quality.mjs';
+import { taskTips } from '../../lib/b1b2/task-tips.mjs';
 
 const proposal = (original, corrected_sentence) => ({
   original, corrected_sentence, error_category: 'grammar', explanation: 'Use the correct form.', severity: 'moderate',
@@ -53,4 +54,25 @@ test('A2: general age expression guard protects new ages but permits real repair
   assert.equal(taskTipOnlyReason('She began university at twenty-one years old', 'She began university at the age of twenty-one', 'She began university at twenty-one years old.'), 'task_tip_only');
   assert.equal(taskTipOnlyReason('He moved abroad in 18 years old', 'He moved abroad at 18 years old', 'He moved abroad in 18 years old.'), null);
   assert.equal(taskTipOnlyReason('She was 21 year old', 'She was 21 years old', 'She was 21 year old.'), null);
+});
+
+test('C: F9 natural age wording and F11 British flat wording are deterministic tips', () => {
+  assert.deepEqual(taskTips(F9.transcript, { weekNumber: F9.week }), [
+    'More natural: “at the age of 20” or “when she was 20”.',
+  ]);
+  const apartment = 'I live here for two years, in a apartment near the city centre.';
+  assert.deepEqual(taskTips(apartment, { weekNumber: 1 }), [
+    'British English: “flat” (not “apartment”).',
+  ]);
+  assert.equal(taskTipOnlyReason('apartment', 'flat', apartment), 'task_tip_only');
+  assert.equal(taskTipOnlyReason('a apartment', 'an apartment', apartment), null, 'the real article error remains correctable');
+});
+
+test('C: task tips stay outside Better and remain capped at two', () => {
+  const text = 'My sister moved at 19 years old to an apartment in the neighborhood. We watched a movie on the weekend.';
+  const tips = taskTips(text, { weekNumber: 1 });
+  assert.equal(tips.length, 2);
+  for (const [before, after] of [['apartment', 'flat'], ['neighborhood', 'neighbourhood'], ['movie', 'film']]) {
+    assert.equal(taskTipOnlyReason(before, after, text), 'task_tip_only');
+  }
 });
