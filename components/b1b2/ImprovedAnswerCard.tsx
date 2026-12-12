@@ -2,6 +2,7 @@
 
 import { useBritishVoice } from '@/lib/b1b2/use-british-voice';
 import { useState } from 'react';
+import ReportFeedback from './ReportFeedback';
 import { Volume2, Square } from 'lucide-react';
 import { AUDIO_COMING_SOON_TEXT, playImprovedAnswerTts, stopActiveAudio } from '@/lib/b1b2/speech';
 import type { ImprovedHighlight } from '@/lib/b1b2/speaking-feedback.mjs';
@@ -209,6 +210,8 @@ export default function ImprovedAnswerCard({
         )}
       </p>
 
+      <p className="text-xs text-stone-600">We corrected the clearest mistakes. Your teacher may find more.</p>
+      {ttsKind && <ReportFeedback kind={ttsKind} feedbackId={ttsId} edits={(changes ?? []).map(({ before, after }) => ({ before, after }))} />}
       {activeHighlight && (
         <div
           role="region"

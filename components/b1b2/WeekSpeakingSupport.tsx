@@ -307,7 +307,7 @@ export default function WeekSpeakingSupport(props: Props) {
     }
   }
 
-  const details = (take: WeekTake, showImprovedInline = true) =>
+  const details = (take: WeekTake, showImprovedInline = true, tryNumber = 1) =>
     take.feedback && (
       <SpeakingFeedbackDetails
         key={take.id ?? `legacy-${take.sequence}`}
@@ -317,6 +317,7 @@ export default function WeekSpeakingSupport(props: Props) {
         ttsId={take.id}
         weekPronunciationFocus={props.weekPronunciationFocus ?? null}
         recordingHref={take.href}
+        tryNumber={tryNumber}
       />
     );
 
@@ -448,7 +449,7 @@ export default function WeekSpeakingSupport(props: Props) {
       done: tries.length > 0,
       content: (
         <section className="space-y-4 rounded-xl border border-indigo-200 bg-indigo-50/30 p-4">
-          <h3 className="font-semibold">Your words → Better</h3>
+          <h3 className="font-semibold">Your feedback</h3>
           {model && first && (
             <div className="space-y-3">
               {weekRecorded === true ? (
@@ -490,7 +491,10 @@ export default function WeekSpeakingSupport(props: Props) {
         <section className="space-y-4 rounded-xl border border-amber-200 bg-amber-50/60 p-4">
           <h3 className="font-semibold">Record again (optional)</h3>
           <p className="text-sm">
-            Record try {nextTryNumber}. Try the three fixes above.
+            Record try {nextTryNumber}.{(() => {
+              const count = Math.min(3, latestChecked?.feedback?.tryTwoFixes?.length ?? 0);
+              return count === 1 ? ' Try the fix above.' : count === 2 ? ' Try the two fixes above.' : count === 3 ? ' Try the three fixes above.' : '';
+            })()}
           </p>
           <p className="text-sm font-medium text-stone-700">Checks left: {checksRemaining}</p>
           {needsCheck && lastTry?.id ? (
@@ -534,7 +538,7 @@ export default function WeekSpeakingSupport(props: Props) {
           )}
           {takeWithYouChoices.length > 0 && (
             <div className="space-y-2">
-              <p className="text-sm font-semibold text-stone-900">Take with you</p>
+              <p className="text-sm font-semibold text-stone-900">Choose a structure to practise (optional)</p>
               <div className="grid gap-2 sm:grid-cols-2">
                 {([0, 1] as const).map((index) => (
                   <label key={index} className="space-y-1 text-sm font-medium">
@@ -581,7 +585,7 @@ export default function WeekSpeakingSupport(props: Props) {
               {take.status !== 'checked' && (
                 <p className="text-sm">This saved recording has not been checked yet.</p>
               )}
-              {take.feedback && <div ref={latestFeedbackKey === take.id ? feedbackRef : undefined} tabIndex={-1} className="scroll-mt-2 outline-none">{details(take, true)}</div>}
+              {take.feedback && <div ref={latestFeedbackKey === take.id ? feedbackRef : undefined} tabIndex={-1} className="scroll-mt-2 outline-none">{details(take, true, index + 2)}</div>}
               {index === 0
                 ? first && (
                     <Comparison before={first} after={take} phrases={comparisonPhrases} />

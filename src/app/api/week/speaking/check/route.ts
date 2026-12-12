@@ -12,7 +12,7 @@ import {
   structureUsed,
 } from '@/lib/b1b2/speaking-feedback.mjs';
 import { detectUsedFixes } from '@/lib/b1b2/speaking-corrections.mjs';
-import { transcribeVerbatim } from '@/lib/b1b2/verbatim-transcription.mjs';
+import { stripLeadingCountdown, transcribeVerbatim } from '@/lib/b1b2/verbatim-transcription.mjs';
 import { flagHardWords } from '@/lib/b1b2/pronunciation-flags.mjs';
 import {
   ipaForWord,
@@ -42,6 +42,7 @@ export async function POST(req: NextRequest) {
   let outcome: 'cancelled' | 'failed' | null = null;
   let statusCode = 200;
   let cacheHit = false;
+  let modelUsed = 'openai/gpt-oss-120b';
   let seconds = 0;
   let inputChars = 0;
   let promptTokens = 0;
@@ -195,7 +196,8 @@ export async function POST(req: NextRequest) {
       words?: unknown;
       segments?: unknown;
     };
-    const transcript = sanitizeLearnerText(transcription.text, 4000).text;
+    const transcribedText = sanitizeLearnerText(transcription.text, 4000).text;
+    const transcript = info.kind === 'structure' ? transcribedText : stripLeadingCountdown(transcribedText);
     inputChars = transcript.length;
     const fluency = fluencyFromWhisper(transcript, transcription);
     seconds = fluency.seconds ?? 0;
@@ -233,6 +235,7 @@ export async function POST(req: NextRequest) {
         partLabel: 'Part 2: Long turn (60–90 seconds)',
       });
       cacheHit = evaluation.cacheHit;
+      modelUsed = evaluation.fallbackUsed ? 'openai/gpt-oss-20b' : 'openai/gpt-oss-120b';
       promptTokens = evaluation.promptTokens;
       completionTokens = evaluation.completionTokens;
       const cleanedTranscript =
@@ -308,6 +311,7 @@ export async function POST(req: NextRequest) {
         highlights: evaluation.validated.highlights ?? [],
         ...(info.kind === 'retry' ? { usedHighlights } : {}),
         ...(info.kind === 'retry' && fixesUsed.length ? { fixesUsed } : {}),
+        taskTips: evaluation.validated.taskTips,
         wordsToBetter: evaluation.validated.wordsToBetter ?? null,
         // A retry teaches from the FIRST take's fixes (fixesUsed above); its
         // own fixes would be shown in the wrong step ("try 2" while in it).
@@ -353,7 +357,7 @@ export async function POST(req: NextRequest) {
     const failure = await providerFailureResponse({
       admin: supabase,
       endpoint: '/api/week/speaking/check',
-      model: 'openai/gpt-oss-20b',
+      model: modelUsed,
       error: cause,
       workSaved: true,
       workKind: 'recording',
@@ -378,7 +382,7 @@ export async function POST(req: NextRequest) {
       supabase,
       {
         endpoint: '/api/week/speaking/check',
-        model: 'openai/gpt-oss-20b',
+        model: modelUsed,
         statusCode,
         latencyMs: Date.now() - startedAt,
         cacheHit,

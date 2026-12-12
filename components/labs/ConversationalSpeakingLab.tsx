@@ -69,9 +69,9 @@ export default function ConversationalSpeakingLab({
   discussAndDecide = null,
   initialConversation,
 }: ConversationalSpeakingLabProps) {
-  const initialGreeting = discussAndDecide?.options?.length
-    ? `I think ${discussAndDecide.options[0]} could be a strong choice because it may help us most. What do you think?`
-    : discussAndDecide?.openingLine || "I think we should compare the options because each has a different benefit. What matters most to you?";
+  // Use the scenario's authored opening rather than inserting an option
+  // fragment into a generic sentence (many options are not noun phrases).
+  const initialGreeting = discussAndDecide?.openingLine || "I think we should compare the options because each has a different benefit. What matters most to you?";
 
   const [messages, setMessages] = useState<Message[]>(() => [
     { role: 'assistant', content: initialGreeting },

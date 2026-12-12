@@ -1,3 +1,4 @@
+import * as taskTips from '../../lib/b1b2/task-tips.mjs';
 import { text as draftTwo, candidate as draftTwoCandidate } from "../fixtures/writing/task33.mjs";
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -59,6 +60,7 @@ const feedbackSchema = transpileLoad('lib/b1b2/feedback-schema.ts', {
   './level-guard.mjs': levelGuard,
   './speaking-feedback.mjs': speakingFeedback,
   './speaking-corrections.mjs': speakingCorrections,
+  './task-tips.mjs': taskTips,
   './speaking-quality.mjs': speakingQuality,
 });
 
@@ -230,7 +232,7 @@ test('a correction must come from the learner\'s own text', () => {
   }, { learnerText: LEARNER }), { ok: false, reason: 'not_in_text' });
 });
 
-test('British English is applied to the correction ("gotten" → "got")', () => {
+test('British spelling choice gotten → got is not presented as an error', () => {
   const text = 'Last week I have gotten a new bike.';
   const result = quality.checkMainPoint({
     original: 'I have gotten a new bike.',
@@ -238,8 +240,7 @@ test('British English is applied to the correction ("gotten" → "got")', () => 
     error_category: 'tense',
     explanation: 'Use got, not gotten, in British English.',
   }, { learnerText: text });
-  assert.equal(result.ok, true);
-  assert.equal(result.item.corrected_sentence, 'I have got a new bike.');
+  assert.deepEqual(result, { ok: false, reason: 'task_tip_only' });
 });
 
 test('a comma splice is a structure point with a full-stop rule and a capital after the stop', () => {
@@ -303,13 +304,15 @@ test('at most 3 main points are kept when more are proposed', () => {
 });
 
 test('a week 4 target-grammar point (passive) ranks ahead of a plain vocabulary point', () => {
-  const text = 'The bus was late, so we walked to the old station and we made a photo.';
+  const text = 'The bus was late, the market holds on Sunday, and we made a photo.';
   const profile = quality.targetProfile(details.weeks[3].writing.grammar);
+  const inventedCause = quality.checkMainPoint({ original: 'The bus was late', corrected_sentence: 'The bus was delayed', error_category: 'word_choice', explanation: 'Use the passive was delayed.' }, { learnerText: text });
+  assert.deepEqual(inventedCause, { ok: false, reason: 'content_lemma_changed' });
   const passive = quality.checkMainPoint({
-    original: 'The bus was late',
-    corrected_sentence: 'The bus was delayed',
-    error_category: 'word_choice',
-    explanation: 'Use the passive was delayed for a bus that is late because of something else.',
+    original: 'the market holds',
+    corrected_sentence: 'the market is held',
+    error_category: 'passive',
+    explanation: 'Use the passive is held for a regular event.',
   }, { learnerText: text });
   const vocab = quality.checkMainPoint({
     original: 'we made a photo',
@@ -702,7 +705,7 @@ test('the Week 1 phone example is fully corrected in every week, with full stops
   ]);
 });
 
-test('Corrected is hidden when any flagged error has no verified correction', () => {
+test('Corrected keeps verified fixes when another proposal is rejected', () => {
   const text = 'I depend of my mum. I enjoy cook.';
   const out = validate({
     corrections: [
@@ -711,14 +714,14 @@ test('Corrected is hidden when any flagged error has no verified correction', ()
     ],
     upgrades: [{ original: 'I depend on my mum', b2: 'I depend on my mum', reason: 'A relative clause adds detail.' }],
   }, text, 1);
-  assert.equal(out.correctedAvailable, false);
-  assert.equal(out.corrected, text, 'the partial rewrite is not presented as Corrected');
+  assert.equal(out.correctedAvailable, true);
+  assert.equal(out.corrected, 'I depend on my mum. I enjoy cook.', 'only the verified fix is applied');
   assert.deepEqual(out.b2Upgrades, []);
   const display = writingRevision.writingFeedbackDisplay({
     draftText: text, corrected: out.corrected, correctedAvailable: out.correctedAvailable,
     corrections: out.corrections, upgrades: out.b2Upgrades, b2Text: out.b2Text,
   });
-  assert.equal(display.showCorrected, false);
+  assert.equal(display.showCorrected, true);
   assert.equal(display.showB2Text, false);
   assert.equal(display.showNoCorrections, false);
 });
@@ -799,7 +802,8 @@ test('Marta Week 2 keeps the full future repair and teaches its real rule', () =
   assert.equal(checked.item.explanation, 'Use will in the main clause, and the present simple after when.');
   assert.equal(out.correctedAvailable, true);
   assert.deepEqual(out.corrections.map((item) => item.original), [
-    'My goal is become a nurse', 'If I not get a job', 'I apply for jobs in hospitals',
+    // Meaning-changing/major fixes precede the week's target grammar.
+    'If I not get a job', 'I apply for jobs in hospitals', 'My goal is become a nurse',
   ]);
   assert.equal(out.corrected,
     "Dear Sam, I'm Marta. I work in an office. My goal is to become a nurse. I intend to study part-time. I am starting a first-aid course on 3 March. I am going to save money every month in order to pay for the course. When I finish the course, I'll apply for jobs in hospitals. If I don't get a job, I will volunteer at a clinic. I am looking forward to the course, but I am worried about the exams. Should I tell my boss now? Marta");
@@ -896,7 +900,7 @@ test('multiple explicitly targeted verb repairs can fill the three teaching poin
   ]);
 });
 
-test('incorrect flagged repairs keep Corrected hidden even if another correction is accepted', () => {
+test('incorrect flagged repairs do not hide a separately accepted correction', () => {
   const text = 'My goal is become a nurse. I am starting first-aid course.';
   const out = validate({
     corrections: [
@@ -904,8 +908,8 @@ test('incorrect flagged repairs keep Corrected hidden even if another correction
       { original: 'I am starting first-aid course', corrected_sentence: 'I am starting a first-aid course', error_category: 'article', explanation: 'Use a before a singular noun.' },
     ], upgrades: [],
   }, text, 2);
-  assert.equal(out.correctedAvailable, false);
-  assert.equal(out.corrected, text);
+  assert.equal(out.correctedAvailable, true);
+  assert.equal(out.corrected, 'My goal is to become a nurse. I am starting a first-aid course.');
   assert.ok(out.corrections.some((item) => item.original.includes('first-aid course')));
 });
 

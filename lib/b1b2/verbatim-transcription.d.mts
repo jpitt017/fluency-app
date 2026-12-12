@@ -21,6 +21,7 @@ export declare const TRANSCRIPTION_SETTINGS: Readonly<{
 }>;
 import type Groq from 'groq-sdk';
 export declare function transcribeVerbatim(groq: Groq, file: File | Blob): Promise<unknown>;
+export declare function stripLeadingCountdown(text: string | null | undefined): string;
 export declare function verbatimText(result: VerboseTranscriptionResult | null | undefined): string;
 export declare function wordConfidences(result: VerboseTranscriptionResult | null | undefined): VerbatimWordConfidence[];
 export declare const NEVER_FLAG_WORDS: ReadonlySet<string>;

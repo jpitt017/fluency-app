@@ -203,7 +203,8 @@ test('weekly versions, model, phrase card, three comparisons and deletion surviv
     await expect(page.getByText(/There are five checks in total/)).toHaveCount(0);
     await expect(page.getByRole('heading', { name: 'One thing to try next time' })).toBeVisible();
     // D7: step numbers are owned by PhoneStepFlow, not hardcoded in headings.
-    await expect(page.getByRole('heading', { name: 'Your words → Better', level: 3 })).toBeVisible();
+    // The nested Better card owns the only Better heading; the step is Your feedback.
+    await expect(page.getByRole('heading', { name: 'Your words → Better', level: 4 })).toBeVisible();
     const improvedCard = page.getByTestId('improved-answer-card');
     await improvedCard.getByRole('button', { name: 'Before last year, I worked', exact: true }).click();
     await expect(improvedCard.getByText('Use a comma after the opening time phrase.')).toBeVisible();
@@ -317,7 +318,8 @@ test('saved recordings recover from quota, provider and retry-check errors after
 
     failCapture = true;
     const retryStep = speakingStepContent(page, 'try2');
-    await expect(retryStep.getByText('Record try 2. Try the three fixes above.', { exact: true })).toBeVisible();
+    // This legacy fixture has no ranked fixes, so do not claim three were shown.
+    await expect(retryStep.getByText('Record try 2.', { exact: true })).toBeVisible();
     await expect(retryStep.getByText('Checks left: 3', { exact: true })).toBeVisible();
     await record(page, 'Record try 2');
     await expect(page.getByRole('alert').filter({ hasText: LEARNER_MESSAGES.saveFailed })).toBeVisible();

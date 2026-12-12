@@ -16,7 +16,7 @@ import { speakingSupportConfig } from '@/lib/curriculum/week-speaking-support';
 import { recordWeekSubmission } from '@/lib/curriculum/week-models';
 import { sanitizeLearnerText } from '@/lib/b1b2/prompt-guard';
 import { parsePart3TurnPath, part3ContentTypeFromPath } from '@/lib/b1b2/speaking-part3.mjs';
-import { isUnusableTranscript, transcribeVerbatim } from '@/lib/b1b2/verbatim-transcription.mjs';
+import { isUnusableTranscript, stripLeadingCountdown, transcribeVerbatim } from '@/lib/b1b2/verbatim-transcription.mjs';
 import { flagHardWords } from '@/lib/b1b2/pronunciation-flags.mjs';
 import {
   ipaForWord,
@@ -26,7 +26,7 @@ import {
 import { learnerGrammar } from '@/lib/curriculum/learner-grammar';
 
 const ENDPOINT = '/api/speaking/evaluate';
-const MODEL_ID = 'openai/gpt-oss-20b';
+const MODEL_ID = 'openai/gpt-oss-120b';
 const MAX_AUDIO_BYTES = 10 * 1024 * 1024;
 const MAX_TRANSCRIPT_CHARS = 4000;
 
@@ -57,6 +57,7 @@ export async function POST(req: NextRequest) {
   const supabase = await createServerSupabase();
   let statusCode = 200;
   let cacheHit = false;
+  let modelUsed: string = MODEL_ID;
   let audioSeconds = 0;
   let inputChars = 0;
   let promptTokens = 0;
@@ -230,6 +231,7 @@ export async function POST(req: NextRequest) {
       };
       transcriptionVar = transcription;
       transcript = sanitizeLearnerText(transcription.text ?? '', MAX_TRANSCRIPT_CHARS).text;
+      if (partType === 'long_turn' || weeklyTask) transcript = stripLeadingCountdown(transcript);
       fluency = fluencyFromWhisper(transcript, transcription);
       audioSeconds = fluency.seconds ?? 0;
     }
@@ -290,6 +292,7 @@ export async function POST(req: NextRequest) {
         : null,
     } : validated.areas;
     cacheHit = evaluation.cacheHit;
+    modelUsed = evaluation.fallbackUsed ? 'openai/gpt-oss-20b' : MODEL_ID;
     promptTokens = evaluation.promptTokens;
     completionTokens = evaluation.completionTokens;
     const cleanedTranscript = validated.cleanedTranscript || transcript;
@@ -399,6 +402,7 @@ export async function POST(req: NextRequest) {
             overall: null,
             feedback: {
               summary: feedbackSummary,
+              taskTips: validated.taskTips,
               targetChecklist: validated.targetChecklist,
               grammarTip: validated.grammarTip,
               nextStep: feedbackNextStep,
@@ -429,7 +433,7 @@ export async function POST(req: NextRequest) {
             strengths: validated.strengths,
             improvements: validated.improvements,
             status: 'evaluated',
-            ai_model: MODEL_ID,
+            ai_model: modelUsed,
             evaluated_at: new Date().toISOString(),
           })
           .select('id')
@@ -468,6 +472,7 @@ export async function POST(req: NextRequest) {
         attemptId: savedAttemptId,
         discussionSaved: partType === 'discuss_and_decide' ? discussionSaved : null,
         transcript: cleanedTranscript,
+        taskTips: validated.taskTips,
         targetChecklist: validated.targetChecklist,
         grammarTip: validated.grammarTip,
         nextStep: feedbackNextStep,
@@ -514,7 +519,7 @@ export async function POST(req: NextRequest) {
   } finally {
     await logAiRequest(supabase, {
       endpoint: ENDPOINT,
-      model: MODEL_ID,
+      model: modelUsed,
       statusCode,
       latencyMs: Date.now() - startedAt,
       cacheHit,

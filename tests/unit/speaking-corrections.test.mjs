@@ -62,6 +62,15 @@ const CORRECTIONS = [
   },
 ];
 
+test('word-sized fixes never alter matching letters inside other words', () => {
+  const source = 'Tourists visit cities in Europe is crowded.';
+  const out = applyAllCorrections(source, [{ original: 'is', corrected_sentence: 'are', explanation: 'Use are with a plural subject.' }]);
+  assert.equal(out.text, 'Tourists visit cities in Europe are crowded.');
+  assert.equal(out.changes.length, 1);
+  assert.equal(applyAllCorrections('Tourists visit cities.', [{ original: 'is', corrected_sentence: 'are' }]).text, null);
+  assert.equal(applyAllCorrections('The city is busy. The coast is quiet.', [{ original: 'is', corrected_sentence: 'are' }]).text, null, 'an ambiguous short source is not applied everywhere');
+});
+
 test('a Week 2 transcript with six errors is fully corrected, keeping the learner’s words', () => {
   const applied = applyAllCorrections(TRANSCRIPT, CORRECTIONS);
   assert.equal(applied.missing.length, 0);
@@ -85,6 +94,27 @@ test('a Week 2 transcript with six errors is fully corrected, keeping the learne
   assert.equal(/\bfriend say\b(?!s)/.test(applied.text), false, 'friend say must be gone');
 });
 
+test('overlapping compatible corrections are merged without hiding Better', () => {
+  const out = applyAllCorrections('It is more better travel by train.', [
+    { original: 'more better', corrected_sentence: 'better', explanation: 'Use better on its own.' },
+    { original: 'better travel', corrected_sentence: 'better to travel', explanation: 'Use to before travel.' },
+  ]);
+  assert.equal(out.text, 'It is better to travel by train.');
+  assert.deepEqual(out.missing, []);
+  assert.equal(out.changes.length, 1);
+  assert.equal(out.changes[0].before, 'more better travel');
+  assert.equal(out.changes[0].after, 'better to travel');
+});
+
+test('conflicting overlaps keep a usable version and identify the omitted edit', () => {
+  const out = applyAllCorrections('They are finish now.', [
+    { original: 'are finish', corrected_sentence: 'are finishing', explanation: 'Use the continuous.' },
+    { original: 'finish now', corrected_sentence: 'finished now', explanation: 'Use the past.' },
+  ]);
+  assert.ok(out.text);
+  assert.equal(out.missing.length, 1);
+});
+
 test('a correction that cannot be applied exactly drops the whole corrected version', () => {
   const applied = applyAllCorrections(TRANSCRIPT, [
     ...CORRECTIONS,
@@ -99,13 +129,12 @@ test('a correction that cannot be applied exactly drops the whole corrected vers
   assert.equal(applied.text, null);
 });
 
-test('try-2 fixes rank this week’s grammar first, then meaning-changing errors, then the rest', () => {
+test('try-2 fixes rank meaning-changing errors before this week’s grammar', () => {
   const ranked = rankTryTwoFixes(CORRECTIONS, { weekGrammar: WEEK_GRAMMAR });
   assert.equal(ranked.length, 3);
-  // Week 2 is "Future forms": the future-plan correction leads.
-  assert.equal(ranked[0].before, 'I am go');
-  // Then the meaning-changing errors in transcript order: severity major…
-  assert.equal(ranked[1].before, 'will travelled');
+  // Major meaning-changing errors lead; the week’s grammar follows.
+  assert.equal(ranked[0].before, 'will travelled');
+  assert.equal(ranked[1].before, 'I am go');
   // …then the subject_verb error (meaning-changing category).
   assert.equal(ranked[2].before, 'friend say');
   for (const fix of ranked) {
@@ -158,4 +187,30 @@ test('the sentence to re-record is the first fix’s sentence, with a sensible f
   assert.equal(pickRerecordSentence(TRANSCRIPT, []), 'I will travelled to France last summer.');
   assert.equal(pickRerecordSentence('Hi.', fixes), null);
   assert.equal(pickRerecordSentence('', fixes), null);
+});
+
+test('nested proposals cannot duplicate text or combine incompatible alternatives', () => {
+  const cases = [
+    ['My goal is run half marathon in spring and do more stamina.', [
+      ['My goal is run half marathon in spring and do more stamina', 'My goal is to run a half marathon in spring and build more stamina'],
+      ['goal is run', 'goal is to run'],
+    ], 'My goal is to run a half marathon in spring and build more stamina.'],
+    ["we don't have nowhere to go", [
+      ["we don't have nowhere to go", 'there is nowhere to go'],
+      ["don't have nowhere", "don't have anywhere"],
+    ], 'there is nowhere to go'],
+  ];
+  for (const [source, edits, expected] of cases) {
+    const result = applyAllCorrections(source, edits.map(([original, corrected_sentence]) => ({ original, corrected_sentence })));
+    assert.equal(result.text, expected);
+  }
+});
+
+test('equivalent insertions anchored either side of whitespace apply only once', () => {
+  const text = 'popular because social media matters.';
+  const corrections = [
+    { original: 'because social media', corrected_sentence: 'because of social media' },
+    { original: 'popular because', corrected_sentence: 'popular because of' },
+  ];
+  assert.equal(applyAllCorrections(text, corrections).text, 'popular because of social media matters.');
 });

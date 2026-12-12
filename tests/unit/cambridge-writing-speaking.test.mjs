@@ -1,3 +1,4 @@
+import * as taskTips from '../../lib/b1b2/task-tips.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -67,6 +68,7 @@ const feedbackSchema = transpileLoad('lib/b1b2/feedback-schema.ts', {
   './level-guard.mjs': levelGuard,
   './speaking-feedback.mjs': speakingFeedback,
   './speaking-corrections.mjs': speakingCorrections,
+  './task-tips.mjs': taskTips,
   './speaking-quality.mjs': speakingQuality,
 });
 
@@ -97,7 +99,9 @@ test('writing feedback marks four 0-5 areas, has no overall score, caps Content 
   assert.equal(under80.areas.content.score, 3, 'under 80 words must cap Content at 3 for Weeks 1-8');
   assert.equal(under80.wordCountTip, null);
   assert.equal(under80.corrections.length, 3, 'at most 3 corrections per text');
-  assert.equal(under80.corrections[0].error_category, 'connector', 'the sentence boundary has the biggest effect on meaning');
+  // Task 34b ranks meaning-changing major errors ahead of boundary fixes.
+  assert.equal(under80.corrections[0].error_category, 'modal_verb');
+  assert.ok(under80.corrections.some((item) => item.error_category === 'connector'));
   assert.ok(under80.corrections.some((item) => item.error_category === 'modal_verb'), 'Week 3 modal grammar is still taught');
 
   // Placement samples opt out of the Content cap.

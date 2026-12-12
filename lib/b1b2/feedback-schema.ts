@@ -46,6 +46,7 @@ import {
 } from './speaking-feedback.mjs';
 import { checkedSpeakingCorrections, cleanSpokenVersion, unusedSpeakingNextStep, targetGrammarChecklist } from './speaking-quality.mjs';
 import { applyAllCorrections, rankTryTwoFixes } from './speaking-corrections.mjs';
+import { taskTips } from './task-tips.mjs';
 
 /**
  * Speaking returns every verified error so the server can build the fully
@@ -339,6 +340,7 @@ export type B2Upgrade = z.infer<typeof B2UpgradeSchema>;
 export const WritingFeedbackSchema = z.object({
   corrected: z.string().trim().min(1),
   correctedAvailable: z.boolean().default(true),
+  taskTips: z.array(z.string()).max(2).default([]),
   modelAnswer: z.string().trim().min(1).max(1600).nullable(),
   b2Upgrades: z.array(B2UpgradeSchema).max(3),
   b2Text: z.string().trim().min(1),
@@ -386,6 +388,7 @@ export const SpeakingChangeSchema = z.object({
 export type SpeakingChange = z.infer<typeof SpeakingChangeSchema>;
 
 export const SpeakingFeedbackSchema = z.object({
+  taskTips: z.array(z.string()).max(2).default([]),
   targetChecklist: z.array(z.object({ form: z.string(), used: z.boolean(), quote: z.string().optional() })),
   grammarTip: z.string().nullable(),
   cleanedTranscript: z.string().trim(),
@@ -509,7 +512,7 @@ export function buildWritingSystemPrompt(
     : '- Set "modelAnswer" to null; the course provides its own authored weekly model.';
   const writingLevelRules = LEVEL_RULES_PROMPT_BLOCK.replace(
     '- Return at most 3 corrections per text, putting mistakes with this week\'s grammar first.',
-    '- Return every real error in "corrections" (up to 24), one small error per item. The server applies all verified fixes but teaches only the three highest-impact points.',
+    '- Return every real error in "corrections", one small error per item. The server applies all verified fixes but teaches only the three highest-impact points.',
   );
   return `You are a helpful English writing teacher preparing learners for B1 Preliminary and B2 First formats.
 TARGET LEVEL: ${levelFocus}
@@ -542,7 +545,7 @@ ${STRETCH_MARKING_RULE}- Score each of the four areas independently from its des
 - A next step must name the exact word, phrase, change or detail to add. Never say only "check the wording" or "add detail". If you cannot name one, return an empty improvement. Match the text type: do not ask for a greeting or sign-off in a personal story or article.
 - Never tell the learner to add a linker when their text already contains one (for example, "Since then" is already a linker). If sentences run together, ask for full stops and capital letters instead of another linker.
 - Never claim to be official or endorsed by Cambridge, and avoid technical linguistic jargon.
-- Use British English spelling in feedback ("colour", "practise" as a verb, "organised", "centre", "programme").
+- Use British English spelling in feedback ("colour", "practise" as a verb, "organised", "centre", "programme"). Valid American English and other correct task-fit choices are not errors: never lower a band for them or change them in the corrected version. Optional British or target-language alternatives belong only in task tips.
 ${modelAnswerRule}
 - Word count rules (Weeks 1–8): target is 100–120 words. Under 80 words caps "content" at 3; 80–99 words caps it at 4. Over 150 words includes the tip "${OVER_WORD_LIMIT_TIP}".
 
@@ -556,12 +559,12 @@ CONTENT / ORGANISATION MAIN POINT:
 - If Content and Organisation have no real issue, do not invent one; use score 4–5 and an empty improvement where there is no concrete next step.
 
 MAIN POINTS ("corrections"):
-- Return EVERY real language error, up to 24 small items, so the server can produce a fully corrected text. Do not stop at three. The server will show at most three teaching points, ranked by impact on meaning: sentence boundaries and full stops first, then verb forms (for example "got used to", "am used to living", "enjoy cooking"), then prepositions (for example "depend on"), then organisation, vocabulary and spelling.
+- Return EVERY real language error, with one small item per error, so the server can produce a fully corrected text. Do not stop at three. The server will show at most three teaching points, ranked by impact on meaning: sentence boundaries and full stops first, then verb forms (for example "got used to", "am used to living", "enjoy cooking"), then prepositions (for example "depend on"), then organisation, vocabulary and spelling.
 - Put mistakes that change meaning or are Spanish false friends in the same highest-priority group as sentence boundaries. NEVER list capital letters as a correction. A neighbour is a person (vecino); a neighbourhood is an area (barrio). Only change neighbour to neighbourhood when the learner means the area.
 - If the text has no real errors, return "corrections": [].
 - Every item MUST include:
   - "original": the exact words from the learner's text (one clause, phrase or sentence, never a single word).
-  - "corrected_sentence": the same words with the SMALLEST change that fixes the error (at most 20 words). Keep the learner's meaning. Add no new ideas, facts or content words. Use British English (e.g. "move house", "got"). Do not add an unrelated final full stop; the server adds final punctuation.
+  - "corrected_sentence": the same words with the SMALLEST change that fixes the error (at most 20 words). Keep the learner's meaning. Add no new ideas, facts or content words. Keep valid American variants unchanged. Do not add an unrelated final full stop; the server adds final punctuation.
   - "error_category": ONE of ${CATEGORY_LIST_PROMPT}
   - "explanation": ONE plain B1 sentence naming the specific rule in B1 words (e.g. "After 'enjoy', use -ing: I enjoy swimming."). If the mistake comes from Spanish, name the Spanish word (e.g. "Careful: Spanish un camping = a campsite."). Never suggest a word that is wrong in English. Never include internal paragraph codes.
   - "severity": "minor" | "moderate" | "major"
@@ -659,6 +662,10 @@ ${options.optionsList?.length ? `- Discuss-and-decide options: ${options.options
 - Keep this kind and encouraging.`
     : '';
 
+  const speakingLevelRules = LEVEL_RULES_PROMPT_BLOCK.replace(
+    '- Return at most 3 corrections per text, putting mistakes with this week\'s grammar first.',
+    '- Return every real error in corrections, one small item per error. The server selects up to three teaching points separately.',
+  );
   return `You are a helpful English speaking teacher preparing learners for B1 Preliminary and B2 First formats.
 Prompt given to the learner: "${prompt}"${options.partLabel ? ` (${options.partLabel})` : ''}
 ${options.weekGrammar ? `This week's target grammar: ${options.weekGrammar}.` : ''}
@@ -671,7 +678,7 @@ CRITICAL SPEAKING TRANSCRIPT RULES:
 - Never infer or penalise speaking speed or pauses from punctuation or transcript length.
 - Before giving feedback, spot obvious speech-to-text transcription mistakes (for example "TV stroke podcast" -> "TV/podcast", or "a state" -> "an estate" when context shows a country/housing estate) and list them in "transcriptionFixes": [{ "heard": "TV stroke podcast", "intended": "TV/podcast" }]. Silently use the intended words in "improvedResponse" and NEVER treat transcription mistakes as learner errors.
 ${STRETCH_MARKING_RULE}
-${LEVEL_RULES_PROMPT_BLOCK}
+${speakingLevelRules}
 - For every item in "corrections": The corrected sentence must keep the learner's ideas. Don't add new information or phrases.
 
 AREAS TO MARK (0 to 5 whole numbers; NO overall score, NO pronunciation mark):
@@ -685,7 +692,7 @@ AREAS TO MARK (0 to 5 whole numbers; NO overall score, NO pronunciation mark):
    - 1: ${SPEAKING_AREA_SPECS.discourse_management.band1}
 ${interactiveBlock}
 ${interactionBlock}
-- Write every "strength" and "improvement" as ONE plain B1 sentence in British English.
+- Write every "strength" and "improvement" as ONE plain B1 sentence in British English. Valid American English and other correct task-fit choices are not errors: never lower a band for them or change them in Better. Optional British or target-language alternatives belong only in task tips.
 
 "YOUR ANSWER, IMPROVED" ("improvedResponse" & "highlights"):
 - Rewrite the learner's own spoken answer into ONE clean version in "improvedResponse":
@@ -722,7 +729,7 @@ CORRECTIONS:
 - nextStep must never ask for a form the learner already used (including should).
 - Every area comment must quote learner words or name a specific form; never give generic advice like keep sentences short or use more modal verbs.
 - Only report real language errors; never rewrite an already-correct sentence or make style-only edits.
-- Return EVERY real language error in "corrections" (up to 24), one small error per item, so the server can show a fully corrected version of the learner's own words. Put mistakes with this week's grammar first, then errors that change the meaning, then the rest (never include speech-to-text transcription slips).
+- Return EVERY real language error in "corrections", one small error per item, so the server can show a fully corrected version of the learner's own words. Put errors that change the meaning first, then this week's grammar, then the rest (never include speech-to-text transcription slips).
 - Every item MUST include:
   - "original": the learner's own words, copied EXACTLY from the transcript (one clause, phrase or sentence — never a single word, never reworded).
   - "corrected_sentence": the SAME words with the smallest change that fixes the error (<= 20 words, B1–B2 British English such as "move house" not "move houses" and "got" not "gotten"). Keep the learner's meaning and change as few words as possible. Add no new ideas, facts or content words.
@@ -799,11 +806,11 @@ function sanitizeCorrections(
       continue;
     }
 
-    const corrected_sentence = toBritishEnglish(simplifyToB1B2(rawCorrected, {
+    const corrected_sentence = simplifyToB1B2(rawCorrected, {
       weekNumber: options.weekNumber,
       learnerText: options.learnerText,
       maxSentenceWords: MAX_B1B2_SENTENCE_WORDS,
-    }));
+    });
     const explanation = oneB1Sentence(rawExplanation, 'Use this clearer B1 form here.', {
       weekNumber: options.weekNumber,
       stripPronunciation: options.stripPronunciation,
@@ -834,12 +841,12 @@ function sanitizeCorrections(
     });
   }
 
-  // Week's target grammar mistakes first, preserving relative order otherwise.
-  // Speaking keeps every verified error (up to SPEAKING_MAX_CORRECTIONS) so the
-  // fully corrected version can be built; only the teaching list is ranked.
+  // Meaning-changing errors first, then this week's grammar. Keep every
+  // verified error up to the cap; the teaching list is ranked separately.
   const prioritized = [
-    ...valid.filter((item) => priority.has(item.error_category)),
-    ...valid.filter((item) => !priority.has(item.error_category)),
+    ...valid.filter((item) => item.severity === 'major'),
+    ...valid.filter((item) => item.severity !== 'major' && priority.has(item.error_category)),
+    ...valid.filter((item) => item.severity !== 'major' && !priority.has(item.error_category)),
   ];
   return prioritized.slice(0, SPEAKING_MAX_CORRECTIONS);
 }
@@ -854,12 +861,16 @@ export function validateWritingFeedback(
     /** This week's target grammar text (used to rank main points and B2 upgrades). */
     targetGrammar?: string;
     targetLinkers?: string[];
+    targetWords?: string[];
     /** B1/B1+ prioritises completion, paragraphs and basic linkers; B2 prioritises cohesion. */
     targetLevel?: WritingTargetLevel;
     /** The actual task, so advice cannot impose the wrong text type. */
     prompt?: string;
     /** Authored P1–P4 plan used to name a Content/Organisation action. */
     paragraphPlan?: { paragraph: string; whatToSay: string; language: string[] }[];
+    /** Server-only verification hook; never trust model-provided approvals. */
+    approvedEditKeys?: Set<string>;
+    onSelectedEdits?: (items: CorrectionItem[]) => void;
   } = {},
 ): WritingFeedback {
   // Week grammar only: vocabulary categories in the week table are not target grammar.
@@ -933,7 +944,10 @@ export function validateWritingFeedback(
     targetCategories: weekTargetCategories,
     limit: 32,
   });
-  const acceptedCorrections = selected.accepted;
+  const verificationKey = (item: CorrectionItem) => [item.original, item.corrected_sentence]
+    .map(value => String(value ?? '').trim().toLowerCase().replace(/[’]/g, "'").replace(/\s+/g, ' ')).join('\u0000');
+  const acceptedCorrections = selected.accepted.filter((item: CorrectionItem) => !options.approvedEditKeys || options.approvedEditKeys.has(verificationKey(item)));
+  options.onSelectedEdits?.(acceptedCorrections);
   const flagged = [...acceptedCorrections, ...selected.rejected.filter(({ reason }) =>
     !['no_change', 'not_error'].includes(reason))];
   const strengths = checkedWritingStrengths(originalText, options.prompt ?? '', flagged);
@@ -960,8 +974,23 @@ export function validateWritingFeedback(
     }
     return covering.length === 0 || rejection.reason !== 'overlap';
   });
-  const applied = applyCorrections(originalText, acceptedCorrections);
-  const correctedAvailable = !selected.truncated && !uncoveredRejection && applied.complete;
+  // A rejected proposal must not hide other independently verified edits.
+  // If none survived, do not present the unchanged draft as a correction.
+  // Once an independent verifier has approved specific spans, do not add
+  // unrelated global capitalization, punctuation or whitespace changes.
+  const exactVerifiedEdits = () => {
+    const located = acceptedCorrections.map((item: CorrectionItem) => ({ item, index: originalText.indexOf(item.original) }));
+    const complete = located.every(({ item, index }: { item: CorrectionItem; index: number }) =>
+      index >= 0 && originalText.indexOf(item.original, index + 1) < 0);
+    if (!complete) return { text: originalText, complete: false };
+    let text = originalText;
+    for (const { item, index } of located.sort((a: { index: number }, b: { index: number }) => b.index - a.index)) {
+      text = text.slice(0, index) + item.corrected_sentence + text.slice(index + item.original.length);
+    }
+    return { text, complete: true };
+  };
+  const applied = options.approvedEditKeys ? exactVerifiedEdits() : applyCorrections(originalText, acceptedCorrections);
+  const correctedAvailable = applied.complete && (acceptedCorrections.length > 0 || selected.rejected.length === 0);
   const corrected = correctedAvailable
     ? applied.text || originalText.trim() || 'No text submitted.'
     : originalText.trim() || 'No text submitted.';
@@ -1008,7 +1037,7 @@ export function validateWritingFeedback(
     learnerText: originalText,
   });
   // The cache stores validated `b2Upgrades`, whereas a fresh model sends `upgrades`.
-  const b2Upgrades = correctedAvailable
+  const b2Upgrades = correctedAvailable && !uncoveredRejection
     ? selectB2Upgrades(obj.upgrades ?? obj.b2Upgrades, {
         correctedText: corrected,
         targetKinds: targetKindsFor(options.targetGrammar ?? '', options.targetLinkers ?? []),
@@ -1044,6 +1073,7 @@ export function validateWritingFeedback(
   return WritingFeedbackSchema.parse({
     corrected,
     correctedAvailable,
+    taskTips: taskTips(originalText, { weekNumber: options.weekNumber, targetWords: options.targetWords }),
     modelAnswer,
     b2Upgrades,
     b2Text,
@@ -1178,7 +1208,7 @@ export function validateSpeakingFeedback(
     stripPronunciation: true,
   });
   // Never correct ASR speech-to-text mistakes ("TV stroke podcast", "a state" -> "an estate")
-  const corrections = checkedSpeakingCorrections(cleanedTranscript, rawSanitizedCorrections.filter((item) => {
+  let corrections = checkedSpeakingCorrections(cleanedTranscript, rawSanitizedCorrections.filter((item) => {
     const origLower = item.original.toLowerCase();
     if (/\bstroke\b/.test(origLower) && repairedSet.has('stroke')) return false;
     if (/\ba state\b/.test(origLower) && repairedSet.has('estate')) return false;
@@ -1192,6 +1222,11 @@ export function validateSpeakingFeedback(
   // correction cannot be applied exactly, the whole version is dropped — a
   // fully corrected version, or none.
   const applied = applyAllCorrections(cleanedTranscript, corrections);
+  // Conflicting overlapping proposals are not kept if they were not applied.
+  if (applied.text && applied.missing.length) {
+    const omitted = new Set(applied.missing.map((value: string) => value.toLowerCase()));
+    corrections = corrections.filter((item) => !omitted.has(item.original.toLowerCase()));
+  }
   // A validated correction that cannot be located in the transcript drops the
   // whole Better text (applyAllCorrections returns text: null). A correction
   // that the validator rejected is simply not in `corrections` — the kept edits
@@ -1302,6 +1337,7 @@ export function validateSpeakingFeedback(
     : null;
 
   return SpeakingFeedbackSchema.parse({
+    taskTips: taskTips(cleanedTranscript, { weekNumber: options.weekNumber }),
     targetChecklist: targetGrammarChecklist(cleanedTranscript, options.weekGrammar, options.weekNumber),
     grammarTip: options.weekNumber === 3 && /\bmust\b/i.test(cleanedTranscript)
       ? 'Must is correct for a rule; this week, also practise have to.' : null,

@@ -9,6 +9,7 @@ import * as deletionGeneration from '../../lib/b1b2/deletion-generation.mjs';
 import { freshRecordingKeyId } from '../../lib/b1b2/recording-key.mjs';
 import * as part3 from '../../lib/b1b2/speaking-part3.mjs';
 import { buildPartnerSystemPrompt } from '../../lib/b1b2/partner-prompt.mjs';
+import { requestPartnerCompletion, requestPartnerWithFallback, PARTNER_MODEL, PARTNER_FALLBACK_MODEL } from '../../lib/b1b2/partner-completion.mjs';
 import { safeChatReply } from '../../lib/b1b2/chat-language.mjs';
 import * as partnerBehaviour from '../../lib/b1b2/part3-partner-behaviour.mjs';
 import * as part3Feedback from '../../lib/b1b2/part3-feedback.mjs';
@@ -89,6 +90,7 @@ function fixture(options = {}) {
     } } };
     chat = { completions: { create: async (params) => {
       events.push(['chat', params.model, params.messages[0].content.includes('Discuss-and-decide task:'), params.messages]);
+      if (options.primaryChatFails && params.model === PARTNER_MODEL) throw new Error('primary unavailable');
       return { choices: [{ message: { content: options.reply ?? 'What about the second option? It is faster.' } }], usage: { prompt_tokens: 10, completion_tokens: 5 } };
     } } };
   }
@@ -101,6 +103,7 @@ function fixture(options = {}) {
     '@/lib/b1b2/recording-key.mjs': { freshRecordingKeyId },
     '@/lib/b1b2/speaking-part3.mjs': part3,
     '@/lib/b1b2/partner-prompt.mjs': { buildPartnerSystemPrompt },
+    '@/lib/b1b2/partner-completion.mjs': { requestPartnerCompletion, requestPartnerWithFallback, PARTNER_MODEL, PARTNER_FALLBACK_MODEL },
     '@/lib/b1b2/chat-language.mjs': { safeChatReply },
     '@/lib/b1b2/part3-partner-behaviour.mjs': partnerBehaviour,
     '@/lib/b1b2/part3-feedback.mjs': part3Feedback,
@@ -341,4 +344,12 @@ test('a generic fallback after a direct learner question triggers one retry and 
   assert.match(retry[3][0].content, /answering their question first/);
   assert.doesNotMatch(response.body.reply, /I see\. Could you tell me a little more/i);
   assert.match(response.body.reply, /I think .* because/);
+});
+
+
+test('turn uses 120B and automatically falls back to 20B on provider failure', async () => {
+  const { POST, events } = fixture({ primaryChatFails: true });
+  const res = await POST(turnRequest());
+  assert.equal(res.status, 200);
+  assert.deepEqual(events.filter(e => e[0] === 'chat').map(e => e[1]), [PARTNER_MODEL, PARTNER_FALLBACK_MODEL]);
 });

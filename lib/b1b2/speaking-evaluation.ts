@@ -5,6 +5,11 @@ import { buildEvalCacheKey, readEvalCache, writeEvalCache } from './eval-cache';
 import { buildSpeakingSystemPrompt, validateSpeakingFeedback } from './feedback-schema';
 import { createGroqJsonCompletion } from './groq-json';
 import { wrapLearnerSubmission } from './prompt-guard';
+import { GRAMMAR_CORRECTION_PROMPT, numberCorrectionSentences } from './grammar-correction-prompt.mjs';
+import { hasObviousLeftoverError } from './speaking-quality.mjs';
+import { verifySelectedEdits } from './edit-verifier.mjs';
+import { applyAllCorrections, rankTryTwoFixes } from './speaking-corrections.mjs';
+import { transcriptSentences } from './speaking-corrections.mjs';
 import {
   cleanTranscriptionArtifacts,
   cueChecklistFromEvidence,
@@ -12,6 +17,15 @@ import {
   structurePoint,
   weekStructure,
 } from './speaking-feedback.mjs';
+
+export function approvedSpeakingGroups<T extends { original: string; corrected_sentence: string }>(
+  groups: T[], individual: T[], allowed: Set<T>, belongsTo: (item: T, group: T) => boolean,
+): T[] {
+  return groups.filter(group => {
+    const members = individual.filter(item => belongsTo(item, group));
+    return allowed.has(group) && members.length > 0 && members.every(item => allowed.has(item));
+  });
+}
 
 /** One text evaluation for free practice, optional weekly parts, and a saved weekly take. */
 export async function evaluateSpeakingTranscript(params: {
@@ -53,8 +67,8 @@ export async function evaluateSpeakingTranscript(params: {
   const preCleaned = cleanTranscriptionArtifacts(transcript).cleanedTranscript || transcript;
   const cacheKey = buildEvalCacheKey({
     endpoint: '/api/speaking/evaluate',
-    model: 'openai/gpt-oss-20b',
-    prompt: `speaking-cambridge-v6|${prompt}|${targetPhrase}|w:${weekNumber ?? ''}|g:${weekGrammar ?? ''}|int:${includeInteractive ? '1' : '0'}|${partLabel ?? ''}|${preferred ?? ''}|${JSON.stringify(cueLabels)}${conversationForPrompt ? `|conv:${JSON.stringify(conversationForPrompt)}` : ''}`,
+    model: 'openai/gpt-oss-120b',
+    prompt: `speaking-cambridge-v12|${prompt}|${targetPhrase}|w:${weekNumber ?? ''}|g:${weekGrammar ?? ''}|int:${includeInteractive ? '1' : '0'}|${partLabel ?? ''}|${preferred ?? ''}|${JSON.stringify(cueLabels)}${conversationForPrompt ? `|conv:${JSON.stringify(conversationForPrompt)}` : ''}`,
     input: preCleaned,
     variety: 'British',
   });
@@ -62,6 +76,9 @@ export async function evaluateSpeakingTranscript(params: {
   let cacheHit = Boolean(raw);
   let promptTokens = 0;
   let completionTokens = 0;
+  let extraPassFailed = false;
+  let fallbackUsed = false;
+  let extraPassFailureReason: 'extra_pass_failed' | 'leftover_repair_failed' | 'leftover_unresolved' | null = null;
   let validated;
   if (raw) {
     try {
@@ -92,7 +109,8 @@ ${conversationFields}
 
 ${wrapLearnerSubmission(preCleaned)}`;
     const evaluation = await createGroqJsonCompletion(groq, {
-      model: 'openai/gpt-oss-20b',
+      model: 'openai/gpt-oss-120b',
+      fallbackModel: 'openai/gpt-oss-20b',
       messages: [
         {
           role: 'system',
@@ -111,29 +129,131 @@ ${wrapLearnerSubmission(preCleaned)}`;
       temperature: 0.25,
       maxCompletionTokens: 4096,
     });
+    fallbackUsed ||= Boolean(evaluation.fallbackUsed);
     promptTokens = evaluation.promptTokens;
     completionTokens = evaluation.completionTokens;
     raw =
       evaluation.parsed && typeof evaluation.parsed === 'object'
         ? (evaluation.parsed as Record<string, unknown>)
         : {};
+    // Long turns often need a second, narrow pass: inspect each sentence for
+    // grammar, without changing ideas, names, or already-correct English. The
+    // candidates go through exactly the same validation as the first pass.
+    if (preCleaned.split(/\s+/).filter(Boolean).length >= 65) {
+      try {
+        const grammarPass = await createGroqJsonCompletion(groq, {
+          model: 'openai/gpt-oss-120b',
+          fallbackModel: 'openai/gpt-oss-20b',
+          messages: [
+            { role: 'system', content: GRAMMAR_CORRECTION_PROMPT },
+            { role: 'user', content: wrapLearnerSubmission(numberCorrectionSentences(preCleaned)) },
+          ],
+          temperature: 0.25,
+          maxCompletionTokens: 4096,
+        });
+        fallbackUsed ||= Boolean(grammarPass.fallbackUsed);
+        promptTokens += grammarPass.promptTokens;
+        completionTokens += grammarPass.completionTokens;
+        const first = Array.isArray(raw.corrections) ? raw.corrections : [];
+        const extra = Array.isArray(grammarPass.parsed.corrections) ? grammarPass.parsed.corrections : [];
+        const seen = new Set(first.map((item: { original?: unknown }) => String(item?.original ?? '').trim().toLowerCase()).filter(Boolean));
+        raw = { ...raw, corrections: [...first, ...extra.filter((item: { original?: unknown }) => {
+          const key = String(item?.original ?? '').trim().toLowerCase();
+          if (!key || seen.has(key)) return false;
+          seen.add(key);
+          return true;
+        })] };
+      } catch {
+        // A provider failure must not discard the first pass or the recording.
+        extraPassFailed = true;
+        extraPassFailureReason = 'extra_pass_failed';
+        console.warn('[speaking] Extra grammar check unavailable.');
+      }
+    }
     validated = validateSpeakingFeedback(raw, transcript, { weekNumber, includeInteractive, weekGrammar });
+    if (validated.wordsToBetter?.text && hasObviousLeftoverError(validated.wordsToBetter.text)) {
+      const affected = transcriptSentences(preCleaned).filter(hasObviousLeftoverError);
+      if (affected.length) {
+        try {
+          const repair = await createGroqJsonCompletion(groq, {
+            model: 'openai/gpt-oss-120b',
+            fallbackModel: 'openai/gpt-oss-20b',
+            messages: [
+              { role: 'system', content: GRAMMAR_CORRECTION_PROMPT },
+              { role: 'user', content: wrapLearnerSubmission(numberCorrectionSentences(affected.join(' '))) },
+            ], temperature: 0.25, maxCompletionTokens: 4096,
+          });
+          fallbackUsed ||= Boolean(repair.fallbackUsed);
+          promptTokens += repair.promptTokens;
+          completionTokens += repair.completionTokens;
+          const existing = Array.isArray(raw.corrections) ? raw.corrections : [];
+          const extra = Array.isArray(repair.parsed.corrections) ? repair.parsed.corrections : [];
+          // Prefer the repair for an identical source span; it still goes
+          // through all normal validators and overlap handling.
+          const replacements = new Set(extra.map((item: { original?: unknown }) => String(item?.original ?? '').trim().toLowerCase()).filter(Boolean));
+          raw = { ...raw, corrections: [...extra, ...existing.filter((item: { original?: unknown }) => !replacements.has(String(item?.original ?? '').trim().toLowerCase()))] };
+          validated = validateSpeakingFeedback(raw, transcript, { weekNumber, includeInteractive, weekGrammar });
+        } catch {
+          extraPassFailed = true;
+          extraPassFailureReason = 'leftover_repair_failed';
+          console.warn('[speaking] Leftover grammar check unavailable.');
+        }
+      }
+      // Keep the verified changes visible even if another error remains.
+      // The re-record practice separately hides sentences with known errors.
+      if (validated.wordsToBetter?.text && hasObviousLeftoverError(validated.wordsToBetter.text)) {
+        extraPassFailureReason ??= 'leftover_unresolved';
+      }
+    }
     const effectiveTranscript = validated.cleanedTranscript || preCleaned;
     const structure = structurePoint(raw.structure, effectiveTranscript, weekNumber);
     const cuePoints = cuePointEvidence(raw.cuePoints, effectiveTranscript, cueLabels);
     const cueChecklist = cueChecklistFromEvidence(raw.cuePoints, effectiveTranscript, cueLabels);
-    await writeEvalCache(supabase, {
+    // A failed extra pass must not turn into a durable first-pass-only cache hit.
+    if (!extraPassFailed && !extraPassFailureReason && !fallbackUsed) await writeEvalCache(supabase, {
       cacheKey,
       endpoint: '/api/speaking/evaluate',
-      model: 'openai/gpt-oss-20b',
+      model: 'openai/gpt-oss-120b',
       response: { ...validated, structure, cuePoints, cueChecklist },
     });
   }
+  // Verify the actual merged changes, not merely the individual proposals:
+  // overlap composition can itself introduce a new error. Rebuild from the
+  // verified groups without unverified post-hoc transcription cleanups.
   const effectiveTranscript = validated.cleanedTranscript || preCleaned;
+  const groups = (validated.wordsToBetter?.changes ?? []).map(change => ({
+    original: change.before, corrected_sentence: change.after, explanation: change.reason,
+  }));
+  const belongsTo = (item: { original: string; corrected_sentence: string }, group: { original: string; corrected_sentence: string }) =>
+    group.original.toLowerCase().includes(item.original.toLowerCase())
+      && group.corrected_sentence.toLowerCase().includes(item.corrected_sentence.toLowerCase());
+  // Ask about each selected underlying correction as well as each merged
+  // group: one valid repair must not launder an unnecessary adjacent edit.
+  const individual = validated.corrections.filter(item => groups.some(group => belongsTo(item, group)));
+  const verification = await verifySelectedEdits((params, requestOptions) => groq.chat.completions.create(params, requestOptions), effectiveTranscript, [...individual, ...groups], groups);
+  promptTokens += verification.promptTokens;
+  completionTokens += verification.completionTokens;
+  const allowed = new Set(verification.accepted);
+  // A generated group with no selected correction must not leak into Better.
+  const approvedGroups = approvedSpeakingGroups(groups, individual, allowed, belongsTo);
+  const blockedGroups = groups.filter(group => allowed.has(group) && !approvedGroups.includes(group)).length;
+  verification.counts.overlap_group = blockedGroups;
+  if (blockedGroups) console.info('[edit-verifier] ' + JSON.stringify({ overlap_group: blockedGroups }));
+  const applied = applyAllCorrections(effectiveTranscript, approvedGroups);
+  const kept = applied.text ? individual.filter(item => allowed.has(item) && approvedGroups.some(group => belongsTo(item, group))) : [];
+  validated.corrections = kept;
+  validated.tryTwoFixes = rankTryTwoFixes(kept, { weekGrammar }).map(fix => ({ before: fix.before.slice(0, 300), after: fix.after.slice(0, 300), reason: fix.reason }));
+  validated.wordsToBetter = applied.text && applied.changes.length ? { text: applied.text, changes: applied.changes.map(change => ({ before: change.before, after: change.after, reason: change.reason })) } : null;
   const cuePoints = cuePointEvidence(raw.cuePoints, effectiveTranscript, cueLabels);
   const cueChecklist = cueChecklistFromEvidence(raw.cuePoints, effectiveTranscript, cueLabels);
   return {
+    verification,
     validated,
+    // Server-side diagnostics only; callers do not send raw proposals to learners.
+    proposedCorrections: Array.isArray(raw.corrections) ? raw.corrections : [],
+    extraPassFailed,
+    extraPassFailureReason,
+    fallbackUsed,
     structure: structurePoint(raw.structure, effectiveTranscript, weekNumber),
     cuePoints,
     cueChecklist,

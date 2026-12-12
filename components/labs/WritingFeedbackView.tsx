@@ -1,5 +1,6 @@
 'use client';
 
+import ReportFeedback from '@/components/b1b2/ReportFeedback';
 import { highlightChanges, writingFeedbackDisplay } from '@/lib/b1b2/writing-revision.mjs';
 import { learnerFacingText, specificWritingNextStep } from '@/lib/b1b2/writing-feedback-quality.mjs';
 import { WRITING_FEEDBACK_INSTRUCTION } from '@/lib/curriculum/learner-instructions.mjs';
@@ -34,8 +35,10 @@ export interface WritingDevelopmentPoint {
 }
 
 export interface WritingFeedbackData {
+  submissionId?: string | null;
   corrected?: string;
   correctedAvailable?: boolean;
+  taskTips?: string[];
   b2Upgrades?: WritingUpgrade[];
   b2Text?: string;
   closingNote?: string | null;
@@ -159,6 +162,12 @@ export default function WritingFeedbackView({
           <p className="mt-1">{data.targetWordFeedback.message}</p>
         </section>
       )}
+      {(data.taskTips ?? []).length > 0 && (
+        <section aria-label="Tips for this task" className="rounded-lg border border-sky-200 bg-sky-50 p-3 text-sm text-sky-950">
+          <h3 className="font-semibold">Tips for this task</h3>
+          <ul className="mt-1 list-disc space-y-1 pl-5">{data.taskTips?.slice(0, 2).map((tip) => <li key={tip}>{tip}</li>)}</ul>
+        </section>
+      )}
       {(showDevelopmentPoint || mainPoints.length > 0) && (
         <section aria-label="Fix these first" className="space-y-2">
           <h3 className="text-sm font-semibold text-stone-900">Fix these first</h3>
@@ -209,6 +218,8 @@ export default function WritingFeedbackView({
           <div className="rounded-lg border border-stone-200 bg-white p-3">
             <ChangedText before={draftText} after={corrected} />
           </div>
+          <p className="text-xs text-stone-600">We corrected the clearest mistakes. Your teacher may find more.</p>
+          <ReportFeedback kind="writing" feedbackId={data.submissionId} edits={(data.corrections ?? []).map(item => ({ before: item.original, after: item.corrected_sentence }))} />
           {display.showHighlightCaption && <p className="text-xs text-stone-500">Highlighted words are the changes.</p>}
         </section>
       )}

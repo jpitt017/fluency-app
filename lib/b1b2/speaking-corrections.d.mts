@@ -19,6 +19,7 @@ export type ApplyResult = {
 };
 export type TryTwoFix = { before: string; after: string; reason: string };
 export type UsedFix = { before: string; after: string; reason: string; used: boolean | null };
+export declare function correctionSpanCount(text: string, span: string): number;
 export declare function applyAllCorrections(
   transcript: string,
   corrections: CorrectionLike[],

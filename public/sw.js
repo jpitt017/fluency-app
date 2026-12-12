@@ -70,9 +70,14 @@ self.addEventListener('install', (event) => {
           }
         }),
       );
-      await self.skipWaiting();
     })(),
   );
+});
+
+// Updates wait until the learner explicitly chooses Reload, so an in-progress
+// answer is not interrupted by a silent takeover.
+self.addEventListener('message', (event) => {
+  if (event.data?.type === 'SKIP_WAITING') self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {
