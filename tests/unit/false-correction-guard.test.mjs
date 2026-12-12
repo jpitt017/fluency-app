@@ -52,3 +52,17 @@ test('a comparative error beside a British spelling tip is salvaged in both path
   const writing = selectCorrections([raw], { learnerText: text, limit: 32 });
   assert.equal(applyCorrections(text, writing.accepted).text, 'I want to practice better.');
 });
+
+test('optional booking and rest rewrites cannot bypass the tip gate via short spans', () => {
+  for (const [text, from, to] of [
+    ['I always book a table before.', 'before', 'in advance'],
+    ['I always book a table before.', 'before', 'beforehand'],
+    ['When I finish, I take a rest.', 'take a rest', 'rest'],
+  ]) {
+    const candidate = proposal(from, to);
+    assert.equal(taskTipOnlyReason(from, to, text), 'task_tip_only');
+    const speaking = checkedSpeakingCorrections(text, [candidate]);
+    assert.equal(applyAllCorrections(text, speaking).text, text);
+    assert.equal(checkMainPoint(candidate, { learnerText: text }).ok, false);
+  }
+});
