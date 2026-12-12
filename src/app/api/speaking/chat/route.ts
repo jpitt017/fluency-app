@@ -5,6 +5,7 @@ import { enforceAiUsage } from '@/lib/b1b2/ai-guard';
 import { currentLearnerWeek } from '@/lib/curriculum/current-week';
 import { safeChatReply } from '@/lib/b1b2/chat-language.mjs';
 import { buildPartnerSystemPrompt } from '@/lib/b1b2/partner-prompt.mjs';
+import { requestPartnerCompletion } from '@/lib/b1b2/partner-completion.mjs';
 import { agreementReply, isAgreementSummary, isLikelyNonEnglishTurn, recastPartnerReply } from '@/lib/b1b2/part3-partner-behaviour.mjs';
 import { logAiRequest } from '@/lib/b1b2/observability';
 import { providerFailureResponse } from '@/lib/b1b2/provider-failure-response';
@@ -146,7 +147,7 @@ export async function POST(req: NextRequest) {
       discussDecision,
     });
 
-    const completion = await groq.chat.completions.create({
+    const completion = await requestPartnerCompletion((params) => groq.chat.completions.create(params), {
       model: MODEL_ID,
       messages: [{ role: 'system', content: systemPrompt }, ...sanitizedMessages],
       temperature: 0.65,

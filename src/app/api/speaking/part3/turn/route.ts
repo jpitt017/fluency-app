@@ -19,6 +19,7 @@ import {
   PART3_MAX_TURNS_PER_WEEK,
 } from '@/lib/b1b2/speaking-part3.mjs';
 import { buildPartnerSystemPrompt } from '@/lib/b1b2/partner-prompt.mjs';
+import { requestPartnerCompletion } from '@/lib/b1b2/partner-completion.mjs';
 import { safeChatReply } from '@/lib/b1b2/chat-language.mjs';
 import { sanitizeLearnerText, wrapLearnerSubmission } from '@/lib/b1b2/prompt-guard';
 import { isUnusableTranscript, transcribeVerbatim } from '@/lib/b1b2/verbatim-transcription.mjs';
@@ -194,7 +195,7 @@ export async function POST(req: NextRequest) {
       })),
       { role: 'user' as const, content: wrapLearnerSubmission(transcript) },
     ];
-    const requestCompletion = (systemContent: string) => groq.chat.completions.create({
+    const requestCompletion = (systemContent: string) => requestPartnerCompletion((params) => groq.chat.completions.create(params), {
       model: CHAT_MODEL,
       messages: [{ role: 'system', content: systemContent }, ...promptMessages],
       temperature: 0.65,

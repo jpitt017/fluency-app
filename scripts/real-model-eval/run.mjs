@@ -19,6 +19,7 @@ import { wrapLearnerSubmission } from '../../lib/b1b2/prompt-guard.ts';
 import { diagnoseSpeakingCorrections } from '../../lib/b1b2/speaking-quality.mjs';
 import { selectCorrections, sentenceBoundaryCorrections } from '../../lib/b1b2/writing-feedback-quality.mjs';
 import { buildPartnerSystemPrompt } from '../../lib/b1b2/partner-prompt.mjs';
+import { requestPartnerCompletion } from '../../lib/b1b2/partner-completion.mjs';
 import { agreementReply, isAgreementSummary, recastPartnerReply } from '../../lib/b1b2/part3-partner-behaviour.mjs';
 import { safeChatReply } from '../../lib/b1b2/chat-language.mjs';
 import { helpfulPart3Fallback, isGenericPart3Fallback, part3RetryInstruction, shouldRetryPart3Fallback } from '../../lib/b1b2/part3-feedback.mjs';
@@ -83,7 +84,7 @@ async function conversation(turns, index) {
   const history = [];
   for (const transcript of turns) {
     const promptMessages = [...history.map(m => ({ role: m.role, content: m.role === 'assistant' ? m.content : wrapLearnerSubmission(m.content) })), { role: 'user', content: wrapLearnerSubmission(transcript) }];
-    const complete = async content => client.chat.completions.create({ model, messages: [{ role: 'system', content }, ...promptMessages], temperature: 0.65, max_completion_tokens: 1024, reasoning_effort: 'low', include_reasoning: false });
+    const complete = async content => requestPartnerCompletion(client.chat.completions.create, { model, messages: [{ role: 'system', content }, ...promptMessages], temperature: 0.65, max_completion_tokens: 1024, reasoning_effort: 'low', include_reasoning: false });
     let completion = await complete(system);
     const agreed = agreementReply({ transcript, messages: history, options, decisionTask });
     const recast = recastPartnerReply({ transcript, options });
