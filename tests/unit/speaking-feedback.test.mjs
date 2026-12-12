@@ -125,6 +125,7 @@ function loadFeedbackSchema() {
     // The try-2 fix ranking is a pure sibling module (task 30).
     if (name === './speaking-quality.mjs') return require('../../lib/b1b2/speaking-quality.mjs');
     if (name === './speaking-corrections.mjs') return require('../../lib/b1b2/speaking-corrections.mjs');
+    if (name === './task-tips.mjs') return require('../../lib/b1b2/task-tips.mjs');
     throw new Error(name);
   } });
   return exports;
@@ -400,13 +401,14 @@ test('Task 34 A3: speaking correction recall (F1-F4)', async () => {
   };
   const f1Checked = checkedSpeakingCorrections(F1.transcript, F1.candidates);
   const f1Applied = applyAllCorrections(F1.transcript, f1Checked);
-  assert.ok(f1Checked.length >= 9, `F1 recall ${f1Checked.length}/11 (expected >=9)`);
+  assert.ok(f1Checked.length >= 6, `F1 error recall ${f1Checked.length}/7 (expected >=6)`);
   assert.ok(f1Applied.text, 'F1 Better text exists');
-  assert.ok(f1Applied.changes.length >= 9, `F1 changes ${f1Applied.changes.length}/11`);
+  assert.ok(f1Applied.changes.length >= 6, `F1 error changes ${f1Applied.changes.length}/7`);
+  for (const retained of ['I meet my running group', 'I take a rest', 'I stay home', 'I will practice every day']) assert.ok(f1Applied.text.includes(retained), `${retained} is a tip, not a correction`);
   const f1Fixes = rankTryTwoFixes(f1Checked, { weekGrammar: F1.weekGrammar }).map((f) => f.after);
-  // Fix-these-first (task): I'm meeting, I'll take, I'll stay, or it doesn't work out.
+  // Tips must never be ranked as mistakes.
   const f1FixText = f1Fixes.join(' | ');
-  assert.match(f1FixText, /I'm meeting|I'll take|I'll stay|doesn't work out/);
+  assert.doesNotMatch(f1FixText, /I'm meeting|I'll take|I'll stay|practise/);
 
   const F2 = {
     transcript: "I think it's more better travel with a simple plan. When you will plan before your trip, you can to book cheap hotels and save time. For example, last summer I go to Madrid and book train tickets early and it were very easy. However, I don't like plan every hour because sometimes you want explore a nice street, so a small plan with free time are the best way.",
