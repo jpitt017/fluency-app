@@ -3,6 +3,9 @@ import assert from 'node:assert/strict';
 import { findWeekGrammarCandidates, candidateChecklist } from '../../lib/b1b2/week-grammar-candidates.mjs';
 import { weekGrammarCheckPrompt } from '../../lib/b1b2/week-grammar-pass.mjs';
 import { weekGrammarBrief } from '../../lib/curriculum/week-grammar.mjs';
+import { speakingCorrectionDropReason } from '../../lib/b1b2/speaking-quality.mjs';
+import { checkMainPoint } from '../../lib/b1b2/writing-feedback-quality.mjs';
+import { verifySelectedEdits } from '../../lib/b1b2/edit-verifier.mjs';
 
 const spans = (text, week) => findWeekGrammarCandidates(text, week).map((item) => item.span.toLowerCase());
 
@@ -40,4 +43,26 @@ test('B2: candidate checklist is sent to the narrow model prompt', () => {
   assert.deepEqual(checklist, [{ kind: 'passive participle', phrase: 'was build' }]);
   assert.match(prompt, /contains 1 deterministic candidate phrase/);
   assert.match(prompt, /Only propose changes to the listed candidate phrases/);
+});
+
+test('B3: correct week structures are rejected by both speaking and writing guards', () => {
+  for (const [source, before, after] of [
+    ['It was built in 1500.', 'It was built in 1500', 'It built in 1500'],
+    ['The festival is held in August.', 'is held in August', 'holds in August'],
+    ["I've lived here for two years.", "I've lived here for two years", 'I live here for two years'],
+  ]) {
+    const candidate = { original: before, corrected_sentence: after, explanation: 'Use this form.', error_category: 'tense', severity: 'moderate' };
+    assert.equal(speakingCorrectionDropReason(candidate, source), 'week_structure_correct', before);
+    assert.equal(checkMainPoint(candidate, { learnerText: source }).reason, 'week_structure_correct', before);
+  }
+});
+
+test('B3: independent verifier still judges every candidate edit', async () => {
+  const edits = [{ original: 'was build', corrected_sentence: 'was built' }];
+  const result = await verifySelectedEdits(async () => ({
+    choices: [{ message: { content: JSON.stringify({ edits: [{ id: 0, original_correct: 'yes', corrected_correct: 'yes', same_meaning: 'yes' }] }) } }],
+    usage: {},
+  }), 'The church was build in 1500.', edits);
+  assert.deepEqual(result.accepted, []);
+  assert.equal(result.decisions[0].verdict, 'original_correct');
 });
