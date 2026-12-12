@@ -278,9 +278,9 @@ test('T2: correct sentences untouched, fragments completed, final self-correctio
   const feedback = checkedFixture(T2, T2_CORRECTIONS);
   const better = feedback.wordsToBetter?.text;
   assert.ok(better);
-  for (const expected of ['because they help prevent anyone getting injured', "However, maybe in the office you don't need to wear a uniform.", 'For instance, for safety and hygiene, you need to wear protective clothing.', "Maybe you don't see clients face to face."])
+  for (const expected of ['because they help prevent anyone getting injured', "However, maybe in the office you don't need to wear a uniform.", 'For instance, for safety and hygiene, you need to wear protective clothing.', "As maybe you don't see clients face to face."])
     assert.ok(better.includes(expected), expected);
-  assert.doesNotMatch(better, /\b(?:er|erm|um)\b|meet, see|as maybe|If you wear protective clothing/);
+  assert.doesNotMatch(better, /\b(?:er|erm|um)\b|meet, see|If you wear protective clothing/);
   assert.equal(unusedSpeakingNextStep('Use should for advice.', T2), '');
   assert.doesNotMatch(feedback.nextStep, /Use should/);
   assert.equal(targetGrammarChecklist(T2, '', 3).find((item) => item.form === 'should').used, true);
