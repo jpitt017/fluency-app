@@ -3,13 +3,8 @@ import assert from 'node:assert/strict';
 import { F7 } from '../fixtures/speaking/task34b.mjs';
 import { F9 } from '../fixtures/speaking/task34c-real-model.mjs';
 import { falseCorrectionReason, taskTipOnlyReason } from '../../lib/b1b2/false-correction-guard.mjs';
-import { speakingCorrectionDropReason } from '../../lib/b1b2/speaking-quality.mjs';
 import { taskTips } from '../../lib/b1b2/task-tips.mjs';
 import { cleanTranscriptionArtifacts } from '../../lib/b1b2/speaking-feedback.mjs';
-
-const proposal = (original, corrected_sentence) => ({
-  original, corrected_sentence, error_category: 'grammar', explanation: 'Use the correct form.', severity: 'moderate',
-});
 
 test('A1: F7 passive is a must-find correction while F9 age wording stays out of Better', () => {
   const [wrong, ...accepted] = F7.expected.find(([source]) => source === 'It started in 1882 by');
@@ -55,6 +50,17 @@ test('A2: general age expression guard protects new ages but permits real repair
   assert.equal(taskTipOnlyReason('She began university at twenty-one years old', 'She began university at the age of twenty-one', 'She began university at twenty-one years old.'), 'task_tip_only');
   assert.equal(taskTipOnlyReason('He moved abroad in 18 years old', 'He moved abroad at 18 years old', 'He moved abroad in 18 years old.'), null);
   assert.equal(taskTipOnlyReason('She was 21 year old', 'She was 21 years old', 'She was 21 year old.'), null);
+});
+
+test('A2: correct routine clauses and spoken topic markers are not rewritten', () => {
+  assert.equal(falseCorrectionReason('finish, I', 'finish, I will', 'When I finish, I take a rest.'), 'meaning_changed');
+  assert.equal(falseCorrectionReason('arrive, we', 'arrive, we will', 'When we arrive, we eat together.'), 'meaning_changed');
+  assert.equal(falseCorrectionReason('finish, I', 'finish, I rest', 'When I finish, I am rest.'), null, 'a real verb-form repair is still eligible');
+
+  const flatmate = 'Welcome. Erm, a shared job, we must take out the rubbish. It smells and people can use the machine.';
+  assert.equal(falseCorrectionReason('a shared job', 'as a shared job', flatmate), 'meaning_changed');
+  assert.equal(falseCorrectionReason('and people', 'people', flatmate), 'meaning_changed');
+  assert.equal(falseCorrectionReason('people can use', "people can't use", flatmate), null, 'the intended polarity repair remains eligible');
 });
 
 test('A2: AI transcription repair never replaces a capitalised learner name', () => {
