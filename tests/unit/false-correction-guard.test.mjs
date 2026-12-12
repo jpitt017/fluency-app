@@ -31,6 +31,7 @@ test('meaning guard does not guess that known grammatical repairs change content
     ['destiny', 'destination'], ['listen music', 'listen to music'], ['memories', 'souvenirs'],
     ['people who likes', 'people who like'], ['areas', 'area'], ['um um', 'um'],
   ]) assert.equal(falseCorrectionReason(from, to), null, `${from} → ${to}`);
+  assert.equal(falseCorrectionReason('job', 'work', 'Yesterday I job.'), null, 'do not assume an ungrammatical use is a correct noun');
   assert.equal(taskTipOnlyReason('practice', 'practise'), 'task_tip_only');
   assert.equal(taskTipOnlyReason('habit', 'custom'), 'task_tip_only');
 });
