@@ -21,7 +21,7 @@ jobs:
     # be available once this workflow reaches main. Until then, use the label.
     if: >-
       (github.event_name == 'pull_request' &&
-       contains(fromJSON('["real-model-eval","prompt-recall-eval"]'), github.event.label.name) &&
+       contains(fromJSON('["real-model-eval","prompt-recall-eval","part3-compare-eval"]'), github.event.label.name) &&
        github.event.pull_request.head.repo.full_name == github.repository) ||
       (github.event_name == 'issue_comment' && github.event.issue.pull_request &&
        github.event.comment.body == '/eval' && github.actor == github.repository_owner) ||
@@ -58,6 +58,7 @@ jobs:
         env:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           EVAL_FIXTURES: ${{ github.event.label.name == 'prompt-recall-eval' && 'F1,F6,F7' || '' }}
+          PART3_COMPARE_ONLY: ${{ github.event.label.name == 'part3-compare-eval' && '1' || '0' }}
         run: node --conditions=react-server --experimental-strip-types --experimental-loader ./scripts/real-model-eval/loader.mjs scripts/real-model-eval/run.mjs
       - name: Upload fixture evaluation
         if: always()

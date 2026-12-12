@@ -2,6 +2,7 @@
 /** Fixture-only evaluation. No Supabase client, cache, recordings or learner data. */
 import { mkdirSync, writeFileSync, appendFileSync } from 'node:fs';
 import Groq from 'groq-sdk';
+import { performance } from 'node:perf_hooks';
 import { expected, expectedTips } from '../../tests/fixtures/speaking/task34b-expected.mjs';
 import { matchExpected, outsideExpectedEdits, containsPhrase } from './matcher.mjs';
 import { pacedCompletion } from './rate-limit.mjs';
@@ -26,10 +27,16 @@ import { helpfulPart3Fallback, isGenericPart3Fallback, part3RetryInstruction, sh
 
 if (!process.env.GROQ_API_KEY) throw new Error('GROQ_API_KEY is required');
 const sdk = new Groq({ apiKey: process.env.GROQ_API_KEY, maxRetries: 0 });
-const pacing = pacedCompletion(params => sdk.chat.completions.create(params));
+const requestTimes = [];
+const pacing = pacedCompletion(async params => {
+  const start = performance.now();
+  try { return await sdk.chat.completions.create(params); }
+  finally { requestTimes.push({ model: params.model, ms: performance.now() - start }); }
+});
 const client = { chat: { completions: { create: pacing.call } } };
 const model = 'openai/gpt-oss-120b';
-const partnerModel = 'openai/gpt-oss-20b';
+const partnerModel = process.env.PARTNER_MODEL || 'openai/gpt-oss-20b';
+const comparePartners = process.env.PART3_COMPARE_ONLY === '1';
 const specs = Object.entries(old).map(([id, f]) => ({ id, text: f.transcript, week: id === 'F1' ? 2 : 4, grammar: f.weekGrammar ?? '', expected: expected[id] }));
 for (const [id, f] of Object.entries({ F6, F7, F8 })) specs.push({ id, text: f.transcript, week: f.week, grammar: f.week === 2 ? 'future plans; first and second conditionals' : 'passive; comparatives and superlatives', expected: expected[id], protectedNames: f.protectedNames });
 specs.push({ id: 'F5', kind: 'writing', text: f5.text, week: 4, grammar: f5.targetGrammar, prompt: f5.prompt, expected: expected.F5 });
@@ -83,13 +90,14 @@ const conversationScripts = [
   ['Which option would you choose and why?', 'I prefer the museum because it is indoors.', 'The beach would be more relaxing, what do you think?', 'I disagree because the weather may be bad.', 'What about the historic town?', 'Can we compare it with the coastal walk?', 'Shall we choose the museum?', "Yes, let's agree on the museum."],
   ['What do you think of the beach?', 'I like the street market because we can eat together.', 'The museum may be too quiet.', 'I disagree, the coastal walk is more enjoyable.', 'Would the historic town suit the group?', 'Which would you choose?', 'We should decide together now.', "Yes, let's agree on the beach."],
 ];
-async function conversation(turns, index) {
+async function conversation(turns, index, selectedModel = partnerModel) {
+  const timeOffset = requestTimes.length;
   const options = part3QualityFixture.options, decisionTask = 'Agree on one.';
   const system = buildPartnerSystemPrompt({ week: 2, scenario: 'Choose a day trip for a group.', targetPhrase: "I think · That's a good point, but · So, shall we go with", discussOptions: options, discussDecision: decisionTask });
   const history = [];
   for (const transcript of turns) {
     const promptMessages = [...history.map(m => ({ role: m.role, content: m.role === 'assistant' ? m.content : wrapLearnerSubmission(m.content) })), { role: 'user', content: wrapLearnerSubmission(transcript) }];
-    const complete = async content => requestPartnerCompletion(client.chat.completions.create, { model: partnerModel, messages: [{ role: 'system', content }, ...promptMessages], temperature: 0.65, max_completion_tokens: 1024, reasoning_effort: 'low', include_reasoning: false });
+    const complete = async content => requestPartnerCompletion(client.chat.completions.create, { model: selectedModel, messages: [{ role: 'system', content }, ...promptMessages], temperature: 0.65, max_completion_tokens: 1024, reasoning_effort: 'low', include_reasoning: false });
     let completion = await complete(system);
     const agreed = agreementReply({ transcript, messages: history, options, decisionTask });
     const recast = recastPartnerReply({ transcript, options });
@@ -104,30 +112,38 @@ async function conversation(turns, index) {
   }
   const replies = history.filter(x => x.role === 'assistant').map(x => x.content);
   const final = replies.at(-1) ?? '';
-  return { id: `Part3-${index + 1}`, history, checks: { clarificationAtMostOnce: replies.filter(x => /could you tell me a little more/i.test(x)).length <= 1, disagreement: replies.some(x => /\bbut\b/i.test(x)), decision: replies.some(x => /shall we|let'?s (?:choose|go|agree)/i.test(x)), endedAfterAgreement: /finish and get feedback/i.test(final) && !final.includes('?'), answersQuestions: 'manual review required' } };
+  return { id: `Part3-${index + 1}`, partnerModel: selectedModel, latencyMs: requestTimes.slice(timeOffset).map(x => Math.round(x.ms)), history, checks: { clarificationAtMostOnce: replies.filter(x => /could you tell me a little more/i.test(x)).length <= 1, disagreement: replies.some(x => /\bbut\b/i.test(x)), decision: replies.some(x => /shall we|let'?s (?:choose|go|agree)/i.test(x)), endedAfterAgreement: /finish and get feedback/i.test(final) && !final.includes('?'), answersQuestions: 'manual review required' } };
 }
 
 const requested = new Set(String(process.env.EVAL_FIXTURES ?? '').split(',').map(value => value.trim()).filter(Boolean));
 if ([...requested].some(id => !specs.some(spec => spec.id === id))) throw new Error('Unknown evaluation fixture');
 const results = [];
-for (const spec of specs.filter(item => !requested.size || requested.has(item.id))) for (let run = 1; run <= 3; run++) {
+for (const spec of specs.filter(item => !comparePartners && (!requested.size || requested.has(item.id)))) for (let run = 1; run <= 3; run++) {
   const before = { ...pacing.stats };
   try { results.push({ run, ...await feedback(spec) }); }
   catch (error) { results.push({ id: spec.id, run, error: `incomplete (type ${safeErrorType(error)}, status ${error?.status ?? 'none'})` }); }
   results.at(-1).calls = Object.fromEntries(Object.keys(before).map(key => [key, pacing.stats[key] - before[key]]));
   console.log(`Completed ${spec.id} run ${run}`);
 }
-for (let i = 0; !requested.size && i < conversationScripts.length; i++) for (let run = 1; run <= 3; run++) {
+for (const partner of (comparePartners ? ['openai/gpt-oss-20b', 'openai/gpt-oss-120b'] : [partnerModel])) for (let i = 0; !requested.size && i < conversationScripts.length; i++) for (let run = 1; run <= 3; run++) {
   const before = { ...pacing.stats };
-  try { results.push({ run, ...await conversation(conversationScripts[i], i) }); }
-  catch (error) { results.push({ id: `Part3-${i + 1}`, run, error: `incomplete (type ${safeErrorType(error)}, status ${error?.status ?? 'none'})` }); }
+  try { results.push({ run, ...await conversation(conversationScripts[i], i, partner) }); }
+  catch (error) { results.push({ id: `Part3-${i + 1}`, partnerModel: partner, run, error: `incomplete (type ${safeErrorType(error)}, status ${error?.status ?? 'none'})` }); }
   results.at(-1).calls = Object.fromEntries(Object.keys(before).map(key => [key, pacing.stats[key] - before[key]]));
   console.log(`Completed Part3-${i + 1} run ${run}`);
 }
 const lines = ['# Real-model fixture evaluation', '', 'ERRORS: target ≥80% found in Better in at least two of three complete runs. Found means the wrong span is absent and an accepted form is present, ignoring case, punctuation and contractions. Outside-span edits are candidates requiring human review, not confirmed false corrections. Kept counts are final validated corrections (writing includes deterministic items); drop reasons count rejected proposals, some of which may have yielded salvaged edits, so the figures are not a balanced edit ledger. Errors mean incomplete, not zero.', '', '| Fixture | Run | Model | Proposed | Kept | Dropped by reason | Expected in Better | Outside-span changes to review | Retried / failed calls |', '|---|---:|---|---:|---:|---|---:|---|---|'];
 for (const r of results.filter(x => !x.id.startsWith('Part3'))) lines.push(`| ${r.id} | ${r.run} | ${r.error ? '—' : r.fallbackUsed ? '20B fallback' : '120B'} | ${r.proposed ?? '—'} | ${r.kept ?? '—'} | ${r.error ? `INCOMPLETE: ${r.error.replaceAll('|', '/')}` : JSON.stringify(r.droppedByReason)} | ${r.found ? `${r.found.filter(x => x.found).length}/${r.found.length}` : '—'} | ${r.possibleFalseCorrectionsForReview ? r.possibleFalseCorrectionsForReview.map(e => `${e.before || '∅'} → ${e.after || '∅'}`).join('; ').replaceAll('|', '/') || 'none' : '—'} | ${r.calls.retried} / ${r.calls.failed} |`);
-lines.push('', `Calls: ${pacing.stats.calls}; retried: ${pacing.stats.retried}; failed: ${pacing.stats.failed}; feedback runs using fallback: ${results.filter(r => r.fallbackUsed).length}.`, '', '## Tips for this task', '', '| Fixture | Run | Tips shown | Expected tips found |', '|---|---:|---|---:|', ...results.filter(x => !x.id.startsWith('Part3')).map(r => `| ${r.id} | ${r.run} | ${r.error ? 'INCOMPLETE' : (r.taskTips ?? []).join('; ').replaceAll('|', '/') || 'none'} | ${r.error ? '—' : `${(r.tipMatches ?? []).filter(t => t.found).length}/${(r.tipMatches ?? []).length}`} |`), '', '## Part 3', '', '| Script | Run | Clarification ≤1 | Disagreement | Decision | Ends after agreement | Answers questions |', '|---|---:|---|---|---|---|---|');
-for (const r of results.filter(x => x.id.startsWith('Part3'))) lines.push(`| ${r.id} | ${r.run} | ${r.checks?.clarificationAtMostOnce ?? 'error'} | ${r.checks?.disagreement ?? 'error'} | ${r.checks?.decision ?? 'error'} | ${r.checks?.endedAfterAgreement ?? 'error'} | ${r.checks?.answersQuestions ?? r.error} |`);
+lines.push('', `Calls: ${pacing.stats.calls}; retried: ${pacing.stats.retried}; failed: ${pacing.stats.failed}; feedback runs using fallback: ${results.filter(r => r.fallbackUsed).length}.`, '', '## Tips for this task', '', '| Fixture | Run | Tips shown | Expected tips found |', '|---|---:|---|---:|', ...results.filter(x => !x.id.startsWith('Part3')).map(r => `| ${r.id} | ${r.run} | ${r.error ? 'INCOMPLETE' : (r.taskTips ?? []).join('; ').replaceAll('|', '/') || 'none'} | ${r.error ? '—' : `${(r.tipMatches ?? []).filter(t => t.found).length}/${(r.tipMatches ?? []).length}`} |`), '', '## Part 3', '', '| Script | Model | Run | Clarification ≤1 | Disagreement | Decision | Ends after agreement | Answers questions | Mean call ms |', '|---|---|---:|---|---|---|---|---|---:|');
+for (const r of results.filter(x => x.id.startsWith('Part3'))) lines.push(`| ${r.id} | ${r.partnerModel ?? partnerModel} | ${r.run} | ${r.checks?.clarificationAtMostOnce ?? 'error'} | ${r.checks?.disagreement ?? 'error'} | ${r.checks?.decision ?? 'error'} | ${r.checks?.endedAfterAgreement ?? 'error'} | ${r.checks?.answersQuestions ?? r.error} | ${r.latencyMs?.length ? Math.round(r.latencyMs.reduce((a, b) => a + b, 0) / r.latencyMs.length) : '—'} |`);
+if (comparePartners) {
+  lines.push('', '## Question turns for manual answer review', '');
+  for (const r of results.filter(x => x.history)) {
+    lines.push(`### ${r.id} ${r.partnerModel} run ${r.run}`, '');
+    for (let i = 0; i < r.history.length - 1; i += 2) if (r.history[i].content.includes('?')) lines.push(`- Q: ${r.history[i].content}  A: ${r.history[i + 1].content}`);
+    lines.push('');
+  }
+}
 mkdirSync('real-model-eval-results', { recursive: true });
 writeFileSync('real-model-eval-results/results.json', JSON.stringify({ generatedAt: new Date().toISOString(), model, callStats: pacing.stats, results }, null, 2));
 writeFileSync('real-model-eval-results/results.md', lines.join('\n') + '\n');
