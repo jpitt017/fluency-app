@@ -123,3 +123,9 @@ test('bare durations do not need optional for', async () => {
   const { taskTipOnlyReason } = await import('../../lib/b1b2/false-correction-guard.mjs');
   assert.equal(taskTipOnlyReason('practice five hours a day', 'practice for five hours a day'), 'task_tip_only');
 });
+
+
+test('season articles are optional rather than corrections', async () => {
+  const { taskTipOnlyReason } = await import('../../lib/b1b2/false-correction-guard.mjs');
+  assert.equal(taskTipOnlyReason('in spring', 'in the spring'), 'task_tip_only');
+});
