@@ -88,3 +88,17 @@ test('context blocks newly duplicated articles, partway rewrites and optional li
   assert.equal(speakingCorrectionDropReason(proposal('to visit partway', 'to visit partly'), 'I recommend to visit partway.'), 'meaning_changed');
   assert.equal(speakingCorrectionDropReason(proposal('like pasta', 'such as pasta'), 'I eat food like pasta.'), 'task_tip_only');
 });
+
+test('preserves exact time, referents, dialect and already correct phrases', async () => {
+  const { speakingCorrectionDropReason } = await import('../../lib/b1b2/speaking-quality.mjs');
+  for (const [source, before, after, expected] of [
+    ["finish at 11 o'clock", 'finish at', 'finish by', 'meaning_changed'],
+    ['because it, er, Um, cause it does make sense.', 'cause it does make sense', 'because they do make sense', 'meaning_changed'],
+    ['because it, er, Um, cause it does make sense.', 'cause it does', 'because they do', 'meaning_changed'],
+    ['prevent anyone getting injured', 'prevent anyone getting injured', 'prevent anyone from getting injured', 'task_tip_only'],
+    ['we take rubbish and the kitchen must stay clean', 'rubbish and', 'rubbish and keep', 'new_incomplete_clause'],
+    ['go with my friends on the weekend', 'friends on', 'friends at', 'task_tip_only'],
+    ["I don't like the stress.", "I don't like the stress", "I don't like stress", 'task_tip_only'],
+    ['travel on a weekend', 'travel on a weekend', 'travel on weekends', 'task_tip_only'],
+  ]) assert.equal(speakingCorrectionDropReason(proposal(before, after), source), expected, before);
+});
