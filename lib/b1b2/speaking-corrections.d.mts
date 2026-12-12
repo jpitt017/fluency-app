@@ -37,3 +37,9 @@ export declare function pickRerecordSentence(
   transcript: string,
   fixes?: Array<{ before?: string }>,
 ): string | null;
+export declare function pickPracticeSentence(
+  transcript: string,
+  correctedText: string,
+  changes?: Array<{ before?: string; after?: string }>,
+  options?: { isClean?: (text: string) => boolean },
+): { original: string; corrected: string } | null;

@@ -5,6 +5,7 @@ import { enforceAiUsage } from '@/lib/b1b2/ai-guard';
 import { currentLearnerWeek } from '@/lib/curriculum/current-week';
 import { safeChatReply } from '@/lib/b1b2/chat-language.mjs';
 import { buildPartnerSystemPrompt } from '@/lib/b1b2/partner-prompt.mjs';
+import { decisionChangeReply, regulatePartnerReply } from '@/lib/b1b2/part3-partner-guard.mjs';
 import { PARTNER_MODEL, PARTNER_FALLBACK_MODEL, requestPartnerWithFallback } from '@/lib/b1b2/partner-completion.mjs';
 import { agreementReply, isAgreementSummary, isLikelyNonEnglishTurn, recastPartnerReply } from '@/lib/b1b2/part3-partner-behaviour.mjs';
 import { logAiRequest } from '@/lib/b1b2/observability';
@@ -169,11 +170,25 @@ export async function POST(req: NextRequest) {
     const recastReply = discussOptions.length && !isLikelyNonEnglishTurn(lastLearnerMessage)
       ? recastPartnerReply({ transcript: lastLearnerMessage, options: discussOptions })
       : null;
+    const changedReply = discussOptions.length && !agreedReply && !recastReply
+      ? decisionChangeReply({ transcript: lastLearnerMessage, messages: sanitizedMessages, options: discussOptions })
+      : null;
     const modelReply = completion.choices[0]?.message?.content;
     const guardedModelReply = !agreedReply && isAgreementSummary(modelReply)
       ? 'Which option would you like us to choose together?'
       : modelReply;
-    const reply = safeChatReply(agreedReply || recastReply || guardedModelReply, week);
+    // The same D1–D6 guardrails as the recorded partner (task 34c).
+    const regulated = !agreedReply && !recastReply && !changedReply && !(guardedModelReply && isAgreementSummary(guardedModelReply))
+      ? regulatePartnerReply({
+          reply: guardedModelReply ?? '',
+          messages: sanitizedMessages,
+          learnerTurn: lastLearnerMessage,
+          options: discussOptions,
+          scenario,
+          decisionTask: discussDecision,
+        })
+      : guardedModelReply;
+    const reply = safeChatReply(agreedReply || recastReply || changedReply || regulated, week);
     const countsAsEnglish = !discussOptions.length || !isLikelyNonEnglishTurn(lastLearnerMessage);
 
     return NextResponse.json({ reply, countsAsEnglish }, { headers: guard.headers });

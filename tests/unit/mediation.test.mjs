@@ -9,11 +9,12 @@ import {
   decideMediationReview,
 } from '../../lib/b1b2/mediation.ts';
 
-test('voice mediation transcription costs 2 units, not the 6-unit speaking evaluation', () => {
-  assert.equal(MEDIATION_TRANSCRIBE_UNITS, 2);
-  assert.ok(MEDIATION_TRANSCRIBE_UNITS < SPEAKING_EVALUATE_UNITS);
-  assert.equal(MEDIATION_FEEDBACK_UNITS, 2);
-  assert.equal(SPEAKING_EVALUATE_UNITS, 6);
+test('voice mediation costs one unit and never pays for a speaking evaluation', () => {
+  // Task 34c · E2: every endpoint costs one unit, so the point of this test is
+  // now the route the component uses, not the price difference.
+  assert.equal(MEDIATION_TRANSCRIBE_UNITS, 1);
+  assert.equal(MEDIATION_FEEDBACK_UNITS, 1);
+  assert.equal(SPEAKING_EVALUATE_UNITS, 1);
 
   const component = readFileSync(new URL('../../components/b1b2/MediationTask.tsx', import.meta.url), 'utf8');
   assert.match(component, /\/api\/speaking\/transcribe/);

@@ -126,6 +126,7 @@ function loadFeedbackSchema() {
     if (name === './speaking-quality.mjs') return require('../../lib/b1b2/speaking-quality.mjs');
     if (name === './speaking-corrections.mjs') return require('../../lib/b1b2/speaking-corrections.mjs');
     if (name === './task-tips.mjs') return require('../../lib/b1b2/task-tips.mjs');
+    if (name === './feedback-display.mjs') return require('../../lib/b1b2/feedback-display.mjs');
     throw new Error(name);
   } });
   return exports;
@@ -207,10 +208,13 @@ test('Week 2: every error is corrected, try-2 fixes lead with the week grammar, 
     assert.ok(change.reason.length > 0 && !change.reason.includes('\n'));
   }
 
-  // Meaning-changing errors now precede the week's grammar (task 34b A7).
+  // Meaning-changing errors precede the week's grammar (task 34b A7), and task
+  // 34c · A2 keeps the week's grammar in the list even when meaning errors fill
+  // it: "will travelled" and "should to visit" are meaning errors, "I am go" is
+  // this week's future form and comes straight after them.
   assert.deepEqual(
     validated.tryTwoFixes.map((fix) => fix.before),
-    ['will travelled', 'I am go', 'should to visit'],
+    ['will travelled', 'should to visit', 'I am go'],
   );
   assert.equal(validated.tryTwoFixes.length, 3);
 

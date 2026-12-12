@@ -27,7 +27,8 @@ export async function POST(req: NextRequest) {
       statusCode = 409;
       return NextResponse.json({ error: 'Please refresh the page before recording again.' }, { status: 409 });
     }
-    const guard = await enforceAiUsage(supabase, QUOTA_ENDPOINT, 2);
+    // One request, one unit (task 34c · E2).
+    const guard = await enforceAiUsage(supabase, QUOTA_ENDPOINT, 1);
     isSignedIn = Boolean(guard.userId);
     if (!guard.allowed && guard.response) {
       statusCode = guard.response.status;

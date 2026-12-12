@@ -47,6 +47,7 @@ import {
 import { checkedSpeakingCorrections, cleanSpokenVersion, unusedSpeakingNextStep, targetGrammarChecklist } from './speaking-quality.mjs';
 import { applyAllCorrections, rankTryTwoFixes } from './speaking-corrections.mjs';
 import { taskTips } from './task-tips.mjs';
+import { dedupeFixes, distinctNextStep, minimalFixDisplay } from './feedback-display.mjs';
 
 /**
  * Speaking returns every verified error so the server can build the fully
@@ -459,6 +460,8 @@ export interface SpeakingPromptOptions {
   decisionTask?: string;
   /** This week's target grammar, so corrections put it first. */
   weekGrammar?: string | null;
+  /** The week's grammar points, route frames and key phrases (task 34c · A1). */
+  grammarBrief?: string | null;
 }
 
 const CATEGORY_LIST_PROMPT = ERROR_CATEGORIES.map((c) => `"${c}"`).join(' | ');
@@ -668,7 +671,7 @@ ${options.optionsList?.length ? `- Discuss-and-decide options: ${options.options
   );
   return `You are a helpful English speaking teacher preparing learners for B1 Preliminary and B2 First formats.
 Prompt given to the learner: "${prompt}"${options.partLabel ? ` (${options.partLabel})` : ''}
-${options.weekGrammar ? `This week's target grammar: ${options.weekGrammar}.` : ''}
+${options.weekGrammar ? `This week's target grammar: ${options.weekGrammar}.` : ''}${options.grammarBrief ? `\n${options.grammarBrief}` : ''}
 
 ${UNTRUSTED_DATA_SYSTEM_RULE}
 
@@ -1035,6 +1038,8 @@ export function validateWritingFeedback(
   const closing = closingNote({
     spellingItems: acceptedCorrections.filter((item) => item.kind === 'spelling').slice(0, 3),
     learnerText: originalText,
+    // F6: the full-stop advice depends on what was actually corrected.
+    correctedText: corrected,
   });
   // The cache stores validated `b2Upgrades`, whereas a fresh model sends `upgrades`.
   const b2Upgrades = correctedAvailable && !uncoveredRejection
@@ -1251,16 +1256,24 @@ export function validateSpeakingFeedback(
 
   // "Fix these in try 2" (task 30): the top three fixes, ranked — this week's
   // grammar first, then errors that change the meaning, then the rest.
-  const tryTwoFixes = rankTryTwoFixes(corrections, {
+  // F2: one fix per error — an edit whose span sits inside another edit's span
+  // is the same fix twice, and the heading count follows the list.
+  const rankedFixes = dedupeFixes(rankTryTwoFixes(corrections, {
     weekGrammar: options.weekGrammar ?? null,
-  }).map((fix) => ({
-    before: fix.before.slice(0, 300),
-    after: fix.after.slice(0, 300),
-    reason: oneB1Sentence(fix.reason, 'Use this clearer B1 form here.', {
-      weekNumber: options.weekNumber,
-      stripPronunciation: true,
-    }),
   }));
+  const tryTwoFixes = rankedFixes.map((fix) => {
+    // F4: quote the changed span with a few words of context, not the whole
+    // sentence (writing keeps whole sentences; this is the speaking panel).
+    const display = minimalFixDisplay(fix.before, fix.after, cleanedTranscript);
+    return {
+      before: display.before.slice(0, 300),
+      after: display.after.slice(0, 300),
+      reason: oneB1Sentence(fix.reason, 'Use this clearer B1 form here.', {
+        weekNumber: options.weekNumber,
+        stripPronunciation: true,
+      }),
+    };
+  });
 
   const derivedPatterns = Array.from(new Set(corrections.map((c) => c.error_category)));
   const rawPatterns = Array.isArray(obj.errorPatterns)
@@ -1311,17 +1324,21 @@ export function validateSpeakingFeedback(
     },
   );
   const improvementsList = cleanList(obj.improvements);
-  const nextStepFromFix = tryTwoFixes[0]
-    ? `Try: “${tryTwoFixes[0].before}” → “${tryTwoFixes[0].after}”.`
-    : '';
   const modelNextStep = unusedSpeakingNextStep(oneB1Sentence(
     obj.nextStep ?? improvementsList[0] ?? areas.grammar_and_vocabulary.improvement,
     areas.grammar_and_vocabulary.improvement,
     { weekNumber: options.weekNumber, stripPronunciation: true },
   ), cleanedTranscript);
+  // F1: "One thing to try next time" never repeats a fix that is already
+  // listed above it. The week's grammar is the fallback, then a task tip.
   const nextStep = options.weekNumber === 3 && /\bblanket\b/i.test(cleanedTranscript) && !/\bshould\b/i.test(cleanedTranscript)
     ? 'You should ask if you need a blanket.'
-    : nextStepFromFix || modelNextStep || 'Choose one sentence and add a specific example.';
+    : distinctNextStep({
+        modelNextStep,
+        fixes: tryTwoFixes,
+        tips: taskTips(cleanedTranscript, { weekNumber: options.weekNumber ?? null }),
+        weekGrammar: options.weekGrammar ?? '',
+      });
   const offTopic = Boolean(obj.offTopic);
   const showExampleFirst = isShortOrOffTopicTranscript(cleanedTranscript, offTopic);
   const examplePromptMessage = showExampleFirst ? SHORT_OR_OFF_TOPIC_MESSAGE : null;

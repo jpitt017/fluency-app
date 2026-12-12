@@ -41,7 +41,9 @@ test('speaking prompt does not contain a conflicting three-correction cap', () =
 test('long answers merge correction-only proposals through the normal validator', async () => {
   const fake = fakeGroq();
   const result = await evaluateSpeakingTranscript({ groq: fake.groq, supabase: null, transcript: longText, prompt: 'Your plans', targetPhrase: '', weekNumber: 2 });
-  assert.equal(fake.count(), 3);
+  // First pass, the week-grammar pass (task 34c · A1), the long-turn pass, then
+  // one verifier call for the merged proposals.
+  assert.equal(fake.count(), 4);
   assert.equal(result.proposedCorrections.length, 1);
   assert.ok(result.validated.corrections.some(item => item.original === 'want change'));
   assert.match(result.validated.wordsToBetter.text, /want to change/);
@@ -50,7 +52,9 @@ test('long answers merge correction-only proposals through the normal validator'
 test('extra-pass failure retains the first response', async () => {
   const fake = fakeGroq({ failExtra: true });
   const result = await evaluateSpeakingTranscript({ groq: fake.groq, supabase: null, transcript: longText, prompt: 'Your plans', targetPhrase: '', weekNumber: 2 });
-  assert.equal(fake.count(), 3); // both primary and fallback failed
+  // First pass and week-grammar pass, then both long-turn models failed, then
+  // the verifier ran on what the first two passes produced.
+  assert.equal(fake.count(), 5);
   assert.ok(result.validated);
 });
 

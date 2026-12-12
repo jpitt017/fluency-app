@@ -8,6 +8,7 @@ import {
   cueChecklistFromEvidence,
   detectUsedHighlights,
   fluencyFromWhisper,
+  isTooShortRecording,
   soundTips,
   structureUsed,
 } from '@/lib/b1b2/speaking-feedback.mjs';
@@ -179,7 +180,8 @@ export async function POST(req: NextRequest) {
       throw Object.assign(new Error('Speech service is not configured'), { status: 401 });
     }
 
-    const guard = await enforceAiUsage(supabase, ENDPOINT, info.kind === 'structure' ? 2 : 6);
+    // One request, one unit (task 34c · E2).
+    const guard = await enforceAiUsage(supabase, ENDPOINT, 1);
     if (!guard.allowed && guard.response) {
       statusCode = guard.response.status;
       return guard.response;
@@ -201,13 +203,16 @@ export async function POST(req: NextRequest) {
     inputChars = transcript.length;
     const fluency = fluencyFromWhisper(transcript, transcription);
     seconds = fluency.seconds ?? 0;
-    if (!transcript) {
+    // E1 (task 34c): no usable transcript, or under ~2 seconds of speech, is not
+    // a take. The reservation is cancelled (so the check is not used up) and the
+    // recording is not saved as checked — the learner is asked to try again.
+    if (!transcript || isTooShortRecording(fluency)) {
       statusCode = 400;
+      // Cancelling refunds the check and leaves the take unchecked.
+      outcome = 'cancelled';
+      errorMessage = transcript ? 'Recording too short' : 'No speech detected';
       return NextResponse.json(
-        {
-          error:
-            'We could not hear speech. You can check this saved recording again while checks remain.',
-        },
+        { error: "We didn't hear anything — try again." },
         { status: statusCode, headers: { ...NO_STORE, ...guard.headers } },
       );
     }

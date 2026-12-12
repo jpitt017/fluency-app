@@ -11,6 +11,13 @@ import { F6, F7, F8 } from '../../tests/fixtures/speaking/task34b.mjs';
 import * as f5 from '../../tests/fixtures/writing/task34_f5.mjs';
 import * as t from '../../tests/fixtures/speaking/task32.mjs';
 import { part3QualityFixture } from '../../tests/fixtures/speaking/part3-quality.mjs';
+import {
+  PART3_WEEK1_CONVERSATIONS,
+  SPEAKING_FIXTURES as task34cSpeaking,
+  WRITING_FIXTURES as task34cWriting,
+  expectedPairs,
+} from '../../tests/fixtures/speaking/task34c-real-model.mjs';
+import { regulatePartnerReply, decisionChangeReply } from '../../lib/b1b2/part3-partner-guard.mjs';
 import { evaluateSpeakingTranscript } from '../../lib/b1b2/speaking-evaluation.ts';
 import { verifiedWritingFeedback } from '../../lib/b1b2/verify-writing-feedback.ts';
 import { buildWritingSystemPrompt, writingTargetLevelForWeek } from '../../lib/b1b2/feedback-schema.ts';
@@ -42,6 +49,34 @@ const specs = Object.entries(old).map(([id, f]) => ({ id, text: f.transcript, we
 for (const [id, f] of Object.entries({ F6, F7, F8 })) specs.push({ id, text: f.transcript, week: f.week, grammar: f.week === 2 ? 'future plans; first and second conditionals' : 'passive; comparatives and superlatives', expected: expected[id], protectedNames: f.protectedNames });
 specs.push({ id: 'F5', kind: 'writing', text: f5.text, week: 4, grammar: f5.targetGrammar, prompt: f5.prompt, expected: expected.F5 });
 for (const id of ['T1', 'T2', 'T3']) specs.push({ id, text: t[id], week: 3, grammar: 'modal verbs', expected: expected[id], protectedNames: [] });
+// Task 34c · A4: the 12 December fixtures. F9–F12 are speaking, F13 writing.
+for (const [id, fixture] of Object.entries(task34cSpeaking)) {
+  specs.push({
+    id,
+    text: fixture.transcript,
+    week: fixture.week,
+    grammar: '',
+    part: fixture.part,
+    expected: expectedPairs(fixture),
+    mustNotChange: fixture.mustNotChange ?? [],
+    tips: fixture.tips ?? [],
+    protectedNames: fixture.protectedNames ?? [],
+  });
+}
+for (const [id, fixture] of Object.entries(task34cWriting)) {
+  specs.push({
+    id,
+    kind: 'writing',
+    text: fixture.transcript,
+    week: fixture.week,
+    grammar: '',
+    prompt: fixture.prompt,
+    expected: expectedPairs(fixture),
+    mustNotChange: fixture.mustNotChange ?? [],
+    tips: fixture.tips ?? [],
+    protectedNames: fixture.protectedNames ?? [],
+  });
+}
 const normalized = s => String(s ?? '').toLowerCase().replace(/[’]/g, "'").replace(/\s+/g, ' ').trim();
 const includes = (text, part) => normalized(text).includes(normalized(part));
 const safeErrorType = error => {
@@ -86,19 +121,32 @@ async function feedback(spec) {
   const found = matchExpected(better, spec.expected);
   const review = outsideExpectedEdits(spec.text, better, spec.expected);
   const protectedChanges = (spec.protectedNames ?? []).filter(name => better && !containsPhrase(better, name));
-  const tipMatches = (expectedTips[spec.id] ?? []).map(item => ({ ...item, found: item.accepted.some(form => containsPhrase((validation.taskTips ?? []).join(' '), form)) }));
-  return { id: spec.id, fallbackUsed, verification: { counts: verification.counts, failed: verification.failed }, tipMatches, taskTips: validation.taskTips ?? [], proposed: diagnostics.proposed, kept: diagnostics.kept, dropped: diagnostics.dropped, droppedByReason: diagnostics.droppedByReason, found, better, betterAvailable: Boolean(better), possibleFalseCorrectionsForReview: review, protectedChanges, rawCorrections: raw.corrections ?? [], validatedCorrections: validation.corrections, diagnostics };
+  // Task 34c · A4: text that is already right must survive. A fixture with a
+  // mustNotChange phrase that is gone from Better is a confirmed false fix.
+  const mustNotChangeChanges = (spec.mustNotChange ?? []).filter(phrase => better && !containsPhrase(better, phrase));
+  const tips = expectedTips[spec.id] ?? spec.tips ?? [];
+  const tipMatches = tips.map(item => ({ ...item, found: item.accepted.some(form => containsPhrase((validation.taskTips ?? []).join(' '), form)) }));
+  // A4: every change in Better is reported, with the accepted span so a
+  // reviewer can see what the model did even outside the expected list.
+  const betterChanges = spec.kind === 'writing'
+    ? (validation.corrections ?? []).map(item => ({ before: item.original, after: item.corrected_sentence }))
+    : (validation.wordsToBetter?.changes ?? []).map(item => ({ before: item.before, after: item.after }));
+  const verifierDecisions = verification.decisions ?? [];
+  return { id: spec.id, fallbackUsed, verification: { counts: verification.counts, failed: verification.failed }, verifierDecisions, tipMatches, taskTips: validation.taskTips ?? [], proposed: diagnostics.proposed, kept: diagnostics.kept, dropped: diagnostics.dropped, droppedByReason: diagnostics.droppedByReason, found, mustNotChangeChanges, betterChanges, better, betterAvailable: Boolean(better), possibleFalseCorrectionsForReview: review, protectedChanges, rawCorrections: raw.corrections ?? [], validatedCorrections: validation.corrections, diagnostics };
 }
 
 const conversationScripts = [
-  part3QualityFixture.learnerTurns,
-  ['Which option would you choose and why?', 'I prefer the museum because it is indoors.', 'The beach would be more relaxing, what do you think?', 'I disagree because the weather may be bad.', 'What about the historic town?', 'Can we compare it with the coastal walk?', 'Shall we choose the museum?', "Yes, let's agree on the museum."],
-  ['What do you think of the beach?', 'I like the street market because we can eat together.', 'The museum may be too quiet.', 'I disagree, the coastal walk is more enjoyable.', 'Would the historic town suit the group?', 'Which would you choose?', 'We should decide together now.', "Yes, let's agree on the beach."],
+  { id: 'Part3-1', options: part3QualityFixture.options, decisionTask: 'Agree on one.', turns: part3QualityFixture.learnerTurns },
+  // Task 34c · D7: the two Week 1 conversations from the 12 December session.
+  ...PART3_WEEK1_CONVERSATIONS.map((script) => ({ id: script.id, options: script.options, decisionTask: script.decisionTask, turns: script.turns, week: 1 })),
+  { id: 'Part3-2', options: part3QualityFixture.options, decisionTask: 'Agree on one.', turns:
+  ['Which option would you choose and why?', 'I prefer the museum because it is indoors.', 'The beach would be more relaxing, what do you think?', 'I disagree because the weather may be bad.', 'What about the historic town?', 'Can we compare it with the coastal walk?', 'Shall we choose the museum?', "Yes, let's agree on the museum."] },
+  { id: 'Part3-3', options: part3QualityFixture.options, decisionTask: 'Agree on one.', turns: ['What do you think of the beach?', 'I like the street market because we can eat together.', 'The museum may be too quiet.', 'I disagree, the coastal walk is more enjoyable.', 'Would the historic town suit the group?', 'Which would you choose?', 'We should decide together now.', "Yes, let's agree on the beach."] },
 ];
-async function conversation(turns, index, selectedModel = partnerModel) {
+async function conversation(script, index, selectedModel = partnerModel) {
   const timeOffset = requestTimes.length;
-  const options = part3QualityFixture.options, decisionTask = 'Agree on one.';
-  const system = buildPartnerSystemPrompt({ week: 2, scenario: 'Choose a day trip for a group.', targetPhrase: "I think · That's a good point, but · So, shall we go with", discussOptions: options, discussDecision: decisionTask });
+  const { options, decisionTask, turns } = script;
+  const system = buildPartnerSystemPrompt({ week: script.week ?? 2, scenario: script.week === 1 ? 'Week 1: Personal experiences and change' : 'Choose a day trip for a group.', targetPhrase: "I think · That's a good point, but · So, shall we go with", discussOptions: options, discussDecision: decisionTask });
   const history = [];
   let partnerFallbacks = 0;
   for (const transcript of turns) {
@@ -120,11 +168,51 @@ async function conversation(turns, index, selectedModel = partnerModel) {
       if (isGenericPart3Fallback(reply)) reply = safeChatReply(helpfulPart3Fallback({ learnerTurn: transcript, options, history }), 2);
     }
     if (!agreed && isAgreementSummary(reply)) reply = safeChatReply(helpfulPart3Fallback({ learnerTurn: transcript, options, history }), 2);
+    // Task 34c · D1–D6: the same deterministic guardrails the routes apply, so
+    // the eval measures what a learner really sees.
+    if (!agreed && !recast) {
+      const changed = decisionChangeReply({ transcript, messages: history, options });
+      if (changed) reply = safeChatReply(changed, 2);
+      else reply = safeChatReply(regulatePartnerReply({ reply, messages: history, learnerTurn: transcript, options, scenario: system, decisionTask }), 2);
+    }
     history.push({ role: 'user', content: transcript }, { role: 'assistant', content: reply });
   }
   const replies = history.filter(x => x.role === 'assistant').map(x => x.content);
   const final = replies.at(-1) ?? '';
-  return { id: `Part3-${index + 1}`, partnerModel: selectedModel, partnerFallbacks, latencyMs: requestTimes.slice(timeOffset).map(x => Math.round(x.ms)), history, checks: { clarificationAtMostOnce: replies.filter(x => /could you tell me a little more/i.test(x)).length <= 1, disagreement: replies.some(x => /\bbut\b/i.test(x)), decision: replies.some(x => /shall we|let'?s (?:choose|go|agree)/i.test(x)), endedAfterAgreement: /finish and get feedback/i.test(final) && !final.includes('?'), answersQuestions: 'manual review required' } };
+  const firstSentence = (text) => String(text ?? '').split(/(?<=[.!?])\s+/)[0] ?? '';
+  const asksThemToRepeat = (text) => /\b(?:could you (?:tell me|explain) (?:a little )?more|what do you mean|can you repeat|could you say that again)\b/i.test(firstSentence(text));
+  // D7: the four things the 12 December retest reported on.
+  const answeredQuestions = turns.map((turn, i) => {
+    if (!turn.includes('?')) return null;
+    const reply = replies[i] ?? '';
+    return { turn: i + 1, answered: Boolean(reply) && !asksThemToRepeat(reply) };
+  }).filter(Boolean);
+  const proposalTurns = replies
+    .map((reply, i) => (/\b(?:shall we go with|shall we choose|let'?s go with|do you want to pick)\b/i.test(reply) ? i + 1 : null))
+    .filter(Boolean);
+  const falseDisagreement = replies.filter((reply) => /that'?s a good point, but\b/i.test(reply)
+    && !/\b(?:better|worse|prefer|rather|instead|expensive|cheaper|crowded|noisy|far|problem|downside)\b/i.test(reply.split(/that'?s a good point, but/i)[1] ?? '')).length;
+  const inventedFacts = replies.filter((reply) => /\b\d{1,2}\s*(?:a\.?m\.?|p\.?m\.?)\b|[£$€]\s?\d|\b\d{1,2}\s*(?:euros?|pounds?|dollars?)\b|\bopens? at\b/i.test(reply)
+    && !options.some((option) => String(reply).toLowerCase().includes(String(option).toLowerCase()))).length;
+  return {
+    id: script.id ?? `Part3-${index + 1}`,
+    partnerModel: selectedModel,
+    partnerFallbacks,
+    latencyMs: requestTimes.slice(timeOffset).map(x => Math.round(x.ms)),
+    history,
+    checks: {
+      clarificationAtMostOnce: replies.filter(x => /could you tell me a little more/i.test(x)).length <= 1,
+      disagreement: replies.some(x => /\bbut\b/i.test(x)),
+      decision: replies.some(x => /shall we|let'?s (?:choose|go|agree)/i.test(x)),
+      endedAfterAgreement: /finish and get feedback/i.test(final) && !final.includes('?'),
+      answersQuestions: answeredQuestions.length ? answeredQuestions.every((item) => item.answered) : 'no learner questions',
+      answeredQuestions,
+      firstProposalTurn: proposalTurns[0] ?? null,
+      proposals: proposalTurns.length,
+      falseDisagreement,
+      inventedFacts,
+    },
+  };
 }
 
 const requested = new Set(String(process.env.EVAL_FIXTURES ?? '').split(',').map(value => value.trim()).filter(Boolean));
@@ -146,9 +234,30 @@ for (const partner of (comparePartners ? ['openai/gpt-oss-20b', 'openai/gpt-oss-
 }
 const lines = ['# Real-model fixture evaluation', '', 'ERRORS: target ≥80% found in Better in at least two of three complete runs. Found means the wrong span is absent and an accepted form is present, ignoring case, punctuation and contractions. Outside-span edits are candidates requiring human review, not confirmed false corrections. Kept counts are final validated corrections (writing includes deterministic items); drop reasons count rejected proposals, some of which may have yielded salvaged edits, so the figures are not a balanced edit ledger. Errors mean incomplete, not zero.', '', '| Fixture | Run | Model | Proposed | Kept | Dropped by reason | Expected in Better | Outside-span changes to review | Retried / failed calls |', '|---|---:|---|---:|---:|---|---:|---|---|'];
 for (const r of results.filter(x => !x.id.startsWith('Part3'))) lines.push(`| ${r.id} | ${r.run} | ${r.error ? '—' : r.fallbackUsed ? '20B fallback' : '120B'} | ${r.proposed ?? '—'} | ${r.kept ?? '—'} | ${r.error ? `INCOMPLETE: ${r.error.replaceAll('|', '/')}` : JSON.stringify(r.droppedByReason)} | ${r.found ? `${r.found.filter(x => x.found).length}/${r.found.length}` : '—'} | ${r.possibleFalseCorrectionsForReview ? r.possibleFalseCorrectionsForReview.map(e => `${e.before || '∅'} → ${e.after || '∅'}`).join('; ').replaceAll('|', '/') || 'none' : '—'} | ${r.calls.retried} / ${r.calls.failed} |`);
+// Task 34c · A4: text that must not change, per fixture and run.
+lines.push('', '## Must not change (already correct)', '', '| Fixture | Run | Changed phrases |', '|---|---:|---|', ...results.filter(r => !r.id.startsWith('Part3')).map(r => `| ${r.id} | ${r.run} | ${r.error ? `INCOMPLETE: ${r.error.replaceAll('|', '/')}` : (r.mustNotChangeChanges ?? []).map(phrase => `CHANGED: ${phrase}`).join('; ').replaceAll('|', '/') || 'none'} |`));
+lines.push('', '## Errors found in Better (≥2 of 3 runs to pass)', '', '| Fixture | Runs complete | Runs with every expected error fixed | Verdict |', '|---|---:|---:|---|');
+for (const id of [...new Set(results.filter(r => !r.id.startsWith('Part3')).map(r => r.id))]) {
+  const runs = results.filter(r => r.id === id && !r.error);
+  const complete = runs.filter(r => r.found && r.found.length && r.found.every(item => item.found)).length;
+  lines.push(`| ${id} | ${runs.length} | ${complete} | ${complete >= 2 ? 'pass' : 'below target'} |`);
+}
+lines.push('', '## Every change in Better', '');
+for (const r of results.filter(x => !x.id.startsWith('Part3'))) {
+  if (r.error) continue;
+  lines.push(`### ${r.id} run ${r.run}`, '');
+  for (const change of r.betterChanges ?? []) lines.push(`- ${change.before || '∅'} → ${change.after || '∅'}`);
+  lines.push('');
+}
+lines.push('', '## Verifier decisions (edit ids and verdicts only)', '');
+for (const r of results.filter(x => !x.id.startsWith('Part3'))) {
+  if (r.error) continue;
+  const counts = (r.verifierDecisions ?? []).reduce((acc, item) => { acc[item.verdict] = (acc[item.verdict] ?? 0) + 1; return acc; }, {});
+  lines.push(`- ${r.id} run ${r.run}: ${JSON.stringify(counts)}`);
+}
 lines.push('', '## Verification drops', '', '| Fixture | Run | Original already correct | Correction incorrect | Meaning changed | Provider error drops | Unverifiable drops | Blocked groups | Verifier failed |', '|---|---:|---:|---:|---:|---:|---:|---:|---|', ...results.filter(r => !r.id.startsWith('Part3')).map(r => `| ${r.id} | ${r.run} | ${r.verification?.counts.original_correct ?? '—'} | ${r.verification?.counts.corrected_incorrect ?? '—'} | ${r.verification?.counts.meaning_changed ?? '—'} | ${r.verification?.counts.provider_error ?? '—'} | ${r.verification?.counts.unverifiable ?? '—'} | ${r.verification?.counts.overlap_group ?? 0} | ${r.verification?.failed ?? 'incomplete'} |`));
-lines.push('', `Calls: ${pacing.stats.calls}; retried: ${pacing.stats.retried}; failed: ${pacing.stats.failed}; feedback runs using fallback: ${results.filter(r => r.fallbackUsed).length}.`, '', '## Tips for this task', '', '| Fixture | Run | Tips shown | Expected tips found |', '|---|---:|---|---:|', ...results.filter(x => !x.id.startsWith('Part3')).map(r => `| ${r.id} | ${r.run} | ${r.error ? 'INCOMPLETE' : (r.taskTips ?? []).join('; ').replaceAll('|', '/') || 'none'} | ${r.error ? '—' : `${(r.tipMatches ?? []).filter(t => t.found).length}/${(r.tipMatches ?? []).length}`} |`), '', '## Part 3', '', '| Script | Model | Run | Clarification ≤1 | Disagreement | Decision | Ends after agreement | Answers questions | Mean call ms |', '|---|---|---:|---|---|---|---|---|---:|');
-for (const r of results.filter(x => x.id.startsWith('Part3'))) lines.push(`| ${r.id} | ${r.partnerModel ?? partnerModel} | ${r.run} | ${r.checks?.clarificationAtMostOnce ?? 'error'} | ${r.checks?.disagreement ?? 'error'} | ${r.checks?.decision ?? 'error'} | ${r.checks?.endedAfterAgreement ?? 'error'} | ${r.checks?.answersQuestions ?? r.error} | ${r.latencyMs?.length ? Math.round(r.latencyMs.reduce((a, b) => a + b, 0) / r.latencyMs.length) : '—'} |`);
+lines.push('', `Calls: ${pacing.stats.calls}; retried: ${pacing.stats.retried}; failed: ${pacing.stats.failed}; feedback runs using fallback: ${results.filter(r => r.fallbackUsed).length}.`, '', '## Tips for this task', '', '| Fixture | Run | Tips shown | Expected tips found |', '|---|---:|---|---:|', ...results.filter(x => !x.id.startsWith('Part3')).map(r => `| ${r.id} | ${r.run} | ${r.error ? 'INCOMPLETE' : (r.taskTips ?? []).join('; ').replaceAll('|', '/') || 'none'} | ${r.error ? '—' : `${(r.tipMatches ?? []).filter(t => t.found).length}/${(r.tipMatches ?? []).length}`} |`), '', '## Part 3', '', '| Script | Model | Run | Clarification ≤1 | Disagreement | Decision | Ends after agreement | Answers questions | First proposal turn | Proposals | False “good point, but” | Invented facts | Mean call ms |', '|---|---|---:|---|---|---|---|---|---:|---:|---:|---:|---:|');
+for (const r of results.filter(x => x.id.startsWith('Part3'))) lines.push(`| ${r.id} | ${r.partnerModel ?? partnerModel} | ${r.run} | ${r.checks?.clarificationAtMostOnce ?? 'error'} | ${r.checks?.disagreement ?? 'error'} | ${r.checks?.decision ?? 'error'} | ${r.checks?.endedAfterAgreement ?? 'error'} | ${r.checks?.answersQuestions ?? r.error} | ${r.checks?.firstProposalTurn ?? '—'} | ${r.checks?.proposals ?? '—'} | ${r.checks?.falseDisagreement ?? '—'} | ${r.checks?.inventedFacts ?? '—'} | ${r.latencyMs?.length ? Math.round(r.latencyMs.reduce((a, b) => a + b, 0) / r.latencyMs.length) : '—'} |`);
 if (comparePartners) {
   lines.push('', '## Question turns for manual answer review', '');
   for (const r of results.filter(x => x.history)) {
