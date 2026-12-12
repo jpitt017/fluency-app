@@ -364,8 +364,11 @@ test('the speaking lab shows recording, improved answer, one next step, Record a
     });
     await page.goto('/labs#speaking');
     const lab = page.locator('#speaking');
+    await expect(lab.getByLabel('Live audio waveform')).toBeHidden();
     await lab.getByRole('button', { name: 'Start recording' }).click();
+    await expect(lab.getByLabel('Live audio waveform')).toBeVisible();
     await lab.getByRole('button', { name: 'Stop recording' }).click();
+    await expect(lab.getByLabel('Live audio waveform')).toBeHidden();
     await expect(lab.getByLabel('Your recording')).toBeVisible();
     await expect(lab.getByRole('heading', { name: 'Your words → Better' })).toBeVisible();
     await expect(lab.getByTestId('improved-answer-card')).toContainText('I moved to a new city last year.');
@@ -380,6 +383,13 @@ test('the speaking lab shows recording, improved answer, one next step, Record a
     await lab.getByRole('button', { name: 'Stop recording' }).click();
     await expect(lab.getByLabel('Your recording of moved')).toBeVisible();
     expect(transcriptions).toBe(0); // sound comparison stays on-device
+    // On phones the post-feedback Record again bar remains fixed. The footer
+    // needs enough clearance for its links even with that bar on screen.
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.locator('footer').scrollIntoViewIfNeeded();
+    await expect(lab.getByRole('button', { name: 'Record again' }).last()).toBeVisible();
+    await page.locator('footer').getByRole('link', { name: 'Privacy', exact: true }).click();
+    await expect(page).toHaveURL(/\/privacy$/);
   } finally { await releaseTestUser(admin, learner.id); }
 });
 

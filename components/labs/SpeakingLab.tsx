@@ -319,7 +319,7 @@ export default function SpeakingLab({
             width={160}
             height={36}
             aria-label="Live audio waveform"
-            className={`rounded-lg border border-stone-700 bg-stone-900 ${isRecording ? 'opacity-100' : 'opacity-40'}`}
+            className={`rounded-lg border border-stone-700 bg-stone-900 ${isRecording ? '' : 'hidden'}`}
           />
           {isRecording && (
             <span aria-live="polite" className="text-xs font-medium text-rose-600">
