@@ -2520,6 +2520,366 @@
         "services"
       ],
       "model": "Tourism can bring visitors, income and new opportunities to a place. However, its effects are not always the same for everyone who lives there.\n\nOn the one hand, visitors can support local businesses and provide jobs in transport, accommodation and other services. Money spent by tourists may help maintain museums, parks or historic buildings that residents also enjoy. Meeting people from different places can encourage cultural exchange.\n\nOn the other hand, very large numbers of visitors can put pressure on housing, public transport and quiet neighbourhoods. Prices may rise, while some jobs depend heavily on a short holiday season. If decisions are made without consulting residents, the benefits may not be shared fairly.\n\nIn my opinion, tourism can benefit communities when it is planned carefully. Local people should have a voice in decisions, and authorities should monitor both the economic benefits and the costs. Encouraging visitors to travel at less busy times and respect local guidance may also help protect the places they came to see."
+    },
+    {
+      "id": "w29-32-informal-email-01",
+      "block": 8,
+      "type": "informal email",
+      "reader": "a friend",
+      "purpose": "share a learning plan and ask for advice",
+      "prompt": "Email a friend about something you hope to learn in the next year. Explain your reasons, describe your plan and ask for advice. Write 140–190 words.",
+      "wordRange": [
+        140,
+        190
+      ],
+      "plan": [
+        {
+          "whatToSay": "Introduce your plan.",
+          "starter": "I have been thinking"
+        },
+        {
+          "whatToSay": "Explain your reasons.",
+          "starter": "I chose"
+        },
+        {
+          "whatToSay": "Describe your plan.",
+          "starter": "By next summer"
+        },
+        {
+          "whatToSay": "Ask for advice.",
+          "starter": "What do you think"
+        }
+      ],
+      "targetWords": [
+        "confidence",
+        "practice",
+        "progress"
+      ],
+      "model": "Hi Mia,\n\nI have been thinking about learning to give presentations more confidently next year. You gave such a clear talk at work recently that I thought you might have some useful advice.\n\nI chose this goal because I often have good ideas but become nervous when I explain them to a group. I would like to take part more actively in meetings and learn how to organise my thoughts so that other people can follow them.\n\nBy next summer, I hope I will have joined a short course at the college and given at least two practice talks. I am also going to record myself explaining a simple topic, then listen for one thing to improve. Keeping the recordings should help me notice my progress rather than focus only on mistakes.\n\nWhat do you think I should do first? If you have time, perhaps I could practise a short talk with you and hear what worked well.\n\nBest wishes,\nAlex"
+    },
+    {
+      "id": "w29-32-informal-email-02",
+      "block": 8,
+      "type": "informal email",
+      "reader": "a friend",
+      "purpose": "discuss a proposed change in a town and invite an opinion",
+      "prompt": "Email a friend about a proposed change in your town. Explain the idea, describe one benefit and one concern, and ask what your friend thinks. Write 140–190 words.",
+      "wordRange": [
+        140,
+        190
+      ],
+      "plan": [
+        {
+          "whatToSay": "Introduce the proposal.",
+          "starter": "Have you heard"
+        },
+        {
+          "whatToSay": "Explain a benefit.",
+          "starter": "One advantage"
+        },
+        {
+          "whatToSay": "Discuss a concern.",
+          "starter": "However"
+        },
+        {
+          "whatToSay": "Ask for an opinion.",
+          "starter": "What do you think"
+        }
+      ],
+      "targetWords": [
+        "proposal",
+        "residents",
+        "transport"
+      ],
+      "model": "Hi Noor,\n\nHave you heard about the proposal to close the town centre to most cars on Saturdays? The council is asking residents for their views before deciding whether to try it.\n\nOne advantage could be a safer, quieter space for people who walk or cycle. Shops might also benefit if visitors feel more comfortable spending time in the centre. I like the idea of being able to sit outside without so much traffic nearby.\n\nHowever, some people are worried about how they would reach the shops. Older residents and people carrying heavy bags may need better public transport or somewhere convenient to park. Deliveries would also have to be planned carefully. I think a short trial with clear information would help us understand the effects before making a permanent change.\n\nWhat do you think? Would you use the centre more often, or would the change make your journey difficult? We could go to the public meeting together next week.\n\nTake care,\nAlex"
+    },
+    {
+      "id": "w29-32-formal-email-01",
+      "block": 8,
+      "type": "formal email",
+      "reader": "a college course organiser",
+      "purpose": "suggest improvements to a course for adult learners",
+      "prompt": "Email a college course organiser about a course for adults. Explain what worked well, suggest two improvements and describe their likely benefits. Write 140–190 words.",
+      "wordRange": [
+        140,
+        190
+      ],
+      "plan": [
+        {
+          "whatToSay": "State your purpose.",
+          "starter": "I am writing"
+        },
+        {
+          "whatToSay": "Describe a strength.",
+          "starter": "The course"
+        },
+        {
+          "whatToSay": "Suggest improvements.",
+          "starter": "I suggest"
+        },
+        {
+          "whatToSay": "Request a response.",
+          "starter": "I would be grateful"
+        }
+      ],
+      "targetWords": [
+        "feedback",
+        "accessible",
+        "participants"
+      ],
+      "model": "Dear Course Organiser,\n\nI am writing about the evening communication course I completed last month. I found the sessions useful and would like to suggest two improvements for future participants.\n\nThe course provided regular opportunities to practise speaking in small groups. The tutor gave clear feedback and encouraged everyone to ask questions. In particular, the final activity helped me understand how to organise a short presentation for different audiences.\n\nI suggest sharing the materials a few days before each session. This would give participants time to prepare and make the course more accessible to those who need longer to read. It would also be helpful to provide a brief written summary after each class, so that anyone who misses a session can review the main points.\n\nI would be grateful if you could consider these ideas when planning the next course. Please let me know whether former students can contribute further feedback. Thank you for the work involved in organising the programme.\n\nYours faithfully,\nAlex Green"
+    },
+    {
+      "id": "w29-32-formal-email-02",
+      "block": 8,
+      "type": "formal email",
+      "reader": "a council planning officer",
+      "purpose": "suggest a way to involve residents in a future city plan",
+      "prompt": "Email a council planning officer about a proposed city improvement. Explain why residents should be consulted and suggest ways to include different groups. Write 140–190 words.",
+      "wordRange": [
+        140,
+        190
+      ],
+      "plan": [
+        {
+          "whatToSay": "State your purpose.",
+          "starter": "I am writing"
+        },
+        {
+          "whatToSay": "Explain why consultation matters.",
+          "starter": "Residents"
+        },
+        {
+          "whatToSay": "Suggest ways to involve people.",
+          "starter": "The council could"
+        },
+        {
+          "whatToSay": "Request a response.",
+          "starter": "I would appreciate"
+        }
+      ],
+      "targetWords": [
+        "consultation",
+        "accessible",
+        "proposal"
+      ],
+      "model": "Dear Planning Officer,\n\nI am writing about the proposal to improve the area around Central Station. The plans could affect many people, and I hope the council will provide several ways for the public to comment before making a final decision.\n\nResidents and regular travellers may notice different problems. For example, someone who cycles to the station may have different concerns from a passenger with limited mobility or a shop owner who receives deliveries. Listening to these experiences could help the council identify practical difficulties early.\n\nThe council could hold a public meeting, provide a short online questionnaire and make paper copies available at the library. Information should be written clearly and include an accessible map. It would also be useful to explain how comments will be considered and when a decision is likely to be announced.\n\nI would appreciate details of the consultation dates and how people can request additional support. Thank you for considering the needs of different groups.\n\nYours faithfully,\nAlex Green"
+    },
+    {
+      "id": "w29-32-review-01",
+      "block": 8,
+      "type": "review",
+      "reader": "readers of a student website",
+      "purpose": "review a course that develops a practical skill",
+      "prompt": "Write a review of a short course that taught you a practical skill. Describe the course, assess the teaching and say who would benefit. Write 140–190 words.",
+      "wordRange": [
+        140,
+        190
+      ],
+      "plan": [
+        {
+          "whatToSay": "Introduce the course.",
+          "starter": "I recently"
+        },
+        {
+          "whatToSay": "Describe the activities.",
+          "starter": "During the course"
+        },
+        {
+          "whatToSay": "Assess the teaching.",
+          "starter": "The tutor"
+        },
+        {
+          "whatToSay": "Give your recommendation.",
+          "starter": "Overall"
+        }
+      ],
+      "targetWords": [
+        "feedback",
+        "practical",
+        "recommend"
+      ],
+      "model": "I recently completed a four-week course on speaking confidently at a local college. It was designed for adults who wanted to explain ideas more clearly in meetings, interviews or everyday situations.\n\nDuring the course, we planned short talks, practised answering questions and discussed ways to make information easier to follow. Each week we worked in small groups before speaking to the whole class. This gradual approach made the final presentation feel less daunting.\n\nThe tutor gave practical feedback, pointing out what was already effective before suggesting one or two changes. I especially liked being able to repeat a talk after trying the advice. However, the final session felt rushed, and another week would have allowed more time for questions.\n\nOverall, I would recommend the course to learners who want a supportive place to practise. It will not remove every worry immediately, but it provides useful tools and a chance to build confidence through experience."
+    },
+    {
+      "id": "w29-32-review-02",
+      "block": 8,
+      "type": "review",
+      "reader": "readers of a local website",
+      "purpose": "review a public discussion about the future of a city",
+      "prompt": "Write a review of a public discussion about the future of a city. Describe the event, assess how different views were included and say whether you would recommend it. Write 140–190 words.",
+      "wordRange": [
+        140,
+        190
+      ],
+      "plan": [
+        {
+          "whatToSay": "Introduce the event.",
+          "starter": "Last week"
+        },
+        {
+          "whatToSay": "Describe the discussion.",
+          "starter": "The speakers"
+        },
+        {
+          "whatToSay": "Assess participation.",
+          "starter": "I appreciated"
+        },
+        {
+          "whatToSay": "Give your verdict.",
+          "starter": "Overall"
+        }
+      ],
+      "targetWords": [
+        "discussion",
+        "perspectives",
+        "audience"
+      ],
+      "model": "Last week I attended a public discussion about the future of transport in our city. The event was held at the library and was open to anyone who wanted to listen or ask a question.\n\nThe speakers included a bus driver, a planning officer and a representative of a local cycling group. Each explained one difficulty with the current system and suggested a possible improvement. The audience then discussed the proposals in small groups before sharing questions with the speakers.\n\nI appreciated hearing different perspectives, particularly when the speakers disagreed respectfully about how to use limited road space. The chair kept the conversation clear and made sure that questions were answered. However, the event ended before every group had a chance to speak, so a longer session would have been useful.\n\nOverall, I would recommend similar events to anyone interested in local decisions. They do not produce an immediate solution, but they can help people understand the choices and ask better questions."
+    },
+    {
+      "id": "w29-32-article-01",
+      "block": 8,
+      "type": "article",
+      "reader": "readers of a student magazine",
+      "purpose": "encourage readers to set realistic learning goals",
+      "prompt": "Write an article about setting a learning goal. Explain how to choose a realistic goal, track progress and stay motivated. Write 140–190 words.",
+      "wordRange": [
+        140,
+        190
+      ],
+      "plan": [
+        {
+          "whatToSay": "Introduce the topic.",
+          "starter": "Have you ever"
+        },
+        {
+          "whatToSay": "Explain how to choose.",
+          "starter": "A useful goal"
+        },
+        {
+          "whatToSay": "Suggest how to track progress.",
+          "starter": "To see your progress"
+        },
+        {
+          "whatToSay": "Encourage readers.",
+          "starter": "Remember"
+        }
+      ],
+      "targetWords": [
+        "goal",
+        "progress",
+        "feedback"
+      ],
+      "model": "Have you ever decided to learn something new and then felt unsure where to begin? A clear goal can turn a large ambition into a series of manageable steps.\n\nA useful goal describes something specific that you can practise. Instead of saying ‘I want to improve my English’, you might decide to take part in a short conversation each week. Choose a task that is challenging but possible alongside your other commitments.\n\nTo see your progress, keep a few notes or save examples of your work. You could record what felt easier, what was difficult and what you would like to try next. Feedback from a teacher or friend can help, provided you also recognise the things you already do well. If your plan is not working, change it rather than giving up.\n\nRemember that progress is rarely identical every week. A realistic goal gives you direction, but it should leave space for rest, curiosity and the unexpected opportunities that make learning enjoyable."
+    },
+    {
+      "id": "w29-32-article-02",
+      "block": 8,
+      "type": "article",
+      "reader": "readers of a local magazine",
+      "purpose": "encourage constructive debate about a community issue",
+      "prompt": "Write an article about discussing a local issue constructively. Explain why different views matter and give practical advice for a respectful debate. Write 140–190 words.",
+      "wordRange": [
+        140,
+        190
+      ],
+      "plan": [
+        {
+          "whatToSay": "Introduce the issue.",
+          "starter": "When people"
+        },
+        {
+          "whatToSay": "Explain why views differ.",
+          "starter": "Different experiences"
+        },
+        {
+          "whatToSay": "Give practical advice.",
+          "starter": "A useful discussion"
+        },
+        {
+          "whatToSay": "Encourage readers.",
+          "starter": "Before your next debate"
+        }
+      ],
+      "targetWords": [
+        "respect",
+        "evidence",
+        "perspective"
+      ],
+      "model": "When people care about a local issue, a discussion can quickly become emotional. Strong opinions are natural, but a useful debate needs more than people repeating their own position.\n\nDifferent experiences can lead neighbours to see the same proposal in different ways. A new road may make one journey easier while increasing noise near another person’s home. Listening to each perspective does not mean that everyone must agree, but it can reveal effects that were not obvious at first.\n\nA useful discussion begins with clear information and respect for the people taking part. Ask what evidence supports a claim, and distinguish a fact from a prediction. Give others time to finish, then summarise what you have heard before responding. If a question cannot be answered immediately, agree who will find out more.\n\nBefore your next debate, consider what you might learn as well as what you want to say. A fair process can improve a decision even when some disagreements remain."
+    },
+    {
+      "id": "w29-32-essay-01",
+      "block": 8,
+      "type": "essay",
+      "reader": "your English teacher",
+      "purpose": "discuss whether technology can replace teachers",
+      "prompt": "Your English teacher has asked you to write an essay. Can technology replace teachers? Discuss advantages of digital tools and the role of teachers, and give your opinion. Write 140–190 words.",
+      "wordRange": [
+        140,
+        190
+      ],
+      "plan": [
+        {
+          "whatToSay": "Introduce the issue.",
+          "starter": "Digital tools"
+        },
+        {
+          "whatToSay": "Discuss their benefits.",
+          "starter": "On the one hand"
+        },
+        {
+          "whatToSay": "Discuss teachers’ role.",
+          "starter": "On the other hand"
+        },
+        {
+          "whatToSay": "Give your opinion.",
+          "starter": "In my opinion"
+        }
+      ],
+      "targetWords": [
+        "technology",
+        "feedback",
+        "support"
+      ],
+      "model": "Digital tools are increasingly common in education. They can offer useful resources, but their growth raises the question of whether teachers will still be needed.\n\nOn the one hand, technology can make learning more flexible. Students can repeat a video, practise at a convenient time and access materials that may not be available locally. Some tools give immediate feedback on simple tasks, allowing learners to notice errors without waiting for the next lesson.\n\nOn the other hand, a teacher can respond to the needs of a particular group and notice when someone is confused or discouraged. Teachers also create opportunities for discussion, help students judge information and offer support that depends on context. Digital access is not equal, so relying entirely on online tools could create further barriers.\n\nIn my opinion, technology should support teachers rather than replace them. The most useful approach is likely to combine flexible resources with human guidance, giving learners both independent practice and opportunities to ask questions."
+    },
+    {
+      "id": "w29-32-essay-02",
+      "block": 8,
+      "type": "essay",
+      "reader": "your English teacher",
+      "purpose": "discuss priorities for future cities",
+      "prompt": "Your English teacher has asked you to write an essay. Should future cities prioritise green spaces or new buildings? Discuss both needs and give your opinion. Write 140–190 words.",
+      "wordRange": [
+        140,
+        190
+      ],
+      "plan": [
+        {
+          "whatToSay": "Introduce the question.",
+          "starter": "Cities need"
+        },
+        {
+          "whatToSay": "Discuss green spaces.",
+          "starter": "On the one hand"
+        },
+        {
+          "whatToSay": "Discuss buildings.",
+          "starter": "On the other hand"
+        },
+        {
+          "whatToSay": "Give your opinion.",
+          "starter": "In my opinion"
+        }
+      ],
+      "targetWords": [
+        "housing",
+        "green spaces",
+        "planning"
+      ],
+      "model": "Cities need places for people to live, work and spend time outdoors. As populations change, planners must consider how to use limited land fairly and effectively.\n\nOn the one hand, green spaces provide room for exercise, rest and social activities. Trees and plants can make streets more pleasant, while parks may offer valuable habitats for wildlife. Access matters: a large park on the edge of a city is less useful to someone who cannot reach it easily.\n\nOn the other hand, cities also need housing, schools and other buildings. If too little housing is available, prices may rise and people may have to travel long distances to work. Existing buildings require maintenance, and new development can support services when it is planned carefully.\n\nIn my opinion, the choice should not be treated as an absolute one. Good planning can reuse suitable buildings, provide housing and protect accessible green spaces. Residents should be consulted so that decisions reflect different needs across the city."
     }
   ]
 }
