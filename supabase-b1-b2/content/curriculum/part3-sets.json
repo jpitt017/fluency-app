@@ -1,0 +1,421 @@
+{
+  "version": 1,
+  "weeks": [
+    {
+      "week": 1,
+      "topic": "Planning a reunion for former classmates",
+      "options": [
+        "book a café for lunch",
+        "hire a room at the community centre",
+        "invite a favourite former teacher",
+        "prepare a slideshow of class photos",
+        "plan a short quiz about school memories"
+      ],
+      "decisionTask": "Agree on the two most important things to make the reunion enjoyable.",
+      "openingLine": "Some former classmates want to meet again after several years. Let's choose two ideas to make the reunion enjoyable. What should we arrange first?"
+    },
+    {
+      "week": 2,
+      "topic": "Planning a career day for the class",
+      "options": [
+        "invite a local professional to speak",
+        "visit a nearby workplace",
+        "practise answering interview questions",
+        "create a CV and short portfolio",
+        "run a small business challenge"
+      ],
+      "decisionTask": "Agree on the two activities that would help the class most with future plans and explain why.",
+      "openingLine": "Our class is planning a career day to help students think about their future. Which two of these five activities should we choose, and why?"
+    },
+    {
+      "week": 3,
+      "topic": "Making a shared flat work well",
+      "options": [
+        "cleaning rota",
+        "quiet hours",
+        "shared food budget",
+        "guest rules",
+        "group chat"
+      ],
+      "decisionTask": "Agree on the two most important.",
+      "openingLine": "We want our shared flat to work well. Let's discuss these five ideas and agree on the two most important. Which one matters most to you?"
+    },
+    {
+      "week": 4,
+      "topic": "Planning an international welcome evening",
+      "options": [
+        "share a meal of local dishes",
+        "teach a traditional dance",
+        "tell a local story or legend",
+        "make a simple local craft",
+        "show photos of nearby landmarks"
+      ],
+      "decisionTask": "Agree on the two activities that would help visitors understand local culture and enjoy the evening.",
+      "openingLine": "We are welcoming exchange students and planning a local culture evening. Which two of these five activities should we include, and why?"
+    },
+    {
+      "week": 5,
+      "topic": "Choosing a phone for a family member",
+      "options": [
+        "the cheapest phone that works well",
+        "a phone with a great camera",
+        "a phone with a long battery life",
+        "a phone that is easy to use",
+        "a phone with a big screen"
+      ],
+      "decisionTask": "Agree on the best phone for them and give two reasons.",
+      "openingLine": "We need to choose a phone for a family member who is not very technical. Which of these five phones should we pick, and why?"
+    },
+    {
+      "week": 6,
+      "topic": "Planning a study group for an exam",
+      "options": [
+        "meet every week in the library",
+        "share notes online during the week",
+        "take turns teaching each topic",
+        "practise past papers together",
+        "meet only in the last two weeks"
+      ],
+      "decisionTask": "Agree on the best way to run the study group and explain why.",
+      "openingLine": "Our exam is in six weeks and we need a study plan. Which of these five ideas would work best for our group?"
+    },
+    {
+      "week": 7,
+      "topic": "Choosing which news source to trust",
+      "options": [
+        "a national newspaper website",
+        "a local radio station",
+        "a video channel with many followers",
+        "a friend who shares news online",
+        "an official government website"
+      ],
+      "decisionTask": "Agree on the most trustworthy source and say how you would check a story.",
+      "openingLine": "We saw the same story reported in very different ways. Which of these five sources should we trust most, and why?"
+    },
+    {
+      "week": 8,
+      "topic": "Planning a beach clean-up day",
+      "options": [
+        "bring gloves and bags for everyone",
+        "ask the council for extra bins",
+        "take photos to share online",
+        "invite a local school to join",
+        "plan a picnic after the clean-up"
+      ],
+      "decisionTask": "Agree on the two most important things to organise and say why.",
+      "openingLine": "We are organising a beach clean-up next month. Which of these five ideas matter most for the day?"
+    },
+    {
+      "week": 9,
+      "topic": "Choosing a healthy lunch for the office",
+      "options": [
+        "a salad with chicken and rice",
+        "a vegetable soup with bread",
+        "a pasta dish with vegetables",
+        "a sandwich with fruit",
+        "a rice bowl with beans and sweetcorn"
+      ],
+      "decisionTask": "Agree on the healthiest lunch and give two reasons.",
+      "openingLine": "Our office wants a healthier lunch menu. Which of these five lunches should we choose, and why?"
+    },
+    {
+      "week": 10,
+      "topic": "Planning a new bus route for the city",
+      "options": [
+        "a route through the city centre",
+        "a route to the new hospital",
+        "a route along the river",
+        "a route to the university",
+        "a route through the suburbs"
+      ],
+      "decisionTask": "Agree on the most useful route and explain who it helps most.",
+      "openingLine": "The city is planning one new bus route. Which of these five routes would help the most people?"
+    },
+    {
+      "week": 11,
+      "topic": "Choosing a film for a class evening",
+      "options": [
+        "a comedy everyone will enjoy",
+        "a documentary about nature",
+        "a classic film from the past",
+        "a short film made by students",
+        "a musical with famous songs"
+      ],
+      "decisionTask": "Agree on the best film for the class and give two reasons.",
+      "openingLine": "We are choosing a film for our class evening. Which of these five films should we watch, and why?"
+    },
+    {
+      "week": 12,
+      "topic": "Deciding how to share a prize fairly",
+      "options": [
+        "split it equally between everyone",
+        "give more to the person who worked hardest",
+        "give it to the team that won",
+        "put it towards a group trip",
+        "save it for next year's event"
+      ],
+      "decisionTask": "Agree on the fairest way to share the prize and explain why.",
+      "openingLine": "Our team won a prize and we need to decide how to share it fairly. Which of these five ways is fairest?"
+    },
+    {
+      "week": 13,
+      "topic": "Planning a community recycling project",
+      "options": [
+        "put bins in every street",
+        "start a school recycling club",
+        "organise a monthly collection day",
+        "make a poster campaign",
+        "ask local shops to reduce packaging"
+      ],
+      "decisionTask": "Agree on the best first step for the project and say why.",
+      "openingLine": "Our neighbourhood wants to recycle more. Which of these five first steps would work best?"
+    },
+    {
+      "week": 14,
+      "topic": "Choosing a new invention to present",
+      "options": [
+        "a robot that helps in hospitals",
+        "a solar-powered water bottle",
+        "an app that teaches languages",
+        "a smart watch that checks health",
+        "a self-driving school bus"
+      ],
+      "decisionTask": "Agree on the most useful invention and give two reasons.",
+      "openingLine": "We have to present one new invention to the class. Which of these five inventions is most useful, and why?"
+    },
+    {
+      "week": 15,
+      "topic": "Planning a charity fundraising event",
+      "options": [
+        "a quiz night with prizes",
+        "a bake sale with homemade cakes",
+        "a charity football match",
+        "a film screening with tickets",
+        "a sponsored fun run"
+      ],
+      "decisionTask": "Agree on the best fundraising idea and explain why it will work.",
+      "openingLine": "We need to raise money for a local charity. Which of these five events would raise the most money?"
+    },
+    {
+      "week": 16,
+      "topic": "Choosing what to revise before the test",
+      "options": [
+        "past papers from last year",
+        "my notes from every lesson",
+        "flashcards with key words",
+        "recordings of my own answers",
+        "a summary made by a classmate"
+      ],
+      "decisionTask": "Agree on the most useful revision method and give two reasons.",
+      "openingLine": "Our test is next week and we need to revise. Which of these five methods would help us most?"
+    },
+    {
+      "week": 17,
+      "topic": "Advising a friend who regrets their university choice",
+      "options": [
+        "speak to an academic adviser about changing course",
+        "ask the student office about transferring to another university",
+        "try an optional module in a different subject",
+        "finish the current term and review the choice",
+        "take a term away from study and consider work"
+      ],
+      "decisionTask": "Agree on the best first step for your friend and explain why.",
+      "openingLine": "A friend regrets choosing their university and wants our advice. Which of these five steps should they take first, and why?"
+    },
+    {
+      "week": 18,
+      "topic": "Planning a science experiment for class",
+      "options": [
+        "growing plants in different light",
+        "testing which material floats",
+        "making a volcano erupt",
+        "measuring how fast things melt",
+        "building a bridge from paper"
+      ],
+      "decisionTask": "Agree on the most interesting experiment and give two reasons.",
+      "openingLine": "Our class is planning a science experiment. Which of these five experiments would be most interesting?"
+    },
+    {
+      "week": 19,
+      "topic": "Choosing a budget for a birthday gift",
+      "options": [
+        "spend very little and make it personal",
+        "spend a sensible amount on something useful",
+        "spend more on a special experience",
+        "share the cost with a friend",
+        "save the money for something else"
+      ],
+      "decisionTask": "Agree on the best amount to spend and explain why.",
+      "openingLine": "We are buying a birthday gift together. How much should we spend on it, and which of these five ideas is best?"
+    },
+    {
+      "week": 20,
+      "topic": "Planning how to apologise after a misunderstanding",
+      "options": [
+        "send a short message straight away",
+        "talk face to face when we meet",
+        "write a longer message later",
+        "ask a friend to pass on the apology",
+        "wait until the next time we meet"
+      ],
+      "decisionTask": "Agree on the best way to apologise and explain why.",
+      "openingLine": "We had a misunderstanding with a friend. Which of these five ways is the best way to apologise?"
+    },
+    {
+      "week": 21,
+      "topic": "Choosing a rule for a shared workspace",
+      "options": [
+        "no loud phone calls",
+        "clean your desk at the end of the day",
+        "book meeting rooms in advance",
+        "keep shared files organised",
+        "no food at the desks"
+      ],
+      "decisionTask": "Agree on the most important rule and say why it matters.",
+      "openingLine": "Our shared workspace needs one clear rule. Which of these five rules matters most, and why?"
+    },
+    {
+      "week": 22,
+      "topic": "Planning a team training session",
+      "options": [
+        "practise passing and control",
+        "play a small practice match",
+        "work on fitness and stamina",
+        "watch videos of other teams",
+        "practise set pieces like corners"
+      ],
+      "decisionTask": "Agree on the most useful training activity and give two reasons.",
+      "openingLine": "Our team has one training session before the match. Which of these five activities should we do?"
+    },
+    {
+      "week": 23,
+      "topic": "Planning a healthy weekend menu",
+      "options": [
+        "grilled fish with vegetables",
+        "a big salad with eggs",
+        "a vegetable curry with rice",
+        "a chicken soup with bread",
+        "a pasta dish with tomato sauce"
+      ],
+      "decisionTask": "Agree on the best menu for the weekend and give two reasons.",
+      "openingLine": "We are planning a healthy menu for the weekend. Which of these five meals should we cook?"
+    },
+    {
+      "week": 24,
+      "topic": "Choosing a way to support a local shop",
+      "options": [
+        "shop there every week",
+        "tell friends about the shop",
+        "volunteer on Saturdays",
+        "organise a market day",
+        "buy gift cards for the shop"
+      ],
+      "decisionTask": "Agree on the best way to support the shop and explain why.",
+      "openingLine": "Our local shop is struggling. Which of these five ways would help it most?"
+    },
+    {
+      "week": 25,
+      "topic": "Planning a language exchange evening",
+      "options": [
+        "speak only in the new language",
+        "play language games in pairs",
+        "watch a short film with subtitles",
+        "cook a meal and talk about it",
+        "tell stories about your town"
+      ],
+      "decisionTask": "Agree on the most fun activity and give two reasons.",
+      "openingLine": "We are planning a language exchange evening. Which of these five activities would be most fun?"
+    },
+    {
+      "week": 26,
+      "topic": "Planning a responsible holiday",
+      "options": [
+        "stay in a small family hotel",
+        "travel by train instead of plane",
+        "eat at local restaurants",
+        "visit places on foot or by bike",
+        "buy souvenirs made locally"
+      ],
+      "decisionTask": "Agree on the two most responsible choices and explain why.",
+      "openingLine": "We want our holiday to be responsible. Which of these five choices matter most?"
+    },
+    {
+      "week": 27,
+      "topic": "Choosing a story to tell the class",
+      "options": [
+        "a funny story from your childhood",
+        "a story about a family tradition",
+        "a story about a journey you took",
+        "a story about someone who helped you",
+        "a story about a place that changed"
+      ],
+      "decisionTask": "Agree on the most interesting story and give two reasons.",
+      "openingLine": "We each have to tell a story to the class. Which of these five stories would be most interesting?"
+    },
+    {
+      "week": 28,
+      "topic": "Planning a film night with friends",
+      "options": [
+        "a comedy with a happy ending",
+        "a mystery set in a city",
+        "an adventure film with a strong story",
+        "a documentary about music",
+        "a short film made by local students"
+      ],
+      "decisionTask": "Agree on the best film for the evening and give two reasons.",
+      "openingLine": "We are planning a film night with friends. Which of these five films should we watch?"
+    },
+    {
+      "week": 29,
+      "topic": "Choosing how to prepare for a presentation",
+      "options": [
+        "write the whole text and learn it",
+        "make slides with key points",
+        "practise in front of a friend",
+        "record yourself and listen back",
+        "prepare answers for questions"
+      ],
+      "decisionTask": "Agree on the most useful preparation method and explain why.",
+      "openingLine": "We both have a presentation next week. Which of these five preparation methods would help most?"
+    },
+    {
+      "week": 30,
+      "topic": "Planning a city for the future",
+      "options": [
+        "more parks and green spaces",
+        "better public transport",
+        "solar panels on every roof",
+        "fewer cars in the centre",
+        "more homes near work"
+      ],
+      "decisionTask": "Agree on the most important change for the city and give two reasons.",
+      "openingLine": "We are designing a city for the future. Which of these five changes matters most?"
+    },
+    {
+      "week": 31,
+      "topic": "Choosing a topic for a class debate",
+      "options": [
+        "should homework be banned",
+        "should phones be allowed in class",
+        "should everyone learn a second language",
+        "should cars be banned from cities",
+        "should school start later"
+      ],
+      "decisionTask": "Agree on the most interesting debate topic and explain why.",
+      "openingLine": "Our class is planning a debate. Which of these five topics would be most interesting to debate?"
+    },
+    {
+      "week": 32,
+      "topic": "Choosing a final project to show progress",
+      "options": [
+        "a recorded talk about your life",
+        "a short story you have written",
+        "a presentation about your town",
+        "a video diary of your week",
+        "a speech about your goals"
+      ],
+      "decisionTask": "Agree on the best final project and give two reasons.",
+      "openingLine": "We need one final project to show our progress. Which of these five projects would show it best?"
+    }
+  ]
+}

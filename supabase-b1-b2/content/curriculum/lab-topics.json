@@ -1,0 +1,3813 @@
+{
+  "version": 1,
+  "weeks": [
+    {
+      "week": 1,
+      "topics": [
+        {
+          "prompt": "Tell me about a skill you would like to learn. Why this skill? What have you tried so far? What is difficult? What will you do next?",
+          "plan": [
+            {
+              "step": "The skill",
+              "language": "I have always wanted to learn..."
+            },
+            {
+              "step": "Why",
+              "language": "I want to learn it because..."
+            },
+            {
+              "step": "What I have tried",
+              "language": "So far, I have..."
+            },
+            {
+              "step": "What is difficult",
+              "language": "I find it difficult to..."
+            },
+            {
+              "step": "Next step",
+              "language": "Next, I am planning to..."
+            }
+          ],
+          "phrases": [
+            "I have always wanted to learn...",
+            "So far, I have...",
+            "I find it difficult to...",
+            "I am planning to...",
+            "If I had more time, I would..."
+          ],
+          "checklist": [
+            "the skill and why",
+            "what you have tried",
+            "what is difficult",
+            "about a minute"
+          ]
+        },
+        {
+          "prompt": "Describe a journey you will never forget. Where did you go? What happened on the way? What went wrong? What did you learn?",
+          "plan": [
+            {
+              "step": "Where",
+              "language": "I went to..."
+            },
+            {
+              "step": "The journey",
+              "language": "On the way, we..."
+            },
+            {
+              "step": "What happened",
+              "language": "Suddenly,..."
+            },
+            {
+              "step": "What went wrong",
+              "language": "Unfortunately,..."
+            },
+            {
+              "step": "What I learned",
+              "language": "Looking back, I learned..."
+            }
+          ],
+          "phrases": [
+            "I will never forget...",
+            "On the way, we...",
+            "Suddenly,...",
+            "Unfortunately,...",
+            "Looking back, I learned..."
+          ],
+          "checklist": [
+            "where you went",
+            "what happened",
+            "what went wrong",
+            "about a minute"
+          ]
+        },
+        {
+          "prompt": "Talk about a time you helped someone. Who was it? What was the problem? What did you do? How did it end?",
+          "plan": [
+            {
+              "step": "Who",
+              "language": "I remember the day I helped..."
+            },
+            {
+              "step": "The problem",
+              "language": "The problem was..."
+            },
+            {
+              "step": "What I did",
+              "language": "I decided to..."
+            },
+            {
+              "step": "How it ended",
+              "language": "In the end,..."
+            },
+            {
+              "step": "How I felt",
+              "language": "I felt proud because..."
+            }
+          ],
+          "phrases": [
+            "I remember the day...",
+            "The problem was...",
+            "I decided to...",
+            "In the end,...",
+            "I felt proud because..."
+          ],
+          "checklist": [
+            "who you helped",
+            "the problem",
+            "what you did",
+            "about a minute"
+          ]
+        }
+      ]
+    },
+    {
+      "week": 2,
+      "topics": [
+        {
+          "prompt": "Describe a goal you set for this year. What is it? What have you already done? What will you do next? What might go wrong?",
+          "plan": [
+            {
+              "step": "My goal",
+              "language": "My goal is to..."
+            },
+            {
+              "step": "Already done",
+              "language": "I have already..."
+            },
+            {
+              "step": "Next step",
+              "language": "Next, I am going to..."
+            },
+            {
+              "step": "If it goes wrong",
+              "language": "If it doesn't work out, I will..."
+            },
+            {
+              "step": "How I will feel",
+              "language": "By the end of the year, I hope to..."
+            }
+          ],
+          "phrases": [
+            "My goal is to...",
+            "I have already...",
+            "Next, I am going to...",
+            "If it doesn't work out, I will...",
+            "By the end of the year, I hope to..."
+          ],
+          "checklist": [
+            "the goal",
+            "what you have done",
+            "the next step",
+            "about a minute"
+          ]
+        },
+        {
+          "prompt": "Talk about a trip you are planning. Where are you going? When? Who is coming? What have you booked? What are you looking forward to?",
+          "plan": [
+            {
+              "step": "Where",
+              "language": "We are going to..."
+            },
+            {
+              "step": "When",
+              "language": "We are going in..."
+            },
+            {
+              "step": "Who",
+              "language": "We are going with..."
+            },
+            {
+              "step": "Booked",
+              "language": "We have booked..."
+            },
+            {
+              "step": "Looking forward",
+              "language": "I am really looking forward to..."
+            }
+          ],
+          "phrases": [
+            "We are going to...",
+            "We have booked...",
+            "I am really looking forward to...",
+            "We will probably...",
+            "As soon as we arrive, we..."
+          ],
+          "checklist": [
+            "where and when",
+            "who is coming",
+            "what you have booked",
+            "about a minute"
+          ]
+        },
+        {
+          "prompt": "Describe a decision you need to make soon. What are the choices? What will you do first? What happens if you wait?",
+          "plan": [
+            {
+              "step": "The decision",
+              "language": "I need to decide..."
+            },
+            {
+              "step": "The choices",
+              "language": "On the one hand... on the other hand..."
+            },
+            {
+              "step": "First step",
+              "language": "First, I will..."
+            },
+            {
+              "step": "If I wait",
+              "language": "If I wait, I might..."
+            },
+            {
+              "step": "My plan",
+              "language": "I think I will..."
+            }
+          ],
+          "phrases": [
+            "I need to decide...",
+            "On the one hand... on the other hand...",
+            "First, I will...",
+            "If I wait, I might...",
+            "I think I will..."
+          ],
+          "checklist": [
+            "the decision",
+            "the choices",
+            "the first step",
+            "about a minute"
+          ]
+        }
+      ]
+    },
+    {
+      "week": 3,
+      "topics": [
+        {
+          "prompt": "Describe your daily routine on a weekday. What do you have to do? What do you usually do in the evening? What should you do more often?",
+          "plan": [
+            {
+              "step": "Morning",
+              "language": "In the morning, I have to..."
+            },
+            {
+              "step": "Daytime",
+              "language": "During the day, I usually..."
+            },
+            {
+              "step": "Evening",
+              "language": "In the evening, I..."
+            },
+            {
+              "step": "Should",
+              "language": "I should..."
+            },
+            {
+              "step": "Would like",
+              "language": "I would like to..."
+            }
+          ],
+          "phrases": [
+            "I have to...",
+            "I usually...",
+            "I should...",
+            "I would like to...",
+            "I don't have to..., but..."
+          ],
+          "checklist": [
+            "morning routine",
+            "daytime",
+            "evening",
+            "about a minute"
+          ]
+        },
+        {
+          "prompt": "Talk about a neighbour or friend you get on with. What is he or she like? What do you do together? What can you talk about for hours?",
+          "plan": [
+            {
+              "step": "Who",
+              "language": "I get on well with..."
+            },
+            {
+              "step": "What they are like",
+              "language": "He/She is really..."
+            },
+            {
+              "step": "What we do",
+              "language": "We often..."
+            },
+            {
+              "step": "What we talk about",
+              "language": "We can talk about..."
+            },
+            {
+              "step": "Why we get on",
+              "language": "We get on well because..."
+            }
+          ],
+          "phrases": [
+            "We get on well because...",
+            "We often...",
+            "We can talk about...",
+            "He/She is really...",
+            "If I need help, I can..."
+          ],
+          "checklist": [
+            "who it is",
+            "what they are like",
+            "what you do together",
+            "about a minute"
+          ]
+        },
+        {
+          "prompt": "Describe a rule in your home or at work that you think is fair. What is the rule? Why does it exist? What happens if someone breaks it?",
+          "plan": [
+            {
+              "step": "The rule",
+              "language": "We must..."
+            },
+            {
+              "step": "Why it exists",
+              "language": "The rule exists because..."
+            },
+            {
+              "step": "If someone breaks it",
+              "language": "If someone breaks it,..."
+            },
+            {
+              "step": "My opinion",
+              "language": "I think the rule is fair because..."
+            },
+            {
+              "step": "A better rule",
+              "language": "It would be better if..."
+            }
+          ],
+          "phrases": [
+            "We must...",
+            "You aren't allowed to...",
+            "If someone breaks it,...",
+            "I think the rule is fair because...",
+            "It would be better if..."
+          ],
+          "checklist": [
+            "the rule",
+            "why it exists",
+            "if it is broken",
+            "about a minute"
+          ]
+        }
+      ]
+    },
+    {
+      "week": 4,
+      "topics": [
+        {
+          "prompt": "Describe a famous place you have visited. Where is it? When was it built? What is it used for now? What did you enjoy most?",
+          "plan": [
+            {
+              "step": "Where",
+              "language": "It is in..."
+            },
+            {
+              "step": "When built",
+              "language": "It was built in..."
+            },
+            {
+              "step": "Used for",
+              "language": "It is used for..."
+            },
+            {
+              "step": "What I saw",
+              "language": "I was impressed by..."
+            },
+            {
+              "step": "What I enjoyed",
+              "language": "It is worth visiting because..."
+            }
+          ],
+          "phrases": [
+            "It was built in...",
+            "It is known for...",
+            "It is used for...",
+            "I was impressed by...",
+            "It is worth visiting because..."
+          ],
+          "checklist": [
+            "where it is",
+            "when it was built",
+            "what it is used for",
+            "about a minute"
+          ]
+        },
+        {
+          "prompt": "Talk about a festival or celebration in your town. When is it held? What happens? Who takes part? What is it like?",
+          "plan": [
+            {
+              "step": "What",
+              "language": "It is a festival called..."
+            },
+            {
+              "step": "When held",
+              "language": "It is held every..."
+            },
+            {
+              "step": "What happens",
+              "language": "People gather to..."
+            },
+            {
+              "step": "Who takes part",
+              "language": "It is organised by..."
+            },
+            {
+              "step": "What it is like",
+              "language": "It is a great chance to..."
+            }
+          ],
+          "phrases": [
+            "It is held every...",
+            "It is celebrated by...",
+            "People gather to...",
+            "It is organised by...",
+            "It is a great chance to..."
+          ],
+          "checklist": [
+            "what it is",
+            "when it is held",
+            "what happens",
+            "about a minute"
+          ]
+        },
+        {
+          "prompt": "Describe a trip that was organised for you. Where did you go? What was arranged? What was included? Would you recommend it?",
+          "plan": [
+            {
+              "step": "Where",
+              "language": "We went to..."
+            },
+            {
+              "step": "Arranged",
+              "language": "Everything was arranged..."
+            },
+            {
+              "step": "Included",
+              "language": "Meals were included..."
+            },
+            {
+              "step": "Best part",
+              "language": "The highlight was..."
+            },
+            {
+              "step": "Recommend",
+              "language": "I would recommend it because..."
+            }
+          ],
+          "phrases": [
+            "Everything was arranged...",
+            "We were picked up...",
+            "Meals were included...",
+            "The highlight was...",
+            "I would recommend it because..."
+          ],
+          "checklist": [
+            "where you went",
+            "what was arranged",
+            "what was included",
+            "about a minute"
+          ]
+        }
+      ]
+    },
+    {
+      "week": 5,
+      "topics": [
+        {
+          "prompt": "Talk about a phone or app you could not live without. What is it? What do you use it for? What would happen if it stopped working?",
+          "plan": [
+            {
+              "step": "What",
+              "language": "I couldn't live without..."
+            },
+            {
+              "step": "What I use it for",
+              "language": "I use it to..."
+            },
+            {
+              "step": "How often",
+              "language": "I use it every day to..."
+            },
+            {
+              "step": "If it stopped",
+              "language": "If it stopped working, I would..."
+            },
+            {
+              "step": "Better or worse",
+              "language": "On the plus side,..."
+            }
+          ],
+          "phrases": [
+            "I couldn't live without...",
+            "I use it to...",
+            "It must be...",
+            "If it stopped working, I would...",
+            "On the plus side..."
+          ],
+          "checklist": [
+            "what it is",
+            "what you use it for",
+            "if it stopped working",
+            "about a minute"
+          ]
+        },
+        {
+          "prompt": "Describe how technology has changed your daily life. What do you do differently now? What is better? What do you miss?",
+          "plan": [
+            {
+              "step": "What changed",
+              "language": "Things have changed a lot..."
+            },
+            {
+              "step": "What I do now",
+              "language": "Nowadays, I..."
+            },
+            {
+              "step": "What is better",
+              "language": "It is much easier to..."
+            },
+            {
+              "step": "What I miss",
+              "language": "I miss..."
+            },
+            {
+              "step": "What might change",
+              "language": "In the future, it might..."
+            }
+          ],
+          "phrases": [
+            "Things have changed a lot...",
+            "Nowadays, I...",
+            "It is much easier to...",
+            "I miss...",
+            "In the future, it might..."
+          ],
+          "checklist": [
+            "what changed",
+            "what is better",
+            "what you miss",
+            "about a minute"
+          ]
+        },
+        {
+          "prompt": "Talk about a problem with a device or website you had. What happened? What did you try? How was it fixed?",
+          "plan": [
+            {
+              "step": "What happened",
+              "language": "Suddenly, it stopped..."
+            },
+            {
+              "step": "What I tried",
+              "language": "I tried..."
+            },
+            {
+              "step": "What I did next",
+              "language": "I had to..."
+            },
+            {
+              "step": "How it was fixed",
+              "language": "In the end, it was fixed by..."
+            },
+            {
+              "step": "What I learned",
+              "language": "I learned that..."
+            }
+          ],
+          "phrases": [
+            "Suddenly, it stopped...",
+            "I tried...",
+            "I had to...",
+            "In the end, it was fixed by...",
+            "I learned that..."
+          ],
+          "checklist": [
+            "what happened",
+            "what you tried",
+            "how it was fixed",
+            "about a minute"
+          ]
+        }
+      ]
+    },
+    {
+      "week": 6,
+      "topics": [
+        {
+          "prompt": "Describe a subject you enjoyed at school. What was it? What did you like doing? Who taught it? Would you study it again?",
+          "plan": [
+            {
+              "step": "The subject",
+              "language": "I used to enjoy..."
+            },
+            {
+              "step": "What I liked",
+              "language": "I liked..."
+            },
+            {
+              "step": "The teacher",
+              "language": "The teacher was..."
+            },
+            {
+              "step": "What I learned",
+              "language": "I learned..."
+            },
+            {
+              "step": "Would I study it again",
+              "language": "I would love to..."
+            }
+          ],
+          "phrases": [
+            "I used to enjoy...",
+            "I liked...",
+            "I remember...",
+            "I would love to...",
+            "I am interested in..."
+          ],
+          "checklist": [
+            "the subject",
+            "what you liked",
+            "the teacher",
+            "about a minute"
+          ]
+        },
+        {
+          "prompt": "Talk about a job you would like to do. What is it? Why do you want it? What skills do you need? What would you enjoy most?",
+          "plan": [
+            {
+              "step": "The job",
+              "language": "I would like to..."
+            },
+            {
+              "step": "Why",
+              "language": "I want it because..."
+            },
+            {
+              "step": "Skills needed",
+              "language": "I need to..."
+            },
+            {
+              "step": "What I would enjoy",
+              "language": "I would enjoy..."
+            },
+            {
+              "step": "How to get there",
+              "language": "I am planning to..."
+            }
+          ],
+          "phrases": [
+            "I would like to...",
+            "I am good at...",
+            "I need to...",
+            "I would enjoy...",
+            "I am planning to..."
+          ],
+          "checklist": [
+            "the job",
+            "why you want it",
+            "skills needed",
+            "about a minute"
+          ]
+        },
+        {
+          "prompt": "Describe a time you had to learn something quickly. What was it? How did you learn? What helped? What was hard?",
+          "plan": [
+            {
+              "step": "What",
+              "language": "I had to learn..."
+            },
+            {
+              "step": "How I learned",
+              "language": "I started by..."
+            },
+            {
+              "step": "What helped",
+              "language": "It helped to..."
+            },
+            {
+              "step": "What was hard",
+              "language": "I found it difficult..."
+            },
+            {
+              "step": "What I would do differently",
+              "language": "Next time, I would..."
+            }
+          ],
+          "phrases": [
+            "I had to learn...",
+            "I started by...",
+            "It helped to...",
+            "I found it difficult...",
+            "Next time, I would..."
+          ],
+          "checklist": [
+            "what it was",
+            "how you learned",
+            "what helped",
+            "about a minute"
+          ]
+        }
+      ]
+    },
+    {
+      "week": 7,
+      "topics": [
+        {
+          "prompt": "Talk about a news story you read recently. What happened? Where did you read it? What did you think? Did you believe it?",
+          "plan": [
+            {
+              "step": "The story",
+              "language": "I read that..."
+            },
+            {
+              "step": "Where I read it",
+              "language": "According to the article,..."
+            },
+            {
+              "step": "What I thought",
+              "language": "I think..."
+            },
+            {
+              "step": "Did I believe it",
+              "language": "I am not sure if..."
+            },
+            {
+              "step": "What happened next",
+              "language": "Apparently,..."
+            }
+          ],
+          "phrases": [
+            "I read that...",
+            "According to the article,...",
+            "I think...",
+            "I am not sure if...",
+            "Apparently,..."
+          ],
+          "checklist": [
+            "the story",
+            "where you read it",
+            "what you thought",
+            "about a minute"
+          ]
+        },
+        {
+          "prompt": "Describe a TV programme or video you watched recently. What was it about? What did you enjoy? Would you recommend it?",
+          "plan": [
+            {
+              "step": "What",
+              "language": "I watched..."
+            },
+            {
+              "step": "What it was about",
+              "language": "It was about..."
+            },
+            {
+              "step": "What I enjoyed",
+              "language": "I especially liked..."
+            },
+            {
+              "step": "The best part",
+              "language": "The best part was..."
+            },
+            {
+              "step": "Recommend",
+              "language": "I would recommend it to..."
+            }
+          ],
+          "phrases": [
+            "I watched...",
+            "It was about...",
+            "I especially liked...",
+            "The best part was...",
+            "I would recommend it to..."
+          ],
+          "checklist": [
+            "what it was",
+            "what it was about",
+            "what you enjoyed",
+            "about a minute"
+          ]
+        },
+        {
+          "prompt": "Talk about how you usually get your news. Where do you look? Which sources do you trust? What do you do if you are not sure something is true?",
+          "plan": [
+            {
+              "step": "Where I look",
+              "language": "I usually..."
+            },
+            {
+              "step": "Sources I trust",
+              "language": "I trust... because..."
+            },
+            {
+              "step": "If I am not sure",
+              "language": "I am not sure whether..."
+            },
+            {
+              "step": "What I do",
+              "language": "I check..."
+            },
+            {
+              "step": "What I would like",
+              "language": "I would like..."
+            }
+          ],
+          "phrases": [
+            "I usually...",
+            "I trust... because...",
+            "I am not sure whether...",
+            "I check...",
+            "I would like..."
+          ],
+          "checklist": [
+            "where you look",
+            "sources you trust",
+            "if you are not sure",
+            "about a minute"
+          ]
+        }
+      ]
+    },
+    {
+      "week": 8,
+      "topics": [
+        {
+          "prompt": "Talk about a change you have made to help the environment. What was it? Why did you do it? What would have happened if you had not?",
+          "plan": [
+            {
+              "step": "The change",
+              "language": "I have started..."
+            },
+            {
+              "step": "Why",
+              "language": "I did it because..."
+            },
+            {
+              "step": "What I do now",
+              "language": "Nowadays, I..."
+            },
+            {
+              "step": "If I had not",
+              "language": "If I had not..., I would..."
+            },
+            {
+              "step": "What I would do next",
+              "language": "Next, I would like to..."
+            }
+          ],
+          "phrases": [
+            "I have started...",
+            "I did it because...",
+            "If I had not..., I would...",
+            "Nowadays, I...",
+            "Next, I would like to..."
+          ],
+          "checklist": [
+            "the change",
+            "why you did it",
+            "if you had not",
+            "about a minute"
+          ]
+        },
+        {
+          "prompt": "Describe a place in nature you have visited. Where was it? What was it like? What did you do there? Would you go back?",
+          "plan": [
+            {
+              "step": "Where",
+              "language": "It was..."
+            },
+            {
+              "step": "What it was like",
+              "language": "I was amazed by..."
+            },
+            {
+              "step": "What I did",
+              "language": "We spent time..."
+            },
+            {
+              "step": "The best moment",
+              "language": "The best moment was..."
+            },
+            {
+              "step": "Would I go back",
+              "language": "I would love to go back because..."
+            }
+          ],
+          "phrases": [
+            "It was...",
+            "I was amazed by...",
+            "We spent time...",
+            "If I had more time, I would...",
+            "I would love to go back because..."
+          ],
+          "checklist": [
+            "where it was",
+            "what it was like",
+            "what you did",
+            "about a minute"
+          ]
+        },
+        {
+          "prompt": "Talk about transport in your town. How do people travel? What is good? What would you change if you could?",
+          "plan": [
+            {
+              "step": "How people travel",
+              "language": "Most people..."
+            },
+            {
+              "step": "What is good",
+              "language": "It is easy to..."
+            },
+            {
+              "step": "What is bad",
+              "language": "Unfortunately,..."
+            },
+            {
+              "step": "What I would change",
+              "language": "If I could..., I would..."
+            },
+            {
+              "step": "Why",
+              "language": "I think it would be better if..."
+            }
+          ],
+          "phrases": [
+            "Most people...",
+            "It is easy to...",
+            "Unfortunately,...",
+            "If I could..., I would...",
+            "I think it would be better if..."
+          ],
+          "checklist": [
+            "how people travel",
+            "what is good",
+            "what you would change",
+            "about a minute"
+          ]
+        }
+      ]
+    },
+    {
+      "week": 9,
+      "topics": [
+        {
+          "prompt": "Describe a simple activity people can do to relax after a busy day. What can they do? Where can they do it? When is it easiest? Why might people enjoy it?",
+          "plan": [
+            {
+              "step": "The activity",
+              "language": "One simple activity is..."
+            },
+            {
+              "step": "Where to do it",
+              "language": "People can do it..."
+            },
+            {
+              "step": "When it is easiest",
+              "language": "It is easiest when..."
+            },
+            {
+              "step": "Why people enjoy it",
+              "language": "Many people enjoy it because..."
+            },
+            {
+              "step": "My suggestion",
+              "language": "I would suggest..."
+            }
+          ],
+          "phrases": [
+            "One simple activity is...",
+            "People can do it...",
+            "It is easiest when...",
+            "Many people enjoy it because...",
+            "I would suggest..."
+          ],
+          "checklist": [
+            "the activity",
+            "where and when",
+            "why people enjoy it",
+            "about a minute"
+          ]
+        },
+        {
+          "prompt": "Describe a relaxing place in your town. What is it like? What can people do there? When is it quiet? Why might people enjoy visiting it?",
+          "plan": [
+            {
+              "step": "The place",
+              "language": "It is a..."
+            },
+            {
+              "step": "What people can do",
+              "language": "People can..."
+            },
+            {
+              "step": "When it is quiet",
+              "language": "It is usually quieter..."
+            },
+            {
+              "step": "Why people enjoy it",
+              "language": "People may enjoy it because..."
+            },
+            {
+              "step": "My recommendation",
+              "language": "I would recommend it because..."
+            }
+          ],
+          "phrases": [
+            "It is a...",
+            "People can...",
+            "It is usually quieter...",
+            "People may enjoy it because...",
+            "I would recommend it because..."
+          ],
+          "checklist": [
+            "what the place is like",
+            "what people can do there",
+            "when it is quiet",
+            "about a minute"
+          ]
+        },
+        {
+          "prompt": "Talk about food in your country. What do people eat? What is eaten at celebrations? What would you recommend to a visitor?",
+          "plan": [
+            {
+              "step": "What people eat",
+              "language": "People usually eat..."
+            },
+            {
+              "step": "At celebrations",
+              "language": "At celebrations, ... is eaten..."
+            },
+            {
+              "step": "What I like",
+              "language": "I particularly like..."
+            },
+            {
+              "step": "What I would recommend",
+              "language": "I would recommend..."
+            },
+            {
+              "step": "Why",
+              "language": "It is worth trying because..."
+            }
+          ],
+          "phrases": [
+            "People usually eat...",
+            "At celebrations, ... is eaten...",
+            "I particularly like...",
+            "I would recommend...",
+            "It is worth trying because..."
+          ],
+          "checklist": [
+            "what people eat",
+            "celebrations",
+            "what you recommend",
+            "about a minute"
+          ]
+        }
+      ]
+    },
+    {
+      "week": 10,
+      "topics": [
+        {
+          "prompt": "Describe your town or city. Where is it? What is it like? What do you like about it? What would you change?",
+          "plan": [
+            {
+              "step": "Where",
+              "language": "It is in..."
+            },
+            {
+              "step": "What it is like",
+              "language": "It is..."
+            },
+            {
+              "step": "What I like",
+              "language": "I particularly like..."
+            },
+            {
+              "step": "What I would change",
+              "language": "I would change..."
+            },
+            {
+              "step": "Why",
+              "language": "I think it would be better if..."
+            }
+          ],
+          "phrases": [
+            "It is in...",
+            "It is...",
+            "I particularly like...",
+            "I would change...",
+            "I think it would be better if..."
+          ],
+          "checklist": [
+            "where it is",
+            "what it is like",
+            "what you like",
+            "about a minute"
+          ]
+        },
+        {
+          "prompt": "Talk about how you get around. What transport do you use? How often? What are the advantages? What are the problems?",
+          "plan": [
+            {
+              "step": "What I use",
+              "language": "I usually get around by..."
+            },
+            {
+              "step": "How often",
+              "language": "I use it..."
+            },
+            {
+              "step": "Advantages",
+              "language": "The main advantage is..."
+            },
+            {
+              "step": "Problems",
+              "language": "The problem is..."
+            },
+            {
+              "step": "What I would like",
+              "language": "I would like..."
+            }
+          ],
+          "phrases": [
+            "I usually get around by...",
+            "I use it...",
+            "The main advantage is...",
+            "The problem is...",
+            "I would like..."
+          ],
+          "checklist": [
+            "what you use",
+            "advantages",
+            "problems",
+            "about a minute"
+          ]
+        },
+        {
+          "prompt": "Describe a public place in your area that you like. Where is it? Who goes there? What can you do there? When do you go?",
+          "plan": [
+            {
+              "step": "Where",
+              "language": "It is..."
+            },
+            {
+              "step": "Who goes there",
+              "language": "It is popular with..."
+            },
+            {
+              "step": "What you can do",
+              "language": "You can..."
+            },
+            {
+              "step": "When I go",
+              "language": "I usually go..."
+            },
+            {
+              "step": "Why I like it",
+              "language": "I like it because..."
+            }
+          ],
+          "phrases": [
+            "It is...",
+            "It is popular with...",
+            "You can...",
+            "I usually go...",
+            "I like it because..."
+          ],
+          "checklist": [
+            "where it is",
+            "who goes there",
+            "what you can do",
+            "about a minute"
+          ]
+        }
+      ]
+    },
+    {
+      "week": 11,
+      "topics": [
+        {
+          "prompt": "Talk about a film, book or piece of music you enjoyed. What was it? What was it about? What did you like most? Would you recommend it?",
+          "plan": [
+            {
+              "step": "What",
+              "language": "I really enjoyed..."
+            },
+            {
+              "step": "What it was about",
+              "language": "It was about..."
+            },
+            {
+              "step": "What I liked most",
+              "language": "What I liked most was..."
+            },
+            {
+              "step": "The best part",
+              "language": "The best part was..."
+            },
+            {
+              "step": "Recommend",
+              "language": "I would recommend it to..."
+            }
+          ],
+          "phrases": [
+            "I really enjoyed...",
+            "It was about...",
+            "What I liked most was...",
+            "The best part was...",
+            "I would recommend it to..."
+          ],
+          "checklist": [
+            "what it was",
+            "what it was about",
+            "what you liked most",
+            "about a minute"
+          ]
+        },
+        {
+          "prompt": "Describe a creative activity you have tried. What was it? How did you learn? What did you make or do? Would you do it again?",
+          "plan": [
+            {
+              "step": "What",
+              "language": "I tried..."
+            },
+            {
+              "step": "How I learned",
+              "language": "I learned by..."
+            },
+            {
+              "step": "What I made",
+              "language": "I made..."
+            },
+            {
+              "step": "What I enjoyed",
+              "language": "I especially enjoyed..."
+            },
+            {
+              "step": "Would I do it again",
+              "language": "I would love to do it again because..."
+            }
+          ],
+          "phrases": [
+            "I tried...",
+            "I learned by...",
+            "I made...",
+            "I especially enjoyed...",
+            "I would love to do it again because..."
+          ],
+          "checklist": [
+            "what it was",
+            "how you learned",
+            "what you made",
+            "about a minute"
+          ]
+        },
+        {
+          "prompt": "Talk about a museum or gallery you have visited. Where was it? What did you see? What was the most interesting thing? Would you go back?",
+          "plan": [
+            {
+              "step": "Where",
+              "language": "I visited..."
+            },
+            {
+              "step": "What I saw",
+              "language": "I saw..."
+            },
+            {
+              "step": "Most interesting",
+              "language": "The most interesting thing was..."
+            },
+            {
+              "step": "What I learned",
+              "language": "I learned that..."
+            },
+            {
+              "step": "Would I go back",
+              "language": "I would go back because..."
+            }
+          ],
+          "phrases": [
+            "I visited...",
+            "I saw...",
+            "The most interesting thing was...",
+            "I learned that...",
+            "I would go back because..."
+          ],
+          "checklist": [
+            "where it was",
+            "what you saw",
+            "most interesting thing",
+            "about a minute"
+          ]
+        }
+      ]
+    },
+    {
+      "week": 12,
+      "topics": [
+        {
+          "prompt": "Describe a fair choice a group might need to make. What are the options? Who might be affected? How could the group decide? What would make the choice fair?",
+          "plan": [
+            {
+              "step": "The situation",
+              "language": "A group might need to decide..."
+            },
+            {
+              "step": "The options",
+              "language": "One option is..."
+            },
+            {
+              "step": "Who it affects",
+              "language": "The choice could affect..."
+            },
+            {
+              "step": "How to decide",
+              "language": "A fair way to decide is..."
+            },
+            {
+              "step": "Why it is fair",
+              "language": "This would be fair because..."
+            }
+          ],
+          "phrases": [
+            "A group might need to decide...",
+            "One option is...",
+            "The choice could affect...",
+            "A fair way to decide is...",
+            "This would be fair because..."
+          ],
+          "checklist": [
+            "the situation and options",
+            "who might be affected",
+            "one fair way to decide",
+            "about a minute"
+          ]
+        },
+        {
+          "prompt": "Describe a rule that could make a school or workplace fairer. What is the rule? Who would it help? How could it work? What might need to change?",
+          "plan": [
+            {
+              "step": "The rule",
+              "language": "One useful rule could be..."
+            },
+            {
+              "step": "Who it helps",
+              "language": "It would help..."
+            },
+            {
+              "step": "How it could work",
+              "language": "For example,..."
+            },
+            {
+              "step": "What might change",
+              "language": "The school or workplace could..."
+            },
+            {
+              "step": "Why it is fair",
+              "language": "This would be fair because..."
+            }
+          ],
+          "phrases": [
+            "One useful rule could be...",
+            "It would help...",
+            "For example,...",
+            "The school or workplace could...",
+            "This would be fair because..."
+          ],
+          "checklist": [
+            "the rule",
+            "who it would help",
+            "how it could work",
+            "about a minute"
+          ]
+        },
+        {
+          "prompt": "Describe a situation where it might be difficult to tell the truth. What is happening? What could the person say? How might others react? What could happen next?",
+          "plan": [
+            {
+              "step": "The situation",
+              "language": "Imagine someone needs to say..."
+            },
+            {
+              "step": "What they could say",
+              "language": "They could explain that..."
+            },
+            {
+              "step": "A possible reaction",
+              "language": "The other person might..."
+            },
+            {
+              "step": "What could happen next",
+              "language": "After that,..."
+            },
+            {
+              "step": "Why honesty matters",
+              "language": "Being honest can help because..."
+            }
+          ],
+          "phrases": [
+            "Imagine someone needs to say...",
+            "They could explain that...",
+            "The other person might...",
+            "After that,...",
+            "Being honest can help because..."
+          ],
+          "checklist": [
+            "the situation",
+            "what the person could say",
+            "a possible reaction",
+            "about a minute"
+          ]
+        }
+      ]
+    },
+    {
+      "week": 13,
+      "topics": [
+        {
+          "prompt": "Describe a local problem people could solve together. What is happening? Who is affected? What are people doing? What could help most?",
+          "plan": [
+            {
+              "step": "The problem",
+              "language": "One local problem is..."
+            },
+            {
+              "step": "Who it affects",
+              "language": "It affects..."
+            },
+            {
+              "step": "What people are doing",
+              "language": "At the moment,..."
+            },
+            {
+              "step": "What could help",
+              "language": "One thing that could help is..."
+            },
+            {
+              "step": "Why it could work",
+              "language": "This could work because..."
+            }
+          ],
+          "phrases": [
+            "One local problem is...",
+            "It affects...",
+            "At the moment,...",
+            "One thing that could help is...",
+            "This could work because..."
+          ],
+          "checklist": [
+            "the problem",
+            "who is affected",
+            "what is already being done",
+            "what could help"
+          ]
+        },
+        {
+          "prompt": "Describe a community project where people worked together to solve a problem. What was the problem? Who took part? What did they do? What changed?",
+          "plan": [
+            {
+              "step": "The project",
+              "language": "The project aimed to..."
+            },
+            {
+              "step": "Who took part",
+              "language": "People from... took part."
+            },
+            {
+              "step": "What they did",
+              "language": "They worked together to..."
+            },
+            {
+              "step": "What changed",
+              "language": "As a result,..."
+            },
+            {
+              "step": "What it showed",
+              "language": "The project showed that..."
+            }
+          ],
+          "phrases": [
+            "The project aimed to...",
+            "People from... took part.",
+            "They worked together to...",
+            "As a result,...",
+            "The project showed that..."
+          ],
+          "checklist": [
+            "the problem",
+            "who took part",
+            "what they did",
+            "what changed"
+          ]
+        },
+        {
+          "prompt": "Describe a charity or community group that helps people in your area. What does it do? Who does it help? How does it get support? Which activity could have the biggest impact?",
+          "plan": [
+            {
+              "step": "What it does",
+              "language": "It works to..."
+            },
+            {
+              "step": "Who it helps",
+              "language": "It supports..."
+            },
+            {
+              "step": "How it gets support",
+              "language": "It gets support from..."
+            },
+            {
+              "step": "One activity",
+              "language": "One of its activities is..."
+            },
+            {
+              "step": "The biggest impact",
+              "language": "The activity that could have the biggest impact is..."
+            }
+          ],
+          "phrases": [
+            "It works to...",
+            "It supports...",
+            "It gets support from...",
+            "One of its activities is...",
+            "The activity that could have the biggest impact is..."
+          ],
+          "checklist": [
+            "what it does",
+            "who it helps",
+            "how it gets support",
+            "about a minute"
+          ]
+        }
+      ]
+    },
+    {
+      "week": 14,
+      "topics": [
+        {
+          "prompt": "Talk about a new invention or app that you think will be useful. What is it? What will it do? How will it change daily life?",
+          "plan": [
+            {
+              "step": "What it is",
+              "language": "I think... will be useful..."
+            },
+            {
+              "step": "What it will do",
+              "language": "It will..."
+            },
+            {
+              "step": "How it will change daily life",
+              "language": "It will change daily life by..."
+            },
+            {
+              "step": "When it might arrive",
+              "language": "It might arrive..."
+            },
+            {
+              "step": "My opinion",
+              "language": "In my opinion,..."
+            }
+          ],
+          "phrases": [
+            "I think... will be useful...",
+            "It will...",
+            "It will change daily life by...",
+            "It might arrive...",
+            "In my opinion,..."
+          ],
+          "checklist": [
+            "what it is",
+            "what it will do",
+            "how it will change life",
+            "about a minute"
+          ]
+        },
+        {
+          "prompt": "Describe how you think your town will be different in twenty years. What will change? What will stay the same? What do you hope for?",
+          "plan": [
+            {
+              "step": "What will change",
+              "language": "I think... will change..."
+            },
+            {
+              "step": "What will stay the same",
+              "language": "Some things will stay the same..."
+            },
+            {
+              "step": "What I hope for",
+              "language": "I hope that..."
+            },
+            {
+              "step": "What I worry about",
+              "language": "I worry that..."
+            },
+            {
+              "step": "My prediction",
+              "language": "My prediction is that..."
+            }
+          ],
+          "phrases": [
+            "I think... will change...",
+            "Some things will stay the same...",
+            "I hope that...",
+            "I worry that...",
+            "My prediction is that..."
+          ],
+          "checklist": [
+            "what will change",
+            "what will stay the same",
+            "what you hope for",
+            "about a minute"
+          ]
+        },
+        {
+          "prompt": "Talk about a new idea you have for a product or service. What is it? Who is it for? How will it work? Why will people like it?",
+          "plan": [
+            {
+              "step": "What it is",
+              "language": "My idea is..."
+            },
+            {
+              "step": "Who it is for",
+              "language": "It is for..."
+            },
+            {
+              "step": "How it will work",
+              "language": "It will work by..."
+            },
+            {
+              "step": "Why people will like it",
+              "language": "People will like it because..."
+            },
+            {
+              "step": "What it will cost",
+              "language": "It will cost..."
+            }
+          ],
+          "phrases": [
+            "My idea is...",
+            "It is for...",
+            "It will work by...",
+            "People will like it because...",
+            "It will cost..."
+          ],
+          "checklist": [
+            "what it is",
+            "who it is for",
+            "how it will work",
+            "about a minute"
+          ]
+        }
+      ]
+    },
+    {
+      "week": 15,
+      "topics": [
+        {
+          "prompt": "Talk about a time you tried to persuade someone. Who was it? What did you want them to do? What arguments did you use? Did it work?",
+          "plan": [
+            {
+              "step": "Who",
+              "language": "I tried to persuade..."
+            },
+            {
+              "step": "What I wanted",
+              "language": "I wanted them to..."
+            },
+            {
+              "step": "My arguments",
+              "language": "I argued that..."
+            },
+            {
+              "step": "Did it work",
+              "language": "In the end,..."
+            },
+            {
+              "step": "What I learned",
+              "language": "I learned that..."
+            }
+          ],
+          "phrases": [
+            "I tried to persuade...",
+            "I wanted them to...",
+            "I argued that...",
+            "In the end,...",
+            "I learned that..."
+          ],
+          "checklist": [
+            "who it was",
+            "what you wanted",
+            "your arguments",
+            "about a minute"
+          ]
+        },
+        {
+          "prompt": "Describe an advertisement that you remember. What was it for? What did it show? Why do you remember it? Did it make you want to buy the product?",
+          "plan": [
+            {
+              "step": "What it was for",
+              "language": "It was an advert for..."
+            },
+            {
+              "step": "What it showed",
+              "language": "It showed..."
+            },
+            {
+              "step": "Why I remember it",
+              "language": "I remember it because..."
+            },
+            {
+              "step": "Did it work",
+              "language": "It made me want to... / It did not make me..."
+            },
+            {
+              "step": "My opinion",
+              "language": "In my opinion,..."
+            }
+          ],
+          "phrases": [
+            "It was an advert for...",
+            "It showed...",
+            "I remember it because...",
+            "It made me want to...",
+            "In my opinion,..."
+          ],
+          "checklist": [
+            "what it was for",
+            "what it showed",
+            "why you remember it",
+            "about a minute"
+          ]
+        },
+        {
+          "prompt": "Talk about a topic that people often disagree about. What is it? What do some people say? What do other people say? What do you think?",
+          "plan": [
+            {
+              "step": "What it is",
+              "language": "People often disagree about..."
+            },
+            {
+              "step": "What some people say",
+              "language": "Some people say that..."
+            },
+            {
+              "step": "What other people say",
+              "language": "Other people argue that..."
+            },
+            {
+              "step": "What I think",
+              "language": "In my opinion,..."
+            },
+            {
+              "step": "Why",
+              "language": "I think this because..."
+            }
+          ],
+          "phrases": [
+            "People often disagree about...",
+            "Some people say that...",
+            "Other people argue that...",
+            "In my opinion,...",
+            "I think this because..."
+          ],
+          "checklist": [
+            "the topic",
+            "one side",
+            "the other side",
+            "about a minute"
+          ]
+        }
+      ]
+    },
+    {
+      "week": 16,
+      "topics": [
+        {
+          "prompt": "Talk about the biggest change in your life so far. What changed? When did it happen? What was difficult? What is different now?",
+          "plan": [
+            {
+              "step": "What changed",
+              "language": "The biggest change was..."
+            },
+            {
+              "step": "When it happened",
+              "language": "It happened when..."
+            },
+            {
+              "step": "What was difficult",
+              "language": "The most difficult part was..."
+            },
+            {
+              "step": "What is different now",
+              "language": "Nowadays,..."
+            },
+            {
+              "step": "How I feel about it",
+              "language": "Looking back, I feel..."
+            }
+          ],
+          "phrases": [
+            "The biggest change was...",
+            "It happened when...",
+            "The most difficult part was...",
+            "Nowadays,...",
+            "Looking back, I feel..."
+          ],
+          "checklist": [
+            "what changed",
+            "what was difficult",
+            "what is different now",
+            "about a minute"
+          ]
+        },
+        {
+          "prompt": "Describe a goal you have already achieved. What was it? How did you achieve it? What was the hardest part? How did you feel?",
+          "plan": [
+            {
+              "step": "What it was",
+              "language": "I achieved..."
+            },
+            {
+              "step": "How I achieved it",
+              "language": "I achieved it by..."
+            },
+            {
+              "step": "The hardest part",
+              "language": "The hardest part was..."
+            },
+            {
+              "step": "How I felt",
+              "language": "I felt..."
+            },
+            {
+              "step": "What I would tell others",
+              "language": "I would tell others to..."
+            }
+          ],
+          "phrases": [
+            "I achieved...",
+            "I achieved it by...",
+            "The hardest part was...",
+            "I felt...",
+            "I would tell others to..."
+          ],
+          "checklist": [
+            "what it was",
+            "how you achieved it",
+            "hardest part",
+            "about a minute"
+          ]
+        },
+        {
+          "prompt": "Talk about a trip or experience that taught you something important. Where did you go? What happened? What did you learn? How did it change you?",
+          "plan": [
+            {
+              "step": "Where",
+              "language": "I went to..."
+            },
+            {
+              "step": "What happened",
+              "language": "While I was there,..."
+            },
+            {
+              "step": "What I learned",
+              "language": "I learned that..."
+            },
+            {
+              "step": "How it changed me",
+              "language": "It changed me because..."
+            },
+            {
+              "step": "Would I do it again",
+              "language": "I would do it again because..."
+            }
+          ],
+          "phrases": [
+            "I went to...",
+            "While I was there,...",
+            "I learned that...",
+            "It changed me because...",
+            "I would do it again because..."
+          ],
+          "checklist": [
+            "where you went",
+            "what happened",
+            "what you learned",
+            "about a minute"
+          ]
+        }
+      ]
+    },
+    {
+      "week": 17,
+      "topics": [
+        {
+          "prompt": "Talk about a decision you regret. What did you decide? Why do you regret it? What should you have done? What have you learned?",
+          "plan": [
+            {
+              "step": "What I decided",
+              "language": "I decided to..."
+            },
+            {
+              "step": "Why I regret it",
+              "language": "I regret it because..."
+            },
+            {
+              "step": "What I should have done",
+              "language": "I should have..."
+            },
+            {
+              "step": "What I could have done",
+              "language": "I could have..."
+            },
+            {
+              "step": "What I have learned",
+              "language": "I have learned that..."
+            }
+          ],
+          "phrases": [
+            "I decided to...",
+            "I regret it because...",
+            "I should have...",
+            "I could have...",
+            "I have learned that..."
+          ],
+          "checklist": [
+            "what you decided",
+            "why you regret it",
+            "what you should have done",
+            "about a minute"
+          ]
+        },
+        {
+          "prompt": "Describe an opportunity you missed. What was it? Why did you miss it? What might have happened if you had taken it?",
+          "plan": [
+            {
+              "step": "What it was",
+              "language": "I missed the chance to..."
+            },
+            {
+              "step": "Why I missed it",
+              "language": "I missed it because..."
+            },
+            {
+              "step": "What might have happened",
+              "language": "If I had taken it, I might have..."
+            },
+            {
+              "step": "How I feel now",
+              "language": "Now I feel..."
+            },
+            {
+              "step": "What I would do now",
+              "language": "If the chance came again, I would..."
+            }
+          ],
+          "phrases": [
+            "I missed the chance to...",
+            "I missed it because...",
+            "If I had taken it, I might have...",
+            "Now I feel...",
+            "If the chance came again, I would..."
+          ],
+          "checklist": [
+            "what it was",
+            "why you missed it",
+            "what might have happened",
+            "about a minute"
+          ]
+        },
+        {
+          "prompt": "Talk about advice you wish you had followed. What was the advice? Who gave it? Why did you not follow it? What happened?",
+          "plan": [
+            {
+              "step": "What the advice was",
+              "language": "The advice was to..."
+            },
+            {
+              "step": "Who gave it",
+              "language": "It was given by..."
+            },
+            {
+              "step": "Why I did not follow it",
+              "language": "I did not follow it because..."
+            },
+            {
+              "step": "What happened",
+              "language": "As a result,..."
+            },
+            {
+              "step": "What I learned",
+              "language": "I learned that..."
+            }
+          ],
+          "phrases": [
+            "The advice was to...",
+            "It was given by...",
+            "I did not follow it because...",
+            "As a result,...",
+            "I learned that..."
+          ],
+          "checklist": [
+            "the advice",
+            "who gave it",
+            "why you did not follow it",
+            "about a minute"
+          ]
+        }
+      ]
+    },
+    {
+      "week": 18,
+      "topics": [
+        {
+          "prompt": "Talk about a scientific discovery that interests you. What was discovered? When? Who discovered it? Why is it important?",
+          "plan": [
+            {
+              "step": "What was discovered",
+              "language": "It was discovered that..."
+            },
+            {
+              "step": "When",
+              "language": "It was discovered in..."
+            },
+            {
+              "step": "Who discovered it",
+              "language": "It was discovered by..."
+            },
+            {
+              "step": "Why it is important",
+              "language": "It is important because..."
+            },
+            {
+              "step": "My opinion",
+              "language": "In my opinion,..."
+            }
+          ],
+          "phrases": [
+            "It was discovered that...",
+            "It was discovered in...",
+            "It was discovered by...",
+            "It is important because...",
+            "In my opinion,..."
+          ],
+          "checklist": [
+            "what was discovered",
+            "when and by whom",
+            "why it is important",
+            "about a minute"
+          ]
+        },
+        {
+          "prompt": "Describe how something you use every day was made. What is it? What is it made of? How is it made? Who made it?",
+          "plan": [
+            {
+              "step": "What it is",
+              "language": "I use... every day..."
+            },
+            {
+              "step": "What it is made of",
+              "language": "It is made of..."
+            },
+            {
+              "step": "How it is made",
+              "language": "It is made by..."
+            },
+            {
+              "step": "Who made it",
+              "language": "It was made by..."
+            },
+            {
+              "step": "What I learned",
+              "language": "I learned that..."
+            }
+          ],
+          "phrases": [
+            "I use... every day...",
+            "It is made of...",
+            "It is made by...",
+            "It was made by...",
+            "I learned that..."
+          ],
+          "checklist": [
+            "what it is",
+            "what it is made of",
+            "how it is made",
+            "about a minute"
+          ]
+        },
+        {
+          "prompt": "Describe something in nature that amazes you. What is it? Where can it be found? What is unusual about it? How does it change? Why do you find it interesting?",
+          "plan": [
+            {
+              "step": "What it is",
+              "language": "One thing in nature that amazes me is..."
+            },
+            {
+              "step": "Where it can be found",
+              "language": "You can find it in..."
+            },
+            {
+              "step": "What is unusual",
+              "language": "What I find unusual is..."
+            },
+            {
+              "step": "How it changes",
+              "language": "It changes when..."
+            },
+            {
+              "step": "Why I find it interesting",
+              "language": "I find it interesting because..."
+            }
+          ],
+          "phrases": [
+            "One thing in nature that amazes me is...",
+            "You can find it in...",
+            "What I find unusual is...",
+            "It changes when...",
+            "I find it interesting because..."
+          ],
+          "checklist": [
+            "what it is and where to find it",
+            "what is unusual about it",
+            "why you find it interesting",
+            "about a minute"
+          ]
+        }
+      ]
+    },
+    {
+      "week": 19,
+      "topics": [
+        {
+          "prompt": "Talk about a purchase you regret. What did you buy? Why did you buy it? Why do you regret it? What did you learn?",
+          "plan": [
+            {
+              "step": "What I bought",
+              "language": "I bought..."
+            },
+            {
+              "step": "Why I bought it",
+              "language": "I bought it because..."
+            },
+            {
+              "step": "Why I regret it",
+              "language": "I regret it because..."
+            },
+            {
+              "step": "What I did with it",
+              "language": "I decided to..."
+            },
+            {
+              "step": "What I learned",
+              "language": "I learned that..."
+            }
+          ],
+          "phrases": [
+            "I bought...",
+            "I bought it because...",
+            "I regret it because...",
+            "I decided to...",
+            "I learned that..."
+          ],
+          "checklist": [
+            "what you bought",
+            "why you bought it",
+            "why you regret it",
+            "about a minute"
+          ]
+        },
+        {
+          "prompt": "Describe how you usually decide what to buy. What do you think about first? When do you spend more? When do you save money?",
+          "plan": [
+            {
+              "step": "What I think about first",
+              "language": "First, I think about..."
+            },
+            {
+              "step": "When I spend more",
+              "language": "I spend more when..."
+            },
+            {
+              "step": "When I save money",
+              "language": "I save money when..."
+            },
+            {
+              "step": "What I compare",
+              "language": "I usually compare..."
+            },
+            {
+              "step": "My advice",
+              "language": "My advice is to..."
+            }
+          ],
+          "phrases": [
+            "First, I think about...",
+            "I spend more when...",
+            "I save money when...",
+            "I usually compare...",
+            "My advice is to..."
+          ],
+          "checklist": [
+            "what you think about first",
+            "when you spend more",
+            "when you save money",
+            "about a minute"
+          ]
+        },
+        {
+          "prompt": "Talk about a time you tried to save money. What did you do? What was difficult? Did it work? What would you do differently?",
+          "plan": [
+            {
+              "step": "What I did",
+              "language": "I tried to..."
+            },
+            {
+              "step": "What was difficult",
+              "language": "The most difficult part was..."
+            },
+            {
+              "step": "Did it work",
+              "language": "In the end,..."
+            },
+            {
+              "step": "What I would do differently",
+              "language": "Next time, I would..."
+            },
+            {
+              "step": "What I learned",
+              "language": "I learned that..."
+            }
+          ],
+          "phrases": [
+            "I tried to...",
+            "The most difficult part was...",
+            "In the end,...",
+            "Next time, I would...",
+            "I learned that..."
+          ],
+          "checklist": [
+            "what you did",
+            "what was difficult",
+            "did it work",
+            "about a minute"
+          ]
+        }
+      ]
+    },
+    {
+      "week": 20,
+      "topics": [
+        {
+          "prompt": "Talk about a misunderstanding you had with a friend. What happened? Why did it happen? How did you sort it out? What did you learn?",
+          "plan": [
+            {
+              "step": "What happened",
+              "language": "We misunderstood each other because..."
+            },
+            {
+              "step": "Why it happened",
+              "language": "It happened because..."
+            },
+            {
+              "step": "How we sorted it out",
+              "language": "We sorted it out by..."
+            },
+            {
+              "step": "What I learned",
+              "language": "I learned that..."
+            },
+            {
+              "step": "How we are now",
+              "language": "Nowadays, we..."
+            }
+          ],
+          "phrases": [
+            "We misunderstood each other because...",
+            "It happened because...",
+            "We sorted it out by...",
+            "I learned that...",
+            "Nowadays, we..."
+          ],
+          "checklist": [
+            "what happened",
+            "why it happened",
+            "how you sorted it out",
+            "about a minute"
+          ]
+        },
+        {
+          "prompt": "Describe a message or conversation that went wrong. What was it? What went wrong? What did you do? How would you do it now?",
+          "plan": [
+            {
+              "step": "What it was",
+              "language": "I sent..."
+            },
+            {
+              "step": "What went wrong",
+              "language": "What went wrong was..."
+            },
+            {
+              "step": "What I did",
+              "language": "I decided to..."
+            },
+            {
+              "step": "How I would do it now",
+              "language": "Now I would..."
+            },
+            {
+              "step": "What I learned",
+              "language": "I learned that..."
+            }
+          ],
+          "phrases": [
+            "I sent...",
+            "What went wrong was...",
+            "I decided to...",
+            "Now I would...",
+            "I learned that..."
+          ],
+          "checklist": [
+            "what it was",
+            "what went wrong",
+            "what you did",
+            "about a minute"
+          ]
+        },
+        {
+          "prompt": "Talk about a time you had to apologise. What happened? What did you say? How did the other person react? How do you feel now?",
+          "plan": [
+            {
+              "step": "What happened",
+              "language": "I had to apologise because..."
+            },
+            {
+              "step": "What I said",
+              "language": "I said..."
+            },
+            {
+              "step": "How they reacted",
+              "language": "They reacted by..."
+            },
+            {
+              "step": "How I feel now",
+              "language": "Now I feel..."
+            },
+            {
+              "step": "What I learned",
+              "language": "I learned that..."
+            }
+          ],
+          "phrases": [
+            "I had to apologise because...",
+            "I said...",
+            "They reacted by...",
+            "Now I feel...",
+            "I learned that..."
+          ],
+          "checklist": [
+            "what happened",
+            "what you said",
+            "how they reacted",
+            "about a minute"
+          ]
+        }
+      ]
+    },
+    {
+      "week": 21,
+      "topics": [
+        {
+          "prompt": "Talk about a rule in your country that you think is important. What is it? Who does it protect? What happens if someone breaks it?",
+          "plan": [
+            {
+              "step": "What it is",
+              "language": "I think it is important that..."
+            },
+            {
+              "step": "Who it protects",
+              "language": "It protects..."
+            },
+            {
+              "step": "What happens if someone breaks it",
+              "language": "If someone breaks it,..."
+            },
+            {
+              "step": "Why it matters",
+              "language": "It matters because..."
+            },
+            {
+              "step": "My opinion",
+              "language": "In my opinion,..."
+            }
+          ],
+          "phrases": [
+            "I think it is important that...",
+            "It protects...",
+            "If someone breaks it,...",
+            "It matters because...",
+            "In my opinion,..."
+          ],
+          "checklist": [
+            "what it is",
+            "who it protects",
+            "if it is broken",
+            "about a minute"
+          ]
+        },
+        {
+          "prompt": "Describe a situation where knowing your rights would help. What is the situation? What are your rights? What could you do?",
+          "plan": [
+            {
+              "step": "What the situation is",
+              "language": "The situation is..."
+            },
+            {
+              "step": "What your rights are",
+              "language": "You have the right to..."
+            },
+            {
+              "step": "What you could do",
+              "language": "You could..."
+            },
+            {
+              "step": "Who could help",
+              "language": "... could help you..."
+            },
+            {
+              "step": "Why it matters",
+              "language": "It matters because..."
+            }
+          ],
+          "phrases": [
+            "The situation is...",
+            "You have the right to...",
+            "You could...",
+            "... could help you...",
+            "It matters because..."
+          ],
+          "checklist": [
+            "the situation",
+            "your rights",
+            "what you could do",
+            "about a minute"
+          ]
+        },
+        {
+          "prompt": "Talk about a public service in your area. What is it? Who uses it? How is it funded? What would you improve?",
+          "plan": [
+            {
+              "step": "What it is",
+              "language": "It is..."
+            },
+            {
+              "step": "Who uses it",
+              "language": "It is used by..."
+            },
+            {
+              "step": "How it is funded",
+              "language": "It is funded by..."
+            },
+            {
+              "step": "What I would improve",
+              "language": "I would improve..."
+            },
+            {
+              "step": "Why",
+              "language": "I think it would be better if..."
+            }
+          ],
+          "phrases": [
+            "It is...",
+            "It is used by...",
+            "It is funded by...",
+            "I would improve...",
+            "I think it would be better if..."
+          ],
+          "checklist": [
+            "what it is",
+            "who uses it",
+            "how it is funded",
+            "about a minute"
+          ]
+        }
+      ]
+    },
+    {
+      "week": 22,
+      "topics": [
+        {
+          "prompt": "Talk about a sport you enjoy watching or playing. What is it? When do you watch or play? What do you enjoy most? Who is your favourite player?",
+          "plan": [
+            {
+              "step": "What it is",
+              "language": "I enjoy..."
+            },
+            {
+              "step": "When I watch or play",
+              "language": "I usually..."
+            },
+            {
+              "step": "What I enjoy most",
+              "language": "What I enjoy most is..."
+            },
+            {
+              "step": "My favourite player",
+              "language": "My favourite player is..."
+            },
+            {
+              "step": "Why",
+              "language": "I like them because..."
+            }
+          ],
+          "phrases": [
+            "I enjoy...",
+            "I usually...",
+            "What I enjoy most is...",
+            "My favourite player is...",
+            "I like them because..."
+          ],
+          "checklist": [
+            "what it is",
+            "when you watch or play",
+            "what you enjoy most",
+            "about a minute"
+          ]
+        },
+        {
+          "prompt": "Describe a match or event you went to. Where was it? Who played? What was the atmosphere like? What was the best moment?",
+          "plan": [
+            {
+              "step": "Where",
+              "language": "I went to..."
+            },
+            {
+              "step": "Who played",
+              "language": "... played against..."
+            },
+            {
+              "step": "The atmosphere",
+              "language": "The atmosphere was..."
+            },
+            {
+              "step": "The best moment",
+              "language": "The best moment was..."
+            },
+            {
+              "step": "Would I go again",
+              "language": "I would go again because..."
+            }
+          ],
+          "phrases": [
+            "I went to...",
+            "... played against...",
+            "The atmosphere was...",
+            "The best moment was...",
+            "I would go again because..."
+          ],
+          "checklist": [
+            "where it was",
+            "who played",
+            "the atmosphere",
+            "about a minute"
+          ]
+        },
+        {
+          "prompt": "Talk about a team or club you support. What is it? When did you start supporting it? What do you like about it? How does it make you feel?",
+          "plan": [
+            {
+              "step": "What it is",
+              "language": "I support..."
+            },
+            {
+              "step": "When I started",
+              "language": "I started supporting them when..."
+            },
+            {
+              "step": "What I like about it",
+              "language": "I like..."
+            },
+            {
+              "step": "How it makes me feel",
+              "language": "It makes me feel..."
+            },
+            {
+              "step": "My favourite memory",
+              "language": "My favourite memory is..."
+            }
+          ],
+          "phrases": [
+            "I support...",
+            "I started supporting them when...",
+            "I like...",
+            "It makes me feel...",
+            "My favourite memory is..."
+          ],
+          "checklist": [
+            "what it is",
+            "when you started",
+            "what you like about it",
+            "about a minute"
+          ]
+        }
+      ]
+    },
+    {
+      "week": 23,
+      "topics": [
+        {
+          "prompt": "Talk about a meal you cooked or ate recently that you really enjoyed. What was it? Who made it? What was in it? Why did you enjoy it?",
+          "plan": [
+            {
+              "step": "What it was",
+              "language": "I had..."
+            },
+            {
+              "step": "Who made it",
+              "language": "It was made by..."
+            },
+            {
+              "step": "What was in it",
+              "language": "It was made with..."
+            },
+            {
+              "step": "Why I enjoyed it",
+              "language": "I enjoyed it because..."
+            },
+            {
+              "step": "Would I have it again",
+              "language": "I would have it again because..."
+            }
+          ],
+          "phrases": [
+            "I had...",
+            "It was made by...",
+            "It was made with...",
+            "I enjoyed it because...",
+            "I would have it again because..."
+          ],
+          "checklist": [
+            "what it was",
+            "who made it",
+            "what was in it",
+            "about a minute"
+          ]
+        },
+        {
+          "prompt": "Describe a change you have made to your lifestyle. What was it? Why did you make it? How does it make you feel? What would you tell others?",
+          "plan": [
+            {
+              "step": "What it was",
+              "language": "I have started..."
+            },
+            {
+              "step": "Why I made it",
+              "language": "I made it because..."
+            },
+            {
+              "step": "How it makes me feel",
+              "language": "It makes me feel..."
+            },
+            {
+              "step": "What I would tell others",
+              "language": "I would tell others to..."
+            },
+            {
+              "step": "What I would like to add",
+              "language": "I would also like to..."
+            }
+          ],
+          "phrases": [
+            "I have started...",
+            "I made it because...",
+            "It makes me feel...",
+            "I would tell others to...",
+            "I would also like to..."
+          ],
+          "checklist": [
+            "what it was",
+            "why you made it",
+            "how it makes you feel",
+            "about a minute"
+          ]
+        },
+        {
+          "prompt": "Talk about a food or drink that is special in your culture. What is it? When is it eaten? How is it made? What does it mean?",
+          "plan": [
+            {
+              "step": "What it is",
+              "language": "It is called..."
+            },
+            {
+              "step": "When it is eaten",
+              "language": "It is eaten..."
+            },
+            {
+              "step": "How it is made",
+              "language": "It is made by..."
+            },
+            {
+              "step": "What it means",
+              "language": "It means..."
+            },
+            {
+              "step": "What I think",
+              "language": "In my opinion,..."
+            }
+          ],
+          "phrases": [
+            "It is called...",
+            "It is eaten...",
+            "It is made by...",
+            "It means...",
+            "In my opinion,..."
+          ],
+          "checklist": [
+            "what it is",
+            "when it is eaten",
+            "how it is made",
+            "about a minute"
+          ]
+        }
+      ]
+    },
+    {
+      "week": 24,
+      "topics": [
+        {
+          "prompt": "Talk about a job that you think is important in your community. What is it? What does the person do? Why is it important? What skills are needed?",
+          "plan": [
+            {
+              "step": "What it is",
+              "language": "I think... is important..."
+            },
+            {
+              "step": "What the person does",
+              "language": "They are responsible for..."
+            },
+            {
+              "step": "Why it is important",
+              "language": "It is important because..."
+            },
+            {
+              "step": "Skills needed",
+              "language": "They need to..."
+            },
+            {
+              "step": "My opinion",
+              "language": "In my opinion,..."
+            }
+          ],
+          "phrases": [
+            "I think... is important...",
+            "They are responsible for...",
+            "It is important because...",
+            "They need to...",
+            "In my opinion,..."
+          ],
+          "checklist": [
+            "what it is",
+            "what the person does",
+            "why it is important",
+            "about a minute"
+          ]
+        },
+        {
+          "prompt": "Describe a business in your area that you like. What is it? What does it sell? Why do you like it? How does it help the area?",
+          "plan": [
+            {
+              "step": "What it is",
+              "language": "It is a..."
+            },
+            {
+              "step": "What it sells",
+              "language": "It sells..."
+            },
+            {
+              "step": "Why I like it",
+              "language": "I like it because..."
+            },
+            {
+              "step": "How it helps the area",
+              "language": "It helps the area by..."
+            },
+            {
+              "step": "Would I recommend it",
+              "language": "I would recommend it because..."
+            }
+          ],
+          "phrases": [
+            "It is a...",
+            "It sells...",
+            "I like it because...",
+            "It helps the area by...",
+            "I would recommend it because..."
+          ],
+          "checklist": [
+            "what it is",
+            "what it sells",
+            "why you like it",
+            "about a minute"
+          ]
+        },
+        {
+          "prompt": "Talk about how people in your area earn a living. What jobs are common? What has changed? What do you think the future will be like?",
+          "plan": [
+            {
+              "step": "What jobs are common",
+              "language": "Many people work in..."
+            },
+            {
+              "step": "What has changed",
+              "language": "Things have changed because..."
+            },
+            {
+              "step": "What I think the future will be like",
+              "language": "I think the future will..."
+            },
+            {
+              "step": "What I hope for",
+              "language": "I hope that..."
+            },
+            {
+              "step": "My opinion",
+              "language": "In my opinion,..."
+            }
+          ],
+          "phrases": [
+            "Many people work in...",
+            "Things have changed because...",
+            "I think the future will...",
+            "I hope that...",
+            "In my opinion,..."
+          ],
+          "checklist": [
+            "common jobs",
+            "what has changed",
+            "the future",
+            "about a minute"
+          ]
+        }
+      ]
+    },
+    {
+      "week": 25,
+      "topics": [
+        {
+          "prompt": "Talk about a language you speak or are learning. What is it? How did you learn it? What do you like about it? What is difficult?",
+          "plan": [
+            {
+              "step": "What it is",
+              "language": "I speak..."
+            },
+            {
+              "step": "How I learned it",
+              "language": "I learned it by..."
+            },
+            {
+              "step": "What I like about it",
+              "language": "What I like about it is..."
+            },
+            {
+              "step": "What is difficult",
+              "language": "What is difficult is..."
+            },
+            {
+              "step": "What I would like to improve",
+              "language": "I would like to improve..."
+            }
+          ],
+          "phrases": [
+            "I speak...",
+            "I learned it by...",
+            "What I like about it is...",
+            "What is difficult is...",
+            "I would like to improve..."
+          ],
+          "checklist": [
+            "what it is",
+            "how you learned it",
+            "what is difficult",
+            "about a minute"
+          ]
+        },
+        {
+          "prompt": "Describe a word or expression in another language that you find interesting. What is it? What does it mean? Why do you like it?",
+          "plan": [
+            {
+              "step": "What it is",
+              "language": "The word is..."
+            },
+            {
+              "step": "What it means",
+              "language": "It means..."
+            },
+            {
+              "step": "Why I like it",
+              "language": "I like it because..."
+            },
+            {
+              "step": "How it is used",
+              "language": "It is used when..."
+            },
+            {
+              "step": "What I learned",
+              "language": "I learned that..."
+            }
+          ],
+          "phrases": [
+            "The word is...",
+            "It means...",
+            "I like it because...",
+            "It is used when...",
+            "I learned that..."
+          ],
+          "checklist": [
+            "what it is",
+            "what it means",
+            "why you like it",
+            "about a minute"
+          ]
+        },
+        {
+          "prompt": "Talk about a time you communicated with someone who did not speak your language. What happened? How did you communicate? What did you learn?",
+          "plan": [
+            {
+              "step": "What happened",
+              "language": "I had to communicate with..."
+            },
+            {
+              "step": "How I communicated",
+              "language": "I communicated by..."
+            },
+            {
+              "step": "What went well",
+              "language": "What went well was..."
+            },
+            {
+              "step": "What was difficult",
+              "language": "What was difficult was..."
+            },
+            {
+              "step": "What I learned",
+              "language": "I learned that..."
+            }
+          ],
+          "phrases": [
+            "I had to communicate with...",
+            "I communicated by...",
+            "What went well was...",
+            "What was difficult was...",
+            "I learned that..."
+          ],
+          "checklist": [
+            "what happened",
+            "how you communicated",
+            "what you learned",
+            "about a minute"
+          ]
+        }
+      ]
+    },
+    {
+      "week": 26,
+      "topics": [
+        {
+          "prompt": "Talk about a holiday you enjoyed. Where did you go? Who did you go with? What did you do? What was the best part?",
+          "plan": [
+            {
+              "step": "Where",
+              "language": "I went to..."
+            },
+            {
+              "step": "Who I went with",
+              "language": "I went with..."
+            },
+            {
+              "step": "What I did",
+              "language": "We spent time..."
+            },
+            {
+              "step": "The best part",
+              "language": "The best part was..."
+            },
+            {
+              "step": "Would I go again",
+              "language": "I would go again because..."
+            }
+          ],
+          "phrases": [
+            "I went to...",
+            "I went with...",
+            "We spent time...",
+            "The best part was...",
+            "I would go again because..."
+          ],
+          "checklist": [
+            "where you went",
+            "who you went with",
+            "what you did",
+            "about a minute"
+          ]
+        },
+        {
+          "prompt": "Describe a place you would like to visit. Where is it? Why do you want to go? What would you do there? When would you like to go?",
+          "plan": [
+            {
+              "step": "Where",
+              "language": "I would like to visit..."
+            },
+            {
+              "step": "Why I want to go",
+              "language": "I want to go because..."
+            },
+            {
+              "step": "What I would do",
+              "language": "I would..."
+            },
+            {
+              "step": "When I would like to go",
+              "language": "I would like to go..."
+            },
+            {
+              "step": "Who I would go with",
+              "language": "I would go with..."
+            }
+          ],
+          "phrases": [
+            "I would like to visit...",
+            "I want to go because...",
+            "I would...",
+            "I would like to go...",
+            "I would go with..."
+          ],
+          "checklist": [
+            "where it is",
+            "why you want to go",
+            "what you would do",
+            "about a minute"
+          ]
+        },
+        {
+          "prompt": "Talk about a trip that did not go to plan. What happened? What went wrong? How did you deal with it? How do you feel about it now?",
+          "plan": [
+            {
+              "step": "What happened",
+              "language": "We were going to..."
+            },
+            {
+              "step": "What went wrong",
+              "language": "What went wrong was..."
+            },
+            {
+              "step": "How I dealt with it",
+              "language": "I dealt with it by..."
+            },
+            {
+              "step": "How I feel now",
+              "language": "Now I feel..."
+            },
+            {
+              "step": "What I learned",
+              "language": "I learned that..."
+            }
+          ],
+          "phrases": [
+            "We were going to...",
+            "What went wrong was...",
+            "I dealt with it by...",
+            "Now I feel...",
+            "I learned that..."
+          ],
+          "checklist": [
+            "what happened",
+            "what went wrong",
+            "how you dealt with it",
+            "about a minute"
+          ]
+        }
+      ]
+    },
+    {
+      "week": 27,
+      "topics": [
+        {
+          "prompt": "Talk about a family story that you have heard many times. What is the story? Who told it? When did it happen? Why do you like it?",
+          "plan": [
+            {
+              "step": "What the story is",
+              "language": "The story is about..."
+            },
+            {
+              "step": "Who told it",
+              "language": "It was told by..."
+            },
+            {
+              "step": "When it happened",
+              "language": "It happened when..."
+            },
+            {
+              "step": "Why I like it",
+              "language": "I like it because..."
+            },
+            {
+              "step": "What it teaches",
+              "language": "It teaches us that..."
+            }
+          ],
+          "phrases": [
+            "The story is about...",
+            "It was told by...",
+            "It happened when...",
+            "I like it because...",
+            "It teaches us that..."
+          ],
+          "checklist": [
+            "what the story is",
+            "who told it",
+            "why you like it",
+            "about a minute"
+          ]
+        },
+        {
+          "prompt": "Describe a place that has changed a lot in your lifetime. What was it like before? What changed? When did it change? What do you think now?",
+          "plan": [
+            {
+              "step": "What it was like before",
+              "language": "It used to be..."
+            },
+            {
+              "step": "What changed",
+              "language": "What changed was..."
+            },
+            {
+              "step": "When it changed",
+              "language": "It changed when..."
+            },
+            {
+              "step": "What I think now",
+              "language": "Now I think..."
+            },
+            {
+              "step": "What I miss",
+              "language": "I miss..."
+            }
+          ],
+          "phrases": [
+            "It used to be...",
+            "What changed was...",
+            "It changed when...",
+            "Now I think...",
+            "I miss..."
+          ],
+          "checklist": [
+            "what it was like before",
+            "what changed",
+            "what you think now",
+            "about a minute"
+          ]
+        },
+        {
+          "prompt": "Talk about a tradition in your family or town. What is it? When is it celebrated? How is it celebrated? Why is it important?",
+          "plan": [
+            {
+              "step": "What it is",
+              "language": "It is a tradition where..."
+            },
+            {
+              "step": "When it is celebrated",
+              "language": "It is celebrated..."
+            },
+            {
+              "step": "How it is celebrated",
+              "language": "It is celebrated by..."
+            },
+            {
+              "step": "Why it is important",
+              "language": "It is important because..."
+            },
+            {
+              "step": "What I think",
+              "language": "In my opinion,..."
+            }
+          ],
+          "phrases": [
+            "It is a tradition where...",
+            "It is celebrated...",
+            "It is celebrated by...",
+            "It is important because...",
+            "In my opinion,..."
+          ],
+          "checklist": [
+            "what it is",
+            "when it is celebrated",
+            "why it is important",
+            "about a minute"
+          ]
+        }
+      ]
+    },
+    {
+      "week": 28,
+      "topics": [
+        {
+          "prompt": "Talk about a film or series you have been watching. What is it? What is it about? What do you like about it? Would you recommend it?",
+          "plan": [
+            {
+              "step": "What it is",
+              "language": "I have been watching..."
+            },
+            {
+              "step": "What it is about",
+              "language": "It is about..."
+            },
+            {
+              "step": "What I like about it",
+              "language": "What I like about it is..."
+            },
+            {
+              "step": "My favourite character",
+              "language": "My favourite character is..."
+            },
+            {
+              "step": "Would I recommend it",
+              "language": "I would recommend it because..."
+            }
+          ],
+          "phrases": [
+            "I have been watching...",
+            "It is about...",
+            "What I like about it is...",
+            "My favourite character is...",
+            "I would recommend it because..."
+          ],
+          "checklist": [
+            "what it is",
+            "what it is about",
+            "what you like about it",
+            "about a minute"
+          ]
+        },
+        {
+          "prompt": "Describe a concert, show or event you went to. What was it? Where was it? What was it like? What was the best part?",
+          "plan": [
+            {
+              "step": "What it was",
+              "language": "I went to..."
+            },
+            {
+              "step": "Where it was",
+              "language": "It was in..."
+            },
+            {
+              "step": "What it was like",
+              "language": "It was..."
+            },
+            {
+              "step": "The best part",
+              "language": "The best part was..."
+            },
+            {
+              "step": "Would I go again",
+              "language": "I would go again because..."
+            }
+          ],
+          "phrases": [
+            "I went to...",
+            "It was in...",
+            "It was...",
+            "The best part was...",
+            "I would go again because..."
+          ],
+          "checklist": [
+            "what it was",
+            "where it was",
+            "what it was like",
+            "about a minute"
+          ]
+        },
+        {
+          "prompt": "Talk about how you usually spend your free time. What do you do? How often? What do you enjoy most? What would you like to try?",
+          "plan": [
+            {
+              "step": "What I do",
+              "language": "In my free time, I usually..."
+            },
+            {
+              "step": "How often",
+              "language": "I do it..."
+            },
+            {
+              "step": "What I enjoy most",
+              "language": "What I enjoy most is..."
+            },
+            {
+              "step": "What I would like to try",
+              "language": "I would like to try..."
+            },
+            {
+              "step": "Why",
+              "language": "I would like to try it because..."
+            }
+          ],
+          "phrases": [
+            "In my free time, I usually...",
+            "I do it...",
+            "What I enjoy most is...",
+            "I would like to try...",
+            "I would like to try it because..."
+          ],
+          "checklist": [
+            "what you do",
+            "how often",
+            "what you enjoy most",
+            "about a minute"
+          ]
+        }
+      ]
+    },
+    {
+      "week": 29,
+      "topics": [
+        {
+          "prompt": "Talk about a teacher who helped you. Who was it? What did they teach? How did they help? What do you remember most?",
+          "plan": [
+            {
+              "step": "Who it was",
+              "language": "My teacher was..."
+            },
+            {
+              "step": "What they taught",
+              "language": "They taught..."
+            },
+            {
+              "step": "How they helped",
+              "language": "They helped me by..."
+            },
+            {
+              "step": "What I remember most",
+              "language": "What I remember most is..."
+            },
+            {
+              "step": "How I feel now",
+              "language": "Now I feel..."
+            }
+          ],
+          "phrases": [
+            "My teacher was...",
+            "They taught...",
+            "They helped me by...",
+            "What I remember most is...",
+            "Now I feel..."
+          ],
+          "checklist": [
+            "who it was",
+            "what they taught",
+            "how they helped",
+            "about a minute"
+          ]
+        },
+        {
+          "prompt": "Describe a skill you learned at school that you still use. What was it? How did you learn it? How do you use it now? Why is it useful?",
+          "plan": [
+            {
+              "step": "What it was",
+              "language": "I learned..."
+            },
+            {
+              "step": "How I learned it",
+              "language": "I learned it by..."
+            },
+            {
+              "step": "How I use it now",
+              "language": "Nowadays, I use it to..."
+            },
+            {
+              "step": "Why it is useful",
+              "language": "It is useful because..."
+            },
+            {
+              "step": "What I would tell students",
+              "language": "I would tell students to..."
+            }
+          ],
+          "phrases": [
+            "I learned...",
+            "I learned it by...",
+            "Nowadays, I use it to...",
+            "It is useful because...",
+            "I would tell students to..."
+          ],
+          "checklist": [
+            "what it was",
+            "how you learned it",
+            "how you use it now",
+            "about a minute"
+          ]
+        },
+        {
+          "prompt": "Talk about how you prefer to learn. Do you prefer learning alone or with others? What do you like about it? What is difficult? What would you change?",
+          "plan": [
+            {
+              "step": "How I prefer to learn",
+              "language": "I prefer to..."
+            },
+            {
+              "step": "What I like about it",
+              "language": "What I like about it is..."
+            },
+            {
+              "step": "What is difficult",
+              "language": "What is difficult is..."
+            },
+            {
+              "step": "What I would change",
+              "language": "I would change..."
+            },
+            {
+              "step": "Why",
+              "language": "I would change it because..."
+            }
+          ],
+          "phrases": [
+            "I prefer to...",
+            "What I like about it is...",
+            "What is difficult is...",
+            "I would change...",
+            "I would change it because..."
+          ],
+          "checklist": [
+            "how you prefer to learn",
+            "what you like about it",
+            "what is difficult",
+            "about a minute"
+          ]
+        }
+      ]
+    },
+    {
+      "week": 30,
+      "topics": [
+        {
+          "prompt": "Talk about how your town might change in the future. What will change? What will probably stay the same? What do you hope for?",
+          "plan": [
+            {
+              "step": "What will change",
+              "language": "I think... will change..."
+            },
+            {
+              "step": "What will probably stay the same",
+              "language": "Some things will probably stay the same..."
+            },
+            {
+              "step": "What I hope for",
+              "language": "I hope that..."
+            },
+            {
+              "step": "What I worry about",
+              "language": "I worry that..."
+            },
+            {
+              "step": "My prediction",
+              "language": "My prediction is that..."
+            }
+          ],
+          "phrases": [
+            "I think... will change...",
+            "Some things will probably stay the same...",
+            "I hope that...",
+            "I worry that...",
+            "My prediction is that..."
+          ],
+          "checklist": [
+            "what will change",
+            "what will stay the same",
+            "what you hope for",
+            "about a minute"
+          ]
+        },
+        {
+          "prompt": "Describe a new building or project in your area. What is it? When will it be finished? What will it be used for? What do you think?",
+          "plan": [
+            {
+              "step": "What it is",
+              "language": "It is a..."
+            },
+            {
+              "step": "When it will be finished",
+              "language": "It will be finished..."
+            },
+            {
+              "step": "What it will be used for",
+              "language": "It will be used for..."
+            },
+            {
+              "step": "What I think",
+              "language": "In my opinion,..."
+            },
+            {
+              "step": "Why",
+              "language": "I think this because..."
+            }
+          ],
+          "phrases": [
+            "It is a...",
+            "It will be finished...",
+            "It will be used for...",
+            "In my opinion,...",
+            "I think this because..."
+          ],
+          "checklist": [
+            "what it is",
+            "when it will be finished",
+            "what it will be used for",
+            "about a minute"
+          ]
+        },
+        {
+          "prompt": "Talk about a prediction about the future that you agree with. What is it? Why do you agree? What might happen? What might not happen?",
+          "plan": [
+            {
+              "step": "What it is",
+              "language": "I agree that..."
+            },
+            {
+              "step": "Why I agree",
+              "language": "I agree because..."
+            },
+            {
+              "step": "What might happen",
+              "language": "It might..."
+            },
+            {
+              "step": "What might not happen",
+              "language": "It might not..."
+            },
+            {
+              "step": "My opinion",
+              "language": "In my opinion,..."
+            }
+          ],
+          "phrases": [
+            "I agree that...",
+            "I agree because...",
+            "It might...",
+            "It might not...",
+            "In my opinion,..."
+          ],
+          "checklist": [
+            "what it is",
+            "why you agree",
+            "what might happen",
+            "about a minute"
+          ]
+        }
+      ]
+    },
+    {
+      "week": 31,
+      "topics": [
+        {
+          "prompt": "Talk about a topic that you have a strong opinion about. What is it? What is your opinion? What are your reasons? What do other people say?",
+          "plan": [
+            {
+              "step": "What it is",
+              "language": "I have a strong opinion about..."
+            },
+            {
+              "step": "What my opinion is",
+              "language": "In my opinion,..."
+            },
+            {
+              "step": "My reasons",
+              "language": "My main reason is..."
+            },
+            {
+              "step": "What other people say",
+              "language": "Other people argue that..."
+            },
+            {
+              "step": "My response",
+              "language": "However, I think..."
+            }
+          ],
+          "phrases": [
+            "I have a strong opinion about...",
+            "In my opinion,...",
+            "My main reason is...",
+            "Other people argue that...",
+            "However, I think..."
+          ],
+          "checklist": [
+            "what it is",
+            "your opinion",
+            "your reasons",
+            "about a minute"
+          ]
+        },
+        {
+          "prompt": "Describe a debate you watched or took part in. What was it about? What arguments were used? Which side do you agree with? Why?",
+          "plan": [
+            {
+              "step": "What it was about",
+              "language": "It was about..."
+            },
+            {
+              "step": "What arguments were used",
+              "language": "One argument was that..."
+            },
+            {
+              "step": "Which side I agree with",
+              "language": "I agree with..."
+            },
+            {
+              "step": "Why",
+              "language": "I agree because..."
+            },
+            {
+              "step": "My conclusion",
+              "language": "To conclude,..."
+            }
+          ],
+          "phrases": [
+            "It was about...",
+            "One argument was that...",
+            "I agree with...",
+            "I agree because...",
+            "To conclude,..."
+          ],
+          "checklist": [
+            "what it was about",
+            "arguments used",
+            "which side you agree with",
+            "about a minute"
+          ]
+        },
+        {
+          "prompt": "Talk about a time you changed your mind about something. What was it? Why did you change your mind? What convinced you? How do you feel now?",
+          "plan": [
+            {
+              "step": "What it was",
+              "language": "I used to think..."
+            },
+            {
+              "step": "Why I changed my mind",
+              "language": "I changed my mind because..."
+            },
+            {
+              "step": "What convinced me",
+              "language": "What convinced me was..."
+            },
+            {
+              "step": "How I feel now",
+              "language": "Now I feel..."
+            },
+            {
+              "step": "What I learned",
+              "language": "I learned that..."
+            }
+          ],
+          "phrases": [
+            "I used to think...",
+            "I changed my mind because...",
+            "What convinced me was...",
+            "Now I feel...",
+            "I learned that..."
+          ],
+          "checklist": [
+            "what it was",
+            "why you changed your mind",
+            "what convinced you",
+            "about a minute"
+          ]
+        }
+      ]
+    },
+    {
+      "week": 32,
+      "topics": [
+        {
+          "prompt": "Talk about the most important thing you have learned in English. What was it? When did you learn it? How did it help? How do you use it now?",
+          "plan": [
+            {
+              "step": "What it was",
+              "language": "The most important thing was..."
+            },
+            {
+              "step": "When I learned it",
+              "language": "I learned it when..."
+            },
+            {
+              "step": "How it helped",
+              "language": "It helped me to..."
+            },
+            {
+              "step": "How I use it now",
+              "language": "Nowadays, I use it to..."
+            },
+            {
+              "step": "What I would tell others",
+              "language": "I would tell others to..."
+            }
+          ],
+          "phrases": [
+            "The most important thing was...",
+            "I learned it when...",
+            "It helped me to...",
+            "Nowadays, I use it to...",
+            "I would tell others to..."
+          ],
+          "checklist": [
+            "what it was",
+            "when you learned it",
+            "how it helped",
+            "about a minute"
+          ]
+        },
+        {
+          "prompt": "Describe a moment when you felt proud of your English. What happened? What did you do? How did you feel? What would you like to do next?",
+          "plan": [
+            {
+              "step": "What happened",
+              "language": "I felt proud when..."
+            },
+            {
+              "step": "What I did",
+              "language": "I managed to..."
+            },
+            {
+              "step": "How I felt",
+              "language": "I felt..."
+            },
+            {
+              "step": "What I would like to do next",
+              "language": "Next, I would like to..."
+            },
+            {
+              "step": "Why",
+              "language": "I would like to because..."
+            }
+          ],
+          "phrases": [
+            "I felt proud when...",
+            "I managed to...",
+            "I felt...",
+            "Next, I would like to...",
+            "I would like to because..."
+          ],
+          "checklist": [
+            "what happened",
+            "what you did",
+            "how you felt",
+            "about a minute"
+          ]
+        },
+        {
+          "prompt": "Talk about your plans for using English in the future. Where will you use it? What will you do? What do you hope to achieve? What is your next step?",
+          "plan": [
+            {
+              "step": "Where I will use it",
+              "language": "I will use English to..."
+            },
+            {
+              "step": "What I will do",
+              "language": "I will..."
+            },
+            {
+              "step": "What I hope to achieve",
+              "language": "I hope to..."
+            },
+            {
+              "step": "My next step",
+              "language": "My next step is to..."
+            },
+            {
+              "step": "Why it matters",
+              "language": "It matters because..."
+            }
+          ],
+          "phrases": [
+            "I will use English to...",
+            "I will...",
+            "I hope to...",
+            "My next step is to...",
+            "It matters because..."
+          ],
+          "checklist": [
+            "where you will use it",
+            "what you will do",
+            "your next step",
+            "about a minute"
+          ]
+        }
+      ]
+    }
+  ]
+}
