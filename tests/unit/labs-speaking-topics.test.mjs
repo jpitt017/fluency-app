@@ -104,4 +104,3 @@ test('the current-week topic uses its authored Part 2 route, phrase bank and wee
     assert.equal(current.checklist.join('|'), route.checklist.join('|'));
   }
 });
-
