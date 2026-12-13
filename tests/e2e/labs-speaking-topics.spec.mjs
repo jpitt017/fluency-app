@@ -30,7 +30,7 @@ test('Another topic changes the Part 2 prompt and plan on a 375px viewport', asy
     const speaking = page.locator('#speaking');
     const planCard = speaking.getByTestId('speaking-plan-card');
     const prompt = planCard.locator('p').first();
-    const route = planCard.getByRole('list', { name: 'Speaking route' });
+    const route = planCard.getByRole('list', { name: 'Speaking plan' });
     const source = speaking.getByTestId('lab-topic-source');
     const another = speaking.getByRole('button', { name: 'Another topic' });
 
