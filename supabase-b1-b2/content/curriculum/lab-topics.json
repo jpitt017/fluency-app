@@ -957,78 +957,78 @@
       "week": 9,
       "topics": [
         {
-          "prompt": "Talk about a habit that is good for your health. What is it? When did you start? How does it make you feel? What would you tell a friend?",
+          "prompt": "Describe a simple activity people can do to relax after a busy day. What can they do? Where can they do it? When is it easiest? Why might people enjoy it?",
           "plan": [
             {
-              "step": "The habit",
-              "language": "I have taken up..."
+              "step": "The activity",
+              "language": "One simple activity is..."
             },
             {
-              "step": "When I started",
-              "language": "I started... ago"
+              "step": "Where to do it",
+              "language": "People can do it..."
             },
             {
-              "step": "How it makes me feel",
-              "language": "It makes me feel..."
+              "step": "When it is easiest",
+              "language": "It is easiest when..."
             },
             {
-              "step": "What I would tell a friend",
-              "language": "I would tell a friend to..."
+              "step": "Why people enjoy it",
+              "language": "Many people enjoy it because..."
             },
             {
-              "step": "What I would like to add",
-              "language": "I would also like to..."
+              "step": "My suggestion",
+              "language": "I would suggest..."
             }
           ],
           "phrases": [
-            "I have taken up...",
-            "I started... ago",
-            "It makes me feel...",
-            "I would tell a friend to...",
-            "I would also like to..."
+            "One simple activity is...",
+            "People can do it...",
+            "It is easiest when...",
+            "Many people enjoy it because...",
+            "I would suggest..."
           ],
           "checklist": [
-            "the habit",
-            "when you started",
-            "how it makes you feel",
+            "the activity",
+            "where and when",
+            "why people enjoy it",
             "about a minute"
           ]
         },
         {
-          "prompt": "Describe a time you felt tired or stressed. What was happening? What did you do? What helped? What would you do differently?",
+          "prompt": "Describe a relaxing place in your town. What is it like? What can people do there? When is it quiet? Why might people enjoy visiting it?",
           "plan": [
             {
-              "step": "What was happening",
-              "language": "At the time, I was..."
+              "step": "The place",
+              "language": "It is a..."
             },
             {
-              "step": "What I did",
-              "language": "I decided to..."
+              "step": "What people can do",
+              "language": "People can..."
             },
             {
-              "step": "What helped",
-              "language": "What helped was..."
+              "step": "When it is quiet",
+              "language": "It is usually quieter..."
             },
             {
-              "step": "What I would do differently",
-              "language": "Next time, I would..."
+              "step": "Why people enjoy it",
+              "language": "People may enjoy it because..."
             },
             {
-              "step": "What I learned",
-              "language": "I learned that..."
+              "step": "My recommendation",
+              "language": "I would recommend it because..."
             }
           ],
           "phrases": [
-            "At the time, I was...",
-            "I decided to...",
-            "What helped was...",
-            "Next time, I would...",
-            "I learned that..."
+            "It is a...",
+            "People can...",
+            "It is usually quieter...",
+            "People may enjoy it because...",
+            "I would recommend it because..."
           ],
           "checklist": [
-            "what was happening",
-            "what you did",
-            "what helped",
+            "what the place is like",
+            "what people can do there",
+            "when it is quiet",
             "about a minute"
           ]
         },
@@ -1314,116 +1314,116 @@
       "week": 12,
       "topics": [
         {
-          "prompt": "Talk about a choice you made that you are proud of. What was the choice? Why was it difficult? What did you decide? How do you feel now?",
+          "prompt": "Describe a fair choice a group might need to make. What are the options? Who might be affected? How could the group decide? What would make the choice fair?",
           "plan": [
             {
-              "step": "The choice",
-              "language": "I had to choose between..."
+              "step": "The situation",
+              "language": "A group might need to decide..."
             },
             {
-              "step": "Why it was difficult",
-              "language": "It was difficult because..."
-            },
-            {
-              "step": "What I decided",
-              "language": "In the end, I decided to..."
-            },
-            {
-              "step": "How I feel now",
-              "language": "Now I feel..."
-            },
-            {
-              "step": "What I learned",
-              "language": "I learned that..."
-            }
-          ],
-          "phrases": [
-            "I had to choose between...",
-            "It was difficult because...",
-            "In the end, I decided to...",
-            "Now I feel...",
-            "I learned that..."
-          ],
-          "checklist": [
-            "the choice",
-            "why it was difficult",
-            "what you decided",
-            "about a minute"
-          ]
-        },
-        {
-          "prompt": "Describe a rule or law that you think is unfair. What is it? Who does it affect? Why is it unfair? What should change?",
-          "plan": [
-            {
-              "step": "What it is",
-              "language": "I think it is unfair that..."
+              "step": "The options",
+              "language": "One option is..."
             },
             {
               "step": "Who it affects",
-              "language": "It affects..."
+              "language": "The choice could affect..."
             },
             {
-              "step": "Why it is unfair",
-              "language": "It is unfair because..."
+              "step": "How to decide",
+              "language": "A fair way to decide is..."
             },
             {
-              "step": "What should change",
-              "language": "What should change is..."
-            },
-            {
-              "step": "My suggestion",
-              "language": "I suggest that..."
+              "step": "Why it is fair",
+              "language": "This would be fair because..."
             }
           ],
           "phrases": [
-            "I think it is unfair that...",
-            "It affects...",
-            "It is unfair because...",
-            "What should change is...",
-            "I suggest that..."
+            "A group might need to decide...",
+            "One option is...",
+            "The choice could affect...",
+            "A fair way to decide is...",
+            "This would be fair because..."
           ],
           "checklist": [
-            "what it is",
-            "who it affects",
-            "why it is unfair",
+            "the situation and options",
+            "who might be affected",
+            "one fair way to decide",
             "about a minute"
           ]
         },
         {
-          "prompt": "Talk about a time you had to be honest even though it was difficult. What happened? What did you say? How did the other person react?",
+          "prompt": "Describe a rule that could make a school or workplace fairer. What is the rule? Who would it help? How could it work? What might need to change?",
           "plan": [
             {
-              "step": "What happened",
-              "language": "I remember when..."
+              "step": "The rule",
+              "language": "One useful rule could be..."
             },
             {
-              "step": "What I said",
-              "language": "I told them that..."
+              "step": "Who it helps",
+              "language": "It would help..."
             },
             {
-              "step": "How they reacted",
-              "language": "They reacted by..."
+              "step": "How it could work",
+              "language": "For example,..."
             },
             {
-              "step": "How it ended",
-              "language": "In the end,..."
+              "step": "What might change",
+              "language": "The school or workplace could..."
             },
             {
-              "step": "How I felt",
-              "language": "I felt..."
+              "step": "Why it is fair",
+              "language": "This would be fair because..."
             }
           ],
           "phrases": [
-            "I remember when...",
-            "I told them that...",
-            "They reacted by...",
-            "In the end,...",
-            "I felt..."
+            "One useful rule could be...",
+            "It would help...",
+            "For example,...",
+            "The school or workplace could...",
+            "This would be fair because..."
           ],
           "checklist": [
-            "what happened",
-            "what you said",
-            "how they reacted",
+            "the rule",
+            "who it would help",
+            "how it could work",
+            "about a minute"
+          ]
+        },
+        {
+          "prompt": "Describe a situation where it might be difficult to tell the truth. What is happening? What could the person say? How might others react? What could happen next?",
+          "plan": [
+            {
+              "step": "The situation",
+              "language": "Imagine someone needs to say..."
+            },
+            {
+              "step": "What they could say",
+              "language": "They could explain that..."
+            },
+            {
+              "step": "A possible reaction",
+              "language": "The other person might..."
+            },
+            {
+              "step": "What could happen next",
+              "language": "After that,..."
+            },
+            {
+              "step": "Why honesty matters",
+              "language": "Being honest can help because..."
+            }
+          ],
+          "phrases": [
+            "Imagine someone needs to say...",
+            "They could explain that...",
+            "The other person might...",
+            "After that,...",
+            "Being honest can help because..."
+          ],
+          "checklist": [
+            "the situation",
+            "what the person could say",
+            "a possible reaction",
             "about a minute"
           ]
         }
@@ -1433,83 +1433,83 @@
       "week": 13,
       "topics": [
         {
-          "prompt": "Talk about a problem in the world that worries you. What is it? Why does it worry you? What is being done? What could help?",
-          "plan": [
-            {
-              "step": "What it is",
-              "language": "One problem that worries me is..."
-            },
-            {
-              "step": "Why it worries me",
-              "language": "It worries me because..."
-            },
-            {
-              "step": "What is being done",
-              "language": "At the moment,... is being done..."
-            },
-            {
-              "step": "What could help",
-              "language": "What could help is..."
-            },
-            {
-              "step": "My opinion",
-              "language": "In my opinion,..."
-            }
-          ],
-          "phrases": [
-            "One problem that worries me is...",
-            "It worries me because...",
-            "At the moment,... is being done...",
-            "What could help is...",
-            "In my opinion,..."
-          ],
-          "checklist": [
-            "the problem",
-            "why it worries you",
-            "what is being done",
-            "about a minute"
-          ]
-        },
-        {
-          "prompt": "Describe a time people worked together to solve a problem. What was the problem? Who helped? What did they do? What was the result?",
+          "prompt": "Describe a local problem people could solve together. What is happening? Who is affected? What are people doing? What could help most?",
           "plan": [
             {
               "step": "The problem",
-              "language": "The problem was..."
+              "language": "One local problem is..."
             },
             {
-              "step": "Who helped",
-              "language": "People from... helped..."
+              "step": "Who it affects",
+              "language": "It affects..."
             },
             {
-              "step": "What they did",
-              "language": "They decided to..."
+              "step": "What people are doing",
+              "language": "At the moment,..."
             },
             {
-              "step": "The result",
-              "language": "As a result,..."
+              "step": "What could help",
+              "language": "One thing that could help is..."
             },
             {
-              "step": "What I learned",
-              "language": "I learned that..."
+              "step": "Why it could work",
+              "language": "This could work because..."
             }
           ],
           "phrases": [
-            "The problem was...",
-            "People from... helped...",
-            "They decided to...",
-            "As a result,...",
-            "I learned that..."
+            "One local problem is...",
+            "It affects...",
+            "At the moment,...",
+            "One thing that could help is...",
+            "This could work because..."
           ],
           "checklist": [
             "the problem",
-            "who helped",
-            "what they did",
-            "about a minute"
+            "who is affected",
+            "what is already being done",
+            "what could help"
           ]
         },
         {
-          "prompt": "Talk about a charity or organisation you know about. What does it do? Who does it help? How is it organised? Would you support it?",
+          "prompt": "Describe a community project where people worked together to solve a problem. What was the problem? Who took part? What did they do? What changed?",
+          "plan": [
+            {
+              "step": "The project",
+              "language": "The project aimed to..."
+            },
+            {
+              "step": "Who took part",
+              "language": "People from... took part."
+            },
+            {
+              "step": "What they did",
+              "language": "They worked together to..."
+            },
+            {
+              "step": "What changed",
+              "language": "As a result,..."
+            },
+            {
+              "step": "What it showed",
+              "language": "The project showed that..."
+            }
+          ],
+          "phrases": [
+            "The project aimed to...",
+            "People from... took part.",
+            "They worked together to...",
+            "As a result,...",
+            "The project showed that..."
+          ],
+          "checklist": [
+            "the problem",
+            "who took part",
+            "what they did",
+            "what changed"
+          ]
+        },
+        {
+          "prompt": "Describe a charity or community group that helps people in your area. What does it do? Who does it help? How does it get support? Which activity could have the biggest impact?",
           "plan": [
             {
               "step": "What it does",
@@ -1517,32 +1517,32 @@
             },
             {
               "step": "Who it helps",
-              "language": "It helps..."
+              "language": "It supports..."
             },
             {
-              "step": "How it is organised",
-              "language": "It is organised by..."
+              "step": "How it gets support",
+              "language": "It gets support from..."
             },
             {
-              "step": "How it is funded",
-              "language": "It is funded by..."
+              "step": "One activity",
+              "language": "One of its activities is..."
             },
             {
-              "step": "Would I support it",
-              "language": "I would support it because..."
+              "step": "The biggest impact",
+              "language": "The activity that could have the biggest impact is..."
             }
           ],
           "phrases": [
             "It works to...",
-            "It helps...",
-            "It is organised by...",
-            "It is funded by...",
-            "I would support it because..."
+            "It supports...",
+            "It gets support from...",
+            "One of its activities is...",
+            "The activity that could have the biggest impact is..."
           ],
           "checklist": [
             "what it does",
             "who it helps",
-            "how it is organised",
+            "how it gets support",
             "about a minute"
           ]
         }

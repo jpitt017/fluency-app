@@ -103,6 +103,36 @@ test('Week 18 nature topic names a concrete subject and keeps its plan, phrases 
   ]);
 });
 
+test('Weeks 9, 12 and 13 use concrete, low-sensitivity prompts with matching five-step support', () => {
+  const reviewedPrompts = {
+    9: [
+      'Describe a simple activity people can do to relax after a busy day. What can they do? Where can they do it? When is it easiest? Why might people enjoy it?',
+      'Describe a relaxing place in your town. What is it like? What can people do there? When is it quiet? Why might people enjoy visiting it?',
+      'Talk about food in your country. What do people eat? What is eaten at celebrations? What would you recommend to a visitor?',
+    ],
+    12: [
+      'Describe a fair choice a group might need to make. What are the options? Who might be affected? How could the group decide? What would make the choice fair?',
+      'Describe a rule that could make a school or workplace fairer. What is the rule? Who would it help? How could it work? What might need to change?',
+      'Describe a situation where it might be difficult to tell the truth. What is happening? What could the person say? How might others react? What could happen next?',
+    ],
+    13: [
+      'Describe a local problem people could solve together. What is happening? Who is affected? What are people doing? What could help most?',
+      'Describe a community project where people worked together to solve a problem. What was the problem? Who took part? What did they do? What changed?',
+      'Describe a charity or community group that helps people in your area. What does it do? Who does it help? How does it get support? Which activity could have the biggest impact?',
+    ],
+  };
+  for (const [weekText, prompts] of Object.entries(reviewedPrompts)) {
+    const week = Number(weekText);
+    const topics = labBankTopicsForWeek(week);
+    assert.deepEqual(topics.map(({ prompt }) => prompt), prompts, `week ${week} prompts are reviewed`);
+    for (const topic of topics) {
+      assert.equal(topic.plan.length, 5);
+      assert.deepEqual(topic.phrases, topic.plan.map(({ language }) => language));
+      assert.doesNotMatch(topic.prompt, /\b(?:your health|felt tired|stressed|trauma|abuse|medical diagnosis|a choice you made|a time you had)\b/i);
+    }
+  }
+});
+
 test('the current-week topic uses its authored Part 2 route, phrase bank and week focus', () => {
   const unlockedWeeks = [1, 2, 3, 4];
   for (const week of unlockedWeeks) {
