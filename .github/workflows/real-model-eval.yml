@@ -19,13 +19,13 @@ jobs:
   fixture-eval:
     # The comment event is evaluated from the default branch by GitHub. It will
     # be available once this workflow reaches main. Until then, use the label.
-  if: >-
-    (github.event_name == 'pull_request' &&
-     contains(fromJSON('["real-model-eval","prompt-recall-eval","part3-compare-eval"]'), github.event.label.name) &&
-     github.event.pull_request.head.repo.full_name == github.repository) ||
-    (github.event_name == 'issue_comment' && github.event.issue.pull_request &&
-     github.event.comment.body == '/eval' && github.actor == github.repository_owner) ||
-    (github.event_name == 'workflow_dispatch')
+    if: >-
+      (github.event_name == 'pull_request' &&
+       contains(fromJSON('["real-model-eval","prompt-recall-eval","part3-compare-eval"]'), github.event.label.name) &&
+       github.event.pull_request.head.repo.full_name == github.repository) ||
+      (github.event_name == 'issue_comment' && github.event.issue.pull_request &&
+       github.event.comment.body == '/eval' && github.actor == github.repository_owner) ||
+      (github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
