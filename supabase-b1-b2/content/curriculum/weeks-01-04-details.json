@@ -931,27 +931,27 @@
           {
             "written": "I was waiting for the bus.",
             "said": "/wəz/",
-            "tip": "\"was\" is weak and short in a sentence: /wəz/, not /wɒz/."
+            "tip": "\"was\" is weak and short in a sentence (sounds like \"wuz\"): /wəz/, not /wɒz/."
           },
           {
             "written": "They were late.",
             "said": "/wə/",
-            "tip": "\"were\" is weak: /wə/."
+            "tip": "\"were\" is weak (sounds like \"wuh\"): /wə/."
           },
           {
             "written": "moved · worked · started",
             "said": "/ˈmuːvd/ · /ˈwɜːkt/ · /ˈstɑːtɪd/",
-            "tip": "Only add an extra syllable /ɪd/ after t or d. Say \"workt\", not \"work-ed\"."
+            "tip": "Only add an extra syllable (an \"id\" sound): /ɪd/ after t or d. Say \"workt\", not \"work-ed\"."
           },
           {
             "written": "I've made new friends.",
             "said": "/aɪv/",
-            "tip": "\"I've\" = I have, weak: /aɪv/. Say the /v/, or the meaning becomes past simple."
+            "tip": "\"I've\" = I have, weak (sounds like \"aiv\"): /aɪv/. Say the \"v\" sound: /v/, or the meaning becomes past simple."
           },
           {
             "written": "She's left her job.",
             "said": "/ʃiːz/",
-            "tip": "\"She's\" = she has, weak: /ʃiːz/. (\"left\" is a past participle.)"
+            "tip": "\"She's\" = she has, weak (sounds like \"sheez\"): /ʃiːz/. (\"left\" is a past participle.)"
           },
           {
             "written": "I used to live in Madrid.",
@@ -961,12 +961,12 @@
           {
             "written": "We'd go to the beach.",
             "said": "/wiːd/",
-            "tip": "\"We'd\" = we would (a past habit). \"to\" is weak: /tə/."
+            "tip": "\"We'd\" = we would (a past habit). \"to\" is weak (a short \"tuh\" sound): /tə/."
           },
           {
             "written": "I've been studying.",
             "said": "/aɪv ˈbɪn/",
-            "tip": "\"been\" is often short: /bɪn/."
+            "tip": "\"been\" is often short (sounds like \"bin\"): /bɪn/."
           }
         ]
       },
@@ -2040,37 +2040,37 @@
           {
             "written": "I'm going to call her.",
             "said": "/ˈɡəʊɪŋ tə/",
-            "tip": "\"to\" is weak: /tə/. In fast speech you may hear \"gonna\" /ˈɡʌnə/, but always write \"going to\"."
+            "tip": "\"to\" is weak (a short \"tuh\" sound): /tə/. In fast speech you may hear \"gonna\" (sounds like \"gun-uh\"): /ˈɡʌnə/, but always write \"going to\"."
           },
           {
             "written": "I'll pay. · We'll see. · It'll rain.",
             "said": "/aɪl/ · /wiːl/ · /ɪtl/",
-            "tip": "'ll is very short: /aɪl/, /wiːl/, /ɪtl/. Listen for the /l/: \"I'll pay\" (future) vs \"I pay\" (habit)."
+            "tip": "'ll is very short (sounds like \"uhl/weel/itl\"): /aɪl/, /wiːl/, /ɪtl/. Listen for the \"l\" sound: /l/: \"I'll pay\" (future) vs \"I pay\" (habit)."
           },
           {
             "written": "I won't go. / I want to go.",
             "said": "/ˈwəʊnt/ / /ˈwɒnt/",
-            "tip": "Different vowels: \"won't\" rhymes with \"don't\". \"to\" is weak: /tə/."
+            "tip": "Different vowels: \"won't\" rhymes with \"don't\". \"to\" is weak (a short \"tuh\" sound): /tə/."
           },
           {
             "written": "I'm meeting her at six.",
             "said": "/aɪm/",
-            "tip": "\"I'm\" is weak: /aɪm/. Use \"I'm\", not \"I am\", in normal speech."
+            "tip": "\"I'm\" is weak (sounds like \"aim\"): /aɪm/. Use \"I'm\", not \"I am\", in normal speech."
           },
           {
             "written": "We're having lunch.",
             "said": "/wɪə/",
-            "tip": "\"We're\" is one syllable: /wɪə/, like \"were\" /wɜː/ but different vowel."
+            "tip": "\"We're\" is one syllable (sounds like \"weer\"): /wɪə/, like \"were\" (sounds like \"wur\"): /wɜː/ but different vowel."
           },
           {
             "written": "If I had time, I'd go.",
             "said": "/aɪd/",
-            "tip": "\"I'd\" = I would, weak: /aɪd/."
+            "tip": "\"I'd\" = I would, weak (sounds like \"aid\"): /aɪd/."
           },
           {
             "written": "If I were you, …",
             "said": "/wə/",
-            "tip": "\"were\" is weak: /wə/."
+            "tip": "\"were\" is weak (sounds like \"wuh\"): /wə/."
           },
           {
             "written": "When I finish, I'll call.",
@@ -3140,22 +3140,22 @@
           {
             "written": "I can swim. / I can't swim.",
             "said": "/kən ˈswɪm/ / /ˈkɑːnt ˈswɪm/",
-            "tip": "\"can\" is weak: /kən/. \"can't\" is long and stressed. The stress tells you which one it is."
+            "tip": "\"can\" is weak (a short \"kuhn\" sound): /kən/. \"can't\" is long and stressed. The stress tells you which one it is."
           },
           {
             "written": "You should rest. · You shouldn't worry.",
             "said": "/ʃəd/ · /ˈʃʊdnt/",
-            "tip": "\"should\" is weak: /ʃəd/. The l in should, could, would is silent."
+            "tip": "\"should\" is weak (sounds like \"shud\"): /ʃəd/. The l in should, could, would is silent."
           },
           {
             "written": "Could I sit here? · I couldn't sleep.",
             "said": "/kəd/ · /ˈkʊdnt/",
-            "tip": "\"could\" is weak: /kəd/. The l is silent."
+            "tip": "\"could\" is weak (sounds like \"kud\"): /kəd/. The l is silent."
           },
           {
             "written": "What time do you get up?",
             "said": "/djə/",
-            "tip": "\"do you\" joins together: \"djuh\" /djə/."
+            "tip": "\"do you\" joins together (sounds like \"djuh\"): /djə/."
           }
         ]
       },
@@ -4210,7 +4210,7 @@
           {
             "written": "The rooms are cleaned daily.",
             "said": "/ə ˈkliːnd/",
-            "tip": "\"are\" is weak: /ə/. \"cleaned\" ends in /d/."
+            "tip": "\"are\" is weak (a short \"uh\" sound): /ə/. \"cleaned\" ends in a \"d\" sound: /d/."
           },
           {
             "written": "It was built in 1890.",
@@ -4220,7 +4220,7 @@
           {
             "written": "They were caught.",
             "said": "/wə ˈkɔːt/",
-            "tip": "\"were\" is weak: /wə/. \"caught\" rhymes with \"short\"."
+            "tip": "\"were\" is weak (sounds like \"wuh\"): /wə/. \"caught\" rhymes with \"short\"."
           },
           {
             "written": "spoken · stolen · built · held",
@@ -4230,17 +4230,17 @@
           {
             "written": "It's quieter than the centre.",
             "said": "/ˈkwaɪətə ðən/",
-            "tip": "\"-er\" is /ə/; \"than\" is weak: /ðən/. Don't confuse it with \"then\" /ðen/."
+            "tip": "\"-er\" is a weak \"uh\" sound: /ə/; \"than\" is weak (sounds like \"thun\"): /ðən/. Don't confuse it with \"then\" (sounds like \"then\"): /ðen/."
           },
           {
             "written": "It's busier at weekends.",
             "said": "/ˈbɪziə/",
-            "tip": "\"busy\" is /ˈbɪzi/, like \"bizzy\"."
+            "tip": "\"busy\" sounds like \"bizzy\": /ˈbɪzi/."
           },
           {
             "written": "the place where we met",
             "said": "/weə/",
-            "tip": "\"where\" /weə/ and \"were\" /wɜː/ sound different."
+            "tip": "\"where\" (sounds like \"wair\"): /weə/ and \"were\" (sounds like \"wur\"): /wɜː/ sound different."
           },
           {
             "written": "It's the most beautiful street.",
