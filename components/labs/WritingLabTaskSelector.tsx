@@ -38,7 +38,7 @@ export default function WritingLabTaskSelector({ week, learnerId, tasks, weeklyP
     if (!available) return;
     // Switching does not discard the shared Labs draft. Explain this before
     // changing the task, so words written for one prompt are not mistaken for another.
-    if (!window.confirm('Change task? Your existing draft will be kept. An earlier Labs draft may appear in the writing box.')) return;
+    if (!window.confirm('Change task? Your existing draft will be kept. An earlier practice draft may appear in the writing box.')) return;
     const recent = activeId ? pushRecentId(readRecent(key), activeId) : readRecent(key);
     const next = nextItemId(matching, activeId, recent);
     if (!next) return;
