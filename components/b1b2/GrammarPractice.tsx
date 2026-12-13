@@ -630,7 +630,7 @@ export default function GrammarPractice({
         }}
       />
       <ProgressBar current={showVerbForms ? steps.length + 1 : current.number} total={steps.length + Number(hasVerbForms)} title={showVerbForms ? 'Verb forms' : current.title} headingRef={stepHeadingRef} />
-      <p className="text-sm text-stone-600">{showVerbForms ? 'Practise past participles in short sentences. Mistakes come back in your Review.' : current.instruction}</p>
+      <p className="text-sm text-stone-600">{showVerbForms ? 'Practise past participles (gone, made, seen) in short sentences. Mistakes come back in your Review.' : current.instruction}</p>
       {finishError && <p role="alert" className="text-sm text-red-700">{finishError}</p>}
       {displayedSummary && (
         <div className="space-y-3">

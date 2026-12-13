@@ -253,7 +253,8 @@ test.describe('with a signed-in learner', () => {
       await page.goto('/dashboard');
       await page.reload();
       await expect(page.getByText('1 of 6 tasks done')).toBeVisible();
-      await expect(page.getByRole('link', { name: /Listening.*10 items answered.*8 min estimated/ })).toContainText('✓');
+      // B (task 37): week overview shows plain status ("Done ✓") instead of "X answered · Y min estimated".
+      await expect(page.getByRole('link', { name: /Listening.*Done/ })).toContainText('✓');
 
       // "Delete my data" clears the gloss rows with the rest.
       const deleted = await page.request.post('/api/account/delete-data', { data: { confirm: 'DELETE' } });

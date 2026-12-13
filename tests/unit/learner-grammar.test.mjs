@@ -323,7 +323,7 @@ test('correct grammar praise names the form the learner used, shows the whole ve
   assert.doesNotMatch(feedback, /\.\./);
   // The label names the learner's form, never only the participle, never the target when they used another.
   const fixed = details.weeks[0].grammar.practice.items.find((entry) => entry.id === 'W1-F3');
-  assert.equal(learnerGrammarPraise(fixed, 'I had known her for years before we worked together.'), "You used the past perfect: had known — know is a state verb, so we don't say 'was knowing'. Use had + past participle for something that started before another past action.");
+  assert.equal(learnerGrammarPraise(fixed, 'I had known her for years before we worked together.'), "You used the past perfect: had known — know is a state verb, so we don't say 'was knowing'. Use had + past participle (had known) for something that started before another past action.");
   const altPraise = learnerGrammarPraise(fixed, 'I knew her for years before we worked together.');
   // Correct + tip: the non-target accepted alternative explains why it works.
   assert.match(altPraise, /^You used the past simple: knew\. Tip: /);

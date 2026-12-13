@@ -138,7 +138,7 @@ test('Draft 1 shows fixes, Corrected and Make it B2; Draft 2 shows tabs, highlig
     await expect(body.getByText('Corrected', { exact: true })).toBeVisible();
     await expect(body.getByText('Make it B2', { exact: true })).toBeVisible();
     await expect(body.getByText('Your text at B2', { exact: true })).toBeVisible();
-    await expect(body.getByText(/Estimated band per area \(estimate/)).toBeVisible();
+    await expect(body.getByText(/How you did \(estimate\)/)).toBeVisible();
     // The same sentence also labels the summary, so check the main-point explanation specifically.
     await expect(body.getByRole('region', { name: 'Fix these first' }).getByText('Careful: Spanish un camping means a campsite.')).toBeVisible();
     await expect(body.getByText('A better way to say it')).toHaveCount(0);

@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { WEEK_TASKS } from '@/lib/curriculum/week-tasks.mjs';
 import type { WeekProgress } from '@/lib/curriculum/week-progress';
+import { weekOverviewStatus } from '@/lib/curriculum/learner-messages.mjs';
 
 export default function WeekProgressList({ week, progress }: { week: number; progress: WeekProgress }) {
   const doneCount = WEEK_TASKS.filter((task) => progress[task.key as keyof WeekProgress]?.done).length;
@@ -31,7 +32,7 @@ export default function WeekProgressList({ week, progress }: { week: number; pro
             <span>
               <strong>{task.label}</strong>
               <span className="mt-1 block text-sm text-stone-600">
-                {item.itemsAnswered} {item.itemsAnswered === 1 ? 'item' : 'items'} answered · {item.minutes} min estimated
+                {weekOverviewStatus(item.itemsAnswered, item.minutes, task.minutes, item.done)}
               </span>
             </span>
             {item.done ? <span className="font-semibold text-emerald-700" aria-label={`${task.label} done`}>✓</span> : <span aria-hidden="true" className="text-stone-400">○</span>}

@@ -368,7 +368,7 @@ test('feedback view shows corrected practice with small original, cue evidence a
   assert.match(markup, /the music has to stop at 11 o/);
   assert.match(markup, /we must take out the rubbish and the kitchen must stay clear, clean/);
   assert.match(markup, /“If you need a blanket, please ask”/);
-  assert.match(render({ ...feedback, interaction: { followUp: true, disagreement: false } }), /Interactive communication/);
+  assert.match(render({ ...feedback, interaction: { followUp: true, disagreement: false } }), /Talking with your partner/);
 });
 
 test('cue coverage is part of the SYSTEM JSON contract, using the actual authored Week 3 labels', () => {

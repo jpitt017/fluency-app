@@ -12,13 +12,13 @@ import type { ShortSpeakingFeedback } from '@/lib/b1b2/speaking-feedback.mjs';
 const SPEAKING_AREAS_META = [
   {
     key: 'grammar_and_vocabulary' as const,
-    label: 'Grammar and vocabulary',
+    label: 'Grammar and words',
     question: 'Did you use clear grammar and the right words?',
     emptyBadge: 'Not marked',
   },
   {
     key: 'discourse_management' as const,
-    label: 'Discourse management',
+    label: 'Organising your ideas',
     question: 'Did you speak for long enough and link your ideas?',
     emptyBadge: 'Not marked',
   },
@@ -30,7 +30,7 @@ const SPEAKING_AREAS_META = [
   },
   {
     key: 'interactive_communication' as const,
-    label: 'Interactive communication',
+    label: 'Talking with your partner',
     question: 'Did you answer your partner and keep the talk going?',
     emptyBadge: 'Discuss & decide only',
   },
@@ -686,8 +686,8 @@ export default function SpeakingFeedbackDetails({
             )}
 
             {(feedback.cueChecklist?.length ?? 0) > 0 && (
-              <section aria-label="Cue points checklist" className="space-y-1.5">
-                <p className="text-xs font-bold uppercase text-stone-600">Cue points covered</p>
+              <section aria-label="What you talked about" className="space-y-1.5">
+                <p className="text-xs font-bold uppercase text-stone-600">What you talked about</p>
                 <ul className="grid gap-1 sm:grid-cols-2">
                   {feedback.cueChecklist?.map((item) => (
                     <li key={item.label} className="flex items-center gap-2 text-stone-800">

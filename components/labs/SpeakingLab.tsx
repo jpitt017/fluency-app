@@ -8,6 +8,7 @@ import { PLAN_GOALS } from '@/lib/b1b2/speaking-plan.mjs';
 import { speakingRouteForWeek } from '@/lib/curriculum/speaking-route.mjs';
 import type { ShortSpeakingFeedback } from '@/lib/b1b2/speaking-feedback.mjs';
 import { browserDeletionGeneration, DELETION_EPOCH_HEADER } from '@/lib/b1b2/deletion-epoch.mjs';
+import { speakForMinutesLabel } from '@/lib/curriculum/learner-messages.mjs';
 
 interface SpeakingFeedback extends ShortSpeakingFeedback {
   attemptId?: string | null;
@@ -243,12 +244,12 @@ export default function SpeakingLab({
           route={speakingRouteForWeek(lessonContext?.weekNumber ?? grammarWeek)}
         />
       )}
-      {(lessonContext?.prompt || speakingFocus || languages.length > 0) && (
+            {(lessonContext?.prompt || speakingFocus || languages.length > 0 || lessonContext?.durationSeconds) && (
         <div className="space-y-2 rounded-xl border border-emerald-200/70 bg-emerald-50/70 p-3.5">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-800">
-            Speaking &amp; fluency focus
-          </p>
-          {lessonContext?.prompt && <p className="text-sm text-stone-800">{lessonContext.prompt}</p>}
+          {lessonContext?.prompt && <p className="text-sm font-medium text-stone-800">{lessonContext.prompt}</p>}
+          {lessonContext?.durationSeconds ? (
+            <p className="text-sm text-stone-700">{speakForMinutesLabel(lessonContext.durationSeconds)}</p>
+          ) : null}
           {speakingFocus && (
             <p className="text-xs text-stone-700">
               <strong>Fluency:</strong> {speakingFocus}
@@ -274,7 +275,7 @@ export default function SpeakingLab({
               {languages.map((item) => (
                 <span
                   key={item}
-                  className="rounded-full border border-emerald-200 bg-white px-2.5 py-0.5 text-xs text-emerald-900"
+                  className="rounded-lg border border-emerald-200 bg-white px-2 py-1 text-[11px] font-semibold leading-4 text-emerald-900"
                 >
                   {item}
                 </span>
@@ -282,12 +283,6 @@ export default function SpeakingLab({
             </div>
           )}
         </div>
-      )}
-
-      {lessonContext?.durationSeconds && (
-        <p className="text-xs text-stone-500">
-          Suggested speaking time: {lessonContext.durationSeconds} seconds.
-        </p>
       )}
 
       {(!feedback || isRecording || isAnalyzing || isStarting) && (

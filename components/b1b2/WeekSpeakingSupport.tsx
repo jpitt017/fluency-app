@@ -23,6 +23,7 @@ import { browserDeletionGeneration, DELETION_EPOCH_HEADER } from '@/lib/b1b2/del
 import type { ModelPart, WeekTake } from '@/lib/curriculum/week-speaking-support';
 import type { SavedPart3Conversation } from '@/lib/curriculum/part3-conversation';
 import { useFeedbackScroll } from './useFeedbackScroll';
+import { checksRemainingMessage } from '@/lib/curriculum/learner-messages.mjs';
 
 type Model = { text: string; audioUrl: string | null; parts: ModelPart[] };
 type Props = {
@@ -107,7 +108,7 @@ function Comparison({
         <strong>Time:</strong> {seconds(before)} → {seconds(after)}
       </p>
       <p>
-        <strong>Cue-card points found:</strong> {points(before)} → {points(after)}
+        <strong>What you talked about:</strong> {points(before)} → {points(after)}
       </p>
     </details>
   );
@@ -360,9 +361,9 @@ export default function WeekSpeakingSupport(props: Props) {
         phrases={usefulPhrases}
         route={speakingRouteForWeek(week)}
       >
-        <section className="space-y-3 rounded-xl border border-indigo-100 bg-white p-3" aria-label="Cue-card notes">
+        <section className="space-y-3 rounded-xl border border-indigo-100 bg-white p-3" aria-label="Your notes">
           <p className="text-sm text-stone-700">{PART2_PLAN_COPY}</p>
-          <p className="text-sm text-stone-600">Cue card: <strong>{cueCard}</strong></p>
+          <p className="text-sm text-stone-600">Your notes: <strong>{cueCard}</strong></p>
           <div className="grid gap-3 sm:grid-cols-2">
             {planNotes.map((label) => {
               const value = notes[label] ?? '';
@@ -376,7 +377,7 @@ export default function WeekSpeakingSupport(props: Props) {
                     maxLength={60}
                     rows={2}
                     className="max-h-16 w-full resize-y overflow-y-auto rounded-md border border-indigo-200 bg-white p-2 text-sm font-normal"
-                    aria-label={`Cue-card notes: ${label}`}
+                    aria-label={`Your notes: ${label}`}
                   />
                   <span className="block text-sm font-normal text-stone-600">Aim for 5–8 key words · {value.length}/60 characters</span>
                   {words > 8 && <span className="block text-sm font-normal text-amber-800">{words} words — try fewer, just key words.</span>}
@@ -433,7 +434,9 @@ export default function WeekSpeakingSupport(props: Props) {
             You have used all five checks. This recording cannot be checked or counted.
           </p>
         )}
-        <p className="text-sm font-medium text-stone-700">Checks left: {checksRemaining}</p>
+        {checksRemainingMessage(checksRemaining) && (
+          <p className="text-sm font-medium text-stone-700">{checksRemainingMessage(checksRemaining)}</p>
+        )}
         <WeekSpeakingRecordings recordings={props.recordings} />
       </section>
     ),
@@ -496,7 +499,9 @@ export default function WeekSpeakingSupport(props: Props) {
               return count === 1 ? ' Try the fix above.' : count === 2 ? ' Try the two fixes above.' : count === 3 ? ' Try the three fixes above.' : '';
             })()}
           </p>
-          <p className="text-sm font-medium text-stone-700">Checks left: {checksRemaining}</p>
+          {checksRemainingMessage(checksRemaining) && (
+          <p className="text-sm font-medium text-stone-700">{checksRemainingMessage(checksRemaining)}</p>
+        )}
           {needsCheck && lastTry?.id ? (
             <div className="space-y-2">
               <button
@@ -538,11 +543,11 @@ export default function WeekSpeakingSupport(props: Props) {
           )}
           {takeWithYouChoices.length > 0 && (
             <div className="space-y-2">
-              <p className="text-sm font-semibold text-stone-900">Choose a structure to practise (optional)</p>
+              <p className="text-sm font-semibold text-stone-900">Choose a useful sentence to keep (optional)</p>
               <div className="grid gap-2 sm:grid-cols-2">
                 {([0, 1] as const).map((index) => (
                   <label key={index} className="space-y-1 text-sm font-medium">
-                    <span>Structure {index + 1} (optional)</span>
+                    <span>Useful sentence {index + 1} (optional)</span>
                     <select
                       value={selected[index]}
                       onChange={(event) =>
@@ -554,7 +559,7 @@ export default function WeekSpeakingSupport(props: Props) {
                       }
                       className="w-full rounded-lg border border-amber-300 bg-white p-2"
                     >
-                      <option value="">Choose a structure</option>
+                      <option value="">Choose a sentence</option>
                       {takeWithYouChoices.map((choice) => (
                         <option
                           key={choice.value}
@@ -573,9 +578,9 @@ export default function WeekSpeakingSupport(props: Props) {
           {chosen.length > 0 && (
             <div
               className="rounded-lg border border-amber-300 bg-white p-3 text-sm"
-              aria-label="Take with you card"
+              aria-label="Useful sentences to keep"
             >
-              <p className="font-semibold">Take with you</p>
+              <p className="font-semibold">Useful sentences to keep</p>
               <p>{chosen.join(' · ')}</p>
             </div>
           )}

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { focusNextTask } from '@/components/b1b2/usePracticeNavigation';
 import { WEEK_OVERVIEW_ANCHOR, nextWeekTask, shouldScrollToTask, weekTaskMinutesText, ACTION_BUTTON_CLASS } from '@/lib/curriculum/week-tasks.mjs';
+import { weekOverviewStatus } from '@/lib/curriculum/learner-messages.mjs';
 
 /**
  * The learner layout of /week/[n]: a six-card overview over an accordion that
@@ -146,12 +147,8 @@ export default function WeekTaskLayout({ tasks }: { tasks: WeekTaskEntry[] }) {
                 <span>
                   <span className="block text-sm font-semibold">{task.label}</span>
                   <span className="mt-1 block text-sm text-stone-600">
-                    {task.itemsAnswered} answered · {task.progressMinutes} min estimated
+                    {weekOverviewStatus(task.itemsAnswered, task.progressMinutes, task.minutes, task.done)}
                   </span>
-                </span>
-                <span className="flex items-center gap-2 text-sm text-stone-600">
-                  {weekTaskMinutesText(task.minutes)}
-                  {task.done ? <DoneMark /> : null}
                 </span>
               </a>
             </li>

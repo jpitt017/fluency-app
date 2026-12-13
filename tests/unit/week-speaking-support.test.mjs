@@ -87,11 +87,11 @@ test('the model script is hidden until asked for, with labelled parts and compar
   assert.match(component, /part\.purpose/);
   assert.match(component, /<Transcript text=\{part\.text\} phrases=\{usefulPhrases\}/);
   assert.match(component, /phrasesUsed\(take\.transcript, phrases\)/);
-  assert.match(component, /Cue-card points found/);
+  assert.match(component, /What you talked about/);
   assert.doesNotMatch(component, /focusQuestion|markFocusAnswer|saveNotice|noticeSelected|Check and continue|tap the phrases you hear/);
 });
 
-test('retry copy gives try 2 fixes and a check count, and empty Take with you choices stay hidden', () => {
+test('retry copy gives try 2 fixes and a check count, and empty Useful sentences to keep choices stay hidden', () => {
   const component = read('components/b1b2/WeekSpeakingSupport.tsx');
   const retryStep = component.slice(component.indexOf("key: 'try2'"), component.indexOf('if (speakingParts)'));
   // Copy reflects the actual number of available fixes, including none.
@@ -99,7 +99,7 @@ test('retry copy gives try 2 fixes and a check count, and empty Take with you ch
   assert.match(retryStep, /Try the fix above/);
   assert.match(retryStep, /Try the two fixes above/);
   assert.match(retryStep, /Try the three fixes above/);
-  assert.match(retryStep, /Checks left: \{checksRemaining\}/);
+  assert.match(retryStep, /checksRemainingMessage\(checksRemaining\)/);
   assert.doesNotMatch(retryStep, /up to three tries|up to two phrases|Choose up to two phrases/);
   assert.match(component, /Your first recording counts for Week \{week\}\./);
   assert.doesNotMatch(component, /Your kept first recording counts/);
@@ -111,7 +111,7 @@ test('retry copy gives try 2 fixes and a check count, and empty Take with you ch
 test('system explanations are removed from learner speaking view and transcript is folded', () => {
   const component = read('components/b1b2/WeekSpeakingSupport.tsx');
   const detailsView = read('components/b1b2/SpeakingFeedbackDetails.tsx');
-  assert.match(component, /Checks left: \{checksRemaining\}/);
+  assert.match(component, /checksRemainingMessage\(checksRemaining\)/);
   assert.doesNotMatch(component, /Scores for older recordings used a different method/);
   assert.doesNotMatch(component, /There are five checks in total/);
   assert.doesNotMatch(component, /of 5 weekly checks used/);
@@ -134,10 +134,10 @@ test('the labelled "Record try N" retry button is shown on a phone, with no phon
   assert.match(component, /label="Record try 1"/);
   assert.equal((component.match(/<RecordButton/g) ?? []).length, 3, 'the first recording, and both retry branches');
   // Checks-left is shown on both the first-recording and retry steps.
-  assert.equal((component.match(/Checks left: \{checksRemaining\}/g) ?? []).length, 2);
+  assert.equal((component.match(/checksRemainingMessage\(checksRemaining\)/g) ?? []).length, 4);
   const retryStep = component.slice(component.indexOf("key: 'try2'"), component.indexOf('if (speakingParts)'));
   assert.ok(retryStep.indexOf('<RecordButton') >= 0);
-  assert.ok(retryStep.indexOf('<RecordButton') < retryStep.indexOf('Choose a structure to practise'),
+  assert.ok(retryStep.indexOf('<RecordButton') < retryStep.indexOf('Choose a useful sentence to keep'),
     'the retry action stays above optional phrase controls on a phone');
   // The lab keeps its own always-visible bar because its in-flow "Record
   // again" unmounts while recording, so the bar is the only stop control on a

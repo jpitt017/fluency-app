@@ -262,7 +262,7 @@ test('a past participle passive auxiliary gets the exact first-try guidance with
   }) });
   assert.equal(first.body.retry, true);
   assert.equal(first.body.correctSentence, null);
-  assert.equal(first.body.hint, "Nearly. 'Was cooked' is passive — it means someone cooked your flatmate! For an earlier action, use had + past participle.");
+  assert.equal(first.body.hint, "Nearly. 'Was cooked' is passive — it means someone cooked your flatmate! For an earlier action, use had + past participle (had cooked).");
 });
 
 test('typed grammar gap fills withhold the answer until the second wrong try and sentence feedback is not duplicated', async () => {

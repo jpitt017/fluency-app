@@ -751,7 +751,7 @@ test('area names use learner questions and Good notes quote each area without re
   for (const label of ['Did you answer the task?', 'Right style for the reader?', 'Easy to follow?', 'Grammar and words']) {
     assert.ok(source.includes(`label: '${label}'`));
   }
-  assert.match(source, /Estimated band per area \(estimate/);
+  assert.match(source, /How you did \(estimate\)/);
   assert.doesNotMatch(source, /<strong>Next step:<\/strong>/);
 });
 

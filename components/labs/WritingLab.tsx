@@ -40,7 +40,7 @@ import { WRITING_STEP_LABELS, WRITING_STEP_SUMMARIES } from '@/lib/curriculum/le
 import type { LessonLabContext } from './LessonLabContext';
 import type { SavedWriting } from '@/lib/curriculum/work-storage';
 import { useWorkDraft, saveLabel, type ServerDraft } from './useWorkDraft';
-import { LEARNER_MESSAGES, WRITING_OWN_WORDS } from '@/lib/curriculum/learner-messages.mjs';
+import { HOW_YOU_DID_ESTIMATE_LABEL, LEARNER_MESSAGES, WRITING_OWN_WORDS } from '@/lib/curriculum/learner-messages.mjs';
 
 // Task 34 (F5): bare task-frame endings or a missing final sentence mean the
 // draft is not finished, so "Target met" would be misleading.
@@ -1041,9 +1041,9 @@ function WritingLabContent({
           )}
 
           {result.areas && (
-            <section aria-label="Estimated band per area" className="space-y-2.5">
+            <section aria-label="How you did (estimate)" className="space-y-2.5">
               <span className="text-xs font-semibold uppercase tracking-wide text-stone-600">
-                Estimated band per area (estimate, 0–5 each)
+                {HOW_YOU_DID_ESTIMATE_LABEL}
               </span>
               <div className="grid gap-2.5 sm:grid-cols-2">
                 {WRITING_AREAS_META.map((meta) => {

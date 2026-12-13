@@ -89,7 +89,7 @@ test('Draft 1 teaches exact word pairs once and hides an incomplete Corrected se
   await expect(writing.getByRole('region', { name: 'Corrected' })).toHaveCount(0);
   await expect(writing.getByText('Improve your writing', { exact: true })).toHaveCount(0);
   await expect(writing.getByRole('region', { name: 'Main points' })).toHaveCount(0);
-  const bands = writing.getByRole('region', { name: 'Estimated band per area' });
+  const bands = writing.getByRole('region', { name: 'How you did (estimate)' });
   for (const label of ['Did you answer the task?', 'Right style for the reader?', 'Easy to follow?', 'Grammar and words']) {
     await expect(bands.getByText(label, { exact: true })).toBeVisible();
   }

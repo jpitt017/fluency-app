@@ -53,7 +53,7 @@ export default function ParticipleLabs({ signedIn, week }: { signedIn: boolean; 
       <div>
         <h3 className="font-semibold">Verb forms</h3>
         <p className="mt-1 text-sm text-stone-600">
-          Practise irregular past participles in short rounds. Mistakes go to Review.
+          Practise irregular past participles (gone, made, seen) in short rounds. Mistakes go to Review.
         </p>
       </div>
       <div role="radiogroup" aria-label="Verb group" className="flex flex-wrap gap-2">

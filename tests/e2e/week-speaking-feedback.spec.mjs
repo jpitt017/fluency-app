@@ -227,10 +227,10 @@ test('weekly versions, model, phrase card, three comparisons and deletion surviv
     await expect(page.getByTestId('speaking-model-player')).toContainText('Audio coming soon.');
     await page.getByRole('button', { name: 'Show the script' }).click();
     await expect(page.getByText('The change — Introduces the change.')).toBeVisible();
-    await page.getByLabel('Structure 1 (optional)').selectOption("Since then, I've");
-    await page.getByLabel('Structure 2 (optional)').selectOption('When I look back on');
-    await expect(page.getByLabel('Take with you card')).toContainText("Since then, I've");
-    await expect(page.getByLabel('Take with you card')).toContainText('When I look back on');
+    await page.getByLabel('Useful sentence 1 (optional)').selectOption("Since then, I've");
+    await page.getByLabel('Useful sentence 2 (optional)').selectOption('When I look back on');
+    await expect(page.getByLabel('Useful sentences to keep')).toContainText("Since then, I've");
+    await expect(page.getByLabel('Useful sentences to keep')).toContainText('When I look back on');
 
     for (const index of [1, 2, 3]) {
       // The first saved take is try 1; this loop records retries 2–4.
@@ -253,13 +253,13 @@ test('weekly versions, model, phrase card, three comparisons and deletion surviv
         .toHaveText(`Phrases found: ${previousPhrase} → ${nextPhrase}`);
       await expect(comparison.locator('p').filter({ hasText: 'Time:' }))
         .toHaveText(`Time: ${previousSeconds} seconds → ${30 + index} seconds`);
-      await expect(comparison.locator('p').filter({ hasText: 'Cue-card points found:' }))
-        .toHaveText(`Cue-card points found: ${previousPoint} → Now`);
+      await expect(comparison.locator('p').filter({ hasText: 'What you talked about:' }))
+        .toHaveText(`What you talked about: ${previousPoint} → Now`);
     }
     await expect(page.getByText('You have recorded all three tries.')).toBeVisible();
     await page.reload();
     await openWeekTask(page, 'speaking-practice');
-    await expect(page.getByText('Checks left: 1').first()).toBeVisible();
+    await expect(page.getByText('You can get feedback 1 more time today').first()).toBeVisible();
     const allTakes = await admin.from('week_speaking_takes').select('id,recording_path,kind').eq('user_id', learner.id);
     expect(allTakes.data).toHaveLength(6);
     const html = await page.content();
@@ -305,34 +305,36 @@ test('saved recordings recover from quota, provider and retry-check errors after
 
     await page.getByRole('button', { name: 'Keep and check this recording' }).click();
     await expect(page.getByRole('alert').filter({ hasText: 'Daily practice limit reached.' })).toBeVisible();
-    await expect(page.getByText('Checks left: 5').first()).toBeVisible();
+    // B: checks remaining is hidden when N > 3 (5 remain here).
+    await expect(page.getByText(/You can get feedback .* more times? today/)).toHaveCount(0);
     await page.reload();
     await openWeekTask(page, 'speaking-practice');
     await expect(page.getByRole('button', { name: 'Keep and check this recording' })).toBeEnabled();
     await page.getByRole('button', { name: 'Keep and check this recording' }).click();
     await expect(page.getByRole('alert').filter({ hasText: 'The check is unavailable.' })).toBeVisible();
-    await expect(page.getByText('Checks left: 4').first()).toBeVisible();
+    // B: checks remaining is hidden when N > 3 (4 remain here).
+    await expect(page.getByText(/You can get feedback .* more times? today/)).toHaveCount(0);
     await page.getByRole('button', { name: 'Keep and check this recording' }).click();
     await expect(page.getByText('Your first recording counts for Week 1.')).toBeVisible();
-    await expect(page.getByText('Checks left: 3').first()).toBeVisible();
+    await expect(page.getByText('You can get feedback 3 more times today').first()).toBeVisible();
 
     failCapture = true;
     const retryStep = speakingStepContent(page, 'try2');
     // This legacy fixture has no ranked fixes, so do not claim three were shown.
     await expect(retryStep.getByText('Record try 2.', { exact: true })).toBeVisible();
-    await expect(retryStep.getByText('Checks left: 3', { exact: true })).toBeVisible();
+    await expect(retryStep.getByText('You can get feedback 3 more times today', { exact: true })).toBeVisible();
     await record(page, 'Record try 2');
     await expect(page.getByRole('alert').filter({ hasText: LEARNER_MESSAGES.saveFailed })).toBeVisible();
     await expect(retryStep.getByRole('button', { name: 'Record try 2', exact: true })).toBeEnabled();
     responses.push('failed');
     await record(page, 'Record try 2');
     await expect(retryStep.getByRole('button', { name: 'Check your saved try' })).toBeVisible();
-    await expect(page.getByText('Checks left: 2').first()).toBeVisible();
+    await expect(page.getByText('You can get feedback 2 more times today').first()).toBeVisible();
     await page.reload();
     await openWeekTask(page, 'speaking-practice');
     await speakingStepContent(page, 'try2').getByRole('button', { name: 'Check your saved try' }).click();
     await expect(page.getByRole('heading', { name: 'Try 1', exact: true })).toBeVisible();
-    await expect(page.getByText('Checks left: 1').first()).toBeVisible();
+    await expect(page.getByText('You can get feedback 1 more time today').first()).toBeVisible();
   } finally { await releaseTestUser(admin, learner.id); }
 });
 
@@ -433,8 +435,8 @@ test('at 375px the phone shows the labelled Record try buttons, one step at a ti
     await expect(page.getByLabel('Speaking recording controls')).toHaveCount(0);
     await flow.getByRole('button', { name: 'Next: Record try 2 →' }).click();
     await expect.poll(() => openStepKey(flow)).toBe('try2');
-    // One check was used for try 1, so four remain on the retry step.
-    await expect(flow.locator('[data-step-open="true"]').getByText('Checks left: 4')).toBeVisible();
+    // One check was used for try 1, so four remain — hidden when N > 3 (Task 37 B).
+    await expect(flow.locator('[data-step-open="true"]').getByText(/You can get feedback .* more times? today/)).toHaveCount(0);
 
     // The retry step shows one labelled button: "Record try 2".
     // The try 1 recording and its feedback are replayable above this step.
@@ -498,7 +500,7 @@ test('the plan card shows the week route, a skippable timer and keeps notes on s
 
     // Cue-card boxes are the only Part 2 notes. They remain editable and do
     // not create a second optional-notes box or a second planning step.
-    const changeNote = plan.getByLabel('Cue-card notes: The change');
+    const changeNote = plan.getByLabel('Your notes: The change');
     const cueNoteLabel = changeNote.locator('xpath=..');
     await expect(cueNoteLabel.getByText('Aim for 5–8 key words · 0/60 characters', { exact: true })).toBeVisible();
     await changeNote.fill('Keep the timeline clear');
@@ -507,11 +509,11 @@ test('the plan card shows the week route, a skippable timer and keeps notes on s
     await firstRecordingStep.getByRole('button', { name: 'Record try 1', exact: true }).click();
     await expect(changeNote).toHaveValue('Keep the timeline clear');
     await expect(plan).not.toHaveClass(/sticky/);
-    await expect(plan.getByText('Your route:')).toBeVisible();
+    await expect(plan.getByText('Your plan:')).toBeVisible();
     await firstRecordingStep.getByRole('button', { name: 'Stop recording', exact: true }).click();
 
     await expect(page.getByText('First recording version 1 of 3 is ready to keep.')).toBeVisible();
-    await expect(plan.getByText('Your route:')).toBeVisible();
+    await expect(plan.getByText('Your plan:')).toBeVisible();
     // After a recording, the plan section shows the listen-check-record line.
     await expect(page.getByText('Listen to yourself. Did you include every point? Did you speak for about a minute? Then record an improved version.', { exact: true })).toBeVisible();
 
