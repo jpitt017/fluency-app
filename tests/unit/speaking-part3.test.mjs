@@ -257,6 +257,7 @@ test('the partner prompt is shared and pins the reviewed wording', () => {
   assert.match(prompt, /So, shall we go with/);
   assert.match(prompt, /Never pretend to understand with/);
   assert.match(prompt, /summarise exactly the required number of options/);
+  assert.match(prompt, /If the decision goal requires two options and the learner settles on only one/);
 
   assert.equal(discussBlock('s', [], ''), '', 'no options means no discuss block');
   const noTarget = buildPartnerSystemPrompt({ week: 20, scenario: 's' });

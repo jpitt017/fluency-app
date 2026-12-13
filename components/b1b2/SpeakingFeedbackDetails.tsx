@@ -397,16 +397,20 @@ export default function SpeakingFeedbackDetails({
         </p>
       )}
 
-      {/* A1 ② Fix these in try 2 (up to 3, changed words only) */}
-      {tryTwoFixes.length > 0 && (
+      {/* A1 ② Fix these (up to 3, changed words only). E3: shown once; Part 3 wording differs. */}
+      {tryTwoFixes.length > 0 && !(feedback.part3Feedback && part3Corrections.length > 0) && (
         <section
-          aria-label={`Fix these in try ${tryNumber + 1}`}
+          aria-label={feedback.part3Feedback ? 'Next time you discuss, try these' : `Fix these in try ${tryNumber + 1}`}
           className="space-y-2 rounded-xl border border-indigo-200 bg-indigo-50/60 p-3.5"
         >
-          <h4 className="font-semibold text-indigo-950">Fix these in try {tryNumber + 1}</h4>
-          <p className="text-sm text-stone-600">
-            {tryTwoFixes.length === 1 ? 'Try this fix' : tryTwoFixes.length === 2 ? 'Try these two fixes' : 'Try these three fixes'} in your next recording, using your own words.
-          </p>
+          <h4 className="font-semibold text-indigo-950">
+            {feedback.part3Feedback ? 'Next time you discuss, try these…' : `Fix these in try ${tryNumber + 1}`}
+          </h4>
+          {!feedback.part3Feedback && (
+            <p className="text-sm text-stone-600">
+              {tryTwoFixes.length === 1 ? 'Try this fix' : tryTwoFixes.length === 2 ? 'Try these two fixes' : 'Try these three fixes'} in your next recording, using your own words.
+            </p>
+          )}
           <ul className="space-y-2">
             {tryTwoFixes.map((fix) => (
               <li key={`${fix.before}→${fix.after}`} className="rounded-lg bg-white p-2.5">
@@ -422,8 +426,8 @@ export default function SpeakingFeedbackDetails({
 
       {/* Part 3 fixes (same role as ② for Part 3) */}
       {feedback.part3Feedback && part3Corrections.length > 0 && (
-        <section aria-label="Fix these in try 2" className="space-y-2 rounded-xl border border-indigo-200 bg-indigo-50/60 p-3.5">
-          <h4 className="font-semibold text-indigo-950">Fix these in try 2</h4>
+        <section aria-label="Next time you discuss, try these" className="space-y-2 rounded-xl border border-indigo-200 bg-indigo-50/60 p-3.5">
+          <h4 className="font-semibold text-indigo-950">Next time you discuss, try these…</h4>
           <ul className="space-y-1">
             {part3Corrections.map((item, index) => (
               <li key={`${item.before}-${index}`} className="rounded-lg bg-white p-2.5">
@@ -454,11 +458,13 @@ export default function SpeakingFeedbackDetails({
       {/* A2: everything else under one collapsed "More feedback" control */}
       <MoreFeedbackSection>
       {feedback.part3Feedback && (
-        <section aria-label="Part 3 feedback" className="space-y-2 rounded-xl border border-teal-200 bg-teal-50/70 p-3.5">
+        <section aria-label="Talking with your partner" className="space-y-2 rounded-xl border border-teal-200 bg-teal-50/70 p-3.5">
           <h4 className="font-semibold text-teal-950">Talking with your partner</h4>
           <p>{feedback.part3Feedback.phraseLine}</p>
           <p><strong>From your turns:</strong> You asked {feedback.part3Feedback.questionsAsked} {feedback.part3Feedback.questionsAsked === 1 ? 'question' : 'questions'}; introduced {feedback.part3Feedback.optionsIntroduced} {feedback.part3Feedback.optionsIntroduced === 1 ? 'option' : 'options'}{feedback.part3Feedback.mentionedOptions.length ? ` (${feedback.part3Feedback.mentionedOptions.join(', ')})` : ''}; decision checked: {feedback.part3Feedback.decisionChecked ? 'yes' : 'not yet'}.</p>
           <p><strong>Discourse tip:</strong> {feedback.part3Feedback.discourseTip}</p>
+          {feedback.interaction?.followUp && <p className="text-stone-800">{part3InteractionNote('followUp', true)}</p>}
+          {feedback.interaction?.disagreement && <p className="text-stone-800">{part3InteractionNote('disagreement', true)}</p>}
         </section>
       )}
       {(feedback.taskTips ?? []).length > 0 && (
@@ -477,9 +483,8 @@ export default function SpeakingFeedbackDetails({
           <p className="text-stone-800">{closeUnbalancedQuotes(oneThingToTry)}</p>
         </section>
       )}
-      {/* Task 20 · Part 3: whether the learner asked a follow-up question and
-          answered a disagreement — B1 wording, positive first. */}
-      {(feedback.interaction?.followUp || feedback.interaction?.disagreement) && (
+      {/* Task 20 · Part 3: interaction note shown once (merged into Part 3 block when present). */}
+      {!feedback.part3Feedback && (feedback.interaction?.followUp || feedback.interaction?.disagreement) && (
         <section
           aria-label="Talking with your partner"
           className="space-y-1 rounded-xl border border-sky-200 bg-sky-50/70 p-3.5"
