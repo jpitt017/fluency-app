@@ -1046,7 +1046,11 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
     await part3.getByRole('button', { name: 'See my feedback', exact: true }).click();
 
     await expect(part3.getByText('Discussion finished and saved.')).toBeVisible();
-    await expect(part3.getByRole('button', { name: 'Record your next answer', exact: true })).toBeDisabled();
+    // D2 (task 37): after the discussion is saved, the only primary action is
+    // "Finish and get feedback" — the next-answer recording control is hidden.
+    await expect(part3.getByRole('button', { name: 'Record your next answer', exact: true })).toHaveCount(0);
+    await expect(part3.getByRole('button', { name: 'Finish and get feedback', exact: true })).toBeVisible();
+    await expect(part3.getByRole('button', { name: 'Finish and get feedback', exact: true })).toBeEnabled();
     await expect(part3.getByText('Ask your partner which option they prefer.')).toBeVisible();
     await expect(part3.getByTestId('improved-answer-card')).toHaveCount(0);
     await expect(part3.locator('details').filter({ has: page.locator('summary', { hasText: 'Your transcript' }) })).toContainText(PART3_REPORT);
@@ -1397,7 +1401,11 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
         await expect(freshPart3.getByText(text, { exact: true })).toBeVisible();
       }
       await expect(freshPart3.getByText('Discussion finished and saved.')).toBeVisible();
-      await expect(freshPart3.getByRole('button', { name: 'Record your next answer', exact: true })).toBeDisabled();
+      // D2 (task 37): after the discussion is saved, the next-answer recording
+      // control is hidden and the only primary action is "Finish and get feedback".
+      await expect(freshPart3.getByRole('button', { name: 'Record your next answer', exact: true })).toHaveCount(0);
+      await expect(freshPart3.getByRole('button', { name: 'Finish and get feedback', exact: true })).toBeVisible();
+      await expect(freshPart3.getByRole('button', { name: 'Finish and get feedback', exact: true })).toBeEnabled();
       for (const turnId of state.part3TurnIds) {
         await expect(freshPart3.locator(`audio[src="/api/speaking/part3/recording/${turnId}"]`)).toHaveCount(1);
         await expectPrivateRedirect(freshPage, `/api/speaking/part3/recording/${turnId}`);

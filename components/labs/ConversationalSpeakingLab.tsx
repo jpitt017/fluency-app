@@ -6,6 +6,7 @@ import SpeakingFeedbackDetails, { RecordButton } from '@/components/b1b2/Speakin
 import SpeakingRecording from '@/components/b1b2/SpeakingRecording';
 import SpeakingPlanCard from '@/components/b1b2/SpeakingPlanCard';
 import { DELETION_EPOCH_HEADER } from '@/lib/b1b2/deletion-epoch.mjs';
+import { ACTION_BUTTON_CLASS } from '@/lib/curriculum/week-tasks.mjs';
 import { PART3_MAX_TURNS_PER_WEEK } from '@/lib/b1b2/speaking-part3.mjs';
 import { isAgreementSummary, isLikelyNonEnglishTurn } from '@/lib/b1b2/part3-partner-behaviour.mjs';
 import {
@@ -333,27 +334,31 @@ export default function ConversationalSpeakingLab({
       )}
 
       <div className="flex flex-wrap items-center gap-2">
-        {agreementReached && (
+        {agreementReached && !finished && (
           <p role="status" className="w-full text-sm font-semibold text-emerald-800">
             You have agreed on the decision. Tap “Finish and get feedback” when you are ready.
           </p>
         )}
-        <RecordButton
-          label={sending ? 'Saving your answer…' : englishUserTurns.length === 0 ? 'Record your first answer' : 'Record your next answer'}
-          disabled={finished || sending || evaluating || turnsRemaining <= 0 || agreementReached}
-          onRecorded={(blob, generation) => void handleTurn(blob, generation)}
-        />
-        <span className="text-xs text-stone-500">
-          {turnsRemaining > 0
-            ? `${englishUserTurns.length} English ${englishUserTurns.length === 1 ? 'answer' : 'answers'} · ${userTurns.length} ${userTurns.length === 1 ? 'recording' : 'recordings'} — speak, then stop to send.`
-            : 'Discussion limit reached for this week — finish and get feedback.'}
-        </span>
+        {!finished && (
+          <RecordButton
+            label={sending ? 'Saving your answer…' : englishUserTurns.length === 0 ? 'Record your first answer' : 'Record your next answer'}
+            disabled={sending || evaluating || turnsRemaining <= 0 || agreementReached}
+            onRecorded={(blob, generation) => void handleTurn(blob, generation)}
+          />
+        )}
+        {!finished && (
+          <span className="text-xs text-stone-500">
+            {turnsRemaining > 0
+              ? `${englishUserTurns.length} English ${englishUserTurns.length === 1 ? 'answer' : 'answers'} · ${userTurns.length} ${userTurns.length === 1 ? 'recording' : 'recordings'} — speak, then stop to send.`
+              : 'Discussion limit reached for this week — finish and get feedback.'}
+          </span>
+        )}
         {englishUserTurns.length > 0 && finishStage === 'idle' && (
           <button
             type="button"
             disabled={evaluating || sending}
             onClick={handleFinish}
-            className="ml-auto rounded-xl border border-indigo-300 bg-white px-4 py-2.5 text-sm font-semibold text-indigo-900 hover:bg-indigo-50 disabled:opacity-50"
+            className={`ml-auto ${ACTION_BUTTON_CLASS}`}
           >
             {evaluating ? 'Checking…' : 'Finish and get feedback'}
           </button>
