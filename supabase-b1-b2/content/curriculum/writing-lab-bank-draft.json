@@ -35,7 +35,12 @@
         "market",
         "comfortable"
       ],
-      "model": "Hi Sam,\n\nI hope you are well. Would you like to visit me next month? It would be lovely to catch up after such a long time, and you can stay in my spare room.\n\nOn Saturday, we could explore the old town and have lunch at the market. There is a small café there that makes wonderful cakes.\n\nIf the weather is good, we can walk along the river on Sunday. Please bring comfortable shoes and a light jacket, because the evenings can be cool.\n\nLet me know which weekend suits you. I am really looking forward to seeing you again.\n\nBest wishes,\nAlex"
+      "model": "Hi Sam,\n\nI hope you are well. Would you like to visit me next month? It would be lovely to catch up after such a long time, and you can stay in my spare room.\n\nOn Saturday, we could explore the old town and have lunch at the market. There is a small café there that makes wonderful cakes.\n\nIf the weather is good, we can walk along the river on Sunday. Please bring comfortable shoes and a light jacket, because the evenings can be cool.\n\nLet me know which weekend suits you. I am really looking forward to seeing you again.\n\nBest wishes,\nAlex",
+      "grammarToTry": [
+        "Friendly greeting and opening line",
+        "Suggestions and invitations (Why don't we...? / Shall we...?)",
+        "Future plans (will / going to)"
+      ]
     },
     {
       "id": "w01-04-formal-01",
@@ -71,7 +76,12 @@
         "equipment",
         "available"
       ],
-      "model": "Dear Centre Manager,\n\nI am writing to ask for information about your photography class. I saw a notice at the library and would like to join if places are still available.\n\nI have enjoyed taking photographs for several years, but I have never studied photography. I would like to learn how to take better pictures of people and places.\n\nCould you tell me what time the class starts and how much it costs? I would also like to know whether I need to bring any equipment, or whether the centre provides cameras for beginners.\n\nThank you for your help. I look forward to hearing from you.\n\nYours faithfully,\nAlex Green"
+      "model": "Dear Centre Manager,\n\nI am writing to ask for information about your photography class. I saw a notice at the library and would like to join if places are still available.\n\nI have enjoyed taking photographs for several years, but I have never studied photography. I would like to learn how to take better pictures of people and places.\n\nCould you tell me what time the class starts and how much it costs? I would also like to know whether I need to bring any equipment, or whether the centre provides cameras for beginners.\n\nThank you for your help. I look forward to hearing from you.\n\nYours faithfully,\nAlex Green",
+      "grammarToTry": [
+        "Polite opening and reason for writing",
+        "Polite requests (Could you...? / Would it be possible to...?)",
+        "Clear, formal closing line"
+      ]
     },
     {
       "id": "w01-04-review-01",
@@ -107,7 +117,12 @@
         "fresh",
         "recommend"
       ],
-      "model": "A lovely spot for lunch\n\nLast weekend I visited the Garden Café near the station with my sister. It is small, but the bright room and plants make it a pleasant place to sit.\n\nI ordered a cheese sandwich and a bowl of soup. Both were fresh and tasty, and the portions were large enough for lunch. The prices were reasonable too.\n\nThe staff were friendly and brought our food quickly. Although the café was busy, we could still talk without raising our voices.\n\nI would recommend this café to anyone looking for a relaxed lunch with friends. It is especially useful if you are waiting for a train."
+      "model": "A lovely spot for lunch\n\nLast weekend I visited the Garden Café near the station with my sister. It is small, but the bright room and plants make it a pleasant place to sit.\n\nI ordered a cheese sandwich and a bowl of soup. Both were fresh and tasty, and the portions were large enough for lunch. The prices were reasonable too.\n\nThe staff were friendly and brought our food quickly. Although the café was busy, we could still talk without raising our voices.\n\nI would recommend this café to anyone looking for a relaxed lunch with friends. It is especially useful if you are waiting for a train.",
+      "grammarToTry": [
+        "Give your opinion clearly (I would recommend... / The best thing was...)",
+        "Past tenses for your experience (I went / I tried / I saw)",
+        "Reasons and examples (because / so / for example)"
+      ]
     },
     {
       "id": "w01-04-article-01",
@@ -143,7 +158,12 @@
         "routine",
         "gradually"
       ],
-      "model": "A simple habit that changed my evenings\n\nHave you ever wanted to find more time to read? Last year I started a simple habit: reading for twenty minutes before bed instead of looking at my phone.\n\nAt first, I found it difficult to put my phone away. I chose a short book and left it beside my bed, so it was easy to remember.\n\nSince then, reading has become part of my evening routine. I sleep better, and I have discovered some wonderful stories. I also enjoy talking about books with my friends.\n\nMy advice is to start with just a few minutes each day. Gradually, you may find yourself looking forward to that quiet time."
+      "model": "A simple habit that changed my evenings\n\nHave you ever wanted to find more time to read? Last year I started a simple habit: reading for twenty minutes before bed instead of looking at my phone.\n\nAt first, I found it difficult to put my phone away. I chose a short book and left it beside my bed, so it was easy to remember.\n\nSince then, reading has become part of my evening routine. I sleep better, and I have discovered some wonderful stories. I also enjoy talking about books with my friends.\n\nMy advice is to start with just a few minutes each day. Gradually, you may find yourself looking forward to that quiet time.",
+      "grammarToTry": [
+        "Engaging opening question or statement",
+        "Give opinions and examples (I think... because...)",
+        "Linking words (however, also, in addition)"
+      ]
     },
     {
       "id": "w01-04-essay-01",
@@ -179,7 +199,12 @@
         "motivation",
         "flexible"
       ],
-      "model": "Many people want to exercise regularly, but they do not always agree about the best way to do it. Some prefer being alone, while others enjoy a group.\n\nOn the one hand, exercising alone is flexible. You can choose a time that suits you and change your plans when you need to. It can also be peaceful.\n\nOn the other hand, exercising with friends can increase your motivation. They may encourage you to continue when you feel tired, and the activity can be more enjoyable.\n\nIn my opinion, both choices are useful. However, I prefer exercising with other people because I enjoy their company and find it easier to keep going."
+      "model": "Many people want to exercise regularly, but they do not always agree about the best way to do it. Some prefer being alone, while others enjoy a group.\n\nOn the one hand, exercising alone is flexible. You can choose a time that suits you and change your plans when you need to. It can also be peaceful.\n\nOn the other hand, exercising with friends can increase your motivation. They may encourage you to continue when you feel tired, and the activity can be more enjoyable.\n\nIn my opinion, both choices are useful. However, I prefer exercising with other people because I enjoy their company and find it easier to keep going.",
+      "grammarToTry": [
+        "Clear opinion in the introduction",
+        "Reasons and examples to support your ideas",
+        "Contrast and conclusion (although / however / in conclusion)"
+      ]
     },
     {
       "id": "w01-04-informal-email-02",
@@ -215,7 +240,12 @@
         "challenge",
         "enjoy"
       ],
-      "model": "Hi Mia,\n\nI wanted to tell you about the swimming class I started last month. It takes place at the sports centre near my flat every Tuesday evening.\n\nAt first, getting there after work was a challenge. I used to go straight home, and I was often tired by six o’clock. A colleague offered to come with me, which really helped.\n\nSince then, the class has become part of my routine. I enjoy being in the water, and I have already met some friendly people.\n\nShall we meet for coffee on Saturday? I would love to hear what you have been doing too.\n\nSee you soon,\nAlex"
+      "model": "Hi Mia,\n\nI wanted to tell you about the swimming class I started last month. It takes place at the sports centre near my flat every Tuesday evening.\n\nAt first, getting there after work was a challenge. I used to go straight home, and I was often tired by six o’clock. A colleague offered to come with me, which really helped.\n\nSince then, the class has become part of my routine. I enjoy being in the water, and I have already met some friendly people.\n\nShall we meet for coffee on Saturday? I would love to hear what you have been doing too.\n\nSee you soon,\nAlex",
+      "grammarToTry": [
+        "Friendly greeting and opening line",
+        "Suggestions and invitations (Why don't we...? / Shall we...?)",
+        "Future plans (will / going to)"
+      ]
     },
     {
       "id": "w01-04-formal-email-02",
@@ -251,7 +281,12 @@
         "event",
         "experience"
       ],
-      "model": "Dear Festival Organiser,\n\nI am writing to ask about opportunities to volunteer at the town food festival next month. I read about the event on the council website and would be interested in helping.\n\nI would like to meet people in my area and learn more about local food. I have some experience of welcoming visitors because I helped at a school fair last year.\n\nCould you tell me what hours volunteers are needed and what duties they usually have? I would also like to know whether you provide any training before the festival begins.\n\nThank you for your time. I look forward to your reply.\n\nYours faithfully,\nAlex Green"
+      "model": "Dear Festival Organiser,\n\nI am writing to ask about opportunities to volunteer at the town food festival next month. I read about the event on the council website and would be interested in helping.\n\nI would like to meet people in my area and learn more about local food. I have some experience of welcoming visitors because I helped at a school fair last year.\n\nCould you tell me what hours volunteers are needed and what duties they usually have? I would also like to know whether you provide any training before the festival begins.\n\nThank you for your time. I look forward to your reply.\n\nYours faithfully,\nAlex Green",
+      "grammarToTry": [
+        "Polite opening and reason for writing",
+        "Polite requests (Could you...? / Would it be possible to...?)",
+        "Clear, formal closing line"
+      ]
     },
     {
       "id": "w01-04-review-02",
@@ -287,7 +322,12 @@
         "view",
         "recommend"
       ],
-      "model": "A peaceful afternoon in Hill Park\n\nLast month I spent an afternoon at Hill Park, just outside the town centre. I went with two friends, and we all enjoyed the peaceful atmosphere.\n\nVisitors can walk around the lake, hire bicycles or have a picnic under the trees. We followed a path to the top of the hill, where the view of the town was wonderful.\n\nIn my experience, the best time to go is early in the morning. It was quite busy after lunch, especially near the café and the children’s play area.\n\nOverall, I would recommend the park to anyone who wants fresh air without travelling far. Take a bottle of water and comfortable shoes."
+      "model": "A peaceful afternoon in Hill Park\n\nLast month I spent an afternoon at Hill Park, just outside the town centre. I went with two friends, and we all enjoyed the peaceful atmosphere.\n\nVisitors can walk around the lake, hire bicycles or have a picnic under the trees. We followed a path to the top of the hill, where the view of the town was wonderful.\n\nIn my experience, the best time to go is early in the morning. It was quite busy after lunch, especially near the café and the children’s play area.\n\nOverall, I would recommend the park to anyone who wants fresh air without travelling far. Take a bottle of water and comfortable shoes.",
+      "grammarToTry": [
+        "Give your opinion clearly (I would recommend... / The best thing was...)",
+        "Past tenses for your experience (I went / I tried / I saw)",
+        "Reasons and examples (because / so / for example)"
+      ]
     },
     {
       "id": "w01-04-article-02",
@@ -323,7 +363,12 @@
         "local",
         "welcome"
       ],
-      "model": "The garden bringing neighbours together\n\nHave you visited the new community garden near the library? It opened last spring, and it has quickly become a place where neighbours can meet.\n\nDuring the week, local people grow vegetables and flowers in small shared spaces. On Saturday mornings, volunteers offer free advice to anyone who wants to learn. You do not need any experience.\n\nFor me, the best thing about the garden is the welcome. When I first moved here, I did not know many people. Working beside my neighbours helped me make friends and feel at home.\n\nWhy not visit next Saturday? You could bring a friend, have a cup of tea and see what is growing."
+      "model": "The garden bringing neighbours together\n\nHave you visited the new community garden near the library? It opened last spring, and it has quickly become a place where neighbours can meet.\n\nDuring the week, local people grow vegetables and flowers in small shared spaces. On Saturday mornings, volunteers offer free advice to anyone who wants to learn. You do not need any experience.\n\nFor me, the best thing about the garden is the welcome. When I first moved here, I did not know many people. Working beside my neighbours helped me make friends and feel at home.\n\nWhy not visit next Saturday? You could bring a friend, have a cup of tea and see what is growing.",
+      "grammarToTry": [
+        "Engaging opening question or statement",
+        "Give opinions and examples (I think... because...)",
+        "Linking words (however, also, in addition)"
+      ]
     },
     {
       "id": "w01-04-essay-02",
@@ -359,7 +404,12 @@
         "advice",
         "useful"
       ],
-      "model": "When we visit a new place, good information can help us make the most of our time. We can search online, or we can ask people who live there.\n\nOn the one hand, the internet is useful before a trip. We can compare prices, check opening times and find directions without leaving home. However, some websites are not up to date.\n\nOn the other hand, local people can give personal advice. They may know quiet places that visitors would not find online. Of course, their choices may not suit everyone.\n\nIn my opinion, the best approach is to use both. I would plan online first and then ask local people for suggestions."
+      "model": "When we visit a new place, good information can help us make the most of our time. We can search online, or we can ask people who live there.\n\nOn the one hand, the internet is useful before a trip. We can compare prices, check opening times and find directions without leaving home. However, some websites are not up to date.\n\nOn the other hand, local people can give personal advice. They may know quiet places that visitors would not find online. Of course, their choices may not suit everyone.\n\nIn my opinion, the best approach is to use both. I would plan online first and then ask local people for suggestions.",
+      "grammarToTry": [
+        "Clear opinion in the introduction",
+        "Reasons and examples to support your ideas",
+        "Contrast and conclusion (although / however / in conclusion)"
+      ]
     },
     {
       "id": "w05-08-informal-email-01",
@@ -395,7 +445,12 @@
         "traffic",
         "confident"
       ],
-      "model": "Hi Jamie,\n\nI wanted to tell you that I have started cycling to work. It is a big change because I used to take the bus every morning, even when the weather was lovely.\n\nI decided to try a bicycle after spending almost an hour in traffic one day. My journey is only five kilometres, so I thought I could save time and get some exercise as well. A colleague suggested using the quieter road beside the river.\n\nAt first, I was nervous about riding near cars. If I had known about the cycle training at the library, I would have joined sooner. The instructor showed me how to plan a safe route, and now I feel much more confident. I still take the bus when it rains heavily.\n\nWould you like to cycle to the park with me next Saturday? We could have lunch there and take our time coming back. Let me know what you think.\n\nBest wishes,\nAlex"
+      "model": "Hi Jamie,\n\nI wanted to tell you that I have started cycling to work. It is a big change because I used to take the bus every morning, even when the weather was lovely.\n\nI decided to try a bicycle after spending almost an hour in traffic one day. My journey is only five kilometres, so I thought I could save time and get some exercise as well. A colleague suggested using the quieter road beside the river.\n\nAt first, I was nervous about riding near cars. If I had known about the cycle training at the library, I would have joined sooner. The instructor showed me how to plan a safe route, and now I feel much more confident. I still take the bus when it rains heavily.\n\nWould you like to cycle to the park with me next Saturday? We could have lunch there and take our time coming back. Let me know what you think.\n\nBest wishes,\nAlex",
+      "grammarToTry": [
+        "Friendly greeting and opening line",
+        "Suggestions and invitations (Why don't we...? / Shall we...?)",
+        "Future plans (will / going to)"
+      ]
     },
     {
       "id": "w05-08-informal-email-02",
@@ -431,7 +486,12 @@
         "flexible",
         "practice"
       ],
-      "model": "Hi Noor,\n\nYou asked about online courses, so I thought I would tell you about the photography course I finished last month. It lasted six weeks and included short videos, activities and a weekly discussion with a teacher.\n\nThe best thing was that the timetable was flexible. I could watch the videos after work and repeat the difficult parts. I also enjoyed seeing other learners’ photos, because their ideas helped me notice details I had missed.\n\nOne problem was finding enough time for practice. At the beginning, I watched several videos but did not use my camera. The teacher suggested choosing one small activity each weekend, and that made the course much more useful.\n\nMy advice is to check how much support is included before you pay. Look for a course with clear feedback and choose a subject you really enjoy. If you find a good one, send me the link; perhaps we could learn something together.\n\nTake care,\nAlex"
+      "model": "Hi Noor,\n\nYou asked about online courses, so I thought I would tell you about the photography course I finished last month. It lasted six weeks and included short videos, activities and a weekly discussion with a teacher.\n\nThe best thing was that the timetable was flexible. I could watch the videos after work and repeat the difficult parts. I also enjoyed seeing other learners’ photos, because their ideas helped me notice details I had missed.\n\nOne problem was finding enough time for practice. At the beginning, I watched several videos but did not use my camera. The teacher suggested choosing one small activity each weekend, and that made the course much more useful.\n\nMy advice is to check how much support is included before you pay. Look for a course with clear feedback and choose a subject you really enjoy. If you find a good one, send me the link; perhaps we could learn something together.\n\nTake care,\nAlex",
+      "grammarToTry": [
+        "Friendly greeting and opening line",
+        "Suggestions and invitations (Why don't we...? / Shall we...?)",
+        "Future plans (will / going to)"
+      ]
     },
     {
       "id": "w05-08-formal-email-01",
@@ -467,7 +527,12 @@
         "support",
         "session"
       ],
-      "model": "Dear Library Manager,\n\nI am writing to suggest a free session on using digital services at the library. I believe it could help residents who find it difficult to use websites and apps for everyday tasks.\n\nSeveral people in my neighbourhood have told me that they would like more support with online forms. Some do not have a computer at home, while others have one but are unsure how to keep their personal information safe. The library already provides internet access, so it would be a convenient place to learn.\n\nThe session could cover creating a strong password, recognising suspicious messages and booking an appointment online. Participants could practise with a simple example and ask questions in a small group. It might also be useful to provide a printed guide to take home.\n\nI would be happy to help welcome participants or prepare the room. Please let me know whether this suggestion would be possible.\n\nYours faithfully,\nAlex Green"
+      "model": "Dear Library Manager,\n\nI am writing to suggest a free session on using digital services at the library. I believe it could help residents who find it difficult to use websites and apps for everyday tasks.\n\nSeveral people in my neighbourhood have told me that they would like more support with online forms. Some do not have a computer at home, while others have one but are unsure how to keep their personal information safe. The library already provides internet access, so it would be a convenient place to learn.\n\nThe session could cover creating a strong password, recognising suspicious messages and booking an appointment online. Participants could practise with a simple example and ask questions in a small group. It might also be useful to provide a printed guide to take home.\n\nI would be happy to help welcome participants or prepare the room. Please let me know whether this suggestion would be possible.\n\nYours faithfully,\nAlex Green",
+      "grammarToTry": [
+        "Polite opening and reason for writing",
+        "Polite requests (Could you...? / Would it be possible to...?)",
+        "Clear, formal closing line"
+      ]
     },
     {
       "id": "w05-08-formal-email-02",
@@ -503,7 +568,12 @@
         "reusable",
         "collection"
       ],
-      "model": "Dear Event Organiser,\n\nI am writing about the outdoor music event held in our town last weekend. I enjoyed the performances and appreciated the work that went into arranging a free event for local people.\n\nDuring my visit, however, I noticed a considerable amount of waste near the food stalls. Many visitors were unsure which bins to use, and some cups and plates had been left on the grass. This made it harder for families to enjoy the area later in the afternoon.\n\nI suggest placing clearly marked collection points close to each group of stalls. It might also help to encourage sellers to offer reusable cups, with a small returnable deposit. Clear signs could explain the system before visitors order their drinks.\n\nCould you tell me whether volunteers can help with these changes at the next event? I would be pleased to share the information with my neighbours. Thank you for considering my suggestions.\n\nYours faithfully,\nAlex Green"
+      "model": "Dear Event Organiser,\n\nI am writing about the outdoor music event held in our town last weekend. I enjoyed the performances and appreciated the work that went into arranging a free event for local people.\n\nDuring my visit, however, I noticed a considerable amount of waste near the food stalls. Many visitors were unsure which bins to use, and some cups and plates had been left on the grass. This made it harder for families to enjoy the area later in the afternoon.\n\nI suggest placing clearly marked collection points close to each group of stalls. It might also help to encourage sellers to offer reusable cups, with a small returnable deposit. Clear signs could explain the system before visitors order their drinks.\n\nCould you tell me whether volunteers can help with these changes at the next event? I would be pleased to share the information with my neighbours. Thank you for considering my suggestions.\n\nYours faithfully,\nAlex Green",
+      "grammarToTry": [
+        "Polite opening and reason for writing",
+        "Polite requests (Could you...? / Would it be possible to...?)",
+        "Clear, formal closing line"
+      ]
     },
     {
       "id": "w05-08-review-01",
@@ -539,7 +609,12 @@
         "progress",
         "recommend"
       ],
-      "model": "A helpful app for busy students\n\nI recently tried a study app called Small Steps while preparing for an English test. It lets users make short lists of words, set a reminder and check their progress each week.\n\nWhat I liked most was the simple design. I could make a list on the bus and practise it for five minutes whenever I had time. The app also showed me which words I often forgot, so I knew where to focus. After a fortnight, I felt more organised.\n\nHowever, the free version contains advertisements, and some of the example sentences are rather short. It cannot explain every mistake, so I still needed a teacher and a good dictionary. I would have liked an option to discuss questions with other learners.\n\nOverall, I would recommend the app to busy students who want regular, short practice. It is a useful extra tool, but it should not replace reading, conversation or feedback from a person."
+      "model": "A helpful app for busy students\n\nI recently tried a study app called Small Steps while preparing for an English test. It lets users make short lists of words, set a reminder and check their progress each week.\n\nWhat I liked most was the simple design. I could make a list on the bus and practise it for five minutes whenever I had time. The app also showed me which words I often forgot, so I knew where to focus. After a fortnight, I felt more organised.\n\nHowever, the free version contains advertisements, and some of the example sentences are rather short. It cannot explain every mistake, so I still needed a teacher and a good dictionary. I would have liked an option to discuss questions with other learners.\n\nOverall, I would recommend the app to busy students who want regular, short practice. It is a useful extra tool, but it should not replace reading, conversation or feedback from a person.",
+      "grammarToTry": [
+        "Give your opinion clearly (I would recommend... / The best thing was...)",
+        "Past tenses for your experience (I went / I tried / I saw)",
+        "Reasons and examples (because / so / for example)"
+      ]
     },
     {
       "id": "w05-08-review-02",
@@ -575,7 +650,12 @@
         "useful",
         "waste"
       ],
-      "model": "Fix it, don't throw it away\n\nLast Saturday I visited a community repair event at the town hall. People could bring broken household items and ask volunteers for advice instead of throwing the items away. I took a lamp that had stopped working.\n\nWhen I arrived, a volunteer asked me to describe the problem and added my name to a list. There were several people waiting, but the organisers offered tea and explained how long the wait might be. I used the time to talk to a neighbour.\n\nThe volunteers were patient and checked the lamp carefully. They found a loose connection and showed me how to use it safely again. The event was useful, although another table would have made the queue shorter.\n\nI would recommend it to anyone who wants to reduce waste or learn simple practical skills. If I had known about the event earlier, I would have brought my old radio too. I hope the organisers hold another one soon."
+      "model": "Fix it, don't throw it away\n\nLast Saturday I visited a community repair event at the town hall. People could bring broken household items and ask volunteers for advice instead of throwing the items away. I took a lamp that had stopped working.\n\nWhen I arrived, a volunteer asked me to describe the problem and added my name to a list. There were several people waiting, but the organisers offered tea and explained how long the wait might be. I used the time to talk to a neighbour.\n\nThe volunteers were patient and checked the lamp carefully. They found a loose connection and showed me how to use it safely again. The event was useful, although another table would have made the queue shorter.\n\nI would recommend it to anyone who wants to reduce waste or learn simple practical skills. If I had known about the event earlier, I would have brought my old radio too. I hope the organisers hold another one soon.",
+      "grammarToTry": [
+        "Give your opinion clearly (I would recommend... / The best thing was...)",
+        "Past tenses for your experience (I went / I tried / I saw)",
+        "Reasons and examples (because / so / for example)"
+      ]
     },
     {
       "id": "w05-08-article-01",
@@ -611,7 +691,12 @@
         "reliable",
         "share"
       ],
-      "model": "Don't believe everything you read online\n\nHave you ever seen a surprising story online and wanted to tell everyone immediately? I have, but I have also discovered that an exciting headline does not always tell the whole story.\n\nFalse information can spread quickly, especially when people share a post without reading it. A story might be old, or a photograph might show a completely different place. If we repeat it, we can confuse or worry other people.\n\nBefore sharing a story, check the source and look for the same facts on another reliable website. Read the whole article rather than just the headline, and check the date. My teacher suggested asking who wrote the story and whether they explain where their information came from. That simple question has helped me several times.\n\nNext time you see an unexpected claim, take a few minutes to investigate. You do not need to be an expert to pause, ask questions and help others find better information."
+      "model": "Don't believe everything you read online\n\nHave you ever seen a surprising story online and wanted to tell everyone immediately? I have, but I have also discovered that an exciting headline does not always tell the whole story.\n\nFalse information can spread quickly, especially when people share a post without reading it. A story might be old, or a photograph might show a completely different place. If we repeat it, we can confuse or worry other people.\n\nBefore sharing a story, check the source and look for the same facts on another reliable website. Read the whole article rather than just the headline, and check the date. My teacher suggested asking who wrote the story and whether they explain where their information came from. That simple question has helped me several times.\n\nNext time you see an unexpected claim, take a few minutes to investigate. You do not need to be an expert to pause, ask questions and help others find better information.",
+      "grammarToTry": [
+        "Engaging opening question or statement",
+        "Give opinions and examples (I think... because...)",
+        "Linking words (however, also, in addition)"
+      ]
     },
     {
       "id": "w05-08-article-02",
@@ -647,7 +732,12 @@
         "container",
         "habit"
       ],
-      "model": "One small change that makes a difference\n\nCould a small change at home reduce the amount we throw away? I decided to find out by taking a reusable container when I buy lunch instead of accepting a new box each time.\n\nLast year, I noticed that my kitchen bin filled up with packaging very quickly. I had not realised how many lunch boxes I used during a normal working week. A friend suggested asking the café near my office whether they would fill my own container. They agreed, and now it is part of my routine.\n\nTo get started, choose a clean container that fits easily in your bag. Ask the staff politely before ordering, because different shops have different rules. You could also keep a spare at work in case you forget the first one.\n\nWhy not try this habit for a week? It will not solve every problem, but it can reduce waste and make you more aware of your choices."
+      "model": "One small change that makes a difference\n\nCould a small change at home reduce the amount we throw away? I decided to find out by taking a reusable container when I buy lunch instead of accepting a new box each time.\n\nLast year, I noticed that my kitchen bin filled up with packaging very quickly. I had not realised how many lunch boxes I used during a normal working week. A friend suggested asking the café near my office whether they would fill my own container. They agreed, and now it is part of my routine.\n\nTo get started, choose a clean container that fits easily in your bag. Ask the staff politely before ordering, because different shops have different rules. You could also keep a spare at work in case you forget the first one.\n\nWhy not try this habit for a week? It will not solve every problem, but it can reduce waste and make you more aware of your choices.",
+      "grammarToTry": [
+        "Engaging opening question or statement",
+        "Give opinions and examples (I think... because...)",
+        "Linking words (however, also, in addition)"
+      ]
     },
     {
       "id": "w05-08-essay-01",
@@ -683,7 +773,12 @@
         "feedback",
         "connection"
       ],
-      "model": "Many people now study online, and some wonder whether classrooms are still necessary. Both ways of learning can be valuable, but each has advantages and limitations.\n\nOn the one hand, online learning is flexible. Students can often watch a lesson again or study at a time that suits their work and family life. This is especially helpful for people who live far from a college. However, a poor internet connection can make it difficult to take part.\n\nOn the other hand, a classroom makes it easier to ask questions immediately and work with other students. A teacher can notice when someone is confused and offer feedback. Travelling to lessons, though, can take time and cost money.\n\nIn my opinion, online lessons should not completely replace classrooms. A mixture would give learners more choice while keeping the personal support that many people need. Students could watch some explanations at home and use class time for discussion and practice."
+      "model": "Many people now study online, and some wonder whether classrooms are still necessary. Both ways of learning can be valuable, but each has advantages and limitations.\n\nOn the one hand, online learning is flexible. Students can often watch a lesson again or study at a time that suits their work and family life. This is especially helpful for people who live far from a college. However, a poor internet connection can make it difficult to take part.\n\nOn the other hand, a classroom makes it easier to ask questions immediately and work with other students. A teacher can notice when someone is confused and offer feedback. Travelling to lessons, though, can take time and cost money.\n\nIn my opinion, online lessons should not completely replace classrooms. A mixture would give learners more choice while keeping the personal support that many people need. Students could watch some explanations at home and use class time for discussion and practice.",
+      "grammarToTry": [
+        "Clear opinion in the introduction",
+        "Reasons and examples to support your ideas",
+        "Contrast and conclusion (although / however / in conclusion)"
+      ]
     },
     {
       "id": "w05-08-essay-02",
@@ -719,7 +814,12 @@
         "responsibility",
         "recycle"
       ],
-      "model": "Reducing waste is an important challenge for towns and cities. People often ask whether individuals or businesses should take the greater responsibility for solving it.\n\nIndividuals can make useful changes in their daily lives. For example, they can repair clothes, carry reusable bags and recycle items where local services allow it. These habits may also encourage friends and family to think about what they throw away. However, people cannot always choose products without unnecessary packaging.\n\nBusinesses also have an important role. They can design products that last longer, reduce packaging and make it easier to return items for repair. If more companies had offered these services in the past, some useful products might not have ended up in the bin. Such changes may cost money at first, but they can build customer trust.\n\nIn my opinion, both groups must act. Businesses can make better choices available, while individuals can support those choices and ask for further improvements."
+      "model": "Reducing waste is an important challenge for towns and cities. People often ask whether individuals or businesses should take the greater responsibility for solving it.\n\nIndividuals can make useful changes in their daily lives. For example, they can repair clothes, carry reusable bags and recycle items where local services allow it. These habits may also encourage friends and family to think about what they throw away. However, people cannot always choose products without unnecessary packaging.\n\nBusinesses also have an important role. They can design products that last longer, reduce packaging and make it easier to return items for repair. If more companies had offered these services in the past, some useful products might not have ended up in the bin. Such changes may cost money at first, but they can build customer trust.\n\nIn my opinion, both groups must act. Businesses can make better choices available, while individuals can support those choices and ask for further improvements.",
+      "grammarToTry": [
+        "Clear opinion in the introduction",
+        "Reasons and examples to support your ideas",
+        "Contrast and conclusion (although / however / in conclusion)"
+      ]
     },
     {
       "id": "w09-12-informal-email-01",
@@ -755,7 +855,12 @@
         "energy",
         "relaxed"
       ],
-      "model": "Hi Jo,\n\nI wanted to tell you about a change I have made to my evenings. Instead of working at my desk until late, I now go for a short walk after dinner.\n\nI decided to try this after noticing that I had very little energy at the end of the day. A colleague suggested leaving my phone at home and choosing a quiet route through the park. At first, I was worried that I would not have enough time to finish everything.\n\nSince then, the walk has become part of my routine. I feel more relaxed when I return, and I often sleep better. If it is raining, I do some gentle stretches indoors instead. I still have busy days, but taking a break helps me think more clearly.\n\nWould you like to join me on Thursday? We could walk by the river and have a cup of tea afterwards. It would be lovely to catch up.\n\nBest wishes,\nAlex"
+      "model": "Hi Jo,\n\nI wanted to tell you about a change I have made to my evenings. Instead of working at my desk until late, I now go for a short walk after dinner.\n\nI decided to try this after noticing that I had very little energy at the end of the day. A colleague suggested leaving my phone at home and choosing a quiet route through the park. At first, I was worried that I would not have enough time to finish everything.\n\nSince then, the walk has become part of my routine. I feel more relaxed when I return, and I often sleep better. If it is raining, I do some gentle stretches indoors instead. I still have busy days, but taking a break helps me think more clearly.\n\nWould you like to join me on Thursday? We could walk by the river and have a cup of tea afterwards. It would be lovely to catch up.\n\nBest wishes,\nAlex",
+      "grammarToTry": [
+        "Friendly greeting and opening line",
+        "Suggestions and invitations (Why don't we...? / Shall we...?)",
+        "Future plans (will / going to)"
+      ]
     },
     {
       "id": "w09-12-informal-email-02",
@@ -791,7 +896,12 @@
         "creative",
         "inspiring"
       ],
-      "model": "Hi Sam,\n\nLast weekend I visited an exhibition at the old railway station. The building has recently been turned into an arts centre, and I thought you might like to hear about it.\n\nThe exhibition showed photographs and paintings made by local people. Some artists had used old maps and tickets to tell stories about journeys through the city. There was also a short film about the station and the people who used to work there.\n\nWhat I enjoyed most was the chance to speak to one of the artists. She explained that she had collected passengers’ memories before making her pictures. Her creative approach was inspiring, and it made me look at a familiar place in a different way. The café was good too, although it became rather busy after lunch.\n\nShall we go to the next event together? There is a free music evening there next Friday, and I think you would enjoy it.\n\nSee you soon,\nAlex"
+      "model": "Hi Sam,\n\nLast weekend I visited an exhibition at the old railway station. The building has recently been turned into an arts centre, and I thought you might like to hear about it.\n\nThe exhibition showed photographs and paintings made by local people. Some artists had used old maps and tickets to tell stories about journeys through the city. There was also a short film about the station and the people who used to work there.\n\nWhat I enjoyed most was the chance to speak to one of the artists. She explained that she had collected passengers’ memories before making her pictures. Her creative approach was inspiring, and it made me look at a familiar place in a different way. The café was good too, although it became rather busy after lunch.\n\nShall we go to the next event together? There is a free music evening there next Friday, and I think you would enjoy it.\n\nSee you soon,\nAlex",
+      "grammarToTry": [
+        "Friendly greeting and opening line",
+        "Suggestions and invitations (Why don't we...? / Shall we...?)",
+        "Future plans (will / going to)"
+      ]
     },
     {
       "id": "w09-12-formal-email-01",
@@ -827,7 +937,12 @@
         "passengers",
         "accessible"
       ],
-      "model": "Dear Transport Officer,\n\nI am writing about the bus stop outside Green Lane Health Centre. I would like to suggest an improvement that would make the stop more comfortable and accessible for people visiting the centre.\n\nAt present, there is no shelter or seating. Passengers often wait for twenty minutes, and there is nowhere to sit when it rains. Older residents and people with young children may find the wait particularly difficult. The pavement is also narrow near the timetable, so wheelchair users cannot always get close enough to read it.\n\nI suggest installing a covered bench and moving the timetable to a position with more space around it. Clear information about the next bus would also be helpful. These changes could encourage more people to travel to appointments by public transport.\n\nI would be grateful if you could tell me whether the council has plans to improve this stop. Thank you for considering the needs of local residents.\n\nYours faithfully,\nAlex Green"
+      "model": "Dear Transport Officer,\n\nI am writing about the bus stop outside Green Lane Health Centre. I would like to suggest an improvement that would make the stop more comfortable and accessible for people visiting the centre.\n\nAt present, there is no shelter or seating. Passengers often wait for twenty minutes, and there is nowhere to sit when it rains. Older residents and people with young children may find the wait particularly difficult. The pavement is also narrow near the timetable, so wheelchair users cannot always get close enough to read it.\n\nI suggest installing a covered bench and moving the timetable to a position with more space around it. Clear information about the next bus would also be helpful. These changes could encourage more people to travel to appointments by public transport.\n\nI would be grateful if you could tell me whether the council has plans to improve this stop. Thank you for considering the needs of local residents.\n\nYours faithfully,\nAlex Green",
+      "grammarToTry": [
+        "Polite opening and reason for writing",
+        "Polite requests (Could you...? / Would it be possible to...?)",
+        "Clear, formal closing line"
+      ]
     },
     {
       "id": "w09-12-formal-email-02",
@@ -863,7 +978,12 @@
         "opportunity",
         "access"
       ],
-      "model": "Dear Museum Manager,\n\nI am writing about the booking system for your free art workshop. The sessions are a valuable opportunity for local people, and I appreciate the museum’s efforts to make creative activities available without charge.\n\nSeveral residents have told me that all places disappear within minutes of online booking opening. People who are working at that time, or who have limited internet access, may therefore have little chance of attending. My neighbour tried to book by telephone but was told that all places had already gone.\n\nOne possible solution would be to keep a small number of places for telephone or in-person bookings. Another would be to accept requests over several days and then choose names at random if the workshop is full. The process could be explained clearly on the website and at the museum desk.\n\nI would appreciate hearing whether you would consider either suggestion. Thank you for your time and for organising these sessions.\n\nYours faithfully,\nAlex Green"
+      "model": "Dear Museum Manager,\n\nI am writing about the booking system for your free art workshop. The sessions are a valuable opportunity for local people, and I appreciate the museum’s efforts to make creative activities available without charge.\n\nSeveral residents have told me that all places disappear within minutes of online booking opening. People who are working at that time, or who have limited internet access, may therefore have little chance of attending. My neighbour tried to book by telephone but was told that all places had already gone.\n\nOne possible solution would be to keep a small number of places for telephone or in-person bookings. Another would be to accept requests over several days and then choose names at random if the workshop is full. The process could be explained clearly on the website and at the museum desk.\n\nI would appreciate hearing whether you would consider either suggestion. Thank you for your time and for organising these sessions.\n\nYours faithfully,\nAlex Green",
+      "grammarToTry": [
+        "Polite opening and reason for writing",
+        "Polite requests (Could you...? / Would it be possible to...?)",
+        "Clear, formal closing line"
+      ]
     },
     {
       "id": "w09-12-review-01",
@@ -899,7 +1019,12 @@
         "facilities",
         "recommend"
       ],
-      "model": "A friendly way to get active\n\nI recently tried a beginners’ exercise class at the Riverside Community Centre. I wanted to become more active but was looking for something friendly rather than competitive.\n\nDuring the class, we did a gentle warm-up, followed by a mixture of simple movements and stretches. The pace was steady, and the instructor showed us easier versions of several exercises. There were people of different ages in the room, and nobody seemed embarrassed about taking a break.\n\nThe instructor explained each activity clearly and checked that everyone had enough space. The facilities were clean, and drinking water was available. My only complaint was that the changing room was rather small when the class finished, so a few of us had to wait.\n\nOverall, I would recommend the session to people who are returning to exercise or trying a class for the first time. It is worth booking ahead, because the group is small and places fill quickly."
+      "model": "A friendly way to get active\n\nI recently tried a beginners’ exercise class at the Riverside Community Centre. I wanted to become more active but was looking for something friendly rather than competitive.\n\nDuring the class, we did a gentle warm-up, followed by a mixture of simple movements and stretches. The pace was steady, and the instructor showed us easier versions of several exercises. There were people of different ages in the room, and nobody seemed embarrassed about taking a break.\n\nThe instructor explained each activity clearly and checked that everyone had enough space. The facilities were clean, and drinking water was available. My only complaint was that the changing room was rather small when the class finished, so a few of us had to wait.\n\nOverall, I would recommend the session to people who are returning to exercise or trying a class for the first time. It is worth booking ahead, because the group is small and places fill quickly.",
+      "grammarToTry": [
+        "Give your opinion clearly (I would recommend... / The best thing was...)",
+        "Past tenses for your experience (I went / I tried / I saw)",
+        "Reasons and examples (because / so / for example)"
+      ]
     },
     {
       "id": "w09-12-review-02",
@@ -935,7 +1060,12 @@
         "route",
         "accessible"
       ],
-      "model": "Art around every corner\n\nLast month I followed the Riverside Art Trail with two friends. The trail connects several public artworks in the city centre and can be visited without buying a ticket.\n\nAlong the route, we saw a large metal sculpture beside the river and colourful paintings on the walls of an old factory. My favourite piece used recorded voices to share memories of the neighbourhood. Reading about the people behind the artwork made the walk more interesting.\n\nThe route took us about ninety minutes at a comfortable pace. Most paths were flat and accessible, although one sign near the bridge was difficult to see. We downloaded a map before leaving, which helped us find the final artwork. There were several cafés nearby when we needed a break.\n\nI would recommend the trail to visitors who want to explore the city without spending much money. Take a jacket if the weather is uncertain, because most of the walk is outdoors."
+      "model": "Art around every corner\n\nLast month I followed the Riverside Art Trail with two friends. The trail connects several public artworks in the city centre and can be visited without buying a ticket.\n\nAlong the route, we saw a large metal sculpture beside the river and colourful paintings on the walls of an old factory. My favourite piece used recorded voices to share memories of the neighbourhood. Reading about the people behind the artwork made the walk more interesting.\n\nThe route took us about ninety minutes at a comfortable pace. Most paths were flat and accessible, although one sign near the bridge was difficult to see. We downloaded a map before leaving, which helped us find the final artwork. There were several cafés nearby when we needed a break.\n\nI would recommend the trail to visitors who want to explore the city without spending much money. Take a jacket if the weather is uncertain, because most of the walk is outdoors.",
+      "grammarToTry": [
+        "Give your opinion clearly (I would recommend... / The best thing was...)",
+        "Past tenses for your experience (I went / I tried / I saw)",
+        "Reasons and examples (because / so / for example)"
+      ]
     },
     {
       "id": "w09-12-article-01",
@@ -971,7 +1101,12 @@
         "concentrate",
         "routine"
       ],
-      "model": "Why a short break can help you study\n\nHave you noticed how difficult it can be to concentrate after several hours of study? When I have a lot to do, I sometimes forget to stop, even though a short pause can help.\n\nOne useful habit is to take a proper break between pieces of work. I set a timer, stand up, drink some water and move away from my screen. If I have more time, I walk outside or talk to a friend. The important thing is to give my attention a rest.\n\nFor me, this routine makes a busy day feel more manageable. I often return with a clearer idea of what to do next. It does not replace enough sleep or solve every problem, but it reminds me not to ignore my needs.\n\nTo get started, choose one point in your day when a pause is possible. Try it for a week and notice which kind of break works best for you."
+      "model": "Why a short break can help you study\n\nHave you noticed how difficult it can be to concentrate after several hours of study? When I have a lot to do, I sometimes forget to stop, even though a short pause can help.\n\nOne useful habit is to take a proper break between pieces of work. I set a timer, stand up, drink some water and move away from my screen. If I have more time, I walk outside or talk to a friend. The important thing is to give my attention a rest.\n\nFor me, this routine makes a busy day feel more manageable. I often return with a clearer idea of what to do next. It does not replace enough sleep or solve every problem, but it reminds me not to ignore my needs.\n\nTo get started, choose one point in your day when a pause is possible. Try it for a week and notice which kind of break works best for you.",
+      "grammarToTry": [
+        "Engaging opening question or statement",
+        "Give opinions and examples (I think... because...)",
+        "Linking words (however, also, in addition)"
+      ]
     },
     {
       "id": "w09-12-article-02",
@@ -1007,7 +1142,12 @@
         "community",
         "workshop"
       ],
-      "model": "A cultural gem by the canal\n\nHave you visited the Old Mill Arts Centre? It stands beside the canal in a building that once made flour, and it now offers a welcoming space for local people.\n\nInside, visitors can see changing exhibitions, listen to music and join a creative workshop. Some sessions are free, while others charge a small fee for materials. Last month I learnt how to make a simple print, and the teacher patiently showed each of us what to do.\n\nWhat makes it special is the sense of community. People who have never made art before work alongside more experienced visitors, and everyone is encouraged to share ideas. The centre also invites local schools to display their work, so families have a reason to return.\n\nWhy not visit on a Saturday afternoon? You can look around before deciding whether to join an activity. Check the website for opening times, and bring a friend if you prefer not to go alone."
+      "model": "A cultural gem by the canal\n\nHave you visited the Old Mill Arts Centre? It stands beside the canal in a building that once made flour, and it now offers a welcoming space for local people.\n\nInside, visitors can see changing exhibitions, listen to music and join a creative workshop. Some sessions are free, while others charge a small fee for materials. Last month I learnt how to make a simple print, and the teacher patiently showed each of us what to do.\n\nWhat makes it special is the sense of community. People who have never made art before work alongside more experienced visitors, and everyone is encouraged to share ideas. The centre also invites local schools to display their work, so families have a reason to return.\n\nWhy not visit on a Saturday afternoon? You can look around before deciding whether to join an activity. Check the website for opening times, and bring a friend if you prefer not to go alone.",
+      "grammarToTry": [
+        "Engaging opening question or statement",
+        "Give opinions and examples (I think... because...)",
+        "Linking words (however, also, in addition)"
+      ]
     },
     {
       "id": "w09-12-essay-01",
@@ -1043,7 +1183,12 @@
         "traffic",
         "investment"
       ],
-      "model": "Many cities face difficult decisions about transport as their populations grow. They must decide how to use limited money while making it easier for people to travel safely.\n\nOn the one hand, investment in buses and trains can benefit large numbers of residents. Frequent services may reduce traffic and help people who cannot drive reach work, education and medical appointments. However, new services need careful planning and reliable funding.\n\nOn the other hand, roads remain important for deliveries, emergency vehicles and people who have few alternatives to driving. Repairing damaged roads can improve safety. Nevertheless, building more roads does not always solve congestion if the number of cars continues to increase.\n\nIn my opinion, cities should give priority to good public transport while maintaining essential roads. If buses are affordable and arrive on time, more people may choose to use them. Councils should also ask residents which journeys are most difficult before deciding where the money will have the greatest effect."
+      "model": "Many cities face difficult decisions about transport as their populations grow. They must decide how to use limited money while making it easier for people to travel safely.\n\nOn the one hand, investment in buses and trains can benefit large numbers of residents. Frequent services may reduce traffic and help people who cannot drive reach work, education and medical appointments. However, new services need careful planning and reliable funding.\n\nOn the other hand, roads remain important for deliveries, emergency vehicles and people who have few alternatives to driving. Repairing damaged roads can improve safety. Nevertheless, building more roads does not always solve congestion if the number of cars continues to increase.\n\nIn my opinion, cities should give priority to good public transport while maintaining essential roads. If buses are affordable and arrive on time, more people may choose to use them. Councils should also ask residents which journeys are most difficult before deciding where the money will have the greatest effect.",
+      "grammarToTry": [
+        "Clear opinion in the introduction",
+        "Reasons and examples to support your ideas",
+        "Contrast and conclusion (although / however / in conclusion)"
+      ]
     },
     {
       "id": "w09-12-essay-02",
@@ -1079,7 +1224,12 @@
         "fair",
         "consultation"
       ],
-      "model": "Public spaces belong to everyone, but people do not always agree about how they should be used. Councils must therefore decide how to involve residents when changes are planned.\n\nOn the one hand, consultation can make a decision fairer and better informed. Residents may know about practical problems that officials have not noticed, such as a path that floods or a playground used by several schools. Asking a range of people can also help them understand why a change is needed.\n\nOn the other hand, consultation takes time and may attract only those who already feel confident about speaking. Some decisions, such as closing an unsafe bridge, cannot wait for a long debate. Councils still need to take responsibility when opinions differ.\n\nIn my opinion, residents should normally be asked before major changes, using more than one method. Online forms, public meetings and paper notices could reach different groups. Urgent safety work should go ahead, but the reasons should be explained clearly."
+      "model": "Public spaces belong to everyone, but people do not always agree about how they should be used. Councils must therefore decide how to involve residents when changes are planned.\n\nOn the one hand, consultation can make a decision fairer and better informed. Residents may know about practical problems that officials have not noticed, such as a path that floods or a playground used by several schools. Asking a range of people can also help them understand why a change is needed.\n\nOn the other hand, consultation takes time and may attract only those who already feel confident about speaking. Some decisions, such as closing an unsafe bridge, cannot wait for a long debate. Councils still need to take responsibility when opinions differ.\n\nIn my opinion, residents should normally be asked before major changes, using more than one method. Online forms, public meetings and paper notices could reach different groups. Urgent safety work should go ahead, but the reasons should be explained clearly.",
+      "grammarToTry": [
+        "Clear opinion in the introduction",
+        "Reasons and examples to support your ideas",
+        "Contrast and conclusion (although / however / in conclusion)"
+      ]
     },
     {
       "id": "w13-16-informal-email-01",
@@ -1115,7 +1265,12 @@
         "community",
         "practical"
       ],
-      "model": "Hi Jo,\n\nI wanted to tell you about a community project I joined last month. A group of neighbours is improving the small garden behind the library, and I thought it might interest you.\n\nEvery Saturday, we meet for two hours to clear paths, plant flowers and look after the vegetable beds. Some people bring tools, but the library lends equipment to anyone who needs it. Next month we are planning a small area where children can learn about insects.\n\nSo far, I have learnt some practical gardening skills and met people I had only seen in the street before. The work can be tiring, especially when the ground is hard, but we stop for tea and share ideas. It is satisfying to see the space becoming more welcoming.\n\nWould you like to volunteer with me next weekend? You do not need any experience, and we could have lunch together afterwards. Let me know if you are free.\n\nBest wishes,\nAlex"
+      "model": "Hi Jo,\n\nI wanted to tell you about a community project I joined last month. A group of neighbours is improving the small garden behind the library, and I thought it might interest you.\n\nEvery Saturday, we meet for two hours to clear paths, plant flowers and look after the vegetable beds. Some people bring tools, but the library lends equipment to anyone who needs it. Next month we are planning a small area where children can learn about insects.\n\nSo far, I have learnt some practical gardening skills and met people I had only seen in the street before. The work can be tiring, especially when the ground is hard, but we stop for tea and share ideas. It is satisfying to see the space becoming more welcoming.\n\nWould you like to volunteer with me next weekend? You do not need any experience, and we could have lunch together afterwards. Let me know if you are free.\n\nBest wishes,\nAlex",
+      "grammarToTry": [
+        "Friendly greeting and opening line",
+        "Suggestions and invitations (Why don't we...? / Shall we...?)",
+        "Future plans (will / going to)"
+      ]
     },
     {
       "id": "w13-16-informal-email-02",
@@ -1151,7 +1306,12 @@
         "confidence",
         "progress"
       ],
-      "model": "Hi Mina,\n\nI have been thinking about learning to cook more varied meals next year. You always make interesting dishes, so I wanted to tell you about my plan and ask for your advice.\n\nI chose cooking because I often arrive home late and prepare the same things. I would like to eat more vegetables and feel confident enough to invite friends for dinner. I also hope it will help me spend less on takeaway food.\n\nBy next summer, I hope I will have completed a short evening course at the community centre. Before then, I am going to try one new recipe each week and keep notes about what works. I know there will be mistakes, but I want to measure my progress rather than expect perfect results immediately.\n\nWhat do you think I should cook first? Could you recommend a simple book or show me one of your favourite recipes when we meet?\n\nTake care,\nAlex"
+      "model": "Hi Mina,\n\nI have been thinking about learning to cook more varied meals next year. You always make interesting dishes, so I wanted to tell you about my plan and ask for your advice.\n\nI chose cooking because I often arrive home late and prepare the same things. I would like to eat more vegetables and feel confident enough to invite friends for dinner. I also hope it will help me spend less on takeaway food.\n\nBy next summer, I hope I will have completed a short evening course at the community centre. Before then, I am going to try one new recipe each week and keep notes about what works. I know there will be mistakes, but I want to measure my progress rather than expect perfect results immediately.\n\nWhat do you think I should cook first? Could you recommend a simple book or show me one of your favourite recipes when we meet?\n\nTake care,\nAlex",
+      "grammarToTry": [
+        "Friendly greeting and opening line",
+        "Suggestions and invitations (Why don't we...? / Shall we...?)",
+        "Future plans (will / going to)"
+      ]
     },
     {
       "id": "w13-16-formal-email-01",
@@ -1187,7 +1347,12 @@
         "resources",
         "perspectives"
       ],
-      "model": "Dear Event Organiser,\n\nI am writing to suggest a topic for your forthcoming school discussion event. I believe a conversation about water use would give students an opportunity to consider an issue that affects communities in different ways.\n\nWater use matters locally as well as internationally. Families, farms and businesses all depend on reliable supplies, but they may have different needs. Students could explore how people can share resources fairly and what actions are possible when rainfall is low.\n\nThe event could begin with a short explanation from a local expert. Small groups could then consider several perspectives, including those of residents, farmers and people working in public services. Each group could present one possible solution and explain its advantages and limits. This would encourage discussion rather than suggest that there is one simple answer.\n\nI would be grateful if you could consider this proposal and let me know whether students can help prepare questions. Thank you for your time.\n\nYours faithfully,\nAlex Green"
+      "model": "Dear Event Organiser,\n\nI am writing to suggest a topic for your forthcoming school discussion event. I believe a conversation about water use would give students an opportunity to consider an issue that affects communities in different ways.\n\nWater use matters locally as well as internationally. Families, farms and businesses all depend on reliable supplies, but they may have different needs. Students could explore how people can share resources fairly and what actions are possible when rainfall is low.\n\nThe event could begin with a short explanation from a local expert. Small groups could then consider several perspectives, including those of residents, farmers and people working in public services. Each group could present one possible solution and explain its advantages and limits. This would encourage discussion rather than suggest that there is one simple answer.\n\nI would be grateful if you could consider this proposal and let me know whether students can help prepare questions. Thank you for your time.\n\nYours faithfully,\nAlex Green",
+      "grammarToTry": [
+        "Polite opening and reason for writing",
+        "Polite requests (Could you...? / Would it be possible to...?)",
+        "Clear, formal closing line"
+      ]
     },
     {
       "id": "w13-16-formal-email-02",
@@ -1223,7 +1388,12 @@
         "participants",
         "support"
       ],
-      "model": "Dear Library Manager,\n\nI am writing to suggest a workshop on using technology to organise everyday tasks. The library is already a welcoming place to learn, and a practical session could help residents become more confident with digital tools.\n\nThe workshop could show participants how to use a calendar app, set reminders and share an appointment with a family member. It should also explain how to protect personal information and change privacy settings. People could practise on their own devices or use a library computer.\n\nThis could be particularly useful for adults who have recently started using a smartphone. A small group would allow time for questions, and a printed guide could provide support after the session. It might be helpful to repeat the workshop at different times so that people who work can attend.\n\nI would be happy to welcome visitors and help prepare the room. Please let me know whether this idea would fit your programme.\n\nYours faithfully,\nAlex Green"
+      "model": "Dear Library Manager,\n\nI am writing to suggest a workshop on using technology to organise everyday tasks. The library is already a welcoming place to learn, and a practical session could help residents become more confident with digital tools.\n\nThe workshop could show participants how to use a calendar app, set reminders and share an appointment with a family member. It should also explain how to protect personal information and change privacy settings. People could practise on their own devices or use a library computer.\n\nThis could be particularly useful for adults who have recently started using a smartphone. A small group would allow time for questions, and a printed guide could provide support after the session. It might be helpful to repeat the workshop at different times so that people who work can attend.\n\nI would be happy to welcome visitors and help prepare the room. Please let me know whether this idea would fit your programme.\n\nYours faithfully,\nAlex Green",
+      "grammarToTry": [
+        "Polite opening and reason for writing",
+        "Polite requests (Could you...? / Would it be possible to...?)",
+        "Clear, formal closing line"
+      ]
     },
     {
       "id": "w13-16-review-01",
@@ -1259,7 +1429,12 @@
         "feedback",
         "recommend"
       ],
-      "model": "Learning to work better together\n\nI recently completed a short course on cooperation at my local college. It was designed for people who wanted to work more effectively in groups, whether at work, in education or in their neighbourhood.\n\nDuring the course, we practised listening, planning a shared task and responding to different opinions. One activity involved organising an imaginary community event with a limited budget. Our group did not agree immediately, but we eventually found a plan everyone could support.\n\nThe most useful part was the feedback from the tutor and other students. They helped me notice that I sometimes suggest a solution before everyone has explained the problem. The activities were enjoyable, although I would have preferred a little more time to discuss the final exercise.\n\nOverall, I would recommend the course to anyone who often works with others and wants practical ideas. It is not a magic answer to every disagreement, but it offers a useful place to practise."
+      "model": "Learning to work better together\n\nI recently completed a short course on cooperation at my local college. It was designed for people who wanted to work more effectively in groups, whether at work, in education or in their neighbourhood.\n\nDuring the course, we practised listening, planning a shared task and responding to different opinions. One activity involved organising an imaginary community event with a limited budget. Our group did not agree immediately, but we eventually found a plan everyone could support.\n\nThe most useful part was the feedback from the tutor and other students. They helped me notice that I sometimes suggest a solution before everyone has explained the problem. The activities were enjoyable, although I would have preferred a little more time to discuss the final exercise.\n\nOverall, I would recommend the course to anyone who often works with others and wants practical ideas. It is not a magic answer to every disagreement, but it offers a useful place to practise.",
+      "grammarToTry": [
+        "Give your opinion clearly (I would recommend... / The best thing was...)",
+        "Past tenses for your experience (I went / I tried / I saw)",
+        "Reasons and examples (because / so / for example)"
+      ]
     },
     {
       "id": "w13-16-review-02",
@@ -1295,7 +1470,12 @@
         "innovation",
         "accessible"
       ],
-      "model": "A fascinating look at the future\n\nLast weekend I visited an exhibition about future technology at the city museum. It explores how new ideas might affect transport, homes and the way people use energy.\n\nVisitors can try several interactive displays, including a model of a bus powered by electricity and a game about managing energy in a town. Short interviews show inventors explaining both the benefits and the possible problems of their ideas. The information is written in clear language, so people do not need a scientific background.\n\nI particularly enjoyed a display where visitors could suggest their own improvements to a neighbourhood. It encouraged us to think about who would benefit from each innovation. However, the room was crowded in the afternoon, and I had to wait to try one activity.\n\nOverall, I would recommend the exhibition to families and curious adults. Most areas are accessible, and entry is free, but it is worth arriving early if you want more space."
+      "model": "A fascinating look at the future\n\nLast weekend I visited an exhibition about future technology at the city museum. It explores how new ideas might affect transport, homes and the way people use energy.\n\nVisitors can try several interactive displays, including a model of a bus powered by electricity and a game about managing energy in a town. Short interviews show inventors explaining both the benefits and the possible problems of their ideas. The information is written in clear language, so people do not need a scientific background.\n\nI particularly enjoyed a display where visitors could suggest their own improvements to a neighbourhood. It encouraged us to think about who would benefit from each innovation. However, the room was crowded in the afternoon, and I had to wait to try one activity.\n\nOverall, I would recommend the exhibition to families and curious adults. Most areas are accessible, and entry is free, but it is worth arriving early if you want more space.",
+      "grammarToTry": [
+        "Give your opinion clearly (I would recommend... / The best thing was...)",
+        "Past tenses for your experience (I went / I tried / I saw)",
+        "Reasons and examples (because / so / for example)"
+      ]
     },
     {
       "id": "w13-16-article-01",
@@ -1331,7 +1511,12 @@
         "suggestions",
         "cooperate"
       ],
-      "model": "Better together: how students can make a change\n\nHave you ever noticed a problem at school and wondered whether students could help solve it? A shared project can turn small ideas into useful changes, especially when people listen to one another.\n\nOne possibility is to improve a quiet study area. Students could find out when the space is busiest, ask what resources are missing and suggest changes such as better lighting or a shelf for shared books. The project would not need to be expensive to make a difference.\n\nTo make it work, invite suggestions from students who use the room in different ways. Teachers and cleaning staff may also notice practical issues that students miss. A small group could compare ideas, explain the costs and present a realistic plan to the college. People are more likely to cooperate when they understand how decisions are made.\n\nWhy not start by asking three classmates what they would change? Their answers might be different from yours, and that is a useful beginning."
+      "model": "Better together: how students can make a change\n\nHave you ever noticed a problem at school and wondered whether students could help solve it? A shared project can turn small ideas into useful changes, especially when people listen to one another.\n\nOne possibility is to improve a quiet study area. Students could find out when the space is busiest, ask what resources are missing and suggest changes such as better lighting or a shelf for shared books. The project would not need to be expensive to make a difference.\n\nTo make it work, invite suggestions from students who use the room in different ways. Teachers and cleaning staff may also notice practical issues that students miss. A small group could compare ideas, explain the costs and present a realistic plan to the college. People are more likely to cooperate when they understand how decisions are made.\n\nWhy not start by asking three classmates what they would change? Their answers might be different from yours, and that is a useful beginning.",
+      "grammarToTry": [
+        "Engaging opening question or statement",
+        "Give opinions and examples (I think... because...)",
+        "Linking words (however, also, in addition)"
+      ]
     },
     {
       "id": "w13-16-article-02",
@@ -1367,7 +1552,12 @@
         "convenient",
         "proposal"
       ],
-      "model": "Why our neighbourhood needs a tool library\n\nImagine being able to borrow a drill or a ladder from a local centre instead of buying one for a single job. A shared tool library could make that possible in our neighbourhood.\n\nThis could be convenient for people who have little storage space or cannot afford equipment they rarely use. It might also reduce waste, because one well-maintained tool could serve many households. The library could offer simple safety advice and run occasional repair sessions.\n\nHowever, the idea would need careful organisation. Tools must be checked regularly, and there would have to be a fair system for booking and returning them. The group would also need a secure room and volunteers willing to manage the collection. A small trial with a few common items could show whether the proposal works before it grows.\n\nWhat do you think? Local residents could meet at the community centre to discuss which tools are most useful and whether they would be willing to help."
+      "model": "Why our neighbourhood needs a tool library\n\nImagine being able to borrow a drill or a ladder from a local centre instead of buying one for a single job. A shared tool library could make that possible in our neighbourhood.\n\nThis could be convenient for people who have little storage space or cannot afford equipment they rarely use. It might also reduce waste, because one well-maintained tool could serve many households. The library could offer simple safety advice and run occasional repair sessions.\n\nHowever, the idea would need careful organisation. Tools must be checked regularly, and there would have to be a fair system for booking and returning them. The group would also need a secure room and volunteers willing to manage the collection. A small trial with a few common items could show whether the proposal works before it grows.\n\nWhat do you think? Local residents could meet at the community centre to discuss which tools are most useful and whether they would be willing to help.",
+      "grammarToTry": [
+        "Engaging opening question or statement",
+        "Give opinions and examples (I think... because...)",
+        "Linking words (however, also, in addition)"
+      ]
     },
     {
       "id": "w13-16-essay-01",
@@ -1403,7 +1593,12 @@
         "privacy",
         "convenient"
       ],
-      "model": "New technology changes the way people work, travel and communicate. Although many developments make life easier, it is worth asking whether every change is an improvement.\n\nOn the one hand, technology can make services more convenient. People can arrange appointments from home, communicate across long distances and find information quickly. New medical equipment may also help professionals identify problems earlier. These benefits can save time and widen access for some users.\n\nOn the other hand, digital services can exclude people who lack devices or reliable internet access. Some systems also collect personal information, which raises questions about privacy. In addition, learning to use a new tool can be frustrating if clear support is not available.\n\nIn my opinion, technology can improve daily life, but its effects depend on how it is designed and used. Organisations should consider different users, explain how information is protected and keep alternatives available where possible. A useful invention should solve a real problem without creating unnecessary barriers."
+      "model": "New technology changes the way people work, travel and communicate. Although many developments make life easier, it is worth asking whether every change is an improvement.\n\nOn the one hand, technology can make services more convenient. People can arrange appointments from home, communicate across long distances and find information quickly. New medical equipment may also help professionals identify problems earlier. These benefits can save time and widen access for some users.\n\nOn the other hand, digital services can exclude people who lack devices or reliable internet access. Some systems also collect personal information, which raises questions about privacy. In addition, learning to use a new tool can be frustrating if clear support is not available.\n\nIn my opinion, technology can improve daily life, but its effects depend on how it is designed and used. Organisations should consider different users, explain how information is protected and keep alternatives available where possible. A useful invention should solve a real problem without creating unnecessary barriers.",
+      "grammarToTry": [
+        "Clear opinion in the introduction",
+        "Reasons and examples to support your ideas",
+        "Contrast and conclusion (although / however / in conclusion)"
+      ]
     },
     {
       "id": "w13-16-essay-02",
@@ -1439,7 +1634,12 @@
         "resources",
         "responsibility"
       ],
-      "model": "Environmental problems do not always stop at national borders. For this reason, people often argue that countries should work together rather than act alone.\n\nOn the one hand, cooperation can help governments share knowledge and resources. For example, countries may learn from one another about cleaner transport or ways to protect rivers. Agreements can also encourage action when a problem affects several regions. Smaller countries may benefit from advice or financial support that they could not provide by themselves.\n\nOn the other hand, reaching agreement can be difficult. Countries have different economies, needs and levels of responsibility for past pollution. A plan that seems affordable in one place may be much harder to introduce elsewhere. Discussions can also take time when urgent action is needed.\n\nIn my opinion, countries should cooperate while recognising these differences. Clear goals and regular reports can help people see whether promises are being kept. Local action remains essential, but shared problems are more likely to be addressed fairly when governments listen and work together."
+      "model": "Environmental problems do not always stop at national borders. For this reason, people often argue that countries should work together rather than act alone.\n\nOn the one hand, cooperation can help governments share knowledge and resources. For example, countries may learn from one another about cleaner transport or ways to protect rivers. Agreements can also encourage action when a problem affects several regions. Smaller countries may benefit from advice or financial support that they could not provide by themselves.\n\nOn the other hand, reaching agreement can be difficult. Countries have different economies, needs and levels of responsibility for past pollution. A plan that seems affordable in one place may be much harder to introduce elsewhere. Discussions can also take time when urgent action is needed.\n\nIn my opinion, countries should cooperate while recognising these differences. Clear goals and regular reports can help people see whether promises are being kept. Local action remains essential, but shared problems are more likely to be addressed fairly when governments listen and work together.",
+      "grammarToTry": [
+        "Clear opinion in the introduction",
+        "Reasons and examples to support your ideas",
+        "Contrast and conclusion (although / however / in conclusion)"
+      ]
     },
     {
       "id": "w17-20-informal-email-01",
@@ -1475,7 +1675,12 @@
         "advice",
         "confidence"
       ],
-      "model": "Hi Mia,\n\nI wanted to tell you about a decision I have been thinking about. Last year I chose not to apply for a course in photography, even though it was something I really wanted to try.\n\nAt the time, I was worried that I would not be good enough. The course was in the evening, and I thought I might be too tired after work. I did not ask anyone for advice, so I never found out how much experience was actually needed.\n\nLooking back, I could have spoken to the tutor before deciding. She might have explained that the course was suitable for complete beginners. I cannot change what happened, but I have more confidence now because I have started taking pictures with a local group.\n\nNext time I am uncertain, I will find out more before saying no. Have you ever made a similar decision? I would love to hear about it when we meet.\n\nBest wishes,\nAlex"
+      "model": "Hi Mia,\n\nI wanted to tell you about a decision I have been thinking about. Last year I chose not to apply for a course in photography, even though it was something I really wanted to try.\n\nAt the time, I was worried that I would not be good enough. The course was in the evening, and I thought I might be too tired after work. I did not ask anyone for advice, so I never found out how much experience was actually needed.\n\nLooking back, I could have spoken to the tutor before deciding. She might have explained that the course was suitable for complete beginners. I cannot change what happened, but I have more confidence now because I have started taking pictures with a local group.\n\nNext time I am uncertain, I will find out more before saying no. Have you ever made a similar decision? I would love to hear about it when we meet.\n\nBest wishes,\nAlex",
+      "grammarToTry": [
+        "Friendly greeting and opening line",
+        "Suggestions and invitations (Why don't we...? / Shall we...?)",
+        "Future plans (will / going to)"
+      ]
     },
     {
       "id": "w17-20-informal-email-02",
@@ -1511,7 +1716,12 @@
         "replacement",
         "reliable"
       ],
-      "model": "Hi Sam,\n\nYou asked about the headphones I bought recently, so I thought I should tell you what happened before you order the same pair. They sounded good in the shop and were comfortable to wear.\n\nAfter a few days, however, one side stopped working whenever I moved the cable. I tried them with another phone, but the problem continued. I had expected them to be more reliable because the reviews had been very positive.\n\nI contacted the shop and explained the problem. Fortunately, I had kept the receipt, and a member of staff tested the headphones for me. They offered a replacement or a refund. I chose a refund because I wanted time to compare other models.\n\nMy advice is to check the returns policy and keep the packaging until you are sure everything works. It is also worth reading reviews that mention long-term use, not just first impressions. Let me know what you decide.\n\nTake care,\nAlex"
+      "model": "Hi Sam,\n\nYou asked about the headphones I bought recently, so I thought I should tell you what happened before you order the same pair. They sounded good in the shop and were comfortable to wear.\n\nAfter a few days, however, one side stopped working whenever I moved the cable. I tried them with another phone, but the problem continued. I had expected them to be more reliable because the reviews had been very positive.\n\nI contacted the shop and explained the problem. Fortunately, I had kept the receipt, and a member of staff tested the headphones for me. They offered a replacement or a refund. I chose a refund because I wanted time to compare other models.\n\nMy advice is to check the returns policy and keep the packaging until you are sure everything works. It is also worth reading reviews that mention long-term use, not just first impressions. Let me know what you decide.\n\nTake care,\nAlex",
+      "grammarToTry": [
+        "Friendly greeting and opening line",
+        "Suggestions and invitations (Why don't we...? / Shall we...?)",
+        "Future plans (will / going to)"
+      ]
     },
     {
       "id": "w17-20-formal-email-01",
@@ -1547,7 +1757,12 @@
         "fault",
         "refund"
       ],
-      "model": "Dear Manager,\n\nI am writing about a desk lamp I purchased from your High Street shop last Saturday. I chose it for my home office and expected it to provide a reliable light for reading and working.\n\nUnfortunately, the lamp switches off after a few minutes even when the bulb has been fitted correctly. The switch also feels loose. I stopped using the lamp because I was concerned that it might not be safe.\n\nI have already tried another suitable bulb and checked the instructions supplied with the purchase. The same fault occurred again, so I returned the lamp to its box. I have kept the receipt and can bring both the lamp and the receipt to your shop.\n\nI would be grateful if you could explain whether I can receive a refund or a replacement. Please also let me know if I need to arrange a visit in advance. Thank you for your help, and I look forward to your reply.\n\nYours faithfully,\nAlex Green"
+      "model": "Dear Manager,\n\nI am writing about a desk lamp I purchased from your High Street shop last Saturday. I chose it for my home office and expected it to provide a reliable light for reading and working.\n\nUnfortunately, the lamp switches off after a few minutes even when the bulb has been fitted correctly. The switch also feels loose. I stopped using the lamp because I was concerned that it might not be safe.\n\nI have already tried another suitable bulb and checked the instructions supplied with the purchase. The same fault occurred again, so I returned the lamp to its box. I have kept the receipt and can bring both the lamp and the receipt to your shop.\n\nI would be grateful if you could explain whether I can receive a refund or a replacement. Please also let me know if I need to arrange a visit in advance. Thank you for your help, and I look forward to your reply.\n\nYours faithfully,\nAlex Green",
+      "grammarToTry": [
+        "Polite opening and reason for writing",
+        "Polite requests (Could you...? / Would it be possible to...?)",
+        "Clear, formal closing line"
+      ]
     },
     {
       "id": "w17-20-formal-email-02",
@@ -1583,7 +1798,12 @@
         "accessible",
         "participants"
       ],
-      "model": "Dear Event Organiser,\n\nI am writing to ask for information about your public science evening next month. I saw the event advertised at the library and would like to attend with a small group of friends.\n\nI am particularly interested in the session on new discoveries in medicine. Several members of our group have no scientific background, so we hope the speakers will explain their work in language that is easy for a general audience to follow.\n\nCould you tell me whether participants need to book each activity separately? I would also like to know whether the rooms are accessible to wheelchair users and whether seating will be available during the demonstrations. One member of our group may need to take regular breaks.\n\nIt might be helpful to provide a short written programme at the entrance, including the length of each session. Thank you for organising the evening. I look forward to hearing from you.\n\nYours faithfully,\nAlex Green"
+      "model": "Dear Event Organiser,\n\nI am writing to ask for information about your public science evening next month. I saw the event advertised at the library and would like to attend with a small group of friends.\n\nI am particularly interested in the session on new discoveries in medicine. Several members of our group have no scientific background, so we hope the speakers will explain their work in language that is easy for a general audience to follow.\n\nCould you tell me whether participants need to book each activity separately? I would also like to know whether the rooms are accessible to wheelchair users and whether seating will be available during the demonstrations. One member of our group may need to take regular breaks.\n\nIt might be helpful to provide a short written programme at the entrance, including the length of each session. Thank you for organising the evening. I look forward to hearing from you.\n\nYours faithfully,\nAlex Green",
+      "grammarToTry": [
+        "Polite opening and reason for writing",
+        "Polite requests (Could you...? / Would it be possible to...?)",
+        "Clear, formal closing line"
+      ]
     },
     {
       "id": "w17-20-review-01",
@@ -1619,7 +1839,12 @@
         "explanation",
         "recommend"
       ],
-      "model": "Science that everyone can enjoy\n\nLast weekend I attended a free science activity at the city library. The event invited visitors to explore how clean water can be produced, and it was suitable for adults as well as children.\n\nDuring the session, small groups built simple filters using sand, stones and paper. We compared the results and discussed why water that looks clear is not necessarily safe to drink. Each group had enough time to repeat the experiment and ask questions.\n\nThe presenters gave a clear explanation without assuming that everyone had studied science. They also admitted when a question needed a more detailed answer and suggested where we could learn more. My only criticism is that the room became noisy when all the groups were working at once.\n\nOverall, I would recommend the activity to families and anyone curious about everyday science. It was enjoyable, but it also showed that careful testing is important before making claims about a result."
+      "model": "Science that everyone can enjoy\n\nLast weekend I attended a free science activity at the city library. The event invited visitors to explore how clean water can be produced, and it was suitable for adults as well as children.\n\nDuring the session, small groups built simple filters using sand, stones and paper. We compared the results and discussed why water that looks clear is not necessarily safe to drink. Each group had enough time to repeat the experiment and ask questions.\n\nThe presenters gave a clear explanation without assuming that everyone had studied science. They also admitted when a question needed a more detailed answer and suggested where we could learn more. My only criticism is that the room became noisy when all the groups were working at once.\n\nOverall, I would recommend the activity to families and anyone curious about everyday science. It was enjoyable, but it also showed that careful testing is important before making claims about a result.",
+      "grammarToTry": [
+        "Give your opinion clearly (I would recommend... / The best thing was...)",
+        "Past tenses for your experience (I went / I tried / I saw)",
+        "Reasons and examples (because / so / for example)"
+      ]
     },
     {
       "id": "w17-20-review-02",
@@ -1655,7 +1880,12 @@
         "estimate",
         "service"
       ],
-      "model": "A repair service you can trust\n\nI recently used the repair service at a small shop near the station. My bicycle lights had stopped working, and I wanted to avoid buying a complete new set if the problem could be fixed.\n\nThe item was checked while I explained what had happened. The technician found that a connection had come loose and gave me an estimate before starting any work. I appreciated knowing the likely cost rather than receiving a surprise bill later.\n\nThe staff were friendly and explained what they had repaired when I collected the lights. They also showed me how to check the connection in future. The work took one day longer than expected, but the shop phoned to let me know, so I was able to change my plans.\n\nOverall, I was satisfied with the service and would use it again. I would recommend asking for an estimate and a collection date, especially if you need your item urgently."
+      "model": "A repair service you can trust\n\nI recently used the repair service at a small shop near the station. My bicycle lights had stopped working, and I wanted to avoid buying a complete new set if the problem could be fixed.\n\nThe item was checked while I explained what had happened. The technician found that a connection had come loose and gave me an estimate before starting any work. I appreciated knowing the likely cost rather than receiving a surprise bill later.\n\nThe staff were friendly and explained what they had repaired when I collected the lights. They also showed me how to check the connection in future. The work took one day longer than expected, but the shop phoned to let me know, so I was able to change my plans.\n\nOverall, I was satisfied with the service and would use it again. I would recommend asking for an estimate and a collection date, especially if you need your item urgently.",
+      "grammarToTry": [
+        "Give your opinion clearly (I would recommend... / The best thing was...)",
+        "Past tenses for your experience (I went / I tried / I saw)",
+        "Reasons and examples (because / so / for example)"
+      ]
     },
     {
       "id": "w17-20-article-01",
@@ -1691,7 +1921,12 @@
         "assume",
         "clarify"
       ],
-      "model": "When messages go wrong\n\nHave you ever read a message from a friend and felt upset, only to discover later that you had misunderstood it? Written words do not always show someone’s tone, and a quick reply can sometimes make a difficult situation worse.\n\nOne common cause is that people assume they know what the other person meant. A short message might seem unfriendly when the writer was simply busy or tired. Different expectations about how quickly to reply can also lead to confusion.\n\nA useful first step is to pause and ask a calm question. You could say, ‘Could you clarify what you meant?’ rather than accusing your friend of being rude. If the subject is important, talking in person or by phone may help both of you explain your feelings. Listen to the answer before deciding what to do next.\n\nNext time a message worries you, give your friend a chance to explain. A patient conversation may prevent a small misunderstanding from damaging a valuable relationship."
+      "model": "When messages go wrong\n\nHave you ever read a message from a friend and felt upset, only to discover later that you had misunderstood it? Written words do not always show someone’s tone, and a quick reply can sometimes make a difficult situation worse.\n\nOne common cause is that people assume they know what the other person meant. A short message might seem unfriendly when the writer was simply busy or tired. Different expectations about how quickly to reply can also lead to confusion.\n\nA useful first step is to pause and ask a calm question. You could say, ‘Could you clarify what you meant?’ rather than accusing your friend of being rude. If the subject is important, talking in person or by phone may help both of you explain your feelings. Listen to the answer before deciding what to do next.\n\nNext time a message worries you, give your friend a chance to explain. A patient conversation may prevent a small misunderstanding from damaging a valuable relationship.",
+      "grammarToTry": [
+        "Engaging opening question or statement",
+        "Give opinions and examples (I think... because...)",
+        "Linking words (however, also, in addition)"
+      ]
     },
     {
       "id": "w17-20-article-02",
@@ -1727,7 +1962,12 @@
         "receipt",
         "research"
       ],
-      "model": "Think before you buy\n\nBefore buying something expensive, it is tempting to choose the first attractive offer. A little research, however, can help you find an item that suits your needs and avoid disappointment later.\n\nFirst, decide what features you actually need and set a realistic budget. Compare more than one shop, but look beyond the price. Independent reviews, repair options and the length of any guarantee may also matter. If possible, try the item before buying it and ask questions about anything that is unclear.\n\nAfter paying, keep the receipt and read the instructions before using your purchase. It is sensible to check the shop’s returns policy and make sure the item works as expected. Keeping the packaging for a short time may make a return easier.\n\nIf something goes wrong, contact the seller promptly and explain the problem calmly. Keep a record of your messages. You can then discuss an appropriate solution, such as a repair, replacement or refund."
+      "model": "Think before you buy\n\nBefore buying something expensive, it is tempting to choose the first attractive offer. A little research, however, can help you find an item that suits your needs and avoid disappointment later.\n\nFirst, decide what features you actually need and set a realistic budget. Compare more than one shop, but look beyond the price. Independent reviews, repair options and the length of any guarantee may also matter. If possible, try the item before buying it and ask questions about anything that is unclear.\n\nAfter paying, keep the receipt and read the instructions before using your purchase. It is sensible to check the shop’s returns policy and make sure the item works as expected. Keeping the packaging for a short time may make a return easier.\n\nIf something goes wrong, contact the seller promptly and explain the problem calmly. Keep a record of your messages. You can then discuss an appropriate solution, such as a repair, replacement or refund.",
+      "grammarToTry": [
+        "Engaging opening question or statement",
+        "Give opinions and examples (I think... because...)",
+        "Linking words (however, also, in addition)"
+      ]
     },
     {
       "id": "w17-20-essay-01",
@@ -1763,7 +2003,12 @@
         "confidence",
         "progress"
       ],
-      "model": "Making mistakes can be uncomfortable, particularly when other people notice them. However, errors can also provide useful information about what we have understood and what needs more work.\n\nOn the one hand, a mistake can help learners make progress. When a teacher explains why an answer does not work, the learner can try a different approach and remember it more clearly. In a practical activity, testing an idea that fails may reveal something important about the problem.\n\nOn the other hand, repeated criticism can damage confidence. If learners feel embarrassed, they may stop asking questions or avoid challenging tasks. Some mistakes also have serious consequences, so people need support and safe opportunities to practise before taking responsibility for important work.\n\nIn my opinion, mistakes are valuable when they are followed by clear, respectful feedback. Teachers and learners should look at what happened, recognise what went well and identify one useful next step. The aim should be improvement, not blame."
+      "model": "Making mistakes can be uncomfortable, particularly when other people notice them. However, errors can also provide useful information about what we have understood and what needs more work.\n\nOn the one hand, a mistake can help learners make progress. When a teacher explains why an answer does not work, the learner can try a different approach and remember it more clearly. In a practical activity, testing an idea that fails may reveal something important about the problem.\n\nOn the other hand, repeated criticism can damage confidence. If learners feel embarrassed, they may stop asking questions or avoid challenging tasks. Some mistakes also have serious consequences, so people need support and safe opportunities to practise before taking responsibility for important work.\n\nIn my opinion, mistakes are valuable when they are followed by clear, respectful feedback. Teachers and learners should look at what happened, recognise what went well and identify one useful next step. The aim should be improvement, not blame.",
+      "grammarToTry": [
+        "Clear opinion in the introduction",
+        "Reasons and examples to support your ideas",
+        "Contrast and conclusion (although / however / in conclusion)"
+      ]
     },
     {
       "id": "w17-20-essay-02",
@@ -1799,7 +2044,12 @@
         "reliable",
         "evidence"
       ],
-      "model": "Online reviews can influence what people buy, where they eat and which services they use. They offer access to many opinions, but readers need to consider how much weight to give them.\n\nOn the one hand, reviews can provide useful evidence about a product after it has been used. Shoppers may learn whether an item lasts, whether instructions are clear and how a company responds to problems. Comments from several users can reveal patterns that are not obvious in an advertisement.\n\nOn the other hand, not every review is reliable. Some may be unfair, outdated or written by people with very different expectations. A single excellent or terrible experience does not necessarily represent the usual result. Readers may also find it difficult to tell whether a reviewer received an incentive.\n\nIn my opinion, reviews are helpful as one source of information, not as the only basis for a decision. I would compare detailed comments, check dates and look for independent tests before spending a large amount."
+      "model": "Online reviews can influence what people buy, where they eat and which services they use. They offer access to many opinions, but readers need to consider how much weight to give them.\n\nOn the one hand, reviews can provide useful evidence about a product after it has been used. Shoppers may learn whether an item lasts, whether instructions are clear and how a company responds to problems. Comments from several users can reveal patterns that are not obvious in an advertisement.\n\nOn the other hand, not every review is reliable. Some may be unfair, outdated or written by people with very different expectations. A single excellent or terrible experience does not necessarily represent the usual result. Readers may also find it difficult to tell whether a reviewer received an incentive.\n\nIn my opinion, reviews are helpful as one source of information, not as the only basis for a decision. I would compare detailed comments, check dates and look for independent tests before spending a large amount.",
+      "grammarToTry": [
+        "Clear opinion in the introduction",
+        "Reasons and examples to support your ideas",
+        "Contrast and conclusion (although / however / in conclusion)"
+      ]
     },
     {
       "id": "w21-24-informal-email-01",
@@ -1835,7 +2085,12 @@
         "encouragement",
         "confidence"
       ],
-      "model": "Hi Mia,\n\nI wanted to tell you about the beginner badminton sessions I started last month. They take place at the community centre on Wednesday evenings, and I think you might enjoy them too.\n\nI decided to join because I wanted to be more active without feeling that I had to compete. I had not played since school, so I was nervous about arriving alone and forgetting the rules. A colleague suggested trying one session before making up my mind.\n\nThe group is friendly, and the coach explains each activity clearly. We begin with simple training exercises and then play short games with different partners. Everyone has been patient, and their encouragement has given me more confidence. The hall can be rather warm, so I always bring water.\n\nWould you like to come next week? You can borrow a racket from the centre, and we could have dinner afterwards. Let me know if Wednesday suits you.\n\nBest wishes,\nAlex"
+      "model": "Hi Mia,\n\nI wanted to tell you about the beginner badminton sessions I started last month. They take place at the community centre on Wednesday evenings, and I think you might enjoy them too.\n\nI decided to join because I wanted to be more active without feeling that I had to compete. I had not played since school, so I was nervous about arriving alone and forgetting the rules. A colleague suggested trying one session before making up my mind.\n\nThe group is friendly, and the coach explains each activity clearly. We begin with simple training exercises and then play short games with different partners. Everyone has been patient, and their encouragement has given me more confidence. The hall can be rather warm, so I always bring water.\n\nWould you like to come next week? You can borrow a racket from the centre, and we could have dinner afterwards. Let me know if Wednesday suits you.\n\nBest wishes,\nAlex",
+      "grammarToTry": [
+        "Friendly greeting and opening line",
+        "Suggestions and invitations (Why don't we...? / Shall we...?)",
+        "Future plans (will / going to)"
+      ]
     },
     {
       "id": "w21-24-informal-email-02",
@@ -1871,7 +2126,12 @@
         "routine",
         "prepare"
       ],
-      "model": "Hi Sam,\n\nYou asked how I have managed to cook at home more often, so I thought I would share what has worked for me. I still enjoy eating out, but I wanted a few simple meals for busy weekdays.\n\nI decided to change my routine after noticing how often I bought lunch without planning ahead. I was spending more than I intended, and I often chose the same thing because I was in a hurry.\n\nAt first, I bought too many ingredients and some food went to waste. Now I choose two recipes before shopping and prepare part of each meal on Sunday. For example, I might cook rice and wash vegetables in advance. If my plans change, I freeze a portion for another day.\n\nMy advice is to start with one meal you already enjoy rather than trying to change everything at once. Would you like to swap a few easy recipes when we meet?\n\nTake care,\nAlex"
+      "model": "Hi Sam,\n\nYou asked how I have managed to cook at home more often, so I thought I would share what has worked for me. I still enjoy eating out, but I wanted a few simple meals for busy weekdays.\n\nI decided to change my routine after noticing how often I bought lunch without planning ahead. I was spending more than I intended, and I often chose the same thing because I was in a hurry.\n\nAt first, I bought too many ingredients and some food went to waste. Now I choose two recipes before shopping and prepare part of each meal on Sunday. For example, I might cook rice and wash vegetables in advance. If my plans change, I freeze a portion for another day.\n\nMy advice is to start with one meal you already enjoy rather than trying to change everything at once. Would you like to swap a few easy recipes when we meet?\n\nTake care,\nAlex",
+      "grammarToTry": [
+        "Friendly greeting and opening line",
+        "Suggestions and invitations (Why don't we...? / Shall we...?)",
+        "Future plans (will / going to)"
+      ]
     },
     {
       "id": "w21-24-formal-email-01",
@@ -1907,7 +2167,12 @@
         "agenda",
         "participate"
       ],
-      "model": "Dear Manager,\n\nI am writing to suggest some changes that could make our team meetings more accessible. I appreciate that colleagues have different working patterns and that organising discussions for everyone can be challenging.\n\nAt present, the agenda is sometimes shared only a few minutes before a meeting. This makes it difficult for colleagues who need more time to read material or prepare questions to participate fully. When several people speak at once, it can also be hard for those joining remotely to follow the discussion.\n\nI suggest sending the agenda and any important documents at least a day in advance. It would also help if the chair invited one person to speak at a time and summarised decisions before moving to the next point. These steps could benefit the whole team, not just colleagues who have requested support.\n\nI would be grateful if you could consider these suggestions at our next planning meeting. Thank you for your time.\n\nYours sincerely,\nAlex Green"
+      "model": "Dear Manager,\n\nI am writing to suggest some changes that could make our team meetings more accessible. I appreciate that colleagues have different working patterns and that organising discussions for everyone can be challenging.\n\nAt present, the agenda is sometimes shared only a few minutes before a meeting. This makes it difficult for colleagues who need more time to read material or prepare questions to participate fully. When several people speak at once, it can also be hard for those joining remotely to follow the discussion.\n\nI suggest sending the agenda and any important documents at least a day in advance. It would also help if the chair invited one person to speak at a time and summarised decisions before moving to the next point. These steps could benefit the whole team, not just colleagues who have requested support.\n\nI would be grateful if you could consider these suggestions at our next planning meeting. Thank you for your time.\n\nYours sincerely,\nAlex Green",
+      "grammarToTry": [
+        "Polite opening and reason for writing",
+        "Polite requests (Could you...? / Would it be possible to...?)",
+        "Clear, formal closing line"
+      ]
     },
     {
       "id": "w21-24-formal-email-02",
@@ -1943,7 +2208,12 @@
         "equipment",
         "participants"
       ],
-      "model": "Dear Centre Manager,\n\nI am writing about the community sports event planned for next month. It sounds like an excellent opportunity for neighbours to meet and try activities together, and I would like to suggest ways to make it more inclusive.\n\nSome residents may hesitate to attend because they have limited experience, cannot afford equipment or need information about access before booking. Clear details would help them decide which activities are suitable and feel welcome on arrival.\n\nThe event could include short beginner sessions alongside the main competitions, with equipment available to borrow at no charge. It would also be useful to publish access information, including details of step-free routes and quiet areas. Organisers could invite participants to contact the centre in advance if they need further support.\n\nI would be happy to help welcome visitors or distribute information on the day. Please let me know whether volunteers are needed and how they can register. Thank you for considering these suggestions.\n\nYours faithfully,\nAlex Green"
+      "model": "Dear Centre Manager,\n\nI am writing about the community sports event planned for next month. It sounds like an excellent opportunity for neighbours to meet and try activities together, and I would like to suggest ways to make it more inclusive.\n\nSome residents may hesitate to attend because they have limited experience, cannot afford equipment or need information about access before booking. Clear details would help them decide which activities are suitable and feel welcome on arrival.\n\nThe event could include short beginner sessions alongside the main competitions, with equipment available to borrow at no charge. It would also be useful to publish access information, including details of step-free routes and quiet areas. Organisers could invite participants to contact the centre in advance if they need further support.\n\nI would be happy to help welcome visitors or distribute information on the day. Please let me know whether volunteers are needed and how they can register. Thank you for considering these suggestions.\n\nYours faithfully,\nAlex Green",
+      "grammarToTry": [
+        "Polite opening and reason for writing",
+        "Polite requests (Could you...? / Would it be possible to...?)",
+        "Clear, formal closing line"
+      ]
     },
     {
       "id": "w21-24-review-01",
@@ -1979,7 +2249,12 @@
         "supportive",
         "recommend"
       ],
-      "model": "A relaxing swim for everyone\n\nLast weekend I attended an open swimming session at the Riverside Sports Centre. It was advertised as an opportunity for adults to practise at their own pace and ask qualified coaches for advice.\n\nDuring the session, the pool was divided into lanes for different levels. I chose a quieter lane and practised breathing while a coach watched from the side. Later, I tried a short exercise with another visitor, who was also returning to swimming after a long break.\n\nThe organisers were supportive and explained where to find changing rooms and drinking water. The coaches answered questions without making anyone feel embarrassed. However, the changing area became crowded at the end, so a longer gap between sessions would have helped.\n\nOverall, I would recommend the session to adults who want a gentle return to swimming. Check the timetable before visiting, because the open session is not held every day, and bring a towel and a bottle of water."
+      "model": "A relaxing swim for everyone\n\nLast weekend I attended an open swimming session at the Riverside Sports Centre. It was advertised as an opportunity for adults to practise at their own pace and ask qualified coaches for advice.\n\nDuring the session, the pool was divided into lanes for different levels. I chose a quieter lane and practised breathing while a coach watched from the side. Later, I tried a short exercise with another visitor, who was also returning to swimming after a long break.\n\nThe organisers were supportive and explained where to find changing rooms and drinking water. The coaches answered questions without making anyone feel embarrassed. However, the changing area became crowded at the end, so a longer gap between sessions would have helped.\n\nOverall, I would recommend the session to adults who want a gentle return to swimming. Check the timetable before visiting, because the open session is not held every day, and bring a towel and a bottle of water.",
+      "grammarToTry": [
+        "Give your opinion clearly (I would recommend... / The best thing was...)",
+        "Past tenses for your experience (I went / I tried / I saw)",
+        "Reasons and examples (because / so / for example)"
+      ]
     },
     {
       "id": "w21-24-review-02",
@@ -2015,7 +2290,12 @@
         "ingredients",
         "practical"
       ],
-      "model": "Simple cooking, great results\n\nI recently attended a cooking workshop at the neighbourhood centre. The evening was aimed at people who wanted to prepare simple meals with vegetables and basic ingredients.\n\nWe prepared a soup and a warm bean salad in small groups. The teacher provided a written recipe for each dish, but encouraged us to taste the food and adjust the seasoning. At the end, everyone sat down together to share what they had made and discuss possible variations.\n\nThe teacher was patient and offered practical advice about storing leftovers safely. She also explained how to replace an ingredient if it was unavailable or unsuitable for someone in the group. The kitchen was clean, although there was not quite enough space for everyone to wash up at once.\n\nOverall, I would recommend the workshop to beginners who want useful ideas rather than complicated techniques. Booking ahead is sensible, because the group is small and the cost includes all the food."
+      "model": "Simple cooking, great results\n\nI recently attended a cooking workshop at the neighbourhood centre. The evening was aimed at people who wanted to prepare simple meals with vegetables and basic ingredients.\n\nWe prepared a soup and a warm bean salad in small groups. The teacher provided a written recipe for each dish, but encouraged us to taste the food and adjust the seasoning. At the end, everyone sat down together to share what they had made and discuss possible variations.\n\nThe teacher was patient and offered practical advice about storing leftovers safely. She also explained how to replace an ingredient if it was unavailable or unsuitable for someone in the group. The kitchen was clean, although there was not quite enough space for everyone to wash up at once.\n\nOverall, I would recommend the workshop to beginners who want useful ideas rather than complicated techniques. Booking ahead is sensible, because the group is small and the cost includes all the food.",
+      "grammarToTry": [
+        "Give your opinion clearly (I would recommend... / The best thing was...)",
+        "Past tenses for your experience (I went / I tried / I saw)",
+        "Reasons and examples (because / so / for example)"
+      ]
     },
     {
       "id": "w21-24-article-01",
@@ -2051,7 +2331,12 @@
         "rules",
         "fair"
       ],
-      "model": "Fair play matters more than winning\n\nWhat makes a sporting event enjoyable? Winning can be exciting, but many people remember whether they were treated fairly and felt welcome long after the final score has been forgotten.\n\nFair play matters because everyone deserves a genuine chance to take part. Clear rules help participants understand what is expected, while respect for opponents, officials and teammates makes it easier to deal with disappointment. A competitive match can still be friendly when people recognise one another’s efforts.\n\nPlayers and organisers can support fairness in practical ways. Before an event, organisers should explain the rules and make sure equipment is suitable. Players can listen to decisions, avoid blaming teammates and ask questions calmly when something is unclear. If a problem occurs, there should be a simple way to report it.\n\nNext time you take part in a game, notice the actions that make others feel included. A fair event is not only about the result; it is also about how people behave along the way."
+      "model": "Fair play matters more than winning\n\nWhat makes a sporting event enjoyable? Winning can be exciting, but many people remember whether they were treated fairly and felt welcome long after the final score has been forgotten.\n\nFair play matters because everyone deserves a genuine chance to take part. Clear rules help participants understand what is expected, while respect for opponents, officials and teammates makes it easier to deal with disappointment. A competitive match can still be friendly when people recognise one another’s efforts.\n\nPlayers and organisers can support fairness in practical ways. Before an event, organisers should explain the rules and make sure equipment is suitable. Players can listen to decisions, avoid blaming teammates and ask questions calmly when something is unclear. If a problem occurs, there should be a simple way to report it.\n\nNext time you take part in a game, notice the actions that make others feel included. A fair event is not only about the result; it is also about how people behave along the way.",
+      "grammarToTry": [
+        "Engaging opening question or statement",
+        "Give opinions and examples (I think... because...)",
+        "Linking words (however, also, in addition)"
+      ]
     },
     {
       "id": "w21-24-article-02",
@@ -2087,7 +2372,12 @@
         "leftovers",
         "ingredients"
       ],
-      "model": "Eat well without spending too much\n\nPlanning meals does not have to mean following a strict timetable or eating the same food every day. A little preparation can help people manage a budget and use what they already have.\n\nBefore shopping, look in your cupboards and fridge. Choose a few meals that use those ingredients, then write a short list of anything missing. It can also help to compare prices and choose food that is in season. Leave room for changes if an item is unavailable or your plans are uncertain.\n\nAt home, store food according to its instructions and check it regularly. Leftovers can become lunch the next day, provided they are cooled and stored safely. Some dishes can be frozen in portions, which is useful when there is not enough time to cook. If you are unsure whether food is safe, follow reliable food-safety guidance.\n\nWhy not try planning two meals this week? A small start can make shopping easier without taking away the pleasure of choosing what to eat."
+      "model": "Eat well without spending too much\n\nPlanning meals does not have to mean following a strict timetable or eating the same food every day. A little preparation can help people manage a budget and use what they already have.\n\nBefore shopping, look in your cupboards and fridge. Choose a few meals that use those ingredients, then write a short list of anything missing. It can also help to compare prices and choose food that is in season. Leave room for changes if an item is unavailable or your plans are uncertain.\n\nAt home, store food according to its instructions and check it regularly. Leftovers can become lunch the next day, provided they are cooled and stored safely. Some dishes can be frozen in portions, which is useful when there is not enough time to cook. If you are unsure whether food is safe, follow reliable food-safety guidance.\n\nWhy not try planning two meals this week? A small start can make shopping easier without taking away the pleasure of choosing what to eat.",
+      "grammarToTry": [
+        "Engaging opening question or statement",
+        "Give opinions and examples (I think... because...)",
+        "Linking words (however, also, in addition)"
+      ]
     },
     {
       "id": "w21-24-essay-01",
@@ -2123,7 +2413,12 @@
         "responsibilities",
         "communication"
       ],
-      "model": "Flexible working hours allow some employees to choose when they begin and finish work. This arrangement can benefit both workers and employers, although it may not suit every role.\n\nOn the one hand, flexible hours can help people manage responsibilities outside work. For example, someone may need to take a child to school or attend a medical appointment. Avoiding the busiest travel times may also reduce stress. Employers could benefit if staff are able to work when they are most focused.\n\nOn the other hand, teams need reliable communication and enough shared time to cooperate. Shops, hospitals and other services must also make sure that people are available when customers or patients need them. If arrangements are unclear, some colleagues may feel that work is not shared fairly.\n\nIn my opinion, employers should offer flexibility where the work allows it, provided expectations are agreed in advance. Regular reviews and clear schedules can help teams find a fair arrangement that meets both individual and organisational needs."
+      "model": "Flexible working hours allow some employees to choose when they begin and finish work. This arrangement can benefit both workers and employers, although it may not suit every role.\n\nOn the one hand, flexible hours can help people manage responsibilities outside work. For example, someone may need to take a child to school or attend a medical appointment. Avoiding the busiest travel times may also reduce stress. Employers could benefit if staff are able to work when they are most focused.\n\nOn the other hand, teams need reliable communication and enough shared time to cooperate. Shops, hospitals and other services must also make sure that people are available when customers or patients need them. If arrangements are unclear, some colleagues may feel that work is not shared fairly.\n\nIn my opinion, employers should offer flexibility where the work allows it, provided expectations are agreed in advance. Regular reviews and clear schedules can help teams find a fair arrangement that meets both individual and organisational needs.",
+      "grammarToTry": [
+        "Clear opinion in the introduction",
+        "Reasons and examples to support your ideas",
+        "Contrast and conclusion (although / however / in conclusion)"
+      ]
     },
     {
       "id": "w21-24-essay-02",
@@ -2159,7 +2454,12 @@
         "investment",
         "community"
       ],
-      "model": "Local councils have limited money and must choose between many services. Public sports facilities are one possible investment, but they compete with other important needs.\n\nOn the one hand, affordable places to exercise can benefit a community. Parks, pools and sports halls give people opportunities to be active and meet others. A well-run centre may also provide activities for children and beginners who cannot afford private clubs. These benefits are strongest when buildings are accessible and opening times suit different groups.\n\nOn the other hand, councils must also fund services such as transport, housing and support for vulnerable residents. A large new stadium may be difficult to justify if existing facilities need repairs or if only a small number of people will use it. Running costs matter as well as the price of construction.\n\nIn my opinion, councils should invest in public sport, but they should consult residents and consider long-term costs. Improving existing spaces may sometimes provide better value than building something entirely new."
+      "model": "Local councils have limited money and must choose between many services. Public sports facilities are one possible investment, but they compete with other important needs.\n\nOn the one hand, affordable places to exercise can benefit a community. Parks, pools and sports halls give people opportunities to be active and meet others. A well-run centre may also provide activities for children and beginners who cannot afford private clubs. These benefits are strongest when buildings are accessible and opening times suit different groups.\n\nOn the other hand, councils must also fund services such as transport, housing and support for vulnerable residents. A large new stadium may be difficult to justify if existing facilities need repairs or if only a small number of people will use it. Running costs matter as well as the price of construction.\n\nIn my opinion, councils should invest in public sport, but they should consult residents and consider long-term costs. Improving existing spaces may sometimes provide better value than building something entirely new.",
+      "grammarToTry": [
+        "Clear opinion in the introduction",
+        "Reasons and examples to support your ideas",
+        "Contrast and conclusion (although / however / in conclusion)"
+      ]
     },
     {
       "id": "w25-28-informal-email-01",
@@ -2195,7 +2495,12 @@
         "scenery",
         "memorable"
       ],
-      "model": "Hi Sam,\n\nI wanted to tell you about a train journey I took last month. I travelled to the coast to visit my aunt, and the trip turned out to be more interesting than I expected.\n\nDuring the journey, the train passed through hills and small villages I had never seen before. I had been working indoors for several weeks, so watching the changing scenery felt like a proper break. A passenger sitting nearby pointed out an old bridge and told me a little about its history.\n\nWhat made it special was having time to look around rather than rushing from one place to another. The train arrived late, but my aunt met me at the station and we walked along the beach before dinner. It was a memorable start to the weekend.\n\nShall we plan a similar trip together in the spring? We could choose a town neither of us knows and spend a day exploring it. Let me know what you think.\n\nBest wishes,\nAlex"
+      "model": "Hi Sam,\n\nI wanted to tell you about a train journey I took last month. I travelled to the coast to visit my aunt, and the trip turned out to be more interesting than I expected.\n\nDuring the journey, the train passed through hills and small villages I had never seen before. I had been working indoors for several weeks, so watching the changing scenery felt like a proper break. A passenger sitting nearby pointed out an old bridge and told me a little about its history.\n\nWhat made it special was having time to look around rather than rushing from one place to another. The train arrived late, but my aunt met me at the station and we walked along the beach before dinner. It was a memorable start to the weekend.\n\nShall we plan a similar trip together in the spring? We could choose a town neither of us knows and spend a day exploring it. Let me know what you think.\n\nBest wishes,\nAlex",
+      "grammarToTry": [
+        "Friendly greeting and opening line",
+        "Suggestions and invitations (Why don't we...? / Shall we...?)",
+        "Future plans (will / going to)"
+      ]
     },
     {
       "id": "w25-28-informal-email-02",
@@ -2231,7 +2536,12 @@
         "familiar",
         "tradition"
       ],
-      "model": "Hi Noor,\n\nYou asked whether there was a place that reminded me of my family. I immediately thought of the small park near my grandparents’ old flat, where we used to spend Sunday afternoons.\n\nThe place was not especially famous or beautiful, but it had a long path beside a pond and several enormous trees. We knew every corner, from the bench near the entrance to the café where my grandfather bought us hot chocolate in winter. It all felt familiar and safe.\n\nI remember one afternoon when we had been walking for an hour and it suddenly began to rain. We ran under a tree, laughed at our wet coats and decided to continue anyway. Since then, a walk in the rain has become a small family tradition.\n\nWhat about you? Is there a place that brings back a strong memory? I would love to hear its story when we meet next week.\n\nTake care,\nAlex"
+      "model": "Hi Noor,\n\nYou asked whether there was a place that reminded me of my family. I immediately thought of the small park near my grandparents’ old flat, where we used to spend Sunday afternoons.\n\nThe place was not especially famous or beautiful, but it had a long path beside a pond and several enormous trees. We knew every corner, from the bench near the entrance to the café where my grandfather bought us hot chocolate in winter. It all felt familiar and safe.\n\nI remember one afternoon when we had been walking for an hour and it suddenly began to rain. We ran under a tree, laughed at our wet coats and decided to continue anyway. Since then, a walk in the rain has become a small family tradition.\n\nWhat about you? Is there a place that brings back a strong memory? I would love to hear its story when we meet next week.\n\nTake care,\nAlex",
+      "grammarToTry": [
+        "Friendly greeting and opening line",
+        "Suggestions and invitations (Why don't we...? / Shall we...?)",
+        "Future plans (will / going to)"
+      ]
     },
     {
       "id": "w25-28-formal-email-01",
@@ -2267,7 +2577,12 @@
         "accessible",
         "residents"
       ],
-      "model": "Dear Museum Manager,\n\nI am writing to suggest an event about the history of our neighbourhood. Many residents have stories about how the area has changed, and I believe the museum could provide a welcoming place to share them.\n\nThe event could combine a short talk with a display of photographs, maps and recordings. Visitors might then be invited to share memories in small groups or contribute a written note. Schools could also be asked to take part, so that younger and older residents have an opportunity to learn from one another.\n\nTo make it accessible, the museum could provide printed information in a clear format and explain whether all rooms have step-free access. A quiet area and a choice of afternoon or evening sessions might help people who cannot attend a single fixed time.\n\nI would be happy to help welcome visitors or collect questions in advance. Please let me know whether you would consider this proposal. Thank you for your time.\n\nYours faithfully,\nAlex Green"
+      "model": "Dear Museum Manager,\n\nI am writing to suggest an event about the history of our neighbourhood. Many residents have stories about how the area has changed, and I believe the museum could provide a welcoming place to share them.\n\nThe event could combine a short talk with a display of photographs, maps and recordings. Visitors might then be invited to share memories in small groups or contribute a written note. Schools could also be asked to take part, so that younger and older residents have an opportunity to learn from one another.\n\nTo make it accessible, the museum could provide printed information in a clear format and explain whether all rooms have step-free access. A quiet area and a choice of afternoon or evening sessions might help people who cannot attend a single fixed time.\n\nI would be happy to help welcome visitors or collect questions in advance. Please let me know whether you would consider this proposal. Thank you for your time.\n\nYours faithfully,\nAlex Green",
+      "grammarToTry": [
+        "Polite opening and reason for writing",
+        "Polite requests (Could you...? / Would it be possible to...?)",
+        "Clear, formal closing line"
+      ]
     },
     {
       "id": "w25-28-formal-email-02",
@@ -2303,7 +2618,12 @@
         "travellers",
         "information"
       ],
-      "model": "Dear Manager,\n\nI am writing about the guided walking trip I took with your company last Saturday. The guide was knowledgeable and friendly, but some information provided before the trip could have been clearer.\n\nBefore the trip, the itinerary described the walk as suitable for most visitors. It did not mention a long flight of steps or the limited opportunities to sit down. Two travellers in our group found this difficult, and the guide had to change the planned route at short notice.\n\nI suggest including the approximate distance, expected walking time and details of steps or uneven paths in the booking information. It would also be helpful to explain where breaks are planned and whom customers can contact with access questions. This would allow travellers to decide whether the trip meets their needs before paying.\n\nI would appreciate hearing whether you intend to update the description. Thank you for considering this feedback and for the care your guide showed to the group.\n\nYours faithfully,\nAlex Green"
+      "model": "Dear Manager,\n\nI am writing about the guided walking trip I took with your company last Saturday. The guide was knowledgeable and friendly, but some information provided before the trip could have been clearer.\n\nBefore the trip, the itinerary described the walk as suitable for most visitors. It did not mention a long flight of steps or the limited opportunities to sit down. Two travellers in our group found this difficult, and the guide had to change the planned route at short notice.\n\nI suggest including the approximate distance, expected walking time and details of steps or uneven paths in the booking information. It would also be helpful to explain where breaks are planned and whom customers can contact with access questions. This would allow travellers to decide whether the trip meets their needs before paying.\n\nI would appreciate hearing whether you intend to update the description. Thank you for considering this feedback and for the care your guide showed to the group.\n\nYours faithfully,\nAlex Green",
+      "grammarToTry": [
+        "Polite opening and reason for writing",
+        "Polite requests (Could you...? / Would it be possible to...?)",
+        "Clear, formal closing line"
+      ]
     },
     {
       "id": "w25-28-review-01",
@@ -2339,7 +2659,12 @@
         "responsible",
         "recommend"
       ],
-      "model": "A beautiful walk by the coast\n\nLast month I joined a guided walk through a coastal nature reserve. I wanted to learn about the area without hiring a car, and the meeting point was easy to reach by bus.\n\nDuring the visit, our guide showed us plants growing near the shore and explained how local volunteers look after the paths. We stopped several times to observe birds from a distance, and there was time to ask questions about the changing coastline. The walk took about two hours at a comfortable pace.\n\nThe organisers encouraged responsible behaviour by keeping the group small and asking visitors to stay on marked paths. They also suggested bringing reusable water bottles. The guide gave clear directions, although the final section was uneven and might not suit everyone.\n\nOverall, I would recommend the walk to visitors who enjoy nature and want to learn about the place they are visiting. Check the route description first and wear suitable shoes, especially after rain."
+      "model": "A beautiful walk by the coast\n\nLast month I joined a guided walk through a coastal nature reserve. I wanted to learn about the area without hiring a car, and the meeting point was easy to reach by bus.\n\nDuring the visit, our guide showed us plants growing near the shore and explained how local volunteers look after the paths. We stopped several times to observe birds from a distance, and there was time to ask questions about the changing coastline. The walk took about two hours at a comfortable pace.\n\nThe organisers encouraged responsible behaviour by keeping the group small and asking visitors to stay on marked paths. They also suggested bringing reusable water bottles. The guide gave clear directions, although the final section was uneven and might not suit everyone.\n\nOverall, I would recommend the walk to visitors who enjoy nature and want to learn about the place they are visiting. Check the route description first and wear suitable shoes, especially after rain.",
+      "grammarToTry": [
+        "Give your opinion clearly (I would recommend... / The best thing was...)",
+        "Past tenses for your experience (I went / I tried / I saw)",
+        "Reasons and examples (because / so / for example)"
+      ]
     },
     {
       "id": "w25-28-review-02",
@@ -2375,7 +2700,12 @@
         "archive",
         "perspective"
       ],
-      "model": "The story behind our station\n\nI recently watched a documentary about the history of a railway station in my home town. I expected a list of dates, but the film offered a much more personal view of the building and the people who used it.\n\nThe film follows former workers and passengers as they describe journeys, daily routines and changes to the surrounding streets. Old photographs from a local archive are shown alongside present-day interviews, allowing viewers to see how familiar places have changed.\n\nWhat I appreciated most was the variety of voices. A station cleaner, a shop owner and several travellers each offered a different perspective. The narration was clear, although I would have liked more explanation of why the station eventually closed. The film lasted just under an hour and was easy to follow.\n\nOverall, I would recommend the documentary to anyone interested in how ordinary places hold memories. You do not need to know the town beforehand to enjoy the stories."
+      "model": "The story behind our station\n\nI recently watched a documentary about the history of a railway station in my home town. I expected a list of dates, but the film offered a much more personal view of the building and the people who used it.\n\nThe film follows former workers and passengers as they describe journeys, daily routines and changes to the surrounding streets. Old photographs from a local archive are shown alongside present-day interviews, allowing viewers to see how familiar places have changed.\n\nWhat I appreciated most was the variety of voices. A station cleaner, a shop owner and several travellers each offered a different perspective. The narration was clear, although I would have liked more explanation of why the station eventually closed. The film lasted just under an hour and was easy to follow.\n\nOverall, I would recommend the documentary to anyone interested in how ordinary places hold memories. You do not need to know the town beforehand to enjoy the stories.",
+      "grammarToTry": [
+        "Give your opinion clearly (I would recommend... / The best thing was...)",
+        "Past tenses for your experience (I went / I tried / I saw)",
+        "Reasons and examples (because / so / for example)"
+      ]
     },
     {
       "id": "w25-28-article-01",
@@ -2411,7 +2741,12 @@
         "conversation",
         "confidence"
       ],
-      "model": "A few words can open doors\n\nHave you ever learnt a few words in another language and used them to start a conversation? You do not need perfect grammar before language can help you connect with someone.\n\nFor example, I once joined a local exchange where people took turns speaking English and Spanish. At first, I worried about making mistakes, but my partner was patient and asked about my interests. We discovered that we both enjoyed cooking, which gave us plenty to discuss.\n\nTo get started, look for a friendly group at a library, college or community centre. Agree on how much time to spend in each language, and choose a simple topic. Asking follow-up questions can keep the conversation moving, while listening carefully shows interest even when you do not know every word.\n\nThe important thing is to build confidence gradually. A short exchange can lead to a new friendship, and each conversation gives you a chance to learn something about another person’s experiences."
+      "model": "A few words can open doors\n\nHave you ever learnt a few words in another language and used them to start a conversation? You do not need perfect grammar before language can help you connect with someone.\n\nFor example, I once joined a local exchange where people took turns speaking English and Spanish. At first, I worried about making mistakes, but my partner was patient and asked about my interests. We discovered that we both enjoyed cooking, which gave us plenty to discuss.\n\nTo get started, look for a friendly group at a library, college or community centre. Agree on how much time to spend in each language, and choose a simple topic. Asking follow-up questions can keep the conversation moving, while listening carefully shows interest even when you do not know every word.\n\nThe important thing is to build confidence gradually. A short exchange can lead to a new friendship, and each conversation gives you a chance to learn something about another person’s experiences.",
+      "grammarToTry": [
+        "Engaging opening question or statement",
+        "Give opinions and examples (I think... because...)",
+        "Linking words (however, also, in addition)"
+      ]
     },
     {
       "id": "w25-28-article-02",
@@ -2447,7 +2782,12 @@
         "local",
         "respect"
       ],
-      "model": "How to be a thoughtful traveller\n\nVisiting somewhere new can be exciting, but a good trip should also be considerate of the people who live there. A few thoughtful choices can make an experience more enjoyable for everyone.\n\nBefore you go, learn about local transport and any guidance for the places you plan to visit. You could choose a bus or train where practical, carry a reusable bottle and check whether a popular site requires advance booking. If you want to photograph someone, ask permission rather than assuming they are comfortable.\n\nSmall choices matter because a neighbourhood is a home as well as a destination. Buying from local businesses can support the area, while keeping noise down and taking rubbish away shows respect for residents and other visitors. It is also worth learning a few polite words if people speak a language you do not know.\n\nOn your next trip, take time to listen and observe. Being a thoughtful visitor does not require a perfect plan; it starts with noticing how your actions affect others."
+      "model": "How to be a thoughtful traveller\n\nVisiting somewhere new can be exciting, but a good trip should also be considerate of the people who live there. A few thoughtful choices can make an experience more enjoyable for everyone.\n\nBefore you go, learn about local transport and any guidance for the places you plan to visit. You could choose a bus or train where practical, carry a reusable bottle and check whether a popular site requires advance booking. If you want to photograph someone, ask permission rather than assuming they are comfortable.\n\nSmall choices matter because a neighbourhood is a home as well as a destination. Buying from local businesses can support the area, while keeping noise down and taking rubbish away shows respect for residents and other visitors. It is also worth learning a few polite words if people speak a language you do not know.\n\nOn your next trip, take time to listen and observe. Being a thoughtful visitor does not require a perfect plan; it starts with noticing how your actions affect others.",
+      "grammarToTry": [
+        "Engaging opening question or statement",
+        "Give opinions and examples (I think... because...)",
+        "Linking words (however, also, in addition)"
+      ]
     },
     {
       "id": "w25-28-essay-01",
@@ -2483,7 +2823,12 @@
         "community",
         "evidence"
       ],
-      "model": "Local history explores the people, places and events connected with a particular area. Some consider it less important than national or international history, but it can offer a valuable way to understand the present.\n\nOn the one hand, local history can make the past easier to imagine. A familiar building or family story may encourage people to ask questions about work, travel and daily life. Projects that collect memories can also bring a community together and help younger people learn from older residents.\n\nOn the other hand, memories are not always complete or accurate. A history based on only a few voices may leave out important experiences. Local events should also be connected to wider changes, rather than studied as if the area had always been separate from the rest of the world.\n\nIn my opinion, local history is useful when different sources of evidence are considered. Photographs, records and personal accounts can be compared, allowing learners to appreciate both familiar stories and the questions that remain unanswered."
+      "model": "Local history explores the people, places and events connected with a particular area. Some consider it less important than national or international history, but it can offer a valuable way to understand the present.\n\nOn the one hand, local history can make the past easier to imagine. A familiar building or family story may encourage people to ask questions about work, travel and daily life. Projects that collect memories can also bring a community together and help younger people learn from older residents.\n\nOn the other hand, memories are not always complete or accurate. A history based on only a few voices may leave out important experiences. Local events should also be connected to wider changes, rather than studied as if the area had always been separate from the rest of the world.\n\nIn my opinion, local history is useful when different sources of evidence are considered. Photographs, records and personal accounts can be compared, allowing learners to appreciate both familiar stories and the questions that remain unanswered.",
+      "grammarToTry": [
+        "Clear opinion in the introduction",
+        "Reasons and examples to support your ideas",
+        "Contrast and conclusion (although / however / in conclusion)"
+      ]
     },
     {
       "id": "w25-28-essay-02",
@@ -2519,7 +2864,12 @@
         "residents",
         "services"
       ],
-      "model": "Tourism can bring visitors, income and new opportunities to a place. However, its effects are not always the same for everyone who lives there.\n\nOn the one hand, visitors can support local businesses and provide jobs in transport, accommodation and other services. Money spent by tourists may help maintain museums, parks or historic buildings that residents also enjoy. Meeting people from different places can encourage cultural exchange.\n\nOn the other hand, very large numbers of visitors can put pressure on housing, public transport and quiet neighbourhoods. Prices may rise, while some jobs depend heavily on a short holiday season. If decisions are made without consulting residents, the benefits may not be shared fairly.\n\nIn my opinion, tourism can benefit communities when it is planned carefully. Local people should have a voice in decisions, and authorities should monitor both the economic benefits and the costs. Encouraging visitors to travel at less busy times and respect local guidance may also help protect the places they came to see."
+      "model": "Tourism can bring visitors, income and new opportunities to a place. However, its effects are not always the same for everyone who lives there.\n\nOn the one hand, visitors can support local businesses and provide jobs in transport, accommodation and other services. Money spent by tourists may help maintain museums, parks or historic buildings that residents also enjoy. Meeting people from different places can encourage cultural exchange.\n\nOn the other hand, very large numbers of visitors can put pressure on housing, public transport and quiet neighbourhoods. Prices may rise, while some jobs depend heavily on a short holiday season. If decisions are made without consulting residents, the benefits may not be shared fairly.\n\nIn my opinion, tourism can benefit communities when it is planned carefully. Local people should have a voice in decisions, and authorities should monitor both the economic benefits and the costs. Encouraging visitors to travel at less busy times and respect local guidance may also help protect the places they came to see.",
+      "grammarToTry": [
+        "Clear opinion in the introduction",
+        "Reasons and examples to support your ideas",
+        "Contrast and conclusion (although / however / in conclusion)"
+      ]
     },
     {
       "id": "w29-32-informal-email-01",
@@ -2555,7 +2905,12 @@
         "practice",
         "progress"
       ],
-      "model": "Hi Mia,\n\nI have been thinking about learning to give presentations more confidently next year. You gave such a clear talk at work recently that I thought you might have some useful advice.\n\nI chose this goal because I often have good ideas but become nervous when I explain them to a group. I would like to take part more actively in meetings and learn how to organise my thoughts so that other people can follow them.\n\nBy next summer, I hope I will have joined a short course at the college and given at least two practice talks. I am also going to record myself explaining a simple topic, then listen for one thing to improve. Keeping the recordings should help me notice my progress rather than focus only on mistakes.\n\nWhat do you think I should do first? If you have time, perhaps I could practise a short talk with you and hear what worked well.\n\nBest wishes,\nAlex"
+      "model": "Hi Mia,\n\nI have been thinking about learning to give presentations more confidently next year. You gave such a clear talk at work recently that I thought you might have some useful advice.\n\nI chose this goal because I often have good ideas but become nervous when I explain them to a group. I would like to take part more actively in meetings and learn how to organise my thoughts so that other people can follow them.\n\nBy next summer, I hope I will have joined a short course at the college and given at least two practice talks. I am also going to record myself explaining a simple topic, then listen for one thing to improve. Keeping the recordings should help me notice my progress rather than focus only on mistakes.\n\nWhat do you think I should do first? If you have time, perhaps I could practise a short talk with you and hear what worked well.\n\nBest wishes,\nAlex",
+      "grammarToTry": [
+        "Friendly greeting and opening line",
+        "Suggestions and invitations (Why don't we...? / Shall we...?)",
+        "Future plans (will / going to)"
+      ]
     },
     {
       "id": "w29-32-informal-email-02",
@@ -2591,7 +2946,12 @@
         "residents",
         "transport"
       ],
-      "model": "Hi Noor,\n\nHave you heard about the proposal to close the town centre to most cars on Saturdays? The council is asking residents for their views before deciding whether to try it.\n\nOne advantage could be a safer, quieter space for people who walk or cycle. Shops might also benefit if visitors feel more comfortable spending time in the centre. I like the idea of being able to sit outside without so much traffic nearby.\n\nHowever, some people are worried about how they would reach the shops. Older residents and people carrying heavy bags may need better public transport or somewhere convenient to park. Deliveries would also have to be planned carefully. I think a short trial with clear information would help us understand the effects before making a permanent change.\n\nWhat do you think? Would you use the centre more often, or would the change make your journey difficult? We could go to the public meeting together next week.\n\nTake care,\nAlex"
+      "model": "Hi Noor,\n\nHave you heard about the proposal to close the town centre to most cars on Saturdays? The council is asking residents for their views before deciding whether to try it.\n\nOne advantage could be a safer, quieter space for people who walk or cycle. Shops might also benefit if visitors feel more comfortable spending time in the centre. I like the idea of being able to sit outside without so much traffic nearby.\n\nHowever, some people are worried about how they would reach the shops. Older residents and people carrying heavy bags may need better public transport or somewhere convenient to park. Deliveries would also have to be planned carefully. I think a short trial with clear information would help us understand the effects before making a permanent change.\n\nWhat do you think? Would you use the centre more often, or would the change make your journey difficult? We could go to the public meeting together next week.\n\nTake care,\nAlex",
+      "grammarToTry": [
+        "Friendly greeting and opening line",
+        "Suggestions and invitations (Why don't we...? / Shall we...?)",
+        "Future plans (will / going to)"
+      ]
     },
     {
       "id": "w29-32-formal-email-01",
@@ -2627,7 +2987,12 @@
         "accessible",
         "participants"
       ],
-      "model": "Dear Course Organiser,\n\nI am writing about the evening communication course I completed last month. I found the sessions useful and would like to suggest two improvements for future participants.\n\nThe course provided regular opportunities to practise speaking in small groups. The tutor gave clear feedback and encouraged everyone to ask questions. In particular, the final activity helped me understand how to organise a short presentation for different audiences.\n\nI suggest sharing the materials a few days before each session. This would give participants time to prepare and make the course more accessible to those who need longer to read. It would also be helpful to provide a brief written summary after each class, so that anyone who misses a session can review the main points.\n\nI would be grateful if you could consider these ideas when planning the next course. Please let me know whether former students can contribute further feedback. Thank you for the work involved in organising the programme.\n\nYours faithfully,\nAlex Green"
+      "model": "Dear Course Organiser,\n\nI am writing about the evening communication course I completed last month. I found the sessions useful and would like to suggest two improvements for future participants.\n\nThe course provided regular opportunities to practise speaking in small groups. The tutor gave clear feedback and encouraged everyone to ask questions. In particular, the final activity helped me understand how to organise a short presentation for different audiences.\n\nI suggest sharing the materials a few days before each session. This would give participants time to prepare and make the course more accessible to those who need longer to read. It would also be helpful to provide a brief written summary after each class, so that anyone who misses a session can review the main points.\n\nI would be grateful if you could consider these ideas when planning the next course. Please let me know whether former students can contribute further feedback. Thank you for the work involved in organising the programme.\n\nYours faithfully,\nAlex Green",
+      "grammarToTry": [
+        "Polite opening and reason for writing",
+        "Polite requests (Could you...? / Would it be possible to...?)",
+        "Clear, formal closing line"
+      ]
     },
     {
       "id": "w29-32-formal-email-02",
@@ -2663,7 +3028,12 @@
         "accessible",
         "proposal"
       ],
-      "model": "Dear Planning Officer,\n\nI am writing about the proposal to improve the area around Central Station. The plans could affect many people, and I hope the council will provide several ways for the public to comment before making a final decision.\n\nResidents and regular travellers may notice different problems. For example, someone who cycles to the station may have different concerns from a passenger with limited mobility or a shop owner who receives deliveries. Listening to these experiences could help the council identify practical difficulties early.\n\nThe council could hold a public meeting, provide a short online questionnaire and make paper copies available at the library. Information should be written clearly and include an accessible map. It would also be useful to explain how comments will be considered and when a decision is likely to be announced.\n\nI would appreciate details of the consultation dates and how people can request additional support. Thank you for considering the needs of different groups.\n\nYours faithfully,\nAlex Green"
+      "model": "Dear Planning Officer,\n\nI am writing about the proposal to improve the area around Central Station. The plans could affect many people, and I hope the council will provide several ways for the public to comment before making a final decision.\n\nResidents and regular travellers may notice different problems. For example, someone who cycles to the station may have different concerns from a passenger with limited mobility or a shop owner who receives deliveries. Listening to these experiences could help the council identify practical difficulties early.\n\nThe council could hold a public meeting, provide a short online questionnaire and make paper copies available at the library. Information should be written clearly and include an accessible map. It would also be useful to explain how comments will be considered and when a decision is likely to be announced.\n\nI would appreciate details of the consultation dates and how people can request additional support. Thank you for considering the needs of different groups.\n\nYours faithfully,\nAlex Green",
+      "grammarToTry": [
+        "Polite opening and reason for writing",
+        "Polite requests (Could you...? / Would it be possible to...?)",
+        "Clear, formal closing line"
+      ]
     },
     {
       "id": "w29-32-review-01",
@@ -2699,7 +3069,12 @@
         "practical",
         "recommend"
       ],
-      "model": "Find your voice\n\nI recently completed a four-week course on speaking confidently at a local college. It was designed for adults who wanted to explain ideas more clearly in meetings, interviews or everyday situations.\n\nDuring the course, we planned short talks, practised answering questions and discussed ways to make information easier to follow. Each week we worked in small groups before speaking to the whole class. This gradual approach made the final presentation feel less daunting.\n\nThe tutor gave practical feedback, pointing out what was already effective before suggesting one or two changes. I especially liked being able to repeat a talk after trying the advice. However, the final session felt rushed, and another week would have allowed more time for questions.\n\nOverall, I would recommend the course to learners who want a supportive place to practise. It will not remove every worry immediately, but it provides useful tools and a chance to build confidence through experience."
+      "model": "Find your voice\n\nI recently completed a four-week course on speaking confidently at a local college. It was designed for adults who wanted to explain ideas more clearly in meetings, interviews or everyday situations.\n\nDuring the course, we planned short talks, practised answering questions and discussed ways to make information easier to follow. Each week we worked in small groups before speaking to the whole class. This gradual approach made the final presentation feel less daunting.\n\nThe tutor gave practical feedback, pointing out what was already effective before suggesting one or two changes. I especially liked being able to repeat a talk after trying the advice. However, the final session felt rushed, and another week would have allowed more time for questions.\n\nOverall, I would recommend the course to learners who want a supportive place to practise. It will not remove every worry immediately, but it provides useful tools and a chance to build confidence through experience.",
+      "grammarToTry": [
+        "Give your opinion clearly (I would recommend... / The best thing was...)",
+        "Past tenses for your experience (I went / I tried / I saw)",
+        "Reasons and examples (because / so / for example)"
+      ]
     },
     {
       "id": "w29-32-review-02",
@@ -2735,7 +3110,12 @@
         "perspectives",
         "audience"
       ],
-      "model": "A chance to shape our city's future\n\nLast week I attended a public discussion about the future of transport in our city. The event was held at the library and was open to anyone who wanted to listen or ask a question.\n\nThe speakers included a bus driver, a planning officer and a representative of a local cycling group. Each explained one difficulty with the current system and suggested a possible improvement. The audience then discussed the proposals in small groups before sharing questions with the speakers.\n\nI appreciated hearing different perspectives, particularly when the speakers disagreed respectfully about how to use limited road space. The chair kept the conversation clear and made sure that questions were answered. However, the event ended before every group had a chance to speak, so a longer session would have been useful.\n\nOverall, I would recommend similar events to anyone interested in local decisions. They do not produce an immediate solution, but they can help people understand the choices and ask better questions."
+      "model": "A chance to shape our city's future\n\nLast week I attended a public discussion about the future of transport in our city. The event was held at the library and was open to anyone who wanted to listen or ask a question.\n\nThe speakers included a bus driver, a planning officer and a representative of a local cycling group. Each explained one difficulty with the current system and suggested a possible improvement. The audience then discussed the proposals in small groups before sharing questions with the speakers.\n\nI appreciated hearing different perspectives, particularly when the speakers disagreed respectfully about how to use limited road space. The chair kept the conversation clear and made sure that questions were answered. However, the event ended before every group had a chance to speak, so a longer session would have been useful.\n\nOverall, I would recommend similar events to anyone interested in local decisions. They do not produce an immediate solution, but they can help people understand the choices and ask better questions.",
+      "grammarToTry": [
+        "Give your opinion clearly (I would recommend... / The best thing was...)",
+        "Past tenses for your experience (I went / I tried / I saw)",
+        "Reasons and examples (because / so / for example)"
+      ]
     },
     {
       "id": "w29-32-article-01",
@@ -2771,7 +3151,12 @@
         "progress",
         "feedback"
       ],
-      "model": "How to reach your learning goal\n\nHave you ever decided to learn something new and then felt unsure where to begin? A clear goal can turn a large ambition into a series of manageable steps.\n\nA useful goal describes something specific that you can practise. Instead of saying ‘I want to improve my English’, you might decide to take part in a short conversation each week. Choose a task that is challenging but possible alongside your other commitments.\n\nTo see your progress, keep a few notes or save examples of your work. You could record what felt easier, what was difficult and what you would like to try next. Feedback from a teacher or friend can help, provided you also recognise the things you already do well. If your plan is not working, change it rather than giving up.\n\nRemember that progress is rarely identical every week. A realistic goal gives you direction, but it should leave space for rest, curiosity and the unexpected opportunities that make learning enjoyable."
+      "model": "How to reach your learning goal\n\nHave you ever decided to learn something new and then felt unsure where to begin? A clear goal can turn a large ambition into a series of manageable steps.\n\nA useful goal describes something specific that you can practise. Instead of saying ‘I want to improve my English’, you might decide to take part in a short conversation each week. Choose a task that is challenging but possible alongside your other commitments.\n\nTo see your progress, keep a few notes or save examples of your work. You could record what felt easier, what was difficult and what you would like to try next. Feedback from a teacher or friend can help, provided you also recognise the things you already do well. If your plan is not working, change it rather than giving up.\n\nRemember that progress is rarely identical every week. A realistic goal gives you direction, but it should leave space for rest, curiosity and the unexpected opportunities that make learning enjoyable.",
+      "grammarToTry": [
+        "Engaging opening question or statement",
+        "Give opinions and examples (I think... because...)",
+        "Linking words (however, also, in addition)"
+      ]
     },
     {
       "id": "w29-32-article-02",
@@ -2807,7 +3192,12 @@
         "evidence",
         "perspective"
       ],
-      "model": "How to have a better local debate\n\nWhen people care about a local issue, a discussion can quickly become emotional. Strong opinions are natural, but a useful debate needs more than people repeating their own position.\n\nDifferent experiences can lead neighbours to see the same proposal in different ways. A new road may make one journey easier while increasing noise near another person’s home. Listening to each perspective does not mean that everyone must agree, but it can reveal effects that were not obvious at first.\n\nA useful discussion begins with clear information and respect for the people taking part. Ask what evidence supports a claim, and distinguish a fact from a prediction. Give others time to finish, then summarise what you have heard before responding. If a question cannot be answered immediately, agree who will find out more.\n\nBefore your next debate, consider what you might learn as well as what you want to say. A fair process can improve a decision even when some disagreements remain."
+      "model": "How to have a better local debate\n\nWhen people care about a local issue, a discussion can quickly become emotional. Strong opinions are natural, but a useful debate needs more than people repeating their own position.\n\nDifferent experiences can lead neighbours to see the same proposal in different ways. A new road may make one journey easier while increasing noise near another person’s home. Listening to each perspective does not mean that everyone must agree, but it can reveal effects that were not obvious at first.\n\nA useful discussion begins with clear information and respect for the people taking part. Ask what evidence supports a claim, and distinguish a fact from a prediction. Give others time to finish, then summarise what you have heard before responding. If a question cannot be answered immediately, agree who will find out more.\n\nBefore your next debate, consider what you might learn as well as what you want to say. A fair process can improve a decision even when some disagreements remain.",
+      "grammarToTry": [
+        "Engaging opening question or statement",
+        "Give opinions and examples (I think... because...)",
+        "Linking words (however, also, in addition)"
+      ]
     },
     {
       "id": "w29-32-essay-01",
@@ -2843,7 +3233,12 @@
         "feedback",
         "support"
       ],
-      "model": "Digital tools are increasingly common in education. They can offer useful resources, but their growth raises the question of whether teachers will still be needed.\n\nOn the one hand, technology can make learning more flexible. Students can repeat a video, practise at a convenient time and access materials that may not be available locally. Some tools give immediate feedback on simple tasks, allowing learners to notice errors without waiting for the next lesson.\n\nOn the other hand, a teacher can respond to the needs of a particular group and notice when someone is confused or discouraged. Teachers also create opportunities for discussion, help students judge information and offer support that depends on context. Digital access is not equal, so relying entirely on online tools could create further barriers.\n\nIn my opinion, technology should support teachers rather than replace them. The most useful approach is likely to combine flexible resources with human guidance, giving learners both independent practice and opportunities to ask questions."
+      "model": "Digital tools are increasingly common in education. They can offer useful resources, but their growth raises the question of whether teachers will still be needed.\n\nOn the one hand, technology can make learning more flexible. Students can repeat a video, practise at a convenient time and access materials that may not be available locally. Some tools give immediate feedback on simple tasks, allowing learners to notice errors without waiting for the next lesson.\n\nOn the other hand, a teacher can respond to the needs of a particular group and notice when someone is confused or discouraged. Teachers also create opportunities for discussion, help students judge information and offer support that depends on context. Digital access is not equal, so relying entirely on online tools could create further barriers.\n\nIn my opinion, technology should support teachers rather than replace them. The most useful approach is likely to combine flexible resources with human guidance, giving learners both independent practice and opportunities to ask questions.",
+      "grammarToTry": [
+        "Clear opinion in the introduction",
+        "Reasons and examples to support your ideas",
+        "Contrast and conclusion (although / however / in conclusion)"
+      ]
     },
     {
       "id": "w29-32-essay-02",
@@ -2879,7 +3274,12 @@
         "green spaces",
         "planning"
       ],
-      "model": "Cities need places for people to live, work and spend time outdoors. As populations change, planners must consider how to use limited land fairly and effectively.\n\nOn the one hand, green spaces provide room for exercise, rest and social activities. Trees and plants can make streets more pleasant, while parks may offer valuable habitats for wildlife. Access matters: a large park on the edge of a city is less useful to someone who cannot reach it easily.\n\nOn the other hand, cities also need housing, schools and other buildings. If too little housing is available, prices may rise and people may have to travel long distances to work. Existing buildings require maintenance, and new development can support services when it is planned carefully.\n\nIn my opinion, the choice should not be treated as an absolute one. Good planning can reuse suitable buildings, provide housing and protect accessible green spaces. Residents should be consulted so that decisions reflect different needs across the city."
+      "model": "Cities need places for people to live, work and spend time outdoors. As populations change, planners must consider how to use limited land fairly and effectively.\n\nOn the one hand, green spaces provide room for exercise, rest and social activities. Trees and plants can make streets more pleasant, while parks may offer valuable habitats for wildlife. Access matters: a large park on the edge of a city is less useful to someone who cannot reach it easily.\n\nOn the other hand, cities also need housing, schools and other buildings. If too little housing is available, prices may rise and people may have to travel long distances to work. Existing buildings require maintenance, and new development can support services when it is planned carefully.\n\nIn my opinion, the choice should not be treated as an absolute one. Good planning can reuse suitable buildings, provide housing and protect accessible green spaces. Residents should be consulted so that decisions reflect different needs across the city.",
+      "grammarToTry": [
+        "Clear opinion in the introduction",
+        "Reasons and examples to support your ideas",
+        "Contrast and conclusion (although / however / in conclusion)"
+      ]
     }
   ]
 }

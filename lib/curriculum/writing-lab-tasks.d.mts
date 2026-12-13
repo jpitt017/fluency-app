@@ -8,6 +8,7 @@ export type WritingLabTask = {
   wordRange: [number, number];
   plan: { whatToSay: string; starter: string }[];
   targetWords: string[];
+  grammarToTry: string[];
 };
 export const WRITING_TYPES: string[];
 export function writingBlock(week: number): number | null;

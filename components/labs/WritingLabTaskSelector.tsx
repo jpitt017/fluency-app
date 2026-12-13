@@ -57,7 +57,8 @@ export default function WritingLabTaskSelector({ week, learnerId, tasks, weeklyP
     lessonContext: {
       mode: 'free',
       prompt: active.prompt,
-      targetGrammar: weeklyProps?.lessonContext?.targetGrammar ?? [],
+      // H2: lab prompts carry their own prompt-type grammar, not the week's narrative grammar.
+      targetGrammar: active.grammarToTry?.length ? active.grammarToTry : [],
       targetVocabulary: active.targetWords,
     },
     wordRange: active.wordRange,
