@@ -211,16 +211,16 @@
     },
     {
       "week": 17,
-      "topic": "Deciding whether to change a past decision",
+      "topic": "Advising a friend who regrets their university choice",
       "options": [
-        "keep the decision and move on",
-        "talk to the person involved first",
-        "write a letter to explain",
-        "ask a friend for advice",
-        "wait a month and then decide"
+        "speak to an academic adviser about changing course",
+        "ask the student office about transferring to another university",
+        "try an optional module in a different subject",
+        "finish the current term and review the choice",
+        "take a term away from study and consider work"
       ],
-      "decisionTask": "Agree on the best way to handle the decision and explain why.",
-      "openingLine": "We made a decision last year that we now regret. Which of these five ways should we deal with it?"
+      "decisionTask": "Agree on the best first step for your friend and explain why.",
+      "openingLine": "A friend regrets choosing their university and wants our advice. Which of these five steps should they take first, and why?"
     },
     {
       "week": 18,
@@ -356,11 +356,11 @@
       "week": 28,
       "topic": "Planning a film night with friends",
       "options": [
-      "a comedy with a happy ending",
-      "a mystery set in a city",
-      "an adventure film with a strong story",
-      "a documentary about music",
-      "a short film made by local students"
+        "a comedy with a happy ending",
+        "a mystery set in a city",
+        "an adventure film with a strong story",
+        "a documentary about music",
+        "a short film made by local students"
       ],
       "decisionTask": "Agree on the best film for the evening and give two reasons.",
       "openingLine": "We are planning a film night with friends. Which of these five films should we watch?"

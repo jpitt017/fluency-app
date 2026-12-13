@@ -32,6 +32,21 @@ test('every syllabus week has a concrete Part 3 set with five options and a matc
   }
 });
 
+test('week 17 gives concrete, non-personal advice choices for a friend considering university', () => {
+  const part = labDiscussAndDecideForWeek(17);
+  assert.equal(part.topic, 'Advising a friend who regrets their university choice');
+  assert.deepEqual(part.options, [
+    'speak to an academic adviser about changing course',
+    'ask the student office about transferring to another university',
+    'try an optional module in a different subject',
+    'finish the current term and review the choice',
+    'take a term away from study and consider work',
+  ]);
+  assert.equal(part.decisionTask, 'Agree on the best first step for your friend and explain why.');
+  assert.match(part.openingLine, /friend regrets choosing their university/);
+  assert.equal(part.options.length, 5);
+});
+
 test('Part 3 rotation exposes one consistent set per unlocked week, current first', () => {
   const unlockedWeeks = [1, 2, 4];
   const pool = discussAndDecidePool(unlockedWeeks, 2);
