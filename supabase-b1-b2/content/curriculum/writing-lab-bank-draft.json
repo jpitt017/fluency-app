@@ -360,6 +360,366 @@
         "useful"
       ],
       "model": "When we visit a new place, good information can help us make the most of our time. We can search online, or we can ask people who live there.\n\nOn the one hand, the internet is useful before a trip. We can compare prices, check opening times and find directions without leaving home. However, some websites are not up to date.\n\nOn the other hand, local people can give personal advice. They may know quiet places that visitors would not find online. Of course, their choices may not suit everyone.\n\nIn my opinion, the best approach is to use both. I would plan online first and then ask local people for suggestions."
+    },
+    {
+      "id": "w05-08-informal-email-01",
+      "block": 2,
+      "type": "informal email",
+      "reader": "a friend",
+      "purpose": "explain a new way to travel and invite a friend to try it",
+      "prompt": "Email a friend about changing how you travel to work or college. Say why you made the change, what has been difficult and invite them to try it with you. Write 140–190 words.",
+      "wordRange": [
+        140,
+        190
+      ],
+      "plan": [
+        {
+          "whatToSay": "Introduce the change.",
+          "starter": "I wanted to tell you"
+        },
+        {
+          "whatToSay": "Explain why you changed.",
+          "starter": "I decided"
+        },
+        {
+          "whatToSay": "Describe a difficulty and its solution.",
+          "starter": "At first"
+        },
+        {
+          "whatToSay": "Invite your friend.",
+          "starter": "Would you like"
+        }
+      ],
+      "targetWords": [
+        "journey",
+        "traffic",
+        "confident"
+      ],
+      "model": "Hi Jamie,\n\nI wanted to tell you that I have started cycling to work. It is a big change because I used to take the bus every morning, even when the weather was lovely.\n\nI decided to try a bicycle after spending almost an hour in traffic one day. My journey is only five kilometres, so I thought I could save time and get some exercise as well. A colleague suggested using the quieter road beside the river.\n\nAt first, I was nervous about riding near cars. If I had known about the cycle training at the library, I would have joined sooner. The instructor showed me how to plan a safe route, and now I feel much more confident. I still take the bus when it rains heavily.\n\nWould you like to cycle to the park with me next Saturday? We could have lunch there and take our time coming back. Let me know what you think.\n\nBest wishes,\nAlex"
+    },
+    {
+      "id": "w05-08-informal-email-02",
+      "block": 2,
+      "type": "informal email",
+      "reader": "a friend",
+      "purpose": "describe an online course and give practical advice",
+      "prompt": "Email a friend who wants to take an online course. Describe one you have tried, explain its benefits and difficulties, and offer advice. Write 140–190 words.",
+      "wordRange": [
+        140,
+        190
+      ],
+      "plan": [
+        {
+          "whatToSay": "Introduce the course.",
+          "starter": "You asked"
+        },
+        {
+          "whatToSay": "Explain the benefits.",
+          "starter": "The best thing"
+        },
+        {
+          "whatToSay": "Describe a difficulty.",
+          "starter": "One problem"
+        },
+        {
+          "whatToSay": "Give your advice.",
+          "starter": "My advice"
+        }
+      ],
+      "targetWords": [
+        "course",
+        "flexible",
+        "practice"
+      ],
+      "model": "Hi Noor,\n\nYou asked about online courses, so I thought I would tell you about the photography course I finished last month. It lasted six weeks and included short videos, activities and a weekly discussion with a teacher.\n\nThe best thing was that the timetable was flexible. I could watch the videos after work and repeat the difficult parts. I also enjoyed seeing other learners’ photos, because their ideas helped me notice details I had missed.\n\nOne problem was finding enough time for practice. At the beginning, I watched several videos but did not use my camera. The teacher suggested choosing one small activity each weekend, and that made the course much more useful.\n\nMy advice is to check how much support is included before you pay. Look for a course with clear feedback and choose a subject you really enjoy. If you find a good one, send me the link; perhaps we could learn something together.\n\nTake care,\nAlex"
+    },
+    {
+      "id": "w05-08-formal-email-01",
+      "block": 2,
+      "type": "formal email",
+      "reader": "a library manager",
+      "purpose": "suggest digital support for local residents",
+      "prompt": "Email your library manager suggesting a free session on using digital services. Explain who would benefit, suggest what it should cover and offer to help. Write 140–190 words.",
+      "wordRange": [
+        140,
+        190
+      ],
+      "plan": [
+        {
+          "whatToSay": "State your reason for writing.",
+          "starter": "I am writing"
+        },
+        {
+          "whatToSay": "Explain who would benefit.",
+          "starter": "Several people"
+        },
+        {
+          "whatToSay": "Suggest session content.",
+          "starter": "The session could"
+        },
+        {
+          "whatToSay": "Offer help and close.",
+          "starter": "I would be happy"
+        }
+      ],
+      "targetWords": [
+        "access",
+        "support",
+        "session"
+      ],
+      "model": "Dear Library Manager,\n\nI am writing to suggest a free session on using digital services at the library. I believe it could help residents who find it difficult to use websites and apps for everyday tasks.\n\nSeveral people in my neighbourhood have told me that they would like more support with online forms. Some do not have a computer at home, while others have one but are unsure how to keep their personal information safe. The library already provides internet access, so it would be a convenient place to learn.\n\nThe session could cover creating a strong password, recognising suspicious messages and booking an appointment online. Participants could practise with a simple example and ask questions in a small group. It might also be useful to provide a printed guide to take home.\n\nI would be happy to help welcome participants or prepare the room. Please let me know whether this suggestion would be possible.\n\nYours faithfully,\nAlex Green"
+    },
+    {
+      "id": "w05-08-formal-email-02",
+      "block": 2,
+      "type": "formal email",
+      "reader": "an event organiser",
+      "purpose": "request a change to reduce waste at an event",
+      "prompt": "Email the organiser of a local outdoor event. Explain a waste problem you noticed, suggest two improvements and ask how visitors can help. Write 140–190 words.",
+      "wordRange": [
+        140,
+        190
+      ],
+      "plan": [
+        {
+          "whatToSay": "Explain the reason for writing.",
+          "starter": "I am writing"
+        },
+        {
+          "whatToSay": "Describe the problem.",
+          "starter": "During my visit"
+        },
+        {
+          "whatToSay": "Suggest improvements.",
+          "starter": "I suggest"
+        },
+        {
+          "whatToSay": "Ask a question and close.",
+          "starter": "Could you"
+        }
+      ],
+      "targetWords": [
+        "waste",
+        "reusable",
+        "collection"
+      ],
+      "model": "Dear Event Organiser,\n\nI am writing about the outdoor music event held in our town last weekend. I enjoyed the performances and appreciated the work that went into arranging a free event for local people.\n\nDuring my visit, however, I noticed a considerable amount of waste near the food stalls. Many visitors were unsure which bins to use, and some cups and plates had been left on the grass. This made it harder for families to enjoy the area later in the afternoon.\n\nI suggest placing clearly marked collection points close to each group of stalls. It might also help to encourage sellers to offer reusable cups, with a small returnable deposit. Clear signs could explain the system before visitors order their drinks.\n\nCould you tell me whether volunteers can help with these changes at the next event? I would be pleased to share the information with my neighbours. Thank you for considering my suggestions.\n\nYours faithfully,\nAlex Green"
+    },
+    {
+      "id": "w05-08-review-01",
+      "block": 2,
+      "type": "review",
+      "reader": "readers of a student website",
+      "purpose": "evaluate a study app and recommend it to suitable learners",
+      "prompt": "Write a review of an app that helps people study. Describe how you used it, discuss its strengths and weaknesses, and say who would benefit. Write 140–190 words.",
+      "wordRange": [
+        140,
+        190
+      ],
+      "plan": [
+        {
+          "whatToSay": "Introduce the app.",
+          "starter": "I recently"
+        },
+        {
+          "whatToSay": "Describe its strengths.",
+          "starter": "What I liked"
+        },
+        {
+          "whatToSay": "Discuss a weakness.",
+          "starter": "However"
+        },
+        {
+          "whatToSay": "Give your recommendation.",
+          "starter": "Overall"
+        }
+      ],
+      "targetWords": [
+        "reminder",
+        "progress",
+        "recommend"
+      ],
+      "model": "I recently tried a study app called Small Steps while preparing for an English test. It lets users make short lists of words, set a reminder and check their progress each week.\n\nWhat I liked most was the simple design. I could make a list on the bus and practise it for five minutes whenever I had time. The app also showed me which words I often forgot, so I knew where to focus. After a fortnight, I felt more organised.\n\nHowever, the free version contains advertisements, and some of the example sentences are rather short. It cannot explain every mistake, so I still needed a teacher and a good dictionary. I would have liked an option to discuss questions with other learners.\n\nOverall, I would recommend the app to busy students who want regular, short practice. It is a useful extra tool, but it should not replace reading, conversation or feedback from a person."
+    },
+    {
+      "id": "w05-08-review-02",
+      "block": 2,
+      "type": "review",
+      "reader": "readers of a town website",
+      "purpose": "review a repair event and recommend improvements",
+      "prompt": "Write a review of a community repair event. Describe what happened, assess the help offered and say whether you would recommend it. Write 140–190 words.",
+      "wordRange": [
+        140,
+        190
+      ],
+      "plan": [
+        {
+          "whatToSay": "Introduce the event.",
+          "starter": "Last Saturday"
+        },
+        {
+          "whatToSay": "Describe your experience.",
+          "starter": "When I arrived"
+        },
+        {
+          "whatToSay": "Assess the help.",
+          "starter": "The volunteers"
+        },
+        {
+          "whatToSay": "Give your recommendation.",
+          "starter": "I would recommend"
+        }
+      ],
+      "targetWords": [
+        "repair",
+        "useful",
+        "waste"
+      ],
+      "model": "Last Saturday I visited a community repair event at the town hall. People could bring broken household items and ask volunteers for advice instead of throwing the items away. I took a lamp that had stopped working.\n\nWhen I arrived, a volunteer asked me to describe the problem and added my name to a list. There were several people waiting, but the organisers offered tea and explained how long the wait might be. I used the time to talk to a neighbour.\n\nThe volunteers were patient and checked the lamp carefully. They found a loose connection and showed me how to use it safely again. The event was useful, although another table would have made the queue shorter.\n\nI would recommend it to anyone who wants to reduce waste or learn simple practical skills. If I had known about the event earlier, I would have brought my old radio too. I hope the organisers hold another one soon."
+    },
+    {
+      "id": "w05-08-article-01",
+      "block": 2,
+      "type": "article",
+      "reader": "readers of a student magazine",
+      "purpose": "explain how to check online information",
+      "prompt": "Write an article for a student magazine about checking information online. Explain why it matters and give readers practical advice. Write 140–190 words.",
+      "wordRange": [
+        140,
+        190
+      ],
+      "plan": [
+        {
+          "whatToSay": "Introduce the issue.",
+          "starter": "Have you ever"
+        },
+        {
+          "whatToSay": "Explain why checking matters.",
+          "starter": "False information"
+        },
+        {
+          "whatToSay": "Give practical steps.",
+          "starter": "Before sharing"
+        },
+        {
+          "whatToSay": "Encourage the reader.",
+          "starter": "Next time"
+        }
+      ],
+      "targetWords": [
+        "source",
+        "reliable",
+        "share"
+      ],
+      "model": "Have you ever seen a surprising story online and wanted to tell everyone immediately? I have, but I have also discovered that an exciting headline does not always tell the whole story.\n\nFalse information can spread quickly, especially when people share a post without reading it. A story might be old, or a photograph might show a completely different place. If we repeat it, we can confuse or worry other people.\n\nBefore sharing a story, check the source and look for the same facts on another reliable website. Read the whole article rather than just the headline, and check the date. My teacher suggested asking who wrote the story and whether they explain where their information came from. That simple question has helped me several times.\n\nNext time you see an unexpected claim, take a few minutes to investigate. You do not need to be an expert to pause, ask questions and help others find better information."
+    },
+    {
+      "id": "w05-08-article-02",
+      "block": 2,
+      "type": "article",
+      "reader": "readers of a local magazine",
+      "purpose": "encourage people to try a greener habit",
+      "prompt": "Write an article for a local magazine about one change that could reduce waste at home. Describe the change and explain how readers could start. Write 140–190 words.",
+      "wordRange": [
+        140,
+        190
+      ],
+      "plan": [
+        {
+          "whatToSay": "Introduce the habit.",
+          "starter": "Could a small change"
+        },
+        {
+          "whatToSay": "Describe your experience.",
+          "starter": "Last year"
+        },
+        {
+          "whatToSay": "Give practical suggestions.",
+          "starter": "To get started"
+        },
+        {
+          "whatToSay": "Encourage readers.",
+          "starter": "Why not"
+        }
+      ],
+      "targetWords": [
+        "waste",
+        "container",
+        "habit"
+      ],
+      "model": "Could a small change at home reduce the amount we throw away? I decided to find out by taking a reusable container when I buy lunch instead of accepting a new box each time.\n\nLast year, I noticed that my kitchen bin filled up with packaging very quickly. I had not realised how many lunch boxes I used during a normal working week. A friend suggested asking the café near my office whether they would fill my own container. They agreed, and now it is part of my routine.\n\nTo get started, choose a clean container that fits easily in your bag. Ask the staff politely before ordering, because different shops have different rules. You could also keep a spare at work in case you forget the first one.\n\nWhy not try this habit for a week? It will not solve every problem, but it can reduce waste and make you more aware of your choices."
+    },
+    {
+      "id": "w05-08-essay-01",
+      "block": 2,
+      "type": "essay",
+      "reader": "your English teacher",
+      "purpose": "discuss the benefits and limits of online learning",
+      "prompt": "Your English teacher has asked you to write an essay. Can online learning replace classroom lessons? Discuss both ways of learning and give your opinion. Write 140–190 words.",
+      "wordRange": [
+        140,
+        190
+      ],
+      "plan": [
+        {
+          "whatToSay": "Introduce the question.",
+          "starter": "Many people"
+        },
+        {
+          "whatToSay": "Discuss online learning.",
+          "starter": "On the one hand"
+        },
+        {
+          "whatToSay": "Discuss classrooms.",
+          "starter": "On the other hand"
+        },
+        {
+          "whatToSay": "Give your opinion.",
+          "starter": "In my opinion"
+        }
+      ],
+      "targetWords": [
+        "flexible",
+        "feedback",
+        "connection"
+      ],
+      "model": "Many people now study online, and some wonder whether classrooms are still necessary. Both ways of learning can be valuable, but each has advantages and limitations.\n\nOn the one hand, online learning is flexible. Students can often watch a lesson again or study at a time that suits their work and family life. This is especially helpful for people who live far from a college. However, a poor internet connection can make it difficult to take part.\n\nOn the other hand, a classroom makes it easier to ask questions immediately and work with other students. A teacher can notice when someone is confused and offer feedback. Travelling to lessons, though, can take time and cost money.\n\nIn my opinion, online lessons should not completely replace classrooms. A mixture would give learners more choice while keeping the personal support that many people need. Students could watch some explanations at home and use class time for discussion and practice."
+    },
+    {
+      "id": "w05-08-essay-02",
+      "block": 2,
+      "type": "essay",
+      "reader": "your English teacher",
+      "purpose": "consider responsibility for reducing waste",
+      "prompt": "Your English teacher has asked you to write an essay. Should individuals or businesses do more to reduce waste? Discuss both responsibilities and give your opinion. Write 140–190 words.",
+      "wordRange": [
+        140,
+        190
+      ],
+      "plan": [
+        {
+          "whatToSay": "Introduce the issue.",
+          "starter": "Reducing waste"
+        },
+        {
+          "whatToSay": "Discuss individuals.",
+          "starter": "Individuals can"
+        },
+        {
+          "whatToSay": "Discuss businesses.",
+          "starter": "Businesses also"
+        },
+        {
+          "whatToSay": "Give your opinion.",
+          "starter": "In my opinion"
+        }
+      ],
+      "targetWords": [
+        "packaging",
+        "responsibility",
+        "recycle"
+      ],
+      "model": "Reducing waste is an important challenge for towns and cities. People often ask whether individuals or businesses should take the greater responsibility for solving it.\n\nIndividuals can make useful changes in their daily lives. For example, they can repair clothes, carry reusable bags and recycle items where local services allow it. These habits may also encourage friends and family to think about what they throw away. However, people cannot always choose products without unnecessary packaging.\n\nBusinesses also have an important role. They can design products that last longer, reduce packaging and make it easier to return items for repair. If more companies had offered these services in the past, some useful products might not have ended up in the bin. Such changes may cost money at first, but they can build customer trust.\n\nIn my opinion, both groups must act. Businesses can make better choices available, while individuals can support those choices and ask for further improvements."
     }
   ]
 }
