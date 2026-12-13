@@ -1080,6 +1080,366 @@
         "consultation"
       ],
       "model": "Public spaces belong to everyone, but people do not always agree about how they should be used. Councils must therefore decide how to involve residents when changes are planned.\n\nOn the one hand, consultation can make a decision fairer and better informed. Residents may know about practical problems that officials have not noticed, such as a path that floods or a playground used by several schools. Asking a range of people can also help them understand why a change is needed.\n\nOn the other hand, consultation takes time and may attract only those who already feel confident about speaking. Some decisions, such as closing an unsafe bridge, cannot wait for a long debate. Councils still need to take responsibility when opinions differ.\n\nIn my opinion, residents should normally be asked before major changes, using more than one method. Online forms, public meetings and paper notices could reach different groups. Urgent safety work should go ahead, but the reasons should be explained clearly."
+    },
+    {
+      "id": "w13-16-informal-email-01",
+      "block": 4,
+      "type": "informal email",
+      "reader": "a friend",
+      "purpose": "describe a community project and invite a friend to join",
+      "prompt": "Email a friend about a community project you have joined. Explain what the group does, what you have learnt and how your friend could take part. Write 140–190 words.",
+      "wordRange": [
+        140,
+        190
+      ],
+      "plan": [
+        {
+          "whatToSay": "Introduce the project.",
+          "starter": "I wanted to tell you"
+        },
+        {
+          "whatToSay": "Describe the work.",
+          "starter": "Every Saturday"
+        },
+        {
+          "whatToSay": "Explain what you learnt.",
+          "starter": "So far"
+        },
+        {
+          "whatToSay": "Invite your friend.",
+          "starter": "Would you like"
+        }
+      ],
+      "targetWords": [
+        "volunteer",
+        "community",
+        "practical"
+      ],
+      "model": "Hi Jo,\n\nI wanted to tell you about a community project I joined last month. A group of neighbours is improving the small garden behind the library, and I thought it might interest you.\n\nEvery Saturday, we meet for two hours to clear paths, plant flowers and look after the vegetable beds. Some people bring tools, but the library lends equipment to anyone who needs it. Next month we are planning a small area where children can learn about insects.\n\nSo far, I have learnt some practical gardening skills and met people I had only seen in the street before. The work can be tiring, especially when the ground is hard, but we stop for tea and share ideas. It is satisfying to see the space becoming more welcoming.\n\nWould you like to volunteer with me next weekend? You do not need any experience, and we could have lunch together afterwards. Let me know if you are free.\n\nBest wishes,\nAlex"
+    },
+    {
+      "id": "w13-16-informal-email-02",
+      "block": 4,
+      "type": "informal email",
+      "reader": "a friend",
+      "purpose": "discuss a future plan and ask for advice",
+      "prompt": "Email a friend about a skill you plan to learn next year. Explain why you chose it, describe your plan and ask for your friend’s advice. Write 140–190 words.",
+      "wordRange": [
+        140,
+        190
+      ],
+      "plan": [
+        {
+          "whatToSay": "Introduce your plan.",
+          "starter": "I have been thinking"
+        },
+        {
+          "whatToSay": "Explain your reason.",
+          "starter": "I chose"
+        },
+        {
+          "whatToSay": "Describe the next steps.",
+          "starter": "By next summer"
+        },
+        {
+          "whatToSay": "Ask for advice.",
+          "starter": "What do you think"
+        }
+      ],
+      "targetWords": [
+        "course",
+        "confidence",
+        "progress"
+      ],
+      "model": "Hi Mina,\n\nI have been thinking about learning to cook more varied meals next year. You always make interesting dishes, so I wanted to tell you about my plan and ask for your advice.\n\nI chose cooking because I often arrive home late and prepare the same things. I would like to eat more vegetables and feel confident enough to invite friends for dinner. I also hope it will help me spend less on takeaway food.\n\nBy next summer, I hope I will have completed a short evening course at the community centre. Before then, I am going to try one new recipe each week and keep notes about what works. I know there will be mistakes, but I want to measure my progress rather than expect perfect results immediately.\n\nWhat do you think I should cook first? Could you recommend a simple book or show me one of your favourite recipes when we meet?\n\nTake care,\nAlex"
+    },
+    {
+      "id": "w13-16-formal-email-01",
+      "block": 4,
+      "type": "formal email",
+      "reader": "a school event organiser",
+      "purpose": "suggest a discussion event about a global issue",
+      "prompt": "Email the organiser of a school discussion event. Suggest a topic about water use, explain why it matters and propose ways to include different views. Write 140–190 words.",
+      "wordRange": [
+        140,
+        190
+      ],
+      "plan": [
+        {
+          "whatToSay": "State your purpose.",
+          "starter": "I am writing"
+        },
+        {
+          "whatToSay": "Explain the topic.",
+          "starter": "Water use"
+        },
+        {
+          "whatToSay": "Suggest a format.",
+          "starter": "The event could"
+        },
+        {
+          "whatToSay": "Request a response.",
+          "starter": "I would be grateful"
+        }
+      ],
+      "targetWords": [
+        "discussion",
+        "resources",
+        "perspectives"
+      ],
+      "model": "Dear Event Organiser,\n\nI am writing to suggest a topic for your forthcoming school discussion event. I believe a conversation about water use would give students an opportunity to consider an issue that affects communities in different ways.\n\nWater use matters locally as well as internationally. Families, farms and businesses all depend on reliable supplies, but they may have different needs. Students could explore how people can share resources fairly and what actions are possible when rainfall is low.\n\nThe event could begin with a short explanation from a local expert. Small groups could then consider several perspectives, including those of residents, farmers and people working in public services. Each group could present one possible solution and explain its advantages and limits. This would encourage discussion rather than suggest that there is one simple answer.\n\nI would be grateful if you could consider this proposal and let me know whether students can help prepare questions. Thank you for your time.\n\nYours faithfully,\nAlex Green"
+    },
+    {
+      "id": "w13-16-formal-email-02",
+      "block": 4,
+      "type": "formal email",
+      "reader": "a library manager",
+      "purpose": "suggest a technology workshop and explain its benefits",
+      "prompt": "Email a library manager suggesting a workshop about useful technology. Explain what participants could learn, who would benefit and how you could help. Write 140–190 words.",
+      "wordRange": [
+        140,
+        190
+      ],
+      "plan": [
+        {
+          "whatToSay": "State your purpose.",
+          "starter": "I am writing"
+        },
+        {
+          "whatToSay": "Describe the proposed activity.",
+          "starter": "The workshop"
+        },
+        {
+          "whatToSay": "Explain the benefits.",
+          "starter": "This could"
+        },
+        {
+          "whatToSay": "Offer help.",
+          "starter": "I would be happy"
+        }
+      ],
+      "targetWords": [
+        "technology",
+        "participants",
+        "support"
+      ],
+      "model": "Dear Library Manager,\n\nI am writing to suggest a workshop on using technology to organise everyday tasks. The library is already a welcoming place to learn, and a practical session could help residents become more confident with digital tools.\n\nThe workshop could show participants how to use a calendar app, set reminders and share an appointment with a family member. It should also explain how to protect personal information and change privacy settings. People could practise on their own devices or use a library computer.\n\nThis could be particularly useful for adults who have recently started using a smartphone. A small group would allow time for questions, and a printed guide could provide support after the session. It might be helpful to repeat the workshop at different times so that people who work can attend.\n\nI would be happy to welcome visitors and help prepare the room. Please let me know whether this idea would fit your programme.\n\nYours faithfully,\nAlex Green"
+    },
+    {
+      "id": "w13-16-review-01",
+      "block": 4,
+      "type": "review",
+      "reader": "readers of a student website",
+      "purpose": "evaluate a course about cooperation",
+      "prompt": "Write a review of a short course about working with other people. Describe the activities, assess what you learnt and say who would benefit. Write 140–190 words.",
+      "wordRange": [
+        140,
+        190
+      ],
+      "plan": [
+        {
+          "whatToSay": "Introduce the course.",
+          "starter": "I recently"
+        },
+        {
+          "whatToSay": "Describe the activities.",
+          "starter": "During the course"
+        },
+        {
+          "whatToSay": "Assess what you learnt.",
+          "starter": "The most useful"
+        },
+        {
+          "whatToSay": "Recommend it.",
+          "starter": "Overall"
+        }
+      ],
+      "targetWords": [
+        "cooperation",
+        "feedback",
+        "recommend"
+      ],
+      "model": "I recently completed a short course on cooperation at my local college. It was designed for people who wanted to work more effectively in groups, whether at work, in education or in their neighbourhood.\n\nDuring the course, we practised listening, planning a shared task and responding to different opinions. One activity involved organising an imaginary community event with a limited budget. Our group did not agree immediately, but we eventually found a plan everyone could support.\n\nThe most useful part was the feedback from the tutor and other students. They helped me notice that I sometimes suggest a solution before everyone has explained the problem. The activities were enjoyable, although I would have preferred a little more time to discuss the final exercise.\n\nOverall, I would recommend the course to anyone who often works with others and wants practical ideas. It is not a magic answer to every disagreement, but it offers a useful place to practise."
+    },
+    {
+      "id": "w13-16-review-02",
+      "block": 4,
+      "type": "review",
+      "reader": "readers of a local website",
+      "purpose": "review a public event about future technology",
+      "prompt": "Write a review of a public exhibition about future technology. Describe what visitors can see, assess its strengths and weaknesses, and recommend it to a suitable audience. Write 140–190 words.",
+      "wordRange": [
+        140,
+        190
+      ],
+      "plan": [
+        {
+          "whatToSay": "Introduce the exhibition.",
+          "starter": "Last weekend"
+        },
+        {
+          "whatToSay": "Describe what you saw.",
+          "starter": "Visitors can"
+        },
+        {
+          "whatToSay": "Assess the experience.",
+          "starter": "I particularly"
+        },
+        {
+          "whatToSay": "Give your recommendation.",
+          "starter": "Overall"
+        }
+      ],
+      "targetWords": [
+        "exhibition",
+        "innovation",
+        "accessible"
+      ],
+      "model": "Last weekend I visited an exhibition about future technology at the city museum. It explores how new ideas might affect transport, homes and the way people use energy.\n\nVisitors can try several interactive displays, including a model of a bus powered by electricity and a game about managing energy in a town. Short interviews show inventors explaining both the benefits and the possible problems of their ideas. The information is written in clear language, so people do not need a scientific background.\n\nI particularly enjoyed a display where visitors could suggest their own improvements to a neighbourhood. It encouraged us to think about who would benefit from each innovation. However, the room was crowded in the afternoon, and I had to wait to try one activity.\n\nOverall, I would recommend the exhibition to families and curious adults. Most areas are accessible, and entry is free, but it is worth arriving early if you want more space."
+    },
+    {
+      "id": "w13-16-article-01",
+      "block": 4,
+      "type": "article",
+      "reader": "readers of a student magazine",
+      "purpose": "encourage cooperation on a shared problem",
+      "prompt": "Write an article about how students can work together to improve their school or college. Describe a possible project and explain how to involve different people. Write 140–190 words.",
+      "wordRange": [
+        140,
+        190
+      ],
+      "plan": [
+        {
+          "whatToSay": "Introduce the idea.",
+          "starter": "Have you ever"
+        },
+        {
+          "whatToSay": "Describe a project.",
+          "starter": "One possibility"
+        },
+        {
+          "whatToSay": "Explain how to cooperate.",
+          "starter": "To make it work"
+        },
+        {
+          "whatToSay": "Invite readers.",
+          "starter": "Why not"
+        }
+      ],
+      "targetWords": [
+        "project",
+        "suggestions",
+        "cooperate"
+      ],
+      "model": "Have you ever noticed a problem at school and wondered whether students could help solve it? A shared project can turn small ideas into useful changes, especially when people listen to one another.\n\nOne possibility is to improve a quiet study area. Students could find out when the space is busiest, ask what resources are missing and suggest changes such as better lighting or a shelf for shared books. The project would not need to be expensive to make a difference.\n\nTo make it work, invite suggestions from students who use the room in different ways. Teachers and cleaning staff may also notice practical issues that students miss. A small group could compare ideas, explain the costs and present a realistic plan to the college. People are more likely to cooperate when they understand how decisions are made.\n\nWhy not start by asking three classmates what they would change? Their answers might be different from yours, and that is a useful beginning."
+    },
+    {
+      "id": "w13-16-article-02",
+      "block": 4,
+      "type": "article",
+      "reader": "readers of a local magazine",
+      "purpose": "discuss a useful future change in the neighbourhood",
+      "prompt": "Write an article about one change that could improve your neighbourhood in the future. Describe the idea, its possible benefits and one difficulty. Write 140–190 words.",
+      "wordRange": [
+        140,
+        190
+      ],
+      "plan": [
+        {
+          "whatToSay": "Introduce the idea.",
+          "starter": "Imagine"
+        },
+        {
+          "whatToSay": "Explain the benefits.",
+          "starter": "This could"
+        },
+        {
+          "whatToSay": "Consider a difficulty.",
+          "starter": "However"
+        },
+        {
+          "whatToSay": "Invite discussion.",
+          "starter": "What do you think"
+        }
+      ],
+      "targetWords": [
+        "shared",
+        "convenient",
+        "proposal"
+      ],
+      "model": "Imagine being able to borrow a drill or a ladder from a local centre instead of buying one for a single job. A shared tool library could make that possible in our neighbourhood.\n\nThis could be convenient for people who have little storage space or cannot afford equipment they rarely use. It might also reduce waste, because one well-maintained tool could serve many households. The library could offer simple safety advice and run occasional repair sessions.\n\nHowever, the idea would need careful organisation. Tools must be checked regularly, and there would have to be a fair system for booking and returning them. The group would also need a secure room and volunteers willing to manage the collection. A small trial with a few common items could show whether the proposal works before it grows.\n\nWhat do you think? Local residents could meet at the community centre to discuss which tools are most useful and whether they would be willing to help."
+    },
+    {
+      "id": "w13-16-essay-01",
+      "block": 4,
+      "type": "essay",
+      "reader": "your English teacher",
+      "purpose": "discuss the benefits and risks of new technology",
+      "prompt": "Your English teacher has asked you to write an essay. Does new technology always improve daily life? Discuss benefits and possible problems, and give your opinion. Write 140–190 words.",
+      "wordRange": [
+        140,
+        190
+      ],
+      "plan": [
+        {
+          "whatToSay": "Introduce the question.",
+          "starter": "New technology"
+        },
+        {
+          "whatToSay": "Discuss benefits.",
+          "starter": "On the one hand"
+        },
+        {
+          "whatToSay": "Discuss problems.",
+          "starter": "On the other hand"
+        },
+        {
+          "whatToSay": "Give your opinion.",
+          "starter": "In my opinion"
+        }
+      ],
+      "targetWords": [
+        "technology",
+        "privacy",
+        "convenient"
+      ],
+      "model": "New technology changes the way people work, travel and communicate. Although many developments make life easier, it is worth asking whether every change is an improvement.\n\nOn the one hand, technology can make services more convenient. People can arrange appointments from home, communicate across long distances and find information quickly. New medical equipment may also help professionals identify problems earlier. These benefits can save time and widen access for some users.\n\nOn the other hand, digital services can exclude people who lack devices or reliable internet access. Some systems also collect personal information, which raises questions about privacy. In addition, learning to use a new tool can be frustrating if clear support is not available.\n\nIn my opinion, technology can improve daily life, but its effects depend on how it is designed and used. Organisations should consider different users, explain how information is protected and keep alternatives available where possible. A useful invention should solve a real problem without creating unnecessary barriers."
+    },
+    {
+      "id": "w13-16-essay-02",
+      "block": 4,
+      "type": "essay",
+      "reader": "your English teacher",
+      "purpose": "discuss cooperation between countries",
+      "prompt": "Your English teacher has asked you to write an essay. Should countries work together to solve environmental problems? Discuss benefits and difficulties, and give your opinion. Write 140–190 words.",
+      "wordRange": [
+        140,
+        190
+      ],
+      "plan": [
+        {
+          "whatToSay": "Introduce the issue.",
+          "starter": "Environmental problems"
+        },
+        {
+          "whatToSay": "Discuss cooperation.",
+          "starter": "On the one hand"
+        },
+        {
+          "whatToSay": "Consider difficulties.",
+          "starter": "On the other hand"
+        },
+        {
+          "whatToSay": "Give your opinion.",
+          "starter": "In my opinion"
+        }
+      ],
+      "targetWords": [
+        "cooperation",
+        "resources",
+        "responsibility"
+      ],
+      "model": "Environmental problems do not always stop at national borders. For this reason, people often argue that countries should work together rather than act alone.\n\nOn the one hand, cooperation can help governments share knowledge and resources. For example, countries may learn from one another about cleaner transport or ways to protect rivers. Agreements can also encourage action when a problem affects several regions. Smaller countries may benefit from advice or financial support that they could not provide by themselves.\n\nOn the other hand, reaching agreement can be difficult. Countries have different economies, needs and levels of responsibility for past pollution. A plan that seems affordable in one place may be much harder to introduce elsewhere. Discussions can also take time when urgent action is needed.\n\nIn my opinion, countries should cooperate while recognising these differences. Clear goals and regular reports can help people see whether promises are being kept. Local action remains essential, but shared problems are more likely to be addressed fairly when governments listen and work together."
     }
   ]
 }
