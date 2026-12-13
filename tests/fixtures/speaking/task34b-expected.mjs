@@ -468,6 +468,18 @@ const allExpected = {
     { "wrong": "who enjoys", "accepted": ["who enjoy"] },
     { "wrong": "should setting off", "accepted": ["should set off"] }
   ],
+  "F21": [
+    { "wrong": "I move to a new city", "accepted": ["I moved to a new city"] },
+    { "wrong": "used to going", "accepted": ["used to go"] },
+    { "wrong": "wait for nobody", "accepted": ["wait for anybody", "didn't wait for anybody", "did not wait for anybody"] },
+    { "wrong": "make exercise", "accepted": ["do exercise", "exercise"] },
+    { "wrong": "very flexibility", "accepted": ["very flexible", "flexible"] },
+    { "wrong": "friends helps", "accepted": ["friends help", "friends helped"] },
+    { "wrong": "more motivate", "accepted": ["more motivation", "more motivated"] },
+    { "wrong": "People wonders", "accepted": ["People wonder"] },
+    { "wrong": "I've join", "accepted": ["I've joined", "I have joined"] },
+    { "wrong": "more funny", "accepted": ["more fun"] }
+  ],
   "F19": [
     { "wrong": "never had live", "accepted": ["had never lived", "I'd never lived"] },
     { "wrong": "used to walking", "accepted": ["used to walk"] },
