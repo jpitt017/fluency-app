@@ -45,6 +45,7 @@ const EXPECTED_PROJECT_REF = 'ebzmkhrssgnzmixfsuso';
 const DELETE_CONFIRMATION = 'remove invalid review cards';
 const RECLASSIFY_CONFIRMATION = 'reclassify other review cards';
 const MANIFEST_PATH = 'cleanup-invalid-review-cards.manifest.json';
+const REPORT_PATH = 'cleanup-invalid-review-cards.report.txt';
 const COLUMNS = 'id, user_id, category, prompt_sentence, corrected_sentence, context_sentence, '
   + 'explanation, card_format, learner_error_id, suspended, mastered, updated_at';
 
@@ -178,8 +179,8 @@ async function scanCards(client) {
   return cards;
 }
 
-function printReport(mode, summary) {
-  const lines = [
+function reportLines(mode, summary) {
+  return [
     `mode=${mode}`,
     `project=${EXPECTED_PROJECT_REF}`,
     `scanned=${summary.scanned}`,
@@ -200,7 +201,6 @@ function printReport(mode, summary) {
     ...summary.examples.map((entry) => `  ${entry.id} · ${entry.user} · ${entry.reason}`),
     'note: the LLM edit-verifier verdicts are not stored and are not rechecked here.',
   ];
-  console.log(lines.join('\n'));
 }
 
 /** The manifest a dry run leaves behind: IDs and reasons, never learner text. */
@@ -220,7 +220,12 @@ function writeManifest(cards) {
 async function runReport(client) {
   const cards = await scanCards(client);
   const summary = summarize(cards);
-  printReport('report', summary);
+  const text = reportLines('report', summary).join('\n');
+  console.log(text);
+  // The Actions log is not reachable from every client, so the same text
+  // (counts, reasons and card IDs only — never learner words) also goes to a
+  // file the workflow posts on the pull request.
+  writeFileSync(REPORT_PATH, `${text}\n`);
   writeManifest(cards);
   return summary;
 }
