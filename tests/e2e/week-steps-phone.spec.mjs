@@ -107,6 +107,11 @@ async function fakeSpeakingCheck(page, admin, userId) {
       cuePoints: [{ label: take.data.kind === 'first' ? 'The change' : 'Now', quote: 'moved' }],
       fluency: { wordCount: 22, seconds: 31, wordsPerMinute: 43, pauses: 1 },
       soundTips: [{ word: 'moved', label: 'Past ending /d/', tip: 'Here -ed sounds like /d/.' }],
+      // A1 ②: first-take feedback always carries a concrete fix to try next.
+      tryTwoFixes: take.data.kind === 'first'
+        ? [{ before: 'I did not know anyone', after: "I didn't know anyone there", reason: 'Make it sound more natural and complete.' }]
+        : [],
+      nextStep: 'Use one present perfect sentence about the result now.',
     };
     const finished = await admin.rpc('finish_week_speaking_check', {
       p_user_id: userId, p_check_id: checkId, p_status: 'succeeded', p_transcript: transcript, p_feedback: feedback,
@@ -279,7 +284,7 @@ test('speaking at 375 px: every step with Next, a reload back to the first unfin
     await expect(page.getByTestId('week-1-speaking-progress-text')).toContainText(SPEAKING_STEP_LABELS.plan);
     await expect(page.getByRole('progressbar', { name: /^Step 1 of \d+$/ })).toBeVisible();
     expect(await openStepKey(flow)).toBe('plan');
-    const routePhrase = flow.getByRole('list', { name: 'Speaking route' }).getByText('The biggest challenge I faced was… · It took me a while to get used to…');
+    const routePhrase = flow.getByRole('list', { name: 'Speaking plan' }).getByText('The biggest challenge I faced was… · It took me a while to get used to…');
     await expect(routePhrase).toBeVisible();
     const phraseLayout = await routePhrase.evaluate((el) => ({
       overflow: el.scrollWidth > el.clientWidth,
@@ -327,8 +332,17 @@ test('speaking at 375 px: every step with Next, a reload back to the first unfin
     const checkBody = await checkResponse.json().catch(() => null);
     expect(checkResponse.ok(), `speaking check failed: HTTP ${checkResponse.status()} (${checkBody?.error ?? 'no error detail'})`).toBe(true);
     await expect.poll(() => openStepKey(flow), { timeout: 60_000 }).toBe('feedback');
-    await expect(flow.getByRole('heading', { name: 'One thing to try next time' })).toBeVisible();
+    // A1/A2 (Task 37): first screen shows ① positive, ② fixes, ③ next action;
+    // "More feedback" is collapsed by default at 375 px.
+    const moreFeedback = flow.getByRole('button', { name: 'More feedback' }).first();
+    await expect(moreFeedback).toBeVisible();
+    await expect(moreFeedback).toHaveAttribute('aria-expanded', 'false');
+    await expect(flow.getByText(/^Good:/).first()).toBeVisible();
+    await expect(flow.getByText(/Fix these in try 2/).first()).toBeVisible();
+    await expect(flow.getByRole('button', { name: `Next: ${SPEAKING_STEP_LABELS.try2} →` })).toBeVisible();
     await captureStep(page, 'speaking-4-feedback');
+    await moreFeedback.click();
+    await expect(flow.getByRole('heading', { name: 'One thing to try next time' })).toBeVisible();
 
     // A reload lands on the first unfinished step: the feedback just read.
     await page.reload();

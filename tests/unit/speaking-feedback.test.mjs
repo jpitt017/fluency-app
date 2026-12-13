@@ -349,6 +349,7 @@ test('feedback view shows corrected practice with small original, cue evidence a
   runInNewContext(source, { exports: exported, require(name) {
     if (name === 'react' || name === 'react/jsx-runtime') return require(name);
     if (name === './BritishAudioButton' || name === './ImprovedAnswerCard') return { __esModule: true, default: () => null };
+    if (name === '@/components/b1b2/MoreFeedbackSection') return { __esModule: true, default: ({ children }) => children };
     if (name === '@/lib/b1b2/speaking-quality.mjs') return quality;
     if (name === '@/lib/b1b2/speaking-corrections.mjs') return corrections;
     if (name === '@/lib/b1b2/deletion-epoch.mjs') return {};
@@ -368,7 +369,7 @@ test('feedback view shows corrected practice with small original, cue evidence a
   assert.match(markup, /the music has to stop at 11 o/);
   assert.match(markup, /we must take out the rubbish and the kitchen must stay clear, clean/);
   assert.match(markup, /“If you need a blanket, please ask”/);
-  assert.match(render({ ...feedback, interaction: { followUp: true, disagreement: false } }), /Interactive communication/);
+  assert.match(render({ ...feedback, interaction: { followUp: true, disagreement: false } }), /Talking with your partner/);
 });
 
 test('cue coverage is part of the SYSTEM JSON contract, using the actual authored Week 3 labels', () => {

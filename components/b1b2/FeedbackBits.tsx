@@ -48,25 +48,46 @@ export function SayItBox({ entries }: { entries: SayItEntry[] }) {
   // Only offer a voice when the device has a British one; otherwise the
   // written form and the tip are the whole lesson (no American substitute).
   const britishVoice = useBritishVoice();
+  const [showSymbols, setShowSymbols] = useState(false);
   if (!entries.length) return null;
+  const hasSymbols = entries.some((entry) => entry.said || entry.ipa);
   return (
     <section aria-label="Say it" className="space-y-2 rounded-xl border border-indigo-200 bg-indigo-50 p-4">
-      <h4 className="font-semibold text-indigo-950">Say it</h4>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h4 className="font-semibold text-indigo-950">Say it</h4>
+        {hasSymbols && (
+          <button
+            type="button"
+            onClick={() => setShowSymbols((v) => !v)}
+            aria-pressed={showSymbols}
+            className="min-h-11 text-xs font-semibold text-indigo-700 underline"
+          >
+            {showSymbols ? 'Hide sound symbols' : 'Show sound symbols'}
+          </button>
+        )}
+      </div>
       <ul className="space-y-2">
         {entries.map((entry) => (
           <li key={`${entry.written}:${entry.said}`} className="rounded-lg bg-white p-3 text-sm">
-            <p className="font-medium">{entry.written}</p>
-            <p className="text-stone-700">{entry.said}</p>
-            <p className="text-stone-700">{entry.tip}</p>
-            {britishVoice && (
-              <button
-                type="button"
-                onClick={() => { void speakPhrase(entry.written); }}
-                className="mt-1 min-h-11 text-sm font-semibold text-indigo-700 underline"
-                aria-label={`Listen: ${entry.written}`}
-              >
-                ▶ Listen
-              </button>
+            <div className="flex flex-wrap items-center gap-2">
+              {britishVoice && (
+                <button
+                  type="button"
+                  onClick={() => { void speakPhrase(entry.written); }}
+                  className="min-h-11 shrink-0 rounded-lg border border-indigo-300 bg-indigo-50 px-3 py-1.5 text-sm font-semibold text-indigo-800"
+                  aria-label={`Listen: ${entry.written}`}
+                >
+                  ▶ Listen
+                </button>
+              )}
+              <p className="font-medium text-stone-900">{entry.written}</p>
+            </div>
+            <p className="mt-1 text-stone-700">{entry.tip}</p>
+            {showSymbols && (entry.said || entry.ipa) && (
+              <p className="mt-1 text-sm text-stone-500">
+                <span className="sr-only">Sound symbols: </span>
+                {entry.ipa || entry.said}
+              </p>
             )}
           </li>
         ))}

@@ -982,6 +982,9 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
     // The feedback is the next step and opens by itself once the check lands.
     await expect.poll(() => openStepKey(speakingFlow), { timeout: 60_000 }).toBe('feedback');
     await expect(speaking.getByText('Your first recording counts for Week 1.')).toBeVisible();
+    const moreFeedback = speaking.getByRole('button', { name: 'More feedback' }).first();
+    await expect(moreFeedback).toBeVisible();
+    if ((await moreFeedback.getAttribute('aria-expanded')) !== 'true') await moreFeedback.click();
     await speaking.locator('summary').filter({ hasText: 'Your transcript' }).first().click();
     await expect(speaking.getByText(PART2_TRANSCRIPT).first()).toBeVisible();
     expect(state.part2TakeId).toBeTruthy();
@@ -1046,15 +1049,22 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
     await part3.getByRole('button', { name: 'See my feedback', exact: true }).click();
 
     await expect(part3.getByText('Discussion finished and saved.')).toBeVisible();
-    await expect(part3.getByRole('button', { name: 'Record your next answer', exact: true })).toBeDisabled();
+    // D2 (task 37): after the discussion is saved, the only primary action is
+    // "Finish and get feedback" — the next-answer recording control is hidden.
+    await expect(part3.getByRole('button', { name: 'Record your next answer', exact: true })).toHaveCount(0);
+    await expect(part3.getByRole('button', { name: 'Finish and get feedback', exact: true })).toBeVisible();
+    await expect(part3.getByRole('button', { name: 'Finish and get feedback', exact: true })).toBeEnabled();
     await expect(part3.getByText('Ask your partner which option they prefer.')).toBeVisible();
     await expect(part3.getByTestId('improved-answer-card')).toHaveCount(0);
+    const part3More = part3.getByRole('button', { name: 'More feedback' });
+    await expect(part3More).toBeVisible();
+    if ((await part3More.getAttribute('aria-expanded')) !== 'true') await part3More.click();
     await expect(part3.locator('details').filter({ has: page.locator('summary', { hasText: 'Your transcript' }) })).toContainText(PART3_REPORT);
     // The self-check sits beside the AI feedback; the interaction facts are stated in B1.
     await expect(part3.getByText('Your self-check')).toBeVisible();
     await expect(part3.getByText('I spoke clearly 🙂')).toBeVisible();
-    await expect(part3.getByText('You asked your partner a follow-up question — that kept the conversation going.')).toBeVisible();
-    await expect(part3.getByText("You answered your partner's disagreement and kept the discussion friendly.")).toBeVisible();
+    await expect(part3.getByRole('region', { name: 'Talking with your partner' }).getByText('You asked your partner a follow-up question — that kept the conversation going.')).toBeVisible();
+    await expect(part3.getByRole('region', { name: 'Talking with your partner' }).getByText("You answered your partner's disagreement and kept the discussion friendly.")).toBeVisible();
     expect(state.part3AttemptId).toBeTruthy();
     const part3Attempt = await admin.from('speaking_attempts').select('feedback').eq('id', state.part3AttemptId).single();
     expect(part3Attempt.error).toBeNull();
@@ -1388,6 +1398,9 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
       const freshSpeakingFlow = stepFlow(freshSpeaking);
       await expect.poll(() => openStepKey(freshSpeakingFlow)).toBe('feedback');
       await expect(freshSpeaking.getByText('Your first recording counts for Week 1.')).toBeVisible();
+      const freshMore = freshSpeaking.getByRole('button', { name: 'More feedback' }).first();
+      await expect(freshMore).toBeVisible();
+      if ((await freshMore.getAttribute('aria-expanded')) !== 'true') await freshMore.click();
       await freshSpeaking.locator('summary').filter({ hasText: 'Your transcript' }).first().click();
       await expect(freshSpeaking.getByText(PART2_TRANSCRIPT).first()).toBeVisible();
       await expectPrivateRedirect(freshPage, `/api/week/speaking/take/${state.part2TakeId}`);
@@ -1397,7 +1410,11 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
         await expect(freshPart3.getByText(text, { exact: true })).toBeVisible();
       }
       await expect(freshPart3.getByText('Discussion finished and saved.')).toBeVisible();
-      await expect(freshPart3.getByRole('button', { name: 'Record your next answer', exact: true })).toBeDisabled();
+      // D2 (task 37): after the discussion is saved, the next-answer recording
+      // control is hidden and the only primary action is "Finish and get feedback".
+      await expect(freshPart3.getByRole('button', { name: 'Record your next answer', exact: true })).toHaveCount(0);
+      await expect(freshPart3.getByRole('button', { name: 'Finish and get feedback', exact: true })).toBeVisible();
+      await expect(freshPart3.getByRole('button', { name: 'Finish and get feedback', exact: true })).toBeEnabled();
       for (const turnId of state.part3TurnIds) {
         await expect(freshPart3.locator(`audio[src="/api/speaking/part3/recording/${turnId}"]`)).toHaveCount(1);
         await expectPrivateRedirect(freshPage, `/api/speaking/part3/recording/${turnId}`);

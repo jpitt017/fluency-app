@@ -1,6 +1,7 @@
 'use client';
 
 import ReportFeedback from '@/components/b1b2/ReportFeedback';
+import MoreFeedbackSection from '@/components/b1b2/MoreFeedbackSection';
 import { highlightChanges, writingFeedbackDisplay } from '@/lib/b1b2/writing-revision.mjs';
 import { learnerFacingText, specificWritingNextStep } from '@/lib/b1b2/writing-feedback-quality.mjs';
 import { WRITING_FEEDBACK_INSTRUCTION } from '@/lib/curriculum/learner-instructions.mjs';
@@ -122,11 +123,23 @@ export default function WritingFeedbackView({
   data,
   draftText,
   onSpeak,
+  nextAction,
+  moreScores,
+  moreComparison,
+  moreSummary,
 }: {
   data: WritingFeedbackData;
   /** The learner's text for this draft, used to highlight changes. */
   draftText: string;
   onSpeak?: (text: string) => void;
+  /** A1: main next action (e.g. "Write Draft 2"), shown after fixes. */
+  nextAction?: React.ReactNode;
+  /** A2: scores ("How you did"), rendered inside More feedback. */
+  moreScores?: React.ReactNode;
+  /** A2: comparison with previous try, rendered inside More feedback. */
+  moreComparison?: React.ReactNode;
+  /** A2: summary feedback text, rendered inside More feedback. */
+  moreSummary?: React.ReactNode;
 }) {
   const rawDevelopmentPoint = data.developmentPoint ?? null;
   const developmentPoint = rawDevelopmentPoint
@@ -149,6 +162,32 @@ export default function WritingFeedbackView({
     b2Text: data.b2Text ?? '',
     developmentPoint,
   });
+  // A1 ① one specific, honest positive from the answer.
+  const positive = (() => {
+    const candidates = [
+      data.areas?.content?.strength,
+      data.areas?.organisation?.strength,
+      data.areas?.communicative_achievement?.strength,
+      data.areas?.language?.strength,
+    ];
+    for (const c of candidates) {
+      const s = String(c ?? "").trim();
+      if (!s) continue;
+      if (/^(good effort|well done|great job|nice work|good work|excellent|good|very good)[!. ]*$/i.test(s)) continue;
+      return s;
+    }
+    return "";
+  })();
+  const hasMore =
+    (data.taskTips ?? []).length > 0 ||
+    Boolean(data.targetWordFeedback?.message) ||
+    Boolean(moreScores) ||
+    Boolean(moreComparison) ||
+    Boolean(moreSummary) ||
+    Boolean(data.closingNote) ||
+    upgrades.length > 0 ||
+    (display.showB2Text && Boolean(data.b2Text));
+
   return (
     <div className="space-y-4" data-testid="writing-feedback">
       {display.showNoCorrections && (
@@ -156,21 +195,18 @@ export default function WritingFeedbackView({
           No language errors were flagged in this draft.
         </p>
       )}
-      {data.targetWordFeedback?.message && (
-        <section aria-label="Target words" className="rounded-lg border border-stone-200 bg-stone-50 px-3 py-2 text-sm text-stone-800">
-          <p className="font-semibold text-stone-900">Target words</p>
-          <p className="mt-1">{data.targetWordFeedback.message}</p>
-        </section>
+
+      {/* A1 ① one specific, honest positive */}
+      {positive && (
+        <p className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-950">
+          <strong>Good:</strong> {positive}
+        </p>
       )}
-      {(data.taskTips ?? []).length > 0 && (
-        <section aria-label="Tips for this task" className="rounded-lg border border-sky-200 bg-sky-50 p-3 text-sm text-sky-950">
-          <h3 className="font-semibold">Tips for this task</h3>
-          <ul className="mt-1 list-disc space-y-1 pl-5">{data.taskTips?.slice(0, 2).map((tip) => <li key={tip}>{tip}</li>)}</ul>
-        </section>
-      )}
+
+      {/* A1 ② Fix these in Draft 2 (up to 3, changed words only) */}
       {(showDevelopmentPoint || mainPoints.length > 0) && (
         <section aria-label="Fix these first" className="space-y-2">
-          <h3 className="text-sm font-semibold text-stone-900">Fix these first</h3>
+          <h3 className="text-sm font-semibold text-stone-900">Fix these in Draft 2</h3>
           <p className="text-xs text-stone-600">{WRITING_FEEDBACK_INSTRUCTION}</p>
           <ol className="space-y-2">
             {mainPoints.map((item, index) => (
@@ -199,16 +235,14 @@ export default function WritingFeedbackView({
         </section>
       )}
 
-      {data.closingNote && (
-        <p data-testid="closing-note" className="rounded-lg bg-stone-100 px-3 py-2 text-sm text-stone-700">
-          {data.closingNote}
-        </p>
-      )}
+      {/* A1 ③ main next action */}
+      {nextAction}
 
+      {/* A1: Your words → Better (corrected) */}
       {display.showCorrected && (
         <section aria-label="Corrected" className="space-y-1">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wide text-emerald-700">Corrected</span>
+            <span className="text-xs font-semibold uppercase tracking-wide text-emerald-700">Your words → Better</span>
             {onSpeak && (
               <button type="button" onClick={() => onSpeak(corrected)} className="text-sm text-indigo-700">
                 Listen
@@ -224,35 +258,64 @@ export default function WritingFeedbackView({
         </section>
       )}
 
-      {upgrades.length > 0 && (
-        <section aria-label="Make it B2" className="space-y-2">
-          <p className="text-xs font-semibold uppercase tracking-wide text-emerald-700">Make it B2</p>
-          <ul className="space-y-2">
-            {upgrades.map((upgrade, index) => (
-              <li key={`${index}:${upgrade.original}`} className="rounded-lg border border-emerald-200 bg-emerald-50/50 p-3 text-sm">
-                {b2FocusLabel(upgrade.kind) && (
-                  <span className="mb-1 inline-block rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-900">
-                    {b2FocusLabel(upgrade.kind)}
-                  </span>
-                )}
-                <p className="text-stone-600">
-                  <strong>Your words:</strong> {upgrade.original}
-                </p>
-                <p><strong className="text-stone-700">B2 version:</strong></p>
-                <UpgradeSentence upgrade={upgrade} />
-                <p className="mt-1 text-stone-700">{upgrade.reason}</p>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      {/* A2: everything else under one collapsed "More feedback" control */}
+      {hasMore && <MoreFeedbackSection>
+        {(data.taskTips ?? []).length > 0 && (
+          <section aria-label="Tips for this task" className="rounded-lg border border-sky-200 bg-sky-50 p-3 text-sm text-sky-950">
+            <h3 className="font-semibold">Tips for this task</h3>
+            <ul className="mt-1 list-disc space-y-1 pl-5">{data.taskTips?.slice(0, 2).map((tip) => <li key={tip}>{tip}</li>)}</ul>
+          </section>
+        )}
 
-      {display.showB2Text && data.b2Text && (
-        <section aria-label="Your text at B2" className="space-y-1">
-          <span className="text-xs font-semibold uppercase tracking-wide text-stone-600">Your text at B2</span>
-          <p className="whitespace-pre-line rounded-lg border border-stone-200 bg-white p-3 text-stone-800">{data.b2Text}</p>
-        </section>
-      )}
+        {data.targetWordFeedback?.message && (
+          <section aria-label="Target words" className="rounded-lg border border-stone-200 bg-stone-50 px-3 py-2 text-sm text-stone-800">
+            <p className="font-semibold text-stone-900">Target words</p>
+            <p className="mt-1">{data.targetWordFeedback.message}</p>
+          </section>
+        )}
+
+        {moreScores}
+
+        {moreComparison}
+
+        {moreSummary}
+
+        {data.closingNote && (
+          <p data-testid="closing-note" className="rounded-lg bg-stone-100 px-3 py-2 text-sm text-stone-700">
+            {data.closingNote}
+          </p>
+        )}
+
+        {upgrades.length > 0 && (
+          <section aria-label="Make it B2" className="space-y-2">
+            <p className="text-xs font-semibold uppercase tracking-wide text-emerald-700">Make it B2</p>
+            <ul className="space-y-2">
+              {upgrades.map((upgrade, index) => (
+                <li key={`${index}:${upgrade.original}`} className="rounded-lg border border-emerald-200 bg-emerald-50/50 p-3 text-sm">
+                  {b2FocusLabel(upgrade.kind) && (
+                    <span className="mb-1 inline-block rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-900">
+                      {b2FocusLabel(upgrade.kind)}
+                    </span>
+                  )}
+                  <p className="text-stone-600">
+                    <strong>Your words:</strong> {upgrade.original}
+                  </p>
+                  <p><strong className="text-stone-700">B2 version:</strong></p>
+                  <UpgradeSentence upgrade={upgrade} />
+                  <p className="mt-1 text-stone-700">{upgrade.reason}</p>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {display.showB2Text && data.b2Text && (
+          <section aria-label="Your text at B2" className="space-y-1">
+            <span className="text-xs font-semibold uppercase tracking-wide text-stone-600">Your text at B2</span>
+            <p className="whitespace-pre-line rounded-lg border border-stone-200 bg-white p-3 text-stone-800">{data.b2Text}</p>
+          </section>
+        )}
+      </MoreFeedbackSection>}
     </div>
   );
 }

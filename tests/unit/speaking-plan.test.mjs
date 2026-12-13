@@ -140,8 +140,8 @@ test('Part 2 has one plan with a 60-second timer and labelled cue-card notes; Pa
   const warmupAt = weekSupport.indexOf("key: 'part1'");
   const planAt = weekSupport.indexOf("key: 'plan'");
   assert.ok(warmupAt >= 0 && planAt > warmupAt, 'optional Part 1 warm-up is before the Part 2 plan');
-  assert.match(weekSupport, /Cue-card notes/);
-  assert.match(weekSupport, /aria-label=\{`Cue-card notes: \${label}`\}/);
+  assert.match(weekSupport, /Your notes/);
+  assert.match(weekSupport, /aria-label=\{`Your notes: \${label}`\}/);
   assert.match(weekSupport, /maxLength=\{60\}/);
   assert.match(weekSupport, /Aim for 5–8 key words · \{value\.length\}\/60 characters/);
   assert.match(weekSupport, /words} words — try fewer, just key words/);
@@ -151,7 +151,7 @@ test('Part 2 has one plan with a 60-second timer and labelled cue-card notes; Pa
   const planStep = weekSupport.slice(planAt, weekSupport.indexOf("key: 'try1'"));
   for (const [before, after] of [
     ['PART2_HEADER(week)', '<SpeakingPlanCard'],
-    ['route={speakingRouteForWeek(week)}', 'Cue-card notes'],
+    ['route={speakingRouteForWeek(week)}', 'Your notes'],
   ]) assert.ok(planStep.indexOf(before) >= 0 && planStep.indexOf(after) > planStep.indexOf(before), `${before} comes before ${after}`);
   assert.ok(planCard.indexOf('{children}') < planCard.indexOf('After you record:'), 'cue-card boxes render before the checklist');
 
@@ -311,7 +311,7 @@ test('the week surfaces use the route wording, and Part 1 stays out of the week 
   assert.ok(!weekParts.includes('Questions about you · about 1 minute'));
 
   const planCard = read('components/b1b2/SpeakingPlanCard.tsx');
-  assert.ok(planCard.includes('Your route:'));
+  assert.ok(planCard.includes('Your plan:'));
   assert.ok(planCard.includes('After you record:'));
   assert.ok(planCard.includes('After-recording checklist'));
 

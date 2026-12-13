@@ -89,9 +89,13 @@ test('Draft 1 teaches exact word pairs once and hides an incomplete Corrected se
   await expect(writing.getByRole('region', { name: 'Corrected' })).toHaveCount(0);
   await expect(writing.getByText('Improve your writing', { exact: true })).toHaveCount(0);
   await expect(writing.getByRole('region', { name: 'Main points' })).toHaveCount(0);
-  const bands = writing.getByRole('region', { name: 'Estimated band per area' });
+  // A2: scores are under "More feedback" (collapsed by default).
+  const moreFeedback = writing.getByRole('button', { name: 'More feedback' });
+  await expect(moreFeedback).toBeVisible();
+  if ((await moreFeedback.getAttribute('aria-expanded')) !== 'true') await moreFeedback.click();
+  const bands = writing.getByRole('region', { name: 'How you did (estimate)' });
   for (const label of ['Did you answer the task?', 'Right style for the reader?', 'Easy to follow?', 'Grammar and words']) {
-    await expect(bands.getByText(label, { exact: true })).toBeVisible();
+    await expect(bands.getByText(label, { exact: false })).toBeVisible();
   }
   await expect(bands.getByText('Good:', { exact: true })).toHaveCount(4);
   await expect(bands.getByText('Next step:', { exact: true })).toHaveCount(0);
@@ -148,6 +152,9 @@ test('model Improve it copies Draft 1, scrolls and focuses; completion has truth
   await expect(feedback.getByRole('region', { name: 'Corrected' })).toHaveCount(0);
   await expect(feedback.getByRole('region', { name: 'Your text at B2' })).toHaveCount(0);
   await expect(feedback.getByText('Highlighted words are the changes.')).toHaveCount(0);
+  // A2: closing note is under "More feedback" (collapsed by default).
+  const moreFeedback = feedback.getByRole('button', { name: 'More feedback' });
+  if (await moreFeedback.count() > 0 && (await moreFeedback.getAttribute('aria-expanded')) !== 'true') await moreFeedback.click();
   await expect(feedback.getByTestId('closing-note')).toContainText('realised, organised, colour');
   await expect(writing.getByText(/Watch the wording|Add a greeting|Check your grammar/)).toHaveCount(0);
   // Area notes are evidence for the estimated band, not a second copy of the

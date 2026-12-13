@@ -30,7 +30,7 @@ test('the Lab keeps both drafts with Draft 1 / Draft 2 tabs and a skip control',
   assert.match(lab, /\/api\/writing\/revision-skip/);
   assert.match(lab, /Skip the second draft/);
   assert.match(lab, /Counted as <strong>with help<\/strong>/);
-  assert.match(lab, /Estimated band per area \(estimate/);
+  assert.match(lab, /How you did \(estimate\)/);
   assert.match(lab, /Done ✓ Both drafts are saved — see them in/);
   assert.match(lab, /href="\/portfolio"[^>]*>My work/);
   assert.match(lab, /Compare with the model: find 2 things it does that yours doesn&apos;t/);

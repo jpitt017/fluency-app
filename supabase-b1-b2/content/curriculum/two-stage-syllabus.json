@@ -400,7 +400,7 @@
       "secondaryGrammar": "used to / would; present perfect continuous",
       "skillsFocus": null,
       "cefr": {
-        "canDo": "tell the story of a change in my life, saying how things were before and how they are now",
+        "canDo": "tell a story about a change in my life, saying what happened, in order, and how things are now",
         "scale": "Sustained monologue: describing experience",
         "level": "B1"
       }
@@ -502,7 +502,7 @@
       "secondaryGrammar": "Reported questions",
       "skillsFocus": null,
       "cefr": {
-        "canDo": "summarise a news story and report people's claims with suitable reporting verbs",
+        "canDo": "summarise a news story and say what different people said",
         "scale": "Reading for information and argument",
         "level": "B1+"
       }
@@ -589,7 +589,7 @@
       "secondaryGrammar": "Cleft sentences",
       "skillsFocus": null,
       "cefr": {
-        "canDo": "give a clear opinion on a moral question with reasons and an example (inversion and cleft sentences: B2+ stretch, recognise only)",
+        "canDo": "give a clear opinion on a difficult question with reasons and an example",
         "scale": "Formal discussion",
         "level": "B1+ → B2"
       },
@@ -651,7 +651,7 @@
       "secondaryGrammar": "Formal register",
       "skillsFocus": null,
       "cefr": {
-        "canDo": "write a clear argument that answers the other side, using concession and linking",
+        "canDo": "write a clear argument that also answers the other side",
         "scale": "Reports and essays",
         "level": "B2"
       }
@@ -795,7 +795,7 @@
       "secondaryGrammar": "Causatives",
       "skillsFocus": "Review writing",
       "cefr": {
-        "canDo": "write a review that describes, evaluates and recommends, using varied word forms",
+        "canDo": "write a review that describes something, gives your opinion and recommends it",
         "scale": "Creative writing (reviews)",
         "level": "B2"
       }
@@ -837,7 +837,7 @@
       "secondaryGrammar": "Cleft sentences",
       "skillsFocus": "Long turn: comparing two options",
       "cefr": {
-        "canDo": "compare two options in a long turn, highlighting what matters most (fronting and emphatic structures: B2+ stretch, recognise only)",
+        "canDo": "compare two options in a longer answer and say what matters most",
         "scale": "Sustained monologue: putting a case",
         "level": "B2"
       },
@@ -857,7 +857,7 @@
       "secondaryGrammar": "Comparative structures",
       "skillsFocus": "Listening for gist and detail",
       "cefr": {
-        "canDo": "understand the main points and details of an extended talk or interview at natural speed (ellipsis and substitution: B2+ stretch, recognise only)",
+        "canDo": "understand the main points and details of a longer talk or interview at natural speed",
         "scale": "Overall listening comprehension",
         "level": "B2"
       },
@@ -934,7 +934,7 @@
       "secondaryGrammar": "Future perfect and continuous",
       "skillsFocus": "Report on trends",
       "cefr": {
-        "canDo": "describe trends from a chart or data and say how likely future changes are",
+        "canDo": "describe changes in a chart or numbers and say how likely future changes are",
         "scale": "Explaining data",
         "level": "B2"
       }

@@ -60,8 +60,8 @@ export default function SpeakingPlanCard({ part, goal, prompt = '', phrases = []
       {route ? (
         <>
           <div className="text-sm text-stone-800">
-            <strong>Your route:</strong>
-            <ol aria-label="Speaking route" className="mt-1.5 list-none space-y-1.5 pl-0">
+            <strong>Your plan:</strong>
+            <ol aria-label="Speaking plan" className="mt-1.5 list-none space-y-1.5 pl-0">
               {route.route.map((item, index) => (
                 <li key={item.step} className="rounded-lg border border-indigo-100 bg-white p-2">
                   <p className="text-sm font-medium text-indigo-950">{index + 1} · {item.step}</p>

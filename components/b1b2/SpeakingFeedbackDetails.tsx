@@ -8,36 +8,47 @@ import { pickPracticeSentence } from '@/lib/b1b2/speaking-corrections.mjs';
 import { browserDeletionGeneration } from '@/lib/b1b2/deletion-epoch.mjs';
 import { part3InteractionNote } from '@/lib/b1b2/speaking-plan.mjs';
 import type { ShortSpeakingFeedback } from '@/lib/b1b2/speaking-feedback.mjs';
+import MoreFeedbackSection from '@/components/b1b2/MoreFeedbackSection';
 
 const SPEAKING_AREAS_META = [
   {
     key: 'grammar_and_vocabulary' as const,
-    label: 'Grammar and vocabulary',
+    label: 'Grammar and words',
+    cambridge: 'Grammar and Vocabulary',
     question: 'Did you use clear grammar and the right words?',
     emptyBadge: 'Not marked',
   },
   {
     key: 'discourse_management' as const,
-    label: 'Discourse management',
+    label: 'Organising your ideas',
+    cambridge: 'Discourse Management',
     question: 'Did you speak for long enough and link your ideas?',
     emptyBadge: 'Not marked',
   },
   {
     key: 'pronunciation' as const,
     label: 'Pronunciation',
+    cambridge: 'Pronunciation',
     question: 'Could people understand you easily?',
     emptyBadge: 'Not marked',
   },
   {
     key: 'interactive_communication' as const,
-    label: 'Interactive communication',
+    label: 'Talking with your partner',
+    cambridge: 'Interactive Communication',
     question: 'Did you answer your partner and keep the talk going?',
     emptyBadge: 'Discuss & decide only',
   },
 ];
 
+function speakingScoreWord(score: number) {
+  if (score >= 4) return 'good';
+  if (score === 3) return 'okay';
+  return 'needs work';
+}
+
 /** One browser recording. Nothing leaves the device until onRecorded is called. */
-export function RecordButton({ label, disabled, onRecorded, onRecordingChange }: { label: string; disabled?: boolean; onRecorded: (blob: Blob, generation: string) => void; onRecordingChange?: (recording: boolean) => void }) {
+export function RecordButton({ label, disabled, onRecorded, onRecordingChange, primary = false }: { label: string; disabled?: boolean; onRecorded: (blob: Blob, generation: string) => void; onRecordingChange?: (recording: boolean) => void; primary?: boolean }) {
   const [recording, setRecording] = useState(false);
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState('');
@@ -136,7 +147,9 @@ export function RecordButton({ label, disabled, onRecorded, onRecordingChange }:
           type="button"
           disabled={disabled || starting}
           onClick={() => void start()}
-          className="min-h-11 rounded-lg border border-indigo-300 bg-white px-3 py-2 text-sm font-semibold text-indigo-900 disabled:opacity-50"
+          className={primary
+            ? "min-h-11 rounded-xl bg-indigo-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-800 disabled:opacity-50"
+            : "min-h-11 rounded-lg border border-indigo-300 bg-white px-3 py-2 text-sm font-semibold text-indigo-900 disabled:opacity-50"}
         >
           {starting ? 'Starting microphone…' : label}
         </button>
@@ -310,6 +323,7 @@ export default function SpeakingFeedbackDetails({
   weekPronunciationFocus = null,
   recordingHref = null,
   tryNumber = 1,
+  comparison = null,
 }: {
   feedback: ShortSpeakingFeedback;
   showImprovedInline?: boolean;
@@ -321,6 +335,8 @@ export default function SpeakingFeedbackDetails({
   /** The learner's own first recording, for the side-by-side compare (task 30 · d). */
   recordingHref?: string | null;
   tryNumber?: number;
+  /** A2: comparison with previous try, rendered inside More feedback. */
+  comparison?: ReactNode;
 }) {
   const areas = feedback.areas;
   const wordsToBetter = feedback.wordsToBetter ?? null;
@@ -349,49 +365,39 @@ export default function SpeakingFeedbackDetails({
     feedback.feedback ||
     '';
 
+  // A1: one specific, honest positive from the answer (or Part 3 strength).
+  const positive = (() => {
+    if (feedback.part3Feedback?.strength) return feedback.part3Feedback.strength;
+    const candidates = [
+      areas?.grammar_and_vocabulary?.strength,
+      areas?.discourse_management?.strength,
+      areas?.interactive_communication?.strength,
+      feedback.summary,
+    ];
+    for (const c of candidates) {
+      const s = String(c ?? '').trim();
+      if (s && specificSpeakingComment(s, feedback.transcript ?? '')) return s;
+    }
+    // Fallback: show the first non-generic strength if the overlap check is too strict.
+    for (const c of candidates) {
+      const s = String(c ?? '').trim();
+      if (s && !/^(good effort|well done|great job|nice work|good work|excellent|good|very good)[!. ]*$/i.test(s)) return s;
+    }
+    return '';
+  })();
+
+  const part3Corrections = feedback.part3Feedback?.corrections ?? [];
+
   return (
     <div className="space-y-3 text-sm">
-      {feedback.part3Feedback && (
-        <section aria-label="Part 3 feedback" className="space-y-2 rounded-xl border border-teal-200 bg-teal-50/70 p-3.5">
-          <h4 className="font-semibold text-teal-950">Discuss and decide</h4>
-          <p>{feedback.part3Feedback.phraseLine}</p>
-          <p><strong>What went well:</strong> {feedback.part3Feedback.strength}</p>
-          <p><strong>From your turns:</strong> You asked {feedback.part3Feedback.questionsAsked} {feedback.part3Feedback.questionsAsked === 1 ? 'question' : 'questions'}; introduced {feedback.part3Feedback.optionsIntroduced} {feedback.part3Feedback.optionsIntroduced === 1 ? 'option' : 'options'}{feedback.part3Feedback.mentionedOptions.length ? ` (${feedback.part3Feedback.mentionedOptions.join(', ')})` : ''}; decision checked: {feedback.part3Feedback.decisionChecked ? 'yes' : 'not yet'}.</p>
-          {feedback.part3Feedback.corrections.length > 0 && (
-            <div>
-              <strong>Corrections</strong>
-              <ul className="mt-1 space-y-1">
-                {feedback.part3Feedback.corrections.map((item, index) => (
-                  <li key={`${item.before}-${index}`}>
-                    <strong>{item.before} → {item.after}</strong>{item.reason ? ` — ${item.reason}` : ''}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-          <p><strong>Discourse tip:</strong> {feedback.part3Feedback.discourseTip}</p>
-        </section>
+      {/* A1 ① one specific, honest positive */}
+      {positive && (
+        <p className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-emerald-950">
+          <strong>Good:</strong> {positive}
+        </p>
       )}
 
-      {(feedback.taskTips ?? []).length > 0 && (
-        <section aria-label="Tips for this task" className="rounded-lg border border-sky-200 bg-sky-50 p-3 text-sm text-sky-950">
-          <h4 className="font-semibold">Tips for this task</h4>
-          <ul className="mt-1 list-disc space-y-1 pl-5">{feedback.taskTips?.slice(0, 2).map((tip) => <li key={tip}>{tip}</li>)}</ul>
-        </section>
-      )}
-      {/* 1. Your words → Better: the full transcript with EVERY error
-          corrected (task 30). Legacy feedback keeps the older card. */}
-      {showImprovedInline && wordsToBetter?.text && (
-        <ImprovedAnswerCard
-          improvedResponse={wordsToBetter?.text ?? feedback.improvedResponse ?? ''}
-          {...(wordsToBetter ? { changes: wordsToBetter.changes } : { highlights: feedback.highlights ?? [] })}
-          ttsKind={ttsKind}
-          ttsId={ttsId}
-        />
-      )}
-
-      {/* 2. Fix these in try 2 (first take) — top three ranked fixes with
-          their words → corrected words and one B1 sentence of reason. */}
+      {/* A1 ② Fix these in try 2 (up to 3, changed words only) */}
       {tryTwoFixes.length > 0 && (
         <section
           aria-label={`Fix these in try ${tryNumber + 1}`}
@@ -413,6 +419,289 @@ export default function SpeakingFeedbackDetails({
           </ul>
         </section>
       )}
+
+      {/* Part 3 fixes (same role as ② for Part 3) */}
+      {feedback.part3Feedback && part3Corrections.length > 0 && (
+        <section aria-label="Fix these in try 2" className="space-y-2 rounded-xl border border-indigo-200 bg-indigo-50/60 p-3.5">
+          <h4 className="font-semibold text-indigo-950">Fix these in try 2</h4>
+          <ul className="space-y-1">
+            {part3Corrections.map((item, index) => (
+              <li key={`${item.before}-${index}`} className="rounded-lg bg-white p-2.5">
+                <p className="font-semibold text-stone-900">
+                  &ldquo;{item.before}&rdquo; &rarr; &ldquo;{item.after}&rdquo;
+                </p>
+                {item.reason ? <p className="text-sm text-stone-700">{item.reason}</p> : null}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {/* A1 ③ main next action */}
+      {afterNextStep}
+
+      {/* A1: Your words → Better */}
+      {showImprovedInline && wordsToBetter?.text && (
+        <ImprovedAnswerCard
+          improvedResponse={wordsToBetter?.text ?? feedback.improvedResponse ?? ''}
+          {...(wordsToBetter ? { changes: wordsToBetter.changes } : { highlights: feedback.highlights ?? [] })}
+          ttsKind={ttsKind}
+          ttsId={ttsId}
+        />
+      )}
+
+
+      {/* A2: everything else under one collapsed "More feedback" control */}
+      <MoreFeedbackSection>
+      {feedback.part3Feedback && (
+        <section aria-label="Part 3 feedback" className="space-y-2 rounded-xl border border-teal-200 bg-teal-50/70 p-3.5">
+          <h4 className="font-semibold text-teal-950">Discuss and decide</h4>
+          <p>{feedback.part3Feedback.phraseLine}</p>
+          <p><strong>From your turns:</strong> You asked {feedback.part3Feedback.questionsAsked} {feedback.part3Feedback.questionsAsked === 1 ? 'question' : 'questions'}; introduced {feedback.part3Feedback.optionsIntroduced} {feedback.part3Feedback.optionsIntroduced === 1 ? 'option' : 'options'}{feedback.part3Feedback.mentionedOptions.length ? ` (${feedback.part3Feedback.mentionedOptions.join(', ')})` : ''}; decision checked: {feedback.part3Feedback.decisionChecked ? 'yes' : 'not yet'}.</p>
+          <p><strong>Discourse tip:</strong> {feedback.part3Feedback.discourseTip}</p>
+        </section>
+      )}
+      {(feedback.taskTips ?? []).length > 0 && (
+        <section aria-label="Tips for this task" className="rounded-lg border border-sky-200 bg-sky-50 p-3 text-sm text-sky-950">
+          <h4 className="font-semibold">Tips for this task</h4>
+          <ul className="mt-1 list-disc space-y-1 pl-5">{feedback.taskTips?.slice(0, 2).map((tip) => <li key={tip}>{tip}</li>)}</ul>
+        </section>
+      )}
+      {/* 2. One thing to try next time */}
+      {oneThingToTry && (
+        <section
+          aria-label="One thing to try next time"
+          className="space-y-1 rounded-xl border border-emerald-200 bg-emerald-50/70 p-3.5"
+        >
+          <h4 className="font-semibold text-emerald-950">One thing to try next time</h4>
+          <p className="text-stone-800">{closeUnbalancedQuotes(oneThingToTry)}</p>
+        </section>
+      )}
+      {/* Task 20 · Part 3: whether the learner asked a follow-up question and
+          answered a disagreement — B1 wording, positive first. */}
+      {(feedback.interaction?.followUp || feedback.interaction?.disagreement) && (
+        <section
+          aria-label="Talking with your partner"
+          className="space-y-1 rounded-xl border border-sky-200 bg-sky-50/70 p-3.5"
+        >
+          <h4 className="font-semibold text-sky-950">Talking with your partner</h4>
+          {feedback.interaction.followUp && <p className="text-stone-800">{part3InteractionNote('followUp', true)}</p>}
+          {feedback.interaction.disagreement && <p className="text-stone-800">{part3InteractionNote('disagreement', true)}</p>}
+        </section>
+      )}
+      {!!feedback.targetChecklist?.length && <section aria-label="Target grammar checklist" className="space-y-1 rounded-lg border p-3">
+        <h4 className="font-semibold">This week&apos;s grammar</h4>
+        <ul>{feedback.targetChecklist.map((item) => <li key={item.form}>
+          {item.used ? '✓' : 'Not yet used:'} {item.form}{item.quote ? ` — “${item.quote}”` : ''}
+        </li>)}</ul>
+        {feedback.grammarTip && <p>{feedback.grammarTip}</p>}
+      </section>}
+      {/* Task 30 · Pronunciation (a): word-level confidence plus key-phrase
+          mismatches, at most three words, British IPA with stress, never a
+          score or percentage, never a word the learner used clearly. */}
+      {hardWords.length > 0 && (
+        <section
+          aria-label="The app found these words hard to understand"
+          className="space-y-3 rounded-xl border border-violet-200 bg-violet-50/60 p-3.5"
+        >
+          <div className="space-y-1">
+            <h4 className="font-semibold text-violet-950">
+              The app found these words hard to understand
+            </h4>
+            <p className="text-sm text-stone-600">
+              Listen and repeat each word. This is practice, not a mark.
+            </p>
+          </div>
+          <ul className="space-y-2">
+            {hardWords.slice(0, 3).map((item) => (
+              <li
+                key={`${item.word}:${item.reason}:${item.phrase ?? ''}`}
+                className="rounded-lg bg-white p-3"
+              >
+                <div className="flex flex-wrap items-center gap-2">
+                  <BritishAudioButton text={item.word} audioUrl={item.audioUrl} label="Listen and repeat" />
+                  <p className="font-semibold text-stone-900">{item.word}</p>
+                </div>
+                {item.ipa && (
+                  <details className="mt-1 text-sm text-stone-600">
+                    <summary className="min-h-11 cursor-pointer py-2 font-semibold text-indigo-700">Show sound symbols</summary>
+                    <p className="text-violet-900">/{item.ipa}/</p>
+                  </details>
+                )}
+                <p className="text-sm text-stone-700">
+                  {item.sentence ? `In your words: “${item.sentence}”` : 'The microphone was not sure it heard this word clearly.'}
+                </p>
+              </li>
+            ))}
+          </ul>
+          {unclearKeyPhrases.length > 0 && (
+            <div className="space-y-2">
+              <h5 className="text-sm font-bold uppercase text-violet-900">
+                Key phrases that were not clear
+              </h5>
+              <ul className="space-y-2">
+                {unclearKeyPhrases.map((entry) => (
+                  <li key={entry.phrase} className="rounded-lg bg-white p-3">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <BritishAudioButton text={entry.phrase} label="Listen to this phrase" />
+                      <p className="font-semibold text-stone-900">&ldquo;{entry.phrase}&rdquo;</p>
+                    </div>
+                    {entry.stress && <p className="mt-1 text-sm text-stone-700">{entry.stress}</p>}
+                    {entry.tip && <p className="text-sm text-stone-700">{entry.tip}</p>}
+                    {entry.ipa && (
+                      <details className="mt-1 text-sm text-stone-600">
+                        <summary className="min-h-11 cursor-pointer py-2 font-semibold text-indigo-700">Show sound symbols</summary>
+                        <p className="text-violet-900">{entry.ipa}</p>
+                        {entry.weakForms && <p className="mt-1 text-stone-700">{entry.weakForms}</p>}
+                      </details>
+                    )}
+                    {!entry.ipa && entry.weakForms && <p className="text-sm text-stone-700">{entry.weakForms}</p>}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </section>
+      )}
+      {/* Task 30 · Pronunciation (c): one Spanish/Catalan-speaker focus per
+          week with tip, model and a listen / record / compare loop. Never
+          marked. */}
+      {weekPronunciationFocus && (
+        <section
+          aria-label="This week's pronunciation focus"
+          className="space-y-3 rounded-xl border border-violet-200 bg-violet-50/60 p-3.5"
+        >
+          <div className="space-y-1">
+            <h4 className="font-semibold text-violet-950">
+              This week&apos;s pronunciation focus: {weekPronunciationFocus.focus}
+            </h4>
+            <p className="text-sm text-stone-700">{weekPronunciationFocus.tip}</p>
+          </div>
+          <div className="space-y-1 rounded-lg bg-white p-3">
+            <p className="text-sm font-bold uppercase text-violet-900">Model sentence</p>
+            <p className="text-stone-900">{weekPronunciationFocus.model}</p>
+            <p className="font-semibold text-violet-900">{weekPronunciationFocus.modelStress}</p>
+          </div>
+          <WeekFocusPractice focus={weekPronunciationFocus} />
+          <p className="text-xs text-stone-600">
+            Listen, record, compare. Nothing here is marked.
+          </p>
+        </section>
+      )}
+      {/* Task 30 · Pronunciation (d): re-record one sentence from the
+          learner's own answer and play both recordings side by side. Private
+          (kept in the browser), never scored. */}
+      {rerecordSentence && (
+        <ReRecordSentence sentence={rerecordSentence} originalSentence={originalSentence} originalHref={recordingHref} />
+      )}
+      {/* 3. Practise these sounds (folded, <= 2 common B1-B2 wordlist words) */}
+      {(() => {
+        const tips = (feedback.soundTips ?? []).filter((tip) => tip?.word?.trim()).slice(0, 2);
+        if (!tips.length) return null;
+        return (
+          <details className="rounded-lg border border-amber-200 bg-amber-50 p-3">
+            <summary className="cursor-pointer font-semibold text-stone-900">
+              Practise these sounds
+            </summary>
+            <p className="mt-2 text-xs text-stone-600">Common for Spanish speakers. These are general tips, not a score.</p>
+            <ul className="mt-2 space-y-2">
+              {tips.map((tip) => (
+                <SoundPractice key={`${tip.word}:${tip.label}`} {...tip} />
+              ))}
+            </ul>
+          </details>
+        );
+      })()}
+      {/* Folded transcript */}
+      {feedback.transcript && (
+        <details className="rounded-lg border border-stone-200 bg-white p-3">
+          <summary className="cursor-pointer font-semibold text-stone-800">
+            Your transcript
+          </summary>
+          <p className="mt-2 whitespace-pre-line text-stone-800">{feedback.transcript}</p>
+        </details>
+      )}
+      {/* A2: scores */}
+      {(areas || teacherMarks) && (
+        <section aria-label="Speaking feedback by area" className="space-y-2 rounded-lg border border-stone-200 bg-white p-3">
+          <p className="text-xs font-semibold uppercase tracking-wide text-stone-600">How you did (estimate)</p>
+          <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                  {SPEAKING_AREAS_META.filter((meta) => meta.key !== 'interactive_communication' || feedback.interaction != null).map((meta) => {
+                    const aiItem = areas ? areas[meta.key] : null;
+                    const teacherOverride = teacherMarks?.[meta.key];
+                    const effectiveScore = meta.key === 'pronunciation' ? null :
+                      typeof teacherOverride === 'number'
+                        ? teacherOverride
+                        : typeof aiItem?.score === 'number'
+                          ? aiItem.score
+                          : null;
+                    return (
+                      <div
+                        key={meta.key}
+                        className="space-y-1 rounded-lg border border-stone-200 bg-stone-50/70 p-2.5"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-semibold text-stone-900">
+                            {meta.label}{' '}
+                            <span className="font-normal text-stone-500">({meta.cambridge})</span>
+                          </span>
+                          {effectiveScore !== null ? (
+                            <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-bold text-indigo-800">
+                              {effectiveScore}/5 — {speakingScoreWord(effectiveScore)}
+                              {typeof teacherOverride === 'number' ? ' · teacher' : ''}
+                            </span>
+                          ) : (
+                            <span className="rounded-full bg-stone-100 px-2.5 py-0.5 text-xs font-medium text-stone-600">
+                              {meta.key === 'pronunciation' && (weekPronunciationFocus || hardWords.length) ? 'See pronunciation practice above' : meta.emptyBadge}
+                            </span>
+                          )}
+                        </div>
+                        {aiItem && (() => {
+                          const good = specificSpeakingComment(aiItem.strength, feedback.transcript ?? '') ? aiItem.strength : '';
+                          const next = specificSpeakingComment(aiItem.improvement, feedback.transcript ?? '')
+                            ? unusedSpeakingNextStep(aiItem.improvement, feedback.transcript ?? '')
+                            : '';
+                          if (!good && !next) return null;
+                          return (
+                            <>
+                              {good && <p className="text-emerald-900"><strong>Good:</strong> {good}</p>}
+                              {next && <p className="text-stone-700"><strong>Next step:</strong> {next}</p>}
+                            </>
+                          );
+                        })()}
+                      </div>
+                    );
+                  })}
+                </div>
+              </section>
+
+            )}
+      {/* A2: plan points covered */}
+      {(feedback.cueChecklist?.length ?? 0) > 0 && (
+        <section aria-label="What you talked about" className="space-y-1.5 rounded-lg border border-stone-200 bg-white p-3">
+          <p className="text-xs font-bold uppercase text-stone-600">What you talked about</p>
+          <ul className="mt-2 grid gap-1 sm:grid-cols-2">
+            {feedback.cueChecklist?.map((item) => (
+              <li key={item.label} className="flex items-center gap-2 text-stone-800">
+                <span
+                  aria-hidden="true"
+                  className={`font-bold ${item.covered ? 'text-emerald-700' : 'text-stone-500'}`}
+                >
+                  {item.covered ? '✓' : '✗'}
+                </span>
+                <span>
+                  {item.label}{item.covered && item.quote && <span className="block text-xs text-stone-600">“{item.quote}”</span>}{' '}
+                  <span className="sr-only">
+                    {item.covered ? 'covered' : 'not yet covered'}
+                  </span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {/* A2: comparison with your previous try */}
+      {comparison}
 
       {/* 5. Try-2 honesty: only fixes really present in this transcript get a
           ✓. "Cannot tell" fixes are never claimed (task 30). */}
@@ -443,41 +732,6 @@ export default function SpeakingFeedbackDetails({
           </ul>
         </section>
       )}
-
-      {!!feedback.targetChecklist?.length && <section aria-label="Target grammar checklist" className="space-y-1 rounded-lg border p-3">
-        <h4 className="font-semibold">This week&apos;s grammar</h4>
-        <ul>{feedback.targetChecklist.map((item) => <li key={item.form}>
-          {item.used ? '✓' : 'Not yet used:'} {item.form}{item.quote ? ` — “${item.quote}”` : ''}
-        </li>)}</ul>
-        {feedback.grammarTip && <p>{feedback.grammarTip}</p>}
-      </section>}
-
-      {/* 2. One thing to try next time */}
-      {oneThingToTry && (
-        <section
-          aria-label="One thing to try next time"
-          className="space-y-1 rounded-xl border border-emerald-200 bg-emerald-50/70 p-3.5"
-        >
-          <h4 className="font-semibold text-emerald-950">One thing to try next time</h4>
-          <p className="text-stone-800">{closeUnbalancedQuotes(oneThingToTry)}</p>
-        </section>
-      )}
-
-      {afterNextStep}
-
-      {/* Task 20 · Part 3: whether the learner asked a follow-up question and
-          answered a disagreement — B1 wording, positive first. */}
-      {(feedback.interaction?.followUp || feedback.interaction?.disagreement) && (
-        <section
-          aria-label="Talking with your partner"
-          className="space-y-1 rounded-xl border border-sky-200 bg-sky-50/70 p-3.5"
-        >
-          <h4 className="font-semibold text-sky-950">Talking with your partner</h4>
-          {feedback.interaction.followUp && <p className="text-stone-800">{part3InteractionNote('followUp', true)}</p>}
-          {feedback.interaction.disagreement && <p className="text-stone-800">{part3InteractionNote('disagreement', true)}</p>}
-        </section>
-      )}
-
       {(feedback.usedHighlights?.length ?? 0) > 0 && (
         <details
           aria-label="Highlighted structures used"
@@ -504,213 +758,7 @@ export default function SpeakingFeedbackDetails({
           </ul>
         </details>
       )}
-
-      {/* Task 30 · Pronunciation (a): word-level confidence plus key-phrase
-          mismatches, at most three words, British IPA with stress, never a
-          score or percentage, never a word the learner used clearly. */}
-      {hardWords.length > 0 && (
-        <section
-          aria-label="The app found these words hard to understand"
-          className="space-y-3 rounded-xl border border-violet-200 bg-violet-50/60 p-3.5"
-        >
-          <div className="space-y-1">
-            <h4 className="font-semibold text-violet-950">
-              The app found these words hard to understand
-            </h4>
-            <p className="text-sm text-stone-600">
-              Listen and repeat each word. This is practice, not a mark.
-            </p>
-          </div>
-          <ul className="space-y-2">
-            {hardWords.slice(0, 3).map((item) => (
-              <li
-                key={`${item.word}:${item.reason}:${item.phrase ?? ''}`}
-                className="rounded-lg bg-white p-3"
-              >
-                <p className="font-semibold text-stone-900">
-                  {item.word}
-                  {item.ipa && (
-                    <span className="ml-2 font-normal text-violet-900">/{item.ipa}/</span>
-                  )}
-                </p>
-                <p className="text-sm text-stone-700">
-                  {item.sentence ? `In your words: “${item.sentence}”` : 'The microphone was not sure it heard this word clearly.'}
-                </p>
-                <BritishAudioButton text={item.word} audioUrl={item.audioUrl} label="Listen and repeat" />
-              </li>
-            ))}
-          </ul>
-          {unclearKeyPhrases.length > 0 && (
-            <div className="space-y-2">
-              <h5 className="text-sm font-bold uppercase text-violet-900">
-                Key phrases that were not clear
-              </h5>
-              <ul className="space-y-2">
-                {unclearKeyPhrases.map((entry) => (
-                  <li key={entry.phrase} className="rounded-lg bg-white p-3">
-                    <p className="font-semibold text-stone-900">
-                      &ldquo;{entry.phrase}&rdquo;
-                      {entry.ipa && (
-                        <span className="ml-2 font-normal text-violet-900">{entry.ipa}</span>
-                      )}
-                    </p>
-                    {entry.stress && <p className="text-sm text-stone-700">{entry.stress}</p>}
-                    {entry.weakForms && <p className="text-sm text-stone-700">{entry.weakForms}</p>}
-                    {entry.tip && <p className="text-sm text-stone-700">{entry.tip}</p>}
-                    <BritishAudioButton text={entry.phrase} label="Listen to this phrase" />
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-        </section>
-      )}
-
-      {/* Task 30 · Pronunciation (c): one Spanish/Catalan-speaker focus per
-          week with tip, model and a listen / record / compare loop. Never
-          marked. */}
-      {weekPronunciationFocus && (
-        <section
-          aria-label="This week's pronunciation focus"
-          className="space-y-3 rounded-xl border border-violet-200 bg-violet-50/60 p-3.5"
-        >
-          <div className="space-y-1">
-            <h4 className="font-semibold text-violet-950">
-              This week&apos;s pronunciation focus: {weekPronunciationFocus.focus}
-            </h4>
-            <p className="text-sm text-stone-700">{weekPronunciationFocus.tip}</p>
-          </div>
-          <div className="space-y-1 rounded-lg bg-white p-3">
-            <p className="text-sm font-bold uppercase text-violet-900">Model sentence</p>
-            <p className="text-stone-900">{weekPronunciationFocus.model}</p>
-            <p className="font-semibold text-violet-900">{weekPronunciationFocus.modelStress}</p>
-          </div>
-          <WeekFocusPractice focus={weekPronunciationFocus} />
-          <p className="text-xs text-stone-600">
-            Listen, record, compare. Nothing here is marked.
-          </p>
-        </section>
-      )}
-
-      {/* Task 30 · Pronunciation (d): re-record one sentence from the
-          learner's own answer and play both recordings side by side. Private
-          (kept in the browser), never scored. */}
-      {rerecordSentence && (
-        <ReRecordSentence sentence={rerecordSentence} originalSentence={originalSentence} originalHref={recordingHref} />
-      )}
-
-      {/* 3. Practise these sounds (folded, <= 2 common B1-B2 wordlist words) */}
-      {(() => {
-        const tips = (feedback.soundTips ?? []).filter((tip) => tip?.word?.trim()).slice(0, 2);
-        if (!tips.length) return null;
-        return (
-          <details className="rounded-lg border border-amber-200 bg-amber-50 p-3">
-            <summary className="cursor-pointer font-semibold text-stone-900">
-              Practise these sounds
-            </summary>
-            <p className="mt-2 text-xs text-stone-600">Common for Spanish speakers. These are general tips, not a score.</p>
-            <ul className="mt-2 space-y-2">
-              {tips.map((tip) => (
-                <SoundPractice key={`${tip.word}:${tip.label}`} {...tip} />
-              ))}
-            </ul>
-          </details>
-        );
-      })()}
-
-      {/* Folded transcript */}
-      {feedback.transcript && (
-        <details className="rounded-lg border border-stone-200 bg-white p-3">
-          <summary className="cursor-pointer font-semibold text-stone-800">
-            Your transcript
-          </summary>
-          <p className="mt-2 whitespace-pre-line text-stone-800">{feedback.transcript}</p>
-        </details>
-      )}
-
-      {/* Folded area marks & cue checklist */}
-      {(areas || teacherMarks || (feedback.cueChecklist?.length ?? 0) > 0) && (
-        <details className="rounded-lg border border-stone-200 bg-white p-3">
-          <summary className="cursor-pointer font-semibold text-stone-800">
-            More detail on your speaking
-          </summary>
-          <div className="mt-3 space-y-3">
-            {(areas || teacherMarks) && (
-              <section aria-label="Speaking feedback by area" className="space-y-2">
-                <div className="grid gap-2 sm:grid-cols-2">
-                  {SPEAKING_AREAS_META.filter((meta) => meta.key !== 'interactive_communication' || feedback.interaction != null).map((meta) => {
-                    const aiItem = areas ? areas[meta.key] : null;
-                    const teacherOverride = teacherMarks?.[meta.key];
-                    const effectiveScore = meta.key === 'pronunciation' ? null :
-                      typeof teacherOverride === 'number'
-                        ? teacherOverride
-                        : typeof aiItem?.score === 'number'
-                          ? aiItem.score
-                          : null;
-                    return (
-                      <div
-                        key={meta.key}
-                        className="space-y-1 rounded-lg border border-stone-200 bg-stone-50/70 p-2.5"
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="font-semibold text-stone-900">{meta.label}</span>
-                          {effectiveScore !== null ? (
-                            <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-bold text-indigo-800">
-                              {effectiveScore} / 5
-                              {typeof teacherOverride === 'number' ? ' · teacher' : ''}
-                            </span>
-                          ) : (
-                            <span className="rounded-full bg-stone-100 px-2.5 py-0.5 text-xs font-medium text-stone-600">
-                              {meta.key === 'pronunciation' && (weekPronunciationFocus || hardWords.length) ? 'See pronunciation practice above' : meta.emptyBadge}
-                            </span>
-                          )}
-                        </div>
-                        {aiItem && (() => {
-                          const good = specificSpeakingComment(aiItem.strength, feedback.transcript ?? '') ? aiItem.strength : '';
-                          const next = specificSpeakingComment(aiItem.improvement, feedback.transcript ?? '')
-                            ? unusedSpeakingNextStep(aiItem.improvement, feedback.transcript ?? '')
-                            : '';
-                          if (!good && !next) return null;
-                          return (
-                            <>
-                              {good && <p className="text-emerald-900"><strong>Good:</strong> {good}</p>}
-                              {next && <p className="text-stone-700"><strong>Next step:</strong> {next}</p>}
-                            </>
-                          );
-                        })()}
-                      </div>
-                    );
-                  })}
-                </div>
-              </section>
-            )}
-
-            {(feedback.cueChecklist?.length ?? 0) > 0 && (
-              <section aria-label="Cue points checklist" className="space-y-1.5">
-                <p className="text-xs font-bold uppercase text-stone-600">Cue points covered</p>
-                <ul className="grid gap-1 sm:grid-cols-2">
-                  {feedback.cueChecklist?.map((item) => (
-                    <li key={item.label} className="flex items-center gap-2 text-stone-800">
-                      <span
-                        aria-hidden="true"
-                        className={`font-bold ${item.covered ? 'text-emerald-700' : 'text-stone-500'}`}
-                      >
-                        {item.covered ? '✓' : '✗'}
-                      </span>
-                      <span>
-                        {item.label}{item.covered && item.quote && <span className="block text-xs text-stone-600">“{item.quote}”</span>}{' '}
-                        <span className="sr-only">
-                          {item.covered ? 'covered' : 'not yet covered'}
-                        </span>
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            )}
-          </div>
-        </details>
-      )}
+      </MoreFeedbackSection>
     </div>
   );
 }

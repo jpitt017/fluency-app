@@ -23,6 +23,7 @@ import { browserDeletionGeneration, DELETION_EPOCH_HEADER } from '@/lib/b1b2/del
 import type { ModelPart, WeekTake } from '@/lib/curriculum/week-speaking-support';
 import type { SavedPart3Conversation } from '@/lib/curriculum/part3-conversation';
 import { useFeedbackScroll } from './useFeedbackScroll';
+import { checksRemainingMessage } from '@/lib/curriculum/learner-messages.mjs';
 
 type Model = { text: string; audioUrl: string | null; parts: ModelPart[] };
 type Props = {
@@ -82,33 +83,62 @@ function Comparison({
   phrases: string[];
 }) {
   const listPhrases = (take: WeekTake) => {
-    if (!take.transcript) return 'not available';
+    if (!take.transcript) return null;
     const used = phrasesUsed(take.transcript, phrases);
-    return used.length ? used.join(' · ') : 'none found';
+    return used.length ? used.join(' · ') : null;
   };
-  const seconds = (take: WeekTake) =>
-    typeof take.feedback?.fluency?.seconds === 'number'
-      ? `${take.feedback.fluency.seconds} seconds`
-      : 'not available';
-  const points = (take: WeekTake) =>
-    Array.isArray(take.feedback?.cuePoints)
-      ? take.feedback.cuePoints.map((item) => item.label).join(' · ') || 'none found'
-      : 'not available';
+  const secondsValue = (take: WeekTake) =>
+    typeof take.feedback?.fluency?.seconds === 'number' ? take.feedback.fluency.seconds : null;
+  const secondsLabel = (take: WeekTake) => {
+    const s = secondsValue(take);
+    return s === null ? null : `${s} seconds`;
+  };
+  const pointsList = (take: WeekTake) => {
+    if (!Array.isArray(take.feedback?.cuePoints)) return null;
+    const labels = take.feedback.cuePoints.map((item) => item.label).filter(Boolean);
+    return labels.length ? labels.join(' · ') : null;
+  };
+
+  const beforePhrases = listPhrases(before);
+  const afterPhrases = listPhrases(after);
+  const beforeSeconds = secondsValue(before);
+  const afterSeconds = secondsValue(after);
+  const beforePoints = pointsList(before);
+  const afterPoints = pointsList(after);
+
+  // A3: hide a line when there is nothing useful to show (e.g. "none found → none found", "Time: 0.4 seconds").
+  const showPhrases = Boolean(beforePhrases || afterPhrases);
+  const showTime =
+    beforeSeconds !== null &&
+    afterSeconds !== null &&
+    // hide tiny/meaningless durations (e.g. 0.4 seconds) and identical-zero comparisons
+    (beforeSeconds >= 2 || afterSeconds >= 2) &&
+    !(beforeSeconds < 2 && afterSeconds < 2);
+  const showPoints = Boolean(beforePoints || afterPoints);
+
+  if (!showPhrases && !showTime && !showPoints) return null;
+
   return (
     <details
       className="space-y-1 rounded-lg bg-indigo-50 p-3 text-sm"
       aria-label={`Compare try ${after.sequence} with the previous recording`}
     >
       <summary className="cursor-pointer font-semibold">Compared with your previous recording</summary>
-      <p>
-        <strong>Phrases found:</strong> {listPhrases(before)} → {listPhrases(after)}
-      </p>
-      <p>
-        <strong>Time:</strong> {seconds(before)} → {seconds(after)}
-      </p>
-      <p>
-        <strong>Cue-card points found:</strong> {points(before)} → {points(after)}
-      </p>
+      {showPhrases && (
+        <p>
+          <strong>Phrases found:</strong> {beforePhrases ?? 'none found'} → {afterPhrases ?? 'none found'}
+        </p>
+      )}
+      {showTime && (
+        <p>
+          <strong>Time:</strong> {secondsLabel(before)} → {secondsLabel(after)}
+        </p>
+      )}
+      {showPoints && (
+        <p>
+          <strong>What you talked about:</strong> {beforePoints ?? 'none found'} → {afterPoints ?? 'none found'}
+        </p>
+      )}
     </details>
   );
 }
@@ -307,7 +337,7 @@ export default function WeekSpeakingSupport(props: Props) {
     }
   }
 
-  const details = (take: WeekTake, showImprovedInline = true, tryNumber = 1) =>
+  const details = (take: WeekTake, showImprovedInline = true, tryNumber = 1, comparison?: import('react').ReactNode) =>
     take.feedback && (
       <SpeakingFeedbackDetails
         key={take.id ?? `legacy-${take.sequence}`}
@@ -318,6 +348,7 @@ export default function WeekSpeakingSupport(props: Props) {
         weekPronunciationFocus={props.weekPronunciationFocus ?? null}
         recordingHref={take.href}
         tryNumber={tryNumber}
+        comparison={comparison}
       />
     );
 
@@ -360,9 +391,9 @@ export default function WeekSpeakingSupport(props: Props) {
         phrases={usefulPhrases}
         route={speakingRouteForWeek(week)}
       >
-        <section className="space-y-3 rounded-xl border border-indigo-100 bg-white p-3" aria-label="Cue-card notes">
+        <section className="space-y-3 rounded-xl border border-indigo-100 bg-white p-3" aria-label="Your notes">
           <p className="text-sm text-stone-700">{PART2_PLAN_COPY}</p>
-          <p className="text-sm text-stone-600">Cue card: <strong>{cueCard}</strong></p>
+          <p className="text-sm text-stone-600">Your notes: <strong>{cueCard}</strong></p>
           <div className="grid gap-3 sm:grid-cols-2">
             {planNotes.map((label) => {
               const value = notes[label] ?? '';
@@ -376,7 +407,7 @@ export default function WeekSpeakingSupport(props: Props) {
                     maxLength={60}
                     rows={2}
                     className="max-h-16 w-full resize-y overflow-y-auto rounded-md border border-indigo-200 bg-white p-2 text-sm font-normal"
-                    aria-label={`Cue-card notes: ${label}`}
+                    aria-label={`Your notes: ${label}`}
                   />
                   <span className="block text-sm font-normal text-stone-600">Aim for 5–8 key words · {value.length}/60 characters</span>
                   {words > 8 && <span className="block text-sm font-normal text-amber-800">{words} words — try fewer, just key words.</span>}
@@ -410,6 +441,7 @@ export default function WeekSpeakingSupport(props: Props) {
               label="Record try 1"
               disabled={blocked || props.firstVersions >= 3 || !checksRemaining}
               onRecorded={(blob, generation) => void save(blob, 'first', undefined, generation)}
+              primary={!(first?.id && ['ready', 'checking'].includes(first.status))}
             />
             {first?.id && ['ready', 'checking'].includes(first.status) && (
               <button
@@ -433,7 +465,9 @@ export default function WeekSpeakingSupport(props: Props) {
             You have used all five checks. This recording cannot be checked or counted.
           </p>
         )}
-        <p className="text-sm font-medium text-stone-700">Checks left: {checksRemaining}</p>
+        {checksRemainingMessage(checksRemaining) && (
+          <p className="text-sm font-medium text-stone-700">{checksRemainingMessage(checksRemaining)}</p>
+        )}
         <WeekSpeakingRecordings recordings={props.recordings} />
       </section>
     ),
@@ -496,7 +530,9 @@ export default function WeekSpeakingSupport(props: Props) {
               return count === 1 ? ' Try the fix above.' : count === 2 ? ' Try the two fixes above.' : count === 3 ? ' Try the three fixes above.' : '';
             })()}
           </p>
-          <p className="text-sm font-medium text-stone-700">Checks left: {checksRemaining}</p>
+          {checksRemainingMessage(checksRemaining) && (
+          <p className="text-sm font-medium text-stone-700">{checksRemainingMessage(checksRemaining)}</p>
+        )}
           {needsCheck && lastTry?.id ? (
             <div className="space-y-2">
               <button
@@ -527,6 +563,7 @@ export default function WeekSpeakingSupport(props: Props) {
             <RecordButton
               label={`Record try ${nextTryNumber}`}
               disabled={blocked}
+              primary
               onRecorded={(blob, generation) => void save(blob, 'retry', first?.id ?? undefined, generation)}
             />
           ) : (
@@ -538,11 +575,11 @@ export default function WeekSpeakingSupport(props: Props) {
           )}
           {takeWithYouChoices.length > 0 && (
             <div className="space-y-2">
-              <p className="text-sm font-semibold text-stone-900">Choose a structure to practise (optional)</p>
+              <p className="text-sm font-semibold text-stone-900">Choose a useful sentence to keep (optional)</p>
               <div className="grid gap-2 sm:grid-cols-2">
                 {([0, 1] as const).map((index) => (
                   <label key={index} className="space-y-1 text-sm font-medium">
-                    <span>Structure {index + 1} (optional)</span>
+                    <span>Useful sentence {index + 1} (optional)</span>
                     <select
                       value={selected[index]}
                       onChange={(event) =>
@@ -554,7 +591,7 @@ export default function WeekSpeakingSupport(props: Props) {
                       }
                       className="w-full rounded-lg border border-amber-300 bg-white p-2"
                     >
-                      <option value="">Choose a structure</option>
+                      <option value="">Choose a sentence</option>
                       {takeWithYouChoices.map((choice) => (
                         <option
                           key={choice.value}
@@ -573,9 +610,9 @@ export default function WeekSpeakingSupport(props: Props) {
           {chosen.length > 0 && (
             <div
               className="rounded-lg border border-amber-300 bg-white p-3 text-sm"
-              aria-label="Take with you card"
+              aria-label="Useful sentences to keep"
             >
-              <p className="font-semibold">Take with you</p>
+              <p className="font-semibold">Useful sentences to keep</p>
               <p>{chosen.join(' · ')}</p>
             </div>
           )}
@@ -585,18 +622,16 @@ export default function WeekSpeakingSupport(props: Props) {
               {take.status !== 'checked' && (
                 <p className="text-sm">This saved recording has not been checked yet.</p>
               )}
-              {take.feedback && <div ref={latestFeedbackKey === take.id ? feedbackRef : undefined} tabIndex={-1} className="scroll-mt-2 outline-none">{details(take, true, index + 2)}</div>}
-              {index === 0
-                ? first && (
-                    <Comparison before={first} after={take} phrases={comparisonPhrases} />
-                  )
-                : (
-                    <Comparison
-                      before={tries[index - 1]}
-                      after={take}
-                      phrases={comparisonPhrases}
-                    />
-                  )}
+              {take.feedback && <div ref={latestFeedbackKey === take.id ? feedbackRef : undefined} tabIndex={-1} className="scroll-mt-2 outline-none">{
+                details(
+                  take,
+                  true,
+                  index + 2,
+                  index === 0
+                    ? (first ? <Comparison before={first} after={take} phrases={comparisonPhrases} /> : null)
+                    : <Comparison before={tries[index - 1]} after={take} phrases={comparisonPhrases} />,
+                )
+              }</div>}
             </article>
           ))}
         </section>
