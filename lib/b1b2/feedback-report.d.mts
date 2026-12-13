@@ -15,6 +15,6 @@ export function relatedReviewCards(
 
 /** Hide this learner's Review cards that belong to a reported edit. */
 export function hideRelatedReviewCards(
-  admin: { from: (table: string) => any },
+  admin: { from: (table: string) => unknown },
   params: { userId: string; feedbackId: string; edit: { before: string; after: string } },
 ): Promise<string[]>;
