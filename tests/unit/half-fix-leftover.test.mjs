@@ -21,6 +21,15 @@ test('A3: F17 half-fix (since→for only) is an obvious leftover error', () => {
   assert.equal(hasObviousLeftoverError('I have been living here for a year.'), false);
 });
 
+test('A3: no false positives on habitual present simple / correct forms', () => {
+  assert.equal(hasObviousLeftoverError('I study English for an hour every day.'), false);
+  assert.equal(hasObviousLeftoverError('I work for a big company.'), false);
+  assert.equal(hasObviousLeftoverError('I wait for two hours every day.'), false);
+  assert.equal(hasObviousLeftoverError('I live here for a long time every summer.'), false);
+  assert.equal(hasObviousLeftoverError('We work here since 2020.'), true); // real error
+  assert.equal(hasObviousLeftoverError('She lives in Madrid for three months.'), true); // real error
+});
+
 test('A3: the since→for swap is dropped when the clause is still wrong (half-fix)', () => {
   const transcript = 'I live in Barcelona since two years. I like it here.';
   const reason = speakingCorrectionDropReason(
