@@ -82,6 +82,9 @@ export interface WritingScaffold {
 export interface WritingLabProps {
   prompt?: string;
   targetKeywords?: string[];
+  /** Extra lab practice uses a week for grammar, but never counts as a weekly task. */
+  labGrammarWeek?: number;
+  labTaskId?: string;
   scaffold?: WritingScaffold;
   onSpeak?: (text: string) => void;
   lessonContext?: LessonLabContext;
@@ -273,6 +276,8 @@ function WritingLabContent({
   onSpeak,
   lessonContext,
   compactLesson = false,
+  labGrammarWeek,
+  labTaskId,
   unlockedModel = null,
   grammarIdeas = [],
   planFrame = [],
@@ -353,7 +358,7 @@ function WritingLabContent({
 
   const isWeeklyTask = Boolean(weekNum);
   const wordCount = countWords(text);
-  const wordStatus = writingTaskStatus(text, 20, isWeeklyTask ? minWords : 60);
+  const wordStatus = writingTaskStatus(text, 20, isWeeklyTask || wordRange ? minWords : 60);
 
   const paragraphPrompts = buildParagraphPlanPrompts(planFrame, usefulLanguage, weekNum);
   const selfCheckCriteria = writingSelfCheckCriteria({
@@ -378,7 +383,7 @@ function WritingLabContent({
   // is still a useful comparison text, so the noticing step is available in
   // Labs as well as every weekly task.
   const modelText = unlockedModelText || (stage === 'revise' ? result?.b2Text || result?.corrected : null);
-  const modelUsesLearnerIdeas = Boolean(modelText && (!weekNum || !unlockedModelText));
+  const modelUsesLearnerIdeas = Boolean(modelText && !unlockedModelText);
   const noticingComplete = noticing.length === 2;
   const modelHighlights = modelText
     ? highlightModelAnswer(modelText, weekNum, linkers)
@@ -490,7 +495,8 @@ function WritingLabContent({
           text,
           prompt: `${activePrompt}${target?.targetGrammar?.length ? ` Target grammar: ${target.targetGrammar.join(', ')}.` : ''}`,
           targetKeywords: activeKeywords,
-          weekNumber: lessonContext?.weekNumber,
+          weekNumber: labGrammarWeek ?? lessonContext?.weekNumber,
+          ...(labTaskId ? { labTaskId } : {}),
           // A free Labs draft has no week; say so, so the server keeps it as a Labs row.
           ...(lessonContext?.weekNumber ? {} : { source: 'labs' }),
           ...(revisedFrom ? { revisedFrom } : {}),

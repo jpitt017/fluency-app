@@ -211,7 +211,8 @@ test('saved versions reload, ideas stay in the same week, and deletion clears th
     await expect(page.locator('#writing')).not.toContainText(second.corrected);
     await page.goto('/labs#writing');
     await expect(page.getByRole('heading', { name: 'Useful phrases' })).toHaveCount(0);
-    await expect(page.getByRole('group', { name: /useful phrases/ })).toHaveCount(0);
+    // Free practice now includes the current week's plan and its phrases.
+    await expect(page.locator('#writing').getByRole('group', { name: 'Paragraph 1 useful phrases' })).toBeVisible();
     await expect(page.locator('summary').filter({ hasText: 'Your grammar-practice sentences' })).toHaveCount(0);
 
     const deletion = await page.request.post('/api/account/delete-data', { data: { confirm: 'DELETE' } });

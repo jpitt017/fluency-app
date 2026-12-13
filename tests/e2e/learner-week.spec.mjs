@@ -91,7 +91,8 @@ test('learner week 1 renders safe content and opens the weekly practice task', a
 test('free Labs speaking starts with the current week task and keeps pronunciation practice', async ({ page }) => {
   await page.goto('/labs');
   const writing = page.locator('#writing');
-  await expect(writing.getByText('Write an email, a review or a short essay.', { exact: true })).toBeVisible();
+  await expect(writing.getByText('Task from Week 1', { exact: true })).toBeVisible();
+  await expect(writing.getByText(details.weeks[0].writing.prompt, { exact: true })).toBeVisible();
   await expect(writing.getByText('Practise speaking for 1–2 minutes.', { exact: false })).toHaveCount(0);
   const speaking = page.locator('#speaking');
   await expect(speaking.getByText('Speak for about 1 minute.', { exact: false })).toBeVisible();
@@ -125,7 +126,8 @@ test('signing in from a weekly writing task keeps the week in the submitted requ
     await page.goto('/week/1#writing-practice');
     await page.getByRole('link', { name: 'Start writing task' }).click();
     await page.getByRole('link', { name: 'Sign in for AI feedback →' }).click();
-    await page.getByLabel(/Email/i).fill(user.email);
+    await page.waitForURL(/\/login/);
+    await page.getByRole('textbox', { name: /Email/i }).fill(user.email);
     await page.getByLabel('Password', { exact: true }).fill(user.password);
     await page.getByRole('button', { name: /Sign in/i }).click();
     await page.waitForURL(/\/labs\?week=1(?:[&#]|$)/, { timeout: 60_000 });

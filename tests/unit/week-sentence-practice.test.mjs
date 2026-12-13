@@ -84,7 +84,10 @@ test('weekly writing shows useful phrases and folded matching grammar sentences 
   assert.match(labs, /const selectedWeek = weekParam \? pronunciationWeek : null/);
   assert.match(labs, /selectedWeek && viewer\.signedIn/);
   assert.match(labs, /grammarWritingIdeas\(await loadWeekSentencePractice\(weekNumber\), weekNumber\)/);
-  assert.match(labs, /grammarIdeas=\{grammarIdeas\}/);
+  assert.match(labs, /weeklyProps=\{pronunciationWeek \? \{[\s\S]*?grammarIdeas,/);
+  const selector = read('components/labs/WritingLabTaskSelector.tsx');
+  assert.match(selector, /const currentProps = extraProps \?\? weeklyProps/);
+  assert.match(selector, /<WritingLab key=\{activeId \|\| `week-\$\{week\}`} \{\.\.\.currentProps\} \/>/);
   assert.match(ui, /aria-label=\{`Paragraph \$\{item\.paragraph\} useful phrases`\}/);
   assert.match(ui, />\s*Use\s*<\/button>/);
   assert.doesNotMatch(ui, /Ideas from your grammar practice/);

@@ -62,7 +62,7 @@ async function signIn(page, user) {
 
 test.setTimeout(180_000);
 
-test('a free Labs check is sent without a week, and Draft 2 links back to Draft 1', async ({ page }) => {
+test('a free practice check uses the current week for feedback and Draft 2 links back to Draft 1', async ({ page }) => {
   test.skip(!url || !key, 'the isolated E2E project is required');
   const admin = createClient(url, key, { auth: { persistSession: false } });
   const user = await acquireTestUser(admin, 'labs-free-writing');
@@ -83,12 +83,12 @@ test('a free Labs check is sent without a week, and Draft 2 links back to Draft 
     await body.getByRole('button', { name: 'Check and save Draft 1' }).first().click();
     await expect.poll(() => calls.length).toBe(1);
 
-    // No week was named, so the request says Labs and carries no week number.
+    // Practice is saved as Labs work, but uses the current week for grammar feedback.
     expect(calls[0].source).toBe('labs');
-    expect(calls[0].weekNumber).toBeUndefined();
+    expect(calls[0].weekNumber).toBe(1);
     expect(calls[0].revisedFrom).toBeUndefined();
 
-    // Free Labs receives its own generated comparison model, so the same
+    // The checked task supplies a comparison model, so the same
     // four-choice noticing step appears before Draft 2.
     const model = body.getByRole('region', { name: 'Model answer' });
     await expect(model).toContainText(MODEL);
@@ -106,7 +106,7 @@ test('a free Labs check is sent without a week, and Draft 2 links back to Draft 
     await body.getByRole('button', { name: 'Check and save Draft 2' }).click();
     await expect.poll(() => calls.length).toBe(2);
     expect(calls[1].source).toBe('labs');
-    expect(calls[1].weekNumber).toBeUndefined();
+    expect(calls[1].weekNumber).toBe(1);
     expect(calls[1].revisedFrom).toBe('22222222-3333-4444-8555-666666666661');
   } finally {
     await releaseTestUser(admin, user.id);
