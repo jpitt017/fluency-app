@@ -39,7 +39,8 @@ test('writing task selection changes the prompt and plan, and sends its task and
         saved: true, submissionId: '11111111-2222-4333-8444-555555555551',
         corrected: 'The café is friendly.', correctedAvailable: true,
         feedback: 'A clear review.', corrections: [], notes: [], b2Text: '',
-        modelAnswer: 'A model answer for the café task.', wordCount: 22,
+        modelAnswer: sent.labTaskId === 'w01-04-article-01'
+          ? 'A different model answer for the article task.' : 'A model answer for the café task.', wordCount: 22,
         areas: Object.fromEntries(['content', 'communicative_achievement', 'organisation', 'language'].map((name) => [name, { score: 3, strength: 'Clear.', improvement: '' }])),
       } });
     });
@@ -55,6 +56,12 @@ test('writing task selection changes the prompt and plan, and sends its task and
     await expect(writing.getByText('Extra task · Article')).toBeVisible();
     await expect(writing.getByText(prompt, { exact: true })).toHaveCount(0);
     await expect(writing.getByText('A model answer for the café task.')).toHaveCount(0);
+    await expect(writing.getByText('A different model answer for the article task.')).toHaveCount(0);
+    await writing.locator('textarea').first().fill('Reading each evening is a useful habit. It helps me relax after work, and it gives me new ideas to discuss with my friends.');
+    await writing.getByRole('button', { name: 'Check and save Draft 1' }).click();
+    await expect.poll(() => sent?.labTaskId).toBe('w01-04-article-01');
+    expect(sent.weekNumber).toBe(1);
+    await expect(writing.getByText('A different model answer for the article task.')).toBeVisible();
   } finally {
     await releaseTestUser(admin, user.id);
   }
