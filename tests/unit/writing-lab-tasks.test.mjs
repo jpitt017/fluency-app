@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { writingBlock, writingLabTasksForWeek, writingLabModel, defaultWritingLabTaskId } from '../../lib/curriculum/writing-lab-tasks.mjs';
+import { writingBlock, writingLabTasksForWeek, writingLabTasksOfType, writingLabModel, defaultWritingLabTaskId } from '../../lib/curriculum/writing-lab-tasks.mjs';
 import { nextItemId, parseRecentIds, pushRecentId } from '../../lib/curriculum/lab-topic-rotation.mjs';
+import { buildWritingTaskIndex, nextWritingTaskId, writingTaskAvailable } from '../../lib/curriculum/writing-lab-rotation.mjs';
 
 const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
 
@@ -38,6 +39,63 @@ test('rotation avoids the current item even after all tasks are recent', () => {
   assert.deepEqual(parseRecentIds('null'), []);
 });
 
+test('the type index matches a plain filter and the O(1) pick matches the old scan', () => {
+  for (let week = 1; week <= 32; week++) {
+    const tasks = writingLabTasksForWeek(week);
+    const index = buildWritingTaskIndex(tasks);
+    for (const type of ['informal email', 'formal email', 'review', 'article', 'essay']) {
+      const matching = tasks.filter((task) => task.type === type);
+      assert.deepEqual(writingLabTasksOfType(week, type), matching, `week ${week} · ${type}`);
+      for (const currentId of [...matching.map((task) => task.id), '', 'unknown-id']) {
+        for (const recent of [[], matching.map((task) => task.id)]) {
+          assert.equal(
+            nextWritingTaskId(index, type, currentId, recent),
+            nextItemId(matching, currentId, recent),
+            `week ${week} · ${type} · ${currentId} · recent ${recent.length}`,
+          );
+        }
+      }
+    }
+  }
+});
+
+test('selecting a type and Another task each finish in under 50 ms with the real bank', () => {
+  // The click handlers do no content validation: word counts, target words and
+  // plan starters are checked in writing-lab-bank-draft.test.mjs, never in the
+  // browser. Here the whole handler core runs against the real 80-prompt bank.
+  for (let week = 1; week <= 32; week++) {
+    const tasks = writingLabTasksForWeek(week);
+    const typeStart = performance.now();
+    const index = buildWritingTaskIndex(tasks);
+    const type = tasks[0].type;
+    const activeId = defaultWritingLabTaskId(week, false);
+    const available = writingTaskAvailable(index, type, activeId);
+    const typeMs = performance.now() - typeStart;
+    assert.equal(available, true);
+    assert.ok(typeMs < 50, `type selection took ${typeMs.toFixed(2)} ms in week ${week}`);
+
+    const recent = pushRecentId([], activeId);
+    const clickStart = performance.now();
+    const next = nextWritingTaskId(index, type, activeId, recent);
+    const clickMs = performance.now() - clickStart;
+    assert.ok(next && next !== activeId, `week ${week}`);
+    assert.ok(clickMs < 50, `"Another task" took ${clickMs.toFixed(2)} ms in week ${week}`);
+  }
+
+  // Both interactions stay sub-millisecond even repeated a hundred times, so a
+  // reintroduced per-click scan of the bank fails this test loudly.
+  const tasks = writingLabTasksForWeek(1);
+  const index = buildWritingTaskIndex(tasks);
+  const loopStart = performance.now();
+  for (let i = 0; i < 100; i += 1) {
+    const available = writingTaskAvailable(index, 'review', tasks[0].id);
+    const next = nextWritingTaskId(index, 'review', tasks[0].id, []);
+    assert.equal(available, Boolean(next));
+  }
+  const loopMs = performance.now() - loopStart;
+  assert.ok(loopMs < 50, `100 type picks + task switches took ${loopMs.toFixed(2)} ms`);
+});
+
 test('lab uses its week for grammar without counting or saving extra work as a weekly task', () => {
   const page = read('src/app/labs/page.tsx');
   const selector = read('components/labs/WritingLabTaskSelector.tsx');
@@ -48,8 +106,13 @@ test('lab uses its week for grammar without counting or saving extra work as a w
   assert.match(selector, /Extra task/);
   assert.match(selector, /labGrammarWeek: week/);
   assert.match(selector, /labTaskId: active\.id/);
-  assert.match(selector, /try \{ return parseRecentIds\(window\.localStorage/);
-  assert.match(selector, /try \{ window\.localStorage\.setItem/);
+  assert.match(selector, /try \{\s*return parseRecentIds\(window\.localStorage/);
+  assert.match(selector, /try \{\s*window\.localStorage\.setItem/);
+  // INP hotfix (#186): no modal confirm may block the click handler, and the
+  // task switch runs inside a transition with the lab memoised.
+  assert.doesNotMatch(selector, /window\.confirm/);
+  assert.match(selector, /startTransition\(\(\) => setActiveId\(next\)\)/);
+  assert.match(lab, /export default memo\(WritingLab\)/);
   assert.match(lab, /prompt: `\$\{activePrompt\}/);
   assert.match(lab, /weekNumber: labGrammarWeek \?\? lessonContext\?\.weekNumber/);
   assert.match(route, /body\.source === 'labs' \? null : syllabusWeek/);
