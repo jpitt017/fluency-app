@@ -5,7 +5,7 @@ import {
   profilePromptLines,
   structureProfiles,
 } from '../../lib/curriculum/week-grammar-profiles.mjs';
-import { weekGrammarStructures } from '../../lib/curriculum/week-grammar.mjs';
+import { weekGrammarBrief, weekGrammarStructures } from '../../lib/curriculum/week-grammar.mjs';
 
 /**
  * Task 34d part 2 · B1: the week-grammar profiles.
@@ -104,5 +104,24 @@ test('B1: review weeks (16, 32) recycle the core structures with their own finde
     for (const kind of ['present perfect', 'comparative', 'past perfect', 'conditional', 'passive participle']) {
       assert.ok(kinds.includes(kind), `week ${week} runs the ${kind} finder`);
     }
+  }
+});
+
+test('B1: the brief exposes the week profile alongside its structures', () => {
+  const brief = weekGrammarBrief(4);
+  assert.ok(Array.isArray(brief.profiles), 'brief.profiles is a list');
+  assert.equal(brief.profiles.length, brief.structures.length);
+  assert.equal(brief.profiles[0].structure, brief.structures[0]);
+  assert.ok(brief.profiles.every((profile) => profile.correctExamples.length >= 2));
+  // The rendered text a correction pass reads includes the profile lines.
+  assert.match(brief.text, /TARGET STRUCTURE PROFILES/);
+  assert.match(brief.text, /Typical learner errors:/);
+  assert.match(brief.text, /It was built in 1500\./);
+  assert.match(brief.text, /It was build in 1500\./);
+  // Every week gets profiles in its brief, so both correction passes see them.
+  for (const week of Array.from({ length: 32 }, (_, index) => index + 1)) {
+    const weekBrief = weekGrammarBrief(week);
+    assert.ok(weekBrief.profiles.length >= 1, `week ${week} brief carries profiles`);
+    assert.match(weekBrief.text, /TARGET STRUCTURE PROFILES/, `week ${week} brief text`);
   }
 });
