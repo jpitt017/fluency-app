@@ -285,7 +285,11 @@ test.describe('B1 -> B2 Core Learning Loop', () => {
     await draftArea.fill('Moving to Edinburgh was turning point in my career.');
 
     await page.getByRole('button', { name: /Check and save Draft 1/i }).click();
-    // A4: scores show as plain words with number (e.g. "4/5 — good").
+    await expect(page.getByTestId('writing-feedback')).toBeVisible({ timeout: 20_000 });
+    // A2/A4: scores are under "More feedback" and show as "4/5 — good".
+    const moreFeedback = page.getByRole('button', { name: 'More feedback' });
+    await expect(moreFeedback).toBeVisible();
+    if ((await moreFeedback.getAttribute('aria-expanded')) !== 'true') await moreFeedback.click();
     await expect(page.getByText(/4\/5\s+—\s+\w+/).first()).toBeVisible({ timeout: 20_000 });
 
     await page.goto('/review');

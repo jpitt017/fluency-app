@@ -319,6 +319,9 @@ test('saved weekly Draft 1 can be improved after reload, and a linked saved Draf
     await expect(body.getByTestId('revision-complete').getByRole('link', { name: 'My work' })).toHaveAttribute('href', '/portfolio');
     await expect(body.locator('textarea')).toHaveCount(0);
     await expect(model.getByRole('button', { name: 'Improve it' })).toHaveCount(0);
+    // A2: band changes are under "More feedback" (collapsed by default).
+    const moreFeedback = body.getByRole('button', { name: 'More feedback' });
+    if (await moreFeedback.count() > 0 && (await moreFeedback.getAttribute('aria-expanded')) !== 'true') await moreFeedback.click();
     await expect(body.getByTestId('band-changes')).toContainText('Went down: Grammar and words: 5 → 4');
     await expect(body.getByTestId('writing-feedback')).toContainText('No language errors were flagged in this draft.');
 

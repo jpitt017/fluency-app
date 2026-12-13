@@ -214,7 +214,8 @@ for (const week of weeks) {
       await expect(part2).toBeVisible();
       // A signed-out visitor cannot record, but the control is laid out on the
       // phone and named; the recording itself is covered by the signed-in spec.
-      await expect(try1.getByRole('button', { name: 'Record try 1' })).toBeVisible();
+      // The step header also carries the name "Record try 1"; assert the action button.
+      await expect(try1.getByRole('button', { name: 'Record try 1', exact: true }).nth(1)).toBeVisible();
 
       // Part 3 (discuss and decide) has its own recorder, one step further on.
       for (let step = 0; step < 10 && (await openKey()) !== 'part3'; step += 1) {

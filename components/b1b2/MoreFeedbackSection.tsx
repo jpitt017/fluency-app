@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { MORE_FEEDBACK_LABEL } from '@/lib/curriculum/learner-messages.mjs';
 
 const STORAGE_KEY = 'fluency:more-feedback-open:v1';
@@ -23,8 +23,16 @@ export default function MoreFeedbackSection({
 }: {
   children: React.ReactNode;
 }) {
-  // Lazy initializer reads localStorage on the client only; server returns false.
-  const [open, setOpen] = useState(readInitialOpen);
+  // Start collapsed so the 375 px / phone first paint matches A2 and SSR matches.
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    const next = readInitialOpen();
+    if (next) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional: restore learner choice after mount without SSR mismatch
+      setOpen(true);
+    }
+  }, []);
 
   function toggle() {
     setOpen((prev) => {
