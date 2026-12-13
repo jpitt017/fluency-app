@@ -279,7 +279,7 @@ test('speaking at 375 px: every step with Next, a reload back to the first unfin
     await expect(page.getByTestId('week-1-speaking-progress-text')).toContainText(SPEAKING_STEP_LABELS.plan);
     await expect(page.getByRole('progressbar', { name: /^Step 1 of \d+$/ })).toBeVisible();
     expect(await openStepKey(flow)).toBe('plan');
-    const routePhrase = flow.getByRole('list', { name: 'Speaking route' }).getByText('The biggest challenge I faced was… · It took me a while to get used to…');
+    const routePhrase = flow.getByRole('list', { name: 'Speaking plan' }).getByText('The biggest challenge I faced was… · It took me a while to get used to…');
     await expect(routePhrase).toBeVisible();
     const phraseLayout = await routePhrase.evaluate((el) => ({
       overflow: el.scrollWidth > el.clientWidth,
