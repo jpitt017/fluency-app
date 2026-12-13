@@ -1,3 +1,4 @@
+import * as writingLabTasks from '../../lib/curriculum/writing-lab-tasks.mjs';
 import * as weekWritingSupport from '../../lib/curriculum/week-writing-support.mjs';
 import * as learnerMessages from '../../lib/curriculum/learner-messages.mjs';
 import { test } from 'node:test';
@@ -203,6 +204,7 @@ function setup({ noAdmin = false, failWrite = false, throwWrite = false, failRef
       writingWords: week1.writing.words, writingUsefulLanguage: week1.writing.usefulLanguage,
     } : number === 5 ? { speakingPrompt: laterWeek.speaking.prompt } : null },
     '@/lib/curriculum/week-models': recording,
+    '@/lib/curriculum/writing-lab-tasks.mjs': writingLabTasks,
     // 0090: the routes now keep every signed-in take/submission on the account.
     // A no-op save keeps this suite about counting; the storage itself is
     // covered by tests/unit/week-work-storage.test.mjs.
@@ -329,6 +331,37 @@ test('free Labs writing returns its generated comparison model without recording
   });
   assert.equal(response.status, 200);
   assert.equal(response.body.modelAnswer, 'A fresh Labs model with clear paragraphs and linking words.');
+  assert.equal(response.body.weekRecorded, null);
+  assert.equal(fixture.rows.length, 0);
+  assert.equal(fixture.saved[0].row.source, 'labs');
+  assert.equal(fixture.saved[0].row.week_number, undefined);
+});
+
+test('a lab task uses the week for feedback without counting for that week', async () => {
+  const task = writingLabTasks.writingLabTasksForWeek(1)[0];
+  const request = { json: async () => ({ text: 'A short response to the task.', prompt: task.prompt,
+    weekNumber: 1, source: 'labs', labTaskId: task.id }) };
+  const fixture = setup();
+  const response = await fixture.writing(request);
+  assert.equal(response.status, 200);
+  assert.equal(response.body.modelAnswer, writingLabTasks.writingLabModel(task.id, 1));
+  assert.equal(response.body.weekRecorded, null);
+  assert.equal(fixture.rows.length, 0);
+  assert.equal(fixture.saved[0].row.source, 'labs');
+  assert.equal(fixture.saved[0].row.week_number, undefined);
+  const failed = setup({ failSave: true });
+  const rejected = await failed.writing(request);
+  assert.equal(rejected.body.modelAnswer, null);
+  assert.equal(rejected.body.savingFailed, true);
+  assert.equal(failed.rows.length, 0);
+});
+
+test('the current weekly prompt used as free practice does not count as a weekly submission', async () => {
+  const fixture = setup();
+  const response = await fixture.writing({ json: async () => ({ text: 'A short account of my life.',
+    prompt: week1.writing.prompt, weekNumber: 1, source: 'labs' }) });
+  assert.equal(response.status, 200);
+  assert.equal(response.body.modelAnswer, week1.writing.modelAnswer);
   assert.equal(response.body.weekRecorded, null);
   assert.equal(fixture.rows.length, 0);
   assert.equal(fixture.saved[0].row.source, 'labs');
