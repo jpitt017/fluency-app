@@ -20,7 +20,8 @@ import { logAiRequest } from '@/lib/b1b2/observability';
 import { providerFailureResponse } from '@/lib/b1b2/provider-failure-response';
 import { loadLearnerWeek, type LearnerWeek } from '@/lib/curriculum/learner-week';
 import { getWeek } from '@/lib/curriculum/syllabus';
-import { recordWeekSubmission } from '@/lib/curriculum/week-models';
+import { modelFor, recordWeekSubmission } from '@/lib/curriculum/week-models';
+import { writingLabModel } from '@/lib/curriculum/writing-lab-tasks.mjs';
 import { saveDraft } from '@/lib/curriculum/work-storage';
 import { isSyllabusWeek } from '@/lib/curriculum/week-done.mjs';
 import { sanitizeLearnerText, wrapLearnerSubmission } from '@/lib/b1b2/prompt-guard';
@@ -77,6 +78,7 @@ interface WritingCorrectBody {
   prompt?: string;
   targetKeywords?: string[];
   taskId?: string;
+  labTaskId?: string;
   lessonId?: string;
   revisedFrom?: string;
   variety?: 'British' | 'American' | 'International';
@@ -305,7 +307,7 @@ ${wrapLearnerSubmission(text)}`;
       const syllabusWeek = isSyllabusWeek(weekNumber) ? weekNumber : null;
       // Free Labs drafts (no week, no task) are kept too: 0091 allows that row
       // with source = 'labs'. See lib/b1b2/writing-save-target.mjs.
-      const saveTarget = submissionSaveTarget({ taskId, syllabusWeek, source: body.source });
+      const saveTarget = submissionSaveTarget({ taskId, syllabusWeek: body.source === 'labs' ? null : syllabusWeek, source: body.source });
       if (saveTarget.save) {
         const revisedFromUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
           revisedFrom,
@@ -394,16 +396,19 @@ ${wrapLearnerSubmission(text)}`;
     // A checked but unsaved text must not unlock the model or count as a
     // weekly submission. The learner can retry without losing the draft.
     const weeklyModelAnswer =
-      weeklyTask && guard.userId && submissionId && !savingFailed
+      weeklyTask && body.source !== 'labs' && guard.userId && submissionId && !savingFailed
         ? await recordWeekSubmission(guard.userId, body.weekNumber, 'writing')
         : null;
-    const modelAnswer = weeklyModelAnswer
+    const labModelAnswer = body.source === 'labs' && guard.userId && submissionId && !savingFailed && weekNumber
+      ? (weeklyTask ? modelFor(weekNumber, 'writing') : writingLabModel(body.labTaskId ?? '', weekNumber))
+      : null;
+    const modelAnswer = weeklyModelAnswer ?? labModelAnswer
       ?? (needsGeneratedModel ? validated.modelAnswer ?? validated.b2Text : null);
 
     return NextResponse.json(
       {
         modelAnswer,
-        weekRecorded: weekTask ? Boolean(weeklyModelAnswer) : null,
+        weekRecorded: body.source === 'labs' ? null : weekTask ? Boolean(weeklyModelAnswer) : null,
         submissionId,
         saved: Boolean(submissionId) || !guard.userId,
         savingFailed,
