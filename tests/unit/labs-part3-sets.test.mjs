@@ -9,6 +9,7 @@ import {
 import { LAB_DISCUSSION_RECENT_KEY, nextItemId } from '../../lib/curriculum/lab-topic-rotation.mjs';
 
 const syllabus = JSON.parse(readFileSync('supabase-b1-b2/content/curriculum/two-stage-syllabus.json', 'utf8'));
+const details = JSON.parse(readFileSync('supabase-b1-b2/content/curriculum/weeks-01-04-details.json', 'utf8'));
 const part3Bank = JSON.parse(readFileSync('supabase-b1-b2/content/curriculum/part3-sets.json', 'utf8'));
 
 test('every syllabus week has a concrete Part 3 set with five options and a matching opening', () => {
@@ -45,6 +46,23 @@ test('week 17 gives concrete, non-personal advice choices for a friend consideri
   assert.equal(part.decisionTask, 'Agree on the best first step for your friend and explain why.');
   assert.match(part.openingLine, /friend regrets choosing their university/);
   assert.equal(part.options.length, 5);
+});
+
+test('Weeks 1, 2 and 4 use distinct Labs scenarios while week-page scenarios stay authored', () => {
+  const expectedLabTopics = {
+    1: 'Planning a reunion for former classmates',
+    2: 'Planning a career day for the class',
+    4: 'Planning an international welcome evening',
+  };
+  for (const [weekText, topic] of Object.entries(expectedLabTopics)) {
+    const week = Number(weekText);
+    const authored = details.weeks.find((row) => row.number === week).speaking.parts.discussAndDecide;
+    const lab = labDiscussAndDecideForWeek(week);
+    assert.equal(lab.topic, topic);
+    assert.notDeepEqual(lab, authored, `Labs week ${week} is distinct from its unchanged week-page set`);
+    assert.equal(lab.options.length, 5);
+    assert.ok(validDiscussAndDecide(lab));
+  }
 });
 
 test('Part 3 rotation exposes one consistent set per unlocked week, current first', () => {

@@ -3,29 +3,29 @@
   "weeks": [
     {
       "week": 1,
-      "topic": "Helping someone new settle into a town",
+      "topic": "Planning a reunion for former classmates",
       "options": [
-        "join a local club",
-        "chat to neighbours",
-        "explore on foot",
-        "learn local phrases",
-        "find a regular café"
+        "book a café for lunch",
+        "hire a room at the community centre",
+        "invite a favourite former teacher",
+        "prepare a slideshow of class photos",
+        "plan a short quiz about school memories"
       ],
-      "decisionTask": "Pick the best two.",
-      "openingLine": "Someone new has just moved to our town. Let's discuss these five ideas and pick the best two. Which one would you try first?"
+      "decisionTask": "Agree on the two most important things to make the reunion enjoyable.",
+      "openingLine": "Some former classmates want to meet again after several years. Let's choose two ideas to make the reunion enjoyable. What should we arrange first?"
     },
     {
       "week": 2,
-      "topic": "Planning a class day trip",
+      "topic": "Planning a career day for the class",
       "options": [
-        "beach",
-        "museum",
-        "mountain walk",
-        "food market",
-        "historic town"
+        "invite a local professional to speak",
+        "visit a nearby workplace",
+        "practise answering interview questions",
+        "create a CV and short portfolio",
+        "run a small business challenge"
       ],
-      "decisionTask": "Agree on one.",
-      "openingLine": "We're planning a day trip for our class. Let's talk about these five places and agree on one. Where do you think we should go?"
+      "decisionTask": "Agree on the two activities that would help the class most with future plans and explain why.",
+      "openingLine": "Our class is planning a career day to help students think about their future. Which two of these five activities should we choose, and why?"
     },
     {
       "week": 3,
@@ -42,16 +42,16 @@
     },
     {
       "week": 4,
-      "topic": "Choosing a trip for visiting friends",
+      "topic": "Planning an international welcome evening",
       "options": [
-        "city museum",
-        "coastal walk",
-        "street market",
-        "countryside village",
-        "old castle"
+        "share a meal of local dishes",
+        "teach a traditional dance",
+        "tell a local story or legend",
+        "make a simple local craft",
+        "show photos of nearby landmarks"
       ],
-      "decisionTask": "Decide on the best day out.",
-      "openingLine": "Some friends are visiting us this weekend. Let's talk through these five ideas and decide on the best day out. Which place sounds best to you?"
+      "decisionTask": "Agree on the two activities that would help visitors understand local culture and enjoy the evening.",
+      "openingLine": "We are welcoming exchange students and planning a local culture evening. Which two of these five activities should we include, and why?"
     },
     {
       "week": 5,
