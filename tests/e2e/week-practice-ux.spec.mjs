@@ -162,7 +162,8 @@ test('phone: Step 6 Word list toggle, Show a letter hint, partial finish missing
     // Even with all 16 answered, /dashboard must NOT show ✓ while V1-R1 is unfixed.
     await page.goto('/dashboard');
     const vocabCardBefore = page.getByRole('link', { name: /^Vocabulary\b/ });
-    await expect(vocabCardBefore).toContainText('16 items answered');
+    // B (Task 37): progress shows "In progress" / "Done ✓" (not "X items answered").
+    await expect(vocabCardBefore).toContainText('In progress');
     await expect(vocabCardBefore).not.toContainText('✓');
 
     // Return to Week 1 Finish step, open "Fix your mistakes", and answer V1-R1 correctly.

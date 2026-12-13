@@ -1063,8 +1063,8 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
     // The self-check sits beside the AI feedback; the interaction facts are stated in B1.
     await expect(part3.getByText('Your self-check')).toBeVisible();
     await expect(part3.getByText('I spoke clearly 🙂')).toBeVisible();
-    await expect(part3.getByText('You asked your partner a follow-up question — that kept the conversation going.')).toBeVisible();
-    await expect(part3.getByText("You answered your partner's disagreement and kept the discussion friendly.")).toBeVisible();
+    await expect(part3.getByRole('region', { name: 'Talking with your partner' }).getByText('You asked your partner a follow-up question — that kept the conversation going.')).toBeVisible();
+    await expect(part3.getByRole('region', { name: 'Talking with your partner' }).getByText("You answered your partner's disagreement and kept the discussion friendly.")).toBeVisible();
     expect(state.part3AttemptId).toBeTruthy();
     const part3Attempt = await admin.from('speaking_attempts').select('feedback').eq('id', state.part3AttemptId).single();
     expect(part3Attempt.error).toBeNull();

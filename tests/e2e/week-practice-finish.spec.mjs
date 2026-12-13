@@ -273,7 +273,7 @@ test.describe('with a signed-in learner', () => {
       await page.reload();
       // Until W1-C2 is taken through "Fix your mistakes", Grammar stays un-ticked.
       await expect(page.getByText('0 of 6 tasks done')).toBeVisible();
-      await expect(page.getByRole('link', { name: /Grammar.*22 items answered/ })).not.toContainText('✓');
+      await expect(page.getByRole('link', { name: /Grammar/ })).not.toContainText('✓');
 
       // Fix the single mistake via "Fix your mistakes", then verify ✓ appears.
       await page.goto('/week/1');
@@ -287,7 +287,7 @@ test.describe('with a signed-in learner', () => {
       await page.goto('/dashboard');
       await page.reload();
       await expect(page.getByText('1 of 6 tasks done')).toBeVisible();
-      await expect(page.getByRole('link', { name: /Grammar.*22 items answered/ })).toContainText('✓');
+      await expect(page.getByRole('link', { name: /Grammar/ })).toContainText('✓');
     } finally {
       await releaseTestUser(admin, user.id);
     }
@@ -322,7 +322,7 @@ test.describe('with a signed-in learner', () => {
       expect(beforeFinish.data).toEqual([], 'saving every required answer must not depend on the Finish summary action');
       await page.goto('/dashboard');
       await expect(page.getByText('1 of 6 tasks done')).toBeVisible();
-      await expect(page.getByRole('link', { name: /Vocabulary.*16 items answered/ })).toContainText('✓');
+      await expect(page.getByRole('link', { name: /Vocabulary/ })).toContainText('✓');
       const automatic = await admin.from('week_skill_completions').select('answered,correct,total')
         .eq('user_id', user.id).eq('week_number', 1).eq('skill', 'vocabulary').single();
       if (automatic.error) throw automatic.error;
@@ -376,7 +376,7 @@ test.describe('with a signed-in learner', () => {
       await page.goto('/dashboard');
       await page.reload();
       await expect(page.getByText('1 of 6 tasks done')).toBeVisible();
-      await expect(page.getByRole('link', { name: /Vocabulary.*16 items answered/ })).toContainText('✓');
+      await expect(page.getByRole('link', { name: /Vocabulary/ })).toContainText('✓');
     } finally {
       await releaseTestUser(admin, user.id);
     }

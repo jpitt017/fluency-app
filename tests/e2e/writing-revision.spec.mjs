@@ -130,12 +130,16 @@ test('Draft 1 shows fixes, Corrected and Make it B2; Draft 2 shows tabs, highlig
     await body.getByRole('button', { name: 'Check and save Draft 1' }).click();
 
     // Draft 1 feedback: the fixes first, then Corrected, Make it B2 and the B2 text.
-    await expect(body.getByText('Fix these first', { exact: true })).toBeVisible();
+    await expect(body.getByText('Fix these in Draft 2', { exact: true })).toBeVisible();
     const mainPoints = body.getByRole('region', { name: 'Fix these first' });
     await expect(mainPoints.getByTestId('writing-development-point')).toContainText('Task completion');
     await expect(mainPoints.getByTestId('writing-development-point')).toContainText('which place you like best and why');
     await expect(mainPoints.locator('li')).toHaveCount(3);
-    await expect(body.getByText('Corrected', { exact: true })).toBeVisible();
+    await expect(body.getByText('Your words → Better', { exact: true })).toBeVisible();
+    // A2: extra detail is under "More feedback" (collapsed by default).
+    const moreFeedback = body.getByRole('button', { name: 'More feedback' });
+    await expect(moreFeedback).toBeVisible();
+    if ((await moreFeedback.getAttribute('aria-expanded')) !== 'true') await moreFeedback.click();
     await expect(body.getByText('Make it B2', { exact: true })).toBeVisible();
     await expect(body.getByText('Your text at B2', { exact: true })).toBeVisible();
     await expect(body.getByText(/How you did \(estimate\)/)).toBeVisible();
@@ -173,7 +177,7 @@ test('Draft 1 shows fixes, Corrected and Make it B2; Draft 2 shows tabs, highlig
     await expect(model.getByRole('button', { name: 'Improve it', exact: true })).toHaveCount(0);
     const empty = body.getByTestId('writing-feedback');
     await expect(empty.getByText('No language errors were flagged in this draft.')).toBeVisible();
-    await expect(empty.getByText('Corrected', { exact: true })).toHaveCount(0);
+    await expect(empty.getByText('Your words → Better', { exact: true })).toHaveCount(0);
     await expect(empty.getByText('Your text at B2', { exact: true })).toHaveCount(0);
     await expect(empty.getByText('Highlighted words are the changes.')).toHaveCount(0);
     // New words are highlighted in the changed text.
@@ -181,7 +185,7 @@ test('Draft 1 shows fixes, Corrected and Make it B2; Draft 2 shows tabs, highlig
 
     await body.getByRole('tab', { name: 'Draft 1' }).click();
     await expect(body.getByRole('tab', { name: 'Draft 1' })).toHaveAttribute('aria-selected', 'true');
-    await expect(body.getByText('Fix these first', { exact: true })).toBeVisible();
+    await expect(body.getByText('Fix these in Draft 2', { exact: true })).toBeVisible();
   } finally {
     await releaseTestUser(admin, user.id);
   }

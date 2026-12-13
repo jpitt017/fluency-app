@@ -285,7 +285,8 @@ test.describe('B1 -> B2 Core Learning Loop', () => {
     await draftArea.fill('Moving to Edinburgh was turning point in my career.');
 
     await page.getByRole('button', { name: /Check and save Draft 1/i }).click();
-    await expect(page.getByText('4 / 5').first()).toBeVisible({ timeout: 20_000 });
+    // A4: scores show as plain words with number (e.g. "4/5 — good").
+    await expect(page.getByText(/4\/5\s+—\s+\w+/).first()).toBeVisible({ timeout: 20_000 });
 
     await page.goto('/review');
     await expect(page.getByText(/Practise your mistakes|Nothing to practise today/i).first()).toBeVisible();

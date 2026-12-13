@@ -35,7 +35,7 @@ for (const [width, height] of [[375, 812], [1280, 600]]) {
 test('speaking route wraps, the idle waveform is hidden, and the conversation is usable in a short desktop window', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto('/labs?week=1');
-  const route = page.getByRole('list', { name: 'Speaking route' });
+  const route = page.getByRole('list', { name: 'Speaking plan' });
   const phrase = route.getByText('The biggest challenge I faced was… · It took me a while to get used to…');
   await expect(phrase).toBeVisible();
   const layout = await phrase.evaluate((el) => ({
