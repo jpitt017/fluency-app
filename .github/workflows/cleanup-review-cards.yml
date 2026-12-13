@@ -1,0 +1,87 @@
+name: Review-card clean-up
+
+# One-off clean-up for task 37 · F4 (invalid Review cards) and F3 (reclassify
+# `other` cards). Never part of CI or deployment:
+#   - a push to a task branch runs `report` only — SELECT against live, counts
+#     and card IDs in the log, manifest artifact, nothing written;
+#   - `delete` / `reclassify` exist only behind workflow_dispatch, a fixed
+#     confirmation phrase in the script, and the protected `production`
+#     environment, so the owner reviews the dry-run counts first.
+# Inputs carry no learner text: modes, a fixed phrase, a size limit.
+on:
+  push:
+    branches: ['arena/**']
+    paths:
+      - 'scripts/cleanup-invalid-review-cards.mjs'
+      - '.github/workflows/cleanup-review-cards.yml'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'report = dry run (SELECT only) · delete · reclassify'
+        type: choice
+        options:
+          - report
+          - delete
+          - reclassify
+        default: report
+      confirmation:
+        description: 'delete: remove invalid review cards · reclassify: reclassify other review cards'
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cleanup-review-cards
+  cancel-in-progress: false
+
+jobs:
+  # Read-only dry run. Runs on every push that touches the script, and on a
+  # dispatched `report`.
+  report:
+    if: github.event_name == 'push' || inputs.mode == 'report'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Count cards the current validators would reject (SELECT only)
+        run: node scripts/cleanup-invalid-review-cards.mjs --mode=report
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://ebzmkhrssgnzmixfsuso.supabase.co
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cleanup-invalid-review-cards-manifest
+          path: cleanup-invalid-review-cards.manifest.json
+          if-no-files-found: ignore
+
+  # The only mutating path. The protected environment is the owner's approval:
+  # nothing writes to live until they accept the run.
+  mutate:
+    if: github.event_name == 'workflow_dispatch' && inputs.mode != 'report'
+    environment: production
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Apply the approved clean-up
+        run: node scripts/cleanup-invalid-review-cards.mjs --mode "${{ inputs.mode }}" --confirm "${{ inputs.confirmation }}"
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://ebzmkhrssgnzmixfsuso.supabase.co
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cleanup-invalid-review-cards-manifest
+          path: cleanup-invalid-review-cards.manifest.json
+          if-no-files-found: ignore
