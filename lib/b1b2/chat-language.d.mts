@@ -5,8 +5,8 @@ export function safeChatReply(
   week: number,
   context?: {
     learnerTurn?: string;
-    history?: Array<{ role?: string; content?: string }>;
+    history?: Array<{ role: 'user' | 'assistant'; content: string }>;
     options?: string[];
-    helpfulFallback?: (args: { learnerTurn?: string; options?: string[]; history?: Array<{ role?: string; content?: string }> }) => string;
+    helpfulFallback?: (args: { learnerTurn?: string; options?: string[]; history?: Array<{ role: 'user' | 'assistant'; content: string }> }) => string;
   },
 ): string;
