@@ -327,10 +327,14 @@ test('speaking at 375 px: every step with Next, a reload back to the first unfin
     const checkBody = await checkResponse.json().catch(() => null);
     expect(checkResponse.ok(), `speaking check failed: HTTP ${checkResponse.status()} (${checkBody?.error ?? 'no error detail'})`).toBe(true);
     await expect.poll(() => openStepKey(flow), { timeout: 60_000 }).toBe('feedback');
-    // A2: More feedback is collapsed by default on phones (Task 37).
+    // A1/A2 (Task 37): first screen shows ① positive, ② fixes, ③ next action;
+    // "More feedback" is collapsed by default at 375 px.
     const moreFeedback = flow.getByRole('button', { name: 'More feedback' }).first();
     await expect(moreFeedback).toBeVisible();
     await expect(moreFeedback).toHaveAttribute('aria-expanded', 'false');
+    await expect(flow.getByText(/^Good:/).first()).toBeVisible();
+    await expect(flow.getByText(/Fix these in try 2/).first()).toBeVisible();
+    await expect(flow.getByRole('button', { name: `Next: ${SPEAKING_STEP_LABELS.try2} →` })).toBeVisible();
     await captureStep(page, 'speaking-4-feedback');
     await moreFeedback.click();
     await expect(flow.getByRole('heading', { name: 'One thing to try next time' })).toBeVisible();

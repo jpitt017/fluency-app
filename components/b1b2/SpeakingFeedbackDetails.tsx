@@ -378,6 +378,11 @@ export default function SpeakingFeedbackDetails({
       const s = String(c ?? '').trim();
       if (s && specificSpeakingComment(s, feedback.transcript ?? '')) return s;
     }
+    // Fallback: show the first non-generic strength if the overlap check is too strict.
+    for (const c of candidates) {
+      const s = String(c ?? '').trim();
+      if (s && !/^(good effort|well done|great job|nice work|good work|excellent|good|very good)[!. ]*$/i.test(s)) return s;
+    }
     return '';
   })();
 
@@ -513,16 +518,19 @@ export default function SpeakingFeedbackDetails({
                 key={`${item.word}:${item.reason}:${item.phrase ?? ''}`}
                 className="rounded-lg bg-white p-3"
               >
-                <p className="font-semibold text-stone-900">
-                  {item.word}
-                  {item.ipa && (
-                    <span className="ml-2 font-normal text-violet-900">/{item.ipa}/</span>
-                  )}
-                </p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <BritishAudioButton text={item.word} audioUrl={item.audioUrl} label="Listen and repeat" />
+                  <p className="font-semibold text-stone-900">{item.word}</p>
+                </div>
+                {item.ipa && (
+                  <details className="mt-1 text-sm text-stone-600">
+                    <summary className="min-h-11 cursor-pointer py-2 font-semibold text-indigo-700">Show sound symbols</summary>
+                    <p className="text-violet-900">/{item.ipa}/</p>
+                  </details>
+                )}
                 <p className="text-sm text-stone-700">
                   {item.sentence ? `In your words: “${item.sentence}”` : 'The microphone was not sure it heard this word clearly.'}
                 </p>
-                <BritishAudioButton text={item.word} audioUrl={item.audioUrl} label="Listen and repeat" />
               </li>
             ))}
           </ul>
@@ -534,16 +542,20 @@ export default function SpeakingFeedbackDetails({
               <ul className="space-y-2">
                 {unclearKeyPhrases.map((entry) => (
                   <li key={entry.phrase} className="rounded-lg bg-white p-3">
-                    <p className="font-semibold text-stone-900">
-                      &ldquo;{entry.phrase}&rdquo;
-                      {entry.ipa && (
-                        <span className="ml-2 font-normal text-violet-900">{entry.ipa}</span>
-                      )}
-                    </p>
-                    {entry.stress && <p className="text-sm text-stone-700">{entry.stress}</p>}
-                    {entry.weakForms && <p className="text-sm text-stone-700">{entry.weakForms}</p>}
+                    <div className="flex flex-wrap items-center gap-2">
+                      <BritishAudioButton text={entry.phrase} label="Listen to this phrase" />
+                      <p className="font-semibold text-stone-900">&ldquo;{entry.phrase}&rdquo;</p>
+                    </div>
+                    {entry.stress && <p className="mt-1 text-sm text-stone-700">{entry.stress}</p>}
                     {entry.tip && <p className="text-sm text-stone-700">{entry.tip}</p>}
-                    <BritishAudioButton text={entry.phrase} label="Listen to this phrase" />
+                    {entry.ipa && (
+                      <details className="mt-1 text-sm text-stone-600">
+                        <summary className="min-h-11 cursor-pointer py-2 font-semibold text-indigo-700">Show sound symbols</summary>
+                        <p className="text-violet-900">{entry.ipa}</p>
+                        {entry.weakForms && <p className="mt-1 text-stone-700">{entry.weakForms}</p>}
+                      </details>
+                    )}
+                    {!entry.ipa && entry.weakForms && <p className="text-sm text-stone-700">{entry.weakForms}</p>}
                   </li>
                 ))}
               </ul>
