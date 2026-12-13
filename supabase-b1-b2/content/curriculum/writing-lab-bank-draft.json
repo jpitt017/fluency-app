@@ -1,0 +1,185 @@
+{
+  "status": "incomplete draft; not used by the application",
+  "tasks": [
+    {
+      "id": "w01-04-informal-01",
+      "block": 1,
+      "type": "informal email",
+      "reader": "a friend",
+      "purpose": "invite a friend to visit and help them prepare",
+      "prompt": "Email a friend and invite them to visit your town next month. Say what you will do together and what they should bring. Write 100–120 words.",
+      "wordRange": [
+        100,
+        120
+      ],
+      "plan": [
+        {
+          "whatToSay": "Greet your friend and invite them.",
+          "starter": "I hope"
+        },
+        {
+          "whatToSay": "Describe something you can do together.",
+          "starter": "On Saturday"
+        },
+        {
+          "whatToSay": "Suggest another activity and explain what to bring.",
+          "starter": "If the weather"
+        },
+        {
+          "whatToSay": "Ask for a reply and finish warmly.",
+          "starter": "Let me know"
+        }
+      ],
+      "targetWords": [
+        "visit",
+        "market",
+        "comfortable"
+      ],
+      "model": "Hi Sam,\n\nI hope you are well. Would you like to visit me next month? It would be lovely to catch up after such a long time, and you can stay in my spare room.\n\nOn Saturday, we could explore the old town and have lunch at the market. There is a small café there that makes wonderful cakes.\n\nIf the weather is good, we can walk along the river on Sunday. Please bring comfortable shoes and a light jacket, because the evenings can be cool.\n\nLet me know which weekend suits you. I am really looking forward to seeing you again.\n\nBest wishes,\nAlex"
+    },
+    {
+      "id": "w01-04-formal-01",
+      "block": 1,
+      "type": "formal email",
+      "reader": "the manager of a community centre",
+      "purpose": "ask about joining a class",
+      "prompt": "Email the manager of a community centre about a photography class. Explain why you are interested and ask about the time, cost and equipment. Write 100–120 words.",
+      "wordRange": [
+        100,
+        120
+      ],
+      "plan": [
+        {
+          "whatToSay": "Say why you are writing.",
+          "starter": "I am writing"
+        },
+        {
+          "whatToSay": "Explain your interest and experience.",
+          "starter": "I have"
+        },
+        {
+          "whatToSay": "Ask your questions.",
+          "starter": "Could you"
+        },
+        {
+          "whatToSay": "Thank the reader and close.",
+          "starter": "Thank you"
+        }
+      ],
+      "targetWords": [
+        "class",
+        "equipment",
+        "available"
+      ],
+      "model": "Dear Centre Manager,\n\nI am writing to ask for information about your photography class. I saw a notice at the library and would like to join if places are still available.\n\nI have enjoyed taking photographs for several years, but I have never studied photography. I would like to learn how to take better pictures of people and places.\n\nCould you tell me what time the class starts and how much it costs? I would also like to know whether I need to bring any equipment, or whether the centre provides cameras for beginners.\n\nThank you for your help. I look forward to hearing from you.\n\nYours faithfully,\nAlex Green"
+    },
+    {
+      "id": "w01-04-review-01",
+      "block": 1,
+      "type": "review",
+      "reader": "readers of a local website",
+      "purpose": "describe a café and recommend it to suitable visitors",
+      "prompt": "Write a review of a café for a local website. Describe the food and service, and say who would enjoy visiting it. Write 100–120 words.",
+      "wordRange": [
+        100,
+        120
+      ],
+      "plan": [
+        {
+          "whatToSay": "Introduce the café and your visit.",
+          "starter": "Last weekend"
+        },
+        {
+          "whatToSay": "Describe the food.",
+          "starter": "I ordered"
+        },
+        {
+          "whatToSay": "Comment on the service and atmosphere.",
+          "starter": "The staff"
+        },
+        {
+          "whatToSay": "Recommend the café to a particular group.",
+          "starter": "I would recommend"
+        }
+      ],
+      "targetWords": [
+        "friendly",
+        "fresh",
+        "recommend"
+      ],
+      "model": "Last weekend I visited the Garden Café near the station with my sister. It is small, but the bright room and plants make it a pleasant place to sit.\n\nI ordered a cheese sandwich and a bowl of soup. Both were fresh and tasty, and the portions were large enough for lunch. The prices were reasonable too.\n\nThe staff were friendly and brought our food quickly. Although the café was busy, we could still talk without raising our voices.\n\nI would recommend this café to anyone looking for a relaxed lunch with friends. It is especially useful if you are waiting for a train."
+    },
+    {
+      "id": "w01-04-article-01",
+      "block": 1,
+      "type": "article",
+      "reader": "readers of a student magazine",
+      "purpose": "describe a useful new habit and encourage readers to try it",
+      "prompt": "Write an article for a student magazine about a useful habit you have started. Explain how it helps you and give readers advice about starting it. Write 100–120 words.",
+      "wordRange": [
+        100,
+        120
+      ],
+      "plan": [
+        {
+          "whatToSay": "Introduce the habit.",
+          "starter": "Have you ever"
+        },
+        {
+          "whatToSay": "Describe how you started.",
+          "starter": "At first"
+        },
+        {
+          "whatToSay": "Explain the benefits.",
+          "starter": "Since then"
+        },
+        {
+          "whatToSay": "Give readers advice.",
+          "starter": "My advice"
+        }
+      ],
+      "targetWords": [
+        "habit",
+        "routine",
+        "gradually"
+      ],
+      "model": "Have you ever wanted to find more time to read? Last year I started a simple habit: reading for twenty minutes before bed instead of looking at my phone.\n\nAt first, I found it difficult to put my phone away. I chose a short book and left it beside my bed, so it was easy to remember.\n\nSince then, reading has become part of my evening routine. I sleep better, and I have discovered some wonderful stories. I also enjoy talking about books with my friends.\n\nMy advice is to start with just a few minutes each day. Gradually, you may find yourself looking forward to that quiet time."
+    },
+    {
+      "id": "w01-04-essay-01",
+      "block": 1,
+      "type": "essay",
+      "reader": "your English teacher",
+      "purpose": "discuss advantages of exercising alone and with others",
+      "prompt": "Your English teacher has asked you to write an essay. Is it better to exercise alone or with other people? Discuss both options and give your opinion. Write 100–120 words.",
+      "wordRange": [
+        100,
+        120
+      ],
+      "plan": [
+        {
+          "whatToSay": "Introduce the question.",
+          "starter": "Many people"
+        },
+        {
+          "whatToSay": "Discuss exercising alone.",
+          "starter": "On the one hand"
+        },
+        {
+          "whatToSay": "Discuss exercising with others.",
+          "starter": "On the other hand"
+        },
+        {
+          "whatToSay": "Give your opinion and reason.",
+          "starter": "In my opinion"
+        }
+      ],
+      "targetWords": [
+        "exercise",
+        "motivation",
+        "flexible"
+      ],
+      "model": "Many people want to exercise regularly, but they do not always agree about the best way to do it. Some prefer being alone, while others enjoy a group.\n\nOn the one hand, exercising alone is flexible. You can choose a time that suits you and change your plans when you need to. It can also be peaceful.\n\nOn the other hand, exercising with friends can increase your motivation. They may encourage you to continue when you feel tired, and the activity can be more enjoyable.\n\nIn my opinion, both choices are useful. However, I prefer exercising with other people because I enjoy their company and find it easier to keep going."
+    }
+  ]
+}
