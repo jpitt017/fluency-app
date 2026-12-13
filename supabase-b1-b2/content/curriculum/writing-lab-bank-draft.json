@@ -720,6 +720,366 @@
         "recycle"
       ],
       "model": "Reducing waste is an important challenge for towns and cities. People often ask whether individuals or businesses should take the greater responsibility for solving it.\n\nIndividuals can make useful changes in their daily lives. For example, they can repair clothes, carry reusable bags and recycle items where local services allow it. These habits may also encourage friends and family to think about what they throw away. However, people cannot always choose products without unnecessary packaging.\n\nBusinesses also have an important role. They can design products that last longer, reduce packaging and make it easier to return items for repair. If more companies had offered these services in the past, some useful products might not have ended up in the bin. Such changes may cost money at first, but they can build customer trust.\n\nIn my opinion, both groups must act. Businesses can make better choices available, while individuals can support those choices and ask for further improvements."
+    },
+    {
+      "id": "w09-12-informal-email-01",
+      "block": 3,
+      "type": "informal email",
+      "reader": "a friend",
+      "purpose": "describe a new way to improve wellbeing and invite a friend",
+      "prompt": "Email a friend about a change you have made to improve your wellbeing. Describe the change, explain what helped and invite your friend to join you. Write 140–190 words.",
+      "wordRange": [
+        140,
+        190
+      ],
+      "plan": [
+        {
+          "whatToSay": "Introduce the change.",
+          "starter": "I wanted to tell you"
+        },
+        {
+          "whatToSay": "Explain why you started.",
+          "starter": "I decided"
+        },
+        {
+          "whatToSay": "Describe the result.",
+          "starter": "Since then"
+        },
+        {
+          "whatToSay": "Invite your friend.",
+          "starter": "Would you like"
+        }
+      ],
+      "targetWords": [
+        "routine",
+        "energy",
+        "relaxed"
+      ],
+      "model": "Hi Jo,\n\nI wanted to tell you about a change I have made to my evenings. Instead of working at my desk until late, I now go for a short walk after dinner.\n\nI decided to try this after noticing that I had very little energy at the end of the day. A colleague suggested leaving my phone at home and choosing a quiet route through the park. At first, I was worried that I would not have enough time to finish everything.\n\nSince then, the walk has become part of my routine. I feel more relaxed when I return, and I often sleep better. If it is raining, I do some gentle stretches indoors instead. I still have busy days, but taking a break helps me think more clearly.\n\nWould you like to join me on Thursday? We could walk by the river and have a cup of tea afterwards. It would be lovely to catch up.\n\nBest wishes,\nAlex"
+    },
+    {
+      "id": "w09-12-informal-email-02",
+      "block": 3,
+      "type": "informal email",
+      "reader": "a friend",
+      "purpose": "describe a cultural activity and suggest visiting together",
+      "prompt": "Email a friend about an exhibition or performance you recently enjoyed. Say what you saw, explain why it interested you and suggest going to a similar event together. Write 140–190 words.",
+      "wordRange": [
+        140,
+        190
+      ],
+      "plan": [
+        {
+          "whatToSay": "Introduce your visit.",
+          "starter": "Last weekend"
+        },
+        {
+          "whatToSay": "Describe what you saw.",
+          "starter": "The exhibition"
+        },
+        {
+          "whatToSay": "Explain what interested you.",
+          "starter": "What I enjoyed"
+        },
+        {
+          "whatToSay": "Suggest an activity together.",
+          "starter": "Shall we"
+        }
+      ],
+      "targetWords": [
+        "exhibition",
+        "creative",
+        "inspiring"
+      ],
+      "model": "Hi Sam,\n\nLast weekend I visited an exhibition at the old railway station. The building has recently been turned into an arts centre, and I thought you might like to hear about it.\n\nThe exhibition showed photographs and paintings made by local people. Some artists had used old maps and tickets to tell stories about journeys through the city. There was also a short film about the station and the people who used to work there.\n\nWhat I enjoyed most was the chance to speak to one of the artists. She explained that she had collected passengers’ memories before making her pictures. Her creative approach was inspiring, and it made me look at a familiar place in a different way. The café was good too, although it became rather busy after lunch.\n\nShall we go to the next event together? There is a free music evening there next Friday, and I think you would enjoy it.\n\nSee you soon,\nAlex"
+    },
+    {
+      "id": "w09-12-formal-email-01",
+      "block": 3,
+      "type": "formal email",
+      "reader": "a council transport officer",
+      "purpose": "suggest an improvement to a bus stop",
+      "prompt": "Email your council about a bus stop near a health centre. Describe the problem, explain who is affected and suggest an improvement. Write 140–190 words.",
+      "wordRange": [
+        140,
+        190
+      ],
+      "plan": [
+        {
+          "whatToSay": "State your purpose.",
+          "starter": "I am writing"
+        },
+        {
+          "whatToSay": "Describe the problem.",
+          "starter": "At present"
+        },
+        {
+          "whatToSay": "Suggest an improvement.",
+          "starter": "I suggest"
+        },
+        {
+          "whatToSay": "Request a response.",
+          "starter": "I would be grateful"
+        }
+      ],
+      "targetWords": [
+        "shelter",
+        "passengers",
+        "accessible"
+      ],
+      "model": "Dear Transport Officer,\n\nI am writing about the bus stop outside Green Lane Health Centre. I would like to suggest an improvement that would make the stop more comfortable and accessible for people visiting the centre.\n\nAt present, there is no shelter or seating. Passengers often wait for twenty minutes, and there is nowhere to sit when it rains. Older residents and people with young children may find the wait particularly difficult. The pavement is also narrow near the timetable, so wheelchair users cannot always get close enough to read it.\n\nI suggest installing a covered bench and moving the timetable to a position with more space around it. Clear information about the next bus would also be helpful. These changes could encourage more people to travel to appointments by public transport.\n\nI would be grateful if you could tell me whether the council has plans to improve this stop. Thank you for considering the needs of local residents.\n\nYours faithfully,\nAlex Green"
+    },
+    {
+      "id": "w09-12-formal-email-02",
+      "block": 3,
+      "type": "formal email",
+      "reader": "a museum manager",
+      "purpose": "request a fairer way to book a popular workshop",
+      "prompt": "Email a museum manager about a popular free workshop. Explain why the current booking system is difficult for some people and suggest a fairer approach. Write 140–190 words.",
+      "wordRange": [
+        140,
+        190
+      ],
+      "plan": [
+        {
+          "whatToSay": "Explain why you are writing.",
+          "starter": "I am writing"
+        },
+        {
+          "whatToSay": "Describe the difficulty.",
+          "starter": "Several residents"
+        },
+        {
+          "whatToSay": "Suggest a solution.",
+          "starter": "One possible solution"
+        },
+        {
+          "whatToSay": "Ask for a reply.",
+          "starter": "I would appreciate"
+        }
+      ],
+      "targetWords": [
+        "booking",
+        "opportunity",
+        "access"
+      ],
+      "model": "Dear Museum Manager,\n\nI am writing about the booking system for your free art workshop. The sessions are a valuable opportunity for local people, and I appreciate the museum’s efforts to make creative activities available without charge.\n\nSeveral residents have told me that all places disappear within minutes of online booking opening. People who are working at that time, or who have limited internet access, may therefore have little chance of attending. My neighbour tried to book by telephone but was told that all places had already gone.\n\nOne possible solution would be to keep a small number of places for telephone or in-person bookings. Another would be to accept requests over several days and then choose names at random if the workshop is full. The process could be explained clearly on the website and at the museum desk.\n\nI would appreciate hearing whether you would consider either suggestion. Thank you for your time and for organising these sessions.\n\nYours faithfully,\nAlex Green"
+    },
+    {
+      "id": "w09-12-review-01",
+      "block": 3,
+      "type": "review",
+      "reader": "readers of a local website",
+      "purpose": "evaluate a community exercise class",
+      "prompt": "Write a review of a community exercise class. Describe the class, assess the teaching and facilities, and say who would enjoy it. Write 140–190 words.",
+      "wordRange": [
+        140,
+        190
+      ],
+      "plan": [
+        {
+          "whatToSay": "Introduce the class.",
+          "starter": "I recently"
+        },
+        {
+          "whatToSay": "Describe the activities.",
+          "starter": "During the class"
+        },
+        {
+          "whatToSay": "Assess the teaching and facilities.",
+          "starter": "The instructor"
+        },
+        {
+          "whatToSay": "Recommend the class.",
+          "starter": "Overall"
+        }
+      ],
+      "targetWords": [
+        "instructor",
+        "facilities",
+        "recommend"
+      ],
+      "model": "I recently tried a beginners’ exercise class at the Riverside Community Centre. I wanted to become more active but was looking for something friendly rather than competitive.\n\nDuring the class, we did a gentle warm-up, followed by a mixture of simple movements and stretches. The pace was steady, and the instructor showed us easier versions of several exercises. There were people of different ages in the room, and nobody seemed embarrassed about taking a break.\n\nThe instructor explained each activity clearly and checked that everyone had enough space. The facilities were clean, and drinking water was available. My only complaint was that the changing room was rather small when the class finished, so a few of us had to wait.\n\nOverall, I would recommend the session to people who are returning to exercise or trying a class for the first time. It is worth booking ahead, because the group is small and places fill quickly."
+    },
+    {
+      "id": "w09-12-review-02",
+      "block": 3,
+      "type": "review",
+      "reader": "readers of a travel website",
+      "purpose": "review a city art trail",
+      "prompt": "Write a review of an outdoor art trail in a city. Describe what visitors can see, discuss the route and say whether you would recommend it. Write 140–190 words.",
+      "wordRange": [
+        140,
+        190
+      ],
+      "plan": [
+        {
+          "whatToSay": "Introduce the trail.",
+          "starter": "Last month"
+        },
+        {
+          "whatToSay": "Describe the art.",
+          "starter": "Along the route"
+        },
+        {
+          "whatToSay": "Assess practical details.",
+          "starter": "The route"
+        },
+        {
+          "whatToSay": "Give your recommendation.",
+          "starter": "I would recommend"
+        }
+      ],
+      "targetWords": [
+        "sculpture",
+        "route",
+        "accessible"
+      ],
+      "model": "Last month I followed the Riverside Art Trail with two friends. The trail connects several public artworks in the city centre and can be visited without buying a ticket.\n\nAlong the route, we saw a large metal sculpture beside the river and colourful paintings on the walls of an old factory. My favourite piece used recorded voices to share memories of the neighbourhood. Reading about the people behind the artwork made the walk more interesting.\n\nThe route took us about ninety minutes at a comfortable pace. Most paths were flat and accessible, although one sign near the bridge was difficult to see. We downloaded a map before leaving, which helped us find the final artwork. There were several cafés nearby when we needed a break.\n\nI would recommend the trail to visitors who want to explore the city without spending much money. Take a jacket if the weather is uncertain, because most of the walk is outdoors."
+    },
+    {
+      "id": "w09-12-article-01",
+      "block": 3,
+      "type": "article",
+      "reader": "readers of a student magazine",
+      "purpose": "encourage readers to make a practical wellbeing change",
+      "prompt": "Write an article about a small habit that can help people feel well during a busy week. Explain the habit, its benefits and how to start. Write 140–190 words.",
+      "wordRange": [
+        140,
+        190
+      ],
+      "plan": [
+        {
+          "whatToSay": "Introduce the idea.",
+          "starter": "Have you noticed"
+        },
+        {
+          "whatToSay": "Describe the habit.",
+          "starter": "One useful habit"
+        },
+        {
+          "whatToSay": "Explain the benefits.",
+          "starter": "For me"
+        },
+        {
+          "whatToSay": "Give readers advice.",
+          "starter": "To get started"
+        }
+      ],
+      "targetWords": [
+        "break",
+        "concentrate",
+        "routine"
+      ],
+      "model": "Have you noticed how difficult it can be to concentrate after several hours of study? When I have a lot to do, I sometimes forget to stop, even though a short pause can help.\n\nOne useful habit is to take a proper break between pieces of work. I set a timer, stand up, drink some water and move away from my screen. If I have more time, I walk outside or talk to a friend. The important thing is to give my attention a rest.\n\nFor me, this routine makes a busy day feel more manageable. I often return with a clearer idea of what to do next. It does not replace enough sleep or solve every problem, but it reminds me not to ignore my needs.\n\nTo get started, choose one point in your day when a pause is possible. Try it for a week and notice which kind of break works best for you."
+    },
+    {
+      "id": "w09-12-article-02",
+      "block": 3,
+      "type": "article",
+      "reader": "readers of a local magazine",
+      "purpose": "encourage people to use a cultural space",
+      "prompt": "Write an article about a cultural place in your area. Describe what happens there and explain why local people should visit. Write 140–190 words.",
+      "wordRange": [
+        140,
+        190
+      ],
+      "plan": [
+        {
+          "whatToSay": "Introduce the place.",
+          "starter": "Have you visited"
+        },
+        {
+          "whatToSay": "Describe its activities.",
+          "starter": "Inside"
+        },
+        {
+          "whatToSay": "Explain its value.",
+          "starter": "What makes it special"
+        },
+        {
+          "whatToSay": "Invite readers.",
+          "starter": "Why not"
+        }
+      ],
+      "targetWords": [
+        "creative",
+        "community",
+        "workshop"
+      ],
+      "model": "Have you visited the Old Mill Arts Centre? It stands beside the canal in a building that once made flour, and it now offers a welcoming space for local people.\n\nInside, visitors can see changing exhibitions, listen to music and join a creative workshop. Some sessions are free, while others charge a small fee for materials. Last month I learnt how to make a simple print, and the teacher patiently showed each of us what to do.\n\nWhat makes it special is the sense of community. People who have never made art before work alongside more experienced visitors, and everyone is encouraged to share ideas. The centre also invites local schools to display their work, so families have a reason to return.\n\nWhy not visit on a Saturday afternoon? You can look around before deciding whether to join an activity. Check the website for opening times, and bring a friend if you prefer not to go alone."
+    },
+    {
+      "id": "w09-12-essay-01",
+      "block": 3,
+      "type": "essay",
+      "reader": "your English teacher",
+      "purpose": "discuss ways to improve transport in cities",
+      "prompt": "Your English teacher has asked you to write an essay. Should cities spend more money on public transport or on roads for cars? Discuss both options and give your opinion. Write 140–190 words.",
+      "wordRange": [
+        140,
+        190
+      ],
+      "plan": [
+        {
+          "whatToSay": "Introduce the issue.",
+          "starter": "Many cities"
+        },
+        {
+          "whatToSay": "Discuss public transport.",
+          "starter": "On the one hand"
+        },
+        {
+          "whatToSay": "Discuss roads.",
+          "starter": "On the other hand"
+        },
+        {
+          "whatToSay": "Give your opinion.",
+          "starter": "In my opinion"
+        }
+      ],
+      "targetWords": [
+        "transport",
+        "traffic",
+        "investment"
+      ],
+      "model": "Many cities face difficult decisions about transport as their populations grow. They must decide how to use limited money while making it easier for people to travel safely.\n\nOn the one hand, investment in buses and trains can benefit large numbers of residents. Frequent services may reduce traffic and help people who cannot drive reach work, education and medical appointments. However, new services need careful planning and reliable funding.\n\nOn the other hand, roads remain important for deliveries, emergency vehicles and people who have few alternatives to driving. Repairing damaged roads can improve safety. Nevertheless, building more roads does not always solve congestion if the number of cars continues to increase.\n\nIn my opinion, cities should give priority to good public transport while maintaining essential roads. If buses are affordable and arrive on time, more people may choose to use them. Councils should also ask residents which journeys are most difficult before deciding where the money will have the greatest effect."
+    },
+    {
+      "id": "w09-12-essay-02",
+      "block": 3,
+      "type": "essay",
+      "reader": "your English teacher",
+      "purpose": "discuss fairness in community decisions",
+      "prompt": "Your English teacher has asked you to write an essay. Should local councils always ask residents before changing public spaces? Discuss advantages and difficulties and give your opinion. Write 140–190 words.",
+      "wordRange": [
+        140,
+        190
+      ],
+      "plan": [
+        {
+          "whatToSay": "Introduce the question.",
+          "starter": "Public spaces"
+        },
+        {
+          "whatToSay": "Discuss the advantages.",
+          "starter": "On the one hand"
+        },
+        {
+          "whatToSay": "Discuss the difficulties.",
+          "starter": "On the other hand"
+        },
+        {
+          "whatToSay": "Give your opinion.",
+          "starter": "In my opinion"
+        }
+      ],
+      "targetWords": [
+        "decision",
+        "fair",
+        "consultation"
+      ],
+      "model": "Public spaces belong to everyone, but people do not always agree about how they should be used. Councils must therefore decide how to involve residents when changes are planned.\n\nOn the one hand, consultation can make a decision fairer and better informed. Residents may know about practical problems that officials have not noticed, such as a path that floods or a playground used by several schools. Asking a range of people can also help them understand why a change is needed.\n\nOn the other hand, consultation takes time and may attract only those who already feel confident about speaking. Some decisions, such as closing an unsafe bridge, cannot wait for a long debate. Councils still need to take responsibility when opinions differ.\n\nIn my opinion, residents should normally be asked before major changes, using more than one method. Online forms, public meetings and paper notices could reach different groups. Urgent safety work should go ahead, but the reasons should be explained clearly."
     }
   ]
 }
