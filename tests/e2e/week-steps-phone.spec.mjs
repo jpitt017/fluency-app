@@ -107,6 +107,11 @@ async function fakeSpeakingCheck(page, admin, userId) {
       cuePoints: [{ label: take.data.kind === 'first' ? 'The change' : 'Now', quote: 'moved' }],
       fluency: { wordCount: 22, seconds: 31, wordsPerMinute: 43, pauses: 1 },
       soundTips: [{ word: 'moved', label: 'Past ending /d/', tip: 'Here -ed sounds like /d/.' }],
+      // A1 ②: first-take feedback always carries a concrete fix to try next.
+      tryTwoFixes: take.data.kind === 'first'
+        ? [{ before: 'I did not know anyone', after: "I didn't know anyone there", reason: 'Make it sound more natural and complete.' }]
+        : [],
+      nextStep: 'Use one present perfect sentence about the result now.',
     };
     const finished = await admin.rpc('finish_week_speaking_check', {
       p_user_id: userId, p_check_id: checkId, p_status: 'succeeded', p_transcript: transcript, p_feedback: feedback,
