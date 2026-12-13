@@ -46,7 +46,12 @@ test('the type index matches a plain filter and the O(1) pick matches the old sc
     for (const type of ['informal email', 'formal email', 'review', 'article', 'essay']) {
       const matching = tasks.filter((task) => task.type === type);
       assert.deepEqual(writingLabTasksOfType(week, type), matching, `week ${week} · ${type}`);
-      for (const currentId of [...matching.map((task) => task.id), '', 'unknown-id']) {
+      // Include a current task from ANOTHER type: after the type picker moves
+      // to article the active task may still be a review task, and the pick
+      // must start at the new ring's first task (PR #189 regression).
+      const otherType = ['informal email', 'formal email', 'review', 'article', 'essay'].find((item) => item !== type);
+      const crossTypeCurrent = tasks.find((task) => task.type === otherType)?.id ?? '';
+      for (const currentId of [...matching.map((task) => task.id), '', 'unknown-id', crossTypeCurrent]) {
         for (const recent of [[], matching.map((task) => task.id)]) {
           assert.equal(
             nextWritingTaskId(index, type, currentId, recent),
