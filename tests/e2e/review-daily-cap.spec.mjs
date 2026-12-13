@@ -177,7 +177,7 @@ test.describe('with a signed-in learner', () => {
       const cards = [
         practiceErrorCard({
           userId: user.id,
-          item: { ...future, reviewPrompt: "I'm visit my parents on Saturday because we arranged it last week.", reviewContext: future.prompt },
+          item: { ...future, reviewPrompt: "I'm visit my parents on Saturday because we arranged it last week.", reviewContext: 'We arranged it last week.' },
           answer: "I'm visit my parents on Saturday because we arranged it last week.", category: 'tense',
         }),
         practiceErrorCard({
