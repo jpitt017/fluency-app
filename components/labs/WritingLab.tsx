@@ -1105,15 +1105,8 @@ function WritingLabContent({
               );
             })() : null;
 
-            const moreSummary = (result.feedback && filterWritingAdvice(result.feedback, { prompt: activePrompt, learnerText: drafts[activeDraft]?.text ?? text }))
-              ? (
-                <div>
-                  <span className="text-xs font-semibold uppercase tracking-wide text-stone-600">
-                    Feedback
-                  </span>
-                  <p className="mt-1 whitespace-pre-wrap text-stone-700">{filterWritingAdvice(result.feedback, { prompt: activePrompt, learnerText: drafts[activeDraft]?.text ?? text })}</p>
-                </div>
-              ) : null;
+            // F6: drop repeated "Feedback" paragraph (the corrections + specific next steps already cover it).
+            const moreSummary = null;
 
             const nextAction = stage === 'revise' && activeDraft === 0 && !improving ? (
               <div>
