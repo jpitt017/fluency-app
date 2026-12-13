@@ -107,3 +107,50 @@ test('B4: next-time coaching names the structure with the learner example', () =
   );
   assert.equal(weekGrammarNextStep('', { after: 'was built' }), '');
 });
+
+test('B1: always-on finders see modal + irregular past, so/but contrast and past time + present verb', () => {
+  const modal = spans('You can bought fresh fruit and local cheese.', 4);
+  assert.ok(modal.includes('can bought'), JSON.stringify(modal));
+  const contrast = spans('It is small so it has a nice balcony.', 1);
+  assert.ok(contrast.includes('is small so it has'), JSON.stringify(contrast));
+  const pastTime = spans('I went there last spring with my sister and we spend five days in the old town.', 4);
+  assert.ok(pastTime.includes('we spend'), JSON.stringify(pastTime));
+  // A past verb after the same time expression is not a candidate.
+  const correct = 'Last year we spent five days in the old town and it was quiet.';
+  assert.equal(spans(correct, 4).includes('we spent'), false);
+  // Finders never edit text.
+  const source = 'You can bought fresh fruit. It is small so it has a balcony. We spend five days there last spring.';
+  spans(source, 1);
+  assert.equal(source, 'You can bought fresh fruit. It is small so it has a balcony. We spend five days there last spring.');
+});
+
+test('B1: each week runs its own profile finders, not another week’s', () => {
+  const text = 'If I would have known, I would have told you. I wish I can speak Japanese. The journey was more easy than I expected.';
+  const week8 = findWeekGrammarCandidates(text, 8).map((item) => `${item.kind}:${item.span}`);
+  assert.ok(week8.some((item) => item.startsWith('conditional:If I would')), JSON.stringify(week8));
+  assert.ok(week8.some((item) => item.startsWith('wish:wish I can')), JSON.stringify(week8));
+  // Week 4 has no conditional or wish structures, so its checklist never
+  // carries those kinds for the same text (its own comparative finder may).
+  const week4 = findWeekGrammarCandidates(text, 4).map((item) => item.kind);
+  assert.equal(week4.includes('conditional'), false);
+  assert.equal(week4.includes('wish'), false);
+  // The mixed-review weeks (16, 32) recycle the core finders.
+  const review = 'I live in this neighbourhood for three years. The old castle was damage in the storm.';
+  for (const week of [16, 32]) {
+    const kinds = findWeekGrammarCandidates(review, week).map((item) => item.kind);
+    assert.ok(kinds.includes('present perfect'), `week ${week}: ${kinds}`);
+    assert.ok(kinds.includes('passive participle'), `week ${week}: ${kinds}`);
+  }
+  assert.equal(findWeekGrammarCandidates(review, 4).some((item) => item.kind === 'present perfect'), false);
+});
+
+test('B1: the grammar pass prompt carries the week profiles and their corrections', () => {
+  const brief = weekGrammarBrief(8);
+  const checklist = candidateChecklist(findWeekGrammarCandidates('If I would have known, I would have told you.', 8));
+  const prompt = weekGrammarCheckPrompt(brief, checklist);
+  assert.match(prompt, /TARGET STRUCTURE PROFILES/);
+  assert.match(prompt, /I wish I can speak Japanese\./);
+  assert.match(prompt, /I wish I had started earlier\./);
+  assert.match(prompt, /use the profile's correction/i);
+  assert.match(prompt, /contains 1 deterministic candidate phrase/);
+});
