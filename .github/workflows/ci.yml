@@ -594,9 +594,15 @@ jobs:
             echo "::error::before worktree add failed: $(tail -c 600 "$RUNNER_TEMP/before-worktree.log")"
             exit 1
           fi
-          # The lockfile only differs by a dev dependency the build never loads,
-          # so the already-installed node_modules serve both trees.
-          ln -s "$GITHUB_WORKSPACE/node_modules" "$before/node_modules"
+          # A real install from the base lockfile: next build's Turbopack
+          # import-map check rejects a symlinked node_modules inside a
+          # worktree (it reports the module as moved/renamed/broken-symlink),
+          # which is exactly how the first two runs died. The npm cache from
+          # the job's own install keeps this to about a minute.
+          if ! (cd "$before" && npm ci --no-audit --no-fund) > "$RUNNER_TEMP/before-install.log" 2>&1; then
+            echo "::error::before npm ci failed: $(tail -c 900 "$RUNNER_TEMP/before-install.log")"
+            exit 1
+          fi
           if ! (cd "$before" && npm run build) > "$RUNNER_TEMP/before-build.log" 2>&1; then
             echo "::error::before build failed: $(tail -c 900 "$RUNNER_TEMP/before-build.log")"
             exit 1
