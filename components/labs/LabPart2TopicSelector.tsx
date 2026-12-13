@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { startTransition, useEffect, useMemo, useState } from 'react';
 import SpeakingLab from '@/components/labs/SpeakingLab';
 import type { LabSpeakingTopic } from '@/lib/curriculum/lab-topics.mjs';
 import {
@@ -63,26 +63,31 @@ export default function LabPart2TopicSelector({
 
   function chooseAnotherTopic() {
     if (!activeTopic) return;
+    // One small read and one small write, both inside the handler (never render).
     const recentWithCurrent = pushRecentId(safeReadRecent(key), activeTopic.id);
     const nextId = nextItemId(topics, activeTopic.id, recentWithCurrent);
     if (!nextId) return;
-    setActiveId(nextId);
+    // The plan card and editor rebuild inside a transition, so the tap stays
+    // responsive while React swaps the topic (INP hotfix, issue #186).
+    startTransition(() => setActiveId(nextId));
     safeWriteRecent(key, pushRecentId(recentWithCurrent, nextId));
   }
 
-  if (!activeTopic) {
+  const lessonContext = useMemo(() => (activeTopic ? {
+    prompt: activeTopic.prompt,
+    targetGrammar: activeTopic.grammarFocus ? [activeTopic.grammarFocus] : [],
+    targetVocabulary: activeTopic.phrases,
+    mode: 'free' as const,
+  } : null), [activeTopic]);
+
+  if (!activeTopic || !lessonContext) {
     return <p role="status" className="text-sm text-stone-600">No speaking topics are available yet.</p>;
   }
 
   return (
     <SpeakingLab
       key={activeTopic.id}
-      lessonContext={{
-        prompt: activeTopic.prompt,
-        targetGrammar: activeTopic.grammarFocus ? [activeTopic.grammarFocus] : [],
-        targetVocabulary: activeTopic.phrases,
-        mode: 'free',
-      }}
+      lessonContext={lessonContext}
       grammarWeek={activeTopic.week}
       pronunciationFocus={activeTopic.pronunciationTip}
       unlockedModel={unlockedModel}

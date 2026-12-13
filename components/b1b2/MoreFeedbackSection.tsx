@@ -35,15 +35,15 @@ export default function MoreFeedbackSection({
   }, []);
 
   function toggle() {
-    setOpen((prev) => {
-      const next = !prev;
-      try {
-        window.localStorage.setItem(STORAGE_KEY, next ? '1' : '0');
-      } catch {
-        // ignore storage errors
-      }
-      return next;
-    });
+    const next = !open;
+    setOpen(next);
+    // The write is a side effect of the click, never of the state updater, and
+    // it stores one byte — nothing heavy runs on this thread (INP hotfix).
+    try {
+      window.localStorage.setItem(STORAGE_KEY, next ? '1' : '0');
+    } catch {
+      // ignore storage errors
+    }
   }
 
   return (
