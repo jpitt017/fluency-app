@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import WritingLab from '@/components/labs/WritingLab';
-import SpeakingLab from '@/components/labs/SpeakingLab';
+import LabPart2TopicSelector from '@/components/labs/LabPart2TopicSelector';
 import ConversationalSpeakingLab from '@/components/labs/ConversationalSpeakingLab';
 import ShadowingLab from '@/components/b1b2/ShadowingLab';
 import ParticipleLabs from '@/components/b1b2/ParticipleLabs';
@@ -17,6 +17,7 @@ import { loadPart3Conversation } from '@/lib/curriculum/part3-conversation';
 import { loadLearnerWeek } from '@/lib/curriculum/learner-week';
 import { currentLearnerWeek } from '@/lib/curriculum/current-week';
 import { getWeek, learnerWeekFromParam, phaseForWeek } from '@/lib/curriculum/syllabus';
+import { buildLabTopics } from '@/lib/curriculum/lab-topics.mjs';
 import { discussAndDecideForWeek } from '@/lib/curriculum/discuss-decide.mjs';
 import { canViewWeek, clampToLearnerVisibleWeek } from '@/lib/curriculum/week-content-status';
 import { grammarWritingIdeas, loadWeekSentencePractice } from '@/lib/curriculum/week-sentence-practice';
@@ -91,20 +92,15 @@ export default async function LabsPage({ searchParams }: LabsProps) {
   // options must use that same week's authored Part 3, not a different fallback.
   const discussAndDecide = pronunciationWeek?.speakingParts?.discussAndDecide
     ?? (weekRow ? discussAndDecideForWeek(weekRow) : null);
-  const freeContext: LessonLabContext = {
-    prompt:
-      'Practise speaking for 1–2 minutes. Use linking words like however and so to connect your ideas.',
+  const unlockedLabWeeks = Array.from({ length: 32 }, (_, index) => index + 1)
+    .filter((week) => canViewWeek(viewer.role, week));
+  const labTopics = buildLabTopics({ unlockedWeeks: unlockedLabWeeks, currentWeek: weekNumber });
+  const freeWritingContext: LessonLabContext = {
+    prompt: 'Write an email, a review or a short essay.',
     mode: 'free',
     targetGrammar: weekTargetGrammar,
     targetVocabulary: weekTargetWords,
   };
-  const freeWritingContext: LessonLabContext = {
-    ...freeContext,
-    prompt: 'Write an email, a review or a short essay.',
-  };
-  const speakingContext = selectedWeek && !dedicatedSpeaking
-    ? { ...freeContext, prompt: selectedWeek.speakingPrompt, weekNumber }
-    : freeContext;
   // Keep the way back on screen. Weeks with dedicated speaking support use
   // their saved, capped flow; other published weeks still use the lab task.
   const backToWeek = weekParam ? (
@@ -205,7 +201,13 @@ export default async function LabsPage({ searchParams }: LabsProps) {
               ? <p className="mt-1 text-xs font-semibold text-emerald-800">To complete the weekly speaking task, <Link href={`/week/${weekNumber}#speaking-practice`} className="underline">record it on the Week {weekNumber} page</Link>. This lab is free practice.</p>
               : <p className="mt-1 text-xs font-semibold text-emerald-800">This task counts for Week {weekNumber}.</p>)}
           </div>
-          <SpeakingLab unlockedModel={dedicatedSpeaking ? unlockedSpeaking?.model?.text : unlockedModels?.speaking} lessonContext={speakingContext} grammarWeek={weekNumber} pronunciationFocus={pronunciationFocus} />
+          <LabPart2TopicSelector
+            key={`${weekNumber}:${viewer.user?.id ?? 'guest'}`}
+            topics={labTopics.pool}
+            defaultTopicId={labTopics.defaultTopicId}
+            learnerId={viewer.user?.id ?? null}
+            unlockedModel={dedicatedSpeaking ? unlockedSpeaking?.model?.text : unlockedModels?.speaking}
+          />
         </section>
       </div>
 
