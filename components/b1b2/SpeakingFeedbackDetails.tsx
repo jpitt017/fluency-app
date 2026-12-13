@@ -394,6 +394,9 @@ export default function SpeakingFeedbackDetails({
       corrections: (wordsToBetter?.changes ?? []) as Array<{ original?: string; before?: string }>,
     });
     if (deterministic) return deterministic;
+    // Last resort: a truthful, non-grammar-specific acknowledgement (never false grammar praise).
+    const said = String(transcript ?? '').trim();
+    if (said.length >= 10) return 'You answered the question and got your message across.';
     return '';
   })();
 

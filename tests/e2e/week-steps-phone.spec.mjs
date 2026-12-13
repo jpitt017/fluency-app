@@ -98,7 +98,7 @@ async function fakeSpeakingCheck(page, admin, userId) {
       highlights: [{ substring: "Since then, I've", label: 'Present perfect', explanation: 'Connects the past change to now.' }],
       showExampleFirst: false,
       areas: {
-        grammar_and_vocabulary: { score: 4, strength: 'Clear past simple verbs.', improvement: 'Add present perfect for results now.' },
+        grammar_and_vocabulary: { score: 4, strength: 'You used "worked" and "moved" clearly for past events.', improvement: 'Add present perfect for results now.' },
         discourse_management: { score: 4, strength: 'Your story follows a clear order.', improvement: 'Use although to join contrasting points.' },
         pronunciation: null,
         interactive_communication: null,

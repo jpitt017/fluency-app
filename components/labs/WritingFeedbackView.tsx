@@ -226,7 +226,11 @@ export default function WritingFeedbackView({
       keyPhrases: phrases,
       corrections: data.corrections ?? [],
     });
-    return deterministic || "";
+    if (deterministic) return deterministic;
+    // Last resort: truthful, non-grammar-specific acknowledgement (never false grammar praise).
+    const said = String(draftText ?? '').trim();
+    if (said.length >= 10) return 'You answered the task and got your message across.';
+    return '';
   })();
   const hasMore =
     (data.taskTips ?? []).length > 0 ||
