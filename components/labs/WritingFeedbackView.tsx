@@ -5,6 +5,8 @@ import MoreFeedbackSection from '@/components/b1b2/MoreFeedbackSection';
 import { highlightChanges, writingFeedbackDisplay } from '@/lib/b1b2/writing-revision.mjs';
 import { learnerFacingText, specificWritingNextStep } from '@/lib/b1b2/writing-feedback-quality.mjs';
 import { WRITING_FEEDBACK_INSTRUCTION } from '@/lib/curriculum/learner-instructions.mjs';
+import { deterministicVerifiedPositive } from '@/lib/b1b2/speaking-quality.mjs';
+import { keyPhrasesForWeek } from '@/lib/curriculum/pronunciation-support.mjs';
 
 /** What the writing check returns for one draft (see /api/writing/correct). */
 export interface WritingCorrectionItem {
@@ -127,6 +129,7 @@ export default function WritingFeedbackView({
   moreScores,
   moreComparison,
   moreSummary,
+  weekNumber = null,
 }: {
   data: WritingFeedbackData;
   /** The learner's text for this draft, used to highlight changes. */
@@ -140,6 +143,8 @@ export default function WritingFeedbackView({
   moreComparison?: React.ReactNode;
   /** A2: summary feedback text, rendered inside More feedback. */
   moreSummary?: React.ReactNode;
+  /** Week number for deterministic verified-praise fallback (F2). */
+  weekNumber?: number | null;
 }) {
   const rawDevelopmentPoint = data.developmentPoint ?? null;
   const developmentPoint = rawDevelopmentPoint
@@ -185,7 +190,13 @@ export default function WritingFeedbackView({
       const ok = unique.every((q) => src.includes(String(q).toLowerCase().replace(/[’']/g, "'").replace(/\s+/g, ' ').trim()));
       if (ok) return s;
     }
-    return "";
+    // F2 fallback: deterministic verified positive (key phrase the learner actually used).
+    const phrases = weekNumber ? keyPhrasesForWeek(weekNumber) : [];
+    const deterministic = deterministicVerifiedPositive(draftText, {
+      keyPhrases: phrases,
+      corrections: data.corrections ?? [],
+    });
+    return deterministic || "";
   })();
   const hasMore =
     (data.taskTips ?? []).length > 0 ||

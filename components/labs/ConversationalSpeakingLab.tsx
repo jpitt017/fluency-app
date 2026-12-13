@@ -488,6 +488,7 @@ export default function ConversationalSpeakingLab({
             showImprovedInline
             ttsKind="attempt"
             ttsId={evalResult.attemptId ?? null}
+            weekNumber={weekNumber ?? null}
           />
         </div>
       )}

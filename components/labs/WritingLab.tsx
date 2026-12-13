@@ -1138,6 +1138,7 @@ function WritingLabContent({
                 moreScores={moreScores}
                 moreComparison={moreComparison}
                 moreSummary={moreSummary}
+                weekNumber={weekNum}
               />
             ) : (
               <>

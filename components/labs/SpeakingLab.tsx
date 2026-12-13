@@ -414,6 +414,7 @@ export default function SpeakingLab({
             showImprovedInline
             ttsKind="attempt"
             ttsId={feedback.attemptId ?? null}
+            weekNumber={lessonContext?.weekNumber ?? null}
             afterNextStep={
               !isRecording && !isAnalyzing && !isStarting ? (
                 <div className="hidden pt-1 sm:block">

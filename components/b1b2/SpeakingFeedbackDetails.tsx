@@ -4,7 +4,8 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import BritishAudioButton from './BritishAudioButton';
 import { SoundSymbolText } from './FeedbackBits';
 import { SHOW_SOUND_SYMBOLS_LABEL } from '@/lib/curriculum/learner-messages.mjs';
-import { cleanSpokenVersion, hasObviousLeftoverError, specificSpeakingComment, unusedSpeakingNextStep } from '@/lib/b1b2/speaking-quality.mjs';
+import { cleanSpokenVersion, deterministicVerifiedPositive, hasObviousLeftoverError, specificSpeakingComment, unusedSpeakingNextStep } from '@/lib/b1b2/speaking-quality.mjs';
+import { keyPhrasesForWeek } from '@/lib/curriculum/pronunciation-support.mjs';
 import ImprovedAnswerCard from './ImprovedAnswerCard';
 import { pickPracticeSentence } from '@/lib/b1b2/speaking-corrections.mjs';
 import { browserDeletionGeneration } from '@/lib/b1b2/deletion-epoch.mjs';
@@ -324,6 +325,7 @@ export default function SpeakingFeedbackDetails({
   recordingHref = null,
   tryNumber = 1,
   comparison = null,
+  weekNumber = null,
 }: {
   feedback: ShortSpeakingFeedback;
   showImprovedInline?: boolean;
@@ -337,6 +339,8 @@ export default function SpeakingFeedbackDetails({
   tryNumber?: number;
   /** A2: comparison with previous try, rendered inside More feedback. */
   comparison?: ReactNode;
+  /** Week number, used for deterministic verified-praise fallback (F2). */
+  weekNumber?: number | null;
 }) {
   const areas = feedback.areas;
   const wordsToBetter = feedback.wordsToBetter ?? null;
@@ -367,10 +371,11 @@ export default function SpeakingFeedbackDetails({
 
   // A1: one specific, honest positive from the answer (or Part 3 strength).
   const positive = (() => {
+    const transcript = feedback.transcript ?? '';
     if (feedback.part3Feedback?.strength) {
       const s = String(feedback.part3Feedback.strength).trim();
       // F2: honest praise must quote words that exist in the learner's text.
-      if (s && specificSpeakingComment(s, feedback.transcript ?? '')) return s;
+      if (s && specificSpeakingComment(s, transcript)) return s;
     }
     const candidates = [
       areas?.grammar_and_vocabulary?.strength,
@@ -380,9 +385,15 @@ export default function SpeakingFeedbackDetails({
     ];
     for (const c of candidates) {
       const s = String(c ?? '').trim();
-      if (s && specificSpeakingComment(s, feedback.transcript ?? '')) return s;
+      if (s && specificSpeakingComment(s, transcript)) return s;
     }
-    // F2: no unverifiable fallback — if nothing quotes the learner's own words, show nothing.
+    // F2 fallback: deterministic verified positive (key phrase / structure the learner used).
+    const phrases = weekNumber ? keyPhrasesForWeek(weekNumber) : [];
+    const deterministic = deterministicVerifiedPositive(transcript, {
+      keyPhrases: phrases,
+      corrections: (wordsToBetter?.changes ?? []) as Array<{ original?: string; before?: string }>,
+    });
+    if (deterministic) return deterministic;
     return '';
   })();
 
