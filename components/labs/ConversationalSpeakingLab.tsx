@@ -6,6 +6,7 @@ import SpeakingFeedbackDetails, { RecordButton } from '@/components/b1b2/Speakin
 import SpeakingRecording from '@/components/b1b2/SpeakingRecording';
 import SpeakingPlanCard from '@/components/b1b2/SpeakingPlanCard';
 import { DELETION_EPOCH_HEADER } from '@/lib/b1b2/deletion-epoch.mjs';
+import { SECONDARY_ACTION_BUTTON_CLASS } from '@/lib/curriculum/week-tasks.mjs';
 import { PART3_MAX_TURNS_PER_WEEK } from '@/lib/b1b2/speaking-part3.mjs';
 import { isAgreementSummary, isLikelyNonEnglishTurn } from '@/lib/b1b2/part3-partner-behaviour.mjs';
 import {
@@ -35,6 +36,11 @@ interface ConversationalSpeakingLabProps {
   weekNumber?: number;
   discussAndDecide?: DiscussAndDecidePart | null;
   initialConversation?: SavedPart3Conversation;
+  /** Present only on /labs; week-page Part 3 keeps its existing fixed scenario. */
+  onAnotherDiscussion?: () => void;
+  anotherDiscussionDisabled?: boolean;
+  /** Labs-only: the old week-scoped turns belong to a retired Part 3 set. */
+  historyHidden?: boolean;
 }
 
 type FinishStage = 'idle' | 'report' | 'selfcheck';
@@ -68,6 +74,9 @@ export default function ConversationalSpeakingLab({
   weekNumber,
   discussAndDecide = null,
   initialConversation,
+  onAnotherDiscussion,
+  anotherDiscussionDisabled = false,
+  historyHidden = false,
 }: ConversationalSpeakingLabProps) {
   // Use the scenario's authored opening rather than inserting an option
   // fragment into a generic sentence (many options are not noun phrases).
@@ -105,6 +114,7 @@ export default function ConversationalSpeakingLab({
   const visibleKeyLanguage = planKeyPhrases('part3', keyLanguage);
   const agreementReached = messages.some((message) => message.role === 'assistant' && isAgreementSummary(message.content));
   const turnsRemaining = Math.max(0, PART3_MAX_TURNS_PER_WEEK - turnsUsed);
+  const hiddenPriorTurns = historyHidden ? Math.max(0, turnsUsed - userTurns.length) : 0;
 
   async function handleTurn(blob: Blob, generation: string): Promise<boolean> {
     if (sending || turnsRemaining <= 0) return false;
@@ -260,6 +270,16 @@ export default function ConversationalSpeakingLab({
               : 'Have a spoken conversation with the AI coach. It asks you questions, and you answer out loud.'}
           </p>
         </div>
+        {onAnotherDiscussion && (
+          <button
+            type="button"
+            onClick={onAnotherDiscussion}
+            disabled={anotherDiscussionDisabled || sending || evaluating || finishStage !== 'idle'}
+            className={SECONDARY_ACTION_BUTTON_CLASS}
+          >
+            Another discussion
+          </button>
+        )}
       </div>
 
       {discussAndDecide && (
@@ -345,8 +365,12 @@ export default function ConversationalSpeakingLab({
         />
         <span className="text-xs text-stone-500">
           {turnsRemaining > 0
-            ? `${englishUserTurns.length} English ${englishUserTurns.length === 1 ? 'answer' : 'answers'} · ${userTurns.length} ${userTurns.length === 1 ? 'recording' : 'recordings'} — speak, then stop to send.`
-            : 'Discussion limit reached for this week — finish and get feedback.'}
+            ? hiddenPriorTurns > 0
+              ? `${hiddenPriorTurns} earlier ${hiddenPriorTurns === 1 ? 'turn is' : 'turns are'} not shown under the Week ${weekNumber} topic; ${userTurns.length} new ${userTurns.length === 1 ? 'recording' : 'recordings'} · ${turnsRemaining} turns remain.`
+              : `${englishUserTurns.length} English ${englishUserTurns.length === 1 ? 'answer' : 'answers'} · ${userTurns.length} ${userTurns.length === 1 ? 'recording' : 'recordings'} — speak, then stop to send.`
+            : historyHidden && hiddenPriorTurns > 0 && englishUserTurns.length === 0
+              ? `Week ${weekNumber} has reached its ${PART3_MAX_TURNS_PER_WEEK}-turn limit. Earlier turns are not shown under this topic; choose Another discussion to keep practising.`
+              : 'Discussion limit reached for this week — finish and get feedback.'}
         </span>
         {englishUserTurns.length > 0 && finishStage === 'idle' && (
           <button

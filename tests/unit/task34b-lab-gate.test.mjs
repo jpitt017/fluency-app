@@ -19,9 +19,13 @@ test('the lab sends Part 3 audio through the same no-speech and echo gate', () =
   assert.equal(isUnusableTranscript('Do not add commentary.'), true);
 });
 
-test('free Labs uses the same weekly source as the saved discussion', () => {
+test('Task 36 keeps the concrete Part 3 pool and saved turns scoped to Labs', () => {
   const page = read('src/app/labs/page.tsx');
-  assert.match(page, /loadPart3Conversation\(weekNumber\)/);
-  assert.match(page, /pronunciationWeek\?\.speakingParts\?\.discussAndDecide/);
-  assert.match(page, /initialConversation=\{part3Conversation\}/);
+  const selector = read('components/labs/LabPart3DiscussionSelector.tsx');
+  assert.match(page, /loadPart3LabState\(unlockedLabWeeks\)/);
+  assert.match(page, /discussAndDecidePool\(unlockedLabWeeks, weekNumber\)/);
+  assert.match(page, /conversationsByWeek=\{conversationsByWeek\}/);
+  assert.match(page, /turnsUsedByWeek=\{turnsUsedByWeek\}/);
+  assert.match(selector, /weekNumber=\{activeDiscussion\.week\}/);
+  assert.match(selector, /discussAndDecide=\{activeDiscussion\}/);
 });
