@@ -41,10 +41,12 @@ test('Another topic changes the Part 2 prompt and plan on a 375px viewport', asy
     await expect(another).toBeEnabled();
     const beforePrompt = (await prompt.innerText()).trim();
     const beforePlan = (await route.innerText()).trim();
+    const beforeSource = (await source.innerText()).trim();
 
     await another.click();
     await expect.poll(async () => (await prompt.innerText()).trim()).not.toBe(beforePrompt);
     await expect.poll(async () => (await route.innerText()).trim()).not.toBe(beforePlan);
+    await expect.poll(async () => (await source.innerText()).trim()).not.toBe(beforeSource);
     await expect(source).toContainText(/^(Topic from Week \d+|Extra topic)/);
     expect(await page.evaluate(() => window.innerWidth)).toBe(375);
   } finally {
