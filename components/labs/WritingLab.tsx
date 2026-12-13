@@ -1091,9 +1091,7 @@ function WritingLabContent({
                         {meta.key === 'content' && result.contentCapChangedScore && rules.capUnder === 80 && (result.wordCount ?? wordCount) >= 80 && (
                           <p className="text-sm font-medium text-amber-800">Under 100 words: Content is capped at 4 / 5.</p>
                         )}
-                        {item.strength && <p className="text-sm text-emerald-900">
-                          <strong>Good:</strong> {item.strength}
-                        </p>}
+                        {null /* F2/F6: Good shown once at top level; per-area praise removed to avoid invented/unverified praise. */}
                       </div>
                     );
                   })}
@@ -1129,15 +1127,8 @@ function WritingLabContent({
               );
             })() : null;
 
-            const moreSummary = (result.feedback && filterWritingAdvice(result.feedback, { prompt: activePrompt, learnerText: drafts[activeDraft]?.text ?? text }))
-              ? (
-                <div>
-                  <span className="text-xs font-semibold uppercase tracking-wide text-stone-600">
-                    Feedback
-                  </span>
-                  <p className="mt-1 whitespace-pre-wrap text-stone-700">{filterWritingAdvice(result.feedback, { prompt: activePrompt, learnerText: drafts[activeDraft]?.text ?? text })}</p>
-                </div>
-              ) : null;
+            // F6: drop repeated "Feedback" paragraph (the corrections + specific next steps already cover it).
+            const moreSummary = null;
 
             const nextAction = stage === 'revise' && activeDraft === 0 && !improving ? (
               <div>
@@ -1162,6 +1153,7 @@ function WritingLabContent({
                 moreScores={moreScores}
                 moreComparison={moreComparison}
                 moreSummary={moreSummary}
+                weekNumber={weekNum}
               />
             ) : (
               <>

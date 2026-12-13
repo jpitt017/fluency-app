@@ -17,4 +17,5 @@ export function writingBlock(week: number): number | null;
 export function writingLabTasksForWeek(week: number): WritingLabTask[];
 export function writingLabTasksOfType(week: number, type: string): WritingLabTask[];
 export function defaultWritingLabTaskId(week: number, hasWeeklyTask: boolean): string | null;
+export function defaultWritingLabTask(week: number, hasWeeklyTask: boolean): WritingLabTask | null;
 export function writingLabModel(id: string, week: number): string | null;

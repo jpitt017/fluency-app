@@ -229,18 +229,24 @@ export async function POST(req: NextRequest) {
     const changedReply = discuss && !agreedReply && !recastReply
       ? decisionChangeReply({ transcript, messages, options: discuss.options })
       : null;
+    const replyContext = {
+      learnerTurn: transcript,
+      history: messages,
+      options: discuss?.options ?? [],
+      helpfulFallback: helpfulPart3Fallback,
+    };
     let modelReply = completion.choices[0]?.message?.content;
-    let reply = safeChatReply(agreedReply || recastReply || changedReply || modelReply, weekNumber);
+    let reply = safeChatReply(agreedReply || recastReply || changedReply || modelReply, weekNumber, replyContext);
     if (!agreedReply && !recastReply && discuss && shouldRetryPart3Fallback({ reply, learnerTurn: transcript, history: messages })) {
       completion = await requestCompletion(`${partnerSystemPrompt}\n\n${part3RetryInstruction({ learnerTurn: transcript, options: discuss.options, history: messages })}`);
       modelReply = completion.choices[0]?.message?.content;
-      reply = safeChatReply(modelReply, weekNumber);
+      reply = safeChatReply(modelReply, weekNumber, replyContext);
       if (isGenericPart3Fallback(reply)) {
-        reply = safeChatReply(helpfulPart3Fallback({ learnerTurn: transcript, options: discuss.options, history: messages }), weekNumber);
+        reply = safeChatReply(helpfulPart3Fallback({ learnerTurn: transcript, options: discuss.options, history: messages }), weekNumber, replyContext);
       }
     }
     if (!agreedReply && isAgreementSummary(reply)) {
-      reply = safeChatReply(helpfulPart3Fallback({ learnerTurn: transcript, options: discuss?.options ?? [], history: messages }), weekNumber);
+      reply = safeChatReply(helpfulPart3Fallback({ learnerTurn: transcript, options: discuss?.options ?? [], history: messages }), weekNumber, replyContext);
     }
     // The model's reply is the only one that can drift: answer-first,
     // no early proposal, no false disagreement, no invented facts, no
@@ -253,7 +259,7 @@ export async function POST(req: NextRequest) {
         options: discuss?.options ?? [],
         scenario: discuss?.topic ?? scenario,
         decisionTask: discuss?.decisionTask ?? '',
-      }), weekNumber);
+      }), weekNumber, replyContext);
     }
 
     const contentType = part3ContentTypeFromPath(reserved.path) ?? `audio/${extension}`;

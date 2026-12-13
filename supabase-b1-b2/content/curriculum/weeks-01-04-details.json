@@ -637,13 +637,13 @@
               "id": "W1-R2",
               "step": "Rewrite",
               "target": "Main",
-              "prompt": "First the film started. Then we arrived. (When ... already)",
+              "prompt": "When we arrived, the film already started.",
               "options": [],
               "key": "When we arrived, the film had already started.",
               "accepted": [
                 "The film had already started when we arrived."
               ],
-              "reason": "The past perfect shows which of the two actions happened first.",
+              "reason": "The film started before we arrived, so use the past perfect.",
               "rule": "past-perfect",
               "acceptedWhy": {
                 "The film had already started when we arrived.": "The when clause can also come at the end."
@@ -659,7 +659,7 @@
                 "sayIt": null,
                 "like": null
               },
-              "hint": "One action finished before the other. Show the earlier action with when and already."
+              "hint": "The film started before we arrived. Which tense shows the earlier action?"
             },
             {
               "id": "W1-R3",
@@ -931,27 +931,27 @@
           {
             "written": "I was waiting for the bus.",
             "said": "/wəz/",
-            "tip": "\"was\" is weak and short in a sentence: /wəz/, not /wɒz/."
+            "tip": "\"was\" is weak and short in a sentence (sounds like \"wuz\"): /wəz/, not /wɒz/."
           },
           {
             "written": "They were late.",
             "said": "/wə/",
-            "tip": "\"were\" is weak: /wə/."
+            "tip": "\"were\" is weak (sounds like \"wuh\"): /wə/."
           },
           {
             "written": "moved · worked · started",
             "said": "/ˈmuːvd/ · /ˈwɜːkt/ · /ˈstɑːtɪd/",
-            "tip": "Only add an extra syllable /ɪd/ after t or d. Say \"workt\", not \"work-ed\"."
+            "tip": "Only add an extra syllable (an \"id\" sound): /ɪd/ after t or d. Say \"workt\", not \"work-ed\"."
           },
           {
             "written": "I've made new friends.",
             "said": "/aɪv/",
-            "tip": "\"I've\" = I have, weak: /aɪv/. Say the /v/, or the meaning becomes past simple."
+            "tip": "\"I've\" = I have, weak (sounds like \"aiv\"): /aɪv/. Say the \"v\" sound: /v/, or the meaning becomes past simple."
           },
           {
             "written": "She's left her job.",
             "said": "/ʃiːz/",
-            "tip": "\"She's\" = she has, weak: /ʃiːz/. (\"left\" is a past participle.)"
+            "tip": "\"She's\" = she has, weak (sounds like \"sheez\"): /ʃiːz/. (\"left\" is a past participle.)"
           },
           {
             "written": "I used to live in Madrid.",
@@ -961,12 +961,12 @@
           {
             "written": "We'd go to the beach.",
             "said": "/wiːd/",
-            "tip": "\"We'd\" = we would (a past habit). \"to\" is weak: /tə/."
+            "tip": "\"We'd\" = we would (a past habit). \"to\" is weak (a short \"tuh\" sound): /tə/."
           },
           {
             "written": "I've been studying.",
             "said": "/aɪv ˈbɪn/",
-            "tip": "\"been\" is often short: /bɪn/."
+            "tip": "\"been\" is often short (sounds like \"bin\"): /bɪn/."
           }
         ]
       },
@@ -1742,18 +1742,18 @@
               "id": "W2-F2",
               "step": "Fix",
               "target": "Main",
-              "prompt": "I can't come on Saturday. I will visit my parents. We arranged it last week.",
+              "prompt": "I'm visit my parents on Saturday because we arranged it last week.",
               "options": [],
-              "key": "I'm visiting my parents.",
+              "key": "I'm visiting my parents on Saturday because we arranged it last week.",
               "accepted": [
-                "I can't come on Saturday. I'm visiting my parents. We arranged it last week."
+                "I am visiting my parents on Saturday because we arranged it last week."
               ],
-              "reason": "We arranged it last week, so for arrangements with other people use the present continuous. 'Will' is for decisions you make now.",
+              "reason": "Use the present continuous (am/is/are + -ing) for a fixed arrangement.",
               "rule": "present-continuous-arrangement",
               "acceptedWhy": {
-                "I can't come on Saturday. I'm visiting my parents. We arranged it last week.": "The full answer with the other two sentences is also correct."
+                "I am visiting my parents on Saturday because we arranged it last week.": "I am visiting is the full form of I'm visiting."
               },
-              "hint": "The visit was arranged last week. Change the future form to an arrangement."
+              "hint": "The visit was arranged last week. What form follows 'I'm' for a fixed arrangement?"
             },
             {
               "id": "W2-F3",
@@ -2040,37 +2040,37 @@
           {
             "written": "I'm going to call her.",
             "said": "/ˈɡəʊɪŋ tə/",
-            "tip": "\"to\" is weak: /tə/. In fast speech you may hear \"gonna\" /ˈɡʌnə/, but always write \"going to\"."
+            "tip": "\"to\" is weak (a short \"tuh\" sound): /tə/. In fast speech you may hear \"gonna\" (sounds like \"gun-uh\"): /ˈɡʌnə/, but always write \"going to\"."
           },
           {
             "written": "I'll pay. · We'll see. · It'll rain.",
             "said": "/aɪl/ · /wiːl/ · /ɪtl/",
-            "tip": "'ll is very short: /aɪl/, /wiːl/, /ɪtl/. Listen for the /l/: \"I'll pay\" (future) vs \"I pay\" (habit)."
+            "tip": "'ll is very short (sounds like \"uhl/weel/itl\"): /aɪl/, /wiːl/, /ɪtl/. Listen for the \"l\" sound: /l/: \"I'll pay\" (future) vs \"I pay\" (habit)."
           },
           {
             "written": "I won't go. / I want to go.",
             "said": "/ˈwəʊnt/ / /ˈwɒnt/",
-            "tip": "Different vowels: \"won't\" rhymes with \"don't\". \"to\" is weak: /tə/."
+            "tip": "Different vowels: \"won't\" rhymes with \"don't\". \"to\" is weak (a short \"tuh\" sound): /tə/."
           },
           {
             "written": "I'm meeting her at six.",
             "said": "/aɪm/",
-            "tip": "\"I'm\" is weak: /aɪm/. Use \"I'm\", not \"I am\", in normal speech."
+            "tip": "\"I'm\" is weak (sounds like \"aim\"): /aɪm/. Use \"I'm\", not \"I am\", in normal speech."
           },
           {
             "written": "We're having lunch.",
             "said": "/wɪə/",
-            "tip": "\"We're\" is one syllable: /wɪə/, like \"were\" /wɜː/ but different vowel."
+            "tip": "\"We're\" is one syllable (sounds like \"weer\"): /wɪə/, like \"were\" (sounds like \"wur\"): /wɜː/ but different vowel."
           },
           {
             "written": "If I had time, I'd go.",
             "said": "/aɪd/",
-            "tip": "\"I'd\" = I would, weak: /aɪd/."
+            "tip": "\"I'd\" = I would, weak (sounds like \"aid\"): /aɪd/."
           },
           {
             "written": "If I were you, …",
             "said": "/wə/",
-            "tip": "\"were\" is weak: /wə/."
+            "tip": "\"were\" is weak (sounds like \"wuh\"): /wə/."
           },
           {
             "written": "When I finish, I'll call.",
@@ -2870,20 +2870,14 @@
               "id": "W3-F3",
               "step": "Fix",
               "target": "Main",
-              "prompt": "Do I can leave early today?",
+              "prompt": "Can I to leave early today?",
               "options": [],
               "key": "Can I leave early today?",
-              "accepted": [
-                "Could I leave early today?",
-                "May I leave early today?"
-              ],
-              "reason": "Modals make questions without do, so put the modal first: Can I…? Not Do I can…?",
+              "accepted": [],
+              "reason": "After a modal like can, use the base verb without to.",
               "rule": "permission-can-could",
-              "acceptedWhy": {
-                "Could I leave early today?": "Could I…? is also a polite way to ask for permission.",
-                "May I leave early today?": "May I…? is also a polite way to ask for permission."
-              },
-              "hint": "This is a permission question. Put the modal before the subject."
+              "acceptedWhy": {},
+              "hint": "Can is followed by the base verb. Remove the extra word."
             },
             {
               "id": "W3-R1",
@@ -3146,22 +3140,22 @@
           {
             "written": "I can swim. / I can't swim.",
             "said": "/kən ˈswɪm/ / /ˈkɑːnt ˈswɪm/",
-            "tip": "\"can\" is weak: /kən/. \"can't\" is long and stressed. The stress tells you which one it is."
+            "tip": "\"can\" is weak (a short \"kuhn\" sound): /kən/. \"can't\" is long and stressed. The stress tells you which one it is."
           },
           {
             "written": "You should rest. · You shouldn't worry.",
             "said": "/ʃəd/ · /ˈʃʊdnt/",
-            "tip": "\"should\" is weak: /ʃəd/. The l in should, could, would is silent."
+            "tip": "\"should\" is weak (sounds like \"shud\"): /ʃəd/. The l in should, could, would is silent."
           },
           {
             "written": "Could I sit here? · I couldn't sleep.",
             "said": "/kəd/ · /ˈkʊdnt/",
-            "tip": "\"could\" is weak: /kəd/. The l is silent."
+            "tip": "\"could\" is weak (sounds like \"kud\"): /kəd/. The l is silent."
           },
           {
             "written": "What time do you get up?",
             "said": "/djə/",
-            "tip": "\"do you\" joins together: \"djuh\" /djə/."
+            "tip": "\"do you\" joins together (sounds like \"djuh\"): /djə/."
           }
         ]
       },
@@ -4216,7 +4210,7 @@
           {
             "written": "The rooms are cleaned daily.",
             "said": "/ə ˈkliːnd/",
-            "tip": "\"are\" is weak: /ə/. \"cleaned\" ends in /d/."
+            "tip": "\"are\" is weak (a short \"uh\" sound): /ə/. \"cleaned\" ends in a \"d\" sound: /d/."
           },
           {
             "written": "It was built in 1890.",
@@ -4226,7 +4220,7 @@
           {
             "written": "They were caught.",
             "said": "/wə ˈkɔːt/",
-            "tip": "\"were\" is weak: /wə/. \"caught\" rhymes with \"short\"."
+            "tip": "\"were\" is weak (sounds like \"wuh\"): /wə/. \"caught\" rhymes with \"short\"."
           },
           {
             "written": "spoken · stolen · built · held",
@@ -4236,17 +4230,17 @@
           {
             "written": "It's quieter than the centre.",
             "said": "/ˈkwaɪətə ðən/",
-            "tip": "\"-er\" is /ə/; \"than\" is weak: /ðən/. Don't confuse it with \"then\" /ðen/."
+            "tip": "\"-er\" is a weak \"uh\" sound: /ə/; \"than\" is weak (sounds like \"thun\"): /ðən/. Don't confuse it with \"then\" (sounds like \"then\"): /ðen/."
           },
           {
             "written": "It's busier at weekends.",
             "said": "/ˈbɪziə/",
-            "tip": "\"busy\" is /ˈbɪzi/, like \"bizzy\"."
+            "tip": "\"busy\" sounds like \"bizzy\": /ˈbɪzi/."
           },
           {
             "written": "the place where we met",
             "said": "/weə/",
-            "tip": "\"where\" /weə/ and \"were\" /wɜː/ sound different."
+            "tip": "\"where\" (sounds like \"wair\"): /weə/ and \"were\" (sounds like \"wur\"): /wɜː/ sound different."
           },
           {
             "written": "It's the most beautiful street.",

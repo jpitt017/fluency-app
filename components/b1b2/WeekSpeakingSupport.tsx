@@ -349,6 +349,7 @@ export default function WeekSpeakingSupport(props: Props) {
         recordingHref={take.href}
         tryNumber={tryNumber}
         comparison={comparison}
+        weekNumber={props.week}
       />
     );
 

@@ -4,6 +4,7 @@ import { createServerSupabase } from '@/utils/supabase/server';
 import { enforceAiUsage } from '@/lib/b1b2/ai-guard';
 import { currentLearnerWeek } from '@/lib/curriculum/current-week';
 import { safeChatReply } from '@/lib/b1b2/chat-language.mjs';
+import { helpfulPart3Fallback } from '@/lib/b1b2/part3-feedback.mjs';
 import { buildPartnerSystemPrompt } from '@/lib/b1b2/partner-prompt.mjs';
 import { decisionChangeReply, regulatePartnerReply } from '@/lib/b1b2/part3-partner-guard.mjs';
 import { PARTNER_MODEL, PARTNER_FALLBACK_MODEL, requestPartnerWithFallback } from '@/lib/b1b2/partner-completion.mjs';
@@ -188,7 +189,12 @@ export async function POST(req: NextRequest) {
           decisionTask: discussDecision,
         })
       : guardedModelReply;
-    const reply = safeChatReply(agreedReply || recastReply || changedReply || regulated, week);
+    const reply = safeChatReply(agreedReply || recastReply || changedReply || regulated, week, {
+      learnerTurn: lastLearnerMessage,
+      history: sanitizedMessages,
+      options: discussOptions,
+      helpfulFallback: helpfulPart3Fallback,
+    });
     const countsAsEnglish = !discussOptions.length || !isLikelyNonEnglishTurn(lastLearnerMessage);
 
     return NextResponse.json({ reply, countsAsEnglish }, { headers: guard.headers });

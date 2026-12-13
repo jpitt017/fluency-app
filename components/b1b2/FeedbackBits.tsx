@@ -53,7 +53,7 @@ export function SoundSymbolText({ text, className = '' }: { text: string; classN
             onClick={() => setOpen((list) => (isOpen ? list.filter((i) => i !== current) : [...list, current]))}
             className="mx-0.5 rounded px-0.5 font-medium text-violet-800 underline decoration-dotted underline-offset-2"
           >
-            {isOpen ? part.ipa : '…'}
+            {isOpen ? part.ipa : 'sound'}
           </button>
         );
       })}

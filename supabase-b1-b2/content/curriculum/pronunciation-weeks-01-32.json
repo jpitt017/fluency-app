@@ -40,7 +40,7 @@
       "week": 2,
       "focus": "The -ed ending",
       "focusKey": "ed-endings",
-      "tip": "In Spanish, -ado or -ido adds a syllable. In English, -ed stays short: walked is one syllable, and wanted adds a small /ɪd/ sound at the end.",
+      "tip": "In Spanish, -ado or -ido adds a syllable. In English, -ed stays short: walked is one syllable, and wanted adds a small 'id' sound at the end: /ɪd/.",
       "model": "I looked for a course last spring, and I started it in April.",
       "modelStress": "I LOOKED for a COURSE last SPRING, and I STARted it in April.",
       "modelAudioUrl": null,
@@ -50,7 +50,7 @@
           "ipa": "/ˌlʊk ˈfɔːwəd tə/",
           "stress": "look FORward to",
           "weakForms": "“to” is weak: /tə/.",
-          "tip": "Stress FOR in forward, then keep to short: /tə/."
+          "tip": "Stress FOR in forward, then keep 'to' short (a weak 'tuh' sound): /tə/."
         },
         {
           "phrase": "I'm going to",
@@ -65,7 +65,7 @@
       "week": 3,
       "focus": "Sentence stress and have to",
       "focusKey": "weak-forms",
-      "tip": "Stress HAVE in have to: /ˈhæftə/. The to is short: /tə/. Remember: have in have to is not weak.",
+      "tip": "Stress HAVE in have to (sounds like 'HAFF-tuh'): /ˈhæftə/. The to is short (a weak 'tuh' sound): /tə/. Remember: have in have to is not weak.",
       "model": "We have to clean the kitchen, and you don't have to cook for everyone.",
       "modelStress": "We HAVE to CLEAN the KITCHen, and you DON'T have to COOK for EVeryone.",
       "modelAudioUrl": null,
@@ -140,7 +140,7 @@
       "week": 6,
       "focus": "Short i or long ee",
       "focusKey": "short-long-vowels",
-      "tip": "Spanish has one vowel sound per letter. English has two for i: short /ɪ/ in ship, long /iː/ in sheep.",
+      "tip": "Spanish has one vowel sound per letter. English has two for i: a short 'i' sound: /ɪ/ in ship, and a long 'ee' sound: /iː/ in sheep.",
       "model": "I forget to check the live timetable, but I remember to save my ticket.",
       "modelStress": "I forGET to CHECK the LIVE TIMEtable, but I reMEMber to SAVE my TICKet.",
       "modelAudioUrl": null,
@@ -150,7 +150,7 @@
           "ipa": "/fəˈɡet tə/",
           "stress": "forGET to",
           "weakForms": "“to” is weak: /tə/; the first syllable is light: /fə/.",
-          "tip": "The first syllable is weak: /fə/; stress GET: /ɡet/."
+          "tip": "The first syllable is weak (a short 'fuh' sound): /fə/; stress GET: /ɡet/."
         },
         {
           "phrase": "remember to",
@@ -175,14 +175,14 @@
           "ipa": "/ədˈmɪt ðət/",
           "stress": "adMIT that",
           "weakForms": "the first syllable is light: /əd/.",
-          "tip": "Start straight on /ə/; do not add an extra e before the d."
+          "tip": "Start straight on a short 'uh' sound: /ə/; do not add an extra e before the d."
         },
         {
           "phrase": "suggest doing",
           "ipa": "/səˈdʒest ˈduːɪŋ/",
           "stress": "sugGEST doing",
           "weakForms": "the first syllable is light: /sə/.",
-          "tip": "Start with /sə/, then /dʒ/ as in job; do not add an e before s."
+          "tip": "Start with an 'suh' sound: /sə/, then a 'j' sound: /dʒ/ as in job; do not add an e before s."
         }
       ]
     },
@@ -190,7 +190,7 @@
       "week": 8,
       "focus": "Weak forms in a sentence",
       "focusKey": "weak-forms",
-      "tip": "Small words such as a, the, to and of can be weak. Auxiliary have can be /əv/, but have in have to is not weak: /ˈhæftə/.",
+      "tip": "Small words such as a, the, to and of can be weak. Auxiliary have can be a weak 'uv' sound: /əv/, but have in have to is not weak (sounds like 'HAFF-tuh'): /ˈhæftə/.",
       "model": "If it rains tomorrow, we will stay at home, so that we can relax.",
       "modelStress": "IF it RAINS toMORrow, we will STAY at HOME, so that we can RElax.",
       "modelAudioUrl": null,
@@ -200,7 +200,7 @@
           "ipa": "/bɪˈkɒz əv/",
           "stress": "beCAUSE of",
           "weakForms": "“of” is weak: /əv/.",
-          "tip": "Two quick words: the loud part is CAUSE, then a light /əv/."
+          "tip": "Two quick words: the loud part is CAUSE, then a light 'uv' sound: /əv/."
         },
         {
           "phrase": "so that",
@@ -215,7 +215,7 @@
       "week": 9,
       "focus": "Weak forms in a sentence",
       "focusKey": "weak-forms",
-      "tip": "Small words such as a, the, to and of can be weak. Auxiliary have can be /əv/, but have in have to is not weak: /ˈhæftə/.",
+      "tip": "Small words such as a, the, to and of can be weak. Auxiliary have can be a weak 'uv' sound: /əv/, but have in have to is not weak (sounds like 'HAFF-tuh'): /ˈhæftə/.",
       "model": "You can have your eyes tested at the chemist without an appointment.",
       "modelStress": "you CAN have your EYES TESTed at the CHEMist withOUT an apPOINTment.",
       "modelAudioUrl": null,
@@ -232,7 +232,7 @@
           "ipa": "/ˌfiːl ˈbetə/",
           "stress": "feel BETTER",
           "weakForms": "the second word carries the stress: /ˈbetə/.",
-          "tip": "Long /iː/ in feel; better ends with a short /ə/, not an -ed ending."
+          "tip": "Long 'ee' sound in feel: /iː/; better ends with a short 'uh' sound: /ə/, not an -ed ending."
         }
       ]
     },
@@ -240,7 +240,7 @@
       "week": 10,
       "focus": "The -ed ending",
       "focusKey": "ed-endings",
-      "tip": "In Spanish, -ado or -ido adds a syllable. In English, -ed stays short: walked is one syllable, and wanted adds a small /ɪd/ sound at the end.",
+      "tip": "In Spanish, -ado or -ido adds a syllable. In English, -ed stays short: walked is one syllable, and wanted adds a small 'id' sound at the end: /ɪd/.",
       "model": "The new tram was opened last year, and it was built by a local firm.",
       "modelStress": "the NEW tram was Opened LAST year, and it was BUILT by a LOcal FIRM.",
       "modelAudioUrl": null,
@@ -265,7 +265,7 @@
       "week": 11,
       "focus": "Short i or long ee",
       "focusKey": "short-long-vowels",
-      "tip": "Spanish has one vowel sound per letter. English has two for i: short /ɪ/ in ship, long /iː/ in sheep.",
+      "tip": "Spanish has one vowel sound per letter. English has two for i: a short 'i' sound: /ɪ/ in ship, and a long 'ee' sound: /iː/ in sheep.",
       "model": "The living room is bigger than the kitchen, and the window looks over the square.",
       "modelStress": "the LIving room is BIGger than the KITchen, and the WINdow looks Over the SQUARE.",
       "modelAudioUrl": null,
@@ -275,14 +275,14 @@
           "ipa": "/ˈlɪvɪŋ ˌruːm/",
           "stress": "LIving room",
           "weakForms": "both words keep clear vowels; “room” is long: /ruːm/.",
-          "tip": "Short /ɪ/ in “living”, long /uː/ in “room”."
+          "tip": "Short 'i' sound in living: /ɪ/, long 'oo' sound in room: /uː/."
         },
         {
           "phrase": "as big as",
           "ipa": "/əz ˈbɪɡ əz/",
           "stress": "as BIG as",
           "weakForms": "both “as” words are weak: /əz/.",
-          "tip": "Short /ɪ/ in “big”, not a long ee sound."
+          "tip": "Short 'i' sound in big: /ɪ/, not a long ee sound."
         }
       ]
     },
@@ -390,7 +390,7 @@
       "week": 16,
       "focus": "Weak forms in a sentence",
       "focusKey": "weak-forms",
-      "tip": "Small words such as a, the, to and of can be weak. Auxiliary have can be /əv/, but have in have to is not weak: /ˈhæftə/.",
+      "tip": "Small words such as a, the, to and of can be weak. Auxiliary have can be a weak 'uv' sound: /əv/, but have in have to is not weak (sounds like 'HAFF-tuh'): /ˈhæftə/.",
       "model": "Review week: choose one point from your own mistakes and practise it again.",
       "modelStress": "REview week: CHOOSE one POINT from your OWN misTAKES and PRACtise it aGAIN.",
       "modelAudioUrl": null,
@@ -415,7 +415,7 @@
       "week": 17,
       "focus": "Short i or long ee",
       "focusKey": "short-long-vowels",
-      "tip": "Spanish has one vowel sound per letter. English has two for i: short /ɪ/ in ship, long /iː/ in sheep.",
+      "tip": "Spanish has one vowel sound per letter. English has two for i: a short 'i' sound: /ɪ/ in ship, and a long 'ee' sound: /iː/ in sheep.",
       "model": "I should have left earlier, but I lived in the city centre, so it was difficult.",
       "modelStress": "I SHOULD have LEFT earLIer, but I LIVED in the CIty CENtre, so it was DIFficult.",
       "modelAudioUrl": null,
@@ -425,14 +425,14 @@
           "ipa": "/ˈʃʊd əv/",
           "stress": "SHOULD have",
           "weakForms": "“have” is weak: /əv/.",
-          "tip": "Short /ʊ/ in “should”; the weak “have” is /əv/."
+          "tip": "Short 'oo' sound in should: /ʊ/; the weak 'have' sounds like 'uv': /əv/."
         },
         {
           "phrase": "I lived",
           "ipa": "/aɪ ˈlɪvd/",
           "stress": "I LIVED",
           "weakForms": "“I” is light: /aɪ/.",
-          "tip": "Short /ɪ/ in “lived”, and keep the final /d/."
+          "tip": "Short 'i' sound in lived: /ɪ/, and keep the final 'd' sound: /d/."
         }
       ]
     },
@@ -440,7 +440,7 @@
       "week": 18,
       "focus": "The -ed ending",
       "focusKey": "ed-endings",
-      "tip": "In Spanish, -ado or -ido adds a syllable. In English, -ed stays short: walked is one syllable, and wanted adds a small /ɪd/ sound at the end.",
+      "tip": "In Spanish, -ado or -ido adds a syllable. In English, -ed stays short: walked is one syllable, and wanted adds a small 'id' sound at the end: /ɪd/.",
       "model": "The results were published last month, and the questions were answered quickly.",
       "modelStress": "the REsults were PUBlished LAST month, and the QUEStions were ANswered QUICKly.",
       "modelAudioUrl": null,
@@ -507,7 +507,7 @@
           "ipa": "/ˌʃɔːt ˈmesɪdʒ/",
           "stress": "short MESSage",
           "weakForms": "“short” carries a light secondary stress: /ˌʃɔːt/.",
-          "tip": "Keep the final /dʒ/ in “message” clear."
+          "tip": "Keep the final 'j' sound in message clear: /dʒ/."
         }
       ]
     },
@@ -515,7 +515,7 @@
       "week": 21,
       "focus": "Weak forms in a sentence",
       "focusKey": "weak-forms",
-      "tip": "Small words such as a, the, to and of can be weak. Auxiliary have can be /əv/, but have in have to is not weak: /ˈhæftə/.",
+      "tip": "Small words such as a, the, to and of can be weak. Auxiliary have can be a weak 'uv' sound: /əv/, but have in have to is not weak (sounds like 'HAFF-tuh'): /ˈhæftə/.",
       "model": "You may park here as long as you leave before eight in the morning.",
       "modelStress": "you MAY PARK here as LONG as you LEAVE beFORE EIGHT in the MORning.",
       "modelAudioUrl": null,
@@ -582,7 +582,7 @@
           "ipa": "/ədˈvaɪs/",
           "stress": "adVICE",
           "weakForms": "the first syllable is weak: /əd/.",
-          "tip": "Finish with your teeth on your lip for /v/, then /aɪs/."
+          "tip": "Finish with your teeth on your lip for a 'v' sound, then 'ice': /v/, /aɪs/."
         }
       ]
     },
@@ -590,7 +590,7 @@
       "week": 24,
       "focus": "Short i or long ee",
       "focusKey": "short-long-vowels",
-      "tip": "Spanish has one vowel sound per letter. English has two for i: short /ɪ/ in ship, long /iː/ in sheep.",
+      "tip": "Spanish has one vowel sound per letter. English has two for i: a short 'i' sound: /ɪ/ in ship, and a long 'ee' sound: /iː/ in sheep.",
       "model": "The team worked hard so that they could finish the list before the meeting.",
       "modelStress": "the TEAM WORKED hard so THAT they could FINish the LIST beFORE the MEEting.",
       "modelAudioUrl": null,
@@ -600,14 +600,14 @@
           "ipa": "/ˌwɜːkt ˈhɑːd/",
           "stress": "worked HARD",
           "weakForms": "both words keep long vowels: /wɜːkt/, /hɑːd/.",
-          "tip": "Short /ɪ/ is not used here; both vowels are long."
+          "tip": "Short 'i' is not used here; both vowels are long."
         },
         {
           "phrase": "finish the list",
           "ipa": "/ˈfɪnɪʃ ðə ˈlɪst/",
           "stress": "FINish the LIST",
           "weakForms": "“the” is weak: /ðə/.",
-          "tip": "Short /ɪ/ in both “finish” and “list”, never a long ee."
+          "tip": "Short 'i' sound in both finish and list: /ɪ/, never a long ee."
         }
       ]
     },
@@ -615,7 +615,7 @@
       "week": 25,
       "focus": "The -ed ending",
       "focusKey": "ed-endings",
-      "tip": "In Spanish, -ado or -ido adds a syllable. In English, -ed stays short: walked is one syllable, and wanted adds a small /ɪd/ sound at the end.",
+      "tip": "In Spanish, -ado or -ido adds a syllable. In English, -ed stays short: walked is one syllable, and wanted adds a small 'id' sound at the end: /ɪd/.",
       "model": "She did explain the rules, and the group accepted the decision quietly.",
       "modelStress": "she DID exPLAIN the RULES, and the GROUP acCEPted the deCIsion quietly.",
       "modelAudioUrl": null,
@@ -632,7 +632,7 @@
           "ipa": "/əkˈseptɪd/",
           "stress": "acCEPted",
           "weakForms": "the first syllable is weak: /ək/.",
-          "tip": "The -ed ending adds a small /ɪd/ after the /t/."
+          "tip": "The -ed ending adds a small 'id' sound after the t: /ɪd/."
         }
       ]
     },
@@ -675,14 +675,14 @@
           "ipa": "/ˈsʌmtaɪmz səˈdʒest/",
           "stress": "SOMEtimes sugGEST",
           "weakForms": "the second word starts light: /sə/.",
-          "tip": "Keep the final /mz/ in sometimes, then start suggest with /sə/."
+          "tip": "Keep the final 'mz' sound in sometimes: /mz/, then start suggest with an 'suh' sound: /sə/."
         },
         {
           "phrase": "sources shape",
           "ipa": "/ˈsɔːsɪz ˈʃeɪp/",
           "stress": "SOURces SHAPE",
           "weakForms": "the plural ending is short: /ɪz/.",
-          "tip": "Start sources with /s/ and shape with /ʃ/; keep the final /p/ in shape."
+          "tip": "Start sources with an 's' sound: /s/ and shape with a 'sh' sound: /ʃ/; keep the final 'p' sound in shape: /p/."
         }
       ]
     },
@@ -690,7 +690,7 @@
       "week": 28,
       "focus": "Weak forms in a sentence",
       "focusKey": "weak-forms",
-      "tip": "Small words such as a, the, to and of can be weak. Auxiliary have can be /əv/, but have in have to is not weak: /ˈhæftə/.",
+      "tip": "Small words such as a, the, to and of can be weak. Auxiliary have can be a weak 'uv' sound: /əv/, but have in have to is not weak (sounds like 'HAFF-tuh'): /ˈhæftə/.",
       "model": "The report puts forward a formal equivalent for each everyday phrasal verb.",
       "modelStress": "the REport PUTS FORward a FORmal eQUIValent for EACH everyDAY PHRAsal VERB.",
       "modelAudioUrl": null,
@@ -750,7 +750,7 @@
           "ipa": "/ˈbaʊnd tə ˌbiː/",
           "stress": "BOUND to be",
           "weakForms": "“to” is weak: /tə/.",
-          "tip": "Keep the final /nd/ in bound; to is short: /tə/."
+          "tip": "Keep the final 'nd' sound in bound: /nd/; to is short (like 'tuh'): /tə/."
         },
         {
           "phrase": "travel",
@@ -765,7 +765,7 @@
       "week": 31,
       "focus": "Short i or long ee",
       "focusKey": "short-long-vowels",
-      "tip": "Spanish has one vowel sound per letter. English has two for i: short /ɪ/ in ship, long /iː/ in sheep.",
+      "tip": "Spanish has one vowel sound per letter. English has two for i: a short 'i' sound: /ɪ/ in ship, and a long 'ee' sound: /iː/ in sheep.",
       "model": "If you give me a minute, I will list three reasons in a clear sequence.",
       "modelStress": "if you GIVE me a MINute, I will LIST three REAsons in a CLEAR SEquence.",
       "modelAudioUrl": null,
@@ -775,14 +775,14 @@
           "ipa": "/ə ˈmɪnɪt/",
           "stress": "a MINute",
           "weakForms": "the article is weak: /ə/.",
-          "tip": "Short /ɪ/ in “minute”; never a long ee."
+          "tip": "Short 'i' sound in minute: /ɪ/; never a long ee."
         },
         {
           "phrase": "clear sequence",
           "ipa": "/ˈklɪə ˈsiːkwəns/",
           "stress": "CLEAR SEquence",
           "weakForms": "Clear has the diphthong /ɪə/ in this model.",
-          "tip": "Move from /ɪ/ towards /ə/ in clear, then use long /iː/ in sequence."
+          "tip": "Move from a short 'i' towards 'uh' in clear: /ɪə/, then use a long 'ee' in sequence: /iː/."
         }
       ]
     },
@@ -790,7 +790,7 @@
       "week": 32,
       "focus": "The -ed ending",
       "focusKey": "ed-endings",
-      "tip": "In Spanish, -ado or -ido adds a syllable. In English, -ed stays short: walked is one syllable, and wanted adds a small /ɪd/ sound at the end.",
+      "tip": "In Spanish, -ado or -ido adds a syllable. In English, -ed stays short: walked is one syllable, and wanted adds a small 'id' sound at the end: /ɪd/.",
       "model": "You practised every point, and the final check confirmed your progress.",
       "modelStress": "you PRACtised EVery POINT, and the FInal CHECK conFIRMED your PROgress.",
       "modelAudioUrl": null,

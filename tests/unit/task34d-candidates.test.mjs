@@ -100,12 +100,17 @@ test('B4: writing Fix these also ranks finder-backed grammar after meaning', () 
   assert.deepEqual(selected.accepted.map((item) => item.original), ['My friend say', 'was build', 'in the coast']);
 });
 
-test('B4: next-time coaching names the structure with the learner example', () => {
+test('B4: next-time coaching uses a whole corrected phrase, with no internal syllabus label', () => {
+  // B1 (2026-12-13 retest): "One thing to try next time" must not show
+  // internal syllabus labels like "Practise Passive voice…"; use a B1
+  // sentence with the learner's own corrected phrase.
   assert.equal(
     weekGrammarNextStep('Passive voice', { after: 'was built' }),
-    'Practise Passive voice again with your example: “was built”.',
+    'Try again: "was built".',
   );
-  assert.equal(weekGrammarNextStep('', { after: 'was built' }), '');
+  // No example means no next-step sentence (never invent one from a label).
+  assert.equal(weekGrammarNextStep('Passive voice', { after: '' }), '');
+  assert.equal(weekGrammarNextStep('', { after: '' }), '');
 });
 
 test('B1: always-on finders see modal + irregular past, so/but contrast and past time + present verb', () => {

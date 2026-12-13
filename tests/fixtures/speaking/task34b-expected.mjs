@@ -460,6 +460,35 @@ const allExpected = {
       ]
     }
   ],
+  "F20": [
+    { "wrong": "more quieter", "accepted": ["quieter"] },
+    { "wrong": "is hold", "accepted": ["is held"] },
+    { "wrong": "recommend to visit", "accepted": ["recommend visiting"] },
+    { "wrong": "who loves", "accepted": ["who love"] },
+    { "wrong": "who enjoys", "accepted": ["who enjoy"] },
+    { "wrong": "should setting off", "accepted": ["should set off"] }
+  ],
+  "F21": [
+    { "wrong": "people wonders", "accepted": ["people wonder"] },
+    { "wrong": "make exercise", "accepted": ["do exercise", "exercise"] },
+    { "wrong": "very flexibility", "accepted": ["very flexible", "flexible"] },
+    { "wrong": "wait for nobody", "accepted": ["wait for anybody", "didn't wait for anybody", "did not wait for anybody"] },
+    { "wrong": "I move to a new town", "accepted": ["I moved to a new town"] },
+    { "wrong": "more motivate", "accepted": ["more motivation", "more motivated"] },
+    { "wrong": "used to going", "accepted": ["used to go"] },
+    { "wrong": "I've join", "accepted": ["I've joined", "I have joined"] },
+    { "wrong": "friends helps", "accepted": ["friends help", "friends helped"] },
+    { "wrong": "more funny", "accepted": ["more fun"] }
+  ],
+  "F19": [
+    { "wrong": "never had live", "accepted": ["had never lived", "I'd never lived"] },
+    { "wrong": "used to walking", "accepted": ["used to walk"] },
+    { "wrong": "I've make", "accepted": ["I've made", "I have made"] },
+    { "wrong": "I move to Bristol", "accepted": ["I moved to Bristol"] },
+    { "wrong": "would to meet", "accepted": ["would meet"] },
+    { "wrong": "make a challenge", "accepted": ["face a challenge", "faced a challenge"] },
+    { "wrong": "am going to that club since one year", "accepted": ["I've been going to that club for a year", "have been going to that club for a year", "I have been going to that club for a year"] }
+  ],
   "T1": [
     {
       "wrong": "but finish I'm going to finish at 11 o'clock",

@@ -80,8 +80,6 @@ export function grammarPlan(week: number): PracticePlan | null {
         // shape. Keep the original exercise and teacher bank unchanged, while
         // giving newly created Review cards a clear, answerable task.
         reviewKind: item.step === 'Meaning' ? 'question' as const : item.id === 'W3-L1' ? 'reorder' as const : 'sentence' as const,
-        reviewPrompt: item.id === 'W2-F2' ? 'I will visit my parents.' : undefined,
-        reviewContext: item.id === 'W2-F2' ? item.prompt : undefined,
       };
     }),
   }));

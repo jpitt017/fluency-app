@@ -10,3 +10,7 @@ export function speakingChecklist(transcript: string, forms?: string[]): Array<{
 export function unusedSpeakingNextStep(candidate: string, transcript: string): string;
 export function targetGrammarChecklist(transcript: string, grammar?: string | null, weekNumber?: number | null): Array<{ form: string; used: boolean; quote?: string }>;
 export function specificSpeakingComment(comment: string, transcript: string): boolean;
+export function deterministicVerifiedPositive(
+  text: string,
+  options?: { keyPhrases?: Array<string | { phrase?: string; written?: string }>; corrections?: Array<{ original?: string; before?: string }> }
+): string;

@@ -40,7 +40,10 @@ test('a two-option goal summarises exactly the two options in the learner’s ag
   });
   assert.equal(reply, 'So we\'ve agreed: cleaning rota and quiet hours. Tap “Finish and get feedback” when you\'re ready.');
   assert.equal((reply.match(/cleaning rota|quiet hours|shared food budget|guest rules|group chat/g) ?? []).length, 2);
-  assert.equal(agreementReply({ transcript: 'Yes, cleaning rota is important.', options: WEEK_3_OPTIONS, decisionTask: 'Agree on the two most important.' }), null, 'do not finish before two are named');
+  // E2: do not finish before two are named — nudge for the second option.
+  const nudge = agreementReply({ transcript: 'Yes, cleaning rota is important.', options: WEEK_3_OPTIONS, decisionTask: 'Agree on the two most important.' });
+  assert.match(nudge ?? '', /need two|one more|which other|second/i);
+  assert.equal(isAgreementSummary(nudge), false);
 });
 
 test('known learner errors receive one natural recast, and unclear wording gets a clarification', () => {

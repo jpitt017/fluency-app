@@ -105,14 +105,13 @@ test('1. Typed cards 2-try hint works for "I have moved to Leeds in 2023.", had 
   assert.ok(knownHint && !/\bhad known\b/i.test(knownHint), `had known hint leaked answer: ${knownHint}`);
   assert.equal(enricher.checkReviewCardAnswer(knownCard, 'had known').fixed, true);
 
-  // "I'm visiting" (W2-F2)
+  // "I'm visiting" (W2-F2) — fixed-content D1: one clear form error (visit -> visiting)
   const visitingCard = {
     id: 'w2-f2',
     category: 'tense',
-    prompt_sentence: 'I will visit my parents.',
-    corrected_sentence: "I'm visiting my parents.",
-    context_sentence: 'We arranged it last week.',
-    explanation: "We arranged it last week, so it's a fixed plan. Use the present continuous (I'm visiting).",
+    prompt_sentence: "I'm visit my parents on Saturday because we arranged it last week.",
+    corrected_sentence: "I'm visiting my parents on Saturday because we arranged it last week.",
+    explanation: "Use the present continuous (am/is/are + -ing) for a fixed arrangement.",
   };
   const visitingEnriched = enricher.enrichErrorReviewCard(visitingCard);
   const visitingHint = reviewRetryHint({
@@ -122,7 +121,7 @@ test('1. Typed cards 2-try hint works for "I have moved to Leeds in 2023.", had 
     corrected: visitingEnriched.displayCorrectedSentence,
   });
   assert.ok(visitingHint && !/\bvisiting\b/i.test(visitingHint), `visiting hint leaked answer: ${visitingHint}`);
-  assert.equal(enricher.checkReviewCardAnswer(visitingCard, "I'm visiting").fixed, true);
+  assert.equal(enricher.checkReviewCardAnswer(visitingCard, "I'm visiting my parents on Saturday because we arranged it last week.").fixed, true);
 });
 
 test('3. Card labels use plain B1 words with spaces, never camelCase or internal keys', () => {

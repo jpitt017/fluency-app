@@ -4,7 +4,8 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import BritishAudioButton from './BritishAudioButton';
 import { SoundSymbolText } from './FeedbackBits';
 import { SHOW_SOUND_SYMBOLS_LABEL } from '@/lib/curriculum/learner-messages.mjs';
-import { cleanSpokenVersion, hasObviousLeftoverError, specificSpeakingComment, unusedSpeakingNextStep } from '@/lib/b1b2/speaking-quality.mjs';
+import { cleanSpokenVersion, deterministicVerifiedPositive, hasObviousLeftoverError, specificSpeakingComment, unusedSpeakingNextStep } from '@/lib/b1b2/speaking-quality.mjs';
+import { keyPhrasesForWeek } from '@/lib/curriculum/pronunciation-support.mjs';
 import ImprovedAnswerCard from './ImprovedAnswerCard';
 import { pickPracticeSentence } from '@/lib/b1b2/speaking-corrections.mjs';
 import { browserDeletionGeneration } from '@/lib/b1b2/deletion-epoch.mjs';
@@ -269,12 +270,10 @@ function ReRecordSentence({
         label="Record this sentence"
         onRecorded={(blob) => setUrl(URL.createObjectURL(blob))}
       />
-      {(url || originalHref) && (
+      {(url || originalHref?.trim()) && (
         <div className="grid gap-2 sm:grid-cols-2">
-          {originalHref && (
+          {originalHref?.trim() && (
             <div className="space-y-1">
-              {/* F7 (task 34c): this is the learner's saved answer, not a
-                  "first recording" — the stray label is gone. */}
               <p className="text-xs font-bold uppercase text-stone-600">Your saved answer</p>
               <audio
                 controls
@@ -326,6 +325,7 @@ export default function SpeakingFeedbackDetails({
   recordingHref = null,
   tryNumber = 1,
   comparison = null,
+  weekNumber = null,
 }: {
   feedback: ShortSpeakingFeedback;
   showImprovedInline?: boolean;
@@ -339,6 +339,8 @@ export default function SpeakingFeedbackDetails({
   tryNumber?: number;
   /** A2: comparison with previous try, rendered inside More feedback. */
   comparison?: ReactNode;
+  /** Week number, used for deterministic verified-praise fallback (F2). */
+  weekNumber?: number | null;
 }) {
   const areas = feedback.areas;
   const wordsToBetter = feedback.wordsToBetter ?? null;
@@ -369,7 +371,12 @@ export default function SpeakingFeedbackDetails({
 
   // A1: one specific, honest positive from the answer (or Part 3 strength).
   const positive = (() => {
-    if (feedback.part3Feedback?.strength) return feedback.part3Feedback.strength;
+    const transcript = feedback.transcript ?? '';
+    if (feedback.part3Feedback?.strength) {
+      const s = String(feedback.part3Feedback.strength).trim();
+      // F2: honest praise must quote words that exist in the learner's text.
+      if (s && specificSpeakingComment(s, transcript)) return s;
+    }
     const candidates = [
       areas?.grammar_and_vocabulary?.strength,
       areas?.discourse_management?.strength,
@@ -378,17 +385,23 @@ export default function SpeakingFeedbackDetails({
     ];
     for (const c of candidates) {
       const s = String(c ?? '').trim();
-      if (s && specificSpeakingComment(s, feedback.transcript ?? '')) return s;
+      if (s && specificSpeakingComment(s, transcript)) return s;
     }
-    // Fallback: show the first non-generic strength if the overlap check is too strict.
-    for (const c of candidates) {
-      const s = String(c ?? '').trim();
-      if (s && !/^(good effort|well done|great job|nice work|good work|excellent|good|very good)[!. ]*$/i.test(s)) return s;
-    }
+    // F2 fallback: deterministic verified positive (key phrase / structure the learner used).
+    const phrases = weekNumber ? keyPhrasesForWeek(weekNumber) : [];
+    const deterministic = deterministicVerifiedPositive(transcript, {
+      keyPhrases: phrases,
+      corrections: (wordsToBetter?.changes ?? []) as Array<{ original?: string; before?: string }>,
+    });
+    if (deterministic) return deterministic;
+    // Last resort: a truthful, non-grammar-specific acknowledgement (never false grammar praise).
+    const said = String(transcript ?? '').trim();
+    if (said.length >= 10) return 'You answered the question and got your message across.';
     return '';
   })();
 
   const part3Corrections = feedback.part3Feedback?.corrections ?? [];
+  const isPart3Feedback = Boolean(feedback.part3Feedback);
 
   return (
     <div className="space-y-3 text-sm">
@@ -399,8 +412,8 @@ export default function SpeakingFeedbackDetails({
         </p>
       )}
 
-      {/* A1 ② Fix these in try 2 (up to 3, changed words only) */}
-      {tryTwoFixes.length > 0 && (
+      {/* A1 ② Fix these (up to 3, changed words only). E3: shown once; Part 3 wording differs. */}
+      {tryTwoFixes.length > 0 && !isPart3Feedback && (
         <section
           aria-label={`Fix these in try ${tryNumber + 1}`}
           className="space-y-2 rounded-xl border border-indigo-200 bg-indigo-50/60 p-3.5"
@@ -421,11 +434,26 @@ export default function SpeakingFeedbackDetails({
           </ul>
         </section>
       )}
+      {tryTwoFixes.length > 0 && isPart3Feedback && part3Corrections.length === 0 && (
+        <section aria-label="Next time you discuss, try these" className="space-y-2 rounded-xl border border-indigo-200 bg-indigo-50/60 p-3.5">
+          <h4 className="font-semibold text-indigo-950">Next time you discuss, try these…</h4>
+          <ul className="space-y-2">
+            {tryTwoFixes.map((fix) => (
+              <li key={`${fix.before}→${fix.after}`} className="rounded-lg bg-white p-2.5">
+                <p className="font-semibold text-stone-900">
+                  &ldquo;{fix.before}&rdquo; &rarr; &ldquo;{fix.after}&rdquo;
+                </p>
+                <p className="text-sm text-stone-700">{fix.reason}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {/* Part 3 fixes (same role as ② for Part 3) */}
       {feedback.part3Feedback && part3Corrections.length > 0 && (
-        <section aria-label="Fix these in try 2" className="space-y-2 rounded-xl border border-indigo-200 bg-indigo-50/60 p-3.5">
-          <h4 className="font-semibold text-indigo-950">Fix these in try 2</h4>
+        <section aria-label="Next time you discuss, try these" className="space-y-2 rounded-xl border border-indigo-200 bg-indigo-50/60 p-3.5">
+          <h4 className="font-semibold text-indigo-950">Next time you discuss, try these…</h4>
           <ul className="space-y-1">
             {part3Corrections.map((item, index) => (
               <li key={`${item.before}-${index}`} className="rounded-lg bg-white p-2.5">
@@ -456,11 +484,13 @@ export default function SpeakingFeedbackDetails({
       {/* A2: everything else under one collapsed "More feedback" control */}
       <MoreFeedbackSection>
       {feedback.part3Feedback && (
-        <section aria-label="Part 3 feedback" className="space-y-2 rounded-xl border border-teal-200 bg-teal-50/70 p-3.5">
+        <section aria-label="Talking with your partner" className="space-y-2 rounded-xl border border-teal-200 bg-teal-50/70 p-3.5">
           <h4 className="font-semibold text-teal-950">Talking with your partner</h4>
           <p>{feedback.part3Feedback.phraseLine}</p>
           <p><strong>From your turns:</strong> You asked {feedback.part3Feedback.questionsAsked} {feedback.part3Feedback.questionsAsked === 1 ? 'question' : 'questions'}; introduced {feedback.part3Feedback.optionsIntroduced} {feedback.part3Feedback.optionsIntroduced === 1 ? 'option' : 'options'}{feedback.part3Feedback.mentionedOptions.length ? ` (${feedback.part3Feedback.mentionedOptions.join(', ')})` : ''}; decision checked: {feedback.part3Feedback.decisionChecked ? 'yes' : 'not yet'}.</p>
           <p><strong>Discourse tip:</strong> {feedback.part3Feedback.discourseTip}</p>
+          {feedback.interaction?.followUp && <p className="text-stone-800">{part3InteractionNote('followUp', true)}</p>}
+          {feedback.interaction?.disagreement && <p className="text-stone-800">{part3InteractionNote('disagreement', true)}</p>}
         </section>
       )}
       {(feedback.taskTips ?? []).length > 0 && (
@@ -479,9 +509,8 @@ export default function SpeakingFeedbackDetails({
           <p className="text-stone-800">{closeUnbalancedQuotes(oneThingToTry)}</p>
         </section>
       )}
-      {/* Task 20 · Part 3: whether the learner asked a follow-up question and
-          answered a disagreement — B1 wording, positive first. */}
-      {(feedback.interaction?.followUp || feedback.interaction?.disagreement) && (
+      {/* Task 20 · Part 3: interaction note shown once (merged into Part 3 block when present). */}
+      {!feedback.part3Feedback && (feedback.interaction?.followUp || feedback.interaction?.disagreement) && (
         <section
           aria-label="Talking with your partner"
           className="space-y-1 rounded-xl border border-sky-200 bg-sky-50/70 p-3.5"
@@ -644,8 +673,13 @@ export default function SpeakingFeedbackDetails({
                       >
                         <div className="flex items-center justify-between gap-2">
                           <span className="font-semibold text-stone-900">
-                            {meta.label}{' '}
-                            <span className="font-normal text-stone-500">({meta.cambridge})</span>
+                            {meta.label}
+                            {meta.cambridge !== meta.label ? (
+                              <>
+                                {' '}
+                                <span className="font-normal text-stone-500">({meta.cambridge})</span>
+                              </>
+                            ) : null}
                           </span>
                           {effectiveScore !== null ? (
                             <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-bold text-indigo-800">
@@ -659,17 +693,11 @@ export default function SpeakingFeedbackDetails({
                           )}
                         </div>
                         {aiItem && (() => {
-                          const good = specificSpeakingComment(aiItem.strength, feedback.transcript ?? '') ? aiItem.strength : '';
                           const next = specificSpeakingComment(aiItem.improvement, feedback.transcript ?? '')
                             ? unusedSpeakingNextStep(aiItem.improvement, feedback.transcript ?? '')
                             : '';
-                          if (!good && !next) return null;
-                          return (
-                            <>
-                              {good && <p className="text-emerald-900"><strong>Good:</strong> {good}</p>}
-                              {next && <p className="text-stone-700"><strong>Next step:</strong> {next}</p>}
-                            </>
-                          );
+                          if (!next) return null;
+                          return <p className="text-stone-700"><strong>Next step:</strong> {next}</p>;
                         })()}
                       </div>
                     );

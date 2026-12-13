@@ -17,6 +17,7 @@ import {
   filterWritingAdvice,
   learnerFacingText,
   modelAnswerKeepsFacts,
+  missingRequiredNowPart,
   selectB2Upgrades,
   selectCorrections,
   selectMainCorrections,
@@ -47,7 +48,7 @@ import {
 import { checkedSpeakingCorrections, cleanSpokenVersion, unusedSpeakingNextStep, targetGrammarChecklist } from './speaking-quality.mjs';
 import { applyAllCorrections, rankTryTwoFixes } from './speaking-corrections.mjs';
 import { taskTips } from './task-tips.mjs';
-import { dedupeFixes, distinctNextStep, minimalFixDisplay } from './feedback-display.mjs';
+import { dedupeFixes, distinctNextStep, minimalFixDisplay, normaliseFixText, normaliseExplanation } from './feedback-display.mjs';
 
 /**
  * Speaking returns every verified error so the server can build the fully
@@ -819,10 +820,10 @@ function sanitizeCorrections(
       learnerText: options.learnerText,
       maxSentenceWords: MAX_B1B2_SENTENCE_WORDS,
     });
-    const explanation = oneB1Sentence(rawExplanation, 'Use this clearer B1 form here.', {
+    const explanation = normaliseExplanation(oneB1Sentence(rawExplanation, 'Use this clearer B1 form here.', {
       weekNumber: options.weekNumber,
       stripPronunciation: options.stripPronunciation,
-    });
+    })) || 'Use this clearer B1 form here.';
 
     if (!corrected_sentence) continue;
     if (normalizeSentenceForCompare(original) === normalizeSentenceForCompare(corrected_sentence)) {
@@ -876,6 +877,8 @@ export function validateWritingFeedback(
     weekGrammarCandidates?: string[];
     /** The actual task, so advice cannot impose the wrong text type. */
     prompt?: string;
+    /** Required task points (used to detect missing required parts). */
+    requiredPoints?: string[];
     /** Authored P1–P4 plan used to name a Content/Organisation action. */
     paragraphPlan?: { paragraph: string; whatToSay: string; language: string[] }[];
     /** Server-only verification hook; never trust model-provided approvals. */
@@ -897,12 +900,20 @@ export function validateWritingFeedback(
   const isWeeks9Plus = typeof options.weekNumber === 'number' && options.weekNumber > 8;
   const minUncappedWords = isWeeks9Plus ? 100 : 80;
   const maxWordsBeforeTip = isWeeks9Plus ? 180 : 150;
+  const aimMin = isWeeks9Plus ? 120 : 100;
+  const aimMax = isWeeks9Plus ? 150 : 120;
   const wordLimitTipText = isWeeks9Plus
     ? 'Try to keep to 120–150 words.'
     : OVER_WORD_LIMIT_TIP;
+  // F5: detect a clearly missing required part (e.g. final "now" sentence/paragraph).
+  const missingRequiredParts = missingRequiredNowPart(originalText, options.requiredPoints ?? []);
+  const missingNowPart = missingRequiredParts.length > 0;
   const contentCappedUnder100 = !options.skipUnder100Cap && wordCount > 0 && wordCount < 100;
   const contentCap = wordCount < minUncappedWords ? 3 : 4;
-  const wordCountTip = wordCount > maxWordsBeforeTip ? wordLimitTipText : null;
+  // F4: show word count when under the target range. Over the hard limit keeps the existing limit tip.
+  const wordCountTip = wordCount > 0 && wordCount < aimMin
+    ? `Your text is ${wordCount} ${wordCount === 1 ? 'word' : 'words'} — aim for ${aimMin}–${aimMax}.`
+    : (wordCount > maxWordsBeforeTip ? wordLimitTipText : null);
 
   let contentCapChangedScore = false;
   function parseArea(
@@ -918,11 +929,20 @@ export function validateWritingFeedback(
       score = contentCap;
       contentCapChangedScore = true;
     }
+    // F5: a clearly missing required part (e.g. final "now" sentence) caps Content.
+    if (key === 'content' && missingNowPart && score > 3) {
+      score = 3;
+      contentCapChangedScore = true;
+    }
     const improvement = oneB1Sentence(areaObj.improvement, '', { weekNumber: options.weekNumber });
+    let finalImprovement = specificWritingNextStep(improvement, { prompt: options.prompt ?? '', learnerText: originalText }) ? improvement : '';
+    if (key === 'content' && missingNowPart) {
+      finalImprovement = 'Add a final sentence about how things are now (for example, "Now, I ...").';
+    }
     return {
       score,
       strength: '',
-      improvement: specificWritingNextStep(improvement, { prompt: options.prompt ?? '', learnerText: originalText }) ? improvement : '',
+      improvement: finalImprovement,
     };
   }
 
@@ -1014,7 +1034,7 @@ export function validateWritingFeedback(
     original: item.original.slice(0, 300),
     corrected_sentence: item.corrected_sentence.slice(0, 400),
     error_category: coerceErrorCategory(item.error_category),
-    explanation: learnerFacingText(item.explanation).slice(0, 500),
+    explanation: normaliseExplanation(learnerFacingText(item.explanation).slice(0, 500)) || 'Use this clearer B1 form here.',
     severity: coerceSeverity(item.severity),
   }));
   const derivedPatterns = Array.from(new Set(corrections.map((c) => c.error_category)));
@@ -1337,8 +1357,11 @@ export function validateSpeakingFeedback(
     areas.grammar_and_vocabulary.improvement,
     { weekNumber: options.weekNumber, stripPronunciation: true },
   ), cleanedTranscript);
-  // F1: "One thing to try next time" never repeats a fix that is already
-  // listed above it. The week's grammar is the fallback, then a task tip.
+  // F1: "One thing to try next time" never repeats a listed fix and never
+  // shows an internal syllabus label. Pick another point or a task tip.
+  const alternativeAfter = corrections
+    .map((item) => String(item?.corrected_sentence ?? '').trim())
+    .find((after): after is string => Boolean(after) && !tryTwoFixes.some((fix) => normaliseFixText(fix?.after) === normaliseFixText(after) || normaliseFixText(fix?.before) === normaliseFixText(after)));
   const nextStep = options.weekNumber === 3 && /\bblanket\b/i.test(cleanedTranscript) && !/\bshould\b/i.test(cleanedTranscript)
     ? 'You should ask if you need a blanket.'
     : distinctNextStep({
@@ -1346,6 +1369,7 @@ export function validateSpeakingFeedback(
         fixes: tryTwoFixes,
         tips: taskTips(cleanedTranscript, { weekNumber: options.weekNumber ?? null }),
         weekGrammar: options.weekGrammar ?? '',
+        alternativeAfter,
       });
   const offTopic = Boolean(obj.offTopic);
   const showExampleFirst = isShortOrOffTopicTranscript(cleanedTranscript, offTopic);

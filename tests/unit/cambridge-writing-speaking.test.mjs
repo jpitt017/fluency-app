@@ -99,7 +99,7 @@ test('writing feedback marks four 0-5 areas, has no overall score, caps Content 
   assert.equal(Object.hasOwn(under80, 'rubric'), false);
   assert.equal(under80.contentCappedUnder100, true);
   assert.equal(under80.areas.content.score, 3, 'under 80 words must cap Content at 3 for Weeks 1-8');
-  assert.equal(under80.wordCountTip, null);
+  assert.equal(under80.wordCountTip, `Your text is ${under80.wordCount} words — aim for 100–120.`);
   assert.equal(under80.corrections.length, 3, 'at most 3 corrections per text');
   // Task 34b ranks meaning-changing major errors ahead of boundary fixes.
   assert.equal(under80.corrections[0].error_category, 'modal_verb');

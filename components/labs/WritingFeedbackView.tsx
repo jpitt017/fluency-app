@@ -5,6 +5,8 @@ import MoreFeedbackSection from '@/components/b1b2/MoreFeedbackSection';
 import { highlightChanges, writingFeedbackDisplay } from '@/lib/b1b2/writing-revision.mjs';
 import { learnerFacingText, specificWritingNextStep } from '@/lib/b1b2/writing-feedback-quality.mjs';
 import { WRITING_FEEDBACK_INSTRUCTION } from '@/lib/curriculum/learner-instructions.mjs';
+import { deterministicVerifiedPositive } from '@/lib/b1b2/speaking-quality.mjs';
+import { keyPhrasesForWeek } from '@/lib/curriculum/pronunciation-support.mjs';
 
 /** What the writing check returns for one draft (see /api/writing/correct). */
 export interface WritingCorrectionItem {
@@ -70,27 +72,57 @@ type Segment = { type: 'same' | 'added' | 'removed'; text: string };
 
 /** Learner text with the changes highlighted (added words only, in the new text). */
 export function ChangedText({ before, after, className = '' }: { before: string; after: string; className?: string }) {
-  const segments = highlightChanges(before, after) as Segment[];
+  const segments = (highlightChanges(before, after) as Segment[]).filter((segment) => segment.type !== 'removed');
   return (
     <p className={`whitespace-pre-line leading-7 text-stone-900 ${className}`} data-testid="changed-text">
-      {segments
-        .filter((segment) => segment.type !== 'removed')
-        .map((segment, index) => (segment.type === 'added' ? (
-          <mark
-            key={index}
-            data-change="added"
-            className="rounded bg-amber-100 px-0.5 font-semibold text-stone-950 underline decoration-amber-600 decoration-2 underline-offset-2"
-          >
-            {segment.text}{' '}
-          </mark>
-        ) : (
-          <span key={index}>{segment.text} </span>
-        )))}
+      {segments.map((segment, index) => {
+        const isBreak = /^\n+$/.test(segment.text);
+        const next = segments[index + 1];
+        const nextIsBreak = next ? /^\n+$/.test(next.text) : true;
+        const suffix = (!isBreak && !nextIsBreak) ? ' ' : '';
+        if (isBreak) return <span key={index}>{segment.text}</span>;
+        if (segment.type === 'added') {
+          return (
+            <mark
+              key={index}
+              data-change="added"
+              className="rounded bg-amber-100 px-0.5 font-semibold text-stone-950 underline decoration-amber-600 decoration-2 underline-offset-2"
+            >
+              {segment.text}{suffix}
+            </mark>
+          );
+        }
+        return <span key={index}>{segment.text}{suffix}</span>;
+      })}
     </p>
   );
 }
 
 /** One upgrade's B2 sentence, with the new language highlighted. */
+function changedSpan(before: string, after: string): { before: string; after: string } {
+  const b = String(before ?? '').trim();
+  const a = String(after ?? '').trim();
+  if (!b || !a || b === a) return { before: b, after: a };
+  let i = 0;
+  while (i < b.length && i < a.length && b[i].toLowerCase() === a[i].toLowerCase()) i++;
+  let j = 0;
+  while (j < b.length - i && j < a.length - i && b[b.length - 1 - j].toLowerCase() === a[a.length - 1 - j].toLowerCase()) j++;
+  let bStart = i;
+  let bEnd = b.length - j;
+  let aStart = i;
+  let aEnd = a.length - j;
+  while (bStart > 0 && /\S/.test(b[bStart - 1])) bStart--;
+  while (bEnd < b.length && /\S/.test(b[bEnd])) bEnd++;
+  while (aStart > 0 && /\S/.test(a[aStart - 1])) aStart--;
+  while (aEnd < a.length && /\S/.test(a[aEnd])) aEnd++;
+  const bs = b.slice(bStart, bEnd).trim();
+  const as = a.slice(aStart, aEnd).trim();
+  // If the span is almost the whole thing, keep the whole thing (more readable).
+  if (!bs && !as) return { before: b, after: a };
+  if (bs.length > b.length * 0.85 && as.length > a.length * 0.85) return { before: b, after: a };
+  return { before: bs || b, after: as || a };
+}
+
 function b2FocusLabel(kind?: string): string | null {
   if (kind === 'linker') return 'Cohesion';
   if (kind === 'vocabulary') return 'Precise vocabulary';
@@ -127,6 +159,7 @@ export default function WritingFeedbackView({
   moreScores,
   moreComparison,
   moreSummary,
+  weekNumber = null,
 }: {
   data: WritingFeedbackData;
   /** The learner's text for this draft, used to highlight changes. */
@@ -140,6 +173,8 @@ export default function WritingFeedbackView({
   moreComparison?: React.ReactNode;
   /** A2: summary feedback text, rendered inside More feedback. */
   moreSummary?: React.ReactNode;
+  /** Week number for deterministic verified-praise fallback (F2). */
+  weekNumber?: number | null;
 }) {
   const rawDevelopmentPoint = data.developmentPoint ?? null;
   const developmentPoint = rawDevelopmentPoint
@@ -162,7 +197,7 @@ export default function WritingFeedbackView({
     b2Text: data.b2Text ?? '',
     developmentPoint,
   });
-  // A1 ① one specific, honest positive from the answer.
+  // A1 ① one specific, honest positive from the answer. F2: must quote words that exist in the learner's text.
   const positive = (() => {
     const candidates = [
       data.areas?.content?.strength,
@@ -174,9 +209,28 @@ export default function WritingFeedbackView({
       const s = String(c ?? "").trim();
       if (!s) continue;
       if (/^(good effort|well done|great job|nice work|good work|excellent|good|very good)[!. ]*$/i.test(s)) continue;
-      return s;
+      // F2: verify quoted words exist in learner text (normalised).
+      const quotes = [
+        ...[...s.matchAll(/[“"]([^”"]+)[”"]/g)].map((m) => m[1]),
+        ...[...s.matchAll(/[‘']([^’']{2,})[’']/g)].map((m) => m[1]),
+      ];
+      const unique = [...new Set(quotes.map((q) => q.trim()).filter(Boolean))];
+      if (unique.length === 0) continue;
+      const src = String(draftText ?? '').toLowerCase().replace(/[’']/g, "'").replace(/\s+/g, ' ');
+      const ok = unique.every((q) => src.includes(String(q).toLowerCase().replace(/[’']/g, "'").replace(/\s+/g, ' ').trim()));
+      if (ok) return s;
     }
-    return "";
+    // F2 fallback: deterministic verified positive (key phrase the learner actually used).
+    const phrases = weekNumber ? keyPhrasesForWeek(weekNumber) : [];
+    const deterministic = deterministicVerifiedPositive(draftText, {
+      keyPhrases: phrases,
+      corrections: data.corrections ?? [],
+    });
+    if (deterministic) return deterministic;
+    // Last resort: truthful, non-grammar-specific acknowledgement (never false grammar praise).
+    const said = String(draftText ?? '').trim();
+    if (said.length >= 10) return 'You answered the task and got your message across.';
+    return '';
   })();
   const hasMore =
     (data.taskTips ?? []).length > 0 ||
@@ -209,17 +263,20 @@ export default function WritingFeedbackView({
           <h3 className="text-sm font-semibold text-stone-900">Fix these in Draft 2</h3>
           <p className="text-xs text-stone-600">{WRITING_FEEDBACK_INSTRUCTION}</p>
           <ol className="space-y-2">
-            {mainPoints.map((item, index) => (
+            {mainPoints.map((item, index) => {
+              const span = changedSpan(item.original, item.corrected_sentence);
+              return (
               <li key={`${index}:${item.original}`} className="rounded-lg border border-stone-200 bg-white p-3 text-sm">
                 <p className="text-stone-600">
-                  <strong>Their words:</strong> {item.original}
+                  <strong>Their words:</strong> {span.before}
                 </p>
                 <p className="mt-1 font-medium text-emerald-900">
-                  <span aria-hidden="true">→ </span><strong>Corrected words:</strong> {item.corrected_sentence}
+                  <span aria-hidden="true">→ </span><strong>Corrected words:</strong> {span.after}
                 </p>
                 <p className="mt-1 text-stone-700">{learnerFacingText(item.explanation)}</p>
               </li>
-            ))}
+              );
+            })}
             {showDevelopmentPoint && developmentPoint && (
               <li data-testid="writing-development-point" className="rounded-lg border border-indigo-200 bg-indigo-50/50 p-3 text-sm">
                 <p className="font-semibold text-indigo-950">

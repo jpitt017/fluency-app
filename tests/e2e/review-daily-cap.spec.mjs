@@ -177,8 +177,8 @@ test.describe('with a signed-in learner', () => {
       const cards = [
         practiceErrorCard({
           userId: user.id,
-          item: { ...future, reviewPrompt: 'I will visit my parents.', reviewContext: future.prompt },
-          answer: 'I will visit my parents.', category: 'tense',
+          item: { ...future, reviewPrompt: "I'm visit my parents on Saturday because we arranged it last week.", reviewContext: 'We arranged it last week.' },
+          answer: "I'm visit my parents on Saturday because we arranged it last week.", category: 'tense',
         }),
         practiceErrorCard({
           userId: user.id, item: { ...order, reviewKind: 'reorder' },
@@ -193,7 +193,7 @@ test.describe('with a signed-in learner', () => {
       await signIn(page, user);
       await page.goto('/review');
       await expect(page.getByText('Context:', { exact: false })).toContainText('We arranged it last week.');
-      await page.getByLabel('Your corrected sentence').fill("I'm visiting my parents.");
+      await page.getByLabel('Your corrected sentence').fill("I'm visiting my parents on Saturday because we arranged it last week.");
       await checkInReview(page);
       await expect(page.getByText('Correct.', { exact: true })).toBeVisible({ timeout: 20_000 });
       // Marking decides the grade; the learner still presses it, and the card

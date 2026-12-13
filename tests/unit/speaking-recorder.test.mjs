@@ -81,6 +81,7 @@ function fixture(kind, { constructorFails = false } = {}) {
     // Task 37 · L3: SpeakingFeedbackDetails hides IPA behind SoundSymbolText
     // from FeedbackBits; RecordButton never renders it, so a stub is enough.
     './FeedbackBits': { SoundSymbolText: () => null },
+    '@/lib/curriculum/pronunciation-support.mjs': { keyPhrasesForWeek: () => [] },
     '@/lib/b1b2/speaking-corrections.mjs': speakingCorrections,
     '@/components/b1b2/SpeakingFeedbackDetails': { __esModule: true, default() {} },
     '@/components/b1b2/SpeakingPlanCard': { __esModule: true, default() {} },

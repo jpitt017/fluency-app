@@ -22,11 +22,17 @@ test('writing tasks are scoped to the current four-week block and omit model ans
   }
 });
 
-test('all weeks without an authored default use the first task in the matching block', () => {
+test('all weeks without an authored default resolve a deterministic in-block task (C1 rotation)', () => {
+  const BLOCK_TYPE_ROTATION = ['informal email', 'formal email', 'review', 'article'];
   for (let week = 1; week <= 32; week++) {
     assert.equal(defaultWritingLabTaskId(week, true), null);
-    assert.equal(defaultWritingLabTaskId(week, false), writingLabTasksForWeek(week)[0].id);
-    assert.equal(writingLabTasksForWeek(week)[0].block, Math.ceil(week / 4));
+    const id = defaultWritingLabTaskId(week, false);
+    const tasks = writingLabTasksForWeek(week);
+    assert.ok(tasks.some((t) => t.id === id), `week ${week} default is in block`);
+    const task = tasks.find((t) => t.id === id);
+    const position = ((week - 1) % 4);
+    const wanted = position === 3 ? (Math.ceil(week / 4) % 2 === 0 ? 'article' : 'essay') : BLOCK_TYPE_ROTATION[position];
+    assert.equal(task.type, wanted, `week ${week} rotates to ${wanted}`);
   }
   assert.equal(defaultWritingLabTaskId(33, false), null);
 });

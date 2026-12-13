@@ -316,11 +316,30 @@ ${wrapLearnerSubmission(preCleaned)}`;
   validated.tryTwoFixes = rankTryTwoFixes(kept, { weekGrammar, weekGrammarCandidates: weekGrammarCandidateSpans })
     .map(fix => ({ before: fix.before.slice(0, 300), after: fix.after.slice(0, 300), reason: fix.reason }));
   const normal = (value: string) => value.toLowerCase().replace(/\s+/g, ' ').trim();
-  const weekFix = validated.tryTwoFixes.find((fix) => weekGrammarCandidateSpans.some((span) => {
-    const candidate = normal(span), original = normal(fix.before);
-    return candidate.includes(original) || original.includes(candidate);
-  }));
-  const grammarNextStep = weekGrammarNextStep(weekGrammar, weekFix);
+  const listedFix = (value: string) => validated.tryTwoFixes.some((fix: { before: string; after: string }) => {
+    const a = normal(value), b = normal(fix.before), c = normal(fix.after);
+    return a === b || a === c || (a.length >= 3 && (b.includes(a) || a.includes(b) || c.includes(a) || a.includes(c)));
+  });
+  // "One thing to try next time" must not repeat a listed fix and must not
+  // show an internal syllabus label. Prefer another week-grammar point not
+  // already listed, then any other kept correction not listed, then keep the
+  // schema's next step (which already falls back to a tip).
+  const alternative = [...kept]
+    .sort((a, b) => {
+      const aWeek = weekGrammarCandidateSpans.some((span) => {
+        const candidate = normal(span), original = normal(a.original);
+        return candidate.includes(original) || original.includes(candidate);
+      }) ? 0 : 1;
+      const bWeek = weekGrammarCandidateSpans.some((span) => {
+        const candidate = normal(span), original = normal(b.original);
+        return candidate.includes(original) || original.includes(candidate);
+      }) ? 0 : 1;
+      return aWeek - bWeek;
+    })
+    .find((item) => !listedFix(item.original) && !listedFix(item.corrected_sentence));
+  const grammarNextStep = weekGrammarNextStep(weekGrammar, alternative
+    ? { after: alternative.corrected_sentence }
+    : null);
   if (grammarNextStep) validated.nextStep = grammarNextStep;
   validated.wordsToBetter = applied.text && applied.changes.length ? { text: applied.text, changes: applied.changes.map(change => ({ before: change.before, after: change.after, reason: change.reason })) } : null;
   const cuePoints = cuePointEvidence(raw.cuePoints, effectiveTranscript, cueLabels);
