@@ -67,7 +67,8 @@ export default function WritingLabTaskSelector({ week, learnerId, tasks, weeklyP
       whatToSay: step.whatToSay,
       language: [step.starter],
     })),
-    usefulLanguage: active.plan.map((step, index) => ({ phrase: step.starter, paragraph: index + 1, example: '' })),
+    // H3: a "Use" example sentence per starter.
+    usefulLanguage: active.plan.map((step, index) => ({ phrase: step.starter, paragraph: index + 1, example: step.example || '' })),
   } : null;
   const currentProps = extraProps ?? weeklyProps;
   return (

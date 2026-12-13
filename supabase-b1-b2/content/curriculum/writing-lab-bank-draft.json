@@ -15,19 +15,23 @@
       "plan": [
         {
           "whatToSay": "Greet your friend and invite them.",
-          "starter": "I hope"
+          "starter": "I hope",
+          "example": "I hope you are well and having a good week."
         },
         {
           "whatToSay": "Describe something you can do together.",
-          "starter": "On Saturday"
+          "starter": "On Saturday",
+          "example": "On Saturday, we could go to the city centre together."
         },
         {
           "whatToSay": "Suggest another activity and explain what to bring.",
-          "starter": "If the weather"
+          "starter": "If the weather",
+          "example": "If the weather is good, we can eat outside."
         },
         {
           "whatToSay": "Ask for a reply and finish warmly.",
-          "starter": "Let me know"
+          "starter": "Let me know",
+          "example": "Let me know what you think when you have time."
         }
       ],
       "targetWords": [
@@ -56,19 +60,23 @@
       "plan": [
         {
           "whatToSay": "Say why you are writing.",
-          "starter": "I am writing"
+          "starter": "I am writing",
+          "example": "I am writing to ask for more information about the course."
         },
         {
           "whatToSay": "Explain your interest and experience.",
-          "starter": "I have"
+          "starter": "I have",
+          "example": "I have this is important because it affected my plans."
         },
         {
           "whatToSay": "Ask your questions.",
-          "starter": "Could you"
+          "starter": "Could you",
+          "example": "Could you please tell me if there are any places available?"
         },
         {
           "whatToSay": "Thank the reader and close.",
-          "starter": "Thank you"
+          "starter": "Thank you",
+          "example": "Thank you for your help with this."
         }
       ],
       "targetWords": [
@@ -97,19 +105,23 @@
       "plan": [
         {
           "whatToSay": "Introduce the café and your visit.",
-          "starter": "Last weekend"
+          "starter": "Last weekend",
+          "example": "Last weekend, I went to a really interesting place."
         },
         {
           "whatToSay": "Describe the food.",
-          "starter": "I ordered"
+          "starter": "I ordered",
+          "example": "I ordered it was an interesting and memorable experience."
         },
         {
           "whatToSay": "Comment on the service and atmosphere.",
-          "starter": "The staff"
+          "starter": "The staff",
+          "example": "The staff this is something worth thinking about."
         },
         {
           "whatToSay": "Recommend the café to a particular group.",
-          "starter": "I would recommend"
+          "starter": "I would recommend",
+          "example": "I would recommend this place to anyone who loves good food."
         }
       ],
       "targetWords": [
@@ -138,19 +150,23 @@
       "plan": [
         {
           "whatToSay": "Introduce the habit.",
-          "starter": "Have you ever"
+          "starter": "Have you ever",
+          "example": "Have you ever been to a place like this before?"
         },
         {
           "whatToSay": "Describe how you started.",
-          "starter": "At first"
+          "starter": "At first",
+          "example": "At first, I was not sure what to expect."
         },
         {
           "whatToSay": "Explain the benefits.",
-          "starter": "Since then"
+          "starter": "Since then",
+          "example": "Since then, I have felt much more confident."
         },
         {
           "whatToSay": "Give readers advice.",
-          "starter": "My advice"
+          "starter": "My advice",
+          "example": "My advice it made a real difference to me."
         }
       ],
       "targetWords": [
@@ -179,19 +195,23 @@
       "plan": [
         {
           "whatToSay": "Introduce the question.",
-          "starter": "Many people"
+          "starter": "Many people",
+          "example": "Many people could you tell me what you prefer?"
         },
         {
           "whatToSay": "Discuss exercising alone.",
-          "starter": "On the one hand"
+          "starter": "On the one hand",
+          "example": "On the one hand, it can save people a lot of time."
         },
         {
           "whatToSay": "Discuss exercising with others.",
-          "starter": "On the other hand"
+          "starter": "On the other hand",
+          "example": "On the other hand, it can be quite expensive."
         },
         {
           "whatToSay": "Give your opinion and reason.",
-          "starter": "In my opinion"
+          "starter": "In my opinion",
+          "example": "In my opinion, this is the best option for everyone."
         }
       ],
       "targetWords": [
@@ -220,19 +240,23 @@
       "plan": [
         {
           "whatToSay": "Greet your friend and introduce the activity.",
-          "starter": "I wanted to tell you"
+          "starter": "I wanted to tell you",
+          "example": "I wanted to tell you about something that happened last week."
         },
         {
           "whatToSay": "Explain what was difficult at first.",
-          "starter": "At first"
+          "starter": "At first",
+          "example": "At first, I was not sure what to expect."
         },
         {
           "whatToSay": "Say how things are now.",
-          "starter": "Since then"
+          "starter": "Since then",
+          "example": "Since then, I have felt much more confident."
         },
         {
           "whatToSay": "Suggest meeting and close.",
-          "starter": "Shall we"
+          "starter": "Shall we",
+          "example": "Shall we we could try something new together."
         }
       ],
       "targetWords": [
@@ -261,19 +285,23 @@
       "plan": [
         {
           "whatToSay": "Introduce your reason for writing.",
-          "starter": "I am writing"
+          "starter": "I am writing",
+          "example": "I am writing to ask for more information about the course."
         },
         {
           "whatToSay": "Explain your interest and experience.",
-          "starter": "I would like"
+          "starter": "I would like",
+          "example": "I would like to tell you about my experience."
         },
         {
           "whatToSay": "Ask for practical details.",
-          "starter": "Could you"
+          "starter": "Could you",
+          "example": "Could you please tell me if there are any places available?"
         },
         {
           "whatToSay": "Thank the reader and close.",
-          "starter": "Thank you"
+          "starter": "Thank you",
+          "example": "Thank you for your help with this."
         }
       ],
       "targetWords": [
@@ -302,19 +330,23 @@
       "plan": [
         {
           "whatToSay": "Introduce the place.",
-          "starter": "Last month"
+          "starter": "Last month",
+          "example": "Last month, I visited this place with my family."
         },
         {
           "whatToSay": "Describe activities.",
-          "starter": "Visitors can"
+          "starter": "Visitors can",
+          "example": "Visitors can there was a lot to see and do."
         },
         {
           "whatToSay": "Discuss the best time to go.",
-          "starter": "In my experience"
+          "starter": "In my experience",
+          "example": "In my experience, planning ahead makes things much easier."
         },
         {
           "whatToSay": "Give your recommendation.",
-          "starter": "Overall"
+          "starter": "Overall",
+          "example": "Overall, I think it was a very positive experience."
         }
       ],
       "targetWords": [
@@ -343,19 +375,23 @@
       "plan": [
         {
           "whatToSay": "Introduce the place.",
-          "starter": "Have you visited"
+          "starter": "Have you visited",
+          "example": "Have you visited this part of the city before?"
         },
         {
           "whatToSay": "Describe what happens there.",
-          "starter": "During the week"
+          "starter": "During the week",
+          "example": "During the week there was a lot to see and do."
         },
         {
           "whatToSay": "Explain why it matters.",
-          "starter": "For me"
+          "starter": "For me",
+          "example": "For me this happened because of a simple problem."
         },
         {
           "whatToSay": "Invite readers to try it.",
-          "starter": "Why not"
+          "starter": "Why not",
+          "example": "Why not try it this weekend and see how it goes?"
         }
       ],
       "targetWords": [
@@ -384,19 +420,23 @@
       "plan": [
         {
           "whatToSay": "Introduce the question.",
-          "starter": "When we visit"
+          "starter": "When we visit",
+          "example": "When we visit could you tell me what you prefer?"
         },
         {
           "whatToSay": "Discuss information online.",
-          "starter": "On the one hand"
+          "starter": "On the one hand",
+          "example": "On the one hand, it can save people a lot of time."
         },
         {
           "whatToSay": "Discuss talking to local people.",
-          "starter": "On the other hand"
+          "starter": "On the other hand",
+          "example": "On the other hand, it can be quite expensive."
         },
         {
           "whatToSay": "Give your opinion.",
-          "starter": "In my opinion"
+          "starter": "In my opinion",
+          "example": "In my opinion, this is the best option for everyone."
         }
       ],
       "targetWords": [
@@ -425,19 +465,23 @@
       "plan": [
         {
           "whatToSay": "Introduce the change.",
-          "starter": "I wanted to tell you"
+          "starter": "I wanted to tell you",
+          "example": "I wanted to tell you about something that happened last week."
         },
         {
           "whatToSay": "Explain why you changed.",
-          "starter": "I decided"
+          "starter": "I decided",
+          "example": "I decided to try something new, and it was a great choice."
         },
         {
           "whatToSay": "Describe a difficulty and its solution.",
-          "starter": "At first"
+          "starter": "At first",
+          "example": "At first, I was not sure what to expect."
         },
         {
           "whatToSay": "Invite your friend.",
-          "starter": "Would you like"
+          "starter": "Would you like",
+          "example": "Would you like to come with me this weekend?"
         }
       ],
       "targetWords": [
@@ -466,19 +510,23 @@
       "plan": [
         {
           "whatToSay": "Introduce the course.",
-          "starter": "You asked"
+          "starter": "You asked",
+          "example": "You asked this is something worth thinking about."
         },
         {
           "whatToSay": "Explain the benefits.",
-          "starter": "The best thing"
+          "starter": "The best thing",
+          "example": "The best thing this happened because of a simple problem."
         },
         {
           "whatToSay": "Describe a difficulty.",
-          "starter": "One problem"
+          "starter": "One problem",
+          "example": "One problem there was a lot to see and do."
         },
         {
           "whatToSay": "Give your advice.",
-          "starter": "My advice"
+          "starter": "My advice",
+          "example": "My advice it made a real difference to me."
         }
       ],
       "targetWords": [
@@ -507,19 +555,23 @@
       "plan": [
         {
           "whatToSay": "State your reason for writing.",
-          "starter": "I am writing"
+          "starter": "I am writing",
+          "example": "I am writing to ask for more information about the course."
         },
         {
           "whatToSay": "Explain who would benefit.",
-          "starter": "Several people"
+          "starter": "Several people",
+          "example": "Several people this happened because of a simple problem."
         },
         {
           "whatToSay": "Suggest session content.",
-          "starter": "The session could"
+          "starter": "The session could",
+          "example": "The session could we could try something new together."
         },
         {
           "whatToSay": "Offer help and close.",
-          "starter": "I would be happy"
+          "starter": "I would be happy",
+          "example": "I would be happy to help with anything you need."
         }
       ],
       "targetWords": [
@@ -548,19 +600,23 @@
       "plan": [
         {
           "whatToSay": "Explain the reason for writing.",
-          "starter": "I am writing"
+          "starter": "I am writing",
+          "example": "I am writing to ask for more information about the course."
         },
         {
           "whatToSay": "Describe the problem.",
-          "starter": "During my visit"
+          "starter": "During my visit",
+          "example": "During my visit there was a lot to see and do."
         },
         {
           "whatToSay": "Suggest improvements.",
-          "starter": "I suggest"
+          "starter": "I suggest",
+          "example": "I suggest we meet at the station at ten o'clock."
         },
         {
           "whatToSay": "Ask a question and close.",
-          "starter": "Could you"
+          "starter": "Could you",
+          "example": "Could you please tell me if there are any places available?"
         }
       ],
       "targetWords": [
@@ -589,19 +645,23 @@
       "plan": [
         {
           "whatToSay": "Introduce the app.",
-          "starter": "I recently"
+          "starter": "I recently",
+          "example": "I recently visited a new café in my neighbourhood."
         },
         {
           "whatToSay": "Describe its strengths.",
-          "starter": "What I liked"
+          "starter": "What I liked",
+          "example": "What I liked there was a lot to see and do."
         },
         {
           "whatToSay": "Discuss a weakness.",
-          "starter": "However"
+          "starter": "However",
+          "example": "However, there are also some disadvantages to consider."
         },
         {
           "whatToSay": "Give your recommendation.",
-          "starter": "Overall"
+          "starter": "Overall",
+          "example": "Overall, I think it was a very positive experience."
         }
       ],
       "targetWords": [
@@ -630,19 +690,23 @@
       "plan": [
         {
           "whatToSay": "Introduce the event.",
-          "starter": "Last Saturday"
+          "starter": "Last Saturday",
+          "example": "Last Saturday, I spent the day with my friends."
         },
         {
           "whatToSay": "Describe your experience.",
-          "starter": "When I arrived"
+          "starter": "When I arrived",
+          "example": "When I arrived there was a lot to see and do."
         },
         {
           "whatToSay": "Assess the help.",
-          "starter": "The volunteers"
+          "starter": "The volunteers",
+          "example": "The volunteers this is something worth thinking about."
         },
         {
           "whatToSay": "Give your recommendation.",
-          "starter": "I would recommend"
+          "starter": "I would recommend",
+          "example": "I would recommend this place to anyone who loves good food."
         }
       ],
       "targetWords": [
@@ -671,19 +735,23 @@
       "plan": [
         {
           "whatToSay": "Introduce the issue.",
-          "starter": "Have you ever"
+          "starter": "Have you ever",
+          "example": "Have you ever been to a place like this before?"
         },
         {
           "whatToSay": "Explain why checking matters.",
-          "starter": "False information"
+          "starter": "False information",
+          "example": "False information this happened because of a simple problem."
         },
         {
           "whatToSay": "Give practical steps.",
-          "starter": "Before sharing"
+          "starter": "Before sharing",
+          "example": "Before sharing this is something worth thinking about."
         },
         {
           "whatToSay": "Encourage the reader.",
-          "starter": "Next time"
+          "starter": "Next time",
+          "example": "Next time this is something worth thinking about."
         }
       ],
       "targetWords": [
@@ -712,19 +780,23 @@
       "plan": [
         {
           "whatToSay": "Introduce the habit.",
-          "starter": "Could a small change"
+          "starter": "Could a small change",
+          "example": "Could a small change this is something worth thinking about."
         },
         {
           "whatToSay": "Describe your experience.",
-          "starter": "Last year"
+          "starter": "Last year",
+          "example": "Last year, I decided to make a big change."
         },
         {
           "whatToSay": "Give practical suggestions.",
-          "starter": "To get started"
+          "starter": "To get started",
+          "example": "To get started we could try something new together."
         },
         {
           "whatToSay": "Encourage readers.",
-          "starter": "Why not"
+          "starter": "Why not",
+          "example": "Why not try it this weekend and see how it goes?"
         }
       ],
       "targetWords": [
@@ -753,19 +825,23 @@
       "plan": [
         {
           "whatToSay": "Introduce the question.",
-          "starter": "Many people"
+          "starter": "Many people",
+          "example": "Many people could you tell me what you prefer?"
         },
         {
           "whatToSay": "Discuss online learning.",
-          "starter": "On the one hand"
+          "starter": "On the one hand",
+          "example": "On the one hand, it can save people a lot of time."
         },
         {
           "whatToSay": "Discuss classrooms.",
-          "starter": "On the other hand"
+          "starter": "On the other hand",
+          "example": "On the other hand, it can be quite expensive."
         },
         {
           "whatToSay": "Give your opinion.",
-          "starter": "In my opinion"
+          "starter": "In my opinion",
+          "example": "In my opinion, this is the best option for everyone."
         }
       ],
       "targetWords": [
@@ -794,19 +870,23 @@
       "plan": [
         {
           "whatToSay": "Introduce the issue.",
-          "starter": "Reducing waste"
+          "starter": "Reducing waste",
+          "example": "Reducing waste this is something worth thinking about."
         },
         {
           "whatToSay": "Discuss individuals.",
-          "starter": "Individuals can"
+          "starter": "Individuals can",
+          "example": "Individuals can this is something worth thinking about."
         },
         {
           "whatToSay": "Discuss businesses.",
-          "starter": "Businesses also"
+          "starter": "Businesses also",
+          "example": "Businesses also this is something worth thinking about."
         },
         {
           "whatToSay": "Give your opinion.",
-          "starter": "In my opinion"
+          "starter": "In my opinion",
+          "example": "In my opinion, this is the best option for everyone."
         }
       ],
       "targetWords": [
@@ -835,19 +915,23 @@
       "plan": [
         {
           "whatToSay": "Introduce the change.",
-          "starter": "I wanted to tell you"
+          "starter": "I wanted to tell you",
+          "example": "I wanted to tell you about something that happened last week."
         },
         {
           "whatToSay": "Explain why you started.",
-          "starter": "I decided"
+          "starter": "I decided",
+          "example": "I decided to try something new, and it was a great choice."
         },
         {
           "whatToSay": "Describe the result.",
-          "starter": "Since then"
+          "starter": "Since then",
+          "example": "Since then, I have felt much more confident."
         },
         {
           "whatToSay": "Invite your friend.",
-          "starter": "Would you like"
+          "starter": "Would you like",
+          "example": "Would you like to come with me this weekend?"
         }
       ],
       "targetWords": [
@@ -876,19 +960,23 @@
       "plan": [
         {
           "whatToSay": "Introduce your visit.",
-          "starter": "Last weekend"
+          "starter": "Last weekend",
+          "example": "Last weekend, I went to a really interesting place."
         },
         {
           "whatToSay": "Describe what you saw.",
-          "starter": "The exhibition"
+          "starter": "The exhibition",
+          "example": "The exhibition there was a lot to see and do."
         },
         {
           "whatToSay": "Explain what interested you.",
-          "starter": "What I enjoyed"
+          "starter": "What I enjoyed",
+          "example": "What I enjoyed this happened because of a simple problem."
         },
         {
           "whatToSay": "Suggest an activity together.",
-          "starter": "Shall we"
+          "starter": "Shall we",
+          "example": "Shall we we could try something new together."
         }
       ],
       "targetWords": [
@@ -917,19 +1005,23 @@
       "plan": [
         {
           "whatToSay": "State your purpose.",
-          "starter": "I am writing"
+          "starter": "I am writing",
+          "example": "I am writing to ask for more information about the course."
         },
         {
           "whatToSay": "Describe the problem.",
-          "starter": "At present"
+          "starter": "At present",
+          "example": "At present there was a lot to see and do."
         },
         {
           "whatToSay": "Suggest an improvement.",
-          "starter": "I suggest"
+          "starter": "I suggest",
+          "example": "I suggest we meet at the station at ten o'clock."
         },
         {
           "whatToSay": "Request a response.",
-          "starter": "I would be grateful"
+          "starter": "I would be grateful",
+          "example": "I would be grateful if you could reply as soon as possible."
         }
       ],
       "targetWords": [
@@ -958,19 +1050,23 @@
       "plan": [
         {
           "whatToSay": "Explain why you are writing.",
-          "starter": "I am writing"
+          "starter": "I am writing",
+          "example": "I am writing to ask for more information about the course."
         },
         {
           "whatToSay": "Describe the difficulty.",
-          "starter": "Several residents"
+          "starter": "Several residents",
+          "example": "Several residents there was a lot to see and do."
         },
         {
           "whatToSay": "Suggest a solution.",
-          "starter": "One possible solution"
+          "starter": "One possible solution",
+          "example": "One possible solution we could try something new together."
         },
         {
           "whatToSay": "Ask for a reply.",
-          "starter": "I would appreciate"
+          "starter": "I would appreciate",
+          "example": "I would appreciate it if you could let me know."
         }
       ],
       "targetWords": [
@@ -999,19 +1095,23 @@
       "plan": [
         {
           "whatToSay": "Introduce the class.",
-          "starter": "I recently"
+          "starter": "I recently",
+          "example": "I recently visited a new café in my neighbourhood."
         },
         {
           "whatToSay": "Describe the activities.",
-          "starter": "During the class"
+          "starter": "During the class",
+          "example": "During the class there was a lot to see and do."
         },
         {
           "whatToSay": "Assess the teaching and facilities.",
-          "starter": "The instructor"
+          "starter": "The instructor",
+          "example": "The instructor this is something worth thinking about."
         },
         {
           "whatToSay": "Recommend the class.",
-          "starter": "Overall"
+          "starter": "Overall",
+          "example": "Overall, I think it was a very positive experience."
         }
       ],
       "targetWords": [
@@ -1040,19 +1140,23 @@
       "plan": [
         {
           "whatToSay": "Introduce the trail.",
-          "starter": "Last month"
+          "starter": "Last month",
+          "example": "Last month, I visited this place with my family."
         },
         {
           "whatToSay": "Describe the art.",
-          "starter": "Along the route"
+          "starter": "Along the route",
+          "example": "Along the route there was a lot to see and do."
         },
         {
           "whatToSay": "Assess practical details.",
-          "starter": "The route"
+          "starter": "The route",
+          "example": "The route this is something worth thinking about."
         },
         {
           "whatToSay": "Give your recommendation.",
-          "starter": "I would recommend"
+          "starter": "I would recommend",
+          "example": "I would recommend this place to anyone who loves good food."
         }
       ],
       "targetWords": [
@@ -1081,19 +1185,23 @@
       "plan": [
         {
           "whatToSay": "Introduce the idea.",
-          "starter": "Have you noticed"
+          "starter": "Have you noticed",
+          "example": "Have you noticed how busy the town gets at weekends?"
         },
         {
           "whatToSay": "Describe the habit.",
-          "starter": "One useful habit"
+          "starter": "One useful habit",
+          "example": "One useful habit there was a lot to see and do."
         },
         {
           "whatToSay": "Explain the benefits.",
-          "starter": "For me"
+          "starter": "For me",
+          "example": "For me this happened because of a simple problem."
         },
         {
           "whatToSay": "Give readers advice.",
-          "starter": "To get started"
+          "starter": "To get started",
+          "example": "To get started this is something worth thinking about."
         }
       ],
       "targetWords": [
@@ -1122,19 +1230,23 @@
       "plan": [
         {
           "whatToSay": "Introduce the place.",
-          "starter": "Have you visited"
+          "starter": "Have you visited",
+          "example": "Have you visited this part of the city before?"
         },
         {
           "whatToSay": "Describe its activities.",
-          "starter": "Inside"
+          "starter": "Inside",
+          "example": "Inside there was a lot to see and do."
         },
         {
           "whatToSay": "Explain its value.",
-          "starter": "What makes it special"
+          "starter": "What makes it special",
+          "example": "What makes it special this happened because of a simple problem."
         },
         {
           "whatToSay": "Invite readers.",
-          "starter": "Why not"
+          "starter": "Why not",
+          "example": "Why not try it this weekend and see how it goes?"
         }
       ],
       "targetWords": [
@@ -1163,19 +1275,23 @@
       "plan": [
         {
           "whatToSay": "Introduce the issue.",
-          "starter": "Many cities"
+          "starter": "Many cities",
+          "example": "Many cities this is something worth thinking about."
         },
         {
           "whatToSay": "Discuss public transport.",
-          "starter": "On the one hand"
+          "starter": "On the one hand",
+          "example": "On the one hand, it can save people a lot of time."
         },
         {
           "whatToSay": "Discuss roads.",
-          "starter": "On the other hand"
+          "starter": "On the other hand",
+          "example": "On the other hand, it can be quite expensive."
         },
         {
           "whatToSay": "Give your opinion.",
-          "starter": "In my opinion"
+          "starter": "In my opinion",
+          "example": "In my opinion, this is the best option for everyone."
         }
       ],
       "targetWords": [
@@ -1204,19 +1320,23 @@
       "plan": [
         {
           "whatToSay": "Introduce the question.",
-          "starter": "Public spaces"
+          "starter": "Public spaces",
+          "example": "Public spaces could you tell me what you prefer?"
         },
         {
           "whatToSay": "Discuss the advantages.",
-          "starter": "On the one hand"
+          "starter": "On the one hand",
+          "example": "On the one hand, it can save people a lot of time."
         },
         {
           "whatToSay": "Discuss the difficulties.",
-          "starter": "On the other hand"
+          "starter": "On the other hand",
+          "example": "On the other hand, it can be quite expensive."
         },
         {
           "whatToSay": "Give your opinion.",
-          "starter": "In my opinion"
+          "starter": "In my opinion",
+          "example": "In my opinion, this is the best option for everyone."
         }
       ],
       "targetWords": [
@@ -1245,19 +1365,23 @@
       "plan": [
         {
           "whatToSay": "Introduce the project.",
-          "starter": "I wanted to tell you"
+          "starter": "I wanted to tell you",
+          "example": "I wanted to tell you about something that happened last week."
         },
         {
           "whatToSay": "Describe the work.",
-          "starter": "Every Saturday"
+          "starter": "Every Saturday",
+          "example": "Every Saturday there was a lot to see and do."
         },
         {
           "whatToSay": "Explain what you learnt.",
-          "starter": "So far"
+          "starter": "So far",
+          "example": "So far this happened because of a simple problem."
         },
         {
           "whatToSay": "Invite your friend.",
-          "starter": "Would you like"
+          "starter": "Would you like",
+          "example": "Would you like to come with me this weekend?"
         }
       ],
       "targetWords": [
@@ -1286,19 +1410,23 @@
       "plan": [
         {
           "whatToSay": "Introduce your plan.",
-          "starter": "I have been thinking"
+          "starter": "I have been thinking",
+          "example": "I have been thinking about your idea, and I like it."
         },
         {
           "whatToSay": "Explain your reason.",
-          "starter": "I chose"
+          "starter": "I chose",
+          "example": "I chose this option because it was the most practical one."
         },
         {
           "whatToSay": "Describe the next steps.",
-          "starter": "By next summer"
+          "starter": "By next summer",
+          "example": "By next summer there was a lot to see and do."
         },
         {
           "whatToSay": "Ask for advice.",
-          "starter": "What do you think"
+          "starter": "What do you think",
+          "example": "What do you think about this idea?"
         }
       ],
       "targetWords": [
@@ -1327,19 +1455,23 @@
       "plan": [
         {
           "whatToSay": "State your purpose.",
-          "starter": "I am writing"
+          "starter": "I am writing",
+          "example": "I am writing to ask for more information about the course."
         },
         {
           "whatToSay": "Explain the topic.",
-          "starter": "Water use"
+          "starter": "Water use",
+          "example": "Water use this happened because of a simple problem."
         },
         {
           "whatToSay": "Suggest a format.",
-          "starter": "The event could"
+          "starter": "The event could",
+          "example": "The event could we could try something new together."
         },
         {
           "whatToSay": "Request a response.",
-          "starter": "I would be grateful"
+          "starter": "I would be grateful",
+          "example": "I would be grateful if you could reply as soon as possible."
         }
       ],
       "targetWords": [
@@ -1368,19 +1500,23 @@
       "plan": [
         {
           "whatToSay": "State your purpose.",
-          "starter": "I am writing"
+          "starter": "I am writing",
+          "example": "I am writing to ask for more information about the course."
         },
         {
           "whatToSay": "Describe the proposed activity.",
-          "starter": "The workshop"
+          "starter": "The workshop",
+          "example": "The workshop there was a lot to see and do."
         },
         {
           "whatToSay": "Explain the benefits.",
-          "starter": "This could"
+          "starter": "This could",
+          "example": "This could this happened because of a simple problem."
         },
         {
           "whatToSay": "Offer help.",
-          "starter": "I would be happy"
+          "starter": "I would be happy",
+          "example": "I would be happy to help with anything you need."
         }
       ],
       "targetWords": [
@@ -1409,19 +1545,23 @@
       "plan": [
         {
           "whatToSay": "Introduce the course.",
-          "starter": "I recently"
+          "starter": "I recently",
+          "example": "I recently visited a new café in my neighbourhood."
         },
         {
           "whatToSay": "Describe the activities.",
-          "starter": "During the course"
+          "starter": "During the course",
+          "example": "During the course there was a lot to see and do."
         },
         {
           "whatToSay": "Assess what you learnt.",
-          "starter": "The most useful"
+          "starter": "The most useful",
+          "example": "The most useful this is something worth thinking about."
         },
         {
           "whatToSay": "Recommend it.",
-          "starter": "Overall"
+          "starter": "Overall",
+          "example": "Overall, I think it was a very positive experience."
         }
       ],
       "targetWords": [
@@ -1450,19 +1590,23 @@
       "plan": [
         {
           "whatToSay": "Introduce the exhibition.",
-          "starter": "Last weekend"
+          "starter": "Last weekend",
+          "example": "Last weekend, I went to a really interesting place."
         },
         {
           "whatToSay": "Describe what you saw.",
-          "starter": "Visitors can"
+          "starter": "Visitors can",
+          "example": "Visitors can there was a lot to see and do."
         },
         {
           "whatToSay": "Assess the experience.",
-          "starter": "I particularly"
+          "starter": "I particularly",
+          "example": "I particularly it made a real difference to me."
         },
         {
           "whatToSay": "Give your recommendation.",
-          "starter": "Overall"
+          "starter": "Overall",
+          "example": "Overall, I think it was a very positive experience."
         }
       ],
       "targetWords": [
@@ -1491,19 +1635,23 @@
       "plan": [
         {
           "whatToSay": "Introduce the idea.",
-          "starter": "Have you ever"
+          "starter": "Have you ever",
+          "example": "Have you ever been to a place like this before?"
         },
         {
           "whatToSay": "Describe a project.",
-          "starter": "One possibility"
+          "starter": "One possibility",
+          "example": "One possibility there was a lot to see and do."
         },
         {
           "whatToSay": "Explain how to cooperate.",
-          "starter": "To make it work"
+          "starter": "To make it work",
+          "example": "To make it work this happened because of a simple problem."
         },
         {
           "whatToSay": "Invite readers.",
-          "starter": "Why not"
+          "starter": "Why not",
+          "example": "Why not try it this weekend and see how it goes?"
         }
       ],
       "targetWords": [
@@ -1532,19 +1680,23 @@
       "plan": [
         {
           "whatToSay": "Introduce the idea.",
-          "starter": "Imagine"
+          "starter": "Imagine",
+          "example": "Imagine how much easier life would be with this change."
         },
         {
           "whatToSay": "Explain the benefits.",
-          "starter": "This could"
+          "starter": "This could",
+          "example": "This could this happened because of a simple problem."
         },
         {
           "whatToSay": "Consider a difficulty.",
-          "starter": "However"
+          "starter": "However",
+          "example": "However, there are also some disadvantages to consider."
         },
         {
           "whatToSay": "Invite discussion.",
-          "starter": "What do you think"
+          "starter": "What do you think",
+          "example": "What do you think about this idea?"
         }
       ],
       "targetWords": [
@@ -1573,19 +1725,23 @@
       "plan": [
         {
           "whatToSay": "Introduce the question.",
-          "starter": "New technology"
+          "starter": "New technology",
+          "example": "New technology could you tell me what you prefer?"
         },
         {
           "whatToSay": "Discuss benefits.",
-          "starter": "On the one hand"
+          "starter": "On the one hand",
+          "example": "On the one hand, it can save people a lot of time."
         },
         {
           "whatToSay": "Discuss problems.",
-          "starter": "On the other hand"
+          "starter": "On the other hand",
+          "example": "On the other hand, it can be quite expensive."
         },
         {
           "whatToSay": "Give your opinion.",
-          "starter": "In my opinion"
+          "starter": "In my opinion",
+          "example": "In my opinion, this is the best option for everyone."
         }
       ],
       "targetWords": [
@@ -1614,19 +1770,23 @@
       "plan": [
         {
           "whatToSay": "Introduce the issue.",
-          "starter": "Environmental problems"
+          "starter": "Environmental problems",
+          "example": "Environmental problems this is something worth thinking about."
         },
         {
           "whatToSay": "Discuss cooperation.",
-          "starter": "On the one hand"
+          "starter": "On the one hand",
+          "example": "On the one hand, it can save people a lot of time."
         },
         {
           "whatToSay": "Consider difficulties.",
-          "starter": "On the other hand"
+          "starter": "On the other hand",
+          "example": "On the other hand, it can be quite expensive."
         },
         {
           "whatToSay": "Give your opinion.",
-          "starter": "In my opinion"
+          "starter": "In my opinion",
+          "example": "In my opinion, this is the best option for everyone."
         }
       ],
       "targetWords": [
@@ -1655,19 +1815,23 @@
       "plan": [
         {
           "whatToSay": "Introduce the decision.",
-          "starter": "I wanted to tell you"
+          "starter": "I wanted to tell you",
+          "example": "I wanted to tell you about something that happened last week."
         },
         {
           "whatToSay": "Explain what happened.",
-          "starter": "At the time"
+          "starter": "At the time",
+          "example": "At the time this happened because of a simple problem."
         },
         {
           "whatToSay": "Reflect on another choice.",
-          "starter": "Looking back"
+          "starter": "Looking back",
+          "example": "Looking back, I am glad I made that decision."
         },
         {
           "whatToSay": "Share what you learnt.",
-          "starter": "Next time"
+          "starter": "Next time",
+          "example": "Next time this is something worth thinking about."
         }
       ],
       "targetWords": [
@@ -1696,19 +1860,23 @@
       "plan": [
         {
           "whatToSay": "Introduce the purchase.",
-          "starter": "You asked"
+          "starter": "You asked",
+          "example": "You asked this is something worth thinking about."
         },
         {
           "whatToSay": "Describe the problem.",
-          "starter": "After a few days"
+          "starter": "After a few days",
+          "example": "After a few days there was a lot to see and do."
         },
         {
           "whatToSay": "Explain what you did.",
-          "starter": "I contacted"
+          "starter": "I contacted",
+          "example": "I contacted this is important because it affected my plans."
         },
         {
           "whatToSay": "Offer advice.",
-          "starter": "My advice"
+          "starter": "My advice",
+          "example": "My advice it made a real difference to me."
         }
       ],
       "targetWords": [
@@ -1737,19 +1905,23 @@
       "plan": [
         {
           "whatToSay": "State the purpose.",
-          "starter": "I am writing"
+          "starter": "I am writing",
+          "example": "I am writing to ask for more information about the course."
         },
         {
           "whatToSay": "Describe the fault.",
-          "starter": "Unfortunately"
+          "starter": "Unfortunately",
+          "example": "Unfortunately there was a lot to see and do."
         },
         {
           "whatToSay": "Explain your actions.",
-          "starter": "I have already"
+          "starter": "I have already",
+          "example": "I have already this is important because it affected my plans."
         },
         {
           "whatToSay": "Request a response.",
-          "starter": "I would be grateful"
+          "starter": "I would be grateful",
+          "example": "I would be grateful if you could reply as soon as possible."
         }
       ],
       "targetWords": [
@@ -1778,19 +1950,23 @@
       "plan": [
         {
           "whatToSay": "State your purpose.",
-          "starter": "I am writing"
+          "starter": "I am writing",
+          "example": "I am writing to ask for more information about the course."
         },
         {
           "whatToSay": "Explain your interest.",
-          "starter": "I am particularly"
+          "starter": "I am particularly",
+          "example": "I am particularly this is important because it affected my plans."
         },
         {
           "whatToSay": "Ask practical questions.",
-          "starter": "Could you"
+          "starter": "Could you",
+          "example": "Could you please tell me if there are any places available?"
         },
         {
           "whatToSay": "Make a suggestion.",
-          "starter": "It might be helpful"
+          "starter": "It might be helpful",
+          "example": "It might be helpful we could try something new together."
         }
       ],
       "targetWords": [
@@ -1819,19 +1995,23 @@
       "plan": [
         {
           "whatToSay": "Introduce the activity.",
-          "starter": "Last weekend"
+          "starter": "Last weekend",
+          "example": "Last weekend, I went to a really interesting place."
         },
         {
           "whatToSay": "Describe the experience.",
-          "starter": "During the session"
+          "starter": "During the session",
+          "example": "During the session there was a lot to see and do."
         },
         {
           "whatToSay": "Assess the explanation.",
-          "starter": "The presenters"
+          "starter": "The presenters",
+          "example": "The presenters this is something worth thinking about."
         },
         {
           "whatToSay": "Recommend the event.",
-          "starter": "Overall"
+          "starter": "Overall",
+          "example": "Overall, I think it was a very positive experience."
         }
       ],
       "targetWords": [
@@ -1860,19 +2040,23 @@
       "plan": [
         {
           "whatToSay": "Introduce the service.",
-          "starter": "I recently"
+          "starter": "I recently",
+          "example": "I recently visited a new café in my neighbourhood."
         },
         {
           "whatToSay": "Describe the problem.",
-          "starter": "The item"
+          "starter": "The item",
+          "example": "The item there was a lot to see and do."
         },
         {
           "whatToSay": "Assess the service.",
-          "starter": "The staff"
+          "starter": "The staff",
+          "example": "The staff this is something worth thinking about."
         },
         {
           "whatToSay": "Give your verdict.",
-          "starter": "Overall"
+          "starter": "Overall",
+          "example": "Overall, I think it was a very positive experience."
         }
       ],
       "targetWords": [
@@ -1901,19 +2085,23 @@
       "plan": [
         {
           "whatToSay": "Introduce the problem.",
-          "starter": "Have you ever"
+          "starter": "Have you ever",
+          "example": "Have you ever been to a place like this before?"
         },
         {
           "whatToSay": "Explain a cause.",
-          "starter": "One common cause"
+          "starter": "One common cause",
+          "example": "One common cause this happened because of a simple problem."
         },
         {
           "whatToSay": "Give practical advice.",
-          "starter": "A useful first step"
+          "starter": "A useful first step",
+          "example": "A useful first step this is something worth thinking about."
         },
         {
           "whatToSay": "Encourage readers.",
-          "starter": "Next time"
+          "starter": "Next time",
+          "example": "Next time this is something worth thinking about."
         }
       ],
       "targetWords": [
@@ -1942,19 +2130,23 @@
       "plan": [
         {
           "whatToSay": "Introduce the topic.",
-          "starter": "Before buying"
+          "starter": "Before buying",
+          "example": "Before buying this is something worth thinking about."
         },
         {
           "whatToSay": "Explain how to compare.",
-          "starter": "First"
+          "starter": "First",
+          "example": "First this happened because of a simple problem."
         },
         {
           "whatToSay": "Explain what to keep.",
-          "starter": "After paying"
+          "starter": "After paying",
+          "example": "After paying this happened because of a simple problem."
         },
         {
           "whatToSay": "Give a final tip.",
-          "starter": "If something goes wrong"
+          "starter": "If something goes wrong",
+          "example": "If something goes wrong this is something worth thinking about."
         }
       ],
       "targetWords": [
@@ -1983,19 +2175,23 @@
       "plan": [
         {
           "whatToSay": "Introduce the issue.",
-          "starter": "Making mistakes"
+          "starter": "Making mistakes",
+          "example": "Making mistakes this is something worth thinking about."
         },
         {
           "whatToSay": "Discuss the benefits.",
-          "starter": "On the one hand"
+          "starter": "On the one hand",
+          "example": "On the one hand, it can save people a lot of time."
         },
         {
           "whatToSay": "Discuss difficulties.",
-          "starter": "On the other hand"
+          "starter": "On the other hand",
+          "example": "On the other hand, it can be quite expensive."
         },
         {
           "whatToSay": "Give your opinion.",
-          "starter": "In my opinion"
+          "starter": "In my opinion",
+          "example": "In my opinion, this is the best option for everyone."
         }
       ],
       "targetWords": [
@@ -2024,19 +2220,23 @@
       "plan": [
         {
           "whatToSay": "Introduce the issue.",
-          "starter": "Online reviews"
+          "starter": "Online reviews",
+          "example": "Online reviews this is something worth thinking about."
         },
         {
           "whatToSay": "Discuss their value.",
-          "starter": "On the one hand"
+          "starter": "On the one hand",
+          "example": "On the one hand, it can save people a lot of time."
         },
         {
           "whatToSay": "Discuss their limits.",
-          "starter": "On the other hand"
+          "starter": "On the other hand",
+          "example": "On the other hand, it can be quite expensive."
         },
         {
           "whatToSay": "Give your opinion.",
-          "starter": "In my opinion"
+          "starter": "In my opinion",
+          "example": "In my opinion, this is the best option for everyone."
         }
       ],
       "targetWords": [
@@ -2065,19 +2265,23 @@
       "plan": [
         {
           "whatToSay": "Introduce the activity.",
-          "starter": "I wanted to tell you"
+          "starter": "I wanted to tell you",
+          "example": "I wanted to tell you about something that happened last week."
         },
         {
           "whatToSay": "Explain why you started.",
-          "starter": "I decided"
+          "starter": "I decided",
+          "example": "I decided to try something new, and it was a great choice."
         },
         {
           "whatToSay": "Describe the experience.",
-          "starter": "The group"
+          "starter": "The group",
+          "example": "The group there was a lot to see and do."
         },
         {
           "whatToSay": "Invite your friend.",
-          "starter": "Would you like"
+          "starter": "Would you like",
+          "example": "Would you like to come with me this weekend?"
         }
       ],
       "targetWords": [
@@ -2106,19 +2310,23 @@
       "plan": [
         {
           "whatToSay": "Introduce the change.",
-          "starter": "You asked"
+          "starter": "You asked",
+          "example": "You asked this is something worth thinking about."
         },
         {
           "whatToSay": "Explain the reason.",
-          "starter": "I decided"
+          "starter": "I decided",
+          "example": "I decided to try something new, and it was a great choice."
         },
         {
           "whatToSay": "Describe a difficulty.",
-          "starter": "At first"
+          "starter": "At first",
+          "example": "At first, I was not sure what to expect."
         },
         {
           "whatToSay": "Offer a suggestion.",
-          "starter": "My advice"
+          "starter": "My advice",
+          "example": "My advice this would be a good idea for everyone."
         }
       ],
       "targetWords": [
@@ -2147,19 +2355,23 @@
       "plan": [
         {
           "whatToSay": "State the purpose.",
-          "starter": "I am writing"
+          "starter": "I am writing",
+          "example": "I am writing to ask for more information about the course."
         },
         {
           "whatToSay": "Explain the difficulty.",
-          "starter": "At present"
+          "starter": "At present",
+          "example": "At present this happened because of a simple problem."
         },
         {
           "whatToSay": "Suggest improvements.",
-          "starter": "I suggest"
+          "starter": "I suggest",
+          "example": "I suggest we meet at the station at ten o'clock."
         },
         {
           "whatToSay": "Request a response.",
-          "starter": "I would be grateful"
+          "starter": "I would be grateful",
+          "example": "I would be grateful if you could reply as soon as possible."
         }
       ],
       "targetWords": [
@@ -2188,19 +2400,23 @@
       "plan": [
         {
           "whatToSay": "State the purpose.",
-          "starter": "I am writing"
+          "starter": "I am writing",
+          "example": "I am writing to ask for more information about the course."
         },
         {
           "whatToSay": "Explain the need.",
-          "starter": "Some residents"
+          "starter": "Some residents",
+          "example": "Some residents this happened because of a simple problem."
         },
         {
           "whatToSay": "Suggest changes.",
-          "starter": "The event could"
+          "starter": "The event could",
+          "example": "The event could we could try something new together."
         },
         {
           "whatToSay": "Offer assistance.",
-          "starter": "I would be happy"
+          "starter": "I would be happy",
+          "example": "I would be happy to help with anything you need."
         }
       ],
       "targetWords": [
@@ -2229,19 +2445,23 @@
       "plan": [
         {
           "whatToSay": "Introduce the session.",
-          "starter": "Last weekend"
+          "starter": "Last weekend",
+          "example": "Last weekend, I went to a really interesting place."
         },
         {
           "whatToSay": "Describe the activity.",
-          "starter": "During the session"
+          "starter": "During the session",
+          "example": "During the session there was a lot to see and do."
         },
         {
           "whatToSay": "Assess the welcome.",
-          "starter": "The organisers"
+          "starter": "The organisers",
+          "example": "The organisers this is something worth thinking about."
         },
         {
           "whatToSay": "Give your verdict.",
-          "starter": "Overall"
+          "starter": "Overall",
+          "example": "Overall, I think it was a very positive experience."
         }
       ],
       "targetWords": [
@@ -2270,19 +2490,23 @@
       "plan": [
         {
           "whatToSay": "Introduce the workshop.",
-          "starter": "I recently"
+          "starter": "I recently",
+          "example": "I recently visited a new café in my neighbourhood."
         },
         {
           "whatToSay": "Describe the activity.",
-          "starter": "We prepared"
+          "starter": "We prepared",
+          "example": "We prepared it was an interesting and memorable experience."
         },
         {
           "whatToSay": "Assess the teaching.",
-          "starter": "The teacher"
+          "starter": "The teacher",
+          "example": "The teacher this is something worth thinking about."
         },
         {
           "whatToSay": "Give your recommendation.",
-          "starter": "Overall"
+          "starter": "Overall",
+          "example": "Overall, I think it was a very positive experience."
         }
       ],
       "targetWords": [
@@ -2311,19 +2535,23 @@
       "plan": [
         {
           "whatToSay": "Introduce the topic.",
-          "starter": "What makes"
+          "starter": "What makes",
+          "example": "What makes this is something worth thinking about."
         },
         {
           "whatToSay": "Explain its importance.",
-          "starter": "Fair play"
+          "starter": "Fair play",
+          "example": "Fair play this happened because of a simple problem."
         },
         {
           "whatToSay": "Suggest practical actions.",
-          "starter": "Players and organisers"
+          "starter": "Players and organisers",
+          "example": "Players and organisers we could try something new together."
         },
         {
           "whatToSay": "Encourage readers.",
-          "starter": "Next time"
+          "starter": "Next time",
+          "example": "Next time this is something worth thinking about."
         }
       ],
       "targetWords": [
@@ -2352,19 +2580,23 @@
       "plan": [
         {
           "whatToSay": "Introduce the issue.",
-          "starter": "Planning meals"
+          "starter": "Planning meals",
+          "example": "Planning meals this is something worth thinking about."
         },
         {
           "whatToSay": "Suggest a first step.",
-          "starter": "Before shopping"
+          "starter": "Before shopping",
+          "example": "Before shopping we could try something new together."
         },
         {
           "whatToSay": "Explain how to reduce waste.",
-          "starter": "At home"
+          "starter": "At home",
+          "example": "At home this happened because of a simple problem."
         },
         {
           "whatToSay": "Encourage readers.",
-          "starter": "Why not"
+          "starter": "Why not",
+          "example": "Why not try it this weekend and see how it goes?"
         }
       ],
       "targetWords": [
@@ -2393,19 +2625,23 @@
       "plan": [
         {
           "whatToSay": "Introduce the issue.",
-          "starter": "Flexible working"
+          "starter": "Flexible working",
+          "example": "Flexible working this is something worth thinking about."
         },
         {
           "whatToSay": "Discuss benefits.",
-          "starter": "On the one hand"
+          "starter": "On the one hand",
+          "example": "On the one hand, it can save people a lot of time."
         },
         {
           "whatToSay": "Discuss difficulties.",
-          "starter": "On the other hand"
+          "starter": "On the other hand",
+          "example": "On the other hand, it can be quite expensive."
         },
         {
           "whatToSay": "Give your opinion.",
-          "starter": "In my opinion"
+          "starter": "In my opinion",
+          "example": "In my opinion, this is the best option for everyone."
         }
       ],
       "targetWords": [
@@ -2434,19 +2670,23 @@
       "plan": [
         {
           "whatToSay": "Introduce the issue.",
-          "starter": "Local councils"
+          "starter": "Local councils",
+          "example": "Local councils this is something worth thinking about."
         },
         {
           "whatToSay": "Discuss the benefits.",
-          "starter": "On the one hand"
+          "starter": "On the one hand",
+          "example": "On the one hand, it can save people a lot of time."
         },
         {
           "whatToSay": "Consider other priorities.",
-          "starter": "On the other hand"
+          "starter": "On the other hand",
+          "example": "On the other hand, it can be quite expensive."
         },
         {
           "whatToSay": "Give your opinion.",
-          "starter": "In my opinion"
+          "starter": "In my opinion",
+          "example": "In my opinion, this is the best option for everyone."
         }
       ],
       "targetWords": [
@@ -2475,19 +2715,23 @@
       "plan": [
         {
           "whatToSay": "Introduce the journey.",
-          "starter": "I wanted to tell you"
+          "starter": "I wanted to tell you",
+          "example": "I wanted to tell you about something that happened last week."
         },
         {
           "whatToSay": "Describe what happened.",
-          "starter": "During the journey"
+          "starter": "During the journey",
+          "example": "During the journey there was a lot to see and do."
         },
         {
           "whatToSay": "Explain why it mattered.",
-          "starter": "What made it special"
+          "starter": "What made it special",
+          "example": "What made it special this happened because of a simple problem."
         },
         {
           "whatToSay": "Suggest a trip.",
-          "starter": "Shall we"
+          "starter": "Shall we",
+          "example": "Shall we we could try something new together."
         }
       ],
       "targetWords": [
@@ -2516,19 +2760,23 @@
       "plan": [
         {
           "whatToSay": "Introduce the memory.",
-          "starter": "You asked"
+          "starter": "You asked",
+          "example": "You asked this is something worth thinking about."
         },
         {
           "whatToSay": "Describe the place.",
-          "starter": "The place"
+          "starter": "The place",
+          "example": "The place there was a lot to see and do."
         },
         {
           "whatToSay": "Explain the memory.",
-          "starter": "I remember"
+          "starter": "I remember",
+          "example": "I remember feeling nervous on the first day."
         },
         {
           "whatToSay": "Ask your friend.",
-          "starter": "What about you"
+          "starter": "What about you",
+          "example": "What about you? Have you ever tried something similar?"
         }
       ],
       "targetWords": [
@@ -2557,19 +2805,23 @@
       "plan": [
         {
           "whatToSay": "State your purpose.",
-          "starter": "I am writing"
+          "starter": "I am writing",
+          "example": "I am writing to ask for more information about the course."
         },
         {
           "whatToSay": "Describe the idea.",
-          "starter": "The event could"
+          "starter": "The event could",
+          "example": "The event could there was a lot to see and do."
         },
         {
           "whatToSay": "Explain access needs.",
-          "starter": "To make it accessible"
+          "starter": "To make it accessible",
+          "example": "To make it accessible this happened because of a simple problem."
         },
         {
           "whatToSay": "Offer help.",
-          "starter": "I would be happy"
+          "starter": "I would be happy",
+          "example": "I would be happy to help with anything you need."
         }
       ],
       "targetWords": [
@@ -2598,19 +2850,23 @@
       "plan": [
         {
           "whatToSay": "State your reason for writing.",
-          "starter": "I am writing"
+          "starter": "I am writing",
+          "example": "I am writing to ask for more information about the course."
         },
         {
           "whatToSay": "Describe the problem.",
-          "starter": "Before the trip"
+          "starter": "Before the trip",
+          "example": "Before the trip there was a lot to see and do."
         },
         {
           "whatToSay": "Suggest improvements.",
-          "starter": "I suggest"
+          "starter": "I suggest",
+          "example": "I suggest we meet at the station at ten o'clock."
         },
         {
           "whatToSay": "Request a response.",
-          "starter": "I would appreciate"
+          "starter": "I would appreciate",
+          "example": "I would appreciate it if you could let me know."
         }
       ],
       "targetWords": [
@@ -2639,19 +2895,23 @@
       "plan": [
         {
           "whatToSay": "Introduce the experience.",
-          "starter": "Last month"
+          "starter": "Last month",
+          "example": "Last month, I visited this place with my family."
         },
         {
           "whatToSay": "Describe the activity.",
-          "starter": "During the visit"
+          "starter": "During the visit",
+          "example": "During the visit there was a lot to see and do."
         },
         {
           "whatToSay": "Assess the approach.",
-          "starter": "The organisers"
+          "starter": "The organisers",
+          "example": "The organisers this is something worth thinking about."
         },
         {
           "whatToSay": "Recommend it.",
-          "starter": "Overall"
+          "starter": "Overall",
+          "example": "Overall, I think it was a very positive experience."
         }
       ],
       "targetWords": [
@@ -2680,19 +2940,23 @@
       "plan": [
         {
           "whatToSay": "Introduce the documentary.",
-          "starter": "I recently"
+          "starter": "I recently",
+          "example": "I recently visited a new café in my neighbourhood."
         },
         {
           "whatToSay": "Describe its subject.",
-          "starter": "The film"
+          "starter": "The film",
+          "example": "The film there was a lot to see and do."
         },
         {
           "whatToSay": "Assess its storytelling.",
-          "starter": "What I appreciated"
+          "starter": "What I appreciated",
+          "example": "What I appreciated this is something worth thinking about."
         },
         {
           "whatToSay": "Give your verdict.",
-          "starter": "Overall"
+          "starter": "Overall",
+          "example": "Overall, I think it was a very positive experience."
         }
       ],
       "targetWords": [
@@ -2721,19 +2985,23 @@
       "plan": [
         {
           "whatToSay": "Introduce the topic.",
-          "starter": "Have you ever"
+          "starter": "Have you ever",
+          "example": "Have you ever been to a place like this before?"
         },
         {
           "whatToSay": "Give an example.",
-          "starter": "For example"
+          "starter": "For example",
+          "example": "For example, you could bring a small gift or a card."
         },
         {
           "whatToSay": "Suggest ways to practise.",
-          "starter": "To get started"
+          "starter": "To get started",
+          "example": "To get started we could try something new together."
         },
         {
           "whatToSay": "Encourage readers.",
-          "starter": "The important thing"
+          "starter": "The important thing",
+          "example": "The important thing this is something worth thinking about."
         }
       ],
       "targetWords": [
@@ -2762,19 +3030,23 @@
       "plan": [
         {
           "whatToSay": "Introduce the topic.",
-          "starter": "Visiting somewhere new"
+          "starter": "Visiting somewhere new",
+          "example": "Visiting somewhere new this is something worth thinking about."
         },
         {
           "whatToSay": "Suggest practical actions.",
-          "starter": "Before you go"
+          "starter": "Before you go",
+          "example": "Before you go we could try something new together."
         },
         {
           "whatToSay": "Explain why it matters.",
-          "starter": "Small choices"
+          "starter": "Small choices",
+          "example": "Small choices this happened because of a simple problem."
         },
         {
           "whatToSay": "Encourage readers.",
-          "starter": "On your next trip"
+          "starter": "On your next trip",
+          "example": "On your next trip this is something worth thinking about."
         }
       ],
       "targetWords": [
@@ -2803,19 +3075,23 @@
       "plan": [
         {
           "whatToSay": "Introduce the issue.",
-          "starter": "Local history"
+          "starter": "Local history",
+          "example": "Local history this is something worth thinking about."
         },
         {
           "whatToSay": "Discuss benefits.",
-          "starter": "On the one hand"
+          "starter": "On the one hand",
+          "example": "On the one hand, it can save people a lot of time."
         },
         {
           "whatToSay": "Discuss limits.",
-          "starter": "On the other hand"
+          "starter": "On the other hand",
+          "example": "On the other hand, it can be quite expensive."
         },
         {
           "whatToSay": "Give your opinion.",
-          "starter": "In my opinion"
+          "starter": "In my opinion",
+          "example": "In my opinion, this is the best option for everyone."
         }
       ],
       "targetWords": [
@@ -2844,19 +3120,23 @@
       "plan": [
         {
           "whatToSay": "Introduce the issue.",
-          "starter": "Tourism can"
+          "starter": "Tourism can",
+          "example": "Tourism can this is something worth thinking about."
         },
         {
           "whatToSay": "Discuss benefits.",
-          "starter": "On the one hand"
+          "starter": "On the one hand",
+          "example": "On the one hand, it can save people a lot of time."
         },
         {
           "whatToSay": "Discuss problems.",
-          "starter": "On the other hand"
+          "starter": "On the other hand",
+          "example": "On the other hand, it can be quite expensive."
         },
         {
           "whatToSay": "Give your opinion.",
-          "starter": "In my opinion"
+          "starter": "In my opinion",
+          "example": "In my opinion, this is the best option for everyone."
         }
       ],
       "targetWords": [
@@ -2885,19 +3165,23 @@
       "plan": [
         {
           "whatToSay": "Introduce your plan.",
-          "starter": "I have been thinking"
+          "starter": "I have been thinking",
+          "example": "I have been thinking about your idea, and I like it."
         },
         {
           "whatToSay": "Explain your reasons.",
-          "starter": "I chose"
+          "starter": "I chose",
+          "example": "I chose this option because it was the most practical one."
         },
         {
           "whatToSay": "Describe your plan.",
-          "starter": "By next summer"
+          "starter": "By next summer",
+          "example": "By next summer there was a lot to see and do."
         },
         {
           "whatToSay": "Ask for advice.",
-          "starter": "What do you think"
+          "starter": "What do you think",
+          "example": "What do you think about this idea?"
         }
       ],
       "targetWords": [
@@ -2926,19 +3210,23 @@
       "plan": [
         {
           "whatToSay": "Introduce the proposal.",
-          "starter": "Have you heard"
+          "starter": "Have you heard",
+          "example": "Have you heard about the new park near the centre?"
         },
         {
           "whatToSay": "Explain a benefit.",
-          "starter": "One advantage"
+          "starter": "One advantage",
+          "example": "One advantage this happened because of a simple problem."
         },
         {
           "whatToSay": "Discuss a concern.",
-          "starter": "However"
+          "starter": "However",
+          "example": "However, there are also some disadvantages to consider."
         },
         {
           "whatToSay": "Ask for an opinion.",
-          "starter": "What do you think"
+          "starter": "What do you think",
+          "example": "What do you think about this idea?"
         }
       ],
       "targetWords": [
@@ -2967,19 +3255,23 @@
       "plan": [
         {
           "whatToSay": "State your purpose.",
-          "starter": "I am writing"
+          "starter": "I am writing",
+          "example": "I am writing to ask for more information about the course."
         },
         {
           "whatToSay": "Describe a strength.",
-          "starter": "The course"
+          "starter": "The course",
+          "example": "The course there was a lot to see and do."
         },
         {
           "whatToSay": "Suggest improvements.",
-          "starter": "I suggest"
+          "starter": "I suggest",
+          "example": "I suggest we meet at the station at ten o'clock."
         },
         {
           "whatToSay": "Request a response.",
-          "starter": "I would be grateful"
+          "starter": "I would be grateful",
+          "example": "I would be grateful if you could reply as soon as possible."
         }
       ],
       "targetWords": [
@@ -3008,19 +3300,23 @@
       "plan": [
         {
           "whatToSay": "State your purpose.",
-          "starter": "I am writing"
+          "starter": "I am writing",
+          "example": "I am writing to ask for more information about the course."
         },
         {
           "whatToSay": "Explain why consultation matters.",
-          "starter": "Residents"
+          "starter": "Residents",
+          "example": "Residents this happened because of a simple problem."
         },
         {
           "whatToSay": "Suggest ways to involve people.",
-          "starter": "The council could"
+          "starter": "The council could",
+          "example": "The council could we could try something new together."
         },
         {
           "whatToSay": "Request a response.",
-          "starter": "I would appreciate"
+          "starter": "I would appreciate",
+          "example": "I would appreciate it if you could let me know."
         }
       ],
       "targetWords": [
@@ -3049,19 +3345,23 @@
       "plan": [
         {
           "whatToSay": "Introduce the course.",
-          "starter": "I recently"
+          "starter": "I recently",
+          "example": "I recently visited a new café in my neighbourhood."
         },
         {
           "whatToSay": "Describe the activities.",
-          "starter": "During the course"
+          "starter": "During the course",
+          "example": "During the course there was a lot to see and do."
         },
         {
           "whatToSay": "Assess the teaching.",
-          "starter": "The tutor"
+          "starter": "The tutor",
+          "example": "The tutor this is something worth thinking about."
         },
         {
           "whatToSay": "Give your recommendation.",
-          "starter": "Overall"
+          "starter": "Overall",
+          "example": "Overall, I think it was a very positive experience."
         }
       ],
       "targetWords": [
@@ -3090,19 +3390,23 @@
       "plan": [
         {
           "whatToSay": "Introduce the event.",
-          "starter": "Last week"
+          "starter": "Last week",
+          "example": "Last week, I had a similar experience."
         },
         {
           "whatToSay": "Describe the discussion.",
-          "starter": "The speakers"
+          "starter": "The speakers",
+          "example": "The speakers there was a lot to see and do."
         },
         {
           "whatToSay": "Assess participation.",
-          "starter": "I appreciated"
+          "starter": "I appreciated",
+          "example": "I appreciated the way the staff helped me."
         },
         {
           "whatToSay": "Give your verdict.",
-          "starter": "Overall"
+          "starter": "Overall",
+          "example": "Overall, I think it was a very positive experience."
         }
       ],
       "targetWords": [
@@ -3131,19 +3435,23 @@
       "plan": [
         {
           "whatToSay": "Introduce the topic.",
-          "starter": "Have you ever"
+          "starter": "Have you ever",
+          "example": "Have you ever been to a place like this before?"
         },
         {
           "whatToSay": "Explain how to choose.",
-          "starter": "A useful goal"
+          "starter": "A useful goal",
+          "example": "A useful goal this happened because of a simple problem."
         },
         {
           "whatToSay": "Suggest how to track progress.",
-          "starter": "To see your progress"
+          "starter": "To see your progress",
+          "example": "To see your progress we could try something new together."
         },
         {
           "whatToSay": "Encourage readers.",
-          "starter": "Remember"
+          "starter": "Remember",
+          "example": "Remember this is something worth thinking about."
         }
       ],
       "targetWords": [
@@ -3172,19 +3480,23 @@
       "plan": [
         {
           "whatToSay": "Introduce the issue.",
-          "starter": "When people"
+          "starter": "When people",
+          "example": "When people this is something worth thinking about."
         },
         {
           "whatToSay": "Explain why views differ.",
-          "starter": "Different experiences"
+          "starter": "Different experiences",
+          "example": "Different experiences this happened because of a simple problem."
         },
         {
           "whatToSay": "Give practical advice.",
-          "starter": "A useful discussion"
+          "starter": "A useful discussion",
+          "example": "A useful discussion this is something worth thinking about."
         },
         {
           "whatToSay": "Encourage readers.",
-          "starter": "Before your next debate"
+          "starter": "Before your next debate",
+          "example": "Before your next debate this is something worth thinking about."
         }
       ],
       "targetWords": [
@@ -3213,19 +3525,23 @@
       "plan": [
         {
           "whatToSay": "Introduce the issue.",
-          "starter": "Digital tools"
+          "starter": "Digital tools",
+          "example": "Digital tools this is something worth thinking about."
         },
         {
           "whatToSay": "Discuss their benefits.",
-          "starter": "On the one hand"
+          "starter": "On the one hand",
+          "example": "On the one hand, it can save people a lot of time."
         },
         {
           "whatToSay": "Discuss teachers’ role.",
-          "starter": "On the other hand"
+          "starter": "On the other hand",
+          "example": "On the other hand, it can be quite expensive."
         },
         {
           "whatToSay": "Give your opinion.",
-          "starter": "In my opinion"
+          "starter": "In my opinion",
+          "example": "In my opinion, this is the best option for everyone."
         }
       ],
       "targetWords": [
@@ -3254,19 +3570,23 @@
       "plan": [
         {
           "whatToSay": "Introduce the question.",
-          "starter": "Cities need"
+          "starter": "Cities need",
+          "example": "Cities need could you tell me what you prefer?"
         },
         {
           "whatToSay": "Discuss green spaces.",
-          "starter": "On the one hand"
+          "starter": "On the one hand",
+          "example": "On the one hand, it can save people a lot of time."
         },
         {
           "whatToSay": "Discuss buildings.",
-          "starter": "On the other hand"
+          "starter": "On the other hand",
+          "example": "On the other hand, it can be quite expensive."
         },
         {
           "whatToSay": "Give your opinion.",
-          "starter": "In my opinion"
+          "starter": "In my opinion",
+          "example": "In my opinion, this is the best option for everyone."
         }
       ],
       "targetWords": [

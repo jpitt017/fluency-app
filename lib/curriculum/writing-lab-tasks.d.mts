@@ -6,7 +6,7 @@ export type WritingLabTask = {
   purpose: string;
   prompt: string;
   wordRange: [number, number];
-  plan: { whatToSay: string; starter: string }[];
+  plan: { whatToSay: string; starter: string; example?: string }[];
   targetWords: string[];
   grammarToTry: string[];
 };
