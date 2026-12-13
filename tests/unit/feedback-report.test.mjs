@@ -39,3 +39,54 @@ test('rejects unsigned, foreign, invented, unsaved, stale, and extra text report
   assert.equal((await fixture({ stale: true }).post({ kind: 'take', feedbackId: ID, editIndex: 0 })).status, 503);
   assert.equal((await fixture({ saveError: true }).post({ kind: 'take', feedbackId: ID, editIndex: 0 })).status, 503);
 });
+
+// --- Task 37 · F5: reporting feedback also hides the related Review card ---
+
+const card = (overrides = {}) => ({
+  id: '33333333-3333-4333-8333-333333333333',
+  learner_error_id: null,
+  prompt_sentence: 'We go restaurant on Fridays.',
+  corrected_sentence: 'We go to a restaurant on Fridays.',
+  suspended: false,
+  ...overrides,
+});
+
+test('relatedReviewCards matches the reported words in prompt and correction', () => {
+  const related = helpers.relatedReviewCards([card()], EDIT, new Set());
+  assert.equal(related.length, 1);
+  // Another mistake from the same learner stays untouched.
+  const other = card({ id: '44444444-4444-4444-8444-444444444444', prompt_sentence: 'She go school.', corrected_sentence: 'She goes to school.' });
+  assert.equal(helpers.relatedReviewCards([other], EDIT, new Set()).length, 0);
+});
+
+test('relatedReviewCards follows the learner-error link even when the card text was narrowed', () => {
+  const linked = card({ prompt_sentence: 'We dine out on Fridays.', corrected_sentence: 'We eat out on Fridays.', learner_error_id: '55555555-5555-4555-8555-555555555555' });
+  assert.equal(helpers.relatedReviewCards([linked], EDIT, new Set(['55555555-5555-4555-8555-555555555555'])).length, 1);
+  assert.equal(helpers.relatedReviewCards([linked], EDIT, new Set()).length, 0, 'without the link, unrelated text does not match');
+});
+
+test('hideRelatedReviewCards suspends only this learner’s related, open cards', async () => {
+  const updates = [];
+  const rows = {
+    learner_errors: [{ id: '66666666-6666-4666-8666-666666666666', source_id: ID }],
+    error_review_cards: [
+      card({ learner_error_id: '66666666-6666-4666-8666-666666666666' }),
+      card({ id: '77777777-7777-4777-8777-777777777777', prompt_sentence: 'She go school.', corrected_sentence: 'She goes to school.' }),
+    ],
+  };
+  const admin = {
+    from(name) {
+      if (name === 'learner_errors') {
+        return { select: () => ({ eq: () => ({ eq: () => ({ limit: async () => ({ data: rows.learner_errors, error: null }) }) }) }) };
+      }
+      return {
+        select: () => ({ eq: () => ({ eq: () => ({ limit: async () => ({ data: rows.error_review_cards, error: null }) }) }) }),
+        update: (value) => ({ eq: (key, val) => ({ eq: () => ({ eq: () => ({ select: async () => { updates.push({ id: val, ...value }); return { data: [{ id: val }], error: null }; } }) }) }) }),
+      };
+    },
+  };
+  const hidden = await helpers.hideRelatedReviewCards(admin, { userId: USER, feedbackId: ID, edit: EDIT });
+  assert.deepEqual(hidden, ['33333333-3333-4333-8333-333333333333']);
+  assert.equal(updates.length, 1);
+  assert.deepEqual(updates[0], { id: '33333333-3333-4333-8333-333333333333', suspended: true });
+});

@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import { FormBox } from './FeedbackBits';
+import { FormBox, SoundSymbolText } from './FeedbackBits';
 import { verdictTextClass } from '@/lib/curriculum/learner-messages.mjs';
 import { ACTION_BUTTON_CLASS, ACTION_ROW_CLASS } from '@/lib/curriculum/week-tasks.mjs';
 import { VerdictLabel } from './LearnerFeedback';
@@ -140,7 +140,7 @@ function ParticipleItemCard({
               <p><VerdictLabel verdict="correct" withHelp={result.withHelp} /></p>
               {result.reason && <p>{result.reason}</p>}
               {result.formBox && <FormBox formBox={result.formBox} />}
-              {result.sayItNote && <p className="text-sm">{result.sayItNote}</p>}
+              {result.sayItNote && <p className="text-sm"><SoundSymbolText text={result.sayItNote} /></p>}
             </>
           ) : (
             <>
@@ -150,7 +150,7 @@ function ParticipleItemCard({
                 <p><span className="font-semibold">Correct: </span>{result.correctSentence}</p>
               )}
               {result.formBox && <FormBox formBox={result.formBox} />}
-              {result.sayItNote && <p className="text-sm">{result.sayItNote}</p>}
+              {result.sayItNote && <p className="text-sm"><SoundSymbolText text={result.sayItNote} /></p>}
               {result.cardCreated && <p className="text-sm">We added this verb to your Review.</p>}
             </>
           )}

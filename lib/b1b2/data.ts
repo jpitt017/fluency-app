@@ -33,12 +33,12 @@ export const PLACEMENT_VERSION = 'v2';
 
 const ERROR_TAG_LABELS: Record<string, string> = {
   ...ERROR_CATEGORY_LABELS,
-  articles: 'Articles (a / an / the)',
-  prepositions: 'Prepositions & dependent prepositions',
-  tense_aspect: 'Tense & aspect choices',
+  articles: 'Articles (a/the)',
+  prepositions: 'Prepositions (in/on/at)',
+  tense_aspect: 'Verb tenses',
   collocations: 'Natural collocations',
-  connectors: 'Discourse linkers & concession',
-  pronunciation_stress: 'Word stress & connected speech',
+  connectors: 'Linking words',
+  pronunciation_stress: 'Word stress and connected speech',
 };
 
 export const BAND_LABELS: Record<LearnerBand, string> = {

@@ -324,8 +324,10 @@ test('saved recordings recover from quota, provider and retry-check errors after
 
     failCapture = true;
     const retryStep = speakingStepContent(page, 'try2');
-    // This legacy fixture has no ranked fixes, so do not claim three were shown.
-    await expect(retryStep.getByText('Record try 2.', { exact: true })).toBeVisible();
+    // D3: the step header and the Record button already say "Record try 2",
+    // so the body line is gone; this legacy fixture has no ranked fixes, so
+    // it must not claim any were shown either.
+    await expect(retryStep.getByText(/fixes? above/)).toHaveCount(0);
     await expect(retryStep.getByText('You can get feedback 3 more times today', { exact: true })).toBeVisible();
     await record(page, 'Record try 2');
     await expect(page.getByRole('alert').filter({ hasText: LEARNER_MESSAGES.saveFailed })).toBeVisible();

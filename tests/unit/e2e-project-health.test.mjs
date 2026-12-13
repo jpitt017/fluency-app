@@ -85,7 +85,10 @@ test('health check refuses live-project credentials and reports management UNHEA
 test('playwright-e2e checks the local stack before touching the schema and keeps the budgets', () => {
   const workflow = YAML.parse(readFileSync('.github/workflows/ci.yml', 'utf8'));
   const e2e = workflow.jobs['playwright-e2e'];
-  assert.equal(e2e['timeout-minutes'], 75);
+  // 95 = the original 75-minute budget plus the task-37 before/after
+  // screenshot pass (a base-branch build and a second capture); the sum
+  // below still has to fit inside it.
+  assert.equal(e2e['timeout-minutes'], 95);
   const names = e2e.steps.map((step) => step.name);
   const start = names.indexOf('Start the local Supabase stack for this job');
   const health = names.indexOf('Check isolated E2E project health');
@@ -105,17 +108,33 @@ test('playwright-e2e checks the local stack before touching the schema and keeps
   // migration replay, seed and build, plus Playwright and the post-suite
   // verifications. A job whose every step passed was once cancelled at
   // 35 minutes, so keep the generous budget.
-  // The 8-minute screenshot capture (all learner pages at 375 px) runs in the
-  // same job, so the verification budget covers it too.
-  const screens = e2e.steps.find((step) => step.name === 'Capture every learner page at 375 px');
-  assert.ok(screens, 'the phone screenshot set has its own step');
+  // The 8-minute screenshot capture (every learner page at 375 px AND at
+  // desktop width) runs in the same job, so the verification budget covers it
+  // too — as does the task-37 "before" pass, which builds the PR base and
+  // captures the same set against it for the before/after artifact pair.
+  const screens = e2e.steps.find((step) => step.name === 'Capture every learner page at 375 px and desktop');
+  assert.ok(screens, 'the phone and desktop screenshot sets have their own step');
   assert.equal(screens['timeout-minutes'], 8);
   assert.match(screens.run, /playwright-screens\.config\.mjs/);
   const upload = e2e.steps.find((step) => step.name === 'Upload the 375 px learner screenshots');
-  assert.ok(upload, 'the screenshot set is uploaded as an artifact');
+  assert.ok(upload, 'the phone screenshot set is uploaded as an artifact');
   assert.equal(upload.with.name, 'learner-screens-375');
+  assert.match(upload.with.path, /learner-screens\/375$/);
+  const desktopUpload = e2e.steps.find((step) => step.name === 'Upload the desktop learner screenshots');
+  assert.ok(desktopUpload, 'the desktop screenshot set is uploaded as an artifact');
+  assert.equal(desktopUpload.with.name, 'learner-screens-desktop');
+  assert.match(desktopUpload.with.path, /learner-screens\/desktop$/);
+  const before = e2e.steps.find((step) => step.name === 'Capture the base branch learner pages (before)');
+  assert.ok(before, 'the before half of the before/after pair has its own step');
+  assert.equal(before['timeout-minutes'], 20);
+  assert.match(before.run, /playwright-screens\.config\.mjs/);
+  assert.match(before.run, /SCREENS_OUT=test-results\/learner-screens-before/);
+  assert.match(before.if, /github\.event_name == 'pull_request'/, 'a push build has no base to compare against');
+  const beforeUpload = e2e.steps.find((step) => step.name === 'Upload the base branch learner screenshots (before)');
+  assert.ok(beforeUpload, 'the before screenshots are uploaded as an artifact');
+  assert.equal(beforeUpload.with.name, 'learner-screens-before');
   const setupMinutes = 25;
-  const verificationMinutes = 8 + screens['timeout-minutes'];
+  const verificationMinutes = 8 + screens['timeout-minutes'] + before['timeout-minutes'];
   assert.ok(
     setupMinutes + playwright['timeout-minutes'] + verificationMinutes <= e2e['timeout-minutes'],
     `the ${e2e['timeout-minutes']}-minute job cannot cover ${setupMinutes} min of setup + a ${playwright['timeout-minutes']}-minute suite + ${verificationMinutes} min of verification`,

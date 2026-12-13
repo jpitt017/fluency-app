@@ -636,7 +636,7 @@
       "secondaryGrammar": "Speculation language",
       "skillsFocus": null,
       "cefr": {
-        "canDo": "speculate about the future and say how likely different outcomes are",
+        "canDo": "say what might happen in the future and how likely each outcome is",
         "scale": "Sustained monologue: putting a case",
         "level": "B2"
       }
@@ -708,7 +708,7 @@
       "secondaryGrammar": "Passive reporting",
       "skillsFocus": "Report writing",
       "cefr": {
-        "canDo": "write a short factual report that presents findings in an objective style",
+        "canDo": "write a short factual report that presents what you found, without giving your opinion",
         "scale": "Reports and essays",
         "level": "B2"
       }
@@ -765,7 +765,7 @@
       "secondaryGrammar": "Mixed conditionals",
       "skillsFocus": "Discussion: agreeing and disagreeing",
       "cefr": {
-        "canDo": "take part in a discussion, agreeing and disagreeing politely and setting conditions",
+        "canDo": "take part in a discussion, agree and disagree politely, and say what must be true",
         "scale": "Formal discussion",
         "level": "B2"
       }
@@ -810,7 +810,7 @@
       "secondaryGrammar": "Linking and concession",
       "skillsFocus": "Essay: for and against",
       "cefr": {
-        "canDo": "write a for-and-against essay that weighs both sides and reaches a conclusion",
+        "canDo": "write an essay that looks at both sides and reaches a conclusion",
         "scale": "Reports and essays",
         "level": "B2"
       },

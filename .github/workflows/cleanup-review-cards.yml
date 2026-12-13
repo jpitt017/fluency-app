@@ -1,0 +1,110 @@
+name: Review-card clean-up
+
+# One-off clean-up for task 37 · F4 (invalid Review cards) and F3 (reclassify
+# `other` cards). Never part of CI or deployment:
+#   - a push to a task branch runs `report` only — SELECT against live, counts
+#     and card IDs in the log, manifest artifact, nothing written;
+#   - `delete` / `reclassify` exist only behind workflow_dispatch, a fixed
+#     confirmation phrase in the script, and the protected `production`
+#     environment, so the owner reviews the dry-run counts first.
+# Inputs carry no learner text: modes, a fixed phrase, a size limit.
+on:
+  push:
+    branches: ['arena/**']
+    paths:
+      - 'scripts/cleanup-invalid-review-cards.mjs'
+      - '.github/workflows/cleanup-review-cards.yml'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'report = dry run (SELECT only) · delete · reclassify'
+        type: choice
+        options:
+          - report
+          - delete
+          - reclassify
+        default: report
+      confirmation:
+        description: 'delete: remove invalid review cards · reclassify: reclassify other review cards'
+        type: string
+        required: false
+
+permissions:
+  contents: read
+  # The dry run posts its counts on the pull request: the Actions log URL is
+  # not reachable from every client. The comment carries counts, reasons and
+  # card IDs only — never a learner's words.
+  pull-requests: write
+
+concurrency:
+  group: cleanup-review-cards
+  cancel-in-progress: false
+
+jobs:
+  # Read-only dry run. Runs on every push that touches the script, and on a
+  # dispatched `report`.
+  report:
+    if: github.event_name == 'push' || inputs.mode == 'report'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Count cards the current validators would reject (SELECT only)
+        run: node scripts/cleanup-invalid-review-cards.mjs --mode=report
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://ebzmkhrssgnzmixfsuso.supabase.co
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      - name: Post the dry-run counts on the pull request
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          HEAD_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          PR_NUMBER=$(gh api "repos/${GITHUB_REPOSITORY}/commits/${HEAD_SHA}/pulls" --jq '.[0].number // empty')
+          if [ -z "${PR_NUMBER}" ]; then echo 'No pull request for this commit; skipping the comment.'; exit 0; fi
+          BODY="$(printf '%s\n\n```\n%s\n```' '<!-- review-card-cleanup-report -->' "$(cat cleanup-invalid-review-cards.report.txt)")"
+          COMMENT_ID=$(gh api "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments" --paginate \
+            --jq "[.[] | select(.body | startswith(\"<!-- review-card-cleanup-report -->\"))][0].id // empty")
+          if [ -n "${COMMENT_ID}" ]; then
+            gh api -X PATCH "repos/${GITHUB_REPOSITORY}/issues/comments/${COMMENT_ID}" -f body="${BODY}" --jq .id
+          else
+            gh api -X POST "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments" -f body="${BODY}" --jq .id
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cleanup-invalid-review-cards-report
+          path: |
+            cleanup-invalid-review-cards.manifest.json
+            cleanup-invalid-review-cards.report.txt
+          if-no-files-found: ignore
+
+  # The only mutating path. The protected environment is the owner's approval:
+  # nothing writes to live until they accept the run.
+  mutate:
+    if: github.event_name == 'workflow_dispatch' && inputs.mode != 'report'
+    environment: production
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Apply the approved clean-up
+        run: node scripts/cleanup-invalid-review-cards.mjs --mode "${{ inputs.mode }}" --confirm "${{ inputs.confirmation }}"
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://ebzmkhrssgnzmixfsuso.supabase.co
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cleanup-invalid-review-cards-manifest
+          path: cleanup-invalid-review-cards.manifest.json
+          if-no-files-found: ignore

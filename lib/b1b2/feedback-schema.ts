@@ -77,19 +77,24 @@ export type ErrorCategory = (typeof ERROR_CATEGORIES)[number];
 export const ERROR_SEVERITIES = ['minor', 'moderate', 'major'] as const;
 export type ErrorSeverity = (typeof ERROR_SEVERITIES)[number];
 
+/**
+ * Task 37 · F3: plain B1 names for the learner-facing mistake tags (Review
+ * "Your mistake types", recurring-error chips). The teacher composer keeps
+ * its own Cambridge names in FEEDBACK_ERROR_CATEGORY_LABELS.
+ */
 export const ERROR_CATEGORY_LABELS: Record<ErrorCategory, string> = {
-  article: 'Articles (a / an / the)',
-  preposition: 'Prepositions & dependent prepositions',
-  tense: 'Tense & aspect',
+  article: 'Articles (a/the)',
+  preposition: 'Prepositions (in/on/at)',
+  tense: 'Verb tenses',
   collocation: 'Natural collocations',
-  word_order: 'Word order & syntax',
-  connector: 'Discourse connectors & linkers',
-  subject_verb: 'Subject–verb agreement',
-  countable_uncountable: 'Countable & uncountable nouns',
-  modal_verb: 'Modal verbs & deduction',
+  word_order: 'Word order',
+  connector: 'Linking words',
+  subject_verb: 'he/she + -s',
+  countable_uncountable: 'Countable and uncountable nouns',
+  modal_verb: 'Modal verbs',
   spelling: 'Spelling',
   punctuation: 'Punctuation',
-  word_choice: 'Word choice & register',
+  word_choice: 'Word choice',
   other: 'Other language patterns',
 };
 

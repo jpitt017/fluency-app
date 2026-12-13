@@ -135,7 +135,8 @@ test('3. Card labels use plain B1 words with spaces, never camelCase or internal
     reviewCardLabel({ type: 'error', category: 'word_order', cardFormat: 'fix_sentence' }),
     reviewCardLabel({ type: 'vocab' }),
   ];
-  assert.equal(labels[0], 'Tenses · Fix the sentence');
+  // Task 37 · F3: the tense card is named for learners as 'Verb tenses'.
+  assert.equal(labels[0], 'Verb tenses · Fix the sentence');
   assert.equal(labels[1], 'Vocabulary · Choose the word');
   assert.equal(labels[2], 'Verb forms · Fill the gap');
   for (const label of labels) {

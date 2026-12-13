@@ -98,9 +98,9 @@ export default function SpeakingSpec({ speaking }: { speaking: SpeakingDetail })
       )}
 
       <div className="grid gap-3 md:grid-cols-2">
-        <Panel title="Prompt and cue card" icon={Mic}>
+        <Panel title="Prompt and your notes" icon={Mic}>
           <p className="font-semibold text-stone-800">{speaking.prompt}</p>
-          <p><strong className="font-semibold text-stone-800">Cue card:</strong> {speaking.cueCard}</p>
+          <p><strong className="font-semibold text-stone-800">Your notes:</strong> {speaking.cueCard}</p>
           <p><strong className="font-semibold text-stone-800">On target:</strong> {speaking.onTarget}</p>
           <p><strong className="font-semibold text-stone-800">Correction priority:</strong> {speaking.correctionPriority}</p>
         </Panel>

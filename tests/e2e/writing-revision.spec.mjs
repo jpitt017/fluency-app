@@ -270,7 +270,7 @@ test('Draft 1 and Draft 2 both appear on My work, paired, with the band change',
     await expect(pair.getByTestId('portfolio-band-changes')).toContainText('Went up: Easy to follow?: 2 → 3');
     await expect(pair.getByTestId('portfolio-band-changes')).toContainText('Went down: Grammar and words: 5 → 4');
     await expect(pair.getByTestId('portfolio-band-changes')).not.toContainText('Went up: Grammar and words: 5 → 4');
-    await expect(pair).toContainText('Estimated band (estimate)');
+    await expect(pair).toContainText('How you did (estimate)');
     await expect(pair.getByText('Make it B2', { exact: true })).toBeVisible();
     await expect(pair.getByText('Your text at B2', { exact: true })).toBeVisible();
   } finally {

@@ -61,7 +61,8 @@ test('a check that did not count can be retried: only counted checks close a ste
 test('the portfolio pairs Draft 1 with Draft 2 and labels the band as an estimate', () => {
   assert.match(portfolio, /groupWriting\(writing\)/);
   assert.match(portfolio, /data-testid="portfolio-writing-pair"/);
-  assert.match(portfolio, /Estimated band \(estimate\)/);
+  // Task 37 · L4: the portfolio uses the same plain label as the lab.
+  assert.match(portfolio, /How you did \(estimate\)/);
 });
 
 test('the saved writing carries revised_from so the pair can be shown', () => {

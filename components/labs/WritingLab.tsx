@@ -1,6 +1,6 @@
 'use client';
 
-import { ACTION_BUTTON_CLASS } from '@/lib/curriculum/week-tasks.mjs';
+import { ACTION_BUTTON_CLASS, SECONDARY_ACTION_BUTTON_CLASS } from '@/lib/curriculum/week-tasks.mjs';
 import { useEffect, useRef, useState } from 'react';
 import { useFeedbackScroll } from '@/components/b1b2/useFeedbackScroll';
 import { countWords, writingTaskStatus } from '@/lib/b1b2/text-utils.mjs';
@@ -604,7 +604,8 @@ function WritingLabContent({
                               onClick={() => insertStarter(entry.phrase, item.paragraph > 1)}
                               disabled={!canUseFrame}
                               aria-label={`Use ${entry.phrase}`}
-                              className={`${ACTION_BUTTON_CLASS} shrink-0`}
+                              // D1: inserting a phrase is a helper, not the step's one primary.
+                              className={`${SECONDARY_ACTION_BUTTON_CLASS} shrink-0`}
                             >
                               Use
                             </button>}
@@ -620,7 +621,7 @@ function WritingLabContent({
                           type="button"
                           onClick={() => insertStarter(entry.phrase, item.paragraph > 1)}
                           disabled={!canUseFrame}
-                          className={ACTION_BUTTON_CLASS}
+                          className={SECONDARY_ACTION_BUTTON_CLASS}
                         >
                           + {entry.phrase}
                         </button>
@@ -1349,7 +1350,7 @@ function WritingLabContent({
                 >
                   <span className="block">{keyword}</span>
                   {examples.length > 0 && (
-                    <span className="block text-xs font-normal text-stone-500">{examples.join(' · ')}</span>
+                    <span className="block text-xs font-normal text-stone-600">{examples.join(' · ')}</span>
                   )}
                 </span>
               );

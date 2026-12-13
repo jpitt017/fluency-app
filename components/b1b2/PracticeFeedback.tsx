@@ -37,6 +37,7 @@ export function PracticeStepMenu({
             key={step.title}
             type="button"
             aria-current={active ? 'step' : undefined}
+            aria-label={`${index + 1}. ${step.title}`}
             onClick={() => onSelectStep(index)}
             className={`min-h-11 rounded-lg border px-3 py-2 text-sm font-semibold transition-colors ${
               active

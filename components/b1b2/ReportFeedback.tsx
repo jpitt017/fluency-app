@@ -10,16 +10,46 @@ export default function ReportFeedback({ kind, feedbackId, edits }: {
   const [open, setOpen] = useState(false);
   const [index, setIndex] = useState(0);
   const [state, setState] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
+  // Review cards hidden by this report (task 37 · F5), and their Undo.
+  const [hidden, setHidden] = useState<string[]>([]);
+  const [undoState, setUndoState] = useState<'idle' | 'busy' | 'done' | 'error'>('idle');
   const epoch = useRef(browserDeletionGeneration());
   if (!feedbackId || !edits.length) return null;
   async function send() {
     setState('sending');
     try {
       const response = await fetch('/api/feedback/report', { method: 'POST', headers: { 'Content-Type': 'application/json', [DELETION_EPOCH_HEADER]: epoch.current }, body: JSON.stringify({ kind, feedbackId, editIndex: index }) });
-      setState(response.ok ? 'sent' : 'error');
+      if (!response.ok) { setState('error'); return; }
+      const data = await response.json().catch(() => null);
+      setHidden(Array.isArray(data?.hiddenCardIds) ? data.hiddenCardIds : []);
+      setState('sent');
     } catch { setState('error'); }
   }
-  if (state === 'sent') return <p role="status" className="text-xs text-emerald-800">Sent for review. Thank you.</p>;
+  async function undo() {
+    setUndoState('busy');
+    try {
+      let ok = true;
+      for (const cardId of hidden) {
+        const response = await fetch('/api/feedback/undo-card', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cardId }) });
+        if (!response.ok) ok = false;
+      }
+      setUndoState(ok ? 'done' : 'error');
+    } catch { setUndoState('error'); }
+  }
+  if (state === 'sent') return (
+    <div className="space-y-1 text-xs">
+      <p role="status" className="text-emerald-800">Sent for review. Thank you.</p>
+      {hidden.length > 0 && undoState === 'idle' && (
+        <p className="text-stone-700">
+          Your Review card for this change is hidden too.{' '}
+          <button type="button" onClick={() => void undo()} className="min-h-9 text-indigo-800 underline">Undo</button>
+        </p>
+      )}
+      {undoState === 'busy' && <p className="text-stone-600">Putting it back…</p>}
+      {undoState === 'done' && <p role="status" className="text-emerald-800">It is back in your Review.</p>}
+      {undoState === 'error' && <p role="alert" className="text-rose-700">We could not put it back. Please try again.</p>}
+    </div>
+  );
   return <div className="space-y-2 text-xs text-stone-700">
     <button type="button" onClick={() => setOpen(!open)} className="min-h-9 text-indigo-800 underline">This feedback looks wrong</button>
     {open && <div className="space-y-2">

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { focusNextTask } from '@/components/b1b2/usePracticeNavigation';
-import { WEEK_OVERVIEW_ANCHOR, nextWeekTask, shouldScrollToTask, weekTaskMinutesText, ACTION_BUTTON_CLASS } from '@/lib/curriculum/week-tasks.mjs';
+import { WEEK_OVERVIEW_ANCHOR, nextWeekTask, shouldScrollToTask, weekTaskMinutesText, SECONDARY_ACTION_BUTTON_CLASS } from '@/lib/curriculum/week-tasks.mjs';
 import { weekOverviewStatus } from '@/lib/curriculum/learner-messages.mjs';
 
 /**
@@ -191,7 +191,9 @@ export default function WeekTaskLayout({ tasks }: { tasks: WeekTaskEntry[] }) {
                 <button
                   type="button"
                   onClick={() => focusNextTask(next.href.slice(1))}
-                  className={ACTION_BUTTON_CLASS}
+                  // D1: the open step's own action (Check, Record, Save) is the
+                  // one primary; the jump to the next task is navigation.
+                  className={SECONDARY_ACTION_BUTTON_CLASS}
                 >
                   {next.label}
                 </button>

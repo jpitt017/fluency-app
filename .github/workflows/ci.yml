@@ -164,7 +164,7 @@ jobs:
       - run: node --test tests/unit/vocabulary-support-and-fix.test.mjs
       # A manually requested Review-card cleanup must require consent, the
       # correct owner and unchanged, unreviewed IDs, never a broad deletion.
-      - run: node --test tests/unit/approved-review-removal.test.mjs tests/unit/review-cards-cleanup-pr117.test.mjs
+      - run: node --test tests/unit/approved-review-removal.test.mjs tests/unit/review-cards-cleanup-pr117.test.mjs tests/unit/cleanup-invalid-review-cards.test.mjs
       # The explicit alias list from inflected gap answers to their cards, and
       # that every linked term resolves to an authored card (44 of 44).
       - run: node --test tests/unit/vocabulary-review-link.test.mjs
@@ -286,8 +286,10 @@ jobs:
     # production build, up to 32 minutes of Playwright, and the post-suite
     # verifications plus the pool reset. A 35-minute wall clock once cancelled
     # a run whose every step had passed, so keep generous headroom.
-    # tests/unit/e2e-project-health.test.mjs pins the sum.
-    timeout-minutes: 75
+    # tests/unit/e2e-project-health.test.mjs pins the sum. The E2 before/after
+    # screenshot pass (task 37) adds a base-branch build and a second capture
+    # on top of the phone+desktop set, so the wall clock covers that too.
+    timeout-minutes: 95
     permissions:
       contents: read
     env:
@@ -538,10 +540,12 @@ jobs:
         timeout-minutes: 5
         run: node scripts/cleanup-e2e-supabase.mjs
 
-      # Every learner page at 375 px, uploaded as one artifact so the set can be
-      # reviewed from a phone. Not part of the suite: it asserts nothing about
-      # the pages, it only captures them.
-      - name: Capture every learner page at 375 px
+      # Every learner page at 375 px AND at desktop width, uploaded as one
+      # artifact per width so the set can be reviewed from a phone or a laptop.
+      # Not part of the suite: it asserts nothing about the pages, it only
+      # captures them. This is the "after" half of the task-37 before/after
+      # pair; the "before" half runs against a build of the PR base below.
+      - name: Capture every learner page at 375 px and desktop
         if: always() && steps.verify_e2e_target.outcome == 'success' && steps.replay_e2e_migrations.outcome == 'success'
         timeout-minutes: 8
         env:
@@ -558,7 +562,84 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: learner-screens-375
-          path: test-results/learner-screens
+          path: test-results/learner-screens/375
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Upload the desktop learner screenshots
+        if: always() && steps.verify_e2e_target.outcome == 'success' && steps.replay_e2e_migrations.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: learner-screens-desktop
+          path: test-results/learner-screens/desktop
+          if-no-files-found: warn
+          retention-days: 14
+
+      # E2 (task 37): the "before" half of the before/after pair. Serve a
+      # production build of the PR base on its own port, then run the same
+      # capture from this checkout against it, so both halves are taken by
+      # identical code and only the app differs. SELECT-only: this builds and
+      # screenshots; it never touches the database beyond the pool sign-in the
+      # capture already does. The test-mock env is set only on the Playwright
+      # line — the base build must run clean — and every stage reports through
+      # ::error:: annotations because the raw log is not reachable from a
+      # reviewer's machine.
+      - name: Capture the base branch learner pages (before)
+        if: always() && github.event_name == 'pull_request' && steps.verify_e2e_target.outcome == 'success' && steps.replay_e2e_migrations.outcome == 'success'
+        timeout-minutes: 20
+        run: |
+          set -euo pipefail
+          before="$RUNNER_TEMP/learner-screens-before-tree"
+          if ! git worktree add --detach "$before" "${{ github.event.pull_request.base.sha }}" > "$RUNNER_TEMP/before-worktree.log" 2>&1; then
+            echo "::error::before worktree add failed: $(tail -c 600 "$RUNNER_TEMP/before-worktree.log")"
+            exit 1
+          fi
+          # A real install from the base lockfile: next build's Turbopack
+          # import-map check rejects a symlinked node_modules inside a
+          # worktree (it reports the module as moved/renamed/broken-symlink),
+          # which is exactly how the first two runs died. The npm cache from
+          # the job's own install keeps this to about a minute.
+          if ! (cd "$before" && npm ci --no-audit --no-fund) > "$RUNNER_TEMP/before-install.log" 2>&1; then
+            echo "::error::before npm ci failed: $(tail -c 900 "$RUNNER_TEMP/before-install.log")"
+            exit 1
+          fi
+          if ! (cd "$before" && npm run build) > "$RUNNER_TEMP/before-build.log" 2>&1; then
+            echo "::error::before build failed: $(tail -c 900 "$RUNNER_TEMP/before-build.log")"
+            exit 1
+          fi
+          (cd "$before" && PORT=3002 npm run start > "$RUNNER_TEMP/before-server.log" 2>&1) &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          up=false
+          for attempt in $(seq 1 60); do
+            if curl -sf http://127.0.0.1:3002/login > /dev/null; then up=true; break; fi
+            sleep 2
+          done
+          if [ "$up" != true ]; then
+            echo "::error::before-branch server never came up: $(tail -c 600 "$RUNNER_TEMP/before-server.log")"
+            exit 1
+          fi
+          if ! E2E_NETWORK_AUDIT_FILE="$RUNNER_TEMP/e2e-live-host-requests.jsonl" \
+              E2E_AI_MOCK_AUDIT_FILE="$RUNNER_TEMP/e2e-ai-provider-audit.txt" \
+              GROQ_BASE_URL=http://127.0.0.1:1 \
+              NODE_OPTIONS="--require=$GITHUB_WORKSPACE/tests/e2e/helpers/mock-ai-provider.cjs" \
+              E2E_STUB_LLM=true \
+              GROQ_API_KEY= \
+              PLAYWRIGHT_BASE_URL=http://127.0.0.1:3002 \
+              SCREENS_OUT=test-results/learner-screens-before \
+              npx playwright test -c playwright-screens.config.mjs --max-failures=10 --reporter=line,github \
+              > "$RUNNER_TEMP/before-capture.log" 2>&1; then
+            echo "::error::before capture failed: $(grep -E 'Error:|error' "$RUNNER_TEMP/before-capture.log" | head -5 | tr '\n' ' ' | cut -c1-800)"
+            exit 1
+          fi
+          git worktree remove --force "$before" || true
+
+      - name: Upload the base branch learner screenshots (before)
+        if: always() && github.event_name == 'pull_request' && steps.verify_e2e_target.outcome == 'success' && steps.replay_e2e_migrations.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: learner-screens-before
+          path: test-results/learner-screens-before
           if-no-files-found: warn
           retention-days: 14
 
