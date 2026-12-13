@@ -215,8 +215,8 @@ function WritingCard({
           </span>
         </span>
         {badges.length > 0 && (
-          <div className="flex flex-wrap items-center gap-1.5" aria-label="Estimated band">
-            <span className="text-[11px] text-stone-500">Estimated band (estimate):</span>
+          <div className="flex flex-wrap items-center gap-1.5" aria-label="How you did (estimate)">
+            <span className="text-[11px] text-stone-500">How you did (estimate):</span>
             {badges.map((b) => (
               <span
                 key={b.label}
