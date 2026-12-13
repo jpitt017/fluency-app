@@ -367,7 +367,11 @@ export default function SpeakingFeedbackDetails({
 
   // A1: one specific, honest positive from the answer (or Part 3 strength).
   const positive = (() => {
-    if (feedback.part3Feedback?.strength) return feedback.part3Feedback.strength;
+    if (feedback.part3Feedback?.strength) {
+      const s = String(feedback.part3Feedback.strength).trim();
+      // F2: honest praise must quote words that exist in the learner's text.
+      if (s && specificSpeakingComment(s, feedback.transcript ?? '')) return s;
+    }
     const candidates = [
       areas?.grammar_and_vocabulary?.strength,
       areas?.discourse_management?.strength,
@@ -378,15 +382,12 @@ export default function SpeakingFeedbackDetails({
       const s = String(c ?? '').trim();
       if (s && specificSpeakingComment(s, feedback.transcript ?? '')) return s;
     }
-    // Fallback: show the first non-generic strength if the overlap check is too strict.
-    for (const c of candidates) {
-      const s = String(c ?? '').trim();
-      if (s && !/^(good effort|well done|great job|nice work|good work|excellent|good|very good)[!. ]*$/i.test(s)) return s;
-    }
+    // F2: no unverifiable fallback — if nothing quotes the learner's own words, show nothing.
     return '';
   })();
 
   const part3Corrections = feedback.part3Feedback?.corrections ?? [];
+  const isPart3Feedback = Boolean(feedback.part3Feedback);
 
   return (
     <div className="space-y-3 text-sm">
@@ -398,19 +399,30 @@ export default function SpeakingFeedbackDetails({
       )}
 
       {/* A1 ② Fix these (up to 3, changed words only). E3: shown once; Part 3 wording differs. */}
-      {tryTwoFixes.length > 0 && !(feedback.part3Feedback && part3Corrections.length > 0) && (
+      {tryTwoFixes.length > 0 && !isPart3Feedback && (
         <section
-          aria-label={feedback.part3Feedback ? 'Next time you discuss, try these' : `Fix these in try ${tryNumber + 1}`}
+          aria-label={`Fix these in try ${tryNumber + 1}`}
           className="space-y-2 rounded-xl border border-indigo-200 bg-indigo-50/60 p-3.5"
         >
-          <h4 className="font-semibold text-indigo-950">
-            {feedback.part3Feedback ? 'Next time you discuss, try these…' : `Fix these in try ${tryNumber + 1}`}
-          </h4>
-          {!feedback.part3Feedback && (
-            <p className="text-sm text-stone-600">
-              {tryTwoFixes.length === 1 ? 'Try this fix' : tryTwoFixes.length === 2 ? 'Try these two fixes' : 'Try these three fixes'} in your next recording, using your own words.
-            </p>
-          )}
+          <h4 className="font-semibold text-indigo-950">Fix these in try {tryNumber + 1}</h4>
+          <p className="text-sm text-stone-600">
+            {tryTwoFixes.length === 1 ? 'Try this fix' : tryTwoFixes.length === 2 ? 'Try these two fixes' : 'Try these three fixes'} in your next recording, using your own words.
+          </p>
+          <ul className="space-y-2">
+            {tryTwoFixes.map((fix) => (
+              <li key={`${fix.before}→${fix.after}`} className="rounded-lg bg-white p-2.5">
+                <p className="font-semibold text-stone-900">
+                  &ldquo;{fix.before}&rdquo; &rarr; &ldquo;{fix.after}&rdquo;
+                </p>
+                <p className="text-sm text-stone-700">{fix.reason}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {tryTwoFixes.length > 0 && isPart3Feedback && part3Corrections.length === 0 && (
+        <section aria-label="Next time you discuss, try these" className="space-y-2 rounded-xl border border-indigo-200 bg-indigo-50/60 p-3.5">
+          <h4 className="font-semibold text-indigo-950">Next time you discuss, try these…</h4>
           <ul className="space-y-2">
             {tryTwoFixes.map((fix) => (
               <li key={`${fix.before}→${fix.after}`} className="rounded-lg bg-white p-2.5">

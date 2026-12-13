@@ -162,7 +162,7 @@ export default function WritingFeedbackView({
     b2Text: data.b2Text ?? '',
     developmentPoint,
   });
-  // A1 ① one specific, honest positive from the answer.
+  // A1 ① one specific, honest positive from the answer. F2: must quote words that exist in the learner's text.
   const positive = (() => {
     const candidates = [
       data.areas?.content?.strength,
@@ -174,7 +174,16 @@ export default function WritingFeedbackView({
       const s = String(c ?? "").trim();
       if (!s) continue;
       if (/^(good effort|well done|great job|nice work|good work|excellent|good|very good)[!. ]*$/i.test(s)) continue;
-      return s;
+      // F2: verify quoted words exist in learner text (normalised).
+      const quotes = [
+        ...[...s.matchAll(/[“"]([^”"]+)[”"]/g)].map((m) => m[1]),
+        ...[...s.matchAll(/[‘']([^’']{2,})[’']/g)].map((m) => m[1]),
+      ];
+      const unique = [...new Set(quotes.map((q) => q.trim()).filter(Boolean))];
+      if (unique.length === 0) continue;
+      const src = String(draftText ?? '').toLowerCase().replace(/[’']/g, "'").replace(/\s+/g, ' ');
+      const ok = unique.every((q) => src.includes(String(q).toLowerCase().replace(/[’']/g, "'").replace(/\s+/g, ' ').trim()));
+      if (ok) return s;
     }
     return "";
   })();

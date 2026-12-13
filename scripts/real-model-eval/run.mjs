@@ -9,6 +9,8 @@ import { pacedCompletion } from './rate-limit.mjs';
 import { fixtures as old } from '../../tests/fixtures/speaking/task34-f1-f4.mjs';
 import { F6, F7, F8 } from '../../tests/fixtures/speaking/task34b.mjs';
 import * as f5 from '../../tests/fixtures/writing/task34_f5.mjs';
+import * as f19 from '../../tests/fixtures/writing/task34e_f19_week1_retest.mjs';
+import * as f20 from '../../tests/fixtures/speaking/task34e_f20_sitges_retest.mjs';
 import * as t from '../../tests/fixtures/speaking/task32.mjs';
 import { part3QualityFixture } from '../../tests/fixtures/speaking/part3-quality.mjs';
 import {
@@ -54,6 +56,19 @@ const comparePartners = process.env.PART3_COMPARE_ONLY === '1';
 const specs = Object.entries(old).map(([id, f]) => ({ id, text: f.transcript, week: id === 'F1' ? 2 : 4, grammar: f.weekGrammar ?? '', expected: expected[id] }));
 for (const [id, f] of Object.entries({ F6, F7, F8 })) specs.push({ id, text: f.transcript, week: f.week, grammar: f.week === 2 ? 'future plans; first and second conditionals' : 'passive; comparatives and superlatives', expected: expected[id], protectedNames: f.protectedNames });
 specs.push({ id: 'F5', kind: 'writing', text: f5.text, week: 4, grammar: f5.targetGrammar, prompt: f5.prompt, expected: expected.F5 });
+specs.push({ id: 'F19', kind: 'writing', text: f19.text, week: 1, grammar: f19.targetGrammar, prompt: f19.prompt, expected: expected.F19, protectedNames: [] });
+
+specs.push({
+  id: 'F20',
+  text: f20.transcript,
+  week: f20.week,
+  grammar: '',
+  part: f20.part,
+  expected: expected.F20,
+  mustNotChange: f20.mustNotChange ?? [],
+  tips: f20.tips ?? [],
+  protectedNames: f20.protectedNames ?? [],
+});
 for (const id of ['T1', 'T2', 'T3']) specs.push({ id, text: t[id], week: 3, grammar: 'modal verbs', expected: expected[id], protectedNames: [] });
 // Task 34c · A4: the 12 December fixtures. F9–F12 are speaking, F13 writing.
 for (const [id, fixture] of Object.entries(task34cSpeaking)) {

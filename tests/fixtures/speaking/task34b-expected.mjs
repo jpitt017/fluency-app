@@ -460,6 +460,23 @@ const allExpected = {
       ]
     }
   ],
+  "F20": [
+    { "wrong": "more quieter", "accepted": ["quieter"] },
+    { "wrong": "is hold", "accepted": ["is held"] },
+    { "wrong": "recommend to visit", "accepted": ["recommend visiting"] },
+    { "wrong": "who loves", "accepted": ["who love"] },
+    { "wrong": "who enjoys", "accepted": ["who enjoy"] },
+    { "wrong": "should setting off", "accepted": ["should set off"] }
+  ],
+  "F19": [
+    { "wrong": "never had live", "accepted": ["had never lived", "I'd never lived"] },
+    { "wrong": "used to walking", "accepted": ["used to walk"] },
+    { "wrong": "I've make", "accepted": ["I've made", "I have made"] },
+    { "wrong": "I move to Bristol", "accepted": ["I moved to Bristol"] },
+    { "wrong": "would to meet", "accepted": ["would meet"] },
+    { "wrong": "make a challenge", "accepted": ["face a challenge", "faced a challenge"] },
+    { "wrong": "am going to that club since one year", "accepted": ["I've been going to that club for a year", "have been going to that club for a year", "I have been going to that club for a year"] }
+  ],
   "T1": [
     {
       "wrong": "but finish I'm going to finish at 11 o'clock",

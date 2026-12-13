@@ -897,12 +897,17 @@ export function validateWritingFeedback(
   const isWeeks9Plus = typeof options.weekNumber === 'number' && options.weekNumber > 8;
   const minUncappedWords = isWeeks9Plus ? 100 : 80;
   const maxWordsBeforeTip = isWeeks9Plus ? 180 : 150;
+  const aimMin = isWeeks9Plus ? 120 : 100;
+  const aimMax = isWeeks9Plus ? 150 : 120;
   const wordLimitTipText = isWeeks9Plus
     ? 'Try to keep to 120–150 words.'
     : OVER_WORD_LIMIT_TIP;
   const contentCappedUnder100 = !options.skipUnder100Cap && wordCount > 0 && wordCount < 100;
   const contentCap = wordCount < minUncappedWords ? 3 : 4;
-  const wordCountTip = wordCount > maxWordsBeforeTip ? wordLimitTipText : null;
+  // F4: show word count when outside the range (both short and long).
+  const wordCountTip = (wordCount > 0 && (wordCount < aimMin || wordCount > aimMax))
+    ? `Your text is ${wordCount} ${wordCount === 1 ? 'word' : 'words'} — aim for ${aimMin}–${aimMax}.`
+    : null;
 
   let contentCapChangedScore = false;
   function parseArea(

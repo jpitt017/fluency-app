@@ -1069,9 +1069,7 @@ function WritingLabContent({
                         {meta.key === 'content' && result.contentCapChangedScore && rules.capUnder === 80 && (result.wordCount ?? wordCount) >= 80 && (
                           <p className="text-sm font-medium text-amber-800">Under 100 words: Content is capped at 4 / 5.</p>
                         )}
-                        {item.strength && <p className="text-sm text-emerald-900">
-                          <strong>Good:</strong> {item.strength}
-                        </p>}
+                        {null /* F2/F6: Good shown once at top level; per-area praise removed to avoid invented/unverified praise. */}
                       </div>
                     );
                   })}
