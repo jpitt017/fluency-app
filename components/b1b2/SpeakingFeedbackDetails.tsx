@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import BritishAudioButton from './BritishAudioButton';
+import { SoundSymbolText } from './FeedbackBits';
+import { SHOW_SOUND_SYMBOLS_LABEL } from '@/lib/curriculum/learner-messages.mjs';
 import { cleanSpokenVersion, hasObviousLeftoverError, specificSpeakingComment, unusedSpeakingNextStep } from '@/lib/b1b2/speaking-quality.mjs';
 import ImprovedAnswerCard from './ImprovedAnswerCard';
 import { pickPracticeSentence } from '@/lib/b1b2/speaking-corrections.mjs';
@@ -174,9 +176,9 @@ function SoundPractice({ word, label, tip }: { word: string; label: string; tip:
   return (
     <li className="space-y-2 rounded-lg bg-white p-3">
       <p>
-        <strong>{word}</strong> · {label}
+        <strong>{word}</strong> · <SoundSymbolText text={label} />
       </p>
-      <p>{tip}</p>
+      <p><SoundSymbolText text={tip} /></p>
       <div className="flex flex-wrap gap-2">
         <BritishAudioButton text={word} label={`Listen to ${word}`} />
         <RecordButton
@@ -455,7 +457,7 @@ export default function SpeakingFeedbackDetails({
       <MoreFeedbackSection>
       {feedback.part3Feedback && (
         <section aria-label="Part 3 feedback" className="space-y-2 rounded-xl border border-teal-200 bg-teal-50/70 p-3.5">
-          <h4 className="font-semibold text-teal-950">Discuss and decide</h4>
+          <h4 className="font-semibold text-teal-950">Talking with your partner</h4>
           <p>{feedback.part3Feedback.phraseLine}</p>
           <p><strong>From your turns:</strong> You asked {feedback.part3Feedback.questionsAsked} {feedback.part3Feedback.questionsAsked === 1 ? 'question' : 'questions'}; introduced {feedback.part3Feedback.optionsIntroduced} {feedback.part3Feedback.optionsIntroduced === 1 ? 'option' : 'options'}{feedback.part3Feedback.mentionedOptions.length ? ` (${feedback.part3Feedback.mentionedOptions.join(', ')})` : ''}; decision checked: {feedback.part3Feedback.decisionChecked ? 'yes' : 'not yet'}.</p>
           <p><strong>Discourse tip:</strong> {feedback.part3Feedback.discourseTip}</p>
@@ -524,7 +526,7 @@ export default function SpeakingFeedbackDetails({
                 </div>
                 {item.ipa && (
                   <details className="mt-1 text-sm text-stone-600">
-                    <summary className="min-h-11 cursor-pointer py-2 font-semibold text-indigo-700">Show sound symbols</summary>
+                    <summary className="min-h-11 cursor-pointer py-2 font-semibold text-indigo-700">{SHOW_SOUND_SYMBOLS_LABEL}</summary>
                     <p className="text-violet-900">/{item.ipa}/</p>
                   </details>
                 )}
@@ -547,15 +549,15 @@ export default function SpeakingFeedbackDetails({
                       <p className="font-semibold text-stone-900">&ldquo;{entry.phrase}&rdquo;</p>
                     </div>
                     {entry.stress && <p className="mt-1 text-sm text-stone-700">{entry.stress}</p>}
-                    {entry.tip && <p className="text-sm text-stone-700">{entry.tip}</p>}
+                    {entry.tip && <p className="text-sm text-stone-700"><SoundSymbolText text={entry.tip} /></p>}
                     {entry.ipa && (
                       <details className="mt-1 text-sm text-stone-600">
-                        <summary className="min-h-11 cursor-pointer py-2 font-semibold text-indigo-700">Show sound symbols</summary>
+                        <summary className="min-h-11 cursor-pointer py-2 font-semibold text-indigo-700">{SHOW_SOUND_SYMBOLS_LABEL}</summary>
                         <p className="text-violet-900">{entry.ipa}</p>
                         {entry.weakForms && <p className="mt-1 text-stone-700">{entry.weakForms}</p>}
                       </details>
                     )}
-                    {!entry.ipa && entry.weakForms && <p className="text-sm text-stone-700">{entry.weakForms}</p>}
+                    {!entry.ipa && entry.weakForms && <p className="text-sm text-stone-700"><SoundSymbolText text={entry.weakForms} /></p>}
                   </li>
                 ))}
               </ul>
@@ -575,7 +577,7 @@ export default function SpeakingFeedbackDetails({
             <h4 className="font-semibold text-violet-950">
               This week&apos;s pronunciation focus: {weekPronunciationFocus.focus}
             </h4>
-            <p className="text-sm text-stone-700">{weekPronunciationFocus.tip}</p>
+            <p className="text-sm text-stone-700"><SoundSymbolText text={weekPronunciationFocus.tip} /></p>
           </div>
           <div className="space-y-1 rounded-lg bg-white p-3">
             <p className="text-sm font-bold uppercase text-violet-900">Model sentence</p>

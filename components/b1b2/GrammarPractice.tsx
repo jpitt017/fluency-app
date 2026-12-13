@@ -38,7 +38,7 @@ import { focusNextTask, usePracticeNavigation } from './usePracticeNavigation';
 import { useFeedbackScrollAfterCheck } from './useFeedbackScroll';
 import { ACTION_BUTTON_CLASS, ACTION_ROW_CLASS, SECONDARY_ACTION_BUTTON_CLASS } from '@/lib/curriculum/week-tasks.mjs';
 import { usePendingChecks } from './usePendingChecks';
-import { ContractionText, DiffSentence, FormBox, NextItemButton, SayItBox } from './FeedbackBits';
+import { ContractionText, DiffSentence, FormBox, NextItemButton, SayItBox, SoundSymbolText } from './FeedbackBits';
 import { LEARNER_MESSAGES, verdictTextClass } from '@/lib/curriculum/learner-messages.mjs';
 import { VerdictLabel } from './LearnerFeedback';
 import type { PerfectFormBox } from '@/lib/curriculum/form-box';
@@ -330,7 +330,7 @@ function Item({
                 </p>
               )}
               {marked.reason && <p>{marked.reason}</p>}
-              {marked.whyNot && <p>{marked.whyNot}</p>}
+              {marked.whyNot && <p><SoundSymbolText text={marked.whyNot} /></p>}
               {marked.formBox && <FormBox formBox={marked.formBox} />}
               <NextItemButton id={item.id} />
             </div>

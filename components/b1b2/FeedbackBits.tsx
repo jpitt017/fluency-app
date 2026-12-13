@@ -3,10 +3,63 @@
 import { useId, useState } from 'react';
 import { computeWordDiff } from '@/lib/b1b2/diff';
 import { expandContraction, sayItFor, splitContractions, type SayItEntry } from '@/lib/curriculum/say-it';
+import { SHOW_SOUND_SYMBOLS_LABEL } from '@/lib/curriculum/learner-messages.mjs';
 import { highlightSegments } from '@/lib/curriculum/example-highlight.mjs';
 import { speakPhrase } from '@/lib/b1b2/speech';
 import { useBritishVoice } from '@/lib/b1b2/use-british-voice';
 import type { PerfectFormBox } from '@/lib/curriculum/form-box';
+
+/** One IPA run (…/ˈhæftə/…) or the ordinary text around it. */
+type IpaPart = { text?: string; ipa?: string };
+
+/** Split prose on /…/ runs so each symbol can sit behind its own toggle. */
+function splitIpaRuns(text: string): IpaPart[] {
+  const source = String(text ?? '');
+  const parts: IpaPart[] = [];
+  let last = 0;
+  for (const match of source.matchAll(/\/[^/\n]{1,60}\//g)) {
+    const index = match.index ?? 0;
+    if (index > last) parts.push({ text: source.slice(last, index) });
+    parts.push({ ipa: match[0] });
+    last = index + match[0].length;
+  }
+  if (!parts.length) return [{ text: source }];
+  if (last < source.length) parts.push({ text: source.slice(last) });
+  return parts;
+}
+
+/**
+ * Sentence text whose sound symbols are hidden until the learner taps them
+ * (task 37 · L3): the words come first, the symbols only on tap. Off by
+ * default, one toggle per symbol, accessible name from the #163 catalogue.
+ */
+export function SoundSymbolText({ text, className = '' }: { text: string; className?: string }) {
+  const [open, setOpen] = useState<number[]>([]);
+  const parts = splitIpaRuns(text);
+  let run = 0;
+  return (
+    <span className={className}>
+      {parts.map((part, index) => {
+        if (part.ipa === undefined) return <span key={index}>{part.text}</span>;
+        const current = run++;
+        const isOpen = open.includes(current);
+        return (
+          <button
+            key={index}
+            type="button"
+            aria-expanded={isOpen}
+            aria-label={isOpen ? 'Hide sound symbols' : SHOW_SOUND_SYMBOLS_LABEL}
+            title={isOpen ? 'Hide sound symbols' : SHOW_SOUND_SYMBOLS_LABEL}
+            onClick={() => setOpen((list) => (isOpen ? list.filter((i) => i !== current) : [...list, current]))}
+            className="mx-0.5 rounded px-0.5 font-medium text-violet-800 underline decoration-dotted underline-offset-2"
+          >
+            {isOpen ? part.ipa : '…'}
+          </button>
+        );
+      })}
+    </span>
+  );
+}
 
 /** The correct sentence with the words the learner missed highlighted. */
 export function DiffSentence({ original, corrected, className = '' }: { original: string; corrected: string; className?: string }) {
@@ -62,7 +115,7 @@ export function SayItBox({ entries }: { entries: SayItEntry[] }) {
             aria-pressed={showSymbols}
             className="min-h-11 text-xs font-semibold text-indigo-700 underline"
           >
-            {showSymbols ? 'Hide sound symbols' : 'Show sound symbols'}
+            {showSymbols ? 'Hide sound symbols' : SHOW_SOUND_SYMBOLS_LABEL}
           </button>
         )}
       </div>
@@ -82,7 +135,7 @@ export function SayItBox({ entries }: { entries: SayItEntry[] }) {
               )}
               <p className="font-medium text-stone-900">{entry.written}</p>
             </div>
-            <p className="mt-1 text-stone-700">{entry.tip}</p>
+            <p className="mt-1 text-stone-700"><SoundSymbolText text={entry.tip} /></p>
             {showSymbols && (entry.said || entry.ipa) && (
               <p className="mt-1 text-sm text-stone-500">
                 <span className="sr-only">Sound symbols: </span>
@@ -130,7 +183,16 @@ export function ContractionText({ text, sayIt, className = '' }: { text: string;
       {activePart?.contraction && (
         <span id={`${baseId}-contraction`} role="status" className="mt-1 block rounded-lg border border-indigo-200 bg-indigo-50 p-2 text-sm font-normal text-indigo-950">
           <strong>{activePart.text}</strong> = {expandContraction(activePart.text)}
-          {entry && <span className="block">Say it: {entry.written} {entry.said}. {entry.tip}</span>}
+          {entry && (
+            <span className="block">
+              Say it: {entry.written}{' '}
+              <details className="inline-block align-baseline">
+                <summary className="cursor-pointer text-xs font-semibold text-indigo-700 underline">{SHOW_SOUND_SYMBOLS_LABEL}</summary>
+                <span className="ml-1 text-violet-900">{entry.said}</span>
+              </details>
+              . <SoundSymbolText text={entry.tip} />
+            </span>
+          )}
         </span>
       )}
     </span>
@@ -147,7 +209,11 @@ export function FormBox({ formBox }: { formBox: PerfectFormBox }) {
       {formBox.like && <p>Like: {formBox.like}.</p>}
       {formBox.sayIt && (
         <p>
-          Say it: <span className="font-medium">{formBox.sayIt.written}</span> {formBox.sayIt.ipa}
+          Say it: <span className="font-medium">{formBox.sayIt.written}</span>{' '}
+          <details className="inline-block align-baseline">
+            <summary className="cursor-pointer text-xs font-semibold text-indigo-700 underline">{SHOW_SOUND_SYMBOLS_LABEL}</summary>
+            <span className="ml-1 text-violet-900">{formBox.sayIt.ipa}</span>
+          </details>
           {britishVoice && (
             <button
               type="button"
