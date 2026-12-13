@@ -524,12 +524,18 @@ export default function WeekSpeakingSupport(props: Props) {
       content: (
         <section className="space-y-4 rounded-xl border border-amber-200 bg-amber-50/60 p-4">
           <h3 className="font-semibold">Record again (optional)</h3>
-          <p className="text-sm">
-            Record try {nextTryNumber}.{(() => {
-              const count = Math.min(3, latestChecked?.feedback?.tryTwoFixes?.length ?? 0);
-              return count === 1 ? ' Try the fix above.' : count === 2 ? ' Try the two fixes above.' : count === 3 ? ' Try the three fixes above.' : '';
-            })()}
-          </p>
+          {/* D3: the step header and the Record button both already say
+              "Record try N", so the body only adds the fix line — and only
+              when this recording actually has ranked fixes to try. */}
+          {(() => {
+            const count = Math.min(3, latestChecked?.feedback?.tryTwoFixes?.length ?? 0);
+            if (count === 0) return null;
+            return (
+              <p className="text-sm">
+                {count === 1 ? 'Try the fix above, then record.' : count === 2 ? 'Try the two fixes above, then record.' : 'Try the three fixes above, then record.'}
+              </p>
+            );
+          })()}
           {checksRemainingMessage(checksRemaining) && (
           <p className="text-sm font-medium text-stone-700">{checksRemainingMessage(checksRemaining)}</p>
         )}
@@ -664,7 +670,10 @@ export default function WeekSpeakingSupport(props: Props) {
       done: false,
       content: (
         <section className="space-y-4 rounded-xl border border-indigo-200 bg-indigo-50/30 p-4">
-          <h3 className="font-semibold">Compare with the model</h3>
+          {/* D3: a phone's step header already reads "Compare with the model";
+              the heading stays for a desktop, which stacks bodies with no
+              step-header row. */}
+          <h3 className="hidden sm:block font-semibold">Compare with the model</h3>
           <AnotherExampleBlock
             model={model}
             usefulPhrases={usefulPhrases}
