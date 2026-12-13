@@ -126,7 +126,7 @@ test('playwright-e2e checks the local stack before touching the schema and keeps
   assert.match(desktopUpload.with.path, /learner-screens\/desktop$/);
   const before = e2e.steps.find((step) => step.name === 'Capture the base branch learner pages (before)');
   assert.ok(before, 'the before half of the before/after pair has its own step');
-  assert.equal(before['timeout-minutes'], 15);
+  assert.equal(before['timeout-minutes'], 20);
   assert.match(before.run, /playwright-screens\.config\.mjs/);
   assert.match(before.run, /SCREENS_OUT=test-results\/learner-screens-before/);
   assert.match(before.if, /github\.event_name == 'pull_request'/, 'a push build has no base to compare against');

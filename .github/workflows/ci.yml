@@ -580,34 +580,52 @@ jobs:
       # capture from this checkout against it, so both halves are taken by
       # identical code and only the app differs. SELECT-only: this builds and
       # screenshots; it never touches the database beyond the pool sign-in the
-      # capture already does.
+      # capture already does. The test-mock env is set only on the Playwright
+      # line — the base build must run clean — and every stage reports through
+      # ::error:: annotations because the raw log is not reachable from a
+      # reviewer's machine.
       - name: Capture the base branch learner pages (before)
         if: always() && github.event_name == 'pull_request' && steps.verify_e2e_target.outcome == 'success' && steps.replay_e2e_migrations.outcome == 'success'
-        timeout-minutes: 15
-        env:
-          E2E_NETWORK_AUDIT_FILE: ${{ runner.temp }}/e2e-live-host-requests.jsonl
-          E2E_AI_MOCK_AUDIT_FILE: ${{ runner.temp }}/e2e-ai-provider-audit.txt
-          GROQ_BASE_URL: http://127.0.0.1:1
-          NODE_OPTIONS: --require=${{ github.workspace }}/tests/e2e/helpers/mock-ai-provider.cjs
-          E2E_STUB_LLM: 'true'
-          GROQ_API_KEY: ''
+        timeout-minutes: 20
         run: |
           set -euo pipefail
           before="$RUNNER_TEMP/learner-screens-before-tree"
-          git worktree add --detach "$before" "${{ github.event.pull_request.base.sha }}"
+          if ! git worktree add --detach "$before" "${{ github.event.pull_request.base.sha }}" > "$RUNNER_TEMP/before-worktree.log" 2>&1; then
+            echo "::error::before worktree add failed: $(tail -c 600 "$RUNNER_TEMP/before-worktree.log")"
+            exit 1
+          fi
           # The lockfile only differs by a dev dependency the build never loads,
           # so the already-installed node_modules serve both trees.
           ln -s "$GITHUB_WORKSPACE/node_modules" "$before/node_modules"
-          (cd "$before" && npm run build)
+          if ! (cd "$before" && npm run build) > "$RUNNER_TEMP/before-build.log" 2>&1; then
+            echo "::error::before build failed: $(tail -c 900 "$RUNNER_TEMP/before-build.log")"
+            exit 1
+          fi
           (cd "$before" && PORT=3002 npm run start > "$RUNNER_TEMP/before-server.log" 2>&1) &
           server=$!
           trap 'kill "$server" 2>/dev/null || true' EXIT
+          up=false
           for attempt in $(seq 1 60); do
-            if curl -sf http://127.0.0.1:3002/login > /dev/null; then break; fi
-            if [ "$attempt" = 60 ]; then echo "::error::before-branch server never came up"; exit 1; fi
+            if curl -sf http://127.0.0.1:3002/login > /dev/null; then up=true; break; fi
             sleep 2
           done
-          PLAYWRIGHT_BASE_URL=http://127.0.0.1:3002 SCREENS_OUT=test-results/learner-screens-before             npx playwright test -c playwright-screens.config.mjs --max-failures=10 --reporter=line,github
+          if [ "$up" != true ]; then
+            echo "::error::before-branch server never came up: $(tail -c 600 "$RUNNER_TEMP/before-server.log")"
+            exit 1
+          fi
+          if ! E2E_NETWORK_AUDIT_FILE="$RUNNER_TEMP/e2e-live-host-requests.jsonl" \
+              E2E_AI_MOCK_AUDIT_FILE="$RUNNER_TEMP/e2e-ai-provider-audit.txt" \
+              GROQ_BASE_URL=http://127.0.0.1:1 \
+              NODE_OPTIONS="--require=$GITHUB_WORKSPACE/tests/e2e/helpers/mock-ai-provider.cjs" \
+              E2E_STUB_LLM=true \
+              GROQ_API_KEY= \
+              PLAYWRIGHT_BASE_URL=http://127.0.0.1:3002 \
+              SCREENS_OUT=test-results/learner-screens-before \
+              npx playwright test -c playwright-screens.config.mjs --max-failures=10 --reporter=line,github \
+              > "$RUNNER_TEMP/before-capture.log" 2>&1; then
+            echo "::error::before capture failed: $(grep -E 'Error:|error' "$RUNNER_TEMP/before-capture.log" | head -5 | tr '\n' ' ' | cut -c1-800)"
+            exit 1
+          fi
           git worktree remove --force "$before" || true
 
       - name: Upload the base branch learner screenshots (before)
