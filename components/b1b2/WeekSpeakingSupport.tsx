@@ -175,7 +175,7 @@ function AnotherExampleBlock({
         <div
           id="speaking-model-script"
           className="space-y-3 rounded-xl bg-white p-4"
-          aria-label="Model script with cue points and purposes"
+          aria-label="Model script with notes and purposes"
         >
           <h4 className="font-semibold">Model script</h4>
           {model.parts.map((part, index) => (
