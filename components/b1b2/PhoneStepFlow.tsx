@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { ACTION_BUTTON_CLASS, SECONDARY_ACTION_BUTTON_CLASS } from '@/lib/curriculum/week-tasks.mjs';
+import { SECONDARY_ACTION_BUTTON_CLASS } from '@/lib/curriculum/week-tasks.mjs';
 import {
   completedStepTransition,
   firstUnfinishedStep,
@@ -281,7 +281,9 @@ export default function PhoneStepFlow({
           ← Back
         </button>
         {following ? (
-          <button type="button" onClick={() => goTo(following.key, open)} className={ACTION_BUTTON_CLASS}>
+          // D1: the step body owns the single primary (Check, Record, Save);
+          // the phone's Next is navigation, so it wears the secondary style.
+          <button type="button" onClick={() => goTo(following.key, open)} className={SECONDARY_ACTION_BUTTON_CLASS}>
             {nextStepLabel(following.label)}
           </button>
         ) : null}

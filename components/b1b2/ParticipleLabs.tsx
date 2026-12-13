@@ -1,6 +1,6 @@
 'use client';
 
-import { ACTION_BUTTON_CLASS } from '@/lib/curriculum/week-tasks.mjs';
+import { ACTION_BUTTON_CLASS, SECONDARY_ACTION_BUTTON_CLASS } from '@/lib/curriculum/week-tasks.mjs';
 import { useState } from 'react';
 import ParticipleSession from './ParticipleSession';
 import type { ParticipleItem } from '@/lib/curriculum/participle-practice.mjs';
@@ -85,7 +85,9 @@ export default function ParticipleLabs({ signedIn, week }: { signedIn: boolean; 
           type="button"
           disabled={busy}
           onClick={() => void start(group, offset)}
-          className={ACTION_BUTTON_CLASS}
+          // D1: while a session is open its Check is the one primary; restarting
+          // the bank is a secondary action.
+          className={items ? SECONDARY_ACTION_BUTTON_CLASS : ACTION_BUTTON_CLASS}
         >
           {busy ? 'Starting…' : items ? 'Start again' : 'Start verb practice'}
         </button>
@@ -98,7 +100,7 @@ export default function ParticipleLabs({ signedIn, week }: { signedIn: boolean; 
               setOffset(nextOffset);
               void start(group, nextOffset);
             }}
-            className="min-h-11 rounded-lg border border-stone-300 px-4 py-2 text-sm font-semibold disabled:opacity-50"
+            className={SECONDARY_ACTION_BUTTON_CLASS}
           >
             Another round
           </button>
