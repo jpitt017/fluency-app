@@ -47,7 +47,7 @@ import {
 import { checkedSpeakingCorrections, cleanSpokenVersion, unusedSpeakingNextStep, targetGrammarChecklist } from './speaking-quality.mjs';
 import { applyAllCorrections, rankTryTwoFixes } from './speaking-corrections.mjs';
 import { taskTips } from './task-tips.mjs';
-import { dedupeFixes, distinctNextStep, minimalFixDisplay } from './feedback-display.mjs';
+import { dedupeFixes, distinctNextStep, minimalFixDisplay, normaliseFixText, normaliseExplanation } from './feedback-display.mjs';
 
 /**
  * Speaking returns every verified error so the server can build the fully
@@ -819,10 +819,10 @@ function sanitizeCorrections(
       learnerText: options.learnerText,
       maxSentenceWords: MAX_B1B2_SENTENCE_WORDS,
     });
-    const explanation = oneB1Sentence(rawExplanation, 'Use this clearer B1 form here.', {
+    const explanation = normaliseExplanation(oneB1Sentence(rawExplanation, 'Use this clearer B1 form here.', {
       weekNumber: options.weekNumber,
       stripPronunciation: options.stripPronunciation,
-    });
+    })) || 'Use this clearer B1 form here.';
 
     if (!corrected_sentence) continue;
     if (normalizeSentenceForCompare(original) === normalizeSentenceForCompare(corrected_sentence)) {
@@ -1014,7 +1014,7 @@ export function validateWritingFeedback(
     original: item.original.slice(0, 300),
     corrected_sentence: item.corrected_sentence.slice(0, 400),
     error_category: coerceErrorCategory(item.error_category),
-    explanation: learnerFacingText(item.explanation).slice(0, 500),
+    explanation: normaliseExplanation(learnerFacingText(item.explanation).slice(0, 500)) || 'Use this clearer B1 form here.',
     severity: coerceSeverity(item.severity),
   }));
   const derivedPatterns = Array.from(new Set(corrections.map((c) => c.error_category)));
@@ -1337,8 +1337,11 @@ export function validateSpeakingFeedback(
     areas.grammar_and_vocabulary.improvement,
     { weekNumber: options.weekNumber, stripPronunciation: true },
   ), cleanedTranscript);
-  // F1: "One thing to try next time" never repeats a fix that is already
-  // listed above it. The week's grammar is the fallback, then a task tip.
+  // F1: "One thing to try next time" never repeats a listed fix and never
+  // shows an internal syllabus label. Pick another point or a task tip.
+  const alternativeAfter = corrections
+    .map((item) => String(item?.corrected_sentence ?? '').trim())
+    .find((after): after is string => Boolean(after) && !tryTwoFixes.some((fix) => normaliseFixText(fix?.after) === normaliseFixText(after) || normaliseFixText(fix?.before) === normaliseFixText(after)));
   const nextStep = options.weekNumber === 3 && /\bblanket\b/i.test(cleanedTranscript) && !/\bshould\b/i.test(cleanedTranscript)
     ? 'You should ask if you need a blanket.'
     : distinctNextStep({
@@ -1346,6 +1349,7 @@ export function validateSpeakingFeedback(
         fixes: tryTwoFixes,
         tips: taskTips(cleanedTranscript, { weekNumber: options.weekNumber ?? null }),
         weekGrammar: options.weekGrammar ?? '',
+        alternativeAfter,
       });
   const offTopic = Boolean(obj.offTopic);
   const showExampleFirst = isShortOrOffTopicTranscript(cleanedTranscript, offTopic);

@@ -269,12 +269,10 @@ function ReRecordSentence({
         label="Record this sentence"
         onRecorded={(blob) => setUrl(URL.createObjectURL(blob))}
       />
-      {(url || originalHref) && (
+      {(url || originalHref?.trim()) && (
         <div className="grid gap-2 sm:grid-cols-2">
-          {originalHref && (
+          {originalHref?.trim() && (
             <div className="space-y-1">
-              {/* F7 (task 34c): this is the learner's saved answer, not a
-                  "first recording" — the stray label is gone. */}
               <p className="text-xs font-bold uppercase text-stone-600">Your saved answer</p>
               <audio
                 controls
@@ -644,8 +642,13 @@ export default function SpeakingFeedbackDetails({
                       >
                         <div className="flex items-center justify-between gap-2">
                           <span className="font-semibold text-stone-900">
-                            {meta.label}{' '}
-                            <span className="font-normal text-stone-500">({meta.cambridge})</span>
+                            {meta.label}
+                            {meta.cambridge !== meta.label ? (
+                              <>
+                                {' '}
+                                <span className="font-normal text-stone-500">({meta.cambridge})</span>
+                              </>
+                            ) : null}
                           </span>
                           {effectiveScore !== null ? (
                             <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-bold text-indigo-800">
@@ -659,17 +662,11 @@ export default function SpeakingFeedbackDetails({
                           )}
                         </div>
                         {aiItem && (() => {
-                          const good = specificSpeakingComment(aiItem.strength, feedback.transcript ?? '') ? aiItem.strength : '';
                           const next = specificSpeakingComment(aiItem.improvement, feedback.transcript ?? '')
                             ? unusedSpeakingNextStep(aiItem.improvement, feedback.transcript ?? '')
                             : '';
-                          if (!good && !next) return null;
-                          return (
-                            <>
-                              {good && <p className="text-emerald-900"><strong>Good:</strong> {good}</p>}
-                              {next && <p className="text-stone-700"><strong>Next step:</strong> {next}</p>}
-                            </>
-                          );
+                          if (!next) return null;
+                          return <p className="text-stone-700"><strong>Next step:</strong> {next}</p>;
                         })()}
                       </div>
                     );

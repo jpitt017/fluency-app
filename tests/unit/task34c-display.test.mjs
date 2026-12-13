@@ -72,10 +72,30 @@ test('F1: "One thing to try next time" does not repeat a listed fix', () => {
     weekGrammar: 'used to / would',
   });
   assert.doesNotMatch(repeated, /eating/);
-  assert.match(repeated, /used to \/ would/, 'the week’s grammar is the next thing to try');
+  // B1 (2026-12-13 retest): never show an internal syllabus label. Fall back
+  // to a tip or a neutral B1 sentence, not "Practise Narrative tenses…".
+  assert.doesNotMatch(repeated, /used to \/ would|Narrative tenses|present perfect vs past simple/i);
 
   const restated = distinctNextStep({ modelNextStep: 'Next time, say “we would eat dinner”.', fixes, weekGrammar: 'used to / would' });
   assert.doesNotMatch(restated, /we would eat dinner/);
+  assert.doesNotMatch(restated, /used to \/ would/i);
+
+  // Another point (a concrete corrected phrase not in the listed fixes) is used
+  // when the model next step repeats a fix.
+  const anotherPoint = distinctNextStep({
+    modelNextStep: 'Try: “was cook” → “was cooking”.',
+    fixes,
+    alternativeAfter: "I've lived in Barcelona for two years",
+  });
+  assert.equal(anotherPoint, 'Try again: "I\'ve lived in Barcelona for two years".');
+
+  // A tip is picked when there is no alternative point.
+  const tipFallback = distinctNextStep({
+    modelNextStep: 'Try: “was cook” → “was cooking”.',
+    fixes,
+    tips: ['Say the time word at the end: "for two years".'],
+  });
+  assert.equal(tipFallback, 'Say the time word at the end: "for two years".');
 
   const distinct = distinctNextStep({ modelNextStep: 'Add one reason for each idea.', fixes, weekGrammar: '' });
   assert.equal(distinct, 'Add one reason for each idea.');
