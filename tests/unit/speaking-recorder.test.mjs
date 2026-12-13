@@ -77,7 +77,10 @@ function fixture(kind, { constructorFails = false } = {}) {
     // Task 20: the plan card is a rendering-only sibling of the recorder.
     '@/lib/b1b2/speaking-plan.mjs': speakingPlan,
     '@/lib/curriculum/speaking-route.mjs': speakingRoute,
-    '@/lib/curriculum/learner-messages.mjs': { speakForMinutesLabel: (seconds) => { const m = Math.max(1, Math.round(Number(seconds) / 60)); return `Speak for about ${m} ${m === 1 ? 'minute' : 'minutes'}.`; } },
+    '@/lib/curriculum/learner-messages.mjs': { speakForMinutesLabel: (seconds) => { const m = Math.max(1, Math.round(Number(seconds) / 60)); return `Speak for about ${m} ${m === 1 ? 'minute' : 'minutes'}.`; }, SHOW_SOUND_SYMBOLS_LABEL: 'Show sound symbols' },
+    // Task 37 · L3: SpeakingFeedbackDetails hides IPA behind SoundSymbolText
+    // from FeedbackBits; RecordButton never renders it, so a stub is enough.
+    './FeedbackBits': { SoundSymbolText: () => null },
     '@/lib/b1b2/speaking-corrections.mjs': speakingCorrections,
     '@/components/b1b2/SpeakingFeedbackDetails': { __esModule: true, default() {} },
     '@/components/b1b2/SpeakingPlanCard': { __esModule: true, default() {} },

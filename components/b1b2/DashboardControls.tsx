@@ -83,7 +83,7 @@ export function WeeklyPaceSelector({
               }`}
             >
               <span className="block text-xs font-bold">{opt.label}</span>
-              <span className="block text-[10px] text-stone-500">{opt.hint}</span>
+              <span className="block text-[10px] text-stone-600">{opt.hint}</span>
             </button>
           );
         })}

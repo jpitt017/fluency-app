@@ -208,7 +208,9 @@ export function FormBox({ formBox }: { formBox: PerfectFormBox }) {
       <p>{formBox.line}</p>
       {formBox.like && <p>Like: {formBox.like}.</p>}
       {formBox.sayIt && (
-        <p>
+        // A <details> inside <p> is auto-closed by the HTML parser, which
+        // desyncs hydration (React #418); a block container keeps the tree.
+        <div>
           Say it: <span className="font-medium">{formBox.sayIt.written}</span>{' '}
           <details className="inline-block align-baseline">
             <summary className="cursor-pointer text-xs font-semibold text-indigo-700 underline">{SHOW_SOUND_SYMBOLS_LABEL}</summary>
@@ -224,7 +226,7 @@ export function FormBox({ formBox }: { formBox: PerfectFormBox }) {
               ▶ Listen
             </button>
           )}
-        </p>
+        </div>
       )}
     </div>
   );
