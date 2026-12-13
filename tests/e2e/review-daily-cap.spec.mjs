@@ -193,7 +193,7 @@ test.describe('with a signed-in learner', () => {
       await signIn(page, user);
       await page.goto('/review');
       await expect(page.getByText('Context:', { exact: false })).toContainText('We arranged it last week.');
-      await page.getByLabel('Your corrected sentence').fill("I'm visiting my parents.");
+      await page.getByLabel('Your corrected sentence').fill("I'm visiting my parents on Saturday because we arranged it last week.");
       await checkInReview(page);
       await expect(page.getByText('Correct.', { exact: true })).toBeVisible({ timeout: 20_000 });
       // Marking decides the grade; the learner still presses it, and the card
