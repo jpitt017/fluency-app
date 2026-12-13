@@ -2104,40 +2104,40 @@
           ]
         },
         {
-          "prompt": "Talk about a question about the natural world that you would like answered. What is the question? Why do you want to know? How could it be answered?",
+          "prompt": "Describe something in nature that amazes you. What is it? Where can it be found? What is unusual about it? How does it change? Why do you find it interesting?",
           "plan": [
             {
-              "step": "What the question is",
-              "language": "I would like to know..."
+              "step": "What it is",
+              "language": "One thing in nature that amazes me is..."
             },
             {
-              "step": "Why I want to know",
-              "language": "I want to know because..."
+              "step": "Where it can be found",
+              "language": "You can find it in..."
             },
             {
-              "step": "How it could be answered",
-              "language": "It could be answered by..."
+              "step": "What is unusual",
+              "language": "What I find unusual is..."
             },
             {
-              "step": "What I think the answer is",
-              "language": "I think the answer might be..."
+              "step": "How it changes",
+              "language": "It changes when..."
             },
             {
-              "step": "Why it matters",
-              "language": "It matters because..."
+              "step": "Why I find it interesting",
+              "language": "I find it interesting because..."
             }
           ],
           "phrases": [
-            "I would like to know...",
-            "I want to know because...",
-            "It could be answered by...",
-            "I think the answer might be...",
-            "It matters because..."
+            "One thing in nature that amazes me is...",
+            "You can find it in...",
+            "What I find unusual is...",
+            "It changes when...",
+            "I find it interesting because..."
           ],
           "checklist": [
-            "the question",
-            "why you want to know",
-            "how it could be answered",
+            "what it is and where to find it",
+            "what is unusual about it",
+            "why you find it interesting",
             "about a minute"
           ]
         }

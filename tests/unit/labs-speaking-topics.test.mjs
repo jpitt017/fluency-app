@@ -84,6 +84,25 @@ test('the extra-topic bank covers all 32 themes with at least three five-step B1
   }
 });
 
+test('Week 18 nature topic names a concrete subject and keeps its plan, phrases and checklist aligned', () => {
+  const topic = labBankTopicsForWeek(18)[2];
+  assert.equal(topic.prompt, 'Describe something in nature that amazes you. What is it? Where can it be found? What is unusual about it? How does it change? Why do you find it interesting?');
+  assert.deepEqual(topic.plan.map(({ step }) => step), [
+    'What it is',
+    'Where it can be found',
+    'What is unusual',
+    'How it changes',
+    'Why I find it interesting',
+  ]);
+  assert.deepEqual(topic.phrases, topic.plan.map(({ language }) => language));
+  assert.deepEqual(topic.checklist, [
+    'what it is and where to find it',
+    'what is unusual about it',
+    'why you find it interesting',
+    'about a minute',
+  ]);
+});
+
 test('the current-week topic uses its authored Part 2 route, phrase bank and week focus', () => {
   const unlockedWeeks = [1, 2, 3, 4];
   for (const week of unlockedWeeks) {
