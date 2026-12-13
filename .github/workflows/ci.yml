@@ -118,6 +118,9 @@ jobs:
       # Task 36A: the current-week Lab topic, five-step extra-topic coverage,
       # learner-local rotation and matching grammar/pronunciation support.
       - run: node --test tests/unit/labs-speaking-topics.test.mjs
+      # Task 36B: concrete week-specific discussion sets, current-first
+      # rotation and safe per-week turn-cap counts.
+      - run: node --test tests/unit/labs-part3-sets.test.mjs tests/unit/part3-turn-counts.test.mjs
       # Task 30: verbatim transcription settings, the fully corrected "Your
       # words → Better" version with ranked try-2 fixes, and pronunciation
       # flags plus the authored all-week pronunciation support.

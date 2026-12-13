@@ -73,6 +73,7 @@ function fixture(kind, { constructorFails = false } = {}) {
     '@/lib/b1b2/use-british-voice': { useBritishVoice: () => true },
     '@/lib/b1b2/speaking-feedback.mjs': { structureUsed: () => false, cueChecklistFromEvidence: () => [] },
     '@/lib/b1b2/deletion-epoch.mjs': deletionEpoch,
+    '@/lib/curriculum/week-tasks.mjs': { SECONDARY_ACTION_BUTTON_CLASS: 'secondary-action' },
     // Task 20: the plan card is a rendering-only sibling of the recorder.
     '@/lib/b1b2/speaking-plan.mjs': speakingPlan,
     '@/lib/curriculum/speaking-route.mjs': speakingRoute,
