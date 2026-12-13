@@ -18,6 +18,7 @@ import {
   expectedPairs,
 } from '../../tests/fixtures/speaking/task34c-real-model.mjs';
 import { GENERALISATION_FIXTURES as task34dGeneralisation } from '../../tests/fixtures/speaking/task34d-generalisation.mjs';
+import { LIVE_RETEST_FIXTURES as task34eLiveRetest } from '../../tests/fixtures/speaking/task34e-live-retest.mjs';
 import { regulatePartnerReply, decisionChangeReply } from '../../lib/b1b2/part3-partner-guard.mjs';
 import { evaluateSpeakingTranscript } from '../../lib/b1b2/speaking-evaluation.ts';
 import { verifiedWritingFeedback } from '../../lib/b1b2/verify-writing-feedback.ts';
@@ -84,6 +85,20 @@ for (const [id, fixture] of Object.entries(task34cWriting)) {
 }
 // Task 34d · D2: the weeks 8, 16 and 32 generalisation fixtures.
 for (const [id, fixture] of Object.entries(task34dGeneralisation)) {
+  specs.push({
+    id,
+    text: fixture.transcript,
+    week: fixture.week,
+    grammar: '',
+    part: fixture.part,
+    expected: expectedPairs(fixture),
+    mustNotChange: fixture.mustNotChange ?? [],
+    tips: fixture.tips ?? [],
+    protectedNames: fixture.protectedNames ?? [],
+  });
+}
+// Task 34e · A1 (13 Dec 2026 live retest): real learner answers, week-grammar recall.
+for (const [id, fixture] of Object.entries(task34eLiveRetest)) {
   specs.push({
     id,
     text: fixture.transcript,
