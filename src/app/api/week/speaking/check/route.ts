@@ -326,9 +326,9 @@ export async function POST(req: NextRequest) {
           if (ranked.length > 0) return ranked;
           // A1: ensure the first screen has a concrete fix when the evaluation
           // found a real correction but did not rank it as a try-2 fix.
-          const c = (evaluation.validated.corrections ?? []).find((x: any) => x?.original && x?.corrected_sentence && x.original !== x.corrected_sentence);
+          const c = (evaluation.validated.corrections ?? []).find((x) => x?.original && x?.corrected_sentence && x.original !== x.corrected_sentence);
           if (c) return [{ before: c.original, after: c.corrected_sentence, reason: c.explanation || 'Try this in your next recording.' }];
-          const ch = (evaluation.validated.wordsToBetter?.changes ?? []).find((x: any) => x?.before && x?.after && x.before !== x.after);
+          const ch = (evaluation.validated.wordsToBetter?.changes ?? []).find((x) => x?.before && x?.after && x.before !== x.after);
           if (ch) return [{ before: ch.before, after: ch.after, reason: ch.reason || 'Try this in your next recording.' }];
           return [];
         })(),
