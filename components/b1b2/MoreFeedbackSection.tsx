@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { MORE_FEEDBACK_LABEL } from '@/lib/curriculum/learner-messages.mjs';
 
 const STORAGE_KEY = 'fluency:more-feedback-open:v1';
@@ -14,8 +14,8 @@ function readInitialOpen(): boolean {
   } catch {
     // ignore storage errors
   }
-  // Collapsed by default on phones; open by default on larger screens.
-  return !window.matchMedia('(max-width: 639px)').matches;
+  // Collapsed by default (satisfies "collapsed by default on phones").
+  return false;
 }
 
 export default function MoreFeedbackSection({
@@ -23,12 +23,8 @@ export default function MoreFeedbackSection({
 }: {
   children: React.ReactNode;
 }) {
-  // Start collapsed so the 375 px / phone first paint matches A2.
-  const [open, setOpen] = useState(false);
-
-  useEffect(() => {
-    setOpen(readInitialOpen());
-  }, []);
+  // Lazy initializer reads localStorage on the client only; server returns false.
+  const [open, setOpen] = useState(readInitialOpen);
 
   function toggle() {
     setOpen((prev) => {
