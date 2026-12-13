@@ -109,6 +109,9 @@ export function summarize(cards) {
     byUser: {},
     examples: [],
     skipped: { suspended: 0, mastered: 0, notAiLinked: 0, otherFormat: 0 },
+    // Informational: authored answer-key cards are never removed here, but the
+    // owner should see how the same validators judge them.
+    authored: { open: 0, wouldRemove: 0, byReason: {} },
   };
   for (const card of cards) {
     if (String(card.card_format ?? 'fix_sentence') !== 'fix_sentence') {
@@ -119,7 +122,17 @@ export function summarize(cards) {
     else if (card.mastered) summary.skipped.mastered += 1;
     else if (!card.learner_error_id) summary.skipped.notAiLinked += 1;
 
-    if (!inRemovalScope(card)) continue;
+    if (!inRemovalScope(card)) {
+      if (!card.suspended && !card.mastered && !card.learner_error_id) {
+        summary.authored.open += 1;
+        const authoredReason = invalidCardReason(card);
+        if (authoredReason) {
+          summary.authored.wouldRemove += 1;
+          summary.authored.byReason[authoredReason] = (summary.authored.byReason[authoredReason] ?? 0) + 1;
+        }
+      }
+      continue;
+    }
     summary.removalScope += 1;
     const reason = invalidCardReason(card);
     if (!reason) continue;
@@ -179,8 +192,8 @@ async function scanCards(client) {
   return cards;
 }
 
-function reportLines(mode, summary) {
-  return [
+function reportLines(mode, summary, reclassifyInfo = null) {
+  const lines = [
     `mode=${mode}`,
     `project=${EXPECTED_PROJECT_REF}`,
     `scanned=${summary.scanned}`,
@@ -199,8 +212,19 @@ function reportLines(mode, summary) {
       .map(([key, count]) => `  ${key}: ${count}`),
     'examples (card id · user key · reason; no learner text):',
     ...summary.examples.map((entry) => `  ${entry.id} · ${entry.user} · ${entry.reason}`),
+    `authored_fix_sentence_open=${summary.authored.open} authored_would_remove=${summary.authored.wouldRemove} (informational; never deleted here)`,
+    ...Object.entries(summary.authored.byReason)
+      .sort((a, b) => b[1] - a[1])
+      .map(([reason, count]) => `  authored ${reason}: ${count}`),
     'note: the LLM edit-verifier verdicts are not stored and are not rechecked here.',
   ];
+  if (reclassifyInfo) {
+    lines.push(
+      `reclassify: other_open=${reclassifyInfo.other} would_move=${reclassifyInfo.wouldMove} no_rule_match=${reclassifyInfo.noRuleMatch}`,
+      `reclassify_by_target: ${Object.entries(reclassifyInfo.byTarget).map(([key, value]) => `${key}=${value}`).join(' ') || 'none'}`,
+    );
+  }
+  return lines;
 }
 
 /** The manifest a dry run leaves behind: IDs and reasons, never learner text. */
@@ -220,7 +244,22 @@ function writeManifest(cards) {
 async function runReport(client) {
   const cards = await scanCards(client);
   const summary = summarize(cards);
-  const text = reportLines('report', summary).join('\n');
+  // F3 dry run as well: how many `other` cards would move, and to where.
+  const otherCards = cards.filter((card) => String(card.category) === 'other' && !card.suspended);
+  const byTarget = {};
+  let wouldMove = 0;
+  for (const card of otherCards) {
+    const target = reclassifyOther(card);
+    if (!target) continue;
+    wouldMove += 1;
+    byTarget[target] = (byTarget[target] ?? 0) + 1;
+  }
+  const text = reportLines('report', summary, {
+    other: otherCards.length,
+    wouldMove,
+    noRuleMatch: otherCards.length - wouldMove,
+    byTarget,
+  }).join('\n');
   console.log(text);
   // The Actions log is not reachable from every client, so the same text
   // (counts, reasons and card IDs only — never learner words) also goes to a

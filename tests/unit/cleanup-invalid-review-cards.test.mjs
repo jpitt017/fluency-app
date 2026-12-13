@@ -76,12 +76,24 @@ test('summarize groups by reason and hashed user key, and leaks no text', () => 
     corrected_sentence: 'go',
     card_format: 'cloze',
   });
-  const summary = summarize([good, age, authored]);
-  assert.equal(summary.scanned, 3);
+  // An authored answer-key card that fails the same validators is counted for
+  // the owner to see, but is never part of the removal set.
+  const authoredFix = aiCard({
+    id: '55555555-5555-4555-8555-555555555555',
+    learner_error_id: null,
+    prompt_sentence: 'We had fun with, we went home.',
+    corrected_sentence: 'We had fun with. We went home.',
+    explanation: 'Start a new sentence with a capital letter.',
+  });
+  const summary = summarize([good, age, authored, authoredFix]);
+  assert.equal(summary.scanned, 4);
   assert.equal(summary.removalScope, 2);
   assert.equal(summary.wouldRemove, 1);
   assert.equal(summary.byReason.task_tip_only, 1);
   assert.equal(summary.skipped.otherFormat, 1);
+  assert.equal(summary.authored.open, 1);
+  assert.equal(summary.authored.wouldRemove, 1);
+  assert.equal(summary.authored.byReason.no_change, 1);
   assert.equal(Object.keys(summary.byUser).length, 1);
   // The report is counts, reasons and IDs only.
   const serialised = JSON.stringify(summary);
