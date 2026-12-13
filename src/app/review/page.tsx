@@ -2,7 +2,6 @@ import Link from 'next/link';
 import ErrorReviewStudio from '@/components/b1b2/ErrorReviewStudio';
 import MediationTask from '@/components/b1b2/MediationTask';
 import { loadDashboard, loadHeaderSummary, loadReviewQueue } from '@/lib/b1b2/data';
-import { SESSION_MINUTES } from '@/lib/b1b2/review-queue.mjs';
 import { currentLearnerWeek } from '@/lib/curriculum/current-week';
 import { learnerWeekFromParam, loadSyllabusContent } from '@/lib/curriculum/syllabus';
 import { canViewWeek, clampToLearnerVisibleWeek } from '@/lib/curriculum/week-content-status';
@@ -19,7 +18,7 @@ export default async function AdaptiveReviewPage({ searchParams }: ReviewProps) 
   const { role } = await loadHeaderSummary();
   if (weekParam && !canViewWeek(role, requestedWeek)) notFound();
   const weekNumber = canViewWeek(role, requestedWeek) ? requestedWeek : clampToLearnerVisibleWeek(requestedWeek);
-  const [{ queue, signedIn, totalDue }, { telemetry }, syllabusContent] = await Promise.all([
+  const [{ queue, signedIn }, { telemetry }, syllabusContent] = await Promise.all([
     loadReviewQueue(),
     loadDashboard(),
     loadSyllabusContent(weekNumber),
@@ -81,11 +80,20 @@ export default async function AdaptiveReviewPage({ searchParams }: ReviewProps) 
         </div>
       </div>
 
+      {/* What is waiting lives in the studio below: one count line only
+          ("Today: 10 cards · about 8 minutes" plus what is left for tomorrow). */}
+
+      <ErrorReviewStudio initialCards={queue.cards} plan={queue} />
+
+      {week?.mediation && <MediationTask weekNumber={weekNumber} task={week.mediation} />}
+
+      {/* The mistake summary sits under the practice card so the card is the
+          first thing on a 375 px phone. Collapsed by default. */}
       {telemetry.recurringErrors.length > 0 && (
-        <section className="rounded-2xl border border-amber-200 bg-amber-50/50 p-5">
-          <h2 className="text-xs font-bold uppercase tracking-wider text-amber-900">
-            Mistakes to practise
-          </h2>
+        <details className="rounded-2xl border border-amber-200 bg-amber-50/50 p-5">
+          <summary className="cursor-pointer text-xs font-bold uppercase tracking-wider text-amber-900">
+            Your mistake types ▾
+          </summary>
           <div className="mt-3 flex flex-wrap gap-2">
             {telemetry.recurringErrors.map((err) => (
               <span
@@ -99,27 +107,8 @@ export default async function AdaptiveReviewPage({ searchParams }: ReviewProps) 
               </span>
             ))}
           </div>
-        </section>
+        </details>
       )}
-
-      {week?.mediation && <MediationTask weekNumber={weekNumber} task={week.mediation} />}
-
-      {/* What is waiting, above the cards: the whole backlog, and how much of it
-          a day contains. Suppressed when nothing is due, where it would say
-          nothing useful. */}
-      {totalDue > 0 && (
-        <div className="space-y-1 rounded-xl bg-stone-100 px-4 py-2">
-          <p className="text-sm font-semibold text-stone-800">
-            You have {totalDue} {totalDue === 1 ? 'card' : 'cards'} waiting. We&rsquo;ll show you about{' '}
-            {SESSION_MINUTES} minutes a day.
-          </p>
-          <p className="text-xs text-stone-600">
-            {queue.finished} · {queue.timeLeft}
-          </p>
-        </div>
-      )}
-
-      <ErrorReviewStudio initialCards={queue.cards} plan={queue} />
     </main>
   );
 }
