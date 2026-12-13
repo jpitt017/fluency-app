@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import WritingLab, { type WritingLabProps } from './WritingLab';
 import { SECONDARY_ACTION_BUTTON_CLASS } from '@/lib/curriculum/week-tasks.mjs';
 import { nextItemId, parseRecentIds, pushRecentId } from '@/lib/curriculum/lab-topic-rotation.mjs';
+import type { ServerDraft } from './useWorkDraft';
 import type { WritingLabTask } from '@/lib/curriculum/writing-lab-tasks.mjs';
 
 const TYPES = ['informal email', 'formal email', 'review', 'article', 'essay'];
@@ -24,10 +25,12 @@ interface Props {
   /** The explicit week link retains its weekly completion semantics. */
   countsForWeek: boolean;
   signedIn: boolean;
+  defaultTaskId: string | null;
+  initialLabDraft: ServerDraft;
 }
 
-export default function WritingLabTaskSelector({ week, learnerId, tasks, weeklyProps, countsForWeek, signedIn }: Props) {
-  const [activeId, setActiveId] = useState('');
+export default function WritingLabTaskSelector({ week, learnerId, tasks, weeklyProps, countsForWeek, signedIn, defaultTaskId, initialLabDraft }: Props) {
+  const [activeId, setActiveId] = useState(defaultTaskId ?? '');
   const [type, setType] = useState(TYPES[0]);
   const key = useMemo(() => `${RECENT_KEY}:${learnerId || 'guest'}`, [learnerId]);
   const active = tasks.find((task) => task.id === activeId) ?? null;
@@ -48,7 +51,7 @@ export default function WritingLabTaskSelector({ week, learnerId, tasks, weeklyP
 
   const extraProps: WritingLabProps | null = active ? {
     signedIn,
-    initialDraft: countsForWeek ? null : weeklyProps?.initialDraft,
+    initialDraft: initialLabDraft,
     labGrammarWeek: week,
     labTaskId: active.id,
     lessonContext: {
@@ -68,7 +71,7 @@ export default function WritingLabTaskSelector({ week, learnerId, tasks, weeklyP
   const currentProps = extraProps ?? weeklyProps;
   return (
     <div className="space-y-4">
-      <p className="text-xs font-semibold text-indigo-700">{active ? `Extra task · ${active.type.charAt(0).toUpperCase()}${active.type.slice(1)}` : `Task from Week ${week}`}</p>
+      <p className="text-xs font-semibold text-indigo-700">{active ? `Extra task · ${active.type.charAt(0).toUpperCase()}${active.type.slice(1)}${activeId === defaultTaskId ? ` · Week ${week}` : ''}` : `Task from Week ${week}`}</p>
       {countsForWeek && !active && <p className="text-xs font-semibold text-emerald-800">This task counts for Week {week}.</p>}
       <div className="flex flex-wrap items-end gap-2">
         <label className="text-sm font-semibold text-stone-700">

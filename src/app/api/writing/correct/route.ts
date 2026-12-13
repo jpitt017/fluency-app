@@ -22,6 +22,8 @@ import { loadLearnerWeek, type LearnerWeek } from '@/lib/curriculum/learner-week
 import { getWeek } from '@/lib/curriculum/syllabus';
 import { modelFor, recordWeekSubmission } from '@/lib/curriculum/week-models';
 import { writingLabModel } from '@/lib/curriculum/writing-lab-tasks.mjs';
+import { getViewer } from '@/lib/b1b2/data';
+import { canViewWeek } from '@/lib/curriculum/week-content-status.mjs';
 import { saveDraft } from '@/lib/curriculum/work-storage';
 import { isSyllabusWeek } from '@/lib/curriculum/week-done.mjs';
 import { sanitizeLearnerText, wrapLearnerSubmission } from '@/lib/b1b2/prompt-guard';
@@ -399,7 +401,10 @@ ${wrapLearnerSubmission(text)}`;
       weeklyTask && body.source !== 'labs' && guard.userId && submissionId && !savingFailed
         ? await recordWeekSubmission(guard.userId, body.weekNumber, 'writing')
         : null;
-    const labModelAnswer = body.source === 'labs' && guard.userId && submissionId && !savingFailed && weekNumber
+    // A guessed task ID must not expose a draft week's model to learners.
+    const labViewer = body.source === 'labs' && guard.userId && submissionId && !savingFailed && weekNumber
+      ? await getViewer() : null;
+    const labModelAnswer = labViewer && weekNumber && canViewWeek(labViewer.role, weekNumber)
       ? (weeklyTask ? modelFor(weekNumber, 'writing') : writingLabModel(body.labTaskId ?? '', weekNumber))
       : null;
     const modelAnswer = weeklyModelAnswer ?? labModelAnswer

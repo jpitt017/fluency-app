@@ -45,7 +45,7 @@ function load(path, modules, logs) {
 
 function setup({ noAdmin = false, failWrite = false, throwWrite = false, failRefresh = false, duration = null,
   failSave = false, failSpeakingSave = false, part3Turn = null, part3User = 'learner-1',
-  writingModelAnswer = 'A fresh Labs model with clear paragraphs and linking words.' } = {}) {
+  writingModelAnswer = 'A fresh Labs model with clear paragraphs and linking words.', role = 'learner' } = {}) {
   const rows = [];
   const supportRows = [];
   // 0090: weekly writing and Labs speaking are saved to the account now. This
@@ -202,9 +202,11 @@ function setup({ noAdmin = false, failWrite = false, throwWrite = false, failRef
     '@/lib/curriculum/learner-week': { loadLearnerWeek: async (number) => number === 1 ? {
       writingPrompt: week1.writing.prompt, speakingPrompt: week1.speaking.prompt,
       writingWords: week1.writing.words, writingUsefulLanguage: week1.writing.usefulLanguage,
-    } : number === 5 ? { speakingPrompt: laterWeek.speaking.prompt } : null },
+    } : number === 5 ? { speakingPrompt: laterWeek.speaking.prompt, writingPrompt: 'A different weekly writing task.' } : null },
     '@/lib/curriculum/week-models': recording,
     '@/lib/curriculum/writing-lab-tasks.mjs': writingLabTasks,
+    '@/lib/b1b2/data': { getViewer: async () => ({ role }) },
+    '@/lib/curriculum/week-content-status.mjs': { canViewWeek: (viewerRole, week) => week <= 4 || viewerRole === 'teacher' },
     // 0090: the routes now keep every signed-in take/submission on the account.
     // A no-op save keeps this suite about counting; the storage itself is
     // covered by tests/unit/week-work-storage.test.mjs.
@@ -354,6 +356,18 @@ test('a lab task uses the week for feedback without counting for that week', asy
   assert.equal(rejected.body.modelAnswer, null);
   assert.equal(rejected.body.savingFailed, true);
   assert.equal(failed.rows.length, 0);
+});
+
+test('draft-week extra models are not released to a learner, but are available to staff after a check', async () => {
+  const task = writingLabTasks.writingLabTasksForWeek(5)[0];
+  const request = { json: async () => ({ text: 'A short response to the task.', prompt: task.prompt,
+    weekNumber: 5, source: 'labs', labTaskId: task.id }) };
+  const learner = await setup().writing(request);
+  assert.equal(learner.status, 200);
+  assert.equal(learner.body.modelAnswer, null);
+  const teacher = await setup({ role: 'teacher' }).writing(request);
+  assert.equal(teacher.status, 200);
+  assert.equal(teacher.body.modelAnswer, writingLabTasks.writingLabModel(task.id, 5));
 });
 
 test('the current weekly prompt used as free practice does not count as a weekly submission', async () => {

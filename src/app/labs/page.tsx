@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import WritingLabTaskSelector from '@/components/labs/WritingLabTaskSelector';
-import { writingLabTasksForWeek } from '@/lib/curriculum/writing-lab-tasks.mjs';
+import { defaultWritingLabTaskId, writingLabTasksForWeek } from '@/lib/curriculum/writing-lab-tasks.mjs';
 import LabPart2TopicSelector from '@/components/labs/LabPart2TopicSelector';
 import LabPart3DiscussionSelector from '@/components/labs/LabPart3DiscussionSelector';
 import ShadowingLab from '@/components/b1b2/ShadowingLab';
@@ -162,6 +162,8 @@ export default async function LabsPage({ searchParams }: LabsProps) {
             week={weekNumber}
             learnerId={viewer.user?.id ?? null}
             tasks={writingLabTasksForWeek(weekNumber)}
+            defaultTaskId={defaultWritingLabTaskId(weekNumber, Boolean(pronunciationWeek))}
+            initialLabDraft={selectedWeek ? null : labWork.draft}
             countsForWeek={Boolean(selectedWeek)}
             signedIn={viewer.signedIn}
             weeklyProps={pronunciationWeek ? {
