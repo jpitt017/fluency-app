@@ -286,8 +286,10 @@ jobs:
     # production build, up to 32 minutes of Playwright, and the post-suite
     # verifications plus the pool reset. A 35-minute wall clock once cancelled
     # a run whose every step had passed, so keep generous headroom.
-    # tests/unit/e2e-project-health.test.mjs pins the sum.
-    timeout-minutes: 75
+    # tests/unit/e2e-project-health.test.mjs pins the sum. The E2 before/after
+    # screenshot pass (task 37) adds a base-branch build and a second capture
+    # on top of the phone+desktop set, so the wall clock covers that too.
+    timeout-minutes: 95
     permissions:
       contents: read
     env:
@@ -538,10 +540,12 @@ jobs:
         timeout-minutes: 5
         run: node scripts/cleanup-e2e-supabase.mjs
 
-      # Every learner page at 375 px, uploaded as one artifact so the set can be
-      # reviewed from a phone. Not part of the suite: it asserts nothing about
-      # the pages, it only captures them.
-      - name: Capture every learner page at 375 px
+      # Every learner page at 375 px AND at desktop width, uploaded as one
+      # artifact per width so the set can be reviewed from a phone or a laptop.
+      # Not part of the suite: it asserts nothing about the pages, it only
+      # captures them. This is the "after" half of the task-37 before/after
+      # pair; the "before" half runs against a build of the PR base below.
+      - name: Capture every learner page at 375 px and desktop
         if: always() && steps.verify_e2e_target.outcome == 'success' && steps.replay_e2e_migrations.outcome == 'success'
         timeout-minutes: 8
         env:
@@ -558,7 +562,60 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: learner-screens-375
-          path: test-results/learner-screens
+          path: test-results/learner-screens/375
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Upload the desktop learner screenshots
+        if: always() && steps.verify_e2e_target.outcome == 'success' && steps.replay_e2e_migrations.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: learner-screens-desktop
+          path: test-results/learner-screens/desktop
+          if-no-files-found: warn
+          retention-days: 14
+
+      # E2 (task 37): the "before" half of the before/after pair. Serve a
+      # production build of the PR base on its own port, then run the same
+      # capture from this checkout against it, so both halves are taken by
+      # identical code and only the app differs. SELECT-only: this builds and
+      # screenshots; it never touches the database beyond the pool sign-in the
+      # capture already does.
+      - name: Capture the base branch learner pages (before)
+        if: always() && github.event_name == 'pull_request' && steps.verify_e2e_target.outcome == 'success' && steps.replay_e2e_migrations.outcome == 'success'
+        timeout-minutes: 15
+        env:
+          E2E_NETWORK_AUDIT_FILE: ${{ runner.temp }}/e2e-live-host-requests.jsonl
+          E2E_AI_MOCK_AUDIT_FILE: ${{ runner.temp }}/e2e-ai-provider-audit.txt
+          GROQ_BASE_URL: http://127.0.0.1:1
+          NODE_OPTIONS: --require=${{ github.workspace }}/tests/e2e/helpers/mock-ai-provider.cjs
+          E2E_STUB_LLM: 'true'
+          GROQ_API_KEY: ''
+        run: |
+          set -euo pipefail
+          before="$RUNNER_TEMP/learner-screens-before-tree"
+          git worktree add --detach "$before" "${{ github.event.pull_request.base.sha }}"
+          # The lockfile only differs by a dev dependency the build never loads,
+          # so the already-installed node_modules serve both trees.
+          ln -s "$GITHUB_WORKSPACE/node_modules" "$before/node_modules"
+          (cd "$before" && npm run build)
+          (cd "$before" && PORT=3002 npm run start > "$RUNNER_TEMP/before-server.log" 2>&1) &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 60); do
+            if curl -sf http://127.0.0.1:3002/login > /dev/null; then break; fi
+            if [ "$attempt" = 60 ]; then echo "::error::before-branch server never came up"; exit 1; fi
+            sleep 2
+          done
+          PLAYWRIGHT_BASE_URL=http://127.0.0.1:3002 SCREENS_OUT=test-results/learner-screens-before             npx playwright test -c playwright-screens.config.mjs --max-failures=10 --reporter=line,github
+          git worktree remove --force "$before" || true
+
+      - name: Upload the base branch learner screenshots (before)
+        if: always() && github.event_name == 'pull_request' && steps.verify_e2e_target.outcome == 'success' && steps.replay_e2e_migrations.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: learner-screens-before
+          path: test-results/learner-screens-before
           if-no-files-found: warn
           retention-days: 14
 

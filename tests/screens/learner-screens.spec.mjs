@@ -5,15 +5,22 @@ import { resolve } from 'node:path';
 import { acquireTestUser, releaseTestUser } from '../../scripts/lib/e2e-user-pool.mjs';
 
 /**
- * Capture every learner page at 375 px wide (a phone) into one folder, plus an
- * index.html gallery, so the set can be reviewed from a phone.
+ * Capture every learner page at 375 px (a phone) and at 1280 px (a desktop)
+ * into one folder per width, plus an index.html gallery per width, so the set
+ * can be reviewed side by side. E2 of task 37 asks for before/after captures
+ * at both widths: CI runs this after the E2E suite (the "after" set) and
+ * again against a server built from the PR base (the "before" set), each
+ * uploaded as its own artifact. `SCREENS_OUT` chooses the output folder so
+ * the two runs never overwrite each other.
  *
- * CI runs this after the E2E suite, against the same local Supabase stack, and
- * uploads `test-results/learner-screens` as an artifact. Nothing here asserts
- * layout; it only needs the pages to render.
+ * Nothing here asserts layout; it only needs the pages to render.
  */
 
-const OUT = resolve('test-results/learner-screens');
+const OUT = resolve(process.env.SCREENS_OUT || 'test-results/learner-screens');
+const VIEWPORTS = [
+  { width: 375, height: 667, tag: '375' },
+  { width: 1280, height: 800, tag: 'desktop' },
+];
 
 const url = process.env.E2E_SUPABASE_URL;
 const key = process.env.E2E_SUPABASE_SERVICE_ROLE_KEY;
@@ -35,58 +42,73 @@ const pages = [
   { name: '14-account-privacy', path: '/privacy' },
 ];
 
-test('capture every learner page at 375 px', async ({ page }) => {
+test('capture every learner page at 375 px and desktop width', async ({ page }) => {
   test.skip(!url || !key, 'Screenshots need the isolated E2E Supabase stack');
   const admin = createClient(url, key, { auth: { persistSession: false } });
   const user = await acquireTestUser(admin, 'learner-screens');
-  mkdirSync(OUT, { recursive: true });
+  const byWidth = Object.fromEntries(VIEWPORTS.map((view) => [view.tag, []]));
 
-  const captured = [];
   try {
-    for (const entry of pages.filter((item) => item.signedOut)) {
-      await page.goto(entry.path);
-      await page.waitForLoadState('networkidle').catch(() => {});
-      const file = `${entry.name}.png`;
-      await page.screenshot({ path: resolve(OUT, file), fullPage: true });
-      captured.push({ ...entry, file });
+    // Signed-out pages first, at both widths, before the session exists:
+    // /login redirects once there is one.
+    for (const view of VIEWPORTS) {
+      await page.setViewportSize({ width: view.width, height: view.height });
+      mkdirSync(resolve(OUT, view.tag), { recursive: true });
+      for (const entry of pages.filter((item) => item.signedOut)) {
+        await page.goto(entry.path);
+        await page.waitForLoadState('networkidle').catch(() => {});
+        const file = `${entry.name}.png`;
+        await page.screenshot({ path: resolve(OUT, view.tag, file), fullPage: true });
+        byWidth[view.tag].push({ ...entry, file });
+      }
     }
 
+    await page.setViewportSize({ width: VIEWPORTS[0].width, height: VIEWPORTS[0].height });
     await page.goto('/login');
     await page.getByLabel(/Email/i).fill(user.email);
     await page.getByLabel('Password', { exact: true }).fill(user.password);
     await page.getByRole('button', { name: /Sign in/i }).click();
     await page.waitForURL(/\/dashboard|\/labs/, { timeout: 60_000 });
 
-    for (const entry of pages.filter((item) => !item.signedOut)) {
-      await page.goto(entry.path);
-      await page.waitForLoadState('networkidle').catch(() => {});
-      const file = `${entry.name}.png`;
-      await page.screenshot({ path: resolve(OUT, file), fullPage: true });
-      captured.push({ ...entry, file });
-    }
-    // Matching bottom-of-page captures make the footer/launcher change easy to
-    // inspect at phone and desktop widths, using the same isolated account.
-    for (const [width, height, name] of [[375, 667, 'footer-375'], [1280, 800, 'footer-desktop']]) {
-      await page.setViewportSize({ width, height });
+    for (const view of VIEWPORTS) {
+      await page.setViewportSize({ width: view.width, height: view.height });
+      for (const entry of pages.filter((item) => !item.signedOut)) {
+        await page.goto(entry.path);
+        await page.waitForLoadState('networkidle').catch(() => {});
+        const file = `${entry.name}.png`;
+        await page.screenshot({ path: resolve(OUT, view.tag, file), fullPage: true });
+        byWidth[view.tag].push({ ...entry, file });
+      }
+      // Matching bottom-of-page captures make the footer/launcher easy to
+      // inspect at both widths, using the same isolated account.
       await page.goto('/labs?week=1');
       await page.locator('footer').scrollIntoViewIfNeeded();
-      await page.screenshot({ path: resolve(OUT, `${name}.png`) });
-      captured.push({ name, path: '/labs?week=1 (footer)', file: `${name}.png` });
+      const footerFile = `footer-${view.tag}.png`;
+      await page.screenshot({ path: resolve(OUT, view.tag, footerFile) });
+      byWidth[view.tag].push({ name: `footer-${view.tag}`, path: '/labs?week=1 (footer)', file: footerFile });
     }
+
+    for (const view of VIEWPORTS) {
+      writeFileSync(resolve(OUT, view.tag, 'index.html'), gallery(byWidth[view.tag], view), 'utf8');
+    }
+    writeFileSync(resolve(OUT, 'index.html'), rootGallery(), 'utf8');
   } finally {
-    writeFileSync(resolve(OUT, 'index.html'), gallery(captured), 'utf8');
     // Return the pooled account empty for the next borrower.
     await releaseTestUser(admin, user.id).catch(() => {});
   }
 
-  expect(captured.length, 'every learner page and both footer views were captured').toBe(pages.length + 2);
+  const perWidth = pages.length + 1; // every page plus the footer view
+  expect(
+    Object.values(byWidth).every((list) => list.length === perWidth),
+    'every learner page and the footer view were captured at each width',
+  ).toBe(true);
 });
 
-function gallery(items) {
+function gallery(items, view) {
   const cards = items.map((item) => `<figure><figcaption>${item.name} — <code>${item.path}</code></figcaption><img src="${item.file}" alt="${item.name}" loading="lazy"></figure>`).join('\n');
   return `<!doctype html>
 <html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Fluency Studio — learner pages at 375 px</title>
+<title>Fluency Studio — learner pages at ${view.width} px</title>
 <style>
   body { font-family: system-ui, sans-serif; margin: 0; padding: 16px; background: #fafaf9; color: #1c1917; }
   h1 { font-size: 1.25rem; }
@@ -94,5 +116,14 @@ function gallery(items) {
   figcaption { font-size: .9rem; margin-bottom: 8px; }
   img { width: 100%; height: auto; border-radius: 8px; }
 </style></head>
-<body><h1>Learner pages at 375 px wide</h1>${cards}</body></html>`;
+<body><h1>Learner pages at ${view.width} px wide</h1>${cards}</body></html>`;
+}
+
+function rootGallery() {
+  const links = VIEWPORTS.map((view) => `<li><a href="${view.tag}/index.html">${view.width} px — every learner page</a></li>`).join('\n');
+  return `<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fluency Studio — learner page captures</title>
+<style>body { font-family: system-ui, sans-serif; margin: 0; padding: 16px; background: #fafaf9; color: #1c1917; }</style>
+</head><body><h1>Learner page captures</h1><ul>${links}</ul></body></html>`;
 }
