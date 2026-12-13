@@ -47,3 +47,52 @@ test('draft writing examples have complete plans and models within their word ra
     assert.ok(count >= task.wordRange[0] && count <= task.wordRange[1], `${task.id}: ${count} words`);
   }
 });
+
+// H2: the lab's "Grammar to try" must fit the prompt's type, not the current
+// week's narrative grammar — unless the prompt itself narrates.
+const TYPE_GRAMMAR = {
+  essay: ['comparative', 'opinion'],
+  review: ['describ', 'recommend'],
+  'formal email': ['polite', 'request'],
+  'informal email': ['invitation', 'question'],
+  article: ['advice', 'present simple'],
+};
+const NARRATIVE_PROMPT = /(what happened|what you did|got used to|recently enjoyed|what you could have done)/i;
+
+test('every task carries grammar that fits its prompt type (H2)', () => {
+  for (const task of bank.tasks) {
+    assert.ok(Array.isArray(task.grammar) && task.grammar.length >= 3, `${task.id}: grammar list`);
+    const joined = task.grammar.join(' ').toLocaleLowerCase('en-GB');
+    for (const keyword of TYPE_GRAMMAR[task.type]) {
+      assert.ok(joined.includes(keyword), `${task.id}: grammar "${joined}" does not fit ${task.type} (${keyword})`);
+    }
+    if (NARRATIVE_PROMPT.test(task.prompt)) {
+      assert.ok(joined.includes('past simple'), `${task.id}: narrating prompt keeps the past simple`);
+    }
+  }
+  // The exercise essay from the 13 Dec live test must not borrow Week 1's
+  // narrative grammar ("future with going to"): it is an opinion essay.
+  const essay = bank.tasks.find((task) => task.id === 'w01-04-essay-01');
+  assert.ok(essay, 'live-test essay exists');
+  assert.equal(essay.grammar.includes('future with going to'), false, 'essay keeps its own grammar');
+  assert.ok(essay.grammar.join(' ').includes('comparative'), 'essay asks for comparatives');
+});
+
+// H3: like the week tasks, each paragraph shows 1–2 sentence starters, and
+// every starter card carries a Use example taken from the model answer.
+test('every plan step offers 1–2 sentence starters with a Use example (H3)', () => {
+  for (const task of bank.tasks) {
+    for (const step of task.plan) {
+      assert.ok(step.starters?.length >= 1 && step.starters.length <= 2, `${task.id}: ${step.starter} starters`);
+      for (const starter of step.starters) {
+        assert.match(starter.phrase, /…|\.{3}/u, `${task.id}: frame needs an ellipsis: ${starter.phrase}`);
+        assert.ok(starter.example.trim().length > 10, `${task.id}: example for ${starter.phrase}`);
+        const firstWord = starter.phrase.split(/\s+/)[0].replace(/…/g, '').toLocaleLowerCase('en-GB');
+        assert.ok(
+          starter.example.toLocaleLowerCase('en-GB').startsWith(firstWord),
+          `${task.id}: example "${starter.example}" does not demonstrate ${starter.phrase}`,
+        );
+      }
+    }
+  }
+});
