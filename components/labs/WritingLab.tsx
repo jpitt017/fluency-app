@@ -1350,7 +1350,7 @@ function WritingLabContent({
                 >
                   <span className="block">{keyword}</span>
                   {examples.length > 0 && (
-                    <span className="block text-xs font-normal text-stone-500">{examples.join(' · ')}</span>
+                    <span className="block text-xs font-normal text-stone-600">{examples.join(' · ')}</span>
                   )}
                 </span>
               );
