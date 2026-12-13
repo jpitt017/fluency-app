@@ -87,6 +87,7 @@ export default function AppHeader({ summary, week, pricingEnabled }: { summary: 
                   key={item.href}
                   href={item.href}
                   onClick={() => setMobileOpen(false)}
+                  aria-label={item.label}
                   className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition ${
                     active
                       ? 'bg-stone-900 text-white shadow-2xs'
