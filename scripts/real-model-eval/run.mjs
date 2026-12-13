@@ -17,6 +17,7 @@ import {
   WRITING_FIXTURES as task34cWriting,
   expectedPairs,
 } from '../../tests/fixtures/speaking/task34c-real-model.mjs';
+import { GENERALISATION_FIXTURES as task34dGeneralisation } from '../../tests/fixtures/speaking/task34d-generalisation.mjs';
 import { regulatePartnerReply, decisionChangeReply } from '../../lib/b1b2/part3-partner-guard.mjs';
 import { evaluateSpeakingTranscript } from '../../lib/b1b2/speaking-evaluation.ts';
 import { verifiedWritingFeedback } from '../../lib/b1b2/verify-writing-feedback.ts';
@@ -75,6 +76,20 @@ for (const [id, fixture] of Object.entries(task34cWriting)) {
     week: fixture.week,
     grammar: '',
     prompt: fixture.prompt,
+    expected: expectedPairs(fixture),
+    mustNotChange: fixture.mustNotChange ?? [],
+    tips: fixture.tips ?? [],
+    protectedNames: fixture.protectedNames ?? [],
+  });
+}
+// Task 34d · D2: the weeks 8, 16 and 32 generalisation fixtures.
+for (const [id, fixture] of Object.entries(task34dGeneralisation)) {
+  specs.push({
+    id,
+    text: fixture.transcript,
+    week: fixture.week,
+    grammar: '',
+    part: fixture.part,
     expected: expectedPairs(fixture),
     mustNotChange: fixture.mustNotChange ?? [],
     tips: fixture.tips ?? [],
