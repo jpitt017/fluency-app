@@ -180,6 +180,186 @@
         "flexible"
       ],
       "model": "Many people want to exercise regularly, but they do not always agree about the best way to do it. Some prefer being alone, while others enjoy a group.\n\nOn the one hand, exercising alone is flexible. You can choose a time that suits you and change your plans when you need to. It can also be peaceful.\n\nOn the other hand, exercising with friends can increase your motivation. They may encourage you to continue when you feel tired, and the activity can be more enjoyable.\n\nIn my opinion, both choices are useful. However, I prefer exercising with other people because I enjoy their company and find it easier to keep going."
+    },
+    {
+      "id": "w01-04-informal-email-02",
+      "block": 1,
+      "type": "informal email",
+      "reader": "a friend",
+      "purpose": "describe a new routine and suggest meeting",
+      "prompt": "Email a friend about a new activity you have started. Explain how you got used to it and suggest a time to meet. Write 100–120 words.",
+      "wordRange": [
+        100,
+        120
+      ],
+      "plan": [
+        {
+          "whatToSay": "Greet your friend and introduce the activity.",
+          "starter": "I wanted to tell you"
+        },
+        {
+          "whatToSay": "Explain what was difficult at first.",
+          "starter": "At first"
+        },
+        {
+          "whatToSay": "Say how things are now.",
+          "starter": "Since then"
+        },
+        {
+          "whatToSay": "Suggest meeting and close.",
+          "starter": "Shall we"
+        }
+      ],
+      "targetWords": [
+        "routine",
+        "challenge",
+        "enjoy"
+      ],
+      "model": "Hi Mia,\n\nI wanted to tell you about the swimming class I started last month. It takes place at the sports centre near my flat every Tuesday evening.\n\nAt first, getting there after work was a challenge. I used to go straight home, and I was often tired by six o’clock. A colleague offered to come with me, which really helped.\n\nSince then, the class has become part of my routine. I enjoy being in the water, and I have already met some friendly people.\n\nShall we meet for coffee on Saturday? I would love to hear what you have been doing too.\n\nSee you soon,\nAlex"
+    },
+    {
+      "id": "w01-04-formal-email-02",
+      "block": 1,
+      "type": "formal email",
+      "reader": "the organiser of a town event",
+      "purpose": "request information about helping at an event",
+      "prompt": "Email the organiser of a town food festival. Explain why you would like to help and ask about the hours, duties and training. Write 100–120 words.",
+      "wordRange": [
+        100,
+        120
+      ],
+      "plan": [
+        {
+          "whatToSay": "Introduce your reason for writing.",
+          "starter": "I am writing"
+        },
+        {
+          "whatToSay": "Explain your interest and experience.",
+          "starter": "I would like"
+        },
+        {
+          "whatToSay": "Ask for practical details.",
+          "starter": "Could you"
+        },
+        {
+          "whatToSay": "Thank the reader and close.",
+          "starter": "Thank you"
+        }
+      ],
+      "targetWords": [
+        "volunteer",
+        "event",
+        "experience"
+      ],
+      "model": "Dear Festival Organiser,\n\nI am writing to ask about opportunities to volunteer at the town food festival next month. I read about the event on the council website and would be interested in helping.\n\nI would like to meet people in my area and learn more about local food. I have some experience of welcoming visitors because I helped at a school fair last year.\n\nCould you tell me what hours volunteers are needed and what duties they usually have? I would also like to know whether you provide any training before the festival begins.\n\nThank you for your time. I look forward to your reply.\n\nYours faithfully,\nAlex Green"
+    },
+    {
+      "id": "w01-04-review-02",
+      "block": 1,
+      "type": "review",
+      "reader": "readers of a travel blog",
+      "purpose": "review a place and advise future visitors",
+      "prompt": "Write a review of a park you visited for a travel blog. Describe what visitors can do there and say when it is best to visit. Write 100–120 words.",
+      "wordRange": [
+        100,
+        120
+      ],
+      "plan": [
+        {
+          "whatToSay": "Introduce the place.",
+          "starter": "Last month"
+        },
+        {
+          "whatToSay": "Describe activities.",
+          "starter": "Visitors can"
+        },
+        {
+          "whatToSay": "Discuss the best time to go.",
+          "starter": "In my experience"
+        },
+        {
+          "whatToSay": "Give your recommendation.",
+          "starter": "Overall"
+        }
+      ],
+      "targetWords": [
+        "peaceful",
+        "view",
+        "recommend"
+      ],
+      "model": "Last month I spent an afternoon at Hill Park, just outside the town centre. I went with two friends, and we all enjoyed the peaceful atmosphere.\n\nVisitors can walk around the lake, hire bicycles or have a picnic under the trees. We followed a path to the top of the hill, where the view of the town was wonderful.\n\nIn my experience, the best time to go is early in the morning. It was quite busy after lunch, especially near the café and the children’s play area.\n\nOverall, I would recommend the park to anyone who wants fresh air without travelling far. Take a bottle of water and comfortable shoes."
+    },
+    {
+      "id": "w01-04-article-02",
+      "block": 1,
+      "type": "article",
+      "reader": "readers of a local magazine",
+      "purpose": "describe a place where people can meet and explain its value",
+      "prompt": "Write an article for a local magazine about a place where people in your area can meet. Describe the place and explain why it is useful. Write 100–120 words.",
+      "wordRange": [
+        100,
+        120
+      ],
+      "plan": [
+        {
+          "whatToSay": "Introduce the place.",
+          "starter": "Have you visited"
+        },
+        {
+          "whatToSay": "Describe what happens there.",
+          "starter": "During the week"
+        },
+        {
+          "whatToSay": "Explain why it matters.",
+          "starter": "For me"
+        },
+        {
+          "whatToSay": "Invite readers to try it.",
+          "starter": "Why not"
+        }
+      ],
+      "targetWords": [
+        "community",
+        "local",
+        "welcome"
+      ],
+      "model": "Have you visited the new community garden near the library? It opened last spring, and it has quickly become a place where neighbours can meet.\n\nDuring the week, local people grow vegetables and flowers in small shared spaces. On Saturday mornings, volunteers offer free advice to anyone who wants to learn. You do not need any experience.\n\nFor me, the best thing about the garden is the welcome. When I first moved here, I did not know many people. Working beside my neighbours helped me make friends and feel at home.\n\nWhy not visit next Saturday? You could bring a friend, have a cup of tea and see what is growing."
+    },
+    {
+      "id": "w01-04-essay-02",
+      "block": 1,
+      "type": "essay",
+      "reader": "your English teacher",
+      "purpose": "consider two ways to learn about a new place",
+      "prompt": "Your English teacher has asked you to write an essay. Is it better to learn about a new place from local people or from the internet? Discuss both and give your opinion. Write 100–120 words.",
+      "wordRange": [
+        100,
+        120
+      ],
+      "plan": [
+        {
+          "whatToSay": "Introduce the question.",
+          "starter": "When we visit"
+        },
+        {
+          "whatToSay": "Discuss information online.",
+          "starter": "On the one hand"
+        },
+        {
+          "whatToSay": "Discuss talking to local people.",
+          "starter": "On the other hand"
+        },
+        {
+          "whatToSay": "Give your opinion.",
+          "starter": "In my opinion"
+        }
+      ],
+      "targetWords": [
+        "information",
+        "advice",
+        "useful"
+      ],
+      "model": "When we visit a new place, good information can help us make the most of our time. We can search online, or we can ask people who live there.\n\nOn the one hand, the internet is useful before a trip. We can compare prices, check opening times and find directions without leaving home. However, some websites are not up to date.\n\nOn the other hand, local people can give personal advice. They may know quiet places that visitors would not find online. Of course, their choices may not suit everyone.\n\nIn my opinion, the best approach is to use both. I would plan online first and then ask local people for suggestions."
     }
   ]
 }
