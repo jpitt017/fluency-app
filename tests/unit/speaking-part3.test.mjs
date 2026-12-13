@@ -17,7 +17,7 @@ import {
   projectPart3Conversation,
   isPart3ConversationFinished,
 } from '../../lib/b1b2/speaking-part3.mjs';
-import { discussAndDecideForWeek, validDiscussAndDecide } from '../../lib/curriculum/discuss-decide.mjs';
+import { discussAndDecideForWeek, labDiscussAndDecideForWeek, validDiscussAndDecide } from '../../lib/curriculum/discuss-decide.mjs';
 import { buildPartnerSystemPrompt, discussBlock, UNTRUSTED_DATA_SYSTEM_RULE } from '../../lib/b1b2/partner-prompt.mjs';
 const syllabus = JSON.parse(readFileSync('supabase-b1-b2/content/curriculum/two-stage-syllabus.json', 'utf8'));
 const details = JSON.parse(readFileSync('supabase-b1-b2/content/curriculum/weeks-01-04-details.json', 'utf8'));
@@ -174,7 +174,7 @@ test('only a ready row with its own canonical key projects to a playback route',
   assert.equal(PART3_MAX_TURNS_PER_WEEK, 12);
 });
 
-test('every syllabus week 1-32 gets a valid, deterministic Part 3 scenario', () => {
+test('every syllabus week retains its deterministic theme-based Part 3 fallback', () => {
   assert.equal(syllabus.weeks.length, 32);
   for (const week of syllabus.weeks) {
     const part = discussAndDecideForWeek(week);
@@ -192,7 +192,18 @@ test('every syllabus week 1-32 gets a valid, deterministic Part 3 scenario', () 
   assert.equal(discussAndDecideForWeek(null), null);
 });
 
-test('the authored weeks 1-4 scenarios validate and the generator never leaks into them', () => {
+test('the Labs Part 3 bank is separate and the historic week fallback stays unchanged', () => {
+  const week = syllabus.weeks.find((entry) => entry.number === 8);
+  const historical = discussAndDecideForWeek(week);
+  assert.equal(historical.topic, 'Week 8: Environment and sustainability');
+  assert.equal(historical.options[0], 'Spend a little money on a good tool or book');
+  assert.equal(historical.decisionTask, 'Decide how much to invest in environment and sustainability right now, and why that amount.');
+  const lab = labDiscussAndDecideForWeek(week);
+  assert.equal(lab.topic, 'Planning a beach clean-up day');
+  assert.notDeepEqual(lab, historical);
+});
+
+test('the authored weeks 1-4 Part 3 conversations remain valid', () => {
   for (const week of details.weeks) {
     const authored = week.speaking.parts.discussAndDecide;
     assert.ok(validDiscussAndDecide(authored), `authored week ${week.number} part validates`);

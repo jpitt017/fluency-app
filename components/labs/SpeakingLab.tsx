@@ -2,10 +2,13 @@
 
 import { useEffect, useRef, useState } from 'react';
 import type { LessonLabContext } from './LessonLabContext';
+import type { LabSpeakingTopic } from '@/lib/curriculum/lab-topics.mjs';
+import type { SpeakingRoute } from '@/lib/curriculum/speaking-route.mjs';
 import SpeakingFeedbackDetails from '@/components/b1b2/SpeakingFeedbackDetails';
 import SpeakingPlanCard from '@/components/b1b2/SpeakingPlanCard';
 import { PLAN_GOALS } from '@/lib/b1b2/speaking-plan.mjs';
 import { speakingRouteForWeek } from '@/lib/curriculum/speaking-route.mjs';
+import { SECONDARY_ACTION_BUTTON_CLASS } from '@/lib/curriculum/week-tasks.mjs';
 import type { ShortSpeakingFeedback } from '@/lib/b1b2/speaking-feedback.mjs';
 import { browserDeletionGeneration, DELETION_EPOCH_HEADER } from '@/lib/b1b2/deletion-epoch.mjs';
 import { speakForMinutesLabel } from '@/lib/curriculum/learner-messages.mjs';
@@ -32,6 +35,10 @@ interface SpeakingLabProps {
   grammarWeek?: number;
   partType?: 'questions_about_you' | 'long_turn' | 'follow_up';
   recordButtonLabel?: string;
+  /** Present only on /labs: a rotated topic owns its prompt, plan and week. */
+  labTopic?: LabSpeakingTopic;
+  onAnotherTopic?: () => void;
+  anotherTopicDisabled?: boolean;
 }
 
 export default function SpeakingLab({
@@ -43,6 +50,9 @@ export default function SpeakingLab({
   grammarWeek,
   partType,
   recordButtonLabel = 'Start recording',
+  labTopic,
+  onAnotherTopic,
+  anotherTopicDisabled = false,
 }: SpeakingLabProps) {
   const [isRecording, setIsRecording] = useState(false);
   const [isStarting, setIsStarting] = useState(false);
@@ -65,7 +75,14 @@ export default function SpeakingLab({
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const audioContextRef = useRef<AudioContext | null>(null);
   const animationRef = useRef<number | null>(null);
-  const languages = lessonContext?.targetVocabulary ?? keyLanguage;
+  const languages = labTopic?.phrases ?? lessonContext?.targetVocabulary ?? keyLanguage;
+  const evaluationWeek = labTopic?.week ?? grammarWeek;
+  const labRoute: SpeakingRoute | null = labTopic ? {
+    week: labTopic.week,
+    prompt: labTopic.prompt,
+    route: labTopic.plan,
+    checklist: labTopic.checklist,
+  } : null;
 
   useEffect(() => {
     mountedRef.current = true;
@@ -129,7 +146,7 @@ export default function SpeakingLab({
       const form = new FormData();
       form.set('audio', blob, 'lesson-recording.webm');
       if (lessonContext?.weekNumber) form.set('weekNumber', String(lessonContext.weekNumber));
-      if (grammarWeek) form.set('grammarWeek', String(grammarWeek));
+      if (evaluationWeek) form.set('grammarWeek', String(evaluationWeek));
       if (partType) form.set('partType', partType);
       form.set(
         'prompt',
@@ -237,14 +254,42 @@ export default function SpeakingLab({
   return (
     <div className="space-y-4">
       {showPlanCard && (
-        <SpeakingPlanCard
-          part="part2"
-          goal={PLAN_GOALS.part2}
-          phrases={languages}
-          route={speakingRouteForWeek(lessonContext?.weekNumber ?? grammarWeek)}
-        />
+        <>
+          {labTopic && (
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p data-testid="lab-topic-source" aria-label="Topic source" className="text-xs font-semibold text-indigo-800">
+                {labTopic.sourceLabel}
+              </p>
+              {onAnotherTopic && (
+                <button
+                  type="button"
+                  onClick={onAnotherTopic}
+                  disabled={anotherTopicDisabled || isRecording || isStarting || isAnalyzing}
+                  className={SECONDARY_ACTION_BUTTON_CLASS}
+                >
+                  Another topic
+                </button>
+              )}
+            </div>
+          )}
+          <SpeakingPlanCard
+            part="part2"
+            goal={PLAN_GOALS.part2}
+            phrases={languages}
+            route={labRoute ?? speakingRouteForWeek(lessonContext?.weekNumber ?? grammarWeek)}
+          >
+            {labTopic && (
+              <div className="space-y-1 text-xs text-stone-700">
+                {labTopic.grammarFocus && <p><strong>This week:</strong> {labTopic.grammarFocus}</p>}
+                {labTopic.pronunciationTip && (
+                  <p><strong>Pronunciation tip:</strong> {labTopic.pronunciationTip}</p>
+                )}
+              </div>
+            )}
+          </SpeakingPlanCard>
+        </>
       )}
-            {(lessonContext?.prompt || speakingFocus || languages.length > 0 || lessonContext?.durationSeconds) && (
+      {!labTopic && (lessonContext?.prompt || speakingFocus || languages.length > 0 || lessonContext?.durationSeconds) && (
         <div className="space-y-2 rounded-xl border border-emerald-200/70 bg-emerald-50/70 p-3.5">
           {lessonContext?.prompt && <p className="text-sm font-medium text-stone-800">{lessonContext.prompt}</p>}
           {lessonContext?.durationSeconds ? (

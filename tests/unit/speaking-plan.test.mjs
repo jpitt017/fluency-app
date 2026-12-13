@@ -316,7 +316,8 @@ test('the week surfaces use the route wording, and Part 1 stays out of the week 
   assert.ok(planCard.includes('After-recording checklist'));
 
   const labs = read('components/labs/SpeakingLab.tsx');
-  assert.ok(labs.includes('route={speakingRouteForWeek(lessonContext?.weekNumber ?? grammarWeek)}'));
+  assert.ok(labs.includes('route={labRoute ?? speakingRouteForWeek(lessonContext?.weekNumber ?? grammarWeek)}'));
+  assert.ok(labs.includes('evaluationWeek = labTopic?.week ?? grammarWeek'), 'the selected Lab topic supplies its feedback week');
 
   const conversation = read('components/labs/ConversationalSpeakingLab.tsx');
   assert.ok(conversation.includes('Part 3 checklist'), 'Part 3 uses its speaking checklist rather than the Part 2 plan checklist');
