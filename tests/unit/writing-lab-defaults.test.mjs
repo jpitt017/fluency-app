@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { defaultWritingLabTask, defaultWritingLabTaskId, writingLabTasksForWeek } from '../../lib/curriculum/writing-lab-tasks.mjs';
+import { defaultWritingLabTask, defaultWritingLabTaskId } from '../../lib/curriculum/writing-lab-tasks.mjs';
 
 const bank = JSON.parse(fs.readFileSync('supabase-b1-b2/content/curriculum/writing-lab-bank-draft.json', 'utf8'));
 

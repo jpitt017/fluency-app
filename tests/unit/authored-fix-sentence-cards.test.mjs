@@ -10,7 +10,7 @@ function readJson(rel) {
   return JSON.parse(fs.readFileSync(path.join(ROOT, rel), 'utf8'));
 }
 
-function cardFromItem(item, weekNumber) {
+function cardFromItem(item) {
   return {
     card_format: 'fix_sentence',
     prompt_sentence: String(item.prompt ?? ''),
