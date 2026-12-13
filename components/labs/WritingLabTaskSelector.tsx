@@ -78,17 +78,24 @@ export default function WritingLabTaskSelector({ week, learnerId, tasks, weeklyP
     lessonContext: {
       mode: 'free',
       prompt: active.prompt,
-      targetGrammar: weeklyProps?.lessonContext?.targetGrammar ?? [],
+      // The bank stores grammar that fits this prompt's type (H2), so an extra
+      // task never borrows the current week's narrative structures.
+      targetGrammar: active.grammar ?? [],
       targetVocabulary: active.targetWords,
     },
     wordRange: active.wordRange,
     planFrame: active.plan.map((step, position) => ({
       paragraph: `P${position + 1}` as 'P1' | 'P2' | 'P3' | 'P4',
       whatToSay: step.whatToSay,
-      language: [step.starter],
+      language: step.starters?.length ? step.starters.map((starter) => starter.phrase) : [step.starter],
     })),
-    usefulLanguage: active.plan.map((step, position) => ({ phrase: step.starter, paragraph: position + 1, example: '' })),
-  } : null), [active, week, signedIn, initialLabDraft, weeklyProps]);
+    // Each plan card shows 1–2 sentence starters with a Use example, like the
+    // week tasks (H3): the example is that paragraph of the model answer.
+    usefulLanguage: active.plan.flatMap((step, position) => {
+      const starters = step.starters?.length ? step.starters : [{ phrase: step.starter, example: '' }];
+      return starters.map((starter) => ({ phrase: starter.phrase, paragraph: position + 1, example: starter.example }));
+    }),
+  } : null), [active, week, signedIn, initialLabDraft]);
   const currentProps = extraProps ?? weeklyProps;
   return (
     <div className="space-y-4">
