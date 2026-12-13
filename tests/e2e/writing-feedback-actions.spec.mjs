@@ -97,7 +97,8 @@ test('Draft 1 teaches exact word pairs once and hides an incomplete Corrected se
   for (const label of ['Did you answer the task?', 'Right style for the reader?', 'Easy to follow?', 'Grammar and words']) {
     await expect(bands.getByText(label, { exact: false })).toBeVisible();
   }
-  await expect(bands.getByText('Good:', { exact: true })).toHaveCount(4);
+  // F2/F6: per-area "Good:" removed (only top-level verified praise remains).
+  await expect(bands.getByText('Good:', { exact: true })).toHaveCount(0);
   await expect(bands.getByText('Next step:', { exact: true })).toHaveCount(0);
   await expect(bands.getByText(/Content is capped at 3/)).toHaveCount(0);
 });
