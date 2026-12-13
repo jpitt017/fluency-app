@@ -1,3 +1,5 @@
+export type WritingLabPlanStarter = { phrase: string; example: string };
+export type WritingLabPlanStep = { whatToSay: string; starter: string; starters: WritingLabPlanStarter[] };
 export type WritingLabTask = {
   id: string;
   block: number;
@@ -6,13 +8,14 @@ export type WritingLabTask = {
   purpose: string;
   prompt: string;
   wordRange: [number, number];
-  plan: { whatToSay: string; starter: string; example?: string }[];
+  plan: WritingLabPlanStep[];
   targetWords: string[];
-  grammarToTry: string[];
+  grammar: string[];
 };
 export const WRITING_TYPES: string[];
 export function writingBlock(week: number): number | null;
 export function writingLabTasksForWeek(week: number): WritingLabTask[];
+export function writingLabTasksOfType(week: number, type: string): WritingLabTask[];
 export function defaultWritingLabTaskId(week: number, hasWeeklyTask: boolean): string | null;
 export function defaultWritingLabTask(week: number, hasWeeklyTask: boolean): WritingLabTask | null;
 export function writingLabModel(id: string, week: number): string | null;

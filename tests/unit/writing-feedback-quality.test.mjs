@@ -1038,3 +1038,70 @@ test('Task 33 flatmate Draft 2: safe praise, ranked fixes, consistent bands and 
   assert.match(out.feedback, /First, change “flat We” to “flat\. We”/);
   assert.match(out.closingNote, /'arange togther' → 'arrange together'/);
 });
+
+test('F21 (13 Dec live essay): all ten live errors are kept and "funnier" is never produced', async () => {
+  const { text, prompt, targetGrammar, expectedCorrections, mustNotProduce } = await import('../fixtures/writing/f21-live-essay.mjs');
+  for (const { original } of expectedCorrections) {
+    assert.ok(text.includes(original), `live error span in text: ${original}`);
+  }
+  const candidates = expectedCorrections.map(({ original, corrected, explanation, error_category, severity }) => ({
+    original, corrected_sentence: corrected, explanation, error_category, severity,
+  }));
+  const selected = quality.selectCorrections(candidates, { learnerText: text, targetGrammar, prompt, limit: 12 });
+  const accepted = selected.accepted ?? selected;
+  const kept = accepted.map((item) => `${item.original} → ${item.corrected_sentence}`);
+  for (const { original, corrected } of expectedCorrections) {
+    assert.ok(kept.includes(`${original} → ${corrected}`), `kept: ${kept.join(' | ')} — missing ${original} → ${corrected}`);
+  }
+
+  // Must-not-produce: "funnier" (amusing) may never be built from "more funny"
+  // (enjoyable), and the double comparative "more funnier" is rejected too.
+  for (const bad of mustNotProduce) {
+    const checked = quality.checkMainPoint(
+      { original: 'more funny', corrected_sentence: bad, explanation: 'Use the comparative funnier for funny.', error_category: 'comparative', severity: 'moderate' },
+      { learnerText: text, targetGrammar, prompt },
+    );
+    assert.equal(checked.ok, false, `must reject more funny → ${bad}`);
+  }
+  // Even when the model proposes both, the meaning change loses.
+  const contested = quality.selectCorrections([
+    ...candidates,
+    { original: 'more funny', corrected_sentence: 'funnier', explanation: 'Use the comparative funnier for funny.', error_category: 'comparative', severity: 'moderate' },
+  ], { learnerText: text, targetGrammar, prompt, limit: 16 });
+  const contestedAccepted = contested.accepted ?? contested;
+  assert.equal(contestedAccepted.some((item) => /funnier/.test(item.corrected_sentence)), false, 'funnier never wins');
+  assert.ok(contestedAccepted.some((item) => item.corrected_sentence === 'more fun'), 'the meaning-safe fix stays');
+  const output = quality.applyCorrections(text, contestedAccepted).text;
+  assert.doesNotMatch(output, /funnier/i, output);
+});
+
+test('target-word feedback counts word families and names the learner\'s own near-miss (H4)', () => {
+  // flexible is the same word family as the missing target flexibility.
+  const family = quality.targetWordFeedback('I do yoga, so I am flexible every morning.', ['flexibility'], []);
+  assert.equal(family.usedCount, 1);
+  assert.deepEqual(family.used, ['flexibility']);
+
+  // An inflected form still counts as the family, not a wrong form.
+  const inflected = quality.targetWordFeedback('I felt motivated after the class.', ['motivation'], []);
+  assert.equal(inflected.usedCount, 1);
+  assert.deepEqual(inflected.used, ['motivation']);
+
+  // The learner's own base-form near-miss is named instead of the generic tip.
+  const nearMiss = quality.targetWordFeedback('Training with friends gives you more motivate to continue.', ['motivation'], []);
+  assert.equal(nearMiss.usedCount, 0);
+  assert.deepEqual(nearMiss.swaps, ['motivate → motivation']);
+  assert.match(nearMiss.message, /motivate\s*→\s*motivation/);
+
+  // With an AI correction the same swap is reported, still not counted as used.
+  const withCorrection = quality.targetWordFeedback(
+    'Training with friends gives you more motivate to continue.',
+    ['motivation'],
+    [{ original: 'more motivate', corrected_sentence: 'more motivation', explanation: 'Use the noun motivation after more.', error_category: 'word_form', severity: 'moderate' }],
+  );
+  assert.equal(withCorrection.usedCount, 0);
+  assert.deepEqual(withCorrection.swaps, ['motivate → motivation']);
+
+  // A typo of a target word is offered as a swap too.
+  const typo = quality.targetWordFeedback('I felt very flexibilty after the class.', ['flexibility'], []);
+  assert.deepEqual(typo.swaps, ['flexibilty → flexibility']);
+});

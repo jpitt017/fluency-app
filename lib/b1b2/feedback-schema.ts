@@ -910,10 +910,10 @@ export function validateWritingFeedback(
   const missingNowPart = missingRequiredParts.length > 0;
   const contentCappedUnder100 = !options.skipUnder100Cap && wordCount > 0 && wordCount < 100;
   const contentCap = wordCount < minUncappedWords ? 3 : 4;
-  // F4: show word count when outside the range (both short and long).
-  const wordCountTip = (wordCount > 0 && (wordCount < aimMin || wordCount > aimMax))
+  // F4: show word count when under the target range. Over the hard limit keeps the existing limit tip.
+  const wordCountTip = wordCount > 0 && wordCount < aimMin
     ? `Your text is ${wordCount} ${wordCount === 1 ? 'word' : 'words'} — aim for ${aimMin}–${aimMax}.`
-    : null;
+    : (wordCount > maxWordsBeforeTip ? wordLimitTipText : null);
 
   let contentCapChangedScore = false;
   function parseArea(

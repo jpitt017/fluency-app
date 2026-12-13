@@ -1,7 +1,7 @@
 'use client';
 
 import { ACTION_BUTTON_CLASS, SECONDARY_ACTION_BUTTON_CLASS } from '@/lib/curriculum/week-tasks.mjs';
-import { useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { useFeedbackScroll } from '@/components/b1b2/useFeedbackScroll';
 import { countWords, writingTaskStatus } from '@/lib/b1b2/text-utils.mjs';
 import { filterWritingAdvice, learnerFacingText } from '@/lib/b1b2/writing-feedback-quality.mjs';
@@ -251,7 +251,15 @@ function segmentModelText(text: string, highlights: ModelPhraseHighlight[]): Mod
   return segments;
 }
 
-export default function WritingLab(props: WritingLabProps) {
+// Stable defaults: without them every render would build new arrays and the
+// memoised derivations below could never skip a re-render.
+const NO_STRINGS: string[] = [];
+const NO_PLAN_FRAME: Array<WritingPlanParagraph | string> = [];
+const NO_LANGUAGE: UsefulLanguageEntry[] = [];
+const NO_FEATURED: WritingFeaturedExamples = {};
+const NO_DRAFTS: SavedWriting[] = [];
+
+function WritingLab(props: WritingLabProps) {
   const weekForDraft = props.lessonContext?.weekNumber ?? null;
   const draft = useWorkDraft({
     focus: weekForDraft ? 'week' : 'labs',
@@ -269,6 +277,11 @@ export default function WritingLab(props: WritingLabProps) {
   return <WritingLabContent {...props} draft={draft} />;
 }
 
+// The lab is memoised so a selector re-render (changing the writing type)
+// never re-renders the plan cards, model answer or editor: its props only
+// change when the learner actually switches task.
+export default memo(WritingLab);
+
 function WritingLabContent({
   prompt,
   targetKeywords,
@@ -279,17 +292,17 @@ function WritingLabContent({
   labGrammarWeek,
   labTaskId,
   unlockedModel = null,
-  grammarIdeas = [],
-  planFrame = [],
-  requiredPoints = [],
-  usefulLanguage = [],
-  featuredExamples = {},
-  linkers = [],
+  grammarIdeas = NO_STRINGS,
+  planFrame = NO_PLAN_FRAME,
+  requiredPoints = NO_STRINGS,
+  usefulLanguage = NO_LANGUAGE,
+  featuredExamples = NO_FEATURED,
+  linkers = NO_STRINGS,
   wordRange,
   inputEmail = null,
   callForArticles = null,
   savedCount = 0,
-  savedDrafts = [],
+  savedDrafts = NO_DRAFTS,
   stepped = false,
   draft,
 }: WritingLabProps & { draft: ReturnType<typeof useWorkDraft> }) {
@@ -298,12 +311,15 @@ function WritingLabContent({
     prompt ??
     scaffold?.prompt ??
     'Write a short B1 → B2 response using clear linkers and everyday vocabulary.';
-  const activeKeywords = (
-    lessonContext?.targetVocabulary ??
-    targetKeywords ??
-    scaffold?.targetKeywords ??
-    []
-  ).slice(0, 4);
+  const activeKeywords = useMemo(
+    () => (
+      lessonContext?.targetVocabulary ??
+      targetKeywords ??
+      scaffold?.targetKeywords ??
+      []
+    ).slice(0, 4),
+    [lessonContext?.targetVocabulary, targetKeywords, scaffold?.targetKeywords],
+  );
 
   const weekNum = lessonContext?.weekNumber ?? null;
   const rules = wordRangeForWeek(weekNum);
@@ -360,22 +376,24 @@ function WritingLabContent({
   const wordCount = countWords(text);
   const wordStatus = writingTaskStatus(text, 20, isWeeklyTask || wordRange ? minWords : 60);
 
-  const paragraphPrompts = buildParagraphPlanPrompts(planFrame, usefulLanguage, weekNum);
-  const selfCheckCriteria = writingSelfCheckCriteria({
+  const paragraphPrompts = useMemo(
+    () => buildParagraphPlanPrompts(planFrame, usefulLanguage, weekNum),
+    [planFrame, usefulLanguage, weekNum],
+  );
+  const selfCheckCriteria = useMemo(() => writingSelfCheckCriteria({
     requiredPoints,
     planFrame,
     linkers,
     targetGrammar: lessonContext?.targetGrammar ?? [],
     targetWords: activeKeywords,
-  });
+  }), [requiredPoints, planFrame, linkers, lessonContext?.targetGrammar, activeKeywords]);
   const featuredExampleFor = (keyword: string) => {
     const found = Object.entries(featuredExamples).find(([target]) => target.toLowerCase() === keyword.toLowerCase());
     return found?.[1] ?? [];
   };
-  const matchingGrammarIdeas = filterTaskMatchingGrammarIdeas(
-    grammarIdeas,
-    weekNum,
-    activeKeywords,
+  const matchingGrammarIdeas = useMemo(
+    () => filterTaskMatchingGrammarIdeas(grammarIdeas, weekNum, activeKeywords),
+    [grammarIdeas, weekNum, activeKeywords],
   );
 
   const unlockedModelText = result?.modelAnswer || unlockedModel || null;
@@ -385,10 +403,14 @@ function WritingLabContent({
   const modelText = unlockedModelText || (stage === 'revise' ? result?.b2Text || result?.corrected : null);
   const modelUsesLearnerIdeas = Boolean(modelText && !unlockedModelText);
   const noticingComplete = noticing.length === 2;
-  const modelHighlights = modelText
-    ? highlightModelAnswer(modelText, weekNum, linkers)
-    : [];
-  const modelSegments = modelText ? segmentModelText(modelText, modelHighlights) : [];
+  const modelHighlights = useMemo(
+    () => (modelText ? highlightModelAnswer(modelText, weekNum, linkers) : []),
+    [modelText, weekNum, linkers],
+  );
+  const modelSegments = useMemo(
+    () => (modelText ? segmentModelText(modelText, modelHighlights) : []),
+    [modelText, modelHighlights],
+  );
   const activeModelHighlight =
     activeModelIdx !== null ? modelHighlights[activeModelIdx] ?? null : null;
 
@@ -1295,7 +1317,7 @@ function WritingLabContent({
                   ? ` · Week ${lessonContext?.weekNumber} (${minWords}–${maxWords} words)`
                   : ' · Free practice'}
             </span>
-            <p className="mt-1 text-sm font-medium text-stone-800">{activePrompt}</p>
+            <p data-testid="writing-lab-prompt" className="mt-1 text-sm font-medium text-stone-800">{activePrompt}</p>
           </div>
           {onSpeak && (
             <button

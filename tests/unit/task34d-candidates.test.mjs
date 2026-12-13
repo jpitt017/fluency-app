@@ -48,17 +48,14 @@ test('B2: candidate checklist is sent to the narrow model prompt', () => {
 });
 
 test('B3: correct week structures are rejected by both speaking and writing guards', () => {
-  for (const [source, before, after, expectedReason] of [
-    ['It was built in 1500.', 'It was built in 1500', 'It built in 1500', 'week_structure_correct'],
-    ['The festival is held in August.', 'is held in August', 'holds in August', 'week_structure_correct'],
-    // A3 (34e): this "correction" also produces a present-simple + for-duration
-    // leftover clause, so the more specific half-fix guard rejects it first.
-    ["I've lived here for two years.", "I've lived here for two years", 'I live here for two years', 'half_fix_leftover'],
+  for (const [source, before, after] of [
+    ['It was built in 1500.', 'It was built in 1500', 'It built in 1500'],
+    ['The festival is held in August.', 'is held in August', 'holds in August'],
+    ["I've lived here for two years.", "I've lived here for two years", 'I live here for two years'],
   ]) {
     const candidate = { original: before, corrected_sentence: after, explanation: 'Use this form.', error_category: 'tense', severity: 'moderate' };
-    assert.equal(speakingCorrectionDropReason(candidate, source), expectedReason, before);
-    // Writing guard still rejects via the week-structure guard (it does not run the A3 speaking leftover clause check).
-    assert.equal(checkMainPoint(candidate, { learnerText: source }).reason, expectedReason === 'half_fix_leftover' ? 'week_structure_correct' : expectedReason, before);
+    assert.equal(speakingCorrectionDropReason(candidate, source), 'week_structure_correct', before);
+    assert.equal(checkMainPoint(candidate, { learnerText: source }).reason, 'week_structure_correct', before);
   }
 });
 

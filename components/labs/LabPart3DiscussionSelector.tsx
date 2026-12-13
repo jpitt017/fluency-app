@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { startTransition, useEffect, useMemo, useState } from 'react';
 import ConversationalSpeakingLab from '@/components/labs/ConversationalSpeakingLab';
 import type { SavedPart3Conversation } from '@/lib/curriculum/part3-conversation';
 import type { LabDiscussionSet } from '@/lib/curriculum/discuss-decide.mjs';
@@ -88,10 +88,13 @@ export default function LabPart3DiscussionSelector({
 
   function chooseAnotherDiscussion() {
     if (!activeDiscussion) return;
+    // One small read and one small write, both inside the handler (never render).
     const recentWithCurrent = pushRecentId(safeReadRecent(key), activeDiscussion.id);
     const nextId = nextItemId(discussions, activeDiscussion.id, recentWithCurrent);
     if (!nextId) return;
-    setActiveId(nextId);
+    // Swapping the conversation is interruptible work, so the tap itself stays
+    // under the INP budget (hotfix, issue #186).
+    startTransition(() => setActiveId(nextId));
     safeWriteRecent(key, pushRecentId(recentWithCurrent, nextId));
   }
 

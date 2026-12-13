@@ -10,7 +10,7 @@ import { fixtures as old } from '../../tests/fixtures/speaking/task34-f1-f4.mjs'
 import { F6, F7, F8 } from '../../tests/fixtures/speaking/task34b.mjs';
 import * as f5 from '../../tests/fixtures/writing/task34_f5.mjs';
 import * as f19 from '../../tests/fixtures/writing/task34e_f19_week1_retest.mjs';
-import * as h1 from '../../tests/fixtures/writing/task34e_h1_week1_retest.mjs';
+import * as f21 from '../../tests/fixtures/writing/f21-live-essay.mjs';
 import * as f20 from '../../tests/fixtures/speaking/task34e_f20_sitges_retest.mjs';
 import * as t from '../../tests/fixtures/speaking/task32.mjs';
 import { part3QualityFixture } from '../../tests/fixtures/speaking/part3-quality.mjs';
@@ -59,7 +59,7 @@ for (const [id, f] of Object.entries({ F6, F7, F8 })) specs.push({ id, text: f.t
 specs.push({ id: 'F5', kind: 'writing', text: f5.text, week: 4, grammar: f5.targetGrammar, prompt: f5.prompt, expected: expected.F5 });
 specs.push({ id: 'F19', kind: 'writing', text: f19.text, week: 1, grammar: f19.targetGrammar, prompt: f19.prompt, expected: expected.F19, protectedNames: [] });
 
-specs.push({ id: 'F21', kind: 'writing', text: h1.text, week: 1, grammar: h1.targetGrammar, prompt: h1.prompt, expected: expected.F21, protectedNames: [] });
+specs.push({ id: 'F21', kind: 'writing', text: f21.text, week: 1, grammar: f21.targetGrammar, prompt: f21.prompt, expected: expected.F21, protectedNames: [] });
 
 specs.push({
   id: 'F20',
