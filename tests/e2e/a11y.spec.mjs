@@ -22,7 +22,8 @@ const NAMED_CONTROL_RULES = [
   'aria-command-name',
   'aria-toggle-field-name',
   'aria-input-field-name',
-  'input-button-alt',
+  // axe has no input-button-alt rule; image inputs are the alt-text rule.
+  'input-image-alt',
   'select-name',
 ];
 
