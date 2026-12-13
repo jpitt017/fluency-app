@@ -17,6 +17,7 @@ import {
   filterWritingAdvice,
   learnerFacingText,
   modelAnswerKeepsFacts,
+  missingRequiredNowPart,
   selectB2Upgrades,
   selectCorrections,
   selectMainCorrections,
@@ -876,6 +877,8 @@ export function validateWritingFeedback(
     weekGrammarCandidates?: string[];
     /** The actual task, so advice cannot impose the wrong text type. */
     prompt?: string;
+    /** Required task points (used to detect missing required parts). */
+    requiredPoints?: string[];
     /** Authored P1–P4 plan used to name a Content/Organisation action. */
     paragraphPlan?: { paragraph: string; whatToSay: string; language: string[] }[];
     /** Server-only verification hook; never trust model-provided approvals. */
@@ -902,6 +905,9 @@ export function validateWritingFeedback(
   const wordLimitTipText = isWeeks9Plus
     ? 'Try to keep to 120–150 words.'
     : OVER_WORD_LIMIT_TIP;
+  // F5: detect a clearly missing required part (e.g. final "now" sentence/paragraph).
+  const missingRequiredParts = missingRequiredNowPart(originalText, options.requiredPoints ?? []);
+  const missingNowPart = missingRequiredParts.length > 0;
   const contentCappedUnder100 = !options.skipUnder100Cap && wordCount > 0 && wordCount < 100;
   const contentCap = wordCount < minUncappedWords ? 3 : 4;
   // F4: show word count when outside the range (both short and long).
@@ -923,11 +929,20 @@ export function validateWritingFeedback(
       score = contentCap;
       contentCapChangedScore = true;
     }
+    // F5: a clearly missing required part (e.g. final "now" sentence) caps Content.
+    if (key === 'content' && missingNowPart && score > 3) {
+      score = 3;
+      contentCapChangedScore = true;
+    }
     const improvement = oneB1Sentence(areaObj.improvement, '', { weekNumber: options.weekNumber });
+    let finalImprovement = specificWritingNextStep(improvement, { prompt: options.prompt ?? '', learnerText: originalText }) ? improvement : '';
+    if (key === 'content' && missingNowPart) {
+      finalImprovement = 'Add a final sentence about how things are now (for example, "Now, I ...").';
+    }
     return {
       score,
       strength: '',
-      improvement: specificWritingNextStep(improvement, { prompt: options.prompt ?? '', learnerText: originalText }) ? improvement : '',
+      improvement: finalImprovement,
     };
   }
 

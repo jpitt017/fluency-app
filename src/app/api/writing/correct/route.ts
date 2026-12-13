@@ -188,6 +188,7 @@ export async function POST(req: NextRequest) {
       targetWords: targetKeywords,
       targetLevel,
       prompt,
+      requiredPoints: weekGoals?.requiredPoints,
       paragraphPlan: weekGoals?.paragraphPlan,
     };
 
