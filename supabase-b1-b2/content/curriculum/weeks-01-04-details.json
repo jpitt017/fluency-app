@@ -637,13 +637,13 @@
               "id": "W1-R2",
               "step": "Rewrite",
               "target": "Main",
-              "prompt": "First the film started. Then we arrived. (When ... already)",
+              "prompt": "When we arrived, the film already started.",
               "options": [],
               "key": "When we arrived, the film had already started.",
               "accepted": [
                 "The film had already started when we arrived."
               ],
-              "reason": "The past perfect shows which of the two actions happened first.",
+              "reason": "The film started before we arrived, so use the past perfect.",
               "rule": "past-perfect",
               "acceptedWhy": {
                 "The film had already started when we arrived.": "The when clause can also come at the end."
@@ -659,7 +659,7 @@
                 "sayIt": null,
                 "like": null
               },
-              "hint": "One action finished before the other. Show the earlier action with when and already."
+              "hint": "The film started before we arrived. Which tense shows the earlier action?"
             },
             {
               "id": "W1-R3",
@@ -1742,18 +1742,18 @@
               "id": "W2-F2",
               "step": "Fix",
               "target": "Main",
-              "prompt": "I can't come on Saturday. I will visit my parents. We arranged it last week.",
+              "prompt": "I'm visit my parents on Saturday because we arranged it last week.",
               "options": [],
-              "key": "I'm visiting my parents.",
+              "key": "I'm visiting my parents on Saturday because we arranged it last week.",
               "accepted": [
-                "I can't come on Saturday. I'm visiting my parents. We arranged it last week."
+                "I am visiting my parents on Saturday because we arranged it last week."
               ],
-              "reason": "We arranged it last week, so for arrangements with other people use the present continuous. 'Will' is for decisions you make now.",
+              "reason": "Use the present continuous (am/is/are + -ing) for a fixed arrangement.",
               "rule": "present-continuous-arrangement",
               "acceptedWhy": {
-                "I can't come on Saturday. I'm visiting my parents. We arranged it last week.": "The full answer with the other two sentences is also correct."
+                "I am visiting my parents on Saturday because we arranged it last week.": "I am visiting is the full form of I'm visiting."
               },
-              "hint": "The visit was arranged last week. Change the future form to an arrangement."
+              "hint": "The visit was arranged last week. What form follows 'I'm' for a fixed arrangement?"
             },
             {
               "id": "W2-F3",
@@ -2870,20 +2870,14 @@
               "id": "W3-F3",
               "step": "Fix",
               "target": "Main",
-              "prompt": "Do I can leave early today?",
+              "prompt": "Can I to leave early today?",
               "options": [],
               "key": "Can I leave early today?",
-              "accepted": [
-                "Could I leave early today?",
-                "May I leave early today?"
-              ],
-              "reason": "Modals make questions without do, so put the modal first: Can I…? Not Do I can…?",
+              "accepted": [],
+              "reason": "After a modal like can, use the base verb without to.",
               "rule": "permission-can-could",
-              "acceptedWhy": {
-                "Could I leave early today?": "Could I…? is also a polite way to ask for permission.",
-                "May I leave early today?": "May I…? is also a polite way to ask for permission."
-              },
-              "hint": "This is a permission question. Put the modal before the subject."
+              "acceptedWhy": {},
+              "hint": "Can is followed by the base verb. Remove the extra word."
             },
             {
               "id": "W3-R1",

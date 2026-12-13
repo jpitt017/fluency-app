@@ -19,11 +19,10 @@ const enricher = createReviewEnricher({
   vocabPractice: read('supabase-b1-b2/content/curriculum/vocab-review-practice-weeks-01-04.json'),
 });
 
-const W2_REASON = "We arranged it last week, so for arrangements with other people use the present continuous. 'Will' is for decisions you make now.";
+const W2_REASON = "Use the present continuous (am/is/are + -ing) for a fixed arrangement.";
 const W2_CARD = {
-  prompt_sentence: 'I will visit my parents.',
-  context_sentence: 'We arranged it last week.',
-  corrected_sentence: "I'm visiting my parents.",
+  prompt_sentence: "I'm visit my parents on Saturday because we arranged it last week.",
+  corrected_sentence: "I'm visiting my parents on Saturday because we arranged it last week.",
   explanation: 'Use the present continuous.',
 };
 const W1_REASON = "Know is a state verb, so we don't say 'was knowing'. Use had + past participle (had known) for something that started before another past action.";
@@ -38,17 +37,25 @@ function tokenText(tokens, type) {
 }
 
 test('W2-F2 review card accepts the repair on its own and full contracted/uncontracted answers', () => {
-  for (const answer of ['i am visiting', "I'm visiting", 'i am visiting my parents', "i'm visiting my parents", 'I am visiting my parents.', 'i AM visiting']) {
+  for (const answer of [
+    "I'm visiting my parents on Saturday because we arranged it last week.",
+    'I am visiting my parents on Saturday because we arranged it last week.',
+    "i'm visiting my parents on saturday because we arranged it last week",
+    'I am visiting my parents on Saturday because we arranged it last week',
+  ]) {
     const result = enricher.checkReviewCardAnswer(W2_CARD, answer);
     assert.equal(result.matched, true, answer);
     assert.equal(result.fixed, true, answer);
-    assert.equal(result.canonicalCorrectedSentence, "I'm visiting my parents.", answer);
+    assert.equal(result.canonicalCorrectedSentence, "I'm visiting my parents on Saturday because we arranged it last week.", answer);
     assert.equal(result.reason, W2_REASON, answer);
   }
 });
 
 test('W2-F2 review card does not use AI for the unchanged wrong form and gives the B1 reason', () => {
-  for (const answer of ['I will visit', 'I will visit my parents.', 'i will visit my parents']) {
+  for (const answer of [
+    "I'm visit my parents on Saturday because we arranged it last week.",
+    "i'm visit my parents on saturday because we arranged it last week",
+  ]) {
     const result = enricher.checkReviewCardAnswer(W2_CARD, answer);
     assert.equal(result.matched, true, answer);
     assert.equal(result.fixed, false, answer);
@@ -213,14 +220,17 @@ test('CI audit: every past/present perfect grammar card has a form box and a rea
 
 test('W2-F2 works when the review card carries the whole teaching prompt', () => {
   const card = {
-    prompt_sentence: "I can't come on Saturday. I will visit my parents. We arranged it last week.",
-    corrected_sentence: "I'm visiting my parents.",
+    prompt_sentence: "I'm visit my parents on Saturday because we arranged it last week.",
+    corrected_sentence: "I'm visiting my parents on Saturday because we arranged it last week.",
     explanation: 'Use the present continuous.',
   };
-  for (const answer of ['i am visiting', "I'm visiting", "i'm visiting my parents", "I can't come on Saturday. I'm visiting my parents. We arranged it last week."]) {
+  for (const answer of [
+    "I'm visiting my parents on Saturday because we arranged it last week.",
+    'I am visiting my parents on Saturday because we arranged it last week.',
+  ]) {
     assert.equal(enricher.checkReviewCardAnswer(card, answer).fixed, true, answer);
   }
-  const wrong = enricher.checkReviewCardAnswer(card, 'I will visit');
+  const wrong = enricher.checkReviewCardAnswer(card, "I'm visit my parents on Saturday because we arranged it last week.");
   assert.equal(wrong.matched, true);
   assert.equal(wrong.fixed, false);
   assert.equal(wrong.reason, `Not yet. ${W2_REASON}`);
