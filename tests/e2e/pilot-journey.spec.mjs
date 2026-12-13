@@ -1235,7 +1235,7 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
     expect(state.writingRequests).toEqual([
       { weekNumber: 1, revisedFrom: null },
       { weekNumber: 1, revisedFrom: state.draft1Id },
-      { weekNumber: null, revisedFrom: null },
+      { weekNumber: 2, revisedFrom: null },
     ]);
 
     const freeRow = await admin

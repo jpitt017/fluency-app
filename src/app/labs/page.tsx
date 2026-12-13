@@ -1,11 +1,11 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import WritingLab from '@/components/labs/WritingLab';
+import WritingLabTaskSelector from '@/components/labs/WritingLabTaskSelector';
+import { defaultWritingLabTaskId, writingLabTasksForWeek } from '@/lib/curriculum/writing-lab-tasks.mjs';
 import LabPart2TopicSelector from '@/components/labs/LabPart2TopicSelector';
 import LabPart3DiscussionSelector from '@/components/labs/LabPart3DiscussionSelector';
 import ShadowingLab from '@/components/b1b2/ShadowingLab';
 import ParticipleLabs from '@/components/b1b2/ParticipleLabs';
-import type { LessonLabContext } from '@/components/labs/LessonLabContext';
 import RefreshCurrentWeekOnVisit from '@/components/b1b2/RefreshCurrentWeekOnVisit';
 import { getViewer } from '@/lib/b1b2/data';
 import { loadDraft, loadWritings, loadRecordings } from '@/lib/curriculum/work-storage';
@@ -82,11 +82,11 @@ export default async function LabsPage({ searchParams }: LabsProps) {
   ]);
   const { conversationsByWeek, turnsUsedByWeek } = part3LabState;
   const pronunciationFocus = phaseForWeek(weekNumber)?.pronunciationFocus;
-  const weekTargetGrammar = selectedWeek
-    ? plainGrammarTargetsForWeek(weekNumber, selectedWeek.writingGrammar)
+  const weekTargetGrammar = pronunciationWeek
+    ? plainGrammarTargetsForWeek(weekNumber, pronunciationWeek.writingGrammar)
     : [];
-  const weekTargetWords = selectedWeek
-    ? targetWordsForWeek(selectedWeek.writingFeaturedWords, selectedWeek.writingLinkers)
+  const weekTargetWords = pronunciationWeek
+    ? targetWordsForWeek(pronunciationWeek.writingFeaturedWords, pronunciationWeek.writingLinkers)
     : [];
   const labDiscussionKeyLanguageByWeek = selectedWeek ? { [weekNumber]: weekTargetWords } : {};
   // Labs only includes published learner-visible weeks for learners; staff may
@@ -95,12 +95,6 @@ export default async function LabsPage({ searchParams }: LabsProps) {
   const labTopics = buildLabTopics({ unlockedWeeks: unlockedLabWeeks, currentWeek: weekNumber });
   const labDiscussions = discussAndDecidePool(unlockedLabWeeks, weekNumber);
   const defaultLabDiscussion = labDiscussions.find((set) => set.week === weekNumber) ?? labDiscussions[0] ?? null;
-  const freeWritingContext: LessonLabContext = {
-    prompt: 'Write an email, a review or a short essay.',
-    mode: 'free',
-    targetGrammar: weekTargetGrammar,
-    targetVocabulary: weekTargetWords,
-  };
   // Keep the way back on screen. Weeks with dedicated speaking support use
   // their saved, capped flow; other published weeks still use the lab task.
   const backToWeek = weekParam ? (
@@ -160,28 +154,41 @@ export default async function LabsPage({ searchParams }: LabsProps) {
             {backToWeek}
             <h2 className="text-lg font-bold text-stone-900">Writing practice</h2>
             <p className="text-xs text-stone-500">
-              Write an email, a review or a short essay. Get corrections to help you improve.
+              Choose a task and get feedback to help you improve.
             </p>
-            {selectedWeek && (
-              <p className="mt-1 text-xs font-semibold text-emerald-800">This task counts for Week {weekNumber}.</p>
-            )}
           </div>
-          <WritingLab
+          <WritingLabTaskSelector
             key={`${weekParam ? weekNumber : 'free'}:${viewer.user?.id ?? 'guest'}`}
-            initialDraft={labWork.draft}
-            savedDrafts={selectedWeek ? restorableWeeklyDrafts(labWork.writings, weekNumber, Boolean(unlockedModels?.writing)) : []}
+            week={weekNumber}
+            learnerId={viewer.user?.id ?? null}
+            tasks={writingLabTasksForWeek(weekNumber)}
+            defaultTaskId={defaultWritingLabTaskId(weekNumber, Boolean(pronunciationWeek))}
+            initialLabDraft={selectedWeek ? null : labWork.draft}
+            countsForWeek={Boolean(selectedWeek)}
             signedIn={viewer.signedIn}
-            unlockedModel={unlockedModels?.writing}
-            grammarIdeas={grammarIdeas}
-            planFrame={selectedWeek?.writingPlanFrame ?? []}
-            requiredPoints={selectedWeek?.writingRequiredPoints ?? []}
-            usefulLanguage={selectedWeek?.writingUsefulLanguage ?? []}
-            featuredExamples={selectedWeek?.writingFeaturedExamples ?? {}}
-            linkers={selectedWeek?.writingLinkers ?? []}
-            wordRange={selectedWeek?.writingWords}
-            inputEmail={selectedWeek?.writingInputEmail ?? null}
-            callForArticles={selectedWeek?.writingCallForArticles ?? null}
-            lessonContext={selectedWeek ? { ...freeWritingContext, prompt: selectedWeek.writingPrompt, weekNumber } : weekParam ? { ...freeWritingContext, weekNumber } : freeWritingContext}
+            weeklyProps={pronunciationWeek ? {
+              initialDraft: labWork.draft,
+              savedDrafts: selectedWeek ? restorableWeeklyDrafts(labWork.writings, weekNumber, Boolean(unlockedModels?.writing)) : [],
+              signedIn: viewer.signedIn,
+              unlockedModel: unlockedModels?.writing,
+              grammarIdeas,
+              planFrame: pronunciationWeek.writingPlanFrame,
+              requiredPoints: pronunciationWeek.writingRequiredPoints,
+              usefulLanguage: pronunciationWeek.writingUsefulLanguage,
+              featuredExamples: pronunciationWeek.writingFeaturedExamples,
+              linkers: pronunciationWeek.writingLinkers,
+              wordRange: pronunciationWeek.writingWords,
+              inputEmail: pronunciationWeek.writingInputEmail,
+              callForArticles: pronunciationWeek.writingCallForArticles,
+              labGrammarWeek: selectedWeek ? undefined : weekNumber,
+              lessonContext: {
+                prompt: pronunciationWeek.writingPrompt,
+                mode: 'free',
+                targetGrammar: weekTargetGrammar,
+                targetVocabulary: weekTargetWords,
+                ...(selectedWeek ? { weekNumber } : {}),
+              },
+            } : null}
           />
         </section>
 

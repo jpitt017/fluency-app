@@ -124,7 +124,7 @@ test('a task opened from /week/[n] shows the way back and keeps its week for cou
   assert.match(page, /encodeURIComponent\(weekParam \? `\/labs\?week=\$\{weekNumber\}` : '\/labs'\)/);
   // Writing keeps its weekly context. Supported speaking weeks link to the
   // durable flow, while any other published week keeps the original lab task.
-  assert.match(page, /weekParam \? \{ \.\.\.freeWritingContext, weekNumber \} : freeWritingContext/);
+  assert.match(page, /\.\.\.\(selectedWeek \? \{ weekNumber \} : \{\}\)/);
   assert.match(page, /dedicatedSpeaking = Boolean\(selectedWeek && speakingSupportConfig\(weekNumber\)\)/);
   assert.match(page, /\/week\/\$\{weekNumber\}#speaking-practice/);
   assert.match(page, /This lab is free practice/);
@@ -140,17 +140,18 @@ test('a task opened from /week/[n] shows the way back and keeps its week for cou
   assert.match(speakingLab, /form\.set\('grammarWeek', String\(evaluationWeek\)\)/);
   assert.match(read('components/labs/SpeakingLab.tsx'), /feedback\.weekRecorded === true[\s\S]*?This counts for Week/);
   assert.match(read('components/labs/SpeakingLab.tsx'), /feedback\.weekRecorded === false[\s\S]*?We could not count this/);
-  assert.match(read('components/labs/WritingLab.tsx'), /weekNumber: lessonContext\?\.weekNumber/);
+  assert.match(read('components/labs/WritingLab.tsx'), /weekNumber: labGrammarWeek \?\? lessonContext\?\.weekNumber/);
   assert.match(read('src/app/api/speaking/evaluate/route.ts'), /Record this weekly task on the Week/);
   assert.match(read('src/app/api/writing/correct/route.ts'), /recordWeekSubmission\(guard\.userId, body\.weekNumber, 'writing'\)/);
 });
 
-test('free practice keeps its prompt while pronunciation uses the current week', () => {
+test('writing lab defaults to the current week while pronunciation uses that week', () => {
   const page = read('src/app/labs/page.tsx');
   assert.match(page, /const pronunciationWeek = await loadLearnerWeek\(weekNumber\)/);
   assert.match(page, /const selectedWeek = weekParam \? pronunciationWeek : null/);
-  assert.match(page, /const freeWritingContext: LessonLabContext = \{[\s\S]*?prompt: 'Write an email, a review or a short essay\.'/);
-  assert.match(page, /<WritingLab[^>]*lessonContext=\{selectedWeek \? \{ \.\.\.freeWritingContext, prompt: selectedWeek\.writingPrompt, weekNumber \} : weekParam \? \{ \.\.\.freeWritingContext, weekNumber \} : freeWritingContext\}/);
+  assert.match(page, /<WritingLabTaskSelector/);
+  assert.match(page, /prompt: pronunciationWeek\.writingPrompt/);
+  assert.match(page, /labGrammarWeek: selectedWeek \? undefined : weekNumber/);
   assert.match(page, /targets=\{pronunciationWeek\?\.shadowingChunks\.length/);
   assert.match(page, /audioUrl: chunk\.audioUrl/);
   assert.match(page, /has a short sound/);
