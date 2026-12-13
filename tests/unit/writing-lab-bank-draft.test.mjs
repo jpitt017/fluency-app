@@ -6,7 +6,7 @@ import { countWords } from '../../lib/b1b2/text-utils.mjs';
 const bank = JSON.parse(readFileSync(new URL('../../supabase-b1-b2/content/curriculum/writing-lab-bank-draft.json', import.meta.url), 'utf8'));
 const types = ['informal email', 'formal email', 'review', 'article', 'essay'];
 // Extend this list only when a whole block has been authored and reviewed.
-const completedBlocks = [1, 2, 3, 4];
+const completedBlocks = [1, 2, 3, 4, 5];
 
 test('each completed block has at least two distinct tasks of each type', () => {
   for (const block of completedBlocks) for (const type of types) {

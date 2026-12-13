@@ -1440,6 +1440,366 @@
         "responsibility"
       ],
       "model": "Environmental problems do not always stop at national borders. For this reason, people often argue that countries should work together rather than act alone.\n\nOn the one hand, cooperation can help governments share knowledge and resources. For example, countries may learn from one another about cleaner transport or ways to protect rivers. Agreements can also encourage action when a problem affects several regions. Smaller countries may benefit from advice or financial support that they could not provide by themselves.\n\nOn the other hand, reaching agreement can be difficult. Countries have different economies, needs and levels of responsibility for past pollution. A plan that seems affordable in one place may be much harder to introduce elsewhere. Discussions can also take time when urgent action is needed.\n\nIn my opinion, countries should cooperate while recognising these differences. Clear goals and regular reports can help people see whether promises are being kept. Local action remains essential, but shared problems are more likely to be addressed fairly when governments listen and work together."
+    },
+    {
+      "id": "w17-20-informal-email-01",
+      "block": 5,
+      "type": "informal email",
+      "reader": "a friend",
+      "purpose": "describe a decision and what you learnt",
+      "prompt": "Email a friend about a decision you would change. Explain what happened, what you could have done differently and what you learnt. Write 140–190 words.",
+      "wordRange": [
+        140,
+        190
+      ],
+      "plan": [
+        {
+          "whatToSay": "Introduce the decision.",
+          "starter": "I wanted to tell you"
+        },
+        {
+          "whatToSay": "Explain what happened.",
+          "starter": "At the time"
+        },
+        {
+          "whatToSay": "Reflect on another choice.",
+          "starter": "Looking back"
+        },
+        {
+          "whatToSay": "Share what you learnt.",
+          "starter": "Next time"
+        }
+      ],
+      "targetWords": [
+        "decision",
+        "advice",
+        "confidence"
+      ],
+      "model": "Hi Mia,\n\nI wanted to tell you about a decision I have been thinking about. Last year I chose not to apply for a course in photography, even though it was something I really wanted to try.\n\nAt the time, I was worried that I would not be good enough. The course was in the evening, and I thought I might be too tired after work. I did not ask anyone for advice, so I never found out how much experience was actually needed.\n\nLooking back, I could have spoken to the tutor before deciding. She might have explained that the course was suitable for complete beginners. I cannot change what happened, but I have more confidence now because I have started taking pictures with a local group.\n\nNext time I am uncertain, I will find out more before saying no. Have you ever made a similar decision? I would love to hear about it when we meet.\n\nBest wishes,\nAlex"
+    },
+    {
+      "id": "w17-20-informal-email-02",
+      "block": 5,
+      "type": "informal email",
+      "reader": "a friend",
+      "purpose": "describe a purchase and give helpful advice",
+      "prompt": "Email a friend about something you bought that did not work as expected. Explain the problem, what you did and what your friend should check before buying a similar item. Write 140–190 words.",
+      "wordRange": [
+        140,
+        190
+      ],
+      "plan": [
+        {
+          "whatToSay": "Introduce the purchase.",
+          "starter": "You asked"
+        },
+        {
+          "whatToSay": "Describe the problem.",
+          "starter": "After a few days"
+        },
+        {
+          "whatToSay": "Explain what you did.",
+          "starter": "I contacted"
+        },
+        {
+          "whatToSay": "Offer advice.",
+          "starter": "My advice"
+        }
+      ],
+      "targetWords": [
+        "receipt",
+        "replacement",
+        "reliable"
+      ],
+      "model": "Hi Sam,\n\nYou asked about the headphones I bought recently, so I thought I should tell you what happened before you order the same pair. They sounded good in the shop and were comfortable to wear.\n\nAfter a few days, however, one side stopped working whenever I moved the cable. I tried them with another phone, but the problem continued. I had expected them to be more reliable because the reviews had been very positive.\n\nI contacted the shop and explained the problem. Fortunately, I had kept the receipt, and a member of staff tested the headphones for me. They offered a replacement or a refund. I chose a refund because I wanted time to compare other models.\n\nMy advice is to check the returns policy and keep the packaging until you are sure everything works. It is also worth reading reviews that mention long-term use, not just first impressions. Let me know what you decide.\n\nTake care,\nAlex"
+    },
+    {
+      "id": "w17-20-formal-email-01",
+      "block": 5,
+      "type": "formal email",
+      "reader": "a shop manager",
+      "purpose": "request a solution for a faulty purchase",
+      "prompt": "Email a shop manager about a faulty household item. Describe the fault, explain what you have already tried and request a suitable solution. Write 140–190 words.",
+      "wordRange": [
+        140,
+        190
+      ],
+      "plan": [
+        {
+          "whatToSay": "State the purpose.",
+          "starter": "I am writing"
+        },
+        {
+          "whatToSay": "Describe the fault.",
+          "starter": "Unfortunately"
+        },
+        {
+          "whatToSay": "Explain your actions.",
+          "starter": "I have already"
+        },
+        {
+          "whatToSay": "Request a response.",
+          "starter": "I would be grateful"
+        }
+      ],
+      "targetWords": [
+        "purchase",
+        "fault",
+        "refund"
+      ],
+      "model": "Dear Manager,\n\nI am writing about a desk lamp I purchased from your High Street shop last Saturday. I chose it for my home office and expected it to provide a reliable light for reading and working.\n\nUnfortunately, the lamp switches off after a few minutes even when the bulb has been fitted correctly. The switch also feels loose. I stopped using the lamp because I was concerned that it might not be safe.\n\nI have already tried another suitable bulb and checked the instructions supplied with the purchase. The same fault occurred again, so I returned the lamp to its box. I have kept the receipt and can bring both the lamp and the receipt to your shop.\n\nI would be grateful if you could explain whether I can receive a refund or a replacement. Please also let me know if I need to arrange a visit in advance. Thank you for your help, and I look forward to your reply.\n\nYours faithfully,\nAlex Green"
+    },
+    {
+      "id": "w17-20-formal-email-02",
+      "block": 5,
+      "type": "formal email",
+      "reader": "a science centre organiser",
+      "purpose": "request information about a public science event",
+      "prompt": "Email the organiser of a science centre event. Explain your interest, ask about access and activities, and suggest one way to make the event welcoming. Write 140–190 words.",
+      "wordRange": [
+        140,
+        190
+      ],
+      "plan": [
+        {
+          "whatToSay": "State your purpose.",
+          "starter": "I am writing"
+        },
+        {
+          "whatToSay": "Explain your interest.",
+          "starter": "I am particularly"
+        },
+        {
+          "whatToSay": "Ask practical questions.",
+          "starter": "Could you"
+        },
+        {
+          "whatToSay": "Make a suggestion.",
+          "starter": "It might be helpful"
+        }
+      ],
+      "targetWords": [
+        "discovery",
+        "accessible",
+        "participants"
+      ],
+      "model": "Dear Event Organiser,\n\nI am writing to ask for information about your public science evening next month. I saw the event advertised at the library and would like to attend with a small group of friends.\n\nI am particularly interested in the session on new discoveries in medicine. Several members of our group have no scientific background, so we hope the speakers will explain their work in language that is easy for a general audience to follow.\n\nCould you tell me whether participants need to book each activity separately? I would also like to know whether the rooms are accessible to wheelchair users and whether seating will be available during the demonstrations. One member of our group may need to take regular breaks.\n\nIt might be helpful to provide a short written programme at the entrance, including the length of each session. Thank you for organising the evening. I look forward to hearing from you.\n\nYours faithfully,\nAlex Green"
+    },
+    {
+      "id": "w17-20-review-01",
+      "block": 5,
+      "type": "review",
+      "reader": "readers of a local website",
+      "purpose": "review a science activity for the public",
+      "prompt": "Write a review of a public science activity. Describe what happened, assess how clearly it was explained and recommend it to a suitable audience. Write 140–190 words.",
+      "wordRange": [
+        140,
+        190
+      ],
+      "plan": [
+        {
+          "whatToSay": "Introduce the activity.",
+          "starter": "Last weekend"
+        },
+        {
+          "whatToSay": "Describe the experience.",
+          "starter": "During the session"
+        },
+        {
+          "whatToSay": "Assess the explanation.",
+          "starter": "The presenters"
+        },
+        {
+          "whatToSay": "Recommend the event.",
+          "starter": "Overall"
+        }
+      ],
+      "targetWords": [
+        "experiment",
+        "explanation",
+        "recommend"
+      ],
+      "model": "Last weekend I attended a free science activity at the city library. The event invited visitors to explore how clean water can be produced, and it was suitable for adults as well as children.\n\nDuring the session, small groups built simple filters using sand, stones and paper. We compared the results and discussed why water that looks clear is not necessarily safe to drink. Each group had enough time to repeat the experiment and ask questions.\n\nThe presenters gave a clear explanation without assuming that everyone had studied science. They also admitted when a question needed a more detailed answer and suggested where we could learn more. My only criticism is that the room became noisy when all the groups were working at once.\n\nOverall, I would recommend the activity to families and anyone curious about everyday science. It was enjoyable, but it also showed that careful testing is important before making claims about a result."
+    },
+    {
+      "id": "w17-20-review-02",
+      "block": 5,
+      "type": "review",
+      "reader": "readers of a consumer website",
+      "purpose": "evaluate a repair service",
+      "prompt": "Write a review of a service that repaired an item for you. Describe the problem, assess the service and say whether you would use it again. Write 140–190 words.",
+      "wordRange": [
+        140,
+        190
+      ],
+      "plan": [
+        {
+          "whatToSay": "Introduce the service.",
+          "starter": "I recently"
+        },
+        {
+          "whatToSay": "Describe the problem.",
+          "starter": "The item"
+        },
+        {
+          "whatToSay": "Assess the service.",
+          "starter": "The staff"
+        },
+        {
+          "whatToSay": "Give your verdict.",
+          "starter": "Overall"
+        }
+      ],
+      "targetWords": [
+        "repair",
+        "estimate",
+        "service"
+      ],
+      "model": "I recently used the repair service at a small shop near the station. My bicycle lights had stopped working, and I wanted to avoid buying a complete new set if the problem could be fixed.\n\nThe item was checked while I explained what had happened. The technician found that a connection had come loose and gave me an estimate before starting any work. I appreciated knowing the likely cost rather than receiving a surprise bill later.\n\nThe staff were friendly and explained what they had repaired when I collected the lights. They also showed me how to check the connection in future. The work took one day longer than expected, but the shop phoned to let me know, so I was able to change my plans.\n\nOverall, I was satisfied with the service and would use it again. I would recommend asking for an estimate and a collection date, especially if you need your item urgently."
+    },
+    {
+      "id": "w17-20-article-01",
+      "block": 5,
+      "type": "article",
+      "reader": "readers of a student magazine",
+      "purpose": "help readers communicate after a misunderstanding",
+      "prompt": "Write an article about dealing with a misunderstanding between friends. Explain what can cause one and give practical advice for resolving it. Write 140–190 words.",
+      "wordRange": [
+        140,
+        190
+      ],
+      "plan": [
+        {
+          "whatToSay": "Introduce the problem.",
+          "starter": "Have you ever"
+        },
+        {
+          "whatToSay": "Explain a cause.",
+          "starter": "One common cause"
+        },
+        {
+          "whatToSay": "Give practical advice.",
+          "starter": "A useful first step"
+        },
+        {
+          "whatToSay": "Encourage readers.",
+          "starter": "Next time"
+        }
+      ],
+      "targetWords": [
+        "misunderstanding",
+        "assume",
+        "clarify"
+      ],
+      "model": "Have you ever read a message from a friend and felt upset, only to discover later that you had misunderstood it? Written words do not always show someone’s tone, and a quick reply can sometimes make a difficult situation worse.\n\nOne common cause is that people assume they know what the other person meant. A short message might seem unfriendly when the writer was simply busy or tired. Different expectations about how quickly to reply can also lead to confusion.\n\nA useful first step is to pause and ask a calm question. You could say, ‘Could you clarify what you meant?’ rather than accusing your friend of being rude. If the subject is important, talking in person or by phone may help both of you explain your feelings. Listen to the answer before deciding what to do next.\n\nNext time a message worries you, give your friend a chance to explain. A patient conversation may prevent a small misunderstanding from damaging a valuable relationship."
+    },
+    {
+      "id": "w17-20-article-02",
+      "block": 5,
+      "type": "article",
+      "reader": "readers of a local magazine",
+      "purpose": "encourage careful purchasing decisions",
+      "prompt": "Write an article about how to make a careful purchase. Explain what shoppers should consider before buying and what they can do if an item is faulty. Write 140–190 words.",
+      "wordRange": [
+        140,
+        190
+      ],
+      "plan": [
+        {
+          "whatToSay": "Introduce the topic.",
+          "starter": "Before buying"
+        },
+        {
+          "whatToSay": "Explain how to compare.",
+          "starter": "First"
+        },
+        {
+          "whatToSay": "Explain what to keep.",
+          "starter": "After paying"
+        },
+        {
+          "whatToSay": "Give a final tip.",
+          "starter": "If something goes wrong"
+        }
+      ],
+      "targetWords": [
+        "budget",
+        "receipt",
+        "research"
+      ],
+      "model": "Before buying something expensive, it is tempting to choose the first attractive offer. A little research, however, can help you find an item that suits your needs and avoid disappointment later.\n\nFirst, decide what features you actually need and set a realistic budget. Compare more than one shop, but look beyond the price. Independent reviews, repair options and the length of any guarantee may also matter. If possible, try the item before buying it and ask questions about anything that is unclear.\n\nAfter paying, keep the receipt and read the instructions before using your purchase. It is sensible to check the shop’s returns policy and make sure the item works as expected. Keeping the packaging for a short time may make a return easier.\n\nIf something goes wrong, contact the seller promptly and explain the problem calmly. Keep a record of your messages. You can then discuss an appropriate solution, such as a repair, replacement or refund."
+    },
+    {
+      "id": "w17-20-essay-01",
+      "block": 5,
+      "type": "essay",
+      "reader": "your English teacher",
+      "purpose": "discuss how people learn from mistakes",
+      "prompt": "Your English teacher has asked you to write an essay. Are mistakes an important part of learning? Discuss benefits and possible difficulties, and give your opinion. Write 140–190 words.",
+      "wordRange": [
+        140,
+        190
+      ],
+      "plan": [
+        {
+          "whatToSay": "Introduce the issue.",
+          "starter": "Making mistakes"
+        },
+        {
+          "whatToSay": "Discuss the benefits.",
+          "starter": "On the one hand"
+        },
+        {
+          "whatToSay": "Discuss difficulties.",
+          "starter": "On the other hand"
+        },
+        {
+          "whatToSay": "Give your opinion.",
+          "starter": "In my opinion"
+        }
+      ],
+      "targetWords": [
+        "feedback",
+        "confidence",
+        "progress"
+      ],
+      "model": "Making mistakes can be uncomfortable, particularly when other people notice them. However, errors can also provide useful information about what we have understood and what needs more work.\n\nOn the one hand, a mistake can help learners make progress. When a teacher explains why an answer does not work, the learner can try a different approach and remember it more clearly. In a practical activity, testing an idea that fails may reveal something important about the problem.\n\nOn the other hand, repeated criticism can damage confidence. If learners feel embarrassed, they may stop asking questions or avoid challenging tasks. Some mistakes also have serious consequences, so people need support and safe opportunities to practise before taking responsibility for important work.\n\nIn my opinion, mistakes are valuable when they are followed by clear, respectful feedback. Teachers and learners should look at what happened, recognise what went well and identify one useful next step. The aim should be improvement, not blame."
+    },
+    {
+      "id": "w17-20-essay-02",
+      "block": 5,
+      "type": "essay",
+      "reader": "your English teacher",
+      "purpose": "discuss the influence of consumer reviews",
+      "prompt": "Your English teacher has asked you to write an essay. Should shoppers trust online reviews when deciding what to buy? Discuss their usefulness and limits, and give your opinion. Write 140–190 words.",
+      "wordRange": [
+        140,
+        190
+      ],
+      "plan": [
+        {
+          "whatToSay": "Introduce the issue.",
+          "starter": "Online reviews"
+        },
+        {
+          "whatToSay": "Discuss their value.",
+          "starter": "On the one hand"
+        },
+        {
+          "whatToSay": "Discuss their limits.",
+          "starter": "On the other hand"
+        },
+        {
+          "whatToSay": "Give your opinion.",
+          "starter": "In my opinion"
+        }
+      ],
+      "targetWords": [
+        "reviews",
+        "reliable",
+        "evidence"
+      ],
+      "model": "Online reviews can influence what people buy, where they eat and which services they use. They offer access to many opinions, but readers need to consider how much weight to give them.\n\nOn the one hand, reviews can provide useful evidence about a product after it has been used. Shoppers may learn whether an item lasts, whether instructions are clear and how a company responds to problems. Comments from several users can reveal patterns that are not obvious in an advertisement.\n\nOn the other hand, not every review is reliable. Some may be unfair, outdated or written by people with very different expectations. A single excellent or terrible experience does not necessarily represent the usual result. Readers may also find it difficult to tell whether a reviewer received an incentive.\n\nIn my opinion, reviews are helpful as one source of information, not as the only basis for a decision. I would compare detailed comments, check dates and look for independent tests before spending a large amount."
     }
   ]
 }
