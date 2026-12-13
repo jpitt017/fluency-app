@@ -349,6 +349,7 @@ test('feedback view shows corrected practice with small original, cue evidence a
   runInNewContext(source, { exports: exported, require(name) {
     if (name === 'react' || name === 'react/jsx-runtime') return require(name);
     if (name === './BritishAudioButton' || name === './ImprovedAnswerCard') return { __esModule: true, default: () => null };
+    if (name === '@/components/b1b2/MoreFeedbackSection') return { __esModule: true, default: ({ children }) => children };
     if (name === '@/lib/b1b2/speaking-quality.mjs') return quality;
     if (name === '@/lib/b1b2/speaking-corrections.mjs') return corrections;
     if (name === '@/lib/b1b2/deletion-epoch.mjs') return {};

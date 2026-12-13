@@ -41,6 +41,7 @@ import type { LessonLabContext } from './LessonLabContext';
 import type { SavedWriting } from '@/lib/curriculum/work-storage';
 import { useWorkDraft, saveLabel, type ServerDraft } from './useWorkDraft';
 import { HOW_YOU_DID_ESTIMATE_LABEL, LEARNER_MESSAGES, WRITING_OWN_WORDS } from '@/lib/curriculum/learner-messages.mjs';
+import MoreFeedbackSection from '@/components/b1b2/MoreFeedbackSection';
 
 // Task 34 (F5): bare task-frame endings or a missing final sentence mean the
 // draft is not finished, so "Target met" would be misleading.
@@ -1014,91 +1015,138 @@ function WritingLabContent({
             </p>
           )}
 
-          {drafts.length === 2 && activeDraft === 1 && (() => {
-            const groups = bandChangeGroups(drafts[0].result.areas, drafts[1].result.areas);
-            return (
-              <div className="rounded-lg border border-indigo-200 bg-white p-3" data-testid="band-changes">
-                <p className="text-xs font-semibold uppercase tracking-wide text-indigo-800">
-                  Estimated band (estimate, not an official score)
-                </p>
-                {groups.length > 0 ? groups.map((group) => (
-                  <p key={group.direction} className="mt-1 text-stone-800">
-                    {group.direction}: {group.changes.map((change) => change.text).join(', ')}
-                  </p>
-                )) : <p className="mt-1 text-stone-800">Band comparison is unavailable.</p>}
-                <p className="mt-2 text-xs font-semibold uppercase tracking-wide text-stone-600">
-                  What you changed since Draft 1
-                </p>
-                <ChangedText before={drafts[0].text} after={drafts[1].text} className="mt-1" />
-              </div>
-            );
-          })()}
-
           {result.wordCountTip && (
             <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-900">
               {result.wordCountTip}
             </p>
           )}
 
-          {result.areas && (
-            <section aria-label="How you did (estimate)" className="space-y-2.5">
-              <span className="text-xs font-semibold uppercase tracking-wide text-stone-600">
-                {HOW_YOU_DID_ESTIMATE_LABEL}
-              </span>
-              <div className="grid gap-2.5 sm:grid-cols-2">
-                {WRITING_AREAS_META.map((meta) => {
-                  const item = result.areas?.[meta.key];
-                  if (!item) return null;
-                  return (
-                    <div
-                      key={meta.key}
-                      className="space-y-1.5 rounded-lg border border-stone-200 bg-white p-3"
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-semibold text-stone-900">{meta.label}</span>
-                        <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-bold text-indigo-800">
-                          {item.score} / 5 <span className="font-normal text-stone-500">(est.)</span>
-                        </span>
-                      </div>
-                      {meta.key === 'content' && result.contentCapChangedScore && (result.wordCount ?? wordCount) < rules.capUnder && (
-                        <p className="text-sm font-medium text-amber-800">
-                          Under {rules.capUnder} words: Content is capped at 3 / 5.
+          {(() => {
+            // A2/A4: scores and comparison go under "More feedback" (inside WritingFeedbackView).
+            const scoreWord = (score: number) => {
+              if (score >= 4) return 'good';
+              if (score === 3) return 'okay';
+              return 'needs work';
+            };
+            const cambridgeName: Record<string, string> = {
+              content: 'Content',
+              communicative_achievement: 'Communicative achievement',
+              organisation: 'Organisation',
+              language: 'Language',
+            };
+            const moreScores = result.areas ? (
+              <section aria-label="How you did (estimate)" className="space-y-2.5">
+                <span className="text-xs font-semibold uppercase tracking-wide text-stone-600">
+                  {HOW_YOU_DID_ESTIMATE_LABEL}
+                </span>
+                <div className="grid gap-2.5 sm:grid-cols-2">
+                  {WRITING_AREAS_META.map((meta) => {
+                    const item = result.areas?.[meta.key];
+                    if (!item) return null;
+                    return (
+                      <div
+                        key={meta.key}
+                        className="space-y-1.5 rounded-lg border border-stone-200 bg-white p-3"
+                      >
+                        <p className="font-semibold text-stone-900">
+                          {meta.label}{' '}
+                          <span className="font-normal text-stone-500">({cambridgeName[meta.key]})</span>
+                          {': '}
+                          <span className="text-indigo-800">{item.score}/5 — {scoreWord(item.score)}</span>
                         </p>
-                      )}
-                      {meta.key === 'content' && result.contentCapChangedScore && rules.capUnder === 80 && (result.wordCount ?? wordCount) >= 80 && (
-                        <p className="text-sm font-medium text-amber-800">Under 100 words: Content is capped at 4 / 5.</p>
-                      )}
-                      {item.strength && <p className="text-sm text-emerald-900">
-                        <strong>Good:</strong> {item.strength}
-                      </p>}
-                    </div>
-                  );
-                })}
+                        {meta.key === 'content' && result.contentCapChangedScore && (result.wordCount ?? wordCount) < rules.capUnder && (
+                          <p className="text-sm font-medium text-amber-800">
+                            Under {rules.capUnder} words: Content is capped at 3 / 5.
+                          </p>
+                        )}
+                        {meta.key === 'content' && result.contentCapChangedScore && rules.capUnder === 80 && (result.wordCount ?? wordCount) >= 80 && (
+                          <p className="text-sm font-medium text-amber-800">Under 100 words: Content is capped at 4 / 5.</p>
+                        )}
+                        {item.strength && <p className="text-sm text-emerald-900">
+                          <strong>Good:</strong> {item.strength}
+                        </p>}
+                      </div>
+                    );
+                  })}
+                </div>
+              </section>
+            ) : null;
+
+            const moreComparison = (drafts.length === 2 && activeDraft === 1) ? (() => {
+              const groups = bandChangeGroups(drafts[0].result.areas, drafts[1].result.areas);
+              // A3: hide comparison when there is nothing useful to show.
+              const hasBandComparison = groups.length > 0;
+              const hasTextChange = drafts[0].text.trim() !== drafts[1].text.trim();
+              if (!hasBandComparison && !hasTextChange) return null;
+              return (
+                <div className="rounded-lg border border-indigo-200 bg-white p-3" data-testid="band-changes">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-indigo-800">
+                    Compared with Draft 1 (estimate)
+                  </p>
+                  {hasBandComparison ? groups.map((group) => (
+                    <p key={group.direction} className="mt-1 text-stone-800">
+                      {group.direction}: {group.changes.map((change) => change.text).join(', ')}
+                    </p>
+                  )) : null}
+                  {hasTextChange && (
+                    <>
+                      <p className="mt-2 text-xs font-semibold uppercase tracking-wide text-stone-600">
+                        What you changed since Draft 1
+                      </p>
+                      <ChangedText before={drafts[0].text} after={drafts[1].text} className="mt-1" />
+                    </>
+                  )}
+                </div>
+              );
+            })() : null;
+
+            const moreSummary = (result.feedback && filterWritingAdvice(result.feedback, { prompt: activePrompt, learnerText: drafts[activeDraft]?.text ?? text }))
+              ? (
+                <div>
+                  <span className="text-xs font-semibold uppercase tracking-wide text-stone-600">
+                    Feedback
+                  </span>
+                  <p className="mt-1 whitespace-pre-wrap text-stone-700">{filterWritingAdvice(result.feedback, { prompt: activePrompt, learnerText: drafts[activeDraft]?.text ?? text })}</p>
+                </div>
+              ) : null;
+
+            const nextAction = stage === 'revise' && activeDraft === 0 && !improving ? (
+              <div>
+                <button
+                  type="button"
+                  onClick={handleImproveIt}
+                  disabled={!noticingComplete}
+                  className="min-h-11 rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  Write Draft 2
+                </button>
               </div>
-            </section>
-          )}
+            ) : undefined;
 
-          {result.feedback && filterWritingAdvice(result.feedback, { prompt: activePrompt, learnerText: drafts[activeDraft]?.text ?? text }) && (
-            <div>
-              <span className="text-xs font-semibold uppercase tracking-wide text-stone-600">
-                Feedback
-              </span>
-              <p className="mt-1 whitespace-pre-wrap text-stone-700">{filterWritingAdvice(result.feedback, { prompt: activePrompt, learnerText: drafts[activeDraft]?.text ?? text })}</p>
-            </div>
-          )}
-
-          {stage === 'revise' && activeDraft === 0 && !improving && (
-            <div>
-              <button
-                type="button"
-                onClick={handleImproveIt}
-                disabled={!noticingComplete}
-                className="min-h-11 rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                Write Draft 2
-              </button>
-            </div>
-          )}
+            return (result.corrected || result.b2Text || (result.b2Upgrades?.length ?? 0) > 0
+              || (Array.isArray(result.corrections) && Array.isArray(result.b2Upgrades))) ? (
+              <WritingFeedbackView
+                data={result}
+                draftText={drafts[activeDraft]?.text ?? ''}
+                onSpeak={onSpeak}
+                nextAction={nextAction}
+                moreScores={moreScores}
+                moreComparison={moreComparison}
+                moreSummary={moreSummary}
+              />
+            ) : (
+              <>
+                {nextAction}
+                {(moreScores || moreComparison || moreSummary) ? (
+                  <MoreFeedbackSection>
+                    {moreScores}
+                    {moreComparison}
+                    {moreSummary}
+                  </MoreFeedbackSection>
+                ) : null}
+              </>
+            );
+          })()}
 
           {stage === 'revise' && activeDraft === 0 && (
             <section aria-label="Skip the second draft" className="space-y-2 rounded-lg border border-stone-200 bg-white p-3">
@@ -1139,15 +1187,6 @@ function WritingLabContent({
                 </div>
               )}
             </section>
-          )}
-
-          {(result.corrected || result.b2Text || (result.b2Upgrades?.length ?? 0) > 0
-            || (Array.isArray(result.corrections) && Array.isArray(result.b2Upgrades))) && (
-            <WritingFeedbackView
-              data={result}
-              draftText={drafts[activeDraft]?.text ?? ''}
-              onSpeak={onSpeak}
-            />
           )}
 
           {Array.isArray(result.notes) && result.notes.some((note) => filterWritingAdvice(note, { prompt: activePrompt, learnerText: drafts[activeDraft]?.text ?? text })) && (

@@ -82,6 +82,7 @@ function fixture(kind, { constructorFails = false } = {}) {
     '@/components/b1b2/SpeakingPlanCard': { __esModule: true, default() {} },
     '@/components/b1b2/ImprovedAnswerCard': { __esModule: true, default() {} },
     './BritishAudioButton': { __esModule: true, default() {} },
+    '@/components/b1b2/MoreFeedbackSection': { __esModule: true, default: ({ children }) => ({ type: 'MoreFeedbackSection', props: { children } }) },
     '@/lib/b1b2/speaking-quality.mjs': speakingQuality,
     './ImprovedAnswerCard': { __esModule: true, default() {} },
     '@/components/labs/LessonLabContext': { LessonLabContext: {} },

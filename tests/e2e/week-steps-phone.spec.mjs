@@ -327,8 +327,13 @@ test('speaking at 375 px: every step with Next, a reload back to the first unfin
     const checkBody = await checkResponse.json().catch(() => null);
     expect(checkResponse.ok(), `speaking check failed: HTTP ${checkResponse.status()} (${checkBody?.error ?? 'no error detail'})`).toBe(true);
     await expect.poll(() => openStepKey(flow), { timeout: 60_000 }).toBe('feedback');
-    await expect(flow.getByRole('heading', { name: 'One thing to try next time' })).toBeVisible();
+    // A2: More feedback is collapsed by default on phones (Task 37).
+    const moreFeedback = flow.getByRole('button', { name: 'More feedback' }).first();
+    await expect(moreFeedback).toBeVisible();
+    await expect(moreFeedback).toHaveAttribute('aria-expanded', 'false');
     await captureStep(page, 'speaking-4-feedback');
+    await moreFeedback.click();
+    await expect(flow.getByRole('heading', { name: 'One thing to try next time' })).toBeVisible();
 
     // A reload lands on the first unfinished step: the feedback just read.
     await page.reload();

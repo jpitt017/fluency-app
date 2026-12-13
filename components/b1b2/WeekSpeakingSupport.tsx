@@ -83,33 +83,62 @@ function Comparison({
   phrases: string[];
 }) {
   const listPhrases = (take: WeekTake) => {
-    if (!take.transcript) return 'not available';
+    if (!take.transcript) return null;
     const used = phrasesUsed(take.transcript, phrases);
-    return used.length ? used.join(' · ') : 'none found';
+    return used.length ? used.join(' · ') : null;
   };
-  const seconds = (take: WeekTake) =>
-    typeof take.feedback?.fluency?.seconds === 'number'
-      ? `${take.feedback.fluency.seconds} seconds`
-      : 'not available';
-  const points = (take: WeekTake) =>
-    Array.isArray(take.feedback?.cuePoints)
-      ? take.feedback.cuePoints.map((item) => item.label).join(' · ') || 'none found'
-      : 'not available';
+  const secondsValue = (take: WeekTake) =>
+    typeof take.feedback?.fluency?.seconds === 'number' ? take.feedback.fluency.seconds : null;
+  const secondsLabel = (take: WeekTake) => {
+    const s = secondsValue(take);
+    return s === null ? null : `${s} seconds`;
+  };
+  const pointsList = (take: WeekTake) => {
+    if (!Array.isArray(take.feedback?.cuePoints)) return null;
+    const labels = take.feedback.cuePoints.map((item) => item.label).filter(Boolean);
+    return labels.length ? labels.join(' · ') : null;
+  };
+
+  const beforePhrases = listPhrases(before);
+  const afterPhrases = listPhrases(after);
+  const beforeSeconds = secondsValue(before);
+  const afterSeconds = secondsValue(after);
+  const beforePoints = pointsList(before);
+  const afterPoints = pointsList(after);
+
+  // A3: hide a line when there is nothing useful to show (e.g. "none found → none found", "Time: 0.4 seconds").
+  const showPhrases = Boolean(beforePhrases || afterPhrases);
+  const showTime =
+    beforeSeconds !== null &&
+    afterSeconds !== null &&
+    // hide tiny/meaningless durations (e.g. 0.4 seconds) and identical-zero comparisons
+    (beforeSeconds >= 2 || afterSeconds >= 2) &&
+    !(beforeSeconds < 2 && afterSeconds < 2);
+  const showPoints = Boolean(beforePoints || afterPoints);
+
+  if (!showPhrases && !showTime && !showPoints) return null;
+
   return (
     <details
       className="space-y-1 rounded-lg bg-indigo-50 p-3 text-sm"
       aria-label={`Compare try ${after.sequence} with the previous recording`}
     >
       <summary className="cursor-pointer font-semibold">Compared with your previous recording</summary>
-      <p>
-        <strong>Phrases found:</strong> {listPhrases(before)} → {listPhrases(after)}
-      </p>
-      <p>
-        <strong>Time:</strong> {seconds(before)} → {seconds(after)}
-      </p>
-      <p>
-        <strong>What you talked about:</strong> {points(before)} → {points(after)}
-      </p>
+      {showPhrases && (
+        <p>
+          <strong>Phrases found:</strong> {beforePhrases ?? 'none found'} → {afterPhrases ?? 'none found'}
+        </p>
+      )}
+      {showTime && (
+        <p>
+          <strong>Time:</strong> {secondsLabel(before)} → {secondsLabel(after)}
+        </p>
+      )}
+      {showPoints && (
+        <p>
+          <strong>What you talked about:</strong> {beforePoints ?? 'none found'} → {afterPoints ?? 'none found'}
+        </p>
+      )}
     </details>
   );
 }
@@ -308,7 +337,7 @@ export default function WeekSpeakingSupport(props: Props) {
     }
   }
 
-  const details = (take: WeekTake, showImprovedInline = true, tryNumber = 1) =>
+  const details = (take: WeekTake, showImprovedInline = true, tryNumber = 1, comparison?: import('react').ReactNode) =>
     take.feedback && (
       <SpeakingFeedbackDetails
         key={take.id ?? `legacy-${take.sequence}`}
@@ -319,6 +348,7 @@ export default function WeekSpeakingSupport(props: Props) {
         weekPronunciationFocus={props.weekPronunciationFocus ?? null}
         recordingHref={take.href}
         tryNumber={tryNumber}
+        comparison={comparison}
       />
     );
 
@@ -411,6 +441,7 @@ export default function WeekSpeakingSupport(props: Props) {
               label="Record try 1"
               disabled={blocked || props.firstVersions >= 3 || !checksRemaining}
               onRecorded={(blob, generation) => void save(blob, 'first', undefined, generation)}
+              primary={!(first?.id && ['ready', 'checking'].includes(first.status))}
             />
             {first?.id && ['ready', 'checking'].includes(first.status) && (
               <button
@@ -532,6 +563,7 @@ export default function WeekSpeakingSupport(props: Props) {
             <RecordButton
               label={`Record try ${nextTryNumber}`}
               disabled={blocked}
+              primary
               onRecorded={(blob, generation) => void save(blob, 'retry', first?.id ?? undefined, generation)}
             />
           ) : (
@@ -590,18 +622,16 @@ export default function WeekSpeakingSupport(props: Props) {
               {take.status !== 'checked' && (
                 <p className="text-sm">This saved recording has not been checked yet.</p>
               )}
-              {take.feedback && <div ref={latestFeedbackKey === take.id ? feedbackRef : undefined} tabIndex={-1} className="scroll-mt-2 outline-none">{details(take, true, index + 2)}</div>}
-              {index === 0
-                ? first && (
-                    <Comparison before={first} after={take} phrases={comparisonPhrases} />
-                  )
-                : (
-                    <Comparison
-                      before={tries[index - 1]}
-                      after={take}
-                      phrases={comparisonPhrases}
-                    />
-                  )}
+              {take.feedback && <div ref={latestFeedbackKey === take.id ? feedbackRef : undefined} tabIndex={-1} className="scroll-mt-2 outline-none">{
+                details(
+                  take,
+                  true,
+                  index + 2,
+                  index === 0
+                    ? (first ? <Comparison before={first} after={take} phrases={comparisonPhrases} /> : null)
+                    : <Comparison before={tries[index - 1]} after={take} phrases={comparisonPhrases} />,
+                )
+              }</div>}
             </article>
           ))}
         </section>

@@ -201,10 +201,14 @@ test('weekly versions, model, phrase card, three comparisons and deletion surviv
     await expect(page.getByRole('heading', { name: 'Build a better sentence' })).toHaveCount(0);
     await expect(page.getByText(/We do not know how you pronounced them/)).toHaveCount(0);
     await expect(page.getByText(/There are five checks in total/)).toHaveCount(0);
-    await expect(page.getByRole('heading', { name: 'One thing to try next time' })).toBeVisible();
     // D7: step numbers are owned by PhoneStepFlow, not hardcoded in headings.
     // The nested Better card owns the only Better heading; the step is Your feedback.
     await expect(page.getByRole('heading', { name: 'Your words → Better', level: 4 })).toBeVisible();
+    // A2: everything else is under one "More feedback" control (collapsed by default on phones).
+    const moreFeedback = page.getByRole('button', { name: 'More feedback' });
+    await expect(moreFeedback).toBeVisible();
+    await moreFeedback.click();
+    await expect(page.getByRole('heading', { name: 'One thing to try next time' })).toBeVisible();
     const improvedCard = page.getByTestId('improved-answer-card');
     await improvedCard.getByRole('button', { name: 'Before last year, I worked', exact: true }).click();
     await expect(improvedCard.getByText('Use a comma after the opening time phrase.')).toBeVisible();
@@ -374,6 +378,8 @@ test('the speaking lab shows recording, improved answer, one next step, Record a
     await expect(lab.getByLabel('Your recording')).toBeVisible();
     await expect(lab.getByRole('heading', { name: 'Your words → Better' })).toBeVisible();
     await expect(lab.getByTestId('improved-answer-card')).toContainText('I moved to a new city last year.');
+    // A2: extra detail is under one collapsed "More feedback" control.
+    await lab.getByRole('button', { name: 'More feedback' }).click();
     await expect(lab.getByRole('heading', { name: 'One thing to try next time' })).toBeVisible();
     await expect(lab.getByRole('button', { name: 'Record again' })).toBeVisible();
     await expect(lab.getByRole('heading', { name: 'Build a better sentence' })).toHaveCount(0);
@@ -424,6 +430,11 @@ test('at 375px the phone shows the labelled Record try buttons, one step at a ti
     await expect(card).toBeInViewport();
     await waitForScrollToSettle(page);
     await expect(card).toBeInViewport();
+    // A2: only ①②③ and "Your words → Better" are shown first; "More feedback" is collapsed on phones.
+    const moreFeedbackBtn = page.getByRole('button', { name: 'More feedback' }).first();
+    await expect(moreFeedbackBtn).toBeVisible();
+    await expect(moreFeedbackBtn).toHaveAttribute('aria-expanded', 'false');
+    await moreFeedbackBtn.click();
     await expect(page.getByRole('heading', { name: 'One thing to try next time' }).first()).toBeVisible();
     for (const text of ['Practise these sounds', 'Your transcript']) {
       const details = page.locator('details').filter({ has: page.locator('summary', { hasText: text }) }).first();
