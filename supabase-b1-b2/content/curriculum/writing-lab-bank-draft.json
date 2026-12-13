@@ -1800,6 +1800,366 @@
         "evidence"
       ],
       "model": "Online reviews can influence what people buy, where they eat and which services they use. They offer access to many opinions, but readers need to consider how much weight to give them.\n\nOn the one hand, reviews can provide useful evidence about a product after it has been used. Shoppers may learn whether an item lasts, whether instructions are clear and how a company responds to problems. Comments from several users can reveal patterns that are not obvious in an advertisement.\n\nOn the other hand, not every review is reliable. Some may be unfair, outdated or written by people with very different expectations. A single excellent or terrible experience does not necessarily represent the usual result. Readers may also find it difficult to tell whether a reviewer received an incentive.\n\nIn my opinion, reviews are helpful as one source of information, not as the only basis for a decision. I would compare detailed comments, check dates and look for independent tests before spending a large amount."
+    },
+    {
+      "id": "w21-24-informal-email-01",
+      "block": 6,
+      "type": "informal email",
+      "reader": "a friend",
+      "purpose": "describe a sports activity and invite a friend",
+      "prompt": "Email a friend about a sports activity you have tried. Explain why you started, describe the experience and invite your friend to join you. Write 140–190 words.",
+      "wordRange": [
+        140,
+        190
+      ],
+      "plan": [
+        {
+          "whatToSay": "Introduce the activity.",
+          "starter": "I wanted to tell you"
+        },
+        {
+          "whatToSay": "Explain why you started.",
+          "starter": "I decided"
+        },
+        {
+          "whatToSay": "Describe the experience.",
+          "starter": "The group"
+        },
+        {
+          "whatToSay": "Invite your friend.",
+          "starter": "Would you like"
+        }
+      ],
+      "targetWords": [
+        "training",
+        "encouragement",
+        "confidence"
+      ],
+      "model": "Hi Mia,\n\nI wanted to tell you about the beginner badminton sessions I started last month. They take place at the community centre on Wednesday evenings, and I think you might enjoy them too.\n\nI decided to join because I wanted to be more active without feeling that I had to compete. I had not played since school, so I was nervous about arriving alone and forgetting the rules. A colleague suggested trying one session before making up my mind.\n\nThe group is friendly, and the coach explains each activity clearly. We begin with simple training exercises and then play short games with different partners. Everyone has been patient, and their encouragement has given me more confidence. The hall can be rather warm, so I always bring water.\n\nWould you like to come next week? You can borrow a racket from the centre, and we could have dinner afterwards. Let me know if Wednesday suits you.\n\nBest wishes,\nAlex"
+    },
+    {
+      "id": "w21-24-informal-email-02",
+      "block": 6,
+      "type": "informal email",
+      "reader": "a friend",
+      "purpose": "describe a change to eating habits and offer advice",
+      "prompt": "Email a friend about a change you have made to your eating habits. Explain why you made it, describe a difficulty and offer a useful suggestion. Write 140–190 words.",
+      "wordRange": [
+        140,
+        190
+      ],
+      "plan": [
+        {
+          "whatToSay": "Introduce the change.",
+          "starter": "You asked"
+        },
+        {
+          "whatToSay": "Explain the reason.",
+          "starter": "I decided"
+        },
+        {
+          "whatToSay": "Describe a difficulty.",
+          "starter": "At first"
+        },
+        {
+          "whatToSay": "Offer a suggestion.",
+          "starter": "My advice"
+        }
+      ],
+      "targetWords": [
+        "ingredients",
+        "routine",
+        "prepare"
+      ],
+      "model": "Hi Sam,\n\nYou asked how I have managed to cook at home more often, so I thought I would share what has worked for me. I still enjoy eating out, but I wanted a few simple meals for busy weekdays.\n\nI decided to change my routine after noticing how often I bought lunch without planning ahead. I was spending more than I intended, and I often chose the same thing because I was in a hurry.\n\nAt first, I bought too many ingredients and some food went to waste. Now I choose two recipes before shopping and prepare part of each meal on Sunday. For example, I might cook rice and wash vegetables in advance. If my plans change, I freeze a portion for another day.\n\nMy advice is to start with one meal you already enjoy rather than trying to change everything at once. Would you like to swap a few easy recipes when we meet?\n\nTake care,\nAlex"
+    },
+    {
+      "id": "w21-24-formal-email-01",
+      "block": 6,
+      "type": "formal email",
+      "reader": "an employer",
+      "purpose": "request a change to make workplace meetings accessible",
+      "prompt": "Email your manager about making team meetings more accessible. Explain a difficulty, suggest two improvements and describe their benefits. Write 140–190 words.",
+      "wordRange": [
+        140,
+        190
+      ],
+      "plan": [
+        {
+          "whatToSay": "State the purpose.",
+          "starter": "I am writing"
+        },
+        {
+          "whatToSay": "Explain the difficulty.",
+          "starter": "At present"
+        },
+        {
+          "whatToSay": "Suggest improvements.",
+          "starter": "I suggest"
+        },
+        {
+          "whatToSay": "Request a response.",
+          "starter": "I would be grateful"
+        }
+      ],
+      "targetWords": [
+        "accessible",
+        "agenda",
+        "participate"
+      ],
+      "model": "Dear Manager,\n\nI am writing to suggest some changes that could make our team meetings more accessible. I appreciate that colleagues have different working patterns and that organising discussions for everyone can be challenging.\n\nAt present, the agenda is sometimes shared only a few minutes before a meeting. This makes it difficult for colleagues who need more time to read material or prepare questions to participate fully. When several people speak at once, it can also be hard for those joining remotely to follow the discussion.\n\nI suggest sending the agenda and any important documents at least a day in advance. It would also help if the chair invited one person to speak at a time and summarised decisions before moving to the next point. These steps could benefit the whole team, not just colleagues who have requested support.\n\nI would be grateful if you could consider these suggestions at our next planning meeting. Thank you for your time.\n\nYours sincerely,\nAlex Green"
+    },
+    {
+      "id": "w21-24-formal-email-02",
+      "block": 6,
+      "type": "formal email",
+      "reader": "a sports centre manager",
+      "purpose": "suggest ways to make a sports event inclusive",
+      "prompt": "Email a sports centre manager about a planned community event. Explain why inclusion matters, suggest two practical changes and offer to help. Write 140–190 words.",
+      "wordRange": [
+        140,
+        190
+      ],
+      "plan": [
+        {
+          "whatToSay": "State the purpose.",
+          "starter": "I am writing"
+        },
+        {
+          "whatToSay": "Explain the need.",
+          "starter": "Some residents"
+        },
+        {
+          "whatToSay": "Suggest changes.",
+          "starter": "The event could"
+        },
+        {
+          "whatToSay": "Offer assistance.",
+          "starter": "I would be happy"
+        }
+      ],
+      "targetWords": [
+        "inclusive",
+        "equipment",
+        "participants"
+      ],
+      "model": "Dear Centre Manager,\n\nI am writing about the community sports event planned for next month. It sounds like an excellent opportunity for neighbours to meet and try activities together, and I would like to suggest ways to make it more inclusive.\n\nSome residents may hesitate to attend because they have limited experience, cannot afford equipment or need information about access before booking. Clear details would help them decide which activities are suitable and feel welcome on arrival.\n\nThe event could include short beginner sessions alongside the main competitions, with equipment available to borrow at no charge. It would also be useful to publish access information, including details of step-free routes and quiet areas. Organisers could invite participants to contact the centre in advance if they need further support.\n\nI would be happy to help welcome visitors or distribute information on the day. Please let me know whether volunteers are needed and how they can register. Thank you for considering these suggestions.\n\nYours faithfully,\nAlex Green"
+    },
+    {
+      "id": "w21-24-review-01",
+      "block": 6,
+      "type": "review",
+      "reader": "readers of a community website",
+      "purpose": "evaluate a local sports session",
+      "prompt": "Write a review of a local sports session. Describe the activity, assess how welcoming it was and recommend it to a suitable audience. Write 140–190 words.",
+      "wordRange": [
+        140,
+        190
+      ],
+      "plan": [
+        {
+          "whatToSay": "Introduce the session.",
+          "starter": "Last weekend"
+        },
+        {
+          "whatToSay": "Describe the activity.",
+          "starter": "During the session"
+        },
+        {
+          "whatToSay": "Assess the welcome.",
+          "starter": "The organisers"
+        },
+        {
+          "whatToSay": "Give your verdict.",
+          "starter": "Overall"
+        }
+      ],
+      "targetWords": [
+        "coaches",
+        "supportive",
+        "recommend"
+      ],
+      "model": "Last weekend I attended an open swimming session at the Riverside Sports Centre. It was advertised as an opportunity for adults to practise at their own pace and ask qualified coaches for advice.\n\nDuring the session, the pool was divided into lanes for different levels. I chose a quieter lane and practised breathing while a coach watched from the side. Later, I tried a short exercise with another visitor, who was also returning to swimming after a long break.\n\nThe organisers were supportive and explained where to find changing rooms and drinking water. The coaches answered questions without making anyone feel embarrassed. However, the changing area became crowded at the end, so a longer gap between sessions would have helped.\n\nOverall, I would recommend the session to adults who want a gentle return to swimming. Check the timetable before visiting, because the open session is not held every day, and bring a towel and a bottle of water."
+    },
+    {
+      "id": "w21-24-review-02",
+      "block": 6,
+      "type": "review",
+      "reader": "readers of a local food website",
+      "purpose": "review a cooking workshop",
+      "prompt": "Write a review of a cooking workshop. Describe what participants made, assess the teaching and say who would benefit from attending. Write 140–190 words.",
+      "wordRange": [
+        140,
+        190
+      ],
+      "plan": [
+        {
+          "whatToSay": "Introduce the workshop.",
+          "starter": "I recently"
+        },
+        {
+          "whatToSay": "Describe the activity.",
+          "starter": "We prepared"
+        },
+        {
+          "whatToSay": "Assess the teaching.",
+          "starter": "The teacher"
+        },
+        {
+          "whatToSay": "Give your recommendation.",
+          "starter": "Overall"
+        }
+      ],
+      "targetWords": [
+        "recipe",
+        "ingredients",
+        "practical"
+      ],
+      "model": "I recently attended a cooking workshop at the neighbourhood centre. The evening was aimed at people who wanted to prepare simple meals with vegetables and basic ingredients.\n\nWe prepared a soup and a warm bean salad in small groups. The teacher provided a written recipe for each dish, but encouraged us to taste the food and adjust the seasoning. At the end, everyone sat down together to share what they had made and discuss possible variations.\n\nThe teacher was patient and offered practical advice about storing leftovers safely. She also explained how to replace an ingredient if it was unavailable or unsuitable for someone in the group. The kitchen was clean, although there was not quite enough space for everyone to wash up at once.\n\nOverall, I would recommend the workshop to beginners who want useful ideas rather than complicated techniques. Booking ahead is sensible, because the group is small and the cost includes all the food."
+    },
+    {
+      "id": "w21-24-article-01",
+      "block": 6,
+      "type": "article",
+      "reader": "readers of a student magazine",
+      "purpose": "encourage fair play in sport",
+      "prompt": "Write an article about fairness in sport. Explain why it matters and suggest ways participants and organisers can support it. Write 140–190 words.",
+      "wordRange": [
+        140,
+        190
+      ],
+      "plan": [
+        {
+          "whatToSay": "Introduce the topic.",
+          "starter": "What makes"
+        },
+        {
+          "whatToSay": "Explain its importance.",
+          "starter": "Fair play"
+        },
+        {
+          "whatToSay": "Suggest practical actions.",
+          "starter": "Players and organisers"
+        },
+        {
+          "whatToSay": "Encourage readers.",
+          "starter": "Next time"
+        }
+      ],
+      "targetWords": [
+        "respect",
+        "rules",
+        "fair"
+      ],
+      "model": "What makes a sporting event enjoyable? Winning can be exciting, but many people remember whether they were treated fairly and felt welcome long after the final score has been forgotten.\n\nFair play matters because everyone deserves a genuine chance to take part. Clear rules help participants understand what is expected, while respect for opponents, officials and teammates makes it easier to deal with disappointment. A competitive match can still be friendly when people recognise one another’s efforts.\n\nPlayers and organisers can support fairness in practical ways. Before an event, organisers should explain the rules and make sure equipment is suitable. Players can listen to decisions, avoid blaming teammates and ask questions calmly when something is unclear. If a problem occurs, there should be a simple way to report it.\n\nNext time you take part in a game, notice the actions that make others feel included. A fair event is not only about the result; it is also about how people behave along the way."
+    },
+    {
+      "id": "w21-24-article-02",
+      "block": 6,
+      "type": "article",
+      "reader": "readers of a local magazine",
+      "purpose": "help readers plan affordable meals",
+      "prompt": "Write an article about planning affordable meals. Give readers practical suggestions and explain how planning can reduce waste. Write 140–190 words.",
+      "wordRange": [
+        140,
+        190
+      ],
+      "plan": [
+        {
+          "whatToSay": "Introduce the issue.",
+          "starter": "Planning meals"
+        },
+        {
+          "whatToSay": "Suggest a first step.",
+          "starter": "Before shopping"
+        },
+        {
+          "whatToSay": "Explain how to reduce waste.",
+          "starter": "At home"
+        },
+        {
+          "whatToSay": "Encourage readers.",
+          "starter": "Why not"
+        }
+      ],
+      "targetWords": [
+        "budget",
+        "leftovers",
+        "ingredients"
+      ],
+      "model": "Planning meals does not have to mean following a strict timetable or eating the same food every day. A little preparation can help people manage a budget and use what they already have.\n\nBefore shopping, look in your cupboards and fridge. Choose a few meals that use those ingredients, then write a short list of anything missing. It can also help to compare prices and choose food that is in season. Leave room for changes if an item is unavailable or your plans are uncertain.\n\nAt home, store food according to its instructions and check it regularly. Leftovers can become lunch the next day, provided they are cooled and stored safely. Some dishes can be frozen in portions, which is useful when there is not enough time to cook. If you are unsure whether food is safe, follow reliable food-safety guidance.\n\nWhy not try planning two meals this week? A small start can make shopping easier without taking away the pleasure of choosing what to eat."
+    },
+    {
+      "id": "w21-24-essay-01",
+      "block": 6,
+      "type": "essay",
+      "reader": "your English teacher",
+      "purpose": "discuss flexible working arrangements",
+      "prompt": "Your English teacher has asked you to write an essay. Should employers offer flexible working hours when possible? Discuss benefits and difficulties, and give your opinion. Write 140–190 words.",
+      "wordRange": [
+        140,
+        190
+      ],
+      "plan": [
+        {
+          "whatToSay": "Introduce the issue.",
+          "starter": "Flexible working"
+        },
+        {
+          "whatToSay": "Discuss benefits.",
+          "starter": "On the one hand"
+        },
+        {
+          "whatToSay": "Discuss difficulties.",
+          "starter": "On the other hand"
+        },
+        {
+          "whatToSay": "Give your opinion.",
+          "starter": "In my opinion"
+        }
+      ],
+      "targetWords": [
+        "flexible",
+        "responsibilities",
+        "communication"
+      ],
+      "model": "Flexible working hours allow some employees to choose when they begin and finish work. This arrangement can benefit both workers and employers, although it may not suit every role.\n\nOn the one hand, flexible hours can help people manage responsibilities outside work. For example, someone may need to take a child to school or attend a medical appointment. Avoiding the busiest travel times may also reduce stress. Employers could benefit if staff are able to work when they are most focused.\n\nOn the other hand, teams need reliable communication and enough shared time to cooperate. Shops, hospitals and other services must also make sure that people are available when customers or patients need them. If arrangements are unclear, some colleagues may feel that work is not shared fairly.\n\nIn my opinion, employers should offer flexibility where the work allows it, provided expectations are agreed in advance. Regular reviews and clear schedules can help teams find a fair arrangement that meets both individual and organisational needs."
+    },
+    {
+      "id": "w21-24-essay-02",
+      "block": 6,
+      "type": "essay",
+      "reader": "your English teacher",
+      "purpose": "discuss public access to sports facilities",
+      "prompt": "Your English teacher has asked you to write an essay. Should local councils spend money on public sports facilities? Discuss benefits and other priorities, and give your opinion. Write 140–190 words.",
+      "wordRange": [
+        140,
+        190
+      ],
+      "plan": [
+        {
+          "whatToSay": "Introduce the issue.",
+          "starter": "Local councils"
+        },
+        {
+          "whatToSay": "Discuss the benefits.",
+          "starter": "On the one hand"
+        },
+        {
+          "whatToSay": "Consider other priorities.",
+          "starter": "On the other hand"
+        },
+        {
+          "whatToSay": "Give your opinion.",
+          "starter": "In my opinion"
+        }
+      ],
+      "targetWords": [
+        "facilities",
+        "investment",
+        "community"
+      ],
+      "model": "Local councils have limited money and must choose between many services. Public sports facilities are one possible investment, but they compete with other important needs.\n\nOn the one hand, affordable places to exercise can benefit a community. Parks, pools and sports halls give people opportunities to be active and meet others. A well-run centre may also provide activities for children and beginners who cannot afford private clubs. These benefits are strongest when buildings are accessible and opening times suit different groups.\n\nOn the other hand, councils must also fund services such as transport, housing and support for vulnerable residents. A large new stadium may be difficult to justify if existing facilities need repairs or if only a small number of people will use it. Running costs matter as well as the price of construction.\n\nIn my opinion, councils should invest in public sport, but they should consult residents and consider long-term costs. Improving existing spaces may sometimes provide better value than building something entirely new."
     }
   ]
 }
