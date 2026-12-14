@@ -44,6 +44,10 @@ export function approvedSpeakingGroups<T extends { original: string; corrected_s
 /** One text evaluation for free practice, optional weekly parts, and a saved weekly take. */
 export async function evaluateSpeakingTranscript(params: {
   groq: CorrectionClient;
+  /** The model that will answer the correction call. Production omits it and
+   * keeps 120B; the task-39 eval names its provider so the cache key and the
+   * empty-corrections guard below are scoped to that provider. */
+  correctionModel?: string;
   supabase: SupabaseClient | null;
   transcript: string;
   prompt: string;
@@ -65,6 +69,7 @@ export async function evaluateSpeakingTranscript(params: {
 }) {
   const {
     groq,
+    correctionModel = 'openai/gpt-oss-120b',
     supabase,
     transcript,
     prompt,
@@ -93,7 +98,7 @@ export async function evaluateSpeakingTranscript(params: {
   const preCleaned = cleanTranscriptionArtifacts(transcript).cleanedTranscript || transcript;
   const cacheKey = buildEvalCacheKey({
     endpoint: '/api/speaking/evaluate',
-    model: 'openai/gpt-oss-120b',
+    model: correctionModel,
     prompt: `speaking-cambridge-v13|${prompt}|${targetPhrase}|w:${weekNumber ?? ''}|g:${weekGrammar ?? ''}|gb:${briefText}|int:${includeInteractive ? '1' : '0'}|${partLabel ?? ''}|${preferred ?? ''}|${JSON.stringify(cueLabels)}${conversationForPrompt ? `|conv:${JSON.stringify(conversationForPrompt)}` : ''}`,
     input: preCleaned,
     variety: 'British',
@@ -138,7 +143,7 @@ ${conversationFields}
 
 ${wrapLearnerSubmission(preCleaned)}`;
     const evaluation = await createGroqJsonCompletion(groq, {
-      model: 'openai/gpt-oss-120b',
+      model: correctionModel,
       fallbackModel: 'openai/gpt-oss-20b',
       messages: [
         {
@@ -166,6 +171,7 @@ ${wrapLearnerSubmission(preCleaned)}`;
       evaluation.parsed && typeof evaluation.parsed === 'object'
         ? (evaluation.parsed as Record<string, unknown>)
         : {};
+
     // A1: a grammar-specific checking pass for the week's own structures. It
     // runs for every week with a brief, not only long turns, and its proposals
     // are merged into the same list that the shared validators check.
@@ -177,7 +183,7 @@ ${wrapLearnerSubmission(preCleaned)}`;
     if (briefText && weekPassWords >= WEEK_GRAMMAR_PASS_MIN_WORDS && grammarChecklist.length) {
       try {
         const grammarPass = await createGroqJsonCompletion(groq, {
-          model: 'openai/gpt-oss-120b',
+          model: correctionModel,
           fallbackModel: 'openai/gpt-oss-20b',
           messages: [
             { role: 'system', content: weekGrammarCheckPrompt({
@@ -210,7 +216,7 @@ ${wrapLearnerSubmission(preCleaned)}`;
     if (preCleaned.split(/\s+/).filter(Boolean).length >= 65) {
       try {
         const grammarPass = await createGroqJsonCompletion(groq, {
-          model: 'openai/gpt-oss-120b',
+          model: correctionModel,
           fallbackModel: 'openai/gpt-oss-20b',
           messages: [
             { role: 'system', content: GRAMMAR_CORRECTION_PROMPT },
@@ -244,7 +250,7 @@ ${wrapLearnerSubmission(preCleaned)}`;
       if (affected.length) {
         try {
           const repair = await createGroqJsonCompletion(groq, {
-            model: 'openai/gpt-oss-120b',
+            model: correctionModel,
             fallbackModel: 'openai/gpt-oss-20b',
             messages: [
               { role: 'system', content: GRAMMAR_CORRECTION_PROMPT },
@@ -281,7 +287,7 @@ ${wrapLearnerSubmission(preCleaned)}`;
     if (!extraPassFailed && !extraPassFailureReason && !fallbackUsed) await writeEvalCache(supabase, {
       cacheKey,
       endpoint: '/api/speaking/evaluate',
-      model: 'openai/gpt-oss-120b',
+      model: correctionModel,
       response: { ...validated, structure, cuePoints, cueChecklist },
     });
   }

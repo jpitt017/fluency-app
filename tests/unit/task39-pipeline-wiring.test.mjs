@@ -10,16 +10,21 @@ function fakeClient(id, { corrections }) {
   const client = {
     provider: { id, label: id, model: `fake-${id}` },
     model: `fake-${id}`,
-    stats: { calls: 0, failures: 0, inputTokens: 0, outputTokens: 0, latencyMs: [] },
+    stats: { calls: 0, failures: 0, inputTokens: 0, outputTokens: 0, latencyMs: [], schemaFallbacks: 0 },
+    calls: [],
     chat: { completions: { create: async (params) => {
       calls.correction++;
+      client.stats.calls++;
+      client.calls.push({ ms: 7, inputTokens: 10, outputTokens: 5 });
       const system = String(params.messages?.[0]?.content ?? '');
       if (system.includes('independent English correction verifier')) {
         calls.verifier++;
         const input = JSON.parse(params.messages[1].content.split('\n').slice(1).join('\n'));
+        client.stats.inputTokens += 10; client.stats.outputTokens += 5;
         return { choices: [{ message: { content: JSON.stringify({ edits: input.edits.map(({ id: editId }) => ({ id: editId, original_correct: 'no', corrected_correct: 'yes', same_meaning: 'yes' })) }) } }], usage: { prompt_tokens: 10, completion_tokens: 5 } };
       }
       const body = { corrections, feedback: 'You shared your ideas clearly.', nextStep: 'Try one more example.' };
+      client.stats.inputTokens += 100; client.stats.outputTokens += 40;
       return { choices: [{ message: { content: JSON.stringify(body) } }], usage: { prompt_tokens: 100, completion_tokens: 40 } };
     } } },
   };
@@ -98,4 +103,24 @@ test('withBackoff retries 429 and 5xx with bounded waits and never retries a 400
   let badCalls = 0;
   await assert.rejects(withBackoff(async () => { badCalls++; throw Object.assign(new Error('bad'), { status: 400 }); }, { wait: async () => {} }));
   assert.equal(badCalls, 1);
+});
+
+test('each run reports only its own tokens and calls, even when the client is reused', async () => {
+  const { client } = fakeClient('alpha', { corrections: [goodCorrection] });
+  const first = await runFixture(spec, { provider: client.provider, correctionClient: client });
+  const second = await runFixture(spec, { provider: client.provider, correctionClient: client });
+  assert.ok(first.inputTokens > 0);
+  assert.equal(second.inputTokens, first.inputTokens);
+  assert.equal(second.outputTokens, first.outputTokens);
+  assert.equal(first.estimatedUsd, second.estimatedUsd);
+  // The answer's own latency list holds this run's calls only.
+  assert.ok(first.callLatencyMs.length >= 1);
+  assert.equal(second.callLatencyMs.length, first.callLatencyMs.length);
+});
+
+test('the correction model travels into the pipeline cache key, not a fixed 120B', async () => {
+  const source = await import('node:fs').then(({ readFileSync }) => readFileSync(new URL('../../lib/b1b2/speaking-evaluation.ts', import.meta.url), 'utf8'));
+  assert.match(source, /correctionModel = 'openai\/gpt-oss-120b'/);
+  assert.match(source, /model: correctionModel,\n    prompt: `speaking-cambridge-v13/);
+  assert.doesNotMatch(source, /model: 'openai\/gpt-oss-120b',\n      fallbackModel/);
 });

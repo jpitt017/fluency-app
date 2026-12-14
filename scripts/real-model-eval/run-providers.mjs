@@ -126,6 +126,14 @@ export async function runFixture(spec, { provider, verifierProvider, correctionC
   correctionClient ??= createProviderClient(provider.id);
   const verifierClient = givenVerifier ?? (verifierProvider ? createProviderClient(verifierProvider.id) : correctionClient);
   const verification = { accepted: [], decisions: [], counts: {}, failed: null };
+  const before = {
+    correction: correctionClient.stats?.calls ?? 0,
+    verifier: verifierClient === correctionClient ? 0 : (verifierClient.stats?.calls ?? 0),
+  };
+  const tokenBaseline = {
+    input: (correctionClient.stats?.inputTokens ?? 0) + (verifierClient === correctionClient ? 0 : verifierClient.stats?.inputTokens ?? 0),
+    output: (correctionClient.stats?.outputTokens ?? 0) + (verifierClient === correctionClient ? 0 : verifierClient.stats?.outputTokens ?? 0),
+  };
   // The production callers pass the verifier the Groq SDK; the eval passes the
   // adapter, and the adapter records the verdicts it answered so a veto can be
   // attributed to the right provider.
@@ -224,7 +232,7 @@ export async function runFixture(spec, { provider, verifierProvider, correctionC
   } else {
     const evaluation = await evaluateSpeakingTranscript({
       groq: verifierAwareClient, supabase: null, transcript: spec.text, prompt: 'Speaking practice',
-      targetPhrase: '', weekNumber: spec.week, weekGrammar: spec.grammar,
+      targetPhrase: '', weekNumber: spec.week, weekGrammar: spec.grammar, correctionModel: correctionClient.model,
     });
     if (evaluation.extraPassFailed) extraPassFailed = true;
     validation = evaluation.validated;
@@ -249,6 +257,17 @@ export async function runFixture(spec, { provider, verifierProvider, correctionC
     };
   }
   const latencyMs = Math.round(clock() - started);
+  // Tokens this run actually consumed, from the adapters' own counters: the
+  // caller reuses one client per provider across runs, so a global total would
+  // over-count. The verifier client may be the same object as the corrector.
+  const tokensNow = {
+    input: (correctionClient.stats?.inputTokens ?? 0) + (verifierClient === correctionClient ? 0 : verifierClient.stats?.inputTokens ?? 0),
+    output: (correctionClient.stats?.outputTokens ?? 0) + (verifierClient === correctionClient ? 0 : verifierClient.stats?.outputTokens ?? 0),
+  };
+  const correctionCalls = (correctionClient.stats?.calls ?? 0) - before.correction;
+  const verifierCalls = verifierClient === correctionClient ? 0 : (verifierClient.stats?.calls ?? 0) - before.verifier;
+  const runInput = tokensNow.input - tokenBaseline.input;
+  const runOutput = tokensNow.output - tokenBaseline.output;
   const found = matchExpected(better, spec.expected);
   const review = outsideExpectedEdits(spec.text, better, spec.expected);
   const mustNotChangeChanges = (spec.mustNotChange ?? []).filter((phrase) => better && !containsPhrase(better, phrase));
@@ -260,8 +279,10 @@ export async function runFixture(spec, { provider, verifierProvider, correctionC
     : (validation.wordsToBetter?.changes ?? []).map((item) => ({ before: item.before, after: item.after }));
   const weekErrors = weekGrammarItems(spec);
   const weekFound = matchExpected(better, weekErrors);
-  const inputTokens = promptTokens + (verification.providerTokens?.input ?? 0);
-  const outputTokens = completionTokens + (verification.providerTokens?.output ?? 0);
+  // Prefer the adapter's own counters (every call it saw); fall back to the
+  // pipeline's numbers when the client is a fake without stats.
+  const inputTokens = runInput || promptTokens;
+  const outputTokens = runOutput || completionTokens;
 
   const result = {
     id: spec.id,
@@ -275,12 +296,14 @@ export async function runFixture(spec, { provider, verifierProvider, correctionC
     extraPassFailed,
     latencyMs,
     // The two numbers the owner reads as latency: the answer (correction
-    // passes, guards, verifier, extraction) and the slowest single call.
-    callLatencyMs: [...(correctionClient.calls ?? []), ...(givenVerifier?.calls ?? [])].map((call) => call.ms),
-    worstCallMs: Math.max(0, ...[...(correctionClient.calls ?? []), ...(givenVerifier?.calls ?? [])].map((call) => call.ms)),
+    // passes, guards, verifier, extraction) and each provider call.
+    callLatencyMs: [
+      ...(correctionClient.calls ?? []).slice(-Math.max(correctionCalls, 0)),
+      ...(verifierClient === correctionClient ? [] : (verifierClient.calls ?? []).slice(-Math.max(verifierCalls, 0))),
+    ].map((call) => call.ms),
     inputTokens,
     outputTokens,
-    estimatedUsd: estimateUsd(provider.id, inputTokens, outputTokens) == null
+    estimatedUsd: estimateUsd(provider.id, runInput || promptTokens, runOutput || completionTokens) == null
       ? null
       : estimateUsd(provider.id, inputTokens, outputTokens) + (verifierProvider ? estimateUsd(verifierProvider.id, verification.providerTokens?.input ?? 0, verification.providerTokens?.output ?? 0) ?? 0 : 0),
     proposed: diagnostics.proposed,
