@@ -4,6 +4,7 @@
  */
 import { pipelineDropReport } from './ledger.mjs';
 import { PRICES_CHECKED } from './providers.mjs';
+import { DATA_PROCESSING, TERMS_CHECKED, EU_NOTES } from './data-processing.mjs';
 
 export function buildReport({ results, ledgers, skipped = [], availability = [], verifierSwap = false, runsPerFixture = 3 }) {
   const lines = ['# Task 39 · cross-provider correction evaluation', ''];
@@ -136,10 +137,72 @@ export function buildReport({ results, ledgers, skipped = [], availability = [],
     }
     lines.push('');
   }
+  lines.push('## Recommendation');
+  lines.push('');
+  lines.push(recommendation(results, providerIds));
+  lines.push('');
+  lines.push('## Data processing terms that matter for GDPR');
+  lines.push('');
+  lines.push(`Summaries checked ${TERMS_CHECKED}. The linked page is the source of truth; re-read it before any switch.`);
+  lines.push('');
+  lines.push('| Provider | Where inference runs | DPA | Retention / training | Links |');
+  lines.push('|---|---|---|---|---|');
+  for (const [id, row] of Object.entries(DATA_PROCESSING)) {
+    if (!providerIds.some((provider) => provider.split('→')[0] === id) && !skipped.some((item) => item.id === id)) continue;
+    lines.push(`| ${row.provider} | ${row.regions} | ${row.dpa} | ${row.retention} | ${row.links.map((link) => `<${link}>`).join(' ')} |`);
+  }
+  lines.push('');
+  for (const note of EU_NOTES) lines.push(`- ${note}`);
+  lines.push('');
   lines.push('## Data');
   lines.push('');
   lines.push('`results.json` has every run: proposed/kept/dropped counts and reasons, verifier verdicts by id, latency, tokens, cost and the review list above. `ledgers` summarise where each expected span was lost.');
   return { markdown: `${lines.join('\n')}\n`, pipelineFirst };
+}
+
+/**
+ * C1: recall with zero must-not-change changes first, then cost, then latency.
+ * This is a recommendation only — the switch is a separate task.
+ */
+export function recommendation(results, providerIds) {
+  const scoreboard = providerIds.map((provider) => {
+    const rows = results.filter((row) => row.provider === provider && row.complete);
+    const errors = rows.reduce((acc, row) => acc + row.found.length, 0);
+    const found = rows.reduce((acc, row) => acc + row.found.filter((item) => item.found).length, 0);
+    const changed = rows.reduce((acc, row) => acc + row.mustNotChangeChanges.length, 0);
+    const falseCorrections = rows.reduce((acc, row) => acc + (row.possibleFalseCorrectionsForReview?.length ?? 0), 0);
+    const costs = rows.map((row) => row.estimatedUsd).filter((value) => value != null).sort((a, b) => a - b);
+    const latencies = rows.map((row) => row.latencyMs).sort((a, b) => a - b);
+    return {
+      provider,
+      recall: errors ? found / errors : 0,
+      changed,
+      falseCorrections,
+      medianCost: quantile(costs, 0.5),
+      medianLatency: quantile(latencies, 0.5),
+      complete: rows.length,
+    };
+  }).sort((a, b) => {
+    // Zero must-not-change edits first, then recall, then cost, then latency.
+    if ((a.changed === 0) !== (b.changed === 0)) return a.changed === 0 ? -1 : 1;
+    if (b.recall !== a.recall) return b.recall - a.recall;
+    if ((a.medianCost ?? Infinity) !== (b.medianCost ?? Infinity)) return (a.medianCost ?? Infinity) - (b.medianCost ?? Infinity);
+    return (a.medianLatency ?? Infinity) - (b.medianLatency ?? Infinity);
+  });
+  const lines = [];
+  lines.push('Order: recall with zero must-not-change edits, then cost, then latency.');
+  lines.push('');
+  lines.push('| Rank | Provider | Recall | Must-not-change changed | Outside-span edits to review | Median USD/answer | Median latency ms | Runs |');
+  lines.push('|---:|---|---:|---:|---:|---:|---:|---:|');
+  scoreboard.forEach((row, index) => {
+    lines.push(`| ${index + 1} | ${row.provider} | ${(row.recall * 100).toFixed(1)}% | ${row.changed} | ${row.falseCorrections} | ${row.medianCost == null ? '—' : row.medianCost.toFixed(6)} | ${row.medianLatency == null ? '—' : Math.round(row.medianLatency)} | ${row.complete} |`);
+  });
+  const best = scoreboard[0];
+  lines.push('');
+  if (!best) lines.push('No complete runs, so no recommendation.');
+  else if (best.changed > 0) lines.push(`**Recommendation:** ${best.provider} has the best recall, but every candidate changed text that must not change; do not switch until the verifier and guards hold that to zero.`);
+  else lines.push(`**Recommendation:** ${best.provider} — best recall with zero must-not-change edits, then cost, then latency. Outside-span edits are listed above and need a human decision; this task does not switch production.`);
+  return lines.join('\n');
 }
 
 function quantile(sorted, q) {

@@ -86,3 +86,36 @@ test('the eval script keeps the production prompt, validator and verifier, and n
   assert.match(source, /supabase: null/);
   assert.match(source, /complete: false, error: `incomplete/);
 });
+
+test('the recommendation ranks zero must-not-change changes first, then recall, then cost', async () => {
+  const { recommendation } = await import('../../scripts/real-model-eval/report.mjs');
+  const base = run({ run: 1 });
+  const text = recommendation([
+    { ...base, provider: 'cheap', found: [{ wrong: 'a', accepted: ['b'], found: false }], estimatedUsd: 0.0001, latencyMs: 500, mustNotChangeChanges: [] },
+    { ...base, provider: 'recall-with-edit', found: [{ wrong: 'a', accepted: ['b'], found: true }], estimatedUsd: 0.0001, latencyMs: 500, mustNotChangeChanges: ['big tour groups'] },
+    { ...base, provider: 'recall-clean', found: [{ wrong: 'a', accepted: ['b'], found: true }], estimatedUsd: 0.01, latencyMs: 900, mustNotChangeChanges: [] },
+  ], ['cheap', 'recall-with-edit', 'recall-clean']);
+  const rows = text.split('\n').filter((line) => /^\| \d/.test(line));
+  assert.match(rows[0], /recall-clean/);
+  assert.match(rows[1], /cheap/); // 0 recall but no changed text, ahead of the one that changed text
+  assert.match(rows[2], /recall-with-edit/); // best recall, but it changed must-not-change text
+  assert.match(text, /Recommendation:\*\* recall-clean/);
+});
+
+test('a provider that changes must-not-change text is never recommended outright', async () => {
+  const { recommendation } = await import('../../scripts/real-model-eval/report.mjs');
+  const base = run({ run: 1 });
+  const text = recommendation([{ ...base, mustNotChangeChanges: ['big tour groups'] }], ['gemini']);
+  assert.match(text, /do not switch until the verifier and guards hold that to zero/);
+});
+
+test('GDPR rows link each provider\'s own pages and the eval says it does not switch production', async () => {
+  const { DATA_PROCESSING, TERMS_CHECKED, EU_NOTES } = await import('../../scripts/real-model-eval/data-processing.mjs');
+  for (const id of ['groq', 'gemini', 'anthropic', 'openai']) {
+    assert.ok(DATA_PROCESSING[id], id);
+    assert.ok(DATA_PROCESSING[id].links.length >= 2, id);
+    for (const link of DATA_PROCESSING[id].links) assert.match(link, /^https:\/\//, id);
+  }
+  assert.match(TERMS_CHECKED, /December 2026/);
+  assert.ok(EU_NOTES.some((note) => /No provider is switched in production/.test(note)));
+});

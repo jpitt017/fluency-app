@@ -358,7 +358,7 @@ export async function runEvaluation({ clients, specs: list, runs = RUNS, verifie
           ledgers.push(runLedger({
             id: spec.id, run, provider: provider.id, expected: spec.expected,
             evidence: result.ledgerEvidence,
-            keptWs: result.weekFound.filter((item) => item.found).map((item) => item.wrong),
+            keptWs: result.found.filter((item) => item.found).map((item) => item.wrong),
           }));
           log(`Completed ${spec.id} run ${run} ${provider.id}`);
         } catch (error) {
@@ -380,7 +380,7 @@ export async function runEvaluation({ clients, specs: list, runs = RUNS, verifie
               ledgers.push(runLedger({
                 id: spec.id, run, provider: pair, expected: spec.expected,
                 evidence: result.ledgerEvidence,
-                keptWs: result.weekFound.filter((item) => item.found).map((item) => item.wrong),
+                keptWs: result.found.filter((item) => item.found).map((item) => item.wrong),
               }));
             } catch (error) {
               results.push({ id: spec.id, run, swap: pair, provider: pair, complete: false, error: `incomplete (type ${safeErrorType(error)}, status ${error?.status ?? 'none'})` });
