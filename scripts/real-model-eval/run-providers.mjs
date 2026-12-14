@@ -47,6 +47,7 @@ import { mergeGrammarCorrections, weekGrammarCheckPrompt } from '../../lib/b1b2/
 import { weekGrammarBrief, weekGrammarStructures } from '../../lib/curriculum/week-grammar.mjs';
 import { numberCorrectionSentences } from '../../lib/b1b2/grammar-correction-prompt.mjs';
 import { buildReport } from './report.mjs';
+import { buildWorksheet, worksheetMarkdown } from './review.mjs';
 
 const week4Writing = JSON.parse(readFileSync(new URL('../../supabase-b1-b2/content/curriculum/weeks-01-04-details.json', import.meta.url))).weeks.find((w) => w.number === 4).writing;
 
@@ -447,8 +448,12 @@ if (isEntry) {
   const { results, ledgers } = await runEvaluation({ clients, specs: runLimit ? specs.slice(0, runLimit) : specs, verifierSwap, log: (line) => console.log(line) });
   const report = buildReport({ results, ledgers, skipped, availability, verifierSwap, runsPerFixture: RUNS });
   mkdirSync(OUT_DIR, { recursive: true });
-  writeFileSync(`${OUT_DIR}/results.json`, JSON.stringify({ generatedAt: new Date().toISOString(), runs: RUNS, pricesChecked: PRICES_CHECKED, providers: clients.map((client) => ({ id: client.provider.id, model: client.model, label: client.provider.label })), skipped, results, ledgers: ledgers.map((ledger) => ({ id: ledger.id, run: ledger.run, provider: ledger.provider, summary: ledger.summary })), report }, null, 2));
+  writeFileSync(`${OUT_DIR}/results.json`, JSON.stringify({ generatedAt: new Date().toISOString(), runs: RUNS, pricesChecked: PRICES_CHECKED, providers: clients.map((client) => ({ id: client.provider.id, model: client.model, label: client.provider.label })), skipped, results, reviewRows: worksheet.length, ledgers: ledgers.map((ledger) => ({ id: ledger.id, run: ledger.run, provider: ledger.provider, summary: ledger.summary })), report }, null, 2));
   writeFileSync(`${OUT_DIR}/results.md`, report.markdown);
+  // B2: false corrections and unnecessary edits are counted only after a human
+  // reviews every change in Better; the worksheet is that review sheet.
+  const worksheet = buildWorksheet(results);
+  writeFileSync(`${OUT_DIR}/review-worksheet.md`, worksheetMarkdown(worksheet));
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, report.markdown);
   if (results.some((item) => !item.complete)) process.exitCode = 1;
 }
