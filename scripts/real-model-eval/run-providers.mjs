@@ -56,7 +56,7 @@ const SIXTY = 60;
 
 /* ------------------------------------------------------------------ specs */
 
-const specs = Object.entries(old).map(([id, f]) => ({
+export const specs = Object.entries(old).map(([id, f]) => ({
   id, text: f.transcript, week: id === 'F1' ? 2 : 4, grammar: f.weekGrammar ?? '', expected: expected[id],
 }));
 for (const [id, f] of Object.entries({ F6, F7, F8 })) {
@@ -122,10 +122,10 @@ function weekGrammarItems(spec) {
  * Returns everything the ledger and the report need, and nothing that is not
  * already a fixture.
  */
-async function runFixture(spec, { provider, verifierProvider }) {
+export async function runFixture(spec, { provider, verifierProvider, correctionClient, verifierClient: givenVerifier }) {
   const clock = () => performance.now();
-  const correctionClient = createProviderClient(provider.id);
-  const verifierClient = verifierProvider ? createProviderClient(verifierProvider.id) : correctionClient;
+  correctionClient ??= createProviderClient(provider.id);
+  const verifierClient = givenVerifier ?? (verifierProvider ? createProviderClient(verifierProvider.id) : correctionClient);
   const verification = { accepted: [], decisions: [], counts: {}, failed: null };
   // The production callers pass the verifier the Groq SDK; the eval passes the
   // adapter, and the adapter records the verdicts it answered so a veto can be
@@ -324,7 +324,7 @@ function safeErrorType(error) {
 
 /* --------------------------------------------------------------- providers */
 
-function selectedProviders(env) {
+export function selectedProviders(env) {
   const requested = String(env.PROVIDERS ?? '').split(',').map((value) => value.trim()).filter(Boolean);
   const ids = requested.length ? requested : DEFAULT_PROVIDERS;
   for (const id of ids) if (!PROVIDERS[id]) throw new Error(`Unknown provider: ${id}`);
@@ -334,71 +334,95 @@ function selectedProviders(env) {
   for (const id of ids) {
     const status = availability.find((item) => item.id === id);
     if (!status?.available) { skipped.push({ id, reason: `missing ${PROVIDERS[id].apiKeyEnv}` }); continue; }
-    clients.push(PROVIDERS[id]);
+    clients.push(createProviderClient(id, { env }));
   }
   return { clients, skipped, availability };
 }
 
 /* -------------------------------------------------------------------- main */
 
-const env = process.env;
-const { clients, skipped, availability } = selectedProviders(env);
-if (!clients.length) {
-  throw new Error(`No provider key found. Set PROVIDERS and at least one of ${PROVIDER_ORDER.map((id) => PROVIDERS[id].apiKeyEnv).join(', ')}.`);
-}
-const verifierSwap = env.VERIFIER_SWAP === '1';
-const runLimit = Number(env.RUN_LIMIT) || 0;
-
-const results = [];
-const ledgers = [];
-const fixtureList = runLimit ? specs.slice(0, runLimit) : specs;
-for (const spec of fixtureList) {
-  for (let run = 1; run <= RUNS; run++) {
-    for (const provider of clients) {
-      try {
-        const result = await runFixture(spec, { provider });
-        results.push({ run, ...result });
-        ledgers.push(runLedger({
-          id: spec.id, run, provider: provider.id, expected: spec.expected,
-          evidence: result.ledgerEvidence,
-          keptWs: result.weekFound.filter((item) => item.found).map((item) => item.wrong),
-        }));
-        console.log(`Completed ${spec.id} run ${run} ${provider.id}`);
-      } catch (error) {
-        const incomplete = { id: spec.id, run, provider: provider.id, complete: false, error: `incomplete (type ${safeErrorType(error)}, status ${error?.status ?? 'none'})` };
-        results.push(incomplete);
-        console.log(`Incomplete ${spec.id} run ${run} ${provider.id}: ${incomplete.error}`);
+/**
+ * Runs every fixture, run and provider sequentially — one request at a time,
+ * with bounded backoff on 429/5xx — and returns the rows. Exported so a test
+ * can drive the whole pipeline through fake provider clients without keys.
+ */
+export async function runEvaluation({ clients, specs: list, runs = RUNS, verifierSwap = false, log = () => {} }) {
+  const results = [];
+  const ledgers = [];
+  for (const spec of list) {
+    for (let run = 1; run <= runs; run++) {
+      for (const client of clients) {
+        const provider = client.provider ?? client;
+        try {
+          const result = await withBackoff(() => runFixture(spec, { provider, correctionClient: client }));
+          results.push({ run, ...result });
+          ledgers.push(runLedger({
+            id: spec.id, run, provider: provider.id, expected: spec.expected,
+            evidence: result.ledgerEvidence,
+            keptWs: result.weekFound.filter((item) => item.found).map((item) => item.wrong),
+          }));
+          log(`Completed ${spec.id} run ${run} ${provider.id}`);
+        } catch (error) {
+          const incomplete = { id: spec.id, run, provider: provider.id, complete: false, error: `incomplete (type ${safeErrorType(error)}, status ${error?.status ?? 'none'})` };
+          results.push(incomplete);
+          log(`Incomplete ${spec.id} run ${run} ${provider.id}: ${incomplete.error}`);
+        }
       }
-    }
-    // A verifier-swap run reuses the SAME correction provider for every
-    // candidate verifier; it needs proposals, so the swap runs after the
-    // correction pass it belongs to.
-    if (verifierSwap) {
-      for (const provider of clients) {
-        for (const candidate of clients) {
-          if (candidate.id === provider.id) continue;
-          try {
-            const result = await runFixture(spec, { provider, verifierProvider: candidate });
-            results.push({ run, swap: `${provider.id}→${candidate.id}`, ...result });
-            ledgers.push(runLedger({
-              id: spec.id, run, provider: `${provider.id}→${candidate.id}`, expected: spec.expected,
-              evidence: result.ledgerEvidence,
-              keptWs: result.weekFound.filter((item) => item.found).map((item) => item.wrong),
-            }));
-          } catch (error) {
-            results.push({ id: spec.id, run, swap: `${provider.id}→${candidate.id}`, provider: `${provider.id}→${candidate.id}`, complete: false, error: `incomplete (type ${safeErrorType(error)}, status ${error?.status ?? 'none'})` });
+      if (verifierSwap) {
+        for (const client of clients) {
+          for (const candidateClient of clients) {
+            const provider = client.provider ?? client;
+            const candidate = candidateClient.provider ?? candidateClient;
+            if (candidate.id === provider.id) continue;
+            const pair = `${provider.id}→${candidate.id}`;
+            try {
+              const result = await withBackoff(() => runFixture(spec, { provider, correctionClient: client, verifierProvider: candidate, verifierClient: candidateClient }));
+              results.push({ run, swap: pair, ...result });
+              ledgers.push(runLedger({
+                id: spec.id, run, provider: pair, expected: spec.expected,
+                evidence: result.ledgerEvidence,
+                keptWs: result.weekFound.filter((item) => item.found).map((item) => item.wrong),
+              }));
+            } catch (error) {
+              results.push({ id: spec.id, run, swap: pair, provider: pair, complete: false, error: `incomplete (type ${safeErrorType(error)}, status ${error?.status ?? 'none'})` });
+            }
           }
         }
       }
+    }
+  }
+  return { results, ledgers };
+}
+
+/** One fixture at a time, one request at a time: the eval backs off on the
+ * provider's rate limit rather than parallelising and losing runs. */
+export async function withBackoff(operation, { wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms)), attempts = 4, baseMs = 2000 } = {}) {
+  for (let attempt = 0; ; attempt++) {
+    try { return await operation(); }
+    catch (error) {
+      const status = Number(error?.status);
+      const retryable = status === 429 || (status >= 500 && status <= 599);
+      if (!retryable || attempt >= attempts) throw error;
+      await wait(baseMs * 2 ** attempt);
     }
   }
 }
 
 /* ------------------------------------------------------------------ report */
 
-const report = buildReport({ results, ledgers, skipped, availability, verifierSwap, runsPerFixture: RUNS });
-mkdirSync(OUT_DIR, { recursive: true });
-writeFileSync(`${OUT_DIR}/results.json`, JSON.stringify({ generatedAt: new Date().toISOString(), runs: RUNS, pricesChecked: PRICES_CHECKED, providers: clients.map((p) => ({ id: p.id, model: p.model, label: p.label })), skipped, results, ledgers: ledgers.map(({ rows, ...rest }) => rest), report }, null, 2));
-writeFileSync(`${OUT_DIR}/results.md`, report.markdown);
-if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, report.markdown);
-if (results.some((item) => !item.complete)) process.exitCode = 1;
+const isEntry = process.argv[1] && new URL(import.meta.url).pathname === process.argv[1];
+if (isEntry) {
+  const { clients, skipped, availability } = selectedProviders(process.env);
+  if (!clients.length) {
+    throw new Error(`No provider key found. Set PROVIDERS and at least one of ${PROVIDER_ORDER.map((id) => PROVIDERS[id].apiKeyEnv).join(', ')}.`);
+  }
+  const verifierSwap = process.env.VERIFIER_SWAP === '1';
+  const runLimit = Number(process.env.RUN_LIMIT) || 0;
+  const { results, ledgers } = await runEvaluation({ clients, specs: runLimit ? specs.slice(0, runLimit) : specs, verifierSwap, log: (line) => console.log(line) });
+  const report = buildReport({ results, ledgers, skipped, availability, verifierSwap, runsPerFixture: RUNS });
+  mkdirSync(OUT_DIR, { recursive: true });
+  writeFileSync(`${OUT_DIR}/results.json`, JSON.stringify({ generatedAt: new Date().toISOString(), runs: RUNS, pricesChecked: PRICES_CHECKED, providers: clients.map((client) => ({ id: client.provider.id, model: client.model, label: client.provider.label })), skipped, results, ledgers: ledgers.map(({ rows, ...rest }) => rest), report }, null, 2));
+  writeFileSync(`${OUT_DIR}/results.md`, report.markdown);
+  if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, report.markdown);
+  if (results.some((item) => !item.complete)) process.exitCode = 1;
+}
