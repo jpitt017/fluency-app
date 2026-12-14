@@ -140,8 +140,10 @@ export async function runFixture(spec, { provider, verifierProvider, correctionC
     failures: correctionClient.stats?.failures ?? 0,
   };
   const tokenBaseline = {
-    input: (correctionClient.stats?.inputTokens ?? 0) + (verifierClient === correctionClient ? 0 : verifierClient.stats?.inputTokens ?? 0),
-    output: (correctionClient.stats?.outputTokens ?? 0) + (verifierClient === correctionClient ? 0 : verifierClient.stats?.outputTokens ?? 0),
+    input: correctionClient.stats?.inputTokens ?? 0,
+    output: correctionClient.stats?.outputTokens ?? 0,
+    verifierInput: verifierClient === correctionClient ? 0 : (verifierClient.stats?.inputTokens ?? 0),
+    verifierOutput: verifierClient === correctionClient ? 0 : (verifierClient.stats?.outputTokens ?? 0),
   };
   // The production callers pass the verifier the Groq SDK; the eval passes the
   // adapter, and the adapter records the verdicts it answered so a veto can be
@@ -266,17 +268,36 @@ export async function runFixture(spec, { provider, verifierProvider, correctionC
     };
   }
   const latencyMs = Math.round(clock() - started);
-  // Tokens this run actually consumed, from the adapters' own counters: the
-  // caller reuses one client per provider across runs, so a global total would
-  // over-count. The verifier client may be the same object as the corrector.
-  const tokensNow = {
-    input: (correctionClient.stats?.inputTokens ?? 0) + (verifierClient === correctionClient ? 0 : verifierClient.stats?.inputTokens ?? 0),
-    output: (correctionClient.stats?.outputTokens ?? 0) + (verifierClient === correctionClient ? 0 : verifierClient.stats?.outputTokens ?? 0),
+  /*
+   * Tokens this run actually consumed, from the adapters' own counters: the
+   * caller reuses one client per provider across runs, so a global total would
+   * over-count. The verifier may be the same client as the corrector (the
+   * default), or a different provider's in a verifier swap. The two are kept
+   * apart, because a swap's verifier is priced at ITS provider's rates and
+   * must not also be priced at the corrector's.
+   */
+  const verifierIsSeparate = verifierClient !== correctionClient;
+  const correctionTokens = { input: 0, output: 0 };
+  const verifierTokens = {
+    input: verifierIsSeparate
+      ? Math.max(0, (verifierClient.stats?.inputTokens ?? 0) - tokenBaseline.verifierInput)
+      : (verification.providerTokens?.input ?? 0),
+    output: verifierIsSeparate
+      ? Math.max(0, (verifierClient.stats?.outputTokens ?? 0) - tokenBaseline.verifierOutput)
+      : (verification.providerTokens?.output ?? 0),
   };
+  // When the verifier shares the correction client, its tokens are inside the
+  // client's own counters; subtract them back out so the corrector's share is
+  // what the corrector's price applies to.
+  if (!verifierIsSeparate) {
+    correctionTokens.input = Math.max(0, (correctionClient.stats?.inputTokens ?? 0) - tokenBaseline.input - verifierTokens.input);
+    correctionTokens.output = Math.max(0, (correctionClient.stats?.outputTokens ?? 0) - tokenBaseline.output - verifierTokens.output);
+  } else {
+    correctionTokens.input = Math.max(0, (correctionClient.stats?.inputTokens ?? 0) - tokenBaseline.input);
+    correctionTokens.output = Math.max(0, (correctionClient.stats?.outputTokens ?? 0) - tokenBaseline.output);
+  }
   const correctionCalls = (correctionClient.stats?.calls ?? 0) - before.correction;
-  const verifierCalls = verifierClient === correctionClient ? 0 : (verifierClient.stats?.calls ?? 0) - before.verifier;
-  const runInput = tokensNow.input - tokenBaseline.input;
-  const runOutput = tokensNow.output - tokenBaseline.output;
+  const verifierCalls = verifierIsSeparate ? (verifierClient.stats?.calls ?? 0) - before.verifier : (verification.providerCalls ?? 0);
   jsonState.failed = Math.max(0, (correctionClient.stats?.failures ?? 0) - (before.failures ?? 0));
   jsonState.calls = Math.max(correctionCalls, 0);
   jsonState.schemaFallbacks = (correctionClient.stats?.schemaFallbacks ?? 0);
@@ -293,8 +314,10 @@ export async function runFixture(spec, { provider, verifierProvider, correctionC
   const weekFound = matchExpected(better, weekErrors);
   // Prefer the adapter's own counters (every call it saw); fall back to the
   // pipeline's numbers when the client is a fake without stats.
-  const inputTokens = runInput || promptTokens;
-  const outputTokens = runOutput || completionTokens;
+  const inputTokens = correctionTokens.input || promptTokens;
+  const outputTokens = correctionTokens.output || completionTokens;
+  const correctionUsd = estimateUsd(provider.id, inputTokens, outputTokens);
+  const verifierUsd = verifierProvider ? estimateUsd(verifierProvider.id, verifierTokens.input, verifierTokens.output) : null;
 
   const result = {
     id: spec.id,
@@ -315,9 +338,14 @@ export async function runFixture(spec, { provider, verifierProvider, correctionC
     ].map((call) => call.ms),
     inputTokens,
     outputTokens,
-    estimatedUsd: estimateUsd(provider.id, runInput || promptTokens, runOutput || completionTokens) == null
-      ? null
-      : estimateUsd(provider.id, inputTokens, outputTokens) + (verifierProvider ? estimateUsd(verifierProvider.id, verification.providerTokens?.input ?? 0, verification.providerTokens?.output ?? 0) ?? 0 : 0),
+    verifierCalls,
+    verifierInputTokens: verifierTokens.input,
+    verifierOutputTokens: verifierTokens.output,
+    verifierUsd,
+    // Cost per answer = the corrector's tokens at its own price, plus the
+    // verifier's tokens at the verifier's price (the same provider by default,
+    // a different one in a swap).
+    estimatedUsd: correctionUsd == null ? null : correctionUsd + (verifierUsd ?? (estimateUsd(provider.id, verifierTokens.input, verifierTokens.output) ?? 0)),
     // JSON health: a failed call, or an answer with no parseable corrections
     // object, is what an "invalid answer" means for this task.
     jsonFailures: jsonState.failed,

@@ -174,3 +174,30 @@ test('a throwing checkpoint never turns a completed run into an incomplete one',
   assert.equal(result.results.length, 1);
   assert.equal(result.results[0].complete, true);
 });
+
+test('a verifier swap prices the verifier at its own provider and does not double-count it', async () => {
+  const corrector = fakeClient('groq', { corrections: [goodCorrection] });
+  const verifier = fakeClient('gemini', { corrections: [] });
+  const result = await runFixture(spec, {
+    provider: corrector.client.provider, correctionClient: corrector.client,
+    verifierProvider: verifier.client.provider, verifierClient: verifier.client,
+  });
+  assert.equal(result.complete, true);
+  assert.ok(result.verifierInputTokens > 0, 'the swap verifier tokens are reported');
+  assert.ok(result.verifierInputTokens < result.inputTokens + result.verifierInputTokens);
+  // Corrector pricing: gpt-oss-120b $0.33/$0.71; the verifier's Gemini tokens
+  // are priced at Gemini's rates, and neither share is charged twice.
+  const { estimateUsd } = await import('../../scripts/real-model-eval/providers.mjs');
+  const expected = estimateUsd('groq', result.inputTokens, result.outputTokens) + estimateUsd('gemini', result.verifierInputTokens, result.verifierOutputTokens);
+  assert.equal(result.estimatedUsd, expected);
+});
+
+test('with the default shared client the verifier tokens sit inside the totals, not outside them', async () => {
+  const { client } = fakeClient('alpha', { corrections: [goodCorrection] });
+  const result = await runFixture(spec, { provider: client.provider, correctionClient: client });
+  assert.ok(result.verifierCalls >= 1);
+  // The shared client saw both kinds of call; the run reports a split whose
+  // sum is what the client actually consumed.
+  assert.equal(result.inputTokens + result.verifierInputTokens, client.stats.inputTokens);
+  assert.equal(result.outputTokens + result.verifierOutputTokens, client.stats.outputTokens);
+});

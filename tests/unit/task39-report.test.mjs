@@ -135,3 +135,15 @@ test('the invalid-JSON column shows failed calls over calls, with a percentage',
   });
   assert.match(markdown, /\| 2\/40 \(5\.0%\) \|/);
 });
+
+test('the verifier-swap table names each pair with its recall, protected edits and cost', () => {
+  const { markdown } = buildReport({
+    results: [
+      { id: 'F22', run: 1, swap: 'groq→gemini', provider: 'groq→gemini', complete: true, found: [{ wrong: 'is hold', found: true }, { wrong: 'was build', found: false }], weekFound: [], tipMatches: [], mustNotChangeChanges: [], protectedChanges: [], betterChanges: [], latencyMs: 9000, callLatencyMs: [300], inputTokens: 100, outputTokens: 20, estimatedUsd: 0.0002, verification: { failed: false } },
+      { id: 'F22', run: 2, swap: 'groq→gemini', provider: 'groq→gemini', complete: true, found: [{ wrong: 'is hold', found: true }, { wrong: 'was build', found: true }], weekFound: [], tipMatches: [], mustNotChangeChanges: ['big tour groups'], protectedChanges: [], betterChanges: [], latencyMs: 11000, callLatencyMs: [320], inputTokens: 90, outputTokens: 20, estimatedUsd: 0.0001, verification: { failed: true } },
+    ],
+    ledgers: [], skipped: [], availability: [{ id: 'groq', label: 'Groq', model: 'm' }], verifierSwap: true, runsPerFixture: 3,
+  });
+  assert.match(markdown, /## Verifier swap/);
+  assert.match(markdown, /\| groq→gemini \| 3\/4 \| 1 \| 1\/2 \| 10000 \| 0\.000150 \|/);
+});

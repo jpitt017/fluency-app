@@ -129,15 +129,18 @@ export function buildReport({ results, ledgers, skipped = [], availability = [],
   if (verifierSwap) {
     lines.push('## Verifier swap');
     lines.push('');
-    lines.push('| Pair | Expected errors found | Must-not-change changed | Verifier failed |');
-    lines.push('|---|---:|---:|---:|');
+    lines.push('| Pair | Expected errors found | Must-not-change changed | Verifier failed | Median answer ms | Est. USD per answer |');
+    lines.push('|---|---:|---:|---:|---:|---:|');
     for (const pair of [...new Set(results.filter((row) => row.swap).map((row) => row.swap))]) {
       const rows = results.filter((row) => row.swap === pair && row.complete);
       const errors = rows.reduce((acc, row) => acc + row.found.length, 0);
       const found = rows.reduce((acc, row) => acc + row.found.filter((item) => item.found).length, 0);
       const changed = rows.reduce((acc, row) => acc + row.mustNotChangeChanges.length, 0);
       const failed = rows.filter((row) => row.verification?.failed).length;
-      lines.push(`| ${pair} | ${found}/${errors} | ${changed} | ${failed}/${rows.length} |`);
+      const medianMs = quantile(rows.map((row) => row.latencyMs).sort((a, b) => a - b), 0.5);
+      const costs = rows.map((row) => row.estimatedUsd).filter((value) => value != null).sort((a, b) => a - b);
+      const medianCost = quantile(costs, 0.5);
+      lines.push(`| ${pair} | ${found}/${errors} | ${changed} | ${failed}/${rows.length} | ${fmt(medianMs)} | ${medianCost == null ? '—' : medianCost.toFixed(6)} |`);
     }
     lines.push('');
   }
