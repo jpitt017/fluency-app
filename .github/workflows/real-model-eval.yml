@@ -18,6 +18,10 @@ on:
         description: 'Task 39: also run the current correction model with each candidate as verifier'
         type: boolean
         default: false
+      pr_number:
+        description: 'Optional PR number to publish the report on; the workflow posts to it from a dispatch run'
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -112,21 +116,24 @@ jobs:
           path: real-model-eval-results/results.partial.json
           if-no-files-found: ignore
       - name: Post fixture table to the PR
-        if: always() && github.event_name != 'workflow_dispatch' && hashFiles('real-model-eval-results/results.md') != ''
+        # A dispatched run (task 39's cross-provider eval) publishes too: the
+        # report is the deliverable, and reading it should not require a
+        # browser download. `pr_number` names the PR on a dispatch run.
+        if: always() && (github.event_name != 'workflow_dispatch' || inputs.pr_number != '') && hashFiles('real-model-eval-results/results.md') != ''
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          PR_NUMBER: ${{ github.event.pull_request.number || github.event.issue.number }}
+          PR_NUMBER: ${{ inputs.pr_number || github.event.pull_request.number || github.event.issue.number }}
           EVAL_SHA: ${{ steps.source.outputs.sha }}
         run: |
           { echo "Evaluation of $EVAL_SHA (run $GITHUB_RUN_ID)."; cat real-model-eval-results/results.md; } > /tmp/eval-comment.md
           gh pr comment "$PR_NUMBER" --body-file /tmp/eval-comment.md
       - name: Post compressed fixture diagnostics for manual review
-        if: always() && github.event_name != 'workflow_dispatch' && hashFiles('real-model-eval-results/results.json') != ''
+        if: always() && (github.event_name != 'workflow_dispatch' || inputs.pr_number != '') && hashFiles('real-model-eval-results/results.json') != ''
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          PR_NUMBER: ${{ github.event.pull_request.number || github.event.issue.number }}
+          PR_NUMBER: ${{ inputs.pr_number || github.event.pull_request.number || github.event.issue.number }}
         run: |
           python3 - <<'PY'
           import json, gzip, base64, os

@@ -56,3 +56,14 @@ test('the task-39 doc states the method, the F22 count and what is not verified'
   assert.match(doc, /fixture/i);
   assert.doesNotMatch(doc, /sk-[A-Za-z0-9]{20,}/);
 });
+
+test('a dispatched cross-provider run publishes its report on the named PR', () => {
+  assert.equal(workflow.on.workflow_dispatch.inputs.pr_number.type, 'string');
+  const post = workflow.jobs['fixture-eval'].steps.find((step) => step.name === 'Post fixture table to the PR');
+  // Dispatch runs used to skip this entirely, which left the report only inside
+  // an artifact the reviewer had to download by hand.
+  assert.match(post.if, /inputs\.pr_number != ''/);
+  assert.match(post.env.PR_NUMBER, /inputs\.pr_number \|\|/);
+  const diagnostics = workflow.jobs['fixture-eval'].steps.find((step) => step.name === 'Post compressed fixture diagnostics for manual review');
+  assert.match(diagnostics.if, /inputs\.pr_number != ''/);
+});
