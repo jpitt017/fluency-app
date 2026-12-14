@@ -6,7 +6,7 @@ import { pipelineDropReport } from './ledger.mjs';
 import { PRICES_CHECKED } from './providers.mjs';
 import { DATA_PROCESSING, TERMS_CHECKED, EU_NOTES } from './data-processing.mjs';
 
-export function buildReport({ results, ledgers, skipped = [], availability = [], verifierSwap = false, runsPerFixture = 3 }) {
+export function buildReport({ results, ledgers, skipped = [], availability = [], verifierSwap = false, runsPerFixture = 3, expectedFor = null }) {
   const lines = ['# Task 39 · cross-provider correction evaluation', ''];
   lines.push(`Runs per fixture: ${runsPerFixture}. Prices checked ${PRICES_CHECKED}; these are list prices, not billing. This eval never changes production.`);
   lines.push('');
@@ -22,16 +22,21 @@ export function buildReport({ results, ledgers, skipped = [], availability = [],
   lines.push('');
   // The owner's first question: does the PIPELINE drop valid corrections for
   // every provider, beginning with F17?
-  const drops = pipelineDropReport(ledgers, { fixtureIds: [...new Set(ledgers.map((ledger) => ledger.id))] });
+  // `expectedFor` lets a rebuilt report re-classify a saved ledger whose
+  // evidence was stored with it; an unsaved one already carries its rows.
+  const drops = pipelineDropReport(ledgers, {
+    fixtureIds: [...new Set(ledgers.map((ledger) => ledger.id))],
+    expectedFor: expectedFor ?? null,
+  });
   lines.push('## Why a run ends with few or no corrections (diagnosis first)');
   lines.push('');
   lines.push('Every expected span, every run: `model_proposed_none` = the model proposed nothing for it; `validator_dropped`/`verifier_dropped` = the pipeline rejected a proposal; `better_unavailable` = the verifier approved it but no Better text could be built; `kept_elsewhere` = the verifier approved it but the edit did not land in Better.');
   lines.push('');
-  lines.push('| Fixture | Provider | Runs | Kept | Model proposed none | Validator dropped | Verifier dropped | Better unavailable | Combined text lost it |');
-  lines.push('|---|---|---:|---:|---:|---:|---:|---:|---:|');
+  lines.push('| Fixture | Provider | Runs | Kept | Model proposed none | Validator dropped | Verifier vetoed | Verifier fault | Better unavailable | Combined text lost it |');
+  lines.push('|---|---|---:|---:|---:|---:|---:|---:|---:|---:|');
   for (const fixture of drops.everyProvider) {
     for (const [provider, stats] of Object.entries(fixture.providers)) {
-      lines.push(`| ${fixture.id} | ${provider} | ${stats.runs} | ${stats.kept} | ${stats.modelMisses} | ${stats.drops.validator_dropped ?? 0} | ${stats.drops.verifier_dropped ?? 0} | ${stats.drops.better_unavailable ?? 0} | ${stats.drops.composition_failed ?? 0} |`);
+      lines.push(`| ${fixture.id} | ${provider} | ${stats.runs} | ${stats.kept} | ${stats.modelMisses} | ${stats.drops.validator_dropped ?? 0} | ${stats.drops.verifier_dropped ?? 0} | ${stats.verifierFaults ?? 0} | ${stats.drops.better_unavailable ?? 0} | ${stats.drops.composition_failed ?? 0} |`);
     }
   }
   const pipelineFirst = drops.pipelineFirst;

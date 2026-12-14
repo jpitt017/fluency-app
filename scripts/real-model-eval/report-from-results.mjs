@@ -19,6 +19,9 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { buildReport } from './report.mjs';
 import { buildWorksheet, worksheetMarkdown } from './review.mjs';
+import { expected, expectedTips } from '../../tests/fixtures/speaking/task34b-expected.mjs';
+import { expectedPairs } from '../../tests/fixtures/speaking/task34c-real-model.mjs';
+import * as f22 from '../../tests/fixtures/speaking/task34e_f22_girona.mjs';
 
 /** The parts of a saved results file the report needs, with old files accepted. */
 export function reportFromSaved(saved) {
@@ -29,9 +32,16 @@ export function reportFromSaved(saved) {
   const availability = saved?.availability ?? (saved?.providers ?? []).map((provider) => ({
     id: provider.id, label: provider.label ?? provider.id, model: provider.model ?? 'unknown',
   }));
+  // A saved ledger keeps its evidence; the fixture file supplies the expected
+  // spans it needs, so an artifact is re-classified by today's rules instead
+  // of frozen with the code that wrote it. Only the fixture data is read here,
+  // not the driver (which pulls in the whole pipeline).
+  const expectedById = new Map(Object.entries(expected));
+  expectedById.set('F22', expectedPairs(f22));
   const report = buildReport({
     results,
     ledgers,
+    expectedFor: (ledger) => expectedById.get(ledger.id) ?? [],
     skipped,
     availability,
     verifierSwap: Boolean(saved?.verifierSwap ?? results.some((row) => row.swap)),

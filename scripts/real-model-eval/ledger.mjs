@@ -74,7 +74,17 @@ export function classifyOutcome({ error, evidence, keepKnown = false }) {
   const verification = evidence?.verification;
   const acceptedForSpan = (Array.isArray(verification?.accepted) ? verification.accepted : [])
     .filter((item) => spansMatch(item?.original, wrong));
-  if (!acceptedForSpan.length) return 'verifier_dropped';
+  if (!acceptedForSpan.length) {
+    /*
+     * A verifier that errored (400/404/5xx) never gave a verdict, so the
+     * pipeline's documented fail-closed rule rejected the edit. That is a
+     * provider fault, not the verifier's judgement, and the two must not be
+     * added together: the 14 Dec run had 868 OpenAI edits rejected this way,
+     * and a reader would have taken them for vetoes.
+     */
+    if (verification?.failed) return 'verifier_fault';
+    return 'verifier_dropped';
+  }
   // The verifier approved an edit for this span, so a miss is not a drop; it
   // is a composition failure. Report it separately rather than hiding it.
   return betterAvailable ? 'kept_elsewhere' : 'better_unavailable';
@@ -100,6 +110,11 @@ export function runLedger({ id, run, provider, expected, evidence, keptWs = [] }
     provider,
     rows,
     summary: rows.reduce((acc, row) => ((acc[row.outcome] = (acc[row.outcome] ?? 0) + 1), acc), {}),
+    // Kept with the ledger so a saved results file can be re-classified by a
+    // later report: without it, a summary written by older code is frozen and
+    // a rebuild would repeat its mistake.
+    evidence,
+    keptWs,
   };
 }
 
@@ -109,15 +124,47 @@ export function runLedger({ id, run, provider, expected, evidence, keptWs = [] }
  * counts when at least one of its three runs lost a valid correction to a
  * guard or the verifier rather than to the model.
  */
-export function pipelineDropReport(ledgers, { fixtureIds = [] } = {}) {
+
+/**
+ * Re-classifies a SAVED ledger whose evidence was stored with it, so a report
+ * rebuilt by later code does not repeat an older classification. Saved rows
+ * also carry their expected spans, which is what reclassification needs.
+ */
+export function reclassifySavedLedger(ledger, expected = []) {
+  if (Array.isArray(ledger?.rows)) return ledger.rows;
+  if (!ledger?.evidence || !expected.length) return null;
+  return runLedger({
+    id: ledger.id, run: ledger.run, provider: ledger.provider,
+    expected, evidence: ledger.evidence, keptWs: ledger.keptWs ?? [],
+  }).rows;
+}
+
+export function pipelineDropReport(ledgers, { fixtureIds = [], expectedFor = null } = {}) {
   const byFixture = {};
   for (const ledger of ledgers) {
     const bucket = (byFixture[ledger.id] ??= { providers: {} });
-    const provider = (bucket.providers[ledger.provider] ??= { runs: 0, drops: {}, kept: 0, modelMisses: 0 });
+    const provider = (bucket.providers[ledger.provider] ??= { runs: 0, drops: {}, kept: 0, modelMisses: 0, verifierFaults: 0 });
     provider.runs++;
-    for (const row of ledger.rows) {
+    // A saved results file may lack rows. Re-classify when its evidence and
+    // expected spans were stored; otherwise fold its summary in rather than
+    // throwing, so rebuilding a report from an artifact still works.
+    const rows = reclassifySavedLedger(ledger, expectedFor?.(ledger) ?? []) ?? ledger.rows;
+    if (!Array.isArray(rows)) {
+      for (const [outcome, count] of Object.entries(ledger.summary ?? {})) {
+        if (outcome === 'kept') provider.kept += count;
+        else if (outcome === 'model_proposed_none') provider.modelMisses += count;
+        else if (outcome === 'verifier_fault') provider.verifierFaults += count;
+        else {
+          const field = outcome === 'kept_elsewhere' ? 'composition_failed' : outcome;
+          provider.drops[field] = (provider.drops[field] ?? 0) + count;
+        }
+      }
+      continue;
+    }
+    for (const row of rows) {
       if (row.outcome === 'kept') provider.kept++;
       else if (row.outcome === 'model_proposed_none') provider.modelMisses++;
+      else if (row.outcome === 'verifier_fault') provider.verifierFaults++;
       else {
         const field = row.outcome === 'kept_elsewhere' ? 'composition_failed' : row.outcome;
         provider.drops[field] = (provider.drops[field] ?? 0) + 1;

@@ -502,7 +502,11 @@ export async function withBackoff(operation, { wait = (ms) => new Promise((resol
  */
 export function writeOutputs({ dir, clients, skipped, results, ledgers, report, worksheet, stepSummary, runs = RUNS }) {
   mkdirSync(dir, { recursive: true });
-  writeFileSync(`${dir}/results.json`, JSON.stringify({ generatedAt: new Date().toISOString(), runs, pricesChecked: PRICES_CHECKED, providers: clients.map((client) => ({ id: client.provider.id, model: client.model, label: client.provider.label })), skipped, results, reviewRows: worksheet.length, ledgers: ledgers.map((ledger) => ({ id: ledger.id, run: ledger.run, provider: ledger.provider, summary: ledger.summary })), report }, null, 2));
+  writeFileSync(`${dir}/results.json`, JSON.stringify({ generatedAt: new Date().toISOString(), runs, pricesChecked: PRICES_CHECKED, providers: clients.map((client) => ({ id: client.provider.id, model: client.model, label: client.provider.label })), skipped, results, reviewRows: worksheet.length,
+    // Ledgers keep their evidence too: a report rebuilt later classifies the
+    // same span with the reader's code, so a stale summary cannot freeze an
+    // old, wrong verdict into the artifact.
+    ledgers: ledgers.map((ledger) => ({ id: ledger.id, run: ledger.run, provider: ledger.provider, summary: ledger.summary, evidence: ledger.evidence, keptWs: ledger.keptWs })), report }, null, 2));
   writeFileSync(`${dir}/results.md`, report.markdown);
   writeFileSync(`${dir}/review-worksheet.md`, worksheetMarkdown(worksheet));
   if (stepSummary) appendFileSync(stepSummary, report.markdown);

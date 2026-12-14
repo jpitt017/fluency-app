@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { classifyOutcome, runLedger, pipelineDropReport, spansMatch } from '../../scripts/real-model-eval/ledger.mjs';
+import { classifyOutcome, runLedger, pipelineDropReport, spansMatch, reclassifySavedLedger } from '../../scripts/real-model-eval/ledger.mjs';
 import { matchExpected } from '../../scripts/real-model-eval/matcher.mjs';
 
 const error = { wrong: 'is hold', accepted: ['is held'] };
@@ -131,4 +131,51 @@ test('a real deletion is kept when the matcher says so, even though the wrong sp
     evidence: { better, betterAvailable: true, proposed: [], rejected: [] },
   });
   assert.equal(ledger.rows[0].outcome, 'kept');
+});
+
+test('a verifier that errored is a provider fault, not a veto', () => {
+  const error = { wrong: 'is hold', accepted: ['is held'] };
+  const evidence = {
+    betterAvailable: true, better: 'The festival is hold every May.',
+    proposed: [{ original: 'is hold', corrected_sentence: 'is held' }], rejected: [],
+    verification: { accepted: [], decisions: [], counts: { provider_error: 1 }, failed: true },
+  };
+  assert.equal(classifyOutcome({ error, evidence }), 'verifier_fault');
+  const healthy = { ...evidence, verification: { accepted: [], decisions: [], counts: { corrected_incorrect: 1 }, failed: false } };
+  assert.equal(classifyOutcome({ error, evidence: healthy }), 'verifier_dropped', 'a real veto is still a veto');
+});
+
+test('the drop report keeps verifier faults out of the pipeline-drop count', () => {
+  const ledger = runLedger({
+    id: 'F22', run: 1, provider: 'openai', expected: [{ wrong: 'is hold' }],
+    evidence: {
+      betterAvailable: true, better: 'x', proposed: [{ original: 'is hold' }], rejected: [],
+      verification: { accepted: [], decisions: [], counts: { provider_error: 1 }, failed: true },
+    },
+  });
+  const report = pipelineDropReport([ledger], { fixtureIds: ['F22'] });
+  const stats = report.everyProvider[0].providers.openai;
+  assert.equal(stats.verifierFaults, 1);
+  assert.deepEqual(stats.drops, {});
+  // A verifier fault alone must not brand the fixture "pipeline first".
+  assert.equal(report.everyProvider[0].everyProviderDrops, false);
+});
+
+test('a saved ledger with evidence is re-classified by today\'s rules, not frozen', () => {
+  // A file written before verifier_fault existed has a summary that calls
+  // these edits vetoes. With the evidence saved, the rebuild must correct it.
+  const saved = {
+    id: 'F22', run: 1, provider: 'openai', summary: { verifier_dropped: 1 },
+    evidence: {
+      betterAvailable: true, better: 'x', proposed: [{ original: 'is hold' }], rejected: [],
+      verification: { accepted: [], decisions: [], counts: { provider_error: 1 }, failed: true },
+    },
+    keptWs: [],
+  };
+  assert.equal(reclassifySavedLedger(saved, [{ wrong: 'is hold' }])[0].outcome, 'verifier_fault');
+  const report = pipelineDropReport([saved], { fixtureIds: ['F22'], expectedFor: () => [{ wrong: 'is hold' }] });
+  assert.equal(report.everyProvider[0].providers.openai.verifierFaults, 1);
+  // Without evidence or expectations it falls back to the stored summary.
+  const old = { id: 'F22', run: 1, provider: 'openai', summary: { verifier_dropped: 1 } };
+  assert.equal(pipelineDropReport([old], { fixtureIds: ['F22'] }).everyProvider[0].providers.openai.drops.verifier_dropped, 1);
 });
