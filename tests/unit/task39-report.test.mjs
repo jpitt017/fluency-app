@@ -48,6 +48,7 @@ test('per-provider totals, week grammar, tips, must-not-change and cost are summ
   assert.equal(cells[7], '0/3');
   assert.match(markdown, /Est\. USD per learner\/month \(30 answers\)/);
   assert.match(markdown, /Median call ms \| p95 call ms/);
+  assert.match(markdown, /Invalid JSON calls/);
 });
 
 test('a fixture passes at two of three runs and the per-fixture table says so', () => {
@@ -119,4 +120,18 @@ test('GDPR rows link each provider\'s own pages and the eval says it does not sw
   }
   assert.match(TERMS_CHECKED, /December 2026/);
   assert.ok(EU_NOTES.some((note) => /No provider is switched in production/.test(note)));
+});
+
+test('the invalid-JSON column shows failed calls over calls, with a percentage', () => {
+  const { markdown } = buildReport({
+    results: [{
+      id: 'F22', run: 1, provider: 'gemini', complete: true, found: [], weekFound: [], tipMatches: [], mustNotChangeChanges: [], protectedChanges: [],
+      jsonFailures: 2, jsonCalls: 40, latencyMs: 900, callLatencyMs: [100, 120], inputTokens: 10, outputTokens: 4, estimatedUsd: 0.0001, betterChanges: [],
+    }],
+    ledgers: [],
+    skipped: [],
+    availability: [{ id: 'gemini', label: 'Gemini 2.x Flash', model: 'gemini-2.5-flash' }],
+    runsPerFixture: 3,
+  });
+  assert.match(markdown, /\| 2\/40 \(5\.0%\) \|/);
 });

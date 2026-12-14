@@ -123,6 +123,13 @@ function weekGrammarItems(spec) {
  * already a fixture.
  */
 export async function runFixture(spec, { provider, verifierProvider, correctionClient, verifierClient: givenVerifier }) {
+  /*
+   * B2: the invalid/failed-JSON rate. The shared pipeline already retries a
+   * parse failure; what matters for the comparison is how often a provider's
+   * answer did not parse even once, so the adapter's own refusal counts are
+   * read here rather than a second implementation of the prompt loop.
+   */
+  const jsonState = { failed: 0, calls: 0, schemaFallbacks: 0 };
   const clock = () => performance.now();
   correctionClient ??= createProviderClient(provider.id);
   const verifierClient = givenVerifier ?? (verifierProvider ? createProviderClient(verifierProvider.id) : correctionClient);
@@ -130,6 +137,7 @@ export async function runFixture(spec, { provider, verifierProvider, correctionC
   const before = {
     correction: correctionClient.stats?.calls ?? 0,
     verifier: verifierClient === correctionClient ? 0 : (verifierClient.stats?.calls ?? 0),
+    failures: correctionClient.stats?.failures ?? 0,
   };
   const tokenBaseline = {
     input: (correctionClient.stats?.inputTokens ?? 0) + (verifierClient === correctionClient ? 0 : verifierClient.stats?.inputTokens ?? 0),
@@ -269,6 +277,9 @@ export async function runFixture(spec, { provider, verifierProvider, correctionC
   const verifierCalls = verifierClient === correctionClient ? 0 : (verifierClient.stats?.calls ?? 0) - before.verifier;
   const runInput = tokensNow.input - tokenBaseline.input;
   const runOutput = tokensNow.output - tokenBaseline.output;
+  jsonState.failed = Math.max(0, (correctionClient.stats?.failures ?? 0) - (before.failures ?? 0));
+  jsonState.calls = Math.max(correctionCalls, 0);
+  jsonState.schemaFallbacks = (correctionClient.stats?.schemaFallbacks ?? 0);
   const found = matchExpected(better, spec.expected);
   const review = outsideExpectedEdits(spec.text, better, spec.expected);
   const mustNotChangeChanges = (spec.mustNotChange ?? []).filter((phrase) => better && !containsPhrase(better, phrase));
@@ -307,6 +318,12 @@ export async function runFixture(spec, { provider, verifierProvider, correctionC
     estimatedUsd: estimateUsd(provider.id, runInput || promptTokens, runOutput || completionTokens) == null
       ? null
       : estimateUsd(provider.id, inputTokens, outputTokens) + (verifierProvider ? estimateUsd(verifierProvider.id, verification.providerTokens?.input ?? 0, verification.providerTokens?.output ?? 0) ?? 0 : 0),
+    // JSON health: a failed call, or an answer with no parseable corrections
+    // object, is what an "invalid answer" means for this task.
+    jsonFailures: jsonState.failed,
+    jsonCalls: jsonState.calls,
+    schemaFallbacks: jsonState.schemaFallbacks,
+    emptyAnswer: Object.keys(raw ?? {}).length === 0,
     proposed: diagnostics.proposed,
     kept: diagnostics.kept,
     droppedByReason: diagnostics.droppedByReason,

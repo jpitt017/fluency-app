@@ -55,8 +55,8 @@ export function buildReport({ results, ledgers, skipped = [], availability = [],
   lines.push('');
   lines.push('Errors found: every expected error fixed in Better, in at least two of three complete runs. Week grammar: this week\'s own items only.');
   lines.push('');
-  lines.push('| Provider | Fixtures at target (all expected errors) | Expected errors found in total | Week-grammar items found | Tips found | Must-not-change changed | Invalid/incomplete runs | Median call ms | p95 call ms | Median tokens in/out | Est. USD per answer | Est. USD per learner/month (30 answers) |');
-  lines.push('|---|---:|---:|---:|---:|---:|---:|---:|---:|---|---:|---:|');
+  lines.push('| Provider | Fixtures at target (all expected errors) | Expected errors found in total | Week-grammar items found | Tips found | Must-not-change changed | Invalid/incomplete runs | Invalid JSON calls | Median call ms | p95 call ms | Median tokens in/out | Est. USD per answer | Est. USD per learner/month (30 answers) |');
+  lines.push('|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|---:|---:|');
   for (const provider of providerIds) {
     const rows = results.filter((row) => row.provider === provider);
     const complete = rows.filter((row) => row.complete);
@@ -67,6 +67,9 @@ export function buildReport({ results, ledgers, skipped = [], availability = [],
     const tips = complete.reduce((acc, row) => acc + row.tipMatches.length, 0);
     const tipsFound = complete.reduce((acc, row) => acc + row.tipMatches.filter((item) => item.found).length, 0);
     const changed = complete.reduce((acc, row) => acc + row.mustNotChangeChanges.length, 0);
+    const jsonFailures = complete.reduce((acc, row) => acc + (row.jsonFailures ?? 0), 0);
+    const jsonCalls = complete.reduce((acc, row) => acc + (row.jsonCalls ?? 0), 0);
+    const invalidRate = jsonCalls ? `${((jsonFailures / jsonCalls) * 100).toFixed(1)}%` : '—';
     const fixtures = coverage(rows, (row) => row.found.length > 0 && row.found.every((item) => item.found)).filter((item) => item.complete >= 2);
     const atTarget = fixtures.filter((item) => item.passes >= 2).length;
     // Per-call latency, so p95 means one request and not one answer.
@@ -77,7 +80,7 @@ export function buildReport({ results, ledgers, skipped = [], availability = [],
     const outputs = complete.map((row) => row.outputTokens).sort((a, b) => a - b);
     const costs = complete.map((row) => row.estimatedUsd).filter((value) => value != null).sort((a, b) => a - b);
     const medianCost = quantile(costs, 0.5);
-    lines.push(`| ${provider} | ${atTarget}/${fixtures.length} | ${foundErrors}/${allErrors} | ${weekFound}/${weekErrors} | ${tipsFound}/${tips} | ${changed} | ${rows.length - complete.length}/${rows.length} | ${fmt(median)} | ${fmt(p95)} | ${fmt(quantile(inputs, 0.5))}/${fmt(quantile(outputs, 0.5))} | ${medianCost == null ? '—' : medianCost.toFixed(6)} | ${medianCost == null ? '—' : (medianCost * 30).toFixed(3)} |`);
+    lines.push(`| ${provider} | ${atTarget}/${fixtures.length} | ${foundErrors}/${allErrors} | ${weekFound}/${weekErrors} | ${tipsFound}/${tips} | ${changed} | ${rows.length - complete.length}/${rows.length} | ${jsonFailures}/${jsonCalls} (${invalidRate}) | ${fmt(median)} | ${fmt(p95)} | ${fmt(quantile(inputs, 0.5))}/${fmt(quantile(outputs, 0.5))} | ${medianCost == null ? '—' : medianCost.toFixed(6)} | ${medianCost == null ? '—' : (medianCost * 30).toFixed(3)} |`);
   }
   lines.push('');
   lines.push('## Errors found per fixture');
