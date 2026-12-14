@@ -1,0 +1,88 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { buildReport } from '../../scripts/real-model-eval/report.mjs';
+
+const run = (overrides = {}) => ({
+  id: 'F22', kind: 'speaking', week: 4, provider: 'gemini', correctionModel: 'gemini-2.5-flash',
+  verifierProvider: 'gemini', verifierModel: 'gemini-2.5-flash', complete: true,
+  latencyMs: 2000, inputTokens: 1000, outputTokens: 300, estimatedUsd: 0.001,
+  proposed: 3, kept: 2, droppedByReason: { unexplained_change: 1 }, betterAvailable: true,
+  found: [{ wrong: 'is hold', accepted: ['is held'], found: true }, { wrong: 'views is', accepted: ['views are'], found: false }],
+  weekFound: [{ wrong: 'is hold', accepted: ['is held'], found: true }],
+  mustNotChangeChanges: [], protectedChanges: [], tipMatches: [{ wrong: 'About the past', accepted: ['In the past'], found: true }],
+  taskTips: ['In the past, ...'], betterChanges: [{ before: 'is hold', after: 'is held' }],
+  possibleFalseCorrectionsForReview: [], verification: { counts: {}, failed: false, decisions: [] },
+  ...overrides,
+});
+
+function reportFor(results) {
+  const ledgers = results.filter((row) => row.complete).map((row) => ({
+    id: row.id, run: row.run, provider: row.provider,
+    rows: row.found.map((item) => ({ id: row.id, run: row.run, provider: row.provider, wrong: item.wrong, outcome: item.found ? 'kept' : 'model_proposed_none' })),
+    summary: {},
+  }));
+  return buildReport({ results, ledgers, availability: [
+    { id: 'gemini', label: 'Google Gemini Flash', model: 'gemini-2.5-flash', available: true },
+    { id: 'anthropic', label: 'Anthropic Claude Haiku 4.5', model: 'claude-haiku-4-5', available: false },
+  ], skipped: [{ id: 'anthropic', reason: 'missing ANTHROPIC_API_KEY' }], runsPerFixture: 3 });
+}
+
+test('the report names the skipped provider with its missing key', () => {
+  const { markdown } = reportFor([run({ run: 1 })]);
+  assert.match(markdown, /Anthropic Claude Haiku 4\.5 \| claude-haiku-4-5 \| skipped: missing ANTHROPIC_API_KEY/);
+});
+
+test('per-provider totals, week grammar, tips, must-not-change and cost are summed from the runs', () => {
+  const { markdown } = reportFor([run({ run: 1 }), run({ run: 2 }), run({ run: 3, mustNotChangeChanges: ['big tour groups'] })]);
+  const cell = markdown.split('\n').find((line) => line.startsWith('| gemini |'));
+  assert.ok(cell, 'gemini row');
+  const cells = cell.split('|').map((value) => value.trim());
+  // Provider, fixtures at target, errors found, week grammar, tips, must-not-change, invalid, median, p95, tokens, cost/answer, cost/month
+  assert.equal(cells[2], '0/1'); // every expected error was never fixed in 2 of 3 runs
+  // Two expected spans per run, one fixed: 3 of 6 over the three runs.
+  assert.equal(cells[3], '3/6');
+  assert.equal(cells[4], '3/3');
+  assert.equal(cells[5], '3/3');
+  assert.equal(cells[6], '1');
+  assert.equal(cells[7], '0/3');
+  assert.match(markdown, /Est\. USD per learner\/month \(30 answers\)/);
+});
+
+test('a fixture passes at two of three runs and the per-fixture table says so', () => {
+  const ok = (run) => run;
+  const { markdown } = reportFor([ok(run({ run: 1 })), ok(run({ run: 2 })), run({ run: 3, found: [{ wrong: 'is hold', accepted: ['is held'], found: false }] })]);
+  assert.match(markdown, /\| F22 \| 1\/2 · 1\/2 · 0\/1 → below target \|/);
+});
+
+test('incomplete runs are called incomplete and never counted as zero', () => {
+  const { markdown } = reportFor([run({ run: 1 }), { id: 'F22', run: 2, provider: 'gemini', complete: false, error: 'incomplete (type rate_limit, status 429)' }]);
+  assert.match(markdown, /1\/2 \|/); // one complete run of two
+  assert.match(markdown, /incomplete/);
+});
+
+test('the diagnosis section reports a pipeline-first fixture with its reasons', () => {
+  const results = [
+    run({ run: 1, provider: 'groq', found: [{ wrong: 'is hold', accepted: ['is held'], found: false }] }),
+    run({ run: 1, provider: 'gemini', found: [{ wrong: 'is hold', accepted: ['is held'], found: false }] }),
+  ];
+  const ledgers = results.map((row) => ({
+    id: row.id, run: row.run, provider: row.provider,
+    rows: [{ id: row.id, run: row.run, provider: row.provider, wrong: 'is hold', outcome: row.provider === 'groq' ? 'validator_dropped' : 'verifier_dropped' }],
+    summary: {},
+  }));
+  const { markdown, pipelineFirst } = buildReport({ results, ledgers, availability: [], skipped: [], runsPerFixture: 1 });
+  assert.deepEqual(pipelineFirst, ['F22']);
+  assert.match(markdown, /\*\*Pipeline first:\*\* F22/);
+  assert.match(markdown, /\| F22 \| groq \| 1 \| 0 \| 0 \| 1 \| 0 \| 0 \| 0 \|/);
+});
+
+test('the eval script keeps the production prompt, validator and verifier, and no Supabase', () => {
+  const source = readFileSync(new URL('../../scripts/real-model-eval/run-providers.mjs', import.meta.url), 'utf8');
+  for (const needle of ["buildWritingSystemPrompt('British'", 'evaluateSpeakingTranscript({', 'verifiedWritingFeedback(', 'weekGrammarCheckPrompt', 'createProviderClient', 'providerAvailability']) {
+    assert.ok(source.includes(needle), needle);
+  }
+  assert.doesNotMatch(source, /createClient|@supabase/);
+  assert.match(source, /supabase: null/);
+  assert.match(source, /complete: false, error: `incomplete/);
+});
