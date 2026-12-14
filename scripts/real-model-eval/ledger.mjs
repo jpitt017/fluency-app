@@ -37,10 +37,6 @@ export function spansMatch(a, b) {
   return shared / Math.max(lw.size, rw.size) >= 0.6;
 }
 
-function findIn(list, span, key = 'original') {
-  return (Array.isArray(list) ? list : []).some((item) => spansMatch(item?.[key], span));
-}
-
 /**
  * `keepKnown` answers "is this expected error fixed in Better?" for the
  * caller — the eval already has that answer from the matcher, and absence of
@@ -61,7 +57,6 @@ function findIn(list, span, key = 'original') {
  */
 export function classifyOutcome({ error, evidence, keepKnown = false }) {
   const wrong = error?.wrong ?? String(error ?? '');
-  const better = evidence?.better;
   const betterAvailable = Boolean(evidence?.betterAvailable);
   // The caller's matcher result is authoritative for "kept": a deleted span
   // ("more nicer" → "nicer") is absent from any text, so absence alone is not

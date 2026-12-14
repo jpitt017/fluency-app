@@ -218,7 +218,7 @@ export function createProviderClient(providerId, { env = process.env, fetchImpl 
     let response;
     try {
       response = await fetchImpl(url, { method: 'POST', headers, body: JSON.stringify(body) });
-    } catch (error) {
+    } catch {
       stats.failures++;
       throw Object.assign(new Error(`Network error (${providerId})`), { provider: providerId, status: 0 });
     }

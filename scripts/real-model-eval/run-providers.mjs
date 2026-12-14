@@ -22,7 +22,7 @@ import { mkdirSync, writeFileSync, appendFileSync, readFileSync } from 'node:fs'
 import { performance } from 'node:perf_hooks';
 import { expected, expectedTips } from '../../tests/fixtures/speaking/task34b-expected.mjs';
 import { matchExpected, outsideExpectedEdits, containsPhrase, normalize } from './matcher.mjs';
-import { runLedger, pipelineDropReport } from './ledger.mjs';
+import { runLedger } from './ledger.mjs';
 import { createProviderClient, PROVIDERS, PROVIDER_ORDER, DEFAULT_PROVIDERS, providerAvailability, estimateUsd, PRICES_CHECKED } from './providers.mjs';
 import { fixtures as old } from '../../tests/fixtures/speaking/task34-f1-f4.mjs';
 import { F6, F7, F8 } from '../../tests/fixtures/speaking/task34b.mjs';
@@ -52,7 +52,6 @@ const week4Writing = JSON.parse(readFileSync(new URL('../../supabase-b1-b2/conte
 
 const RUNS = Math.max(1, Number(process.env.RUNS) || 3);
 const OUT_DIR = process.env.EVAL_OUT_DIR || 'real-model-eval-results';
-const SIXTY = 60;
 
 /* ------------------------------------------------------------------ specs */
 
@@ -130,7 +129,7 @@ export async function runFixture(spec, { provider, verifierProvider, correctionC
   // The production callers pass the verifier the Groq SDK; the eval passes the
   // adapter, and the adapter records the verdicts it answered so a veto can be
   // attributed to the right provider.
-  const verifyCreate = async (params, options) => {
+  const verifyCreate = async (params) => {
     const completion = await verifierClient.chat.completions.create(params);
     verification.providerCalls = (verification.providerCalls ?? 0) + 1;
     verification.providerTokens = {
@@ -140,9 +139,9 @@ export async function runFixture(spec, { provider, verifierProvider, correctionC
     return completion;
   };
   const verifierAwareClient = {
-    chat: { completions: { create: (params, options) => (
+    chat: { completions: { create: (params) => (
       params?.messages?.[0]?.content?.includes?.('independent English correction verifier')
-        ? verifyCreate(params, options)
+        ? verifyCreate(params)
         : correctionClient.chat.completions.create(params)
     ) } },
   };
@@ -421,7 +420,7 @@ if (isEntry) {
   const { results, ledgers } = await runEvaluation({ clients, specs: runLimit ? specs.slice(0, runLimit) : specs, verifierSwap, log: (line) => console.log(line) });
   const report = buildReport({ results, ledgers, skipped, availability, verifierSwap, runsPerFixture: RUNS });
   mkdirSync(OUT_DIR, { recursive: true });
-  writeFileSync(`${OUT_DIR}/results.json`, JSON.stringify({ generatedAt: new Date().toISOString(), runs: RUNS, pricesChecked: PRICES_CHECKED, providers: clients.map((client) => ({ id: client.provider.id, model: client.model, label: client.provider.label })), skipped, results, ledgers: ledgers.map(({ rows, ...rest }) => rest), report }, null, 2));
+  writeFileSync(`${OUT_DIR}/results.json`, JSON.stringify({ generatedAt: new Date().toISOString(), runs: RUNS, pricesChecked: PRICES_CHECKED, providers: clients.map((client) => ({ id: client.provider.id, model: client.model, label: client.provider.label })), skipped, results, ledgers: ledgers.map((ledger) => ({ id: ledger.id, run: ledger.run, provider: ledger.provider, summary: ledger.summary })), report }, null, 2));
   writeFileSync(`${OUT_DIR}/results.md`, report.markdown);
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, report.markdown);
   if (results.some((item) => !item.complete)) process.exitCode = 1;
