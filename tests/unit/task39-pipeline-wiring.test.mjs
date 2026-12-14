@@ -219,3 +219,18 @@ test('a run with some incomplete rows is still a report, not a failed step', asy
   assert.equal(json.results.filter((row) => !row.complete).length, 1);
   assert.match(fs.readFileSync(`${dir}/results.md`, 'utf8'), /incomplete/);
 });
+
+test('the verifier swap runs the baseline corrector against each other provider only', async () => {
+  // B3 asks for "current correction model + each candidate as verifier": with
+  // four providers that is three pairs, not all twelve ordered pairs.
+  const { runEvaluation } = await import('../../scripts/real-model-eval/run-providers.mjs');
+  const make = (id) => fakeClient(id, { corrections: [goodCorrection] }).client;
+  const clients = [make('groq'), make('gemini'), make('anthropic'), make('openai')];
+  const { results } = await runEvaluation({ clients, specs: [spec], runs: 1, verifierSwap: true });
+  const swaps = results.filter((row) => row.swap).map((row) => row.swap).sort();
+  assert.deepEqual(swaps, ['groq→anthropic', 'groq→gemini', 'groq→openai']);
+  // Each swap row took its verifier tokens from the candidate, not the baseline.
+  for (const row of results.filter((item) => item.swap)) {
+    assert.ok(row.verifierInputTokens > 0, `${row.swap} used the candidate verifier`);
+  }
+});

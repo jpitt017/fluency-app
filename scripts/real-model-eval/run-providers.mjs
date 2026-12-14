@@ -472,24 +472,32 @@ export async function runEvaluation({ clients, specs: list, runs = RUNS, verifie
         }
       }
       if (verifierSwap) {
-        for (const client of clients) {
-          for (const candidateClient of clients) {
-            const provider = client.provider ?? client;
-            const candidate = candidateClient.provider ?? candidateClient;
-            if (candidate.id === provider.id) continue;
-            const pair = `${provider.id}→${candidate.id}`;
-            try {
-              const result = await withBackoff(() => runFixture(spec, { provider, correctionClient: client, verifierProvider: candidate, verifierClient: candidateClient }));
-              results.push({ run, swap: pair, ...result });
-              ledgers.push(runLedger({
-                id: spec.id, run, provider: pair, expected: spec.expected,
-                evidence: result.ledgerEvidence,
-                keptWs: result.found.filter((item) => item.found).map((item) => item.wrong),
-              }));
-            } catch (error) {
-              results.push({ id: spec.id, run, swap: pair, provider: pair, complete: false, error: `incomplete (type ${safeErrorType(error)}, status ${error?.status ?? 'none'})` });
-              progress();
-            }
+        /*
+         * B3: "current correction model + each candidate as verifier". The
+         * loop runs the baseline corrector (the first configured provider,
+         * Groq) against every OTHER provider as the verifier — not every
+         * ordered pair. Twelve pairs per fixture instead of four would triple
+         * the run and answer a question B3 did not ask.
+         */
+        // The baseline is Groq when it is in the run, whatever order was given.
+        const baseline = clients.find((item) => (item.provider ?? item).id === 'groq') ?? clients[0];
+        for (const candidateClient of clients.slice(1)) {
+          const provider = baseline.provider ?? baseline;
+          const candidate = candidateClient.provider ?? candidateClient;
+          if (candidate.id === provider.id) continue;
+          const pair = `${provider.id}→${candidate.id}`;
+          try {
+            const result = await withBackoff(() => runFixture(spec, { provider, correctionClient: baseline, verifierProvider: candidate, verifierClient: candidateClient }));
+            results.push({ run, swap: pair, ...result });
+            ledgers.push(runLedger({
+              id: spec.id, run, provider: pair, expected: spec.expected,
+              evidence: result.ledgerEvidence,
+              keptWs: result.found.filter((item) => item.found).map((item) => item.wrong),
+            }));
+            progress();
+          } catch (error) {
+            results.push({ id: spec.id, run, swap: pair, provider: pair, complete: false, error: `incomplete (type ${safeErrorType(error)}, status ${error?.status ?? 'none'})` });
+            progress();
           }
         }
       }
