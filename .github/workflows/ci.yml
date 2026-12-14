@@ -210,7 +210,7 @@ jobs:
       # borrow from the fixed user pool instead of creating auth users per test.
       - run: node --test tests/unit/apply-e2e-migrations.test.mjs tests/unit/e2e-user-pool.test.mjs tests/unit/e2e-pool-reset-tables.test.mjs tests/unit/e2e-ai-timings-report.test.mjs
       # CI queue/affected-scope/stale-fixture helpers and workflow invariants.
-      - run: node --test tests/unit/ci-workflow-queue.test.mjs tests/unit/e2e-job-lock.test.mjs tests/unit/affected-e2e-specs.test.mjs tests/unit/e2e-stale-users.test.mjs
+      - run: node --test tests/unit/ci-workflow-queue.test.mjs tests/unit/e2e-job-lock.test.mjs tests/unit/affected-e2e-specs.test.mjs tests/unit/e2e-stale-users.test.mjs tests/unit/task39-workflow.test.mjs
       # The cross-branch E2E lock library, PR spec selection, stale-fixture
       # cleanup and the workflow shape that keeps one branch from cancelling
       # another (the lock itself is gone: each job owns a local stack).
