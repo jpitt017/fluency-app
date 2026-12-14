@@ -40,25 +40,27 @@ export const PROVIDERS = {
   gemini: {
     id: 'gemini',
     label: 'Google Gemini Flash',
-    // Task 39 names "Gemini 2.x Flash"; the 14 Dec 2026 run showed Google now
-    // answers 404 for gemini-2.5-flash on a new key ("no longer available to
-    // new users"; 2.5 requests route to a newer Flash-Lite from 1 Dec). The
-    // evaluated model is therefore the current Flash-Lite, with GEMINI_MODEL
-    // overriding it, and the report prints the model id that answered.
-    // `fallbackModels` is tried only on a 404, so a stale id cannot erase a
-    // provider from the comparison.
-    model: 'gemini-3.1-flash-lite',
+    // Task 39 names "Gemini 2.x Flash". On 1 Dec 2026 Google started routing
+    // gemini-2.5-flash requests to gemini-3.5-flash-lite (same $0.30/$2.50
+    // list price), and a new key may get a 404 on the 2.5 id itself. The
+    // evaluated model is therefore gemini-3.5-flash-lite — Google's documented
+    // replacement for 2.5 Flash — with GEMINI_MODEL overriding it, and the
+    // report prints the model id that answered. `fallbackModels` is tried only
+    // on a 404, so one retired id cannot erase the provider.
+    model: 'gemini-3.5-flash-lite',
     modelEnv: 'GEMINI_MODEL',
-    fallbackModels: ['gemini-3.5-flash-lite'],
+    fallbackModels: ['gemini-3.8-flash'],
     kind: 'openai-compatible',
-    baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai/',
+    // No trailing slash: the adapter joins `${baseUrl}/chat/completions`, and
+    // `…/openai//chat/completions` answers 404 on Google's gateway.
+    baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai',
     apiKeyEnv: 'GEMINI_API_KEY',
     // Gemini's OpenAI compatibility layer follows response_format; the
     // provider's own JSON mode is documented for supported models, so a
     // schema refusal falls back to the prompt contract (see request()).
     jsonSchema: 'corrections',
-    // List price of gemini-3.1-flash-lite on 14 Dec 2026 ($0.25 / $1.50).
-    price: { input: 0.25, output: 1.50, checked: PRICES_CHECKED },
+    // List price of gemini-3.5-flash-lite on 14 Dec 2026 ($0.30 / $2.50).
+    price: { input: 0.30, output: 2.50, checked: PRICES_CHECKED },
     terms: 'https://ai.google.dev/gemini-api/terms',
   },
   anthropic: {
@@ -257,21 +259,47 @@ export function createProviderClient(providerId, { env = process.env, fetchImpl 
             payload.reasoning_effort = params.reasoning_effort ?? 'low';
             payload.include_reasoning = false;
           }
-          if (provider.jsonSchema && !plainJson) {
+          /*
+           * RESPECT THE CALLER'S CONTRACT. The pipeline sends two different
+           * JSON shapes: the correction prompt returns
+           * `{ corrections: [...] }`, and the independent edit verifier returns
+           * `{ edits: [{id, original_correct, corrected_correct, same_meaning}] }`.
+           * An earlier version replaced every response_format with the
+           * corrections schema. OpenAI and Anthropic then answered the verifier
+           * with a corrections object, `JSON.parse` threw in the verifier's
+           * try/catch, and the pipeline failed closed on every run: 868 edits
+           * read as "vetoed" when the verifier had never been asked the right
+           * question. Only the correction call gets the corrections schema.
+           */
+          const askedFor = params.response_format;
+          // The two callers use the same response_format (json_object), so the
+          // shape is told apart by the prompt: only the verifier's system
+          // message names it as an "independent English correction verifier".
+          const isVerifierCall = payload.messages.some((message) => (message.role === 'system' || message.role === 'user')
+            && /independent English correction verifier/i.test(String(message.content ?? '')));
+          const isCorrectionCall = !isVerifierCall;
+          if (provider.jsonSchema && !plainJson && isCorrectionCall) {
             // Structured output where the provider documents it; the prompt's
             // contract and the shared parser remain the fallback and the check.
             payload.response_format = {
               type: 'json_schema',
               json_schema: { name: 'corrections', strict: true, schema: CORRECTIONS_JSON_SCHEMA },
             };
-          } else if (!plainJson && jsonWordPresent(payload.messages)) {
+          } else if (isCorrectionCall && !plainJson && jsonWordPresent(payload.messages)) {
             // OpenAI refuses json_object unless the conversation contains the
-            // word "json" (the edit verifier's prompt does not). Sending it
-            // anyway was a 400 on every verifier call, which the pipeline's
-            // fail-closed path turned into "no corrections" — a fault that
-            // looked like a model that cannot correct. The prompt's own JSON
-            // contract still applies where the flag is omitted.
+            // word "json". The corrected prompt says "JSON"; where it does not,
+            // the prompt's own contract applies. Never replace a caller's
+            // explicit schema with json_object.
             payload.response_format = { type: 'json_object' };
+          } else if (askedFor && !plainJson) {
+            // The verifier's contract ({edits:[{id,original_correct,
+            // corrected_correct,same_meaning}]}) is passed through unchanged:
+            // a json_object flag where the prompt lacks the word json would be
+            // another 400, so the guard applies there too.
+            payload.response_format = askedFor.type === 'json_object' && !jsonWordPresent(payload.messages)
+              ? undefined
+              : askedFor;
+            if (payload.response_format === undefined) delete payload.response_format;
           }
           return payload;
         })();

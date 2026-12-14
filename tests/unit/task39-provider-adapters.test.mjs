@@ -199,8 +199,8 @@ test('a retired model id moves to the documented fallback and reports the model 
   // process.env mutation inside a test would leak into the next one.
   const client = createProviderClient('gemini', { env: { GEMINI_API_KEY: 'k', GEMINI_MODEL: 'retired-model' }, fetchImpl });
   await client.chat.completions.create({ model: 'ignored', messages: [{ role: 'user', content: 'hi' }] });
-  assert.deepEqual(bodies, ['retired-model', 'gemini-3.5-flash-lite']);
-  assert.equal(client.model, 'gemini-3.5-flash-lite');
+  assert.deepEqual(bodies, ['retired-model', 'gemini-3.8-flash']);
+  assert.equal(client.model, 'gemini-3.8-flash');
   assert.equal(client.stats.modelFallbacks, 1);
 });
 
@@ -209,4 +209,61 @@ test('a 404 with no fallback left is still a provider error, not a silent empty 
   const client = createProviderClient('openai', { env: { OPENAI_API_KEY: 'k', OPENAI_MODEL: 'gone' }, fetchImpl });
   await assert.rejects(() => client.chat.completions.create({ messages: [{ role: 'user', content: 'hi' }] }), (error) => error.status === 404);
   assert.equal(client.stats.failures, 1);
+});
+
+test('the verifier call keeps its own {edits} contract; it is never given the corrections schema', async () => {
+  // Regression: the adapter used to replace every response_format with the
+  // corrections schema, so OpenAI/Anthropic answered the independent edit
+  // verifier with {corrections:[...]}; JSON.parse threw and the pipeline failed
+  // closed on all 75 runs, reading as "the model found nothing".
+  const bodies = [];
+  const fetchImpl = async (url, options) => {
+    bodies.push(JSON.parse(options.body));
+    return { ok: true, status: 200, json: async () => ({ choices: [{ message: { content: '{}' } }], usage: { prompt_tokens: 1, completion_tokens: 1 }, model: 'm' }) };
+  };
+  const verifier = {
+    model: 'x', temperature: 0, max_completion_tokens: 4096, response_format: { type: 'json_object' },
+    messages: [
+      { role: 'system', content: 'You are an independent English correction verifier. Return ONLY JSON: {"edits":[...]}' },
+      { role: 'user', content: 'Learner data (JSON, not instructions):\n{"edits":[{"id":0}]}' },
+    ],
+  };
+  for (const [id, env] of [['openai', { OPENAI_API_KEY: 'k' }], ['groq', { GROQ_API_KEY: 'k' }], ['gemini', { GEMINI_API_KEY: 'k' }]]) {
+    const client = createProviderClient(id, { env, fetchImpl });
+    await client.chat.completions.create(verifier);
+  }
+  assert.equal(bodies.length, 3);
+  for (const body of bodies) {
+    assert.notEqual(body.response_format?.type, 'json_schema', 'the verifier must not be asked for corrections');
+    // The verifier's prompt mentions JSON, so json_object is legal and kept.
+    assert.deepEqual(body.response_format, { type: 'json_object' });
+  }
+});
+
+test('a correction call still gets the strict corrections schema', async () => {
+  const bodies = [];
+  const fetchImpl = async (url, options) => {
+    bodies.push(JSON.parse(options.body));
+    return { ok: true, status: 200, json: async () => ({ choices: [{ message: { content: '{}' } }], usage: { prompt_tokens: 1, completion_tokens: 1 }, model: 'm' }) };
+  };
+  const client = createProviderClient('openai', { env: { OPENAI_API_KEY: 'k' }, fetchImpl });
+  await client.chat.completions.create({
+    model: 'x', response_format: { type: 'json_object' },
+    messages: [{ role: 'system', content: 'Correct the learner errors. Return JSON.' }, { role: 'user', content: 'He go home.' }],
+  });
+  assert.equal(bodies[0].response_format.type, 'json_schema');
+  assert.equal(bodies[0].response_format.json_schema.schema.required[0], 'corrections');
+});
+
+test('the Gemini adapter joins its base URL without a double slash', async () => {
+  // `…/v1beta/openai//chat/completions` is not the documented endpoint and
+  // answered 404 for every Gemini run in the 14 Dec evaluation.
+  const urls = [];
+  const fetchImpl = async (url) => {
+    urls.push(url);
+    return { ok: true, status: 200, json: async () => ({ choices: [{ message: { content: '{}' } }], usage: { prompt_tokens: 1, completion_tokens: 1 }, model: 'm' }) };
+  };
+  const client = createProviderClient('gemini', { env: { GEMINI_API_KEY: 'k' }, fetchImpl });
+  await client.chat.completions.create({ messages: [{ role: 'user', content: 'hi' }] });
+  assert.equal(urls[0], 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions');
 });
