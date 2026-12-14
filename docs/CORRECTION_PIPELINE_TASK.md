@@ -60,11 +60,44 @@ fixtures. These baseline counts are not human false-correction verdicts.
 | Better unavailable | 1 | 1 |
 | **Total** | **480** | **480** |
 
-The strongest general loss candidates are validator drops (`unexplained_change`
-and incorrect `week_structure_correct` classification among them), followed by
-overlapping-edit composition losses. Counts above are expected-span outcomes,
-not raw correction proposals; proposal counts and row-level attribution will be
-reported separately below once the post-change evaluation is complete.
+The fixture breakdown below gives each provider's per-fixture outcomes across
+three runs. Each cell is **K / M / V / R / A / U**: kept in Better / model
+proposed none / validator dropped / verifier dropped or fault / accepted but
+not applied (composition) / Better unavailable. It makes model misses distinct
+from pipeline losses. Counts are expected-span/run slots, not raw proposal
+counts.
+
+| Fixture | slots | Groq K/M/V/R/A/U | OpenAI K/M/V/R/A/U |
+|---|---:|---|---|
+| F1 | 21 | 8/0/9/0/4/0 | 12/0/0/2/7/0 |
+| F2 | 30 | 25/0/0/0/5/0 | 27/0/0/2/1/0 |
+| F3 | 15 | 10/0/0/0/5/0 | 12/0/0/3/0/0 |
+| F4 | 9 | 4/3/0/0/2/0 | 5/4/0/0/0/0 |
+| F5 | 33 | 21/2/9/0/1/0 | 25/3/4/1/0/0 |
+| F6 | 27 | 19/1/4/2/1/0 | 26/0/0/0/1/0 |
+| F7 | 33 | 23/0/8/2/0/0 | 25/0/5/0/3/0 |
+| F8 | 18 | 18/0/0/0/0/0 | 17/0/1/0/0/0 |
+| F9 | 18 | 13/0/3/2/0/0 | 13/3/2/0/0/0 |
+| F10 | 15 | 15/0/0/0/0/0 | 14/0/1/0/0/0 |
+| F11 | 15 | 12/3/0/0/0/0 | 12/3/0/0/0/0 |
+| F12 | 21 | 18/0/2/0/1/0 | 21/0/0/0/0/0 |
+| F13 | 33 | 30/0/3/0/0/0 | 33/0/0/0/0/0 |
+| F14 | 18 | 18/0/0/0/0/0 | 18/0/0/0/0/0 |
+| F15 | 18 | 17/0/0/1/0/0 | 15/0/3/0/0/0 |
+| F16 | 18 | 10/0/3/3/2/0 | 13/0/5/0/0/0 |
+| F17 | 12 | 2/0/6/3/0/1 | 2/0/4/2/3/1 |
+| F18 | 21 | 8/1/8/0/4/0 | 9/0/7/1/4/0 |
+| F19 | 21 | 9/0/12/0/0/0 | 15/0/3/0/3/0 |
+| F20 | 18 | 15/0/3/0/0/0 | 15/0/3/0/0/0 |
+| F21 | 30 | 25/0/4/0/1/0 | 22/1/7/0/0/0 |
+| F22 | 36 | 27/0/8/0/1/0 | 32/0/4/0/0/0 |
+
+The largest *general* loss families to investigate are validator rejections
+(especially explanation/minimality fall-through and a week-structure guard
+that mistakes malformed forms for correct ones) and overlapping accepted edits
+that are then lost during composition. The F17 row also shows that the
+since/duration correction is a downstream loss, not a model-proposed-none
+miss. These are baseline diagnoses, not proposed changes or human verdicts.
 
 ## Results
 
