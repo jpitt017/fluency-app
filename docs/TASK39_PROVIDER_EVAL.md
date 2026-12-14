@@ -9,7 +9,19 @@ owner decides on a switch in a separate task.
 
 `Real-model fixture evaluation` (`.github/workflows/real-model-eval.yml`) with
 the new `providers` input or the `cross-provider-eval` label runs
-`scripts/real-model-eval/run-providers.mjs`. It feeds the **same** pipeline the
+`scripts/real-model-eval/run-providers.mjs`. A dispatched run also takes
+`pr_number`, so the report lands on that PR; pass `verifier_swap=true` for the
+B3 swap. Example:
+
+```
+gh workflow run real-model-eval.yml --ref <branch> \
+  -f providers=groq,gemini,anthropic,openai -f pr_number=191
+```
+
+The run writes `results.json`, `results.md` and `review-worksheet.md`, and
+updates `results.partial.json` after every finished row, so a job timeout costs
+one run rather than the whole evaluation. `node scripts/real-model-eval/report-from-results.mjs <results.json>`
+rebuilds the tables from an artifact without another provider call. It feeds the **same** pipeline the
 app uses:
 
 - the speaking system prompt, the week-grammar pass and the full-text correction
