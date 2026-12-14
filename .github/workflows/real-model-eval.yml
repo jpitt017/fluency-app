@@ -87,12 +87,14 @@ jobs:
           VERIFIER_SWAP: ${{ inputs.verifier_swap && '1' || '0' }}
           EVAL_OUT_DIR: real-model-eval-results
         run: |
-          missing=()
+          # Never print a key or a response body: only which provider is
+          # skipped. The driver writes which one ran and why into the report.
+          missing=0
           for pair in GROQ_API_KEY:groq GEMINI_API_KEY:gemini ANTHROPIC_API_KEY:anthropic OPENAI_API_KEY:openai; do
             name=${pair%%:*}; provider=${pair##*:}
-            if [ -z "${!name:-}" ]; then missing+=("$provider (missing $name)"); fi
+            if [ -z "${!name:-}" ]; then echo "Skipped provider: $provider (missing $name)" | tee -a "$GITHUB_STEP_SUMMARY"; missing=$((missing+1)); fi
           done
-          if [ ${#missing[@]} -gt 0 ]; then printf 'Skipped provider: %s\n' "${missing[@]}" | tee -a "$GITHUB_STEP_SUMMARY"; fi
+          if [ "$missing" -ge 4 ]; then echo 'No provider key is configured; nothing to evaluate.'; exit 1; fi
           node --conditions=react-server --experimental-strip-types --experimental-loader ./scripts/real-model-eval/loader.mjs scripts/real-model-eval/run-providers.mjs
       - name: Upload fixture evaluation
         if: always()
