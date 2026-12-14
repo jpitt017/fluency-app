@@ -201,3 +201,21 @@ test('with the default shared client the verifier tokens sit inside the totals, 
   assert.equal(result.inputTokens + result.verifierInputTokens, client.stats.inputTokens);
   assert.equal(result.outputTokens + result.verifierOutputTokens, client.stats.outputTokens);
 });
+
+test('a run with some incomplete rows is still a report, not a failed step', async () => {
+  const { writeOutputs } = await import('../../scripts/real-model-eval/run-providers.mjs');
+  const { buildReport } = await import('../../scripts/real-model-eval/report.mjs');
+  const { buildWorksheet } = await import('../../scripts/real-model-eval/review.mjs');
+  const fs = await import('node:fs');
+  const dir = fs.mkdtempSync('/tmp/task39-partial-');
+  const results = [
+    { id: 'F22', run: 1, provider: 'gemini', complete: true, found: [], weekFound: [], tipMatches: [], mustNotChangeChanges: [], protectedChanges: [], betterChanges: [], callLatencyMs: [10], latencyMs: 20, inputTokens: 1, outputTokens: 1, jsonFailures: 0, jsonCalls: 1 },
+    { id: 'F22', run: 2, provider: 'gemini', complete: false, error: 'incomplete (status 429)' },
+  ];
+  const report = buildReport({ results, ledgers: [], skipped: [], availability: [], runsPerFixture: 3 });
+  writeOutputs({ dir, stepSummary: null, report, worksheet: buildWorksheet(results), results, ledgers: [], skipped: [], clients: [] });
+  const json = JSON.parse(fs.readFileSync(`${dir}/results.json`, 'utf8'));
+  // The incomplete row is kept in the file, so the report names it.
+  assert.equal(json.results.filter((row) => !row.complete).length, 1);
+  assert.match(fs.readFileSync(`${dir}/results.md`, 'utf8'), /incomplete/);
+});

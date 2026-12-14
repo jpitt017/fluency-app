@@ -534,6 +534,19 @@ if (isEntry) {
     // before the JSON write, which also records how many rows it has.
     const worksheet = buildWorksheet(results);
     writeOutputs({ dir: OUT_DIR, clients, skipped, results, ledgers, report, worksheet, stepSummary: process.env.GITHUB_STEP_SUMMARY });
-    if (results.some((item) => !item.complete)) process.exitCode = 1;
+    /*
+     * A run that produced no usable row at all is a failure; a run with some
+     * incomplete rows is a result, and the report already marks each one. The
+     * step must not go red for a single provider hiccup — that would hide a
+     * usable table behind a failed check.
+     */
+    const incomplete = results.filter((item) => !item.complete).length;
+    const complete = results.length - incomplete;
+    if (!complete) {
+      console.error(`No complete run: all ${results.length} rows are incomplete.`);
+      process.exitCode = 1;
+    } else if (incomplete) {
+      console.log(`${incomplete} of ${results.length} rows are incomplete (marked in the report).`);
+    }
   }
 }
