@@ -61,8 +61,12 @@ export interface GroqJsonResult {
   fallbackUsed?: boolean;
 }
 
+/** Production passes the Groq SDK; the task-39 eval passes a provider adapter
+ * behind the same `chat.completions.create` shape. */
+export type JsonCompletionClient = Pick<Groq, 'chat'>;
+
 export async function createGroqJsonCompletion(
-  groq: Groq,
+  groq: JsonCompletionClient,
   params: {
     model?: string;
     fallbackModel?: string;

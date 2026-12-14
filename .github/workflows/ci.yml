@@ -126,8 +126,11 @@ jobs:
       # Task 30: verbatim transcription settings, the fully corrected "Your
       # words → Better" version with ranked try-2 fixes, and pronunciation
       # flags plus the authored all-week pronunciation support.
-      - run: node --test tests/unit/speaking-verbatim.test.mjs tests/unit/speaking-corrections.test.mjs tests/unit/speaking-pronunciation.test.mjs tests/unit/task34b-coverage.test.mjs tests/unit/task34b-atomic-repairs.test.mjs tests/unit/correction-edits.test.mjs tests/unit/false-correction-guard.test.mjs tests/unit/feedback-report.test.mjs tests/unit/edit-verifier.test.mjs tests/unit/partner-completion.test.mjs tests/unit/task34b-lab-gate.test.mjs tests/unit/task34b-update.test.mjs tests/unit/real-model-eval.test.mjs tests/unit/task34b-fixtures.test.mjs
-      - run: node --conditions=react-server --experimental-strip-types --experimental-loader ./scripts/real-model-eval/loader.mjs --test tests/unit/task34b-second-pass.test.mjs tests/unit/groq-feedback-fallback.test.mjs tests/unit/verify-writing-feedback.test.mjs
+      - run: node --test tests/unit/speaking-verbatim.test.mjs tests/unit/speaking-corrections.test.mjs tests/unit/speaking-pronunciation.test.mjs tests/unit/task34b-coverage.test.mjs tests/unit/task34b-atomic-repairs.test.mjs tests/unit/correction-edits.test.mjs tests/unit/false-correction-guard.test.mjs tests/unit/feedback-report.test.mjs tests/unit/edit-verifier.test.mjs tests/unit/partner-completion.test.mjs tests/unit/task34b-lab-gate.test.mjs tests/unit/task34b-update.test.mjs tests/unit/real-model-eval.test.mjs tests/unit/task34b-fixtures.test.mjs tests/unit/task39_f22_girona.test.mjs tests/unit/task39-provider-adapters.test.mjs tests/unit/task39-ledger.test.mjs tests/unit/task39-report.test.mjs \
+            tests/unit/task39-review.test.mjs \
+            tests/unit/task39-report-rebuild.test.mjs \
+            tests/unit/task39-decode.test.mjs
+      - run: node --conditions=react-server --experimental-strip-types --experimental-loader ./scripts/real-model-eval/loader.mjs --test tests/unit/task34b-second-pass.test.mjs tests/unit/groq-feedback-fallback.test.mjs tests/unit/verify-writing-feedback.test.mjs tests/unit/task39-pipeline-wiring.test.mjs
       # Task 34c: week-grammar recall (A), the Part 3 counters and partner
       # guardrails (C/D), the daily limits and unit costs (E1/E2), the fix-list
       # and practice-sentence display rules (B/F), and the 12 December fixtures.
@@ -210,7 +213,7 @@ jobs:
       # borrow from the fixed user pool instead of creating auth users per test.
       - run: node --test tests/unit/apply-e2e-migrations.test.mjs tests/unit/e2e-user-pool.test.mjs tests/unit/e2e-pool-reset-tables.test.mjs tests/unit/e2e-ai-timings-report.test.mjs
       # CI queue/affected-scope/stale-fixture helpers and workflow invariants.
-      - run: node --test tests/unit/ci-workflow-queue.test.mjs tests/unit/e2e-job-lock.test.mjs tests/unit/affected-e2e-specs.test.mjs tests/unit/e2e-stale-users.test.mjs
+      - run: node --test tests/unit/ci-workflow-queue.test.mjs tests/unit/e2e-job-lock.test.mjs tests/unit/affected-e2e-specs.test.mjs tests/unit/e2e-stale-users.test.mjs tests/unit/task39-workflow.test.mjs
       # The cross-branch E2E lock library, PR spec selection, stale-fixture
       # cleanup and the workflow shape that keeps one branch from cancelling
       # another (the lock itself is gone: each job owns a local stack).
