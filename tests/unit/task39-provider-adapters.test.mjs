@@ -113,3 +113,18 @@ test('no learner text is put into an error object, and prices are present for ev
   }
   assert.equal(estimateUsd('sonnet', 1_000_000, 0), 3);
 });
+
+test('the verifier model can be swapped, and defaults to the production 120B', async () => {
+  const { verifySelectedEdits } = await import('../../lib/b1b2/edit-verifier.mjs');
+  const edits = [{ original: 'people who likes', corrected_sentence: 'people who like' }];
+  const source = 'I meet people who likes music.';
+  const models = [];
+  const create = async (params) => {
+    models.push(params.model);
+    const input = JSON.parse(params.messages[1].content.split('\n').slice(1).join('\n'));
+    return { choices: [{ message: { content: JSON.stringify({ edits: input.edits.map(({ id }) => ({ id, original_correct: 'no', corrected_correct: 'yes', same_meaning: 'yes' })) }) } }], usage: {} };
+  };
+  await verifySelectedEdits(create, source, edits);
+  await verifySelectedEdits(create, source, edits, edits, 'gemini-2.5-flash');
+  assert.deepEqual(models, ['openai/gpt-oss-120b', 'gemini-2.5-flash']);
+});

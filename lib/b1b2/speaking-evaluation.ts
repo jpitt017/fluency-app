@@ -25,6 +25,13 @@ import {
 /** Task 34c · A1: the week-grammar pass needs a little text to check. */
 export const WEEK_GRAMMAR_PASS_MIN_WORDS = 12;
 
+/**
+ * The correction step calls one injected client and nothing else. Production
+ * passes the Groq SDK; the task-39 eval passes a provider adapter. `Groq` is
+ * structurally compatible, so no route changes.
+ */
+type CorrectionClient = Pick<Groq, 'chat'>;
+
 export function approvedSpeakingGroups<T extends { original: string; corrected_sentence: string }>(
   groups: T[], individual: T[], allowed: Set<T>, belongsTo: (item: T, group: T) => boolean,
 ): T[] {
@@ -36,7 +43,7 @@ export function approvedSpeakingGroups<T extends { original: string; corrected_s
 
 /** One text evaluation for free practice, optional weekly parts, and a saved weekly take. */
 export async function evaluateSpeakingTranscript(params: {
-  groq: Groq;
+  groq: CorrectionClient;
   supabase: SupabaseClient | null;
   transcript: string;
   prompt: string;
