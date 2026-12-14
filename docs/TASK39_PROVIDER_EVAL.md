@@ -113,6 +113,52 @@ candidate changes already-correct English. The GDPR row per provider (region,
 DPA, retention/training) is in `scripts/real-model-eval/data-processing.mjs`,
 checked 14 Dec 2026, with links to the providers' own pages.
 
+## What the runs found (14 Dec 2026)
+
+Four dispatch runs were needed. The first three exposed adapter faults, not
+model differences; the fourth is the definitive one (all four providers plus
+the verifier swap). The table below is the third run, the first where Gemini
+and OpenAI were measured cleanly; it is superseded by the fourth when that
+lands, and is kept because it is the state of the question.
+
+| Provider | Complete rows | Expected errors found | Fixtures at target | Must-not-change changed | Median call | USD / answer |
+|---|---:|---:|---:|---:|---:|---:|
+| Groq `gpt-oss-120b` (baseline) | 75/75 | 366/507 | 5/25 | 0 | 2.15 s | $0.0044 |
+| OpenAI `gpt-4.1-mini` | 75/75 | 385/507 | 3/25 | **1** | 3.84 s | $0.0041 |
+| Gemini `gemini-3.5-flash-lite` | 75/75 | 354/507 | 3/25 | 0 | 1.53 s | $0.0049 |
+| Anthropic `claude-haiku-4-5` | 27/75 | 4/162 | — | 0 | 4.77 s | $0.0210 |
+
+- **OpenAI has the highest raw recall and the only protected-text edit**: on F9
+  it rewrote correct "at 20 years old" → "at 20 years of age" through the
+  two-word span `old` → `of age`. The shared guard already rejects the full-span
+  rewrite (`task_tip_only`); the split span slips past it. One must-not-change
+  change in 75 runs is still a failure for a learner-facing correction.
+- **Gemini** is the fastest and costs the same as the baseline with 0
+  protected-text edits, at slightly lower recall.
+- **The dominant loss is still the shared guards**, not the model proposing
+  nothing — the 13 Dec diagnosis is unchanged across providers.
+- **Anthropic** was not measured in this run (43 rows 400'd on the correction
+  call; its verifier failed 27/27 because Claude has no `response_format` mode
+  and fenced its JSON verdict, which a bare `JSON.parse` rejects). The adapter
+  unwraps a fenced answer; a targeted rerun then gave F22 11/12 · 11/12 · 12/12
+  and F9 5/6 · 4/6 · 5/6 with no verifier faults, so the full Anthropic column
+  waits on the definitive run.
+
+## Adapter faults the first runs exposed
+
+The first three runs are worth keeping as a record of what can go wrong when a
+provider is compared on an eval harness it was not built for.
+
+| Fault | Evidence | Fix |
+|---|---|---|
+| OpenAI 400 on every verifier call | `response_format: json_object` sent without the word "json" in the messages | send `json_object` only when the messages mention JSON |
+| Gemini 404 on every call | `baseUrl` ended in `/` and the adapter appended `/chat/completions` (`…/openai//chat/completions`); `gemini-2.5-flash` is also no longer issued to new keys | build the URL without the double slash; default to `gemini-3.5-flash-lite`, fall back to `gemini-3.8-flash` on 404, print the model that answered |
+| OpenAI + Anthropic verifier returned `{corrections}`, not `{edits}` | the adapter matched both calls on `json_object` and replaced the verifier's contract with the corrections schema; the verifier's `JSON.parse` threw and the pipeline failed closed (868 edits read as "vetoes") | tell the calls apart by the verifier's own system prompt and pass its contract through unchanged |
+| Anthropic answers fenced in markdown | Claude has no `response_format`; the shared verifier does a bare `JSON.parse`, so every Anthropic verdict failed closed (14/14 edits on F9) | unwrap the single JSON object the prompt asked for; leave already-bare JSON untouched |
+| Anthropic 400 on the correction call for 16 fixtures | the failure reason was dropped by the adapter; it now keeps a redacted one-line provider message on the result | `safeProviderDetail`, bounded and redacted, surfaced in the report |
+
+Each fix has a test that pins the request shape or the decoded answer.
+
 ## What the first real run found (14 Dec 2026)
 
 The first dispatch ran 300 rows (25 fixtures × 3 runs × 4 providers) and is
