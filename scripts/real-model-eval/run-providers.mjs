@@ -149,7 +149,18 @@ export async function runFixture(spec, { provider, verifierProvider, correctionC
   // adapter, and the adapter records the verdicts it answered so a veto can be
   // attributed to the right provider.
   const verifyCreate = async (params) => {
-    const completion = await verifierClient.chat.completions.create(params);
+    let completion;
+    try {
+      completion = await verifierClient.chat.completions.create(params);
+    } catch (error) {
+      // The shared verifier catches a provider error and fails closed; keep
+      // the provider's own reason here so the report can say WHY every edit
+      // was rejected instead of only that it was.
+      verification.errorType = safeErrorType(error);
+      verification.errorDetail = safeErrorDetail(error);
+      verification.status = error?.status ?? null;
+      throw error;
+    }
     verification.providerCalls = (verification.providerCalls ?? 0) + 1;
     verification.providerTokens = {
       input: (verification.providerTokens?.input ?? 0) + (completion.usage?.prompt_tokens ?? 0),
@@ -369,6 +380,9 @@ export async function runFixture(spec, { provider, verifierProvider, correctionC
     verification: {
       counts: verification.counts,
       failed: verification.failed,
+      errorType: verification.errorType ?? null,
+      errorDetail: verification.errorDetail ?? '',
+      status: verification.status ?? null,
       decisions: (verification.decisions ?? []).map((decision) => ({ id: decision.id, verdict: decision.verdict })),
     },
     ledgerEvidence: {

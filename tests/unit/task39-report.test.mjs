@@ -163,3 +163,13 @@ test('a provider whose verifier failed on most runs is named before the tables',
   // The healthy provider is not accused.
   assert.doesNotMatch(markdown, /groq: the verifier failed/);
 });
+
+test('a verifier fault names the provider reason, not just that it failed', () => {
+  const row = (provider) => ({
+    id: 'F22', run: 1, provider, complete: true, found: [], weekFound: [], tipMatches: [], mustNotChangeChanges: [], protectedChanges: [],
+    betterChanges: [], latencyMs: 10, callLatencyMs: [5], inputTokens: 1, outputTokens: 1, estimatedUsd: 0.000001,
+    verification: { failed: true, errorType: 'invalid_request_error', errorDetail: 'temperature is deprecated for this model' },
+  });
+  const { markdown } = buildReport({ results: [row('anthropic')], ledgers: [], skipped: [], availability: [], runsPerFixture: 1 });
+  assert.match(markdown, /anthropic: the verifier failed on 1 of 1 runs\*\* \(invalid_request_error: temperature is deprecated for this model\)/);
+});

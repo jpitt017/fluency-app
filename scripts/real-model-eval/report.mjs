@@ -67,7 +67,11 @@ export function buildReport({ results, ledgers, skipped = [], availability = [],
     if (!rows.length) continue;
     const failed = rows.filter((row) => row.verification?.failed).length;
     if (failed / rows.length < 0.5) continue;
-    const reasons = [...new Set(rows.map((row) => row.verification?.errorType ?? row.verification?.reason).filter(Boolean))];
+    const reasons = [...new Set(rows.map((row) => {
+      const verification = row.verification ?? {};
+      const detail = verification.errorDetail ? `: ${verification.errorDetail}` : '';
+      return verification.errorType ? `${verification.errorType}${detail}` : (verification.reason ?? null);
+    }).filter(Boolean))];
     verifierFaults.push(`- **${provider}: the verifier failed on ${failed} of ${rows.length} runs**${reasons.length ? ` (${reasons.join(', ')})` : ''}. Those runs fell back to accepting only what the guards allow, so their recall is a floor, not a measurement of the provider.`);
   }
   if (verifierFaults.length) {
