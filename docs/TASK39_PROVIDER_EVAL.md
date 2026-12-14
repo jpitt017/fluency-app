@@ -1,0 +1,104 @@
+# Task 39 — is the model the limit on correction recall?
+
+Measure whether a different model provider finds more of the learner's real
+errors than Groq `gpt-oss-120b` does today, with **no production switch**. The
+deliverable is the eval workflow, the provider adapters and this report; the
+owner decides on a switch in a separate task.
+
+## What runs
+
+`Real-model fixture evaluation` (`.github/workflows/real-model-eval.yml`) with
+the new `providers` input or the `cross-provider-eval` label runs
+`scripts/real-model-eval/run-providers.mjs`. It feeds the **same** pipeline the
+app uses:
+
+- the speaking system prompt, the week-grammar pass and the full-text correction
+  pass (`evaluateSpeakingTranscript`), or the writing system prompt and week-
+  grammar pass (`verifiedWritingFeedback`);
+- the shared validators and guards (`validateSpeakingFeedback`,
+  `validateWritingFeedback`, `speakingCorrectionDropReason`, the false-correction
+  guard, the atomic repairs);
+- the independent edit verifier (`verifySelectedEdits`) and the edit extraction
+  that produces **Better**.
+
+Only two things change between providers: the model id, and the adapter that
+carries the request (`scripts/real-model-eval/providers.mjs`). Every provider
+gets the same messages, the same JSON contract, the same temperature and the
+same validators. Nothing in `src/` imports the adapters.
+
+| Provider | Model | Price USD / M in · out (14 Dec 2026) |
+|---|---|---|
+| Groq (baseline) | `openai/gpt-oss-120b` | 0.33 · 0.71 (repo record, 11 Dec) |
+| Google | `gemini-2.5-flash` (`GEMINI_MODEL` overrides) | 0.30 · 2.50 |
+| Anthropic | `claude-haiku-4-5` | 1.00 · 5.00 |
+| Anthropic (ceiling) | `claude-sonnet-4-5`, opt-in | 3.00 · 15.00 |
+| OpenAI | `gpt-4.1-mini` (`OPENAI_MODEL` overrides) | 0.40 · 1.60 |
+
+Keys come from repository Actions secrets only: `GROQ_API_KEY`,
+`GEMINI_API_KEY`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`. A provider without a
+key is skipped and named in the run summary and the report. No key is added to
+Vercel or the app.
+
+## Fixtures only
+
+F1–F22 and T1–T3. F22 (Girona, Week 4 Part 2) was added by this task from the
+13 Dec benchmark. No learner data and no live database: the eval constructs no
+Supabase client, reads no recording and sends nothing but fixture text.
+
+**F22 has twelve pairs, not thirteen.** The 13 Dec benchmark says "ERRORS (13)"
+and lists twelve (`walls meets` … `can to take`). The fixture encodes the twelve
+listed pairs and reports the discrepancy; no thirteenth error is invented.
+
+Guards run before a provider is ever in play, so a wrong reading of the
+fixtures shows up as a false drop. Two shapes were checked directly against the
+pipeline (not through a provider):
+
+- all twelve F22 pairs, proposed with a real B1 rule, pass the speaking
+  validator and land in Better;
+- a deletion (`most nicer` → `nicest`) is kept, so the matcher — not the
+  absence of the wrong span — decides whether a deletion counts as fixed.
+
+## Reading the report
+
+The report opens with the diagnosis the owner asked for first: for every
+fixture, provider and run, where each expected error died.
+
+| Outcome | Meaning |
+|---|---|
+| `kept` | the error is fixed in Better |
+| `model_proposed_none` | the model proposed nothing for that span |
+| `validator_dropped` | a shared guard rejected the proposal |
+| `verifier_dropped` | the verifier vetoed an edit the guards had accepted |
+| `better_unavailable` | the verifier accepted it, but no Better text could be built |
+| `kept_elsewhere` | the verifier accepted it, but the combined text did not apply it |
+
+A fixture is **pipeline first** only when every provider that ran loses a valid
+correction to the pipeline. A model that proposes nothing for that span in one
+provider is a model miss, and the table says so.
+
+Then, per provider: fixtures at target (every expected error fixed in ≥2 of 3
+runs), expected errors found in total, week-grammar items, tips, must-not-change
+phrases changed, incomplete runs, median/p95 latency, median tokens in/out, and
+approximate cost per answer and per learner-month at ~30 answers. Every change
+in Better is printed for manual review, because a false correction and an
+unnecessary edit can only be judged by a human; the outside-span list is a
+candidate list, not a verdict.
+
+## Recommendation
+
+The report's recommendation ranks zero must-not-change edits first, then
+recall, then cost, then latency. It refuses to recommend a switch while any
+candidate changes already-correct English. The GDPR row per provider (region,
+DPA, retention/training) is in `scripts/real-model-eval/data-processing.mjs`,
+checked 14 Dec 2026, with links to the providers' own pages.
+
+## Not verified here
+
+- **No run has produced numbers yet.** The adapters and the eval build and are
+  unit-tested with fake clients, but this sandbox has no provider key, so the
+  first real cross-provider run happens in Actions once the secrets exist.
+- Model ids are provider-side: Google routed `gemini-2.5-flash` to a newer
+  Flash-Lite on 1 Dec 2026, and OpenAI marks `gpt-4.1-mini` deprecated. The
+  `GEMINI_MODEL` / `OPENAI_MODEL` / `ANTHROPIC_MODEL` overrides exist for that,
+  and the report prints the model id that answered.
+- Prices are list prices checked on the dates above; they are not billing.

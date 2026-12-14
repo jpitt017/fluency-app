@@ -41,3 +41,15 @@ test('the cross-provider run is fixture-only and has time for its sequential cal
   assert.equal(job['timeout-minutes'], 300);
   assert.equal(job.steps.some((item) => item.uses?.startsWith('supabase/')), false);
 });
+
+test('the task-39 doc states the method, the F22 count and what is not verified', () => {
+  const doc = readFileSync(new URL('../../docs/TASK39_PROVIDER_EVAL.md', import.meta.url), 'utf8');
+  assert.match(doc, /same\*\* pipeline/);
+  assert.match(doc, /twelve pairs, not thirteen/);
+  assert.match(doc, /No run has produced numbers yet/);
+  for (const key of ['GROQ_API_KEY', 'GEMINI_API_KEY', 'ANTHROPIC_API_KEY', 'OPENAI_API_KEY']) {
+    assert.ok(doc.includes(key), key);
+  }
+  assert.match(doc, /fixture/i);
+  assert.doesNotMatch(doc, /sk-[A-Za-z0-9]{20,}/);
+});
