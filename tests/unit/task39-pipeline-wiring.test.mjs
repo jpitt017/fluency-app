@@ -124,3 +124,24 @@ test('the correction model travels into the pipeline cache key, not a fixed 120B
   assert.match(source, /model: correctionModel,\n    prompt: `speaking-cambridge-v13/);
   assert.doesNotMatch(source, /model: 'openai\/gpt-oss-120b',\n      fallbackModel/);
 });
+
+test('the run writes its report, JSON and review worksheet (and the step summary) in one place', async () => {
+  const { writeOutputs } = await import('../../scripts/real-model-eval/run-providers.mjs');
+  const dir = await import('node:fs').then(({ mkdtempSync }) => mkdtempSync('/tmp/task39-out-'));
+  const summary = `${dir}/summary.md`;
+  const results = [{ id: 'F22', run: 1, provider: 'gemini', complete: true, found: [], weekFound: [], tipMatches: [], mustNotChangeChanges: [], protectedChanges: [], betterChanges: [{ before: 'is hold', after: 'is held' }], callLatencyMs: [10], latencyMs: 20, inputTokens: 1, outputTokens: 1, jsonFailures: 0, jsonCalls: 1 }];
+  const { buildReport } = await import('../../scripts/real-model-eval/report.mjs');
+  const { buildWorksheet } = await import('../../scripts/real-model-eval/review.mjs');
+  const report = buildReport({ results, ledgers: [], skipped: [], availability: [{ id: 'gemini', label: 'Gemini', model: 'm' }], runsPerFixture: 1 });
+  writeOutputs({
+    dir, stepSummary: summary, report, worksheet: buildWorksheet(results), results, ledgers: [], skipped: [],
+    clients: [{ provider: { id: 'gemini', label: 'Gemini' }, model: 'm' }],
+  });
+  const fs = await import('node:fs');
+  const json = JSON.parse(fs.readFileSync(`${dir}/results.json`, 'utf8'));
+  assert.equal(json.reviewRows, 1);
+  assert.equal(json.providers[0].model, 'm');
+  assert.match(fs.readFileSync(`${dir}/results.md`, 'utf8'), /cross-provider correction evaluation/);
+  assert.match(fs.readFileSync(`${dir}/review-worksheet.md`, 'utf8'), /is hold \| is held/);
+  assert.equal(fs.readFileSync(summary, 'utf8'), report.markdown);
+});

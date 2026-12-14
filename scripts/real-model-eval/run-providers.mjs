@@ -454,23 +454,39 @@ export async function withBackoff(operation, { wait = (ms) => new Promise((resol
 
 /* ------------------------------------------------------------------ report */
 
+/**
+ * Everything the run leaves behind: the JSON, the markdown report, the review
+ * worksheet, and the workflow's step summary. Exported so a unit test covers
+ * the write itself — the entry block once read a variable declared after it,
+ * which no test could see.
+ */
+export function writeOutputs({ dir, clients, skipped, results, ledgers, report, worksheet, stepSummary, runs = RUNS }) {
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(`${dir}/results.json`, JSON.stringify({ generatedAt: new Date().toISOString(), runs, pricesChecked: PRICES_CHECKED, providers: clients.map((client) => ({ id: client.provider.id, model: client.model, label: client.provider.label })), skipped, results, reviewRows: worksheet.length, ledgers: ledgers.map((ledger) => ({ id: ledger.id, run: ledger.run, provider: ledger.provider, summary: ledger.summary })), report }, null, 2));
+  writeFileSync(`${dir}/results.md`, report.markdown);
+  writeFileSync(`${dir}/review-worksheet.md`, worksheetMarkdown(worksheet));
+  if (stepSummary) appendFileSync(stepSummary, report.markdown);
+}
+
 const isEntry = process.argv[1] && new URL(import.meta.url).pathname === process.argv[1];
 if (isEntry) {
   const { clients, skipped, availability } = selectedProviders(process.env);
   if (!clients.length) {
-    throw new Error(`No provider key found. Set PROVIDERS and at least one of ${PROVIDER_ORDER.map((id) => PROVIDERS[id].apiKeyEnv).join(', ')}.`);
+    // Two providers share Anthropic's key, so name each secret once, and exit
+    // with a plain message a workflow log can read.
+    const keyNames = [...new Set(PROVIDER_ORDER.map((id) => PROVIDERS[id].apiKeyEnv))].join(', ');
+    console.error(`No provider key found. Set PROVIDERS and at least one of ${keyNames}.`);
+    process.exitCode = 1;
+  } else {
+    const verifierSwap = process.env.VERIFIER_SWAP === '1';
+    const runLimit = Number(process.env.RUN_LIMIT) || 0;
+    const { results, ledgers } = await runEvaluation({ clients, specs: runLimit ? specs.slice(0, runLimit) : specs, verifierSwap, log: (line) => console.log(line) });
+    const report = buildReport({ results, ledgers, skipped, availability, verifierSwap, runsPerFixture: RUNS });
+    // B2: false corrections and unnecessary edits are counted only after a human
+    // reviews every change in Better; the worksheet is that review sheet. Built
+    // before the JSON write, which also records how many rows it has.
+    const worksheet = buildWorksheet(results);
+    writeOutputs({ dir: OUT_DIR, clients, skipped, results, ledgers, report, worksheet, stepSummary: process.env.GITHUB_STEP_SUMMARY });
+    if (results.some((item) => !item.complete)) process.exitCode = 1;
   }
-  const verifierSwap = process.env.VERIFIER_SWAP === '1';
-  const runLimit = Number(process.env.RUN_LIMIT) || 0;
-  const { results, ledgers } = await runEvaluation({ clients, specs: runLimit ? specs.slice(0, runLimit) : specs, verifierSwap, log: (line) => console.log(line) });
-  const report = buildReport({ results, ledgers, skipped, availability, verifierSwap, runsPerFixture: RUNS });
-  mkdirSync(OUT_DIR, { recursive: true });
-  writeFileSync(`${OUT_DIR}/results.json`, JSON.stringify({ generatedAt: new Date().toISOString(), runs: RUNS, pricesChecked: PRICES_CHECKED, providers: clients.map((client) => ({ id: client.provider.id, model: client.model, label: client.provider.label })), skipped, results, reviewRows: worksheet.length, ledgers: ledgers.map((ledger) => ({ id: ledger.id, run: ledger.run, provider: ledger.provider, summary: ledger.summary })), report }, null, 2));
-  writeFileSync(`${OUT_DIR}/results.md`, report.markdown);
-  // B2: false corrections and unnecessary edits are counted only after a human
-  // reviews every change in Better; the worksheet is that review sheet.
-  const worksheet = buildWorksheet(results);
-  writeFileSync(`${OUT_DIR}/review-worksheet.md`, worksheetMarkdown(worksheet));
-  if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, report.markdown);
-  if (results.some((item) => !item.complete)) process.exitCode = 1;
 }
