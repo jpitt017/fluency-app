@@ -41,7 +41,7 @@ same validators. Nothing in `src/` imports the adapters.
 | Provider | Model | Price USD / M in · out (14 Dec 2026) |
 |---|---|---|
 | Groq (baseline) | `openai/gpt-oss-120b` | 0.33 · 0.71 (repo record, 11 Dec) |
-| Google | `gemini-2.5-flash` (`GEMINI_MODEL` overrides) | 0.30 · 2.50 |
+| Google | `gemini-3.5-flash-lite` (`GEMINI_MODEL` overrides) | 0.30 · 2.50 |
 | Anthropic | `claude-haiku-4-5` | 1.00 · 5.00 |
 | Anthropic (ceiling) | `claude-sonnet-4-5`, opt-in | 3.00 · 15.00 |
 | OpenAI | `gpt-4.1-mini` (`OPENAI_MODEL` overrides) | 0.40 · 1.60 |
@@ -113,36 +113,133 @@ candidate changes already-correct English. The GDPR row per provider (region,
 DPA, retention/training) is in `scripts/real-model-eval/data-processing.mjs`,
 checked 14 Dec 2026, with links to the providers' own pages.
 
-## What the runs found (14 Dec 2026)
+## Definitive real-model evaluation (14 Dec 2026)
 
-Four dispatch runs were needed. The first three exposed adapter faults, not
-model differences; the fourth is the definitive one (all four providers plus
-the verifier swap). The table below is the third run, the first where Gemini
-and OpenAI were measured cleanly; it is superseded by the fourth when that
-lands, and is kept because it is the state of the question.
+Run [49353088529](https://github.com/jpitt017/fluency-app/actions/runs/49353088529)
+completed on PR #191's head (`e5acb54`). It ran all four correction providers
+on the fixture set plus the three Groq-corrector verifier swaps. A Gemini-only
+recovery dispatch, [49382753401](https://github.com/jpitt017/fluency-app/actions/runs/49382753401),
+repeated the same Gemini failure pattern. No Sonnet run was requested or made.
 
-| Provider | Complete rows | Expected errors found | Fixtures at target | Must-not-change changed | Median call | USD / answer |
-|---|---:|---:|---:|---:|---:|---:|
-| Groq `gpt-oss-120b` (baseline) | 75/75 | 366/507 | 5/25 | 0 | 2.15 s | $0.0044 |
-| OpenAI `gpt-4.1-mini` | 75/75 | 385/507 | 3/25 | **1** | 3.84 s | $0.0041 |
-| Gemini `gemini-3.5-flash-lite` | 75/75 | 354/507 | 3/25 | 0 | 1.53 s | $0.0049 |
-| Anthropic `claude-haiku-4-5` | 27/75 | 4/162 | — | 0 | 4.77 s | $0.0210 |
+The following table is recomputed from the primary correction-provider rows
+only (Groq's verifier-swap rows are excluded). “≥2/3” counts expected spans
+fixed in Better in at least two successful attempts; incomplete attempts are
+not counted as zero. Costs are median observed cost per complete answer and
+30× that median. Latency is median/p95 of individual provider calls.
 
-- **OpenAI has the highest raw recall and the only protected-text edit**: on F9
-  it rewrote correct "at 20 years old" → "at 20 years of age" through the
-  two-word span `old` → `of age`. The shared guard already rejects the full-span
-  rewrite (`task_tip_only`); the split span slips past it. One must-not-change
-  change in 75 runs is still a failure for a learner-facing correction.
-- **Gemini** is the fastest and costs the same as the baseline with 0
-  protected-text edits, at slightly lower recall.
-- **The dominant loss is still the shared guards**, not the model proposing
-  nothing — the 13 Dec diagnosis is unchanged across providers.
-- **Anthropic** was not measured in this run (43 rows 400'd on the correction
-  call; its verifier failed 27/27 because Claude has no `response_format` mode
-  and fenced its JSON verdict, which a bare `JSON.parse` rejects). The adapter
-  unwraps a fenced answer; a targeted rerun then gave F22 11/12 · 11/12 · 12/12
-  and F9 5/6 · 4/6 · 5/6 with no verifier faults, so the full Anthropic column
-  waits on the definitive run.
+| Correction provider | Complete answers | Raw expected corrections found | Expected spans found ≥2/3 | Must-not-change changes | Invalid JSON calls | Median/p95 call | USD/answer; 30 answers |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Groq `openai/gpt-oss-120b` | 75/75 | 363/507 | 125/169 | 0 | 0/267 (0.0%) | 2.609/5.116 s | $0.00459; $0.138 |
+| Gemini `gemini-3.5-flash-lite` | 3/75 | 3/21 | 1/7 (F1 only) | 0 | 10/17 (58.8%) | 2.329/13.661 s | $0.00312; $0.094* |
+| Anthropic `claude-haiku-4-5` | 71/75 | 314/465 | 108/158 scoreable spans | 0 | 0/253 (0.0%) | 5.185/13.773 s | $0.01866; $0.560 |
+| OpenAI `gpt-4.1-mini` | 75/75 | 397/507 | 133/169 | 0 | 0/264 (0.0%) | 4.650/9.085 s | $0.00403; $0.121 |
+
+\* Gemini's cost, latency and recall are based only on three complete F1 answers;
+they are not representative. The recovery run still had 72/75 incomplete
+answers, each with `provider_error` / HTTP 429. On the recovery attempt the
+three F1 answers again found 3/21 expected errors; invalid JSON was 11/17
+(64.7%), median/p95 call latency 3.081/7.162 s and median cost $0.002569 per
+answer. It yielded no additional fixture coverage. Anthropic's four incomplete
+rows were `SyntaxError` (F6 run 2 and all three F13 runs); F6 has two successful
+attempts, and F13 is not scoreable.
+
+### F17–F22 correction recall
+
+Each cell gives expected corrections found in run 1 / run 2 / run 3, then the
+number of expected spans fixed in at least two of three runs.
+
+| Fixture | Groq | Gemini | Anthropic Haiku | OpenAI |
+|---|---|---|---|---|
+| F17 (4) | 2/4 · 0/4 · 0/4 → **0/4** | incomplete · incomplete · incomplete | 3/4 · 1/4 · 2/4 → **2/4** | 1/4 · 0/4 · 1/4 → **1/4** |
+| F18 (7) | 2/7 · 3/7 · 3/7 → **3/7** | incomplete · incomplete · incomplete | 2/7 · 4/7 · 4/7 → **4/7** | 3/7 · 3/7 · 3/7 → **4/7** |
+| F19 (7) | 2/7 · 3/7 · 4/7 → **3/7** | incomplete · incomplete · incomplete | 4/7 · 4/7 · 6/7 → **4/7** | 5/7 · 5/7 · 5/7 → **5/7** |
+| F20 (6) | 6/6 · 4/6 · 5/6 → **5/6** | incomplete · incomplete · incomplete | 6/6 · 6/6 · 6/6 → **6/6** | 4/6 · 5/6 · 6/6 → **5/6** |
+| F21 (10) | 8/10 · 8/10 · 9/10 → **9/10** | incomplete · incomplete · incomplete | 7/10 · 8/10 · 7/10 → **7/10** | 8/10 · 6/10 · 8/10 → **8/10** |
+| F22 (12) | 8/12 · 11/12 · 8/12 → **9/12** | incomplete · incomplete · incomplete | 11/12 · 11/12 · 12/12 → **11/12** | 11/12 · 10/12 · 11/12 → **11/12** |
+| **F17–F22** | **29/46** | **no scoreable rows** | **34/46** | **34/46** |
+
+Across the whole benchmark, the ≥2/3 totals are Groq 125/169, Anthropic
+108/158 scoreable expected spans (11 F13 spans unscorable), and OpenAI 133/169.
+Gemini only has three complete F1 attempts: 1/7 F1 spans pass the ≥2/3 rule;
+the other 24 fixtures, including F17–F22, are incomplete.
+
+### F17 diagnosis
+
+There were no F17 runs where the model proposed none of the four expected
+corrections for Groq, Anthropic or OpenAI. The bottleneck is downstream:
+
+- **Groq:** validator/guard drops (mostly `unexplained_change`) in all three
+  runs; two verifier drops in run 2 and one in run 3; Better unavailable once
+  in run 3. Better contained 2, 0 and 0 expected corrections.
+- **Anthropic:** one validator drop (`unexplained_change`) in each run, plus a
+  verifier drop in runs 2 and 3 and one correction accepted but not applied to
+  Better in run 2. Better contained 3, 1 and 2 expected corrections.
+- **OpenAI:** guard drops in all runs, verifier drops in runs 1 and 2, and
+  Better unavailable once in run 2. Better contained 1, 0 and 1 expected
+  corrections.
+- **Gemini:** all three F17 rows failed with provider error 429 before a usable
+  correction/verifier result existed; this is unavailable evidence, not a
+  model-proposed-none diagnosis.
+
+### Verifier swap
+
+Groq `openai/gpt-oss-120b` remained the correction model; each row below changes
+only the verifier. Totals are raw expected corrections found across the three
+runs, not the ≥2/3 span count.
+
+| Groq correction → verifier | Expected corrections found | Must-not-change changes | Verifier failed | Median answer time | USD/answer |
+|---|---:|---:|---:|---:|---:|
+| Groq → Gemini | 49/507 | 0 | 75/75 (429) | 7.273 s | $0.003656 |
+| Groq → Anthropic Haiku | 313/507 | 0 | 0/75 | 11.498 s | $0.007311 |
+| Groq → OpenAI | 379/507 | 0 | 0/75 | 11.379 s | $0.004256 |
+
+### False-correction candidates, unnecessary edits and guard gap
+
+The review worksheet has no human-entered verdicts. Therefore **confirmed false
+corrections and confirmed unnecessary edits are not yet classified**; they must
+not be reported as zero. The primary-provider rows flag 35 Groq, 22 Anthropic
+and 39 OpenAI outside-expected-span changes for review. Gemini flags none in its
+three F1 answers only. Those are candidates, not established false corrections.
+Examples include Groq/OpenAI `get → got`, `live → lived`, `a → an`, and
+insertions such as `∅ → being`; Anthropic also has `have → had`, `will → would`
+and `as maybe → if`. The full per-run change list and the unfilled worksheet
+are attached to the run/PR report. Unnecessary edits are a separate human
+verdict category in the worksheet.
+
+One known **must-not-change guard gap** remains despite no such change being
+counted in the definitive run: a minimal split edit `old → of age` changed the
+protected phrase `at 20 years old` while bypassing the check that catches a
+full-span rewrite. The fix to make in a future production-guard task is to map
+edits to normalized character/token offsets in the original transcript and
+reject any edit that overlaps a protected immutable span, including partial
+word/span edits; add a regression test for both the full rewrite and this split
+edit. This document/eval does not change production guards.
+
+### Recommendation and GDPR constraints
+
+The automated report ranks OpenAI first: highest measured recall (397/507 raw;
+133/169 expected spans fixed in ≥2/3), zero protected-text edits in this run,
+and the lowest median cost ($0.00403/answer). Groq is the current baseline;
+Anthropic has lower observed recall at about 4.6× the OpenAI cost. Gemini cannot
+be ranked from three F1 rows and a 429-limited run. This is an **evaluation-only
+recommendation, not authorization to switch production**: the known split-span
+protected-text gap must be fixed and the manual review worksheet adjudicated
+before any learner-facing provider decision.
+
+For GDPR, only synthetic fixture text was sent; recordings and learner
+transcripts were not. Provider notes checked 14 Dec 2026 (re-check before any
+switch): Groq inference is US-based; its DPA is available via its terms/on
+request, and API inputs/outputs are not used for training. Gemini Developer API
+is global with no EU-only guarantee; paid-tier DPA and non-training terms differ
+from the free tier, while Vertex AI in an EU region is the EU-resident option.
+Anthropic is US by default, has a commercial DPA, and does not train on API
+inputs/outputs by default. OpenAI is US by default, offers EU residency only
+on some enterprise plans, provides a DPA, and retains API abuse-monitoring data
+for up to 30 days unless zero-retention terms apply. The official links are
+maintained in `scripts/real-model-eval/data-processing.mjs`.
+
+No provider adapter is imported by the app, and no production model, prompt,
+guard or verifier was switched by this task.
 
 ## Adapter faults the first runs exposed
 
