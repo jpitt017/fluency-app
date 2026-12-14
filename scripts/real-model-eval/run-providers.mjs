@@ -390,9 +390,16 @@ export function selectedProviders(env) {
  * with bounded backoff on 429/5xx — and returns the rows. Exported so a test
  * can drive the whole pipeline through fake provider clients without keys.
  */
-export async function runEvaluation({ clients, specs: list, runs = RUNS, verifierSwap = false, log = () => {} }) {
+export async function runEvaluation({ clients, specs: list, runs = RUNS, verifierSwap = false, log = () => {}, onProgress = null }) {
   const results = [];
   const ledgers = [];
+  // A long run must not lose everything to the job timeout: the caller gets
+  // each finished row, and a throw inside the hook is swallowed so a reporting
+  // failure can never become a provider "incomplete".
+  const progress = () => {
+    if (!onProgress) return;
+    try { onProgress({ results, ledgers }); } catch { /* never fail the run for the checkpoint */ }
+  };
   for (const spec of list) {
     for (let run = 1; run <= runs; run++) {
       for (const client of clients) {
@@ -406,10 +413,12 @@ export async function runEvaluation({ clients, specs: list, runs = RUNS, verifie
             keptWs: result.found.filter((item) => item.found).map((item) => item.wrong),
           }));
           log(`Completed ${spec.id} run ${run} ${provider.id}`);
+          progress();
         } catch (error) {
           const incomplete = { id: spec.id, run, provider: provider.id, complete: false, error: `incomplete (type ${safeErrorType(error)}, status ${error?.status ?? 'none'})` };
           results.push(incomplete);
           log(`Incomplete ${spec.id} run ${run} ${provider.id}: ${incomplete.error}`);
+          progress();
         }
       }
       if (verifierSwap) {
@@ -429,6 +438,7 @@ export async function runEvaluation({ clients, specs: list, runs = RUNS, verifie
               }));
             } catch (error) {
               results.push({ id: spec.id, run, swap: pair, provider: pair, complete: false, error: `incomplete (type ${safeErrorType(error)}, status ${error?.status ?? 'none'})` });
+              progress();
             }
           }
         }
@@ -480,7 +490,16 @@ if (isEntry) {
   } else {
     const verifierSwap = process.env.VERIFIER_SWAP === '1';
     const runLimit = Number(process.env.RUN_LIMIT) || 0;
-    const { results, ledgers } = await runEvaluation({ clients, specs: runLimit ? specs.slice(0, runLimit) : specs, verifierSwap, log: (line) => console.log(line) });
+    // Checkpoint after every finished row: a job timeout then costs one run,
+    // not the whole evaluation. The last write replaces the checkpoint.
+    const { results, ledgers } = await runEvaluation({
+      clients, specs: runLimit ? specs.slice(0, runLimit) : specs, verifierSwap,
+      log: (line) => console.log(line),
+      onProgress: ({ results: sofar, ledgers: ledgerSofar }) => {
+        mkdirSync(OUT_DIR, { recursive: true });
+        writeFileSync(`${OUT_DIR}/results.partial.json`, JSON.stringify({ partial: true, generatedAt: new Date().toISOString(), runs: RUNS, skipped, results: sofar, ledgers: ledgerSofar.map((ledger) => ({ id: ledger.id, run: ledger.run, provider: ledger.provider, summary: ledger.summary })) }));
+      },
+    });
     const report = buildReport({ results, ledgers, skipped, availability, verifierSwap, runsPerFixture: RUNS });
     // B2: false corrections and unnecessary edits are counted only after a human
     // reviews every change in Better; the worksheet is that review sheet. Built

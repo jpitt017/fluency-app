@@ -103,6 +103,14 @@ jobs:
           name: real-model-eval-${{ github.run_id }}-${{ github.run_attempt }}
           path: real-model-eval-results/
           if-no-files-found: warn
+      # A timed-out step still has its checkpoint, so the numbers are not lost.
+      - name: Upload checkpoint after a timeout
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: real-model-eval-partial-${{ github.run_id }}-${{ github.run_attempt }}
+          path: real-model-eval-results/results.partial.json
+          if-no-files-found: ignore
       - name: Post fixture table to the PR
         if: always() && github.event_name != 'workflow_dispatch' && hashFiles('real-model-eval-results/results.md') != ''
         env:

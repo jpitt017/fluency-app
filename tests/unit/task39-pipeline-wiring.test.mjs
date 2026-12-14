@@ -145,3 +145,32 @@ test('the run writes its report, JSON and review worksheet (and the step summary
   assert.match(fs.readFileSync(`${dir}/review-worksheet.md`, 'utf8'), /is hold \| is held/);
   assert.equal(fs.readFileSync(summary, 'utf8'), report.markdown);
 });
+
+test('each finished row is checkpointed, so a timeout costs one run and not the whole eval', async () => {
+  const { runEvaluation } = await import('../../scripts/real-model-eval/run-providers.mjs');
+  const { client } = fakeClient('alpha', {
+    corrections: [goodCorrection],
+    // Second fixture answers with an error, to prove an incomplete row is
+    // checkpointed too.
+  });
+  const snapshots = [];
+  const result = await runEvaluation({
+    clients: [client],
+    specs: [{ ...spec, id: 'F22' }, { ...spec, id: 'F21' }],
+    runs: 1,
+    onProgress: ({ results }) => snapshots.push(results.length),
+  });
+  assert.equal(result.results.length, 2);
+  assert.deepEqual(snapshots, [1, 2]);
+});
+
+test('a throwing checkpoint never turns a completed run into an incomplete one', async () => {
+  const { runEvaluation } = await import('../../scripts/real-model-eval/run-providers.mjs');
+  const { client } = fakeClient('alpha', { corrections: [goodCorrection] });
+  const result = await runEvaluation({
+    clients: [client], specs: [spec], runs: 1,
+    onProgress: () => { throw new Error('disk full'); },
+  });
+  assert.equal(result.results.length, 1);
+  assert.equal(result.results[0].complete, true);
+});
