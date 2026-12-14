@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { classifyOutcome, runLedger, pipelineDropReport, spansMatch } from '../../scripts/real-model-eval/ledger.mjs';
+import { matchExpected } from '../../scripts/real-model-eval/matcher.mjs';
 
 const error = { wrong: 'is hold', accepted: ['is held'] };
 
@@ -114,4 +115,20 @@ test('a model miss for SOME providers and a guard drop for others is reported as
   assert.deepEqual(providers.groq.drops, { validator_dropped: 1 });
   assert.equal(providers.gemini.modelMisses, 1);
   assert.equal(providers.openai.kept, 1);
+});
+
+test('a real deletion is kept when the matcher says so, even though the wrong span is absent from every text', () => {
+  // "most nicest" → "nicest": the wrong words vanish from ANY text, so the
+  // matcher decides. This is the shape that made naive ledgers count a fixed
+  // deletion as a miss.
+  const better = 'In fact, it is one of the nicest places in Spain for walking.';
+  const expected = [{ wrong: 'most nicest', accepted: ['nicest'] }];
+  const found = matchExpected(better, expected);
+  assert.equal(found[0].found, true);
+  const ledger = runLedger({
+    id: 'F22', run: 1, provider: 'gemini', expected,
+    keptWs: found.filter((item) => item.found).map((item) => item.wrong),
+    evidence: { better, betterAvailable: true, proposed: [], rejected: [] },
+  });
+  assert.equal(ledger.rows[0].outcome, 'kept');
 });
