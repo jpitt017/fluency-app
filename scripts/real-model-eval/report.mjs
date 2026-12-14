@@ -51,6 +51,26 @@ export function buildReport({ results, ledgers, skipped = [], availability = [],
       return { id, complete: complete.length, passes, total: runs.length };
     });
   };
+  /*
+   * A verifier that failed every call is a provider or adapter fault, not a
+   * model that cannot correct. It must be named before any table, or a 400 on
+   * the verifier's request reads as "this model found nothing".
+   */
+  const verifierFaults = [];
+  for (const provider of [...new Set(results.map((row) => row.provider))]) {
+    const rows = results.filter((row) => row.provider === provider && row.complete);
+    if (!rows.length) continue;
+    const failed = rows.filter((row) => row.verification?.failed).length;
+    if (failed / rows.length < 0.5) continue;
+    const reasons = [...new Set(rows.map((row) => row.verification?.errorType ?? row.verification?.reason).filter(Boolean))];
+    verifierFaults.push(`- **${provider}: the verifier failed on ${failed} of ${rows.length} runs**${reasons.length ? ` (${reasons.join(', ')})` : ''}. Those runs fell back to accepting only what the guards allow, so their recall is a floor, not a measurement of the provider.`);
+  }
+  if (verifierFaults.length) {
+    lines.push('## Provider faults, before the numbers');
+    lines.push('');
+    lines.push(...verifierFaults);
+    lines.push('');
+  }
   lines.push('## Per provider');
   lines.push('');
   lines.push('Errors found: every expected error fixed in Better, in at least two of three complete runs. Week grammar: this week\'s own items only.');

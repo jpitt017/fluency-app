@@ -40,12 +40,16 @@ export const PROVIDERS = {
   gemini: {
     id: 'gemini',
     label: 'Google Gemini Flash',
-    // Task 39 names "Gemini 2.x Flash". gemini-2.5-flash is the 2.x Flash id;
-    // Google routed 2.5-flash requests to a newer Flash-Lite on 1 December
-    // 2026, and a fresh key may not be allowed to select 2.5 models at all.
-    // GEMINI_MODEL overrides it without a code change, and the report prints
-    // the model id that actually answered.
-    model: process.env.GEMINI_MODEL || 'gemini-2.5-flash',
+    // Task 39 names "Gemini 2.x Flash"; the 14 Dec 2026 run showed Google now
+    // answers 404 for gemini-2.5-flash on a new key ("no longer available to
+    // new users"; 2.5 requests route to a newer Flash-Lite from 1 Dec). The
+    // evaluated model is therefore the current Flash-Lite, with GEMINI_MODEL
+    // overriding it, and the report prints the model id that answered.
+    // `fallbackModels` is tried only on a 404, so a stale id cannot erase a
+    // provider from the comparison.
+    model: 'gemini-3.1-flash-lite',
+    modelEnv: 'GEMINI_MODEL',
+    fallbackModels: ['gemini-3.5-flash-lite'],
     kind: 'openai-compatible',
     baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai/',
     apiKeyEnv: 'GEMINI_API_KEY',
@@ -53,13 +57,15 @@ export const PROVIDERS = {
     // provider's own JSON mode is documented for supported models, so a
     // schema refusal falls back to the prompt contract (see request()).
     jsonSchema: 'corrections',
-    price: { input: 0.30, output: 2.50, checked: PRICES_CHECKED },
+    // List price of gemini-3.1-flash-lite on 14 Dec 2026 ($0.25 / $1.50).
+    price: { input: 0.25, output: 1.50, checked: PRICES_CHECKED },
     terms: 'https://ai.google.dev/gemini-api/terms',
   },
   anthropic: {
     id: 'anthropic',
     label: 'Anthropic Claude Haiku 4.5',
-    model: process.env.ANTHROPIC_MODEL || 'claude-haiku-4-5',
+    model: 'claude-haiku-4-5',
+    modelEnv: 'ANTHROPIC_MODEL',
     kind: 'anthropic',
     baseUrl: 'https://api.anthropic.com/v1',
     apiKeyEnv: 'ANTHROPIC_API_KEY',
@@ -85,7 +91,8 @@ export const PROVIDERS = {
     label: 'OpenAI GPT-4.1-mini',
     // OpenAI marks gpt-4.1-mini deprecated; OPENAI_MODEL lets the eval run the
     // current small model (for example gpt-5-mini) without a code change.
-    model: process.env.OPENAI_MODEL || 'gpt-4.1-mini',
+    model: 'gpt-4.1-mini',
+    modelEnv: 'OPENAI_MODEL',
     kind: 'openai-compatible',
     baseUrl: 'https://api.openai.com/v1',
     apiKeyEnv: 'OPENAI_API_KEY',
@@ -138,7 +145,7 @@ export function providerModel(provider) {
 export function providerAvailability(env = process.env) {
   return PROVIDER_ORDER.map((id) => {
     const provider = PROVIDERS[id];
-    return { id, label: provider.label, model: provider.model, available: Boolean(env[provider.apiKeyEnv]) };
+    return { id, label: provider.label, model: (provider.modelEnv && env[provider.modelEnv]) || provider.model, available: Boolean(env[provider.apiKeyEnv]) };
   });
 }
 
@@ -153,11 +160,11 @@ function safeProviderMessage(body) {
   return /^[A-Za-z0-9_.-]{1,60}$/.test(String(candidate)) ? String(candidate) : 'provider_error';
 }
 
-function asCompletion({ content, inputTokens, outputTokens, model }) {
+function asCompletion({ content, inputTokens, outputTokens, model, finishReason = 'stop' }) {
   return {
     id: `eval-${Date.now()}`,
     model,
-    choices: [{ index: 0, message: { role: 'assistant', content }, finish_reason: 'stop' }],
+    choices: [{ index: 0, message: { role: 'assistant', content }, finish_reason: finishReason ?? 'stop' }],
     usage: { prompt_tokens: inputTokens ?? 0, completion_tokens: outputTokens ?? 0 },
   };
 }
@@ -167,6 +174,11 @@ function openAiMessages(messages) {
     role: message.role,
     content: typeof message.content === 'string' ? message.content : String(message.content ?? ''),
   }));
+}
+
+/** OpenAI's documented condition for accepting `response_format: json_object`. */
+function jsonWordPresent(messages) {
+  return (messages ?? []).some((message) => /json/i.test(String(message?.content ?? '')));
 }
 
 function anthropicBody(params, model) {
@@ -214,10 +226,16 @@ export function createProviderClient(providerId, { env = process.env, fetchImpl 
   if (!apiKey) throw Object.assign(new Error(`Missing ${provider.apiKeyEnv}`), { provider: providerId, missingKey: true });
   if (typeof fetchImpl !== 'function') throw new Error('No fetch implementation');
 
-  const stats = { calls: 0, failures: 0, inputTokens: 0, outputTokens: 0, latencyMs: [], schemaFallbacks: 0 };
+  const stats = { calls: 0, failures: 0, inputTokens: 0, outputTokens: 0, latencyMs: [], schemaFallbacks: 0, truncated: 0, modelFallbacks: 0 };
   const calls = [];
   let plainJson = false;
-  const model = provider.model;
+  // The model this run actually addressed, which may be a fallback after a
+  // 404; the report prints it, and a stale id therefore cannot hide.
+  // `createProviderClient` takes the env per call, so the override has to be
+  // read here and not when the module was first imported.
+  const configuredModel = (provider.modelEnv && env[provider.modelEnv]) || provider.model;
+  let model = configuredModel;
+  let modelTried = 0;
 
   async function request(params) {
     const started = now();
@@ -230,7 +248,10 @@ export function createProviderClient(providerId, { env = process.env, fetchImpl 
             model,
             messages: openAiMessages(params.messages),
             temperature: params.temperature ?? 0.25,
-            max_tokens: Math.max(Number(params.max_completion_tokens ?? params.max_tokens ?? 4096), 256),
+            // The correction call asks for up to 4096; a provider that reasons
+            // before answering needs headroom, and a cut-off answer surfaces as
+            // invalid JSON. 8192 is the default cap for these eval adapters.
+            max_tokens: Math.max(Number(params.max_completion_tokens ?? params.max_tokens ?? 4096), 8192),
           };
           if (provider.groqReasoning) {
             payload.reasoning_effort = params.reasoning_effort ?? 'low';
@@ -243,7 +264,15 @@ export function createProviderClient(providerId, { env = process.env, fetchImpl 
               type: 'json_schema',
               json_schema: { name: 'corrections', strict: true, schema: CORRECTIONS_JSON_SCHEMA },
             };
-          } else if (!plainJson) payload.response_format = { type: 'json_object' };
+          } else if (!plainJson && jsonWordPresent(payload.messages)) {
+            // OpenAI refuses json_object unless the conversation contains the
+            // word "json" (the edit verifier's prompt does not). Sending it
+            // anyway was a 400 on every verifier call, which the pipeline's
+            // fail-closed path turned into "no corrections" — a fault that
+            // looked like a model that cannot correct. The prompt's own JSON
+            // contract still applies where the flag is omitted.
+            payload.response_format = { type: 'json_object' };
+          }
           return payload;
         })();
 
@@ -273,6 +302,19 @@ export function createProviderClient(providerId, { env = process.env, fetchImpl 
       payload = null;
     }
     if (!response.ok) {
+      /*
+       * A retired model id answers 404; Google did exactly that for
+       * gemini-2.5-flash on a new key. Move to the provider's documented
+       * fallback once and record which id answered, rather than dropping the
+       * provider from the comparison entirely.
+       */
+      const fallbacks = provider.fallbackModels ?? [];
+      if (response.status === 404 && modelTried < fallbacks.length) {
+        model = fallbacks[modelTried];
+        modelTried++;
+        stats.modelFallbacks = (stats.modelFallbacks ?? 0) + 1;
+        return request({ ...params, __retried: true });
+      }
       // A model or account without structured-output support must not lose a
       // whole run: retry once in plain JSON-object mode and record the shape.
       const code = safeProviderMessage(payload);
@@ -299,7 +341,14 @@ export function createProviderClient(providerId, { env = process.env, fetchImpl 
           inputTokens: payload?.usage?.prompt_tokens,
           outputTokens: payload?.usage?.completion_tokens,
           model: payload?.model ?? model,
+          finishReason: payload?.choices?.[0]?.finish_reason,
         });
+    // A truncated answer cannot parse; counting it separately keeps a token
+    // cap from being read as a model that ignores the JSON contract.
+    if (provider.kind === 'anthropic') {
+      completion.choices[0].finish_reason = payload?.stop_reason === 'max_tokens' ? 'length' : (payload?.stop_reason ?? 'stop');
+    }
+    if (completion.choices[0].finish_reason === 'length') stats.truncated = (stats.truncated ?? 0) + 1;
     stats.inputTokens += completion.usage.prompt_tokens;
     stats.outputTokens += completion.usage.completion_tokens;
     calls.push({ ms: stats.latencyMs.at(-1), inputTokens: completion.usage.prompt_tokens, outputTokens: completion.usage.completion_tokens });
@@ -308,7 +357,8 @@ export function createProviderClient(providerId, { env = process.env, fetchImpl 
 
   return {
     provider,
-    model,
+    // Getter so the model id reported is the one that finally answered.
+    get model() { return model; },
     stats,
     // Per-call latency and tokens, so the report can state p95 per call.
     calls,

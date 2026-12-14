@@ -301,6 +301,7 @@ export async function runFixture(spec, { provider, verifierProvider, correctionC
   jsonState.failed = Math.max(0, (correctionClient.stats?.failures ?? 0) - (before.failures ?? 0));
   jsonState.calls = Math.max(correctionCalls, 0);
   jsonState.schemaFallbacks = (correctionClient.stats?.schemaFallbacks ?? 0);
+  jsonState.truncated = (correctionClient.stats?.truncated ?? 0);
   const found = matchExpected(better, spec.expected);
   const review = outsideExpectedEdits(spec.text, better, spec.expected);
   const mustNotChangeChanges = (spec.mustNotChange ?? []).filter((phrase) => better && !containsPhrase(better, phrase));
@@ -351,6 +352,7 @@ export async function runFixture(spec, { provider, verifierProvider, correctionC
     jsonFailures: jsonState.failed,
     jsonCalls: jsonState.calls,
     schemaFallbacks: jsonState.schemaFallbacks,
+    truncatedAnswers: jsonState.truncated,
     emptyAnswer: Object.keys(raw ?? {}).length === 0,
     proposed: diagnostics.proposed,
     kept: diagnostics.kept,

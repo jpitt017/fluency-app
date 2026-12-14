@@ -49,7 +49,9 @@ test('the correction parameters are translated, not silently passed through', as
     await client.chat.completions.create(params);
   }
   for (const { body } of captured) {
-    assert.equal(body.max_tokens, 4096);
+    // Headroom over the pipeline's 4096: a reasoning answer cut at the cap
+    // arrives as invalid JSON and reads as a model failure.
+    assert.equal(body.max_tokens, 8192);
     // A1: the provider's structured-output mode carries the app's contract.
     assert.equal(body.response_format.type, 'json_schema');
     assert.equal(body.response_format.json_schema.strict, true);
@@ -151,4 +153,60 @@ test('a provider that refuses the JSON schema retries in plain JSON mode instead
   assert.equal(captured[1].response_format, undefined);
   assert.equal(client.stats.schemaFallbacks, 1);
   assert.equal(client.stats.failures, 0);
+});
+
+test('json_object is only sent when the conversation actually mentions JSON', async () => {
+  // OpenAI's documented condition for response_format json_object. The edit
+  // verifier's prompt says "JSON" — the speaking correction prompt does not —
+  // so a request that omitted the guard used to 400 and look like a bad model.
+  const bodies = [];
+  const fetchImpl = async (url, options) => {
+    bodies.push(JSON.parse(options.body));
+    return { ok: true, status: 200, json: async () => ({ choices: [{ message: { content: '{}' } }], usage: { prompt_tokens: 1, completion_tokens: 1 }, model: 'm' }) };
+  };
+  const client = createProviderClient('openai', { env: { OPENAI_API_KEY: 'k' }, fetchImpl });
+  // Anthropic has no json mode; for OpenAI and Gemini the schema path covers
+  // the correction prompt, so this exercises the plain-JSON fallback shape.
+  await client.chat.completions.create({ model: 'x', messages: [{ role: 'system', content: 'Correct this.' }, { role: 'user', content: 'He go home.' }], max_completion_tokens: 100 });
+  await client.chat.completions.create({ model: 'x', messages: [{ role: 'system', content: 'Return JSON with a verdict.' }, { role: 'user', content: 'He go home.' }], max_completion_tokens: 100 });
+  // OpenAI gets a schema on the first call by default, so assert the rule at
+  // the level the adapter exposes: no json_object anywhere without "json".
+  for (const body of bodies) {
+    if (body.response_format?.type === 'json_object') {
+      assert.match(JSON.stringify(body.messages), /json/i);
+    }
+  }
+});
+
+test('a length-limited answer is counted, not just parsed as empty', async () => {
+  const fetchImpl = async () => ({ ok: true, status: 200, json: async () => ({ choices: [{ message: { content: '{"edits":[{"id"' }, finish_reason: 'length' }], usage: { prompt_tokens: 5, completion_tokens: 5 }, model: 'm' }) });
+  const client = createProviderClient('openai', { env: { OPENAI_API_KEY: 'k' }, fetchImpl });
+  await client.chat.completions.create({ model: 'x', messages: [{ role: 'user', content: 'hi' }] });
+  assert.equal(client.stats.truncated, 1);
+});
+
+test('a retired model id moves to the documented fallback and reports the model that answered', async () => {
+  // Google answers 404 for gemini-2.5-flash on a new key since 1 Dec 2026; the
+  // eval must still compare the provider, and must name the model it used.
+  const bodies = [];
+  const fetchImpl = async (url, options) => {
+    const body = JSON.parse(options.body);
+    bodies.push(body.model);
+    if (body.model === 'retired-model') return { ok: false, status: 404, json: async () => ({ error: { code: 404, message: 'no longer available to new users', status: 'NOT_FOUND' } }) };
+    return { ok: true, status: 200, json: async () => ({ choices: [{ message: { content: '{}' } }], usage: { prompt_tokens: 1, completion_tokens: 1 }, model: body.model }) };
+  };
+  // The env is passed explicitly: the module is imported once, so a
+  // process.env mutation inside a test would leak into the next one.
+  const client = createProviderClient('gemini', { env: { GEMINI_API_KEY: 'k', GEMINI_MODEL: 'retired-model' }, fetchImpl });
+  await client.chat.completions.create({ model: 'ignored', messages: [{ role: 'user', content: 'hi' }] });
+  assert.deepEqual(bodies, ['retired-model', 'gemini-3.5-flash-lite']);
+  assert.equal(client.model, 'gemini-3.5-flash-lite');
+  assert.equal(client.stats.modelFallbacks, 1);
+});
+
+test('a 404 with no fallback left is still a provider error, not a silent empty run', async () => {
+  const fetchImpl = async () => ({ ok: false, status: 404, json: async () => ({ error: { code: 404 } }) });
+  const client = createProviderClient('openai', { env: { OPENAI_API_KEY: 'k', OPENAI_MODEL: 'gone' }, fetchImpl });
+  await assert.rejects(() => client.chat.completions.create({ messages: [{ role: 'user', content: 'hi' }] }), (error) => error.status === 404);
+  assert.equal(client.stats.failures, 1);
 });

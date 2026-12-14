@@ -147,3 +147,19 @@ test('the verifier-swap table names each pair with its recall, protected edits a
   assert.match(markdown, /## Verifier swap/);
   assert.match(markdown, /\| groq→gemini \| 3\/4 \| 1 \| 1\/2 \| 10000 \| 0\.000150 \|/);
 });
+
+test('a provider whose verifier failed on most runs is named before the tables', () => {
+  const row = (provider, failed) => ({
+    id: 'F22', run: 1, provider, complete: true, found: [{ wrong: 'is hold', found: false }], weekFound: [], tipMatches: [],
+    mustNotChangeChanges: [], protectedChanges: [], betterChanges: [], latencyMs: 100, callLatencyMs: [50], inputTokens: 10, outputTokens: 5,
+    estimatedUsd: 0.0001, verification: { failed },
+  });
+  const { markdown } = buildReport({
+    results: [row('openai', true), row('openai', true), row('groq', false)],
+    ledgers: [], skipped: [], availability: [{ id: 'openai', label: 'OpenAI', model: 'm' }], runsPerFixture: 3,
+  });
+  assert.match(markdown, /## Provider faults, before the numbers/);
+  assert.match(markdown, /openai: the verifier failed on 2 of 2 runs/);
+  // The healthy provider is not accused.
+  assert.doesNotMatch(markdown, /groq: the verifier failed/);
+});
