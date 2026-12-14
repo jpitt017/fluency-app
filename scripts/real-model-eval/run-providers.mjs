@@ -391,6 +391,11 @@ function groupBy(values) {
   return values.reduce((acc, value) => ((acc[value] = (acc[value] ?? 0) + 1), acc), {});
 }
 
+function safeErrorDetail(error) {
+  const detail = String(error?.errorDetail ?? (error?.cause?.errorDetail ?? ''));
+  return /^[\x20-\x7e]{1,160}$/.test(detail) ? detail : '';
+}
+
 function safeErrorType(error) {
   const candidate = error?.errorType ?? error?.error?.code ?? error?.code ?? error?.name ?? 'unknown';
   return /^[a-zA-Z0-9_.-]{1,80}$/.test(String(candidate)) ? String(candidate) : 'unknown';
@@ -445,7 +450,8 @@ export async function runEvaluation({ clients, specs: list, runs = RUNS, verifie
           log(`Completed ${spec.id} run ${run} ${provider.id}`);
           progress();
         } catch (error) {
-          const incomplete = { id: spec.id, run, provider: provider.id, complete: false, error: `incomplete (type ${safeErrorType(error)}, status ${error?.status ?? 'none'})` };
+          const detail = safeErrorDetail(error);
+          const incomplete = { id: spec.id, run, provider: provider.id, complete: false, error: `incomplete (type ${safeErrorType(error)}, status ${error?.status ?? 'none'})${detail ? `: ${detail}` : ''}` };
           results.push(incomplete);
           log(`Incomplete ${spec.id} run ${run} ${provider.id}: ${incomplete.error}`);
           progress();
@@ -524,10 +530,14 @@ if (isEntry) {
   } else {
     const verifierSwap = process.env.VERIFIER_SWAP === '1';
     const runLimit = Number(process.env.RUN_LIMIT) || 0;
+    // FIXTURES=F9,F14 limits a run for a quick diagnosis without spending
+    // tokens on all 25 fixtures; it goes through the same code path.
+    const wanted = String(process.env.FIXTURES ?? '').split(',').map((id) => id.trim()).filter(Boolean);
+    const chosenSpecs = (wanted.length ? specs.filter((spec) => wanted.includes(spec.id)) : (runLimit ? specs.slice(0, runLimit) : specs));
     // Checkpoint after every finished row: a job timeout then costs one run,
     // not the whole evaluation. The last write replaces the checkpoint.
     const { results, ledgers } = await runEvaluation({
-      clients, specs: runLimit ? specs.slice(0, runLimit) : specs, verifierSwap,
+      clients, specs: chosenSpecs, verifierSwap,
       log: (line) => console.log(line),
       onProgress: ({ results: sofar, ledgers: ledgerSofar }) => {
         mkdirSync(OUT_DIR, { recursive: true });

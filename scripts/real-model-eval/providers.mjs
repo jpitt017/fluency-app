@@ -162,6 +162,21 @@ function safeProviderMessage(body) {
   return /^[A-Za-z0-9_.-]{1,60}$/.test(String(candidate)) ? String(candidate) : 'provider_error';
 }
 
+/**
+ * For diagnosis only: the provider's own one-line reason, redacted so it can
+ * never carry learner text or a key. Anthropic's 400s differ only in this
+ * sentence ("credit balance is too low", "temperature is deprecated for this
+ * model", …), and dropping it once cost two whole runs.
+ */
+export function safeProviderDetail(body) {
+  const raw = String(body?.error?.message ?? '');
+  if (!raw) return '';
+  const oneLine = raw.replace(/\s+/g, ' ').slice(0, 160);
+  // Drop anything that looks like a key or a quoted request fragment.
+  const redacted = oneLine.replace(/(sk-|AIza)[A-Za-z0-9_-]+/g, '[redacted]').replace(/"[^"]{40,}"/g, '"[…]"');
+  return /^[\x20-\x7e£€$]{1,160}$/.test(redacted) ? redacted : '';
+}
+
 function asCompletion({ content, inputTokens, outputTokens, model, finishReason = 'stop' }) {
   return {
     id: `eval-${Date.now()}`,
@@ -356,10 +371,13 @@ export function createProviderClient(providerId, { env = process.env, fetchImpl 
         return request({ ...params, __retried: true });
       }
       stats.failures++;
+      stats.lastError = code;
+      stats.lastErrorDetail = safeProviderDetail(payload);
       throw Object.assign(new Error(`Provider error (${providerId})`), {
         provider: providerId,
         status: statusOf(response),
         errorType: code,
+        errorDetail: stats.lastErrorDetail,
       });
     }
     const completion = isAnthropic

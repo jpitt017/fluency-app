@@ -267,3 +267,14 @@ test('the Gemini adapter joins its base URL without a double slash', async () =>
   await client.chat.completions.create({ messages: [{ role: 'user', content: 'hi' }] });
   assert.equal(urls[0], 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions');
 });
+
+test('a provider error keeps a redacted one-line reason for diagnosis', async () => {
+  const fetchImpl = async () => ({ ok: false, status: 400, json: async () => ({ error: { type: 'invalid_request_error', message: 'Your credit balance is too low to access the Anthropic API. sk-ant-abcdef123456 "some very long quoted learner sentence that must never be stored anywhere at all"' } }) });
+  const { safeProviderDetail } = await import('../../scripts/real-model-eval/providers.mjs');
+  const detail = safeProviderDetail({ error: { message: 'Your credit balance is too low. sk-ant-abcdef123456' } });
+  assert.match(detail, /credit balance is too low/);
+  assert.doesNotMatch(detail, /sk-ant-/);
+  assert.doesNotMatch(safeProviderDetail({ error: { message: 'A "quoted learner sentence that is far too long to reproduce here verbatim in any report"' } }), /quoted learner/);
+  const client = createProviderClient('anthropic', { env: { ANTHROPIC_API_KEY: 'k' }, fetchImpl });
+  await assert.rejects(() => client.chat.completions.create({ messages: [{ role: 'user', content: 'hi' }] }), (error) => error.errorType === 'invalid_request_error' && /credit balance/.test(error.errorDetail));
+});
