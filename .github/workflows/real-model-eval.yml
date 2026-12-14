@@ -6,6 +6,18 @@ on:
   issue_comment:
     types: [created]
   workflow_dispatch:
+    inputs:
+      # Task 39: the cross-provider run. Empty INPUTS → the production-shaped
+      # eval on Groq only, exactly as before; the label `cross-provider-eval`
+      # or this input selects providers.
+      providers:
+        description: 'Task 39 providers (comma list: groq,gemini,anthropic,sonnet,openai); empty runs the previous Groq-only eval'
+        type: string
+        default: ''
+      verifier_swap:
+        description: 'Task 39: also run the current correction model with each candidate as verifier'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -21,13 +33,13 @@ jobs:
     # be available once this workflow reaches main. Until then, use the label.
     if: >-
       (github.event_name == 'pull_request' &&
-       contains(fromJSON('["real-model-eval","prompt-recall-eval","part3-compare-eval"]'), github.event.label.name) &&
+       contains(fromJSON('["real-model-eval","prompt-recall-eval","part3-compare-eval","cross-provider-eval"]'), github.event.label.name) &&
        github.event.pull_request.head.repo.full_name == github.repository) ||
       (github.event_name == 'issue_comment' && github.event.issue.pull_request &&
        github.event.comment.body == '/eval' && github.actor == github.repository_owner) ||
       (github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 300
     steps:
       - name: Resolve and verify same-repository PR head
         id: source
@@ -55,11 +67,33 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Run fixture-only Groq evaluation
+        if: ${{ !inputs.providers && github.event.label.name != 'cross-provider-eval' }}
         env:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           EVAL_FIXTURES: ${{ github.event.label.name == 'prompt-recall-eval' && 'F1,F6,F7' || '' }}
           PART3_COMPARE_ONLY: ${{ github.event.label.name == 'part3-compare-eval' && '1' || '0' }}
         run: node --conditions=react-server --experimental-strip-types --experimental-loader ./scripts/real-model-eval/loader.mjs scripts/real-model-eval/run.mjs
+      # Task 39 · B: the same fixtures and the same pipeline, one provider per
+      # correction call. Fixture-only: no Supabase, no learner data. A provider
+      # whose secret is absent is skipped and named in the report.
+      - name: Run cross-provider correction evaluation (task 39)
+        if: ${{ inputs.providers || github.event.label.name == 'cross-provider-eval' }}
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          PROVIDERS: ${{ inputs.providers || 'groq,gemini,anthropic,openai' }}
+          VERIFIER_SWAP: ${{ inputs.verifier_swap && '1' || '0' }}
+          EVAL_OUT_DIR: real-model-eval-results
+        run: |
+          missing=()
+          for pair in GROQ_API_KEY:groq GEMINI_API_KEY:gemini ANTHROPIC_API_KEY:anthropic OPENAI_API_KEY:openai; do
+            name=${pair%%:*}; provider=${pair##*:}
+            if [ -z "${!name:-}" ]; then missing+=("$provider (missing $name)"); fi
+          done
+          if [ ${#missing[@]} -gt 0 ]; then printf 'Skipped provider: %s\n' "${missing[@]}" | tee -a "$GITHUB_STEP_SUMMARY"; fi
+          node --conditions=react-server --experimental-strip-types --experimental-loader ./scripts/real-model-eval/loader.mjs scripts/real-model-eval/run-providers.mjs
       - name: Upload fixture evaluation
         if: always()
         uses: actions/upload-artifact@v4
