@@ -216,11 +216,42 @@ function anthropicBody(params, model) {
 }
 
 function anthropicCompletion(payload, model) {
-  const content = (Array.isArray(payload?.content) ? payload.content : [])
+  let content = (Array.isArray(payload?.content) ? payload.content : [])
     .filter((block) => block?.type === 'text')
     .map((block) => String(block.text ?? ''))
     .join('\n')
     .trim();
+  /*
+   * Claude has no response_format, so the prompt's "Return ONLY JSON" is the
+   * whole contract. In practice Haiku sometimes wraps that JSON in a markdown
+   * fence or puts a sentence in front of it. The shared verifier does a bare
+   * JSON.parse (production's Groq client sets json_object so Groq never adds
+   * prose), so without this the verifier JSON.parse fails on every Anthropic
+   * run and the pipeline fails closed: 14 of 14 edits rejected on F9 for
+   * formatting, not judgement. Extract the one JSON object the prompt asked
+   * for and leave anything else untouched.
+   */
+  if (!/^\s*[{[]/.test(content)) {
+    const fenced = content.match(/```(?:json)?\s*([\s\S]*?)```/);
+    const body = fenced ? fenced[1].trim() : content;
+    const start = body.search(/[{[]/);
+    if (start >= 0) {
+      const candidate = body.slice(start).trim();
+      try {
+        JSON.parse(candidate);
+        content = candidate;
+      } catch {
+        const end = Math.max(body.lastIndexOf('}'), body.lastIndexOf(']'));
+        if (end > start) {
+          try {
+            const sliced = body.slice(start, end + 1);
+            JSON.parse(sliced);
+            content = sliced;
+          } catch { /* leave the raw text: the caller reports invalid JSON */ }
+        }
+      }
+    }
+  }
   const usage = payload?.usage ?? {};
   return asCompletion({
     content,

@@ -278,3 +278,23 @@ test('a provider error keeps a redacted one-line reason for diagnosis', async ()
   const client = createProviderClient('anthropic', { env: { ANTHROPIC_API_KEY: 'k' }, fetchImpl });
   await assert.rejects(() => client.chat.completions.create({ messages: [{ role: 'user', content: 'hi' }] }), (error) => error.errorType === 'invalid_request_error' && /credit balance/.test(error.errorDetail));
 });
+
+test('Anthropic answers wrapped in a markdown fence are unwrapped to bare JSON', async () => {
+  // Claude has no response_format, so "Return ONLY JSON" is the only contract.
+  // Haiku sometimes fences the object; the shared verifier does a bare
+  // JSON.parse, and a fenced answer made every Anthropic verifier call fail
+  // closed (14/14 edits rejected on F9 for formatting, not judgement).
+  const content = 'Here you go:\n```json\n{"edits":[{"id":0,"original_correct":"no","corrected_correct":"yes","same_meaning":"yes"}]}\n```';
+  const fetchImpl = async () => ({ ok: true, status: 200, json: async () => ({ content: [{ type: 'text', text: content }], usage: { input_tokens: 3, output_tokens: 4 }, model: 'claude-haiku-4-5' }) });
+  const client = createProviderClient('anthropic', { env: { ANTHROPIC_API_KEY: 'k' }, fetchImpl });
+  const completion = await client.chat.completions.create({ messages: [{ role: 'user', content: 'hi' }] });
+  assert.deepEqual(JSON.parse(completion.choices[0].message.content), { edits: [{ id: 0, original_correct: 'no', corrected_correct: 'yes', same_meaning: 'yes' }] });
+});
+
+test('Anthropic content that already is bare JSON is left exactly as it was', async () => {
+  const content = '{"edits":[]}';
+  const fetchImpl = async () => ({ ok: true, status: 200, json: async () => ({ content: [{ type: 'text', text: content }], usage: { input_tokens: 3, output_tokens: 4 }, model: 'm' }) });
+  const client = createProviderClient('anthropic', { env: { ANTHROPIC_API_KEY: 'k' }, fetchImpl });
+  const completion = await client.chat.completions.create({ messages: [{ role: 'user', content: 'hi' }] });
+  assert.equal(completion.choices[0].message.content, content);
+});
