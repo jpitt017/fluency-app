@@ -55,7 +55,7 @@ export function buildReport({ results, ledgers, skipped = [], availability = [],
   lines.push('');
   lines.push('Errors found: every expected error fixed in Better, in at least two of three complete runs. Week grammar: this week\'s own items only.');
   lines.push('');
-  lines.push('| Provider | Fixtures at target (all expected errors) | Expected errors found in total | Week-grammar items found | Tips found | Must-not-change changed | Invalid/incomplete runs | Median latency ms | p95 latency ms | Median tokens in/out | Est. USD per answer | Est. USD per learner/month (30 answers) |');
+  lines.push('| Provider | Fixtures at target (all expected errors) | Expected errors found in total | Week-grammar items found | Tips found | Must-not-change changed | Invalid/incomplete runs | Median call ms | p95 call ms | Median tokens in/out | Est. USD per answer | Est. USD per learner/month (30 answers) |');
   lines.push('|---|---:|---:|---:|---:|---:|---:|---:|---:|---|---:|---:|');
   for (const provider of providerIds) {
     const rows = results.filter((row) => row.provider === provider);
@@ -69,7 +69,8 @@ export function buildReport({ results, ledgers, skipped = [], availability = [],
     const changed = complete.reduce((acc, row) => acc + row.mustNotChangeChanges.length, 0);
     const fixtures = coverage(rows, (row) => row.found.length > 0 && row.found.every((item) => item.found)).filter((item) => item.complete >= 2);
     const atTarget = fixtures.filter((item) => item.passes >= 2).length;
-    const latencies = complete.map((row) => row.latencyMs).sort((a, b) => a - b);
+    // Per-call latency, so p95 means one request and not one answer.
+    const latencies = complete.flatMap((row) => row.callLatencyMs ?? []).sort((a, b) => a - b);
     const median = quantile(latencies, 0.5);
     const p95 = quantile(latencies, 0.95);
     const inputs = complete.map((row) => row.inputTokens).sort((a, b) => a - b);
@@ -192,7 +193,7 @@ export function recommendation(results, providerIds) {
   const lines = [];
   lines.push('Order: recall with zero must-not-change edits, then cost, then latency.');
   lines.push('');
-  lines.push('| Rank | Provider | Recall | Must-not-change changed | Outside-span edits to review | Median USD/answer | Median latency ms | Runs |');
+  lines.push('| Rank | Provider | Recall | Must-not-change changed | Outside-span edits to review | Median USD/answer | Median answer ms | Runs |');
   lines.push('|---:|---|---:|---:|---:|---:|---:|---:|');
   scoreboard.forEach((row, index) => {
     lines.push(`| ${index + 1} | ${row.provider} | ${(row.recall * 100).toFixed(1)}% | ${row.changed} | ${row.falseCorrections} | ${row.medianCost == null ? '—' : row.medianCost.toFixed(6)} | ${row.medianLatency == null ? '—' : Math.round(row.medianLatency)} | ${row.complete} |`);

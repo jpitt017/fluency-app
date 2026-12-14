@@ -274,6 +274,10 @@ export async function runFixture(spec, { provider, verifierProvider, correctionC
     complete: true,
     extraPassFailed,
     latencyMs,
+    // The two numbers the owner reads as latency: the answer (correction
+    // passes, guards, verifier, extraction) and the slowest single call.
+    callLatencyMs: [...(correctionClient.calls ?? []), ...(givenVerifier?.calls ?? [])].map((call) => call.ms),
+    worstCallMs: Math.max(0, ...[...(correctionClient.calls ?? []), ...(givenVerifier?.calls ?? [])].map((call) => call.ms)),
     inputTokens,
     outputTokens,
     estimatedUsd: estimateUsd(provider.id, inputTokens, outputTokens) == null

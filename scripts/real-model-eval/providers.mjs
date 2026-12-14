@@ -181,6 +181,7 @@ export function createProviderClient(providerId, { env = process.env, fetchImpl 
   if (typeof fetchImpl !== 'function') throw new Error('No fetch implementation');
 
   const stats = { calls: 0, failures: 0, inputTokens: 0, outputTokens: 0, latencyMs: [] };
+  const calls = [];
   const model = provider.model;
 
   async function request(params) {
@@ -247,6 +248,7 @@ export function createProviderClient(providerId, { env = process.env, fetchImpl 
         });
     stats.inputTokens += completion.usage.prompt_tokens;
     stats.outputTokens += completion.usage.completion_tokens;
+    calls.push({ ms: stats.latencyMs.at(-1), inputTokens: completion.usage.prompt_tokens, outputTokens: completion.usage.completion_tokens });
     return completion;
   }
 
@@ -254,6 +256,8 @@ export function createProviderClient(providerId, { env = process.env, fetchImpl 
     provider,
     model,
     stats,
+    // Per-call latency and tokens, so the report can state p95 per call.
+    calls,
     chat: { completions: { create: async (params) => request(params) } },
   };
 }

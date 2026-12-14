@@ -47,6 +47,7 @@ test('per-provider totals, week grammar, tips, must-not-change and cost are summ
   assert.equal(cells[6], '1');
   assert.equal(cells[7], '0/3');
   assert.match(markdown, /Est\. USD per learner\/month \(30 answers\)/);
+  assert.match(markdown, /Median call ms \| p95 call ms/);
 });
 
 test('a fixture passes at two of three runs and the per-fixture table says so', () => {
