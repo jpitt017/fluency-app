@@ -19,7 +19,7 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { buildReport } from './report.mjs';
 import { buildWorksheet, worksheetMarkdown } from './review.mjs';
-import { expected, expectedTips } from '../../tests/fixtures/speaking/task34b-expected.mjs';
+import { expected } from '../../tests/fixtures/speaking/task34b-expected.mjs';
 import { expectedPairs } from '../../tests/fixtures/speaking/task34c-real-model.mjs';
 import * as f22 from '../../tests/fixtures/speaking/task34e_f22_girona.mjs';
 
