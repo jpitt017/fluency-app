@@ -78,11 +78,20 @@ provider is a model miss, and the table says so.
 
 Then, per provider: fixtures at target (every expected error fixed in ≥2 of 3
 runs), expected errors found in total, week-grammar items, tips, must-not-change
-phrases changed, incomplete runs, median/p95 latency, median tokens in/out, and
-approximate cost per answer and per learner-month at ~30 answers. Every change
-in Better is printed for manual review, because a false correction and an
-unnecessary edit can only be judged by a human; the outside-span list is a
-candidate list, not a verdict.
+phrases changed, incomplete runs, the invalid-JSON rate (failed calls over
+calls), median/p95 **per-call** latency, median tokens in/out, and approximate
+cost per answer and per learner-month at ~30 answers. Latency is per provider
+call because an answer is several calls (first pass, week-grammar pass,
+verifier), and mixing them into one p95 would hide a slow call behind a fast
+one. The recommendation table keeps the whole-answer time as its own column.
+
+Every change in Better is printed for manual review, because a false correction
+and an unnecessary edit can only be judged by a human. The run also writes
+`review-worksheet.md`: one row per change with a blank verdict, and
+`scripts/real-model-eval/review.mjs` counts the filled sheet —
+`false_correction` and `unnecessary_edit` are separate buckets, and an unfilled
+row stays `unreviewed` rather than being guessed. The outside-span list in the
+report is a candidate list, not a verdict.
 
 ## Recommendation
 
@@ -94,9 +103,9 @@ checked 14 Dec 2026, with links to the providers' own pages.
 
 ## Not verified here
 
-- **No run has produced numbers yet.** The adapters and the eval build and are
-  unit-tested with fake clients, but this sandbox has no provider key, so the
-  first real cross-provider run happens in Actions once the secrets exist.
+- **Numbers come only from Actions.** The adapters and the eval are unit-tested
+  with fake clients here; the cross-provider run needs the repository secrets,
+  so any figure quoted in a PR comment comes from the workflow run it links.
 - Model ids are provider-side: Google routed `gemini-2.5-flash` to a newer
   Flash-Lite on 1 Dec 2026, and OpenAI marks `gpt-4.1-mini` deprecated. The
   `GEMINI_MODEL` / `OPENAI_MODEL` / `ANTHROPIC_MODEL` overrides exist for that,

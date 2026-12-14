@@ -46,7 +46,10 @@ test('the task-39 doc states the method, the F22 count and what is not verified'
   const doc = readFileSync(new URL('../../docs/TASK39_PROVIDER_EVAL.md', import.meta.url), 'utf8');
   assert.match(doc, /same\*\* pipeline/);
   assert.match(doc, /twelve pairs, not thirteen/);
-  assert.match(doc, /No run has produced numbers yet/);
+  // The doc must say where numbers can come from; a claim of "no run yet"
+  // stopped being true once the repository secrets existed.
+  assert.match(doc, /Numbers come only from Actions/);
+  assert.match(doc, /review-worksheet\.md/);
   for (const key of ['GROQ_API_KEY', 'GEMINI_API_KEY', 'ANTHROPIC_API_KEY', 'OPENAI_API_KEY']) {
     assert.ok(doc.includes(key), key);
   }
