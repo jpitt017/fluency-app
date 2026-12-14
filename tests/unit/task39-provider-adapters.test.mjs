@@ -50,7 +50,10 @@ test('the correction parameters are translated, not silently passed through', as
   }
   for (const { body } of captured) {
     assert.equal(body.max_tokens, 4096);
-    assert.deepEqual(body.response_format, { type: 'json_object' });
+    // A1: the provider's structured-output mode carries the app's contract.
+    assert.equal(body.response_format.type, 'json_schema');
+    assert.equal(body.response_format.json_schema.strict, true);
+    assert.deepEqual(body.response_format.json_schema.schema.required, ['corrections']);
     assert.equal('reasoning_effort' in body, false);
     assert.equal('include_reasoning' in body, false);
   }
@@ -80,7 +83,7 @@ test('Groq keeps the production parameters the pipeline already relies on', asyn
   assert.equal(captured[0].url, 'https://api.groq.com/openai/v1/chat/completions');
   assert.equal(captured[0].body.reasoning_effort, 'low');
   assert.equal(captured[0].body.include_reasoning, false);
-  assert.deepEqual(captured[0].body.response_format, { type: 'json_object' });
+  assert.equal(captured[0].body.response_format.type, 'json_schema');
 });
 
 test('a missing key skips the provider and says so; a provider error carries a safe status and code', async () => {
@@ -127,4 +130,25 @@ test('the verifier model can be swapped, and defaults to the production 120B', a
   await verifySelectedEdits(create, source, edits);
   await verifySelectedEdits(create, source, edits, edits, 'gemini-2.5-flash');
   assert.deepEqual(models, ['openai/gpt-oss-120b', 'gemini-2.5-flash']);
+});
+
+test('a provider that refuses the JSON schema retries in plain JSON mode instead of losing the run', async () => {
+  const captured = [];
+  let attempt = 0;
+  const fetchImpl = async (url, options) => {
+    attempt++;
+    captured.push(JSON.parse(options.body));
+    if (attempt === 1) return { ok: false, status: 400, json: async () => ({ error: { code: 'invalid_json_schema', message: 'response_format unsupported' } }) };
+    return { ok: true, status: 200, json: async () => ({ choices: [{ message: { content: '{"corrections":[]}' } }], usage: { prompt_tokens: 1, completion_tokens: 1 }, model: 'm' }) };
+  };
+  const client = createProviderClient('openai', { env: { OPENAI_API_KEY: 'k' }, fetchImpl });
+  const completion = await client.chat.completions.create(params);
+  assert.equal(completion.choices[0].message.content, '{"corrections":[]}');
+  assert.equal(captured.length, 2);
+  assert.equal(captured[0].response_format.type, 'json_schema');
+  // The retry falls back to the prompt's JSON contract (no response_format),
+  // which every provider accepts; the shared parser checks the answer.
+  assert.equal(captured[1].response_format, undefined);
+  assert.equal(client.stats.schemaFallbacks, 1);
+  assert.equal(client.stats.failures, 0);
 });

@@ -31,7 +31,8 @@ export const PROVIDERS = {
     kind: 'openai-compatible',
     baseUrl: 'https://api.groq.com/openai/v1',
     apiKeyEnv: 'GROQ_API_KEY',
-    jsonMode: 'json_object',
+    // Groq documents strict json_schema for gpt-oss (Structured Outputs).
+    jsonSchema: 'corrections',
     groqReasoning: true,
     price: { input: 0.33, output: 0.71, checked: '11 December 2026 (repo record)' },
     terms: 'https://console.groq.com/docs/legal',
@@ -48,7 +49,10 @@ export const PROVIDERS = {
     kind: 'openai-compatible',
     baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai/',
     apiKeyEnv: 'GEMINI_API_KEY',
-    jsonMode: 'json_object',
+    // Gemini's OpenAI compatibility layer follows response_format; the
+    // provider's own JSON mode is documented for supported models, so a
+    // schema refusal falls back to the prompt contract (see request()).
+    jsonSchema: 'corrections',
     price: { input: 0.30, output: 2.50, checked: PRICES_CHECKED },
     terms: 'https://ai.google.dev/gemini-api/terms',
   },
@@ -59,6 +63,7 @@ export const PROVIDERS = {
     kind: 'anthropic',
     baseUrl: 'https://api.anthropic.com/v1',
     apiKeyEnv: 'ANTHROPIC_API_KEY',
+    // Anthropic has no response_format; the prompt's JSON contract is the mode.
     jsonMode: 'none',
     price: { input: 1.00, output: 5.00, checked: PRICES_CHECKED },
     terms: 'https://www.anthropic.com/legal/commercial-terms',
@@ -84,9 +89,38 @@ export const PROVIDERS = {
     kind: 'openai-compatible',
     baseUrl: 'https://api.openai.com/v1',
     apiKeyEnv: 'OPENAI_API_KEY',
-    jsonMode: 'json_object',
+    // OpenAI documents json_schema structured outputs; the fallback keeps the
+    // eval running if a model id without support is chosen via OPENAI_MODEL.
+    jsonSchema: 'corrections',
     price: { input: 0.40, output: 1.60, checked: PRICES_CHECKED },
     terms: 'https://openai.com/policies/',
+  },
+};
+
+/**
+ * The same JSON contract the prompts already describe. Strict providers put it
+ * in the request; the shared parser and validators still check the answer.
+ */
+export const CORRECTIONS_JSON_SCHEMA = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['corrections'],
+  properties: {
+    corrections: {
+      type: 'array',
+      items: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['original', 'corrected_sentence', 'error_category', 'explanation', 'severity'],
+        properties: {
+          original: { type: 'string' },
+          corrected_sentence: { type: 'string' },
+          error_category: { type: 'string' },
+          explanation: { type: 'string' },
+          severity: { type: 'string', enum: ['minor', 'moderate', 'major'] },
+        },
+      },
+    },
   },
 };
 
@@ -180,8 +214,9 @@ export function createProviderClient(providerId, { env = process.env, fetchImpl 
   if (!apiKey) throw Object.assign(new Error(`Missing ${provider.apiKeyEnv}`), { provider: providerId, missingKey: true });
   if (typeof fetchImpl !== 'function') throw new Error('No fetch implementation');
 
-  const stats = { calls: 0, failures: 0, inputTokens: 0, outputTokens: 0, latencyMs: [] };
+  const stats = { calls: 0, failures: 0, inputTokens: 0, outputTokens: 0, latencyMs: [], schemaFallbacks: 0 };
   const calls = [];
+  let plainJson = false;
   const model = provider.model;
 
   async function request(params) {
@@ -201,7 +236,14 @@ export function createProviderClient(providerId, { env = process.env, fetchImpl 
             payload.reasoning_effort = params.reasoning_effort ?? 'low';
             payload.include_reasoning = false;
           }
-          if (provider.jsonMode === 'json_object') payload.response_format = { type: 'json_object' };
+          if (provider.jsonSchema && !plainJson) {
+            // Structured output where the provider documents it; the prompt's
+            // contract and the shared parser remain the fallback and the check.
+            payload.response_format = {
+              type: 'json_schema',
+              json_schema: { name: 'corrections', strict: true, schema: CORRECTIONS_JSON_SCHEMA },
+            };
+          } else if (!plainJson) payload.response_format = { type: 'json_object' };
           return payload;
         })();
 
@@ -231,11 +273,23 @@ export function createProviderClient(providerId, { env = process.env, fetchImpl 
       payload = null;
     }
     if (!response.ok) {
+      // A model or account without structured-output support must not lose a
+      // whole run: retry once in plain JSON-object mode and record the shape.
+      const code = safeProviderMessage(payload);
+      const schemaRefused = body.response_format?.type === 'json_schema'
+        && response.status === 400 && /json|schema|response_format/i.test(JSON.stringify(payload ?? {}));
+      if (schemaRefused) {
+        stats.schemaFallbacks = (stats.schemaFallbacks ?? 0) + 1;
+        // Local flags only: the adapter owns its request body, so the retry
+        // does not touch the params the pipeline sent.
+        plainJson = true;
+        return request({ ...params, __retried: true });
+      }
       stats.failures++;
       throw Object.assign(new Error(`Provider error (${providerId})`), {
         provider: providerId,
         status: statusOf(response),
-        errorType: safeProviderMessage(payload),
+        errorType: code,
       });
     }
     const completion = isAnthropic
