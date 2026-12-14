@@ -22,6 +22,10 @@ on:
         description: 'Optional PR number to publish the report on; the workflow posts to it from a dispatch run'
         type: string
         default: ''
+      fixtures:
+        description: 'Task 39: optional comma list (e.g. F9,F14) to diagnose one fixture without spending on all 25'
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -89,6 +93,7 @@ jobs:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           PROVIDERS: ${{ inputs.providers || 'groq,gemini,anthropic,openai' }}
           VERIFIER_SWAP: ${{ inputs.verifier_swap && '1' || '0' }}
+          FIXTURES: ${{ inputs.fixtures }}
           EVAL_OUT_DIR: real-model-eval-results
         run: |
           # Never print a key or a response body: only which provider is
