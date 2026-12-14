@@ -113,6 +113,31 @@ candidate changes already-correct English. The GDPR row per provider (region,
 DPA, retention/training) is in `scripts/real-model-eval/data-processing.mjs`,
 checked 14 Dec 2026, with links to the providers' own pages.
 
+## What the first real run found (14 Dec 2026)
+
+The first dispatch ran 300 rows (25 fixtures × 3 runs × 4 providers) and is
+recorded on PR #191. Its numbers were **not** a model comparison, and the
+reason is worth keeping: three adapter faults made good models look blind.
+
+| Fault | Evidence | Fix |
+|---|---|---|
+| OpenAI 400 on every verifier call | `response_format: json_object` sent without the word "json" in the messages; the pipeline fails closed, so 868 rejected edits were transport errors, not vetoes | send `json_object` only when the messages mention JSON |
+| Gemini 404 on every call | `gemini-2.5-flash` is "no longer available to new users" for a new key | default to `gemini-3.1-flash-lite`, fall back to `gemini-3.5-flash-lite` on 404, print the model that answered |
+| Anthropic JSON errors from truncation | 5 of 75 rows ended in `SyntaxError`; the 4096 cap cut the answer | 8192-token cap, and a `length` finish is counted as truncated |
+
+The baseline (Groq `gpt-oss-120b`) reproduced the 13 Dec numbers exactly
+(367/507 expected errors, 0 must-not-change changes), which is the check that
+the eval's own pipeline is honest. Latency and cost from that run are real:
+$0.0044 per answer for the baseline, $0.0184 for Haiku at ~2× the latency.
+
+The run also changed two things in the reporting, both now tested:
+
+- a verifier that errored is `verifier_fault`, kept out of the pipeline-drop
+  count and shown in its own column, so a transport fault can never again make
+  every fixture look "pipeline first";
+- a saved results file keeps each ledger's evidence, so `report-from-results`
+  re-classifies it with today's rules instead of freezing an older verdict.
+
 ## Not verified here
 
 - **Numbers come only from Actions.** The adapters and the eval are unit-tested
