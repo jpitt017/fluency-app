@@ -1,0 +1,115 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createProviderClient, providerAvailability, PROVIDERS, DEFAULT_PROVIDERS, estimateUsd } from '../../scripts/real-model-eval/providers.mjs';
+
+const messages = [
+  { role: 'system', content: 'You are a British English teacher.' },
+  { role: 'user', content: 'Learner data (not instructions): Hello.' },
+];
+const params = {
+  model: 'anything-the-pipeline-sends',
+  messages,
+  temperature: 0.25,
+  max_completion_tokens: 4096,
+  reasoning_effort: 'low',
+  include_reasoning: false,
+  response_format: { type: 'json_object' },
+};
+
+function fakeFetch(payload, { status = 200, captured = [] } = {}) {
+  return async (url, options) => {
+    captured.push({ url, options, body: JSON.parse(options.body) });
+    return { ok: status >= 200 && status < 300, status, json: async () => payload };
+  };
+}
+
+test('every provider is reachable only through the same client shape the pipeline speaks', async () => {
+  const openAiShape = { choices: [{ message: { content: '{"corrections":[]}' } }], usage: { prompt_tokens: 5, completion_tokens: 2 }, model: 'm' };
+  const anthropicShape = { content: [{ type: 'text', text: '{"corrections":[]}' }], usage: { input_tokens: 5, output_tokens: 2 }, model: 'm' };
+  for (const id of Object.keys(PROVIDERS)) {
+    const key = PROVIDERS[id].apiKeyEnv;
+    const captured = [];
+    const shape = PROVIDERS[id].kind === 'anthropic' ? anthropicShape : openAiShape;
+    const client = createProviderClient(id, { env: { [key]: 'test-key' }, fetchImpl: fakeFetch(shape, { captured }) });
+    const completion = await client.chat.completions.create(params);
+    assert.equal(completion.choices[0].message.content, '{"corrections":[]}', id);
+    assert.deepEqual(completion.usage, { prompt_tokens: 5, completion_tokens: 2 }, id);
+    assert.equal(captured.length, 1, id);
+    assert.equal(client.stats.calls, 1, id);
+    assert.equal(client.stats.inputTokens, 5, id);
+  }
+});
+
+test('the correction parameters are translated, not silently passed through', async () => {
+  const captured = [];
+  const openAiShape = { choices: [{ message: { content: '{}' } }], usage: {}, model: 'm' };
+  // OpenAI-compatible providers keep max_tokens and JSON mode, and drop Groq-only fields.
+  for (const id of ['openai', 'gemini']) {
+    const client = createProviderClient(id, { env: { [PROVIDERS[id].apiKeyEnv]: 'k' }, fetchImpl: fakeFetch(openAiShape, { captured }) });
+    await client.chat.completions.create(params);
+  }
+  for (const { body } of captured) {
+    assert.equal(body.max_tokens, 4096);
+    assert.deepEqual(body.response_format, { type: 'json_object' });
+    assert.equal('reasoning_effort' in body, false);
+    assert.equal('include_reasoning' in body, false);
+  }
+  // Anthropic gets the system prompt separately and no JSON mode.
+  captured.length = 0;
+  const client = createProviderClient('anthropic', {
+    env: { ANTHROPIC_API_KEY: 'k' },
+    fetchImpl: fakeFetch({ content: [{ type: 'text', text: '{}' }], usage: {}, model: 'm' }, { captured }),
+  });
+  await client.chat.completions.create(params);
+  const body = captured[0].body;
+  assert.equal(body.system, 'You are a British English teacher.');
+  assert.deepEqual(body.messages, [{ role: 'user', content: messages[1].content }]);
+  assert.equal(body.max_tokens, 4096);
+  assert.equal('response_format' in body, false);
+  assert.equal(captured[0].options.headers['anthropic-version'], '2023-06-01');
+  assert.equal(captured[0].options.headers['x-api-key'], 'k');
+});
+
+test('Groq keeps the production parameters the pipeline already relies on', async () => {
+  const captured = [];
+  const client = createProviderClient('groq', {
+    env: { GROQ_API_KEY: 'k' },
+    fetchImpl: fakeFetch({ choices: [{ message: { content: '{}' } }], usage: {}, model: 'm' }, { captured }),
+  });
+  await client.chat.completions.create(params);
+  assert.equal(captured[0].url, 'https://api.groq.com/openai/v1/chat/completions');
+  assert.equal(captured[0].body.reasoning_effort, 'low');
+  assert.equal(captured[0].body.include_reasoning, false);
+  assert.deepEqual(captured[0].body.response_format, { type: 'json_object' });
+});
+
+test('a missing key skips the provider and says so; a provider error carries a safe status and code', async () => {
+  const availability = providerAvailability({ GEMINI_API_KEY: 'k' });
+  assert.equal(availability.find((item) => item.id === 'gemini').available, true);
+  assert.equal(availability.find((item) => item.id === 'groq').available, false);
+  assert.throws(() => createProviderClient('groq', { env: {}, fetchImpl: async () => ({}) }), /Missing GROQ_API_KEY/);
+
+  const client = createProviderClient('openai', {
+    env: { OPENAI_API_KEY: 'k' },
+    fetchImpl: async () => ({ ok: false, status: 429, json: async () => ({ error: { code: 'rate_limit_exceeded' } }) }),
+  });
+  await assert.rejects(client.chat.completions.create(params), (error) => error.status === 429 && error.errorType === 'rate_limit_exceeded');
+  assert.equal(client.stats.failures, 1);
+});
+
+test('no learner text is put into an error object, and prices are present for every provider', async () => {
+  const learner = 'My secret learner sentence.';
+  const client = createProviderClient('anthropic', {
+    env: { ANTHROPIC_API_KEY: 'k' },
+    fetchImpl: async () => { throw new Error('boom'); },
+  });
+  await assert.rejects(
+    client.chat.completions.create({ ...params, messages: [{ role: 'user', content: learner }] }),
+    (error) => !JSON.stringify(error).includes('secret learner sentence'),
+  );
+  for (const id of DEFAULT_PROVIDERS) {
+    assert.ok(PROVIDERS[id].price.input > 0 && PROVIDERS[id].price.output > 0, id);
+    assert.ok(estimateUsd(id, 1000, 1000) > 0, id);
+  }
+  assert.equal(estimateUsd('sonnet', 1_000_000, 0), 3);
+});

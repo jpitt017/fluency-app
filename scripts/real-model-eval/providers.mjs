@@ -1,0 +1,266 @@
+/**
+ * Task 39 · A1: provider adapters for the CORRECTION call (and the verifier).
+ *
+ * Every provider is wrapped into the same client shape that the production
+ * pipeline already speaks — `{ chat: { completions: { create(params) } } }`
+ * returning an OpenAI-style completion — so the correction step keeps ONE
+ * prompt, ONE JSON contract, ONE set of validators, guards, verifier and edit
+ * extraction. Nothing here is imported by application code: the adapters are
+ * eval-only and no production route can reach them.
+ *
+ * Translation is deliberately small and explicit:
+ *  - `max_completion_tokens` → `max_tokens` for Anthropic and Gemini.
+ *  - `reasoning_effort` / `include_reasoning` are Groq-only and are dropped.
+ *  - `response_format` is sent only where the provider documents JSON mode;
+ *    elsewhere the prompt's JSON contract plus the shared parser is used.
+ *
+ * Prices are USD per million tokens, standard (non-batch) list rates checked
+ * on 14 December 2026 unless the line says otherwise. They feed the report's
+ * cost column; they are never used for billing or quota.
+ */
+
+export const PRICES_CHECKED = '14 December 2026';
+
+/** Groq figures are the ones this repository recorded on 11 December 2026
+ * (console.groq.com/docs/models) and uses in the existing comparison. */
+export const PROVIDERS = {
+  groq: {
+    id: 'groq',
+    label: 'Groq gpt-oss-120b (current baseline)',
+    model: 'openai/gpt-oss-120b',
+    kind: 'openai-compatible',
+    baseUrl: 'https://api.groq.com/openai/v1',
+    apiKeyEnv: 'GROQ_API_KEY',
+    jsonMode: 'json_object',
+    groqReasoning: true,
+    price: { input: 0.33, output: 0.71, checked: '11 December 2026 (repo record)' },
+    terms: 'https://console.groq.com/docs/legal',
+  },
+  gemini: {
+    id: 'gemini',
+    label: 'Google Gemini Flash',
+    // Task 39 names "Gemini 2.x Flash". gemini-2.5-flash is the 2.x Flash id;
+    // Google routed 2.5-flash requests to a newer Flash-Lite on 1 December
+    // 2026, and a fresh key may not be allowed to select 2.5 models at all.
+    // GEMINI_MODEL overrides it without a code change, and the report prints
+    // the model id that actually answered.
+    model: process.env.GEMINI_MODEL || 'gemini-2.5-flash',
+    kind: 'openai-compatible',
+    baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai/',
+    apiKeyEnv: 'GEMINI_API_KEY',
+    jsonMode: 'json_object',
+    price: { input: 0.30, output: 2.50, checked: PRICES_CHECKED },
+    terms: 'https://ai.google.dev/gemini-api/terms',
+  },
+  anthropic: {
+    id: 'anthropic',
+    label: 'Anthropic Claude Haiku 4.5',
+    model: process.env.ANTHROPIC_MODEL || 'claude-haiku-4-5',
+    kind: 'anthropic',
+    baseUrl: 'https://api.anthropic.com/v1',
+    apiKeyEnv: 'ANTHROPIC_API_KEY',
+    jsonMode: 'none',
+    price: { input: 1.00, output: 5.00, checked: PRICES_CHECKED },
+    terms: 'https://www.anthropic.com/legal/commercial-terms',
+  },
+  sonnet: {
+    id: 'sonnet',
+    label: 'Anthropic Claude Sonnet 4.5 (ceiling)',
+    model: process.env.ANTHROPIC_SONNET_MODEL || 'claude-sonnet-4-5',
+    kind: 'anthropic',
+    baseUrl: 'https://api.anthropic.com/v1',
+    apiKeyEnv: 'ANTHROPIC_API_KEY',
+    jsonMode: 'none',
+    ceiling: true,
+    price: { input: 3.00, output: 15.00, checked: PRICES_CHECKED },
+    terms: 'https://www.anthropic.com/legal/commercial-terms',
+  },
+  openai: {
+    id: 'openai',
+    label: 'OpenAI GPT-4.1-mini',
+    // OpenAI marks gpt-4.1-mini deprecated; OPENAI_MODEL lets the eval run the
+    // current small model (for example gpt-5-mini) without a code change.
+    model: process.env.OPENAI_MODEL || 'gpt-4.1-mini',
+    kind: 'openai-compatible',
+    baseUrl: 'https://api.openai.com/v1',
+    apiKeyEnv: 'OPENAI_API_KEY',
+    jsonMode: 'json_object',
+    price: { input: 0.40, output: 1.60, checked: PRICES_CHECKED },
+    terms: 'https://openai.com/policies/',
+  },
+};
+
+export const PROVIDER_ORDER = ['groq', 'gemini', 'anthropic', 'sonnet', 'openai'];
+
+/** The correction providers the eval runs by default (sonnet is the ceiling
+ * and is opt-in, because it is the most expensive). */
+export const DEFAULT_PROVIDERS = ['groq', 'gemini', 'anthropic', 'openai'];
+
+export function providerModel(provider) {
+  return provider.model;
+}
+
+/** Missing key → the eval skips the provider and says so; it never guesses. */
+export function providerAvailability(env = process.env) {
+  return PROVIDER_ORDER.map((id) => {
+    const provider = PROVIDERS[id];
+    return { id, label: provider.label, model: provider.model, available: Boolean(env[provider.apiKeyEnv]) };
+  });
+}
+
+function statusOf(response) {
+  return Number(response?.status ?? 0) || undefined;
+}
+
+function safeProviderMessage(body) {
+  // Provider error text can echo the request; keep only a short, printable
+  // code or type. The eval never stores or prints learner text.
+  const candidate = body?.error?.code ?? body?.error?.type ?? body?.error?.status ?? body?.type ?? '';
+  return /^[A-Za-z0-9_.-]{1,60}$/.test(String(candidate)) ? String(candidate) : 'provider_error';
+}
+
+function asCompletion({ content, inputTokens, outputTokens, model }) {
+  return {
+    id: `eval-${Date.now()}`,
+    model,
+    choices: [{ index: 0, message: { role: 'assistant', content }, finish_reason: 'stop' }],
+    usage: { prompt_tokens: inputTokens ?? 0, completion_tokens: outputTokens ?? 0 },
+  };
+}
+
+function openAiMessages(messages) {
+  return (Array.isArray(messages) ? messages : []).map((message) => ({
+    role: message.role,
+    content: typeof message.content === 'string' ? message.content : String(message.content ?? ''),
+  }));
+}
+
+function anthropicBody(params, model) {
+  const system = (params.messages ?? [])
+    .filter((message) => message.role === 'system')
+    .map((message) => String(message.content ?? ''))
+    .join('\n\n');
+  const messages = (params.messages ?? [])
+    .filter((message) => message.role !== 'system')
+    .map((message) => ({ role: message.role === 'assistant' ? 'assistant' : 'user', content: String(message.content ?? '') }));
+  return {
+    model,
+    max_tokens: Math.max(Number(params.max_completion_tokens ?? params.max_tokens ?? 4096), 256),
+    temperature: params.temperature ?? 0.25,
+    ...(system ? { system } : {}),
+    messages,
+  };
+}
+
+function anthropicCompletion(payload, model) {
+  const content = (Array.isArray(payload?.content) ? payload.content : [])
+    .filter((block) => block?.type === 'text')
+    .map((block) => String(block.text ?? ''))
+    .join('\n')
+    .trim();
+  const usage = payload?.usage ?? {};
+  return asCompletion({
+    content,
+    inputTokens: usage.input_tokens,
+    outputTokens: usage.output_tokens,
+    model: payload?.model ?? model,
+  });
+}
+
+/**
+ * One adapter per provider. `create(params, options)` accepts the exact
+ * params the production pipeline sends and resolves to an OpenAI-style
+ * completion. `stats` records what the adapter itself saw (calls, failures,
+ * token totals) so the report can separate provider faults from guards.
+ */
+export function createProviderClient(providerId, { env = process.env, fetchImpl = globalThis.fetch, now = () => Date.now() } = {}) {
+  const provider = PROVIDERS[providerId];
+  if (!provider) throw new Error(`Unknown provider: ${providerId}`);
+  const apiKey = env[provider.apiKeyEnv];
+  if (!apiKey) throw Object.assign(new Error(`Missing ${provider.apiKeyEnv}`), { provider: providerId, missingKey: true });
+  if (typeof fetchImpl !== 'function') throw new Error('No fetch implementation');
+
+  const stats = { calls: 0, failures: 0, inputTokens: 0, outputTokens: 0, latencyMs: [] };
+  const model = provider.model;
+
+  async function request(params) {
+    const started = now();
+    const isAnthropic = provider.kind === 'anthropic';
+    const url = isAnthropic ? `${provider.baseUrl}/messages` : `${provider.baseUrl}/chat/completions`;
+    const body = isAnthropic
+      ? anthropicBody(params, model)
+      : (() => {
+          const payload = {
+            model,
+            messages: openAiMessages(params.messages),
+            temperature: params.temperature ?? 0.25,
+            max_tokens: Math.max(Number(params.max_completion_tokens ?? params.max_tokens ?? 4096), 256),
+          };
+          if (provider.groqReasoning) {
+            payload.reasoning_effort = params.reasoning_effort ?? 'low';
+            payload.include_reasoning = false;
+          }
+          if (provider.jsonMode === 'json_object') payload.response_format = { type: 'json_object' };
+          return payload;
+        })();
+
+    const headers = { 'content-type': 'application/json' };
+    if (isAnthropic) {
+      headers['x-api-key'] = apiKey;
+      headers['anthropic-version'] = '2023-06-01';
+    } else if (providerId === 'gemini') {
+      headers.authorization = `Bearer ${apiKey}`;
+    } else {
+      headers.authorization = `Bearer ${apiKey}`;
+    }
+
+    stats.calls++;
+    let response;
+    try {
+      response = await fetchImpl(url, { method: 'POST', headers, body: JSON.stringify(body) });
+    } catch (error) {
+      stats.failures++;
+      throw Object.assign(new Error(`Network error (${providerId})`), { provider: providerId, status: 0 });
+    }
+    stats.latencyMs.push(now() - started);
+    let payload = null;
+    try {
+      payload = await response.json();
+    } catch {
+      payload = null;
+    }
+    if (!response.ok) {
+      stats.failures++;
+      throw Object.assign(new Error(`Provider error (${providerId})`), {
+        provider: providerId,
+        status: statusOf(response),
+        errorType: safeProviderMessage(payload),
+      });
+    }
+    const completion = isAnthropic
+      ? anthropicCompletion(payload, model)
+      : asCompletion({
+          content: payload?.choices?.[0]?.message?.content ?? '',
+          inputTokens: payload?.usage?.prompt_tokens,
+          outputTokens: payload?.usage?.completion_tokens,
+          model: payload?.model ?? model,
+        });
+    stats.inputTokens += completion.usage.prompt_tokens;
+    stats.outputTokens += completion.usage.completion_tokens;
+    return completion;
+  }
+
+  return {
+    provider,
+    model,
+    stats,
+    chat: { completions: { create: async (params) => request(params) } },
+  };
+}
+
+/** Approximate USD for a run, from the tokens the provider reported. */
+export function estimateUsd(providerId, inputTokens, outputTokens) {
+  const price = PROVIDERS[providerId]?.price;
+  if (!price) return null;
+  return (inputTokens * price.input + outputTokens * price.output) / 1e6;
+}
