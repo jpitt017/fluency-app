@@ -76,7 +76,7 @@ test('the diagnosis section reports a pipeline-first fixture with its reasons', 
   const { markdown, pipelineFirst } = buildReport({ results, ledgers, availability: [], skipped: [], runsPerFixture: 1 });
   assert.deepEqual(pipelineFirst, ['F22']);
   assert.match(markdown, /\*\*Pipeline first:\*\* F22/);
-  assert.match(markdown, /\| F22 \| groq \| 1 \| 0 \| 0 \| 1 \| 0 \| 0 \| 0 \|/);
+  assert.match(markdown, /\| F22 \| groq \| 1 \| 0 \| 0 \| 0 \| 1 \| 0 \| 0 \| 0 \| 0 \|/);
 });
 
 test('the eval script keeps the production prompt, validator and verifier, and no Supabase', () => {

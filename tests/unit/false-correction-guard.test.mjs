@@ -1,10 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { falseCorrectionReason, taskTipOnlyReason } from '../../lib/b1b2/false-correction-guard.mjs';
-import { checkedSpeakingCorrections } from '../../lib/b1b2/speaking-quality.mjs';
+import { correctWeekStructureReason, falseCorrectionReason, taskTipOnlyReason } from '../../lib/b1b2/false-correction-guard.mjs';
+import { checkedSpeakingCorrections, speakingCorrectionDropReason } from '../../lib/b1b2/speaking-quality.mjs';
 import { checkMainPoint, selectCorrections, applyCorrections } from '../../lib/b1b2/writing-feedback-quality.mjs';
 import { applyAllCorrections } from '../../lib/b1b2/speaking-corrections.mjs';
 import { taskTips } from '../../lib/b1b2/task-tips.mjs';
+import { transcript as f22Transcript } from '../fixtures/speaking/task34e_f22_girona.mjs';
 const proposal = (original, corrected_sentence) => ({ original, corrected_sentence, error_category: 'word_choice', explanation: 'Use the right word form here.', severity: 'moderate' });
 for (const [name, text, from, to] of [
   ['job to house', 'I want to change my job.', 'job', 'house'],
@@ -38,6 +39,99 @@ test('meaning guard does not guess that known grammatical repairs change content
   assert.equal(falseCorrectionReason('job', 'work', 'Yesterday I job.'), null, 'do not assume an ungrammatical use is a correct noun');
   assert.equal(taskTipOnlyReason('practice', 'practise'), 'task_tip_only');
   assert.equal(taskTipOnlyReason('habit', 'custom'), 'task_tip_only');
+});
+
+test('modal-force and causal-to-conditional rewrites are blocked as meaning changes', async () => {
+  const { speakingCorrectionDropReason } = await import('../../lib/b1b2/speaking-quality.mjs');
+  const cases = [
+    {
+      text: 'Erm, a rule, you must not leave wet laundry sitting in the washing machine because This smells and people can use er, the washing machine.',
+      before: 'This smells and people can use er, the washing machine',
+      after: 'It smells and people need to use the washing machine.',
+    },
+    {
+      text: 'Um, as maybe you do not meet clients face to face.',
+      before: 'as maybe you do not meet clients face to face',
+      after: 'if you do not meet clients face to face',
+    },
+  ];
+  for (const { text, before, after } of cases) {
+    assert.equal(falseCorrectionReason(before, after, text), 'meaning_changed');
+    assert.equal(speakingCorrectionDropReason({ ...proposal(before, after), explanation: 'Improve the sentence.' }, text), 'meaning_changed');
+    const checked = checkedSpeakingCorrections(text, [{ ...proposal(before, after), explanation: 'Improve the sentence.' }]);
+    assert.equal(checked.some(item => item.original === before && item.corrected_sentence === after), false);
+    const applied = applyAllCorrections(text, checked).text;
+    if (before.includes('can use')) {
+      assert.match(applied, /people can use/);
+      assert.doesNotMatch(applied, /people need to use/);
+    } else assert.equal(applied, text);
+  }
+  assert.equal(falseCorrectionReason('can to book', 'can book', 'I can to book cheap hotels.'), null, 'repairing the modal form keeps its meaning');
+  assert.equal(falseCorrectionReason('can to use', 'need to use', 'People can to use the washing machine.'), 'meaning_changed', 'a malformed modal does not authorize changing ability into obligation');
+});
+
+test('week-structure guard allows the malformed F5 passive and F22 double-superlative repairs', () => {
+  const cases = [
+    {
+      text: 'Last month I spent three days in Seville. We visited the big cathedral, who was builded in the 15th century.',
+      original: 'who was builded in the 15th century',
+      corrected_sentence: 'which was built in the 15th century',
+      explanation: 'Use which for things and the past passive was built.',
+      error_category: 'passive',
+    },
+    {
+      text: f22Transcript,
+      original: 'one of the most nicest places in Spain',
+      corrected_sentence: 'one of the nicest places in Spain',
+      explanation: 'Do not combine most with the -est superlative.',
+      error_category: 'superlative',
+    },
+  ];
+  for (const candidate of cases) {
+    assert.equal(correctWeekStructureReason(candidate.original, candidate.corrected_sentence, candidate.text), null);
+    assert.equal(speakingCorrectionDropReason(candidate, candidate.text), null);
+    assert.equal(checkMainPoint(candidate, {
+      learnerText: candidate.text,
+      targetGrammar: 'passive, comparatives and superlatives',
+    }).ok, true);
+  }
+  assert.equal(correctWeekStructureReason('one of the nicest places', 'one of the most nice places'), 'week_structure_correct');
+  assert.equal(correctWeekStructureReason('one of the widest Gothic spaces', 'one of the most wide Gothic spaces'), 'week_structure_correct');
+});
+
+test('F18 perfect-adverb movement passes the guard and authored speaking/writing checks', () => {
+  const text = 'I never had lived alone before, so everything felt new and fast.';
+  const explanation = "In the past perfect, the adverb 'never' comes between the auxiliary and the past participle.";
+  const cases = [
+    ['I never had lived alone before', 'I had never lived alone before'],
+    ['never had lived', 'had never lived'],
+    [text, 'I had never lived alone before, so everything felt new and fast.'],
+  ];
+  for (const [original, corrected_sentence] of cases) {
+    const candidate = { original, corrected_sentence, error_category: 'tense', explanation, severity: 'moderate' };
+    assert.equal(correctWeekStructureReason(original, corrected_sentence, text), null, original);
+    assert.equal(speakingCorrectionDropReason(candidate, text), null, original);
+    const writing = checkMainPoint(candidate, { learnerText: text });
+    assert.equal(writing.ok, true, original);
+    assert.equal(writing.item.ruleId, 'perfect-adverb-order', original);
+    assert.match(writing.item.explanation, /put never after had/i, original);
+  }
+  const candidate = { original: cases[0][0], corrected_sentence: cases[0][1], error_category: 'tense', explanation, severity: 'moderate' };
+  const checked = checkedSpeakingCorrections(text, [candidate]);
+  assert.equal(checked.length, 1);
+  assert.equal(applyAllCorrections(text, checked).text, cases[2][1]);
+
+  // Moving never is licensed only when the source already contains it; this
+  // exception must not permit the correction to add a meaning-changing negator.
+  const unsupportedAddition = {
+    original: 'I had lived alone before',
+    corrected_sentence: 'I had never lived alone before',
+    error_category: 'tense', explanation: 'In the past perfect, put never after had.', severity: 'moderate',
+  };
+  const noNever = 'I had lived alone before.';
+  assert.equal(correctWeekStructureReason(unsupportedAddition.original, unsupportedAddition.corrected_sentence, noNever), 'week_structure_correct');
+  assert.equal(speakingCorrectionDropReason(unsupportedAddition, noNever), 'week_structure_correct');
+  assert.deepEqual(checkMainPoint(unsupportedAddition, { learnerText: noNever }), { ok: false, reason: 'week_structure_correct' });
 });
 
 test('task tips are optional, bounded, and separate from Better', () => {

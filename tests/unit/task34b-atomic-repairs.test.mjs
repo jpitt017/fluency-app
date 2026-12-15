@@ -32,6 +32,39 @@ test('writing salvage validates the atomic fix and retains unsafe proposal rejec
   assert.ok(result.rejected.some(item => item.reason === 'unexplained_change'));
 });
 
+test('F17: atomic since-to-for repair keeps the full duration clause', () => {
+  const source = 'I live in Barcelona since two years. I live in a flat near the beach.';
+  const fix = atomicGrammarRepairs(
+    'I live in Barcelona since two years',
+    'I have lived in Barcelona for two years',
+    source,
+  );
+  assert.ok(fix.some(item => item.original === 'I live in Barcelona since two years'
+    && item.corrected_sentence === 'I have lived in Barcelona for two years'));
+  assert.deepEqual(atomicGrammarRepairs(
+    'I live in Barcelona since 2020',
+    "I've lived in Barcelona for four years",
+    'I live in Barcelona since 2020.',
+  ), [], 'a since + point-in-time phrase is not rewritten as a duration');
+});
+
+test('F17: coordinated present verbs repair a short “we eating” span only with matching context', () => {
+  const source = 'We play football or we eating tapas in a small bar.';
+  const fix = atomicGrammarRepairs('we eating', 'we eat', source);
+  assert.ok(fix.some(item => item.original === 'we eating' && item.corrected_sentence === 'we eat'));
+  assert.deepEqual(atomicGrammarRepairs('we eating', 'we eat', 'We are eating at home.'), []);
+  assert.deepEqual(atomicGrammarRepairs('we eating', 'we eat', 'We played football, and we eating tapas.'), []);
+
+  const checked = checkedSpeakingCorrections(source, [proposal(
+    source,
+    'We play football or we eat tapas in a small bar.',
+    'After "or" use the base form of the verb, not the -ing form.',
+  )]);
+  assert.ok(checked.some(item => item.original.toLowerCase() === 'we eating'
+    && item.corrected_sentence.toLowerCase() === 'we eat'));
+  assert.equal(applyAllCorrections(source, checked).text, 'We play football or we eat tapas in a small bar.');
+});
+
 test('does not split protected linkers or change correct forms', () => {
   for (const text of ['To begin with, we visited the cathedral.', 'People who like art are welcome.', 'I will bring a friend.']) {
     assert.deepEqual(atomicGrammarRepairs(text, text.replace('To begin with,', 'To begin. With,')), []);

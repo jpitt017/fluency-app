@@ -28,6 +28,34 @@ test('model_proposed_none when the model returned no correction for the span', (
   );
 });
 
+test('model_proposed_no_fix separates an overlapping partial edit from a validator loss', () => {
+  const expected = { wrong: 'run half marathon', accepted: ['run a half marathon'] };
+  const evidence = {
+    betterAvailable: true,
+    proposed: [{
+      original: 'My goal is run half marathon in spring.',
+      corrected_sentence: 'My goal is to run half marathon in spring.',
+    }],
+    rejected: [{ reason: 'unexplained_change', original: 'My goal is run half marathon in spring.' }],
+    verification: { accepted: [], decisions: [] },
+  };
+  assert.equal(classifyOutcome({ error: expected, evidence }), 'model_proposed_no_fix');
+});
+
+test('short accepted proposals are composed with the expected span before classifying a pipeline loss', () => {
+  const expected = { wrong: 'I live in Barcelona since two years', accepted: ["I've lived in Barcelona for two years", 'I have lived in Barcelona for two years'] };
+  const partial = { original: 'live in Barcelona since two years', corrected_sentence: 'have lived in Barcelona for two years' };
+  assert.equal(classifyOutcome({
+    error: expected,
+    evidence: { proposed: [partial], rejected: [{ original: partial.original, reason: 'unexplained_change' }] },
+  }), 'validator_dropped');
+  assert.equal(classifyOutcome({
+    error: expected,
+    evidence: { proposed: [partial], rejected: [], betterAvailable: true,
+      verification: { accepted: [partial], decisions: [] } },
+  }), 'kept_elsewhere');
+});
+
 test('validator_dropped when the shared quality gate rejected the proposal', () => {
   const evidence = {
     better: 'A big flower festival is hold every May.',

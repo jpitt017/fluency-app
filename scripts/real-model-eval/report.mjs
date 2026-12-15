@@ -30,13 +30,13 @@ export function buildReport({ results, ledgers, skipped = [], availability = [],
   });
   lines.push('## Why a run ends with few or no corrections (diagnosis first)');
   lines.push('');
-  lines.push('Every expected span, every run: `model_proposed_none` = the model proposed nothing for it; `validator_dropped`/`verifier_dropped` = the pipeline rejected a proposal; `better_unavailable` = the verifier approved it but no Better text could be built; `kept_elsewhere` = the verifier approved it but the edit did not land in Better.');
+  lines.push('Every expected span, every run: `model_proposed_none` = no proposal overlapped the span; `model_proposed_no_fix` = a larger or partial proposal overlapped but did not produce an accepted correction; `validator_dropped`/`verifier_dropped` = the pipeline rejected a proposal that would fix the span; `better_unavailable` = the verifier approved that fix but no Better text could be built; `kept_elsewhere` = the verifier approved it but the fix did not land in Better.');
   lines.push('');
-  lines.push('| Fixture | Provider | Runs | Kept | Model proposed none | Validator dropped | Verifier vetoed | Verifier fault | Better unavailable | Combined text lost it |');
-  lines.push('|---|---|---:|---:|---:|---:|---:|---:|---:|---:|');
+  lines.push('| Fixture | Provider | Runs | Kept | Model proposed none | Proposed, did not fix | Validator dropped | Verifier vetoed | Verifier fault | Better unavailable | Combined text lost it |');
+  lines.push('|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|');
   for (const fixture of drops.everyProvider) {
     for (const [provider, stats] of Object.entries(fixture.providers)) {
-      lines.push(`| ${fixture.id} | ${provider} | ${stats.runs} | ${stats.kept} | ${stats.modelMisses} | ${stats.drops.validator_dropped ?? 0} | ${stats.drops.verifier_dropped ?? 0} | ${stats.verifierFaults ?? 0} | ${stats.drops.better_unavailable ?? 0} | ${stats.drops.composition_failed ?? 0} |`);
+      lines.push(`| ${fixture.id} | ${provider} | ${stats.runs} | ${stats.kept} | ${stats.modelMisses} | ${stats.modelNoFixes ?? 0} | ${stats.drops.validator_dropped ?? 0} | ${stats.drops.verifier_dropped ?? 0} | ${stats.verifierFaults ?? 0} | ${stats.drops.better_unavailable ?? 0} | ${stats.drops.composition_failed ?? 0} |`);
     }
   }
   const pipelineFirst = drops.pipelineFirst;
