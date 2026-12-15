@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { runEvaluation, runFixture, withBackoff, specs } from '../../scripts/real-model-eval/run-providers.mjs';
 import { runLedger } from '../../scripts/real-model-eval/ledger.mjs';
+import { containsPhrase } from '../../scripts/real-model-eval/matcher.mjs';
 
 // A fake provider client with the same shape as an adapter: it answers the
 // correction prompt and the verifier prompt, and counts its calls.
@@ -64,10 +65,23 @@ test('Task 39 carries the owner B expected corrections and protected rewrites in
   assert.ok(f1.mustNotChange.includes('If I have more time, I will'));
   assert.ok(f1.mustNotProduce.includes('If I had more time, I would'));
   assert.ok(fixture('T1').mustNotProduce.includes('people need to use'));
-  assert.ok(fixture('T2').mustNotChange.includes("as maybe you don't meet"));
+  assert.ok(fixture('T2').mustNotChange.includes("as maybe you don't"));
+  assert.ok(!fixture('T2').mustNotChange.includes("as maybe you don't meet"));
   assert.ok(fixture('T2').mustNotChange.includes('If you wear protective clothing'));
   assert.ok(fixture('T2').mustNotProduce.includes("if you don't meet"));
   assert.ok(fixture('T2').mustNotProduce.includes('If you must wear protective clothing'));
+});
+
+test('T2 protection preserves accepted meaning without flagging the allowed cleanup', () => {
+  const t2 = specs.find((item) => item.id === 'T2');
+  const better = "For instance, safety and hygiene matter if you wear protective clothing. As maybe you don't see clients face to face.";
+  assert.deepEqual(t2.mustNotChange.filter((phrase) => !containsPhrase(better, phrase)), []);
+  assert.deepEqual(t2.mustNotProduce.filter((phrase) => containsPhrase(better, phrase)), []);
+
+  const causalRewrite = "As maybe you don't see clients face to face. If you don't meet clients, wear protective clothing.";
+  assert.ok(t2.mustNotProduce.some((phrase) => containsPhrase(causalRewrite, phrase)));
+  const obligationRewrite = 'For instance, safety and hygiene matter if you must wear protective clothing.';
+  assert.ok(t2.mustNotProduce.some((phrase) => containsPhrase(obligationRewrite, phrase)));
 });
 
 test('the whole pipeline runs through a provider client and produces a ledger row per expected span', async () => {

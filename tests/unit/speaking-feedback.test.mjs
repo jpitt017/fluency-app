@@ -272,7 +272,8 @@ test('Task 39 B verdicts distinguish accepted T1 errors from rejected T1/T2 rewr
   assert.ok(T1_CORRECTIONS.some(({ original, corrected_sentence }) => original === 'This smells' && corrected_sentence === 'it smells'));
   assert.deepEqual(T1_MUST_NOT_CHANGE, []);
   assert.ok(T1_MUST_NOT_PRODUCE.includes('people need to use'));
-  assert.ok(T2_MUST_NOT_CHANGE.includes("as maybe you don't meet"));
+  assert.ok(T2_MUST_NOT_CHANGE.includes("as maybe you don't"));
+  assert.ok(!T2_MUST_NOT_CHANGE.includes("as maybe you don't meet"), 'the protected span must allow the approved meet, see cleanup');
   assert.ok(T2_MUST_NOT_CHANGE.includes('If you wear protective clothing'));
   assert.ok(T2_MUST_NOT_PRODUCE.includes("if you don't meet"));
   assert.ok(T2_MUST_NOT_PRODUCE.includes('If you must wear protective clothing'));

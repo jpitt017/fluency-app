@@ -173,7 +173,10 @@ guard (for example, `can use` → `need to use`) and a causal-to-conditional
 guard (for example, `as ...` → `if ...`), with regressions for both findings.
 The owner-labelled T2 clothing example now completes its fragment while
 preserving `if you wear`; both the prompt example and its accepted fixture
-reject an unsupported obligation (`need to` or `must`).
+reject an unsupported obligation (`need to` or `must`). The causal protection
+is `as maybe you don't`, not the full `as maybe you don't meet` span, so it
+allows the separately approved `don't meet, see` → `don't see` cleanup while
+still rejecting `if you don't meet`.
 
 The post-change run [49506300245](https://github.com/jpitt017/fluency-app/actions/runs/49506300245)
 completed successfully on PR #193 head `300335e5a57b6b7516472adcf8343d830a84c0b2`.
