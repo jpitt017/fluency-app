@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { runEvaluation, runFixture, withBackoff } from '../../scripts/real-model-eval/run-providers.mjs';
+import { runEvaluation, runFixture, withBackoff, specs } from '../../scripts/real-model-eval/run-providers.mjs';
 import { runLedger } from '../../scripts/real-model-eval/ledger.mjs';
 
 // A fake provider client with the same shape as an adapter: it answers the
@@ -47,6 +47,29 @@ const goodCorrection = {
   severity: 'moderate',
 };
 
+test('Task 39 carries the owner B expected corrections and protected rewrites into its specs', () => {
+  const fixture = (id) => specs.find((item) => item.id === id);
+  const hasExpected = (id, wrong, accepted) => fixture(id).expected.some((item) => item.wrong === wrong && item.accepted.includes(accepted));
+  assert.ok(hasExpected('F10', 'I live with my parents', 'I lived with my parents'));
+  assert.ok(hasExpected('F10', 'I get used to the new routine', 'I got used to the new routine'));
+  assert.ok(hasExpected('F13', 'I go there last spring', 'I went there last spring'));
+  assert.ok(hasExpected('F13', 'we spend five days', 'we spent five days'));
+  assert.ok(hasExpected('F13', 'We visit', 'We visited'));
+  assert.ok(hasExpected('F13', 'museum who', 'museum which'));
+  assert.ok(hasExpected('F21', 'Alone is useful', 'Being alone is useful'));
+  assert.ok(hasExpected('T1', 'This smells', 'it smells'));
+  assert.ok(hasExpected('T2', 'And for instance, safety and hygiene. If you wear protective clothing.', 'For instance, safety and hygiene matter if you wear protective clothing.'));
+
+  const f1 = fixture('F1');
+  assert.ok(f1.mustNotChange.includes('If I have more time, I will'));
+  assert.ok(f1.mustNotProduce.includes('If I had more time, I would'));
+  assert.ok(fixture('T1').mustNotProduce.includes('people need to use'));
+  assert.ok(fixture('T2').mustNotChange.includes("as maybe you don't meet"));
+  assert.ok(fixture('T2').mustNotChange.includes('If you wear protective clothing'));
+  assert.ok(fixture('T2').mustNotProduce.includes("if you don't meet"));
+  assert.ok(fixture('T2').mustNotProduce.includes('If you must wear protective clothing'));
+});
+
 test('the whole pipeline runs through a provider client and produces a ledger row per expected span', async () => {
   const { client } = fakeClient('alpha', { corrections: [goodCorrection] });
   const result = await runFixture(spec, { provider: client.provider, correctionClient: client });
@@ -59,6 +82,20 @@ test('the whole pipeline runs through a provider client and produces a ledger ro
   const ledger = runLedger({ id: spec.id, run: 1, provider: 'alpha', expected: spec.expected, evidence: result.ledgerEvidence, keptWs: result.found.filter((item) => item.found).map((item) => item.wrong) });
   assert.equal(ledger.rows.length, 1);
   assert.ok(['kept', 'validator_dropped', 'verifier_dropped', 'better_unavailable', 'kept_elsewhere'].includes(ledger.rows[0].outcome), ledger.rows[0].outcome);
+});
+
+test('must-not-produce breaches are measured against the final Better text', async () => {
+  const { client } = fakeClient('alpha', { corrections: [goodCorrection] });
+  const protectedSpec = {
+    ...spec,
+    mustNotChange: ['A big flower festival'],
+    mustNotProduce: ['is held'],
+  };
+  const result = await runFixture(protectedSpec, { provider: client.provider, correctionClient: client });
+  assert.equal(result.mustNotChangeChanges.length, 0);
+  assert.deepEqual(result.mustNotProduceChanges, ['is held']);
+  assert.equal(result.protectedTextCheckCount, 2);
+  assert.equal(result.betterAvailable, true);
 });
 
 test('two providers get the same fixture, and a provider that proposes nothing is recorded as a model miss', async () => {

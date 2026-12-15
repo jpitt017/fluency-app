@@ -1039,7 +1039,7 @@ test('Task 33 flatmate Draft 2: safe praise, ranked fixes, consistent bands and 
   assert.match(out.closingNote, /'arange togther' → 'arrange together'/);
 });
 
-test('F21 (13 Dec live essay): all ten live errors are kept and "funnier" is never produced', async () => {
+test('F21 (13 Dec live essay): every adjudicated error is kept and "funnier" is never produced', async () => {
   const { text, prompt, targetGrammar, expectedCorrections, mustNotProduce } = await import('../fixtures/writing/f21-live-essay.mjs');
   for (const { original } of expectedCorrections) {
     assert.ok(text.includes(original), `live error span in text: ${original}`);

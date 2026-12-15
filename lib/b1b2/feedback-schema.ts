@@ -731,7 +731,7 @@ CORRECTIONS:
 - Catch question order ("What do you usually time get up" → "What time do you usually get up"), "come to dinner" without the, and "coffee in the morning".
 - Resolve a confused stopping-time rule to "but the music has to stop at 11 o'clock" when that is clearly the context; do not mark the act of self-correction as an error or swap going to for will without a real reason.
 - A possible contradiction (e.g. wet laundry smells and people CAN use the machine) is uncertain: ask "Did you mean…?", never silently change the meaning.
-- Complete fragments with the fewest words, joining to the previous reason where needed: "For instance, safety and hygiene. If you wear protective clothing." → "For instance, for safety and hygiene, you need to wear protective clothing."
+- Complete fragments with the fewest words while keeping the learner's conditional meaning: "For instance, safety and hygiene. If you wear protective clothing." → "For instance, safety and hygiene matter if you wear protective clothing."
 - Completed visits: "I have went twice before" → "I've been there twice before", not gone (still away).
 - Remove er/erm/um, resolve self-corrections to the final choice (clear, clean → clean; don't meet, see clients → don't see clients), and remove stray "as" before "maybe" in Better only. Keep the transcript verbatim. Do not rank these tidy-ups as grammar fixes.
 - must is valid for a rule: have to is a target-language tip, NOT a correction. If advice with should is missing, suggest "You should ask if you need a blanket." as a tip, not a fix.

@@ -7,7 +7,7 @@ const run = (overrides = {}) => ({
   id: 'F22', kind: 'speaking', week: 4, provider: 'gemini', correctionModel: 'gemini-2.5-flash',
   verifierProvider: 'gemini', verifierModel: 'gemini-2.5-flash', complete: true,
   latencyMs: 2000, inputTokens: 1000, outputTokens: 300, estimatedUsd: 0.001,
-  proposed: 3, kept: 2, droppedByReason: { unexplained_change: 1 }, betterAvailable: true,
+  proposed: 3, kept: 2, droppedByReason: { unexplained_change: 1 }, betterAvailable: true, protectedTextCheckCount: 3,
   found: [{ wrong: 'is hold', accepted: ['is held'], found: true }, { wrong: 'views is', accepted: ['views are'], found: false }],
   weekFound: [{ wrong: 'is hold', accepted: ['is held'], found: true }],
   mustNotChangeChanges: [], protectedChanges: [], tipMatches: [{ wrong: 'About the past', accepted: ['In the past'], found: true }],
@@ -38,17 +38,39 @@ test('per-provider totals, week grammar, tips, must-not-change and cost are summ
   const cell = markdown.split('\n').find((line) => line.startsWith('| gemini |'));
   assert.ok(cell, 'gemini row');
   const cells = cell.split('|').map((value) => value.trim());
-  // Provider, fixtures at target, errors found, week grammar, tips, must-not-change, invalid, median, p95, tokens, cost/answer, cost/month
+  // Provider, fixtures at target, errors found, week grammar, tips, protected violations, unobserved checks, invalid, median, p95, tokens, cost/answer, cost/month
   assert.equal(cells[2], '0/1'); // every expected error was never fixed in 2 of 3 runs
   // Two expected spans per run, one fixed: 3 of 6 over the three runs.
   assert.equal(cells[3], '3/6');
   assert.equal(cells[4], '3/3');
   assert.equal(cells[5], '3/3');
   assert.equal(cells[6], '1');
-  assert.equal(cells[7], '0/3');
+  assert.equal(cells[7], '0/9');
+  assert.equal(cells[8], '0/3');
   assert.match(markdown, /Est\. USD per learner\/month \(30 answers\)/);
   assert.match(markdown, /Median call ms \| p95 call ms/);
   assert.match(markdown, /Invalid JSON calls/);
+});
+
+test('must-not-produce breaches count as protected-text violations in the report', () => {
+  const { markdown } = reportFor([run({ run: 1, mustNotProduceChanges: ['people need to use'] })]);
+  assert.match(markdown, /MUST NOT PRODUCE: people need to use/);
+  const providerRow = markdown.split('\n').find((line) => line.startsWith('| gemini |'));
+  const cells = providerRow.split('|').map((value) => value.trim());
+  assert.equal(cells[6], '1');
+  assert.equal(cells[7], '0/3');
+  assert.match(markdown, /Protected-text violations \| Unobserved \/ unknown protected checks \| Invalid\/incomplete runs/);
+  assert.match(markdown, /Protected-text violations \| Unobserved protected checks \| Unknown protection runs/);
+});
+
+test('protected checks with no Better text are unobserved, not a clean result', async () => {
+  const row = run({ run: 1, betterAvailable: false, protectedTextCheckCount: 2 });
+  const { markdown } = reportFor([row]);
+  assert.match(markdown, /unverified \(2 protected checks unobserved\)/);
+  const { recommendation } = await import('../../scripts/real-model-eval/report.mjs');
+  const text = recommendation([row], ['gemini']);
+  assert.match(text, /2 of 2 configured checks were unobserved/);
+  assert.doesNotMatch(text, /best recall with zero human-labelled protected-text violations/);
 });
 
 test('a fixture passes at two of three runs and the per-fixture table says so', () => {
@@ -76,7 +98,7 @@ test('the diagnosis section reports a pipeline-first fixture with its reasons', 
   const { markdown, pipelineFirst } = buildReport({ results, ledgers, availability: [], skipped: [], runsPerFixture: 1 });
   assert.deepEqual(pipelineFirst, ['F22']);
   assert.match(markdown, /\*\*Pipeline first:\*\* F22/);
-  assert.match(markdown, /\| F22 \| groq \| 1 \| 0 \| 0 \| 1 \| 0 \| 0 \| 0 \|/);
+  assert.match(markdown, /\| F22 \| groq \| 1 \| 0 \| 0 \| 0 \| 1 \| 0 \| 0 \| 0 \| 0 \|/);
 });
 
 test('the eval script keeps the production prompt, validator and verifier, and no Supabase', () => {
@@ -108,7 +130,7 @@ test('a provider that changes must-not-change text is never recommended outright
   const { recommendation } = await import('../../scripts/real-model-eval/report.mjs');
   const base = run({ run: 1 });
   const text = recommendation([{ ...base, mustNotChangeChanges: ['big tour groups'] }], ['gemini']);
-  assert.match(text, /do not switch until the verifier and guards hold that to zero/);
+  assert.match(text, /do not switch until the verifier and guards hold protected-text violations to zero/);
 });
 
 test('GDPR rows link each provider\'s own pages and the eval says it does not switch production', async () => {

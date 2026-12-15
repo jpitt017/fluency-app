@@ -5,11 +5,12 @@ export const T2 = "Strict rules are very helpful, especially in, er, safety and 
 export const T3 = 'Next year I am go to Spain. I have went twice before. I will travelled to France last summer. It was more better than my friend say. We should to visit my family too.';
 const fix = (original, corrected_sentence, error_category, explanation, severity = 'moderate') => ({ original, corrected_sentence, error_category, explanation, severity });
 export const T1_CORRECTIONS = [
+  fix('This smells', 'it smells', 'pronoun', 'Use the lower-case pronoun it to refer to the washing machine.'),
   fix("but finish I'm going to finish at 11 o'clock", "but the music has to stop at 11 o'clock", 'modal_verb', "Use the music has to stop at 11 o'clock to state the stopping-time rule, not finish I'm going to finish."),
   fix('people can use er, the washing machine', "people can't use the washing machine", 'word_choice', "Use can't, not can, if the wet laundry prevents people using the washing machine.", 'minor'),
 ];
 export const T2_CORRECTIONS = [
-  fix('And for instance, safety and hygiene. If you wear protective clothing.', 'For instance, for safety and hygiene, you need to wear protective clothing.', 'other', 'Complete the fragment with you need to wear to explain the safety requirement.'),
+  fix('And for instance, safety and hygiene. If you wear protective clothing.', 'For instance, safety and hygiene matter if you wear protective clothing.', 'other', 'Complete the fragment while retaining the learner’s conditional meaning.'),
 ];
 export const T3_CORRECTIONS = [
   fix('I am go', 'I am going', 'tense', 'Use the present continuous for a fixed future plan: I am going.'),
@@ -19,6 +20,18 @@ export const T3_CORRECTIONS = [
   fix('friend say', 'friend says', 'subject_verb', 'Use says after my friend: third person singular takes -s.'),
   fix('should to visit', 'should visit', 'modal_verb', 'Use should visit without to after should.'),
 ];
+// Owner-adjudicated B false edits. Keep the causal phrase and the original
+// modal force; the listed rewrites are not supported by the learner's meaning.
+// T1's source "can use" may correctly become "can't use", so it is not a
+// must-not-change span; only the unsupported "need to use" output is barred.
+export const T1_MUST_NOT_CHANGE = [];
+export const T1_MUST_NOT_PRODUCE = ['people need to use'];
+export const T2_MUST_NOT_CHANGE = ["as maybe you don't meet", 'If you wear protective clothing'];
+export const T2_MUST_NOT_PRODUCE = [
+  "if you don't meet",
+  'If you must wear protective clothing',
+];
+
 export const T1_CUES = [
   ['A shared job', 'we must take out the rubbish and the kitchen must stay clear, clean'],
   ["A rule", 'you must not leave wet laundry sitting in the washing machine'],

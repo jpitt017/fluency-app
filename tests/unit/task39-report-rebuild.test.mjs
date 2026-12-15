@@ -19,8 +19,11 @@ test('an old results file rebuilds the report without inventing the new columns'
   // Providers are listed from the saved file when it has no availability block.
   assert.match(report.markdown, /Groq gpt-oss-120b/);
   assert.match(report.markdown, /gemini-2\.5-flash/);
-  // The incomplete gemini run is named, not averaged away.
+  // The incomplete gemini run is named, not averaged away or recommended.
   assert.match(report.markdown, /incomplete/);
+  assert.match(report.markdown, /protection metadata missing in 1 run\(s\)/);
+  assert.match(report.markdown, /protection metadata is missing on 1 complete run/);
+  assert.doesNotMatch(report.markdown, /Recommendation:\*\* gemini/);
   assert.equal(worksheet.length, 1);
 });
 

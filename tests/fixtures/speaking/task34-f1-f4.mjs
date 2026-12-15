@@ -81,7 +81,9 @@ export const fixtures = {
         "severity": "major"
       }
     ],
-    "weekGrammar": "going to / will / present continuous for future plans; time clauses (when + present, will + infinitive)"
+    "weekGrammar": "going to / will / present continuous for future plans; time clauses (when + present, will + infinitive)",
+    "mustNotChange": ["If I have more time, I will"],
+    "mustNotProduce": ["If I had more time, I would"]
   },
   "F2": {
     "transcript": "I think it's more better travel with a simple plan. When you will plan before your trip, you can to book cheap hotels and save time. For example, last summer I go to Madrid and book train tickets early and it were very easy. However, I don't like plan every hour because sometimes you want explore a nice street, so a small plan with free time are the best way.",

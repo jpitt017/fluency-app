@@ -2,8 +2,9 @@
 
 Measure whether a different model provider finds more of the learner's real
 errors than Groq `gpt-oss-120b` does today, with **no production switch**. The
-deliverable is the eval workflow, the provider adapters and this report; the
-owner decides on a switch in a separate task.
+deliverable is the eval workflow, the provider adapters and this report. The
+owner's decision is recorded below: retain Groq; the OpenAI adapters stay
+unused in production.
 
 ## What runs
 
@@ -107,11 +108,15 @@ report is a candidate list, not a verdict.
 
 ## Recommendation
 
-The report's recommendation ranks zero must-not-change edits first, then
-recall, then cost, then latency. It refuses to recommend a switch while any
-candidate changes already-correct English. The GDPR row per provider (region,
-DPA, retention/training) is in `scripts/real-model-eval/data-processing.mjs`,
-checked 14 Dec 2026, with links to the providers' own pages.
+The report's recommendation ranks fully observed results with zero
+owner-labelled protected-text violations first (must-not-change phrases lost,
+must-not-produce phrases appearing, or protected names changed), then recall,
+cost and latency. It refuses to recommend a switch while violations remain
+and treats checks with no final Better text—or legacy rows without protection
+metadata—as unverified, not clean. The GDPR row per provider
+(region, DPA, retention/training) is in
+`scripts/real-model-eval/data-processing.mjs`, checked 14 Dec 2026, with links
+to the providers' own pages.
 
 ## Definitive real-model evaluation (14 Dec 2026)
 
@@ -146,7 +151,9 @@ attempts, and F13 is not scoreable.
 ### F17–F22 correction recall
 
 Each cell gives expected corrections found in run 1 / run 2 / run 3, then the
-number of expected spans fixed in at least two of three runs.
+number of expected spans fixed in at least two of three runs. These are the
+original evaluation's denominators: the owner-adjudicated F21 `Alone is useful`
+correction was added after this run and is audited separately below.
 
 | Fixture | Groq | Gemini | Anthropic Haiku | OpenAI |
 |---|---|---|---|---|
@@ -206,25 +213,74 @@ and `as maybe → if`. The full per-run change list and the unfilled worksheet
 are attached to the run/PR report. Unnecessary edits are a separate human
 verdict category in the worksheet.
 
-One known **must-not-change guard gap** remains despite no such change being
-counted in the definitive run: a minimal split edit `old → of age` changed the
-protected phrase `at 20 years old` while bypassing the check that catches a
-full-span rewrite. The fix to make in a future production-guard task is to map
-edits to normalized character/token offsets in the original transcript and
-reject any edit that overlaps a protected immutable span, including partial
-word/span edits; add a regression test for both the full rewrite and this split
-edit. This document/eval does not change production guards.
+The baseline exposed a **must-not-change guard gap**: a split edit (`old → of
+age`) changed the protected phrase `at 20 years old` while bypassing the full-
+span check. PR #193 adds `lib/b1b2/protected-text-guard.mjs`, which maps edits
+back to source word offsets and rejects any overlap with protected age and
+first-conditional ranges; `tests/unit/task34d-guards.test.mjs` covers both the
+full rewrite and split edit. That production guard does not subsume the
+separate owner-labelled T1/T2 modal and causal verdicts: the saved-run recheck
+below still finds one T2 false correction in the latest evaluation.
 
-### Recommendation and GDPR constraints
+### Automated recommendation, owner decision and GDPR constraints
 
 The automated report ranks OpenAI first: highest measured recall (397/507 raw;
-133/169 expected spans fixed in ≥2/3), zero protected-text edits in this run,
-and the lowest median cost ($0.00403/answer). Groq is the current baseline;
-Anthropic has lower observed recall at about 4.6× the OpenAI cost. Gemini cannot
-be ranked from three F1 rows and a 429-limited run. This is an **evaluation-only
-recommendation, not authorization to switch production**: the known split-span
-protected-text gap must be fixed and the manual review worksheet adjudicated
-before any learner-facing provider decision.
+133/169 expected spans fixed in ≥2/3), zero protected-text edits under the
+fixture protections configured for that run, and the lowest median cost
+($0.00403/answer). Anthropic has lower observed recall at about 4.6× the OpenAI
+cost. Gemini cannot be ranked from three F1 rows and a 429-limited run. This is
+an **evaluation-only recommendation**, not a production decision.
+
+**Owner decision: retain Groq; do not switch to OpenAI.** The latest
+same-provider/same-verifier evaluation of F17–F22 found 99/138 expected-span
+hits for Groq versus 104/138 for OpenAI (`gpt-4.1-mini`), a modest five-hit
+recall advantage for OpenAI. On the apples-to-apples F1–F22 slice (66 complete
+answers per provider), Groq's median whole-answer latency was **8.823 s**
+(p95 13.877 s), compared with **17.913 s** (p95 36.164 s) for OpenAI. The
+recall difference does not justify roughly twice the median latency for this
+application. Groq remains the production provider; OpenAI adapters remain
+evaluation-only and unused by production.
+
+### Owner B verdicts checked against saved Better text
+
+I rechecked the per-run `Better` strings in the compressed diagnostics, rather
+than relying on the old protection counters (these labels were not configured
+when either run was generated). Run [49353088529](https://github.com/jpitt017/fluency-app/actions/runs/49353088529)
+contained four owner-rejected edits: F1's first conditional became a second
+conditional in Anthropic run 3 (1/12 available Better outputs); T1's `can use`
+became `need to use` in Anthropic run 1 (1/9); T2's `as maybe` became `if` in
+Anthropic run 2 (1/4 available Better outputs); and T2's `If you wear` became
+`If you must wear` in OpenAI run 1 (1/4 available Better outputs).
+
+For the latest saved PR #193 run
+[49634599989](https://github.com/jpitt017/fluency-app/actions/runs/49634599989),
+I checked all six Groq/OpenAI rows per fixture: the F1 second-conditional,
+T1 `need to use`, and T2 `if` outputs were absent. T2 had a Better string in
+only one of its six completed rows; that OpenAI run 2 **did** contain
+`If you must wear protective clothing`. This is one confirmed false correction
+in the latest saved evaluation, not zero. The new `mustNotChange` and
+`mustNotProduce` fixtures and report wiring make that verdict visible on the
+next evaluation; no zero-false-correction claim is made from the earlier run.
+
+The accepted B additions were also matched against saved `Better` strings
+using the updated matcher (which correctly treats `Being alone is useful` as
+a repair even though it contains the old phrase as a substring):
+
+| Accepted correction | Run 49353088529 | Run 49634599989 |
+|---|---:|---:|
+| F10 `I live with my parents` → `I lived with my parents` | 8/9 | 6/6 |
+| F10 `I get used to the new routine` → `I got used to the new routine` | 6/9 | 6/6 |
+| F13 `I go there last spring` → `I went there last spring` | 6/6 | 6/6 |
+| F13 `we spend five days` → `we spent five days` | 6/6 | 6/6 |
+| F13 `We visit` → `We visited` | 6/6 | 6/6 |
+| F13 `museum who` → `museum which` | 6/6 | 4/6 |
+| F21 `Alone is useful` → `Being alone is useful` | 2/9 | 3/6 |
+| T1 `This smells` → `it smells` | 6/9 | 3/6 |
+
+Each denominator is the number of rows with a final `Better` string, not the
+number of expected-span slots in the original report; incomplete/no-Better rows
+are excluded. The older run's aggregate tables remain the historical baseline,
+not a re-score against these new labels.
 
 For GDPR, only synthetic fixture text was sent; recordings and learner
 transcripts were not. Provider notes checked 14 Dec 2026 (re-check before any

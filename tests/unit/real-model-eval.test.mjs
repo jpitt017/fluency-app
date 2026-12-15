@@ -12,6 +12,13 @@ test('match requires wrong span gone and an accepted form, ignoring case, punctu
   assert.equal(normalize("I don't, I'll"), 'i do not i will');
 });
 
+test('an accepted insertion can make a contained wrong span correct without hiding a separate wrong occurrence', () => {
+  const expected = [{ wrong: 'Alone is useful', accepted: ['Being alone is useful'] }];
+  assert.equal(matchExpected('Being alone is useful too.', expected)[0].found, true);
+  assert.equal(matchExpected('Being alone is useful, and alone is useful in another way.', expected)[0].found, false);
+  assert.deepEqual(outsideExpectedEdits('Alone is useful.', 'Being alone is useful.', expected), []);
+});
+
 test('edits outside expected spans are listed for review', () => {
   const edits = outsideExpectedEdits('I want change my job. The beach is nice.', 'I want to change my job. The beach is awful.', [{ wrong: 'want change', accepted: ['want to change'] }]);
   assert.ok(edits.some(e => e.before === 'nice' && e.after === 'awful'));

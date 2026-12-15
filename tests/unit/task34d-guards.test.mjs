@@ -53,6 +53,33 @@ test('A2: general age expression guard protects new ages but permits real repair
   assert.equal(taskTipOnlyReason('She was 21 year old', 'She was 21 years old', 'She was 21 year old.'), null);
 });
 
+test('A3: source offsets protect F9 age wording even when the proposal only changes a split fragment', () => {
+  assert.equal(taskTipOnlyReason('at 20 years old', 'when she was 20', F9.transcript), 'task_tip_only');
+  assert.equal(taskTipOnlyReason('old', 'of age', F9.transcript), 'task_tip_only');
+  assert.equal(taskTipOnlyReason('20 years', 'the age of 20 years', F9.transcript), 'task_tip_only');
+  assert.equal(taskTipOnlyReason('usually has', 'usually have', F9.transcript), null, 'unrelated grammar in the same transcript remains eligible');
+  const [kept] = checkedSpeakingCorrections(F9.transcript, [{
+    original: 'old', corrected_sentence: 'of age', error_category: 'word_choice',
+    explanation: 'Use the more natural age expression.', severity: 'minor',
+  }]);
+  assert.equal(kept, undefined, 'a split age edit must not reach Better');
+});
+
+test('A3: F1 first-conditional meaning is protected as a whole and through split edits', () => {
+  const source = 'If I have more time, I will practice every day.';
+  for (const [before, after] of [
+    [source, 'If I had more time, I would practise every day.'],
+    ['If I have', 'If I had'],
+    ['will practice', 'would practise'],
+  ]) assert.equal(falseCorrectionReason(before, after, source), 'meaning_changed', `${before} → ${after}`);
+  assert.equal(falseCorrectionReason('every day', 'each day', source), 'meaning_changed', 'the sentence is must-not-change, including lexical rewrites');
+  assert.equal(falseCorrectionReason('work out', 'exercise', `${source} I work out every morning.`), null, 'a separate sentence is not blocked by the protected offsets');
+  const malformedNegative = 'If I not get a job, I will volunteer at a clinic.';
+  assert.equal(falseCorrectionReason('If I not get a job', "If I don't get a job", malformedNegative), null, 'bare not is not a protected first conditional; adding do-support fixes it');
+  const wellFormedNegative = "If I don't get a job, I will volunteer at a clinic.";
+  assert.equal(falseCorrectionReason("If I don't get a job", 'If I get a job', wellFormedNegative), 'meaning_changed', 'a correct negative first conditional remains protected');
+});
+
 test('A2: correct routine clauses and spoken topic markers are not rewritten', () => {
   assert.equal(falseCorrectionReason('finish, I', 'finish, I will', 'When I finish, I take a rest.'), 'meaning_changed');
   assert.equal(falseCorrectionReason('arrive, we', 'arrive, we will', 'When we arrive, we eat together.'), 'meaning_changed');

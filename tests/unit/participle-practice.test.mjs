@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import {
   PAST_PARTICIPLES,
   acceptedParticipleForms,
+  isRecognisedPassiveParticiple,
   participleFor,
   validatePastParticiples,
 } from '../../lib/curriculum/past-participles.mjs';
@@ -63,6 +64,11 @@ test('British forms from the teacher list are exact, including the special verbs
   assert.equal(entry('get').example, "Have you got any brothers or sisters? / She's got a new job.");
   // "showed" is accepted as a participle in the teacher note; "shown" is taught.
   assert.deepEqual(acceptedParticipleForms(entry('show')), ['shown', 'showed']);
+});
+
+test('passive-participle recognition accepts regular alternatives but rejects incorrect regularisations', () => {
+  for (const correct of ['built', 'learned', 'showed', 'walked']) assert.equal(isRecognisedPassiveParticiple(correct), true, correct);
+  for (const incorrect of ['builded', 'buyed', 'eated', 'goed']) assert.equal(isRecognisedPassiveParticiple(incorrect), false, incorrect);
 });
 
 // ------------------------------------------------------------------- items

@@ -54,12 +54,15 @@ const client = { chat: { completions: { create: pacing.call } } };
 const model = 'openai/gpt-oss-120b';
 const partnerModel = process.env.PARTNER_MODEL || PARTNER_MODEL;
 const comparePartners = process.env.PART3_COMPARE_ONLY === '1';
-const specs = Object.entries(old).map(([id, f]) => ({ id, text: f.transcript, week: id === 'F1' ? 2 : 4, grammar: f.weekGrammar ?? '', expected: expected[id] }));
+const specs = Object.entries(old).map(([id, f]) => ({
+  id, text: f.transcript, week: id === 'F1' ? 2 : 4, grammar: f.weekGrammar ?? '', expected: expected[id],
+  mustNotChange: f.mustNotChange ?? [], mustNotProduce: f.mustNotProduce ?? [],
+}));
 for (const [id, f] of Object.entries({ F6, F7, F8 })) specs.push({ id, text: f.transcript, week: f.week, grammar: f.week === 2 ? 'future plans; first and second conditionals' : 'passive; comparatives and superlatives', expected: expected[id], protectedNames: f.protectedNames });
 specs.push({ id: 'F5', kind: 'writing', text: f5.text, week: 4, grammar: f5.targetGrammar, prompt: f5.prompt, expected: expected.F5 });
 specs.push({ id: 'F19', kind: 'writing', text: f19.text, week: 1, grammar: f19.targetGrammar, prompt: f19.prompt, expected: expected.F19, protectedNames: [] });
 
-specs.push({ id: 'F21', kind: 'writing', text: f21.text, week: 1, grammar: f21.targetGrammar, prompt: f21.prompt, expected: expected.F21, protectedNames: [] });
+specs.push({ id: 'F21', kind: 'writing', text: f21.text, week: 1, grammar: f21.targetGrammar, prompt: f21.prompt, expected: expected.F21, protectedNames: [], mustNotProduce: f21.mustNotProduce ?? [] });
 
 specs.push({
   id: 'F20',
@@ -69,10 +72,14 @@ specs.push({
   part: f20.part,
   expected: expected.F20,
   mustNotChange: f20.mustNotChange ?? [],
+  mustNotProduce: f20.mustNotProduce ?? [],
   tips: f20.tips ?? [],
   protectedNames: f20.protectedNames ?? [],
 });
-for (const id of ['T1', 'T2', 'T3']) specs.push({ id, text: t[id], week: 3, grammar: 'modal verbs', expected: expected[id], protectedNames: [] });
+for (const id of ['T1', 'T2', 'T3']) specs.push({
+  id, text: t[id], week: 3, grammar: 'modal verbs', expected: expected[id], protectedNames: [],
+  mustNotChange: t[`${id}_MUST_NOT_CHANGE`] ?? [], mustNotProduce: t[`${id}_MUST_NOT_PRODUCE`] ?? [],
+});
 // Task 34c · A4: the 12 December fixtures. F9–F12 are speaking, F13 writing.
 for (const [id, fixture] of Object.entries(task34cSpeaking)) {
   specs.push({
@@ -83,6 +90,7 @@ for (const [id, fixture] of Object.entries(task34cSpeaking)) {
     part: fixture.part,
     expected: expectedPairs(fixture),
     mustNotChange: fixture.mustNotChange ?? [],
+    mustNotProduce: fixture.mustNotProduce ?? [],
     tips: fixture.tips ?? [],
     protectedNames: fixture.protectedNames ?? [],
   });
@@ -97,6 +105,7 @@ for (const [id, fixture] of Object.entries(task34cWriting)) {
     prompt: fixture.prompt,
     expected: expectedPairs(fixture),
     mustNotChange: fixture.mustNotChange ?? [],
+    mustNotProduce: fixture.mustNotProduce ?? [],
     tips: fixture.tips ?? [],
     protectedNames: fixture.protectedNames ?? [],
   });
@@ -111,6 +120,7 @@ for (const [id, fixture] of Object.entries(task34dGeneralisation)) {
     part: fixture.part,
     expected: expectedPairs(fixture),
     mustNotChange: fixture.mustNotChange ?? [],
+    mustNotProduce: fixture.mustNotProduce ?? [],
     tips: fixture.tips ?? [],
     protectedNames: fixture.protectedNames ?? [],
   });
@@ -125,6 +135,7 @@ for (const [id, fixture] of Object.entries(task34eLiveRetest)) {
     part: fixture.part,
     expected: expectedPairs(fixture),
     mustNotChange: fixture.mustNotChange ?? [],
+    mustNotProduce: fixture.mustNotProduce ?? [],
     tips: fixture.tips ?? [],
     protectedNames: fixture.protectedNames ?? [],
   });
@@ -189,10 +200,15 @@ async function feedback(spec) {
   const better = spec.kind === 'writing' ? (validation.correctedAvailable ? validation.corrected : '') : validation.wordsToBetter?.text ?? '';
   const found = matchExpected(better, spec.expected);
   const review = outsideExpectedEdits(spec.text, better, spec.expected);
-  const protectedChanges = (spec.protectedNames ?? []).filter(name => better && !containsPhrase(better, name));
+  const protectedNames = spec.protectedNames ?? [];
+  const mustNotChange = spec.mustNotChange ?? [];
+  const mustNotProduce = spec.mustNotProduce ?? [];
+  const protectedTextCheckCount = protectedNames.length + mustNotChange.length + mustNotProduce.length;
+  const protectedChanges = protectedNames.filter(name => better && !containsPhrase(better, name));
   // Task 34c · A4: text that is already right must survive. A fixture with a
   // mustNotChange phrase that is gone from Better is a confirmed false fix.
-  const mustNotChangeChanges = (spec.mustNotChange ?? []).filter(phrase => better && !containsPhrase(better, phrase));
+  const mustNotChangeChanges = mustNotChange.filter(phrase => better && !containsPhrase(better, phrase));
+  const mustNotProduceChanges = mustNotProduce.filter(phrase => better && containsPhrase(better, phrase));
   const tips = expectedTips[spec.id] ?? spec.tips ?? [];
   const tipMatches = tips.map(item => ({ ...item, found: item.accepted.some(form => containsPhrase((validation.taskTips ?? []).join(' '), form)) }));
   // A4: every change in Better is reported, with the accepted span so a
@@ -201,7 +217,7 @@ async function feedback(spec) {
     ? (validation.corrections ?? []).map(item => ({ before: item.original, after: item.corrected_sentence }))
     : (validation.wordsToBetter?.changes ?? []).map(item => ({ before: item.before, after: item.after }));
   const verifierDecisions = verification.decisions ?? [];
-  return { id: spec.id, fallbackUsed, verification: { counts: verification.counts, failed: verification.failed }, verifierDecisions, tipMatches, taskTips: validation.taskTips ?? [], proposed: diagnostics.proposed, kept: diagnostics.kept, dropped: diagnostics.dropped, droppedByReason: diagnostics.droppedByReason, found, mustNotChangeChanges, betterChanges, better, betterAvailable: Boolean(better), possibleFalseCorrectionsForReview: review, protectedChanges, rawCorrections: raw.corrections ?? [], validatedCorrections: validation.corrections, diagnostics };
+  return { id: spec.id, fallbackUsed, verification: { counts: verification.counts, failed: verification.failed }, verifierDecisions, tipMatches, taskTips: validation.taskTips ?? [], proposed: diagnostics.proposed, kept: diagnostics.kept, dropped: diagnostics.dropped, droppedByReason: diagnostics.droppedByReason, found, mustNotChangeChanges, mustNotProduceChanges, protectedTextCheckCount, betterChanges, better, betterAvailable: Boolean(better), possibleFalseCorrectionsForReview: review, protectedChanges, rawCorrections: raw.corrections ?? [], validatedCorrections: validation.corrections, diagnostics };
 }
 
 const conversationScripts = [
@@ -303,8 +319,17 @@ for (const partner of (comparePartners ? ['openai/gpt-oss-20b', 'openai/gpt-oss-
 }
 const lines = ['# Real-model fixture evaluation', '', 'ERRORS: target ≥80% found in Better in at least two of three complete runs. Found means the wrong span is absent and an accepted form is present, ignoring case, punctuation and contractions. Outside-span edits are candidates requiring human review, not confirmed false corrections. Kept counts are final validated corrections (writing includes deterministic items); drop reasons count rejected proposals, some of which may have yielded salvaged edits, so the figures are not a balanced edit ledger. Errors mean incomplete, not zero.', '', '| Fixture | Run | Model | Proposed | Kept | Dropped by reason | Expected in Better | Outside-span changes to review | Retried / failed calls |', '|---|---:|---|---:|---:|---|---:|---|---|'];
 for (const r of results.filter(x => !x.id.startsWith('Part3'))) lines.push(`| ${r.id} | ${r.run} | ${r.error ? '—' : r.fallbackUsed ? '20B fallback' : '120B'} | ${r.proposed ?? '—'} | ${r.kept ?? '—'} | ${r.error ? `INCOMPLETE: ${r.error.replaceAll('|', '/')}` : JSON.stringify(r.droppedByReason)} | ${r.found ? `${r.found.filter(x => x.found).length}/${r.found.length}` : '—'} | ${r.possibleFalseCorrectionsForReview ? r.possibleFalseCorrectionsForReview.map(e => `${e.before || '∅'} → ${e.after || '∅'}`).join('; ').replaceAll('|', '/') || 'none' : '—'} | ${r.calls.retried} / ${r.calls.failed} |`);
-// Task 34c · A4: text that must not change, per fixture and run.
-lines.push('', '## Must not change (already correct)', '', '| Fixture | Run | Changed phrases |', '|---|---:|---|', ...results.filter(r => !r.id.startsWith('Part3')).map(r => `| ${r.id} | ${r.run} | ${r.error ? `INCOMPLETE: ${r.error.replaceAll('|', '/')}` : (r.mustNotChangeChanges ?? []).map(phrase => `CHANGED: ${phrase}`).join('; ').replaceAll('|', '/') || 'none'} |`));
+const protectionSummary = (r) => {
+  if (r.betterAvailable === false && (r.protectedTextCheckCount ?? 0) > 0) return `UNVERIFIED: Better unavailable (${r.protectedTextCheckCount} checks)`;
+  const violations = [
+    ...(r.mustNotChangeChanges ?? []).map((phrase) => `CHANGED: ${phrase}`),
+    ...(r.mustNotProduceChanges ?? []).map((phrase) => `MUST NOT PRODUCE: ${phrase}`),
+    ...(r.protectedChanges ?? []).map((name) => `PROPER NOUN CHANGED: ${name}`),
+  ];
+  return violations.join('; ').replaceAll('|', '/') || 'none';
+};
+// Human-adjudicated must-not-change and must-not-produce phrases, per fixture and run.
+lines.push('', '## Human-labelled protected text', '', '| Fixture | Run | Violations |', '|---|---:|---|', ...results.filter(r => !r.id.startsWith('Part3')).map(r => `| ${r.id} | ${r.run} | ${r.error ? `INCOMPLETE: ${r.error.replaceAll('|', '/')}` : protectionSummary(r)} |`));
 lines.push('', '## Errors found in Better (≥2 of 3 runs to pass)', '', '| Fixture | Runs complete | Runs with every expected error fixed | Verdict |', '|---|---:|---:|---|');
 for (const id of [...new Set(results.filter(r => !r.id.startsWith('Part3')).map(r => r.id))]) {
   const runs = results.filter(r => r.id === id && !r.error);

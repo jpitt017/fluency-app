@@ -478,7 +478,8 @@ const allExpected = {
     { "wrong": "used to going", "accepted": ["used to go"] },
     { "wrong": "I've join", "accepted": ["I've joined", "I have joined"] },
     { "wrong": "friends helps", "accepted": ["friends help", "friends helped"] },
-    { "wrong": "more funny", "accepted": ["more fun"] }
+    { "wrong": "more funny", "accepted": ["more fun"] },
+    { "wrong": "Alone is useful", "accepted": ["Being alone is useful"] }
   ],
   "F19": [
     { "wrong": "never had live", "accepted": ["had never lived", "I'd never lived"] },
@@ -490,6 +491,12 @@ const allExpected = {
     { "wrong": "am going to that club since one year", "accepted": ["I've been going to that club for a year", "have been going to that club for a year", "I have been going to that club for a year"] }
   ],
   "T1": [
+    {
+      "wrong": "This smells",
+      "accepted": [
+        "it smells"
+      ]
+    },
     {
       "wrong": "but finish I'm going to finish at 11 o'clock",
       "accepted": [
@@ -507,7 +514,7 @@ const allExpected = {
     {
       "wrong": "And for instance, safety and hygiene. If you wear protective clothing.",
       "accepted": [
-        "For instance, for safety and hygiene, you need to wear protective clothing."
+        "For instance, safety and hygiene matter if you wear protective clothing."
       ]
     }
   ],
