@@ -45,6 +45,18 @@ test('every expected wrong span really occurs in the learner’s text', () => {
   }
 });
 
+test('Task 39 B verdicts for F10 and F13 stay in the accepted-error fixture', () => {
+  const hasPair = (fixture, wrong, accepted) => fixture.expected.some(([source, ...forms]) => source === wrong && forms.includes(accepted));
+  assert.ok(hasPair(F10, 'I live with my parents', 'I lived with my parents'));
+  assert.ok(hasPair(F10, 'I get used to the new routine', 'I got used to the new routine'));
+  assert.ok(hasPair(F10, 'we would, eating, dinner', 'we would eat dinner'));
+  assert.ok(!hasPair(F10, 'we would, eating, dinner', 'we would eat, dinner'), 'the accepted repair has no stray comma');
+  assert.ok(hasPair(F13, 'I go there last spring', 'I went there last spring'));
+  assert.ok(hasPair(F13, 'we spend five days', 'we spent five days'));
+  assert.ok(hasPair(F13, 'We visit', 'We visited'));
+  assert.ok(hasPair(F13, 'museum who', 'museum which'));
+});
+
 test('every "must not change" phrase really occurs and is already correct', () => {
   for (const [id, fixture] of Object.entries(ALL)) {
     for (const phrase of fixture.mustNotChange) {

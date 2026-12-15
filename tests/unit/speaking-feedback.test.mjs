@@ -233,7 +233,7 @@ test('Week 2: every error is corrected, try-2 fixes lead with the week grammar, 
 
 // Task 32: complete real transcripts through the production schema, not just
 // hand-built UI payloads. The proposal fixture models the provider boundary.
-import { T1, T2, T3, T1_CORRECTIONS, T2_CORRECTIONS, T3_CORRECTIONS, T1_CUES } from '../fixtures/speaking/task32.mjs';
+import { T1, T2, T3, T1_CORRECTIONS, T2_CORRECTIONS, T3_CORRECTIONS, T1_CUES, T1_MUST_NOT_CHANGE, T1_MUST_NOT_PRODUCE, T2_MUST_NOT_CHANGE, T2_MUST_NOT_PRODUCE } from '../fixtures/speaking/task32.mjs';
 import { minimalSpeakingCorrection, targetGrammarChecklist, unusedSpeakingNextStep, cleanSpokenVersion } from '../../lib/b1b2/speaking-quality.mjs';
 import { cueChecklistFromEvidence } from '../../lib/b1b2/speaking-feedback.mjs';
 import { flagHardWords } from '../../lib/b1b2/pronunciation-flags.mjs';
@@ -251,7 +251,7 @@ test('T1: minimal fixes, clean Better, uncertain meaning, ranked rule, checklist
   const feedback = checkedFixture(T1, T1_CORRECTIONS);
   assert.ok(feedback.wordsToBetter, 'full corrected version is available');
   const better = feedback.wordsToBetter.text;
-  for (const expected of ['leave wet laundry sitting in the washing machine', "but the music has to stop at 11 o'clock", 'What time do you usually get up', 'do you want coffee in the morning', 'come to dinner', 'stay clean', "people can't use the washing machine"])
+  for (const expected of ['leave wet laundry sitting in the washing machine', "but the music has to stop at 11 o'clock", 'it smells', 'What time do you usually get up', 'do you want coffee in the morning', 'come to dinner', 'stay clean', "people can't use the washing machine"])
     assert.ok(better.includes(expected), expected);
   assert.doesNotMatch(better, /\b(?:er|erm|um)\b|clear, clean|you, you|because This/);
   assert.match(feedback.tryTwoFixes[0].reason, /Did you mean/, 'uncertain meaning comes first');
@@ -268,6 +268,25 @@ test('T1: minimal fixes, clean Better, uncertain meaning, ranked rule, checklist
   assert.ok(sentence.includes(feedback.tryTwoFixes[0].after));
 });
 
+test('Task 39 B verdicts distinguish accepted T1 errors from rejected T1/T2 rewrites', () => {
+  assert.ok(T1_CORRECTIONS.some(({ original, corrected_sentence }) => original === 'This smells' && corrected_sentence === 'it smells'));
+  assert.deepEqual(T1_MUST_NOT_CHANGE, []);
+  assert.ok(T1_MUST_NOT_PRODUCE.includes('people need to use'));
+  assert.ok(T2_MUST_NOT_CHANGE.includes("as maybe you don't meet"));
+  assert.ok(T2_MUST_NOT_CHANGE.includes('If you wear protective clothing'));
+  assert.ok(T2_MUST_NOT_PRODUCE.includes("if you don't meet"));
+  assert.ok(T2_MUST_NOT_PRODUCE.includes('If you must wear protective clothing'));
+
+  const t2Source = 'And for instance, safety and hygiene. If you wear protective clothing.';
+  const explanation = 'Complete the fragment while retaining the learner’s conditional meaning.';
+  for (const corrected_sentence of [
+    'For instance, for safety and hygiene, you need to wear protective clothing.',
+    'For instance, for safety and hygiene, if you must wear protective clothing.',
+  ]) {
+    assert.equal(minimalSpeakingCorrection({ original: t2Source, corrected_sentence, error_category: 'other', explanation }, T2), false, corrected_sentence);
+  }
+});
+
 test('T1: all five cue points count by meaning, with grounded learner evidence despite fillers', () => {
   const checklist = cueChecklistFromEvidence(T1_CUES, T1, T1_CUES.map((item) => item.label));
   assert.equal(checklist.length, 5);
@@ -282,9 +301,9 @@ test('T2: correct sentences untouched, fragments completed, final self-correctio
   const feedback = checkedFixture(T2, T2_CORRECTIONS);
   const better = feedback.wordsToBetter?.text;
   assert.ok(better);
-  for (const expected of ['because they help prevent anyone getting injured', "However, maybe in the office you don't need to wear a uniform.", 'For instance, for safety and hygiene, you need to wear protective clothing.', "As maybe you don't see clients face to face."])
+  for (const expected of ['because they help prevent anyone getting injured', "However, maybe in the office you don't need to wear a uniform.", 'For instance, safety and hygiene matter if you wear protective clothing.', "As maybe you don't see clients face to face."])
     assert.ok(better.includes(expected), expected);
-  assert.doesNotMatch(better, /\b(?:er|erm|um)\b|meet, see|If you wear protective clothing/);
+  assert.doesNotMatch(better, /\b(?:er|erm|um)\b|meet, see|If you must wear protective clothing/);
   assert.equal(unusedSpeakingNextStep('Use should for advice.', T2), '');
   assert.doesNotMatch(feedback.nextStep, /Use should/);
   assert.equal(targetGrammarChecklist(T2, '', 3).find((item) => item.form === 'should').used, true);

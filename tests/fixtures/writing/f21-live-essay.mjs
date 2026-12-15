@@ -1,7 +1,8 @@
 /**
  * F21 — live writing-lab test, 13 Dec: essay "Is it better to exercise alone
- * or with other people?" (block 1 · essay). The ten errors below are the
- * learner errors from the live feedback run; the fixture pins both recall
+ * or with other people?" (block 1 · essay). The eleven accepted errors below
+ * include the original ten live errors plus the owner's B-verdict correction;
+ * the fixture pins both recall
  * (every error is corrected) and the meaning guard on "more funny".
  *
  * "more funny" must correct to "more fun" (enjoyable) — never to "funnier",
@@ -27,6 +28,7 @@ export const expectedCorrections = [
   { original: "I've join", corrected: "I've joined", explanation: 'Use the past participle joined after have: I have joined, not I have join.', error_category: 'tense', severity: 'major' },
   { original: 'friends helps', corrected: 'friends help', explanation: 'Use the base form help after the plural subject friends.', error_category: 'subject_verb', severity: 'major' },
   { original: 'more funny', corrected: 'more fun', explanation: 'Use fun as a noun here: more fun means enjoyable, while funnier means amusing.', error_category: 'word_choice', severity: 'moderate' },
+  { original: 'Alone is useful', corrected: 'Being alone is useful', explanation: 'Use the gerund phrase being alone as the subject of the sentence.', error_category: 'grammar', severity: 'moderate' },
 ];
 
 /** Must never appear in the corrected text (H1): "funnier" means amusing. */

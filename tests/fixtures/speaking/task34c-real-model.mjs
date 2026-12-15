@@ -34,10 +34,12 @@ export const F10 = {
   transcript:
     "When I moved to Spain, I never lived alone before. Before I moved, I live with my parents and every day we would, eating, dinner together. My mum was cook for us and we would go to the park after that. It took me a few months to get used to live alone. The biggest challenge I faced was the language, but my neighbours helped me a lot. Gradually, I get used to the new routine and now I have my own flat. I meet my best friend in a language class and since then I've been studying with her.",
   expected: [
+    ['I live with my parents', 'I lived with my parents'],
     ['we would, eating, dinner', 'we would eat dinner'],
     ['I never lived alone before', 'I had never lived alone before', "I'd never lived alone before"],
     ['was cook', 'was cooking'],
     ['get used to live', 'get used to living'],
+    ['I get used to the new routine', 'I got used to the new routine'],
     ['I meet my best friend', 'I met my best friend'],
   ],
   mustNotChange: ['we would go to the park'],
@@ -90,11 +92,13 @@ export const F13 = {
   transcript:
     "To begin with, my favourite place is Seville. I go there last spring with my sister and we spend five days in the old town. The cathedral was build in 1401 and it is one of the biggest in the world. Every year a big festival is hold in April. In the market you can bought fresh fruit and local cheese. We visit a small museum who was amazing. You can hearing flamenco music in the streets. It is more quiet than Madrid and the people are friendly. The most pretty area is Santa Cruz, and I think it is the better city in Spain for a short break. To finish, I recommend visiting in spring because there is a old tradition of dancing in the squares.\n\nAll in all, it is a wonderful place for people who likes history and food.",
   expected: [
+    ['I go there last spring', 'I went there last spring'],
     ['we spend five days', 'we spent five days'],
     ['is hold', 'is held'],
     ['was build', 'was built'],
     ['can bought', 'can buy'],
-    ['who was amazing', 'which was amazing'],
+    ['We visit', 'We visited'],
+    ['museum who', 'museum which'],
     ['can hearing', 'can hear'],
     ['more quiet', 'quieter'],
     ['The most pretty', 'The prettiest'],

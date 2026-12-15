@@ -6,6 +6,40 @@ import { pipelineDropReport } from './ledger.mjs';
 import { PRICES_CHECKED } from './providers.mjs';
 import { DATA_PROCESSING, TERMS_CHECKED, EU_NOTES } from './data-processing.mjs';
 
+function protectedTextViolations(row) {
+  return [
+    ...(row.mustNotChangeChanges ?? []).map((phrase) => `CHANGED: ${phrase}`),
+    ...(row.mustNotProduceChanges ?? []).map((phrase) => `MUST NOT PRODUCE: ${phrase}`),
+    ...(row.protectedChanges ?? []).map((name) => `PROPER NOUN CHANGED: ${name}`),
+  ];
+}
+
+function protectedTextCoverage(rows) {
+  const hasCount = (row) => Number.isSafeInteger(row.protectedTextCheckCount) && row.protectedTextCheckCount >= 0;
+  return rows.reduce((coverage, row) => {
+    const countKnown = hasCount(row);
+    const count = countKnown ? row.protectedTextCheckCount : 0;
+    coverage.configured += count;
+    if (row.betterAvailable === false) coverage.unobserved += count;
+    else if (row.betterAvailable === true) coverage.observed += count;
+    if (!countKnown || (count > 0 && typeof row.betterAvailable !== 'boolean')) coverage.unknownRuns += 1;
+    return coverage;
+  }, { configured: 0, observed: 0, unobserved: 0, unknownRuns: 0 });
+}
+
+function protectedTextSummary(rows) {
+  const changes = [...new Set(rows.flatMap(protectedTextViolations))].map((item) => item.replaceAll('|', '/'));
+  const coverage = protectedTextCoverage(rows);
+  const details = [];
+  if (changes.length) details.push(changes.join('; '));
+  else if (coverage.observed > 0) details.push('none observed in available Better');
+  if (coverage.unobserved > 0) details.push(`${coverage.unobserved} protected checks unobserved`);
+  if (coverage.unknownRuns > 0) details.push(`protection metadata missing in ${coverage.unknownRuns} run(s)`);
+  if (!details.length) return 'none';
+  if (!changes.length && coverage.observed === 0) return `unverified (${details.join('; ')})`;
+  return details.join('; ');
+}
+
 export function buildReport({ results, ledgers, skipped = [], availability = [], verifierSwap = false, runsPerFixture = 3, expectedFor = null }) {
   const lines = ['# Task 39 · cross-provider correction evaluation', ''];
   lines.push(`Runs per fixture: ${runsPerFixture}. Prices checked ${PRICES_CHECKED}; these are list prices, not billing. This eval never changes production.`);
@@ -45,7 +79,7 @@ export function buildReport({ results, ledgers, skipped = [], availability = [],
     ? `**Pipeline first:** ${pipelineFirst.join(', ')} lose valid corrections to the pipeline with EVERY provider that ran. The reasons are in the table above.`
     : '**No fixture loses valid corrections to the pipeline with every provider.** Where a correction is missing, the model proposed nothing for that span in at least one provider; the per-fixture tables below show which.');
   lines.push('');
-  // Per provider: errors found per fixture (≥2 of 3 runs) and in total, week grammar, tips, must-not-change, latency, tokens, cost.
+  // Per provider: errors found per fixture (≥2 of 3 runs) and in total, week grammar, tips, human-labelled protected-text violations, latency, tokens and cost.
   const providerIds = [...new Set(results.map((row) => row.provider))];
   const coverage = (rows, predicate) => {
     const byFixture = {};
@@ -83,9 +117,10 @@ export function buildReport({ results, ledgers, skipped = [], availability = [],
   lines.push('## Per provider');
   lines.push('');
   lines.push('Errors found: every expected error fixed in Better, in at least two of three complete runs. Week grammar: this week\'s own items only.');
+  lines.push('Protected-text violations count observed breaches; configured checks with no Better text are unobserved, and saved rows without protection metadata are marked unknown, never clean.');
   lines.push('');
-  lines.push('| Provider | Fixtures at target (all expected errors) | Expected errors found in total | Week-grammar items found | Tips found | Must-not-change changed | Invalid/incomplete runs | Invalid JSON calls | Median call ms | p95 call ms | Median tokens in/out | Est. USD per answer | Est. USD per learner/month (30 answers) |');
-  lines.push('|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|---:|---:|');
+  lines.push('| Provider | Fixtures at target (all expected errors) | Expected errors found in total | Week-grammar items found | Tips found | Protected-text violations | Unobserved / unknown protected checks | Invalid/incomplete runs | Invalid JSON calls | Median call ms | p95 call ms | Median tokens in/out | Est. USD per answer | Est. USD per learner/month (30 answers) |');
+  lines.push('|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|---:|---:|');
   for (const provider of providerIds) {
     const rows = results.filter((row) => row.provider === provider);
     const complete = rows.filter((row) => row.complete);
@@ -95,7 +130,8 @@ export function buildReport({ results, ledgers, skipped = [], availability = [],
     const weekFound = complete.reduce((acc, row) => acc + row.weekFound.filter((item) => item.found).length, 0);
     const tips = complete.reduce((acc, row) => acc + row.tipMatches.length, 0);
     const tipsFound = complete.reduce((acc, row) => acc + row.tipMatches.filter((item) => item.found).length, 0);
-    const changed = complete.reduce((acc, row) => acc + row.mustNotChangeChanges.length, 0);
+    const changed = complete.reduce((acc, row) => acc + protectedTextViolations(row).length, 0);
+    const protectionCoverage = protectedTextCoverage(complete);
     const jsonFailures = complete.reduce((acc, row) => acc + (row.jsonFailures ?? 0), 0);
     const jsonCalls = complete.reduce((acc, row) => acc + (row.jsonCalls ?? 0), 0);
     const invalidRate = jsonCalls ? `${((jsonFailures / jsonCalls) * 100).toFixed(1)}%` : '—';
@@ -109,7 +145,8 @@ export function buildReport({ results, ledgers, skipped = [], availability = [],
     const outputs = complete.map((row) => row.outputTokens).sort((a, b) => a - b);
     const costs = complete.map((row) => row.estimatedUsd).filter((value) => value != null).sort((a, b) => a - b);
     const medianCost = quantile(costs, 0.5);
-    lines.push(`| ${provider} | ${atTarget}/${fixtures.length} | ${foundErrors}/${allErrors} | ${weekFound}/${weekErrors} | ${tipsFound}/${tips} | ${changed} | ${rows.length - complete.length}/${rows.length} | ${jsonFailures}/${jsonCalls} (${invalidRate}) | ${fmt(median)} | ${fmt(p95)} | ${fmt(quantile(inputs, 0.5))}/${fmt(quantile(outputs, 0.5))} | ${medianCost == null ? '—' : medianCost.toFixed(6)} | ${medianCost == null ? '—' : (medianCost * 30).toFixed(3)} |`);
+    const unknownProtectionNote = protectionCoverage.unknownRuns ? `; ${protectionCoverage.unknownRuns} run(s) unknown` : '';
+    lines.push(`| ${provider} | ${atTarget}/${fixtures.length} | ${foundErrors}/${allErrors} | ${weekFound}/${weekErrors} | ${tipsFound}/${tips} | ${changed} | ${protectionCoverage.unobserved}/${protectionCoverage.configured}${unknownProtectionNote} | ${rows.length - complete.length}/${rows.length} | ${jsonFailures}/${jsonCalls} (${invalidRate}) | ${fmt(median)} | ${fmt(p95)} | ${fmt(quantile(inputs, 0.5))}/${fmt(quantile(outputs, 0.5))} | ${medianCost == null ? '—' : medianCost.toFixed(6)} | ${medianCost == null ? '—' : (medianCost * 30).toFixed(3)} |`);
   }
   lines.push('');
   lines.push('## Errors found per fixture');
@@ -128,7 +165,9 @@ export function buildReport({ results, ledgers, skipped = [], availability = [],
     lines.push(`| ${id} | ${cells.join(' | ')} |`);
   }
   lines.push('');
-  lines.push('## Must not change');
+  lines.push('## Human-labelled protected text');
+  lines.push('');
+  lines.push('A row is flagged when a must-not-change phrase disappears, a must-not-produce phrase appears, or a protected proper name changes.');
   lines.push('');
   lines.push(`| Fixture | ${providerIds.join(' | ')} |`);
   lines.push(`|---|${providerIds.map(() => '---').join('|')}|`);
@@ -136,8 +175,7 @@ export function buildReport({ results, ledgers, skipped = [], availability = [],
     const cells = providerIds.map((provider) => {
       const runs = results.filter((row) => row.id === id && row.provider === provider && row.complete);
       if (!runs.length) return 'incomplete';
-      const changed = runs.flatMap((row) => [...row.mustNotChangeChanges.map((phrase) => `CHANGED: ${phrase}`), ...row.protectedChanges.map((name) => `PROPER NOUN CHANGED: ${name}`)]);
-      return changed.length ? [...new Set(changed)].join('; ').replaceAll('|', '/') : 'none';
+      return protectedTextSummary(runs);
     });
     lines.push(`| ${id} | ${cells.join(' | ')} |`);
   }
@@ -158,13 +196,13 @@ export function buildReport({ results, ledgers, skipped = [], availability = [],
   if (verifierSwap) {
     lines.push('## Verifier swap');
     lines.push('');
-    lines.push('| Pair | Expected errors found | Must-not-change changed | Verifier failed | Median answer ms | Est. USD per answer |');
+    lines.push('| Pair | Expected errors found | Protected-text violations | Verifier failed | Median answer ms | Est. USD per answer |');
     lines.push('|---|---:|---:|---:|---:|---:|');
     for (const pair of [...new Set(results.filter((row) => row.swap).map((row) => row.swap))]) {
       const rows = results.filter((row) => row.swap === pair && row.complete);
       const errors = rows.reduce((acc, row) => acc + row.found.length, 0);
       const found = rows.reduce((acc, row) => acc + row.found.filter((item) => item.found).length, 0);
-      const changed = rows.reduce((acc, row) => acc + row.mustNotChangeChanges.length, 0);
+      const changed = rows.reduce((acc, row) => acc + protectedTextViolations(row).length, 0);
       const failed = rows.filter((row) => row.verification?.failed).length;
       const medianMs = quantile(rows.map((row) => row.latencyMs).sort((a, b) => a - b), 0.5);
       const costs = rows.map((row) => row.estimatedUsd).filter((value) => value != null).sort((a, b) => a - b);
@@ -197,7 +235,7 @@ export function buildReport({ results, ledgers, skipped = [], availability = [],
 }
 
 /**
- * C1: recall with zero must-not-change changes first, then cost, then latency.
+ * C1: fully observed zero protected-text violations first, then recall, cost and latency.
  * This is a recommendation only — the switch is a separate task.
  */
 export function recommendation(results, providerIds) {
@@ -205,7 +243,8 @@ export function recommendation(results, providerIds) {
     const rows = results.filter((row) => row.provider === provider && row.complete);
     const errors = rows.reduce((acc, row) => acc + row.found.length, 0);
     const found = rows.reduce((acc, row) => acc + row.found.filter((item) => item.found).length, 0);
-    const changed = rows.reduce((acc, row) => acc + row.mustNotChangeChanges.length, 0);
+    const changed = rows.reduce((acc, row) => acc + protectedTextViolations(row).length, 0);
+    const protectionCoverage = protectedTextCoverage(rows);
     const falseCorrections = rows.reduce((acc, row) => acc + (row.possibleFalseCorrectionsForReview?.length ?? 0), 0);
     const costs = rows.map((row) => row.estimatedUsd).filter((value) => value != null).sort((a, b) => a - b);
     const latencies = rows.map((row) => row.latencyMs).sort((a, b) => a - b);
@@ -213,31 +252,37 @@ export function recommendation(results, providerIds) {
       provider,
       recall: errors ? found / errors : 0,
       changed,
+      protectedChecks: protectionCoverage.configured,
+      unobservedProtectedChecks: protectionCoverage.unobserved,
+      unknownProtectedRuns: protectionCoverage.unknownRuns,
       falseCorrections,
       medianCost: quantile(costs, 0.5),
       medianLatency: quantile(latencies, 0.5),
       complete: rows.length,
     };
-  }).sort((a, b) => {
-    // Zero must-not-change edits first, then recall, then cost, then latency.
-    if ((a.changed === 0) !== (b.changed === 0)) return a.changed === 0 ? -1 : 1;
+  }).filter((row) => row.complete > 0).sort((a, b) => {
+    // Fully observed, zero-violation results first; unknown coverage is not clean.
+    const safetyRank = (row) => row.changed > 0 ? 2 : (row.unobservedProtectedChecks > 0 || row.unknownProtectedRuns > 0 ? 1 : 0);
+    if (safetyRank(a) !== safetyRank(b)) return safetyRank(a) - safetyRank(b);
     if (b.recall !== a.recall) return b.recall - a.recall;
     if ((a.medianCost ?? Infinity) !== (b.medianCost ?? Infinity)) return (a.medianCost ?? Infinity) - (b.medianCost ?? Infinity);
     return (a.medianLatency ?? Infinity) - (b.medianLatency ?? Infinity);
   });
   const lines = [];
-  lines.push('Order: recall with zero must-not-change edits, then cost, then latency.');
+  lines.push('Order: fully observed results with zero human-labelled protected-text violations first, then recall, cost and latency. Unobserved checks and legacy rows with unknown protection metadata cannot establish a clean result.');
   lines.push('');
-  lines.push('| Rank | Provider | Recall | Must-not-change changed | Outside-span edits to review | Median USD/answer | Median answer ms | Runs |');
-  lines.push('|---:|---|---:|---:|---:|---:|---:|---:|');
+  lines.push('| Rank | Provider | Recall | Protected-text violations | Unobserved protected checks | Unknown protection runs | Outside-span edits to review | Median USD/answer | Median answer ms | Runs |');
+  lines.push('|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|');
   scoreboard.forEach((row, index) => {
-    lines.push(`| ${index + 1} | ${row.provider} | ${(row.recall * 100).toFixed(1)}% | ${row.changed} | ${row.falseCorrections} | ${row.medianCost == null ? '—' : row.medianCost.toFixed(6)} | ${row.medianLatency == null ? '—' : Math.round(row.medianLatency)} | ${row.complete} |`);
+    lines.push(`| ${index + 1} | ${row.provider} | ${(row.recall * 100).toFixed(1)}% | ${row.changed} | ${row.unobservedProtectedChecks}/${row.protectedChecks} | ${row.unknownProtectedRuns} | ${row.falseCorrections} | ${row.medianCost == null ? '—' : row.medianCost.toFixed(6)} | ${row.medianLatency == null ? '—' : Math.round(row.medianLatency)} | ${row.complete} |`);
   });
   const best = scoreboard[0];
   lines.push('');
   if (!best) lines.push('No complete runs, so no recommendation.');
-  else if (best.changed > 0) lines.push(`**Recommendation:** ${best.provider} has the best recall, but every candidate changed text that must not change; do not switch until the verifier and guards hold that to zero.`);
-  else lines.push(`**Recommendation:** ${best.provider} — best recall with zero must-not-change edits, then cost, then latency. Outside-span edits are listed above and need a human decision; this task does not switch production.`);
+  else if (best.changed > 0) lines.push(`**Recommendation:** ${best.provider} has the best recall, but it violated human-labelled protected text; do not switch until the verifier and guards hold protected-text violations to zero.`);
+  else if (best.unobservedProtectedChecks > 0) lines.push(`**Recommendation:** ${best.provider} has no observed protected-text violations, but ${best.unobservedProtectedChecks} of ${best.protectedChecks} configured checks were unobserved because Better was unavailable${best.unknownProtectedRuns ? ` and ${best.unknownProtectedRuns} run(s) have unknown protection metadata` : ''}; this is not evidence of zero false corrections, so do not switch.`);
+  else if (best.unknownProtectedRuns > 0) lines.push(`**Recommendation:** ${best.provider} has no observed protected-text violations, but protection metadata is missing on ${best.unknownProtectedRuns} complete run(s); this is not evidence of zero false corrections, so do not switch.`);
+  else lines.push(`**Recommendation:** ${best.provider} — best recall with zero human-labelled protected-text violations and all configured checks observed, then cost, then latency. Outside-span edits are listed above and need a human decision; this task does not switch production.`);
   return lines.join('\n');
 }
 

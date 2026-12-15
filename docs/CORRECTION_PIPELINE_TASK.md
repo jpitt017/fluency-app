@@ -117,7 +117,7 @@ miss. These are baseline diagnoses, not proposed changes or human verdicts.
 
 ## Results
 
-### B — saved-baseline candidate triage (agent assessment, not human sign-off)
+### B — saved-baseline candidate triage (initial agent assessment; owner verdicts recorded below)
 
 The recovered baseline's outside-expected-span review flags contain 35 Groq,
 22 Anthropic, and 39 OpenAI entries (96 flags total; no Gemini flags) across the
@@ -145,7 +145,7 @@ not a human-entered verdict.
 | T2 · OpenAI 1–3 | `unnecessary_edit` | I believe, er, they should, because it, er, Um, cause it does make sense. → I believe, er, they should, because it, er, um, because it does make sense. | Standardises informal `cause` but retains the false start and repeated clause. |
 | T2 · Anthropic 2 | `false_correction` | Um, as maybe you don't meet, see clients face to face. → Um, if you don't meet, see clients face to face. | In context this is offered as a reason for not needing a uniform; `if` changes the causal relation to a condition and the result remains awkward. |
 | T2 · OpenAI 3 | `valid` | Um, as maybe you don't meet, see clients face to face. → Um, as maybe you don't meet or see clients face to face. | Adds a coordinator between the two verbs; the surrounding phrase remains disfluent. |
-| F10 · Groq 1–3; Anthropic 1–2; OpenAI 1–3 | `valid` | Before I moved, I live with my parents and every day we would, eating, dinner together. → Before I moved, I lived with my parents and every day we would eat, dinner together. | Past tense after the finished-time clause and the base verb after `would` fit the narrative. |
+| F10 · Groq 1–3; Anthropic 1–2; OpenAI 1–3 | `valid` | Before I moved, I live with my parents and every day we would, eating, dinner together. → Before I moved, I lived with my parents and every day we would eat dinner together. | Past tense after the finished-time clause and the base verb after `would` fit the narrative. |
 | F10 · Groq 1–3; OpenAI 1–3 | `valid` | Gradually, I get used to the new routine and now I have my own flat. → Gradually, I got used to the new routine and now I have my own flat. | The past-tense transition matches the surrounding account; the present `now I have` remains. |
 | F11 · Groq 1, 3; OpenAI 1–3 | `valid` | I live here for two years, in a apartment near the city centre. → I've lived here for two years, in an apartment near the city centre. | Present perfect fits the duration; `an` is the correct article before `apartment`. |
 | F11 · Anthropic 1–3 | `valid` | I live here for two years, in a apartment near the city centre. → I have lived here for two years, in an apartment near the city centre. | Same valid duration and article corrections, with the uncontracted auxiliary. |
@@ -153,9 +153,16 @@ not a human-entered verdict.
 | F13 · Groq 1–3; OpenAI 1–3 | `valid` | We visit a small museum who was amazing. → We visited a small museum which was amazing. | Past tense fits the trip narrative; `which` is appropriate for a museum. |
 
 **Preliminary tally across the 20 grouped sentence transitions:** 13 `valid`, 3
-`unnecessary_edit`, 3 `false_correction`, and 1 `unclear`. These are not the
-human review counts required for acceptance. The 1,633-row worksheet still
-needs a human reviewer to enter and confirm verdicts.
+`unnecessary_edit`, 3 `false_correction`, and 1 `unclear`. These were the
+agent's initial labels, not the final human review counts. The owner has now
+adjudicated these B verdicts, which are encoded in the fixtures: accepted
+corrections are F10 `I live` → `lived` and `I get used to` → `got used to`;
+F13 `I go` → `went`, `we spend` → `spent`, `We visit` → `visited`, and `museum
+who` → `museum which`; F21 `Alone is useful` → `Being alone is useful`; and T1
+`This smells` → `it smells`. Rejected edits are F1 first conditional → second
+conditional, T1 `can use` → `need to use`, T2 `as maybe` → `if`, and T2 `If you
+wear` → `If you must wear`. The 1,633-row worksheet remains otherwise
+unreviewed; do not generalise these selected verdicts to unlabelled changes.
 
 The F1 candidate is covered by the first-conditional source-offset guard and
 its full/split-span tests. A malformed negative such as `If I not get a job`
@@ -164,6 +171,9 @@ bare `not` before a lexical verb and allows the authored `don't` repair, with a
 regression. This continuation also adds a source-sentence-aware modal-force
 guard (for example, `can use` → `need to use`) and a causal-to-conditional
 guard (for example, `as ...` → `if ...`), with regressions for both findings.
+The owner-labelled T2 clothing example now completes its fragment while
+preserving `if you wear`; both the prompt example and its accepted fixture
+reject an unsupported obligation (`need to` or `must`).
 
 The post-change run [49506300245](https://github.com/jpitt017/fluency-app/actions/runs/49506300245)
 completed successfully on PR #193 head `300335e5a57b6b7516472adcf8343d830a84c0b2`.
