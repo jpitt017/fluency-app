@@ -5,9 +5,12 @@ before/after evidence together. No production provider has been changed.
 
 ## Acceptance checklist
 
-- [ ] **A1 — Baseline:** compare model proposals with each pipeline outcome for
-  F1–F22, for Groq `openai/gpt-oss-120b` and OpenAI `gpt-4.1-mini`; publish the
-  before/after loss tables.
+- [x] **A1 — Baseline:** publish the per-expected-correction loss table for
+  F1–F22 and T1–T3 (Groq `openai/gpt-oss-120b`, OpenAI `gpt-4.1-mini`), with
+  three runs and 507 expected-span/run slots per provider. See
+  [`TASK39_A1_BASELINE_TABLE.md`](TASK39_A1_BASELINE_TABLE.md).
+- [ ] **A1 — Post-change comparison:** rebuild the same row-level table from a
+  separate post-change run after A2; do not treat it as baseline evidence.
 - [ ] **A2 — General losses:** fix the largest safe, general validator,
   verifier, and Better-application losses; add regression tests.
 - [ ] **A3 — Protected spans:** reject split edits that change protected correct
@@ -42,6 +45,13 @@ The decoded JSON was not retained in `/tmp` or the workspace; this report
 records the computed results and the source links, not a saved raw dataset. The
 totals below reclassify the reconstructed evidence with the current ledger and
 harness-derived fixture expectations.
+
+The required row-level A1 deliverable is now in
+[`TASK39_A1_BASELINE_TABLE.md`](TASK39_A1_BASELINE_TABLE.md). It covers all 169
+expected spans across F1–F22 and T1–T3, with a separate three-run outcome
+sequence for each provider; the F1–F22 aggregate below is supplementary only.
+The table also flags where the baseline diagnostics do not preserve enough
+proposal-to-verifier linkage to prove a per-span stage.
 
 The F1–F22 scope has 160 expected correction spans across 22 fixtures and three
 runs: 480 expected-span/run slots per provider. Task 39's published 507 total
@@ -154,12 +164,16 @@ bare `not` before a lexical verb and allows the authored `don't` repair, with a
 regression. This continuation also adds a source-sentence-aware modal-force
 guard (for example, `can use` → `need to use`) and a causal-to-conditional
 guard (for example, `as ...` → `if ...`), with regressions for both findings.
-No post-change model run has established their effects on recall or on false
-corrections. The evaluation, verifier swap, latency comparison, provider
-choice, CI, and merge decision remain outstanding; no production provider has
-been changed. On 15 December 2026, the four evaluation keys (`GROQ_API_KEY`,
-`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, and `GEMINI_API_KEY`) were all unset in
-the environment, so live model evaluation cannot run here yet.
+
+The post-change run [49506300245](https://github.com/jpitt017/fluency-app/actions/runs/49506300245)
+completed successfully on PR #193 head `300335e5a57b6b7516472adcf8343d830a84c0b2`.
+It ran Groq and OpenAI for F1–F22 only (three runs each, 132 result rows and
+132 ledgers); it did not include T1–T3. Keep it distinct from the PR #191
+baseline above. Its per-expected-correction table and verifier-swap comparison
+remain outstanding, and this run is not human adjudication of suspicious edits.
+The workflow used GitHub Actions secrets; no local provider keys are required.
+Latency comparison, provider choice, CI/merge decision, and production switch
+remain outstanding; no production provider has been changed.
 
 ### A2 — `week_structure_correct` false-positive diagnosis
 
@@ -182,5 +196,6 @@ shared-participle, vocabulary-target, grammar-target, and rewrite checks passed
 82/82; the Task 39 pipeline-wiring suite passed separately at 13/13 under its
 React Server condition. These are
 targeted fixes, not evidence that all 41 baseline `week_structure_correct`
-rejection records are resolved; a full post-change model evaluation remains
-outstanding.
+rejection records are resolved. The successful post-change run covered F1–F22
+only and remains separate from the 507-slot baseline; its span-level outcomes
+and human review are still outstanding.
