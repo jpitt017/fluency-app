@@ -261,6 +261,9 @@ only one of its six completed rows; that OpenAI run 2 **did** contain
 in the latest saved evaluation, not zero. The new `mustNotChange` and
 `mustNotProduce` fixtures and report wiring make that verdict visible on the
 next evaluation; no zero-false-correction claim is made from the earlier run.
+For T2, protection preserves `as maybe you don't` and `if you wear` without
+protecting the removable `meet` in `don't meet, see`; the allowed cleanup to
+`don't see` is not a violation, while `if you don't meet` remains prohibited.
 
 The accepted B additions were also matched against saved `Better` strings
 using the updated matcher (which correctly treats `Being alone is useful` as

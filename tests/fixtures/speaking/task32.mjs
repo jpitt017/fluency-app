@@ -26,7 +26,9 @@ export const T3_CORRECTIONS = [
 // must-not-change span; only the unsupported "need to use" output is barred.
 export const T1_MUST_NOT_CHANGE = [];
 export const T1_MUST_NOT_PRODUCE = ['people need to use'];
-export const T2_MUST_NOT_CHANGE = ["as maybe you don't meet", 'If you wear protective clothing'];
+// Keep the causal frame and the clothing conditional, while allowing the
+// separately approved "don't meet, see" → "don't see" cleanup below.
+export const T2_MUST_NOT_CHANGE = ["as maybe you don't", 'If you wear protective clothing'];
 export const T2_MUST_NOT_PRODUCE = [
   "if you don't meet",
   'If you must wear protective clothing',
