@@ -12,6 +12,7 @@ import { weekGrammarBrief } from '../curriculum/week-grammar.mjs';
 import { hasObviousLeftoverError } from './speaking-quality.mjs';
 import { verifySelectedEdits } from './edit-verifier.mjs';
 import { applyAllCorrections, rankTryTwoFixes } from './speaking-corrections.mjs';
+import { changeHunks, diffWords } from './writing-feedback-quality.mjs';
 import { weekGrammarNextStep } from './feedback-display.mjs';
 import { transcriptSentences } from './speaking-corrections.mjs';
 import {
@@ -34,10 +35,26 @@ type CorrectionClient = Pick<Groq, 'chat'>;
 
 export function approvedSpeakingGroups<T extends { original: string; corrected_sentence: string }>(
   groups: T[], individual: T[], allowed: Set<T>, belongsTo: (item: T, group: T) => boolean,
+  reproducesGroup: (item: T, group: T) => boolean = (item, group) =>
+    item.original === group.original && item.corrected_sentence === group.corrected_sentence,
 ): T[] {
   return groups.filter(group => {
     const members = individual.filter(item => belongsTo(item, group));
-    return allowed.has(group) && members.length > 0 && members.every(item => allowed.has(item));
+    if (!members.length) return false;
+    // Keep the normal all-members rule for a combined rewrite: one accepted
+    // change must never launder a different, unverified change in the same
+    // sentence.
+    if (allowed.has(group) && members.every(item => allowed.has(item))) return true;
+
+    // A single word-level change is not a combination. Providers can emit the
+    // same fix as a full sentence, a local phrase, and an atomic sub-span; the
+    // verifier may mark those duplicate rows differently (or leave a short
+    // row unverifiable). For a one-hunk group, trust an accepted individual
+    // only when applying that one proposal reproduces the group's exact result.
+    // This also lets an independently approved local fix survive a rejected
+    // sentence-level duplicate, without admitting any additional edits.
+    const singleChange = changeHunks(diffWords(group.original, group.corrected_sentence)).length === 1;
+    return singleChange && members.some(item => allowed.has(item) && reproducesGroup(item, group));
   });
 }
 
@@ -309,7 +326,15 @@ ${wrapLearnerSubmission(preCleaned)}`;
   completionTokens += verification.completionTokens;
   const allowed = new Set(verification.accepted);
   // A generated group with no selected correction must not leak into Better.
-  const approvedGroups = approvedSpeakingGroups(groups, individual, allowed, belongsTo);
+  // For single-hunk groups, compare the accepted member's standalone result to
+  // the exact group output before treating duplicate spans as alternatives.
+  const reproducesGroup = (item: { original: string; corrected_sentence: string }, group: { original: string; corrected_sentence: string }) => {
+    const standalone = applyAllCorrections(group.original, [item]);
+    if (!standalone.text) return false;
+    const normalizeWhitespace = (value: string) => value.replace(/\s+/g, ' ').trim();
+    return normalizeWhitespace(standalone.text) === normalizeWhitespace(group.corrected_sentence);
+  };
+  const approvedGroups = approvedSpeakingGroups(groups, individual, allowed, belongsTo, reproducesGroup);
   const blockedGroups = groups.filter(group => allowed.has(group) && !approvedGroups.includes(group)).length;
   verification.counts.overlap_group = blockedGroups;
   if (blockedGroups) console.info('[edit-verifier] ' + JSON.stringify({ overlap_group: blockedGroups }));

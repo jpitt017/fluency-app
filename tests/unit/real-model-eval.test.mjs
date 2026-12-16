@@ -19,10 +19,17 @@ test('an accepted insertion can make a contained wrong span correct without hidi
   assert.deepEqual(outsideExpectedEdits('Alone is useful.', 'Being alone is useful.', expected), []);
 });
 
-test('edits outside expected spans are listed for review', () => {
+test('edits outside expected spans are listed as complete sentence transitions', () => {
   const edits = outsideExpectedEdits('I want change my job. The beach is nice.', 'I want to change my job. The beach is awful.', [{ wrong: 'want change', accepted: ['want to change'] }]);
-  assert.ok(edits.some(e => e.before === 'nice' && e.after === 'awful'));
-  assert.ok(!edits.some(e => e.after === 'to'));
+  assert.deepEqual(edits, [{ before: 'The beach is nice.', after: 'The beach is awful.' }]);
+  assert.ok(!edits.some(e => e.after.includes(' to ')));
+});
+
+test('an outside-span change in the same sentence as an expected repair keeps full review context', () => {
+  const source = 'I want change my job and the beach is nice.';
+  const better = 'I want to change my job and the beach is awful.';
+  const edits = outsideExpectedEdits(source, better, [{ wrong: 'want change', accepted: ['want to change'] }]);
+  assert.deepEqual(edits, [{ before: source, after: better }]);
 });
 
 test('sequential calls retry 429 and 5xx with bounded exponential backoff', async () => {

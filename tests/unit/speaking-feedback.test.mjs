@@ -247,6 +247,12 @@ function checkedFixture(transcript, corrections, weekNumber = 3) {
   }, transcript, { weekNumber, weekGrammar: weekNumber === 3 ? 'have to, mustn’t, don’t have to, should, can / could; questions' : 'Future forms' });
 }
 
+test('spoken cleanup removes only an orphaned comma between a modal verb and its object', () => {
+  assert.equal(cleanSpokenVersion('we would eat, dinner together.'), 'We would eat dinner together.');
+  assert.equal(cleanSpokenVersion('we would eat dinner, and then go home.'), 'We would eat dinner, and then go home.');
+  assert.equal(cleanSpokenVersion('we would, for example, eat dinner together.'), 'We would, for example, eat dinner together.');
+});
+
 test('T1: minimal fixes, clean Better, uncertain meaning, ranked rule, checklist and corrected sentence practice', () => {
   const feedback = checkedFixture(T1, T1_CORRECTIONS);
   assert.ok(feedback.wordsToBetter, 'full corrected version is available');
