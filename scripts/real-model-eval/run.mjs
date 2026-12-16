@@ -28,7 +28,7 @@ import { asksForNewIdeas, learnerExcludedOptions, optionMentioned, proposedOptio
 import { legacyPart3Turn } from './legacy-part3/legacy-turn.mjs';
 import { WEEK2_16DEC } from '../../tests/fixtures/speaking/part3-week2-16dec.mjs';
 import { CLAUSE_SCOPE_FIXTURES as task34fClauseScope } from '../../tests/fixtures/speaking/task34f-clause-scope.mjs';
-import { HOTFIX41C_FIXTURES as hotfix41c } from '../../tests/fixtures/speaking/hotfix41c.mjs';
+import { F26_LEARNER_TURNS, HOTFIX41C_FIXTURES as hotfix41c } from '../../tests/fixtures/speaking/hotfix41c.mjs';
 import { evaluateSpeakingTranscript } from '../../lib/b1b2/speaking-evaluation.ts';
 import { verifiedWritingFeedback } from '../../lib/b1b2/verify-writing-feedback.ts';
 import { buildWritingSystemPrompt, writingTargetLevelForWeek } from '../../lib/b1b2/feedback-schema.ts';
@@ -251,6 +251,8 @@ const conversationScripts = [
   ['Which option would you choose and why?', 'I prefer the museum because it is indoors.', 'The beach would be more relaxing, what do you think?', 'I disagree because the weather may be bad.', 'What about the historic town?', 'Can we compare it with the coastal walk?', 'Shall we choose the museum?', "Yes, let's agree on the museum."] },
   // Task 41 · item 6: the Week 2 conversation reported live on 16 December.
   { id: WEEK2_16DEC.id, options: WEEK2_16DEC.options, decisionTask: WEEK2_16DEC.decisionTask, turns: WEEK2_16DEC.turns, week: WEEK2_16DEC.week, scenario: WEEK2_16DEC.scenario },
+  // Hotfix 41c · 7–10: the Week 2 Part 3 retest after #197 (F26's turns).
+  { id: 'Part3-week2-41c', options: WEEK2_16DEC.options, decisionTask: WEEK2_16DEC.decisionTask, turns: F26_LEARNER_TURNS, week: 2, scenario: WEEK2_16DEC.scenario },
   { id: 'Part3-3', options: part3QualityFixture.options, decisionTask: 'Agree on one.', turns: ['What do you think of the beach?', 'I like the street market because we can eat together.', 'The museum may be too quiet.', 'I disagree, the coastal walk is more enjoyable.', 'Would the historic town suit the group?', 'Which would you choose?', 'We should decide together now.', "Yes, let's agree on the beach."] },
 ];
 async function conversation(script, index, selectedModel = partnerModel, pipeline = 'current') {

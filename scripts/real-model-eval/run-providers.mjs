@@ -6,7 +6,7 @@
  * edit verifier and the edit extraction — with the correction call and the
  * verifier call answered by each provider adapter in turn.
  *
- * Fixtures only: F1–F25 and T1–T3. No Supabase client, no eval cache, no
+ * Fixtures only: F1–F26 and T1–T3. No Supabase client, no eval cache, no
  * recordings, no learner data, and no production import of the adapters.
  *
  * Outputs under real-model-eval-results/:

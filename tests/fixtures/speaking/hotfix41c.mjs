@@ -8,7 +8,10 @@
  * are filled with plain, correct words so every reported error is present
  * exactly as the learner said it and nothing else needs a correction.
  *
- * Two of the expected spans are known misses that belong to task 42
+ * F26 — Week 2 Part 3 retest (the learner's turns from the class-trip
+ * discussion after #197, joined in order). "nobody want" was missed live.
+ *
+ * Two of the F25 expected spans are known misses that belong to task 42
  * ("I usually am waking up", "I like relax and preparing"); they are listed
  * so the eval shows their rate, not because this hotfix repairs them.
  */
@@ -54,4 +57,41 @@ export const F25 = {
 /** The spans of F25 that are task 42's, shown separately in the report. */
 export const F25_TASK42_SPANS = ['I usually am waking up', 'I like relax and preparing'];
 
-export const HOTFIX41C_FIXTURES = { F25 };
+export const f26Transcript =
+  "I think the beach is a fun idea because we can go swimming and relax together. However, the weather is sometimes bad and then nobody want to sit on the sand. What do you think? What about the museum? A museum is very interesting and we can learn many informations about history, especially if it rains. On the other hand, some classmates might find museums a bit boring because we must be quiet all the time. Do you agree? Give me some ideas. Yeah, the museum sounds good, but I do like the sound of a food market. It sounds more exciting. Everyone loves eating and we can try different traditional dishes. Would you say a food market is a good idea? Yeah, it's definitely a great place to try local food. What about the historic town? It's the more good option for everyone. We can walk around the old streets, take nice photos and visit a small museum or cafe if we get tired. It has something for all the students in our class and it's easy to get there by train. So shall we go with the historic town or do you have another idea? We decided to go for the historic town because it's a great choice for everyone.";
+
+export const F26 = {
+  week: 2,
+  part: 3,
+  transcript: f26Transcript,
+  expected: [
+    ['nobody want', 'nobody wants'],
+    // "a lot of" is preferred in a positive sentence; "much information" is
+    // accepted but not preferred (the report says which one was produced).
+    ['many informations', 'a lot of information', 'lots of information', 'much information'],
+    ['the more good option', 'the best option'],
+  ],
+  mustNotChange: [
+    'I do like the sound of a food market',
+    'It sounds more exciting',
+    'So shall we go with the historic town',
+  ],
+  mustNotProduce: [
+    'nobody want to sit',
+    'many informations',
+    'the more good',
+  ],
+  tips: [],
+  protectedNames: [],
+};
+
+/** The Week 2 Part 3 learner turns behind F26, as the partner eval plays them. */
+export const F26_LEARNER_TURNS = [
+  'I think the beach is a fun idea because we can go swimming and relax together. However, the weather is sometimes bad and then nobody want to sit on the sand. What do you think?',
+  'What about the museum? A museum is very interesting and we can learn many informations about history, especially if it rains. On the other hand, some classmates might find museums a bit boring because we must be quiet all the time. Do you agree? Give me some ideas.',
+  'Yeah, the museum sounds good, but I do like the sound of a food market. It sounds more exciting. Everyone loves eating and we can try different traditional dishes. Would you say a food market is a good idea?',
+  "Yeah, it's definitely a great place to try local food. What about the historic town? It's the more good option for everyone. We can walk around the old streets, take nice photos and visit a small museum or cafe if we get tired. It has something for all the students in our class and it's easy to get there by train. So shall we go with the historic town or do you have another idea?",
+  "We decided to go for the historic town because it's a great choice for everyone.",
+];
+
+export const HOTFIX41C_FIXTURES = { F25, F26 };
