@@ -19,10 +19,40 @@ test('an accepted insertion can make a contained wrong span correct without hidi
   assert.deepEqual(outsideExpectedEdits('Alone is useful.', 'Being alone is useful.', expected), []);
 });
 
-test('edits outside expected spans are listed for review', () => {
+test('edits outside expected spans are listed as complete sentence transitions', () => {
   const edits = outsideExpectedEdits('I want change my job. The beach is nice.', 'I want to change my job. The beach is awful.', [{ wrong: 'want change', accepted: ['want to change'] }]);
-  assert.ok(edits.some(e => e.before === 'nice' && e.after === 'awful'));
-  assert.ok(!edits.some(e => e.after === 'to'));
+  assert.deepEqual(edits, [{ before: 'The beach is nice.', after: 'The beach is awful.' }]);
+  assert.ok(!edits.some(e => e.after.includes(' to ')));
+});
+
+test('an outside-span change in the same sentence as an expected repair keeps full review context', () => {
+  const source = 'I want change my job and the beach is nice.';
+  const better = 'I want to change my job and the beach is awful.';
+  const edits = outsideExpectedEdits(source, better, [{ wrong: 'want change', accepted: ['want to change'] }]);
+  assert.deepEqual(edits, [{ before: source, after: better }]);
+});
+
+test('expected word-form substitutions are not reported as outside edits', () => {
+  assert.deepEqual(outsideExpectedEdits(
+    'I intend to studying every evening after work.',
+    'I intend to study every evening after work.',
+    [{ wrong: 'intend to studying', accepted: ['intend to study'] }],
+  ), []);
+  assert.deepEqual(outsideExpectedEdits(
+    'My mum was cook for us and we would go to the park after that.',
+    'My mum was cooking for us and we would go to the park after that.',
+    [{ wrong: 'was cook', accepted: ['was cooking'] }],
+  ), []);
+  assert.deepEqual(outsideExpectedEdits(
+    'And they are still finish it today.',
+    'And it is still being finished today.',
+    [{ wrong: 'they are still finish it', accepted: ['it is still being finished', 'is still being finished'] }],
+  ), []);
+  const source = 'My mum was cook for us, and the old beach is nice.';
+  const better = 'My mum was cooking for us, and the old beach is awful.';
+  assert.deepEqual(outsideExpectedEdits(source, better, [{ wrong: 'was cook', accepted: ['was cooking'] }]), [
+    { before: source, after: better },
+  ]);
 });
 
 test('sequential calls retry 429 and 5xx with bounded exponential backoff', async () => {

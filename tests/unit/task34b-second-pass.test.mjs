@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { approvedSpeakingGroups, evaluateSpeakingTranscript } from '../../lib/b1b2/speaking-evaluation.ts';
 import { buildSpeakingSystemPrompt } from '../../lib/b1b2/feedback-schema.ts';
 import { GRAMMAR_CORRECTION_PROMPT, numberCorrectionSentences } from '../../lib/b1b2/grammar-correction-prompt.mjs';
+import { applyAllCorrections } from '../../lib/b1b2/speaking-corrections.mjs';
 
 const correction = { original: 'want change', corrected_sentence: 'want to change', error_category: 'word_order', explanation: 'Use to after want: want to change.', severity: 'moderate' };
 function verdicts(params) {
@@ -119,4 +120,85 @@ test('a verified group without a selected underlying correction is not shown', (
   assert.deepEqual(approvedSpeakingGroups([group], [], new Set([group]), () => true), []);
   const item = { ...group };
   assert.deepEqual(approvedSpeakingGroups([group], [item], new Set([group, item]), () => true), [group]);
+});
+
+const belongsToGroup = (item, group) =>
+  group.original.toLowerCase().includes(item.original.toLowerCase())
+  && group.corrected_sentence.toLowerCase().includes(item.corrected_sentence.toLowerCase());
+const reproducesGroup = (item, group) => {
+  const result = applyAllCorrections(group.original, [item]);
+  const compact = value => String(value ?? '').replace(/\s+/g, ' ').trim();
+  return Boolean(result.text) && compact(result.text) === compact(group.corrected_sentence);
+};
+
+test('Task 40B: duplicate one-hunk proposals do not veto six independently verified Better fixes', () => {
+  const cases = [
+    {
+      fixture: 'F2 / can to book',
+      group: { original: 'can to book', corrected_sentence: 'can book' },
+      full: { original: 'can to book', corrected_sentence: 'can book' },
+      alias: { original: 'can to', corrected_sentence: 'can' },
+      accepted: ['group', 'full'],
+    },
+    {
+      fixture: 'F3 / cities in Europe is',
+      group: { original: 'many famous cities in Europe is very crowded in summer', corrected_sentence: 'many famous cities in Europe are very crowded in summer' },
+      full: { original: 'many famous cities in Europe is very crowded in summer', corrected_sentence: 'many famous cities in Europe are very crowded in summer' },
+      alias: { original: 'is', corrected_sentence: 'are' },
+      accepted: ['group', 'full'],
+    },
+    {
+      fixture: 'F10 / I never lived alone before',
+      group: { original: 'When I moved to Spain, I never lived alone before.', corrected_sentence: 'When I moved to Spain, I had never lived alone before.' },
+      full: { original: 'When I moved to Spain, I never lived alone before.', corrected_sentence: 'When I moved to Spain, I had never lived alone before.' },
+      alias: { original: 'I never lived alone before', corrected_sentence: 'I had never lived alone before' },
+      accepted: ['alias'],
+    },
+    {
+      fixture: 'F12 / the most cheap',
+      group: { original: "It's the most cheap place to eat in the area.", corrected_sentence: "It's the cheapest place to eat in the area." },
+      full: { original: "It's the most cheap place to eat in the area.", corrected_sentence: "It's the cheapest place to eat in the area." },
+      alias: { original: 'the most cheap', corrected_sentence: 'the cheapest' },
+      accepted: ['group', 'full'],
+    },
+    {
+      fixture: 'F16 / was damage in the storm',
+      group: { original: 'The roof was damage in the storm, and it is more big than the old one.', corrected_sentence: 'The roof was damaged in the storm, and it is more big than the old one.' },
+      full: { original: 'The roof was damage in the storm, and it is more big than the old one.', corrected_sentence: 'The roof was damaged in the storm, and it is more big than the old one.' },
+      alias: { original: 'The roof was damage in the storm,', corrected_sentence: 'The roof was damaged in the storm,' },
+      accepted: ['alias'],
+    },
+    {
+      fixture: 'F18 / I make some new friends',
+      group: { original: 'Gradually, I make some new friends at work.', corrected_sentence: 'Gradually, I made some new friends at work.' },
+      full: { original: 'Gradually, I make some new friends at work.', corrected_sentence: 'Gradually, I made some new friends at work.' },
+      alias: { original: 'Gradually, I make', corrected_sentence: 'Gradually, I made' },
+      accepted: ['group', 'full'],
+    },
+  ];
+  for (const item of cases) {
+    const members = [item.full, item.alias];
+    const allowed = new Set([
+      ...(item.accepted.includes('group') ? [item.group] : []),
+      ...(item.accepted.includes('full') ? [item.full] : []),
+      ...(item.accepted.includes('alias') ? [item.alias] : []),
+    ]);
+    assert.deepEqual(
+      approvedSpeakingGroups([item.group], members, allowed, belongsToGroup, reproducesGroup),
+      [item.group],
+      item.fixture,
+    );
+  }
+});
+
+test('Task 40B: a rejected independent change still blocks a multi-hunk group', () => {
+  const group = { original: 'She like coffee. She go home.', corrected_sentence: 'She likes coffee. She went home.' };
+  const whole = { ...group };
+  const first = { original: 'She like', corrected_sentence: 'She likes' };
+  const second = { original: 'She go', corrected_sentence: 'She went' };
+  const allowed = new Set([group, whole, first]);
+  assert.deepEqual(
+    approvedSpeakingGroups([group], [whole, first, second], allowed, belongsToGroup, reproducesGroup),
+    [],
+  );
 });

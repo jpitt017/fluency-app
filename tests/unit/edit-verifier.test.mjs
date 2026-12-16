@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { verifySelectedEdits } from '../../lib/b1b2/edit-verifier.mjs';
+import { T2_PROTECTIVE_CLOTHING_FRAGMENT } from '../../lib/b1b2/owner-approved-speaking-repairs.mjs';
 const edits = [
   { original: 'more better', corrected_sentence: 'better' },
   { original: 'at 11', corrected_sentence: 'by 11' },
@@ -22,6 +23,17 @@ test('one request verifies all selected edits and counts each reason without log
   assert.deepEqual(out.accepted, [edits[0]]);
   assert.deepEqual(out.counts, { original_correct: 1, corrected_incorrect: 1, meaning_changed: 1, unverifiable: 0, provider_error: 0 });
   assert.equal(out.promptTokens, 12); assert.equal(out.failed, false);
+});
+test('the exact owner-approved T2 fragment repair survives an original-correct label but not a bad result', async () => {
+  const repair = T2_PROTECTIVE_CLOTHING_FRAGMENT;
+  const accepted = await verifySelectedEdits(async () => result([row(0, 'yes', 'yes', 'yes')]), repair.original, [repair]);
+  assert.deepEqual(accepted.accepted, [repair]);
+  assert.equal(accepted.decisions[0].verdict, 'owner_approved_override');
+  assert.equal(accepted.counts.original_correct, 0);
+
+  const rejected = await verifySelectedEdits(async () => result([row(0, 'yes', 'no', 'yes')]), repair.original, [repair]);
+  assert.deepEqual(rejected.accepted, []);
+  assert.equal(rejected.counts.original_correct, 1);
 });
 test('provider and malformed responses fail closed to exact authored atomic rules', async () => {
   for (const create of [async () => { throw new Error('provider'); }, async () => result([row(0), row(0), row(1), row(2)])]) {

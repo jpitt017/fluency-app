@@ -5,6 +5,7 @@ import { checkedSpeakingCorrections, speakingCorrectionDropReason } from '../../
 import { checkMainPoint, selectCorrections, applyCorrections } from '../../lib/b1b2/writing-feedback-quality.mjs';
 import { applyAllCorrections } from '../../lib/b1b2/speaking-corrections.mjs';
 import { taskTips } from '../../lib/b1b2/task-tips.mjs';
+import { T1, T1_MUST_NOT_CHANGE } from '../fixtures/speaking/task32.mjs';
 import { transcript as f22Transcript } from '../fixtures/speaking/task34e_f22_girona.mjs';
 const proposal = (original, corrected_sentence) => ({ original, corrected_sentence, error_category: 'word_choice', explanation: 'Use the right word form here.', severity: 'moderate' });
 for (const [name, text, from, to] of [
@@ -54,6 +55,16 @@ test('modal-force and causal-to-conditional rewrites are blocked as meaning chan
       before: 'as maybe you do not meet clients face to face',
       after: 'if you do not meet clients face to face',
     },
+    {
+      text: "Um, as maybe you don't meet, see clients face to face.",
+      before: 'as maybe',
+      after: 'but maybe',
+    },
+    {
+      text: "Um, as maybe you don't meet, see clients face to face.",
+      before: "Um, as maybe you don't meet, see clients face to face.",
+      after: "Um, but maybe you don't meet, see clients face to face.",
+    },
   ];
   for (const { text, before, after } of cases) {
     assert.equal(falseCorrectionReason(before, after, text), 'meaning_changed');
@@ -68,6 +79,8 @@ test('modal-force and causal-to-conditional rewrites are blocked as meaning chan
   }
   assert.equal(falseCorrectionReason('can to book', 'can book', 'I can to book cheap hotels.'), null, 'repairing the modal form keeps its meaning');
   assert.equal(falseCorrectionReason('can to use', 'need to use', 'People can to use the washing machine.'), 'meaning_changed', 'a malformed modal does not authorize changing ability into obligation');
+  assert.equal(falseCorrectionReason('as maybe', 'because maybe', "Um, as maybe you don't meet clients face to face."), null, 'same-relation causal wording is not blocked');
+  assert.equal(falseCorrectionReason('if it rains', 'unless it rains', 'If it rains, the picnic will move indoors.'), 'meaning_changed', 'if and unless have opposite conditions');
 });
 
 test('week-structure guard allows the malformed F5 passive and F22 double-superlative repairs', () => {
@@ -185,6 +198,33 @@ test('context blocks newly duplicated articles, partway rewrites and optional li
   assert.equal(speakingCorrectionDropReason(proposal('like pasta', 'such as pasta'), 'I eat food like pasta.'), 'task_tip_only');
 });
 
+test('context-dependent articles stay unchanged while clear article errors remain repairable', async () => {
+  const { checkedSpeakingCorrections, obviousSpeakingCorrections, speakingCorrectionDropReason } = await import('../../lib/b1b2/speaking-quality.mjs');
+  const from = "You don't have to come to the dinner.";
+  const withoutDefiniteArticle = "You don't have to come to dinner.";
+  const candidate = { ...proposal(from, withoutDefiniteArticle), explanation: 'Remove the before a meal noun.' };
+  assert.ok(T1_MUST_NOT_CHANGE.includes("You don't have to come to the dinner"));
+  assert.equal(falseCorrectionReason(from, withoutDefiniteArticle, T1), 'meaning_changed');
+  assert.equal(speakingCorrectionDropReason(candidate, T1), 'meaning_changed');
+  assert.equal(checkedSpeakingCorrections(T1, [candidate]).some((item) => item.corrected_sentence === withoutDefiniteArticle), false);
+  assert.equal(checkMainPoint(candidate, { learnerText: T1 }).reason, 'meaning_changed');
+  assert.equal(obviousSpeakingCorrections(T1).some((item) => item.original.toLowerCase().includes('come to the dinner')), false);
+  assert.equal(falseCorrectionReason('dinner', 'the dinner', 'We will have dinner after the meeting.'), 'meaning_changed');
+  assert.equal(falseCorrectionReason('the party', 'a party', 'You can come to the party tonight.'), 'meaning_changed');
+  assert.equal(falseCorrectionReason('the bed', 'bed', 'I will go to the bed by the window.'), 'meaning_changed');
+
+  assert.equal(falseCorrectionReason('a apartment', 'an apartment', 'I live in a apartment.'), null);
+  assert.equal(falseCorrectionReason('The the cat sleeps.', 'The cat sleeps.', 'The the cat sleeps.'), null);
+  assert.equal(falseCorrectionReason('a hour', 'an hour', 'It takes a hour to arrive.'), null);
+  assert.equal(falseCorrectionReason('an university', 'a university', 'She studies at an university.'), null);
+  assert.equal(falseCorrectionReason('go to the bed', 'go to bed', 'I go to the bed at ten every night.'), null);
+  assert.equal(falseCorrectionReason('coffee morning', 'coffee in the morning', 'And do you want coffee morning?'), null);
+  assert.equal(speakingCorrectionDropReason(
+    { ...proposal('a apartment', 'an apartment'), explanation: 'Use an before a vowel sound.' },
+    'I live in a apartment.',
+  ), null);
+});
+
 test('preserves exact time, referents, dialect and already correct phrases', async () => {
   const { speakingCorrectionDropReason } = await import('../../lib/b1b2/speaking-quality.mjs');
   for (const [source, before, after, expected] of [
@@ -194,7 +234,7 @@ test('preserves exact time, referents, dialect and already correct phrases', asy
     ['prevent anyone getting injured', 'prevent anyone getting injured', 'prevent anyone from getting injured', 'task_tip_only'],
     ['we take rubbish and the kitchen must stay clean', 'rubbish and', 'rubbish and keep', 'new_incomplete_clause'],
     ['go with my friends on the weekend', 'friends on', 'friends at', 'task_tip_only'],
-    ["I don't like the stress.", "I don't like the stress", "I don't like stress", 'task_tip_only'],
+    ["I don't like the stress.", "I don't like the stress", "I don't like stress", 'meaning_changed'],
     ['travel on a weekend', 'travel on a weekend', 'travel on weekends', 'task_tip_only'],
   ]) assert.equal(speakingCorrectionDropReason(proposal(before, after), source), expected, before);
 });

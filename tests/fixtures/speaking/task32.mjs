@@ -24,7 +24,7 @@ export const T3_CORRECTIONS = [
 // modal force; the listed rewrites are not supported by the learner's meaning.
 // T1's source "can use" may correctly become "can't use", so it is not a
 // must-not-change span; only the unsupported "need to use" output is barred.
-export const T1_MUST_NOT_CHANGE = [];
+export const T1_MUST_NOT_CHANGE = ["You don't have to come to the dinner"];
 export const T1_MUST_NOT_PRODUCE = ['people need to use'];
 // Keep the causal frame and the clothing conditional, while allowing the
 // separately approved "don't meet, see" → "don't see" cleanup below.
