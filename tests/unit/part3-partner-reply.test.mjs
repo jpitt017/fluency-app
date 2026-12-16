@@ -282,3 +282,40 @@ test('item 2–3: an all-fallback conversation still keeps an opinion, the word 
     }
   }
 });
+
+test('eval run 49906062746: an unanswered partner proposal is not a decision, so the learner’s own proposal is answered', async () => {
+  const opts = ['beach', 'museum', 'coastal walk', 'street market', 'historic town'];
+  const history = [
+    { role: 'user', content: 'Wow, museums are always indoors. Would you prefer the museum? Why?' },
+    { role: 'assistant', content: 'I think the museum is nice because we can stay dry. So, shall we go with the museum or the beach?' },
+  ];
+  const model = scripted(['Yes, the coastal walk is a lovely idea because of the sea views. What do you think?']);
+  const result = await composePart3PartnerReply({
+    complete: model.complete, systemPrompt, learnerTurn: "Let's go for the coastal walk. What do you think?", messages: history,
+    options: opts, decisionTask: 'Agree on one.', week: 2,
+  });
+  assert.equal(result.source, 'model');
+  assert.doesNotMatch(result.reply, /^Earlier we chose/);
+  assert.match(result.reply, /coastal walk.*Tap “Finish and get feedback”\.$/);
+
+  // An accepted proposal is still a decision, and a question naming another
+  // option does not silently change it.
+  const agreed = [{ role: 'assistant', content: 'So, shall we go with the museum?' }, { role: 'user', content: 'Yes, fine.' }];
+  const changed = await composePart3PartnerReply({
+    complete: scripted(['unused']).complete, systemPrompt, learnerTurn: 'Actually, I prefer the beach now.', messages: agreed, options: opts, decisionTask: 'Agree on one.', week: 2,
+  });
+  assert.equal(changed.reply, 'Earlier we chose the museum. Shall we change to the beach?');
+  const asked = await composePart3PartnerReply({
+    complete: scripted(['The street market is lively, but the museum is calmer. Which matters more to you?']).complete, systemPrompt,
+    learnerTurn: 'Talk about street market. Could you compare it with the museum?',
+    messages: [...agreed, { role: 'user', content: 'Actually, I prefer the beach now.' }, { role: 'assistant', content: changed.reply }],
+    options: opts, decisionTask: 'Agree on one.', week: 2,
+  });
+  assert.doesNotMatch(asked.reply, /So we'll change to/);
+});
+
+test('eval run 49906062746: “Ok, let’s stop now.” with a curly apostrophe ends the conversation', async () => {
+  const result = await turn(scripted(['unused']), 'Ok, let’s stop now.', [{ role: 'user', content: 'I like the museum.' }, { role: 'assistant', content: 'The museum is calm.' }]);
+  assert.equal(result.source, 'rule');
+  assert.match(result.reply, /Tap “Finish and get feedback”\.$/);
+});
