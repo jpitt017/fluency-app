@@ -14,6 +14,7 @@ import { safeChatReply } from '../../lib/b1b2/chat-language.mjs';
 import * as partnerBehaviour from '../../lib/b1b2/part3-partner-behaviour.mjs';
 import * as part3Feedback from '../../lib/b1b2/part3-feedback.mjs';
 import * as partnerGuard from '../../lib/b1b2/part3-partner-guard.mjs';
+import * as partnerReply from '../../lib/b1b2/part3-partner-reply.mjs';
 import * as usageCosts from '../../lib/b1b2/ai-usage-costs.mjs';
 import * as speakingFeedback from '../../lib/b1b2/speaking-feedback.mjs';
 import { validDiscussAndDecide } from '../../lib/curriculum/discuss-decide.mjs';
@@ -112,6 +113,7 @@ function fixture(options = {}) {
     '@/lib/b1b2/part3-feedback.mjs': part3Feedback,
     // Task 34c · D1–D6: the same partner guardrails the route applies.
     '@/lib/b1b2/part3-partner-guard.mjs': partnerGuard,
+    '@/lib/b1b2/part3-partner-reply.mjs': partnerReply,
     // Task 34c · E2: Part 3 is charged per conversation, not per turn.
     '@/lib/b1b2/ai-usage-costs.mjs': usageCosts,
     // Task 34c · E1: the under-two-second guard reads the same fluency helper.

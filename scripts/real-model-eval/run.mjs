@@ -22,8 +22,12 @@ import {
 } from '../../tests/fixtures/speaking/task34c-real-model.mjs';
 import { GENERALISATION_FIXTURES as task34dGeneralisation } from '../../tests/fixtures/speaking/task34d-generalisation.mjs';
 import { LIVE_RETEST_FIXTURES as task34eLiveRetest } from '../../tests/fixtures/speaking/task34e-live-retest.mjs';
+import { composePart3PartnerReply } from '../../lib/b1b2/part3-partner-reply.mjs';
+import { inventedOptionForms } from '../../lib/b1b2/part3-option-phrase.mjs';
+import { learnerExcludedOptions, optionMentioned, proposedOptions } from '../../lib/b1b2/part3-feedback.mjs';
+import { legacyPart3Turn } from './legacy-part3/legacy-turn.mjs';
+import { WEEK2_16DEC } from '../../tests/fixtures/speaking/part3-week2-16dec.mjs';
 import { CLAUSE_SCOPE_FIXTURES as task34fClauseScope } from '../../tests/fixtures/speaking/task34f-clause-scope.mjs';
-import { regulatePartnerReply, decisionChangeReply } from '../../lib/b1b2/part3-partner-guard.mjs';
 import { evaluateSpeakingTranscript } from '../../lib/b1b2/speaking-evaluation.ts';
 import { verifiedWritingFeedback } from '../../lib/b1b2/verify-writing-feedback.ts';
 import { buildWritingSystemPrompt, writingTargetLevelForWeek } from '../../lib/b1b2/feedback-schema.ts';
@@ -35,9 +39,6 @@ import { diagnoseSpeakingCorrections } from '../../lib/b1b2/speaking-quality.mjs
 import { selectCorrections, sentenceBoundaryCorrections } from '../../lib/b1b2/writing-feedback-quality.mjs';
 import { buildPartnerSystemPrompt } from '../../lib/b1b2/partner-prompt.mjs';
 import { requestPartnerCompletion, requestPartnerWithFallback, PARTNER_MODEL } from '../../lib/b1b2/partner-completion.mjs';
-import { agreementReply, isAgreementSummary, recastPartnerReply } from '../../lib/b1b2/part3-partner-behaviour.mjs';
-import { safeChatReply } from '../../lib/b1b2/chat-language.mjs';
-import { helpfulPart3Fallback, isGenericPart3Fallback, part3RetryInstruction, shouldRetryPart3Fallback } from '../../lib/b1b2/part3-feedback.mjs';
 import { candidateChecklist, findWeekGrammarCandidates } from '../../lib/b1b2/week-grammar-candidates.mjs';
 import { mergeGrammarCorrections, weekGrammarCheckPrompt } from '../../lib/b1b2/week-grammar-pass.mjs';
 import { weekGrammarBrief } from '../../lib/curriculum/week-grammar.mjs';
@@ -55,6 +56,11 @@ const client = { chat: { completions: { create: pacing.call } } };
 const model = 'openai/gpt-oss-120b';
 const partnerModel = process.env.PARTNER_MODEL || PARTNER_MODEL;
 const comparePartners = process.env.PART3_COMPARE_ONLY === '1';
+// Task 41: Part 3 only (skip the feedback fixtures), and which reply pipelines
+// to play the scripts through: `current` (the shared app pipeline) and
+// `legacy` (main 537fd3d, before task 41) for the before/after fallback rate.
+const part3Only = process.env.PART3_ONLY === '1';
+const part3Pipelines = String(process.env.PART3_PIPELINES || 'current').split(',').map(value => value.trim()).filter(value => ['current', 'legacy'].includes(value));
 const specs = Object.entries(old).map(([id, f]) => ({
   id, text: f.transcript, week: id === 'F1' ? 2 : 4, grammar: f.weekGrammar ?? '', expected: expected[id],
   mustNotChange: f.mustNotChange ?? [], mustNotProduce: f.mustNotProduce ?? [],
@@ -242,41 +248,35 @@ const conversationScripts = [
   ...PART3_WEEK1_CONVERSATIONS.map((script) => ({ id: script.id, options: script.options, decisionTask: script.decisionTask, turns: script.turns, week: 1 })),
   { id: 'Part3-2', options: part3QualityFixture.options, decisionTask: 'Agree on one.', turns:
   ['Which option would you choose and why?', 'I prefer the museum because it is indoors.', 'The beach would be more relaxing, what do you think?', 'I disagree because the weather may be bad.', 'What about the historic town?', 'Can we compare it with the coastal walk?', 'Shall we choose the museum?', "Yes, let's agree on the museum."] },
+  // Task 41 · item 6: the Week 2 conversation reported live on 16 December.
+  { id: WEEK2_16DEC.id, options: WEEK2_16DEC.options, decisionTask: WEEK2_16DEC.decisionTask, turns: WEEK2_16DEC.turns, week: WEEK2_16DEC.week, scenario: WEEK2_16DEC.scenario },
   { id: 'Part3-3', options: part3QualityFixture.options, decisionTask: 'Agree on one.', turns: ['What do you think of the beach?', 'I like the street market because we can eat together.', 'The museum may be too quiet.', 'I disagree, the coastal walk is more enjoyable.', 'Would the historic town suit the group?', 'Which would you choose?', 'We should decide together now.', "Yes, let's agree on the beach."] },
 ];
-async function conversation(script, index, selectedModel = partnerModel) {
+async function conversation(script, index, selectedModel = partnerModel, pipeline = 'current') {
   const timeOffset = requestTimes.length;
   const { options, decisionTask, turns } = script;
-  const system = buildPartnerSystemPrompt({ week: script.week ?? 2, scenario: script.week === 1 ? 'Week 1: Personal experiences and change' : 'Choose a day trip for a group.', targetPhrase: "I think · That's a good point, but · So, shall we go with", discussOptions: options, discussDecision: decisionTask });
+  const week = script.week ?? 2;
+  const scenario = script.scenario ?? (week === 1 ? 'Week 1: Personal experiences and change' : 'Choose a day trip for a group.');
+  const system = buildPartnerSystemPrompt({ week, scenario, targetPhrase: "I think · That's a good point, but · So, shall we go with", discussOptions: options, discussDecision: decisionTask });
   const history = [];
+  const sources = [];
   let partnerFallbacks = 0;
   for (const transcript of turns) {
-    const promptMessages = [...history.map(m => ({ role: m.role, content: m.role === 'assistant' ? m.content : wrapLearnerSubmission(m.content) })), { role: 'user', content: wrapLearnerSubmission(transcript) }];
-    const complete = async content => {
+    // The learner's browser stops sending turns once the partner has closed
+    // the decision; the scripted learner stops too.
+    if (history.some(m => m.role === 'assistant' && /^So we've agreed:/.test(m.content))) break;
+    const complete = async (content, earlier) => {
+      const promptMessages = [...earlier.map(m => ({ role: m.role, content: m.role === 'assistant' ? m.content : wrapLearnerSubmission(m.content) })), { role: 'user', content: wrapLearnerSubmission(transcript) }];
       const params = { model: selectedModel, messages: [{ role: 'system', content }, ...promptMessages], temperature: 0.65, max_completion_tokens: 1024, reasoning_effort: 'low', include_reasoning: false };
-      if (comparePartners) return requestPartnerCompletion(client.chat.completions.create, params);
+      if (comparePartners) return { text: (await requestPartnerCompletion(client.chat.completions.create, params)).choices[0]?.message?.content ?? '' };
       const result = await requestPartnerWithFallback(client.chat.completions.create, params);
       if (result.fallbackUsed) partnerFallbacks++;
-      return result.completion;
+      return { text: result.completion.choices[0]?.message?.content ?? '', fallbackUsed: result.fallbackUsed };
     };
-    let completion = await complete(system);
-    const agreed = agreementReply({ transcript, messages: history, options, decisionTask });
-    const recast = recastPartnerReply({ transcript, options });
-    let reply = safeChatReply(agreed || recast || completion.choices[0]?.message?.content, 2);
-    if (!agreed && !recast && shouldRetryPart3Fallback({ reply, learnerTurn: transcript, history })) {
-      completion = await complete(`${system}\n\n${part3RetryInstruction({ learnerTurn: transcript, options, history })}`);
-      reply = safeChatReply(completion.choices[0]?.message?.content, 2);
-      if (isGenericPart3Fallback(reply)) reply = safeChatReply(helpfulPart3Fallback({ learnerTurn: transcript, options, history }), 2);
-    }
-    if (!agreed && isAgreementSummary(reply)) reply = safeChatReply(helpfulPart3Fallback({ learnerTurn: transcript, options, history }), 2);
-    // Task 34c · D1–D6: the same deterministic guardrails the routes apply, so
-    // the eval measures what a learner really sees.
-    if (!agreed && !recast) {
-      const changed = decisionChangeReply({ transcript, messages: history, options });
-      if (changed) reply = safeChatReply(changed, 2);
-      else reply = safeChatReply(regulatePartnerReply({ reply, messages: history, learnerTurn: transcript, options, scenario: system, decisionTask }), 2);
-    }
-    history.push({ role: 'user', content: transcript }, { role: 'assistant', content: reply });
+    const input = { complete, systemPrompt: system, learnerTurn: transcript, messages: [...history], options, decisionTask, scenario, week };
+    const turn = pipeline === 'legacy' ? await legacyPart3Turn(input) : await composePart3PartnerReply(input);
+    sources.push({ source: turn.source, rejected: turn.rejected ?? [], modelCalls: turn.modelCalls });
+    history.push({ role: 'user', content: transcript }, { role: 'assistant', content: turn.reply });
   }
   const replies = history.filter(x => x.role === 'assistant').map(x => x.content);
   const final = replies.at(-1) ?? '';
@@ -295,10 +295,26 @@ async function conversation(script, index, selectedModel = partnerModel) {
     && !/\b(?:better|worse|prefer|rather|instead|expensive|cheaper|crowded|noisy|far|problem|downside)\b/i.test(reply.split(/that'?s a good point, but/i)[1] ?? '')).length;
   const inventedFacts = replies.filter((reply) => /\b\d{1,2}\s*(?:a\.?m\.?|p\.?m\.?)\b|[£$€]\s?\d|\b\d{1,2}\s*(?:euros?|pounds?|dollars?)\b|\bopens? at\b/i.test(reply)
     && !options.some((option) => String(reply).toLowerCase().includes(String(option).toLowerCase()))).length;
+  // Task 41 checks: invented option forms, an option re-suggested after the
+  // learner said it was discussed, a repeated reply, and a learner proposal
+  // answered without a question and closed with the finish prompt.
+  const learnerTurns = history.filter(x => x.role === 'user').map(x => x.content);
+  const inventedForms = replies.flatMap(reply => inventedOptionForms(reply, options).map(hit => hit.found));
+  const resuggested = replies.filter((reply, i) => {
+    const excluded = learnerExcludedOptions({ history: history.slice(0, i * 2), learnerTurn: learnerTurns[i], options });
+    return excluded.some(option => optionMentioned(reply, option) && !proposedOptions(learnerTurns[i], options).includes(option));
+  }).length;
+  const repeated = replies.filter((reply, i) => replies.slice(0, i).some(earlier => earlier.trim().toLowerCase() === reply.trim().toLowerCase())).length;
+  const proposalReplies = learnerTurns.map((turn, i) => (proposedOptions(turn, options).length ? replies[i] : null)).filter(Boolean);
+  const proposalsClosed = proposalReplies.every(reply => /Tap “Finish and get feedback”/.test(reply) && !reply.includes('?'));
+  const count = name => sources.filter(item => item.source === name).length;
   return {
     id: script.id ?? `Part3-${index + 1}`,
+    pipeline,
     partnerModel: selectedModel,
     partnerFallbacks,
+    sources,
+    sourceCounts: { model: count('model'), modelRetry: count('model-retry'), fallback: count('fallback'), rule: count('rule') },
     latencyMs: requestTimes.slice(timeOffset).map(x => Math.round(x.ms)),
     history,
     checks: {
@@ -312,6 +328,10 @@ async function conversation(script, index, selectedModel = partnerModel) {
       proposals: proposalTurns.length,
       falseDisagreement,
       inventedFacts,
+      inventedForms,
+      resuggested,
+      repeated,
+      proposalsClosed: proposalReplies.length ? proposalsClosed : 'no learner proposal',
     },
   };
 }
@@ -319,19 +339,20 @@ async function conversation(script, index, selectedModel = partnerModel) {
 const requested = new Set(String(process.env.EVAL_FIXTURES ?? '').split(',').map(value => value.trim()).filter(Boolean));
 if ([...requested].some(id => !specs.some(spec => spec.id === id))) throw new Error('Unknown evaluation fixture');
 const results = [];
-for (const spec of specs.filter(item => !comparePartners && (!requested.size || requested.has(item.id)))) for (let run = 1; run <= 3; run++) {
+for (const spec of specs.filter(item => !comparePartners && !part3Only && (!requested.size || requested.has(item.id)))) for (let run = 1; run <= 3; run++) {
   const before = { ...pacing.stats };
   try { results.push({ run, ...await feedback(spec) }); }
   catch (error) { results.push({ id: spec.id, run, error: `incomplete (type ${safeErrorType(error)}, status ${error?.status ?? 'none'})` }); }
   results.at(-1).calls = Object.fromEntries(Object.keys(before).map(key => [key, pacing.stats[key] - before[key]]));
   console.log(`Completed ${spec.id} run ${run}`);
 }
-for (const partner of (comparePartners ? ['openai/gpt-oss-20b', 'openai/gpt-oss-120b'] : [partnerModel])) for (let i = 0; !requested.size && i < conversationScripts.length; i++) for (let run = 1; run <= 3; run++) {
+for (const pipeline of (comparePartners ? ['current'] : part3Pipelines)) for (const partner of (comparePartners ? ['openai/gpt-oss-20b', 'openai/gpt-oss-120b'] : [partnerModel])) for (let i = 0; !requested.size && i < conversationScripts.length; i++) for (let run = 1; run <= 3; run++) {
   const before = { ...pacing.stats };
-  try { results.push({ run, ...await conversation(conversationScripts[i], i, partner) }); }
-  catch (error) { results.push({ id: `Part3-${i + 1}`, partnerModel: partner, run, error: `incomplete (type ${safeErrorType(error)}, status ${error?.status ?? 'none'})` }); }
+  const id = conversationScripts[i].id ?? `Part3-${i + 1}`;
+  try { results.push({ run, ...await conversation(conversationScripts[i], i, partner, pipeline) }); }
+  catch (error) { results.push({ id, pipeline, partnerModel: partner, run, error: `incomplete (type ${safeErrorType(error)}, status ${error?.status ?? 'none'})` }); }
   results.at(-1).calls = Object.fromEntries(Object.keys(before).map(key => [key, pacing.stats[key] - before[key]]));
-  console.log(`Completed Part3-${i + 1} run ${run}`);
+  console.log(`Completed ${id} (${pipeline}) run ${run}`);
 }
 const lines = ['# Real-model fixture evaluation', '', 'ERRORS: target ≥80% found in Better in at least two of three complete runs. Found means the wrong span is absent and an accepted form is present, ignoring case, punctuation and contractions. Outside-span edits are candidates requiring human review, not confirmed false corrections. Kept counts are final validated corrections (writing includes deterministic items); drop reasons count rejected proposals, some of which may have yielded salvaged edits, so the figures are not a balanced edit ledger. Errors mean incomplete, not zero.', '', '| Fixture | Run | Model | Proposed | Kept | Dropped by reason | Expected in Better | Outside-span changes to review | Retried / failed calls |', '|---|---:|---|---:|---:|---|---:|---|---|'];
 for (const r of results.filter(x => !x.id.startsWith('Part3'))) lines.push(`| ${r.id} | ${r.run} | ${r.error ? '—' : r.fallbackUsed ? '20B fallback' : '120B'} | ${r.proposed ?? '—'} | ${r.kept ?? '—'} | ${r.error ? `INCOMPLETE: ${r.error.replaceAll('|', '/')}` : JSON.stringify(r.droppedByReason)} | ${r.found ? `${r.found.filter(x => x.found).length}/${r.found.length}` : '—'} | ${r.possibleFalseCorrectionsForReview ? r.possibleFalseCorrectionsForReview.map(e => `${e.before || '∅'} → ${e.after || '∅'}`).join('; ').replaceAll('|', '/') || 'none' : '—'} | ${r.calls.retried} / ${r.calls.failed} |`);
@@ -367,7 +388,29 @@ for (const r of results.filter(x => !x.id.startsWith('Part3'))) {
 }
 lines.push('', '## Verification drops', '', '| Fixture | Run | Original already correct | Correction incorrect | Meaning changed | Provider error drops | Unverifiable drops | Blocked groups | Verifier failed |', '|---|---:|---:|---:|---:|---:|---:|---:|---|', ...results.filter(r => !r.id.startsWith('Part3')).map(r => `| ${r.id} | ${r.run} | ${r.verification?.counts.original_correct ?? '—'} | ${r.verification?.counts.corrected_incorrect ?? '—'} | ${r.verification?.counts.meaning_changed ?? '—'} | ${r.verification?.counts.provider_error ?? '—'} | ${r.verification?.counts.unverifiable ?? '—'} | ${r.verification?.counts.overlap_group ?? 0} | ${r.verification?.failed ?? 'incomplete'} |`));
 lines.push('', `Calls: ${pacing.stats.calls}; retried: ${pacing.stats.retried}; failed: ${pacing.stats.failed}; feedback runs using fallback: ${results.filter(r => r.fallbackUsed).length}.`, '', '## Tips for this task', '', '| Fixture | Run | Tips shown | Expected tips found |', '|---|---:|---|---:|', ...results.filter(x => !x.id.startsWith('Part3')).map(r => `| ${r.id} | ${r.run} | ${r.error ? 'INCOMPLETE' : (r.taskTips ?? []).join('; ').replaceAll('|', '/') || 'none'} | ${r.error ? '—' : `${(r.tipMatches ?? []).filter(t => t.found).length}/${(r.tipMatches ?? []).length}`} |`), '', '## Part 3', '', '| Script | Model | Run | Clarification ≤1 | Disagreement | Decision | Ends after agreement | Answers questions | First proposal turn | Proposals | False “good point, but” | Invented facts | Mean call ms |', '|---|---|---:|---|---|---|---|---|---:|---:|---:|---:|---:|');
-for (const r of results.filter(x => x.id.startsWith('Part3'))) lines.push(`| ${r.id} | ${r.partnerModel ?? partnerModel} | ${r.run} | ${r.checks?.clarificationAtMostOnce ?? 'error'} | ${r.checks?.disagreement ?? 'error'} | ${r.checks?.decision ?? 'error'} | ${r.checks?.endedAfterAgreement ?? 'error'} | ${r.checks?.answersQuestions ?? r.error} | ${r.checks?.firstProposalTurn ?? '—'} | ${r.checks?.proposals ?? '—'} | ${r.checks?.falseDisagreement ?? '—'} | ${r.checks?.inventedFacts ?? '—'} | ${r.latencyMs?.length ? Math.round(r.latencyMs.reduce((a, b) => a + b, 0) / r.latencyMs.length) : '—'} |`);
+for (const r of results.filter(x => x.id.startsWith('Part3'))) lines.push(`| ${r.id}${r.pipeline === 'legacy' ? ' (before)' : ''} | ${r.partnerModel ?? partnerModel} | ${r.run} | ${r.checks?.clarificationAtMostOnce ?? 'error'} | ${r.checks?.disagreement ?? 'error'} | ${r.checks?.decision ?? 'error'} | ${r.checks?.endedAfterAgreement ?? 'error'} | ${r.checks?.answersQuestions ?? r.error} | ${r.checks?.firstProposalTurn ?? '—'} | ${r.checks?.proposals ?? '—'} | ${r.checks?.falseDisagreement ?? '—'} | ${r.checks?.inventedFacts ?? '—'} | ${r.latencyMs?.length ? Math.round(r.latencyMs.reduce((a, b) => a + b, 0) / r.latencyMs.length) : '—'} |`);
+// Task 41 · item 2: where each partner reply came from, per pipeline.
+{
+  const part3 = results.filter(r => r.id.startsWith('Part3') && r.sourceCounts);
+  if (part3.length) {
+    lines.push('', '## Part 3 reply source (task 41)', '', 'model = the model reply (trimmed/repaired); model-retry = the one retry; fallback = deterministic reply; rule = intended deterministic turn (agreement summary, recast, decision change, finish). Model rate = (model + model-retry) / (model + model-retry + fallback).', '', '| Pipeline | Conversations | Partner turns | model | model-retry | fallback | rule | Model rate |', '|---|---:|---:|---:|---:|---:|---:|---:|');
+    for (const pipeline of [...new Set(part3.map(r => r.pipeline))]) {
+      const rows = part3.filter(r => r.pipeline === pipeline);
+      const sum = key => rows.reduce((total, r) => total + r.sourceCounts[key], 0);
+      const modelTurns = sum('model') + sum('modelRetry');
+      const denominator = modelTurns + sum('fallback');
+      lines.push(`| ${pipeline === 'legacy' ? 'before (main 537fd3d)' : 'after (this branch)'} | ${rows.length} | ${rows.reduce((t, r) => t + r.sources.length, 0)} | ${sum('model')} | ${sum('modelRetry')} | ${sum('fallback')} | ${sum('rule')} | ${denominator ? `${Math.round((100 * modelTurns) / denominator)}% (${modelTurns}/${denominator})` : '—'} |`);
+    }
+    lines.push('', '| Script | Pipeline | Run | Sources by turn | Rejected (reason) | Invented -ing forms | Re-suggested discussed option | Repeated replies | Proposal answered and closed |', '|---|---|---:|---|---|---|---:|---:|---|');
+    for (const r of part3) lines.push(`| ${r.id} | ${r.pipeline} | ${r.run} | ${r.sources.map(x => x.source).join(', ')} | ${r.sources.flatMap(x => x.rejected).join(', ') || 'none'} | ${r.checks.inventedForms.join(', ') || 'none'} | ${r.checks.resuggested} | ${r.checks.repeated} | ${r.checks.proposalsClosed} |`);
+    lines.push('', '### Week 2 (16 Dec) conversations', '');
+    for (const r of part3.filter(x => x.id === WEEK2_16DEC.id)) {
+      lines.push(`#### ${r.pipeline} run ${r.run}`, '');
+      for (let i = 0; i < r.history.length - 1; i += 2) lines.push(`- Learner: ${r.history[i].content}`, `  - Partner (${r.sources[i / 2]?.source}): ${r.history[i + 1].content}`);
+      lines.push('');
+    }
+  }
+}
 if (comparePartners) {
   lines.push('', '## Question turns for manual answer review', '');
   for (const r of results.filter(x => x.history)) {

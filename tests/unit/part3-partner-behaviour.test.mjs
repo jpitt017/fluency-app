@@ -38,7 +38,8 @@ test('a two-option goal summarises exactly the two options in the learner’s ag
     options: WEEK_3_OPTIONS,
     decisionTask: 'Agree on the two most important.',
   });
-  assert.equal(reply, 'So we\'ve agreed: cleaning rota and quiet hours. Tap “Finish and get feedback” when you\'re ready.');
+  // Task 41 · item 1: option names keep their article ("the cleaning rota").
+  assert.equal(reply, 'So we\'ve agreed: the cleaning rota and the quiet hours. Tap “Finish and get feedback” when you\'re ready.');
   assert.equal((reply.match(/cleaning rota|quiet hours|shared food budget|guest rules|group chat/g) ?? []).length, 2);
   // E2: do not finish before two are named — nudge for the second option.
   const nudge = agreementReply({ transcript: 'Yes, cleaning rota is important.', options: WEEK_3_OPTIONS, decisionTask: 'Agree on the two most important.' });

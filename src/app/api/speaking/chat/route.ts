@@ -3,12 +3,10 @@ import Groq from 'groq-sdk';
 import { createServerSupabase } from '@/utils/supabase/server';
 import { enforceAiUsage } from '@/lib/b1b2/ai-guard';
 import { currentLearnerWeek } from '@/lib/curriculum/current-week';
-import { safeChatReply } from '@/lib/b1b2/chat-language.mjs';
-import { helpfulPart3Fallback } from '@/lib/b1b2/part3-feedback.mjs';
 import { buildPartnerSystemPrompt } from '@/lib/b1b2/partner-prompt.mjs';
-import { decisionChangeReply, regulatePartnerReply } from '@/lib/b1b2/part3-partner-guard.mjs';
+import { composePart3PartnerReply, partnerReplyLogLabel } from '@/lib/b1b2/part3-partner-reply.mjs';
 import { PARTNER_MODEL, PARTNER_FALLBACK_MODEL, requestPartnerWithFallback } from '@/lib/b1b2/partner-completion.mjs';
-import { agreementReply, isAgreementSummary, isLikelyNonEnglishTurn, recastPartnerReply } from '@/lib/b1b2/part3-partner-behaviour.mjs';
+import { isAgreementSummary, isLikelyNonEnglishTurn } from '@/lib/b1b2/part3-partner-behaviour.mjs';
 import { logAiRequest } from '@/lib/b1b2/observability';
 import { providerFailureResponse } from '@/lib/b1b2/provider-failure-response';
 import {
@@ -58,6 +56,7 @@ export async function POST(req: NextRequest) {
   let completionTokens = 0;
   let errorMessage: string | null = null;
   let isSignedIn = false;
+  let replySource: string | null = null;
   let partnerFallbackUsed = false;
 
   try {
@@ -150,51 +149,44 @@ export async function POST(req: NextRequest) {
       discussDecision,
     });
 
-    const partner = await requestPartnerWithFallback((params) => groq.chat.completions.create(params), {
-      model: MODEL_ID,
-      messages: [{ role: 'system', content: systemPrompt }, ...sanitizedMessages],
-      temperature: 0.65,
-      max_completion_tokens: 1024,
-      reasoning_effort: 'low',
-      include_reasoning: false,
-    });
-
-    partnerFallbackUsed = partner.fallbackUsed;
-    const completion = partner.completion;
-    promptTokens = completion.usage?.prompt_tokens ?? 0;
-    completionTokens = completion.usage?.completion_tokens ?? 0;
-
-    const lastLearnerMessage = [...sanitizedMessages].reverse().find((message) => message.role === 'user')?.content ?? '';
-    const agreedReply = discussOptions.length
-      ? agreementReply({ transcript: lastLearnerMessage, messages: sanitizedMessages, options: discussOptions, decisionTask: discussDecision })
-      : null;
-    const recastReply = discussOptions.length && !isLikelyNonEnglishTurn(lastLearnerMessage)
-      ? recastPartnerReply({ transcript: lastLearnerMessage, options: discussOptions })
-      : null;
-    const changedReply = discussOptions.length && !agreedReply && !recastReply
-      ? decisionChangeReply({ transcript: lastLearnerMessage, messages: sanitizedMessages, options: discussOptions })
-      : null;
-    const modelReply = completion.choices[0]?.message?.content;
-    const guardedModelReply = !agreedReply && isAgreementSummary(modelReply)
-      ? 'Which option would you like us to choose together?'
-      : modelReply;
-    // The same D1–D6 guardrails as the recorded partner (task 34c).
-    const regulated = !agreedReply && !recastReply && !changedReply && !(guardedModelReply && isAgreementSummary(guardedModelReply))
-      ? regulatePartnerReply({
-          reply: guardedModelReply ?? '',
-          messages: sanitizedMessages,
-          learnerTurn: lastLearnerMessage,
-          options: discussOptions,
-          scenario,
-          decisionTask: discussDecision,
-        })
-      : guardedModelReply;
-    const reply = safeChatReply(agreedReply || recastReply || changedReply || regulated, week, {
+    // The same shared partner turn as the recorded Part 3 route (task 41).
+    const plainMessages = rawMessages.map((m) => ({
+      role: m.role === 'assistant' ? ('assistant' as const) : ('user' as const),
+      content: sanitizeLearnerText(m.content, 1000).text,
+    }));
+    const lastUserIndex = plainMessages.map((message) => message.role).lastIndexOf('user');
+    const lastLearnerMessage = lastUserIndex >= 0 ? plainMessages[lastUserIndex].content : '';
+    const earlierMessages = lastUserIndex >= 0 ? plainMessages.slice(0, lastUserIndex) : plainMessages;
+    const composed = await composePart3PartnerReply({
+      complete: async (systemContent: string, history: { role: 'user' | 'assistant'; content: string }[]) => {
+        const partner = await requestPartnerWithFallback((params) => groq.chat.completions.create(params), {
+          model: MODEL_ID,
+          messages: [
+            { role: 'system', content: systemContent },
+            ...[...history, ...(lastUserIndex >= 0 ? [{ role: 'user' as const, content: lastLearnerMessage }] : [])]
+              .map((m) => ({ role: m.role, content: m.role === 'assistant' ? m.content : wrapLearnerSubmission(m.content) })),
+          ],
+          temperature: 0.65,
+          max_completion_tokens: 1024,
+          reasoning_effort: 'low',
+          include_reasoning: false,
+        });
+        promptTokens += partner.completion.usage?.prompt_tokens ?? 0;
+        completionTokens += partner.completion.usage?.completion_tokens ?? 0;
+        return { text: partner.completion.choices[0]?.message?.content ?? '', fallbackUsed: partner.fallbackUsed };
+      },
+      systemPrompt,
       learnerTurn: lastLearnerMessage,
-      history: sanitizedMessages,
+      messages: earlierMessages,
       options: discussOptions,
-      helpfulFallback: helpfulPart3Fallback,
+      decisionTask: discussDecision,
+      scenario,
+      week,
+      countsAsEnglish: !discussOptions.length || !isLikelyNonEnglishTurn(lastLearnerMessage),
     });
+    partnerFallbackUsed = composed.partnerFallbackUsed;
+    replySource = composed.source;
+    const reply = composed.reply;
     const countsAsEnglish = !discussOptions.length || !isLikelyNonEnglishTurn(lastLearnerMessage);
 
     return NextResponse.json({ reply, countsAsEnglish }, { headers: guard.headers });
@@ -212,7 +204,7 @@ export async function POST(req: NextRequest) {
   } finally {
     await logAiRequest(supabase, {
       endpoint: ENDPOINT,
-      model: partnerFallbackUsed ? PARTNER_FALLBACK_MODEL : MODEL_ID,
+      model: partnerReplyLogLabel(partnerFallbackUsed ? PARTNER_FALLBACK_MODEL : MODEL_ID, replySource),
       statusCode,
       latencyMs: Date.now() - startedAt,
       inputChars,
