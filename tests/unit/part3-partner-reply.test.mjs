@@ -260,3 +260,25 @@ test('item 6: the history a learner browser sends back with live invented forms 
   for (const message of model.seen[0].history) assert.deepEqual(inventedOptionForms(message.content, options), [], message.content);
   assert.match(model.seen[0].history[1].content, /I think the museum is a good option/);
 });
+
+test('item 2–3: an all-fallback conversation still keeps an opinion, the word limit and no repeats (all 32 weeks)', async () => {
+  const turns = ['Which one do you like?', 'Why?', 'Hmm.', 'OK. And the others?', 'I am not sure.', 'Do you think it is expensive?', 'Maybe.', 'What else?', 'Can we compare them?', 'Right.'];
+  for (let n = 1; n <= 32; n++) {
+    const part = labDiscussAndDecideForWeek(n);
+    const weekPrompt = buildPartnerSystemPrompt({ week: n, scenario: part.topic, discussOptions: part.options, discussDecision: part.decisionTask });
+    const history = [];
+    for (const learnerTurn of turns) {
+      const result = await composePart3PartnerReply({
+        complete: scripted(['', '']).complete, systemPrompt: weekPrompt, learnerTurn, messages: [...history],
+        options: part.options, decisionTask: part.decisionTask, week: n,
+      });
+      assert.equal(result.source, 'fallback');
+      const sentences = result.reply.split(/(?<=[.!?])\s+/);
+      assert.ok(sentences.length === 2, `week ${n}: ${result.reply}`);
+      assert.ok(sentences.some((sentence) => !sentence.endsWith('?')), `week ${n}: no opinion in "${result.reply}"`);
+      if (n <= 8) for (const sentence of sentences) assert.ok(sentence.split(/\s+/).length <= 20, `week ${n}: ${sentence}`);
+      assert.ok(!history.some((message) => message.role === 'assistant' && message.content === result.reply), `week ${n} repeats: ${result.reply}`);
+      history.push({ role: 'user', content: learnerTurn }, { role: 'assistant', content: result.reply });
+    }
+  }
+});

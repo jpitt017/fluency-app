@@ -43,6 +43,7 @@ export function helpfulPart3Fallback(input: {
   options?: string[];
   history?: Part3Message[];
   decisionTask?: string;
+  maxWords?: number;
 }): string;
 export function optionPhrase(option: unknown): string;
 export function optionMentioned(text: unknown, option: unknown): boolean;
