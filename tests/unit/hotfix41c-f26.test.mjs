@@ -71,3 +71,32 @@ test('"the more good" becomes "the best"; other comparatives are left alone', ()
   assert.deepEqual(pairs('It sounds more exciting.'), []);
   assert.deepEqual(pairs('The museum is more interesting than the beach.'), []);
 });
+
+/* ---------------- item 6 follow-up: British weekend and "go shopping" --- */
+
+import { F23, F24 } from '../fixtures/speaking/task34f-clause-scope.mjs';
+import { F25, f25Transcript } from '../fixtures/speaking/hotfix41c.mjs';
+
+test('"In the weekend(s)" becomes the British "At the weekend(s)", even when the model says "On the weekends"', () => {
+  for (const fixture of [F23, F24]) {
+    const fixed = checkedSpeakingCorrections(fixture.transcript, [
+      proposal('In the weekends', 'On the weekends', 'Use on with weekends.', 'preposition'),
+    ]);
+    assert.deepEqual(fixed.map((item) => [item.original, item.corrected_sentence]), [['In the weekends', 'At the weekends']]);
+  }
+  assert.deepEqual(obviousSpeakingCorrections('I relax in the weekend.').map((item) => [item.original, item.corrected_sentence]), [['in the weekend', 'at the weekend']]);
+  // "On the weekend" is the learner's own (American) choice, not an error.
+  assert.deepEqual(obviousSpeakingCorrections('I relax on the weekend.'), []);
+});
+
+test('"go to shopping" becomes "go shopping", but "go to shopping malls" is left alone', () => {
+  const pairs = (text) => obviousSpeakingCorrections(text).map((item) => [item.original, item.corrected_sentence]);
+  assert.deepEqual(pairs(f25Transcript).filter(([before]) => /shopping/.test(before)), [['go to shopping', 'go shopping']]);
+  assert.deepEqual(pairs('Last year I went to swimming.'), [['went to swimming', 'went swimming']]);
+  for (const fine of ['We go to shopping malls.', 'I go to swimming pool lessons.', 'I go shopping.', 'I want to go to school.']) {
+    assert.deepEqual(pairs(fine), [], fine);
+  }
+  const better = applyAllCorrections(f25Transcript, checkedSpeakingCorrections(f25Transcript, [])).text;
+  for (const phrase of F25.mustNotChange) assert.ok(better.includes(phrase), phrase);
+  assert.match(better, /I often go shopping with my friends/);
+});
