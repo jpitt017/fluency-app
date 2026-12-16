@@ -134,7 +134,7 @@ jobs:
       # Task 34c: week-grammar recall (A), the Part 3 counters and partner
       # guardrails (C/D), the daily limits and unit costs (E1/E2), the fix-list
       # and practice-sentence display rules (B/F), and the 12 December fixtures.
-      - run: node --test tests/unit/task34c-week-grammar.test.mjs tests/unit/task34c-part3.test.mjs tests/unit/task34c-limits.test.mjs tests/unit/task34c-display.test.mjs tests/unit/task34c-fixtures.test.mjs tests/unit/task34d-guards.test.mjs tests/unit/task34d-candidates.test.mjs tests/unit/task34d-profiles.test.mjs tests/unit/task34d-generalisation.test.mjs tests/unit/task34f-clause-scope.test.mjs
+      - run: node --test tests/unit/task34c-week-grammar.test.mjs tests/unit/task34c-part3.test.mjs tests/unit/task34c-limits.test.mjs tests/unit/task34c-display.test.mjs tests/unit/task34c-fixtures.test.mjs tests/unit/task34d-guards.test.mjs tests/unit/task34d-candidates.test.mjs tests/unit/task34d-profiles.test.mjs tests/unit/task34d-generalisation.test.mjs tests/unit/task34f-clause-scope.test.mjs tests/unit/hotfix41c-subject-guard.test.mjs
       # The actual speaking/writing route and recording helper: weekly work
       # counts only when saved, while feedback survives a progress-save error.
       - run: node --test tests/unit/week-output-counting.test.mjs
