@@ -161,3 +161,44 @@ test('writing proposals keep their subject too', () => {
   assert.equal(dropped.ok, false);
   assert.equal(dropped.reason, 'subject_dropped');
 });
+
+/* ------------------------------------------------ F25 (16 Dec retest) --- */
+
+import { F25, F25_TASK42_SPANS, f25Transcript } from '../fixtures/speaking/hotfix41c.mjs';
+import { matchExpected, outsideExpectedEdits } from '../../scripts/real-model-eval/matcher.mjs';
+import { expectedPairs } from '../fixtures/speaking/task34c-real-model.mjs';
+import { taskTips } from '../../lib/b1b2/task-tips.mjs';
+
+test('F25: every listed span, protected phrase and tip is grounded in the transcript', () => {
+  for (const [wrong] of F25.expected) assert.ok(f25Transcript.includes(wrong), wrong);
+  for (const phrase of F25.mustNotChange) assert.ok(f25Transcript.includes(phrase), phrase);
+  for (const span of F25_TASK42_SPANS) assert.ok(F25.expected.some(([wrong]) => wrong === span), span);
+  assert.ok(taskTips(f25Transcript, { weekNumber: 1 }).some((tip) => /film/.test(tip)), 'movie → film tip');
+  const better = "Right now, I live in a small flat near the city centre. I've lived there for three years. My neighbourhood is very quiet and there are many nice cafes and small shops. I really like living there because it is close to my work. At weekends I usually wake up late and then I often go shopping with my friends. Sometimes we watch a movie at home because it is cheaper than going to the cinema. On Sundays I like relaxing and preparing my clothes for the week.";
+  const matched = matchExpected(better, expectedPairs(F25));
+  assert.ok(matched.every((item) => item.found), JSON.stringify(matched.filter((item) => !item.found)));
+  assert.deepEqual(outsideExpectedEdits(f25Transcript, better, expectedPairs(F25)), []);
+  for (const phrase of F25.mustNotChange) assert.ok(better.includes(phrase), phrase);
+  for (const phrase of F25.mustNotProduce) assert.ok(!better.includes(phrase), phrase);
+});
+
+test('F25: the live subject-less proposal now keeps "I" in Better, Fix these and the practice sentence', () => {
+  const proposals = [
+    proposal('I lived there since three years', 'have lived there for three years'),
+    proposal('there is many', 'there are many', 'Use are with a plural noun: there are many cafes.'),
+    proposal('close of', 'close to', 'Use close to, not close of.'),
+    proposal('go to shopping', 'go shopping', 'Say go shopping, without to.'),
+    proposal('more cheap', 'cheaper', 'Use cheaper as the comparative of cheap.'),
+  ];
+  const fixed = checkedSpeakingCorrections(f25Transcript, proposals);
+  const applied = applyAllCorrections(f25Transcript, fixed);
+  assert.ok(applied.text.includes('city centre. I have lived there for three years.'), applied.text);
+  for (const phrase of F25.mustNotChange) assert.ok(applied.text.includes(phrase), phrase);
+  for (const phrase of F25.mustNotProduce) assert.ok(!applied.text.includes(phrase), phrase);
+  const fixes = rankTryTwoFixes(fixed);
+  const duration = fixes.find((fix) => /since three years/.test(fix.before));
+  assert.ok(duration, JSON.stringify(fixes));
+  assert.equal(duration.after, 'I have lived there for three years');
+  const practice = pickPracticeSentence(f25Transcript, applied.text, [{ before: 'I lived there since three years', after: 'I have lived there for three years' }]);
+  assert.equal(practice.corrected, 'I have lived there for three years.');
+});

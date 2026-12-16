@@ -6,7 +6,7 @@
  * edit verifier and the edit extraction — with the correction call and the
  * verifier call answered by each provider adapter in turn.
  *
- * Fixtures only: F1–F24 and T1–T3. No Supabase client, no eval cache, no
+ * Fixtures only: F1–F25 and T1–T3. No Supabase client, no eval cache, no
  * recordings, no learner data, and no production import of the adapters.
  *
  * Outputs under real-model-eval-results/:
@@ -36,6 +36,7 @@ import { SPEAKING_FIXTURES as task34cSpeaking, WRITING_FIXTURES as task34cWritin
 import { GENERALISATION_FIXTURES as task34dGeneralisation } from '../../tests/fixtures/speaking/task34d-generalisation.mjs';
 import { LIVE_RETEST_FIXTURES as task34eLiveRetest } from '../../tests/fixtures/speaking/task34e-live-retest.mjs';
 import { CLAUSE_SCOPE_FIXTURES as task34fClauseScope } from '../../tests/fixtures/speaking/task34f-clause-scope.mjs';
+import { HOTFIX41C_FIXTURES as hotfix41c } from '../../tests/fixtures/speaking/hotfix41c.mjs';
 import { evaluateSpeakingTranscript } from '../../lib/b1b2/speaking-evaluation.ts';
 import { verifiedWritingFeedback } from '../../lib/b1b2/verify-writing-feedback.ts';
 import { buildWritingSystemPrompt, writingTargetLevelForWeek } from '../../lib/b1b2/feedback-schema.ts';
@@ -113,7 +114,7 @@ for (const [id, fixture] of Object.entries(task34eLiveRetest)) {
     mustNotProduce: fixture.mustNotProduce ?? [], tips: fixture.tips ?? [], protectedNames: fixture.protectedNames ?? [],
   });
 }
-for (const [id, fixture] of Object.entries(task34fClauseScope)) {
+for (const [id, fixture] of Object.entries({ ...task34fClauseScope, ...hotfix41c })) {
   specs.push({
     id, text: fixture.transcript, week: fixture.week, grammar: '', part: fixture.part,
     expected: expectedPairs(fixture), mustNotChange: fixture.mustNotChange ?? [],

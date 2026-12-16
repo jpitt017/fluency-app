@@ -28,6 +28,7 @@ import { learnerExcludedOptions, optionMentioned, proposedOptions } from '../../
 import { legacyPart3Turn } from './legacy-part3/legacy-turn.mjs';
 import { WEEK2_16DEC } from '../../tests/fixtures/speaking/part3-week2-16dec.mjs';
 import { CLAUSE_SCOPE_FIXTURES as task34fClauseScope } from '../../tests/fixtures/speaking/task34f-clause-scope.mjs';
+import { HOTFIX41C_FIXTURES as hotfix41c } from '../../tests/fixtures/speaking/hotfix41c.mjs';
 import { evaluateSpeakingTranscript } from '../../lib/b1b2/speaking-evaluation.ts';
 import { verifiedWritingFeedback } from '../../lib/b1b2/verify-writing-feedback.ts';
 import { buildWritingSystemPrompt, writingTargetLevelForWeek } from '../../lib/b1b2/feedback-schema.ts';
@@ -147,8 +148,8 @@ for (const [id, fixture] of Object.entries(task34eLiveRetest)) {
     protectedNames: fixture.protectedNames ?? [],
   });
 }
-// Task 34f: evidence-driven clause scoping (F23, F24).
-for (const [id, fixture] of Object.entries(task34fClauseScope)) {
+// Task 34f: evidence-driven clause scoping (F23, F24); hotfix 41c (F25+).
+for (const [id, fixture] of Object.entries({ ...task34fClauseScope, ...hotfix41c })) {
   specs.push({
     id,
     text: fixture.transcript,
