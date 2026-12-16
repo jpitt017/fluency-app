@@ -192,7 +192,10 @@ test('F6: the full-stops advice only appears when a sentence boundary was correc
 test('F7: no stray "Your first recording" label, and the model player never sits at 0:00 / 0:00', () => {
   const details = readFileSync('components/b1b2/SpeakingFeedbackDetails.tsx', 'utf8');
   assert.doesNotMatch(details, /Your first recording/);
-  assert.match(details, /Your saved answer/);
+  // The empty "Your saved answer" heading is gone; the player keeps an
+  // accessible name so screen-reader users still know what it plays.
+  assert.doesNotMatch(details, /Your saved answer/);
+  assert.match(details, /aria-label="Your earlier recording"/);
 
   const player = readFileSync('components/b1b2/SpeakingModelPlayer.tsx', 'utf8');
   // The controls are only rendered once a real duration is known.

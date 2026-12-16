@@ -234,7 +234,9 @@ function WeekFocusPractice({ focus }: { focus: WeekPronunciationFocus }) {
 
 /** Task 30 · (d): re-record one sentence and play both recordings side by
  *  side. The new recording stays in the browser; the first one plays from the
- *  existing private recording URL. Nothing is scored. */
+ *  existing private recording URL. Nothing is scored.
+ *  The first player has no visible heading of its own (the old empty label
+ *  is gone); its accessible name is still "Your earlier recording". */
 function ReRecordSentence({
   sentence,
   originalHref,
@@ -274,12 +276,11 @@ function ReRecordSentence({
         <div className="grid gap-2 sm:grid-cols-2">
           {originalHref?.trim() && (
             <div className="space-y-1">
-              <p className="text-xs font-bold uppercase text-stone-600">Your saved answer</p>
               <audio
                 controls
                 preload="none"
                 src={originalHref}
-                aria-label="Your saved answer"
+                aria-label="Your earlier recording"
                 className="max-w-full"
               />
             </div>
