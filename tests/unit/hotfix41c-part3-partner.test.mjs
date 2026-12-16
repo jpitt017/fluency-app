@@ -192,3 +192,32 @@ test('items 7–8 hold for every week\'s option set (1–32)', () => {
   }
   assert.ok(checked >= 30, `checked ${checked} weeks`);
 });
+
+/* ------------------------------------------------------------ item 9 --- */
+
+import { buildPart3Feedback } from '../../lib/b1b2/part3-feedback.mjs';
+
+test('item 9: the feedback counts only options the learner named', () => {
+  const conversation = LEARNER_TURNS.flatMap((content, index) => [
+    { role: 'user', content },
+    // The partner suggested the mountain walk; that never counts for the learner.
+    { role: 'assistant', content: index === 1 ? 'Okay, what about the mountain walk? It gives us fresh air.' : 'That sounds good. Do you agree?' },
+  ]);
+  const feedback = buildPart3Feedback({ conversation, options });
+  const text = JSON.stringify(feedback);
+  assert.doesNotMatch(text, /mountain walk/i, 'the learner never said "mountain walk"; "we can walk around" is a verb');
+  assert.deepEqual(feedback.mentionedOptions, ['beach', 'museum', 'food market', 'historic town']);
+  assert.equal(feedback.optionsIntroduced, 4);
+  // A verb use never counts; a noun use does.
+  assert.equal(optionMentioned('We can walk around the old streets.', 'mountain walk'), false);
+  assert.equal(optionMentioned('I want to shop for food.', 'food market'), false);
+  assert.equal(optionMentioned('The walk would be lovely.', 'mountain walk'), true);
+  assert.equal(optionMentioned('What about the market?', 'food market'), true);
+  // Activity options are verb phrases themselves and still count, in every week.
+  for (let n = 1; n <= 32; n += 1) {
+    const set = labDiscussAndDecideForWeek(n);
+    for (const option of set?.options ?? []) {
+      assert.equal(optionMentioned(`I think ${optionPhrase(option)} is a good idea.`, option), true, `week ${n}: ${option}`);
+    }
+  }
+});
