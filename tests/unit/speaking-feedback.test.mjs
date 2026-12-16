@@ -257,8 +257,9 @@ test('T1: minimal fixes, clean Better, uncertain meaning, ranked rule, checklist
   const feedback = checkedFixture(T1, T1_CORRECTIONS);
   assert.ok(feedback.wordsToBetter, 'full corrected version is available');
   const better = feedback.wordsToBetter.text;
-  for (const expected of ['leave wet laundry sitting in the washing machine', "but the music has to stop at 11 o'clock", 'it smells', 'What time do you usually get up', 'do you want coffee in the morning', 'come to dinner', 'stay clean', "people can't use the washing machine"])
+  for (const expected of ['leave wet laundry sitting in the washing machine', "but the music has to stop at 11 o'clock", 'it smells', 'What time do you usually get up', 'do you want coffee in the morning', 'come to the dinner', 'stay clean', "people can't use the washing machine"])
     assert.ok(better.includes(expected), expected);
+  assert.doesNotMatch(better, /come to dinner\b/i, 'the specific dinner article remains unchanged');
   assert.doesNotMatch(better, /\b(?:er|erm|um)\b|clear, clean|you, you|because This/);
   assert.match(feedback.tryTwoFixes[0].reason, /Did you mean/, 'uncertain meaning comes first');
   assert.ok(feedback.tryTwoFixes.some((fix) => fix.after.includes('has to stop')), 'week grammar remains in the fixes');
@@ -276,7 +277,7 @@ test('T1: minimal fixes, clean Better, uncertain meaning, ranked rule, checklist
 
 test('Task 39 B verdicts distinguish accepted T1 errors from rejected T1/T2 rewrites', () => {
   assert.ok(T1_CORRECTIONS.some(({ original, corrected_sentence }) => original === 'This smells' && corrected_sentence === 'it smells'));
-  assert.deepEqual(T1_MUST_NOT_CHANGE, []);
+  assert.ok(T1_MUST_NOT_CHANGE.includes("You don't have to come to the dinner"));
   assert.ok(T1_MUST_NOT_PRODUCE.includes('people need to use'));
   assert.ok(T2_MUST_NOT_CHANGE.includes("as maybe you don't"));
   assert.ok(!T2_MUST_NOT_CHANGE.includes("as maybe you don't meet"), 'the protected span must allow the approved meet, see cleanup');

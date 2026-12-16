@@ -64,19 +64,49 @@ export function outsideExpectedEdits(original, better, expected) {
   if (!target) return [];
   const tokenize = s => [...s.matchAll(/[\p{L}\p{N}]+(?:['’][\p{L}]+)*/gu)].flatMap(m => normalize(m[0]).split(' ').filter(Boolean).map(key => ({ text: key, start: m.index, end: m.index + m[0].length, key })));
   const a = tokenize(source), b = tokenize(target);
-  const spans = (Array.isArray(expected) ? expected : []).flatMap(({ wrong }) => {
+  // LCS can anchor the inserted side of a word-form replacement just beyond
+  // the source span (e.g. `cook` → `cooking`). Keep accepted target ranges so
+  // that such a replacement is not misreported as an unrelated outside edit.
+  const spans = (Array.isArray(expected) ? expected : []).flatMap(({ wrong, accepted }) => {
     const escaped = String(wrong ?? '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+');
-    return escaped ? [...source.matchAll(new RegExp(escaped, 'gi'))].map(m => [m.index, m.index + m[0].length]) : [];
+    if (!escaped) return [];
+    const acceptedTokens = (Array.isArray(accepted) ? accepted : [])
+      .map((form) => tokenize(form).map((token) => token.key)).filter((tokens) => tokens.length);
+    return [...source.matchAll(new RegExp(escaped, 'gi'))].map((match) => ({
+      start: match.index,
+      end: match.index + match[0].length,
+      acceptedTokens,
+      acceptedRanges: [],
+    }));
   });
-  const insertionInsideExpected = position => spans.some(([start, end]) => start <= position && position <= end);
-  const tokenInsideExpected = (start, end) => spans.some(([left, right]) => start < right && left < end);
+  for (const span of spans) for (const tokens of span.acceptedTokens) {
+    for (let start = 0; start + tokens.length <= b.length; start++) {
+      if (!tokens.every((key, offset) => b[start + offset].key === key)) continue;
+      span.acceptedRanges.push({ start: b[start].start, end: b[start + tokens.length - 1].end });
+    }
+  }
+  const insertionInsideExpected = position => spans.some(({ start, end }) => start <= position && position <= end);
+  const tokenInsideExpected = (start, end) => spans.some(({ start: left, end: right }) => start < right && left < end);
+  const insertionCompletesExpectedReplacement = (token, deleted, start, end, anchor) => spans.some((span) => {
+    let afterSpan = span.end;
+    while (afterSpan < source.length && /\s/.test(source[afterSpan])) afterSpan++;
+    const touchesSourceSpan = deleted.some((item) => item.start < span.end && span.start < item.end)
+      || (start < span.end && span.start < end)
+      || (start === end && span.start <= start && start <= span.end)
+      || anchor === afterSpan;
+    return touchesSourceSpan
+      && span.acceptedRanges.some((range) => range.start <= token.start && token.end <= range.end);
+  });
   const dp = Array.from({ length: a.length + 1 }, () => new Uint16Array(b.length + 1));
   for (let i = a.length - 1; i >= 0; i--) for (let j = b.length - 1; j >= 0; j--) dp[i][j] = a[i].key === b[j].key ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
   const edits = new Map(); let i = 0, j = 0, current = null;
   const targetAnchor = index => index < b.length ? b[index].start : index > 0 ? b[index - 1].end : 0;
   const flush = () => {
     if (!current) return;
-    if (current.outside) {
+    const outsideInsertion = current.inserted.some(({ token, anchor }) =>
+      !insertionInsideExpected(anchor)
+        && !insertionCompletesExpectedReplacement(token, current.deleted, current.start, current.end, anchor));
+    if (current.outside || outsideInsertion) {
       const before = sentenceContaining(source, current.start);
       const after = sentenceContaining(target, current.afterAnchor);
       if (before || after) edits.set(`${before}\u0000${after}`, { before, after });
@@ -87,18 +117,19 @@ export function outsideExpectedEdits(original, better, expected) {
     if (i < a.length && j < b.length && a[i].key === b[j].key) { flush(); i++; j++; continue; }
     if (!current) {
       const anchor = i < a.length ? a[i].start : source.length;
-      current = { start: anchor, end: anchor, afterAnchor: targetAnchor(j), outside: false };
+      current = { start: anchor, end: anchor, afterAnchor: targetAnchor(j), outside: false, inserted: [], deleted: [] };
     }
     if (j < b.length && (i === a.length || dp[i][j + 1] > dp[i + 1][j])) {
       const anchor = i < a.length ? a[i].start : source.length;
       current.start = Math.min(current.start, anchor);
       current.end = Math.max(current.end, anchor);
       if (current.afterAnchor == null) current.afterAnchor = b[j].start;
-      if (!insertionInsideExpected(anchor)) current.outside = true;
+      current.inserted.push({ token: b[j], anchor });
       j++;
     } else if (i < a.length) {
       current.start = Math.min(current.start, a[i].start);
       current.end = Math.max(current.end, a[i].end);
+      current.deleted.push(a[i]);
       if (!tokenInsideExpected(a[i].start, a[i].end)) current.outside = true;
       i++;
     }

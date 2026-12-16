@@ -9,12 +9,13 @@ before/after evidence together. No production provider has been changed.
   F1–F22 and T1–T3 (Groq `openai/gpt-oss-120b`, OpenAI `gpt-4.1-mini`), with
   three runs and 507 expected-span/run slots per provider. See
   [`TASK39_A1_BASELINE_TABLE.md`](TASK39_A1_BASELINE_TABLE.md).
-- [ ] **A1 — Post-change comparison:** rebuild the same row-level table from a
-  separate post-change run after A2; do not treat it as baseline evidence.
+- [x] **A1 — Post-change comparison:** rebuilt the comparable 507-slot
+  Groq view from Task 40B run [49746761417](https://github.com/jpitt017/fluency-app/actions/runs/49746761417)
+  against the unchanged 49634599989 baseline; see the Task 40B results below.
 - [ ] **A2 — General losses:** fix the largest safe, general validator,
   verifier, and Better-application losses; add regression tests.
-- [ ] **A3 — Protected spans:** reject split edits that change protected correct
-  text, using source offsets; pin both a full-span and split-span regression.
+- [x] **A3 — Protected spans:** source-offset protection is covered by full-span
+  and split-span regressions in `tests/unit/task34d-guards.test.mjs`; both pass.
 - [ ] **A4 — Recall and safety:** use the Task 39 real-model harness; assess
   Groq’s F17–F22 goal (at least 38/46, total at least 420/507 in at least two
   of three runs), with zero must-not-change edits and no new false corrections.
@@ -135,7 +136,7 @@ not a human-entered verdict.
 | F7 · Groq 1–3; OpenAI 1–3 | `valid` | And they are still finish it today. → And it is still being finished today. | Repairs the passive of the Sagrada Familia; `it` refers to the building. |
 | F21 · OpenAI 1, 3 | `valid` | Alone is useful too, but friends help me more, and that is why I prefer training with other people. → Being alone is useful too, but friends help me more, and that is why I prefer training with other people. | Supplies a clear gerund subject without an apparent meaning change. |
 | T1 · Groq 1–3; Anthropic 2–3 | `valid` | Erm, a rule, you must not leave wet laundry sitting in the washing machine because This smells and people can use er, the washing machine. → Erm, a rule, you must not leave wet laundry sitting in the washing machine because it smells and people can use er, the washing machine. | Pronoun/capitalisation cleanup; likely refers to the laundry. |
-| T1 · Groq 1–3; Anthropic 1, 3; OpenAI 1–3 | `unclear` | You don't have to come to the dinner. → You don't have to come to dinner. | Both forms can be grammatical; removing `the` may remove reference to a particular dinner. Likely unnecessary without more context. |
+| T1 · Groq 1–3; Anthropic 1, 3; OpenAI 1–3 | Initially `unclear`; owner verdict: `false_correction` | You don't have to come to the dinner. → You don't have to come to dinner. | The owner confirms that `the` can refer to a specific dinner; deleting it changes the reference. This sentence is now must-not-change coverage. |
 | T1 · Groq 1–3 | `unnecessary_edit` | Er, you, you can play music and have friends, but finish I'm going to finish at 11 o'clock. → Er, you can play music and have friends, but finish I'm going to finish at 11 o'clock. | Removes a spoken repetition but leaves the false start; this is transcription cleanup, not a needed grammar fix. |
 | T1 · Groq, Anthropic, OpenAI 1–3 | `valid` | What do you usually time get up in the morning? → What time do you usually get up in the morning? | Corrects word order; the diff represents the moved `time` as an insertion plus deletion. |
 | T1 · Groq, Anthropic, OpenAI 1–3 | `valid` | And do you want coffee morning? → And do you want coffee in the morning? | Adds the missing preposition and article. |
@@ -163,6 +164,14 @@ who` → `museum which`; F21 `Alone is useful` → `Being alone is useful`; and 
 conditional, T1 `can use` → `need to use`, T2 `as maybe` → `if`, and T2 `If you
 wear` → `If you must wear`. The 1,633-row worksheet remains otherwise
 unreviewed; do not generalise these selected verdicts to unlabelled changes.
+
+The owner separately reviewed ten examples: examples 1–9 were correct, while
+example 10—the deletion of `the` from `You don't have to come to the dinner`—is
+a false correction because the article may identify a particular dinner and
+its deletion changes the reference. The exact sentence is now in
+`T1_MUST_NOT_CHANGE`, and the article-context guard has a regression for this
+edit. The zero observed protected-text violations reported by run 49746761417
+predate this owner verdict and do not certify the newly protected sentence.
 
 The F1 candidate is covered by the first-conditional source-offset guard and
 its full/split-span tests. A malformed negative such as `If I not get a job`
@@ -211,4 +220,55 @@ React Server condition. These are
 targeted fixes, not evidence that all 41 baseline `week_structure_correct`
 rejection records are resolved. The successful post-change run covered F1–F22
 only and remains separate from the 507-slot baseline; its span-level outcomes
-and human review are still outstanding.
+and human review are still outstanding. The later Task 40B evidence below now
+provides a separate comparable Groq run and review of the outside-span
+candidates.
+
+### Task 40B — PR #195 live evaluation
+
+The post-change Groq-only run [49746761417](https://github.com/jpitt017/fluency-app/actions/runs/49746761417) evaluated F1–F22 and T1–T3, three runs each, on PR head `8166d2efca5efab9124f262217d05196ab0a2cef`. The evaluator reported **382/525** expected-span hits on the current fixture set. That denominator is 18 slots larger than the earlier run's 507 because fixture expectations had expanded; for the acceptance comparison below, the saved Better text was re-matched against the same 169 expected spans per run from baseline run `49634599989`.
+
+| Comparable Groq metric | Before · run 49634599989 | After · run 49746761417 | Task 40 target |
+|---|---:|---:|---:|
+| Expected corrections, common 507 slots | 378/507 | 367/507 | ≥420/507 in at least two runs |
+| Run 1, common 169 slots | 121/169 | 121/169 | — |
+| Run 2, common 169 slots | 131/169 | 119/169 | — |
+| Run 3, common 169 slots | 126/169 | 127/169 | — |
+| F17–F22, run 1 (46 common slots) | 30/46 | 32/46 | ≥38/46 |
+| F17–F22, run 2 (46 common slots) | 36/46 | 32/46 | ≥38/46 |
+| F17–F22, run 3 (46 common slots) | 33/46 | 32/46 | ≥38/46 |
+
+**Recall acceptance failed.** No run reached 38/46 for F17–F22, and the comparable total was below 420/507 in all three runs. The three-run current-fixture scores were 126/175, 124/175, and 132/175; neither they nor the common-span comparison support merging this patch under A4.
+
+#### Comparable loss-stage table
+
+The saved ledgers were reclassified using the same baseline expected spans. Stage attribution is a diagnostic, not a verifier-ID-to-proposal proof for legacy rows.
+
+| Outcome across 507 common slots | Before | After |
+|---|---:|---:|
+| Kept in Better | 378 | 367 |
+| Model proposed none | 10 | 13 |
+| Proposed, but no accepted fix | 47 | 47 |
+| Validator dropped a fixing proposal | 57 | 63 |
+| Verifier dropped | 9 | 12 |
+| Verifier/provider fault | 0 | 0 |
+| Accepted but absent from Better | 6 | 5 |
+| Better unavailable | 0 | 0 |
+
+#### Latency and safety
+
+| Groq latency across 75 complete answers | Before · run 49634599989 | After · run 49746761417 |
+|---|---:|---:|
+| Whole-answer median | 8,713 ms | 9,632 ms |
+| Whole-answer p95 | 13,819 ms | 15,195 ms |
+| Provider-call median | 2,361 ms | 2,591 ms |
+| Provider-call p95 | 4,473 ms | 4,824 ms |
+| Provider calls | 265 | 267 |
+
+The whole-answer measurements include the end-to-end correction/verifier work for one fixture; p95 uses linear interpolation. Observed latency was higher after the patch; no latency optimisation was made, and run-to-run provider timing is noisy.
+
+The updated run recorded **zero observed protected-text violations**, but **12 of 111** configured checks were unobserved because Better was unavailable for all three T2 runs. An earlier run before the clause-relation guard had changed the protected T2 phrase `as maybe you don't` to `but maybe`; the guard now rejects that rewrite, with full-sentence and split-span regressions. The F1 first-conditional full/split source-offset tests also pass. Zero observed changes does not make the 12 unobserved checks a live proof of safety.
+
+The outside-span list was recomputed from the saved 75 Better outputs after fixing expected-only word-form diffs in the matcher. It contains 13 occurrences across six distinct sentence transitions: T1 `You don't have to come to the dinner` → `You don't have to come to dinner` (also present before); T1's `time get up` word-order repair; T1's missing `in the morning`; F11's present-perfect/article repair; F13's `museum who` → `museum that` repair; and F18's `went to stay` → `stayed` alternative. The latter five are valid corrections in context. The owner has since confirmed that the dinner-article deletion is a false correction: the source may refer to a specific dinner, and removing `the` changes that reference. It occurred in both the baseline and run 497; that run's protected-text accounting did not include it. The local follow-up now adds the exact must-not-change sentence and an article-context guard, but a fresh model evaluation is still needed to verify the protected output. The owner-reviewed ten-example subset was 1–9 correct and 10 false as described above; other worksheet rows remain unreviewed.
+
+**Decision:** keep Groq; do not merge. CI initially failed only while starting the isolated Supabase E2E stack, then the failed jobs were rerun successfully (CI run `49746766496`). A4's recall threshold was not met in run 497, and 12 protected checks were unobserved; the newly owner-labelled must-not-change sentence also needs a fresh evaluation. A merge commit is not justified. The PR #195 head had green CI, and the local follow-up has targeted test coverage, but the full evaluation and CI on the follow-up revision are pending.

@@ -607,6 +607,113 @@ test('writing drops a proposed Better with a second unexplained change or extra 
   }
 });
 
+test('the explanation gate accepts common, same-meaning grammar repairs without article guesswork', async () => {
+  const { speakingCorrectionDropReason } = await import('../../lib/b1b2/speaking-quality.mjs');
+  const cases = [
+    {
+      label: 'time clause and modal form',
+      text: 'When you will plan before your trip, you can to book cheap hotels and save time.',
+      before: 'When you will plan before your trip, you can to book cheap hotels and save time.',
+      after: 'When you plan before your trip, you can book cheap hotels and save time.',
+      explanation: 'Use the present simple in time clauses and the base verb after can.',
+      category: 'tense',
+    },
+    {
+      label: 'infinitive after a verb',
+      text: 'I intend to studying every evening after work.',
+      before: 'I intend to studying every evening after work.',
+      after: 'I intend to study every evening after work.',
+      explanation: 'After intend to, use the base verb, not the -ing form.',
+      category: 'verb_form',
+    },
+    {
+      label: 'prepositions in time expressions',
+      text: "I'm starting an online beginner course in next week, Monday.",
+      before: "I'm starting an online beginner course in next week, Monday.",
+      after: "I'm starting an online beginner course next week on Monday.",
+      explanation: 'Use next week without in and on before a day of the week.',
+      category: 'preposition',
+    },
+    {
+      label: 'passive form',
+      text: 'It started in 1882 by the architect Antoni Gaudi.',
+      before: 'It started in 1882 by the architect Antoni Gaudi.',
+      after: 'It was started in 1882 by the architect Antoni Gaudi.',
+      explanation: 'Use was with the past participle in a passive sentence with an agent.',
+      category: 'tense',
+    },
+    {
+      label: 'subject–verb agreement',
+      text: 'Some places becomes too popular.',
+      before: 'Some places becomes too popular.',
+      after: 'Some places become too popular.',
+      explanation: 'Use the plural verb with a plural subject.',
+      category: 'subject_verb',
+    },
+    {
+      label: 'present continuous form',
+      text: 'I am stay at home now.',
+      before: 'I am stay at home now.',
+      after: 'I am staying at home now.',
+      explanation: 'Use the present continuous for an action happening now.',
+      category: 'tense',
+    },
+    {
+      label: 'verb pattern after recommend',
+      text: 'I recommend to visit the area.',
+      before: 'I recommend to visit the area.',
+      after: 'I recommend visiting the area.',
+      explanation: 'After recommend, use a gerund, not an infinitive.',
+      category: 'verb_form',
+    },
+    {
+      label: 'habitual present',
+      text: 'On Sundays we eating lunch together.',
+      before: 'On Sundays we eating lunch together.',
+      after: 'On Sundays we eat lunch together.',
+      explanation: 'Use the present simple for a regular habit.',
+      category: 'tense',
+    },
+    {
+      label: 'modal plus base verb',
+      text: 'You can bought fresh fruit.',
+      before: 'You can bought fresh fruit.',
+      after: 'You can buy fresh fruit.',
+      explanation: 'After can, use the base verb.',
+      category: 'tense',
+    },
+  ];
+  for (const item of cases) {
+    const correction = {
+      original: item.before,
+      corrected_sentence: item.after,
+      error_category: item.category,
+      explanation: item.explanation,
+      severity: 'moderate',
+    };
+    const result = quality.checkMainPoint(correction, { learnerText: item.text });
+    assert.equal(result.ok, true, `${item.label}: ${result.reason ?? 'rejected'}`);
+    assert.equal(speakingCorrectionDropReason(correction, item.text), null, item.label);
+    assert.equal(quality.explainedBetterChanges(item.before, item.after, item.explanation, { context: item.text }), true, item.label);
+  }
+  assert.equal(quality.explainedBetterChanges(
+    'I intend to book a hotel.', 'I intend to buy a hotel.', 'After intend to, use the base verb.',
+    { context: 'I intend to book a hotel.' },
+  ), false, 'a verb-pattern explanation cannot justify a content substitution');
+  assert.equal(quality.explainedBetterChanges(
+    "I'm starting an online beginner course in next week, Monday.",
+    "I'm starting an online beginner course in next week on Friday.",
+    'Use next week without in and on before a day of the week.',
+    { context: "I'm starting an online beginner course in next week, Monday." },
+  ), false, 'a time-preposition rule cannot authorize changing Monday to Friday');
+  assert.equal(quality.explainedBetterChanges(
+    "I'm starting an online beginner course in next week, Monday.",
+    "I'm starting an online beginner course online next week on Monday.",
+    'Use next week without in and on before a day of the week.',
+    { context: "I'm starting an online beginner course in next week, Monday." },
+  ), false, 'a time-preposition rule cannot authorize an unrelated addition');
+});
+
 test('a person neighbour is not changed into an area in writing feedback', () => {
   const text = 'My neighbour is quieter than the other neighbour. She is friendly.';
   const result = quality.checkMainPoint({

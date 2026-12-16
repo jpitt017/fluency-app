@@ -64,6 +64,7 @@ test('Task 39 carries the owner B expected corrections and protected rewrites in
   const f1 = fixture('F1');
   assert.ok(f1.mustNotChange.includes('If I have more time, I will'));
   assert.ok(f1.mustNotProduce.includes('If I had more time, I would'));
+  assert.ok(fixture('T1').mustNotChange.includes("You don't have to come to the dinner"));
   assert.ok(fixture('T1').mustNotProduce.includes('people need to use'));
   assert.ok(fixture('T2').mustNotChange.includes("as maybe you don't"));
   assert.ok(!fixture('T2').mustNotChange.includes("as maybe you don't meet"));

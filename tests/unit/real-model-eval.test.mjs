@@ -32,6 +32,29 @@ test('an outside-span change in the same sentence as an expected repair keeps fu
   assert.deepEqual(edits, [{ before: source, after: better }]);
 });
 
+test('expected word-form substitutions are not reported as outside edits', () => {
+  assert.deepEqual(outsideExpectedEdits(
+    'I intend to studying every evening after work.',
+    'I intend to study every evening after work.',
+    [{ wrong: 'intend to studying', accepted: ['intend to study'] }],
+  ), []);
+  assert.deepEqual(outsideExpectedEdits(
+    'My mum was cook for us and we would go to the park after that.',
+    'My mum was cooking for us and we would go to the park after that.',
+    [{ wrong: 'was cook', accepted: ['was cooking'] }],
+  ), []);
+  assert.deepEqual(outsideExpectedEdits(
+    'And they are still finish it today.',
+    'And it is still being finished today.',
+    [{ wrong: 'they are still finish it', accepted: ['it is still being finished', 'is still being finished'] }],
+  ), []);
+  const source = 'My mum was cook for us, and the old beach is nice.';
+  const better = 'My mum was cooking for us, and the old beach is awful.';
+  assert.deepEqual(outsideExpectedEdits(source, better, [{ wrong: 'was cook', accepted: ['was cooking'] }]), [
+    { before: source, after: better },
+  ]);
+});
+
 test('sequential calls retry 429 and 5xx with bounded exponential backoff', async () => {
   const waits = []; let calls = 0;
   const paced = pacedCompletion(async () => { calls++; if (calls < 3) throw Object.assign(new Error('no'), { status: calls === 1 ? 429 : 503 }); return 'ok'; }, { wait: async ms => waits.push(ms) });
