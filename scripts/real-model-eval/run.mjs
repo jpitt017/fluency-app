@@ -27,6 +27,7 @@ import { inventedOptionForms } from '../../lib/b1b2/part3-option-phrase.mjs';
 import { learnerExcludedOptions, optionMentioned, learnerProposesDecision } from '../../lib/b1b2/part3-feedback.mjs';
 import { legacyPart3Turn } from './legacy-part3/legacy-turn.mjs';
 import { WEEK2_16DEC } from '../../tests/fixtures/speaking/part3-week2-16dec.mjs';
+import { CLAUSE_SCOPE_FIXTURES as task34fClauseScope } from '../../tests/fixtures/speaking/task34f-clause-scope.mjs';
 import { evaluateSpeakingTranscript } from '../../lib/b1b2/speaking-evaluation.ts';
 import { verifiedWritingFeedback } from '../../lib/b1b2/verify-writing-feedback.ts';
 import { buildWritingSystemPrompt, writingTargetLevelForWeek } from '../../lib/b1b2/feedback-schema.ts';
@@ -133,6 +134,21 @@ for (const [id, fixture] of Object.entries(task34dGeneralisation)) {
 }
 // Task 34e · A1 (13 Dec 2026 live retest): real learner answers, week-grammar recall.
 for (const [id, fixture] of Object.entries(task34eLiveRetest)) {
+  specs.push({
+    id,
+    text: fixture.transcript,
+    week: fixture.week,
+    grammar: '',
+    part: fixture.part,
+    expected: expectedPairs(fixture),
+    mustNotChange: fixture.mustNotChange ?? [],
+    mustNotProduce: fixture.mustNotProduce ?? [],
+    tips: fixture.tips ?? [],
+    protectedNames: fixture.protectedNames ?? [],
+  });
+}
+// Task 34f: evidence-driven clause scoping (F23, F24).
+for (const [id, fixture] of Object.entries(task34fClauseScope)) {
   specs.push({
     id,
     text: fixture.transcript,

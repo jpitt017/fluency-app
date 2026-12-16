@@ -85,6 +85,31 @@ test('fixed sound rules select at most two words actually in the transcript, wit
   for (const word of ['sword', 'Thailand', 'Thomas', 'thyme', 'asthma']) assert.deepEqual(soundTips(word), []);
 });
 
+test('every sound tip shows a real respelling of the word, never a placeholder', () => {
+  // Live feedback showed "After this sound, the -ed ending sounds like a short
+  // /t/" — which sound? The learner cannot look it up. Each tip must spell the
+  // word the way it sounds, using the word itself.
+  const PLACEHOLDER = /after this sound|short \/[td]\/|a short sound|this sound/i;
+  const words = [
+    'asked', 'danced', 'finished', 'helped', 'looked', 'passed', 'stopped', 'talked', 'walked', 'watched', 'worked',
+    'arrived', 'called', 'changed', 'cleaned', 'enjoyed', 'lived', 'loved', 'moved', 'opened', 'played',
+    'decided', 'ended', 'invited', 'needed', 'started', 'visited', 'waited', 'wanted',
+    'comfortable', 'vegetable', 'interesting',
+    'ship', 'sheep', 'think', 'very',
+  ];
+  for (const word of words) {
+    const [tip] = soundTips(`I said ${word} yesterday.`);
+    assert.ok(tip, `no sound tip for ${word}`);
+    assert.doesNotMatch(tip.tip, PLACEHOLDER, `${word}: ${tip.tip}`);
+    assert.match(tip.tip, new RegExp(`\\b${word}\\b`, 'i'), `the tip names the word: ${tip.tip}`);
+    assert.match(tip.tip, new RegExp(`${word} = '[^']+'`, 'i'), `the tip respells the word: ${tip.tip}`);
+  }
+  // Spot checks on the reported -ed words.
+  assert.match(soundTips('I moved house.')[0].tip, /moved = 'moovd'/);
+  assert.match(soundTips('I worked late.')[0].tip, /worked = 'wurkt'/);
+  assert.match(soundTips('I wanted tea.')[0].tip, /wanted = 'WON-tid'/);
+});
+
 test('cue points are supplied labels with exact transcript evidence only', () => {
   const labels = ['Before', 'Now'];
   const transcript = 'Before I lived in York. Now I live in Leeds.';

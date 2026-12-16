@@ -144,9 +144,19 @@ test('F4: a long sentence is shown as the changed span with a few words of conte
   assert.match(display.after, /…$/, 'trimmed text ends with an ellipsis');
 });
 
-test('F4: a short span is quoted exactly, without context padding', () => {
+test('F4: a short phrase is quoted exactly, and a bare one-word edit borrows its sentence', () => {
   const display = minimalFixDisplay('was cook', 'was cooking', 'It was cook by my mum, and it was delicious.');
   assert.deepEqual(display, { before: 'was cook', after: 'was cooking' });
+  // A bare verb edit ("go → went") reads in its sentence, not as one word:
+  // otherwise the learner sees "go → went" with no place to put it.
+  const verb = minimalFixDisplay('go', 'went', 'Yesterday, I go to a small cafe near my house.');
+  assert.match(verb.before, /Yesterday, I go to a small/);
+  assert.match(verb.after, /Yesterday, I went to a small/);
+  assert.ok(verb.before.endsWith('…'), 'the sentence is trimmed to the changed window');
+  // Without the learner's sentence, or when the span is ambiguous in it, the
+  // one-word edit stays exactly as it is.
+  assert.deepEqual(minimalFixDisplay('go', 'went', ''), { before: 'go', after: 'went' });
+  assert.deepEqual(minimalFixDisplay('go', 'went', 'I go. You go.'), { before: 'go', after: 'went' });
 });
 
 /* ------------------------------------------------------------------ F5 --- */
@@ -182,7 +192,10 @@ test('F6: the full-stops advice only appears when a sentence boundary was correc
 test('F7: no stray "Your first recording" label, and the model player never sits at 0:00 / 0:00', () => {
   const details = readFileSync('components/b1b2/SpeakingFeedbackDetails.tsx', 'utf8');
   assert.doesNotMatch(details, /Your first recording/);
-  assert.match(details, /Your saved answer/);
+  // The empty "Your saved answer" heading is gone; the player keeps an
+  // accessible name so screen-reader users still know what it plays.
+  assert.doesNotMatch(details, /Your saved answer/);
+  assert.match(details, /aria-label="Your earlier recording"/);
 
   const player = readFileSync('components/b1b2/SpeakingModelPlayer.tsx', 'utf8');
   // The controls are only rendered once a real duration is known.
