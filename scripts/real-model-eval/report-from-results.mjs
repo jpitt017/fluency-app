@@ -22,6 +22,8 @@ import { buildWorksheet, worksheetMarkdown } from './review.mjs';
 import { expected } from '../../tests/fixtures/speaking/task34b-expected.mjs';
 import { expectedPairs } from '../../tests/fixtures/speaking/task34c-real-model.mjs';
 import * as f22 from '../../tests/fixtures/speaking/task34e_f22_girona.mjs';
+import * as f23 from '../../tests/fixtures/speaking/task34f-clause-scope.mjs';
+import { F24 as f24 } from '../../tests/fixtures/speaking/task34f-clause-scope.mjs';
 
 /** The parts of a saved results file the report needs, with old files accepted. */
 export function reportFromSaved(saved) {
@@ -38,6 +40,8 @@ export function reportFromSaved(saved) {
   // not the driver (which pulls in the whole pipeline).
   const expectedById = new Map(Object.entries(expected));
   expectedById.set('F22', expectedPairs(f22));
+  expectedById.set('F23', expectedPairs(f23));
+  expectedById.set('F24', expectedPairs(f24));
   const report = buildReport({
     results,
     ledgers,
