@@ -141,7 +141,7 @@ for (const [id, fixture] of Object.entries(task34eLiveRetest)) {
     protectedNames: fixture.protectedNames ?? [],
   });
 }
-// Task 34f: evidence-driven clause scoping (F23).
+// Task 34f: evidence-driven clause scoping (F23, F24).
 for (const [id, fixture] of Object.entries(task34fClauseScope)) {
   specs.push({
     id,

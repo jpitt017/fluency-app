@@ -18,6 +18,7 @@ import { soundTips } from '../../lib/b1b2/speaking-feedback.mjs';
 import { matchExpected, outsideExpectedEdits } from '../../scripts/real-model-eval/matcher.mjs';
 import { expectedPairs } from '../../tests/fixtures/speaking/task34c-real-model.mjs';
 import * as f23 from '../fixtures/speaking/task34f-clause-scope.mjs';
+import { F24, f24MustNotChange, f24Transcript } from '../fixtures/speaking/task34f-clause-scope.mjs';
 
 const proposal = (original, corrected_sentence, explanation = 'Use the correct form here.', error_category = 'tense') => ({
   original, corrected_sentence, explanation, error_category, severity: 'moderate',
@@ -195,5 +196,58 @@ test('sound tips keep a proper noun and never fall back to a generic placeholder
   for (const tip of soundTips('I speak Spanish and I visited Spain with students.')) {
     assert.doesNotMatch(tip.tip, /move to the next sound/i);
     assert.match(tip.tip, /\//, 'the tip names the sound');
+  }
+});
+
+/* ------------------------------------------------------ F24 (16 Dec 2026) --- */
+
+test('F24: the good present-perfect clause survives while the duration clause is repaired', () => {
+  // Week 1 Part 2 retest: "Since then, I've made good friends and I live here
+  // for three years now." Only the second clause changes.
+  assert.ok(f24Transcript.includes("Since then, I've made good friends and I live here for three years now."));
+  assert.ok(f24Transcript.includes('In the weekends, I usually go to the park'));
+  for (const [wrong] of F24.expected) {
+    assert.ok(f24Transcript.toLowerCase().includes(String(wrong).toLowerCase()), `"${wrong}" is not in the transcript`);
+  }
+  for (const phrase of f24MustNotChange) assert.ok(f24Transcript.includes(phrase), phrase);
+
+  // A wide proposal that rewrites the whole sentence keeps the good clause:
+  // extraction rejects the contraction boundary and the atomic repair lands.
+  const wide = proposal(
+    "Since then, I've made good friends and I live here for three years now",
+    "Since then, I've made good friends and I've lived here for three years now",
+    'Use the present perfect with for or since for something that continues now.',
+  );
+  const fixed = checkedSpeakingCorrections(f24Transcript, [wide]);
+  const better = applyAllCorrections(f24Transcript, fixed).text;
+  assert.ok(better.includes("Since then, I've made good friends and I've lived here for three years now."), better);
+  assert.ok(better.includes("Since then, I've made good friends"), 'the good clause is untouched');
+
+  // The full Week 1 Part 2 pair: duration clause + weekend preposition.
+  const pair = checkedSpeakingCorrections(f24Transcript, [
+    proposal('I live here for three years now', "I've lived here for three years now", 'Use the present perfect with for or since for something that continues now.'),
+    proposal('In the weekends', 'At the weekends', 'Use at with the weekend, not in: at the weekends.', 'preposition'),
+  ]);
+  const full = applyAllCorrections(f24Transcript, pair).text;
+  assert.ok(full.includes("Since then, I've made good friends and I've lived here for three years now."), full);
+  assert.ok(full.includes('At the weekends, I usually go to the park'), full);
+  for (const phrase of f24MustNotChange) assert.ok(full.includes(phrase), phrase);
+  const matched = matchExpected(full, expectedPairs(F24));
+  assert.ok(matched.every((item) => item.found), JSON.stringify(matched.filter((item) => !item.found)));
+  assert.deepEqual(outsideExpectedEdits(f24Transcript, full, expectedPairs(F24)), []);
+  assert.equal(hasObviousLeftoverError(full), false);
+});
+
+test('F24: the weekend repair accepts at the weekend / at the weekends, not in the weekends', () => {
+  for (const accepted of ['At the weekends', 'At the weekend']) {
+    const item = proposal('In the weekends', accepted, 'Use at with the weekend: at the weekend.', 'preposition');
+    assert.equal(speakingCorrectionDropReason(item, f24Transcript), null, accepted);
+  }
+  // The good clause is never pushed into the past simple or the present perfect.
+  for (const wrong of [
+    proposal("Since then, I've made good friends", 'Since then, I made good friends', 'Use the past simple for finished actions.'),
+    proposal("Since then, I've made good friends", "Since then, I've lived in Barcelona", 'Use the present perfect with for or since.'),
+  ]) {
+    assert.equal(checkedSpeakingCorrections(f24Transcript, [wrong]).length, 0, `${wrong.original} → ${wrong.corrected_sentence}`);
   }
 });
