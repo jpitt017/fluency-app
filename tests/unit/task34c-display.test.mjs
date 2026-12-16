@@ -144,9 +144,19 @@ test('F4: a long sentence is shown as the changed span with a few words of conte
   assert.match(display.after, /…$/, 'trimmed text ends with an ellipsis');
 });
 
-test('F4: a short span is quoted exactly, without context padding', () => {
+test('F4: a short phrase is quoted exactly, and a bare one-word edit borrows its sentence', () => {
   const display = minimalFixDisplay('was cook', 'was cooking', 'It was cook by my mum, and it was delicious.');
   assert.deepEqual(display, { before: 'was cook', after: 'was cooking' });
+  // A bare verb edit ("go → went") reads in its sentence, not as one word:
+  // otherwise the learner sees "go → went" with no place to put it.
+  const verb = minimalFixDisplay('go', 'went', 'Yesterday, I go to a small cafe near my house.');
+  assert.match(verb.before, /Yesterday, I go to a small/);
+  assert.match(verb.after, /Yesterday, I went to a small/);
+  assert.ok(verb.before.endsWith('…'), 'the sentence is trimmed to the changed window');
+  // Without the learner's sentence, or when the span is ambiguous in it, the
+  // one-word edit stays exactly as it is.
+  assert.deepEqual(minimalFixDisplay('go', 'went', ''), { before: 'go', after: 'went' });
+  assert.deepEqual(minimalFixDisplay('go', 'went', 'I go. You go.'), { before: 'go', after: 'went' });
 });
 
 /* ------------------------------------------------------------------ F5 --- */
