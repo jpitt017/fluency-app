@@ -127,6 +127,23 @@ test('one past-time marker repairs a coordinated clause and bare verbs', () => {
   assert.equal(new Set(pairs.map(([before, after]) => `${before}\u0000${after}`)).size, pairs.length);
 });
 
+test('a repaired clause never borrows the other clause’s past verb', () => {
+  // The model drops the second subject ("…went… and ate…"). The remaining
+  // "I went" must not be used to repair "I eat": that produced
+  // "I eat → I went", a worse error than the one being fixed.
+  const source = 'Yesterday, I go to a small cafe near my house, and I eat a croissant with jam.';
+  const wide = proposal(
+    'Yesterday, I go to a small cafe near my house, and I eat a croissant with jam.',
+    'Yesterday, I went to a small café near my house and ate a croissant with jam.',
+    'Use the past simple for a finished past action.',
+  );
+  const fixed = checkedSpeakingCorrections(source, [wide]);
+  const pairs = fixed.map((f) => [f.original, f.corrected_sentence]);
+  assert.ok(pairs.length === 1, JSON.stringify(pairs));
+  assert.equal(pairs[0][1], 'went', 'the past form of go, not a copy of another clause');
+  assert.match(applyAllCorrections(source, fixed).text, /Yesterday, I went to a small cafe near my house, and I eat a croissant with jam\./);
+});
+
 /* --------------------------------------------------------------- finders --- */
 
 test('week-grammar finders stay inside the clause that carries the evidence', () => {
