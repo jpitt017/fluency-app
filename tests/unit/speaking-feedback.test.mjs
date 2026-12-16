@@ -234,7 +234,7 @@ test('Week 2: every error is corrected, try-2 fixes lead with the week grammar, 
 // Task 32: complete real transcripts through the production schema, not just
 // hand-built UI payloads. The proposal fixture models the provider boundary.
 import { T1, T2, T3, T1_CORRECTIONS, T2_CORRECTIONS, T3_CORRECTIONS, T1_CUES, T1_MUST_NOT_CHANGE, T1_MUST_NOT_PRODUCE, T2_MUST_NOT_CHANGE, T2_MUST_NOT_PRODUCE } from '../fixtures/speaking/task32.mjs';
-import { minimalSpeakingCorrection, targetGrammarChecklist, unusedSpeakingNextStep, cleanSpokenVersion } from '../../lib/b1b2/speaking-quality.mjs';
+import { minimalSpeakingCorrection, obviousSpeakingCorrections, targetGrammarChecklist, unusedSpeakingNextStep, cleanSpokenVersion } from '../../lib/b1b2/speaking-quality.mjs';
 import { cueChecklistFromEvidence } from '../../lib/b1b2/speaking-feedback.mjs';
 import { flagHardWords } from '../../lib/b1b2/pronunciation-flags.mjs';
 import { pronunciationWeek, ipaForWord } from '../../lib/curriculum/pronunciation-support.mjs';
@@ -286,6 +286,10 @@ test('Task 39 B verdicts distinguish accepted T1 errors from rejected T1/T2 rewr
   assert.ok(T2_MUST_NOT_PRODUCE.includes('If you must wear protective clothing'));
 
   const t2Source = 'And for instance, safety and hygiene. If you wear protective clothing.';
+  const authoredRepair = obviousSpeakingCorrections(T2).find((item) => item.original === t2Source);
+  assert.ok(authoredRepair, 'the owner-approved exact repair is available when the provider misses it');
+  assert.equal(authoredRepair.corrected_sentence, 'For instance, safety and hygiene matter if you wear protective clothing.');
+  assert.equal(minimalSpeakingCorrection(authoredRepair, T2), true);
   const explanation = 'Complete the fragment while retaining the learner’s conditional meaning.';
   for (const corrected_sentence of [
     'For instance, for safety and hygiene, you need to wear protective clothing.',

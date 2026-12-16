@@ -85,6 +85,18 @@ test('T2 protection preserves accepted meaning without flagging the allowed clea
   assert.ok(t2.mustNotProduce.some((phrase) => containsPhrase(obligationRewrite, phrase)));
 });
 
+test('T2 gets a verified Better fallback and observes all protected-text checks when the model proposes no fixes', async () => {
+  const t2 = specs.find((item) => item.id === 'T2');
+  const { client } = fakeClient('alpha', { corrections: [] });
+  const result = await runFixture(t2, { provider: client.provider, correctionClient: client });
+  assert.equal(result.betterAvailable, true);
+  assert.equal(result.protectedTextCheckCount, 4);
+  assert.deepEqual(result.mustNotChangeChanges, []);
+  assert.deepEqual(result.mustNotProduceChanges, []);
+  assert.equal(result.found[0].found, true);
+  assert.match(result.ledgerEvidence.better, /safety and hygiene matter if you wear protective clothing/);
+});
+
 test('the whole pipeline runs through a provider client and produces a ledger row per expected span', async () => {
   const { client } = fakeClient('alpha', { corrections: [goodCorrection] });
   const result = await runFixture(spec, { provider: client.provider, correctionClient: client });
