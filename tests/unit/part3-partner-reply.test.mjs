@@ -245,7 +245,9 @@ test('item 6: the 16 Dec Week 2 conversation, replayed against a model that repe
   assert.doesNotMatch(replies[6], /\?|mountain/);
   // The conversation ends, and no reply is ever repeated.
   assert.equal(results.at(-1).source, 'rule');
-  assert.match(replies.at(-1), /Tap “Finish and get feedback”\.$/);
+  // Hotfix 41c · 8: the finish prompt is not said twice in a row; after the
+  // closing turn the summary is short.
+  assert.match(replies.at(-1), /Tap “Finish and get feedback”\.$|^So we've agreed: the historic town\. Great!$/);
   assert.equal(new Set(replies.map((reply) => reply.toLowerCase())).size, replies.length);
   // The model stays the normal path even with this badly behaved model.
   const counts = results.reduce((acc, result) => ({ ...acc, [result.source]: (acc[result.source] ?? 0) + 1 }), {});
@@ -358,7 +360,8 @@ test('eval 49908102832: a proposal naming an option by one distinctive word is a
   const after = [...WEEK1_B_HISTORY, { role: 'user', content: 'Maybe we should choose the group.' }, { role: 'assistant', content: reply.reply }];
   const stop = await week1Turn(scripted(['unused']), 'Ok, let’s stop now.', after);
   assert.equal(stop.source, 'rule');
-  assert.equal(stop.reply, "So we've agreed: doing it in person with a group. Tap “Finish and get feedback”.");
+  // Hotfix 41c · 8: the previous turn already said the finish prompt.
+  assert.equal(stop.reply, "So we've agreed: doing it in person with a group. Great!");
 });
 
 test('eval 49908102832: a reply may not claim a decision that was never agreed', async () => {
