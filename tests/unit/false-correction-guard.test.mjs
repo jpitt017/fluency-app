@@ -214,6 +214,7 @@ test('context-dependent articles stay unchanged while clear article errors remai
   assert.equal(falseCorrectionReason('the bed', 'bed', 'I will go to the bed by the window.'), 'meaning_changed');
 
   assert.equal(falseCorrectionReason('a apartment', 'an apartment', 'I live in a apartment.'), null);
+  assert.equal(falseCorrectionReason('The the cat sleeps.', 'The cat sleeps.', 'The the cat sleeps.'), null);
   assert.equal(falseCorrectionReason('a hour', 'an hour', 'It takes a hour to arrive.'), null);
   assert.equal(falseCorrectionReason('an university', 'a university', 'She studies at an university.'), null);
   assert.equal(falseCorrectionReason('go to the bed', 'go to bed', 'I go to the bed at ten every night.'), null);
