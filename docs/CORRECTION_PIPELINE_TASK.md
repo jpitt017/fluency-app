@@ -271,4 +271,21 @@ The updated run recorded **zero observed protected-text violations**, but **12 o
 
 The outside-span list was recomputed from the saved 75 Better outputs after fixing expected-only word-form diffs in the matcher. It contains 13 occurrences across six distinct sentence transitions: T1 `You don't have to come to the dinner` → `You don't have to come to dinner` (also present before); T1's `time get up` word-order repair; T1's missing `in the morning`; F11's present-perfect/article repair; F13's `museum who` → `museum that` repair; and F18's `went to stay` → `stayed` alternative. The latter five are valid corrections in context. The owner has since confirmed that the dinner-article deletion is a false correction: the source may refer to a specific dinner, and removing `the` changes that reference. It occurred in both the baseline and run 497; that run's protected-text accounting did not include it. The local follow-up now adds the exact must-not-change sentence and an article-context guard, but a fresh model evaluation is still needed to verify the protected output. The owner-reviewed ten-example subset was 1–9 correct and 10 false as described above; other worksheet rows remain unreviewed.
 
-**Decision:** keep Groq; do not merge. CI initially failed only while starting the isolated Supabase E2E stack, then the failed jobs were rerun successfully (CI run `49746766496`). A4's recall threshold was not met in run 497, and 12 protected checks were unobserved; the newly owner-labelled must-not-change sentence also needs a fresh evaluation. A merge commit is not justified. The PR #195 head had green CI, and the local follow-up has targeted test coverage, but the full evaluation and CI on the follow-up revision are pending.
+#### Follow-up on the current PR head
+
+A Task 39 Groq-only evaluation [49765004444](https://github.com/jpitt017/fluency-app/actions/runs/49765004444) ran against `f78286ce65f40aa4076e1ca5f52be8c00b5ec3c2`, including F1–F22 and T1–T3 (25 fixtures, three runs each). The runner's fixture set now has 175 expected spans per run (525 total), six spans more than the 169-per-run common baseline. The common-set comparison therefore has a strict upper bound: even if every hit were on a common span, **401/507** is below the **420/507** target. The F17–F22 rows report 34/47, 35/47, and 34/47 per run; with one additional current expected span versus the 46-span baseline, their common-set ceilings are at most 34/46, 35/46, and 34/46, all below 38/46. The report's stricter all-errors-per-fixture table marks only 3/25 fixtures at target (F8, F10, F20).
+
+| Current-head Groq result | Result | Acceptance reading |
+|---|---:|---|
+| Expected hits, current 525 slots | 401/525 (76.4%) | Even the common-set upper bound is 401/507; fail |
+| F17–F22 current expected spans per run | 34/47 · 35/47 · 34/47 | Common-set upper bounds remain below 38/46 in every run |
+| Fixtures with every expected error fixed in at least two of three runs | 3/25 | Low fixture-level recall |
+| Protected-text violations observed | 0 | 12/114 checks unobserved because T2 Better was unavailable; not a clean safety certification |
+| Outside-span edits | 16 candidates | Manual review required; candidates are not confirmed false corrections |
+| Whole-answer median latency | 9,781 ms | Above the eight-second decision target |
+
+Only Groq ran; no alternative provider or verifier swap was evaluated. The complete report and its per-run review list are in the linked run's PR #195 comments. The separate fixture-only dispatch `49758724985` did not include F22 and is not used for the A4 comparison.
+
+The current-head CI run [49761827891](https://github.com/jpitt017/fluency-app/actions/runs/49761827891) is green after retrying the isolated migration job. Its first attempt hit an occupied local Supabase port (54324); the retry passed, as did build/offline evaluation, Playwright E2E, and the RLS job. The duplicate-article regression and the expanded correction suite also pass locally.
+
+**Decision:** keep Groq; do not merge. The comparable recall goal still fails, the eight-second latency goal is not met, and T2 retains 12 unobserved protected checks. The 16 outside-span candidates have not all received owner verdicts. PR #195 remains open; no production provider has changed and no merge is justified.
