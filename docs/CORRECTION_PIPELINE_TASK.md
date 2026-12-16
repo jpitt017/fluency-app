@@ -288,4 +288,34 @@ Only Groq ran; no alternative provider or verifier swap was evaluated. The compl
 
 The current-head CI run [49761827891](https://github.com/jpitt017/fluency-app/actions/runs/49761827891) is green after retrying the isolated migration job. Its first attempt hit an occupied local Supabase port (54324); the retry passed, as did build/offline evaluation, Playwright E2E, and the RLS job. The duplicate-article regression and the expanded correction suite also pass locally.
 
-**Decision:** keep Groq; do not merge. The comparable recall goal still fails, the eight-second latency goal is not met, and T2 retains 12 unobserved protected checks. The 16 outside-span candidates have not all received owner verdicts. PR #195 remains open; no production provider has changed and no merge is justified.
+**Decision at run 49765004444:** keep Groq; do not merge before the owner reviews the outside-span candidates. The recall goal failed, the eight-second latency target was missed, and T2 had 12 unobserved protected checks. No production provider changed.
+
+#### Exact common-set counts, T2-only follow-up, and latency diagnosis
+
+The exact F17–F22 scores were rebuilt from the saved per-run `found` arrays, excluding the one F21 item that is outside the 46-slot common baseline (`Alone is useful` → `Being alone is useful`; it was not found in any run). These exact counts were posted to [PR #195](https://github.com/jpitt017/fluency-app/pull/195#issuecomment-7766812520):
+
+| Run | F17 | F18 | F19 | F20 | F21 common 10 | F22 | Total / 46 |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 1/4 | 5/7 | 3/7 | 6/6 | 8/10 | 11/12 | **34/46** |
+| 2 | 3/4 | 5/7 | 3/7 | 6/6 | 7/10 | 11/12 | **35/46** |
+| 3 | 1/4 | 3/7 | 4/7 | 6/6 | 9/10 | 11/12 | **34/46** |
+
+All three runs remain below 38/46; no further recall work was started.
+
+To make T2 Better available when Groq misses the exact owner-approved fragment correction, commit `09d1ff6` adds a single exact source → target rule, preserving the protected conditional `If you wear protective clothing`. The separate verifier still checks the output and can reject it if the correction is wrong or changes meaning; its exceptional original-correct override is restricted to this exact pair and is labelled in diagnostics. Tests cover the exact rule and the full fixture pipeline.
+
+The T2-only, three-run Groq dispatch [49772786929](https://github.com/jpitt017/fluency-app/actions/runs/49772786929) ran on `09d1ff62ded59ca7c01457169d5ce25e7adb48dc` (only fixture T2; three runs). Better was available in **3/3** runs, the expected correction was found in **3/3**, and all **12/12** protected-text checks were observed with **zero violations**. The new output also added one outside-span sentence transition, repeated in runs 1 and 3; it is posted for owner review in [comment 7767081548](https://github.com/jpitt017/fluency-app/pull/195#issuecomment-7767081548). The earlier 16 candidates remain under review.
+
+Latency attribution uses the Groq rows only from baseline run `49634599989` (75 answers) and post-change runs `49746761417` / `49765004444` (75 each):
+
+| Groq metric | Baseline 49634599989 | 49746761417 | Current-head 49765004444 |
+|---|---:|---:|---:|
+| Whole-answer median / p95 | 8,713 / 13,819 ms | 9,632 / 15,195 ms | 9,781 / 15,116 ms |
+| Provider-call median / p95 | 2,361 / 4,473 ms | 2,591 / 4,824 ms | 2,567 / 4,994 ms |
+| Successful provider calls | 265 | 267 | 266 |
+| Provider-call attempts (including one schema retry) | 266 | 268 | 267 |
+| Verifier calls | 75 | 75 | 75 |
+
+Against the baseline, current-head median answer time is **+1,068 ms**, while per-call median is **+206 ms** and p95 is **+521 ms**. There was no new per-answer verifier call or unconditional pipeline step: successful calls rose by only one across 75 answers, with one schema-retry attempt in each run. Existing week-grammar, long-turn, and leftover-repair passes are conditional; call counts vary across individual model outputs, but the stored timings do not label each request by pass, so they cannot prove which optional pass accounted for each added call. The code changes between these runs added no provider request. The evidence points chiefly to slower provider responses plus a small, variable number of optional calls—not a new fixed latency step. No safe optimization was evident: skipping an output-triggered repair could hide an obvious error, and no safe parallelization was identified. No latency quick win was applied.
+
+**Current decision:** keep Groq and leave PR #195 open. Recall remains below target, and the owner has not yet reviewed the outside-span list, including the T2 follow-up candidate. Once the owner confirms there are no false corrections, merge despite the missed recall target; no broader recall work is authorized.
