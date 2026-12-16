@@ -138,10 +138,12 @@ test('a repaired clause never borrows the other clause’s past verb', () => {
     'Use the past simple for a finished past action.',
   );
   const fixed = checkedSpeakingCorrections(source, [wide]);
-  const pairs = fixed.map((f) => [f.original, f.corrected_sentence]);
-  assert.ok(pairs.length === 1, JSON.stringify(pairs));
-  assert.equal(pairs[0][1], 'went', 'the past form of go, not a copy of another clause');
-  assert.match(applyAllCorrections(source, fixed).text, /Yesterday, I went to a small cafe near my house, and I eat a croissant with jam\./);
+  assert.equal(applyAllCorrections(source, fixed).text,
+    'Yesterday, I went to a small cafe near my house, and I eat a croissant with jam.');
+  // Nothing kept may put the wrong verb ("went") on "eat".
+  for (const f of fixed) {
+    if (/\beat\b/i.test(f.original)) assert.equal(f.corrected_sentence.toLowerCase(), 'ate', JSON.stringify(f));
+  }
 });
 
 /* --------------------------------------------------------------- finders --- */

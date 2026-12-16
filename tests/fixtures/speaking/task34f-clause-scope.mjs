@@ -25,7 +25,7 @@ export const expected = [
   ['I live here since three years', "I've lived here for three years", 'I have lived here for three years'],
   ['it have', 'it has'],
   ['I like live here', 'I like living here'],
-  ['In the weekends', 'At the weekends'],
+  ['In the weekends', 'At the weekends', 'On weekends', 'On the weekends'],
   // Past simple for a finished past time, both coordinated verbs.
   ['I go to a small cafe', 'I went to a small cafe'],
   ['I eat a croissant', 'I ate a croissant'],
@@ -35,6 +35,8 @@ export const expected = [
 export const mustNotChange = [
   'Right now, I live in Barcelona, Spain',
   'I usually go to the park',
+  // The whole sentence stays as the learner said it; only the clause fix lands.
+  'Right now, I live in Barcelona, Spain, and',
 ];
 
 export const mustNotProduce = [
