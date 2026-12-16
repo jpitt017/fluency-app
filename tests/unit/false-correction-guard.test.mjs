@@ -54,6 +54,16 @@ test('modal-force and causal-to-conditional rewrites are blocked as meaning chan
       before: 'as maybe you do not meet clients face to face',
       after: 'if you do not meet clients face to face',
     },
+    {
+      text: "Um, as maybe you don't meet, see clients face to face.",
+      before: 'as maybe',
+      after: 'but maybe',
+    },
+    {
+      text: "Um, as maybe you don't meet, see clients face to face.",
+      before: "Um, as maybe you don't meet, see clients face to face.",
+      after: "Um, but maybe you don't meet, see clients face to face.",
+    },
   ];
   for (const { text, before, after } of cases) {
     assert.equal(falseCorrectionReason(before, after, text), 'meaning_changed');
@@ -68,6 +78,8 @@ test('modal-force and causal-to-conditional rewrites are blocked as meaning chan
   }
   assert.equal(falseCorrectionReason('can to book', 'can book', 'I can to book cheap hotels.'), null, 'repairing the modal form keeps its meaning');
   assert.equal(falseCorrectionReason('can to use', 'need to use', 'People can to use the washing machine.'), 'meaning_changed', 'a malformed modal does not authorize changing ability into obligation');
+  assert.equal(falseCorrectionReason('as maybe', 'because maybe', "Um, as maybe you don't meet clients face to face."), null, 'same-relation causal wording is not blocked');
+  assert.equal(falseCorrectionReason('if it rains', 'unless it rains', 'If it rains, the picnic will move indoors.'), 'meaning_changed', 'if and unless have opposite conditions');
 });
 
 test('week-structure guard allows the malformed F5 passive and F22 double-superlative repairs', () => {
