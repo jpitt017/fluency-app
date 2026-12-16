@@ -16,8 +16,9 @@ import {
   composePart3PartnerReply, fitPartnerReply, part3TurnContext, partnerReplyLogLabel,
 } from '../../lib/b1b2/part3-partner-reply.mjs';
 import { buildPartnerSystemPrompt } from '../../lib/b1b2/partner-prompt.mjs';
-import { inventedOptionForms } from '../../lib/b1b2/part3-option-phrase.mjs';
-import { learnerExcludedOptions, optionMentioned } from '../../lib/b1b2/part3-feedback.mjs';
+import { inventedOptionForms, optionPhrase } from '../../lib/b1b2/part3-option-phrase.mjs';
+import { learnerExcludedOptions, optionMentioned, proposedOptions } from '../../lib/b1b2/part3-feedback.mjs';
+import { decisionChangeReply } from '../../lib/b1b2/part3-partner-guard.mjs';
 import { WEEK2_16DEC } from '../fixtures/speaking/part3-week2-16dec.mjs';
 import { labDiscussAndDecideForWeek } from '../../lib/curriculum/discuss-decide.mjs';
 
@@ -318,4 +319,85 @@ test('eval run 49906062746: “Ok, let’s stop now.” with a curly apostrophe 
   const result = await turn(scripted(['unused']), 'Ok, let’s stop now.', [{ role: 'user', content: 'I like the museum.' }, { role: 'assistant', content: 'The museum is calm.' }]);
   assert.equal(result.source, 'rule');
   assert.match(result.reply, /Tap “Finish and get feedback”\.$/);
+});
+
+// ── Confirming eval run 49908102832 (eea1e9b) ───────────────────────────────
+// Week 1 B: "Maybe we should choose the group." names "Do it in person with a
+// group" by one word, so it was not seen as a proposal; the model then claimed
+// "Earlier we chose …" although nothing was agreed, and the next turn's change
+// confirmation said "the new choice".
+const WEEK1_B_OPTIONS = [
+  'Do it online from home',
+  'Do it in person with a group',
+  'Do it alone with a good guide',
+  'Do it with a teacher or coach',
+  'Combine two of these ways',
+];
+const WEEK1_B_HISTORY = [
+  ['Hello. I would start online because it is cheap. Do you agree?', 'I think starting online is sensible, as it saves money. How do you feel about doing it with a teacher or coach?'],
+  ['Why do you prefer a group?', 'I prefer a group because we can motivate each other. So, shall we also consider doing it alone with a good guide?'],
+  ['That sounds expensive. What is the price?', 'I don’t know the exact price. So, shall we go with the teacher option and also online from home?'],
+].flatMap(([user, assistant]) => [{ role: 'user', content: user }, { role: 'assistant', content: assistant }]);
+
+const week1Turn = (model, learnerTurn, messages) => composePart3PartnerReply({
+  complete: model.complete, systemPrompt: 'partner', learnerTurn, messages, options: WEEK1_B_OPTIONS,
+  decisionTask: 'Choose the best way to practise and explain your choice.', scenario: '', week: 1,
+});
+
+test('eval 49908102832: a proposal naming an option by one distinctive word is answered and closed', async () => {
+  assert.deepEqual(proposedOptions('Maybe we should choose the group.', WEEK1_B_OPTIONS), ['Do it in person with a group']);
+  const model = scripted([
+    'Earlier we chose the teacher option and online from home. Shall we change to the group and perhaps combine it with online learning?',
+    'I think a group is a great choice because we can motivate each other. So, shall we go with the group?',
+  ]);
+  const reply = await week1Turn(model, 'Maybe we should choose the group.', WEEK1_B_HISTORY);
+  assert.equal(reply.source, 'model-retry');
+  assert.doesNotMatch(reply.reply, /earlier we chose|\?/i);
+  assert.match(reply.reply, /group.*Tap “Finish and get feedback”\.$/);
+
+  const after = [...WEEK1_B_HISTORY, { role: 'user', content: 'Maybe we should choose the group.' }, { role: 'assistant', content: reply.reply }];
+  const stop = await week1Turn(scripted(['unused']), 'Ok, let’s stop now.', after);
+  assert.equal(stop.source, 'rule');
+  assert.equal(stop.reply, "So we've agreed: doing it in person with a group. Tap “Finish and get feedback”.");
+});
+
+test('eval 49908102832: a reply may not claim a decision that was never agreed', async () => {
+  const model = scripted([
+    'Earlier we chose the teacher option. Do you want to change?',
+    'A teacher gives clear feedback, but a group is cheaper. Which matters more to you?',
+  ]);
+  const reply = await week1Turn(model, 'Can you tell me about the teacher option?', WEEK1_B_HISTORY);
+  assert.deepEqual(reply.rejected, ['false-decision']);
+  assert.equal(reply.source, 'model-retry');
+  assert.match(model.seen[1].system, /Nothing has been agreed yet/);
+});
+
+test('eval 49908102832: a change confirmation never says "the new choice"', () => {
+  const messages = [
+    { role: 'user', content: 'Maybe we should choose the group.' },
+    { role: 'assistant', content: 'Earlier we chose the teacher option. Shall we change to the group and perhaps combine it?' },
+  ];
+  const reply = decisionChangeReply({ transcript: 'Ok, let’s stop now.', messages, options: WEEK1_B_OPTIONS });
+  assert.ok(reply === null || !/new choice/.test(reply), reply);
+});
+
+test('eval 49908102832: "Are you happy with X?" is a proposal and is closed', async () => {
+  assert.deepEqual(proposedOptions('Are you happy with the mountain walk? We should decide now.', options), ['mountain walk'].map((name) => options.find((o) => o.toLowerCase().includes(name))));
+  const model = scripted(['Yes, I’m happy with the mountain walk because the views are great. What do you think?']);
+  const reply = await turn(model, 'Are you happy with the mountain walk? We should decide now.');
+  assert.match(reply.reply, /^Yes, I’m happy with the mountain walk because the views are great\. Tap “Finish and get feedback”\.$/);
+});
+
+test('eval 49908102832: a one-word option reference picks one option, in every week', () => {
+  for (let n = 1; n <= 32; n += 1) {
+    const set = labDiscussAndDecideForWeek(n);
+    if (!set) continue;
+    for (const option of set.options) {
+      const found = proposedOptions(`Let's choose ${optionPhrase(option)}.`, set.options);
+      assert.ok(found.includes(option), `week ${n}: "${option}" not found in its own proposal (${found.join(' | ')})`);
+      for (const other of found) {
+        assert.ok(other === option || optionMentioned(optionPhrase(option), other), `week ${n}: "${option}" proposal also picked "${other}"`);
+      }
+    }
+  }
 });

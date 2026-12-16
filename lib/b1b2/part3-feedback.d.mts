@@ -49,6 +49,8 @@ export function optionPhrase(option: unknown): string;
 export function optionMentioned(text: unknown, option: unknown): boolean;
 export function asksForNewIdeas(text: unknown): boolean;
 export function learnerProposesDecision(text: unknown): boolean;
+export function optionReferenced(text: unknown, option: string, options?: string[]): boolean;
+export function proposedOptions(text: unknown, options?: string[]): string[];
 export function learnerExcludedOptions(input?: { history?: Part3Message[]; learnerTurn?: string; options?: string[] }): string[];
 export function repeatsEarlierReply(reply: unknown, history?: Part3Message[]): boolean;
 export const DEFAULT_KEY_PHRASES: string[];

@@ -24,7 +24,7 @@ import { GENERALISATION_FIXTURES as task34dGeneralisation } from '../../tests/fi
 import { LIVE_RETEST_FIXTURES as task34eLiveRetest } from '../../tests/fixtures/speaking/task34e-live-retest.mjs';
 import { composePart3PartnerReply } from '../../lib/b1b2/part3-partner-reply.mjs';
 import { inventedOptionForms } from '../../lib/b1b2/part3-option-phrase.mjs';
-import { learnerExcludedOptions, optionMentioned, learnerProposesDecision } from '../../lib/b1b2/part3-feedback.mjs';
+import { learnerExcludedOptions, optionMentioned, proposedOptions } from '../../lib/b1b2/part3-feedback.mjs';
 import { legacyPart3Turn } from './legacy-part3/legacy-turn.mjs';
 import { WEEK2_16DEC } from '../../tests/fixtures/speaking/part3-week2-16dec.mjs';
 import { CLAUSE_SCOPE_FIXTURES as task34fClauseScope } from '../../tests/fixtures/speaking/task34f-clause-scope.mjs';
@@ -302,10 +302,10 @@ async function conversation(script, index, selectedModel = partnerModel, pipelin
   const inventedForms = replies.flatMap(reply => inventedOptionForms(reply, options).map(hit => hit.found));
   const resuggested = replies.filter((reply, i) => {
     const excluded = learnerExcludedOptions({ history: history.slice(0, i * 2), learnerTurn: learnerTurns[i], options });
-    return excluded.some(option => optionMentioned(reply, option) && !(learnerProposesDecision(learnerTurns[i]) && optionMentioned(learnerTurns[i], option)));
+    return excluded.some(option => optionMentioned(reply, option) && !proposedOptions(learnerTurns[i], options).includes(option));
   }).length;
   const repeated = replies.filter((reply, i) => replies.slice(0, i).some(earlier => earlier.trim().toLowerCase() === reply.trim().toLowerCase())).length;
-  const proposalReplies = learnerTurns.map((turn, i) => (learnerProposesDecision(turn) && options.some(option => optionMentioned(turn, option)) ? replies[i] : null)).filter(Boolean);
+  const proposalReplies = learnerTurns.map((turn, i) => (proposedOptions(turn, options).length ? replies[i] : null)).filter(Boolean);
   const proposalsClosed = proposalReplies.every(reply => /Tap “Finish and get feedback”/.test(reply) && !reply.includes('?'));
   const count = name => sources.filter(item => item.source === name).length;
   return {
