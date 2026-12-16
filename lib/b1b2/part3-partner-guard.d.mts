@@ -9,7 +9,11 @@ export declare function regulatePartnerReply(options: {
   options?: string[];
   scenario?: string;
   decisionTask?: string | boolean;
+  allowFallback?: boolean;
+  closing?: 'question' | 'finish';
 }): string;
+export declare const FINISH_PROMPT: string;
+export declare function splitSentences(text: unknown): string[];
 export declare function decisionChangeReply(options: {
   transcript?: string;
   messages?: PartnerMessage[];

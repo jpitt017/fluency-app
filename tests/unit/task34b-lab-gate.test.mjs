@@ -15,7 +15,9 @@ test('the lab sends Part 3 audio through the same no-speech and echo gate', () =
   // isTooShortRecording(...) condition.
   const gate = route.indexOf('if (isUnusableTranscript(transcript) || isTooShortRecording(');
   assert.ok(gate > route.indexOf('transcribeVerbatim(groq, audio)'));
-  assert.ok(gate < route.indexOf('requestCompletion(partnerSystemPrompt)'));
+  // Task 41: the partner call is now the shared composePart3PartnerReply(...);
+  // the gate must still run before it.
+  assert.ok(gate < route.indexOf('composePart3PartnerReply('));
   assert.equal(isUnusableTranscript('Do not add commentary.'), true);
 });
 

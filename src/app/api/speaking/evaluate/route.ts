@@ -6,7 +6,7 @@ import { requireUploadEpochForFencedRequest } from '@/lib/b1b2/deletion-generati
 import { enforceAiUsage } from '@/lib/b1b2/ai-guard';
 import { persistLearnerErrors } from '@/lib/b1b2/feedback-schema';
 import { evaluateSpeakingTranscript } from '@/lib/b1b2/speaking-evaluation';
-import { buildPart3Feedback } from '@/lib/b1b2/part3-feedback.mjs';
+import { buildPart3Feedback, guardPart3Better } from '@/lib/b1b2/part3-feedback.mjs';
 import { fluencyFromWhisper, soundTips } from '@/lib/b1b2/speaking-feedback.mjs';
 import { logAiRequest } from '@/lib/b1b2/observability';
 import { providerFailureResponse } from '@/lib/b1b2/provider-failure-response';
@@ -17,7 +17,7 @@ import { recordWeekSubmission } from '@/lib/curriculum/week-models';
 import { sanitizeLearnerText } from '@/lib/b1b2/prompt-guard';
 import { parsePart3TurnPath, part3ContentTypeFromPath } from '@/lib/b1b2/speaking-part3.mjs';
 import { isUnusableTranscript, stripLeadingCountdown, transcribeVerbatim } from '@/lib/b1b2/verbatim-transcription.mjs';
-import { flagHardWords } from '@/lib/b1b2/pronunciation-flags.mjs';
+import { flagHardWords, LOW_CONFIDENCE } from '@/lib/b1b2/pronunciation-flags.mjs';
 import {
   ipaForWord,
   pronunciationWeek,
@@ -264,6 +264,25 @@ export async function POST(req: NextRequest) {
       conversation: includeInteractive && conversation.length ? conversation : null,
     });
     const { validated, structure, cuePoints, cueChecklist } = evaluation;
+    // Task 41 · item 5: Part 3 Better never turns a mishearing into a new
+    // error ("beet going" → "being going") and leaves a word Whisper heard
+    // with low confidence unchanged. Other changes are kept.
+    if (includeInteractive && validated.wordsToBetter) {
+      const rawWords = Array.isArray(transcriptionVar?.words) ? transcriptionVar.words as { word?: unknown; probability?: unknown }[] : [];
+      const unclearWords = rawWords
+        .filter((entry) => typeof entry?.word === 'string' && typeof entry.probability === 'number' && entry.probability < LOW_CONFIDENCE)
+        .map((entry) => String(entry.word).trim().toLowerCase().replace(/[^a-z']/g, ''))
+        .filter(Boolean);
+      const guarded = guardPart3Better(validated.wordsToBetter, { unclearWords });
+      if (guarded.dropped.length) {
+        const droppedAfter = new Set(guarded.dropped.map((change) => change.after.toLowerCase()));
+        validated.wordsToBetter = guarded.wordsToBetter ?? null;
+        validated.corrections = validated.corrections.filter((item) => ![...droppedAfter].some((after) => after.includes(item.corrected_sentence.toLowerCase())));
+        if (Array.isArray(validated.tryTwoFixes)) {
+          validated.tryTwoFixes = validated.tryTwoFixes.filter((fix: { after: string }) => !droppedAfter.has(fix.after.toLowerCase()));
+        }
+      }
+    }
     const part3Feedback = includeInteractive ? buildPart3Feedback({
       conversation,
       options: optionsList,

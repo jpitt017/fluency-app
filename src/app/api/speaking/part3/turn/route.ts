@@ -20,16 +20,14 @@ import {
 } from '@/lib/b1b2/speaking-part3.mjs';
 import { buildPartnerSystemPrompt } from '@/lib/b1b2/partner-prompt.mjs';
 import { PARTNER_MODEL, PARTNER_FALLBACK_MODEL, requestPartnerWithFallback } from '@/lib/b1b2/partner-completion.mjs';
-import { safeChatReply } from '@/lib/b1b2/chat-language.mjs';
 import { sanitizeLearnerText, wrapLearnerSubmission } from '@/lib/b1b2/prompt-guard';
 import { isUnusableTranscript, transcribeVerbatim } from '@/lib/b1b2/verbatim-transcription.mjs';
 import { logAiRequest } from '@/lib/b1b2/observability';
 import { providerFailureResponse } from '@/lib/b1b2/provider-failure-response';
 import { currentLearnerWeek } from '@/lib/curriculum/current-week';
 import { validDiscussAndDecide } from '@/lib/curriculum/discuss-decide.mjs';
-import { agreementReply, isAgreementSummary, isLikelyNonEnglishTurn, recastPartnerReply } from '@/lib/b1b2/part3-partner-behaviour.mjs';
-import { helpfulPart3Fallback, isGenericPart3Fallback, part3RetryInstruction, shouldRetryPart3Fallback } from '@/lib/b1b2/part3-feedback.mjs';
-import { decisionChangeReply, regulatePartnerReply } from '@/lib/b1b2/part3-partner-guard.mjs';
+import { isAgreementSummary, isLikelyNonEnglishTurn } from '@/lib/b1b2/part3-partner-behaviour.mjs';
+import { composePart3PartnerReply, partnerReplyLogLabel } from '@/lib/b1b2/part3-partner-reply.mjs';
 import { fluencyFromWhisper, isTooShortRecording } from '@/lib/b1b2/speaking-feedback.mjs';
 import { PART3_CONVERSATION_UNITS } from '@/lib/b1b2/ai-usage-costs.mjs';
 
@@ -66,6 +64,7 @@ export async function POST(req: NextRequest) {
   let finalisationStarted = false;
   let userId = '';
   let partnerFallbackUsed = false;
+  let replySource: string | null = null;
 
   try {
     if (!supabase || !admin) {
@@ -200,67 +199,41 @@ export async function POST(req: NextRequest) {
       discussOptions: discuss?.options ?? [],
       discussDecision: discuss?.decisionTask ?? '',
     });
-    const promptMessages = [
-      ...messages.map((m) => ({
-        role: m.role,
-        content: m.role === 'assistant' ? m.content : wrapLearnerSubmission(m.content),
-      })),
-      { role: 'user' as const, content: wrapLearnerSubmission(transcript) },
-    ];
-    const requestCompletion = async (systemContent: string) => {
-      const result = await requestPartnerWithFallback((params) => groq.chat.completions.create(params), {
-      model: CHAT_MODEL,
-      messages: [{ role: 'system', content: systemContent }, ...promptMessages],
-      temperature: 0.65,
-      max_completion_tokens: 1024,
-      reasoning_effort: 'low',
-      include_reasoning: false,
-      });
-      partnerFallbackUsed ||= result.fallbackUsed;
-      return result.completion;
-    };
-    let completion = await requestCompletion(partnerSystemPrompt);
-    const agreedReply = discuss
-      ? agreementReply({ transcript, messages, options: discuss.options, decisionTask: discuss.decisionTask })
-      : null;
-    const recastReply = !countsAsEnglish && discuss ? null : recastPartnerReply({ transcript, options: discuss?.options });
-    // A changed agreed decision is noticed once, before the model answers
-    // (task 34c · D4).
-    const changedReply = discuss && !agreedReply && !recastReply
-      ? decisionChangeReply({ transcript, messages, options: discuss.options })
-      : null;
-    const replyContext = {
+    // One shared partner turn (task 41): the model is the normal path, its
+    // reply is repaired and trimmed rather than replaced, one retry carries the
+    // reason, and the deterministic fallback is the last resort. The source is
+    // logged so the model-vs-fallback rate can be measured.
+    const composed = await composePart3PartnerReply({
+      complete: async (systemContent: string, history: ChatMessage[]) => {
+        const result = await requestPartnerWithFallback((params) => groq.chat.completions.create(params), {
+          model: CHAT_MODEL,
+          messages: [
+            { role: 'system', content: systemContent },
+            ...history.map((m) => ({
+              role: m.role,
+              content: m.role === 'assistant' ? m.content : wrapLearnerSubmission(m.content),
+            })),
+            { role: 'user' as const, content: wrapLearnerSubmission(transcript) },
+          ],
+          temperature: 0.65,
+          max_completion_tokens: 1024,
+          reasoning_effort: 'low',
+          include_reasoning: false,
+        });
+        return { text: result.completion.choices[0]?.message?.content ?? '', fallbackUsed: result.fallbackUsed };
+      },
+      systemPrompt: partnerSystemPrompt,
       learnerTurn: transcript,
-      history: messages,
+      messages,
       options: discuss?.options ?? [],
-      helpfulFallback: helpfulPart3Fallback,
-    };
-    let modelReply = completion.choices[0]?.message?.content;
-    let reply = safeChatReply(agreedReply || recastReply || changedReply || modelReply, weekNumber, replyContext);
-    if (!agreedReply && !recastReply && discuss && shouldRetryPart3Fallback({ reply, learnerTurn: transcript, history: messages })) {
-      completion = await requestCompletion(`${partnerSystemPrompt}\n\n${part3RetryInstruction({ learnerTurn: transcript, options: discuss.options, history: messages })}`);
-      modelReply = completion.choices[0]?.message?.content;
-      reply = safeChatReply(modelReply, weekNumber, replyContext);
-      if (isGenericPart3Fallback(reply)) {
-        reply = safeChatReply(helpfulPart3Fallback({ learnerTurn: transcript, options: discuss.options, history: messages }), weekNumber, replyContext);
-      }
-    }
-    if (!agreedReply && isAgreementSummary(reply)) {
-      reply = safeChatReply(helpfulPart3Fallback({ learnerTurn: transcript, options: discuss?.options ?? [], history: messages }), weekNumber, replyContext);
-    }
-    // The model's reply is the only one that can drift: answer-first,
-    // no early proposal, no false disagreement, no invented facts, no
-    // "Anything else?" (task 34c · D1–D6).
-    if (!agreedReply && !recastReply && !changedReply) {
-      reply = safeChatReply(regulatePartnerReply({
-        reply,
-        messages,
-        learnerTurn: transcript,
-        options: discuss?.options ?? [],
-        scenario: discuss?.topic ?? scenario,
-        decisionTask: discuss?.decisionTask ?? '',
-      }), weekNumber, replyContext);
-    }
+      decisionTask: discuss?.decisionTask ?? '',
+      scenario: discuss?.topic ?? scenario,
+      week: weekNumber,
+      countsAsEnglish,
+    });
+    partnerFallbackUsed = composed.partnerFallbackUsed;
+    replySource = composed.source;
+    const reply = composed.reply;
 
     const contentType = part3ContentTypeFromPath(reserved.path) ?? `audio/${extension}`;
     uploadAttempted = true;
@@ -334,7 +307,9 @@ export async function POST(req: NextRequest) {
   } finally {
     await logAiRequest(supabase, {
       endpoint: ENDPOINT,
-      model: `${WHISPER_MODEL},${partnerFallbackUsed ? PARTNER_FALLBACK_MODEL : CHAT_MODEL}`,
+      model: replySource
+        ? partnerReplyLogLabel(`${WHISPER_MODEL},${partnerFallbackUsed ? PARTNER_FALLBACK_MODEL : CHAT_MODEL}`, replySource)
+        : `${WHISPER_MODEL},${partnerFallbackUsed ? PARTNER_FALLBACK_MODEL : CHAT_MODEL}`,
       statusCode,
       latencyMs: Date.now() - startedAt,
       cacheHit: false,
