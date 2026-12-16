@@ -222,14 +222,15 @@ test('D4: a changed decision is noticed once and then confirmed', () => {
     { role: 'user', content: 'Fine.' },
   ];
   const noticed = decisionChangeReply({ transcript: 'Actually, I prefer the beach now.', messages: history, options: OPTIONS });
-  assert.equal(noticed, 'Earlier we chose coastal walk. Shall we change to beach?');
+  // Task 41 · item 1: option names keep their article ("the beach").
+  assert.equal(noticed, 'Earlier we chose the coastal walk. Shall we change to the beach?');
 
   const confirmed = decisionChangeReply({
     transcript: 'Yes, change it please.',
     messages: [...history, { role: 'assistant', content: noticed }],
     options: OPTIONS,
   });
-  assert.equal(confirmed, "So we'll change to beach. Tap “Finish and get feedback”.");
+  assert.equal(confirmed, "So we'll change to the beach. Tap “Finish and get feedback”.");
 });
 
 test('D4: a stable decision is not re-opened', () => {
