@@ -44,3 +44,4 @@ export declare function pickPracticeSentence(
   options?: { isClean?: (text: string) => boolean },
 ): { original: string; corrected: string } | null;
 export declare function fixChangeKey(before: string, after: string): string;
+export declare function sameFixSpan(left: string, right: string): boolean;

@@ -31,7 +31,7 @@ import { WEEK2_16DEC } from '../../tests/fixtures/speaking/part3-week2-16dec.mjs
 import { CLAUSE_SCOPE_FIXTURES as task34fClauseScope } from '../../tests/fixtures/speaking/task34f-clause-scope.mjs';
 import { F26_LEARNER_TURNS, HOTFIX41C_FIXTURES as hotfix41c } from '../../tests/fixtures/speaking/hotfix41c.mjs';
 import { F29_LEARNER_TURNS, TASK42_FIXTURES as task42, WEEK5_ONE_CHOICE_TURNS } from '../../tests/fixtures/speaking/task42.mjs';
-import { fixChangeKey } from '../../lib/b1b2/speaking-corrections.mjs';
+import { fixChangeKey, sameFixSpan } from '../../lib/b1b2/speaking-corrections.mjs';
 import { soundTips, visibleSoundTips } from '../../lib/b1b2/speaking-feedback.mjs';
 import part3Sets from '../../supabase-b1-b2/content/curriculum/part3-sets.json' with { type: 'json' };
 import { evaluateSpeakingTranscript } from '../../lib/b1b2/speaking-evaluation.ts';
@@ -253,13 +253,13 @@ async function feedback(spec) {
   const verifierDecisions = verification.decisions ?? [];
   // Task 42 · 5, 13, 15, 25, 27, 31: what the learner reads.
   const fixes = spec.kind === 'writing' ? [] : (validation.tryTwoFixes ?? []);
-  // A duplicate is the same change listed twice for the same (or nested) words.
-  // The same kind of change at two different places ("goal is" → "goal is to"
-  // and "is run" → "is to run") is two real errors, not a duplicate.
-  const lowerBefore = fixes.map(fix => String(fix.before ?? '').toLowerCase());
+  // A duplicate is the same change listed twice for the same, nested or
+  // overlapping words ("goal is" → "goal is to" and "is run" → "is to run" in
+  // "My goal is run"). The same change at two different places ("beaches is"
+  // and "There is" → "are") is two real errors, not a duplicate.
   const fixKeys = fixes.map(fix => fixChangeKey(fix.before, fix.after));
   const duplicateFixes = fixKeys.filter((key, i) => fixKeys.some((other, j) => j < i && other === key
-    && (lowerBefore[i].includes(lowerBefore[j]) || lowerBefore[j].includes(lowerBefore[i])))).length;
+    && sameFixSpan(fixes[i].before, fixes[j].before))).length;
   const checklist = validation.targetChecklist ?? [];
   const trackerMissing = (spec.trackerTried ?? []).filter(form => !checklist.some(item => item.form === form && item.tried));
   const trackerTicked = (spec.trackerTried ?? []).filter(form => checklist.some(item => item.form === form && item.used));

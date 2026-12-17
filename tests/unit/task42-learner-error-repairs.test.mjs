@@ -216,3 +216,15 @@ test('eval 50163805653: "go with" (decide) and an -ing complement are protected 
   assert.equal(falseCorrectionReason('She is go', 'She is going'), null);
   assert.equal(falseCorrectionReason('we go with bus', 'we go by bus'), null);
 });
+
+test('eval 50170237864: a narrowed edit is judged in its phrase; a superlative keeps its singular noun', () => {
+  const transcript = 'Something optional is cooking dinner together. So shall we go with the museum? I think the cleaning rota are the most important thing.';
+  assert.equal(falseCorrectionReason('cooking', 'to cook', transcript), 'meaning_changed');
+  assert.equal(falseCorrectionReason('with', 'to', transcript), 'meaning_changed');
+  assert.equal(falseCorrectionReason('I think the cleaning rota are the most important thing.', 'I think the cleaning rota are the most important things.', transcript), 'meaning_changed');
+  assert.equal(falseCorrectionReason('the best idea', 'the best ideas', ''), 'meaning_changed');
+  // Real errors stay fixable.
+  assert.equal(falseCorrectionReason('are the most important thing', 'is the most important thing', transcript), null);
+  assert.equal(falseCorrectionReason('two thing', 'two things', ''), null);
+  assert.equal(falseCorrectionReason('I like cook', 'I like cooking', 'I like cook.'), null);
+});
