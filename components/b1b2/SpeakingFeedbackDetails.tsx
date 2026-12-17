@@ -373,10 +373,16 @@ export default function SpeakingFeedbackDetails({
   // A1: one specific, honest positive from the answer (or Part 3 strength).
   const positive = (() => {
     const transcript = feedback.transcript ?? '';
+    // Task 42 · 5: praise never quotes a fixed span or a structure the
+    // tracker shows as "You tried … here".
+    const praiseGuard = {
+      corrections: (feedback.corrections ?? wordsToBetter?.changes ?? []) as Array<{ original?: string; before?: string }>,
+      triedForms: (feedback.targetChecklist ?? []).filter((item) => item.tried).map((item) => item.form),
+    };
     if (feedback.part3Feedback?.strength) {
       const s = String(feedback.part3Feedback.strength).trim();
       // F2: honest praise must quote words that exist in the learner's text.
-      if (s && specificSpeakingComment(s, transcript)) return s;
+      if (s && specificSpeakingComment(s, transcript, praiseGuard)) return s;
     }
     const candidates = [
       areas?.grammar_and_vocabulary?.strength,
@@ -386,13 +392,13 @@ export default function SpeakingFeedbackDetails({
     ];
     for (const c of candidates) {
       const s = String(c ?? '').trim();
-      if (s && specificSpeakingComment(s, transcript)) return s;
+      if (s && specificSpeakingComment(s, transcript, praiseGuard)) return s;
     }
     // F2 fallback: deterministic verified positive (key phrase / structure the learner used).
     const phrases = weekNumber ? keyPhrasesForWeek(weekNumber) : [];
     const deterministic = deterministicVerifiedPositive(transcript, {
       keyPhrases: phrases,
-      corrections: (wordsToBetter?.changes ?? []) as Array<{ original?: string; before?: string }>,
+      corrections: [...((wordsToBetter?.changes ?? []) as Array<{ original?: string; before?: string }>), ...praiseGuard.corrections],
     });
     if (deterministic) return deterministic;
     // Last resort: a truthful, non-grammar-specific acknowledgement (never false grammar praise).
@@ -524,7 +530,9 @@ export default function SpeakingFeedbackDetails({
       {!!feedback.targetChecklist?.length && <section aria-label="Target grammar checklist" className="space-y-1 rounded-lg border p-3">
         <h4 className="font-semibold">This week&apos;s grammar</h4>
         <ul>{feedback.targetChecklist.map((item) => <li key={item.form}>
-          {item.used ? '✓' : 'Not yet used:'} {item.form}{item.quote ? ` — “${item.quote}”` : ''}
+          {item.tried
+            ? <>You tried <strong>{item.form}</strong> here: “{item.tried}”</>
+            : <>{item.used ? '✓' : 'Not yet used:'} {item.form}{item.quote ? ` — “${item.quote}”` : ''}</>}
         </li>)}</ul>
         {feedback.grammarTip && <p>{feedback.grammarTip}</p>}
       </section>}

@@ -396,7 +396,7 @@ export type SpeakingChange = z.infer<typeof SpeakingChangeSchema>;
 
 export const SpeakingFeedbackSchema = z.object({
   taskTips: z.array(z.string()).max(2).default([]),
-  targetChecklist: z.array(z.object({ form: z.string(), used: z.boolean(), quote: z.string().optional() })),
+  targetChecklist: z.array(z.object({ form: z.string(), used: z.boolean(), quote: z.string().optional(), tried: z.string().optional() })),
   grammarTip: z.string().nullable(),
   cleanedTranscript: z.string().trim(),
   repairedWords: z.array(z.string()),
@@ -1387,7 +1387,7 @@ export function validateSpeakingFeedback(
 
   return SpeakingFeedbackSchema.parse({
     taskTips: taskTips(cleanedTranscript, { weekNumber: options.weekNumber }),
-    targetChecklist: targetGrammarChecklist(cleanedTranscript, options.weekGrammar, options.weekNumber),
+    targetChecklist: targetGrammarChecklist(cleanedTranscript, options.weekGrammar, options.weekNumber, corrections),
     grammarTip: options.weekNumber === 3 && /\bmust\b/i.test(cleanedTranscript)
       ? 'Must is correct for a rule; this week, also practise have to.' : null,
     cleanedTranscript: cleanedTranscript || 'No speech detected.',

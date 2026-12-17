@@ -9,7 +9,7 @@ import { GRAMMAR_CORRECTION_PROMPT, numberCorrectionSentences } from './grammar-
 import { mergeGrammarCorrections, weekGrammarCheckPrompt } from './week-grammar-pass.mjs';
 import { candidateChecklist, findWeekGrammarCandidates } from './week-grammar-candidates.mjs';
 import { weekGrammarBrief } from '../curriculum/week-grammar.mjs';
-import { cleanSpokenVersion, hasObviousLeftoverError } from './speaking-quality.mjs';
+import { cleanSpokenVersion, hasObviousLeftoverError, targetGrammarChecklist } from './speaking-quality.mjs';
 import { verifySelectedEdits } from './edit-verifier.mjs';
 import { applyAllCorrections, rankTryTwoFixes } from './speaking-corrections.mjs';
 import { changeHunks, diffWords } from './writing-feedback-quality.mjs';
@@ -351,6 +351,9 @@ ${wrapLearnerSubmission(preCleaned)}`;
     decisions: verification.decisions ?? [],
   }));
   validated.corrections = kept;
+  // Task 42 · 5: the tracker follows the corrections the learner actually
+  // sees, so a structure that needed a fix is never ticked as used.
+  validated.targetChecklist = targetGrammarChecklist(effectiveTranscript, weekGrammar, weekNumber, kept);
   validated.tryTwoFixes = rankTryTwoFixes(kept, { weekGrammar, weekGrammarCandidates: weekGrammarCandidateSpans })
     .map(fix => ({ before: fix.before.slice(0, 300), after: fix.after.slice(0, 300), reason: fix.reason }));
   const normal = (value: string) => value.toLowerCase().replace(/\s+/g, ' ').trim();
