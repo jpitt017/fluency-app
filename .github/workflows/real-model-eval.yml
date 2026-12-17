@@ -34,6 +34,10 @@ on:
         description: 'Task 41: Part 3 reply pipelines, comma list of current,legacy (legacy = main before task 41, for the before/after fallback rate)'
         type: string
         default: 'current'
+      transcription_eval:
+        description: 'Task 42: run only the transcription eval (old vs new Whisper prompt) on the S1–S4 scripts; uses the owner draft release audio, else a synthetic voice'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -53,7 +57,7 @@ jobs:
        github.event.pull_request.head.repo.full_name == github.repository) ||
       (github.event_name == 'issue_comment' && github.event.issue.pull_request &&
        github.event.comment.body == '/eval' && github.actor == github.repository_owner) ||
-      (github.event_name == 'workflow_dispatch')
+      (github.event_name == 'workflow_dispatch' && !inputs.transcription_eval)
     runs-on: ubuntu-latest
     timeout-minutes: 300
     steps:
@@ -159,3 +163,68 @@ jobs:
               open(f'/tmp/eval-diagnostic-{i}.md', 'w').write(f'Fixture diagnostics for run {os.environ["GITHUB_RUN_ID"]} {i+1}/{len(chunks)} (gzip base64; synthetic fixtures only)\n\n```\n{chunk}\n```')
           PY
           for f in /tmp/eval-diagnostic-*.md; do gh pr comment "$PR_NUMBER" --body-file "$f"; done
+
+  # Task 42 · items 2–3: Whisper with the old and the new verbatim prompt on
+  # the owner's readings of the S1–S4 scripts. The recordings live only in a
+  # DRAFT release (visible to collaborators, never in git: the repository is
+  # public), so this job needs contents: write to list drafts; it runs only
+  # from a manual dispatch. Without recordings it uses espeak-ng.
+  transcription-eval:
+    if: github.event_name == 'workflow_dispatch' && inputs.transcription_eval
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Fetch the owner's recordings, or synthesise the scripts
+        id: audio
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/transcription-audio"
+          mkdir -p "$dir"
+          ids=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(.draft and .tag_name == "transcription-eval-audio") | .assets[] | "\(.id) \(.name)"' || true)
+          if [ -n "$ids" ]; then
+            while read -r id name; do
+              case "$name" in S[0-9]*.*) gh api -H 'Accept: application/octet-stream' "repos/$GITHUB_REPOSITORY/releases/assets/$id" > "$dir/$name" ;; esac
+            done <<< "$ids"
+            echo "source=owner recordings (draft release)" >> "$GITHUB_OUTPUT"
+          else
+            sudo apt-get update -qq && sudo apt-get install -y -qq espeak-ng
+            bash scripts/transcription-eval/synthesise.sh "$dir"
+            echo "source=synthetic voice (espeak-ng en-gb); not a substitute for real recordings" >> "$GITHUB_OUTPUT"
+          fi
+          echo "dir=$dir" >> "$GITHUB_OUTPUT"
+          ls -l "$dir"
+      - name: Run the transcription eval
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          TRANSCRIPTION_AUDIO_DIR: ${{ steps.audio.outputs.dir }}
+          TRANSCRIPTION_AUDIO_SOURCE: ${{ steps.audio.outputs.source }}
+          EVAL_OUT_DIR: transcription-eval-results
+        run: node scripts/transcription-eval/run.mjs
+      - name: Upload transcription eval
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: transcription-eval-${{ github.run_id }}-${{ github.run_attempt }}
+          path: transcription-eval-results/
+          if-no-files-found: warn
+      - name: Post the transcription table to the PR
+        if: always() && inputs.pr_number != '' && hashFiles('transcription-eval-results/transcription.md') != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ inputs.pr_number }}
+        run: |
+          { echo "Transcription eval of $GITHUB_SHA (run $GITHUB_RUN_ID)."; cat transcription-eval-results/transcription.md; } > /tmp/transcription-comment.md
+          gh pr comment "$PR_NUMBER" --body-file /tmp/transcription-comment.md

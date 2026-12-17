@@ -1,0 +1,5 @@
+# Audio never enters git: this repository is public (task 42 · item 2).
+*
+!.gitignore
+!README.md
+!scripts.mjs
