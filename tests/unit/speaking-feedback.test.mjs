@@ -237,9 +237,11 @@ test('Week 2: every error is corrected, try-2 fixes lead with the week grammar, 
   // 34c · A2 keeps the week's grammar in the list even when meaning errors fill
   // it: "will travelled" and "should to visit" are meaning errors, "I am go" is
   // this week's future form and comes straight after them.
+  // Task 42: inside a tier, fixes follow the learner's own order, so "friend
+  // say" (agreement, a meaning error) comes before "should to visit".
   assert.deepEqual(
     validated.tryTwoFixes.map((fix) => fix.before),
-    ['will travelled', 'should to visit', 'I am go'],
+    ['will travelled', 'friend say', 'I am go'],
   );
   assert.equal(validated.tryTwoFixes.length, 3);
 

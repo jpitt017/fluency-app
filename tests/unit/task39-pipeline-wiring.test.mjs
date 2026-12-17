@@ -34,17 +34,19 @@ function fakeClient(id, { corrections }) {
 
 const spec = {
   id: 'X1',
-  text: 'A big flower festival is hold every May.',
+  // Task 42: "is hold" is now a shared rule-backed repair, so the ledger's
+  // model-miss case uses an error only a model can find.
+  text: 'A big flower festival happens in every May.',
   week: 4,
   grammar: '',
-  expected: [{ wrong: 'is hold', accepted: ['is held'] }],
+  expected: [{ wrong: 'in every May', accepted: ['every May'] }],
 };
 
 const goodCorrection = {
-  original: 'is hold',
-  corrected_sentence: 'is held',
-  error_category: 'tense',
-  explanation: 'Use the past participle held in the passive.',
+  original: 'in every May',
+  corrected_sentence: 'every May',
+  error_category: 'preposition',
+  explanation: 'Do not use in before every May.',
   severity: 'moderate',
 };
 
@@ -116,11 +118,11 @@ test('must-not-produce breaches are measured against the final Better text', asy
   const protectedSpec = {
     ...spec,
     mustNotChange: ['A big flower festival'],
-    mustNotProduce: ['is held'],
+    mustNotProduce: ['festival happens every May'],
   };
   const result = await runFixture(protectedSpec, { provider: client.provider, correctionClient: client });
   assert.equal(result.mustNotChangeChanges.length, 0);
-  assert.deepEqual(result.mustNotProduceChanges, ['is held']);
+  assert.deepEqual(result.mustNotProduceChanges, ['festival happens every May']);
   assert.equal(result.protectedTextCheckCount, 2);
   assert.equal(result.betterAvailable, true);
 });

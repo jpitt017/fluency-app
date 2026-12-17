@@ -133,7 +133,7 @@ export async function evaluateSpeakingTranscript(params: {
   let validated;
   if (raw) {
     try {
-      validated = validateSpeakingFeedback(raw, preCleaned, { weekNumber, includeInteractive, weekGrammar });
+      validated = validateSpeakingFeedback(raw, preCleaned, { weekNumber, includeInteractive, weekGrammar, question: prompt });
     } catch {
       raw = null;
       cacheHit = false;
@@ -261,7 +261,7 @@ ${wrapLearnerSubmission(preCleaned)}`;
         console.warn('[speaking] Extra grammar check unavailable.');
       }
     }
-    validated = validateSpeakingFeedback(raw, transcript, { weekNumber, includeInteractive, weekGrammar });
+    validated = validateSpeakingFeedback(raw, transcript, { weekNumber, includeInteractive, weekGrammar, question: prompt });
     if (validated.wordsToBetter?.text && hasObviousLeftoverError(validated.wordsToBetter.text)) {
       const affected = transcriptSentences(preCleaned).filter(hasObviousLeftoverError);
       if (affected.length) {
@@ -283,7 +283,7 @@ ${wrapLearnerSubmission(preCleaned)}`;
           // through all normal validators and overlap handling.
           const replacements = new Set(extra.map((item: { original?: unknown }) => String(item?.original ?? '').trim().toLowerCase()).filter(Boolean));
           raw = { ...raw, corrections: [...extra, ...existing.filter((item: { original?: unknown }) => !replacements.has(String(item?.original ?? '').trim().toLowerCase()))] };
-          validated = validateSpeakingFeedback(raw, transcript, { weekNumber, includeInteractive, weekGrammar });
+          validated = validateSpeakingFeedback(raw, transcript, { weekNumber, includeInteractive, weekGrammar, question: prompt });
         } catch {
           extraPassFailed = true;
           extraPassFailureReason = 'leftover_repair_failed';

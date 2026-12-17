@@ -1147,7 +1147,7 @@ function clampLengthNearTranscript(improved: string, transcript: string): string
 export function validateSpeakingFeedback(
   raw: unknown,
   originalTranscript: string,
-  options: { weekNumber?: number | null; includeInteractive?: boolean; weekGrammar?: string | null } = {},
+  options: { weekNumber?: number | null; includeInteractive?: boolean; weekGrammar?: string | null; question?: string | null } = {},
 ): SpeakingFeedback {
   const obj = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
   const rawAreas = obj.areas && typeof obj.areas === 'object' ? (obj.areas as Record<string, unknown>) : {};
@@ -1248,7 +1248,7 @@ export function validateSpeakingFeedback(
     const origWords = origLower.match(/[a-z0-9]+/g) ?? [];
     if (origWords.length > 0 && origWords.every((w) => repairedSet.has(w))) return false;
     return true;
-  }));
+  }), { weekNumber: options.weekNumber ?? null, question: options.question ?? '' });
 
   // "Your words → Better" (task 30): the full transcript with EVERY error
   // corrected, each change kept as "their words → corrected words". When one
