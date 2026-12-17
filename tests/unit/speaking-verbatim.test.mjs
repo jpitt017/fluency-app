@@ -47,6 +47,30 @@ test('the verbatim prompt is example-only (no instruction sentences that Whisper
   assert.equal(TRANSCRIPTION_SETTINGS.prompt, VERBATIM_PROMPT);
 });
 
+test('task 42 · 1: the prompt is written with learner errors Whisper was seen fixing, under the token limit', () => {
+  // Missing -s, dropped auxiliary, modal + to, wrong -ing, missing to,
+  // doubled article, singular after a number, want that + clause.
+  for (const shape of [/\bShe don't\b/, /\bWe going\b/, /\bcan to park\b/, /\bthree friend\b/, /\bthe the\b/, /\bwant that he help\b/, /\bshould taking\b/, /\bhave wash\b/]) {
+    assert.match(VERBATIM_PROMPT, shape);
+  }
+  // Never the course scripts' exact phrases: the prompt must not put a
+  // learner's own error into a transcript of audio that did not contain it.
+  for (const scripted of ['every days', "mustn't to", 'should buying', 'have clean', 'until to', 'Everyone love', 'all the student', 'help she', 'put it in']) {
+    assert.ok(!VERBATIM_PROMPT.toLowerCase().includes(scripted.toLowerCase()), scripted);
+  }
+  // Groq's Whisper prompt limit is 224 tokens; ~1.4 tokens per word is a
+  // safe upper estimate for plain English.
+  const words = VERBATIM_PROMPT.split(/\s+/).filter(Boolean).length;
+  assert.ok(words * 1.4 < 224, `prompt too long: ${words} words`);
+  assert.equal(TRANSCRIPTION_SETTINGS.language, 'en');
+  assert.equal(TRANSCRIPTION_SETTINGS.temperature, 0);
+});
+
+test('task 42 · 1: a real learner sentence that shares a prompt shape is not treated as an echo', () => {
+  assert.equal(isUnusableTranscript('At the weekend we going to the beach with my friends and we eat paella.'), false);
+  assert.equal(isUnusableTranscript('She don\'t like it, but I think my brother likes the museum more than the beach.'), false);
+});
+
 test('transcribeVerbatim sends the shared settings with a mock clip and returns the result', async () => {
   const calls = [];
   const groq = {
@@ -90,6 +114,9 @@ test('B4: prompt-echo and silent transcripts are unusable (never become a turn)'
 
   // An overlap with the current prompt example is treated as no speech.
   assert.equal(isUnusableTranscript('Um, er, like, you know.'), true);
+  // Task 42: the new prompt's own sentences are echoes too.
+  assert.equal(isUnusableTranscript('Um, er, so I, I think.'), true);
+  assert.equal(isUnusableTranscript('We have wash the car.'), true);
 
   // Real learner speech is NOT rejected.
   assert.equal(isUnusableTranscript('I went to the park yesterday.'), false);

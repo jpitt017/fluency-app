@@ -9,7 +9,7 @@ import { GRAMMAR_CORRECTION_PROMPT, numberCorrectionSentences } from './grammar-
 import { mergeGrammarCorrections, weekGrammarCheckPrompt } from './week-grammar-pass.mjs';
 import { candidateChecklist, findWeekGrammarCandidates } from './week-grammar-candidates.mjs';
 import { weekGrammarBrief } from '../curriculum/week-grammar.mjs';
-import { hasObviousLeftoverError } from './speaking-quality.mjs';
+import { cleanSpokenVersion, hasObviousLeftoverError } from './speaking-quality.mjs';
 import { verifySelectedEdits } from './edit-verifier.mjs';
 import { applyAllCorrections, rankTryTwoFixes } from './speaking-corrections.mjs';
 import { changeHunks, diffWords } from './writing-feedback-quality.mjs';
@@ -379,7 +379,9 @@ ${wrapLearnerSubmission(preCleaned)}`;
     ? { after: alternative.corrected_sentence }
     : null);
   if (grammarNextStep) validated.nextStep = grammarNextStep;
-  validated.wordsToBetter = applied.text && applied.changes.length ? { text: applied.text, changes: applied.changes.map(change => ({ before: change.before, after: change.after, reason: change.reason })) } : null;
+  // Task 42 · 1: the verbatim transcript keeps fillers (um, er) and stammered
+  // repeats; Better never shows them, exactly as the first-pass Better does.
+  validated.wordsToBetter = applied.text && applied.changes.length ? { text: cleanSpokenVersion(applied.text), changes: applied.changes.map(change => ({ before: change.before, after: change.after, reason: change.reason })) } : null;
   const cuePoints = cuePointEvidence(raw.cuePoints, effectiveTranscript, cueLabels);
   const cueChecklist = cueChecklistFromEvidence(raw.cuePoints, effectiveTranscript, cueLabels);
   return {
