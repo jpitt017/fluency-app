@@ -11,6 +11,7 @@ import { candidateChecklist, findWeekGrammarCandidates } from './week-grammar-ca
 import { weekGrammarBrief } from '../curriculum/week-grammar.mjs';
 import { cleanSpokenVersion, fixedSentenceFor, hasObviousLeftoverError, targetGrammarChecklist } from './speaking-quality.mjs';
 import { verifySelectedEdits } from './edit-verifier.mjs';
+import { consistentGrammarVocabularyScore } from './speaking-score.mjs';
 import { applyAllCorrections, rankTryTwoFixes } from './speaking-corrections.mjs';
 import { changeHunks, diffWords } from './writing-feedback-quality.mjs';
 import { weekGrammarNextStep } from './feedback-display.mjs';
@@ -354,6 +355,11 @@ ${wrapLearnerSubmission(preCleaned)}`;
   // Task 42 · 5: the tracker follows the corrections the learner actually
   // sees, so a structure that needed a fix is never ticked as used.
   validated.targetChecklist = targetGrammarChecklist(effectiveTranscript, weekGrammar, weekNumber, kept);
+  // Task 42 · 32: no fix left and a wide B2+ range of words is 5/5.
+  if (validated.areas?.grammar_and_vocabulary) {
+    validated.areas.grammar_and_vocabulary.score = consistentGrammarVocabularyScore(
+      validated.areas.grammar_and_vocabulary.score, { transcript: effectiveTranscript, corrections: kept });
+  }
   validated.tryTwoFixes = rankTryTwoFixes(kept, { weekGrammar, weekGrammarCandidates: weekGrammarCandidateSpans })
     .map(fix => ({ before: fix.before.slice(0, 300), after: fix.after.slice(0, 300), reason: fix.reason }));
   const normal = (value: string) => value.toLowerCase().replace(/\s+/g, ' ').trim();

@@ -149,6 +149,7 @@ function loadFeedbackSchema() {
     if (name === './speaking-feedback.mjs') return speakingFeedbackModule;
     // The try-2 fix ranking is a pure sibling module (task 30).
     if (name === './speaking-quality.mjs') return require('../../lib/b1b2/speaking-quality.mjs');
+    if (name === './speaking-score.mjs') return require('../../lib/b1b2/speaking-score.mjs');
     if (name === './speaking-corrections.mjs') return require('../../lib/b1b2/speaking-corrections.mjs');
     if (name === './task-tips.mjs') return require('../../lib/b1b2/task-tips.mjs');
     if (name === './feedback-display.mjs') return require('../../lib/b1b2/feedback-display.mjs');

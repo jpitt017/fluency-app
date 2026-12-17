@@ -45,6 +45,7 @@ import {
   validateImprovedHighlights,
   type ImprovedHighlight,
 } from './speaking-feedback.mjs';
+import { consistentGrammarVocabularyScore } from './speaking-score.mjs';
 import { checkedSpeakingCorrections, cleanSpokenVersion, fixedSentenceFor, unusedSpeakingNextStep, targetGrammarChecklist } from './speaking-quality.mjs';
 import { applyAllCorrections, rankTryTwoFixes } from './speaking-corrections.mjs';
 import { taskTips } from './task-tips.mjs';
@@ -1392,6 +1393,8 @@ export function validateSpeakingFeedback(
     ? { followUp: Boolean(rawInteraction.followUp), disagreement: Boolean(rawInteraction.disagreement) }
     : null;
 
+  // Task 42 · 32: the score agrees with the corrections.
+  areas.grammar_and_vocabulary.score = consistentGrammarVocabularyScore(areas.grammar_and_vocabulary.score, { transcript: cleanedTranscript, corrections });
   return SpeakingFeedbackSchema.parse({
     taskTips: taskTips(cleanedTranscript, { weekNumber: options.weekNumber }),
     targetChecklist: targetGrammarChecklist(cleanedTranscript, options.weekGrammar, options.weekNumber, corrections),
