@@ -241,3 +241,13 @@ test('eval 50170237864: "tradition is make towers" is "is to make", never a pass
     assert.ok(!learnerErrorRepairs('One local tradition is make human towers.', { weekNumber: week }).some(r => /made/.test(r.corrected_sentence)), `week ${week}`);
   }
 });
+
+test('eval 50170237864: "There are" keeps the present after a historical fact; the learner\'s own past still carries', () => {
+  const pairs = (s, week) => learnerErrorRepairs(s, { weekNumber: week }).map(r => [r.original, r.corrected_sentence]);
+  for (let week = 1; week <= 32; week += 1) {
+    assert.ok(!pairs('The town was built many years ago and a summer festival is hold every August. There are many restaurants near the sea.', week)
+      .some(([before]) => before === 'There are'), `week ${week}`);
+  }
+  assert.ok(pairs('At my old school, we have many rules. There are cameras in every class.', 10).some(([b, a]) => b === 'There are' && a === 'There were'));
+  assert.ok(pairs('When I was a child, I live in Madrid. There is a big park near my house.', 10).some(([b, a]) => b === 'There is' && a === 'There was'));
+});
