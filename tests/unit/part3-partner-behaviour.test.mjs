@@ -26,7 +26,7 @@ test('an agreement on one option ends with a recap and no new discussion topic',
     options: WEEK_2_OPTIONS,
     decisionTask: 'Agree on one.',
   });
-  assert.equal(reply, 'So we\'ve agreed: the beach, at the end of June. Tap “Finish and get feedback” when you\'re ready.');
+  assert.equal(reply, 'Great, we\'ve agreed on the beach, at the end of June. Tap “Finish and get feedback” when you\'re ready.');
   assert.equal(isAgreementSummary(reply), true);
   assert.equal(agreementReply({ transcript: "Let's agree on the beach and museum.", options: WEEK_2_OPTIONS, decisionTask: 'Agree on one.' }), null, 'a goal of one cannot silently become two');
 });
@@ -39,7 +39,7 @@ test('a two-option goal summarises exactly the two options in the learner’s ag
     decisionTask: 'Agree on the two most important.',
   });
   // Task 41 · item 1: option names keep their article ("the cleaning rota").
-  assert.equal(reply, 'So we\'ve agreed: the cleaning rota and the quiet hours. Tap “Finish and get feedback” when you\'re ready.');
+  assert.equal(reply, 'Great, we\'ve agreed on two: the cleaning rota and the quiet hours. Tap “Finish and get feedback” when you\'re ready.');
   assert.equal((reply.match(/cleaning rota|quiet hours|shared food budget|guest rules|group chat/g) ?? []).length, 2);
   // E2: do not finish before two are named — nudge for the second option.
   const nudge = agreementReply({ transcript: 'Yes, cleaning rota is important.', options: WEEK_3_OPTIONS, decisionTask: 'Agree on the two most important.' });

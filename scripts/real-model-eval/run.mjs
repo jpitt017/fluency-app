@@ -22,7 +22,8 @@ import {
 } from '../../tests/fixtures/speaking/task34c-real-model.mjs';
 import { GENERALISATION_FIXTURES as task34dGeneralisation } from '../../tests/fixtures/speaking/task34d-generalisation.mjs';
 import { LIVE_RETEST_FIXTURES as task34eLiveRetest } from '../../tests/fixtures/speaking/task34e-live-retest.mjs';
-import { composePart3PartnerReply } from '../../lib/b1b2/part3-partner-reply.mjs';
+import { composePart3PartnerReply, misattributesToLearner, proposesTooManyOptions } from '../../lib/b1b2/part3-partner-reply.mjs';
+import { isAgreementSummary } from '../../lib/b1b2/part3-partner-behaviour.mjs';
 import { inventedOptionForms } from '../../lib/b1b2/part3-option-phrase.mjs';
 import { asksForNewIdeas, learnerExcludedOptions, optionMentioned, proposedOptions } from '../../lib/b1b2/part3-feedback.mjs';
 import { legacyPart3Turn } from './legacy-part3/legacy-turn.mjs';
@@ -267,7 +268,7 @@ async function conversation(script, index, selectedModel = partnerModel, pipelin
   for (const transcript of turns) {
     // The learner's browser stops sending turns once the partner has closed
     // the decision; the scripted learner stops too.
-    if (history.some(m => m.role === 'assistant' && /^So we've agreed:/.test(m.content))) break;
+    if (history.some(m => m.role === 'assistant' && /^(?:So we've agreed:|(?:Great, )?we've agreed on\b)/i.test(m.content))) break;
     const complete = async (content, earlier) => {
       const promptMessages = [...earlier.map(m => ({ role: m.role, content: m.role === 'assistant' ? m.content : wrapLearnerSubmission(m.content) })), { role: 'user', content: wrapLearnerSubmission(transcript) }];
       const params = { model: selectedModel, messages: [{ role: 'system', content }, ...promptMessages], temperature: 0.65, max_completion_tokens: 1024, reasoning_effort: 'low', include_reasoning: false };
@@ -338,7 +339,16 @@ async function conversation(script, index, selectedModel = partnerModel, pipelin
     checks: {
       clarificationAtMostOnce: replies.filter(x => /could you tell me a little more/i.test(x)).length <= 1,
       disagreement: replies.some(x => /\bbut\b/i.test(x)),
-      decision: replies.some(x => /shall we|let'?s (?:choose|go|agree)/i.test(x)),
+      // Task 42 · 18: a decision is reached when the partner proposes one,
+      // or when the partner accepts the learner's own proposal (an agreement
+      // summary, or a "yes, let's go with" reply to a proposing turn).
+      decision: replies.some(x => /shall we|let'?s (?:choose|go|agree)/i.test(x))
+        || replies.some(x => isAgreementSummary(x))
+        || learnerTurns.some((turn, i) => proposedOptions(turn, options).length > 0 && /^(?:yes|yeah|great|good|ok|okay|sure|i agree|agreed|that works|sounds good)\b|finish and get feedback/i.test(replies[i] ?? '')),
+      // Task 42 · 16/20: every partner proposal names no more options than the goal asks for.
+      tooManyOptions: replies.filter(reply => proposesTooManyOptions(reply, { options, decisionTask })).length,
+      // Task 42 · 17: "you said …" only about what the learner said.
+      misattributed: replies.filter((reply, i) => misattributesToLearner(reply, { learnerTurn: learnerTurns[i], messages: history.slice(0, i * 2), options })).length,
       // After the finish prompt has been said once, a short "Great!" also ends it.
       endedAfterAgreement: (/finish and get feedback/i.test(final) || (firstFinish >= 0 && /great!?$/i.test(final))) && !final.includes('?'),
       answersQuestions: answeredQuestions.length ? answeredQuestions.every((item) => item.answered) : 'no learner questions',
@@ -429,8 +439,8 @@ for (const r of results.filter(x => x.id.startsWith('Part3'))) lines.push(`| ${r
     }
     lines.push('', '| Script | Pipeline | Run | Sources by turn | Rejected (reason) | Invented -ing forms | Re-suggested discussed option | Repeated replies | Proposal answered and closed |', '|---|---|---:|---|---|---|---:|---:|---|');
     for (const r of part3) lines.push(`| ${r.id} | ${r.pipeline} | ${r.run} | ${r.sources.map(x => x.source).join(', ')} | ${r.sources.flatMap(x => x.rejected).join(', ') || 'none'} | ${r.checks.inventedForms.join(', ') || 'none'} | ${r.checks.resuggested} | ${r.checks.repeated} | ${r.checks.proposalsClosed} |`);
-    lines.push('', '### Hotfix 41c partner checks', '', '| Script | Pipeline | Run | Ideas given when asked | Challenges | Same ending twice in a row | “What do you think?” endings | Question after decision | Finish prompt twice in a row |', '|---|---|---:|---|---:|---:|---:|---:|---:|');
-    for (const r of part3) lines.push(`| ${r.id} | ${r.pipeline} | ${r.run} | ${r.checks.ideasGiven} | ${r.checks.challenges} | ${r.checks.sameEndingInARow} | ${r.checks.whatDoYouThink} | ${r.checks.questionAfterDecision} | ${r.checks.finishTwiceInARow} |`);
+    lines.push('', '### Hotfix 41c partner checks', '', '| Script | Pipeline | Run | Ideas given when asked | Challenges | Same ending twice in a row | “What do you think?” endings | Question after decision | Finish prompt twice in a row | Too many options proposed | “You said” not said |', '|---|---|---:|---|---:|---:|---:|---:|---:|---:|---:|');
+    for (const r of part3) lines.push(`| ${r.id} | ${r.pipeline} | ${r.run} | ${r.checks.ideasGiven} | ${r.checks.challenges} | ${r.checks.sameEndingInARow} | ${r.checks.whatDoYouThink} | ${r.checks.questionAfterDecision} | ${r.checks.finishTwiceInARow} | ${r.checks.tooManyOptions ?? '—'} | ${r.checks.misattributed ?? '—'} |`);
     lines.push('', '### Week 2 (16 Dec) conversations', '');
     for (const r of part3.filter(x => x.id === WEEK2_16DEC.id || x.id === 'Part3-week2-41c')) {
       lines.push(`#### ${r.pipeline} run ${r.run}`, '');

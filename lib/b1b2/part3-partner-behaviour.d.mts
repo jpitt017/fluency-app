@@ -8,3 +8,5 @@ export function agreementReply(options?: {
 }): string | null;
 export function recastPartnerReply(options?: { transcript?: string; options?: string[] }): string | null;
 export function isAgreementSummary(value: unknown): boolean;
+export function agreedSentence(choices: string[], extra?: string): string;
+export const AGREEMENT_SUMMARY: RegExp;
