@@ -273,3 +273,11 @@ test('eval 50177287018: a wide model edit that fixes a rule span differently doe
   assert.ok(out.some(([b, a]) => b === 'is make' && a === 'is to make'), JSON.stringify(out));
   assert.ok(!out.some(([, a]) => /\bis made\b/.test(a)), JSON.stringify(out));
 });
+
+test('eval 50182805085: "go for" (choose) and "one" before a noun are correct English', () => {
+  assert.equal(falseCorrectionReason('We decided to go for the historic town because it is great.', 'We decided to go to the historic town because it is great.'), 'meaning_changed');
+  assert.equal(falseCorrectionReason('First, one local tradition is La Marseillaise Festival.', 'First, a local tradition is the La Marseillaise Festival.'), 'meaning_changed');
+  assert.equal(falseCorrectionReason('one of the most nice', 'one of the nicest'), null);
+  assert.equal(falseCorrectionReason('I go for walk', 'I go for a walk'), null);
+  assert.equal(falseCorrectionReason('one person are', 'one person is'), null);
+});
