@@ -1351,7 +1351,10 @@ export function validateSpeakingFeedback(
       corrections,
     },
   );
-  const improvementsList = cleanList(obj.improvements);
+  // Task 42 · 30: capitals and punctuation in a speaking transcript are the
+  // transcriber's, so no tip or improvement is ever about them.
+  const aboutWriting = (text: string) => /\b(?:capital letters?|capitali[sz]|lower[- ]case|upper[- ]case|punctuation|full stops?|commas?)\b/i.test(text);
+  const improvementsList = cleanList(obj.improvements).filter((item) => !aboutWriting(item));
   const modelNextStep = unusedSpeakingNextStep(oneB1Sentence(
     obj.nextStep ?? improvementsList[0] ?? areas.grammar_and_vocabulary.improvement,
     areas.grammar_and_vocabulary.improvement,
@@ -1369,7 +1372,7 @@ export function validateSpeakingFeedback(
   const nextStep = options.weekNumber === 3 && /\bblanket\b/i.test(cleanedTranscript) && !/\bshould\b/i.test(cleanedTranscript)
     ? 'You should ask if you need a blanket.'
     : distinctNextStep({
-        modelNextStep,
+        modelNextStep: aboutWriting(modelNextStep) ? "" : modelNextStep,
         fixes: tryTwoFixes,
         tips: taskTips(cleanedTranscript, { weekNumber: options.weekNumber ?? null }),
         weekGrammar: options.weekGrammar ?? '',
@@ -1409,7 +1412,7 @@ export function validateSpeakingFeedback(
     improvements: improvementsList,
     corrections,
     errorPatterns: corrections.length > 0 ? derivedPatterns : rawPatterns,
-    tips: cleanList(obj.tips),
+    tips: cleanList(obj.tips).filter((item) => !aboutWriting(item)),
     areas,
     interaction,
   });

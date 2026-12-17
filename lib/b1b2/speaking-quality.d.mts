@@ -15,3 +15,6 @@ export function deterministicVerifiedPositive(
   options?: { keyPhrases?: Array<string | { phrase?: string; written?: string }>; corrections?: Array<{ original?: string; before?: string }> }
 ): string;
 export function fixedSentenceFor(transcript: string, fix: { original: string; corrected_sentence: string }, corrections?: Array<{ original: string; corrected_sentence: string }>): string;
+export function strayCapitalWords(text: string): Array<{ word: string; index: number }>;
+export function lowerStrayCapitals(text: string): string;
+export function caseOrPunctuationOnly(before: string, after: string): boolean;
