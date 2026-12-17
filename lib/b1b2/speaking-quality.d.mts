@@ -14,3 +14,4 @@ export function deterministicVerifiedPositive(
   text: string,
   options?: { keyPhrases?: Array<string | { phrase?: string; written?: string }>; corrections?: Array<{ original?: string; before?: string }> }
 ): string;
+export function fixedSentenceFor(transcript: string, fix: { original: string; corrected_sentence: string }, corrections?: Array<{ original: string; corrected_sentence: string }>): string;

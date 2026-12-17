@@ -9,7 +9,7 @@ import { GRAMMAR_CORRECTION_PROMPT, numberCorrectionSentences } from './grammar-
 import { mergeGrammarCorrections, weekGrammarCheckPrompt } from './week-grammar-pass.mjs';
 import { candidateChecklist, findWeekGrammarCandidates } from './week-grammar-candidates.mjs';
 import { weekGrammarBrief } from '../curriculum/week-grammar.mjs';
-import { cleanSpokenVersion, hasObviousLeftoverError, targetGrammarChecklist } from './speaking-quality.mjs';
+import { cleanSpokenVersion, fixedSentenceFor, hasObviousLeftoverError, targetGrammarChecklist } from './speaking-quality.mjs';
 import { verifySelectedEdits } from './edit-verifier.mjs';
 import { applyAllCorrections, rankTryTwoFixes } from './speaking-corrections.mjs';
 import { changeHunks, diffWords } from './writing-feedback-quality.mjs';
@@ -378,8 +378,9 @@ ${wrapLearnerSubmission(preCleaned)}`;
       return aWeek - bWeek;
     })
     .find((item) => !listedFix(item.original) && !listedFix(item.corrected_sentence));
+  // Task 42 · 14: the whole corrected sentence, not the bare changed words.
   const grammarNextStep = weekGrammarNextStep(weekGrammar, alternative
-    ? { after: alternative.corrected_sentence }
+    ? { after: fixedSentenceFor(effectiveTranscript, alternative, kept) }
     : null);
   if (grammarNextStep) validated.nextStep = grammarNextStep;
   // Task 42 · 1: the verbatim transcript keeps fillers (um, er) and stammered

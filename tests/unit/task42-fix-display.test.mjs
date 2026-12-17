@@ -46,3 +46,28 @@ test('item 13 (Week 16): the same words changed in two different places stay two
   ]);
   assert.equal(ranked.length, 2);
 });
+
+import { distinctNextStep, explanationForFix, weekGrammarNextStep } from '../../lib/b1b2/feedback-display.mjs';
+import { fixedSentenceFor } from '../../lib/b1b2/speaking-quality.mjs';
+
+test('item 14 (Week 3): an explanation quoting another fix is replaced by one about this fix', () => {
+  assert.equal(explanationForFix("Use 'at night' for times.", 'or you can', 'but you can'), 'Say "but" instead of "or" here.');
+  assert.equal(explanationForFix("Use 'have to' + verb for a rule.", 'we have cleaned', 'we have to clean'), "Use 'have to' + verb for a rule.");
+});
+
+test('item 14 (Week 6, Week 10, Week 24): matching explanations are kept, empty ones are written from the change', () => {
+  assert.equal(explanationForFix("After 'enjoy', use the -ing form.", 'enjoy to cook', 'enjoy cooking'), "After 'enjoy', use the -ing form.");
+  assert.equal(explanationForFix('', 'many informations', 'a lot of information'), 'Say "a lot of information" instead of "many informations" here.');
+  assert.equal(explanationForFix("Don't use 'for' before a verb.", 'for to save', 'to save'), "Don't use 'for' before a verb.");
+  assert.equal(explanationForFix('', 'so that to save', 'so that I can save'), 'Say "I can" instead of "to" here.');
+});
+
+test('item 14: "One thing to try next time" is a full phrase from the learner\'s sentence, never one word', () => {
+  assert.equal(weekGrammarNextStep('', { after: 'her' }), '');
+  const transcript = 'I do this job because my mother cook, so I want to help she.';
+  const corrections = [{ original: 'help she', corrected_sentence: 'help her' }, { original: 'mother cook', corrected_sentence: 'mother cooks' }];
+  const sentence = fixedSentenceFor(transcript, corrections[0], corrections);
+  assert.equal(sentence, 'I do this job because my mother cooks, so I want to help her.');
+  assert.equal(weekGrammarNextStep('', { after: sentence }), `Try again: "${sentence}".`);
+  assert.notEqual(distinctNextStep({ alternativeAfter: 'her', tips: [] }), 'Try again: "her".');
+});

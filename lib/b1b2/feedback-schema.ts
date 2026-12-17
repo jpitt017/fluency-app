@@ -45,7 +45,7 @@ import {
   validateImprovedHighlights,
   type ImprovedHighlight,
 } from './speaking-feedback.mjs';
-import { checkedSpeakingCorrections, cleanSpokenVersion, unusedSpeakingNextStep, targetGrammarChecklist } from './speaking-quality.mjs';
+import { checkedSpeakingCorrections, cleanSpokenVersion, fixedSentenceFor, unusedSpeakingNextStep, targetGrammarChecklist } from './speaking-quality.mjs';
 import { applyAllCorrections, rankTryTwoFixes } from './speaking-corrections.mjs';
 import { taskTips } from './task-tips.mjs';
 import { dedupeFixes, distinctNextStep, minimalFixDisplay, normaliseFixText, normaliseExplanation } from './feedback-display.mjs';
@@ -1359,9 +1359,13 @@ export function validateSpeakingFeedback(
   ), cleanedTranscript);
   // F1: "One thing to try next time" never repeats a listed fix and never
   // shows an internal syllabus label. Pick another point or a task tip.
-  const alternativeAfter = corrections
-    .map((item) => String(item?.corrected_sentence ?? '').trim())
-    .find((after): after is string => Boolean(after) && !tryTwoFixes.some((fix) => normaliseFixText(fix?.after) === normaliseFixText(after) || normaliseFixText(fix?.before) === normaliseFixText(after)));
+  const alternativeFix = corrections
+    .find((item) => {
+      const after = String(item?.corrected_sentence ?? '').trim();
+      return Boolean(after) && !tryTwoFixes.some((fix) => normaliseFixText(fix?.after) === normaliseFixText(after) || normaliseFixText(fix?.before) === normaliseFixText(after));
+    });
+  // Task 42 · 14: a full corrected sentence, never one bare word.
+  const alternativeAfter = alternativeFix ? fixedSentenceFor(cleanedTranscript, alternativeFix, corrections) : undefined;
   const nextStep = options.weekNumber === 3 && /\bblanket\b/i.test(cleanedTranscript) && !/\bshould\b/i.test(cleanedTranscript)
     ? 'You should ask if you need a blanket.'
     : distinctNextStep({

@@ -13,3 +13,6 @@ export declare function distinctNextStep(options?: {
   weekGrammar?: string;
   alternativeAfter?: string;
 }): string;
+export declare function explanationMatchesFix(explanation: string, before: string, after: string): boolean;
+export declare function plainFixExplanation(before: string, after: string): string;
+export declare function explanationForFix(explanation: string, before: string, after: string): string;
