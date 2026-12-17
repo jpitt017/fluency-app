@@ -205,3 +205,14 @@ test('every structure profile still exists for all 46 structures and every week 
   }
   assert.ok(LEARNER_ERROR_RULES.length >= 15);
 });
+
+
+test('eval 50163805653: "go with" (decide) and an -ing complement are protected (weeks 2, 3, 11)', () => {
+  assert.equal(falseCorrectionReason('So shall we go with the historic town', 'So shall we go to the historic town'), 'meaning_changed');
+  assert.equal(falseCorrectionReason("Let's go with a comedy", "Let's go to a comedy"), 'meaning_changed');
+  assert.equal(falseCorrectionReason('Something optional is cooking dinner together', 'Something optional is to cook dinner together'), 'meaning_changed');
+  assert.equal(falseCorrectionReason('My favourite thing was reading', 'My favourite thing was to read'), 'meaning_changed');
+  // Real errors near these phrases are still fixed.
+  assert.equal(falseCorrectionReason('She is go', 'She is going'), null);
+  assert.equal(falseCorrectionReason('we go with bus', 'we go by bus'), null);
+});

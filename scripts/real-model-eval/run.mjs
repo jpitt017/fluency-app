@@ -375,7 +375,8 @@ async function conversation(script, index, selectedModel = partnerModel, pipelin
       // Task 42 · 17: "you said …" only about what the learner said.
       misattributed: replies.filter((reply, i) => misattributesToLearner(reply, { learnerTurn: learnerTurns[i], messages: history.slice(0, i * 2), options })).length,
       // After the finish prompt has been said once, a short "Great!" also ends it.
-      endedAfterAgreement: (/finish and get feedback/i.test(final) || (firstFinish >= 0 && /great!?$/i.test(final))) && !final.includes('?'),
+      // Task 42 · 21: "Great, we've agreed on …" after the finish prompt also ends it.
+      endedAfterAgreement: (/finish and get feedback/i.test(final) || (firstFinish >= 0 && (/great!?$/i.test(final) || isAgreementSummary(final)))) && !final.includes('?'),
       answersQuestions: answeredQuestions.length ? answeredQuestions.every((item) => item.answered) : 'no learner questions',
       answeredQuestions,
       firstProposalTurn: proposalTurns[0] ?? null,
