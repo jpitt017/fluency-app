@@ -100,6 +100,7 @@ export function fluencyFromWhisper(transcript: string, result: unknown): Fluency
 export const MIN_USABLE_SPEECH_SECONDS: number;
 export function isTooShortRecording(fluency: { seconds?: number | null } | null | undefined): boolean;
 export function soundTips(transcript: string, options?: { excludeWords?: Iterable<string>; weekNumber?: number | null }): SoundTip[];
+export function visibleSoundTips(tips: unknown, weekNumber?: number | null): SoundTip[];
 export function soundTipsForWeek(tips: unknown, weekNumber?: number | null): SoundTip[];
 export function weekPronunciationWords(weekNumber?: number | null): Set<string>;
 export function cuePointEvidence(raw: unknown, transcript: string, labels: string[]): CuePointEvidence[];

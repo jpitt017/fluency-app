@@ -35,3 +35,22 @@ test('saved feedback: a stored contradicting tip is dropped, others are kept', (
   assert.deepEqual(words(soundTipsForWeek(stored, 3)), ['very']);
   assert.deepEqual(words(soundTipsForWeek(stored, 1)), ['have', 'very']);
 });
+
+import { visibleSoundTips } from '../../lib/b1b2/speaking-feedback.mjs';
+import { scoreWord } from '../../lib/b1b2/feedback-display.mjs';
+
+test('item 23: no usable tip means no "Practise these sounds" section (weeks 2, 3, 12)', () => {
+  assert.deepEqual(visibleSoundTips([], 2), []);
+  assert.deepEqual(visibleSoundTips([{ word: 'very', label: 'The v and b sounds', tip: '' }], 12), []);
+  assert.deepEqual(visibleSoundTips([{ word: ' ', label: 'x', tip: 'y' }], 12), []);
+  // Week 3: the only tip contradicts have to = 'HAFF-tuh', so nothing is left.
+  assert.deepEqual(visibleSoundTips([{ word: 'have', label: 'The v and b sounds', tip: "have = 'hav'" }], 3), []);
+  assert.equal(visibleSoundTips([{ word: 'very', label: 'The v and b sounds', tip: 'Lower lip.' }], 3).length, 1);
+});
+
+test('item 28: 5/5 reads "excellent"', () => {
+  assert.equal(scoreWord(5), 'excellent');
+  assert.equal(scoreWord(4), 'good');
+  assert.equal(scoreWord(3), 'okay');
+  assert.equal(scoreWord(2), 'needs work');
+});

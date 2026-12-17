@@ -11,6 +11,8 @@ import { pickPracticeSentence } from '@/lib/b1b2/speaking-corrections.mjs';
 import { browserDeletionGeneration } from '@/lib/b1b2/deletion-epoch.mjs';
 import { part3InteractionNote } from '@/lib/b1b2/speaking-plan.mjs';
 import type { ShortSpeakingFeedback } from '@/lib/b1b2/speaking-feedback.mjs';
+import { visibleSoundTips } from '@/lib/b1b2/speaking-feedback.mjs';
+import { scoreWord } from '@/lib/b1b2/feedback-display.mjs';
 import MoreFeedbackSection from '@/components/b1b2/MoreFeedbackSection';
 
 const SPEAKING_AREAS_META = [
@@ -44,11 +46,7 @@ const SPEAKING_AREAS_META = [
   },
 ];
 
-function speakingScoreWord(score: number) {
-  if (score >= 4) return 'good';
-  if (score === 3) return 'okay';
-  return 'needs work';
-}
+const speakingScoreWord = scoreWord;
 
 /** One browser recording. Nothing leaves the device until onRecorded is called. */
 export function RecordButton({ label, disabled, onRecorded, onRecordingChange, primary = false }: { label: string; disabled?: boolean; onRecorded: (blob: Blob, generation: string) => void; onRecordingChange?: (recording: boolean) => void; primary?: boolean }) {
@@ -636,7 +634,8 @@ export default function SpeakingFeedbackDetails({
       )}
       {/* 3. Practise these sounds (folded, <= 2 common B1-B2 wordlist words) */}
       {(() => {
-        const tips = (feedback.soundTips ?? []).filter((tip) => tip?.word?.trim()).slice(0, 2);
+        // Task 42 · 23: no usable tip → no section and no heading.
+        const tips = visibleSoundTips(feedback.soundTips, weekNumber);
         if (!tips.length) return null;
         return (
           <details className="rounded-lg border border-amber-200 bg-amber-50 p-3">

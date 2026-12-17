@@ -16,6 +16,7 @@ import {
   type ModelPhraseHighlight,
 } from '@/lib/curriculum/week-writing-support.mjs';
 import WritingTaskInputs from '@/components/b1b2/WritingTaskInputs';
+import { scoreWord } from '@/lib/b1b2/feedback-display.mjs';
 import type { WritingCallForArticles, WritingInputEmail } from '@/lib/curriculum/details';
 import type {
   UsefulLanguageEntry,
@@ -1052,11 +1053,6 @@ function WritingLabContent({
 
           {(() => {
             // A2/A4: scores and comparison go under "More feedback" (inside WritingFeedbackView).
-            const scoreWord = (score: number) => {
-              if (score >= 4) return 'good';
-              if (score === 3) return 'okay';
-              return 'needs work';
-            };
             const cambridgeName: Record<string, string> = {
               content: 'Content',
               communicative_achievement: 'Communicative achievement',
