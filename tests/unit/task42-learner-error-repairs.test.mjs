@@ -228,3 +228,16 @@ test('eval 50170237864: a narrowed edit is judged in its phrase; a superlative k
   assert.equal(falseCorrectionReason('two thing', 'two things', ''), null);
   assert.equal(falseCorrectionReason('I like cook', 'I like cooking', 'I like cook.'), null);
 });
+
+test('eval 50170237864: "tradition is make towers" is "is to make", never a passive with an object', () => {
+  const fixes = s => learnerErrorRepairs(s, { weekNumber: 4 }).map(r => [r.original, r.corrected_sentence]);
+  assert.deepEqual(fixes('One local tradition is make human towers on the square.'), [['is make', 'is to make']]);
+  assert.deepEqual(learnerErrorRepairs('My goal is run half marathon in spring.', { weekNumber: 2 }).map(r => [r.original, r.corrected_sentence]), [['is run', 'is to run']]);
+  assert.deepEqual(fixes('Every year a big festival is hold on September.'), [['is hold', 'is held']]);
+  assert.deepEqual(fixes('The festival was hold.'), [['was hold', 'was held']]);
+  assert.deepEqual(fixes('My plan is to visit Rome.'), []);
+  assert.deepEqual(fixes('The idea is good.'), []);
+  for (let week = 1; week <= 32; week += 1) {
+    assert.ok(!learnerErrorRepairs('One local tradition is make human towers.', { weekNumber: week }).some(r => /made/.test(r.corrected_sentence)), `week ${week}`);
+  }
+});
