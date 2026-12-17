@@ -253,8 +253,13 @@ async function feedback(spec) {
   const verifierDecisions = verification.decisions ?? [];
   // Task 42 · 5, 13, 15, 25, 27, 31: what the learner reads.
   const fixes = spec.kind === 'writing' ? [] : (validation.tryTwoFixes ?? []);
+  // A duplicate is the same change listed twice for the same (or nested) words.
+  // The same kind of change at two different places ("goal is" → "goal is to"
+  // and "is run" → "is to run") is two real errors, not a duplicate.
+  const lowerBefore = fixes.map(fix => String(fix.before ?? '').toLowerCase());
   const fixKeys = fixes.map(fix => fixChangeKey(fix.before, fix.after));
-  const duplicateFixes = fixKeys.filter((key, i) => fixKeys.indexOf(key) !== i).length;
+  const duplicateFixes = fixKeys.filter((key, i) => fixKeys.some((other, j) => j < i && other === key
+    && (lowerBefore[i].includes(lowerBefore[j]) || lowerBefore[j].includes(lowerBefore[i])))).length;
   const checklist = validation.targetChecklist ?? [];
   const trackerMissing = (spec.trackerTried ?? []).filter(form => !checklist.some(item => item.form === form && item.tried));
   const trackerTicked = (spec.trackerTried ?? []).filter(form => checklist.some(item => item.form === form && item.used));
