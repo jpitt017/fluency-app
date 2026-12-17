@@ -251,3 +251,25 @@ test('eval 50170237864: "There are" keeps the present after a historical fact; t
   assert.ok(pairs('At my old school, we have many rules. There are cameras in every class.', 10).some(([b, a]) => b === 'There are' && a === 'There were'));
   assert.ok(pairs('When I was a child, I live in Madrid. There is a big park near my house.', 10).some(([b, a]) => b === 'There is' && a === 'There was'));
 });
+
+test('eval 50177287018: have/has/had + bare verb gets the participle; nouns, adjectives and failed "have to" are left alone', () => {
+  const pairs = s => learnerErrorRepairs(s, { weekNumber: 6 }).map(r => [r.original, r.corrected_sentence]);
+  assert.deepEqual(pairs('I never had live abroad before, so the first months were hard.'), [['never had live', 'had never lived']]);
+  assert.deepEqual(pairs("I've make some good friends now."), [["I've make", "I've made"]]);
+  assert.deepEqual(pairs('She has went home.'), [['has went', 'has gone']]);
+  assert.deepEqual(pairs('They have never visit Paris.'), [['have never visit', 'have never visited']]);
+  for (const correct of ['I have work tomorrow.', 'We had live music.', 'I have help from my friends.', 'I have to make dinner.', 'I have lived here for two years.', 'I had my hair cut.', 'We have meet at six.', 'I have think about it.']) {
+    for (let week = 1; week <= 32; week += 1) {
+      assert.ok(!learnerErrorRepairs(correct, { weekNumber: week }).some(r => r.rule_id === 'perfect-participle'), `${correct} (week ${week})`);
+    }
+  }
+});
+
+test('eval 50177287018: a wide model edit that fixes a rule span differently does not take the rule repair down with it', () => {
+  const transcript = 'One local tradition is make human towers on the square. And many people come to watch.';
+  const out = checkedSpeakingCorrections(transcript, [
+    { original: 'One local tradition is make human towers on the square.', corrected_sentence: 'One local tradition is made human towers in the square.', explanation: 'Use the passive and say in the square.', error_category: 'grammar', severity: 'moderate' },
+  ], { weekNumber: 4 }).map(c => [c.original, c.corrected_sentence]);
+  assert.ok(out.some(([b, a]) => b === 'is make' && a === 'is to make'), JSON.stringify(out));
+  assert.ok(!out.some(([, a]) => /\bis made\b/.test(a)), JSON.stringify(out));
+});
