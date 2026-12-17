@@ -71,7 +71,8 @@ function fixture(kind, { constructorFails = false } = {}) {
     'react/jsx-runtime': { jsx, jsxs: jsx, Fragment: Symbol('Fragment') },
     '@/lib/b1b2/speech': { speakPhrase() {}, playImprovedAnswerTts: async () => {}, AUDIO_COMING_SOON_TEXT: 'Audio coming soon.' },
     '@/lib/b1b2/use-british-voice': { useBritishVoice: () => true },
-    '@/lib/b1b2/speaking-feedback.mjs': { structureUsed: () => false, cueChecklistFromEvidence: () => [] },
+    '@/lib/b1b2/speaking-feedback.mjs': { structureUsed: () => false, cueChecklistFromEvidence: () => [], visibleSoundTips: () => [] },
+    '@/lib/b1b2/feedback-display.mjs': { scoreWord: () => 'good' },
     '@/lib/b1b2/deletion-epoch.mjs': deletionEpoch,
     '@/lib/curriculum/week-tasks.mjs': { SECONDARY_ACTION_BUTTON_CLASS: 'secondary-action' },
     // Task 20: the plan card is a rendering-only sibling of the recorder.

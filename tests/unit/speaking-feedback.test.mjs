@@ -415,6 +415,8 @@ test('feedback view shows corrected practice with small original, cue evidence a
     if (name === '@/components/b1b2/MoreFeedbackSection') return { __esModule: true, default: ({ children }) => children };
     if (name === '@/lib/b1b2/speaking-quality.mjs') return quality;
     if (name === '@/lib/b1b2/speaking-corrections.mjs') return corrections;
+    if (name === '@/lib/b1b2/speaking-feedback.mjs') return require('../../lib/b1b2/speaking-feedback.mjs');
+    if (name === '@/lib/b1b2/feedback-display.mjs') return require('../../lib/b1b2/feedback-display.mjs');
     if (name === '@/lib/b1b2/deletion-epoch.mjs') return {};
     if (name === '@/lib/b1b2/speaking-plan.mjs') return require('../../lib/b1b2/speaking-plan.mjs');
     if (name === '@/lib/curriculum/pronunciation-support.mjs') return require('../../lib/curriculum/pronunciation-support.mjs');

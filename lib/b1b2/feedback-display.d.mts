@@ -17,3 +17,6 @@ export declare function explanationMatchesFix(explanation: string, before: strin
 export declare function plainFixExplanation(before: string, after: string): string;
 export declare function explanationForFix(explanation: string, before: string, after: string): string;
 export declare function scoreWord(score: number): 'excellent' | 'good' | 'okay' | 'needs work';
+export declare function explanationGrammarProblem(text: string): string | null;
+export declare function repairExplanationGrammar(text: string): string;
+export declare function finalFixExplanation(explanation: string, before: string, after: string): string;
