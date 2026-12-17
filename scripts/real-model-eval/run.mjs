@@ -24,10 +24,11 @@ import { GENERALISATION_FIXTURES as task34dGeneralisation } from '../../tests/fi
 import { LIVE_RETEST_FIXTURES as task34eLiveRetest } from '../../tests/fixtures/speaking/task34e-live-retest.mjs';
 import { composePart3PartnerReply } from '../../lib/b1b2/part3-partner-reply.mjs';
 import { inventedOptionForms } from '../../lib/b1b2/part3-option-phrase.mjs';
-import { learnerExcludedOptions, optionMentioned, proposedOptions } from '../../lib/b1b2/part3-feedback.mjs';
+import { asksForNewIdeas, learnerExcludedOptions, optionMentioned, proposedOptions } from '../../lib/b1b2/part3-feedback.mjs';
 import { legacyPart3Turn } from './legacy-part3/legacy-turn.mjs';
 import { WEEK2_16DEC } from '../../tests/fixtures/speaking/part3-week2-16dec.mjs';
 import { CLAUSE_SCOPE_FIXTURES as task34fClauseScope } from '../../tests/fixtures/speaking/task34f-clause-scope.mjs';
+import { F26_LEARNER_TURNS, HOTFIX41C_FIXTURES as hotfix41c } from '../../tests/fixtures/speaking/hotfix41c.mjs';
 import { evaluateSpeakingTranscript } from '../../lib/b1b2/speaking-evaluation.ts';
 import { verifiedWritingFeedback } from '../../lib/b1b2/verify-writing-feedback.ts';
 import { buildWritingSystemPrompt, writingTargetLevelForWeek } from '../../lib/b1b2/feedback-schema.ts';
@@ -147,8 +148,8 @@ for (const [id, fixture] of Object.entries(task34eLiveRetest)) {
     protectedNames: fixture.protectedNames ?? [],
   });
 }
-// Task 34f: evidence-driven clause scoping (F23, F24).
-for (const [id, fixture] of Object.entries(task34fClauseScope)) {
+// Task 34f: evidence-driven clause scoping (F23, F24); hotfix 41c (F25+).
+for (const [id, fixture] of Object.entries({ ...task34fClauseScope, ...hotfix41c })) {
   specs.push({
     id,
     text: fixture.transcript,
@@ -250,6 +251,8 @@ const conversationScripts = [
   ['Which option would you choose and why?', 'I prefer the museum because it is indoors.', 'The beach would be more relaxing, what do you think?', 'I disagree because the weather may be bad.', 'What about the historic town?', 'Can we compare it with the coastal walk?', 'Shall we choose the museum?', "Yes, let's agree on the museum."] },
   // Task 41 · item 6: the Week 2 conversation reported live on 16 December.
   { id: WEEK2_16DEC.id, options: WEEK2_16DEC.options, decisionTask: WEEK2_16DEC.decisionTask, turns: WEEK2_16DEC.turns, week: WEEK2_16DEC.week, scenario: WEEK2_16DEC.scenario },
+  // Hotfix 41c · 7–10: the Week 2 Part 3 retest after #197 (F26's turns).
+  { id: 'Part3-week2-41c', options: WEEK2_16DEC.options, decisionTask: WEEK2_16DEC.decisionTask, turns: F26_LEARNER_TURNS, week: 2, scenario: WEEK2_16DEC.scenario },
   { id: 'Part3-3', options: part3QualityFixture.options, decisionTask: 'Agree on one.', turns: ['What do you think of the beach?', 'I like the street market because we can eat together.', 'The museum may be too quiet.', 'I disagree, the coastal walk is more enjoyable.', 'Would the historic town suit the group?', 'Which would you choose?', 'We should decide together now.', "Yes, let's agree on the beach."] },
 ];
 async function conversation(script, index, selectedModel = partnerModel, pipeline = 'current') {
@@ -307,6 +310,21 @@ async function conversation(script, index, selectedModel = partnerModel, pipelin
   const repeated = replies.filter((reply, i) => replies.slice(0, i).some(earlier => earlier.trim().toLowerCase() === reply.trim().toLowerCase())).length;
   const proposalReplies = learnerTurns.map((turn, i) => (proposedOptions(turn, options).length ? replies[i] : null)).filter(Boolean);
   const proposalsClosed = proposalReplies.every(reply => /Tap “Finish and get feedback”/.test(reply) && !reply.includes('?'));
+  // Hotfix 41c · 7–8: ideas when asked, gentle challenges, varied endings,
+  // no question after the decision, and no second finish prompt in a row.
+  const ideaRequests = learnerTurns.map((turn, i) => {
+    if (!asksForNewIdeas(turn)) return null;
+    const before = [...history.slice(0, i * 2).map(m => m.content), turn].join(' ');
+    const fresh = options.filter(option => !optionMentioned(before, option));
+    return { turn: i + 1, suggested: fresh.filter(option => optionMentioned(replies[i] ?? '', option)), fresh };
+  }).filter(Boolean);
+  const challenges = replies.filter(reply => /\b(?:that'?s a (?:good|fair) point,? but|i'?m not (?:so )?sure|i see (?:your point|what you mean),? but|i don'?t (?:really )?agree|why do you think|why\?)/i.test(reply)).length;
+  const endingOf = reply => (String(reply).split(/(?<=[.!?])\s+/).at(-1) ?? '').trim().toLowerCase();
+  const sameEndingInARow = replies.filter((reply, i) => i > 0 && /\?$/.test(reply) && endingOf(reply) === endingOf(replies[i - 1])).length;
+  const whatDoYouThink = replies.filter(reply => /what do you think\?$/i.test(reply)).length;
+  const firstFinish = replies.findIndex(reply => /finish and get feedback/i.test(reply));
+  const questionAfterDecision = firstFinish < 0 ? 0 : replies.slice(firstFinish + 1).filter(reply => reply.includes('?')).length;
+  const finishTwiceInARow = replies.filter((reply, i) => i > 0 && /finish and get feedback/i.test(reply) && /finish and get feedback/i.test(replies[i - 1])).length;
   const count = name => sources.filter(item => item.source === name).length;
   return {
     id: script.id ?? `Part3-${index + 1}`,
@@ -321,7 +339,8 @@ async function conversation(script, index, selectedModel = partnerModel, pipelin
       clarificationAtMostOnce: replies.filter(x => /could you tell me a little more/i.test(x)).length <= 1,
       disagreement: replies.some(x => /\bbut\b/i.test(x)),
       decision: replies.some(x => /shall we|let'?s (?:choose|go|agree)/i.test(x)),
-      endedAfterAgreement: /finish and get feedback/i.test(final) && !final.includes('?'),
+      // After the finish prompt has been said once, a short "Great!" also ends it.
+      endedAfterAgreement: (/finish and get feedback/i.test(final) || (firstFinish >= 0 && /great!?$/i.test(final))) && !final.includes('?'),
       answersQuestions: answeredQuestions.length ? answeredQuestions.every((item) => item.answered) : 'no learner questions',
       answeredQuestions,
       firstProposalTurn: proposalTurns[0] ?? null,
@@ -332,6 +351,13 @@ async function conversation(script, index, selectedModel = partnerModel, pipelin
       resuggested,
       repeated,
       proposalsClosed: proposalReplies.length ? proposalsClosed : 'no learner proposal',
+      ideaRequests,
+      ideasGiven: ideaRequests.length ? ideaRequests.every(item => !item.fresh.length || item.suggested.length) : 'no idea request',
+      challenges,
+      sameEndingInARow,
+      whatDoYouThink,
+      questionAfterDecision,
+      finishTwiceInARow,
     },
   };
 }
@@ -403,8 +429,10 @@ for (const r of results.filter(x => x.id.startsWith('Part3'))) lines.push(`| ${r
     }
     lines.push('', '| Script | Pipeline | Run | Sources by turn | Rejected (reason) | Invented -ing forms | Re-suggested discussed option | Repeated replies | Proposal answered and closed |', '|---|---|---:|---|---|---|---:|---:|---|');
     for (const r of part3) lines.push(`| ${r.id} | ${r.pipeline} | ${r.run} | ${r.sources.map(x => x.source).join(', ')} | ${r.sources.flatMap(x => x.rejected).join(', ') || 'none'} | ${r.checks.inventedForms.join(', ') || 'none'} | ${r.checks.resuggested} | ${r.checks.repeated} | ${r.checks.proposalsClosed} |`);
+    lines.push('', '### Hotfix 41c partner checks', '', '| Script | Pipeline | Run | Ideas given when asked | Challenges | Same ending twice in a row | “What do you think?” endings | Question after decision | Finish prompt twice in a row |', '|---|---|---:|---|---:|---:|---:|---:|---:|');
+    for (const r of part3) lines.push(`| ${r.id} | ${r.pipeline} | ${r.run} | ${r.checks.ideasGiven} | ${r.checks.challenges} | ${r.checks.sameEndingInARow} | ${r.checks.whatDoYouThink} | ${r.checks.questionAfterDecision} | ${r.checks.finishTwiceInARow} |`);
     lines.push('', '### Week 2 (16 Dec) conversations', '');
-    for (const r of part3.filter(x => x.id === WEEK2_16DEC.id)) {
+    for (const r of part3.filter(x => x.id === WEEK2_16DEC.id || x.id === 'Part3-week2-41c')) {
       lines.push(`#### ${r.pipeline} run ${r.run}`, '');
       for (let i = 0; i < r.history.length - 1; i += 2) lines.push(`- Learner: ${r.history[i].content}`, `  - Partner (${r.sources[i / 2]?.source}): ${r.history[i + 1].content}`);
       lines.push('');

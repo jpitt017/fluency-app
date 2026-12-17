@@ -248,6 +248,9 @@ test('F24: the weekend repair accepts at the weekend / at the weekends, not in t
     proposal("Since then, I've made good friends", 'Since then, I made good friends', 'Use the past simple for finished actions.'),
     proposal("Since then, I've made good friends", "Since then, I've lived in Barcelona", 'Use the present perfect with for or since.'),
   ]) {
-    assert.equal(checkedSpeakingCorrections(f24Transcript, [wrong]).length, 0, `${wrong.original} → ${wrong.corrected_sentence}`);
+    // Hotfix 41c: the deterministic "In the weekends → At the weekends" repair
+    // is always present now, so only the wrong proposal's absence is checked.
+    const kept = checkedSpeakingCorrections(f24Transcript, [wrong]);
+    assert.ok(!kept.some((item) => /Since then/.test(item.original)), `${wrong.original} → ${wrong.corrected_sentence}: ${JSON.stringify(kept)}`);
   }
 });

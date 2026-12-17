@@ -24,6 +24,7 @@ import { expectedPairs } from '../../tests/fixtures/speaking/task34c-real-model.
 import * as f22 from '../../tests/fixtures/speaking/task34e_f22_girona.mjs';
 import * as f23 from '../../tests/fixtures/speaking/task34f-clause-scope.mjs';
 import { F24 as f24 } from '../../tests/fixtures/speaking/task34f-clause-scope.mjs';
+import { HOTFIX41C_FIXTURES as hotfix41c } from '../../tests/fixtures/speaking/hotfix41c.mjs';
 
 /** The parts of a saved results file the report needs, with old files accepted. */
 export function reportFromSaved(saved) {
@@ -42,6 +43,7 @@ export function reportFromSaved(saved) {
   expectedById.set('F22', expectedPairs(f22));
   expectedById.set('F23', expectedPairs(f23));
   expectedById.set('F24', expectedPairs(f24));
+  for (const [id, fixture] of Object.entries(hotfix41c)) expectedById.set(id, expectedPairs(fixture));
   const report = buildReport({
     results,
     ledgers,

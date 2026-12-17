@@ -4,34 +4,18 @@ import { useId, useState } from 'react';
 import { computeWordDiff } from '@/lib/b1b2/diff';
 import { expandContraction, sayItFor, splitContractions, type SayItEntry } from '@/lib/curriculum/say-it';
 import { SHOW_SOUND_SYMBOLS_LABEL } from '@/lib/curriculum/learner-messages.mjs';
+import { splitIpaRuns } from '@/lib/b1b2/sound-symbol-text.mjs';
 import { highlightSegments } from '@/lib/curriculum/example-highlight.mjs';
 import { speakPhrase } from '@/lib/b1b2/speech';
 import { useBritishVoice } from '@/lib/b1b2/use-british-voice';
 import type { PerfectFormBox } from '@/lib/curriculum/form-box';
 
-/** One IPA run (…/ˈhæftə/…) or the ordinary text around it. */
-type IpaPart = { text?: string; ipa?: string };
-
-/** Split prose on /…/ runs so each symbol can sit behind its own toggle. */
-function splitIpaRuns(text: string): IpaPart[] {
-  const source = String(text ?? '');
-  const parts: IpaPart[] = [];
-  let last = 0;
-  for (const match of source.matchAll(/\/[^/\n]{1,60}\//g)) {
-    const index = match.index ?? 0;
-    if (index > last) parts.push({ text: source.slice(last, index) });
-    parts.push({ ipa: match[0] });
-    last = index + match[0].length;
-  }
-  if (!parts.length) return [{ text: source }];
-  if (last < source.length) parts.push({ text: source.slice(last) });
-  return parts;
-}
-
 /**
  * Sentence text whose sound symbols are hidden until the learner taps them
  * (task 37 · L3): the words come first, the symbols only on tap. Off by
  * default, one toggle per symbol, accessible name from the #163 catalogue.
+ * Hotfix 41c: a plain-letter sound (/s/, /d/) stays in the sentence, and a
+ * collapsed symbol shows a readable spelling ('id'), never the word "sound".
  */
 export function SoundSymbolText({ text, className = '' }: { text: string; className?: string }) {
   const [open, setOpen] = useState<number[]>([]);
@@ -53,7 +37,7 @@ export function SoundSymbolText({ text, className = '' }: { text: string; classN
             onClick={() => setOpen((list) => (isOpen ? list.filter((i) => i !== current) : [...list, current]))}
             className="mx-0.5 rounded px-0.5 font-medium text-violet-800 underline decoration-dotted underline-offset-2"
           >
-            {isOpen ? part.ipa : 'sound'}
+            {isOpen ? part.ipa : part.label}
           </button>
         );
       })}

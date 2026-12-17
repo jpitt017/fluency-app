@@ -100,7 +100,7 @@ jobs:
       - run: node --test tests/unit/week-speaking-recordings.test.mjs
       # Spoken Part 3: reserved keys, language prompts, recasts, exact agreement
       # summaries, and the shared partner rules across all 32 weeks.
-      - run: node --test tests/unit/speaking-part3.test.mjs tests/unit/part3-turn-route.test.mjs tests/unit/part3-partner-behaviour.test.mjs tests/unit/part3-quality.test.mjs tests/unit/part3-option-phrase.test.mjs tests/unit/part3-try-next-time.test.mjs tests/unit/part3-partner-reply.test.mjs tests/unit/part3-feedback-task41.test.mjs
+      - run: node --test tests/unit/speaking-part3.test.mjs tests/unit/part3-turn-route.test.mjs tests/unit/part3-partner-behaviour.test.mjs tests/unit/part3-quality.test.mjs tests/unit/part3-option-phrase.test.mjs tests/unit/part3-try-next-time.test.mjs tests/unit/part3-partner-reply.test.mjs tests/unit/part3-feedback-task41.test.mjs tests/unit/hotfix41c-part3-partner.test.mjs
       # 0100 guard: fail if any other migration changes the four functions
       # 0100 rewrites in full, so 0100 must be rebased on it first.
       - run: node --test tests/unit/part3-function-baseline.test.mjs
@@ -134,7 +134,7 @@ jobs:
       # Task 34c: week-grammar recall (A), the Part 3 counters and partner
       # guardrails (C/D), the daily limits and unit costs (E1/E2), the fix-list
       # and practice-sentence display rules (B/F), and the 12 December fixtures.
-      - run: node --test tests/unit/task34c-week-grammar.test.mjs tests/unit/task34c-part3.test.mjs tests/unit/task34c-limits.test.mjs tests/unit/task34c-display.test.mjs tests/unit/task34c-fixtures.test.mjs tests/unit/task34d-guards.test.mjs tests/unit/task34d-candidates.test.mjs tests/unit/task34d-profiles.test.mjs tests/unit/task34d-generalisation.test.mjs tests/unit/task34f-clause-scope.test.mjs
+      - run: node --test tests/unit/task34c-week-grammar.test.mjs tests/unit/task34c-part3.test.mjs tests/unit/task34c-limits.test.mjs tests/unit/task34c-display.test.mjs tests/unit/task34c-fixtures.test.mjs tests/unit/task34d-guards.test.mjs tests/unit/task34d-candidates.test.mjs tests/unit/task34d-profiles.test.mjs tests/unit/task34d-generalisation.test.mjs tests/unit/task34f-clause-scope.test.mjs tests/unit/hotfix41c-subject-guard.test.mjs tests/unit/hotfix41c-sound-tips.test.mjs tests/unit/hotfix41c-f26.test.mjs
       # The actual speaking/writing route and recording helper: weekly work
       # counts only when saved, while feedback survives a progress-save error.
       - run: node --test tests/unit/week-output-counting.test.mjs
