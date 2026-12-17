@@ -30,6 +30,10 @@ import { legacyPart3Turn } from './legacy-part3/legacy-turn.mjs';
 import { WEEK2_16DEC } from '../../tests/fixtures/speaking/part3-week2-16dec.mjs';
 import { CLAUSE_SCOPE_FIXTURES as task34fClauseScope } from '../../tests/fixtures/speaking/task34f-clause-scope.mjs';
 import { F26_LEARNER_TURNS, HOTFIX41C_FIXTURES as hotfix41c } from '../../tests/fixtures/speaking/hotfix41c.mjs';
+import { F29_LEARNER_TURNS, TASK42_FIXTURES as task42, WEEK5_ONE_CHOICE_TURNS } from '../../tests/fixtures/speaking/task42.mjs';
+import { fixChangeKey } from '../../lib/b1b2/speaking-corrections.mjs';
+import { soundTips, visibleSoundTips } from '../../lib/b1b2/speaking-feedback.mjs';
+import part3Sets from '../../supabase-b1-b2/content/curriculum/part3-sets.json' with { type: 'json' };
 import { evaluateSpeakingTranscript } from '../../lib/b1b2/speaking-evaluation.ts';
 import { verifiedWritingFeedback } from '../../lib/b1b2/verify-writing-feedback.ts';
 import { buildWritingSystemPrompt, writingTargetLevelForWeek } from '../../lib/b1b2/feedback-schema.ts';
@@ -150,8 +154,14 @@ for (const [id, fixture] of Object.entries(task34eLiveRetest)) {
   });
 }
 // Task 34f: evidence-driven clause scoping (F23, F24); hotfix 41c (F25+).
-for (const [id, fixture] of Object.entries({ ...task34fClauseScope, ...hotfix41c })) {
+for (const [id, fixture] of Object.entries({ ...task34fClauseScope, ...hotfix41c, ...task42 })) {
   specs.push({
+    // Task 42 display checks (tracker, sound tips, listed once, no extra edits).
+    trackerTried: fixture.trackerTried ?? [],
+    noSoundTipWords: fixture.noSoundTipWords ?? [],
+    listedOnce: fixture.listedOnce ?? [],
+    zeroExtraEdits: Boolean(fixture.zeroExtraEdits),
+    task42: id in task42,
     id,
     text: fixture.transcript,
     week: fixture.week,
@@ -241,7 +251,19 @@ async function feedback(spec) {
     ? (validation.corrections ?? []).map(item => ({ before: item.original, after: item.corrected_sentence }))
     : (validation.wordsToBetter?.changes ?? []).map(item => ({ before: item.before, after: item.after }));
   const verifierDecisions = verification.decisions ?? [];
-  return { id: spec.id, fallbackUsed, verification: { counts: verification.counts, failed: verification.failed }, verifierDecisions, tipMatches, taskTips: validation.taskTips ?? [], proposed: diagnostics.proposed, kept: diagnostics.kept, dropped: diagnostics.dropped, droppedByReason: diagnostics.droppedByReason, found, mustNotChangeChanges, mustNotProduceChanges, protectedTextCheckCount, betterChanges, better, betterAvailable: Boolean(better), possibleFalseCorrectionsForReview: review, protectedChanges, rawCorrections: raw.corrections ?? [], validatedCorrections: validation.corrections, diagnostics };
+  // Task 42 · 5, 13, 15, 25, 27, 31: what the learner reads.
+  const fixes = spec.kind === 'writing' ? [] : (validation.tryTwoFixes ?? []);
+  const fixKeys = fixes.map(fix => fixChangeKey(fix.before, fix.after));
+  const duplicateFixes = fixKeys.filter((key, i) => fixKeys.indexOf(key) !== i).length;
+  const checklist = validation.targetChecklist ?? [];
+  const trackerMissing = (spec.trackerTried ?? []).filter(form => !checklist.some(item => item.form === form && item.tried));
+  const trackerTicked = (spec.trackerTried ?? []).filter(form => checklist.some(item => item.form === form && item.used));
+  const tipWords = spec.kind === 'writing' ? [] : visibleSoundTips(soundTips(spec.text, { weekNumber: spec.week }), spec.week).map(tip => tip.word.toLowerCase());
+  const soundTipViolations = (spec.noSoundTipWords ?? []).filter(word => tipWords.includes(word));
+  const listedTwice = (spec.listedOnce ?? []).filter(span => fixes.filter(fix => includes(fix.before, span)).length > 1
+    || (validation.wordsToBetter?.changes ?? []).filter(change => includes(change.before, span)).length > 1);
+  const grammarScore = validation.areas?.grammar_and_vocabulary?.score ?? null;
+  return { id: spec.id, task42: Boolean(spec.task42), zeroExtraEdits: Boolean(spec.zeroExtraEdits), fixes, duplicateFixes, checklist, trackerMissing, trackerTicked, tipWords, soundTipViolations, listedTwice, grammarScore, fallbackUsed, verification: { counts: verification.counts, failed: verification.failed }, verifierDecisions, tipMatches, taskTips: validation.taskTips ?? [], proposed: diagnostics.proposed, kept: diagnostics.kept, dropped: diagnostics.dropped, droppedByReason: diagnostics.droppedByReason, found, mustNotChangeChanges, mustNotProduceChanges, protectedTextCheckCount, betterChanges, better, betterAvailable: Boolean(better), possibleFalseCorrectionsForReview: review, protectedChanges, rawCorrections: raw.corrections ?? [], validatedCorrections: validation.corrections, diagnostics };
 }
 
 const conversationScripts = [
@@ -254,6 +276,9 @@ const conversationScripts = [
   { id: WEEK2_16DEC.id, options: WEEK2_16DEC.options, decisionTask: WEEK2_16DEC.decisionTask, turns: WEEK2_16DEC.turns, week: WEEK2_16DEC.week, scenario: WEEK2_16DEC.scenario },
   // Hotfix 41c · 7–10: the Week 2 Part 3 retest after #197 (F26's turns).
   { id: 'Part3-week2-41c', options: WEEK2_16DEC.options, decisionTask: WEEK2_16DEC.decisionTask, turns: F26_LEARNER_TURNS, week: 2, scenario: WEEK2_16DEC.scenario },
+  // Task 42: Week 3 (two choices, F29's turns) and Week 5 (one choice).
+  { id: 'Part3-week3-F29', options: part3Sets.weeks[2].options, decisionTask: part3Sets.weeks[2].decisionTask, turns: F29_LEARNER_TURNS, week: 3, scenario: part3Sets.weeks[2].topic },
+  { id: 'Part3-week5-one', options: part3Sets.weeks[4].options, decisionTask: part3Sets.weeks[4].decisionTask, turns: WEEK5_ONE_CHOICE_TURNS, week: 5, scenario: part3Sets.weeks[4].topic },
   { id: 'Part3-3', options: part3QualityFixture.options, decisionTask: 'Agree on one.', turns: ['What do you think of the beach?', 'I like the street market because we can eat together.', 'The museum may be too quiet.', 'I disagree, the coastal walk is more enjoyable.', 'Would the historic town suit the group?', 'Which would you choose?', 'We should decide together now.', "Yes, let's agree on the beach."] },
 ];
 async function conversation(script, index, selectedModel = partnerModel, pipeline = 'current') {
@@ -408,6 +433,20 @@ for (const id of [...new Set(results.filter(r => !r.id.startsWith('Part3')).map(
   const runs = results.filter(r => r.id === id && !r.error);
   const complete = runs.filter(r => r.found && r.found.length && r.found.every(item => item.found)).length;
   lines.push(`| ${id} | ${runs.length} | ${complete} | ${complete >= 2 ? 'pass' : 'below target'} |`);
+}
+// Task 42: F27–F33 against the task's targets, and display checks for every fixture.
+{
+  const rows = results.filter(r => r.task42);
+  lines.push('', '## Task 42 fixtures', '', '| Fixture | Run | Expected fixed | Outside-span edits | Protected violations | Duplicate fixes | Tracker “You tried” missing / ticked | Sound-tip violations | Listed twice | G&V score |', '|---|---:|---:|---:|---:|---:|---|---|---|---:|');
+  for (const r of rows) {
+    if (r.error) { lines.push(`| ${r.id} | ${r.run} | INCOMPLETE: ${r.error.replaceAll('|', '/')} | | | | | | | |`); continue; }
+    const violations = (r.protectedChanges?.length ?? 0) + (r.mustNotChangeChanges?.length ?? 0) + (r.mustNotProduceChanges?.length ?? 0);
+    lines.push(`| ${r.id} | ${r.run} | ${r.found.filter(x => x.found).length}/${r.found.length} | ${r.possibleFalseCorrectionsForReview.length} | ${violations} | ${r.duplicateFixes} | ${r.trackerMissing.join(', ') || 'none'} / ${r.trackerTicked.join(', ') || 'none'} | ${r.soundTipViolations.join(', ') || 'none'} | ${r.listedTwice.join(', ') || 'none'} | ${r.grammarScore ?? '—'} |`);
+  }
+  const all = results.filter(r => !r.error && !r.id.startsWith('Part3') && Array.isArray(r.fixes));
+  lines.push('', `Duplicate fixes across every speaking fixture run: ${all.reduce((t, r) => t + r.duplicateFixes, 0)} (in ${all.filter(r => r.duplicateFixes).length} of ${all.length} runs).`);
+  lines.push('', '### Task 42 outside-span edits (before → after)', '');
+  for (const r of rows.filter(x => !x.error)) for (const e of r.possibleFalseCorrectionsForReview) lines.push(`- ${r.id} run ${r.run}: ${e.before || '∅'} → ${e.after || '∅'}`);
 }
 lines.push('', '## Every change in Better', '');
 for (const r of results.filter(x => !x.id.startsWith('Part3'))) {

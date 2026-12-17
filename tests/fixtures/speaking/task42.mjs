@@ -129,3 +129,26 @@ export const F32 = {
 };
 
 export const TASK42_FIXTURES = { F27, F28, F29, F30, F31, F32 };
+
+/** F29's turns as the Week 3 Part 3 partner eval plays them (two-choice goal). */
+export const F29_LEARNER_TURNS = [
+  'I think the cleaning rota are the most important thing. If the kitchen is dirty, everybody feel angry.',
+  "For me, quiet hours is also a good idea because I'm needing to sleep early on weekdays. What about the shared food budget?",
+  'Guest rules are okay, so I think people should tell us before friends come.',
+  "We already are having a group chat on our phone, so it don't take extra time.",
+  'Shall we go with cleaning rota or quiet hours as our top two?',
+  "Yes, let's agree on the cleaning rota and quiet hours.",
+];
+
+/**
+ * A one-choice goal (Week 5: "Agree on the best phone for them and give two
+ * reasons"). The turns are written for the eval, not a learner's: they check
+ * that the partner proposes one option, never two.
+ */
+export const WEEK5_ONE_CHOICE_TURNS = [
+  'I think a phone that is easy to use is important, because my grandmother is not very technical.',
+  'The cheapest phone that works well is also good, but maybe it is too simple. What do you think?',
+  'A phone with a great camera is nice, but she does not take many photos.',
+  'Which one would you choose?',
+  "Yes, let's go with a phone that is easy to use.",
+];
