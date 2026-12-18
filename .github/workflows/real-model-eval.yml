@@ -35,9 +35,17 @@ on:
         type: string
         default: 'current'
       transcription_eval:
-        description: 'Task 42: run only the transcription eval (old vs new Whisper prompt) on the S1–S4 scripts; uses the owner draft release audio, else a synthetic voice'
+        description: 'Task 42/46: run only the transcription eval (Whisper turbo / large-v3 / Gemini settings) on the S1–S4 scripts; uses the owner draft release audio, else a synthetic voice'
         type: boolean
         default: false
+      transcription_runs:
+        description: 'Task 46: runs per transcription setting (default 3)'
+        type: string
+        default: '3'
+      transcription_settings:
+        description: 'Task 46: optional comma list of setting ids (turbo,large-v3,gemini-lite-strict,gemini-flash-strict,gemini-lite-plain); empty runs all'
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -208,6 +216,10 @@ jobs:
       - name: Run the transcription eval
         env:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          # Task 46: Gemini settings (test only). Never printed.
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          TRANSCRIPTION_RUNS: ${{ inputs.transcription_runs || '3' }}
+          TRANSCRIPTION_SETTING_IDS: ${{ inputs.transcription_settings }}
           TRANSCRIPTION_AUDIO_DIR: ${{ steps.audio.outputs.dir }}
           TRANSCRIPTION_AUDIO_SOURCE: ${{ steps.audio.outputs.source }}
           EVAL_OUT_DIR: transcription-eval-results
