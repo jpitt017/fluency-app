@@ -138,7 +138,7 @@ The partner gets the learner's words about 0.6–0.7 s later, and the slowest tu
 | same Opus in Ogg | 27 · 3 · 4 | 32.7 · 0 · 1.3 |
 | decoded to 16 kHz FLAC | 27 · 3 · 4 | 33 · 0 · 1 |
 
-Gemini accepted `audio/webm` every time (finish STOP, 0 failed calls, ~1,013 audio tokens a file as for m4a), with a median of 1.2 s a file. WebM is **not worse** than m4a, so nothing was changed: the MIME type, container, bitrate and sample rate are fine as they are. The 4/6 on S3 in run B's "WebM check" came from my own ffmpeg re-encode at 32 kbit/s, not from what Chrome sends.
+Gemini accepted `audio/webm` every time (finish STOP, 0 failed calls, ~1,013 audio tokens a file against 995 for m4a), with a median of 1.2 s a file. WebM is **not worse** than m4a, so nothing was changed: the MIME type, container, bitrate and sample rate are fine as they are. The 4/6 on S3 in run B's "WebM check" came from my own ffmpeg re-encode at 32 kbit/s, not from what Chrome sends.
 
 **End-to-end on Chrome WebM** (3 runs, full speaking feedback):
 
@@ -154,4 +154,4 @@ Gemini accepted `audio/webm` every time (finish STOP, 0 failed calls, ~1,013 aud
 
 Whisper is slower on WebM than on m4a (1.2 s vs 0.5 s median), so with real browser audio Gemini adds only about 0.1 s of transcription time. In this run Gemini's feedback was even 1 s *faster* at the median, which shows how much the feedback step's Groq time varies between runs. The m4a runs' +1.8 s was mostly that variation plus Whisper's faster m4a path.
 
-Edits outside the scripted errors are the same patterns as on m4a: "on weekends → at the weekend" (both providers), "or → but" (gemini), and the scripted "we have → had" error that both hear as "very". Two new ones, both Whisper-only: "Or you can cook…" → "You can cook…" (drops a word) and, once, "the hour exams" → "the our exams" (the feedback step wrote an error back in).
+Edits outside the scripted errors are the same patterns as on m4a: "on weekends → at the weekend" (both providers), "or → but" (gemini), and the scripted "we have → had" error that both hear as "very".
