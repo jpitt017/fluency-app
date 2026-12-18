@@ -231,7 +231,10 @@ jobs:
         run: node scripts/transcription-eval/run.mjs
       # Task 47 · item 11: the same recordings through the app's shared
       # transcription function AND the full speaking feedback, whisper vs gemini.
-      # ffmpeg (preinstalled on ubuntu-latest) makes the WebM/Opus copies.
+      # ffmpeg makes the WebM/Opus copies (installed above when missing).
+      - name: Install ffmpeg for the WebM/Opus check (task 47)
+        if: inputs.transcription_e2e
+        run: command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
       - name: Run the end-to-end real-voice check (task 47)
         if: inputs.transcription_e2e
         env:
