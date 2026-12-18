@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
 import * as deletionEpoch from '../../lib/b1b2/deletion-epoch.mjs';
+import * as deletedElsewhere from '../../lib/b1b2/data-deleted-elsewhere.mjs';
 import * as speakingPlan from '../../lib/b1b2/speaking-plan.mjs';
 import * as speakingRoute from '../../lib/curriculum/speaking-route.mjs';
 import * as speakingQuality from '../../lib/b1b2/speaking-quality.mjs';
@@ -74,6 +75,7 @@ function fixture(kind, { constructorFails = false } = {}) {
     '@/lib/b1b2/speaking-feedback.mjs': { structureUsed: () => false, cueChecklistFromEvidence: () => [], visibleSoundTips: () => [] },
     '@/lib/b1b2/feedback-display.mjs': { scoreWord: () => 'good' },
     '@/lib/b1b2/deletion-epoch.mjs': deletionEpoch,
+    '@/lib/b1b2/data-deleted-elsewhere.mjs': deletedElsewhere,
     '@/lib/curriculum/week-tasks.mjs': { SECONDARY_ACTION_BUTTON_CLASS: 'secondary-action' },
     // Task 20: the plan card is a rendering-only sibling of the recorder.
     '@/lib/b1b2/speaking-plan.mjs': speakingPlan,
