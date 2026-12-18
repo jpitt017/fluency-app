@@ -51,6 +51,8 @@ function rosterFixture(generationResult) {
   const { loadTeacherRoster } = loadTs('lib/b1b2/data.ts', {
     '@/utils/supabase/server': { createServerSupabase: async () => client },
     '@/utils/supabase/admin': { createAdminSupabase: () => null },
+    // Task 47: the header reads the 18+ confirmation from auth metadata.
+    '@/lib/auth/adult-confirmation.mjs': { isAdultConfirmed: () => true },
     './feedback-schema': { ERROR_CATEGORY_LABELS: {} },
     './week-speaking-recordings.mjs': { weekSpeakingAttemptRecordings: () => [], weekSpeakingTakeRecording: () => null },
     './improved-tts-config.mjs': ttsConfig,

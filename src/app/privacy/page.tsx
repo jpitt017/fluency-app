@@ -54,7 +54,7 @@ export default async function PrivacyPage() {
           <div>
             <h2 className="text-base font-semibold text-stone-900">Speech recordings and international transfers</h2>
             <p className="mt-1.5">
-              When you record your speaking, the audio is sent to Groq and to Google (Gemini API) only to turn it into text for your feedback. It is not sent anywhere else. Both services may process it outside the UK and the EU; these transfers are covered by the providers&apos; data processing terms (for Google, its Data Processing Addendum with the Standard Contractual Clauses). Google may keep the audio and transcript for up to 55 days for abuse monitoring, not for training.
+              When you record your speaking, the audio is sent only to the two speech-to-text services named in section 3, to turn it into text for your feedback. It is not sent anywhere else. Both services may process it outside the UK and the EU; these transfers are covered by the providers&apos; data processing terms (for Google, its Data Processing Addendum with the Standard Contractual Clauses). Google may keep the audio and transcript for up to 55 days for abuse monitoring, not for training.
             </p>
           </div>
 
