@@ -5,6 +5,7 @@ import { runInNewContext } from 'node:vm';
 import { createRequire } from 'node:module';
 import ts from 'typescript';
 import * as epoch from '../../lib/b1b2/deletion-epoch.mjs';
+import * as partitionedAuthCookies from '../../lib/auth/partitioned-auth-cookies.mjs';
 import { readDeletionGeneration, requireUploadEpochForFencedRequest } from '../../lib/b1b2/deletion-generation.mjs';
 import * as speakingPart3 from '../../lib/b1b2/speaking-part3.mjs';
 import * as verbatimTranscription from '../../lib/b1b2/verbatim-transcription.mjs';
@@ -64,6 +65,7 @@ function proxyFixture({ generation = NEW, error = null, user = USER, refresh = f
   const proxy = loadTs('src/proxy.ts', {
     'next/server': { NextResponse },
     '@/lib/b1b2/deletion-epoch.mjs': epoch,
+    '@/lib/auth/partitioned-auth-cookies.mjs': partitionedAuthCookies,
     '@supabase/ssr': { createServerClient: (_url, _key, options) => ({
       auth: { getUser: async () => {
         if (refresh) options.cookies.setAll([{ name: 'sb-test-auth-token', value: 'refreshed', options: { path: '/', httpOnly: true } }]);
@@ -228,6 +230,7 @@ test('server and service-role clients propagate only request-scoped generation c
     '@supabase/supabase-js': { createClient: (_url, _key, config) => { options = config; return {}; } },
     'next/headers': { headers: async () => inboundHeaders },
     '@/lib/b1b2/deletion-epoch.mjs': epoch,
+    '@/lib/auth/partitioned-auth-cookies.mjs': partitionedAuthCookies,
   }, { process: { env: { NEXT_PUBLIC_SUPABASE_URL: 'https://fixture.supabase.co', SUPABASE_SERVICE_ROLE_KEY: 'synthetic' } }, fetch: fakeFetch });
   createAdminSupabase();
   await options.global.fetch('https://fixture.supabase.co/rest/v1/week_input_submissions', { method: 'POST', headers: { authorization: 'Bearer service' } });
@@ -243,6 +246,7 @@ test('server and service-role clients propagate only request-scoped generation c
     '@supabase/ssr': { createServerClient: (_url, _key, config) => { serverOptions = config; return {}; } },
     'next/headers': { headers: async () => new Headers({ [epoch.DELETION_OWNER_HEADER]: USER, [epoch.DELETION_EPOCH_HEADER]: OLD }), cookies: async () => ({ getAll: () => [] }) },
     '@/lib/b1b2/deletion-epoch.mjs': epoch,
+    '@/lib/auth/partitioned-auth-cookies.mjs': partitionedAuthCookies,
   }, { process: { env: { NEXT_PUBLIC_SUPABASE_URL: 'https://fixture.supabase.co', NEXT_PUBLIC_SUPABASE_ANON_KEY: 'synthetic' } } });
   await createServerSupabase();
   assert.equal(serverOptions.global.headers[epoch.DELETION_OWNER_HEADER], USER);

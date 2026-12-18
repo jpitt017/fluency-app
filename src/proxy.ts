@@ -4,6 +4,7 @@ import {
   DELETION_EPOCH_COOKIE, DELETION_EPOCH_HEADER, DELETION_OWNER_HEADER, DELETION_UPLOAD_EXPLICIT_HEADER,
   formatDeletionEpoch, parseDeletionEpoch,
 } from '@/lib/b1b2/deletion-epoch.mjs';
+import { authCookiePartitionPatch, stalePartitionedAuthCookieClears } from '@/lib/auth/partitioned-auth-cookies.mjs';
 
 const AI_PROTECTED_PATHS = new Set([
   '/api/speaking/chat',
@@ -66,11 +67,14 @@ export async function proxy(request: NextRequest) {
 
   const isHttps =
     request.nextUrl.protocol === 'https:' || request.headers.get('x-forwarded-proto') === 'https';
-  const isIframe =
-    request.headers.get('sec-fetch-dest') === 'iframe' ||
-    request.headers.get('sec-fetch-site') === 'cross-site';
-  const iframeCookiePatch: Partial<CookieOptions> =
-    isHttps && isIframe ? { sameSite: 'none', secure: true, partitioned: true } : {};
+  // Only a document really shown in another site's frame gets Partitioned
+  // cookies. A top-level navigation that arrived cross-site (an email link)
+  // used to get them too, leaving two sessions of the same name.
+  const isIframe = request.headers.get('sec-fetch-dest') === 'iframe';
+  const iframeCookiePatch: Partial<CookieOptions> = authCookiePartitionPatch(request.headers, isHttps);
+  const staleAuthCookieClears = stalePartitionedAuthCookieClears(request.headers.get('cookie'), {
+    embedded: isHttps && isIframe, isHttps,
+  });
 
   const supabase = createServerClient(supabaseUrl, supabaseKey, {
     cookies: {
@@ -141,6 +145,9 @@ export async function proxy(request: NextRequest) {
       ...(isHttps && isIframe ? { partitioned: true } : {}),
     });
   }
+  // Appended last: ResponseCookies rewrites the whole Set-Cookie header on each
+  // set(), which would drop raw values appended earlier.
+  staleAuthCookieClears.forEach((value) => response.headers.append('set-cookie', value));
   return response;
 }
 
