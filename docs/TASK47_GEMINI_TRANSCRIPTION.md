@@ -124,3 +124,34 @@ The partner gets the learner's words about 0.6–0.7 s later, and the slowest tu
 - `on weekends → at the weekend` and `or → but` are candidates for a guard on optional rewording in a later task.
 - One speaker, four scripts. The WebM check is a single call per file, at a lower bitrate than real Chrome recordings.
 - A correction that fixes a real error and also rewrites a time ("at 10:00 in night" → "at ten o'clock at night") is kept whole; only edits that are *only* a format change are dropped.
+
+## Follow-up: Chrome WebM/Opus (what learners' browsers actually send)
+
+[Run 50310379604](https://github.com/jpitt017/fluency-app/actions/runs/50310379604). Each S file was played into Chromium's fake microphone and recorded by the app's own MediaRecorder code (`scripts/transcription-eval/chrome-record.mjs`): `getUserMedia({ audio: true })`, `audio/webm;codecs=opus`, Chrome defaults. Result: Opus, 48 kHz, mono, about 130 kbit/s, with echo cancellation, noise suppression and auto gain on. The same run also tested two variants and the original m4a: the same Opus bytes remuxed to Ogg (container and MIME type), and a 16 kHz FLAC decode (codec and bitrate). 3 runs each.
+
+**Transcription eval** (errors kept of 34; silently fixed; misheard):
+
+| Audio | Whisper turbo | Gemini 3.5 Flash-Lite |
+|---|---|---|
+| m4a (original) | 26 · 4 fixed · 4 misheard | 32.3 · 0 · 1.7 |
+| **Chrome WebM** (as the app sends it) | **27 · 3 · 4** | **32.7 · 0 · 1.3** |
+| same Opus in Ogg | 27 · 3 · 4 | 32.7 · 0 · 1.3 |
+| decoded to 16 kHz FLAC | 27 · 3 · 4 | 33 · 0 · 1 |
+
+Gemini accepted `audio/webm` every time (finish STOP, 0 failed calls, ~1,013 audio tokens a file as for m4a), with a median of 1.2 s a file. WebM is **not worse** than m4a, so nothing was changed: the MIME type, container, bitrate and sample rate are fine as they are. The 4/6 on S3 in run B's "WebM check" came from my own ffmpeg re-encode at 32 kbit/s, not from what Chrome sends.
+
+**End-to-end on Chrome WebM** (3 runs, full speaking feedback):
+
+| | Whisper | Gemini |
+|---|---:|---:|
+| Errors in the transcript | 27/34 | **32/34** (worst run 31) |
+| Errors in "Fix these" | 12.3 | 12.3 |
+| Errors fixed in Better | 24.7/34 | **29/34** (worst run 28) |
+| Fallbacks | — | **0 of 12** |
+| Time to feedback, median / slowest | 10.66 / 13.53 s | 9.65 / 12.86 s |
+| Transcription alone, median / slowest | 1.23 / 1.54 s | 1.35 / 1.52 s |
+| Part 3 whole turn, median / slowest | 1.33 / 1.61 s | 1.47 / 2.05 s |
+
+Whisper is slower on WebM than on m4a (1.2 s vs 0.5 s median), so with real browser audio Gemini adds only about 0.1 s of transcription time. In this run Gemini's feedback was even 1 s *faster* at the median, which shows how much the feedback step's Groq time varies between runs. The m4a runs' +1.8 s was mostly that variation plus Whisper's faster m4a path.
+
+Edits outside the scripted errors are the same patterns as on m4a: "on weekends → at the weekend" (both providers), "or → but" (gemini), and the scripted "we have → had" error that both hear as "very". Two new ones, both Whisper-only: "Or you can cook…" → "You can cook…" (drops a word) and, once, "the hour exams" → "the our exams" (the feedback step wrote an error back in).

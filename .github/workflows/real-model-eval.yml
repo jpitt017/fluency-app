@@ -249,13 +249,6 @@ jobs:
           TRANSCRIPTION_AUDIO_SOURCE: ${{ steps.audio.outputs.source }}
           EVAL_OUT_DIR: transcription-eval-results
         run: node --conditions=react-server --experimental-strip-types --experimental-loader ./scripts/real-model-eval/loader.mjs scripts/transcription-eval/e2e.mjs
-      - name: Upload transcription eval
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: transcription-eval-${{ github.run_id }}-${{ github.run_attempt }}
-          path: transcription-eval-results/
-          if-no-files-found: warn
       # Task 47 follow-up: what production hears from Chrome. Each reading is
       # played into Chromium's fake microphone and recorded by the app's own
       # MediaRecorder code (getUserMedia({ audio: true }), audio/webm;codecs=opus,
@@ -309,6 +302,13 @@ jobs:
           E2E_SKIP_WEBM_CHECK: '1'
           EVAL_OUT_DIR: transcription-eval-results
         run: node --conditions=react-server --experimental-strip-types --experimental-loader ./scripts/real-model-eval/loader.mjs scripts/transcription-eval/e2e.mjs
+      - name: Upload transcription eval
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: transcription-eval-${{ github.run_id }}-${{ github.run_attempt }}
+          path: transcription-eval-results/
+          if-no-files-found: warn
       - name: Post the WebM tables to the PR (task 47)
         if: always() && inputs.transcription_webm && inputs.pr_number != ''
         env:
