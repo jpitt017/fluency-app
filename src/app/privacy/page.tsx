@@ -7,9 +7,16 @@ export default async function PrivacyPage() {
     <main className="mx-auto max-w-3xl px-4 py-12 text-stone-800 sm:px-6">
       <div className="rounded-2xl border border-stone-200 bg-white p-8 shadow-xs">
         <h1 className="text-3xl font-bold text-stone-900">Privacy Policy &amp; Data Controls</h1>
-        <p className="mt-2 mb-8 text-xs text-stone-500">Last updated: December 9, 2026</p>
+        <p className="mt-2 mb-8 text-xs text-stone-500">Last updated: December 18, 2026</p>
 
         <section className="space-y-6 text-sm leading-relaxed text-stone-700">
+          <div className="rounded-xl border border-amber-200 bg-amber-50 p-4">
+            <h2 className="text-base font-semibold text-stone-900">Adults only (18+)</h2>
+            <p className="mt-1.5">
+              Fluency Studio is for adults (18+). You must be 18 or over to create an account or use the service. When you sign up, you confirm that you are 18 or over, and we save that confirmation and its date with your login account. If you are under 18, please stop using Fluency Studio and delete your data below.
+            </p>
+          </div>
+
           <div>
             <h2 className="text-base font-semibold text-stone-900">1. Information We Collect</h2>
             <p className="mt-1.5">
@@ -33,7 +40,8 @@ export default async function PrivacyPage() {
             </p>
             <ul className="mt-2 list-disc space-y-1 pl-5">
               <li><strong>Supabase:</strong> Database hosting, private storage buckets, and user authentication.</li>
-              <li><strong>Groq:</strong> Turns speech into text and provides feedback.</li>
+              <li><strong>Groq:</strong> Provides feedback on your speaking and writing, and turns speech into text (as the main speech-to-text service, or as the backup and for word timings when Google is used).</li>
+              <li><strong>Google (Gemini API):</strong> Turns your speech recordings into text. Google processes the audio and the text it returns on servers around the world, including outside the UK and the EU, under Google&apos;s Data Processing Addendum and the Standard Contractual Clauses. Google keeps them for up to 55 days to detect abuse, and does not use them to train or improve its models. Every request we send to Google is marked not to be stored, so your audio and transcripts are never kept in our own Google request logs. Our deletion (below) covers our own copies only; Google deletes its copies at the end of that period.</li>
               <li><strong>OpenAI:</strong> Pre-generated curriculum audio synthesis (TTS, no learner PII).</li>
               <li><strong>ElevenLabs:</strong> Optional improved-answer speech synthesis (when enabled); the improved answer is sent to generate audio.</li>
               <li><strong>Stripe:</strong> Payment processing, customer records, and subscription billing.</li>
@@ -41,6 +49,13 @@ export default async function PrivacyPage() {
               <li><strong>Vercel:</strong> Hosts the app and runs scheduled data deletion.</li>
               <li><strong>AWS (S3 / CloudFront):</strong> Optional static course audio CDN delivery when configured.</li>
             </ul>
+          </div>
+
+          <div>
+            <h2 className="text-base font-semibold text-stone-900">Speech recordings and international transfers</h2>
+            <p className="mt-1.5">
+              When you record your speaking, the audio is sent only to the two speech-to-text services named in section 3, to turn it into text for your feedback. It is not sent anywhere else. Both services may process it outside the UK and the EU; these transfers are covered by the providers&apos; data processing terms (for Google, its Data Processing Addendum with the Standard Contractual Clauses). Google may keep the audio and transcript for up to 55 days for abuse monitoring, not for training.
+            </p>
           </div>
 
           <div>

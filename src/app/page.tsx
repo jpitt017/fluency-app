@@ -141,7 +141,7 @@ export default async function Home() {
           <div className="space-y-5 lg:col-span-7">
             <div className="inline-flex items-center gap-2 rounded-full border border-stone-200/90 bg-white px-3.5 py-1 text-xs font-semibold text-stone-700 shadow-2xs">
               <span className="h-2 w-2 rounded-full bg-emerald-500" />
-              <span>CEFR B1 → B2 · Fluency Studio</span>
+              <span>CEFR B1 → B2 · Fluency Studio · For adults (18+)</span>
             </div>
 
             <h1 className="font-serif text-3xl font-semibold leading-[1.1] tracking-tight text-stone-900 sm:text-4xl lg:text-[2.85rem]">

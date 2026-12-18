@@ -18,6 +18,7 @@ import {
   signupsEnabled,
   UPDATE_PASSWORD_PATH,
 } from '@/lib/auth/email-links.mjs';
+import { ADULT_CHECKBOX_LABEL, ADULT_REQUIRED_MESSAGE, adultConfirmationMetadata } from '@/lib/auth/adult-confirmation.mjs';
 
 type PendingAction = 'auth' | 'magic' | 'reset' | null;
 
@@ -60,6 +61,8 @@ function LoginForm({ emailLinks, signupsOpen }: { emailLinks: boolean; signupsOp
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [isSignUp, setIsSignUp] = useState(startsInSignUpMode);
+  // Task 47: Fluency Studio is for adults (18+); sign-up needs the confirmation.
+  const [isAdult, setIsAdult] = useState(false);
   const [pendingAction, setPendingAction] = useState<PendingAction>(null);
   const [signedInEmail, setSignedInEmail] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(
@@ -175,12 +178,18 @@ function LoginForm({ emailLinks, signupsOpen }: { emailLinks: boolean; signupsOp
           setError(SIGNUPS_CLOSED_MESSAGE);
           return;
         }
+        if (!isAdult) {
+          setError(ADULT_REQUIRED_MESSAGE);
+          return;
+        }
 
         const { data, error: signUpError } = await supabase.auth.signUp({
           email: normalizedEmail,
           password,
           options: {
             emailRedirectTo: buildRedirectTo(window.location.origin, safeNext),
+            // The 18+ self-declaration lives in the account's own metadata.
+            data: adultConfirmationMetadata(),
           },
         });
 
@@ -382,6 +391,21 @@ function LoginForm({ emailLinks, signupsOpen }: { emailLinks: boolean; signupsOp
             </button>
           </div>
         </div>
+
+        {isSignUp && !isUpdatePassword && (
+          <label htmlFor="adult-confirmation" className="flex min-h-11 cursor-pointer items-start gap-2.5 text-sm text-stone-700">
+            <input
+              id="adult-confirmation"
+              name="adultConfirmation"
+              type="checkbox"
+              required
+              checked={isAdult}
+              onChange={(event) => setIsAdult(event.target.checked)}
+              className="mt-0.5 h-4 w-4 shrink-0 accent-indigo-700"
+            />
+            <span>{ADULT_CHECKBOX_LABEL}</span>
+          </label>
+        )}
 
         <button
           type="submit"

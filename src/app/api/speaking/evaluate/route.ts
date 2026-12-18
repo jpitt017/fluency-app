@@ -16,7 +16,8 @@ import { speakingSupportConfig } from '@/lib/curriculum/week-speaking-support';
 import { recordWeekSubmission } from '@/lib/curriculum/week-models';
 import { sanitizeLearnerText } from '@/lib/b1b2/prompt-guard';
 import { parsePart3TurnPath, part3ContentTypeFromPath } from '@/lib/b1b2/speaking-part3.mjs';
-import { isUnusableTranscript, stripLeadingCountdown, transcribeVerbatim } from '@/lib/b1b2/verbatim-transcription.mjs';
+import { isUnusableTranscript, stripLeadingCountdown } from '@/lib/b1b2/verbatim-transcription.mjs';
+import { transcribeLearnerAudio } from '@/lib/b1b2/learner-transcription.mjs';
 import { flagHardWords, LOW_CONFIDENCE } from '@/lib/b1b2/pronunciation-flags.mjs';
 import {
   ipaForWord,
@@ -223,9 +224,10 @@ export async function POST(req: NextRequest) {
 
     let transcriptionVar: { text?: string; words?: unknown; segments?: unknown } | null = null;
     if (audioFile) {
-      // Verbatim settings (docs/SPEAKING_TRANSCRIPTION.md): keep the learner's
+      // Verbatim transcription (docs/SPEAKING_TRANSCRIPTION.md): keep the learner's
       // errors in the transcript; word/segment timing feeds pronunciation flags.
-      const transcription = (await transcribeVerbatim(groq, audioFile)) as {
+      // One shared provider path (TRANSCRIPTION_PROVIDER, task 47).
+      const transcription = (await transcribeLearnerAudio({ groq, file: audioFile })) as {
         text?: string;
         words?: unknown;
         segments?: unknown;

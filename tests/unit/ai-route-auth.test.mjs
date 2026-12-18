@@ -15,7 +15,7 @@ test('all proxy-protected routes authenticate before any AI work', () => {
     '/api/speaking/chat': 'groq.chat.completions.create(',
     // Task 30: the evaluate route calls the shared verbatim transcriber
     // (whisper, verbose_json, word+segment timing) instead of the SDK inline.
-    '/api/speaking/evaluate': 'await transcribeVerbatim(groq,',
+    '/api/speaking/evaluate': 'await transcribeLearnerAudio({ groq,',
     '/api/speaking/transcribe': 'transcribeAudio(audio)',
     '/api/writing/correct': 'createGroqJsonCompletion(groq,',
     '/api/mediation/feedback': 'createGroqJsonCompletion(new Groq(',

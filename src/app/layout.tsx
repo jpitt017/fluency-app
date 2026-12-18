@@ -14,6 +14,7 @@ import Link from 'next/link';
 import AppHeader from '@/components/b1b2/AppHeader';
 import IssueReporter from '@/components/b1b2/IssueReporter';
 import OfflineBanner from '@/components/b1b2/OfflineBanner';
+import AdultConfirmationBanner from '@/components/b1b2/AdultConfirmationBanner';
 import { currentLearnerWeek } from '@/lib/curriculum/current-week';
 import { isImprovedAnswerTtsEnabled } from '@/lib/b1b2/improved-tts-config.mjs';
 import { loadHeaderSummary } from '@/lib/b1b2/data';
@@ -23,7 +24,7 @@ export const dynamic = 'force-dynamic';
 export const metadata: Metadata = {
   title: 'Fluency Studio · English B1 → B2',
   description:
-    'Practise English speaking and writing, and review your mistakes.',
+    'Practise English speaking and writing, and review your mistakes. For adults (18+).',
   manifest: '/manifest.webmanifest',
 };
 
@@ -40,11 +41,13 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body className="min-h-screen bg-[#faf9f6] text-stone-900 antialiased">
         <OfflineBanner />
         <AppHeader summary={summary} week={week} pricingEnabled={pricingEnabled} />
+        {/* Task 47: one-time, non-blocking 18+ confirmation for older accounts. */}
+        {summary.signedIn && summary.adultConfirmed === false && <AdultConfirmationBanner />}
         <IssueReporter signedIn={summary.signedIn} isStaff={isStaff} />
         <div className="min-h-[calc(100vh-118px)]">{children}</div>
         <footer className="border-t border-stone-200 bg-white/60 pt-6 pb-20">
           <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 text-xs text-stone-500 sm:px-6">
-            <p>Fluency Studio · English B1 → B2 (focused B2 preparation, not an exam guarantee)</p>
+            <p>Fluency Studio · English B1 → B2 for adults (18+) (focused B2 preparation, not an exam guarantee)</p>
             <div className="flex flex-wrap items-center gap-x-4">
               {isStaff && <><Link href="/curriculum" className="inline-flex min-h-11 min-w-11 items-center justify-center hover:text-stone-800">Curriculum</Link>
               <Link href="/assessments" className="inline-flex min-h-11 min-w-11 items-center justify-center hover:text-stone-800">Assessments</Link></>}

@@ -12,6 +12,7 @@ import * as speakingPart3 from '../../lib/b1b2/speaking-part3.mjs';
 import * as part3Feedback from '../../lib/b1b2/part3-feedback.mjs';
 import { submissionSaveTarget } from '../../lib/b1b2/writing-save-target.mjs';
 import * as verbatimTranscription from '../../lib/b1b2/verbatim-transcription.mjs';
+import * as learnerTranscription from '../../lib/b1b2/learner-transcription.mjs';
 import * as pronunciationFlags from '../../lib/b1b2/pronunciation-flags.mjs';
 import * as pronunciationSupport from '../../lib/curriculum/pronunciation-support.mjs';
 
@@ -219,6 +220,7 @@ function setup({ noAdmin = false, failWrite = false, throwWrite = false, failRef
     },
     '@/lib/curriculum/week-done.mjs': { isSyllabusWeek: (value) => Number.isInteger(value) && value >= 1 && value <= 32 },
     '@/lib/b1b2/verbatim-transcription.mjs': verbatimTranscription,
+    '@/lib/b1b2/learner-transcription.mjs': learnerTranscription,
     '@/lib/b1b2/writing-feedback-quality.mjs': { targetWordFeedback: () => null },
     // Candidate-gated grammar is outside this counting suite; no candidate
     // means the route follows its normal no-extra-pass path.

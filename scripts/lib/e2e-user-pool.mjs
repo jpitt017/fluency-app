@@ -148,6 +148,8 @@ async function createPoolUser(admin, env, slot, { retryDelaysMs } = {}) {
     password,
     email_confirm: true,
     app_metadata: { arena_e2e_pool: true, arena_e2e_pool_slot: slot },
+    // Task 47: adult (18+) test accounts; no one-time confirmation banner.
+    user_metadata: { adult_confirmed_at: '2026-01-01T00:00:00.000Z', adult_confirmation_version: 1 },
   }), { retryDelaysMs });
   if (error || !data?.user) {
     // Another process may have created this slot first (or a test deleted and

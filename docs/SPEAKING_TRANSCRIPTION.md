@@ -8,17 +8,94 @@ provider's own segmentation; nothing is re-punctuated or repaired on the way
 in. Speech-to-text slips that the model does spot are handled separately in
 `transcriptionFixes` and stripped by `cleanTranscriptionArtifacts`.
 
-All week and lab call sites share one helper so the settings cannot drift:
+All week and lab call sites share ONE function so the provider and settings
+cannot drift (task 47):
 
-- `lib/b1b2/verbatim-transcription.mjs` — `TRANSCRIPTION_SETTINGS` and
-  `transcribeVerbatim(groq, file)`, called directly by
-  `/api/speaking/evaluate`, `/api/week/speaking/check` and
-  `/api/speaking/part3/turn`.
-- `lib/b1b2/transcription.ts` — the thin `transcribeAudio(file)` wrapper
-  (used by `/api/speaking/transcribe` and issue reporting) that returns the
-  sanitized verbatim text from the same helper.
+- `lib/b1b2/learner-transcription.mjs` — `transcribeLearnerAudio({ groq, file })`,
+  called by `/api/speaking/evaluate`, `/api/week/speaking/check`,
+  `/api/speaking/part3/turn` and `lib/b1b2/transcription.ts` (the thin
+  `transcribeAudio(file)` wrapper used by `/api/speaking/transcribe` and issue
+  reporting). All 32 weeks and every speaking part, Part 3 included, go
+  through it.
+- `lib/b1b2/verbatim-transcription.mjs` — the provider settings:
+  `TRANSCRIPTION_SETTINGS` / `transcribeVerbatim(groq, file)` (Whisper) and
+  `GEMINI_VERBATIM_INSTRUCTION` / `transcribeGemini(...)` (Gemini).
 
-## Provider settings (Groq, whisper-large-v3-turbo)
+## Provider switch (task 47)
+
+`TRANSCRIPTION_PROVIDER` (server environment variable):
+
+| Value | What happens |
+| --- | --- |
+| unset / `whisper` (**default**) | Groq `whisper-large-v3-turbo` with the verbatim prompt, exactly as before task 47. Google is not called. |
+| `gemini` | Gemini `gemini-3.5-flash-lite` (stable/GA) **and** Whisper turbo are called **in parallel**. Gemini's text is the transcript used for feedback. Whisper's `verbose_json` is used only for `duration`, `segments` (fluency: `fluencyFromWhisper`) and word timings/confidence (`wordConfidences`). |
+
+Needs `GEMINI_API_KEY` (server only, never logged). Without it the gemini
+setting falls back to Whisper on every call (`no_key`).
+
+### Gemini settings
+
+Audio inline (`inline_data`, codec parameters dropped from the MIME type),
+`temperature: 0`, `thinkingConfig: { thinkingLevel: 'minimal' }`, and the
+strict system instruction `GEMINI_VERBATIM_INSTRUCTION`: transcribe word for
+word; keep every grammar, vocabulary and word-form mistake, repetitions and
+self-corrections; never correct or complete; British spelling; numbers and
+times as words, as spoken ("ten o'clock", "eight"), never "10:00"; no fillers
+(um/er); output only the transcript. The text is pinned line by line in
+`tests/unit/task47-gemini-transcription.test.mjs`: task 46 showed that Gemini
+**without** this instruction returned only `<noise>` for a whole 52-second
+recording in 2 of 3 runs.
+
+`normaliseGeminiTranscript` strips tags (`<noise>`, `[inaudible]`), wrapping
+quotation marks and line breaks; it never changes a word. Because
+"10:00" vs "ten o'clock" cannot be told apart from the text, the feedback step
+ignores format differences instead: `speakingCorrectionDropReason` drops an
+edit that only changes how a time, number or US/British spelling is written
+(`format_only`, `lib/b1b2/format-only-change.mjs`).
+
+### Confidence mapping
+
+`mapWordConfidences(geminiText, whisperWords)` aligns the two transcripts
+(longest common subsequence on normalised words). Only words that **match**
+keep Whisper's timing and confidence; a word Whisper heard differently gets
+none, so a pronunciation flag can never land on it.
+
+### Fallback to the Whisper transcript
+
+| Reason | When |
+| --- | --- |
+| `no_key` | `GEMINI_API_KEY` is not set. |
+| `gemini_error` | Gemini answered with an HTTP error or could not be reached. |
+| `timeout` | Gemini took longer than 6 s for a clip up to 60 s (scaled: 9 s for 90 s, 12 s for 120 s; 12 s until Whisper reports the length). The Gemini request is aborted. |
+| `empty` | Gemini returned no text (or no candidate). |
+| `bare_tag` | Gemini returned only tags such as `<noise>` or `[inaudible]`. |
+| `finish_reason` | `finishReason` was not `STOP` (e.g. `MAX_TOKENS`, `SAFETY`, `RECITATION`). |
+| `too_short` | Gemini's transcript has under 60% of Whisper's words (when Whisper heard at least 5). |
+
+If Whisper fails and Gemini answers, Gemini's text is used with no timings or
+confidence (no flags, fluency from word count only). If both fail, the route
+answers as it did before task 47.
+
+Each call logs one line, `[transcription] {...}`: configured and used
+provider, fallback reason, Whisper/Gemini/total milliseconds, word counts and
+Gemini token counts. Never transcript text, audio or a key.
+
+### Data
+
+Learner audio goes only to Groq and Google (Gemini API, paid tier). Every Gemini
+request carries `store: false`, which overrides the AI Studio project's
+"API request storage" / logging setting (paid projects created from 26 October
+2026 store requests by default), so learner audio and transcripts are never kept
+in our project's request logs even if that setting is switched back on. A unit
+test fails if any Gemini request, or any new file that calls the Gemini API,
+lacks it (`tests/unit/task47-gemini-transcription.test.mjs`). Google
+processes it globally (outside the UK/EU) under the Google Cloud Data
+Processing Addendum and keeps prompts and responses for up to 55 days for
+abuse monitoring, not for training. Our deletion covers our own copies only.
+The Gemini API terms require users to be 18 or over, so the app is for adults
+(18+). See `src/app/privacy/page.tsx` and `docs/TASK47_GEMINI_TRANSCRIPTION.md`.
+
+## Whisper settings (Groq, whisper-large-v3-turbo)
 
 | Setting | Value | Why |
 | --- | --- | --- |

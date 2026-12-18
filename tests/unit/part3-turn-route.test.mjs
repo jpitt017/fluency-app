@@ -19,6 +19,7 @@ import * as usageCosts from '../../lib/b1b2/ai-usage-costs.mjs';
 import * as speakingFeedback from '../../lib/b1b2/speaking-feedback.mjs';
 import { validDiscussAndDecide } from '../../lib/curriculum/discuss-decide.mjs';
 import * as verbatimTranscription from '../../lib/b1b2/verbatim-transcription.mjs';
+import * as learnerTranscription from '../../lib/b1b2/learner-transcription.mjs';
 
 const USER = '11111111-1111-4111-8111-111111111111';
 const GEN = '44444444-4444-4444-8444-444444444444';
@@ -133,6 +134,19 @@ function fixture(options = {}) {
     '@/lib/curriculum/current-week': { currentLearnerWeek: async () => 9 },
     '@/lib/curriculum/discuss-decide.mjs': { validDiscussAndDecide },
     '@/lib/b1b2/verbatim-transcription.mjs': verbatimTranscription,
+    // Task 47: the shared provider path; `options.gemini` turns Gemini on with a fake fetch.
+    '@/lib/b1b2/learner-transcription.mjs': options.gemini ? {
+      ...learnerTranscription,
+      transcribeLearnerAudio: (args) => learnerTranscription.transcribeLearnerAudio({
+        ...args,
+        env: { TRANSCRIPTION_PROVIDER: 'gemini', GEMINI_API_KEY: 'fake-gemini-key' },
+        fetchImpl: async (url, init) => {
+          events.push(['gemini', JSON.parse(init.body).generationConfig.temperature]);
+          return options.gemini(url, init);
+        },
+        log: (entry) => events.push(['transcription-log', entry]),
+      }),
+    } : learnerTranscription,
   };
   return { turns, objects, events, POST: load('src/app/api/speaking/part3/turn/route.ts', modules) };
 }
@@ -364,4 +378,30 @@ test('turn uses 120B and automatically falls back to 20B on provider failure', a
   const res = await POST(turnRequest());
   assert.equal(res.status, 200);
   assert.deepEqual(events.filter(e => e[0] === 'chat').map(e => e[1]), [PARTNER_MODEL, PARTNER_FALLBACK_MODEL]);
+});
+
+// Task 47 · item 7: Part 3 uses the same provider path as every other part.
+const geminiAnswer = (text, finishReason = 'STOP') => async () => ({ ok: true, status: 200, json: async () => ({ candidates: [{ finishReason, content: { parts: [{ text }] } }] }) });
+
+test('provider gemini: the partner receives Gemini\'s words (errors kept), Whisper runs alongside', async () => {
+  const { POST, events } = fixture({ gemini: geminiAnswer('I think the first option are best because it is cheap.') });
+  const res = await POST(turnRequest());
+  assert.equal(res.status, 200);
+  assert.equal(res.body.transcript, 'I think the first option are best because it is cheap.');
+  const names = events.map((e) => e[0]);
+  assert.ok(names.includes('gemini') && names.includes('whisper'), 'both providers are called');
+  assert.ok(names.indexOf('chat') > names.indexOf('gemini'));
+  const chat = events.find((e) => e[0] === 'chat');
+  assert.match(chat[3].at(-1).content, /the first option are best/);
+  const log = events.find((e) => e[0] === 'transcription-log')[1];
+  assert.deepEqual([log.provider, log.reason], ['gemini', null]);
+});
+
+test('provider gemini: a bare <noise> answer falls back to Whisper for the partner', async () => {
+  const { POST, events } = fixture({ gemini: geminiAnswer('<noise>') });
+  const res = await POST(turnRequest());
+  assert.equal(res.status, 200);
+  assert.equal(res.body.transcript, 'I think the first option is best because it is cheap.');
+  const log = events.find((e) => e[0] === 'transcription-log')[1];
+  assert.deepEqual([log.provider, log.reason], ['whisper', 'bare_tag']);
 });

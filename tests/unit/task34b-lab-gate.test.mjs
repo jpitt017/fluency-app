@@ -9,12 +9,12 @@ test('the lab sends Part 3 audio through the same no-speech and echo gate', () =
   const lab = read('components/labs/ConversationalSpeakingLab.tsx');
   const route = read('src/app/api/speaking/part3/turn/route.ts');
   assert.match(lab, /fetch\('\/api\/speaking\/part3\/turn'/);
-  assert.match(route, /transcribeVerbatim\(groq, audio\)/);
+  assert.match(route, /transcribeLearnerAudio\(\{ groq, file: audio \}\)/);
   // Task 34c (E1) widened the gate: a recording under ~2 s of speech is also
   // rejected, so the check is now the combined isUnusableTranscript(...) ||
   // isTooShortRecording(...) condition.
   const gate = route.indexOf('if (isUnusableTranscript(transcript) || isTooShortRecording(');
-  assert.ok(gate > route.indexOf('transcribeVerbatim(groq, audio)'));
+  assert.ok(gate > route.indexOf('transcribeLearnerAudio({ groq, file: audio })'));
   // Task 41: the partner call is now the shared composePart3PartnerReply(...);
   // the gate must still run before it.
   assert.ok(gate < route.indexOf('composePart3PartnerReply('));

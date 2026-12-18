@@ -382,6 +382,8 @@ export interface HeaderSummary {
   signedIn: boolean;
   band: LearnerBand;
   role?: UserRole;
+  /** Task 47: the account has confirmed it is 18 or over (auth metadata). */
+  adultConfirmed?: boolean;
 }
 
 export interface VocabDeckSummary {

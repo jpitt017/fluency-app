@@ -442,6 +442,8 @@ export async function createTestUser(admin, prefix, env = process.env) {
     password,
     email_confirm: true,
     ...(appMetadata ? { app_metadata: appMetadata } : {}),
+    // Task 47: adult (18+) test accounts; no one-time confirmation banner.
+    user_metadata: { adult_confirmed_at: '2026-01-01T00:00:00.000Z', adult_confirmation_version: 1 },
   });
   if (error || !data.user) throw new Error(`Could not create ${email}: ${error?.message ?? 'no user returned'}`);
   const user = data.user;
