@@ -59,3 +59,14 @@ test('no migration: the 18+ flag needs no database column', () => {
     assert.doesNotMatch(read(file), /\.from\(['"]profiles['"]\)|\.rpc\(/, file);
   }
 });
+
+test('privacy policy names Google (Gemini API) for speech-to-text, global processing and 55 days', () => {
+  const privacy = read('src/app/privacy/page.tsx');
+  assert.match(privacy, /<strong>Google \(Gemini API\):<\/strong> Turns your speech recordings into text/);
+  assert.match(privacy, /outside the UK and the EU/);
+  assert.match(privacy, /Data Processing Addendum/);
+  assert.match(privacy, /up to 55 days/);
+  assert.match(privacy, /does not use them to train/);
+  assert.match(privacy, /Our deletion \(below\) covers our own copies only/);
+  assert.match(privacy, /<strong>Groq:<\/strong> Provides feedback[^<]*backup/);
+});
