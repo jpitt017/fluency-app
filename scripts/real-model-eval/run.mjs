@@ -102,6 +102,8 @@ for (const [id, fixture] of Object.entries(task34cSpeaking)) {
     grammar: '',
     part: fixture.part,
     expected: expectedPairs(fixture),
+    // Phrases the owner excluded from both counts (F33).
+    ignore: fixture.ignore ?? [],
     mustNotChange: fixture.mustNotChange ?? [],
     mustNotProduce: fixture.mustNotProduce ?? [],
     tips: fixture.tips ?? [],
@@ -117,6 +119,8 @@ for (const [id, fixture] of Object.entries(task34cWriting)) {
     grammar: '',
     prompt: fixture.prompt,
     expected: expectedPairs(fixture),
+    // Phrases the owner excluded from both counts (F33).
+    ignore: fixture.ignore ?? [],
     mustNotChange: fixture.mustNotChange ?? [],
     mustNotProduce: fixture.mustNotProduce ?? [],
     tips: fixture.tips ?? [],
@@ -132,6 +136,8 @@ for (const [id, fixture] of Object.entries(task34dGeneralisation)) {
     grammar: '',
     part: fixture.part,
     expected: expectedPairs(fixture),
+    // Phrases the owner excluded from both counts (F33).
+    ignore: fixture.ignore ?? [],
     mustNotChange: fixture.mustNotChange ?? [],
     mustNotProduce: fixture.mustNotProduce ?? [],
     tips: fixture.tips ?? [],
@@ -147,6 +153,8 @@ for (const [id, fixture] of Object.entries(task34eLiveRetest)) {
     grammar: '',
     part: fixture.part,
     expected: expectedPairs(fixture),
+    // Phrases the owner excluded from both counts (F33).
+    ignore: fixture.ignore ?? [],
     mustNotChange: fixture.mustNotChange ?? [],
     mustNotProduce: fixture.mustNotProduce ?? [],
     tips: fixture.tips ?? [],
@@ -168,6 +176,8 @@ for (const [id, fixture] of Object.entries({ ...task34fClauseScope, ...hotfix41c
     grammar: '',
     part: fixture.part,
     expected: expectedPairs(fixture),
+    // Phrases the owner excluded from both counts (F33).
+    ignore: fixture.ignore ?? [],
     mustNotChange: fixture.mustNotChange ?? [],
     mustNotProduce: fixture.mustNotProduce ?? [],
     tips: fixture.tips ?? [],
@@ -233,7 +243,9 @@ async function feedback(spec) {
   }
   const better = spec.kind === 'writing' ? (validation.correctedAvailable ? validation.corrected : '') : validation.wordsToBetter?.text ?? '';
   const found = matchExpected(better, spec.expected);
-  const review = outsideExpectedEdits(spec.text, better, spec.expected);
+  // An `ignore` phrase is not an expected error, but an edit inside it is not
+  // reported as an outside-span edit either.
+  const review = outsideExpectedEdits(spec.text, better, [...(spec.expected ?? []), ...(spec.ignore ?? []).map(wrong => ({ wrong, accepted: [], ignore: true }))]);
   const protectedNames = spec.protectedNames ?? [];
   const mustNotChange = spec.mustNotChange ?? [];
   const mustNotProduce = spec.mustNotProduce ?? [];

@@ -4,8 +4,9 @@
  * Every transcript is the owner's, exactly as given. Expected spans list the
  * learner's words and the accepted corrections; mustNotChange is correct
  * English that no edit may touch. F31 is a perfect answer apart from one
- * slip; F33 (a perfect Week 4 Part 2 answer with Whisper's mid-sentence
- * capital "And") is not here yet: its transcript still has to be supplied.
+ * slip. F33 (Week 4 Part 2, Barcelona) was supplied on 18 December 2026:
+ * 11 expected errors, six phrases that must not change, and three phrases
+ * (`ignore`) that count neither as expected errors nor as wrong edits.
  */
 
 export const F27 = {
@@ -128,7 +129,32 @@ export const F32 = {
   protectedNames: ['Barcelona', 'Sagrada Familia', 'Antoni Gaudi', 'La Marseillaise', 'Gothic Quarter'],
 };
 
-export const TASK42_FIXTURES = { F27, F28, F29, F30, F31, F32 };
+export const F33 = {
+  week: 4,
+  part: 2,
+  transcript: "I'm going to tell you about my town, Barcelona, which is a very popular destination in Spain. First, one local tradition is La Mercè festival. Every year, it is hold in September. People go to the streets for see music, fireworks, and big human towers called castells. It is a amazing custom to watch! Second, a fact about the past. The Sagrada Familia started in 1882 by Antoni Gaudí. It isn't finished yet, but peoples from all over the world visit it every day. For a comparison, Barcelona have many different neighborhoods. The Gràcia area is more quieter than the Gothic Quarter, and it's one of the most nicest places to walk. All in all, I'd recommend to visit Park Güell because the views are great. It's perfect for people who likes art and nature. If you go, set off early because there is always a lot of tourists.",
+  expected: [
+    ['is hold', 'is held'],
+    ['for see', 'to see'],
+    ['a amazing', 'an amazing'],
+    ['The Sagrada Familia started', 'The Sagrada Familia was started'],
+    ['peoples', 'people'],
+    ['Barcelona have', 'Barcelona has'],
+    ['more quieter', 'quieter'],
+    ['most nicest', 'nicest'],
+    ['recommend to visit', 'recommend visiting'],
+    ['who likes', 'who like'],
+    ['there is always a lot of tourists', 'there are always a lot of tourists'],
+  ],
+  mustNotChange: ['one local tradition', 'a very popular destination', 'from all over the world', "I'd recommend", 'set off early', 'All in all'],
+  // Neither expected errors nor wrong edits, whatever the model does here.
+  ignore: ['go to the streets', 'my town', 'Sagrada Familia'],
+  mustNotProduce: [],
+  tips: [],
+  protectedNames: ['Barcelona', 'Antoni Gaudí', 'La Mercè', 'Gràcia', 'Gothic Quarter', 'Park Güell'],
+};
+
+export const TASK42_FIXTURES = { F27, F28, F29, F30, F31, F32, F33 };
 
 /** F29's turns as the Week 3 Part 3 partner eval plays them (two-choice goal). */
 export const F29_LEARNER_TURNS = [

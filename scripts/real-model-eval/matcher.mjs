@@ -67,17 +67,24 @@ export function outsideExpectedEdits(original, better, expected) {
   // LCS can anchor the inserted side of a word-form replacement just beyond
   // the source span (e.g. `cook` → `cooking`). Keep accepted target ranges so
   // that such a replacement is not misreported as an unrelated outside edit.
-  const spans = (Array.isArray(expected) ? expected : []).flatMap(({ wrong, accepted }) => {
+  const spans = (Array.isArray(expected) ? expected : []).flatMap(({ wrong, accepted, ignore }) => {
     const escaped = String(wrong ?? '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+');
     if (!escaped) return [];
     const acceptedTokens = (Array.isArray(accepted) ? accepted : [])
       .map((form) => tokenize(form).map((token) => token.key)).filter((tokens) => tokens.length);
-    return [...source.matchAll(new RegExp(escaped, 'gi'))].map((match) => ({
-      start: match.index,
-      end: match.index + match[0].length,
-      acceptedTokens,
-      acceptedRanges: [],
-    }));
+    return [...source.matchAll(new RegExp(escaped, 'gi'))].map((match) => {
+      const end = match.index + match[0].length;
+      // An ignored phrase (F33) has no accepted form, so an insertion anchored
+      // at the next source word still belongs to it.
+      const next = ignore ? source.slice(end).search(/[\p{L}\p{N}]/u) : -1;
+      return {
+        start: match.index,
+        end,
+        reach: ignore ? (next < 0 ? source.length : end + next) : end,
+        acceptedTokens,
+        acceptedRanges: [],
+      };
+    });
   });
   for (const span of spans) for (const tokens of span.acceptedTokens) {
     for (let start = 0; start + tokens.length <= b.length; start++) {
@@ -85,7 +92,7 @@ export function outsideExpectedEdits(original, better, expected) {
       span.acceptedRanges.push({ start: b[start].start, end: b[start + tokens.length - 1].end });
     }
   }
-  const insertionInsideExpected = position => spans.some(({ start, end }) => start <= position && position <= end);
+  const insertionInsideExpected = position => spans.some(({ start, reach }) => start <= position && position <= reach);
   const tokenInsideExpected = (start, end) => spans.some(({ start: left, end: right }) => start < right && left < end);
   const insertionCompletesExpectedReplacement = (token, deleted, start, end, anchor) => spans.some((span) => {
     let afterSpan = span.end;

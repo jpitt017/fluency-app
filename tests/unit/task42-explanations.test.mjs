@@ -38,7 +38,8 @@ test('F31 (week 4): the deterministic pass changes only "a half an hour"', () =>
 
 test('F27–F32: the deterministic pass finds most expected spans and touches no protected text', () => {
   const norm = (value) => String(value).toLowerCase().replace(/[’]/g, "'");
-  for (const [id, fixture] of Object.entries(TASK42_FIXTURES)) {
+  // F33 (added in task 43) leaves three errors to the model: see task43-guards.
+  for (const [id, fixture] of Object.entries(TASK42_FIXTURES).filter(([key]) => key !== 'F33')) {
     const kept = checkedSpeakingCorrections(fixture.transcript, [], { weekNumber: fixture.week });
     const found = fixture.expected.filter(([original, ...accepted]) => kept.some((item) => {
       const before = norm(item.original), after = norm(item.corrected_sentence);
