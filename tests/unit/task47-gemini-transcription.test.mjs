@@ -180,3 +180,82 @@ test('provider whisper: Gemini is never called, Whisper result is returned uncha
   assert.equal(result.fallbackReason, null);
   assert.deepEqual(logs.map((e) => [e.provider, e.reason]), [['whisper', null]]);
 });
+
+// ---- item 4: parallel turbo, Gemini text, Whisper timings ----------------
+
+test('provider gemini: both called in parallel; Gemini text, Whisper duration and segments', async () => {
+  let resolveWhisper;
+  const order = [];
+  const groq = { audio: { transcriptions: { create: () => { order.push('whisper'); return new Promise((r) => { resolveWhisper = r; }); } } } };
+  const fetchImpl = fakeFetch(() => { order.push('gemini'); return okResponse({ candidates: [{ finishReason: 'STOP', content: { parts: [{ text: 'He go to the shop every days.' }] } }] }); });
+  const pending = transcribeLearnerAudio({ groq, file: clip, env: { TRANSCRIPTION_PROVIDER: 'gemini', GEMINI_API_KEY: 'k' }, fetchImpl, log: () => {} });
+  // Gemini starts before Whisper has answered: the calls overlap.
+  await new Promise((r) => setTimeout(r, 5));
+  assert.deepEqual(order.sort(), ['gemini', 'whisper']);
+  resolveWhisper(WHISPER);
+  const result = await pending;
+  assert.equal(result.provider, 'gemini');
+  assert.equal(result.text, 'He go to the shop every days.');
+  assert.equal(result.duration, 4.2);
+  assert.deepEqual(result.segments, WHISPER.segments);
+  assert.equal(typeof result.timings.whisperMs, 'number');
+  assert.equal(typeof result.timings.geminiMs, 'number');
+  assert.ok(result.timings.totalMs >= Math.max(result.timings.whisperMs, result.timings.geminiMs) - 1);
+});
+
+test('total time is the slower of the two, not the sum (parallel timings)', async () => {
+  let t = 0;
+  const now = () => t;
+  const groq = { audio: { transcriptions: { create: async () => { await new Promise((r) => setTimeout(r, 10)); t += 500; return WHISPER; } } } };
+  const fetchImpl = fakeFetch(async () => { await new Promise((r) => setTimeout(r, 20)); t += 700; return okResponse({ candidates: [{ finishReason: 'STOP', content: { parts: [{ text: 'He go to the shop every day.' }] } }] }); });
+  const result = await transcribeLearnerAudio({ groq, file: clip, env: { TRANSCRIPTION_PROVIDER: 'gemini', GEMINI_API_KEY: 'k' }, fetchImpl, now, log: () => {} });
+  assert.deepEqual(result.timings, { whisperMs: 500, geminiMs: 1200, totalMs: 1200 });
+});
+
+test('confidence is mapped only onto words both providers heard the same', () => {
+  const mapped = mapWordConfidences('He go to the shop every days.', WHISPER.words);
+  // "go"/"goes" and "days"/"day" differ: no confidence, so never flagged.
+  assert.deepEqual(mapped.map((w) => w.word), ['He', 'to', 'the', 'shop', 'every']);
+  assert.equal(mapped.find((w) => w.word === 'shop').probability, 0.2);
+  assert.equal(mapped.find((w) => w.word === 'shop').start, 0.9);
+  assert.equal(mapped.some((w) => /^go/.test(w.word)), false);
+  // Case, punctuation and curly apostrophes do not stop a match.
+  assert.deepEqual(mapWordConfidences('I don’t KNOW.', [{ word: " don't", start: 0 }, { word: 'know', start: 1 }]).map((w) => w.word), ['don’t', 'KNOW']);
+  assert.deepEqual(mapWordConfidences('', WHISPER.words), []);
+  assert.deepEqual(mapWordConfidences('He go', undefined), []);
+});
+
+test('a pronunciation flag never lands on a word Whisper heard differently', async () => {
+  const { flagHardWords } = await import('../../lib/b1b2/pronunciation-flags.mjs');
+  const groq = fakeGroq({ ...WHISPER, words: [
+    { word: 'I', start: 0, end: 0.2 },
+    { word: 'visited', start: 0.2, end: 0.8, probability: 0.1 },
+    { word: 'beautiful', start: 0.8, end: 1.4, probability: 0.1 },
+    { word: 'museum', start: 1.4, end: 2, probability: 0.1 },
+  ], text: 'I visited beautiful museum.' });
+  const result = await transcribeLearnerAudio({ groq, file: clip, env: { TRANSCRIPTION_PROVIDER: 'gemini', GEMINI_API_KEY: 'k' }, fetchImpl: geminiOk('I visit beautiful museum.'), log: () => {} });
+  const flags = flagHardWords({ result, transcript: result.text, ipaLookup: (word) => `/${word}/` });
+  const words = flags.map((f) => f.word);
+  assert.ok(words.includes('beautiful'));
+  assert.ok(words.includes('museum'));
+  assert.equal(words.includes('visited'), false);
+  assert.equal(words.includes('visit'), false);
+});
+
+test('fluency uses Whisper timing with Gemini word count', async () => {
+  const { fluencyFromWhisper } = await import('../../lib/b1b2/speaking-feedback.mjs');
+  const result = await transcribeLearnerAudio({ groq: fakeGroq(WHISPER), file: clip, env: { TRANSCRIPTION_PROVIDER: 'gemini', GEMINI_API_KEY: 'k' }, fetchImpl: geminiOk('He go to the the shop every days.'), log: () => {} });
+  const fluency = fluencyFromWhisper(result.text, result);
+  assert.equal(fluency.seconds, 4.2);
+  assert.equal(fluency.wordCount, 8);
+});
+
+test('the log has provider, reason, timings and counts — never text or the key', async () => {
+  const logs = [];
+  await transcribeLearnerAudio({ groq: fakeGroq(WHISPER), file: clip, env: { TRANSCRIPTION_PROVIDER: 'gemini', GEMINI_API_KEY: 'secret-key' }, fetchImpl: geminiOk('He go to the shop every days.'), log: (e) => logs.push(e) });
+  const serialised = JSON.stringify(logs);
+  assert.doesNotMatch(serialised, /shop|every|secret-key/);
+  assert.equal(logs[0].provider, 'gemini');
+  assert.equal(logs[0].reason, null);
+  assert.equal(logs[0].words, 7);
+});
