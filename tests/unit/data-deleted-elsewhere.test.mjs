@@ -318,3 +318,15 @@ test('a local writing backup from before a deletion is dropped, a current one ke
   assert.match(hook, /if \(local && !storedCopyIsCurrent\(local\)\) \{\n\s+clearLocalDraft\(focus, weekNumber\);/);
   assert.match(hook, /\.\.\.\(generation \? \{ generation \} : \{\}\)/);
 });
+
+test('the device that deletes clears its own stored state, only after the server confirms', () => {
+  const source = readFileSync('components/b1b2/DeleteDataButton.tsx', 'utf8');
+  const confirmed = source.indexOf('if (!res.ok || !data?.deleted)');
+  const cleared = source.indexOf('clearLearnerBrowserState();');
+  const refreshed = source.indexOf('router.refresh();');
+  assert.ok(confirmed > 0 && cleared > confirmed, 'nothing is cleared before the deletion is confirmed');
+  assert.ok(refreshed > cleared, 'the refresh after clearing fetches the new epoch');
+  assert.match(source.slice(cleared - 400, cleared), /if \(!data\.alreadyCompleted\)/, 'a replayed receipt for an older deletion keeps newer local work');
+  // The deletion receipt is not in the cleared prefixes: it is removed on its own.
+  assert.ok(!deletedElsewhere.LEARNER_STORAGE_PREFIXES.some((prefix) => 'learning-data-deletion:x'.startsWith(prefix)));
+});
