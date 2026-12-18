@@ -33,9 +33,12 @@ export async function POST(req: NextRequest) {
     let generation: string | null;
     try { generation = await requireCurrentDeletionGeneration(admin, user.id, req.headers); }
     catch (error) {
-      // Refused before any reservation or upload: nothing to clean up.
-      const epochFailure = uploadEpochFailure(error, 'This recording cannot be saved now. Refresh the page and check your remaining tries.');
-      console.error('[upload-epoch]', JSON.stringify({ endpoint: '/api/week/speaking/capture', status: epochFailure.status, reason: (error as { reason?: string })?.reason ?? 'unknown' }));
+      // Only "deleted on another device" gets its own answer here, refused
+      // before any reservation or upload. Every other epoch failure keeps the
+      // existing 503 below, which the deletion-fence contract pins.
+      if ((error as { reason?: string })?.reason !== 'epoch_changed') throw error;
+      const epochFailure = uploadEpochFailure(error);
+      console.error('[upload-epoch]', JSON.stringify({ endpoint: '/api/week/speaking/capture', status: epochFailure.status, reason: 'epoch_changed' }));
       return NextResponse.json(epochFailure.body, { status: epochFailure.status, headers: NO_STORE });
     }
     const form = await req.formData();

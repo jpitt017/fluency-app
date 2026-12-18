@@ -264,10 +264,9 @@ test('a stale browser is tagged during overlap and rejected after the fence', as
   const upload = overlap.events.find((event) => Array.isArray(event) && event[0] === 'upload');
   assert.equal(upload[2].metadata.data_deletion_client, 'legacy');
   const fenced = fixture({ fence: true });
-  // A stale page is 409 (a refresh fixes it), refused before any reservation.
+  // Unchanged: the deletion-fence contract pins 503 for an old tab here.
   const refused = await fenced.capture(captureRequest('first', { headers: staleHeaders }));
-  assert.equal(refused.status, 409);
-  assert.match(refused.body.error, /Refresh the page/);
+  assert.equal(refused.status, 503);
   assert.equal(refused.body.code, undefined);
   assert.ok(!fenced.events.some((event) => Array.isArray(event) && event[0] === 'upload'));
   assert.ok(!fenced.events.includes('reserve_week_speaking_take'));

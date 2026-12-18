@@ -94,9 +94,23 @@ test('delete on device A → device B reload → week page shows server state an
     expect(captures).toEqual([409]);
     expect((await admin.from('week_speaking_takes').select('id').eq('user_id', learner.id)).data).toHaveLength(0);
 
+    // The phone in the incident held a second, stale copy of the epoch cookie
+    // (a Partitioned one) that a reload never replaced, and the browser read
+    // it first. Chromium accepts Partitioned cookies only over https, so make
+    // the same shape here with a longer path: listed first in document.cookie
+    // on /week/1, and untouched by the proxy's Path=/ cookie.
+    const origin = new URL(phone.url()).origin;
+    await phone.context().addCookies([{
+      name: 'fluency-data-generation', value: `${learner.id}.${before.data.data_deletion_generation}`,
+      domain: new URL(origin).hostname, path: '/week', sameSite: 'Lax',
+    }]);
+
     // A normal reload — no sign-out, no clearing site data — then it works.
     await Promise.all([phone.waitForEvent('load'), notice.getByRole('button', { name: 'Reload' }).click()]);
     await expect(phone.getByTestId('data-deleted-elsewhere')).toHaveCount(0);
+    const cookieCopies = await phone.evaluate(() => document.cookie.split(';').map((part) => part.trim())
+      .filter((part) => part.startsWith('fluency-data-generation=')).map((part) => part.split('.').pop()));
+    expect(cookieCopies).toEqual([before.data.data_deletion_generation, after.data.data_deletion_generation]);
     await openWeekTask(phone, 'speaking-practice');
     await expect(phone.getByTestId('week-saved-speaking')).toContainText('Recorded on the computer after the deletion.');
     await recordTry1(phone);

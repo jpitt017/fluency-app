@@ -291,11 +291,14 @@ test('every recorder and saver on these pages turns the code into the page notic
   assert.match(notice, /window\.location\.reload\(\)/);
   assert.match(notice, />Reload</);
   for (const route of ['src/app/api/speaking/evaluate/route.ts', 'src/app/api/speaking/transcribe/route.ts',
-    'src/app/api/speaking/part3/turn/route.ts', 'src/app/api/speaking/improved-tts/route.ts', 'src/app/api/week/speaking/capture/route.ts']) {
+    'src/app/api/speaking/part3/turn/route.ts', 'src/app/api/speaking/improved-tts/route.ts']) {
     const source = readFileSync(route, 'utf8');
     assert.match(source, /uploadEpochFailure\(error, '/, route);
     assert.match(source, /NextResponse\.json\(epochFailure\.body/, route);
   }
+  const capture = readFileSync('src/app/api/week/speaking/capture/route.ts', 'utf8');
+  assert.match(capture, /reason !== 'epoch_changed'\) throw error;/, 'other stale cases keep the contract 503');
+  assert.match(capture, /NextResponse\.json\(epochFailure\.body/);
 });
 
 test('a local writing backup from before a deletion is dropped, a current one kept', () => {
