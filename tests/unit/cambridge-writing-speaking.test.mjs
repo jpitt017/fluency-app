@@ -72,6 +72,7 @@ const feedbackSchema = transpileLoad('lib/b1b2/feedback-schema.ts', {
   './task-tips.mjs': taskTips,
   './feedback-display.mjs': feedbackDisplay,
   './speaking-quality.mjs': speakingQuality,
+  './speaking-score.mjs': await import('../../lib/b1b2/speaking-score.mjs'),
 });
 
 test('writing feedback marks four 0-5 areas, has no overall score, caps Content under 80 words for Weeks 1-8, warns over 150 words, and caps teaching points at 3 with sentence boundaries first', () => {

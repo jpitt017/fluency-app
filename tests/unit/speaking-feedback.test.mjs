@@ -149,6 +149,7 @@ function loadFeedbackSchema() {
     if (name === './speaking-feedback.mjs') return speakingFeedbackModule;
     // The try-2 fix ranking is a pure sibling module (task 30).
     if (name === './speaking-quality.mjs') return require('../../lib/b1b2/speaking-quality.mjs');
+    if (name === './speaking-score.mjs') return require('../../lib/b1b2/speaking-score.mjs');
     if (name === './speaking-corrections.mjs') return require('../../lib/b1b2/speaking-corrections.mjs');
     if (name === './task-tips.mjs') return require('../../lib/b1b2/task-tips.mjs');
     if (name === './feedback-display.mjs') return require('../../lib/b1b2/feedback-display.mjs');
@@ -237,9 +238,11 @@ test('Week 2: every error is corrected, try-2 fixes lead with the week grammar, 
   // 34c · A2 keeps the week's grammar in the list even when meaning errors fill
   // it: "will travelled" and "should to visit" are meaning errors, "I am go" is
   // this week's future form and comes straight after them.
+  // Task 42: inside a tier, fixes follow the learner's own order, so "friend
+  // say" (agreement, a meaning error) comes before "should to visit".
   assert.deepEqual(
     validated.tryTwoFixes.map((fix) => fix.before),
-    ['will travelled', 'should to visit', 'I am go'],
+    ['will travelled', 'friend say', 'I am go'],
   );
   assert.equal(validated.tryTwoFixes.length, 3);
 
@@ -413,6 +416,8 @@ test('feedback view shows corrected practice with small original, cue evidence a
     if (name === '@/components/b1b2/MoreFeedbackSection') return { __esModule: true, default: ({ children }) => children };
     if (name === '@/lib/b1b2/speaking-quality.mjs') return quality;
     if (name === '@/lib/b1b2/speaking-corrections.mjs') return corrections;
+    if (name === '@/lib/b1b2/speaking-feedback.mjs') return require('../../lib/b1b2/speaking-feedback.mjs');
+    if (name === '@/lib/b1b2/feedback-display.mjs') return require('../../lib/b1b2/feedback-display.mjs');
     if (name === '@/lib/b1b2/deletion-epoch.mjs') return {};
     if (name === '@/lib/b1b2/speaking-plan.mjs') return require('../../lib/b1b2/speaking-plan.mjs');
     if (name === '@/lib/curriculum/pronunciation-support.mjs') return require('../../lib/curriculum/pronunciation-support.mjs');

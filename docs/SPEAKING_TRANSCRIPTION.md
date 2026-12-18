@@ -24,7 +24,7 @@ All week and lab call sites share one helper so the settings cannot drift:
 | --- | --- | --- |
 | `model` | `whisper-large-v3-turbo` | The provider's English-tuned large model; unchanged from the earlier pipeline. |
 | `language` | `en` | English-only course, so the provider does not guess the language. |
-| `prompt` | `VERBATIM_PROMPT` | Nudges the model towards plain English spelling without correcting the learner: "Transcribe the audio exactly as spoken. Keep every grammar and vocabulary mistake (for example 'he go', 'I have went'). Keep false starts and fillers. Do not correct, translate, paraphrase or add words." |
+| `prompt` | `VERBATIM_PROMPT` | Example-style text written *with* typical learner errors ("He go", "She don't", "We going", "can to park", "three friend", "the the", "I want that he help me", "We have wash") plus fillers. Whisper treats the prompt as the preceding transcript and copies its style, so it writes the learner's errors down instead of fixing them. No instruction sentences (a silent clip can echo them, task 34 B3); never the course scripts' exact phrases; ~75 tokens, under Groq's 224-token limit. Fillers are removed from Better by `cleanSpokenVersion`. Task 42 measures it with `scripts/transcription-eval/run.mjs`. |
 | `response_format` | `verbose_json` | Returns `duration`, `words` and `segments`, not only `text`. |
 | `timestamp_granularities` | `['word', 'segment']` | Word timing feeds word-level confidence for the pronunciation flags ("words that were hard to understand"); segment timing keeps the existing fluency words-per-minute and pause figures. |
 | `temperature` | `0` | Deterministic transcription for a fixed recording. |

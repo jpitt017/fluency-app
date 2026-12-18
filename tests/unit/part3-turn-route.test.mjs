@@ -264,7 +264,7 @@ test('an explicit agreement produces the final summary and ends the conversation
     },
   }));
   assert.equal(response.status, 200);
-  assert.equal(response.body.reply, "So we've agreed: the beach, at the end of June. Tap “Finish and get feedback” when you're ready.");
+  assert.equal(response.body.reply, "Great, we've agreed on the beach, at the end of June. Tap “Finish and get feedback” when you're ready.");
   assert.equal(response.body.countsAsEnglish, true);
   const followUp = await POST(turnRequest({
     messages: [

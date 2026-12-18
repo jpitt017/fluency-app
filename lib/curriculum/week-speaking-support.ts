@@ -9,6 +9,7 @@ import {
   cueChecklistFromEvidence,
   isShortOrOffTopicTranscript,
   soundTips,
+  soundTipsForWeek,
   structurePoint,
   validateImprovedHighlights,
   type ShortSpeakingFeedback,
@@ -87,7 +88,7 @@ function feedbackFor(
     return {
       transcript,
       structure: structurePoint(value?.structure, transcript, week),
-      soundTips: soundTips(transcript),
+      soundTips: soundTips(transcript, { weekNumber: week }),
       cueChecklist: cueChecklistFromEvidence(value?.cuePoints, transcript, planNotes),
     };
   }
@@ -121,8 +122,8 @@ function feedbackFor(
       ? (rest.cueChecklist as ShortSpeakingFeedback['cueChecklist'])
       : cueChecklistFromEvidence(rest.cuePoints, transcript, planNotes),
     soundTips: Array.isArray(rest.soundTips)
-      ? (rest.soundTips as ShortSpeakingFeedback['soundTips'])
-      : soundTips(transcript),
+      ? soundTipsForWeek(rest.soundTips, week) as ShortSpeakingFeedback['soundTips']
+      : soundTips(transcript, { weekNumber: week }),
   };
 }
 

@@ -18,7 +18,8 @@ export type CleanedTranscriptResult = { cleanedTranscript: string; repairedWords
 export type DiffSpan = { substring: string; before: string; start: number; end: number };
 export type ShortSpeakingFeedback = {
   taskTips?: string[];
-  targetChecklist?: Array<{ form: string; used: boolean; quote?: string }>;
+  targetChecklist?: Array<{ form: string; used: boolean; quote?: string; tried?: string }>;
+  corrections?: Array<{ original?: string; corrected_sentence?: string }>;
   grammarTip?: string | null;
   transcript?: string;
   feedback?: string;
@@ -99,6 +100,9 @@ export function fluencyFromWhisper(transcript: string, result: unknown): Fluency
 export const MIN_USABLE_SPEECH_SECONDS: number;
 export function isTooShortRecording(fluency: { seconds?: number | null } | null | undefined): boolean;
 export function soundTips(transcript: string, options?: { excludeWords?: Iterable<string>; weekNumber?: number | null }): SoundTip[];
+export function visibleSoundTips(tips: unknown, weekNumber?: number | null): SoundTip[];
+export function soundTipsForWeek(tips: unknown, weekNumber?: number | null): SoundTip[];
+export function weekPronunciationWords(weekNumber?: number | null): Set<string>;
 export function cuePointEvidence(raw: unknown, transcript: string, labels: string[]): CuePointEvidence[];
 export function cueChecklistFromEvidence(rawCuePoints: unknown, transcript: string, labels: string[]): CueChecklistItem[];
 export function diffChangedSpans(learnerTranscript: string, improvedResponse: string, excludeWords?: Iterable<string>): DiffSpan[];

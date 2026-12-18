@@ -81,7 +81,7 @@ test('item 2: deterministic rule turns are labelled "rule" and need no model cal
   const model = scripted(['unused']);
   const agreed = await turn(model, "Yes, let's agree on the historic town.");
   assert.equal(agreed.source, 'rule');
-  assert.match(agreed.reply, /^So we've agreed: the historic town\./);
+  assert.match(agreed.reply, /^Great, we've agreed on the historic town\./);
   assert.equal(model.calls(), 0);
   const finished = await turn(model, "Let's finish.", [{ role: 'user', content: 'I like the museum.' }, { role: 'assistant', content: 'The museum is good.' }]);
   assert.equal(finished.source, 'rule');
@@ -158,7 +158,8 @@ test('item 3: a two-option goal with one proposed option asks for the second ins
     decisionTask: 'Choose two places for the trip.', week,
   });
   assert.doesNotMatch(result.reply, /Finish and get feedback/);
-  assert.match(result.reply, /We need two/);
+  assert.match(result.reply, /Shall we also choose/);
+  assert.doesNotMatch(result.reply, /We need two/);
 });
 
 test('item 3: the partner never repeats the same reply', async () => {
@@ -247,7 +248,7 @@ test('item 6: the 16 Dec Week 2 conversation, replayed against a model that repe
   assert.equal(results.at(-1).source, 'rule');
   // Hotfix 41c · 8: the finish prompt is not said twice in a row; after the
   // closing turn the summary is short.
-  assert.match(replies.at(-1), /Tap “Finish and get feedback”\.$|^So we've agreed: the historic town\. Great!$/);
+  assert.match(replies.at(-1), /Tap “Finish and get feedback”\.$|^Great, we've agreed on the historic town\.$/);
   assert.equal(new Set(replies.map((reply) => reply.toLowerCase())).size, replies.length);
   // The model stays the normal path even with this badly behaved model.
   const counts = results.reduce((acc, result) => ({ ...acc, [result.source]: (acc[result.source] ?? 0) + 1 }), {});
@@ -361,7 +362,7 @@ test('eval 49908102832: a proposal naming an option by one distinctive word is a
   const stop = await week1Turn(scripted(['unused']), 'Ok, let’s stop now.', after);
   assert.equal(stop.source, 'rule');
   // Hotfix 41c · 8: the previous turn already said the finish prompt.
-  assert.equal(stop.reply, "So we've agreed: doing it in person with a group. Great!");
+  assert.equal(stop.reply, "Great, we've agreed on doing it in person with a group.");
 });
 
 test('eval 49908102832: a reply may not claim a decision that was never agreed', async () => {

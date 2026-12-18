@@ -82,11 +82,12 @@ test('"In the weekend(s)" becomes the British "At the weekend(s)", even when the
     const fixed = checkedSpeakingCorrections(fixture.transcript, [
       proposal('In the weekends', 'On the weekends', 'Use on with weekends.', 'preposition'),
     ]);
-    assert.deepEqual(fixed.map((item) => [item.original, item.corrected_sentence]), [['In the weekends', 'At the weekends']]);
+    assert.deepEqual(fixed.filter((item) => /weekend/i.test(item.original)).map((item) => [item.original, item.corrected_sentence]), [['In the weekends', 'At the weekends']]);
   }
   assert.deepEqual(obviousSpeakingCorrections('I relax in the weekend.').map((item) => [item.original, item.corrected_sentence]), [['in the weekend', 'at the weekend']]);
-  // "On the weekend" is the learner's own (American) choice, not an error.
-  assert.deepEqual(obviousSpeakingCorrections('I relax on the weekend.'), []);
+  // Task 42 · item 11 (owner decision, 17 Dec): "on the weekend(s)" also
+  // becomes the British "at the weekend".
+  assert.deepEqual(obviousSpeakingCorrections('I relax on the weekend.').map((item) => [item.original, item.corrected_sentence]), [['on the weekend', 'at the weekend']]);
 });
 
 test('"go to shopping" becomes "go shopping", but "go to shopping malls" is left alone', () => {

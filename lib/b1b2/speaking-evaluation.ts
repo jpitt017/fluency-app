@@ -9,8 +9,9 @@ import { GRAMMAR_CORRECTION_PROMPT, numberCorrectionSentences } from './grammar-
 import { mergeGrammarCorrections, weekGrammarCheckPrompt } from './week-grammar-pass.mjs';
 import { candidateChecklist, findWeekGrammarCandidates } from './week-grammar-candidates.mjs';
 import { weekGrammarBrief } from '../curriculum/week-grammar.mjs';
-import { hasObviousLeftoverError } from './speaking-quality.mjs';
+import { cleanSpokenVersion, fixedSentenceFor, hasObviousLeftoverError, targetGrammarChecklist } from './speaking-quality.mjs';
 import { verifySelectedEdits } from './edit-verifier.mjs';
+import { consistentGrammarVocabularyScore } from './speaking-score.mjs';
 import { applyAllCorrections, rankTryTwoFixes } from './speaking-corrections.mjs';
 import { changeHunks, diffWords } from './writing-feedback-quality.mjs';
 import { weekGrammarNextStep } from './feedback-display.mjs';
@@ -133,7 +134,7 @@ export async function evaluateSpeakingTranscript(params: {
   let validated;
   if (raw) {
     try {
-      validated = validateSpeakingFeedback(raw, preCleaned, { weekNumber, includeInteractive, weekGrammar });
+      validated = validateSpeakingFeedback(raw, preCleaned, { weekNumber, includeInteractive, weekGrammar, question: prompt });
     } catch {
       raw = null;
       cacheHit = false;
@@ -261,7 +262,7 @@ ${wrapLearnerSubmission(preCleaned)}`;
         console.warn('[speaking] Extra grammar check unavailable.');
       }
     }
-    validated = validateSpeakingFeedback(raw, transcript, { weekNumber, includeInteractive, weekGrammar });
+    validated = validateSpeakingFeedback(raw, transcript, { weekNumber, includeInteractive, weekGrammar, question: prompt });
     if (validated.wordsToBetter?.text && hasObviousLeftoverError(validated.wordsToBetter.text)) {
       const affected = transcriptSentences(preCleaned).filter(hasObviousLeftoverError);
       if (affected.length) {
@@ -283,7 +284,7 @@ ${wrapLearnerSubmission(preCleaned)}`;
           // through all normal validators and overlap handling.
           const replacements = new Set(extra.map((item: { original?: unknown }) => String(item?.original ?? '').trim().toLowerCase()).filter(Boolean));
           raw = { ...raw, corrections: [...extra, ...existing.filter((item: { original?: unknown }) => !replacements.has(String(item?.original ?? '').trim().toLowerCase()))] };
-          validated = validateSpeakingFeedback(raw, transcript, { weekNumber, includeInteractive, weekGrammar });
+          validated = validateSpeakingFeedback(raw, transcript, { weekNumber, includeInteractive, weekGrammar, question: prompt });
         } catch {
           extraPassFailed = true;
           extraPassFailureReason = 'leftover_repair_failed';
@@ -351,6 +352,14 @@ ${wrapLearnerSubmission(preCleaned)}`;
     decisions: verification.decisions ?? [],
   }));
   validated.corrections = kept;
+  // Task 42 · 5: the tracker follows the corrections the learner actually
+  // sees, so a structure that needed a fix is never ticked as used.
+  validated.targetChecklist = targetGrammarChecklist(effectiveTranscript, weekGrammar, weekNumber, kept);
+  // Task 42 · 32: no fix left and a wide B2+ range of words is 5/5.
+  if (validated.areas?.grammar_and_vocabulary) {
+    validated.areas.grammar_and_vocabulary.score = consistentGrammarVocabularyScore(
+      validated.areas.grammar_and_vocabulary.score, { transcript: effectiveTranscript, corrections: kept });
+  }
   validated.tryTwoFixes = rankTryTwoFixes(kept, { weekGrammar, weekGrammarCandidates: weekGrammarCandidateSpans })
     .map(fix => ({ before: fix.before.slice(0, 300), after: fix.after.slice(0, 300), reason: fix.reason }));
   const normal = (value: string) => value.toLowerCase().replace(/\s+/g, ' ').trim();
@@ -375,11 +384,14 @@ ${wrapLearnerSubmission(preCleaned)}`;
       return aWeek - bWeek;
     })
     .find((item) => !listedFix(item.original) && !listedFix(item.corrected_sentence));
+  // Task 42 · 14: the whole corrected sentence, not the bare changed words.
   const grammarNextStep = weekGrammarNextStep(weekGrammar, alternative
-    ? { after: alternative.corrected_sentence }
+    ? { after: fixedSentenceFor(effectiveTranscript, alternative, kept) }
     : null);
   if (grammarNextStep) validated.nextStep = grammarNextStep;
-  validated.wordsToBetter = applied.text && applied.changes.length ? { text: applied.text, changes: applied.changes.map(change => ({ before: change.before, after: change.after, reason: change.reason })) } : null;
+  // Task 42 · 1: the verbatim transcript keeps fillers (um, er) and stammered
+  // repeats; Better never shows them, exactly as the first-pass Better does.
+  validated.wordsToBetter = applied.text && applied.changes.length ? { text: cleanSpokenVersion(applied.text), changes: applied.changes.map(change => ({ before: change.before, after: change.after, reason: change.reason })) } : null;
   const cuePoints = cuePointEvidence(raw.cuePoints, effectiveTranscript, cueLabels);
   const cueChecklist = cueChecklistFromEvidence(raw.cuePoints, effectiveTranscript, cueLabels);
   return {

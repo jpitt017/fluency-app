@@ -29,7 +29,9 @@ test('item 4: the 16 Dec conversation gets a Try next time built from the learne
   // The learner used "I think" and "So shall we go with", so the missing one is
   // "That's a good point, but", put in front of their own "but" clause.
   assert.match(feedback.phraseLine, /That's a good point, but ×0/);
-  assert.equal(rewrite, '“I think the beach is nice, but it is very busy in summer” → “That\'s a good point, but it is very busy in summer.”');
+  // Task 42 · 22: the rewrite uses a turn that reacts to the partner's
+  // museum suggestion, not the learner's first opinion.
+  assert.equal(rewrite, '“The museum is OK, but some students think museums are boring” → “That\'s a good point, but some students think museums are boring.”');
 });
 
 test('item 4: a missing decision frame uses the learner’s suggestion as a correct option phrase', () => {

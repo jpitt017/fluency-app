@@ -66,13 +66,15 @@ test('a known leftover error gets one focused repair pass before display', async
     if (params.messages[0].content.includes('independent English correction verifier')) return { choices: [{ message: { content: JSON.stringify(verdicts(params)) } }], usage: {} };
     const corrections = calls === 1
       ? [{ original: 'want change', corrected_sentence: 'want to change', error_category: 'word_order', explanation: 'Use to after want.', severity: 'moderate' }]
-      : [{ original: 'will applying', corrected_sentence: 'will apply', error_category: 'modal_verb', explanation: 'Use apply, not applying, after will.', severity: 'moderate' }];
+      : [{ original: 'intend to studying', corrected_sentence: 'intend to study', error_category: 'tense', explanation: 'Use the base verb after intend to.', severity: 'moderate' }];
     return { choices: [{ message: { content: JSON.stringify({ corrections }) } }], usage: {} };
   } } } };
-  const result = await evaluateSpeakingTranscript({ groq, supabase: null, transcript: 'I want change my job. I will applying tomorrow.', prompt: 'Plans', targetPhrase: '' });
+  // Task 42: "will applying" is now a shared rule-backed repair, so the
+  // leftover that needs the repair pass is "intend to studying".
+  const result = await evaluateSpeakingTranscript({ groq, supabase: null, transcript: 'I want change my job. I intend to studying tomorrow.', prompt: 'Plans', targetPhrase: '' });
   assert.equal(calls, 3);
-  assert.match(result.validated.wordsToBetter.text, /will apply/);
-  assert.doesNotMatch(result.validated.wordsToBetter.text, /will applying/);
+  assert.match(result.validated.wordsToBetter.text, /intend to study\b/);
+  assert.doesNotMatch(result.validated.wordsToBetter.text, /intend to studying/);
 });
 
 test('a failed leftover repair keeps verified edits visible and is not cacheable', async () => {
@@ -83,10 +85,10 @@ test('a failed leftover repair keeps verified edits visible and is not cacheable
     if (calls > 1) throw Object.assign(new Error('quota'), { status: 429 });
     return { choices: [{ message: { content: JSON.stringify({ corrections: [correction] }) } }], usage: {} };
   } } } };
-  const result = await evaluateSpeakingTranscript({ groq, supabase: null, transcript: 'I want change my job. I will applying tomorrow.', prompt: 'Plans', targetPhrase: '' });
+  const result = await evaluateSpeakingTranscript({ groq, supabase: null, transcript: 'I want change my job. I intend to studying tomorrow.', prompt: 'Plans', targetPhrase: '' });
   assert.equal(calls, 4); // both repair models failed, then verification ran
   assert.match(result.validated.wordsToBetter.text, /want to change/);
-  assert.match(result.validated.wordsToBetter.text, /will applying/);
+  assert.match(result.validated.wordsToBetter.text, /intend to studying/);
   assert.equal(result.extraPassFailed, true);
   assert.equal(result.extraPassFailureReason, 'leftover_repair_failed');
 });

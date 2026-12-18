@@ -112,7 +112,10 @@ test('one past-time marker repairs a coordinated clause and bare verbs', () => {
   const source = 'Yesterday, I go to a small cafe near my house, and I eat a croissant with jam.';
   for (const [before, after] of [['I go', 'I went'], ['I go to a small cafe near my house', 'I went to a small cafe near my house'], ['I eat', 'I ate'], ['eat', 'ate']]) {
     const fixed = checkedSpeakingCorrections(source, [proposal(before, after, 'Use the past simple for a finished past action.')]);
-    assert.deepEqual(fixed.map((f) => [f.original, f.corrected_sentence]), [[before, after]], `${before} → ${after}`);
+    // Task 42: the past-frame rule adds the clause's other repair; the
+    // proposal's own repair is kept or equalled, and Better is fully past.
+    assert.equal(applyAllCorrections(source, fixed).text.includes('and I ate a croissant'), true, `${before} → ${after}`);
+    assert.equal(applyAllCorrections(source, fixed).text.startsWith('Yesterday, I went'), true, `${before} → ${after}`);
   }
   const wide = proposal(
     'Yesterday, I go to a small cafe near my house, and I eat a croissant with jam',
@@ -139,11 +142,14 @@ test('a repaired clause never borrows the other clause’s past verb', () => {
     'Use the past simple for a finished past action.',
   );
   const fixed = checkedSpeakingCorrections(source, [wide]);
+  // Task 42: the shared past-frame rule now repairs "I eat" itself, so the
+  // second clause is right — with its own past verb, never the borrowed one.
   assert.equal(applyAllCorrections(source, fixed).text,
-    'Yesterday, I went to a small cafe near my house, and I eat a croissant with jam.');
+    'Yesterday, I went to a small cafe near my house, and I ate a croissant with jam.');
   // Nothing kept may put the wrong verb ("went") on "eat".
   for (const f of fixed) {
-    if (/\beat\b/i.test(f.original)) assert.equal(f.corrected_sentence.toLowerCase(), 'ate', JSON.stringify(f));
+    if (/\beat\b/i.test(f.original)) assert.match(f.corrected_sentence.toLowerCase(), /\bate\b/, JSON.stringify(f));
+    assert.doesNotMatch(`${f.original} → ${f.corrected_sentence}`, /\beat\b.*→.*\bwent\b/i);
   }
 });
 

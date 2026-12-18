@@ -45,7 +45,8 @@ import {
   validateImprovedHighlights,
   type ImprovedHighlight,
 } from './speaking-feedback.mjs';
-import { checkedSpeakingCorrections, cleanSpokenVersion, unusedSpeakingNextStep, targetGrammarChecklist } from './speaking-quality.mjs';
+import { consistentGrammarVocabularyScore } from './speaking-score.mjs';
+import { checkedSpeakingCorrections, cleanSpokenVersion, fixedSentenceFor, unusedSpeakingNextStep, targetGrammarChecklist } from './speaking-quality.mjs';
 import { applyAllCorrections, rankTryTwoFixes } from './speaking-corrections.mjs';
 import { taskTips } from './task-tips.mjs';
 import { dedupeFixes, distinctNextStep, minimalFixDisplay, normaliseFixText, normaliseExplanation } from './feedback-display.mjs';
@@ -396,7 +397,7 @@ export type SpeakingChange = z.infer<typeof SpeakingChangeSchema>;
 
 export const SpeakingFeedbackSchema = z.object({
   taskTips: z.array(z.string()).max(2).default([]),
-  targetChecklist: z.array(z.object({ form: z.string(), used: z.boolean(), quote: z.string().optional() })),
+  targetChecklist: z.array(z.object({ form: z.string(), used: z.boolean(), quote: z.string().optional(), tried: z.string().optional() })),
   grammarTip: z.string().nullable(),
   cleanedTranscript: z.string().trim(),
   repairedWords: z.array(z.string()),
@@ -1147,7 +1148,7 @@ function clampLengthNearTranscript(improved: string, transcript: string): string
 export function validateSpeakingFeedback(
   raw: unknown,
   originalTranscript: string,
-  options: { weekNumber?: number | null; includeInteractive?: boolean; weekGrammar?: string | null } = {},
+  options: { weekNumber?: number | null; includeInteractive?: boolean; weekGrammar?: string | null; question?: string | null } = {},
 ): SpeakingFeedback {
   const obj = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
   const rawAreas = obj.areas && typeof obj.areas === 'object' ? (obj.areas as Record<string, unknown>) : {};
@@ -1248,7 +1249,7 @@ export function validateSpeakingFeedback(
     const origWords = origLower.match(/[a-z0-9]+/g) ?? [];
     if (origWords.length > 0 && origWords.every((w) => repairedSet.has(w))) return false;
     return true;
-  }));
+  }), { weekNumber: options.weekNumber ?? null, question: options.question ?? '' });
 
   // "Your words → Better" (task 30): the full transcript with EVERY error
   // corrected, each change kept as "their words → corrected words". When one
@@ -1351,7 +1352,10 @@ export function validateSpeakingFeedback(
       corrections,
     },
   );
-  const improvementsList = cleanList(obj.improvements);
+  // Task 42 · 30: capitals and punctuation in a speaking transcript are the
+  // transcriber's, so no tip or improvement is ever about them.
+  const aboutWriting = (text: string) => /\b(?:capital letters?|capitali[sz]|lower[- ]case|upper[- ]case|punctuation|full stops?|commas?)\b/i.test(text);
+  const improvementsList = cleanList(obj.improvements).filter((item) => !aboutWriting(item));
   const modelNextStep = unusedSpeakingNextStep(oneB1Sentence(
     obj.nextStep ?? improvementsList[0] ?? areas.grammar_and_vocabulary.improvement,
     areas.grammar_and_vocabulary.improvement,
@@ -1359,13 +1363,17 @@ export function validateSpeakingFeedback(
   ), cleanedTranscript);
   // F1: "One thing to try next time" never repeats a listed fix and never
   // shows an internal syllabus label. Pick another point or a task tip.
-  const alternativeAfter = corrections
-    .map((item) => String(item?.corrected_sentence ?? '').trim())
-    .find((after): after is string => Boolean(after) && !tryTwoFixes.some((fix) => normaliseFixText(fix?.after) === normaliseFixText(after) || normaliseFixText(fix?.before) === normaliseFixText(after)));
+  const alternativeFix = corrections
+    .find((item) => {
+      const after = String(item?.corrected_sentence ?? '').trim();
+      return Boolean(after) && !tryTwoFixes.some((fix) => normaliseFixText(fix?.after) === normaliseFixText(after) || normaliseFixText(fix?.before) === normaliseFixText(after));
+    });
+  // Task 42 · 14: a full corrected sentence, never one bare word.
+  const alternativeAfter = alternativeFix ? fixedSentenceFor(cleanedTranscript, alternativeFix, corrections) : undefined;
   const nextStep = options.weekNumber === 3 && /\bblanket\b/i.test(cleanedTranscript) && !/\bshould\b/i.test(cleanedTranscript)
     ? 'You should ask if you need a blanket.'
     : distinctNextStep({
-        modelNextStep,
+        modelNextStep: aboutWriting(modelNextStep) ? "" : modelNextStep,
         fixes: tryTwoFixes,
         tips: taskTips(cleanedTranscript, { weekNumber: options.weekNumber ?? null }),
         weekGrammar: options.weekGrammar ?? '',
@@ -1385,9 +1393,11 @@ export function validateSpeakingFeedback(
     ? { followUp: Boolean(rawInteraction.followUp), disagreement: Boolean(rawInteraction.disagreement) }
     : null;
 
+  // Task 42 · 32: the score agrees with the corrections.
+  areas.grammar_and_vocabulary.score = consistentGrammarVocabularyScore(areas.grammar_and_vocabulary.score, { transcript: cleanedTranscript, corrections });
   return SpeakingFeedbackSchema.parse({
     taskTips: taskTips(cleanedTranscript, { weekNumber: options.weekNumber }),
-    targetChecklist: targetGrammarChecklist(cleanedTranscript, options.weekGrammar, options.weekNumber),
+    targetChecklist: targetGrammarChecklist(cleanedTranscript, options.weekGrammar, options.weekNumber, corrections),
     grammarTip: options.weekNumber === 3 && /\bmust\b/i.test(cleanedTranscript)
       ? 'Must is correct for a rule; this week, also practise have to.' : null,
     cleanedTranscript: cleanedTranscript || 'No speech detected.',
@@ -1405,7 +1415,7 @@ export function validateSpeakingFeedback(
     improvements: improvementsList,
     corrections,
     errorPatterns: corrections.length > 0 ? derivedPatterns : rawPatterns,
-    tips: cleanList(obj.tips),
+    tips: cleanList(obj.tips).filter((item) => !aboutWriting(item)),
     areas,
     interaction,
   });

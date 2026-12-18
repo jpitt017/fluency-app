@@ -11,6 +11,8 @@ import { pickPracticeSentence } from '@/lib/b1b2/speaking-corrections.mjs';
 import { browserDeletionGeneration } from '@/lib/b1b2/deletion-epoch.mjs';
 import { part3InteractionNote } from '@/lib/b1b2/speaking-plan.mjs';
 import type { ShortSpeakingFeedback } from '@/lib/b1b2/speaking-feedback.mjs';
+import { visibleSoundTips } from '@/lib/b1b2/speaking-feedback.mjs';
+import { scoreWord } from '@/lib/b1b2/feedback-display.mjs';
 import MoreFeedbackSection from '@/components/b1b2/MoreFeedbackSection';
 
 const SPEAKING_AREAS_META = [
@@ -44,11 +46,7 @@ const SPEAKING_AREAS_META = [
   },
 ];
 
-function speakingScoreWord(score: number) {
-  if (score >= 4) return 'good';
-  if (score === 3) return 'okay';
-  return 'needs work';
-}
+const speakingScoreWord = scoreWord;
 
 /** One browser recording. Nothing leaves the device until onRecorded is called. */
 export function RecordButton({ label, disabled, onRecorded, onRecordingChange, primary = false }: { label: string; disabled?: boolean; onRecorded: (blob: Blob, generation: string) => void; onRecordingChange?: (recording: boolean) => void; primary?: boolean }) {
@@ -373,10 +371,16 @@ export default function SpeakingFeedbackDetails({
   // A1: one specific, honest positive from the answer (or Part 3 strength).
   const positive = (() => {
     const transcript = feedback.transcript ?? '';
+    // Task 42 · 5: praise never quotes a fixed span or a structure the
+    // tracker shows as "You tried … here".
+    const praiseGuard = {
+      corrections: (feedback.corrections ?? wordsToBetter?.changes ?? []) as Array<{ original?: string; before?: string }>,
+      triedForms: (feedback.targetChecklist ?? []).filter((item) => item.tried).map((item) => item.form),
+    };
     if (feedback.part3Feedback?.strength) {
       const s = String(feedback.part3Feedback.strength).trim();
       // F2: honest praise must quote words that exist in the learner's text.
-      if (s && specificSpeakingComment(s, transcript)) return s;
+      if (s && specificSpeakingComment(s, transcript, praiseGuard)) return s;
     }
     const candidates = [
       areas?.grammar_and_vocabulary?.strength,
@@ -386,13 +390,13 @@ export default function SpeakingFeedbackDetails({
     ];
     for (const c of candidates) {
       const s = String(c ?? '').trim();
-      if (s && specificSpeakingComment(s, transcript)) return s;
+      if (s && specificSpeakingComment(s, transcript, praiseGuard)) return s;
     }
     // F2 fallback: deterministic verified positive (key phrase / structure the learner used).
     const phrases = weekNumber ? keyPhrasesForWeek(weekNumber) : [];
     const deterministic = deterministicVerifiedPositive(transcript, {
       keyPhrases: phrases,
-      corrections: (wordsToBetter?.changes ?? []) as Array<{ original?: string; before?: string }>,
+      corrections: [...((wordsToBetter?.changes ?? []) as Array<{ original?: string; before?: string }>), ...praiseGuard.corrections],
     });
     if (deterministic) return deterministic;
     // Last resort: a truthful, non-grammar-specific acknowledgement (never false grammar praise).
@@ -524,7 +528,9 @@ export default function SpeakingFeedbackDetails({
       {!!feedback.targetChecklist?.length && <section aria-label="Target grammar checklist" className="space-y-1 rounded-lg border p-3">
         <h4 className="font-semibold">This week&apos;s grammar</h4>
         <ul>{feedback.targetChecklist.map((item) => <li key={item.form}>
-          {item.used ? '✓' : 'Not yet used:'} {item.form}{item.quote ? ` — “${item.quote}”` : ''}
+          {item.tried
+            ? <>You tried <strong>{item.form}</strong> here: “{item.tried}”</>
+            : <>{item.used ? '✓' : 'Not yet used:'} {item.form}{item.quote ? ` — “${item.quote}”` : ''}</>}
         </li>)}</ul>
         {feedback.grammarTip && <p>{feedback.grammarTip}</p>}
       </section>}
@@ -628,7 +634,8 @@ export default function SpeakingFeedbackDetails({
       )}
       {/* 3. Practise these sounds (folded, <= 2 common B1-B2 wordlist words) */}
       {(() => {
-        const tips = (feedback.soundTips ?? []).filter((tip) => tip?.word?.trim()).slice(0, 2);
+        // Task 42 · 23: no usable tip → no section and no heading.
+        const tips = visibleSoundTips(feedback.soundTips, weekNumber);
         if (!tips.length) return null;
         return (
           <details className="rounded-lg border border-amber-200 bg-amber-50 p-3">

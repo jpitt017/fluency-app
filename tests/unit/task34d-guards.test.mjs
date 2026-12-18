@@ -58,10 +58,12 @@ test('A3: source offsets protect F9 age wording even when the proposal only chan
   assert.equal(taskTipOnlyReason('old', 'of age', F9.transcript), 'task_tip_only');
   assert.equal(taskTipOnlyReason('20 years', 'the age of 20 years', F9.transcript), 'task_tip_only');
   assert.equal(taskTipOnlyReason('usually has', 'usually have', F9.transcript), null, 'unrelated grammar in the same transcript remains eligible');
-  const [kept] = checkedSpeakingCorrections(F9.transcript, [{
+  // Task 42: F9's own real errors ("for they", "they does") are repaired by
+  // the shared rules; the split age edit is still never kept.
+  const kept = checkedSpeakingCorrections(F9.transcript, [{
     original: 'old', corrected_sentence: 'of age', error_category: 'word_choice',
     explanation: 'Use the more natural age expression.', severity: 'minor',
-  }]);
+  }]).find((item) => /\bold\b|of age/.test(`${item.original} ${item.corrected_sentence}`));
   assert.equal(kept, undefined, 'a split age edit must not reach Better');
 });
 
