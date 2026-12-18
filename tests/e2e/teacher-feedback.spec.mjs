@@ -58,7 +58,8 @@ async function ensureUser(admin, email, metadata) {
     email,
     password: PASSWORD,
     email_confirm: true,
-    user_metadata: metadata,
+    // Task 47: adult accounts (18+), so the confirmation banner stays away.
+    user_metadata: { ...metadata, adult_confirmed_at: '2026-01-01T00:00:00.000Z', adult_confirmation_version: 1 },
   });
   if (!error) return created.user;
   const { data: list, error: listError } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });

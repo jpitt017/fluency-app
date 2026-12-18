@@ -71,6 +71,9 @@ export async function seedE2ESupabase({ admin, env = process.env }) {
     email,
     password,
     email_confirm: true,
+    // Task 47: an adult account (18+), so the one-time confirmation banner
+    // does not appear in every E2E page.
+    user_metadata: { adult_confirmed_at: '2026-01-01T00:00:00.000Z', adult_confirmation_version: 1 },
   }));
   if (createError && /already been registered|already exists/i.test(createError.message ?? '')) {
     // A previous attempt of this same run/attempt left the learner behind

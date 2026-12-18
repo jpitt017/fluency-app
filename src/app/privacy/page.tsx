@@ -10,6 +10,13 @@ export default async function PrivacyPage() {
         <p className="mt-2 mb-8 text-xs text-stone-500">Last updated: December 9, 2026</p>
 
         <section className="space-y-6 text-sm leading-relaxed text-stone-700">
+          <div className="rounded-xl border border-amber-200 bg-amber-50 p-4">
+            <h2 className="text-base font-semibold text-stone-900">Adults only (18+)</h2>
+            <p className="mt-1.5">
+              Fluency Studio is for adults (18+). You must be 18 or over to create an account or use the service. When you sign up, you confirm that you are 18 or over, and we save that confirmation and its date with your login account. If you are under 18, please stop using Fluency Studio and delete your data below.
+            </p>
+          </div>
+
           <div>
             <h2 className="text-base font-semibold text-stone-900">1. Information We Collect</h2>
             <p className="mt-1.5">

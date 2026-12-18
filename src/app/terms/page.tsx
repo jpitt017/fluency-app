@@ -3,13 +3,16 @@ export default function TermsPage() {
     <main className="mx-auto max-w-3xl px-4 py-12 text-stone-800 sm:px-6">
       <div className="rounded-2xl border border-stone-200 bg-white p-8 shadow-xs">
         <h1 className="text-3xl font-bold text-stone-900">Terms of Service</h1>
-        <p className="mt-2 mb-8 text-xs text-stone-500">Last updated: November 19, 2026</p>
+        <p className="mt-2 mb-8 text-xs text-stone-500">Last updated: December 18, 2026</p>
 
         <section className="space-y-6 text-sm leading-relaxed text-stone-700">
           <div>
             <h2 className="text-base font-semibold text-stone-900">1. Agreement to Terms</h2>
             <p className="mt-1.5">
               By accessing or using Fluency Studio (&quot;Service&quot;), you agree to be bound by these Terms of Service. If you disagree with any part of these terms, please discontinue use of the Service.
+            </p>
+            <p className="mt-1.5">
+              <strong>Adults only:</strong> Fluency Studio is for adults (18+). You must be 18 or over to create an account or use the Service.
             </p>
           </div>
 
