@@ -21,7 +21,8 @@ import {
 import { buildPartnerSystemPrompt } from '@/lib/b1b2/partner-prompt.mjs';
 import { PARTNER_MODEL, PARTNER_FALLBACK_MODEL, requestPartnerWithFallback } from '@/lib/b1b2/partner-completion.mjs';
 import { sanitizeLearnerText, wrapLearnerSubmission } from '@/lib/b1b2/prompt-guard';
-import { isUnusableTranscript, transcribeVerbatim } from '@/lib/b1b2/verbatim-transcription.mjs';
+import { isUnusableTranscript } from '@/lib/b1b2/verbatim-transcription.mjs';
+import { transcribeLearnerAudio } from '@/lib/b1b2/learner-transcription.mjs';
 import { logAiRequest } from '@/lib/b1b2/observability';
 import { providerFailureResponse } from '@/lib/b1b2/provider-failure-response';
 import { currentLearnerWeek } from '@/lib/curriculum/current-week';
@@ -173,8 +174,9 @@ export async function POST(req: NextRequest) {
     }
 
     // Verbatim settings (docs/SPEAKING_TRANSCRIPTION.md): errors stay in the
-    // transcript; word/segment timing feeds pronunciation flags.
-    const transcription = (await transcribeVerbatim(groq, audio)) as {
+    // transcript; word/segment timing feeds pronunciation flags. One shared
+    // provider path (TRANSCRIPTION_PROVIDER, task 47).
+    const transcription = (await transcribeLearnerAudio({ groq, file: audio })) as {
       text?: string;
       words?: unknown;
       segments?: unknown;

@@ -8,6 +8,7 @@ import * as epoch from '../../lib/b1b2/deletion-epoch.mjs';
 import { readDeletionGeneration, requireUploadEpochForFencedRequest } from '../../lib/b1b2/deletion-generation.mjs';
 import * as speakingPart3 from '../../lib/b1b2/speaking-part3.mjs';
 import * as verbatimTranscription from '../../lib/b1b2/verbatim-transcription.mjs';
+import * as learnerTranscription from '../../lib/b1b2/learner-transcription.mjs';
 import * as pronunciationFlags from '../../lib/b1b2/pronunciation-flags.mjs';
 import * as pronunciationSupport from '../../lib/curriculum/pronunciation-support.mjs';
 
@@ -182,6 +183,7 @@ test('transient speaking endpoints reject old tabs before reading audio or charg
     '@/lib/b1b2/speaking-part3.mjs': speakingPart3,
     '@/lib/b1b2/part3-feedback.mjs': { buildPart3Feedback: () => ({}) },
     '@/lib/b1b2/verbatim-transcription.mjs': verbatimTranscription,
+    '@/lib/b1b2/learner-transcription.mjs': learnerTranscription,
     '@/lib/b1b2/pronunciation-flags.mjs': pronunciationFlags,
     '@/lib/curriculum/pronunciation-support.mjs': pronunciationSupport,
     '@/lib/curriculum/learner-grammar': { learnerGrammar: () => null },

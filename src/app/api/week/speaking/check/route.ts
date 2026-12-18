@@ -13,7 +13,8 @@ import {
   structureUsed,
 } from '@/lib/b1b2/speaking-feedback.mjs';
 import { detectUsedFixes } from '@/lib/b1b2/speaking-corrections.mjs';
-import { stripLeadingCountdown, transcribeVerbatim } from '@/lib/b1b2/verbatim-transcription.mjs';
+import { stripLeadingCountdown } from '@/lib/b1b2/verbatim-transcription.mjs';
+import { transcribeLearnerAudio } from '@/lib/b1b2/learner-transcription.mjs';
 import { flagHardWords } from '@/lib/b1b2/pronunciation-flags.mjs';
 import {
   ipaForWord,
@@ -192,8 +193,8 @@ export async function POST(req: NextRequest) {
     const audio = new File([downloaded.data], `recording.${parsed.extension}`, { type: mime });
     // Verbatim settings (docs/SPEAKING_TRANSCRIPTION.md): the learner's errors
     // stay in the transcript, and word/segment timing feeds the pronunciation
-    // flags below.
-    const transcription = (await transcribeVerbatim(groq, audio)) as {
+    // flags below. One shared provider path (TRANSCRIPTION_PROVIDER, task 47).
+    const transcription = (await transcribeLearnerAudio({ groq, file: audio })) as {
       text?: string;
       words?: unknown;
       segments?: unknown;

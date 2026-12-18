@@ -10,11 +10,13 @@ import {
   SECONDS_PER_LEARNER_MONTH, SETTINGS, transcribeGemini, transcribeGroq,
 } from '../../scripts/transcription-eval/settings.mjs';
 
-test('test only: the app keeps Groq whisper-large-v3-turbo', () => {
+test('the app never imports the eval; Whisper turbo stays the default provider (task 47)', () => {
   assert.equal(TRANSCRIPTION_SETTINGS.model, 'whisper-large-v3-turbo');
-  for (const file of ['lib/b1b2/verbatim-transcription.mjs', 'lib/b1b2/transcription.ts']) {
-    assert.doesNotMatch(readFileSync(file, 'utf8'), /transcription-eval|gemini/i, file);
+  for (const file of ['lib/b1b2/verbatim-transcription.mjs', 'lib/b1b2/learner-transcription.mjs', 'lib/b1b2/transcription.ts']) {
+    assert.doesNotMatch(readFileSync(file, 'utf8'), /transcription-eval/i, file);
   }
+  // Task 47 adds Gemini behind TRANSCRIPTION_PROVIDER; unset means Whisper.
+  assert.match(readFileSync('lib/b1b2/learner-transcription.mjs', 'utf8'), /=== 'gemini' \? 'gemini' : 'whisper'/);
 });
 
 test('settings: turbo, large-v3, two strict Gemini models and one plain Gemini variant', () => {

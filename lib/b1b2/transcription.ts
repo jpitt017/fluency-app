@@ -10,7 +10,8 @@
 import 'server-only';
 import Groq from 'groq-sdk';
 import { sanitizeLearnerText } from '@/lib/b1b2/prompt-guard';
-import { TRANSCRIPTION_SETTINGS, isUnusableTranscript, transcribeVerbatim } from './verbatim-transcription.mjs';
+import { TRANSCRIPTION_SETTINGS, isUnusableTranscript } from './verbatim-transcription.mjs';
+import { transcribeLearnerAudio } from './learner-transcription.mjs';
 
 export { TRANSCRIPTION_SETTINGS };
 
@@ -18,7 +19,8 @@ export { TRANSCRIPTION_SETTINGS };
 export async function transcribeAudio(audio: File): Promise<string> {
   const apiKey = process.env.GROQ_API_KEY;
   if (!apiKey) throw new Error('Speech service is not configured.');
-  const result = (await transcribeVerbatim(new Groq({ apiKey }), audio)) as {
+  // One shared provider path for every recording (TRANSCRIPTION_PROVIDER, task 47).
+  const result = (await transcribeLearnerAudio({ groq: new Groq({ apiKey }), file: audio })) as {
     text?: string;
   };
   const text = sanitizeLearnerText(result.text ?? '', 4000).text;

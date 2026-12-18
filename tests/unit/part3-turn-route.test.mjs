@@ -19,6 +19,7 @@ import * as usageCosts from '../../lib/b1b2/ai-usage-costs.mjs';
 import * as speakingFeedback from '../../lib/b1b2/speaking-feedback.mjs';
 import { validDiscussAndDecide } from '../../lib/curriculum/discuss-decide.mjs';
 import * as verbatimTranscription from '../../lib/b1b2/verbatim-transcription.mjs';
+import * as learnerTranscription from '../../lib/b1b2/learner-transcription.mjs';
 
 const USER = '11111111-1111-4111-8111-111111111111';
 const GEN = '44444444-4444-4444-8444-444444444444';
@@ -133,6 +134,7 @@ function fixture(options = {}) {
     '@/lib/curriculum/current-week': { currentLearnerWeek: async () => 9 },
     '@/lib/curriculum/discuss-decide.mjs': { validDiscussAndDecide },
     '@/lib/b1b2/verbatim-transcription.mjs': verbatimTranscription,
+    '@/lib/b1b2/learner-transcription.mjs': learnerTranscription,
   };
   return { turns, objects, events, POST: load('src/app/api/speaking/part3/turn/route.ts', modules) };
 }
