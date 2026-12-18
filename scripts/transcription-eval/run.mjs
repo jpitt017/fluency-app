@@ -101,6 +101,20 @@ for (const call of calls) {
 const scripts = audio.filter((item) => !item.missing).map((item) => item.script);
 const results = settings.map((setting) => ({ setting, ...aggregate(calls.filter((c) => c.setting === setting.id), scripts, durations, SECONDS_PER_LEARNER_MONTH) }));
 
+/** Mean Gemini token use per file, so a cost or a delay can be explained. */
+function geminiUsageLines() {
+  const rows = settings.filter((s) => s.kind === 'gemini').map((setting) => {
+    const ok = calls.filter((c) => c.setting === setting.id && !c.error && c.usage);
+    if (!ok.length) return null;
+    const mean = (key) => Math.round(ok.reduce((sum, c) => sum + c.usage[key], 0) / ok.length);
+    const configs = [...new Set(ok.map((c) => c.thinkingConfig))].join(', ');
+    const finishes = [...new Set(ok.map((c) => c.finishReason ?? '?'))].join(', ');
+    return `| ${setting.id} | ${mean('audioTokens')} | ${mean('textInputTokens')} | ${mean('outputTokens')} | ${mean('thoughtTokens')} | ${configs} | ${finishes} |`;
+  }).filter(Boolean);
+  if (!rows.length) return [];
+  return ['', '### Gemini token use per file (mean)', '', '| Setting | Audio tokens | Text input tokens | Output tokens | Thinking tokens | Thinking config | Finish reasons |', '|---|---:|---:|---:|---:|---|---|', ...rows];
+}
+
 const pct = (v) => (v == null ? '—' : `${(100 * v).toFixed(1)}%`);
 const sec = (ms) => (ms == null ? '—' : `${(ms / 1000).toFixed(2)} s`);
 const usd = (v) => (v == null ? '—' : `$${v < 0.01 ? v.toFixed(4) : v.toFixed(3)}`);
@@ -124,6 +138,7 @@ for (const r of results) {
 lines.push(
   '',
   `"Worst run" = the run with the fewest errors kept; the other worst columns are the worst value over the runs. Cost: measured per call (Whisper: audio length × list price, ≥10 s; Gemini: the API's own token counts × list price), scaled to 20 min of speaking a week (${Math.round(SECONDS_PER_LEARNER_MONTH / 60)} min a month). Prices checked ${PRICES_CHECKED}: ${Object.entries(PRICES).map(([model, p]) => `${model} ${p.perHour ? `$${p.perHour}/h` : `$${p.audioPerM}/1M audio in, $${p.outputPerM}/1M out`}`).join('; ')}.`,
+  ...geminiUsageLines(),
   '',
   '## Per scripted error',
   '',

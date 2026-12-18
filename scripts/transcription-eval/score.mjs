@@ -28,6 +28,12 @@ function expandContraction(word) {
   return [word];
 }
 
+/**
+ * Spelling and clock formatting are not mishearing: "10:00" is "10 o'clock"
+ * and US spellings ("neighbors") match the British script (task 46).
+ */
+const US_TO_UK = { neighbor: 'neighbour', neighbors: 'neighbours', color: 'colour', colors: 'colours', favorite: 'favourite', favorites: 'favourites', center: 'centre', theater: 'theatre', realize: 'realise', organize: 'organise', apologize: 'apologise', practicing: 'practising' };
+
 const NUMBER_WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
 
 /** Lower case, curly quotes straightened, punctuation dropped, 0–12 as words, contractions expanded. */
@@ -35,6 +41,7 @@ export function normaliseWords(text) {
   return String(text ?? '')
     .toLowerCase()
     .replace(/[’‘]/g, "'")
+    .replace(/\b(\d{1,2}):00\b/g, '$1 oclock')
     .replace(/(\d+)\s*(?:o'clock)/g, '$1 oclock')
     .replace(/o'clock/g, 'oclock')
     .replace(/[^a-z0-9'\s]/g, ' ')
@@ -42,7 +49,8 @@ export function normaliseWords(text) {
     .map((word) => word.replace(/^'+|'+$/g, ''))
     .filter(Boolean)
     .map((word) => (/^\d+$/.test(word) && Number(word) <= 12 ? NUMBER_WORDS[Number(word)] : word))
-    .flatMap(expandContraction);
+    .flatMap(expandContraction)
+    .map((word) => US_TO_UK[word] ?? word);
 }
 
 function containsSequence(haystack, needle) {

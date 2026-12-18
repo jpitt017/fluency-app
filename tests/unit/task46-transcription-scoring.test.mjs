@@ -45,3 +45,12 @@ test('run 50289588141 (turbo, task-42 prompt) re-scores as 26 kept / 4 fixed / 4
   // Correct-word WER: S2 lost "and", S3 lost "we".
   assert.equal(totals.errors, 2);
 });
+
+test('clock formatting and US spelling are not word errors', () => {
+  assert.deepEqual(normaliseWords("after 10:00 in night, our neighbors"), normaliseWords("after 10 o'clock in night, our neighbours"));
+  const s2 = byId.S2;
+  const gemini = "Welcome to the flat. There are a few things you need to know. First, we have clean the bathroom every Saturday. For the rule, you mustn't to make loud noise after 10:00 in night because our neighbors work early. Something optional is cooking dinner together. You don't have come to the kitchen every evening, or you can cook in your room until to 8:00. My advice is you should buying a warm blanket. If you're needing extra shelves, just ask politely. Finally, what time you usually wake up on weekends?";
+  const score = scoreTranscript(s2, gemini);
+  assert.equal(score.counts.kept, 8);
+  assert.deepEqual(score.wer.examples, ['-and']);
+});
