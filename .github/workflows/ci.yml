@@ -451,13 +451,13 @@ jobs:
             # parallel test requests cannot be mistaken for page-load calls.
             run_playwright tests/e2e/verify-app-schema-pages.spec.mjs
             # Run deletion and recording cases early, then every remaining test.
-            run_playwright 'week-speaking-feedback\.spec\.mjs|retryable-data-deletion\.spec\.mjs'
-            run_playwright --grep-invert 'week-speaking-feedback\.spec\.mjs|retryable-data-deletion\.spec\.mjs|ai-request-logging\.spec\.mjs|verify-app-schema-pages\.spec\.mjs'
+            run_playwright 'week-speaking-feedback\.spec\.mjs|retryable-data-deletion\.spec\.mjs|data-deleted-elsewhere\.spec\.mjs'
+            run_playwright --grep-invert 'week-speaking-feedback\.spec\.mjs|retryable-data-deletion\.spec\.mjs|data-deleted-elsewhere\.spec\.mjs|ai-request-logging\.spec\.mjs|verify-app-schema-pages\.spec\.mjs'
           else
             ai_specs=$(printf '%s\n' $E2E_SPECS | grep 'ai-request-logging\.spec\.mjs' || true)
             schema_specs=$(printf '%s\n' $E2E_SPECS | grep 'verify-app-schema-pages\.spec\.mjs' || true)
-            early_specs=$(printf '%s\n' $E2E_SPECS | grep -E 'week-speaking-feedback\.spec\.mjs|retryable-data-deletion\.spec\.mjs' || true)
-            rest_specs=$(printf '%s\n' $E2E_SPECS | grep -v -E 'ai-request-logging\.spec\.mjs|verify-app-schema-pages\.spec\.mjs|week-speaking-feedback\.spec\.mjs|retryable-data-deletion\.spec\.mjs' || true)
+            early_specs=$(printf '%s\n' $E2E_SPECS | grep -E 'week-speaking-feedback\.spec\.mjs|retryable-data-deletion\.spec\.mjs|data-deleted-elsewhere\.spec\.mjs' || true)
+            rest_specs=$(printf '%s\n' $E2E_SPECS | grep -v -E 'ai-request-logging\.spec\.mjs|verify-app-schema-pages\.spec\.mjs|week-speaking-feedback\.spec\.mjs|retryable-data-deletion\.spec\.mjs|data-deleted-elsewhere\.spec\.mjs' || true)
             if [ -n "$ai_specs" ]; then
               GROQ_API_KEY=e2e-mock-only run_playwright $ai_specs
               node .github/scripts/report-e2e-ai-audit.mjs --require-mock

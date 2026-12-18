@@ -330,3 +330,255 @@ test('the device that deletes clears its own stored state, only after the server
   // The deletion receipt is not in the cleared prefixes: it is removed on its own.
   assert.ok(!deletedElsewhere.LEARNER_STORAGE_PREFIXES.some((prefix) => 'learning-data-deletion:x'.startsWith(prefix)));
 });
+
+// ---------------------------------------------------------------------------
+// The epoch only changes on a real deletion.
+// ---------------------------------------------------------------------------
+import { readdirSync } from 'node:fs';
+import * as speakingPart3 from '../../lib/b1b2/speaking-part3.mjs';
+import * as weekSpeakingRecordings from '../../lib/b1b2/week-speaking-recordings.mjs';
+import * as schemaCompat from '../../lib/b1b2/schema-compat.mjs';
+import * as verbatimTranscription from '../../lib/b1b2/verbatim-transcription.mjs';
+import * as learnerTranscription from '../../lib/b1b2/learner-transcription.mjs';
+import * as pronunciationFlags from '../../lib/b1b2/pronunciation-flags.mjs';
+import * as pronunciationSupport from '../../lib/curriculum/pronunciation-support.mjs';
+import * as deletionGeneration from '../../lib/b1b2/deletion-generation.mjs';
+
+test('the only write to a profile\'s generation is the rotation after a completed deletion', () => {
+  const dir = 'supabase-b1-b2/migrations';
+  const writes = [];
+  for (const file of readdirSync(dir).filter((name) => name.endsWith('.sql')).sort()) {
+    const sql = readFileSync(`${dir}/${file}`, 'utf8');
+    for (const match of sql.matchAll(/update\s+public\.profiles\s+set[^;]*data_deletion_generation\s*=/gi)) writes.push({ file, index: match.index, sql });
+  }
+  assert.equal(writes.length, 1, writes.map((write) => write.file).join(', '));
+  const [{ file, index, sql }] = writes;
+  assert.equal(file, '0081_retryable_learning_data_deletion.sql');
+  const fnStart = sql.lastIndexOf('create or replace function public.finish_week_speaking_deletion', index);
+  assert.ok(fnStart > 0, 'the rotation sits inside finish_week_speaking_deletion');
+  const body = sql.slice(fnStart, index);
+  assert.match(body, /result := public\.delete_my_learning_data\(\);/);
+  assert.match(body, /if result->>'deleted' <> 'true' then raise exception/, 'no rotation unless the deletion really completed');
+  assert.match(body, /Deletion lease expired/, 'a lapsed or foreign lease cannot rotate it');
+  assert.match(sql.slice(index, index + 200), /data_deletion_generation = gen_random_uuid\(\), data_deletion_completed_at = clock_timestamp\(\)/);
+  // No later migration redefines that function (0103 only pins search_path).
+  for (const later of readdirSync(dir).filter((name) => name.endsWith('.sql') && name > file)) {
+    assert.doesNotMatch(readFileSync(`${dir}/${later}`, 'utf8'), /create (or replace )?function public\.finish_week_speaking_deletion/i, later);
+  }
+  // And a learner's own session cannot change the marker directly.
+  assert.match(sql, /new\.data_deletion_generation is distinct from old\.data_deletion_generation[\s\S]*?Deletion security markers cannot be changed directly/);
+});
+
+test('no app code writes a profile generation; the browser only ever forgets one', () => {
+  const roots = ['src', 'lib', 'components', 'utils'];
+  const files = [];
+  const walk = (path) => {
+    for (const entry of readdirSync(path, { withFileTypes: true })) {
+      const next = `${path}/${entry.name}`;
+      if (entry.isDirectory()) walk(next);
+      else if (/\.(?:ts|tsx|mjs)$/.test(entry.name) && !entry.name.endsWith('.d.mts')) files.push(next);
+    }
+  };
+  roots.forEach(walk);
+  for (const file of files) {
+    const source = readFileSync(file, 'utf8');
+    assert.doesNotMatch(source, /from\(['"]profiles['"]\)\s*\.\s*(?:update|upsert|insert)\([^)]*data_deletion_generation/s, file);
+    if (file !== 'lib/b1b2/retryable-data-deletion.mjs') {
+      assert.doesNotMatch(source, /['"]finish_week_speaking_deletion['"]/, `${file}: only the deletion worker finishes a deletion`);
+    }
+  }
+  // The proxy and the page loader only select it.
+  for (const file of ['src/proxy.ts', 'lib/b1b2/page-deletion-epoch.ts']) {
+    const source = readFileSync(file, 'utf8');
+    assert.match(source, /\.select\('data_deletion_generation/);
+    assert.doesNotMatch(source, /\.(?:update|upsert|insert)\(/);
+  }
+  // Handling epoch_changed clears the cookie (Max-Age=0); it never sets one.
+  const client = readFileSync('lib/b1b2/data-deleted-elsewhere.mjs', 'utf8');
+  for (const line of client.match(/doc\.cookie = `[^`]*`/g)) assert.match(line, /=; Path=\/; Max-Age=0/);
+});
+
+/** An in-memory account shared by two devices, behind the app's real code. */
+function sharedAccount() {
+  const db = {
+    generation: OLD, completedAt: null,
+    speaking_attempts: [{ id: 'a-before', user_id: USER, week_number: 1, source: 'labs', transcript: 'Before the deletion.', feedback: { partType: 'questions_about_you' }, audio_path: null, created_at: '2026-12-18T19:00:00Z' }],
+  };
+  const query = (table) => {
+    const filters = [];
+    const chain = {
+      select: () => chain, order: () => chain, limit: () => chain, in: () => chain,
+      eq: (column, value) => { filters.push([column, value]); return chain; },
+      maybeSingle: async () => (table === 'profiles'
+        ? { data: { data_deletion_generation: db.generation, data_deletion_completed_at: db.completedAt }, error: null }
+        : { data: { enforce_legacy_fence: true }, error: null }),
+      then: (resolve) => resolve({
+        data: (db[table] ?? []).filter((row) => filters.every(([column, value]) => row[column] === value)), error: null,
+      }),
+    };
+    return chain;
+  };
+  const client = { auth: { getUser: async () => ({ data: { user: { id: USER } } }) }, from: query };
+  return {
+    db, client,
+    /** "Delete my learning data" finishing on device A (the worker RPC's effect). */
+    deleteOnDeviceA() {
+      db.speaking_attempts = [];
+      db.generation = NEW;
+      db.completedAt = '2026-12-18T20:40:00Z';
+    },
+    /** A recording made on the computer afterwards. */
+    recordOnDeviceA(transcript) {
+      db.speaking_attempts.push({ id: 'a-after', user_id: USER, week_number: 1, source: 'labs', transcript, feedback: { partType: 'follow_up' }, audio_path: null, created_at: '2026-12-18T20:45:00Z' });
+    },
+  };
+}
+
+/** A phone: its own cookie jar (two copies, as Chrome kept) and localStorage. */
+function phone() {
+  const jar = { plain: `${USER}.${OLD}`, partitioned: `${USER}.${OLD}` };
+  return {
+    jar,
+    storage: new MemoryStorage({
+      'fluency:writing-draft:week:1': JSON.stringify({ text: 'Old essay', planNotes: [], updatedAt: '2026-12-18T19:30:00Z' }),
+      'fluency:steps:week-1-speaking': '["plan"]',
+    }),
+    cookieHeader() {
+      return [jar.partitioned && `${epoch.DELETION_EPOCH_COOKIE}=${jar.partitioned}`, jar.plain && `${epoch.DELETION_EPOCH_COOKIE}=${jar.plain}`].filter(Boolean).join('; ');
+    },
+    /** Apply the proxy's Set-Cookie lines like a browser with CHIPS. */
+    receive(response) {
+      for (const line of response.headers.getSetCookie()) {
+        if (!line.startsWith(`${epoch.DELETION_EPOCH_COOKIE}=`)) continue;
+        const value = decodeURIComponent(line.slice(epoch.DELETION_EPOCH_COOKIE.length + 1).split(';')[0]);
+        const key = /;\s*Partitioned/i.test(line) ? 'partitioned' : 'plain';
+        jar[key] = /Max-Age=0/i.test(line) ? '' : value;
+      }
+    },
+  };
+}
+
+test('delete on device A → device B reload → week page shows server state and recording succeeds', async () => {
+  const account = sharedAccount();
+  const b = phone();
+  const proxy = loadTs('src/proxy.ts', {
+    'next/server': { NextResponse }, '@/lib/b1b2/deletion-epoch.mjs': epoch,
+    '@supabase/ssr': { createServerClient: () => account.client },
+  }, { process: { env: { NEXT_PUBLIC_SUPABASE_URL: 'https://fixture.supabase.co', NEXT_PUBLIC_SUPABASE_ANON_KEY: 'fixture' } } }).proxy;
+  const { loadPageDeletionEpoch } = loadTs('lib/b1b2/page-deletion-epoch.ts', {
+    'server-only': {}, '@/utils/supabase/server': { createServerSupabase: async () => account.client }, './deletion-epoch.mjs': epoch,
+  });
+  const { loadRecordings } = loadTs('lib/curriculum/work-storage.ts', {
+    'server-only': {}, '@/lib/b1b2/schema-compat.mjs': schemaCompat,
+    '@/lib/b1b2/speaking-part3.mjs': speakingPart3, '@/lib/b1b2/week-speaking-recordings.mjs': weekSpeakingRecordings,
+  });
+  let routeReachedAudio = false;
+  let reachedQuota = 0;
+  const evaluate = loadTs('src/app/api/speaking/evaluate/route.ts', {
+    'next/server': { NextResponse: { json: (body, init = {}) => ({ body, status: init.status ?? 200 }) } },
+    'groq-sdk': class {},
+    '@/utils/supabase/server': { createServerSupabase: async () => ({}) },
+    '@/utils/supabase/admin': { createAdminSupabase: () => account.client },
+    '@/lib/b1b2/deletion-generation.mjs': deletionGeneration,
+    '@/lib/b1b2/data-deleted-elsewhere.mjs': deletedElsewhere,
+    // The step right after the epoch gate and the audio checks. Stopping here
+    // keeps the test off any AI provider; the E2E spec covers a real save.
+    '@/lib/b1b2/ai-guard': { enforceAiUsage: async () => { reachedQuota += 1; return { allowed: false, userId: USER, response: { status: 299, body: { reached: 'ai-quota' } } }; } },
+    '@/lib/b1b2/feedback-schema': {}, '@/lib/b1b2/speaking-evaluation': {},
+    '@/lib/b1b2/speaking-feedback.mjs': {}, '@/lib/b1b2/observability': { logAiRequest: async () => {} },
+    '@/lib/b1b2/provider-failure-response': { providerFailureResponse: async ({ error }) => { throw error; } },
+    '@/lib/curriculum/learner-week': {}, '@/lib/curriculum/syllabus': { getWeek: () => null },
+    '@/lib/curriculum/week-speaking-support': {}, '@/lib/curriculum/week-models': {},
+    '@/lib/b1b2/prompt-guard': { sanitizeLearnerText: () => ({ text: '' }) },
+    '@/lib/b1b2/speaking-part3.mjs': speakingPart3, '@/lib/b1b2/part3-feedback.mjs': { buildPart3Feedback: () => ({}) },
+    '@/lib/b1b2/verbatim-transcription.mjs': verbatimTranscription, '@/lib/b1b2/learner-transcription.mjs': learnerTranscription,
+    '@/lib/b1b2/pronunciation-flags.mjs': pronunciationFlags, '@/lib/curriculum/pronunciation-support.mjs': pronunciationSupport,
+    '@/lib/curriculum/learner-grammar': { learnerGrammar: () => null },
+  }, { process: { env: {} }, console: { ...console, error: () => {} } }).POST;
+
+  /** Device B opens /week/1: proxy, then the page's own server reads. */
+  async function openWeekPage() {
+    const response = await proxy(new NextRequest('https://app.example.test/week/1', {
+      headers: { cookie: `sb-test-auth-token=s; ${b.cookieHeader()}`, 'sec-fetch-site': 'same-origin', 'sec-fetch-dest': 'document' },
+    }));
+    b.receive(response);
+    const pageEpoch = await loadPageDeletionEpoch();
+    epoch.setPageDeletionGeneration(pageEpoch?.generation, pageEpoch?.completedAt); // DeletionEpochSync
+    const rows = JSON.parse(JSON.stringify(await loadRecordings(account.client, USER, { weekNumber: 1, limit: 20 })));
+    const saved = weekSavedSpeakingItems(rows);
+    return { pageEpoch, saved };
+  }
+  /** Press Record → Stop on the week page: the recorder pins the epoch at start. */
+  async function recordOnB() {
+    const pinned = epoch.browserDeletionGeneration();
+    // The proxy forwards an explicit, owner-bound epoch for this POST.
+    const forwarded = await proxy(new NextRequest('https://app.example.test/api/speaking/evaluate', {
+      method: 'POST', headers: { cookie: `sb-test-auth-token=s; ${b.cookieHeader()}`, [epoch.DELETION_EPOCH_HEADER]: pinned },
+    }));
+    const headers = new Headers({ 'content-type': 'multipart/form-data' });
+    for (const name of [epoch.DELETION_OWNER_HEADER, epoch.DELETION_EPOCH_HEADER, epoch.DELETION_UPLOAD_EXPLICIT_HEADER]) {
+      headers.set(name, forwarded.headers.get(`x-middleware-request-${name}`));
+    }
+    const response = await evaluate({ headers, formData: async () => {
+      routeReachedAudio = true; // the epoch gate let the recording through
+      return { get: (key) => (key === 'audio' ? new File(['synthetic'], 'a.webm', { type: 'audio/webm' }) : null) };
+    } });
+    return { pinned, response };
+  }
+
+  const globalWindow = globalThis.window;
+  const events = [];
+  globalThis.window = { localStorage: b.storage, sessionStorage: new MemoryStorage(), dispatchEvent: (event) => events.push(event.type) };
+  deletedElsewhere.resetDataDeletedElsewhereForTests();
+  try {
+    // 1. Device B has the week page open from before the deletion.
+    const before = await openWeekPage();
+    assert.equal(before.pageEpoch.generation, OLD);
+    assert.deepEqual(before.saved.map((item) => item.transcript), ['Before the deletion.']);
+
+    // 2. Device A deletes the learning data, then records on the computer.
+    account.deleteOnDeviceA();
+    account.recordOnDeviceA('Recorded on the computer.');
+
+    // 3. B records on the page it already had open: refused, and told why.
+    const stale = await recordOnB();
+    assert.equal(stale.pinned, OLD);
+    assert.equal(routeReachedAudio, false, 'old audio is never read');
+    assert.equal(reachedQuota, 0, 'and never charges quota or reaches AI');
+    assert.equal(stale.response.status, 409);
+    assert.equal(stale.response.body.code, 'data_deleted_elsewhere');
+    assert.equal(stale.response.body.error, 'Your learning data was deleted on another device. Please reload to start again.');
+    // The recorder hands it to the page notice: stored state is cleared.
+    assert.equal(deletedElsewhere.noticeDataDeletedElsewhere(stale.response.status, stale.response.body), true);
+    assert.deepEqual(events, [deletedElsewhere.DATA_DELETED_ELSEWHERE_EVENT]);
+    assert.equal(b.storage.getItem('fluency:writing-draft:week:1'), null, 'the deleted draft cannot be re-sent');
+    assert.equal(b.storage.getItem('fluency:steps:week-1-speaking'), null);
+
+    // 4. B presses Reload — a normal reload, no site-data clearing. Even
+    //    with the stale Partitioned cookie still in the jar it works:
+    b.jar.partitioned = `${USER}.${OLD}`;
+    b.jar.plain = `${USER}.${OLD}`;
+    const after = await openWeekPage();
+    assert.equal(after.pageEpoch.generation, NEW, 'the epoch comes from the server');
+    assert.equal(b.jar.plain, `${USER}.${NEW}`);
+    assert.equal(b.jar.partitioned, '', 'the stale Partitioned copy is expired');
+    assert.deepEqual(after.saved.map((item) => item.transcript), ['Recorded on the computer.'], 'shows the computer recording, not the deleted one');
+    assert.equal(after.saved[0].label, 'Part 4 answer');
+
+    // 5. Recording on B now passes the epoch gate.
+    const fresh = await recordOnB();
+    assert.equal(fresh.pinned, NEW);
+    assert.equal(routeReachedAudio, true);
+    assert.equal(reachedQuota, 1, 'the recording went on to be checked');
+    assert.equal(fresh.response.status, 299);
+
+    // 6. Reloading again does not change the epoch: only a deletion does.
+    const again = await openWeekPage();
+    assert.equal(again.pageEpoch.generation, NEW);
+    assert.equal(account.db.generation, NEW);
+  } finally {
+    globalThis.window = globalWindow;
+    epoch.clearPageDeletionGeneration();
+    deletedElsewhere.resetDataDeletedElsewhereForTests();
+  }
+});
