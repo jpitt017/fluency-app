@@ -1,6 +1,6 @@
 # Task 47 — Gemini 3.5 Flash-Lite transcription (strict verbatim) with Whisper turbo in parallel
 
-Status: in progress on branch `claude/funny-mendel-oh6kd9`. **Not merged. The
+Status: complete on branch `claude/funny-mendel-oh6kd9`, draft PR #202, CI green. **Not merged. The
 provider stays `whisper` until the owner sets `TRANSCRIPTION_PROVIDER=gemini`
 in Vercel.**
 
