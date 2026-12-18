@@ -210,9 +210,17 @@ test('the notice clears this page\'s stored learner state and the epoch cookie, 
   const session = new MemoryStorage({ 'fluency:writing-draft:labs:none': '{}' });
   const cookies = [];
   const doc = { set cookie(value) { cookies.push(value); }, get cookie() { return ''; } };
+  local.setItem('fluency:grammar-position:v1:user:another-learner:week-1', '{"item":"g1"}');
   const removed = deletedElsewhere.clearLearnerBrowserState({ storages: [local, session], doc, secure: true });
-  assert.equal(removed.length, 5);
-  assert.deepEqual([...local.map.keys()].sort(), ['fluency:more-feedback-open', `learning-data-deletion:${USER}`]);
+  assert.equal(removed.length, 4);
+  // Grammar positions are per learner: the generic clear never touches any
+  // account's (DeleteDataButton clears the deleting learner's own).
+  assert.deepEqual([...local.map.keys()].sort(), [
+    `fluency:grammar-position:v1:user:${USER}:week-1`,
+    'fluency:grammar-position:v1:user:another-learner:week-1',
+    'fluency:more-feedback-open',
+    `learning-data-deletion:${USER}`,
+  ]);
   assert.equal(session.length, 0);
   assert.equal(cookies.length, 2);
   assert.ok(cookies.every((line) => line.startsWith(`${epoch.DELETION_EPOCH_COOKIE}=;`) && /Max-Age=0/.test(line)));
@@ -332,6 +340,9 @@ test('the device that deletes clears its own stored state, only after the server
   assert.match(source.slice(cleared - 400, cleared), /if \(!data\.alreadyCompleted\)/, 'a replayed receipt for an older deletion keeps newer local work');
   // The deletion receipt is not in the cleared prefixes: it is removed on its own.
   assert.ok(!deletedElsewhere.LEARNER_STORAGE_PREFIXES.some((prefix) => 'learning-data-deletion:x'.startsWith(prefix)));
+  assert.ok(!deletedElsewhere.LEARNER_STORAGE_PREFIXES.some((prefix) => 'fluency:grammar-position:v1:user:x:'.startsWith(prefix)),
+    'another learner\'s grammar positions survive (grammar-item-position.spec.mjs)');
+  assert.match(source, /clearGrammarPositions\(window\.localStorage, userId\)/);
 });
 
 // ---------------------------------------------------------------------------
