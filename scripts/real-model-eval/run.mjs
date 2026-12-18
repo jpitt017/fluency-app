@@ -102,6 +102,8 @@ for (const [id, fixture] of Object.entries(task34cSpeaking)) {
     grammar: '',
     part: fixture.part,
     expected: expectedPairs(fixture),
+    // Phrases the owner excluded from both counts (F33).
+    ignore: fixture.ignore ?? [],
     mustNotChange: fixture.mustNotChange ?? [],
     mustNotProduce: fixture.mustNotProduce ?? [],
     tips: fixture.tips ?? [],
@@ -117,6 +119,8 @@ for (const [id, fixture] of Object.entries(task34cWriting)) {
     grammar: '',
     prompt: fixture.prompt,
     expected: expectedPairs(fixture),
+    // Phrases the owner excluded from both counts (F33).
+    ignore: fixture.ignore ?? [],
     mustNotChange: fixture.mustNotChange ?? [],
     mustNotProduce: fixture.mustNotProduce ?? [],
     tips: fixture.tips ?? [],
@@ -132,6 +136,8 @@ for (const [id, fixture] of Object.entries(task34dGeneralisation)) {
     grammar: '',
     part: fixture.part,
     expected: expectedPairs(fixture),
+    // Phrases the owner excluded from both counts (F33).
+    ignore: fixture.ignore ?? [],
     mustNotChange: fixture.mustNotChange ?? [],
     mustNotProduce: fixture.mustNotProduce ?? [],
     tips: fixture.tips ?? [],
@@ -147,6 +153,8 @@ for (const [id, fixture] of Object.entries(task34eLiveRetest)) {
     grammar: '',
     part: fixture.part,
     expected: expectedPairs(fixture),
+    // Phrases the owner excluded from both counts (F33).
+    ignore: fixture.ignore ?? [],
     mustNotChange: fixture.mustNotChange ?? [],
     mustNotProduce: fixture.mustNotProduce ?? [],
     tips: fixture.tips ?? [],
@@ -168,6 +176,8 @@ for (const [id, fixture] of Object.entries({ ...task34fClauseScope, ...hotfix41c
     grammar: '',
     part: fixture.part,
     expected: expectedPairs(fixture),
+    // Phrases the owner excluded from both counts (F33).
+    ignore: fixture.ignore ?? [],
     mustNotChange: fixture.mustNotChange ?? [],
     mustNotProduce: fixture.mustNotProduce ?? [],
     tips: fixture.tips ?? [],
@@ -233,7 +243,9 @@ async function feedback(spec) {
   }
   const better = spec.kind === 'writing' ? (validation.correctedAvailable ? validation.corrected : '') : validation.wordsToBetter?.text ?? '';
   const found = matchExpected(better, spec.expected);
-  const review = outsideExpectedEdits(spec.text, better, spec.expected);
+  // An `ignore` phrase is not an expected error, but an edit inside it is not
+  // reported as an outside-span edit either.
+  const review = outsideExpectedEdits(spec.text, better, [...(spec.expected ?? []), ...(spec.ignore ?? []).map(wrong => ({ wrong, accepted: [], ignore: true }))]);
   const protectedNames = spec.protectedNames ?? [];
   const mustNotChange = spec.mustNotChange ?? [];
   const mustNotProduce = spec.mustNotProduce ?? [];
@@ -268,7 +280,7 @@ async function feedback(spec) {
   const listedTwice = (spec.listedOnce ?? []).filter(span => fixes.filter(fix => includes(fix.before, span)).length > 1
     || (validation.wordsToBetter?.changes ?? []).filter(change => includes(change.before, span)).length > 1);
   const grammarScore = validation.areas?.grammar_and_vocabulary?.score ?? null;
-  return { id: spec.id, task42: Boolean(spec.task42), zeroExtraEdits: Boolean(spec.zeroExtraEdits), fixes, duplicateFixes, checklist, trackerMissing, trackerTicked, tipWords, soundTipViolations, listedTwice, grammarScore, fallbackUsed, verification: { counts: verification.counts, failed: verification.failed }, verifierDecisions, tipMatches, taskTips: validation.taskTips ?? [], proposed: diagnostics.proposed, kept: diagnostics.kept, dropped: diagnostics.dropped, droppedByReason: diagnostics.droppedByReason, found, mustNotChangeChanges, mustNotProduceChanges, protectedTextCheckCount, betterChanges, better, betterAvailable: Boolean(better), possibleFalseCorrectionsForReview: review, protectedChanges, rawCorrections: raw.corrections ?? [], validatedCorrections: validation.corrections, diagnostics };
+  return { id: spec.id, task42: Boolean(spec.task42), zeroExtraEdits: Boolean(spec.zeroExtraEdits), fixes, duplicateFixes, checklist, trackerMissing, trackerTicked, tipWords, soundTipViolations, listedTwice, grammarScore, fallbackUsed, verification: { counts: verification.counts, failed: verification.failed, unverified: Boolean(verification.unverified), attempts: verification.attempts ?? null }, verifierDecisions, tipMatches, taskTips: validation.taskTips ?? [], proposed: diagnostics.proposed, kept: diagnostics.kept, dropped: diagnostics.dropped, droppedByReason: diagnostics.droppedByReason, found, mustNotChangeChanges, mustNotProduceChanges, protectedTextCheckCount, betterChanges, better, betterAvailable: Boolean(better), possibleFalseCorrectionsForReview: review, protectedChanges, rawCorrections: raw.corrections ?? [], validatedCorrections: validation.corrections, diagnostics };
 }
 
 const conversationScripts = [
@@ -467,7 +479,7 @@ for (const r of results.filter(x => !x.id.startsWith('Part3'))) {
   const counts = (r.verifierDecisions ?? []).reduce((acc, item) => { acc[item.verdict] = (acc[item.verdict] ?? 0) + 1; return acc; }, {});
   lines.push(`- ${r.id} run ${r.run}: ${JSON.stringify(counts)}`);
 }
-lines.push('', '## Verification drops', '', '| Fixture | Run | Original already correct | Correction incorrect | Meaning changed | Provider error drops | Unverifiable drops | Blocked groups | Verifier failed |', '|---|---:|---:|---:|---:|---:|---:|---:|---|', ...results.filter(r => !r.id.startsWith('Part3')).map(r => `| ${r.id} | ${r.run} | ${r.verification?.counts.original_correct ?? '—'} | ${r.verification?.counts.corrected_incorrect ?? '—'} | ${r.verification?.counts.meaning_changed ?? '—'} | ${r.verification?.counts.provider_error ?? '—'} | ${r.verification?.counts.unverifiable ?? '—'} | ${r.verification?.counts.overlap_group ?? 0} | ${r.verification?.failed ?? 'incomplete'} |`));
+lines.push('', '## Verification drops', '', '| Fixture | Run | Original already correct | Correction incorrect | Meaning changed | Provider error: kept unverified | Unverifiable drops | Blocked groups | Verifier failed | Attempts |', '|---|---:|---:|---:|---:|---:|---:|---:|---|---:|', ...results.filter(r => !r.id.startsWith('Part3')).map(r => `| ${r.id} | ${r.run} | ${r.verification?.counts.original_correct ?? '—'} | ${r.verification?.counts.corrected_incorrect ?? '—'} | ${r.verification?.counts.meaning_changed ?? '—'} | ${r.verification?.counts.provider_error ?? '—'} | ${r.verification?.counts.unverifiable ?? '—'} | ${r.verification?.counts.overlap_group ?? 0} | ${r.verification?.failed ?? 'incomplete'} | ${r.verification?.attempts ?? '—'} |`));
 lines.push('', `Calls: ${pacing.stats.calls}; retried: ${pacing.stats.retried}; failed: ${pacing.stats.failed}; feedback runs using fallback: ${results.filter(r => r.fallbackUsed).length}.`, '', '## Tips for this task', '', '| Fixture | Run | Tips shown | Expected tips found |', '|---|---:|---|---:|', ...results.filter(x => !x.id.startsWith('Part3')).map(r => `| ${r.id} | ${r.run} | ${r.error ? 'INCOMPLETE' : (r.taskTips ?? []).join('; ').replaceAll('|', '/') || 'none'} | ${r.error ? '—' : `${(r.tipMatches ?? []).filter(t => t.found).length}/${(r.tipMatches ?? []).length}`} |`), '', '## Part 3', '', '| Script | Model | Run | Clarification ≤1 | Disagreement | Decision | Ends after agreement | Answers questions | First proposal turn | Proposals | False “good point, but” | Invented facts | Mean call ms |', '|---|---|---:|---|---|---|---|---|---:|---:|---:|---:|---:|');
 for (const r of results.filter(x => x.id.startsWith('Part3'))) lines.push(`| ${r.id}${r.pipeline === 'legacy' ? ' (before)' : ''} | ${r.partnerModel ?? partnerModel} | ${r.run} | ${r.checks?.clarificationAtMostOnce ?? 'error'} | ${r.checks?.disagreement ?? 'error'} | ${r.checks?.decision ?? 'error'} | ${r.checks?.endedAfterAgreement ?? 'error'} | ${r.checks?.answersQuestions ?? r.error} | ${r.checks?.firstProposalTurn ?? '—'} | ${r.checks?.proposals ?? '—'} | ${r.checks?.falseDisagreement ?? '—'} | ${r.checks?.inventedFacts ?? '—'} | ${r.latencyMs?.length ? Math.round(r.latencyMs.reduce((a, b) => a + b, 0) / r.latencyMs.length) : '—'} |`);
 // Task 41 · item 2: where each partner reply came from, per pipeline.

@@ -35,12 +35,54 @@ test('the exact owner-approved T2 fragment repair survives an original-correct l
   assert.deepEqual(rejected.accepted, []);
   assert.equal(rejected.counts.original_correct, 1);
 });
-test('provider and malformed responses fail closed to exact authored atomic rules', async () => {
-  for (const create of [async () => { throw new Error('provider'); }, async () => result([row(0), row(0), row(1), row(2)])]) {
+// Task 43 (eval 50251384975, F33 run 3): one retry, then keep the guarded edits.
+test('a provider or malformed response is retried once, and the retry\'s verdicts are used', async () => {
+  for (const bad of [async () => { throw new Error('provider'); }, async () => result([row(0), row(0), row(1), row(2)])]) {
     let calls = 0;
-    const out = await verifySelectedEdits(async (...args) => { calls++; return create(...args); }, source, edits);
-    assert.equal(calls, 1); assert.equal(out.failed, true);
-    assert.deepEqual(out.accepted, [edits[0]]); assert.equal(out.counts.provider_error, 3);
+    const out = await verifySelectedEdits(async (...args) => {
+      calls++;
+      return calls === 1 ? bad(...args) : result([row(0), row(1, 'no', 'yes', 'no'), row(2, 'yes'), row(3, 'no', 'no')]);
+    }, source, edits);
+    assert.equal(calls, 2); assert.equal(out.attempts, 2);
+    assert.equal(out.failed, false); assert.equal(out.unverified, false);
+    assert.deepEqual(out.accepted, [edits[0]]);
+    assert.equal(out.counts.provider_error, 0);
+  }
+});
+test('when both attempts fail, every guarded edit is kept unverified and a count-only warning is logged', async () => {
+  const warnings = [];
+  const warn = console.warn;
+  console.warn = (...args) => warnings.push(args.join(' '));
+  try {
+    for (const bad of [async () => { throw new Error('provider'); }, async () => result([row(0), row(0), row(1), row(2)])]) {
+      let calls = 0;
+      const out = await verifySelectedEdits(async (...args) => { calls++; return bad(...args); }, source, edits);
+      assert.equal(calls, 2);
+      assert.equal(out.failed, true); assert.equal(out.unverified, true);
+      assert.deepEqual(out.accepted, edits);
+      assert.equal(out.counts.provider_error, 4);
+      assert.deepEqual(out.decisions.map((d) => d.verdict), ['kept_unverified', 'kept_unverified', 'kept_unverified', 'kept_unverified']);
+    }
+  } finally {
+    console.warn = warn;
+  }
+  assert.equal(warnings.length, 2);
+  for (const line of warnings) {
+    assert.match(line, /verifier unavailable after retry/);
+    assert.match(line, /"attempts":2/);
+    for (const edit of edits) assert.ok(!line.includes(edit.original) && !line.includes(edit.corrected_sentence), 'no learner text in the log');
+    assert.ok(!line.includes('restaurant') && !line.includes('cycling'));
+  }
+});
+test('an unavailable verifier still never keeps an edit it could not anchor', async () => {
+  const mixed = [{ original: 'I go', corrected_sentence: 'I went' }, { original: 'more better', corrected_sentence: 'better' }];
+  const warn = console.warn; console.warn = () => {};
+  try {
+    const out = await verifySelectedEdits(async () => { throw new Error('provider'); }, 'I go. I go. It is more better.', mixed);
+    assert.deepEqual(out.accepted, [mixed[1]]);
+    assert.deepEqual(out.decisions.map((d) => d.verdict), ['unverifiable', 'kept_unverified']);
+  } finally {
+    console.warn = warn;
   }
 });
 test('ambiguous anchoring fails closed, and empty lists make no call', async () => {
