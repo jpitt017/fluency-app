@@ -46,6 +46,10 @@ on:
         description: 'Task 46: optional comma list of setting ids (turbo,large-v3,gemini-lite-strict,gemini-flash-strict,gemini-lite-plain); empty runs all'
         type: string
         default: ''
+      transcription_e2e:
+        description: 'Task 47: end-to-end real-voice check — S1–S4 through transcription AND the full speaking feedback, provider whisper vs gemini (uses transcription_runs)'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -65,7 +69,7 @@ jobs:
        github.event.pull_request.head.repo.full_name == github.repository) ||
       (github.event_name == 'issue_comment' && github.event.issue.pull_request &&
        github.event.comment.body == '/eval' && github.actor == github.repository_owner) ||
-      (github.event_name == 'workflow_dispatch' && !inputs.transcription_eval)
+      (github.event_name == 'workflow_dispatch' && !inputs.transcription_eval && !inputs.transcription_e2e)
     runs-on: ubuntu-latest
     timeout-minutes: 300
     steps:
@@ -178,7 +182,7 @@ jobs:
   # public), so this job needs contents: write to list drafts; it runs only
   # from a manual dispatch. Without recordings it uses espeak-ng.
   transcription-eval:
-    if: github.event_name == 'workflow_dispatch' && inputs.transcription_eval
+    if: github.event_name == 'workflow_dispatch' && (inputs.transcription_eval || inputs.transcription_e2e)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -214,6 +218,7 @@ jobs:
           echo "dir=$dir" >> "$GITHUB_OUTPUT"
           ls -l "$dir"
       - name: Run the transcription eval
+        if: inputs.transcription_eval
         env:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           # Task 46: Gemini settings (test only). Never printed.
@@ -224,6 +229,19 @@ jobs:
           TRANSCRIPTION_AUDIO_SOURCE: ${{ steps.audio.outputs.source }}
           EVAL_OUT_DIR: transcription-eval-results
         run: node scripts/transcription-eval/run.mjs
+      # Task 47 · item 11: the same recordings through the app's shared
+      # transcription function AND the full speaking feedback, whisper vs gemini.
+      # ffmpeg (preinstalled on ubuntu-latest) makes the WebM/Opus copies.
+      - name: Run the end-to-end real-voice check (task 47)
+        if: inputs.transcription_e2e
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          TRANSCRIPTION_RUNS: ${{ inputs.transcription_runs || '3' }}
+          TRANSCRIPTION_AUDIO_DIR: ${{ steps.audio.outputs.dir }}
+          TRANSCRIPTION_AUDIO_SOURCE: ${{ steps.audio.outputs.source }}
+          EVAL_OUT_DIR: transcription-eval-results
+        run: node --conditions=react-server --experimental-strip-types --experimental-loader ./scripts/real-model-eval/loader.mjs scripts/transcription-eval/e2e.mjs
       - name: Upload transcription eval
         if: always()
         uses: actions/upload-artifact@v4
@@ -240,3 +258,12 @@ jobs:
         run: |
           { echo "Transcription eval of $GITHUB_SHA (run $GITHUB_RUN_ID)."; cat transcription-eval-results/transcription.md; } > /tmp/transcription-comment.md
           gh pr comment "$PR_NUMBER" --body-file /tmp/transcription-comment.md
+      - name: Post the end-to-end table to the PR
+        if: always() && inputs.pr_number != '' && hashFiles('transcription-eval-results/e2e.md') != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ inputs.pr_number }}
+        run: |
+          { echo "Task 47 end-to-end check of $GITHUB_SHA (run $GITHUB_RUN_ID)."; head -c 60000 transcription-eval-results/e2e.md; } > /tmp/e2e-comment.md
+          gh pr comment "$PR_NUMBER" --body-file /tmp/e2e-comment.md

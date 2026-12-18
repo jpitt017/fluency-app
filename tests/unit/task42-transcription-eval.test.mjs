@@ -69,9 +69,10 @@ test('audio never enters git: the fixture folder ignores everything but its text
 test('the workflow runs the transcription eval only from a manual dispatch, from a draft release or espeak', () => {
   const workflow = readFileSync(new URL('../../.github/workflows/real-model-eval.yml', import.meta.url), 'utf8');
   assert.match(workflow, /transcription_eval:/);
-  assert.match(workflow, /if: github\.event_name == 'workflow_dispatch' && inputs\.transcription_eval/);
+  // Task 47 adds the end-to-end check to the same manual-dispatch-only job.
+  assert.match(workflow, /if: github\.event_name == 'workflow_dispatch' && \(inputs\.transcription_eval \|\| inputs\.transcription_e2e\)/);
   assert.match(workflow, /select\(\.draft and \.tag_name == "transcription-eval-audio"\)/);
   assert.match(workflow, /espeak-ng/);
   // The feedback eval does not also run on a transcription-only dispatch.
-  assert.match(workflow, /github\.event_name == 'workflow_dispatch' && !inputs\.transcription_eval/);
+  assert.match(workflow, /github\.event_name == 'workflow_dispatch' && !inputs\.transcription_eval && !inputs\.transcription_e2e/);
 });
