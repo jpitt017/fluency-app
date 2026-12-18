@@ -8,7 +8,8 @@
  *   model_proposed_no_fix an overlapping proposal did not make an accepted fix
  *   validator_dropped     the shared quality gate rejected a proposal that fixes it
  *   verifier_dropped      the independent verifier vetoed a fix
- *   verifier_fault        the verifier errored, so fail-closed handling rejected it
+ *   verifier_fault        the verifier could not judge the edit (unanchored, or errored
+ *                         twice with the edit not kept), so it was not applied
  *   better_unavailable    Better could not be built after verification
  *   kept_elsewhere        the accepted fix was lost during Better composition
  *   kept                  the span is corrected in Better
@@ -132,9 +133,10 @@ export function classifyOutcome({ error, evidence, keepKnown = false }) {
   if (rejectedFix) return 'validator_dropped';
 
   /*
-   * A verifier that errored (400/404/5xx) never gave a verdict, so the
-   * pipeline's documented fail-closed rule rejected the edit. That is a
-   * provider fault, not the verifier's judgement.
+   * A verifier that errored (400/404/5xx) never gave a verdict. Since Task 43
+   * it is retried once and then keeps every guarded edit, so an edit lost
+   * here was one it could not anchor. Either way it is a fault, not the
+   * verifier's judgement.
    */
   if (verification?.failed) return 'verifier_fault';
   return 'verifier_dropped';
