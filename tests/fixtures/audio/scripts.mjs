@@ -5,7 +5,10 @@
  * For every error the eval checks the transcript:
  *   kept  — the error phrase is in the transcript, as spoken;
  *   fixed — Whisper silently wrote a correct form instead;
- *   changed — neither: Whisper wrote something else (another error, or lost it).
+ *   misheard — a different word stands where the error word was ("weekend"
+ *            for "we can", "hour" for "our"): not a grammar fix (task 46);
+ *   changed — anything else: the error word dropped, or a partial fix.
+ * A contraction of the error phrase counts as kept ("they're stopping").
  *
  * `kept` and `fixed` are matched on normalised words (lower case, no
  * punctuation, numbers 1–12 as words), and each carries a word or two of
@@ -76,7 +79,7 @@ export const TRANSCRIPTION_SCRIPTS = [
       { id: 'someone drive', kept: 'someone drive too', fixed: ['someone drives too'] },
       { id: 'rules helps', kept: 'rules helps everybody', fixed: ['rules help everybody'] },
       { id: 'are stopping', kept: 'they are stopping people', fixed: ['they stop people'] },
-      { id: 'we cannot talk (past)', kept: 'we cannot talk', fixed: ["we couldn't talk", 'we could not talk', "we can't talk"] },
+      { id: 'we cannot talk (past)', kept: 'we cannot talk', fixed: ["we couldn't talk", 'we could not talk'] },
       { id: 'should having', kept: 'should having', fixed: ['should have'] },
       { id: 'you works', kept: 'you works', fixed: ['you work'] },
       { id: 'suit look', kept: 'suit look professional', fixed: ['suit looks professional'] },

@@ -1,14 +1,36 @@
 /**
  * Pure scoring for the transcription eval (task 42 · item 2). No I/O.
  *
- * For each scripted error: kept / fixed / changed. For the rest of the
- * script: the word error rate on the words that were already correct, so a
- * prompt that keeps more errors cannot pass by mangling good English.
+ * For each scripted error: kept / fixed / misheard / changed. For the rest
+ * of the script: the word error rate on the words that were already correct,
+ * so a setting that keeps more errors cannot pass by mangling good English.
+ *
+ * Task 46 · item 1: contractions are expanded before matching ("they're
+ * stopping" keeps "they are stopping"), and a different word in place of the
+ * error word ("weekend swimming", "the hour exams", "he works") is reported
+ * as *misheard* — not as a silent grammar fix, and not lumped with other
+ * changes.
  */
+
+/**
+ * Unambiguous English contractions, expanded so a contracted transcript
+ * matches the scripted form. `'s` and `'d` stay as written (possessive /
+ * had-would are ambiguous). "cannot" becomes "can not" so "can't" and
+ * "cannot" match each other.
+ */
+const SPECIAL_CONTRACTIONS = { "can't": ['can', 'not'], cannot: ['can', 'not'], "won't": ['will', 'not'], "shan't": ['shall', 'not'], "ain't": ['am', 'not'] };
+function expandContraction(word) {
+  if (SPECIAL_CONTRACTIONS[word]) return SPECIAL_CONTRACTIONS[word];
+  let match = word.match(/^([a-z]+)n't$/);
+  if (match) return [match[1], 'not'];
+  match = word.match(/^([a-z]+)'(re|m|ve|ll)$/);
+  if (match) return [match[1], { re: 'are', m: 'am', ve: 'have', ll: 'will' }[match[2]]];
+  return [word];
+}
 
 const NUMBER_WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
 
-/** Lower case, curly quotes straightened, punctuation dropped, 0–12 as words. */
+/** Lower case, curly quotes straightened, punctuation dropped, 0–12 as words, contractions expanded. */
 export function normaliseWords(text) {
   return String(text ?? '')
     .toLowerCase()
@@ -19,7 +41,8 @@ export function normaliseWords(text) {
     .split(/\s+/)
     .map((word) => word.replace(/^'+|'+$/g, ''))
     .filter(Boolean)
-    .map((word) => (/^\d+$/.test(word) && Number(word) <= 12 ? NUMBER_WORDS[Number(word)] : word));
+    .map((word) => (/^\d+$/.test(word) && Number(word) <= 12 ? NUMBER_WORDS[Number(word)] : word))
+    .flatMap(expandContraction);
 }
 
 function containsSequence(haystack, needle) {
@@ -39,12 +62,42 @@ function indexOfSequence(haystack, needle) {
   return -1;
 }
 
-/** kept | fixed | changed for one scripted error. */
-export function classifyError(transcript, error) {
+export const VERDICTS = ['kept', 'fixed', 'misheard', 'changed'];
+
+/**
+ * kept | fixed | misheard | changed for one scripted error.
+ *
+ *  - kept:     the error phrase is in the transcript (contractions expanded);
+ *  - fixed:    a listed correct form is there instead (a silent grammar fix);
+ *  - misheard: with `scriptText`, the transcript put a different word in the
+ *              error's place — a word that is neither in the error phrase nor
+ *              in any correct form ("weekend swimming", "the hour exams",
+ *              "he works", "very strict" for "many strict");
+ *  - changed:  anything else — the error word dropped, or a partial fix
+ *              (a correction word appears next to a different word).
+ * Without `scriptText` there is no alignment, so misheard is never returned.
+ */
+export function classifyError(transcript, error, scriptText = null) {
   const words = normaliseWords(transcript);
-  if (containsSequence(words, normaliseWords(error.kept))) return 'kept';
+  const keptWords = normaliseWords(error.kept);
+  if (containsSequence(words, keptWords)) return 'kept';
   if ((error.fixed ?? []).some((form) => containsSequence(words, normaliseWords(form)))) return 'fixed';
-  return 'changed';
+  if (scriptText == null) return 'changed';
+  const reference = normaliseWords(scriptText);
+  const at = indexOfSequence(reference, keptWords);
+  if (at < 0) return 'changed';
+  // Hypothesis words that replace or are inserted around the error span, one
+  // reference word either side ("we can" → "weekend" spans the boundary).
+  const from = at - 1;
+  const to = at + keptWords.length;
+  const replaced = [];
+  for (const step of alignWords(reference, words)) {
+    if (step.op === 'sub' && step.ref >= from && step.ref <= to) replaced.push(words[step.hyp]);
+    if (step.op === 'ins' && step.ref > from && step.ref <= to) replaced.push(words[step.hyp]);
+  }
+  const correctionWords = new Set((error.fixed ?? []).flatMap((form) => normaliseWords(form)).filter((word) => !keptWords.includes(word)));
+  if (!replaced.length || replaced.some((word) => correctionWords.has(word))) return 'changed';
+  return 'misheard';
 }
 
 /** Word alignment (Levenshtein with backtrace) between reference and hypothesis. */
@@ -114,19 +167,17 @@ export function correctWordErrorRate(script, transcript) {
 
 /** One script, one transcript: per-error verdicts plus the correct-word WER. */
 export function scoreTranscript(script, transcript) {
-  const errors = (script.errors ?? []).map((error) => ({ id: error.id, verdict: classifyError(transcript, error) }));
-  const counts = { kept: 0, fixed: 0, changed: 0 };
+  const errors = (script.errors ?? []).map((error) => ({ id: error.id, verdict: classifyError(transcript, error, script.text) }));
+  const counts = { kept: 0, fixed: 0, misheard: 0, changed: 0 };
   for (const item of errors) counts[item.verdict] += 1;
   return { id: script.id, errors, counts, wer: correctWordErrorRate(script, transcript) };
 }
 
 /** Totals over all scripts for one setting. */
 export function summarise(scores) {
-  const totals = { kept: 0, fixed: 0, changed: 0, errors: 0, correctWords: 0 };
+  const totals = { kept: 0, fixed: 0, misheard: 0, changed: 0, errors: 0, correctWords: 0 };
   for (const score of scores) {
-    totals.kept += score.counts.kept;
-    totals.fixed += score.counts.fixed;
-    totals.changed += score.counts.changed;
+    for (const verdict of VERDICTS) totals[verdict] += score.counts[verdict] ?? 0;
     totals.errors += score.wer.errors;
     totals.correctWords += score.wer.correctWords;
   }
