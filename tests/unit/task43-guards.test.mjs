@@ -4,13 +4,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { dropsObjectPronoun, falseCorrectionReason, presentMovedToFuture } from '../../lib/b1b2/false-correction-guard.mjs';
+import { protectedPlanChunks, rewordsPlanPhrase } from '../../lib/b1b2/plan-phrase-guard.mjs';
 import { checkedSpeakingCorrections } from '../../lib/b1b2/speaking-quality.mjs';
 import { checkMainPoint } from '../../lib/b1b2/writing-feedback-quality.mjs';
 import { GRAMMAR_CORRECTION_PROMPT } from '../../lib/b1b2/grammar-correction-prompt.mjs';
 import { learnerErrorRepairs } from '../../lib/curriculum/learner-error-repairs.mjs';
 import { outsideExpectedEdits } from '../../scripts/real-model-eval/matcher.mjs';
 import { expectedPairs } from '../fixtures/speaking/task34c-real-model.mjs';
-import { F33, TASK42_FIXTURES } from '../fixtures/speaking/task42.mjs';
+import { F28, F33, TASK42_FIXTURES } from '../fixtures/speaking/task42.mjs';
 import { f25Transcript } from '../fixtures/speaking/hotfix41c.mjs';
 
 const item = (original, corrected_sentence, explanation = 'Fix the grammar here.') => ({ original, corrected_sentence, explanation, error_category: 'grammar', severity: 'moderate' });
@@ -173,4 +174,69 @@ test('F25: a conflicting wide edit loses its parallel half when the rule repair 
     // A wide edit's other pieces that are not joined by a coordinator stay.
     assert.ok(kept.some((k) => /go shopping/.test(k)), `week ${week} keeps "go shopping"`);
   }
+});
+
+test('F28: a model edit must not reword a plan phrase or a step signpost the learner said', () => {
+  const t = F28.transcript;
+  // Eval 50251384975: every rewording the real model made of F28's correct phrases.
+  for (const [before, after] of [
+    ["For the rule, you mustn't make loud noise after 10 o'clock in night because our neighbours work early.",
+      "As a rule, you mustn't make loud noise after 10 o'clock at night because our neighbours work early."],
+    ["For the rule, you mustn't make loud noise after 10 o'clock in night because our neighbours work early.",
+      "According to the rule, you mustn't make a loud noise after 10 o'clock at night because our neighbours work early."],
+    ['Something optional is cooking dinner together.', 'An optional activity is cooking dinner together.'],
+    ['Something optional is cooking dinner together', 'Optionally, you can cook dinner together'],
+    ['Something', 'An'], ['optional', 'optional activity'],
+  ]) assert.equal(falseCorrectionReason(before, after, t), 'meaning_changed', `${before} → ${after}`);
+  // F28's real errors, next to those phrases, are still fixed.
+  for (const [before, after] of [['in night', 'at night'], ['we have cleaned', 'we have to clean'], ["don't have come", "don't have to come"],
+    ["if you're needing", 'if you need'], ['what time you usually wake up', 'what time do you usually wake up'], ['on weekends', 'at the weekend']]) {
+    assert.equal(rewordsPlanPhrase(before, after, t), false, `${before} → ${after}`);
+  }
+});
+
+test('plan phrases come from every week 1–32; frames with a slot, and real errors around phrases, stay fixable', () => {
+  const chunks = new Set(protectedPlanChunks());
+  // Step labels and fixed lines from Weeks 1–4 routes and Weeks 5–32 lab topics,
+  // comma openers from writing-lab starters, and the discourse markers.
+  for (const phrase of ['something optional', 'a comparison', 'if you go set off early', 'all in all', 'since then', 'gradually',
+    'my prediction', 'my advice', 'the rule', 'on the other hand', 'in my opinion']) assert.ok(chunks.has(phrase), phrase);
+  // Slotted frames are where learners' errors sit: not protected.
+  for (const frame of ["i'm going to", 'it started in', "it's one of the most", 'i went to', 'look forward to', 'i have']) assert.ok(!chunks.has(frame), frame);
+  const ok = [
+    ['The Sagrada Familia started in 1882 by Antoni Gaudí.', 'started', 'was started'],
+    ['The Gràcia area is one of the most nicest places.', 'the most nicest', 'the nicest'],
+    ['In the end of the film, he dies.', 'In the end of the film', 'At the end of the film'],
+    ['On my opinion, it is a good idea.', 'On my opinion', 'In my opinion'],
+    ['Since then, I am living here for one year.', 'Since then, I am living', "Since then, I've been living"],
+    ['Gradually, I get used to the new routine.', 'Gradually, I get', 'Gradually, I got'],
+    ['For a comparison, Barcelona have many neighbourhoods.', 'For a comparison, Barcelona have', 'For a comparison, Barcelona has'],
+    ["All in all, I'd recommend to visit Park Güell.", 'recommend to visit', 'recommend visiting'],
+    ['I went to stay at home most evenings.', 'went to stay at home', 'stayed at home'],
+    ["I'm really look forward to finish the race.", "I'm really look forward to finish", "I'm really looking forward to finishing"],
+  ];
+  for (const [text, before, after] of ok) assert.equal(falseCorrectionReason(before, after, text), null, `${before} → ${after}`);
+  const blocked = [
+    ["All in all, I'd recommend it.", 'All in all', 'In conclusion'],
+    ['My prediction, prices will rise.', 'My prediction', 'I predict that'],
+    ['Er, the second question, should workplaces have dress codes?', 'the second question, should workplaces', 'Should workplaces'],
+    ['If you go, set off early.', 'set off early', 'leave early'],
+  ];
+  for (const [text, before, after] of blocked) assert.equal(falseCorrectionReason(before, after, text), 'meaning_changed', `${before} → ${after}`);
+});
+
+test('the plan-phrase guard applies to every week, in speaking and in writing', () => {
+  const t = F28.transcript;
+  const wrongRule = item("For the rule, you mustn't make loud noise after 10 o'clock in night because our neighbours work early.",
+    "As a rule, you mustn't make loud noise after 10 o'clock at night because our neighbours work early.", 'Use at night.');
+  const wrongOptional = item('Something optional is cooking dinner together.', 'An optional activity is cooking dinner together.', 'Use an activity noun.');
+  const night = item('in night', 'at night', 'We say at night, not in night.');
+  for (let week = 1; week <= 32; week += 1) {
+    const kept = checkedSpeakingCorrections(t, [wrongRule, wrongOptional, night], { weekNumber: week }).map((c) => c.corrected_sentence);
+    assert.ok(!kept.some((a) => /As a rule|optional activity|\bAn\b/.test(a)), `week ${week}: ${JSON.stringify(kept)}`);
+    assert.ok(kept.some((a) => /at night/.test(a)), `week ${week} keeps "at night"`);
+  }
+  assert.deepEqual(checkMainPoint(wrongRule, { learnerText: t }), { ok: false, reason: 'meaning_changed' });
+  assert.deepEqual(checkMainPoint(wrongOptional, { learnerText: t }), { ok: false, reason: 'meaning_changed' });
+  assert.equal(checkMainPoint(night, { learnerText: t }).ok, true);
 });
