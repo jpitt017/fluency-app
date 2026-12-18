@@ -689,7 +689,7 @@ CRITICAL SPEAKING TRANSCRIPT RULES:
 - Before giving feedback, spot obvious speech-to-text transcription mistakes (for example "TV stroke podcast" -> "TV/podcast", or "a state" -> "an estate" when context shows a country/housing estate) and list them in "transcriptionFixes": [{ "heard": "TV stroke podcast", "intended": "TV/podcast" }]. Silently use the intended words in "improvedResponse" and NEVER treat transcription mistakes as learner errors.
 ${STRETCH_MARKING_RULE}
 ${speakingLevelRules}
-- For every item in "corrections": The corrected sentence must keep the learner's ideas. Don't add new information or phrases.
+- For every item in "corrections": The corrected sentence must keep the learner's ideas. Don't add new information or phrases. Keep the learner's meaning: never swap their words for a set phrase or idiom with a different meaning (for example, "in the end" means "finally" and cannot replace "at the end of the film"); use the closest correct wording that means the same.
 
 AREAS TO MARK (0 to 5 whole numbers; NO overall score, NO pronunciation mark):
 1. "grammar_and_vocabulary" — "${SPEAKING_AREA_SPECS.grammar_and_vocabulary.question}"
