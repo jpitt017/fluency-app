@@ -305,6 +305,9 @@ export function createProviderClient(providerId, { env = process.env, fetchImpl 
             payload.reasoning_effort = params.reasoning_effort ?? 'low';
             payload.include_reasoning = false;
           }
+          // Task 47: every Gemini request opts out of AI Studio request
+          // storage, whatever the project setting says.
+          if (provider.id === 'gemini') payload.store = false;
           /*
            * RESPECT THE CALLER'S CONTRACT. The pipeline sends two different
            * JSON shapes: the correction prompt returns

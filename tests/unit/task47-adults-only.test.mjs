@@ -70,3 +70,7 @@ test('privacy policy names Google (Gemini API) for speech-to-text, global proces
   assert.match(privacy, /Our deletion \(below\) covers our own copies only/);
   assert.match(privacy, /<strong>Groq:<\/strong> Provides feedback[^<]*backup/);
 });
+
+test('privacy policy says Gemini requests are marked not to be stored', () => {
+  assert.match(read('src/app/privacy/page.tsx'), /marked not to be stored, so your audio and transcripts are never kept in our own Google request logs/);
+});

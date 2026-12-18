@@ -447,3 +447,62 @@ test('the speaking validator drops a format-only edit as format_only', () => {
   ]);
   assert.deepEqual(diag.droppedByReason, { format_only: 2 });
 });
+
+// ---- store: false on every Gemini request (owner request, task 47) ---------
+
+import { readdirSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import { geminiRequestBody } from '../../scripts/transcription-eval/settings.mjs';
+import { createProviderClient } from '../../scripts/real-model-eval/providers.mjs';
+
+test('store: false — the app\'s Gemini transcription request opts out of request storage', async () => {
+  assert.equal(geminiTranscriptionBody({ audioBase64: 'QQ==', mimeType: 'audio/webm' }).store, false);
+  const fetchImpl = geminiOk('He go to school.');
+  await transcribeGemini({ apiKey: 'k', file: clip, fetchImpl });
+  assert.equal(JSON.parse(fetchImpl.calls[0].init.body).store, false);
+  // Through the shared function too, with fallback and parallel Whisper.
+  const shared = geminiOk('He go to the shop every days.');
+  await transcribeLearnerAudio({ groq: fakeGroq(WHISPER), file: clip, env: { TRANSCRIPTION_PROVIDER: 'gemini', GEMINI_API_KEY: 'k' }, fetchImpl: shared, log: () => {} });
+  assert.equal(JSON.parse(shared.calls[0].init.body).store, false);
+});
+
+test('store: false — the transcription eval\'s Gemini requests opt out too', () => {
+  for (const strict of [true, false]) {
+    for (const thinking of [true, false]) {
+      assert.equal(geminiRequestBody({ audioBase64: 'QQ==', mimeType: 'audio/mp4', strict, thinking }).store, false);
+    }
+  }
+});
+
+test('store: false — the task-39 Gemini eval adapter opts out too', async () => {
+  const bodies = [];
+  const fetchImpl = async (_url, init) => {
+    bodies.push(JSON.parse(init.body));
+    return { ok: true, status: 200, headers: new Headers(), json: async () => ({ choices: [{ message: { content: '{"corrections":[]}' } }], usage: {} }), text: async () => '' };
+  };
+  const client = createProviderClient('gemini', { env: { GEMINI_API_KEY: 'k' }, fetchImpl });
+  await client.chat.completions.create({ model: 'x', messages: [{ role: 'user', content: 'hi' }], response_format: { type: 'json_object' } }).catch(() => {});
+  assert.ok(bodies.length >= 1);
+  for (const body of bodies) assert.equal(body.store, false);
+});
+
+test('every file that calls the Gemini API is one whose store: false is tested above', () => {
+  const checked = new Set([
+    'lib/b1b2/verbatim-transcription.mjs',
+    'scripts/transcription-eval/settings.mjs',
+    'scripts/real-model-eval/providers.mjs',
+  ]);
+  const found = [];
+  const walk = (dir) => {
+    for (const name of readdirSync(dir)) {
+      if (name === 'node_modules' || name.startsWith('.')) continue;
+      const path = join(dir, name);
+      if (statSync(path).isDirectory()) walk(path);
+      else if (/\.(?:m?js|ts|tsx)$/.test(name) && /generativelanguage\.googleapis\.com/.test(readFileSync(path, 'utf8'))) found.push(path);
+    }
+  };
+  for (const dir of ['lib', 'src', 'scripts', 'components', 'utils']) walk(dir);
+  // A new Gemini caller must send store: false and be added to this list with a test.
+  assert.deepEqual(found.filter((path) => !checked.has(path)), []);
+  for (const path of checked) assert.match(readFileSync(path, 'utf8'), /store\s*=?\s*:?\s*false/, path);
+});

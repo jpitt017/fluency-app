@@ -76,6 +76,8 @@ export async function transcribeGroq(groq, file, model) {
 /** The generateContent body: audio inline, temperature 0. */
 export function geminiRequestBody({ audioBase64, mimeType, strict, thinking = true }) {
   const body = {
+    // Task 47: never kept in the project's AI Studio request logs.
+    store: false,
     contents: [{ role: 'user', parts: [{ inline_data: { mime_type: mimeType, data: audioBase64 } }, { text: strict ? GEMINI_STRICT_USER : GEMINI_PLAIN_USER }] }],
     generationConfig: { temperature: 0 },
   };

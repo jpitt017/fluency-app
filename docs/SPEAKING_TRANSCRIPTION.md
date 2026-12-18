@@ -82,7 +82,13 @@ Gemini token counts. Never transcript text, audio or a key.
 
 ### Data
 
-Learner audio goes only to Groq and Google (Gemini API, paid tier). Google
+Learner audio goes only to Groq and Google (Gemini API, paid tier). Every Gemini
+request carries `store: false`, which overrides the AI Studio project's
+"API request storage" / logging setting (paid projects created from 26 October
+2026 store requests by default), so learner audio and transcripts are never kept
+in our project's request logs even if that setting is switched back on. A unit
+test fails if any Gemini request, or any new file that calls the Gemini API,
+lacks it (`tests/unit/task47-gemini-transcription.test.mjs`). Google
 processes it globally (outside the UK/EU) under the Google Cloud Data
 Processing Addendum and keeps prompts and responses for up to 55 days for
 abuse monitoring, not for training. Our deletion covers our own copies only.
