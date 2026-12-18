@@ -5,10 +5,12 @@
 
 The transcription eval (`scripts/transcription-eval/run.mjs`) reads one audio
 file per script in [`scripts.mjs`](scripts.mjs) — `S1`, `S2`, `S3`, `S4` — and
-transcribes each with the old and the new Whisper settings. It reports, for
-every scripted error, whether Whisper **kept** it, **fixed** it silently, or
-**changed** it into something else, plus the word error rate on the correct
-words.
+transcribes each with every setting in `scripts/transcription-eval/settings.mjs`
+(task 46: Whisper turbo, Whisper large-v3, Gemini with and without a strict
+verbatim instruction), 3 times each. It reports, for every scripted error,
+whether the setting **kept** it, **fixed** it silently, **misheard** it (another
+word in its place) or **changed** it, plus the word error rate on the correct
+words, time per file and cost. Results: `docs/TASK46_TRANSCRIPTION_COMPARISON.md`.
 
 ## Adding your own recordings (James)
 
