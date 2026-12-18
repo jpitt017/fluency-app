@@ -259,3 +259,143 @@ test('the log has provider, reason, timings and counts — never text or the key
   assert.equal(logs[0].reason, null);
   assert.equal(logs[0].words, 7);
 });
+
+// ---- item 5: fallback to the Whisper turbo transcript -----------------------
+
+const GEMINI_ENV = { TRANSCRIPTION_PROVIDER: 'gemini', GEMINI_API_KEY: 'k' };
+
+async function runFallback({ env = GEMINI_ENV, fetchImpl, whisper = WHISPER, ...rest }) {
+  const logs = [];
+  const result = await transcribeLearnerAudio({ groq: fakeGroq(whisper), file: clip, env, fetchImpl, log: (e) => logs.push(e), ...rest });
+  return { result, logs };
+}
+
+test('fallback reasons are a closed list', () => {
+  assert.deepEqual([...FALLBACK_REASONS], ['no_key', 'gemini_error', 'timeout', 'empty', 'bare_tag', 'finish_reason', 'too_short']);
+});
+
+test('fallback: no Gemini key → Whisper transcript, Gemini not called', async () => {
+  const fetchImpl = geminiOk('unused');
+  const { result, logs } = await runFallback({ env: { TRANSCRIPTION_PROVIDER: 'gemini' }, fetchImpl });
+  assert.equal(fetchImpl.calls.length, 0);
+  assert.equal(result.text, WHISPER.text);
+  assert.deepEqual(result.words, WHISPER.words);
+  assert.equal(result.provider, 'whisper');
+  assert.equal(result.fallbackReason, 'no_key');
+  assert.deepEqual([logs[0].provider, logs[0].configured, logs[0].reason], ['whisper', 'gemini', 'no_key']);
+});
+
+test('fallback: Gemini HTTP error or network failure → gemini_error', async () => {
+  const http = await runFallback({ fetchImpl: fakeFetch(() => ({ ok: false, status: 500, json: async () => ({}) })) });
+  assert.equal(http.result.fallbackReason, 'gemini_error');
+  assert.equal(http.result.text, WHISPER.text);
+  const net = await runFallback({ fetchImpl: fakeFetch(() => { throw new TypeError('fetch failed'); }) });
+  assert.equal(net.result.fallbackReason, 'gemini_error');
+});
+
+test('fallback: empty text, a bare <noise> tag, or finishReason other than STOP', async () => {
+  assert.equal((await runFallback({ fetchImpl: geminiOk('') })).result.fallbackReason, 'empty');
+  assert.equal((await runFallback({ fetchImpl: geminiOk('<noise>') })).result.fallbackReason, 'bare_tag');
+  assert.equal((await runFallback({ fetchImpl: geminiOk('[inaudible]') })).result.fallbackReason, 'bare_tag');
+  assert.equal((await runFallback({ fetchImpl: geminiOk('He go to the shop every days.', 'MAX_TOKENS') })).result.fallbackReason, 'finish_reason');
+  assert.equal((await runFallback({ fetchImpl: geminiOk('He go to the shop every days.', 'RECITATION') })).result.fallbackReason, 'finish_reason');
+  const noCandidate = await runFallback({ fetchImpl: fakeFetch(() => okResponse({ promptFeedback: { blockReason: 'OTHER' } })) });
+  assert.equal(noCandidate.result.fallbackReason, 'empty');
+  assert.equal(noCandidate.result.text, WHISPER.text);
+});
+
+test('fallback: Gemini far shorter than Whisper (under 60% of the words)', async () => {
+  // Whisper heard 7 words; 4 is under 60% (4.2).
+  assert.equal((await runFallback({ fetchImpl: geminiOk('He go to shop.') })).result.fallbackReason, 'too_short');
+  // 5 of 7 is enough.
+  assert.equal((await runFallback({ fetchImpl: geminiOk('He go to the shop.') })).result.fallbackReason, null);
+  // The share check needs at least 5 Whisper words.
+  assert.equal(geminiFallbackReason({ text: 'Yes.', finishReason: 'STOP' }, 'Yes I do.'), null);
+  // Tags do not count as words.
+  assert.equal(geminiFallbackReason({ text: '<noise> He go <noise>', finishReason: 'STOP' }, WHISPER.text), 'too_short');
+});
+
+test('Gemini budget: 6 s up to 60 s, scaled for longer clips, 12 s before the length is known', () => {
+  assert.equal(geminiBudgetMs(4), 6000);
+  assert.equal(geminiBudgetMs(60), 6000);
+  assert.equal(geminiBudgetMs(90), 9000);
+  assert.equal(geminiBudgetMs(120), 12000);
+  assert.equal(geminiBudgetMs(null), 12000);
+  assert.equal(geminiBudgetMs(0), 12000);
+});
+
+/** Manual fake timers so the timeout test runs instantly. */
+function fakeClock() {
+  let t = 0;
+  const timers = new Map();
+  let id = 0;
+  return {
+    now: () => t,
+    setTimer: (fn, ms) => { id += 1; timers.set(id, { fn, at: t + ms }); return id; },
+    clearTimer: (h) => { timers.delete(h); },
+    advance(ms) {
+      t += ms;
+      for (const [h, timer] of [...timers]) if (timer.at <= t) { timers.delete(h); timer.fn(); }
+    },
+    pending: () => timers.size,
+  };
+}
+
+test('fallback: Gemini slower than 6 s for a ≤60 s clip is aborted → timeout', async () => {
+  const clock = fakeClock();
+  let geminiSignal;
+  const fetchImpl = fakeFetch((_url, init) => new Promise((_resolve, reject) => {
+    geminiSignal = init.signal;
+    init.signal.addEventListener('abort', () => reject(Object.assign(new Error('aborted'), { name: 'AbortError' })));
+  }));
+  const groq = { audio: { transcriptions: { create: async () => { clock.advance(500); return { ...WHISPER, duration: 40 }; } } } };
+  const logs = [];
+  const pending = transcribeLearnerAudio({ groq, file: clip, env: GEMINI_ENV, fetchImpl, log: (e) => logs.push(e), ...clock });
+  await new Promise((r) => setTimeout(r, 5));
+  assert.equal(geminiSignal.aborted, false);
+  clock.advance(5400); // 5.9 s since start: still inside the 6 s budget.
+  assert.equal(geminiSignal.aborted, false);
+  clock.advance(200); // 6.1 s.
+  const { fallbackReason, text, provider } = await pending;
+  assert.equal(geminiSignal.aborted, true);
+  assert.deepEqual({ fallbackReason, text, provider }, { fallbackReason: 'timeout', text: WHISPER.text, provider: 'whisper' });
+  assert.equal(logs[0].reason, 'timeout');
+  assert.equal(clock.pending(), 0);
+});
+
+test('a 90 s clip gets a 9 s budget', async () => {
+  const clock = fakeClock();
+  let geminiSignal;
+  let finishGemini;
+  const fetchImpl = fakeFetch((_url, init) => new Promise((resolve, reject) => {
+    geminiSignal = init.signal;
+    finishGemini = () => resolve(okResponse({ candidates: [{ finishReason: 'STOP', content: { parts: [{ text: 'He go to the shop every days.' }] } }] }));
+    init.signal.addEventListener('abort', () => reject(Object.assign(new Error('aborted'), { name: 'AbortError' })));
+  }));
+  const groq = { audio: { transcriptions: { create: async () => ({ ...WHISPER, duration: 90 }) } } };
+  const pending = transcribeLearnerAudio({ groq, file: clip, env: GEMINI_ENV, fetchImpl, log: () => {}, ...clock });
+  await new Promise((r) => setTimeout(r, 5));
+  clock.advance(8500);
+  assert.equal(geminiSignal.aborted, false);
+  finishGemini();
+  const result = await pending;
+  assert.equal(result.provider, 'gemini');
+  assert.equal(clock.pending(), 0);
+});
+
+test('Whisper fails but Gemini answers: Gemini text, no timings or confidence', async () => {
+  const logs = [];
+  const result = await transcribeLearnerAudio({ groq: fakeGroq(null, { fail: true }), file: clip, env: GEMINI_ENV, fetchImpl: geminiOk('He go to the shop.'), log: (e) => logs.push(e) });
+  assert.equal(result.provider, 'gemini');
+  assert.equal(result.text, 'He go to the shop.');
+  assert.deepEqual(result.words, []);
+  assert.equal(result.duration, null);
+  assert.equal(logs[0].whisperOk, false);
+});
+
+test('both fail: the Whisper error is thrown (the route answers as before)', async () => {
+  await assert.rejects(
+    transcribeLearnerAudio({ groq: fakeGroq(null, { fail: true }), file: clip, env: GEMINI_ENV, fetchImpl: geminiOk('<noise>'), log: () => {} }),
+    /groq down/,
+  );
+});
