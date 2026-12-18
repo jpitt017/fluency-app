@@ -399,3 +399,51 @@ test('both fail: the Whisper error is thrown (the route answers as before)', asy
     /groq down/,
   );
 });
+
+// ---- item 6: format differences are never a fix ----------------------------
+
+import { formatCanonical, isFormatOnlyChange } from '../../lib/b1b2/format-only-change.mjs';
+import { diagnoseSpeakingCorrections, speakingCorrectionDropReason } from '../../lib/b1b2/speaking-quality.mjs';
+
+test('time, number and US/British spelling differences are format-only', () => {
+  for (const [before, after] of [
+    ['10:00', "ten o'clock"],
+    ['at 10', "at ten o'clock"],
+    ['until 8', 'until eight'],
+    ['8:00', 'eight'],
+    ['10:30', 'half past ten'],
+    ['ten thirty', '10:30'],
+    ['7:45', 'quarter to eight'],
+    ['6.15', 'quarter past six'],
+    ['10 am', 'ten a.m.'],
+    ['twenty-five people', '25 people'],
+    ['our neighbors', 'our neighbours'],
+    ['my favorite color', 'my favourite colour'],
+    ['I realized', 'I realised'],
+  ]) assert.equal(isFormatOnlyChange(before, after), true, `${before} → ${after}`);
+});
+
+test('real fixes are not format-only, even next to a number', () => {
+  for (const [before, after] of [
+    ['until to eight', 'until eight'],
+    ['in night', 'at night'],
+    ['at 10:00 in night', "at ten o'clock at night"],
+    ['he go', 'he goes'],
+    ['every days', 'every day'],
+    ['eight', 'nine'],
+    ['one friend', 'a friend'],
+    ['the size', 'the sise'],
+  ]) assert.equal(isFormatOnlyChange(before, after), false, `${before} → ${after}`);
+  assert.equal(formatCanonical("At 10:00 o'clock"), 'at 10');
+});
+
+test('the speaking validator drops a format-only edit as format_only', () => {
+  const transcript = "You mustn't make loud noise after 10:00 because our neighbors work early.";
+  assert.equal(speakingCorrectionDropReason({ original: 'after 10:00', corrected_sentence: "after ten o'clock", explanation: 'Write the time in words.' }, transcript), 'format_only');
+  assert.equal(speakingCorrectionDropReason({ original: 'our neighbors', corrected_sentence: 'our neighbours', explanation: 'Use British spelling.' }, transcript), 'format_only');
+  const diag = diagnoseSpeakingCorrections(transcript, [
+    { original: 'after 10:00', corrected_sentence: "after ten o'clock", explanation: 'Time in words.' },
+    { original: 'our neighbors', corrected_sentence: 'our neighbours', explanation: 'British spelling.' },
+  ]);
+  assert.deepEqual(diag.droppedByReason, { format_only: 2 });
+});
