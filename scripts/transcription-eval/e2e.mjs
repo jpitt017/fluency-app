@@ -262,8 +262,9 @@ if (s3) {
   }
 }
 
-const webm = process.env.GEMINI_API_KEY ? [] : [{ skipped: 'GEMINI_API_KEY missing' }];
-if (process.env.GEMINI_API_KEY) for (const item of items) webm.push(await webmCheck(item));
+const skipWebm = process.env.E2E_SKIP_WEBM_CHECK === '1' ? 'the input is already Chrome WebM' : (!process.env.GEMINI_API_KEY ? 'GEMINI_API_KEY missing' : null);
+const webm = skipWebm ? [{ skipped: skipWebm }] : [];
+if (!skipWebm) for (const item of items) webm.push(await webmCheck(item));
 
 // ---- report -------------------------------------------------------------
 const median = (values) => {
