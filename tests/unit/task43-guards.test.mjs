@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { dropsObjectPronoun, falseCorrectionReason, presentMovedToFuture } from '../../lib/b1b2/false-correction-guard.mjs';
+import { dropsObjectPronoun, falseCorrectionReason, presentMovedToFuture, swapsPossessiveAndArticle, swapsWordInFormFrame } from '../../lib/b1b2/false-correction-guard.mjs';
 import { protectedPlanChunks, rewordsPlanPhrase } from '../../lib/b1b2/plan-phrase-guard.mjs';
 import { checkedSpeakingCorrections } from '../../lib/b1b2/speaking-quality.mjs';
 import { checkMainPoint } from '../../lib/b1b2/writing-feedback-quality.mjs';
@@ -13,6 +13,7 @@ import { outsideExpectedEdits } from '../../scripts/real-model-eval/matcher.mjs'
 import { expectedPairs } from '../fixtures/speaking/task34c-real-model.mjs';
 import { F28, F33, TASK42_FIXTURES } from '../fixtures/speaking/task42.mjs';
 import { f25Transcript } from '../fixtures/speaking/hotfix41c.mjs';
+import { text as f21Text } from '../fixtures/writing/f21-live-essay.mjs';
 
 const item = (original, corrected_sentence, explanation = 'Fix the grammar here.') => ({ original, corrected_sentence, explanation, error_category: 'grammar', severity: 'moderate' });
 
@@ -239,4 +240,49 @@ test('the plan-phrase guard applies to every week, in speaking and in writing', 
   assert.deepEqual(checkMainPoint(wrongRule, { learnerText: t }), { ok: false, reason: 'meaning_changed' });
   assert.deepEqual(checkMainPoint(wrongOptional, { learnerText: t }), { ok: false, reason: 'meaning_changed' });
   assert.equal(checkMainPoint(night, { learnerText: t }).ok, true);
+});
+
+test('F28 run 2: a possessive is never swapped for an article, or back, unless a rule needs it', () => {
+  const t = F28.transcript;
+  const wrong = "For the rule, you mustn't make loud noise after 10 o'clock in night because our neighbours work early.";
+  const swapped = "For the rule, you mustn't make loud noise after 10 o'clock at night because the neighbours work early.";
+  assert.equal(falseCorrectionReason(wrong, swapped, t), 'meaning_changed');
+  for (const [before, after] of [['our neighbours', 'the neighbours'], ['the neighbours', 'our neighbours'], ['my friend', 'a friend'],
+    ['a friend', 'my friend'], ['their house', 'the house'], ['her bag', 'a bag'], ['the car', 'his car']]) {
+    assert.equal(swapsPossessiveAndArticle(before, after), true, `${before} → ${after}`);
+  }
+  // Rule-backed repairs: a doubled determiner, and the body-part article.
+  for (const [before, after] of [['the our exams', 'our exams'], ['a my friend', 'my friend'], ['I broke the arm', 'I broke my arm'],
+    ['I wash the hair every day', 'I wash my hair every day'], ['in night', 'at night'], ['our neighbour work', 'our neighbours work']]) {
+    assert.equal(swapsPossessiveAndArticle(before, after), false, `${before} → ${after}`);
+  }
+  for (let week = 1; week <= 32; week += 1) {
+    const kept = checkedSpeakingCorrections(t, [item(wrong, swapped, 'Use at night.'), item('in night', 'at night', 'We say at night, not in night.')], { weekNumber: week })
+      .map((c) => c.corrected_sentence);
+    assert.ok(!kept.some((a) => /the neighbours/.test(a)) && kept.some((a) => /at night/.test(a)), `week ${week}: ${JSON.stringify(kept)}`);
+  }
+  assert.deepEqual(checkMainPoint(item(wrong, swapped, 'Use at night.'), { learnerText: t }), { ok: false, reason: 'meaning_changed' });
+});
+
+test('F21: in a form-error frame the learner\'s word changes form, never into another word', () => {
+  // Eval 50267147704 run 2: "more funny" → "more enjoyable" swapped the word;
+  // "more fun" is the minimal fix ("funnier" is already refused: it means comical).
+  const wrong = item('the exercise is more funny when we share it.', 'the exercise is more enjoyable when we share it.', 'Use a stronger adjective.');
+  const right = item('more funny', 'more fun', 'Fun is the word for enjoyable: more fun, not more funny.');
+  assert.deepEqual(checkMainPoint(wrong, { learnerText: f21Text }), { ok: false, reason: 'meaning_changed' });
+  assert.equal(checkMainPoint(right, { learnerText: f21Text }).ok, true);
+  for (const [before, after] of [['more funny', 'more enjoyable'], ['very nice', 'very kind'], ['most pretty', 'most beautiful'], ['so boring', 'so dull']]) {
+    assert.equal(swapsWordInFormFrame(before, after), true, `${before} → ${after}`);
+  }
+  // Form fixes of the learner's own word, irregular forms, and collocation fixes outside the frame pass.
+  for (const [before, after] of [['more funny', 'more fun'], ['more quiet', 'quieter'], ['more good', 'better'], ['more bad', 'worse'],
+    ['very flexibility', 'very flexible'], ['more motivate', 'more motivation'], ['most pretty', 'prettiest'], ['more easy', 'easier'],
+    ['the most nicest', 'the nicest'], ['make exercise', 'do exercise'], ['so boring', 'so bored']]) {
+    assert.equal(swapsWordInFormFrame(before, after), false, `${before} → ${after}`);
+  }
+  for (let week = 1; week <= 32; week += 1) {
+    const kept = checkedSpeakingCorrections('We train together, and the exercise is more funny when we share it.', [wrong, right], { weekNumber: week })
+      .map((c) => c.corrected_sentence);
+    assert.ok(!kept.some((a) => /enjoyable/.test(a)), `week ${week}: ${JSON.stringify(kept)}`);
+  }
 });

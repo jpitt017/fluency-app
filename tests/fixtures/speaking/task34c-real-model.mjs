@@ -98,7 +98,7 @@ export const F13 = {
     ['was build', 'was built'],
     ['can bought', 'can buy'],
     ['We visit', 'We visited'],
-    ['museum who', 'museum which'],
+    ['museum who', 'museum which', 'museum that'],
     ['can hearing', 'can hear'],
     ['more quiet', 'quieter'],
     ['The most pretty', 'The prettiest'],
