@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server';
 import { createServerSupabase } from '@/utils/supabase/server';
 import { saveDraft } from '@/lib/curriculum/work-storage';
 import { isSyllabusWeek } from '@/lib/curriculum/week-done.mjs';
+import { explicitEpochWasReplaced } from '@/lib/b1b2/deletion-generation.mjs';
+import { DATA_DELETED_ELSEWHERE, DATA_DELETED_ELSEWHERE_MESSAGE } from '@/lib/b1b2/data-deleted-elsewhere.mjs';
 
 const MAX_DRAFT_CHARS = 6000;
 const NO_STORE = { 'cache-control': 'private, no-store' };
@@ -34,6 +36,15 @@ export async function POST(request: Request) {
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError || !user) {
     return NextResponse.json({ saved: false, reason: 'signed-out' }, { status: 401, headers: NO_STORE });
+  }
+
+  // A page from before "Delete my learning data" on another device must not
+  // re-create the deleted draft from its open editor or local backup.
+  if (await explicitEpochWasReplaced(supabase, user.id, request.headers)) {
+    return NextResponse.json(
+      { saved: false, reason: 'data-deleted', code: DATA_DELETED_ELSEWHERE, error: DATA_DELETED_ELSEWHERE_MESSAGE },
+      { status: 409, headers: NO_STORE },
+    );
   }
 
   const body = (await request.json().catch(() => ({}))) as Body;

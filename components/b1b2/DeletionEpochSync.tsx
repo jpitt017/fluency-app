@@ -8,12 +8,12 @@ import { clearPageDeletionGeneration, setPageDeletionGeneration } from '@/lib/b1
  * this page. Rendered by the page's server component, so a reload or a
  * navigation always replaces it with the value the database holds now.
  */
-export default function DeletionEpochSync({ generation }: { generation: string | null }) {
+export default function DeletionEpochSync({ generation, completedAt = null }: { generation: string | null; completedAt?: string | null }) {
   // A layout effect runs before the browser paints, so no record button can be
   // pressed before the value is in place; it re-runs after router.refresh().
   useLayoutEffect(() => {
-    const token = setPageDeletionGeneration(generation);
+    const token = setPageDeletionGeneration(generation, completedAt);
     return () => clearPageDeletionGeneration(token);
-  }, [generation]);
+  }, [generation, completedAt]);
   return null;
 }

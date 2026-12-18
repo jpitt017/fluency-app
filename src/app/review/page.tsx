@@ -58,7 +58,7 @@ export default async function AdaptiveReviewPage({ searchParams }: ReviewProps) 
 
   return (
     <main className="mx-auto max-w-4xl space-y-6 px-4 py-10 sm:px-6">
-      <DeletionEpochSync generation={deletionEpoch?.generation ?? null} />
+      <DeletionEpochSync generation={deletionEpoch?.generation ?? null} completedAt={deletionEpoch?.completedAt ?? null} />
       <RefreshCurrentWeekOnVisit enabled={signedIn} currentWeek={!weekParam ? weekNumber : undefined} />
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>

@@ -14,6 +14,7 @@ import Link from 'next/link';
 import AppHeader from '@/components/b1b2/AppHeader';
 import IssueReporter from '@/components/b1b2/IssueReporter';
 import OfflineBanner from '@/components/b1b2/OfflineBanner';
+import DataDeletedElsewhereNotice from '@/components/b1b2/DataDeletedElsewhereNotice';
 import AdultConfirmationBanner from '@/components/b1b2/AdultConfirmationBanner';
 import { currentLearnerWeek } from '@/lib/curriculum/current-week';
 import { isImprovedAnswerTtsEnabled } from '@/lib/b1b2/improved-tts-config.mjs';
@@ -40,6 +41,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     <html lang="en" data-british-audio-enabled={britishAudioEnabled ? 'true' : 'false'}>
       <body className="min-h-screen bg-[#faf9f6] text-stone-900 antialiased">
         <OfflineBanner />
+        <DataDeletedElsewhereNotice />
         <AppHeader summary={summary} week={week} pricingEnabled={pricingEnabled} />
         {/* Task 47: one-time, non-blocking 18+ confirmation for older accounts. */}
         {summary.signedIn && summary.adultConfirmed === false && <AdultConfirmationBanner />}

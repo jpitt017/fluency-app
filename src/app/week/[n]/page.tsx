@@ -118,7 +118,7 @@ export default async function LearnerWeekPage({ params }: { params: Promise<{ n:
   const header = <header><p className="text-sm font-semibold text-indigo-700">Week {number}</p><h1 className="font-serif text-3xl font-semibold">{details?.title ?? week.theme}</h1>
     <p className="mt-4 rounded-xl bg-emerald-50 p-4"><strong>By the end of this week I can… </strong>{details?.canDo ?? week.cefr.canDo}</p></header>;
   if (!details) return <main className="mx-auto max-w-4xl space-y-6 px-4 py-10">
-    <DeletionEpochSync generation={deletionEpoch?.generation ?? null} />
+    <DeletionEpochSync generation={deletionEpoch?.generation ?? null} completedAt={deletionEpoch?.completedAt ?? null} />
     <RefreshCurrentWeekOnVisit enabled={viewer.signedIn} />
     <FocusWeekSection week={number} />
     {!viewer.signedIn && <RememberWeek week={number} />}
@@ -323,7 +323,7 @@ export default async function LearnerWeekPage({ params }: { params: Promise<{ n:
   });
 
   return <main className="mx-auto max-w-4xl space-y-6 px-4 py-10">
-    <DeletionEpochSync generation={deletionEpoch?.generation ?? null} />
+    <DeletionEpochSync generation={deletionEpoch?.generation ?? null} completedAt={deletionEpoch?.completedAt ?? null} />
     <RefreshCurrentWeekOnVisit enabled={viewer.signedIn} />
     <FocusWeekSection week={number} />
     {!viewer.signedIn && <RememberWeek week={number} />}

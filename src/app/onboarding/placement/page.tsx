@@ -7,5 +7,5 @@ export const dynamic = 'force-dynamic';
 
 export default async function PlacementQuizPage() {
   const [questions, texts, deletionEpoch] = await Promise.all([loadPlacementQuestions(), loadPlacementTexts(), loadPageDeletionEpoch()]);
-  return <><DeletionEpochSync generation={deletionEpoch?.generation ?? null} /><PlacementQuizClient questions={questions} texts={texts} /></>;
+  return <><DeletionEpochSync generation={deletionEpoch?.generation ?? null} completedAt={deletionEpoch?.completedAt ?? null} /><PlacementQuizClient questions={questions} texts={texts} /></>;
 }

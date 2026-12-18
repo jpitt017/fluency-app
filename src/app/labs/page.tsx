@@ -112,7 +112,7 @@ export default async function LabsPage({ searchParams }: LabsProps) {
 
   return (
     <main className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6 sm:py-10">
-      <DeletionEpochSync generation={deletionEpoch?.generation ?? null} />
+      <DeletionEpochSync generation={deletionEpoch?.generation ?? null} completedAt={deletionEpoch?.completedAt ?? null} />
       <RefreshCurrentWeekOnVisit enabled={viewer.signedIn} currentWeek={!weekParam ? weekNumber : undefined} />
       <header className="rounded-2xl border border-stone-200 bg-white p-6 shadow-xs">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">

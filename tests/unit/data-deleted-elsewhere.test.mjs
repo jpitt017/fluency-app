@@ -11,6 +11,8 @@ import { createRequire } from 'node:module';
 import ts from 'typescript';
 import * as epoch from '../../lib/b1b2/deletion-epoch.mjs';
 import { weekSavedSpeakingItems } from '../../lib/curriculum/week-saved-speaking.mjs';
+import * as deletedElsewhere from '../../lib/b1b2/data-deleted-elsewhere.mjs';
+import { explicitEpochWasReplaced, requireCurrentDeletionGeneration } from '../../lib/b1b2/deletion-generation.mjs';
 
 const require = createRequire(import.meta.url);
 const { NextRequest, NextResponse } = require('next/server');
@@ -141,7 +143,7 @@ test('every page that records or saves learner work renders the server epoch', (
   for (const file of ['src/app/week/[n]/page.tsx', 'src/app/labs/page.tsx', 'src/app/review/page.tsx', 'src/app/onboarding/placement/page.tsx']) {
     const source = readFileSync(file, 'utf8');
     assert.match(source, /loadPageDeletionEpoch\(\)/, file);
-    assert.match(source, /<DeletionEpochSync generation=\{deletionEpoch\?\.generation \?\? null\} \/>/, file);
+    assert.match(source, /<DeletionEpochSync generation=\{deletionEpoch\?\.generation \?\? null\} completedAt=\{deletionEpoch\?\.completedAt \?\? null\} \/>/, file);
   }
   const week = readFileSync('src/app/week/[n]/page.tsx', 'utf8');
   assert.equal(week.match(/<DeletionEpochSync /g).length, 2, 'both week layouts (with and without activities)');
@@ -165,4 +167,154 @@ test('the week page lists speaking saved on another device, as My work does', ()
   assert.equal(items[2].transcript, 'I live in Girona.');
   const week = readFileSync('src/app/week/[n]/page.tsx', 'utf8');
   assert.match(week, /<WeekSavedSpeaking items=\{weekSavedSpeakingItems\(savedWork\.recordings\)\} \/>/);
+});
+
+class MemoryStorage {
+  constructor(entries = {}) { this.map = new Map(Object.entries(entries)); }
+  get length() { return this.map.size; }
+  key(index) { return [...this.map.keys()][index] ?? null; }
+  getItem(key) { return this.map.has(key) ? this.map.get(key) : null; }
+  setItem(key, value) { this.map.set(key, String(value)); }
+  removeItem(key) { this.map.delete(key); }
+}
+
+test('only a completed deletion elsewhere maps to the "reload" answer', () => {
+  const stale = (reason) => Object.assign(new Error('x'), { code: 'upload_epoch_stale', reason });
+  const changed = deletedElsewhere.uploadEpochFailure(stale('epoch_changed'), 'Refresh, please.');
+  assert.equal(changed.status, 409);
+  assert.deepEqual({ ...changed.body }, { error: 'Your learning data was deleted on another device. Please reload to start again.', code: 'data_deleted_elsewhere' });
+  for (const reason of ['no_explicit_epoch', 'owner_unverified', 'no_epoch_after_deletion', undefined]) {
+    const other = deletedElsewhere.uploadEpochFailure(stale(reason), 'Refresh, please.');
+    assert.equal(other.status, 409);
+    assert.equal(other.body.code, undefined, String(reason));
+    assert.equal(other.body.error, 'Refresh, please.');
+  }
+  const down = deletedElsewhere.uploadEpochFailure(Object.assign(new Error('x'), { code: 'upload_epoch_unavailable', reason: 'epoch_changed' }));
+  assert.equal(down.status, 503, 'a server problem is never reported as a deletion');
+  assert.equal(down.body.code, undefined);
+  assert.equal(deletedElsewhere.isDataDeletedElsewhere(409, changed.body), true);
+  assert.equal(deletedElsewhere.isDataDeletedElsewhere(503, changed.body), false);
+  assert.equal(deletedElsewhere.isDataDeletedElsewhere(409, { error: 'x' }), false);
+  assert.equal(deletedElsewhere.isDataDeletedElsewhere(409, null), false);
+});
+
+test('the notice clears this page\'s stored learner state and the epoch cookie, once, and keeps preferences', () => {
+  const local = new MemoryStorage({
+    'fluency:writing-draft:week:1': JSON.stringify({ text: 'Dear Sam', planNotes: [], updatedAt: '2026-12-18T20:00:00Z', generation: OLD }),
+    [`fluency:grammar-position:v1:user:${USER}:week-1`]: '{"item":"g3"}',
+    'fluency:steps:week-1-speaking': '["plan"]',
+    'fluency:listening-trial-plays:week-1': '2',
+    'fluency:more-feedback-open': '1',
+    [`learning-data-deletion:${USER}`]: 'receipt',
+  });
+  const session = new MemoryStorage({ 'fluency:writing-draft:labs:none': '{}' });
+  const cookies = [];
+  const doc = { set cookie(value) { cookies.push(value); }, get cookie() { return ''; } };
+  const removed = deletedElsewhere.clearLearnerBrowserState({ storages: [local, session], doc, secure: true });
+  assert.equal(removed.length, 5);
+  assert.deepEqual([...local.map.keys()].sort(), ['fluency:more-feedback-open', `learning-data-deletion:${USER}`]);
+  assert.equal(session.length, 0);
+  assert.equal(cookies.length, 2);
+  assert.ok(cookies.every((line) => line.startsWith(`${epoch.DELETION_EPOCH_COOKIE}=;`) && /Max-Age=0/.test(line)));
+  assert.match(cookies[1], /Partitioned/);
+  // Never throws, even with storage that refuses every call.
+  const hostile = { get length() { throw new Error('denied'); }, key() { throw new Error('denied'); }, removeItem() { throw new Error('denied'); } };
+  assert.deepEqual(deletedElsewhere.clearLearnerBrowserState({ storages: [hostile, null], doc: { set cookie(_v) { throw new Error('off'); } } }), []);
+});
+
+test('announcing dispatches the page event every time and clears stored state only once', () => {
+  const events = [];
+  const target = { dispatchEvent: (event) => { events.push(event.type); return true; } };
+  const globalWindow = globalThis.window;
+  const store = new MemoryStorage({ 'fluency:writing-draft:week:2': '{}' });
+  globalThis.window = { localStorage: store, sessionStorage: new MemoryStorage() };
+  try {
+    deletedElsewhere.resetDataDeletedElsewhereForTests();
+    deletedElsewhere.announceDataDeletedElsewhere(target);
+    assert.equal(store.length, 0);
+    store.setItem('fluency:writing-draft:week:2', '{"text":"new words after the notice"}');
+    deletedElsewhere.announceDataDeletedElsewhere(target);
+    assert.equal(store.length, 1, 'a second announcement does not wipe work typed since');
+    assert.deepEqual(events, [deletedElsewhere.DATA_DELETED_ELSEWHERE_EVENT, deletedElsewhere.DATA_DELETED_ELSEWHERE_EVENT]);
+  } finally {
+    globalThis.window = globalWindow;
+    deletedElsewhere.resetDataDeletedElsewhereForTests();
+  }
+});
+
+test('the Part 2 capture fence refuses a replaced epoch with one marker read and accepts the current one', async () => {
+  let reads = 0;
+  const admin = { from: (table) => ({ select: () => ({ eq: () => ({ maybeSingle: async () => {
+    if (table === 'profiles') { reads += 1; return { data: { data_deletion_generation: NEW, data_deletion_completed_at: '2026-12-18T20:40:00Z' }, error: null }; }
+    return { data: { enforce_legacy_fence: true }, error: null };
+  } }) }) }) };
+  const h = (generation) => new Headers({ [epoch.DELETION_OWNER_HEADER]: USER, [epoch.DELETION_EPOCH_HEADER]: generation, [epoch.DELETION_UPLOAD_EXPLICIT_HEADER]: '1' });
+  await assert.rejects(requireCurrentDeletionGeneration(admin, USER, h(OLD)), (error) => error.code === 'upload_epoch_stale' && error.reason === 'epoch_changed');
+  assert.equal(reads, 1);
+  assert.equal(await requireCurrentDeletionGeneration(admin, USER, h(NEW)), NEW);
+  const oldSchema = { from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: null, error: { code: '42703' } }) }) }) }) };
+  assert.equal(await requireCurrentDeletionGeneration(oldSchema, USER, h(OLD)), null, '0080 keeps working');
+});
+
+test('draft autosave is refused only for an explicit epoch a deletion replaced', async () => {
+  let current = NEW;
+  let error = null;
+  const client = { from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => (error ? { data: null, error } : { data: { data_deletion_generation: current }, error: null }) }) }) }) };
+  const h = (generation, explicit = '1') => new Headers({ [epoch.DELETION_OWNER_HEADER]: USER, [epoch.DELETION_EPOCH_HEADER]: generation, [epoch.DELETION_UPLOAD_EXPLICIT_HEADER]: explicit });
+  assert.equal(await explicitEpochWasReplaced(client, USER, h(OLD)), true);
+  assert.equal(await explicitEpochWasReplaced(client, USER, h(NEW)), false);
+  assert.equal(await explicitEpochWasReplaced(client, USER, h(OLD, '0')), false, 'an old page without an explicit epoch saves as before');
+  error = { code: 'PGRST301' };
+  assert.equal(await explicitEpochWasReplaced(client, USER, h(OLD)), false, 'a read problem never blocks saving');
+  assert.equal(await explicitEpochWasReplaced(null, USER, h(OLD)), false);
+  current = OLD; error = null;
+  assert.equal(await explicitEpochWasReplaced(client, USER, h(OLD)), false);
+  const route = readFileSync('src/app/api/writing/draft/route.ts', 'utf8');
+  assert.ok(route.indexOf('explicitEpochWasReplaced(') < route.indexOf('saveDraft(supabase'), 'checked before anything is written');
+  assert.match(route, /code: DATA_DELETED_ELSEWHERE/);
+});
+
+test('every recorder and saver on these pages turns the code into the page notice', () => {
+  const wiring = {
+    'components/labs/SpeakingLab.tsx': /noticeDataDeletedElsewhere\(response\.status, data\)/,
+    'components/labs/ConversationalSpeakingLab.tsx': /noticeDataDeletedElsewhere\(res\.status, data\)/,
+    'components/b1b2/WeekSpeakingSupport.tsx': /noticeDataDeletedElsewhere\(response\.status, data\)/,
+    'components/b1b2/MediationTask.tsx': /noticeDataDeletedElsewhere\(transcription\.status, data\)/,
+    'components/labs/useWorkDraft.ts': /noticeDataDeletedElsewhere\(response\.status, data\)/,
+    'lib/b1b2/speech.ts': /noticeDataDeletedElsewhere\(409/,
+  };
+  for (const [file, pattern] of Object.entries(wiring)) assert.match(readFileSync(file, 'utf8'), pattern, file);
+  const layout = readFileSync('src/app/layout.tsx', 'utf8');
+  assert.match(layout, /<DataDeletedElsewhereNotice \/>/);
+  const notice = readFileSync('components/b1b2/DataDeletedElsewhereNotice.tsx', 'utf8');
+  assert.match(notice, /role="alert"/);
+  assert.match(notice, /window\.location\.reload\(\)/);
+  assert.match(notice, />Reload</);
+  for (const route of ['src/app/api/speaking/evaluate/route.ts', 'src/app/api/speaking/transcribe/route.ts',
+    'src/app/api/speaking/part3/turn/route.ts', 'src/app/api/speaking/improved-tts/route.ts', 'src/app/api/week/speaking/capture/route.ts']) {
+    const source = readFileSync(route, 'utf8');
+    assert.match(source, /uploadEpochFailure\(error, '/, route);
+    assert.match(source, /NextResponse\.json\(epochFailure\.body/, route);
+  }
+});
+
+test('a local writing backup from before a deletion is dropped, a current one kept', () => {
+  const token = epoch.setPageDeletionGeneration(NEW, '2026-12-18T20:40:00Z');
+  try {
+    assert.equal(epoch.pageDeletionCompletedAt(), '2026-12-18T20:40:00Z');
+    assert.equal(epoch.storedCopyIsCurrent({ generation: OLD, updatedAt: '2026-12-18T21:00:00Z' }), false);
+    assert.equal(epoch.storedCopyIsCurrent({ generation: NEW, updatedAt: '2026-12-18T10:00:00Z' }), true);
+    // Copies made by older code carry no generation: judge by their time.
+    assert.equal(epoch.storedCopyIsCurrent({ updatedAt: '2026-12-18T20:00:00Z' }), false);
+    assert.equal(epoch.storedCopyIsCurrent({ updatedAt: '2026-12-18T20:50:00Z' }), true);
+    assert.equal(epoch.storedCopyIsCurrent({ updatedAt: 'garbage' }), false);
+  } finally { epoch.clearPageDeletionGeneration(token); }
+  // Without a server epoch (signed out, offline, old schema) the backup stays.
+  assert.equal(epoch.storedCopyIsCurrent({ generation: OLD, updatedAt: '2026-12-18T20:00:00Z' }), true);
+  const never = epoch.setPageDeletionGeneration(NEW, null);
+  try { assert.equal(epoch.storedCopyIsCurrent({ updatedAt: '2020-01-01T00:00:00Z' }), true, 'no deletion ever: keep'); }
+  finally { epoch.clearPageDeletionGeneration(never); }
+  const hook = readFileSync('components/labs/useWorkDraft.ts', 'utf8');
+  assert.match(hook, /if \(local && !storedCopyIsCurrent\(local\)\) \{\n\s+clearLocalDraft\(focus, weekNumber\);/);
+  assert.match(hook, /\.\.\.\(generation \? \{ generation \} : \{\}\)/);
 });
