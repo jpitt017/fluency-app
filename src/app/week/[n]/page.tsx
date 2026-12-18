@@ -13,6 +13,8 @@ import WeekSpeakingSupport from '@/components/b1b2/WeekSpeakingSupport';
 import WritingLab from '@/components/labs/WritingLab';
 import WeekTaskLayout, { type WeekTaskEntry } from '@/components/b1b2/WeekTaskLayout';
 import TeacherFeedbackCard from '@/components/b1b2/TeacherFeedbackCard';
+import WeekSavedSpeaking from '@/components/b1b2/WeekSavedSpeaking';
+import { weekSavedSpeakingItems } from '@/lib/curriculum/week-saved-speaking.mjs';
 import { getViewer } from '@/lib/b1b2/data';
 import { loadDraft, loadWritings, loadRecordings, loadInputReflections } from '@/lib/curriculum/work-storage';
 import { restorableWeeklyDrafts } from '@/lib/b1b2/writing-revision.mjs';
@@ -42,6 +44,8 @@ import {
 } from '@/lib/curriculum/week-writing-support.mjs';
 import { WEEK_TASKS, ACTION_BUTTON_CLASS } from '@/lib/curriculum/week-tasks.mjs';
 import RefreshCurrentWeekOnVisit from '@/components/b1b2/RefreshCurrentWeekOnVisit';
+import DeletionEpochSync from '@/components/b1b2/DeletionEpochSync';
+import { loadPageDeletionEpoch } from '@/lib/b1b2/page-deletion-epoch';
 
 export const dynamic = 'force-dynamic';
 
@@ -99,18 +103,22 @@ export default async function LearnerWeekPage({ params }: { params: Promise<{ n:
   const number = Number(n);
   const viewer = await getViewer();
   if (!canViewWeek(viewer.role, number)) notFound();
-  const [details, syllabus, trialAudio, speakingSupport, sentencePractice] = await Promise.all([
+  // The epoch is read from the database on every load of this page, never
+  // taken from a cookie or storage that may predate a deletion elsewhere.
+  const [details, syllabus, trialAudio, speakingSupport, sentencePractice, deletionEpoch] = await Promise.all([
     loadLearnerWeek(number),
     loadSyllabusContent(),
     loadPlayableTrialAudio(number),
     loadWeekSpeakingSupport(number),
     loadWeekSentencePractice(number),
+    loadPageDeletionEpoch(),
   ]);
   const week = syllabus.weeks.find((item) => item.number === number);
   if (!week) notFound();
   const header = <header><p className="text-sm font-semibold text-indigo-700">Week {number}</p><h1 className="font-serif text-3xl font-semibold">{details?.title ?? week.theme}</h1>
     <p className="mt-4 rounded-xl bg-emerald-50 p-4"><strong>By the end of this week I can… </strong>{details?.canDo ?? week.cefr.canDo}</p></header>;
   if (!details) return <main className="mx-auto max-w-4xl space-y-6 px-4 py-10">
+    <DeletionEpochSync generation={deletionEpoch?.generation ?? null} />
     <RefreshCurrentWeekOnVisit enabled={viewer.signedIn} />
     <FocusWeekSection week={number} />
     {!viewer.signedIn && <RememberWeek week={number} />}
@@ -270,7 +278,7 @@ export default async function LearnerWeekPage({ params }: { params: Promise<{ n:
                 : null;
             })()
           }
-        />{recordingComments.length > 0 && <TeacherFeedbackCard items={recordingComments.map((item) => ({ id: item.id, comment: item.comment, teacherName: item.teacherName, age: item.age }))} />}</div> : <div className="space-y-3"><p>{details.speakingPrompt}</p><p><strong>Your notes: </strong>{details.cueCard}</p><Link href={`/labs?week=${number}#speaking`} className={ACTION_BUTTON_CLASS}>Start speaking task</Link></div>,
+        /><WeekSavedSpeaking items={weekSavedSpeakingItems(savedWork.recordings)} />{recordingComments.length > 0 && <TeacherFeedbackCard items={recordingComments.map((item) => ({ id: item.id, comment: item.comment, teacherName: item.teacherName, age: item.age }))} />}</div> : <div className="space-y-3"><p>{details.speakingPrompt}</p><p><strong>Your notes: </strong>{details.cueCard}</p><Link href={`/labs?week=${number}#speaking`} className={ACTION_BUTTON_CLASS}>Start speaking task</Link></div>,
       }];
     }
     return [{
@@ -315,6 +323,7 @@ export default async function LearnerWeekPage({ params }: { params: Promise<{ n:
   });
 
   return <main className="mx-auto max-w-4xl space-y-6 px-4 py-10">
+    <DeletionEpochSync generation={deletionEpoch?.generation ?? null} />
     <RefreshCurrentWeekOnVisit enabled={viewer.signedIn} />
     <FocusWeekSection week={number} />
     {!viewer.signedIn && <RememberWeek week={number} />}

@@ -7,6 +7,8 @@ import { learnerWeekFromParam, loadSyllabusContent } from '@/lib/curriculum/syll
 import { canViewWeek, clampToLearnerVisibleWeek } from '@/lib/curriculum/week-content-status';
 import { notFound } from 'next/navigation';
 import RefreshCurrentWeekOnVisit from '@/components/b1b2/RefreshCurrentWeekOnVisit';
+import DeletionEpochSync from '@/components/b1b2/DeletionEpochSync';
+import { loadPageDeletionEpoch } from '@/lib/b1b2/page-deletion-epoch';
 
 export const dynamic = 'force-dynamic';
 
@@ -18,10 +20,11 @@ export default async function AdaptiveReviewPage({ searchParams }: ReviewProps) 
   const { role } = await loadHeaderSummary();
   if (weekParam && !canViewWeek(role, requestedWeek)) notFound();
   const weekNumber = canViewWeek(role, requestedWeek) ? requestedWeek : clampToLearnerVisibleWeek(requestedWeek);
-  const [{ queue, signedIn }, { telemetry }, syllabusContent] = await Promise.all([
+  const [{ queue, signedIn }, { telemetry }, syllabusContent, deletionEpoch] = await Promise.all([
     loadReviewQueue(),
     loadDashboard(),
     loadSyllabusContent(weekNumber),
+    loadPageDeletionEpoch(),
   ]);
   const week = syllabusContent.weeks.find((item) => item.number === weekNumber);
 
@@ -55,6 +58,7 @@ export default async function AdaptiveReviewPage({ searchParams }: ReviewProps) 
 
   return (
     <main className="mx-auto max-w-4xl space-y-6 px-4 py-10 sm:px-6">
+      <DeletionEpochSync generation={deletionEpoch?.generation ?? null} />
       <RefreshCurrentWeekOnVisit enabled={signedIn} currentWeek={!weekParam ? weekNumber : undefined} />
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>

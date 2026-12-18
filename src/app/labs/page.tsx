@@ -26,6 +26,9 @@ import {
   targetWordsForWeek,
 } from '@/lib/curriculum/week-writing-support.mjs';
 
+import DeletionEpochSync from '@/components/b1b2/DeletionEpochSync';
+import { loadPageDeletionEpoch } from '@/lib/b1b2/page-deletion-epoch';
+
 export const dynamic = 'force-dynamic';
 
 /**
@@ -76,9 +79,10 @@ export default async function LabsPage({ searchParams }: LabsProps) {
     : [];
   // Labs work is saved to the account too, so the number of pieces a learner
   // has kept here is shown and each one is readable in My work.
-  const [labWork, part3LabState] = await Promise.all([
+  const [labWork, part3LabState, deletionEpoch] = await Promise.all([
     loadLabsWork(selectedWeek ? weekNumber : null),
     loadPart3LabState(unlockedLabWeeks),
+    loadPageDeletionEpoch(),
   ]);
   const { conversationsByWeek, turnsUsedByWeek } = part3LabState;
   const pronunciationFocus = phaseForWeek(weekNumber)?.pronunciationFocus;
@@ -108,6 +112,7 @@ export default async function LabsPage({ searchParams }: LabsProps) {
 
   return (
     <main className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6 sm:py-10">
+      <DeletionEpochSync generation={deletionEpoch?.generation ?? null} />
       <RefreshCurrentWeekOnVisit enabled={viewer.signedIn} currentWeek={!weekParam ? weekNumber : undefined} />
       <header className="rounded-2xl border border-stone-200 bg-white p-6 shadow-xs">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
