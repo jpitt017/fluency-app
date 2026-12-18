@@ -11,6 +11,7 @@ import { learnerErrorRepairs } from '../../lib/curriculum/learner-error-repairs.
 import { outsideExpectedEdits } from '../../scripts/real-model-eval/matcher.mjs';
 import { expectedPairs } from '../fixtures/speaking/task34c-real-model.mjs';
 import { F33, TASK42_FIXTURES } from '../fixtures/speaking/task42.mjs';
+import { f25Transcript } from '../fixtures/speaking/hotfix41c.mjs';
 
 const item = (original, corrected_sentence, explanation = 'Fix the grammar here.') => ({ original, corrected_sentence, explanation, error_category: 'grammar', severity: 'moderate' });
 
@@ -154,4 +155,22 @@ test('F33 run 2: "one" → "a" is refused even when salvage narrows the edit to 
     assert.ok(kept.some((a) => /an amazing/.test(a)), `speaking keeps "an amazing", week ${week}`);
   }
   assert.deepEqual(checkMainPoint(narrow, { learnerText: text }), { ok: false, reason: 'meaning_changed' });
+});
+
+test('F25: a conflicting wide edit loses its parallel half when the rule repair wins, in every week', () => {
+  // Eval 50251384975 runs 1–2: the rule's "like relax" → "like relaxing" beat
+  // "like relax and preparing" → "like to relax and prepare", but reconcile
+  // kept "preparing" → "prepare", giving "like relaxing and prepare".
+  const narrow = item('I like relax and preparing my clothes', 'I like relaxing and preparing my clothes', "After 'like' use gerund forms.");
+  const wide = item('On Sundays I like relax and preparing my clothes for the week.', 'On Sundays I like to relax and prepare my clothes for the week.',
+    "After 'like' the infinitive 'to relax' is required, and the parallel verb should also be in the infinitive form 'prepare'.");
+  const shop = item('At weekends I usually am waking up late and then I often go to shopping with my friends.',
+    'At weekends I usually wake up late and then I often go shopping with my friends.', "Use the simple present for habits and 'go shopping' without 'to'.");
+  for (let week = 1; week <= 32; week += 1) {
+    const kept = checkedSpeakingCorrections(f25Transcript, [narrow, wide, shop], { weekNumber: week }).map((c) => `${c.original} → ${c.corrected_sentence}`);
+    assert.ok(!kept.some((k) => /→ .*\bprepare\b/.test(k)), `week ${week}: ${JSON.stringify(kept)}`);
+    assert.ok(kept.some((k) => /like relaxing/.test(k)), `week ${week} keeps "like relaxing"`);
+    // A wide edit's other pieces that are not joined by a coordinator stay.
+    assert.ok(kept.some((k) => /go shopping/.test(k)), `week ${week} keeps "go shopping"`);
+  }
 });
