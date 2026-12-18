@@ -132,3 +132,26 @@ test('F33: owner-supplied Week 4 Part 2 fixture, with ignored phrases outside bo
   assert.equal(outside.length, 1);
   assert.match(outside[0], /a local tradition/);
 });
+
+test('F33 run 2: "one" → "a" is refused even when salvage narrows the edit to "First, one"', () => {
+  const text = 'First, one local tradition is La Mercè festival. It is a amazing custom to watch!';
+  // Eval 50251384975 run 2: the full rewrite was dropped, then salvage kept
+  // only "First, one" → "First, a", which no longer showed the noun.
+  for (const [before, after] of [['First, one', 'First, a'], ['one', 'a'], ['one local tradition', 'a local tradition'],
+    ['First, one local tradition is La Mercè festival.', 'First, a local tradition is the La Mercè festival.']]) {
+    assert.equal(falseCorrectionReason(before, after, text), 'meaning_changed', `${before} → ${after}`);
+  }
+  // Correct English and real fixes nearby still pass.
+  for (const [before, after] of [['a amazing', 'an amazing'], ['one of the most nicest', 'one of the nicest'], ['a one', 'a one']]) {
+    assert.equal(falseCorrectionReason(before, after, text), null, `${before} → ${after}`);
+  }
+  const wide = item('First, one local tradition is La Mercè festival.', 'First, a local tradition is the La Mercè festival.', 'Add the indefinite article.');
+  const narrow = item('First, one', 'First, a', 'Say "a" instead of "one" here.');
+  const amazing = item('a amazing custom', 'an amazing custom', "Use 'an' before a vowel sound.");
+  for (let week = 1; week <= 32; week += 1) {
+    const kept = checkedSpeakingCorrections(text, [wide, narrow, amazing], { weekNumber: week }).map((c) => c.corrected_sentence);
+    assert.ok(!kept.some((a) => /\ba local tradition\b|^First, a$/.test(a)), `speaking, week ${week}: ${JSON.stringify(kept)}`);
+    assert.ok(kept.some((a) => /an amazing/.test(a)), `speaking keeps "an amazing", week ${week}`);
+  }
+  assert.deepEqual(checkMainPoint(narrow, { learnerText: text }), { ok: false, reason: 'meaning_changed' });
+});
