@@ -248,3 +248,75 @@ test('server and service-role clients propagate only request-scoped generation c
   assert.equal(serverOptions.global.headers[epoch.DELETION_OWNER_HEADER], USER);
   assert.equal(serverOptions.global.headers[epoch.DELETION_EPOCH_HEADER], OLD);
 });
+
+test('live bug: a server-side epoch failure is 503 with a logged reason, never "refresh"; a stale page stays 409', async () => {
+  // Every case the learner hit as "Please refresh the page before recording
+  // again", even after a hard refresh. A refresh fixes only the stale ones.
+  const headers = (generation = NEW, explicit = true, owner = USER) => new Headers({
+    [epoch.DELETION_OWNER_HEADER]: owner, [epoch.DELETION_EPOCH_HEADER]: generation,
+    [epoch.DELETION_UPLOAD_EXPLICIT_HEADER]: explicit ? '1' : '0',
+  });
+  const adminWith = ({ profile = { data: { data_deletion_generation: NEW, data_deletion_completed_at: null }, error: null }, config = { data: { enforce_legacy_fence: true }, error: null } } = {}) => ({
+    from: (table) => ({ select: () => ({ eq: () => ({ maybeSingle: async () => (table === 'profiles' ? profile : config) }) }) }),
+  });
+  const failure = async (admin, h) => {
+    try { await requireUploadEpochForFencedRequest(admin, h); return null; }
+    catch (error) { return { code: error.code, reason: error.reason }; }
+  };
+  assert.deepEqual(await failure(null, headers()), { code: 'upload_epoch_unavailable', reason: 'admin_client_missing' });
+  assert.deepEqual(await failure(adminWith({ profile: { data: null, error: { code: 'PGRST301' } } }), headers()), { code: 'upload_epoch_unavailable', reason: 'marker_read_failed' });
+  assert.deepEqual(await failure(adminWith({ profile: { data: null, error: null } }), headers()), { code: 'upload_epoch_unavailable', reason: 'profile_missing' });
+  assert.deepEqual(await failure(adminWith({ config: { data: null, error: { code: '42501' } } }), headers(NEW, false)), { code: 'upload_epoch_unavailable', reason: 'safety_config_unreadable' });
+  assert.deepEqual(await failure(adminWith(), headers(OLD)), { code: 'upload_epoch_stale', reason: 'epoch_changed' });
+  assert.deepEqual(await failure(adminWith(), headers('missing', false)), { code: 'upload_epoch_stale', reason: 'no_explicit_epoch' });
+  assert.deepEqual(await failure(adminWith(), headers(NEW, true, 'unverified')), { code: 'upload_epoch_stale', reason: 'owner_unverified' });
+  assert.equal(await failure(adminWith(), headers()), null);
+
+  // The routes map the two codes and log only the reason.
+  const logged = [];
+  const quietConsole = { ...console, error: (...args) => logged.push(args.join(' ')) };
+  let admin = null;
+  const modules = {
+    'next/server': { NextResponse: { json: (body, init = {}) => ({ body, status: init.status ?? 200 }) } },
+    'groq-sdk': class {},
+    '@/utils/supabase/server': { createServerSupabase: async () => ({}) },
+    '@/utils/supabase/admin': { createAdminSupabase: () => admin },
+    '@/lib/b1b2/deletion-generation.mjs': { requireUploadEpochForFencedRequest },
+    '@/lib/b1b2/transcription': { transcribeAudio: async () => { throw new Error('provider must not be called'); } },
+    '@/lib/b1b2/ai-guard': { enforceAiUsage: async () => { throw new Error('quota must not be charged'); } },
+    '@/lib/b1b2/feedback-schema': {},
+    '@/lib/b1b2/speaking-evaluation': {},
+    '@/lib/b1b2/speaking-feedback.mjs': {},
+    '@/lib/b1b2/observability': { logAiRequest: async () => {} },
+    '@/lib/b1b2/provider-failure-response': { providerFailureResponse: async ({ error }) => { throw error; } },
+    '@/lib/curriculum/learner-week': {},
+    '@/lib/curriculum/syllabus': { getWeek: () => null },
+    '@/lib/curriculum/week-speaking-support': {},
+    '@/lib/curriculum/week-models': {},
+    '@/lib/b1b2/prompt-guard': { sanitizeLearnerText: () => ({ text: '' }) },
+    '@/lib/b1b2/speaking-part3.mjs': speakingPart3,
+    '@/lib/b1b2/part3-feedback.mjs': { buildPart3Feedback: () => ({}) },
+    '@/lib/b1b2/verbatim-transcription.mjs': verbatimTranscription,
+    '@/lib/b1b2/learner-transcription.mjs': learnerTranscription,
+    '@/lib/b1b2/pronunciation-flags.mjs': pronunciationFlags,
+    '@/lib/curriculum/pronunciation-support.mjs': pronunciationSupport,
+    '@/lib/curriculum/learner-grammar': { learnerGrammar: () => null },
+  };
+  const globals = { process: { env: {} }, console: quietConsole };
+  const evaluate = loadTs('src/app/api/speaking/evaluate/route.ts', modules, globals).POST;
+  const transcribe = loadTs('src/app/api/speaking/transcribe/route.ts', modules, globals).POST;
+  const request = (h) => { h.set('content-type', 'multipart/form-data'); return { headers: h, formData: async () => { throw new Error('audio must not be read'); } }; };
+  for (const route of [evaluate, transcribe]) {
+    admin = null; // e.g. the service-role key is not available to this deployment
+    const down = await route(request(headers()));
+    assert.equal(down.status, 503);
+    assert.doesNotMatch(down.body.error, /refresh/i);
+    admin = adminWith();
+    const old = await route(request(headers(OLD)));
+    assert.equal(old.status, 409);
+    assert.match(old.body.error, /refresh the page/);
+  }
+  assert.ok(logged.some((line) => /admin_client_missing/.test(line) && /"status":503/.test(line)));
+  assert.ok(logged.some((line) => /epoch_changed/.test(line) && /"status":409/.test(line)));
+  assert.ok(logged.every((line) => !line.includes(USER) && !line.includes(NEW)), 'logs carry no ids or epochs');
+});

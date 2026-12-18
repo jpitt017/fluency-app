@@ -71,7 +71,15 @@ async function serveAudio(req: NextRequest, phrase?: string) {
   }
 
   try { await requireUploadEpochForFencedRequest(admin, req.headers); }
-  catch { return NextResponse.json({ error: 'Please refresh the page before playing audio.' }, { status: 409, headers: NO_STORE }); }
+  catch (error) {
+    // A stale page gets 409 (a refresh fixes it); a server problem gets 503
+    // and a logged reason, so a learner is never told to refresh in vain.
+    const epochFailure = (error as { code?: string })?.code === 'upload_epoch_unavailable'
+      ? { status: 503, message: 'Recording is temporarily unavailable. Please try again in a few minutes.' }
+      : { status: 409, message: 'Please refresh the page before playing audio.' };
+    console.error('[upload-epoch]', JSON.stringify({ endpoint: '/api/speaking/improved-tts', status: epochFailure.status, reason: (error as { reason?: string })?.reason ?? 'unknown' }));
+    return NextResponse.json({ error: epochFailure.message }, { status: epochFailure.status, headers: NO_STORE });
+  }
 
   let improvedResponse = phrase ?? '';
   if (!phrase) {
