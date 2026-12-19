@@ -10,6 +10,7 @@ import { runInNewContext } from 'node:vm';
 import { createRequire } from 'node:module';
 import ts from 'typescript';
 import * as epoch from '../../lib/b1b2/deletion-epoch.mjs';
+import * as partitionedAuthCookies from '../../lib/auth/partitioned-auth-cookies.mjs';
 import { weekSavedSpeakingItems } from '../../lib/curriculum/week-saved-speaking.mjs';
 import * as deletedElsewhere from '../../lib/b1b2/data-deleted-elsewhere.mjs';
 import { explicitEpochWasReplaced, requireCurrentDeletionGeneration } from '../../lib/b1b2/deletion-generation.mjs';
@@ -70,6 +71,7 @@ function proxyFixture(generation) {
   return loadTs('src/proxy.ts', {
     'next/server': { NextResponse },
     '@/lib/b1b2/deletion-epoch.mjs': epoch,
+    '@/lib/auth/partitioned-auth-cookies.mjs': partitionedAuthCookies,
     '@supabase/ssr': { createServerClient: () => ({
       auth: { getUser: async () => ({ data: { user: { id: USER } } }) },
       from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { data_deletion_generation: generation() }, error: null }) }) }) }),
@@ -477,6 +479,7 @@ test('delete on device A → device B reload → week page shows server state an
   const b = phone();
   const proxy = loadTs('src/proxy.ts', {
     'next/server': { NextResponse }, '@/lib/b1b2/deletion-epoch.mjs': epoch,
+    '@/lib/auth/partitioned-auth-cookies.mjs': partitionedAuthCookies,
     '@supabase/ssr': { createServerClient: () => account.client },
   }, { process: { env: { NEXT_PUBLIC_SUPABASE_URL: 'https://fixture.supabase.co', NEXT_PUBLIC_SUPABASE_ANON_KEY: 'fixture' } } }).proxy;
   const { loadPageDeletionEpoch } = loadTs('lib/b1b2/page-deletion-epoch.ts', {

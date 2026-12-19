@@ -57,6 +57,7 @@ test('only the public example GET and bounded error-monitor POST bypass the no-S
       } };
       if (name === '@supabase/ssr') return { createServerClient: () => { throw new Error('No client expected'); } };
       if (name === '@/lib/b1b2/deletion-epoch.mjs') return { DELETION_EPOCH_HEADER: 'x-fluency-data-generation', DELETION_OWNER_HEADER: 'x-fluency-data-owner' };
+      if (name === '@/lib/auth/partitioned-auth-cookies.mjs') return {};
       throw new Error(name);
     },
   });

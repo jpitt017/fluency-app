@@ -1,6 +1,7 @@
 import { cookies, headers } from 'next/headers';
 import { createServerClient, type CookieOptions } from '@supabase/ssr';
 import { DELETION_EPOCH_HEADER, DELETION_OWNER_HEADER } from '@/lib/b1b2/deletion-epoch.mjs';
+import { authCookiePartitionPatch } from '@/lib/auth/partitioned-auth-cookies.mjs';
 
 /**
  * Supabase client for server components and route handlers.
@@ -17,11 +18,9 @@ export async function createServerSupabase() {
   const cookieStore = await cookies();
   const headerStore = await headers();
   const isHttps = headerStore.get('x-forwarded-proto') === 'https';
-  const isIframe =
-    headerStore.get('sec-fetch-dest') === 'iframe' ||
-    headerStore.get('sec-fetch-site') === 'cross-site';
-  const iframeCookiePatch: Partial<CookieOptions> =
-    isHttps && isIframe ? { sameSite: 'none', secure: true, partitioned: true } : {};
+  // Partitioned only inside another site's frame, as in the proxy and the
+  // browser client; never for a top-level page that arrived cross-site.
+  const iframeCookiePatch: Partial<CookieOptions> = authCookiePartitionPatch(headerStore, isHttps);
 
   const deletionOwner = headerStore.get(DELETION_OWNER_HEADER);
   const deletionEpoch = headerStore.get(DELETION_EPOCH_HEADER);
