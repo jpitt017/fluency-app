@@ -7,6 +7,7 @@ import ts from 'typescript';
 import * as epoch from '../../lib/b1b2/deletion-epoch.mjs';
 import * as partitionedAuthCookies from '../../lib/auth/partitioned-auth-cookies.mjs';
 import { readDeletionGeneration, requireUploadEpochForFencedRequest } from '../../lib/b1b2/deletion-generation.mjs';
+import * as deletedElsewhere from '../../lib/b1b2/data-deleted-elsewhere.mjs';
 import * as speakingPart3 from '../../lib/b1b2/speaking-part3.mjs';
 import * as verbatimTranscription from '../../lib/b1b2/verbatim-transcription.mjs';
 import * as learnerTranscription from '../../lib/b1b2/learner-transcription.mjs';
@@ -170,6 +171,7 @@ test('transient speaking endpoints reject old tabs before reading audio or charg
     '@/utils/supabase/server': { createServerSupabase: async () => ({}) },
     '@/utils/supabase/admin': { createAdminSupabase: () => admin },
     '@/lib/b1b2/deletion-generation.mjs': { requireUploadEpochForFencedRequest },
+    '@/lib/b1b2/data-deleted-elsewhere.mjs': deletedElsewhere,
     '@/lib/b1b2/transcription': { transcribeAudio: async () => { throw new Error('provider must not be called'); } },
     '@/lib/b1b2/ai-guard': { enforceAiUsage: async () => { quota += 1; return { allowed: true, userId: USER, headers: {} }; } },
     '@/lib/b1b2/feedback-schema': {},
@@ -286,6 +288,7 @@ test('live bug: a server-side epoch failure is 503 with a logged reason, never "
     '@/utils/supabase/server': { createServerSupabase: async () => ({}) },
     '@/utils/supabase/admin': { createAdminSupabase: () => admin },
     '@/lib/b1b2/deletion-generation.mjs': { requireUploadEpochForFencedRequest },
+    '@/lib/b1b2/data-deleted-elsewhere.mjs': deletedElsewhere,
     '@/lib/b1b2/transcription': { transcribeAudio: async () => { throw new Error('provider must not be called'); } },
     '@/lib/b1b2/ai-guard': { enforceAiUsage: async () => { throw new Error('quota must not be charged'); } },
     '@/lib/b1b2/feedback-schema': {},
@@ -318,7 +321,14 @@ test('live bug: a server-side epoch failure is 503 with a logged reason, never "
     admin = adminWith();
     const old = await route(request(headers(OLD)));
     assert.equal(old.status, 409);
-    assert.match(old.body.error, /refresh the page/);
+    // A completed deletion on another device: say so, with a code the page
+    // turns into one "reload" notice (data-deleted-elsewhere.test.mjs).
+    assert.equal(old.body.code, 'data_deleted_elsewhere');
+    assert.match(old.body.error, /deleted on another device\. Please reload/);
+    const noEpoch = await route(request(headers('missing', false)));
+    assert.equal(noEpoch.status, 409);
+    assert.match(noEpoch.body.error, /refresh the page/);
+    assert.equal(noEpoch.body.code, undefined);
   }
   assert.ok(logged.some((line) => /admin_client_missing/.test(line) && /"status":503/.test(line)));
   assert.ok(logged.some((line) => /epoch_changed/.test(line) && /"status":409/.test(line)));

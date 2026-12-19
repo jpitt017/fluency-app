@@ -51,7 +51,11 @@ function proxyFixture({ refresh = false } = {}) {
 const request = (cookie, headers = {}, base = 'https://app.example.test') =>
   new NextRequest(`${base}/week/1`, { headers: { cookie, ...headers } });
 const setCookies = (response) => response.headers.getSetCookie();
-const partitionedClears = (response) => setCookies(response).filter((v) => /Max-Age=0/.test(v) && /Partitioned/.test(v));
+// Login-cookie clears only; the epoch cookie has its own clean-up (#204).
+const partitionedClears = (response) => setCookies(response)
+  .filter((v) => v.startsWith('sb-') && /Max-Age=0/.test(v) && /Partitioned/.test(v));
+// Cookies that would create or refresh a value, not expire one.
+const issuedCookies = (response) => setCookies(response).filter((v) => !/Max-Age=0/.test(v));
 
 test('a top-level page that arrived cross-site gets unpartitioned login cookies', () => {
   const crossSiteLink = new Headers({ 'sec-fetch-site': 'cross-site', 'sec-fetch-dest': 'document' });
@@ -108,7 +112,7 @@ test('proxy: a request carrying both copies expires the Partitioned one and keep
 test('proxy: a cross-site top-level link no longer creates a Partitioned login cookie', async () => {
   const proxy = proxyFixture({ refresh: true });
   const response = await proxy(request(`${AUTH}=old`, { 'sec-fetch-site': 'cross-site', 'sec-fetch-dest': 'document' }));
-  for (const value of setCookies(response)) assert.doesNotMatch(value, /Partitioned/i, value);
+  for (const value of issuedCookies(response)) assert.doesNotMatch(value, /Partitioned/i, value);
   assert.deepEqual(partitionedClears(response), []);
 });
 

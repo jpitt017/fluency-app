@@ -2,7 +2,8 @@ import { LEARNER_MESSAGES } from '@/lib/curriculum/learner-messages.mjs';
 import { NextRequest, NextResponse } from 'next/server';
 import { createServerSupabase } from '@/utils/supabase/server';
 import { createAdminSupabase } from '@/utils/supabase/admin';
-import { hasExplicitUploadGeneration, readDeletionGeneration } from '@/lib/b1b2/deletion-generation.mjs';
+import { hasExplicitUploadGeneration, requireCurrentDeletionGeneration } from '@/lib/b1b2/deletion-generation.mjs';
+import { uploadEpochFailure } from '@/lib/b1b2/data-deleted-elsewhere.mjs';
 import { freshRecordingKeyId } from '@/lib/b1b2/recording-key.mjs';
 import { validSupportNotes } from '@/lib/curriculum/speaking-support.mjs';
 import { speakingSupportConfig } from '@/lib/curriculum/week-speaking-support';
@@ -29,7 +30,17 @@ export async function POST(req: NextRequest) {
     // Mark new recordings so the daily safety net can distinguish even an
     // unreferenced new file from an old upload that arrived after deletion.
     // On 0080 this is null and the existing Storage path/behavior is retained.
-    const generation = await readDeletionGeneration(admin, user.id, req.headers);
+    let generation: string | null;
+    try { generation = await requireCurrentDeletionGeneration(admin, user.id, req.headers); }
+    catch (error) {
+      // Only "deleted on another device" gets its own answer here, refused
+      // before any reservation or upload. Every other epoch failure keeps the
+      // existing 503 below, which the deletion-fence contract pins.
+      if ((error as { reason?: string })?.reason !== 'epoch_changed') throw error;
+      const epochFailure = uploadEpochFailure(error);
+      console.error('[upload-epoch]', JSON.stringify({ endpoint: '/api/week/speaking/capture', status: epochFailure.status, reason: 'epoch_changed' }));
+      return NextResponse.json(epochFailure.body, { status: epochFailure.status, headers: NO_STORE });
+    }
     const form = await req.formData();
     const audio = form.get('audio') as File | null;
     const week = Number(form.get('weekNumber'));

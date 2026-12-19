@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { createServerClient, type CookieOptions } from '@supabase/ssr';
 import {
   DELETION_EPOCH_COOKIE, DELETION_EPOCH_HEADER, DELETION_OWNER_HEADER, DELETION_UPLOAD_EXPLICIT_HEADER,
-  formatDeletionEpoch, parseDeletionEpoch,
+  STALE_PARTITIONED_EPOCH_COOKIE, formatDeletionEpoch, parseDeletionEpoch,
 } from '@/lib/b1b2/deletion-epoch.mjs';
 import { authCookiePartitionPatch, stalePartitionedAuthCookieClears } from '@/lib/auth/partitioned-auth-cookies.mjs';
 
@@ -140,10 +140,21 @@ export async function proxy(request: NextRequest) {
   response = NextResponse.next({ request: { headers: forwarded } });
   sessionCookies.forEach((cookie) => response.cookies.set(cookie));
   if (cookieToSet) {
+    // Only a document really framed by another site needs a Partitioned copy.
+    // A top-level navigation that merely *arrived* cross-site (a link from
+    // email or search) used to get one too. Chrome keeps a Partitioned cookie
+    // apart from the unpartitioned cookie of the same name, so the browser then
+    // held two epochs: later same-site reloads refreshed only one, and the
+    // recorder read the stale one — 409 "epoch_changed" after a deletion on
+    // another device, until site data was cleared.
+    const embedded = isHttps && request.headers.get('sec-fetch-dest') === 'iframe';
     response.cookies.set(DELETION_EPOCH_COOKIE, cookieToSet, {
-      path: '/', httpOnly: false, sameSite: isHttps && isIframe ? 'none' : 'lax', secure: isHttps,
-      ...(isHttps && isIframe ? { partitioned: true } : {}),
+      path: '/', httpOnly: false, sameSite: embedded ? 'none' : 'lax', secure: isHttps,
+      ...(embedded ? { partitioned: true } : {}),
     });
+    // Expire any Partitioned copy left by that older rule. Appended last:
+    // ResponseCookies rewrites the whole Set-Cookie header on each set().
+    if (isHttps && !embedded) response.headers.append('set-cookie', STALE_PARTITIONED_EPOCH_COOKIE);
   }
   // Appended last: ResponseCookies rewrites the whole Set-Cookie header on each
   // set(), which would drop raw values appended earlier.

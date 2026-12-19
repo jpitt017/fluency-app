@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createServerSupabase } from '@/utils/supabase/server';
 import { createAdminSupabase } from '@/utils/supabase/admin';
 import { requireUploadEpochForFencedRequest } from '@/lib/b1b2/deletion-generation.mjs';
+import { uploadEpochFailure } from '@/lib/b1b2/data-deleted-elsewhere.mjs';
 import { logAiRequest } from '@/lib/b1b2/observability';
 import {
   DAILY_TTS_LIMIT,
@@ -72,13 +73,12 @@ async function serveAudio(req: NextRequest, phrase?: string) {
 
   try { await requireUploadEpochForFencedRequest(admin, req.headers); }
   catch (error) {
-    // A stale page gets 409 (a refresh fixes it); a server problem gets 503
-    // and a logged reason, so a learner is never told to refresh in vain.
-    const epochFailure = (error as { code?: string })?.code === 'upload_epoch_unavailable'
-      ? { status: 503, message: 'Recording is temporarily unavailable. Please try again in a few minutes.' }
-      : { status: 409, message: 'Please refresh the page before playing audio.' };
+    // A page from before a deletion on another device gets 409 with a code the
+    // browser turns into one "reload" notice; other stale pages get 409; a
+    // server problem gets 503 and a logged reason, never "refresh" in vain.
+    const epochFailure = uploadEpochFailure(error, 'Please refresh the page before playing audio.');
     console.error('[upload-epoch]', JSON.stringify({ endpoint: '/api/speaking/improved-tts', status: epochFailure.status, reason: (error as { reason?: string })?.reason ?? 'unknown' }));
-    return NextResponse.json({ error: epochFailure.message }, { status: epochFailure.status, headers: NO_STORE });
+    return NextResponse.json(epochFailure.body, { status: epochFailure.status, headers: NO_STORE });
   }
 
   let improvedResponse = phrase ?? '';

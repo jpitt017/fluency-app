@@ -20,6 +20,7 @@ import { SPEAKING_STEP_LABELS, SPEAKING_STEP_SUMMARIES } from '@/lib/curriculum/
 import { phrasesUsed, splitHighlightedText } from '@/lib/curriculum/speaking-support.mjs';
 import type { SpeakingParts } from '@/lib/curriculum/details';
 import { browserDeletionGeneration, DELETION_EPOCH_HEADER } from '@/lib/b1b2/deletion-epoch.mjs';
+import { DATA_DELETED_ELSEWHERE_MESSAGE, noticeDataDeletedElsewhere } from '@/lib/b1b2/data-deleted-elsewhere.mjs';
 import type { ModelPart, WeekTake } from '@/lib/curriculum/week-speaking-support';
 import type { SavedPart3Conversation } from '@/lib/curriculum/part3-conversation';
 import { useFeedbackScroll } from './useFeedbackScroll';
@@ -288,8 +289,9 @@ export default function WeekSpeakingSupport(props: Props) {
       form.set('phrases', JSON.stringify(kind === 'retry' ? selected.filter(Boolean) : []));
       if (sourceTakeId) form.set('sourceTakeId', sourceTakeId);
       const response = await fetch('/api/week/speaking/capture', { method: 'POST', headers: { [DELETION_EPOCH_HEADER]: generation }, body: form });
-      const data = (await response.json()) as { takeId?: string; error?: string };
+      const data = (await response.json().catch(() => ({}))) as { takeId?: string; error?: string; code?: string };
       if (!response.ok || !data.takeId) {
+        if (noticeDataDeletedElsewhere(response.status, data)) throw new Error(DATA_DELETED_ELSEWHERE_MESSAGE);
         throw new Error(LEARNER_MESSAGES.saveFailed);
       }
       if (kind !== 'first') {

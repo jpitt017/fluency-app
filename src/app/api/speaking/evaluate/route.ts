@@ -3,6 +3,7 @@ import Groq from 'groq-sdk';
 import { createServerSupabase } from '@/utils/supabase/server';
 import { createAdminSupabase } from '@/utils/supabase/admin';
 import { requireUploadEpochForFencedRequest } from '@/lib/b1b2/deletion-generation.mjs';
+import { uploadEpochFailure } from '@/lib/b1b2/data-deleted-elsewhere.mjs';
 import { enforceAiUsage } from '@/lib/b1b2/ai-guard';
 import { persistLearnerErrors } from '@/lib/b1b2/feedback-schema';
 import { evaluateSpeakingTranscript } from '@/lib/b1b2/speaking-evaluation';
@@ -71,14 +72,13 @@ export async function POST(req: NextRequest) {
     if (isAudio) {
       try { await requireUploadEpochForFencedRequest(createAdminSupabase(), req.headers); }
       catch (error) {
-        // A stale page gets 409 (a refresh fixes it); a server problem gets 503
-        // and a logged reason, so a learner is never told to refresh in vain.
-        const epochFailure = (error as { code?: string })?.code === 'upload_epoch_unavailable'
-          ? { status: 503, message: 'Recording is temporarily unavailable. Please try again in a few minutes.' }
-          : { status: 409, message: 'Please refresh the page before recording again.' };
+        // A page from before a deletion on another device gets 409 with a code the
+        // browser turns into one "reload" notice; other stale pages get 409; a
+        // server problem gets 503 and a logged reason, never "refresh" in vain.
+        const epochFailure = uploadEpochFailure(error, 'Please refresh the page before recording again.');
         console.error('[upload-epoch]', JSON.stringify({ endpoint: '/api/speaking/evaluate', status: epochFailure.status, reason: (error as { reason?: string })?.reason ?? 'unknown' }));
         statusCode = epochFailure.status;
-        return NextResponse.json({ error: epochFailure.message }, { status: epochFailure.status });
+        return NextResponse.json(epochFailure.body, { status: epochFailure.status });
       }
     }
     let weekNumber: number | null = null;

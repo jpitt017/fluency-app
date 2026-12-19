@@ -8,7 +8,8 @@ import ts from 'typescript';
 import { validSupportNotes } from '../../lib/curriculum/speaking-support.mjs';
 import { parseWeekSpeakingTakePath } from '../../lib/b1b2/week-speaking-recordings.mjs';
 import * as speakingFeedbackAll from '../../lib/b1b2/speaking-feedback.mjs';
-import { hasExplicitUploadGeneration, readDeletionGeneration } from '../../lib/b1b2/deletion-generation.mjs';
+import { hasExplicitUploadGeneration, readDeletionGeneration, requireCurrentDeletionGeneration } from '../../lib/b1b2/deletion-generation.mjs';
+import * as deletedElsewhere from '../../lib/b1b2/data-deleted-elsewhere.mjs';
 import { freshRecordingKeyId } from '../../lib/b1b2/recording-key.mjs';
 import { legacyRecordingKeyFixture } from '../helpers/legacy-recording-key-fixture.mjs';
 import * as verbatimTranscription from '../../lib/b1b2/verbatim-transcription.mjs';
@@ -119,7 +120,8 @@ function fixture(options = {}) {
     '../../../../../supabase-b1-b2/content/curriculum/weeks-01-04-details.json': details,
     '@/utils/supabase/server': { createServerSupabase: async () => auth },
     '@/utils/supabase/admin': { createAdminSupabase: () => admin },
-    '@/lib/b1b2/deletion-generation.mjs': { hasExplicitUploadGeneration, readDeletionGeneration },
+    '@/lib/b1b2/deletion-generation.mjs': { hasExplicitUploadGeneration, readDeletionGeneration, requireCurrentDeletionGeneration },
+    '@/lib/b1b2/data-deleted-elsewhere.mjs': deletedElsewhere,
     '@/lib/b1b2/recording-key.mjs': { freshRecordingKeyId },
     '@/lib/curriculum/speaking-support.mjs': { validSupportNotes },
     '@/lib/curriculum/week-speaking-support': { speakingSupportConfig: (week) => week === 1 ? support : null },
@@ -262,10 +264,25 @@ test('a stale browser is tagged during overlap and rejected after the fence', as
   const upload = overlap.events.find((event) => Array.isArray(event) && event[0] === 'upload');
   assert.equal(upload[2].metadata.data_deletion_client, 'legacy');
   const fenced = fixture({ fence: true });
-  assert.equal((await fenced.capture(captureRequest('first', { headers: staleHeaders }))).status, 503);
+  // Unchanged: the deletion-fence contract pins 503 for an old tab here.
+  const refused = await fenced.capture(captureRequest('first', { headers: staleHeaders }));
+  assert.equal(refused.status, 503);
+  assert.equal(refused.body.code, undefined);
   assert.ok(!fenced.events.some((event) => Array.isArray(event) && event[0] === 'upload'));
+  assert.ok(!fenced.events.includes('reserve_week_speaking_take'));
   const current = fixture({ fence: true });
   assert.equal((await current.capture(captureRequest())).status, 200);
+});
+
+test('a recording pinned to an epoch a deletion on another device replaced is refused before reserving', async () => {
+  const f = fixture();
+  const response = await f.capture(captureRequest('first', { headers: new Headers({ 'x-fluency-data-owner': USER,
+    'x-fluency-data-generation': '33333333-3333-4333-8333-333333333333', 'x-fluency-upload-epoch-explicit': '1' }) }));
+  assert.equal(response.status, 409);
+  assert.equal(response.body.code, 'data_deleted_elsewhere');
+  assert.match(response.body.error, /deleted on another device\. Please reload to start again\./);
+  assert.deepEqual(f.events.filter((event) => typeof event === 'string'), [], 'no key, reservation or upload');
+  assert.equal(f.takes.size, 0);
 });
 
 test('weekly capture remains usable with the old schema and legacy metadata', async () => {
