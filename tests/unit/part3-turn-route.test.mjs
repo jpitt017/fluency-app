@@ -6,6 +6,7 @@ import { randomUUID } from 'node:crypto';
 import ts from 'typescript';
 import * as learnerMessages from '../../lib/curriculum/learner-messages.mjs';
 import * as deletionGeneration from '../../lib/b1b2/deletion-generation.mjs';
+import * as deletedElsewhere from '../../lib/b1b2/data-deleted-elsewhere.mjs';
 import { freshRecordingKeyId } from '../../lib/b1b2/recording-key.mjs';
 import * as part3 from '../../lib/b1b2/speaking-part3.mjs';
 import { buildPartnerSystemPrompt } from '../../lib/b1b2/partner-prompt.mjs';
@@ -105,6 +106,7 @@ function fixture(options = {}) {
     '@/utils/supabase/server': { createServerSupabase: async () => serverClient },
     '@/utils/supabase/admin': { createAdminSupabase: () => admin },
     '@/lib/b1b2/deletion-generation.mjs': deletionGeneration,
+    '@/lib/b1b2/data-deleted-elsewhere.mjs': deletedElsewhere,
     '@/lib/b1b2/recording-key.mjs': { freshRecordingKeyId },
     '@/lib/b1b2/speaking-part3.mjs': part3,
     '@/lib/b1b2/partner-prompt.mjs': { buildPartnerSystemPrompt },

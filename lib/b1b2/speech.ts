@@ -1,4 +1,5 @@
 import { browserDeletionGeneration, DELETION_EPOCH_HEADER } from './deletion-epoch.mjs';
+import { noticeDataDeletedElsewhere } from './data-deleted-elsewhere.mjs';
 
 /** Recorded British audio only. The compatibility names below now refer to
  * server-generated files, never the device voice. */
@@ -30,6 +31,7 @@ export async function speakPhrase(text: string, rate = 0.95): Promise<SpeakResul
         headers: { 'Content-Type': 'application/json', [DELETION_EPOCH_HEADER]: browserDeletionGeneration() },
         body: JSON.stringify({ text }), cache: 'no-store',
       });
+      if (response.status === 409) noticeDataDeletedElsewhere(409, await response.json().catch(() => null));
       if (response.status !== 200) return 'no-british-voice';
       const blob = await response.blob();
       if (!blob.size) return 'no-british-voice';
@@ -138,6 +140,8 @@ export async function playImprovedAnswerTts(params: {
           cached = URL.createObjectURL(blob);
           improvedTtsBlobCache.set(cacheKey, cached);
         }
+      } else if (res.status === 409) {
+        noticeDataDeletedElsewhere(409, await res.json().catch(() => null));
       } else if (
         res.status === 204 ||
         res.status === 401 ||

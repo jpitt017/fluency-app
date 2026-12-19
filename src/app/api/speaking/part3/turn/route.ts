@@ -8,6 +8,7 @@ import {
   readDeletionGeneration,
   requireUploadEpochForFencedRequest,
 } from '@/lib/b1b2/deletion-generation.mjs';
+import { uploadEpochFailure } from '@/lib/b1b2/data-deleted-elsewhere.mjs';
 import { freshRecordingKeyId } from '@/lib/b1b2/recording-key.mjs';
 import { enforceAiUsage } from '@/lib/b1b2/ai-guard';
 import {
@@ -79,14 +80,13 @@ export async function POST(req: NextRequest) {
     // Transient audio is gated on the epoch pinned when the recording started.
     try { await requireUploadEpochForFencedRequest(admin, req.headers); }
     catch (error) {
-      // A stale page gets 409 (a refresh fixes it); a server problem gets 503
-      // and a logged reason, so a learner is never told to refresh in vain.
-      const epochFailure = (error as { code?: string })?.code === 'upload_epoch_unavailable'
-        ? { status: 503, message: 'Recording is temporarily unavailable. Please try again in a few minutes.' }
-        : { status: 409, message: 'Please refresh the page before recording again.' };
+      // A page from before a deletion on another device gets 409 with a code the
+      // browser turns into one "reload" notice; other stale pages get 409; a
+      // server problem gets 503 and a logged reason, never "refresh" in vain.
+      const epochFailure = uploadEpochFailure(error, 'Please refresh the page before recording again.');
       console.error('[upload-epoch]', JSON.stringify({ endpoint: '/api/speaking/part3/turn', status: epochFailure.status, reason: (error as { reason?: string })?.reason ?? 'unknown' }));
       statusCode = epochFailure.status;
-      return NextResponse.json({ error: epochFailure.message }, { status: epochFailure.status, headers: NO_STORE });
+      return NextResponse.json(epochFailure.body, { status: epochFailure.status, headers: NO_STORE });
     }
 
     const form = await req.formData();

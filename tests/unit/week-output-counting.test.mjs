@@ -1,4 +1,5 @@
 import * as writingLabTasks from '../../lib/curriculum/writing-lab-tasks.mjs';
+import * as deletedElsewhere from '../../lib/b1b2/data-deleted-elsewhere.mjs';
 import * as weekWritingSupport from '../../lib/curriculum/week-writing-support.mjs';
 import * as learnerMessages from '../../lib/curriculum/learner-messages.mjs';
 import { test } from 'node:test';
@@ -172,6 +173,7 @@ function setup({ noAdmin = false, failWrite = false, throwWrite = false, failRef
     '@/utils/supabase/server': server,
     '@/utils/supabase/admin': { createAdminSupabase: () => admin },
     '@/lib/b1b2/deletion-generation.mjs': { requireUploadEpochForFencedRequest: async () => {} },
+    '@/lib/b1b2/data-deleted-elsewhere.mjs': deletedElsewhere,
     '@/lib/curriculum/speaking-support.mjs': { validSupportNotes },
     '@/lib/curriculum/week-speaking-support': { speakingSupportLabels: (week) => week === 1 ? supportLabels : null, speakingSupportConfig: (week) => week >= 1 && week <= 4 ? {} : null },
     '@/lib/b1b2/week-speaking-recordings.mjs': {

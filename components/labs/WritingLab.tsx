@@ -1,5 +1,6 @@
 'use client';
 
+import { DELETION_EPOCH_HEADER, pageDeletionGeneration } from '@/lib/b1b2/deletion-epoch.mjs';
 import { ACTION_BUTTON_CLASS, SECONDARY_ACTION_BUTTON_CLASS } from '@/lib/curriculum/week-tasks.mjs';
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { useFeedbackScroll } from '@/components/b1b2/useFeedbackScroll';
@@ -511,9 +512,12 @@ function WritingLabContent({
       // Let earlier autosaves finish first so they cannot recreate a stale draft.
       await draft.beginSubmission();
       const target = lessonContext;
+      const pageEpoch = pageDeletionGeneration();
       const response = await fetch('/api/writing/correct', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        // The server-loaded page epoch, so the saved version is fenced by the
+        // generation the server knows now, not a cookie from before a deletion.
+        headers: { 'Content-Type': 'application/json', ...(pageEpoch ? { [DELETION_EPOCH_HEADER]: pageEpoch } : {}) },
         body: JSON.stringify({
           text,
           prompt: `${activePrompt}${target?.targetGrammar?.length ? ` Target grammar: ${target.targetGrammar.join(', ')}.` : ''}`,

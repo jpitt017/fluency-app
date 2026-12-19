@@ -11,6 +11,7 @@ import { speakingRouteForWeek } from '@/lib/curriculum/speaking-route.mjs';
 import { SECONDARY_ACTION_BUTTON_CLASS } from '@/lib/curriculum/week-tasks.mjs';
 import type { ShortSpeakingFeedback } from '@/lib/b1b2/speaking-feedback.mjs';
 import { browserDeletionGeneration, DELETION_EPOCH_HEADER } from '@/lib/b1b2/deletion-epoch.mjs';
+import { noticeDataDeletedElsewhere } from '@/lib/b1b2/data-deleted-elsewhere.mjs';
 import { speakForMinutesLabel } from '@/lib/curriculum/learner-messages.mjs';
 
 interface SpeakingFeedback extends ShortSpeakingFeedback {
@@ -154,8 +155,11 @@ export default function SpeakingLab({
       );
       form.set('targetPhrase', [...(lessonContext?.targetGrammar ?? []), ...languages].join(', '));
       const response = await fetch('/api/speaking/evaluate', { method: 'POST', headers: { [DELETION_EPOCH_HEADER]: generation }, body: form });
-      const data = (await response.json().catch(() => null)) as (SpeakingFeedback & { error?: string }) | null;
+      const data = (await response.json().catch(() => null)) as (SpeakingFeedback & { error?: string; code?: string }) | null;
       if (!response.ok || !data) {
+        // Deleted on another device: clear this page's stored state and show
+        // the page-wide reload notice; the message below says the same.
+        noticeDataDeletedElsewhere(response.status, data);
         console.error('[speaking] evaluation failed:', data?.error ?? response.status);
         setError(data?.error || 'We could not check your work. Please try again.');
         return;

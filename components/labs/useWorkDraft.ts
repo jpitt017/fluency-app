@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { LEARNER_MESSAGES, LEARNER_SAVE_STATES } from '@/lib/curriculum/learner-messages.mjs';
+import { DELETION_EPOCH_HEADER, pageDeletionGeneration, storedCopyIsCurrent } from '@/lib/b1b2/deletion-epoch.mjs';
+import { noticeDataDeletedElsewhere } from '@/lib/b1b2/data-deleted-elsewhere.mjs';
 
 /**
  * Draft autosave with an honest save indicator.
@@ -35,7 +37,8 @@ function storageKey(focus: DraftFocus, weekNumber: number | null) {
   return `${STORAGE_PREFIX}${focus}:${weekNumber ?? 'none'}`;
 }
 
-type LocalDraft = { text: string; planNotes: string[]; updatedAt: string };
+/** `generation` is the learner's data generation when the copy was made (absent in older copies). */
+type LocalDraft = { text: string; planNotes: string[]; updatedAt: string; generation?: string };
 
 export function readLocalDraft(focus: DraftFocus, weekNumber: number | null): LocalDraft | null {
   if (typeof window === 'undefined') return null;
@@ -50,6 +53,7 @@ export function readLocalDraft(focus: DraftFocus, weekNumber: number | null): Lo
         ? parsed.planNotes.filter((note): note is string => typeof note === 'string')
         : [],
       updatedAt: typeof parsed.updatedAt === 'string' ? parsed.updatedAt : new Date(0).toISOString(),
+      ...(typeof parsed.generation === 'string' ? { generation: parsed.generation } : {}),
     };
   } catch {
     return null;
@@ -122,7 +126,13 @@ export function useWorkDraft({
   const inFlight = useRef(new Set<Promise<void>>());
 
   useEffect(() => {
-    const local = readLocalDraft(focus, weekNumber);
+    let local = readLocalDraft(focus, weekNumber);
+    // A backup from before "Delete my learning data" (on any device) is part of
+    // the deleted work: drop it rather than restore and re-send it.
+    if (local && !storedCopyIsCurrent(local)) {
+      clearLocalDraft(focus, weekNumber);
+      local = null;
+    }
     const chosen = pickNewestDraft(initialDraft, local);
     // This effect synchronises React with a browser-only external store after
     // hydration; the server cannot read localStorage during its first render.
@@ -150,7 +160,9 @@ export function useWorkDraft({
       try {
         const response = await fetch('/api/writing/draft', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          // Only the server-loaded page epoch is sent explicitly; without one the
+          // proxy keeps using the cookie exactly as before.
+          headers: { 'Content-Type': 'application/json', ...(pageDeletionGeneration() ? { [DELETION_EPOCH_HEADER]: pageDeletionGeneration()! } : {}) },
           body: JSON.stringify({ text: nextText, planNotes: nextNotes, weekNumber, source: focus }),
         });
         if (response.ok) {
@@ -162,6 +174,16 @@ export function useWorkDraft({
             setSavedAt(data?.updatedAt ?? new Date().toISOString());
           }
           return;
+        }
+        if (response.status === 409) {
+          const data = (await response.json().catch(() => null)) as unknown;
+          // Deleted on another device: the page notice asks for a reload; the
+          // local copy has been cleared with the rest of this page's state.
+          if (noticeDataDeletedElsewhere(response.status, data)) {
+            dirty.current = false;
+            setState('idle');
+            return;
+          }
         }
         // 401 means the session ended: treat as signed out, and keep the local copy.
         setState(response.status === 401 ? 'signed-out' : 'offline');
@@ -184,7 +206,8 @@ export function useWorkDraft({
   // existing backup has been read, so the server's first render cannot erase it.
   useEffect(() => {
     if (!restored) return;
-    const draft = { text, planNotes, updatedAt: new Date().toISOString() };
+    const generation = pageDeletionGeneration();
+    const draft = { text, planNotes, updatedAt: new Date().toISOString(), ...(generation ? { generation } : {}) };
     writeLocalDraft(focus, weekNumber, draft);
     if (!text.trim() && planNotes.every((note) => !note.trim())) return;
     dirty.current = true;

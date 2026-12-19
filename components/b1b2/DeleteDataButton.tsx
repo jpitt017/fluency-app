@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { Trash2 } from 'lucide-react';
 import { clearGrammarPositions } from '@/lib/curriculum/grammar-practice-position.mjs';
 import { clearImprovedAnswerTtsCache } from '@/lib/b1b2/speech';
+import { clearLearnerBrowserState } from '@/lib/b1b2/data-deleted-elsewhere.mjs';
 
 export default function DeleteDataButton({ userId }: { userId: string | null }) {
   const [confirming, setConfirming] = useState(false);
@@ -59,6 +60,11 @@ export default function DeleteDataButton({ userId }: { userId: string | null }) 
       }
       if (!data.alreadyCompleted) {
         try {
+          // Everything this device stored about the deleted work: writing-draft
+          // backups (which would otherwise re-create a deleted draft), grammar
+          // positions, step progress, listening plays, the in-memory audio, and
+          // the epoch cookie — the refresh below sets the new one.
+          clearLearnerBrowserState();
           clearGrammarPositions(window.localStorage, userId);
           clearImprovedAnswerTtsCache();
         } catch {

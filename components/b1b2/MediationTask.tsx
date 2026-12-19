@@ -2,6 +2,7 @@
 
 import { useRef, useState } from 'react';
 import { browserDeletionGeneration, DELETION_EPOCH_HEADER } from '@/lib/b1b2/deletion-epoch.mjs';
+import { noticeDataDeletedElsewhere } from '@/lib/b1b2/data-deleted-elsewhere.mjs';
 import type { WeekMediation } from '@/lib/curriculum/syllabus';
 
 interface MediationFeedback {
@@ -122,6 +123,7 @@ export default function MediationTask({
           const transcription = await fetch('/api/speaking/transcribe', { method: 'POST', headers: { [DELETION_EPOCH_HEADER]: generation }, body: form });
           const data = (await transcription.json().catch(() => null)) as { transcript?: string; error?: string } | null;
           if (!transcription.ok || !data) {
+            noticeDataDeletedElsewhere(transcription.status, data);
             console.error('[mediation] recording check failed:', data?.error ?? transcription.status);
             setError(data?.error || 'Something went wrong. Please try again, or message your teacher.');
             return;

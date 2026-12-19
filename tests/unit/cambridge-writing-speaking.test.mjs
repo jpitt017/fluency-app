@@ -1,4 +1,5 @@
 import * as taskTips from '../../lib/b1b2/task-tips.mjs';
+import * as deletedElsewhere from '../../lib/b1b2/data-deleted-elsewhere.mjs';
 import * as feedbackDisplay from '../../lib/b1b2/feedback-display.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -420,6 +421,7 @@ test('improved-tts is feature-flagged OFF by default, enforces 2/day and 40k/mon
       '@/utils/supabase/server': { createServerSupabase: async () => supabase },
       '@/utils/supabase/admin': { createAdminSupabase: () => admin },
       '@/lib/b1b2/deletion-generation.mjs': { requireUploadEpochForFencedRequest: async () => { if (epochRejected) throw new Error('stale'); } },
+      '@/lib/b1b2/data-deleted-elsewhere.mjs': deletedElsewhere,
       '@/lib/b1b2/observability': {
         async logAiRequest(_client, entry, isSignedIn) {
           assert.equal(isSignedIn, true);

@@ -6,6 +6,7 @@ import { runInNewContext } from 'node:vm';
 import { createRequire } from 'node:module';
 import ts from 'typescript';
 import * as deletionEpoch from '../../lib/b1b2/deletion-epoch.mjs';
+import * as deletedElsewhere from '../../lib/b1b2/data-deleted-elsewhere.mjs';
 
 const nodeRequire = createRequire(import.meta.url);
 const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
@@ -80,6 +81,7 @@ function loadSpeech(options) {
     module: { exports },
     require(name) {
       if (name === './deletion-epoch.mjs') return deletionEpoch;
+      if (name === './data-deleted-elsewhere.mjs') return deletedElsewhere;
       throw new Error(`Unexpected import ${name}`);
     },
     window: env.window,

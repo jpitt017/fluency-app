@@ -6,6 +6,7 @@ import SpeakingFeedbackDetails, { RecordButton } from '@/components/b1b2/Speakin
 import SpeakingRecording from '@/components/b1b2/SpeakingRecording';
 import SpeakingPlanCard from '@/components/b1b2/SpeakingPlanCard';
 import { DELETION_EPOCH_HEADER } from '@/lib/b1b2/deletion-epoch.mjs';
+import { noticeDataDeletedElsewhere } from '@/lib/b1b2/data-deleted-elsewhere.mjs';
 import { ACTION_BUTTON_CLASS, SECONDARY_ACTION_BUTTON_CLASS } from '@/lib/curriculum/week-tasks.mjs';
 import { PART3_MAX_TURNS_PER_WEEK } from '@/lib/b1b2/speaking-part3.mjs';
 import { isAgreementSummary, isLikelyNonEnglishTurn } from '@/lib/b1b2/part3-partner-behaviour.mjs';
@@ -142,6 +143,7 @@ export default function ConversationalSpeakingLab({
       });
       const data = (await res.json().catch(() => null)) as TurnResponse | null;
       if (!res.ok || !data || typeof data.transcript !== 'string') {
+        noticeDataDeletedElsewhere(res.status, data);
         console.error('[part3] turn failed:', data?.error ?? res.status);
         setError(data?.error || 'Something went wrong. Please try again, or message your teacher.');
         return false;

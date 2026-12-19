@@ -1,0 +1,10 @@
+export const DATA_DELETED_ELSEWHERE: 'data_deleted_elsewhere';
+export const DATA_DELETED_ELSEWHERE_MESSAGE: string;
+export const DATA_DELETED_ELSEWHERE_EVENT: string;
+export const LEARNER_STORAGE_PREFIXES: readonly string[];
+export function uploadEpochFailure(error: unknown, staleMessage?: string): { status: number; body: { error: string; code?: string } };
+export function isDataDeletedElsewhere(status: number, body: unknown): boolean;
+export function clearLearnerBrowserState(options?: { storages?: Array<Storage | null>; doc?: { cookie: string } | null; secure?: boolean }): string[];
+export function announceDataDeletedElsewhere(target?: EventTarget | null): void;
+export function noticeDataDeletedElsewhere(status: number, body: unknown): boolean;
+export function resetDataDeletedElsewhereForTests(): void;
