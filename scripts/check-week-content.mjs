@@ -13,6 +13,13 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { supportLevelProblems } from '../lib/curriculum/support-level.mjs';
+import {
+  cefrBalanceWarnings,
+  glossOverlapIssues,
+  stretchIssues,
+  wordsToKnowCardIssues,
+  writingRangeIssues,
+} from '../lib/curriculum/content-rules.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const CURRICULUM = resolve(ROOT, 'supabase-b1-b2/content/curriculum');
@@ -51,13 +58,30 @@ const CHECKLIST_SECTIONS = [
   'Rewrite evaluation cases',
   'natural-speed audio',
   'pronunciation focus, key phrases and feedback rules',
+  'content rule 2.1: glosses and gloss checks do not repeat Words to know or card words',
+  'content rule 2.2: Words to know are not card words',
+  'content rule 2.3: writing range matches the syllabus',
+  'content rule 2.5: B1–B2 only (no stretch or C1 tags)',
 ];
 
 /** Sections whose content covers every syllabus week, not only weeks that
  *  already have a detail bundle: they get their own loop below instead of the
  *  bundle-absent fallback (weeks 5–32 have no detail bundle but do have
  *  authored pronunciation content). */
-const ALL_WEEK_SECTIONS = new Set(['pronunciation focus, key phrases and feedback rules']);
+const ALL_WEEK_SECTIONS = new Set([
+  'pronunciation focus, key phrases and feedback rules',
+  'content rule 2.3: writing range matches the syllabus',
+  'content rule 2.5: B1–B2 only (no stretch or C1 tags)',
+]);
+
+/** Task 49 Phase 2: rules that block release of a week. On a draft week
+ *  they never fail CI; the report lists them under "To fix before release". */
+export const RELEASE_RULE_SECTIONS = Object.freeze({
+  '2.1': 'content rule 2.1: glosses and gloss checks do not repeat Words to know or card words',
+  '2.2': 'content rule 2.2: Words to know are not card words',
+  '2.3': 'content rule 2.3: writing range matches the syllabus',
+  '2.5': 'content rule 2.5: B1–B2 only (no stretch or C1 tags)',
+});
 
 function addMissing(missing, week, section, itemId, detail) {
   missing.push({ week, section, itemId: itemId || `W${week}-section`, detail });
@@ -116,9 +140,10 @@ function checkAnsweredItem(item, week, section, missing, { requireAccepted = fal
 }
 
 /** Audit an already-loaded course bundle; exported for fast unit tests. */
-export function auditWeekContent({ syllabus, statuses, details, vocabulary, reading, listening, writingSupport, speakingSupport, speakingRoutes, vocabReview, vocabSentences, inputReasons, inputDetailReview, pronunciation, ipaDictionary }) {
+export function auditWeekContent({ syllabus, statuses, details, vocabulary, reading, listening, writingSupport, speakingSupport, speakingRoutes, vocabReview, vocabSentences, inputReasons, inputDetailReview, pronunciation, ipaDictionary, writingBank }) {
   const missing = [];
   const pending = [];
+  const warnings = [];
   const errors = [];
   const statusRows = Array.isArray(statuses?.weeks) ? statuses.weeks : [];
   const syllabusWeeks = Array.isArray(syllabus?.weeks) ? syllabus.weeks : [];
@@ -219,6 +244,52 @@ export function auditWeekContent({ syllabus, statuses, details, vocabulary, read
     for (const issue of ipaNotationIssues(`/${ipa}/`, word)) {
       errors.push(`IPA dictionary: "${word}" — ${issue}`);
     }
+  }
+
+  // Task 49 Phase 2 content rules, for every syllabus week.
+  const bankTasks = Array.isArray(writingBank?.tasks) ? writingBank.tasks : [];
+  const writingLadder = (syllabus?.skillLadders ?? []).find((ladder) => ladder?.key === 'writing')?.levels ?? [];
+  const inBlock = (weeks, week) => {
+    const [from, to] = String(weeks ?? '').split('-').map(Number);
+    return Number.isInteger(from) && week >= from && week <= (Number.isInteger(to) ? to : from);
+  };
+  const addRule = (week, issue) => addMissing(missing, week, RELEASE_RULE_SECTIONS[issue.rule], issue.itemId, issue.detail);
+  for (const week of [...knownWeeks].sort((a, b) => a - b)) {
+    const detail = detailWeeks.get(week);
+    const readingSupport = readingWeeks.get(week);
+    const listeningSupport = listeningWeeks.get(week);
+    if (detail) {
+      for (const issue of glossOverlapIssues({ week, detail, reading: readingSupport, listening: listeningSupport })) addRule(week, issue);
+      for (const issue of wordsToKnowCardIssues({ week, detail, reading: readingSupport, listening: listeningSupport })) addRule(week, issue);
+      const cards = ['core', 'collocations', 'optional'].flatMap((group) => detail.vocabulary?.[group] ?? []);
+      for (const warning of cefrBalanceWarnings({ week, cards })) warnings.push({ week, ...warning });
+    }
+    // 2.3: the plan card's range field, its prompt, the course's Write step,
+    // the syllabus ladder and every Writing Lab bank task for this week.
+    const sources = [];
+    if (detail?.writing) {
+      sources.push({ itemId: `W${week}-writing-plan`, range: detail.writing.words, text: detail.writing.prompt });
+    }
+    if (week <= 4) {
+      for (const step of details?.writing?.steps ?? []) {
+        if (hasText(step?.what)) sources.push({ itemId: `W${week}-writing-step-${step.step}`, text: step.what });
+      }
+      if (hasText(details?.pilotRules?.writing)) sources.push({ itemId: `W${week}-pilot-writing-rule`, text: details.pilotRules.writing });
+    }
+    for (const level of writingLadder) {
+      if (inBlock(level?.weeks, week)) sources.push({ itemId: `W${week}-syllabus-writing-ladder`, text: level.value });
+    }
+    for (const task of bankTasks) {
+      const block = /^w(\d{2})-(\d{2})-/.exec(task?.id ?? '');
+      if (block && week >= Number(block[1]) && week <= Number(block[2])) {
+        sources.push({ itemId: `W${week}-${task.id}`, range: task.wordRange, text: task.prompt });
+      }
+    }
+    for (const issue of writingRangeIssues({ week, sources })) addRule(week, issue);
+    // 2.5: no stretch or C1 tags in the syllabus week or its bundle.
+    const syllabusWeek = syllabusWeeks.find((row) => row.number === week);
+    for (const issue of stretchIssues({ week, content: syllabusWeek, itemPrefix: `W${week}-syllabus.` })) addRule(week, issue);
+    if (detail) for (const issue of stretchIssues({ week, content: detail, itemPrefix: `W${week}-detail.` })) addRule(week, issue);
   }
 
   for (const week of [...knownWeeks].sort((a, b) => a - b)) {
@@ -470,7 +541,7 @@ export function auditWeekContent({ syllabus, statuses, details, vocabulary, read
 
   }
 
-  return { missing, pending, errors, statuses: statusRows, knownWeeks: [...knownWeeks].sort((a, b) => a - b) };
+  return { missing, pending, warnings, errors, statuses: statusRows, knownWeeks: [...knownWeeks].sort((a, b) => a - b) };
 }
 
 export function hasReadyWeekFailures(audit, checkResults = []) {
@@ -509,6 +580,18 @@ export function formatWeekContentReport(audit, checkResults = []) {
     const status = statusByWeek.get(week) ?? 'unclassified';
     lines.push(`### Week ${week} — ${status}${status === 'draft' || status === 'pilot' ? ' (warning)' : ''}`);
     for (const item of weekMissing) lines.push('- **' + item.section + '** · `' + item.itemId + '` — ' + item.detail);
+    lines.push('');
+  }
+  const releaseSections = new Set(Object.values(RELEASE_RULE_SECTIONS));
+  const toFix = audit.missing.filter((item) => releaseSections.has(item.section) && statusByWeek.get(item.week) !== 'ready');
+  if (toFix.length) {
+    lines.push('## To fix before release (Task 49 content rules; not CI failures for these weeks)', '');
+    for (const item of toFix) lines.push(`- Week ${item.week} · **${item.section}** · \`${item.itemId}\` — ${item.detail}`);
+    lines.push('');
+  }
+  if (audit.warnings?.length) {
+    lines.push('## Content rule 2.4 warnings (never failures)', '');
+    for (const item of audit.warnings) lines.push(`- Week ${item.week} · \`${item.itemId}\` — ${item.detail}`);
     lines.push('');
   }
   if (audit.pending.length) {
@@ -550,6 +633,7 @@ function getData() {
     inputReasons: JSON.parse(readFileSync(resolve(ROOT, 'lib/curriculum/input-reasons.json'), 'utf8')),
     pronunciation: loadJson('pronunciation-weeks-01-32.json'),
     ipaDictionary: loadJson('british-ipa-words.json'),
+    writingBank: loadJson('writing-lab-bank-draft.json'),
   };
 }
 
@@ -598,6 +682,7 @@ function run() {
   console.log(`Pilot warnings: ${audit.missing.filter(({ week }) => audit.statuses.find((row) => row.week === week)?.status === 'pilot').length}`);
   console.log(`Draft warnings: ${audit.missing.filter(({ week }) => audit.statuses.find((row) => row.week === week)?.status === 'draft').length}`);
   console.log(`Pending dependencies (not failures): ${audit.pending.length}`);
+  console.log(`Content rule 2.4 warnings: ${audit.warnings.length}`);
   for (const check of checkResults) console.log(`${check.ok ? 'PASS' : 'FAIL'} ${check.label}`);
   if (audit.errors.length) for (const error of audit.errors) console.error(`ERROR ${error}`);
   if (hasReadyWeekFailures(audit, checkResults)) process.exitCode = 1;

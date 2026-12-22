@@ -88,6 +88,7 @@
       "glossCheck": [
         {
           "stem": "\"I realised I had forgotten my phone.\" Realised means:",
+          "target": "realised",
           "options": [
             "suddenly understood",
             "made something happen",
@@ -98,6 +99,7 @@
         },
         {
           "stem": "\"My friend introduced me to her brother.\" This means she:",
+          "target": "introduced me to",
           "options": [
             "put me inside his house",
             "helped me meet him for the first time",
@@ -108,6 +110,7 @@
         },
         {
           "stem": "\"I nearly missed the bus.\" Did I miss it?",
+          "target": "nearly",
           "options": [
             "yes",
             "no, but almost",
@@ -118,6 +121,7 @@
         },
         {
           "stem": "\"It took me weeks to get used to the cold.\" At the end, the cold:",
+          "target": "get used to",
           "options": [
             "felt normal",
             "stopped",
@@ -242,6 +246,7 @@
       "glossCheck": [
         {
           "stem": "\"I booked a table for Friday.\" Booked means:",
+          "target": "booked",
           "options": [
             "arranged to have it",
             "read about it",
@@ -252,6 +257,7 @@
         },
         {
           "stem": "\"She got a scholarship to study in Leeds.\" A scholarship is:",
+          "target": "scholarship",
           "options": [
             "money to help pay for studying",
             "a place to live",
@@ -262,6 +268,7 @@
         },
         {
           "stem": "\"Thanks for helping me move. You're a star!\" This means:",
+          "target": "You're a star",
           "options": [
             "you're famous",
             "you're very kind",
@@ -272,6 +279,7 @@
         },
         {
           "stem": "\"I'm looking forward to the weekend.\" This means:",
+          "target": "looking forward to",
           "options": [
             "I feel happy about it",
             "I'm worried about it",
@@ -387,6 +395,7 @@
       "glossCheck": [
         {
           "stem": "\"Please label your bags with your name.\" Label means:",
+          "target": "label",
           "options": [
             "write your name on them",
             "carry them",
@@ -397,6 +406,7 @@
         },
         {
           "stem": "\"I can't come on Saturday. Apart from that, I'm free all week.\" This means:",
+          "target": "Apart from that",
           "options": [
             "except for Saturday",
             "including Saturday",
@@ -407,6 +417,7 @@
         },
         {
           "stem": "\"Can my brother stay the night?\" This means:",
+          "target": "stay the night",
           "options": [
             "sleep at your home until morning",
             "stay for dinner",
@@ -417,6 +428,7 @@
         },
         {
           "stem": "\"I get on with my flatmates.\" This means:",
+          "target": "get on with",
           "options": [
             "I have a friendly relationship with them",
             "I live with them",
@@ -534,6 +546,7 @@
       "glossCheck": [
         {
           "stem": "\"The road is very narrow, so drive slowly.\" Narrow means:",
+          "target": "narrow",
           "options": [
             "not wide",
             "very long",
@@ -544,6 +557,7 @@
         },
         {
           "stem": "\"There's a gift shop in the museum.\" It sells:",
+          "target": "gift shop",
           "options": [
             "presents and souvenirs",
             "train tickets",
@@ -554,6 +568,7 @@
         },
         {
           "stem": "\"Be careful, the path is uneven.\" Uneven means:",
+          "target": "uneven",
           "options": [
             "not flat",
             "closed",
@@ -564,6 +579,7 @@
         },
         {
           "stem": "\"We set off at seven in the morning.\" Set off means:",
+          "target": "set off",
           "options": [
             "started our journey",
             "arrived",

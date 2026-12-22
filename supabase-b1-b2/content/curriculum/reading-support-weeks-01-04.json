@@ -98,6 +98,7 @@
       "glossCheck": [
         {
           "stem": "\"I miss my family.\" This means I:",
+          "target": "miss",
           "options": [
             "feel sad because they aren't here",
             "can't find them",
@@ -108,6 +109,7 @@
         },
         {
           "stem": "\"Don't give up!\" This means:",
+          "target": "give up",
           "options": [
             "don't stop trying",
             "don't start",
@@ -118,6 +120,7 @@
         },
         {
           "stem": "\"It rained nearly every day.\" Did it rain every day?",
+          "target": "nearly",
           "options": [
             "almost, but not every day",
             "yes, every day",
@@ -128,6 +131,7 @@
         },
         {
           "stem": "\"Gradually, I made new friends.\" Gradually means:",
+          "target": "Gradually",
           "options": [
             "slowly, over time",
             "suddenly",
@@ -256,6 +260,7 @@
       "glossCheck": [
         {
           "stem": "\"She'll make a great doctor.\" This means she:",
+          "target": "make a great",
           "options": [
             "will be very good as a doctor",
             "will train other doctors",
@@ -266,6 +271,7 @@
         },
         {
           "stem": "\"Send your application by Friday.\" An application is:",
+          "target": "application",
           "options": [
             "the form you send to ask for a place",
             "the money you pay",
@@ -276,6 +282,7 @@
         },
         {
           "stem": "\"My parents are in their sixties.\" They are:",
+          "target": "in their sixties",
           "options": [
             "aged 60–69",
             "married for 60 years",
@@ -286,6 +293,7 @@
         },
         {
           "stem": "\"I've set a goal: run 5 km.\" This means I've:",
+          "target": "set a goal",
           "options": [
             "decided on something to achieve",
             "finished it",
@@ -412,6 +420,7 @@
       "glossCheck": [
         {
           "stem": "\"We split the cost of the taxi.\" This means we:",
+          "target": "split",
           "options": [
             "shared it",
             "didn't pay",
@@ -422,6 +431,7 @@
         },
         {
           "stem": "\"I see my grandparents once a fortnight.\" This means:",
+          "target": "a fortnight",
           "options": [
             "every two weeks",
             "every weekend",
@@ -432,6 +442,7 @@
         },
         {
           "stem": "\"Nobody minds if you're late.\" This means:",
+          "target": "nobody minds",
           "options": [
             "nobody is unhappy about it",
             "nobody knows",
@@ -442,6 +453,7 @@
         },
         {
           "stem": "\"We have a lot in common.\" This means we:",
+          "target": "have a lot in common",
           "options": [
             "like the same things",
             "live together",
@@ -572,6 +584,7 @@
       "glossCheck": [
         {
           "stem": "\"The houses stand in a row.\" They are:",
+          "target": "row",
           "options": [
             "in a line, next to each other",
             "in a circle",
@@ -582,6 +595,7 @@
         },
         {
           "stem": "\"Don't miss the museum!\" This means:",
+          "target": "don't miss",
           "options": [
             "make sure you see it",
             "don't go there",
@@ -592,6 +606,7 @@
         },
         {
           "stem": "\"My brothers often argue.\" They:",
+          "target": "argue",
           "options": [
             "disagree, often angrily",
             "play together",
@@ -602,6 +617,7 @@
         },
         {
           "stem": "\"Our train was delayed by an hour.\" This means it:",
+          "target": "be delayed",
           "options": [
             "arrived later than planned",
             "was cancelled",

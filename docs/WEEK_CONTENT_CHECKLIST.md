@@ -86,6 +86,28 @@ another answer. Its additional audit supplies a single
 week/section/item report across all 32 week statuses. CI uploads the report even
 when a ready-week failure stops the job.
 
+## Repeat and level rules (Task 49 Phase 2)
+
+`scripts/check-week-content.mjs` applies these to every syllabus week, using
+`lib/curriculum/content-rules.mjs` (tests: `tests/unit/content-rules.test.mjs`).
+On a ready week rules 2.1, 2.2, 2.3 and 2.5 are failures. On a draft week they
+do not fail CI; the report lists them under **To fix before release**.
+
+- **2.1** A listening gloss or a gloss-check `target` must not repeat a Word to
+  know (reading or listening) or a card word for that week (case-insensitive,
+  simple lemma match). Each skill's gloss check has exactly one question marked
+  `cardWord: true`, and its target must be a card word.
+- **2.2** A Word to know must not be a card word for that week.
+- **2.3** Every writing range a week shows must equal the syllabus range: the
+  plan card's `words`, ranges written in its prompt and steps, the syllabus
+  writing ladder and the Writing Lab bank tasks for the week (1–4: 120–150;
+  5–8: 150–180; 9–12: 180–200; 13–16: 200–220; 17–24: 220–240; 25–32: 240–260).
+- **2.4** Warnings only: a card tagged A1–A2; weeks 1–8 with under 70% B1 cards
+  or more than 3 B2 cards; weeks 9–16 far from half and half; weeks 17–32 not
+  mostly B2.
+- **2.5** No content tagged `stretch: true`, C1, C2 or B2+. B2 words in fields
+  such as `stretchWords` are inside the range.
+
 ## Gist-item rule
 
 Gist rule: the key states the main idea or purpose; each wrong option uses a real detail, person or place from the text; no option can be ruled out without reading or listening; each item has a reason that explains why each wrong option is only a detail. Shuffle option order on screen. Choice items are final on the first check and show the reason straight away.
