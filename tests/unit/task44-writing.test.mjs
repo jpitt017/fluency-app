@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { TASK44_FIXTURES, W1, W2, W3, P1 } from '../fixtures/writing/task44.mjs';
 import { applyWritingEdits, collectWritingEdits, draftProgress, rankWritingEdits } from '../../lib/b1b2/writing-edits.mjs';
-import { sentenceBoundaryCorrections, targetWordFeedback } from '../../lib/b1b2/writing-feedback-quality.mjs';
+import { orderedStrengths, sentenceBoundaryCorrections, targetWordFeedback } from '../../lib/b1b2/writing-feedback-quality.mjs';
 import { validateWritingFeedback, buildWritingSystemPrompt, writingLengthLine } from '../../lib/b1b2/feedback-schema.ts';
 import { verifiedWritingFeedback } from '../../lib/b1b2/verify-writing-feedback.ts';
 import { sanitizeLearnerText } from '../../lib/b1b2/prompt-guard.ts';
@@ -247,4 +247,13 @@ test('7: each pair says enough on its own and its reason names the rule', () => 
     if (pair) assert.ok(`${edit.original} → ${edit.corrected_sentence}`.endsWith(pair), `${edit.original} → ${edit.corrected_sentence}`);
     assert.match(edit.explanation, reason);
   }
+});
+
+test('19: the same words are never praised twice', () => {
+  const area = (strength) => ({ strength });
+  assert.deepEqual(orderedStrengths({
+    language: area('You use “Since then” correctly.'), organisation: area('You use “Since then” to link your ideas.'),
+    content: area('You mention “part of almost everything we do” in your answer.'),
+    communicative_achievement: area('You address the reader with “Technology is part of almost everything”.'),
+  }), ['You use “Since then” correctly.', 'You mention “part of almost everything we do” in your answer.']);
 });
