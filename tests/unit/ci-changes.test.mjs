@@ -117,3 +117,16 @@ test('a skipped E2E says so in the job summary, not just a green tick', () => {
     if (needed === 'false') assert.match(run.stdout, /E2E skipped/);
   }
 });
+
+test('main never cancels its own runs; drafts run heavy jobs once marked ready', () => {
+  assert.match(workflow.concurrency.group, /github\.ref == 'refs\/heads\/main' && format\('-\{0\}', github\.run_id\)/);
+  assert.ok(workflow.on.pull_request.types.includes('ready_for_review'));
+  const scope = jobs.changes.steps.find((s) => s.id === 'scope');
+  assert.equal(scope.env.CI_PR_DRAFT, '${{ github.event.pull_request.draft }}');
+  const draft = pr(['src/app/page.tsx', 'supabase-b1-b2/migrations/0108_example.sql'], true);
+  assert.equal(draft.e2e, false);
+  assert.equal(draft.db, false);
+  const ready = pr(['src/app/page.tsx', 'supabase-b1-b2/migrations/0108_example.sql'], false);
+  assert.equal(ready.e2e, true);
+  assert.equal(ready.db, true);
+});

@@ -3,6 +3,8 @@ name: CI — Quality, Prompt Evals, E2E & RLS
 on:
   pull_request:
     branches: [main]
+    # Task 45: ready_for_review starts the heavy jobs a draft skipped.
+    types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [main]
   schedule:
@@ -49,6 +51,9 @@ jobs:
         id: scope
         env:
           CI_EVENT_NAME: ${{ github.event_name }}
+          # Draft PRs run only build-and-offline-evals; E2E, RLS and the
+          # migration/deletion replay run once the PR is ready for review.
+          CI_PR_DRAFT: ${{ github.event.pull_request.draft }}
           CI_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
           CI_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: node .github/scripts/ci-changes.mjs
