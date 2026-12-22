@@ -42,7 +42,9 @@ test('step 1 states the week total and the promise of later practice', () => {
 
 test('the listen button is recorded-clip or British-voice only, and the notes survive', () => {
   assert.match(source, /Listen/);
-  assert.match(source, /const canListen = Boolean\(card\.audioUrl\) \|\| britishVoice/);
+  // Task 49 (1.13): a card with an IPA line and no recorded clip shows "Say it"
+  // instead of a computer voice, so the British voice is used only without one.
+  assert.match(source, /const canListen = Boolean\(card\.audioUrl\) \|\| \(britishVoice && !card\.ipa\)/);
   assert.ok(!/Temporary computer voice/.test(source), 'no temporary-voice label');
   assert.match(source, /noteFor\(card\.word\)/);
   assert.match(source, /exercises\.careful/);

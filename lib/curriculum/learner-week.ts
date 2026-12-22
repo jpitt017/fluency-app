@@ -96,6 +96,7 @@ export type LearnerWeek = {
   writingRequiredPoints: string[];
   writingUsefulLanguage: UsefulLanguageEntry[];
   writingFeaturedWords: string[];
+  writingStretchWords: string[];
   writingFeaturedExamples: WritingFeaturedExamples;
   writingLinkers: string[];
   writingGrammar: string;
@@ -194,6 +195,9 @@ export async function loadLearnerWeek(number: number): Promise<LearnerWeek | nul
       ? ([...week.writing.usefulLanguage] as UsefulLanguageEntry[])
       : [],
     writingFeaturedWords: Array.isArray(week.writing.featuredWords) ? [...week.writing.featuredWords] : [],
+    writingStretchWords: Array.isArray((week.writing as { stretchWords?: unknown }).stretchWords)
+      ? ((week.writing as { stretchWords: unknown[] }).stretchWords.filter((word): word is string => typeof word === 'string'))
+      : [],
     writingFeaturedExamples: week.writing.featuredExamples && typeof week.writing.featuredExamples === 'object'
       ? ({ ...week.writing.featuredExamples } as unknown as WritingFeaturedExamples)
       : {},
@@ -201,8 +205,8 @@ export async function loadLearnerWeek(number: number): Promise<LearnerWeek | nul
     writingGrammar: typeof week.writing.grammar === 'string' ? week.writing.grammar : '',
     writingWords:
       Array.isArray(week.writing.words) && week.writing.words.length >= 2
-        ? [Number(week.writing.words[0]) || 100, Number(week.writing.words[1]) || 120]
-        : [100, 120],
+        ? [Number(week.writing.words[0]) || 120, Number(week.writing.words[1]) || 150]
+        : [120, 150],
     writingInputEmail: rawWeekWriting.inputEmail ?? null,
     writingCallForArticles: rawWeekWriting.callForArticles ?? null,
     reading: { title: reading.title, text: reading.text, questions: readingQuestions },

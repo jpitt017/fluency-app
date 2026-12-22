@@ -182,6 +182,8 @@ export default async function LabsPage({ searchParams }: LabsProps) {
               usefulLanguage: pronunciationWeek.writingUsefulLanguage,
               featuredExamples: pronunciationWeek.writingFeaturedExamples,
               linkers: pronunciationWeek.writingLinkers,
+              featuredWords: pronunciationWeek.writingFeaturedWords,
+              stretchWords: pronunciationWeek.writingStretchWords,
               wordRange: pronunciationWeek.writingWords,
               inputEmail: pronunciationWeek.writingInputEmail,
               callForArticles: pronunciationWeek.writingCallForArticles,

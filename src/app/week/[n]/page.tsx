@@ -305,6 +305,8 @@ export default async function LearnerWeekPage({ params }: { params: Promise<{ n:
           usefulLanguage={details.writingUsefulLanguage}
           featuredExamples={details.writingFeaturedExamples}
           linkers={details.writingLinkers}
+          featuredWords={details.writingFeaturedWords}
+          stretchWords={details.writingStretchWords}
           wordRange={details.writingWords}
           inputEmail={details.writingInputEmail}
           callForArticles={details.writingCallForArticles}

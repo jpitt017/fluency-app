@@ -113,7 +113,7 @@ export default function WritingLabTaskSelector({ week, learnerId, tasks, weeklyP
       </div>
       {available && (
         <p className="text-xs text-stone-600">
-          Changing task keeps your draft in the box — an earlier practice draft may appear in the writing box.
+          Your draft keeps your text if you change task.
         </p>
       )}
       {active && <p className="text-sm text-stone-600">Reader: {active.reader}. Purpose: {active.purpose}.</p>}

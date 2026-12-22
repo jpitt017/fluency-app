@@ -451,7 +451,7 @@ test('vocabulary wrong answers use real word cards or a repair card, never an in
   assert.match(response.body.summary.sentence, /These words are new for you\. That's OK! Look at the words again/);
   assert.deepEqual(fixture.reviewUpdates, [{ userId: 'learner', term: 'make a big decision', correct: false, ensureOnly: true }]);
   assert.equal(fixture.tables.error_review_cards.length, 2);
-  assert.equal(fixture.tables.error_review_cards[0].corrected_sentence, 'I took a risk and applied for a job abroad.');
+  assert.equal(fixture.tables.error_review_cards[0].corrected_sentence, 'I joined a running club to make friends.');
   const reloaded = await fixture.progress.loadWeekPracticeProgress(1);
   assert.equal(reloaded.vocabulary.summary.sentence, response.body.summary.sentence);
   assert.equal(reloaded.vocabulary.summary.wrong, 3);

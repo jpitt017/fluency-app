@@ -25,7 +25,7 @@ test('draft writing examples have complete plans and models within their word ra
     assert.ok(Number.isInteger(task.block) && task.block >= 1 && task.block <= 8, task.id);
     assert.ok(types.includes(task.type), task.id);
     assert.ok(task.reader && task.purpose && task.prompt, task.id);
-    const expectedRange = task.block === 1 ? [100, 120] : [140, 190];
+    const expectedRange = task.block === 1 ? [120, 150] : [140, 190];
     assert.deepEqual(task.wordRange, expectedRange, task.id);
     assert.ok(task.prompt.includes(`${expectedRange[0]}–${expectedRange[1]} words`), task.id);
     assert.ok(task.plan.length >= 3 && task.plan.length <= 4, task.id);

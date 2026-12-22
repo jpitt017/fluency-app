@@ -106,7 +106,7 @@
       ]
     },
     "speaking": "Record 60–90 seconds. Hide the model before the first take. One specific AI correction, then record again straight away.",
-    "writing": "30 minutes, 100–120 words, instant AI feedback and revise-and-retry. A few days later a new speaking prompt without the phrase bank.",
+    "writing": "30 minutes, 120–150 words, instant AI feedback and revise-and-retry. A few days later a new speaking prompt without the phrase bank.",
     "conversation": "15 minutes recommended; 3–4 turns with the AI partner on the week's theme, grammar and featured words. Feedback after the exchange, then one turn retried.",
     "extensiveInput": "About 60 minutes a week of graded B1 listening or reading with transcripts or captions, tagged to the week's theme; 40 minutes recommended; up to 5 personal words.",
     "progression": "No fixed days or deadlines. The next week opens when speaking, writing and either listening or reading are done.",
@@ -1073,15 +1073,14 @@
         "title": "A change I got used to",
         "durationMinutes": 30,
         "words": [
-          100,
-          120
+          120,
+          150
         ],
         "prompt": "Write a personal narrative about a change in your life. Set the scene, use since then or eventually to move the story on, and close with one sentence about how things are now.",
         "grammar": "narrative tenses; present perfect vs past simple; used to / would; present perfect continuous",
         "featuredWords": [
           "face a challenge",
-          "get used to",
-          "since then"
+          "get used to"
         ],
         "featuredExamples": {
           "face a challenge": [
@@ -1090,8 +1089,17 @@
           "get used to": [
             "I got used to getting up early"
           ],
+          "gradually": [
+            "Gradually, the city started to feel like home."
+          ],
+          "look back on": [
+            "When I look back on that year, I feel proud."
+          ],
           "since then": [
             "Since then, I've made lots of friends."
+          ],
+          "eventually": [
+            "Eventually, I found a job I enjoyed."
           ]
         },
         "stretchWords": [
@@ -1113,90 +1121,83 @@
         "planFrame": [
           {
             "paragraph": "P1",
-            "whatToSay": "Before: say where you lived and what life was like.",
+            "whatToSay": "Before: Where you lived and what life was like.",
             "language": [
-              "I used to… / We would… (repeated past actions)",
-              "When I…, I had never… before."
+              "When I…, I had never… before.",
+              "I used to…"
             ]
           },
           {
             "paragraph": "P2",
-            "whatToSay": "The change: say what happened and what was difficult.",
+            "whatToSay": "The change: What happened and what was difficult.",
             "language": [
-              "When I moved / started…, …",
-              "The biggest challenge I faced was…"
+              "The biggest challenge I faced was…",
+              "It took me a while to get used to…"
             ]
           },
           {
             "paragraph": "P3",
-            "whatToSay": "What helped: say who or what helped, and how things moved on.",
+            "whatToSay": "What helped: Who or what helped, and how things moved on.",
             "language": [
-              "At first,…",
-              "It took me a while to get used to + -ing / noun",
-              "Eventually,…"
+              "Eventually,…",
+              "Since then, I've…"
             ]
           },
           {
             "paragraph": "P4",
-            "whatToSay": "Now: one or two sentences about today.",
+            "whatToSay": "Now: One or two sentences about today.",
             "language": [
-              "Since then, I've…",
-              "I've been …ing for…",
-              "Now…"
+              "Now…",
+              "When I look back on it,…"
             ]
           }
         ],
         "usefulLanguage": [
           {
-            "phrase": "When I..., I had never... before",
+            "phrase": "When I…, I had never… before.",
             "paragraph": 1,
             "example": "When I moved to Madrid, I had never lived in a big city before."
           },
           {
-            "phrase": "I used to... / We would...",
+            "phrase": "I used to…",
             "paragraph": 1,
             "example": "I used to walk to school, and we would play in the street after dinner."
           },
           {
-            "phrase": "The biggest challenge I faced was...",
+            "phrase": "The biggest challenge I faced was…",
             "paragraph": 2,
             "example": "The biggest challenge I faced was speaking Spanish at work."
           },
           {
-            "phrase": "It took me a while to get used to...",
+            "phrase": "It took me a while to get used to…",
             "paragraph": 2,
             "example": "It took me a while to get used to the noise at night."
           },
           {
-            "phrase": "Eventually,...",
+            "phrase": "Eventually,…",
             "paragraph": 3,
             "example": "Eventually, I found a good language exchange."
           },
           {
-            "phrase": "Since then, I've...",
+            "phrase": "Since then, I've…",
             "paragraph": 3,
             "example": "Since then, I've made friends from all over the world."
           },
           {
-            "phrase": "I've been ...ing for...",
-            "paragraph": 3,
-            "example": "I've been going to the same gym for two years."
-          },
-          {
-            "phrase": "Now...",
+            "phrase": "Now…",
             "paragraph": 4,
             "example": "Now I can't imagine living anywhere else."
           },
           {
-            "phrase": "When you face a challenge, …",
-            "paragraph": 2,
-            "example": "When you face a challenge, it helps to talk to a friend."
+            "phrase": "When I look back on it,…",
+            "paragraph": 4,
+            "example": "When I look back on it, I'm glad I took the job."
           }
         ],
         "onTarget": "covers every required point; uses the past perfect or past continuous once and the present perfect once; uses two featured items; organises the story in a clear order.",
         "correctionPriority": "1) past simple vs present perfect with time words (I have moved in 2020); 2) would with states (would live); 3) the -ing form after get used to.",
         "reviseAndRetryFocus": "Add one sentence with the past perfect or past continuous to set the scene, and check every finished time (last year, in 2020) uses the past simple.",
-        "modelAnswer": "Before I moved to the city, I lived in a small village. I used to know everyone, and neighbours would often stop to chat.\n\nWhen I finished university, I moved to the city for my first job. I had never lived alone before, and the biggest challenge I faced was cooking for myself.\n\nFor a few weeks, I ate takeaways almost every night! Then my flatmate’s mum gave me an easy recipe book. Eventually, I got used to my new routine.\n\nSince then, I’ve learnt twenty dishes, and I’ve been inviting friends for dinner every month. Now the city feels like home.",
+        "modelAnswer": "When I finished university, I moved from a small village to the city for my first job. I had never lived alone before, and at first everything felt strange. In the village, I used to know everyone, and my neighbours would often stop to chat. In the city, nobody said hello.\n\nThe biggest challenge I faced was cooking for myself. For the first few weeks, I ate takeaways almost every night! Then my flatmate’s mum gave me a simple recipe book, and I started to try one new dish every weekend.\n\nEventually, I got used to my new routine. Since then, I’ve learnt to cook about twenty dishes, and I’ve been inviting friends round for dinner every month. Now the city feels like home, and I’m proud of how much I’ve changed.",
         "delayedRecall": "Tell me about a new routine that felt strange at first. What helped it feel normal?",
         "pairedReading": "\"A year in Manchester\" (blog post)"
       },
@@ -2215,8 +2216,8 @@
         "title": "A goal and a plan",
         "durationMinutes": 30,
         "words": [
-          100,
-          120
+          120,
+          150
         ],
         "prompt": "Write a letter to the Ask Sam advice column about a goal. Include a confirmed arrangement, your next step, a back-up plan and one question asking for advice. Use in order to once to explain a purpose.",
         "grammar": "going to; present continuous for arrangements; will; present simple after when / as soon as; first and second conditionals",
@@ -2238,13 +2239,16 @@
           ],
           "look forward to": [
             "I'm looking forward to starting the course"
+          ],
+          "in order to": [
+            "I'm going to save money in order to pay for the course."
           ]
         },
         "stretchWords": [],
         "linkers": [
           "in order to"
         ],
-        "readerAndPurpose": "A letter to an advice column, like Daniel’s letter in this week’s reading. The aim is to explain your situation and plans clearly, then ask one clear question.",
+        "readerAndPurpose": "A letter to an advice column. Sam doesn’t know you, so explain your situation clearly, then ask one clear question.",
         "requiredPoints": [
           "The goal",
           "One arrangement that is already fixed (day or date)",
@@ -2256,100 +2260,83 @@
         "planFrame": [
           {
             "paragraph": "P1",
-            "whatToSay": "Greeting and your goal: who you are and what you want to do.",
+            "whatToSay": "Who you are and your goal: Say a little about yourself and your goal.",
             "language": [
-              "Dear Sam,",
-              "I'm… and I work in…",
-              "My goal is to… / I intend to…"
+              "Dear Sam, I'm… and I work in…",
+              "My goal is to…"
             ]
           },
           {
             "paragraph": "P2",
-            "whatToSay": "What is already arranged: one fixed plan with a day or date.",
+            "whatToSay": "Already arranged: One fixed plan with a day or date, and why.",
             "language": [
-              "I'm starting / meeting… on + day/date",
+              "I'm starting / meeting… on…",
               "I'm going to… in order to…"
             ]
           },
           {
             "paragraph": "P3",
-            "whatToSay": "Next step and back-up plan.",
+            "whatToSay": "Next step and back-up plan: What you'll do next, and what you'll do if it doesn't work.",
             "language": [
-              "When / As soon as I finish…, I'll…",
+              "When I finish…, I'll…",
               "If I don't…, I'll…"
             ]
           },
           {
             "paragraph": "P4",
-            "whatToSay": "Your worry, one question, and a close.",
+            "whatToSay": "Your worry and your question: How you feel, one question for Sam, and a close (Thanks, [name]).",
             "language": [
-              "I'm looking forward to + -ing, but I'm worried about…",
-              "Should I…?",
-              "Thanks, [name]"
+              "I'm looking forward to…, but I'm worried about…",
+              "Should I…?"
             ]
           }
         ],
         "usefulLanguage": [
           {
-            "phrase": "My goal is to...",
+            "phrase": "Dear Sam, I'm… and I work in…",
+            "paragraph": 1,
+            "example": "Dear Sam, I'm 26 and I work in a hotel."
+          },
+          {
+            "phrase": "My goal is to…",
             "paragraph": 1,
             "example": "My goal is to become a nurse."
           },
           {
-            "phrase": "I intend to...",
-            "paragraph": 1,
-            "example": "I intend to study part-time while I work."
-          },
-          {
-            "phrase": "I'm meeting / starting... on...",
+            "phrase": "I'm starting / meeting… on…",
             "paragraph": 2,
             "example": "I'm starting a first-aid course on 3 March."
           },
           {
-            "phrase": "I'm going to... in order to...",
+            "phrase": "I'm going to… in order to…",
             "paragraph": 2,
             "example": "I'm going to save some money every month in order to pay for the course."
           },
           {
-            "phrase": "When I finish..., I'll...",
+            "phrase": "When I finish…, I'll…",
             "paragraph": 3,
             "example": "When I finish the course, I'll apply for jobs in hospitals."
           },
           {
-            "phrase": "If I don't..., I'll...",
+            "phrase": "If I don't…, I'll…",
             "paragraph": 3,
             "example": "If I don't get a job straight away, I'll volunteer at a clinic."
           },
           {
-            "phrase": "I'm looking forward to..., but I'm worried about...",
+            "phrase": "I'm looking forward to…, but I'm worried about…",
             "paragraph": 4,
             "example": "I'm looking forward to the course, but I'm worried about the exams."
           },
           {
-            "phrase": "Should I...?",
+            "phrase": "Should I…?",
             "paragraph": 4,
             "example": "Should I tell my boss now?"
-          },
-          {
-            "phrase": "Thanks,",
-            "paragraph": 4,
-            "example": "Thanks, Marta"
-          },
-          {
-            "phrase": "I’d like a career in…",
-            "paragraph": 1,
-            "example": "I’d like a career in design."
-          },
-          {
-            "phrase": "I look forward to…",
-            "paragraph": 4,
-            "example": "I look forward to hearing your advice."
           }
         ],
         "onTarget": "covers every required point; uses at least two future forms correctly; uses a first or second conditional; uses two featured items; ends with one clear question for Sam; has a greeting and close that suit an advice column.",
         "correctionPriority": "1) will after when, as soon as or if (when I will finish); 2) going to vs present continuous for fixed arrangements; 3) look forward to + -ing.",
         "reviseAndRetryFocus": "Check every time clause (when, as soon as, before, after) uses the present simple, and add a day or date to the arrangement.",
-        "modelAnswer": "Dear Sam,\n\nI’m 31 and I work in a bank, but my goal is to start a career in graphic design.\n\nMy online course starts on 10 January, and I’m meeting my tutor next Monday. I’m going to practise every evening in order to build a portfolio quickly.\n\nWhen I finish the course in June, I’ll apply for junior design jobs. If I don’t find one straight away, I’ll do freelance work for experience.\n\nI intend to keep my bank job until then. I’m looking forward to the course, but I’m worried about telling my manager. Should I tell her now, or wait until I find a new job?\n\nThanks,\nLucía",
+        "modelAnswer": "Dear Sam,\n\nI’m 31 and I work in a bank, but my goal is to start a career in graphic design. I’ve already signed up for an online course. It starts on 10 January, and I’m meeting my tutor for the first time next Monday.\n\nI’m going to practise every evening in order to build a portfolio quickly. When I finish the course in June, I’ll apply for junior jobs in design studios. If I don’t find a job straight away, I’ll do some freelance work to gain more experience.\n\nI intend to keep my current job until then, so it’ll be a busy six months. I’m really looking forward to the course, but I’m worried about money. Should I tell my manager about my plans now, or wait until June?\n\nThanks,\nLucía",
         "delayedRecall": "You've decided to learn a new skill. What have you arranged, what will you do afterwards, and what will you do if it doesn't work out?",
         "pairedReading": "\"Ask Sam\" (advice column)"
       },
@@ -3321,8 +3308,8 @@
         "title": "Welcome to the flat",
         "durationMinutes": 30,
         "words": [
-          100,
-          120
+          120,
+          150
         ],
         "prompt": "Write a welcome message for a new flatmate. Include one requirement, one rule, one optional thing and one piece of advice. Use at least one of the week’s linkers: on the other hand, in fact, apart from that.",
         "grammar": "have to, mustn’t, don’t have to, should, can / could; questions",
@@ -3344,13 +3331,22 @@
           ],
           "politely": [
             "please ask politely first"
+          ],
+          "on the other hand": [
+            "The flat is far from the centre. On the other hand, the park is very close."
+          ],
+          "in fact": [
+            "Your room is small. In fact, it's the smallest in the flat."
+          ],
+          "apart from that": [
+            "Apart from that, the flat is very quiet."
           ]
         },
         "stretchWords": [],
         "linkers": [
           "on the other hand",
           "in fact",
-          "apart from that (required)"
+          "apart from that"
         ],
         "readerAndPurpose": "A friendly welcome email to someone moving in. The aim is to explain how the flat works without sounding strict.",
         "requiredPoints": [
@@ -3363,7 +3359,7 @@
         "planFrame": [
           {
             "paragraph": "P1",
-            "whatToSay": "Welcome: say hello and when they're arriving.",
+            "whatToSay": "Welcome: Say hello and when they're moving in.",
             "language": [
               "Welcome to the flat!",
               "We're really pleased you're moving in on…"
@@ -3371,7 +3367,7 @@
           },
           {
             "paragraph": "P2",
-            "whatToSay": "Requirements and rules: one thing they must do, one thing they mustn't.",
+            "whatToSay": "Rules: One thing everyone must do, and one thing they mustn't do.",
             "language": [
               "We have to…",
               "You mustn't… because…"
@@ -3379,20 +3375,18 @@
           },
           {
             "paragraph": "P3",
-            "whatToSay": "What's optional, and one piece of advice.",
+            "whatToSay": "Optional things and advice: Something optional, and one piece of advice.",
             "language": [
               "You don't have to…, but…",
-              "On the other hand,… / Apart from that,…",
               "You should…"
             ]
           },
           {
             "paragraph": "P4",
-            "whatToSay": "A friendly close, or a question for them.",
+            "whatToSay": "A friendly close: A friendly sentence, or a question for them.",
             "language": [
               "We all get on with each other…",
-              "What time are you arriving?",
-              "See you on…!"
+              "What time are you arriving?"
             ]
           }
         ],
@@ -3403,69 +3397,39 @@
             "example": "Welcome to the flat! We're happy you're moving in."
           },
           {
-            "phrase": "We have to...",
+            "phrase": "We're really pleased you're moving in on…",
+            "paragraph": 1,
+            "example": "We're really pleased you're moving in on Sunday."
+          },
+          {
+            "phrase": "We have to…",
             "paragraph": 2,
             "example": "We have to clean the bathroom once a week."
           },
           {
-            "phrase": "You mustn't... because...",
+            "phrase": "You mustn't… because…",
             "paragraph": 2,
             "example": "You mustn't use the washing machine after 10 p.m. because it's very loud."
           },
           {
-            "phrase": "You don't have to..., but...",
+            "phrase": "You don't have to…, but…",
             "paragraph": 3,
             "example": "You don't have to cook with us, but you're always welcome."
           },
           {
-            "phrase": "You should...",
+            "phrase": "You should…",
             "paragraph": 3,
             "example": "You should buy a bike, because the shops are quite far."
           },
           {
-            "phrase": "On the other hand,...",
-            "paragraph": 3,
-            "example": "The flat is far from the centre. On the other hand, the park is very close."
-          },
-          {
-            "phrase": "In fact,...",
-            "paragraph": 3,
-            "example": "Your room is small. In fact, it's the smallest in the flat, but it's very sunny."
-          },
-          {
-            "phrase": "Apart from that,...",
-            "paragraph": 3,
-            "example": "Apart from that, the flat is very quiet."
-          },
-          {
-            "phrase": "We all get on with each other...",
+            "phrase": "We all get on with each other…",
             "paragraph": 4,
-            "example": "We all get on with each other really well."
+            "example": "We all get on with each other and often watch films together."
           },
           {
-            "phrase": "See you on...!",
+            "phrase": "What time are you arriving?",
             "paragraph": 4,
-            "example": "See you on Saturday!"
-          },
-          {
-            "phrase": "We can arrange a time to…",
-            "paragraph": 2,
-            "example": "We can arrange a time to clean the kitchen."
-          },
-          {
-            "phrase": "Our usual routine is to…",
-            "paragraph": 3,
-            "example": "Our usual routine is to have dinner at seven."
-          },
-          {
-            "phrase": "Could you…?",
-            "paragraph": 4,
-            "example": "Could you let me know what time you’ll arrive?"
-          },
-          {
-            "phrase": "You can ask politely if…",
-            "paragraph": 3,
-            "example": "You can ask politely if you need to borrow something."
+            "example": "What time are you arriving? I can meet you at the station."
           }
         ],
         "onTarget": "covers every required point; uses have to, mustn’t and don’t have to correctly between them; gives advice with should; uses one of the week’s linkers; uses two featured items.",
@@ -4432,16 +4396,15 @@
         "title": "A trip worth taking",
         "durationMinutes": 30,
         "words": [
-          100,
-          120
+          120,
+          150
         ],
-        "prompt": "Write a short article recommending a place you have visited. Give facts about the place (when it was built, what happens there) and say what you did there. Start paragraph 2 with \"To begin with\" and paragraph 4 with \"All in all\". Say who would enjoy the place most. Use at least three of: local, custom, destination, tradition.",
-        "grammar": "present and past passive; relative clauses (which, where); comparatives and superlatives",
+        "prompt": "Write a short article recommending a place you have visited. Give facts about the place (when it was built, what happens there) and say what you did there. Start paragraph 2 with \"To begin with\" and paragraph 4 with \"All in all\". Say who would enjoy the place most.",
+        "grammar": "present and past passive; defining relative clauses (which, where); comparatives and superlatives",
         "featuredWords": [
           "local",
           "custom",
           "destination",
-          "tradition",
           "set off"
         ],
         "featuredExamples": {
@@ -4460,25 +4423,33 @@
           ],
           "set off": [
             "set off early"
+          ],
+          "to begin with": [
+            "To begin with, we visited the cathedral."
+          ],
+          "all in all": [
+            "All in all, it was a great trip."
           ]
         },
-        "stretchWords": [],
+        "stretchWords": [
+          "tradition"
+        ],
         "linkers": [
           "to begin with",
           "all in all"
         ],
-        "readerAndPurpose": "A short article or note for someone planning a visit. The aim is to inform (facts) and recommend (your experience).",
+        "readerAndPurpose": "A short article for someone planning a visit. The aim is to inform (facts) and recommend (your experience).",
         "requiredPoints": [
           "At least one fact about the place in the passive (was built, is held)",
           "What you personally did",
           "A comparison or superlative",
-          "A recommendation",
+          "A recommendation and who would enjoy it",
           "to begin with and all in all"
         ],
         "planFrame": [
           {
             "paragraph": "P1",
-            "whatToSay": "Where you went and when, and your first opinion.",
+            "whatToSay": "Where and when: Where you went, when, and your first opinion.",
             "language": [
               "Last summer I spent… in…",
               "I'd definitely recommend it."
@@ -4486,103 +4457,75 @@
           },
           {
             "paragraph": "P2",
-            "whatToSay": "To begin with: one place you visited — one fact about it + what you did there.",
+            "whatToSay": "To begin with: One place you visited: one fact about it and what you did there.",
             "language": [
               "To begin with, we visited…",
-              "It was built in… / … is held every…",
-              "…, which… / a place where…"
+              "It was built in… / …is held every…"
             ]
           },
           {
             "paragraph": "P3",
-            "whatToSay": "Another place or activity, with a comparison.",
+            "whatToSay": "Another place: Another place or activity, with a comparison.",
             "language": [
               "Later, we…",
-              "It was quieter / busier than…",
-              "It's one of the most…"
+              "It's quieter / busier than…"
             ]
           },
           {
             "paragraph": "P4",
-            "whatToSay": "All in all: your recommendation, who would enjoy it most, and one tip.",
+            "whatToSay": "All in all: Your recommendation, who would enjoy it, and one tip.",
             "language": [
-              "All in all, … is a great destination for…",
-              "It's perfect for people who…",
+              "All in all,… is a great destination for…",
               "If you go, set off early…"
             ]
           }
         ],
         "usefulLanguage": [
           {
-            "phrase": "Last month I spent... in...",
+            "phrase": "Last summer I spent… in…",
             "paragraph": 1,
-            "example": "Last month I spent three days in Seville."
+            "example": "Last summer I spent three days in Seville."
           },
           {
-            "phrase": "To begin with, we visited...",
+            "phrase": "I'd definitely recommend it.",
+            "paragraph": 1,
+            "example": "I'd definitely recommend it to families."
+          },
+          {
+            "phrase": "To begin with, we visited…",
             "paragraph": 2,
             "example": "To begin with, we visited the cathedral."
           },
           {
-            "phrase": "It was built in... / ... is held every...",
+            "phrase": "It was built in… / …is held every…",
             "paragraph": 2,
             "example": "It was built in the 15th century. A market is held near it every Sunday."
           },
           {
-            "phrase": "..., which was...,",
-            "paragraph": 2,
-            "example": "We saw the Alcázar, which was amazing, and then had lunch nearby."
-          },
-          {
-            "phrase": "a place where...",
+            "phrase": "Later, we…",
             "paragraph": 3,
-            "example": "Triana is a place where you can hear flamenco at night."
+            "example": "Later, we had lunch by the river."
           },
           {
-            "phrase": "It's quieter / busier than...",
+            "phrase": "It's quieter / busier than…",
             "paragraph": 3,
             "example": "The river is quieter than the city centre."
           },
           {
-            "phrase": "It's one of the most...",
-            "paragraph": 3,
-            "example": "It's one of the most beautiful cities in Spain."
-          },
-          {
-            "phrase": "All in all,...",
+            "phrase": "All in all,… is a great destination for…",
             "paragraph": 4,
-            "example": "All in all, it was a great trip."
+            "example": "All in all, Seville is a great destination for families."
           },
           {
-            "phrase": "If you go, set off early...",
+            "phrase": "If you go, set off early…",
             "paragraph": 4,
             "example": "If you go, set off early to avoid the heat."
-          },
-          {
-            "phrase": "It’s a popular destination for…",
-            "paragraph": 1,
-            "example": "It’s a popular destination for walkers."
-          },
-          {
-            "phrase": "At the local market, you can…",
-            "paragraph": 2,
-            "example": "At the local market, you can buy bread and cheese."
-          },
-          {
-            "phrase": "One local custom is to…",
-            "paragraph": 3,
-            "example": "One local custom is to share food with visitors."
-          },
-          {
-            "phrase": "An old tradition here is…",
-            "paragraph": 3,
-            "example": "An old tradition here is the spring dance."
           }
         ],
         "onTarget": "covers every required point; uses at least one present or past passive correctly; uses a comparative or superlative; uses to begin with and all in all; uses two featured items.",
         "correctionPriority": "1) be + past participle (was build, is visit); 2) irregular participles (held, built, taken); 3) comparative forms (more quiet, the most big).",
         "reviseAndRetryFocus": "Turn one fact about the place into the passive, and check each comparison uses -er / -est or more / most correctly.",
-        "modelAnswer": "Last summer I spent a weekend in Edinburgh, and I’d definitely recommend it.\n\nTo begin with, we visited Edinburgh Castle, which sits on an old volcano. The oldest part was built in the twelfth century. Most days, a gun is fired at one o’clock, a tradition which started in 1861.\n\nLater, we walked down the Royal Mile, a busy street where you find small local shops and cafés. Then we climbed Arthur’s Seat. It was harder than I expected, but the view was the best of the trip.\n\nAll in all, Edinburgh is a great destination for history lovers and walkers. If you go, set off early, because the castle gets busy by lunchtime.",
+        "modelAnswer": "Last summer I spent a weekend in Edinburgh, and I’d definitely recommend it.\n\nTo begin with, we visited Edinburgh Castle. It sits on an old volcano, and the oldest part was built in the twelfth century. Most days, a gun is fired at one o’clock, a tradition which started in 1861.\n\nLater, we walked down the Royal Mile, a busy street where you find small local shops and cafés. Then we climbed Arthur’s Seat. It was harder than I expected, but the view was the best of the trip. In the evening, the Old Town was much quieter than during the day.\n\nAll in all, Edinburgh is a great destination for a short break, and it’s perfect for people who love history. If you go, set off early, because the castle gets busy by lunchtime.",
         "delayedRecall": "Introduce a venue in your neighbourhood. Say what normally takes place there, give one fact about its past and compare it with another place.",
         "pairedReading": "\"48 hours in Bath\" (travel guide); model set in Edinburgh to avoid repeating Bath",
         "callForArticles": {
@@ -6008,7 +5951,7 @@
         "what": "model shown with grammar and featured words highlighted"
       }
     ],
-    "marking": "Writing descriptors (task achievement, vocabulary, grammar, organisation); B1 target; under 80 words caps Content at 3; over 150 words adds the tip 'Try to keep to 100–120 words.'; British spelling taught, American noted not penalised.",
+    "marking": "Writing descriptors (task achievement, vocabulary, grammar, organisation); B1 target; under 80 words caps Content at 3; over 150 words adds the tip 'Try to keep to 120–150 words.'; British spelling taught, American noted not penalised.",
     "unlocking": "Required: next week opens when speaking, writing and either listening or reading are done.",
     "source": "Writing Content PDF (21 Nov 2026), revised so each task matches the repo reading texts.",
     "weeks": [
@@ -6030,7 +5973,7 @@
       }
     ],
     "reviewChecklist": [
-      "Each model answer is 100–120 words, covers every required point and uses the week's grammar, two or more featured words and the named linkers.",
+      "Each model answer is 120–150 words, covers every required point and uses the week's grammar, two or more featured words and the named linkers.",
       "Required points are concrete enough for the AI to check (each maps to a form or a piece of content).",
       "Week 4 model facts checked: Edinburgh Castle on an extinct volcano; its oldest part (St Margaret's Chapel) built in the twelfth century; the One O'Clock Gun fired most days since 1861. The model is set in Edinburgh so it doesn't repeat the Week 4 reading (Bath).",
       "Correction priorities match the grammar plan and the speaking content for the same week.",

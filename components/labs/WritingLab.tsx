@@ -99,6 +99,10 @@ export interface WritingLabProps {
   usefulLanguage?: UsefulLanguageEntry[];
   featuredExamples?: WritingFeaturedExamples;
   linkers?: string[];
+  /** The week's productive featured words ("Words to use"). */
+  featuredWords?: string[];
+  /** Guided B2 words ("Try (B2)"). */
+  stretchWords?: string[];
   wordRange?: [number, number];
   inputEmail?: WritingInputEmail | null;
   callForArticles?: WritingCallForArticles | null;
@@ -314,6 +318,8 @@ function WritingLabContent({
   usefulLanguage = NO_LANGUAGE,
   featuredExamples = NO_FEATURED,
   linkers = NO_STRINGS,
+  featuredWords,
+  stretchWords = NO_STRINGS,
   wordRange,
   inputEmail = null,
   callForArticles = null,
@@ -404,6 +410,17 @@ function WritingLabContent({
     targetGrammar: lessonContext?.targetGrammar ?? [],
     targetWords: activeKeywords,
   }), [requiredPoints, planFrame, linkers, lessonContext?.targetGrammar, activeKeywords]);
+  // Writing screen rules (19 Dec): the example appears in grey only once the
+  // learner taps the starter, and Use never inserts it.
+  const [openExamples, setOpenExamples] = useState<Record<string, boolean>>({});
+  const wordLists = useMemo(() => {
+    if (!featuredWords) return [{ title: 'Words to use', words: activeKeywords }];
+    return [
+      { title: 'Words to use', words: featuredWords },
+      { title: 'Try (B2)', words: stretchWords },
+      { title: 'Linkers', words: linkers },
+    ];
+  }, [featuredWords, stretchWords, linkers, activeKeywords]);
   const featuredExampleFor = (keyword: string) => {
     const found = Object.entries(featuredExamples).find(([target]) => target.toLowerCase() === keyword.toLowerCase());
     return found?.[1] ?? [];
@@ -638,9 +655,17 @@ function WritingLabContent({
                           className="min-w-0 rounded-md border border-indigo-200 bg-white p-2"
                         >
                           <div className="flex items-start justify-between gap-2">
-                            <span className="min-w-0 break-words text-xs font-medium text-indigo-900">
+                            <button
+                              type="button"
+                              aria-expanded={Boolean(openExamples[`${item.paragraph}:${entry.phrase}`])}
+                              onClick={() => setOpenExamples((current) => {
+                                const id = `${item.paragraph}:${entry.phrase}`;
+                                return { ...current, [id]: !current[id] };
+                              })}
+                              className="min-h-11 min-w-0 break-words text-left text-xs font-medium text-indigo-900 underline decoration-dotted underline-offset-2"
+                            >
                               {entry.phrase}
-                            </span>
+                            </button>
                             {starterInsertText(entry.phrase) && <button
                               type="button"
                               onClick={() => insertStarter(entry.phrase, item.paragraph > 1)}
@@ -652,7 +677,11 @@ function WritingLabContent({
                               Use
                             </button>}
                           </div>
-                          <p data-testid="writing-frame-example" className="mt-1 break-words text-xs leading-5 text-stone-500">
+                          <p
+                            data-testid="writing-frame-example"
+                            hidden={!openExamples[`${item.paragraph}:${entry.phrase}`]}
+                            className="mt-1 break-words text-xs leading-5 text-stone-500"
+                          >
                             {entry.example}
                           </p>
                         </div>
@@ -1325,12 +1354,12 @@ function WritingLabContent({
         <div className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-stone-200 bg-stone-50 p-3.5">
           <div className="min-w-0 flex-1">
             <span className="text-[11px] font-bold uppercase tracking-wider text-indigo-700">
-              Writing practice
+              Writing
               {lessonContext?.mode === 'drill'
                 ? ' · Guided task'
                 : isWeeklyTask
-                  ? ` · Week ${lessonContext?.weekNumber}${wordRange ? ` (${minWords}–${maxWords} words)` : ''}`
-                  : ' · Free practice'}
+                  ? ` · Week ${lessonContext?.weekNumber} task · Counts for Week ${lessonContext?.weekNumber}`
+                  : ' · Free practice · doesn’t count for the week'}
             </span>
             <p data-testid="writing-lab-prompt" className="mt-1 text-sm font-medium text-stone-800">{activePrompt}</p>
           </div>
@@ -1364,13 +1393,13 @@ function WritingLabContent({
         </div>
       )}
 
-      {activeKeywords.length > 0 && (
-        <div className="space-y-1.5">
+      {wordLists.filter((list) => list.words.length > 0).map((list) => (
+        <div key={list.title} className="space-y-1.5" data-testid="writing-word-list">
           <p className="text-xs font-semibold uppercase tracking-wide text-stone-600">
-            Target words
+            {list.title}
           </p>
           <div className="flex flex-wrap gap-1.5">
-            {activeKeywords.map((keyword) => {
+            {list.words.map((keyword) => {
               const examples = featuredExampleFor(keyword);
               return (
                 <span
@@ -1386,7 +1415,7 @@ function WritingLabContent({
             })}
           </div>
         </div>
-      )}
+      ))}
 
       <WritingTaskInputs inputEmail={inputEmail} callForArticles={callForArticles} />
 

@@ -302,8 +302,8 @@ test('verb and word-form mistakes create full-sentence Review cards with options
     answer: 'made',
     category: 'collocation',
   });
-  assert.equal(card.prompt_sentence, 'I ___ a risk and applied for a job abroad.');
-  assert.equal(card.corrected_sentence, 'I took a risk and applied for a job abroad.');
+  assert.equal(card.prompt_sentence, 'I joined a running club to ___ friends.');
+  assert.equal(card.corrected_sentence, 'I joined a running club to make friends.');
   assert.equal(card.card_format, 'cloze');
   assert.equal(card.explanation, item.reason);
 });

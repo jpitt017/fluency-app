@@ -339,29 +339,38 @@ test('Labs loads week-specific B1 targets, hides C1 terms, steps through B1 writ
   for (const targetWord of ['goal', 'intend to', 'career', 'look forward to']) {
     await expect(writing.getByText(targetWord, { exact: true }).first()).toBeVisible();
   }
+  await expect(writing.getByText('Writing · Week 2 task · Counts for Week 2', { exact: true })).toBeVisible();
+  const wordLists = writing.getByTestId('writing-word-list');
+  await expect(wordLists.filter({ hasText: 'Words to use' })).toContainText('intend to');
+  await expect(wordLists.filter({ hasText: 'Linkers' })).toContainText('in order to');
   const labsWeek2Text = await page.locator('body').innerText();
   for (const forbidden of ['Hedging & concession', 'compelling evidence', 'concede a point', 'on balance']) {
     expect(labsWeek2Text).not.toContain(forbidden);
   }
 
   await expect(writing.getByText('Plan your four paragraphs')).toBeVisible();
-  await expect(writing.getByText('Write (100–120 words)')).toBeVisible();
+  await expect(writing.getByText('Write (120–150 words)')).toBeVisible();
   await expect(writing.getByRole('heading', { name: 'Useful phrases' })).toHaveCount(0);
   const plan = writing.getByRole('region', { name: 'Plan your four paragraphs' });
   await expect(plan).toHaveCount(1);
   await expect(plan.locator('input')).toHaveCount(4);
-  await expect(plan.getByText('Paragraph 1 · Greeting and your goal', { exact: true })).toBeVisible();
-  await expect(plan.getByText("who you are and what you want to do.", { exact: true })).toBeVisible();
+  await expect(plan.getByText('Paragraph 1 · Who you are and your goal', { exact: true })).toBeVisible();
+  await expect(plan.getByText("Say a little about yourself and your goal.", { exact: true })).toBeVisible();
   await expect(writing.locator('input[type="text"]')).toHaveCount(4);
 
   // Each authored phrase appears once, under its own paragraph, with the grey
   // example underneath. Use inserts only the phrase start, never the example.
   const paragraphOne = writing.getByRole('group', { name: 'Paragraph 1 useful phrases' });
-  await expect(paragraphOne.getByText('My goal is to...', { exact: true })).toBeVisible();
+  // The grey example appears only after a tap on the starter (19 Dec rules).
+  const goalStarter = paragraphOne.getByRole('button', { name: 'My goal is to…', exact: true });
+  await expect(goalStarter).toBeVisible();
+  await expect(paragraphOne.getByText('My goal is to become a nurse.', { exact: true })).toBeHidden();
+  await goalStarter.click();
+  await expect(goalStarter).toHaveAttribute('aria-expanded', 'true');
   await expect(paragraphOne.getByText('My goal is to become a nurse.', { exact: true })).toBeVisible();
-  await expect(paragraphOne.getByText('I intend to...', { exact: true })).toBeVisible();
-  await expect(writing.getByText('My goal is to...', { exact: true })).toHaveCount(1);
-  await paragraphOne.getByRole('button', { name: 'Use My goal is to...' }).click();
+  await expect(paragraphOne.getByRole('button', { name: "Dear Sam, I'm… and I work in…", exact: true })).toBeVisible();
+  await expect(writing.getByRole('button', { name: 'My goal is to…', exact: true })).toHaveCount(1);
+  await paragraphOne.getByRole('button', { name: 'Use My goal is to…' }).click();
   await expect(writing.locator('textarea')).toHaveValue('My goal is to ');
 
   // Mock AI evaluation to exercise live word counter + post-check highlighted Model answer + Improve it.
@@ -392,7 +401,7 @@ test('Labs loads week-specific B1 targets, hides C1 terms, steps through B1 writ
   });
 
   await writing.locator('textarea').fill(details.weeks[1].writing.modelAnswer);
-  await expect(writing.getByText(/Target met \(100–120 words\)/)).toBeVisible();
+  await expect(writing.getByText(/Target met \(120–150 words\)/)).toBeVisible();
   await writing.getByRole('button', { name: 'Check and save Draft 1' }).click();
 
   // Highlighted Model answer unlocks after first check and reveals 1-line B1 reason on tap.

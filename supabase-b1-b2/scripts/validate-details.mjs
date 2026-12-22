@@ -47,7 +47,7 @@ details.weeks?.forEach((week, index) => {
   check(Boolean(week.cefr?.level?.trim()), `week ${position} needs a CEFR level`);
   check(Boolean(week.grammar?.main?.trim()), `week ${position} needs main grammar notes`);
   check(Boolean(week.grammar?.light?.trim()), `week ${position} needs light grammar notes`);
-  check(Boolean(week.writing?.words?.[0] === 100 && week.writing?.words?.[1] === 120), `week ${position} writing must be 100–120 words`);
+  check(Boolean(week.writing?.words?.[0] === 120 && week.writing?.words?.[1] === 150), `week ${position} writing must be 120–150 words`);
   check(Boolean(week.conversation?.openingLine?.trim()), `week ${position} needs a conversation scenario`);
   check(week.vocabulary?.core?.length === expectedCore[index], `week ${position} core count is wrong`);
   check(week.vocabulary?.collocations?.length === expectedCollocations[index], `week ${position} collocation count is wrong`);
@@ -140,7 +140,7 @@ details.weeks?.forEach((week, index) => {
   const writing = week.writing;
   check(String(writing?.status).includes('pilot draft'), `week ${index + 1} writing must be marked as pilot draft`);
   check(Boolean(writing?.prompt?.trim()), `week ${index + 1} needs a writing prompt`);
-  check(writing?.words?.[0] === 100 && writing?.words?.[1] === 120, `week ${index + 1} writing must be 100–120 words`);
+  check(writing?.words?.[0] === 120 && writing?.words?.[1] === 150, `week ${index + 1} writing must be 120–150 words`);
   check(writing?.requiredPoints?.length === [5, 6, 5, 5][index], `week ${index + 1} needs the revised number of required points`);
   check(writing?.planFrame?.length === 4, `week ${index + 1} needs a four-step plan frame`);
   check(writing?.usefulLanguage?.length >= 5, `week ${index + 1} needs useful language`);
@@ -181,7 +181,37 @@ details.weeks?.forEach((week, index) => {
   check(Boolean(writing?.modelAnswer?.trim()), `week ${index + 1} needs a model answer`);
   check(Boolean(writing?.delayedRecall?.trim()), `week ${index + 1} needs a delayed-recall prompt`);
   check(Boolean(writing?.pairedReading?.trim()), `week ${index + 1} needs its paired reading`);
+  // Writing screen rules (Writing Content, 19 Dec 2026): Weeks 1–4 show
+  // exactly two starters per paragraph, prompts start with a capital letter,
+  // linkers are listed on their own and every listed word has an example.
+  for (let paragraph = 1; paragraph <= 4; paragraph += 1) {
+    const count = usefulLanguage.filter((entry) => entry?.paragraph === paragraph).length;
+    check(count === 2, `week ${index + 1} paragraph ${paragraph} needs exactly 2 starters (has ${count})`);
+  }
+  for (const frame of writing?.planFrame ?? []) {
+    const prompt = String(frame?.whatToSay ?? '');
+    const afterTopic = prompt.includes(':') ? prompt.slice(prompt.indexOf(':') + 1).trim() : prompt;
+    check(/^[A-Z]/.test(prompt) && /^[A-Z]/.test(afterTopic), `week ${index + 1} ${frame?.paragraph} prompt must start with a capital letter`);
+    check((frame?.language ?? []).length <= 2, `week ${index + 1} ${frame?.paragraph} lists more than 2 starters`);
+  }
+  const linkerSet = new Set((writing?.linkers ?? []).map((item) => String(item).toLowerCase()));
+  for (const word of writing?.featuredWords ?? []) {
+    check(!linkerSet.has(String(word).toLowerCase()), `week ${index + 1} lists the linker "${word}" as a word to use`);
+  }
+  check((writing?.linkers ?? []).every((item) => !/\(/.test(item)), `week ${index + 1} linkers must be plain phrases`);
+  const examples = Object.fromEntries(Object.entries(writing?.featuredExamples ?? {}).map(([key, value]) => [key.toLowerCase(), value]));
+  for (const word of [...(writing?.featuredWords ?? []), ...(writing?.stretchWords ?? []), ...(writing?.linkers ?? [])]) {
+    check(Array.isArray(examples[String(word).toLowerCase()]) && examples[String(word).toLowerCase()].length > 0, `week ${index + 1} word "${word}" needs an example`);
+  }
+  // Non-defining relative clauses are recognition only in Week 4.
+  for (const entry of usefulLanguage) {
+    check(!/,\s*which\b/i.test(`${entry?.phrase ?? ''} ${entry?.example ?? ''}`), `week ${index + 1} starter "${entry?.phrase}" uses a non-defining relative clause`);
+  }
 });
+check(details.weeks?.[0]?.writing?.usefulLanguage?.every((entry) => !entry.phrase.startsWith('When you face a challenge')), 'Week 1 must not offer the general-advice starter');
+check(JSON.stringify(details.weeks?.[3]?.writing?.stretchWords) === JSON.stringify(['tradition']), 'Week 4 Try (B2) is tradition');
+check(details.weeks?.[3]?.writing?.modelAnswer?.includes('a great destination for a short break, and it’s perfect for people who love history'), 'Week 4 model must say who would enjoy the place');
+check(details.weeks?.[1]?.writing?.modelAnswer?.includes('gain more experience'), 'Week 2 model uses the new card gain experience');
 check(details.writing?.source?.includes('revised so each task matches the repo reading texts'), 'writing source must record the revision');
 check(details.weeks?.[1]?.writing?.prompt?.includes('Ask Sam advice column'), 'Week 2 writing must be the Ask Sam letter');
 check(details.weeks?.[1]?.writing?.requiredPoints?.some((point) => point.includes('question asking for advice')), 'Week 2 must require an advice question');
