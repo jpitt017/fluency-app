@@ -1,12 +1,11 @@
 #!/usr/bin/env node
 // Task 45: decide which heavy CI jobs a run needs, from the files it changes.
 //
-// Used twice in ci.yml, with the same inputs:
-//   - the `changes` job, whose outputs gate playwright-e2e and isolated-deletion;
-//   - the required `rls-isolation` gate, which re-runs this when playwright-e2e
-//     was skipped, so a skip only passes when the skip was legitimate. If the
-//     `changes` job crashes, playwright-e2e is skipped, the re-check here says
-//     E2E was needed, and the gate fails closed.
+// Run by the `changes` job in ci.yml, whose outputs gate playwright-e2e's
+// work steps and the isolated-deletion job. Both skip only on an exact
+// "false"; an empty or unexpected output runs them. If the `changes` job
+// itself fails, playwright-e2e (which needs it) is skipped, and the required
+// rls-isolation gate fails because that job did not succeed.
 //
 // Fail-safe rules: any doubt runs everything. Only pull_request events are
 // ever filtered: push (main), schedule and workflow_dispatch always run every

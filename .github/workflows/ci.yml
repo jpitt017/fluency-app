@@ -329,9 +329,10 @@ jobs:
           SUPABASE_LIVE_SCHEMA_CHECK_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_LIVE_SCHEMA_CHECK_SERVICE_ROLE_KEY }}
 
   playwright-e2e:
-    # Task 45: when `changes` says no app, test or database file changed (or
-    # the PR is a draft), every step that does work is skipped and the job
-    # succeeds in about a minute. The job itself is never skipped on purpose:
+    # Task 45: only when `changes` says e2e=false exactly (no app, test or
+    # database file changed, or the PR is a draft) is every step that does work
+    # skipped, and the job succeeds in about a minute. An empty or unexpected
+    # value runs everything. The job itself is never skipped on purpose:
     # the required rls-isolation gate fails unless this job succeeded, so if
     # `changes` fails, this job is skipped and the gate fails closed.
     needs: changes
@@ -372,8 +373,9 @@ jobs:
         env:
           E2E_NEEDED: ${{ needs.changes.outputs.e2e }}
         run: |
-          if [ "$E2E_NEEDED" = true ]; then
-            echo 'This change needs the isolated E2E and RLS/Storage checks; running them.'
+          # Skip only on an exact "false"; empty or unexpected values run E2E.
+          if [ "$E2E_NEEDED" != false ]; then
+            echo "E2E_NEEDED=${E2E_NEEDED:-<empty>}: running the isolated E2E and RLS/Storage checks."
             echo '### Playwright E2E + RLS/Storage: running' >> "$GITHUB_STEP_SUMMARY"
           else
             # A green job here must never read as "tests passed": say so in the
@@ -389,28 +391,28 @@ jobs:
             } >> "$GITHUB_STEP_SUMMARY"
           fi
       - uses: actions/checkout@v5
-        if: needs.changes.outputs.e2e == 'true'
+        if: needs.changes.outputs.e2e != 'false'
         with:
           fetch-depth: 0
       - uses: actions/setup-node@v5
-        if: needs.changes.outputs.e2e == 'true'
+        if: needs.changes.outputs.e2e != 'false'
         with:
           node-version: 22
           cache: npm
       - uses: actions/cache@v4
-        if: needs.changes.outputs.e2e == 'true'
+        if: needs.changes.outputs.e2e != 'false'
         id: node-modules
         with:
           path: node_modules
           key: ${{ runner.os }}-node-22-modules-${{ hashFiles('package-lock.json', 'package.json') }}
       - run: npm ci
-        if: needs.changes.outputs.e2e == 'true' && steps.node-modules.cache-hit != 'true'
+        if: needs.changes.outputs.e2e != 'false' && steps.node-modules.cache-hit != 'true'
       - uses: supabase/setup-cli@v3
-        if: needs.changes.outputs.e2e == 'true'
+        if: needs.changes.outputs.e2e != 'false'
         with:
           version: 3.2.0
       - name: Start the local Supabase stack for this job
-        if: needs.changes.outputs.e2e == 'true'
+        if: needs.changes.outputs.e2e != 'false'
         run: |
           set -euo pipefail
           exec > >(tee /tmp/supabase-start.log) 2>&1
@@ -430,7 +432,7 @@ jobs:
           echo "E2E_POOL_LEASE_DIR=$RUNNER_TEMP/e2e-pool-leases" >> "$GITHUB_ENV"
           echo "E2E_LEARNER_TABLES_CACHE=$RUNNER_TEMP/e2e-learner-tables.json" >> "$GITHUB_ENV"
       - name: Verify isolated E2E Supabase configuration
-        if: needs.changes.outputs.e2e == 'true'
+        if: needs.changes.outputs.e2e != 'false'
         id: verify_e2e_target
         run: node scripts/assert-e2e-supabase-target.mjs
       # The PR checkout is the merge of this branch into its base, so this
@@ -440,7 +442,7 @@ jobs:
       # No shared schema, no incremental push, no drift: what the suite tests
       # is exactly what a fresh environment builds from this tree.
       - name: Replay every migration from this tree into the local stack
-        if: needs.changes.outputs.e2e == 'true'
+        if: needs.changes.outputs.e2e != 'false'
         id: replay_e2e_migrations
         shell: bash
         run: |
@@ -462,17 +464,17 @@ jobs:
             psql "$db" -v ON_ERROR_STOP=1 -f tests/database/speaking-part3-turns-0100.sql
           fi
       - name: Check isolated E2E project health
-        if: needs.changes.outputs.e2e == 'true'
+        if: needs.changes.outputs.e2e != 'false'
         timeout-minutes: 1
         run: node scripts/check-e2e-project-health.mjs
       - name: Check isolated Supabase browser CORS for deletion generations
-        if: needs.changes.outputs.e2e == 'true'
+        if: needs.changes.outputs.e2e != 'false'
         run: node scripts/check-e2e-deletion-cors.mjs
       - name: Seed isolated E2E learner and minimal fixture
-        if: needs.changes.outputs.e2e == 'true'
+        if: needs.changes.outputs.e2e != 'false'
         run: node scripts/seed-e2e-supabase.mjs
       - name: Initialize browser network audit
-        if: needs.changes.outputs.e2e == 'true'
+        if: needs.changes.outputs.e2e != 'false'
         id: init_e2e_audit
         env:
           E2E_NETWORK_AUDIT_FILE: ${{ runner.temp }}/e2e-live-host-requests.jsonl
@@ -486,10 +488,10 @@ jobs:
           : > "$E2E_AI_LOG_TIMING_FILE"
           : > "$E2E_SCHEMA_RPC_LOG_FILE"
       - name: Build against the local E2E stack
-        if: needs.changes.outputs.e2e == 'true'
+        if: needs.changes.outputs.e2e != 'false'
         run: npm run build
       - uses: actions/cache@v4
-        if: needs.changes.outputs.e2e == 'true'
+        if: needs.changes.outputs.e2e != 'false'
         id: playwright-browsers
         with:
           path: ~/.cache/ms-playwright
@@ -500,10 +502,10 @@ jobs:
       # idempotent, so it is always run: a cache restored from an older key holds
       # Chromium only, and `install-deps` alone would leave WebKit missing.
       - name: Install Playwright browsers (Chromium and WebKit)
-        if: needs.changes.outputs.e2e == 'true'
+        if: needs.changes.outputs.e2e != 'false'
         run: npx playwright install --with-deps chromium webkit
       - name: Select Playwright scope
-        if: needs.changes.outputs.e2e == 'true'
+        if: needs.changes.outputs.e2e != 'false'
         id: e2e_scope
         env:
           E2E_EVENT_NAME: ${{ github.event_name }}
@@ -514,7 +516,7 @@ jobs:
       # auth.admin.createUser({ email_confirm: true }); the guard earlier in this
       # job fails the build if a test ever goes back to an email-sending flow.
       - name: Run Playwright E2E tests
-        if: needs.changes.outputs.e2e == 'true'
+        if: needs.changes.outputs.e2e != 'false'
         id: run_e2e
         # The affected suite exceeded 20 minutes; leave time for all specs and artifacts.
         timeout-minutes: 32
@@ -595,7 +597,7 @@ jobs:
       # This isolated contract temporarily enables the fence, tests the real
       # browser/server and Storage against both deletion states, then resets it.
       - name: Verify post-overlap upload fence on the local E2E stack
-        if: needs.changes.outputs.e2e == 'true' && steps.e2e_scope.outputs.run_deletion_fence == 'true'
+        if: needs.changes.outputs.e2e != 'false' && steps.e2e_scope.outputs.run_deletion_fence == 'true'
         env:
           E2E_NETWORK_AUDIT_FILE: ${{ runner.temp }}/e2e-live-host-requests.jsonl
           E2E_AI_MOCK_AUDIT_FILE: ${{ runner.temp }}/e2e-ai-provider-audit.txt
@@ -610,13 +612,13 @@ jobs:
       # final cleanup also finds a fixture if an integration process exits
       # before its own finally block.
       - name: Verify AI limits and pilot access on isolated E2E project
-        if: needs.changes.outputs.e2e == 'true'
+        if: needs.changes.outputs.e2e != 'false'
         run: node scripts/test-ai-limits.mjs
       - name: Verify issue alert grouping on isolated E2E project
-        if: needs.changes.outputs.e2e == 'true'
+        if: needs.changes.outputs.e2e != 'false'
         run: node scripts/test-issue-alert-grouping.mjs
       - name: Verify Postgres RLS isolation and deletion coverage on isolated E2E project
-        if: needs.changes.outputs.e2e == 'true'
+        if: needs.changes.outputs.e2e != 'false'
         run: node scripts/test-rls.mjs
 
       - name: Verify no browser requests reached the live Supabase project
@@ -803,10 +805,14 @@ jobs:
 
   isolated-deletion:
     name: Isolated migration and learner-data deletion
-    # Task 45: only when migrations, SQL, database tests or RLS/deletion files
-    # change (also on main pushes that change them, schedule and dispatch).
+    # Task 45: skipped only on a pull request whose changes job says db=false
+    # exactly (no migration, SQL, database-test, RLS/deletion, package or CI
+    # file changed, or a draft). Main pushes, schedule and dispatch always run
+    # it; an empty or unexpected value runs it. If the changes job itself fails
+    # this job is skipped too (the implicit success() on needs), and
+    # rls-isolation fails because playwright-e2e is skipped with it.
     needs: changes
-    if: needs.changes.outputs.db == 'true'
+    if: needs.changes.outputs.db != 'false'
     runs-on: ubuntu-latest
     # Typical run 2–4 minutes; each migration is also capped at 300 s below.
     timeout-minutes: 20

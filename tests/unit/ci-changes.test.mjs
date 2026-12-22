@@ -13,6 +13,16 @@ const pr = (files, draft = false) => decide({ event: 'pull_request', draft, file
 const workflow = YAML.parse(readFileSync(new URL('../../.github/workflows/ci.yml', import.meta.url), 'utf8'));
 const jobs = workflow.jobs;
 
+// The value GitHub would give a job/step `if:` gate on a `changes` output.
+// Only the leading "needs.changes.outputs.<name> <op> '<literal>'" term is
+// evaluated: what follows it (&& other conditions) is not about the filter.
+function gateOpen(condition, output, value) {
+  const m = condition.match(new RegExp(`^needs\\.changes\\.outputs\\.${output} (==|!=) '([^']*)'`));
+  assert.ok(m, `${JSON.stringify(condition)} starts with a gate on outputs.${output}`);
+  return m[1] === '==' ? value === m[2] : value !== m[2];
+}
+const ODD_VALUES = ['', 'unexpected', 'True', ' true'];
+
 test('a docs-only PR skips E2E, RLS and the migration/deletion replay', () => {
   const scope = pr(['docs/CI.md', 'README.md', 'supabase-b1-b2/README.md']);
   assert.equal(scope.e2e, false);
@@ -77,7 +87,7 @@ test('the changes job runs the self-test and feeds both heavy jobs', () => {
   assert.ok(changes.steps.some((s) => /ci-changes\.mjs --self-test/.test(s.run ?? '')));
   assert.equal(jobs['playwright-e2e'].needs, 'changes');
   assert.equal(jobs['isolated-deletion'].needs, 'changes');
-  assert.equal(jobs['isolated-deletion'].if, "needs.changes.outputs.db == 'true'");
+  assert.equal(jobs['isolated-deletion'].if, "needs.changes.outputs.db != 'false'");
   // build-and-offline-evals never waits for, or depends on, the filter.
   assert.equal(jobs['build-and-offline-evals'].needs, undefined);
   assert.equal(jobs['build-and-offline-evals'].if, undefined);
@@ -90,7 +100,7 @@ test('playwright-e2e is never skipped on purpose, so the rls-isolation gate stay
   assert.equal(e2e.if, undefined);
   for (const step of e2e.steps.slice(1)) {
     const cond = step.if ?? '';
-    const gated = cond.includes("needs.changes.outputs.e2e == 'true'");
+    const gated = cond.startsWith("needs.changes.outputs.e2e != 'false'");
     const followsGatedStep = /^always\(\)/.test(cond);
     assert.ok(gated || followsGatedStep, `${step.name ?? step.uses ?? step.run} is gated on the changes output`);
   }
@@ -98,8 +108,28 @@ test('playwright-e2e is never skipped on purpose, so the rls-isolation gate stay
   for (const name of ['Start the local Supabase stack for this job', 'Run Playwright E2E tests',
     'Verify Postgres RLS isolation and deletion coverage on isolated E2E project']) {
     const step = e2e.steps.find((s) => s.name === name);
-    assert.match(step.if, /needs\.changes\.outputs\.e2e == 'true'/, name);
+    assert.match(step.if, /^needs\.changes\.outputs\.e2e != 'false'/, name);
   }
+});
+
+test('an empty or unexpected changes output runs E2E and the migration replay; only "false" skips', () => {
+  const e2eGates = jobs['playwright-e2e'].steps.map((s) => s.if ?? '').filter((c) => c.includes('needs.changes.outputs.e2e'));
+  assert.ok(e2eGates.length >= 20, 'every work step is gated');
+  for (const cond of e2eGates) {
+    assert.equal(gateOpen(cond, 'e2e', 'false'), false, `${cond} closes on "false"`);
+    assert.equal(gateOpen(cond, 'e2e', 'true'), true, `${cond} opens on "true"`);
+    for (const value of ODD_VALUES) assert.equal(gateOpen(cond, 'e2e', value), true, `${cond} opens on ${JSON.stringify(value)}`);
+  }
+  const db = jobs['isolated-deletion'].if;
+  assert.equal(gateOpen(db, 'db', 'false'), false);
+  assert.equal(gateOpen(db, 'db', 'true'), true);
+  for (const value of ODD_VALUES) assert.equal(gateOpen(db, 'db', value), true, `isolated-deletion opens on ${JSON.stringify(value)}`);
+  // If `changes` fails, isolated-deletion stays skipped: no status function
+  // (always()/failure()/!cancelled()) overrides the implicit success() on needs.
+  assert.doesNotMatch(db, /always\(\)|failure\(\)|cancelled\(\)|success\(\)/);
+  // Nothing anywhere in the workflow still opens a gate only on an exact "true".
+  const text = readFileSync(new URL('../../.github/workflows/ci.yml', import.meta.url), 'utf8');
+  assert.doesNotMatch(text, /needs\.changes\.outputs\.(?:e2e|db) == 'true'/);
 });
 
 test('a skipped E2E says so in the job summary, not just a green tick', () => {
@@ -109,17 +139,22 @@ test('a skipped E2E says so in the job summary, not just a green tick', () => {
   assert.match(report.run, /E2E skipped: no app, test or curriculum files changed/);
   assert.match(report.run, /GITHUB_STEP_SUMMARY/);
   const dir = mkdtempSync(path.join(tmpdir(), 'ci-summary-'));
-  for (const needed of ['true', 'false']) {
-    const summary = path.join(dir, `summary-${needed}.md`);
+  for (const [i, needed] of ['true', 'false', '', 'unexpected'].entries()) {
+    const summary = path.join(dir, `summary-${i}.md`);
     const run = spawnSync('bash', ['-eo', 'pipefail', '-c', report.run], {
       env: { ...process.env, E2E_NEEDED: needed, GITHUB_STEP_SUMMARY: summary },
       encoding: 'utf8',
     });
     if (run.error) continue; // no bash on this machine; the CI runner has it
     assert.equal(run.status, 0, run.stderr);
+    const written = readFileSync(summary, 'utf8');
     if (needed === 'false') {
       assert.match(run.stdout, /E2E skipped/);
-      assert.match(readFileSync(summary, 'utf8'), /E2E skipped: no app, test or curriculum files changed/);
+      assert.match(written, /E2E skipped: no app, test or curriculum files changed/);
+    } else {
+      // An empty or unexpected value must report "running", never "skipped".
+      assert.doesNotMatch(run.stdout + written, /E2E skipped/, `E2E_NEEDED=${JSON.stringify(needed)}`);
+      assert.match(written, /running/);
     }
   }
   rmSync(dir, { recursive: true, force: true });
