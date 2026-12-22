@@ -49,15 +49,14 @@ test('a lib/ change runs E2E', () => {
   }
 });
 
-test('a change to ci.yml itself runs every heavy job, even on a draft PR', () => {
-  for (const draft of [false, true]) {
-    const scope = pr(['.github/workflows/ci.yml'], draft);
-    assert.equal(scope.e2e, true, `draft=${draft}`);
-    assert.equal(scope.db, true, `draft=${draft}`);
+test('a change to ci.yml itself runs every heavy job (once the PR is not a draft)', () => {
+  for (const file of ['.github/workflows/ci.yml', '.github/scripts/ci-changes.mjs']) {
+    const scope = pr([file]);
+    assert.equal(scope.e2e, true, file);
+    assert.equal(scope.db, true, file);
+    // Drafts defer it like any other change; "Ready for review" runs it before merge.
+    assert.equal(pr([file], true).e2e, false, `${file} on a draft`);
   }
-  const self = pr(['.github/scripts/ci-changes.mjs'], true);
-  assert.equal(self.e2e, true);
-  assert.equal(self.db, true);
 });
 
 test('doubt runs everything; only pull requests are ever filtered', () => {
@@ -129,4 +128,10 @@ test('main never cancels its own runs; drafts run heavy jobs once marked ready',
   const ready = pr(['src/app/page.tsx', 'supabase-b1-b2/migrations/0108_example.sql'], false);
   assert.equal(ready.e2e, true);
   assert.equal(ready.db, true);
+});
+
+test('every job has a timeout', () => {
+  for (const [name, job] of Object.entries(jobs)) {
+    assert.ok(Number.isInteger(job['timeout-minutes']), `${name} has timeout-minutes`);
+  }
 });

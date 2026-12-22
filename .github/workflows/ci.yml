@@ -305,6 +305,8 @@ jobs:
     environment:
       name: live-schema-check
     runs-on: ubuntu-latest
+    # Typical run about 1 minute (Task 45: no job may run to the 6-hour default).
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -771,6 +773,7 @@ jobs:
   live-prompt-evals:
     runs-on: ubuntu-latest
     if: github.event_name == 'workflow_dispatch' && inputs.live_prompt_evals == true
+    timeout-minutes: 45
     steps:
       - name: Check GROQ_API_KEY availability
         id: check
@@ -1035,6 +1038,7 @@ jobs:
     if: always()
     needs: playwright-e2e
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - name: Require the isolated E2E and RLS/Storage job to succeed
         env:
