@@ -2,7 +2,9 @@
 // skip honest. Rules live in .github/scripts/ci-changes.mjs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import YAML from 'yaml';
 import { decide } from '../../.github/scripts/ci-changes.mjs';
@@ -106,15 +108,21 @@ test('a skipped E2E says so in the job summary, not just a green tick', () => {
   assert.equal(report.env.E2E_NEEDED, '${{ needs.changes.outputs.e2e }}');
   assert.match(report.run, /E2E skipped: no app, test or curriculum files changed/);
   assert.match(report.run, /GITHUB_STEP_SUMMARY/);
+  const dir = mkdtempSync(path.join(tmpdir(), 'ci-summary-'));
   for (const needed of ['true', 'false']) {
+    const summary = path.join(dir, `summary-${needed}.md`);
     const run = spawnSync('bash', ['-eo', 'pipefail', '-c', report.run], {
-      env: { ...process.env, E2E_NEEDED: needed, GITHUB_STEP_SUMMARY: process.platform === 'win32' ? 'NUL' : '/dev/null' },
+      env: { ...process.env, E2E_NEEDED: needed, GITHUB_STEP_SUMMARY: summary },
       encoding: 'utf8',
     });
     if (run.error) continue; // no bash on this machine; the CI runner has it
     assert.equal(run.status, 0, run.stderr);
-    if (needed === 'false') assert.match(run.stdout, /E2E skipped/);
+    if (needed === 'false') {
+      assert.match(run.stdout, /E2E skipped/);
+      assert.match(readFileSync(summary, 'utf8'), /E2E skipped: no app, test or curriculum files changed/);
+    }
   }
+  rmSync(dir, { recursive: true, force: true });
 });
 
 test('main never cancels its own runs; drafts run heavy jobs once marked ready', () => {
