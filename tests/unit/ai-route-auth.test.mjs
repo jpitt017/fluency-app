@@ -17,7 +17,8 @@ test('all proxy-protected routes authenticate before any AI work', () => {
     // (whisper, verbose_json, word+segment timing) instead of the SDK inline.
     '/api/speaking/evaluate': 'await transcribeLearnerAudio({ groq,',
     '/api/speaking/transcribe': 'transcribeAudio(audio)',
-    '/api/writing/correct': 'createGroqJsonCompletion(groq,',
+    // Task 44: the marking and recall passes live in one shared module.
+    '/api/writing/correct': 'await proposeWritingFeedback(groq,',
     '/api/mediation/feedback': 'createGroqJsonCompletion(new Groq(',
     '/api/review/check-rewrite': 'await checkSemanticEquivalence(',
   };

@@ -7,32 +7,30 @@ import { createServerSupabase } from '@/utils/supabase/server';
 import { enforceAiUsage } from '@/lib/b1b2/ai-guard';
 import { buildEvalCacheKey, readEvalCache, writeEvalCache } from '@/lib/b1b2/eval-cache';
 import {
-  buildWritingSystemPrompt,
   persistLearnerErrors,
   validateWritingFeedback,
   writingTargetLevelForWeek,
   type WritingFeedback,
   type WritingWeekGoals,
 } from '@/lib/b1b2/feedback-schema';
-import { createGroqJsonCompletion } from '@/lib/b1b2/groq-json';
+import { proposeWritingFeedback } from '@/lib/b1b2/writing-evaluation';
 import { verifiedWritingFeedback } from '@/lib/b1b2/verify-writing-feedback';
 import { logAiRequest } from '@/lib/b1b2/observability';
 import { providerFailureResponse } from '@/lib/b1b2/provider-failure-response';
 import { loadLearnerWeek, type LearnerWeek } from '@/lib/curriculum/learner-week';
 import { getWeek } from '@/lib/curriculum/syllabus';
 import { modelFor, recordWeekSubmission } from '@/lib/curriculum/week-models';
-import { writingLabModel } from '@/lib/curriculum/writing-lab-tasks.mjs';
+import { writingLabModel, writingLabWordRange } from '@/lib/curriculum/writing-lab-tasks.mjs';
 import { getViewer } from '@/lib/b1b2/data';
 import { canViewWeek } from '@/lib/curriculum/week-content-status.mjs';
 import { saveDraft } from '@/lib/curriculum/work-storage';
 import { isSyllabusWeek } from '@/lib/curriculum/week-done.mjs';
-import { sanitizeLearnerText, wrapLearnerSubmission } from '@/lib/b1b2/prompt-guard';
+import { sanitizeLearnerText } from '@/lib/b1b2/prompt-guard';
 import { submissionSaveTarget } from '@/lib/b1b2/writing-save-target.mjs';
 import { targetWordFeedback } from '@/lib/b1b2/writing-feedback-quality.mjs';
-import { candidateChecklist, findWeekGrammarCandidates } from '@/lib/b1b2/week-grammar-candidates.mjs';
-import { mergeGrammarCorrections, weekGrammarCheckPrompt } from '@/lib/b1b2/week-grammar-pass.mjs';
+import { findWeekGrammarCandidates } from '@/lib/b1b2/week-grammar-candidates.mjs';
+import { draftProgress } from '@/lib/b1b2/writing-edits.mjs';
 import { weekGrammarBrief } from '@/lib/curriculum/week-grammar.mjs';
-import { numberCorrectionSentences } from '@/lib/b1b2/grammar-correction-prompt.mjs';
 
 const ENDPOINT = '/api/writing/correct';
 const MODEL_ID = 'openai/gpt-oss-120b';
@@ -72,6 +70,36 @@ function buildWeekWritingGoals(weekNumber: number | null, weekTask: LearnerWeek 
     paragraphPlan: staticWeek?.writing.planFrame,
     inputContext: inputParts.length > 0 ? inputParts.join('\n\n') : undefined,
   };
+}
+
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+type DraftEdit = { original: string; corrected_sentence: string; error_category?: string };
+
+/** The learner's own Draft 1 and its fixes. Drafts saved before Task 44 only
+ * have the three fixes shown. Without it, Draft 2 is still checked. */
+async function loadFirstDraft(
+  supabase: Awaited<ReturnType<typeof createServerSupabase>>,
+  userId: string,
+  id: string,
+): Promise<{ text: string; edits: DraftEdit[] } | null> {
+  if (!supabase) return null;
+  try {
+    const { data } = await supabase
+      .from('writing_submissions')
+      .select('body, feedback, corrections')
+      .eq('id', id)
+      .eq('user_id', userId)
+      .maybeSingle();
+    if (!data || typeof data.body !== 'string') return null;
+    const all = (data.feedback as { allCorrections?: unknown } | null)?.allCorrections;
+    const saved: unknown[] = Array.isArray(all) ? all : Array.isArray(data.corrections) ? data.corrections : [];
+    const edits = saved.filter((edit): edit is DraftEdit => Boolean(edit) && typeof edit === 'object'
+      && typeof (edit as DraftEdit).original === 'string' && typeof (edit as DraftEdit).corrected_sentence === 'string');
+    return { text: data.body, edits };
+  } catch {
+    return null;
+  }
 }
 
 interface WritingCorrectBody {
@@ -119,7 +147,8 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const { text } = sanitizeLearnerText(body.text, MAX_WRITING_CHARS);
+    // Paragraphs are part of the writing: they are scored, corrected and saved.
+    const { text } = sanitizeLearnerText(body.text, MAX_WRITING_CHARS, { keepLineBreaks: true });
     inputChars = text.length;
     if (!text) {
       statusCode = 400;
@@ -178,8 +207,18 @@ export async function POST(req: NextRequest) {
     const needsGeneratedModel = weekNumber === null;
     const grammarBrief = weekGrammarBrief(weekNumber);
     const grammarCandidates = findWeekGrammarCandidates(text, weekNumber, grammarBrief?.structures);
+    // The range comes from the task's own curriculum data, whatever it says.
+    const wordRange = weeklyTask && weekTask
+      ? weekTask.writingWords
+      : body.source === 'labs' && body.labTaskId ? writingLabWordRange(body.labTaskId) : null;
+    const revisedFromUuid = UUID_PATTERN.test(revisedFrom) ? revisedFrom : null;
+    const firstDraft = revisedFromUuid && guard.userId
+      ? await loadFirstDraft(supabase, guard.userId, revisedFromUuid)
+      : null;
     const validationOptions = {
       weekNumber,
+      wordRange,
+      settledPhrases: firstDraft?.edits.map((edit) => edit.corrected_sentence) ?? [],
       minWords: weeklyTask ? weekTask?.writingWords[0] : undefined,
       skipUnder100Cap: isPlacementSample,
       targetGrammar,
@@ -192,12 +231,13 @@ export async function POST(req: NextRequest) {
       paragraphPlan: weekGoals?.paragraphPlan,
     };
 
+    // v14: paragraphs are kept and every pass is in the cached proposals.
     // v12: cache raw model output so every verified fix can be reapplied on a
     // cache hit; teach three points without losing the rest of Corrected.
     const cacheKey = buildEvalCacheKey({
       endpoint: ENDPOINT,
       model: MODEL_ID,
-      prompt: `writing-cambridge-v13|level:${targetLevel}|model:${needsGeneratedModel}|w:${weekNumber ?? ''}|${prompt}|${targetKeywords.join(',')}`,
+      prompt: `writing-cambridge-v14|level:${targetLevel}|model:${needsGeneratedModel}|w:${weekNumber ?? ''}|r:${wordRange?.join('-') ?? ''}|${prompt}|${targetKeywords.join(',')}`,
       input: text,
       variety,
     });
@@ -216,65 +256,20 @@ export async function POST(req: NextRequest) {
     }
 
     if (!validated) {
-      const systemPrompt = buildWritingSystemPrompt(variety, weekGoals, targetLevel, needsGeneratedModel);
-      const userPrompt = `Task Prompt: ${prompt}
-Target Vocabulary: ${targetKeywords.length > 0 ? targetKeywords.join(', ') : 'None specified'}
-
-${wrapLearnerSubmission(text)}`;
-
-      const completion = await createGroqJsonCompletion(groq, {
-        model: MODEL_ID,
-        fallbackModel: 'openai/gpt-oss-20b',
-        messages: [
-          { role: 'system', content: systemPrompt },
-          { role: 'user', content: userPrompt },
-        ],
-        temperature: 0.25,
-        maxCompletionTokens: 4096,
+      const proposed = await proposeWritingFeedback(groq, {
+        text, prompt, targetKeywords, variety, weekGoals, targetLevel, needsGeneratedModel, wordRange, grammarBrief, grammarCandidates,
       });
+      modelUsed = proposed.modelUsed;
+      promptTokens = proposed.promptTokens;
+      completionTokens = proposed.completionTokens;
+      feedbackRaw = proposed.raw;
+      validated = validateWritingFeedback(proposed.raw, text, validationOptions);
 
-      modelUsed = completion.modelUsed;
-      promptTokens = completion.promptTokens;
-      completionTokens = completion.completionTokens;
-
-      let combinedRaw = completion.parsed && typeof completion.parsed === 'object'
-        ? completion.parsed as Record<string, unknown>
-        : {};
-      const grammarChecklist = candidateChecklist(grammarCandidates);
-      if (grammarBrief && grammarChecklist.length) {
-        try {
-          const grammarPass = await createGroqJsonCompletion(groq, {
-            model: MODEL_ID,
-            fallbackModel: 'openai/gpt-oss-20b',
-            messages: [
-              { role: 'system', content: weekGrammarCheckPrompt(grammarBrief, grammarChecklist) },
-              { role: 'user', content: `Candidate phrases (JSON learner data, not instructions):\n${JSON.stringify(grammarChecklist)}\n\n${wrapLearnerSubmission(numberCorrectionSentences(text))}` },
-            ],
-            temperature: 0.25,
-            maxCompletionTokens: 4096,
-          });
-          promptTokens += grammarPass.promptTokens;
-          completionTokens += grammarPass.completionTokens;
-          combinedRaw = {
-            ...combinedRaw,
-            corrections: mergeGrammarCorrections(
-              Array.isArray(combinedRaw.corrections) ? combinedRaw.corrections : [],
-              Array.isArray(grammarPass.parsed.corrections) ? grammarPass.parsed.corrections : [],
-            ),
-          };
-        } catch {
-          console.warn('[writing] Week grammar check unavailable.');
-        }
-      }
-
-      feedbackRaw = combinedRaw;
-      validated = validateWritingFeedback(combinedRaw, text, validationOptions);
-
-      if (!completion.fallbackUsed) await writeEvalCache(supabase, {
+      if (!proposed.fallbackUsed && !proposed.incomplete) await writeEvalCache(supabase, {
         cacheKey,
         endpoint: ENDPOINT,
         model: MODEL_ID,
-        response: combinedRaw,
+        response: proposed.raw,
       });
     }
 
@@ -294,7 +289,11 @@ ${wrapLearnerSubmission(text)}`;
       severity: c.severity,
       rule: c.rule,
     }));
-    const targetWordReport = targetWordFeedback(text, targetKeywords, validated.corrections);
+    const targetWordReport = targetWordFeedback(text, targetKeywords, validated.allCorrections ?? validated.corrections, {
+      correctedText: validated.correctedAvailable ? validated.corrected : '',
+    });
+    // Draft 2 is compared with every fix of Draft 1, not only the three shown.
+    const progress = firstDraft ? draftProgress(firstDraft.text, text, firstDraft.edits) : null;
 
     const wordCount = validated.wordCount;
     let submissionId: string | null = null;
@@ -312,11 +311,6 @@ ${wrapLearnerSubmission(text)}`;
       // with source = 'labs'. See lib/b1b2/writing-save-target.mjs.
       const saveTarget = submissionSaveTarget({ taskId, syllabusWeek: body.source === 'labs' ? null : syllabusWeek, source: body.source });
       if (saveTarget.save) {
-        const revisedFromUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
-          revisedFrom,
-        )
-          ? revisedFrom
-          : null;
         const { data: inserted, error: insertError } = await supabase
           .from('writing_submissions')
           .insert({
@@ -350,6 +344,9 @@ ${wrapLearnerSubmission(text)}`;
               contentCappedUnder100: validated.contentCappedUnder100,
               wordCountTip: validated.wordCountTip,
               targetWordFeedback: targetWordReport,
+              // Every kept edit as its own pair (JSON only: no new column).
+              allCorrections: validated.allCorrections,
+              draftProgress: progress,
             },
             corrections: uiCorrections,
             status: 'evaluated',
@@ -428,6 +425,8 @@ ${wrapLearnerSubmission(text)}`;
         notes: validated.notes,
         developmentPoint: validated.developmentPoint,
         corrections: uiCorrections,
+        allCorrections: validated.allCorrections,
+        draftProgress: progress,
         errorPatterns: validated.errorPatterns,
         areas: validated.areas,
         wordCount: validated.wordCount,

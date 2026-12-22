@@ -7,8 +7,11 @@ export const UNTRUSTED_DATA_SYSTEM_RULE = `SECURITY & DATA BOUNDARY:
 export function sanitizeLearnerText(
   raw: unknown,
   maxChars: number,
+  /** Writing keeps the learner's paragraphs: they are part of the text that
+   * is scored, corrected and saved (Task 44 · 4, 17). */
+  options: { keepLineBreaks?: boolean } = {},
 ): { text: string; truncated: boolean } {
-  const cleaned = String(raw ?? '')
+  const escaped = String(raw ?? '')
     .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, ' ')
     // Normalize fullwidth angle brackets so homoglyph tag breakouts cannot bypass stripping
     .replace(/[＜〈]/g, '<')
@@ -17,9 +20,10 @@ export function sanitizeLearnerText(
     .replace(/<\s*\/?\s*(?:learner_submission|system|assistant|user|prompt|instruction)[^>]*>/gi, ' ')
     // Escape remaining angle brackets so < and > are preserved safely without XML delimiter injection
     .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/\s+/g, ' ')
-    .trim();
+    .replace(/>/g, '&gt;');
+  const cleaned = (options.keepLineBreaks
+    ? escaped.replace(/\r\n?|\u2028|\u2029/g, '\n').replace(/[^\S\n]+/g, ' ').replace(/ ?\n ?/g, '\n')
+    : escaped.replace(/\s+/g, ' ')).trim();
 
   if (cleaned.length <= maxChars) {
     return { text: cleaned, truncated: false };
