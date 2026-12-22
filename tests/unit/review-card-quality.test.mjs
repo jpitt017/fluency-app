@@ -240,11 +240,11 @@ test('Requirement 3: vocabulary cards highlight full collocations, show conditio
   const span2 = findCollocationSpan(s2, 'put (something) off');
   assert.equal(s2.slice(span2.start, span2.end), 'put the meeting off');
 
-  // Spanish mismatch included for "take a risk" (correr un riesgo), omitted for transparent cognate "ambition".
-  const riskMeta = enricher.enrichVocabReviewCard({ term: 'take a risk', definition: 'old', translation_es: 'old' });
-  assert.equal(riskMeta.collocation, 'take a risk');
+  // Spanish mismatch included for "make friends" (hacer amigos), omitted for transparent cognate "ambition".
+  const riskMeta = enricher.enrichVocabReviewCard({ term: 'make friends', definition: 'old', translation_es: 'old' });
+  assert.equal(riskMeta.collocation, 'make friends');
   assert.ok(riskMeta.meaning.length > 5);
-  assert.ok(riskMeta.es && riskMeta.es.includes('correr un riesgo'));
+  assert.ok(riskMeta.es && riskMeta.es.includes('hacer amigos'));
   assert.ok(riskMeta.extraExample && findCollocationSpan(riskMeta.extraExample, riskMeta.collocation));
   assert.ok(riskMeta.practiceItems.length >= 2);
 
@@ -356,7 +356,7 @@ test('Teacher check: ruleExamples never repeat a same-week practice item prompt 
   // Spot-check Section A distractors do not contain secondary valid answers.
   const byId = new Map(vocabPractice.items.map((item) => [item.id, item]));
   assert.deepEqual(byId.get('VR-W1-make-a-big-decision-1').options, ['made', 'did', 'put']);
-  assert.deepEqual(byId.get('VR-W1-take-a-risk-1').options, ['taking', 'making', 'doing']);
+  assert.deepEqual(byId.get('VR-W1-make-friends-1').options, ['make', 'do', 'get']);
   assert.deepEqual(byId.get('VR-W2-intend-1').options, ['intend', 'pretend', 'catch']);
   assert.deepEqual(byId.get('VR-W3-arrange-1').options, ['arrange', 'repair', 'mend']);
 });

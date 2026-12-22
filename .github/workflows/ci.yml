@@ -214,7 +214,7 @@ jobs:
       - run: node --test tests/unit/approved-review-removal.test.mjs tests/unit/review-cards-cleanup-pr117.test.mjs tests/unit/cleanup-invalid-review-cards.test.mjs
       # The explicit alias list from inflected gap answers to their cards, and
       # that every linked term resolves to an authored card (44 of 44).
-      - run: node --test tests/unit/vocabulary-review-link.test.mjs
+      - run: node --test tests/unit/vocabulary-review-link.test.mjs tests/unit/weekly-vocab-swaps-0108.test.mjs
       - run: node --test tests/unit/vocabulary-word-groups.test.mjs
       # Step 3: gaps inline in the text, one Check, server marking, a11y wiring.
       - run: node --test tests/unit/vocabulary-gap-text.test.mjs

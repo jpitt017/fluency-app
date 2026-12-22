@@ -22,14 +22,15 @@ test('a gap-fill item links to the word that fills the gap, as its card names it
   assert.equal(termForExercise(week(1), plain.id), 'challenge');
 });
 
-test('the alias list is exactly the four inflected collocation pairs, both ends authored', () => {
+test('the alias list is exactly the three inflected collocation pairs, both ends authored', () => {
   // Explicit pairs, no guessing: every left side is a real gap-fill key in the
   // bank, every right side is a real card target in the weekly vocabulary.
   assert.deepEqual(COLLOCATION_CARD_ALIASES, {
     'made a big decision': 'make a big decision',
-    'improve my skills': 'improve your skills',
     'looking forward': 'look forward to',
-    'invite friends round': 'invite (someone) round',
+    // Task 49a (1.6): fall out (with) replaced invite (someone) round; gain
+    // experience replaced improve your skills and needs no alias.
+    'fall out': 'fall out (with)',
   });
   const gapKeys = new Set(bank.weeks.flatMap((entry) => entry.text.items.map((item) => item.key)));
   const cardTargets = new Set(
@@ -44,9 +45,9 @@ test('the alias list is exactly the four inflected collocation pairs, both ends 
   }
   // Each aliased answer now resolves to its card.
   assert.equal(termForExercise(week(1), 'V1-T1'), 'make a big decision');
-  assert.equal(termForExercise(week(2), 'V2-T4'), 'improve your skills');
+  assert.equal(termForExercise(week(2), 'V2-T4'), 'gain experience');
   assert.equal(termForExercise(week(2), 'V2-T5'), 'look forward to');
-  assert.equal(termForExercise(week(3), 'V3-T3'), 'invite (someone) round');
+  assert.equal(termForExercise(week(3), 'V3-T3'), 'fall out (with)');
 });
 
 test('unlisted forms and object-property names pass through unchanged, with no guessed alias', () => {

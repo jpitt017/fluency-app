@@ -1,8 +1,8 @@
 {
   "version": "v2",
-  "date": "2026-11-22",
+  "date": "2026-12-22",
   "status": "pilot draft, pending second-teacher review",
-  "source": "Fluency Studio: Vocabulary Exercises, Weeks 1-4 (Claude Doc), revised for full coverage and recall",
+  "source": "Fluency Studio: Vocabulary Exercises, Weeks 1-4 (22 Dec 2026), revised for the level-order and EVP card changes",
   "rules": {
     "minutes": 15,
     "markedItemsPerWeek": 18,
@@ -27,9 +27,9 @@
         "items": [
           {
             "id": "V1-M1",
-            "word": "turning point",
-            "meaning": "a time when something important changes",
-            "example": "Moving to London was a turning point in my life. After that, everything was different."
+            "word": "lonely",
+            "meaning": "unhappy because you are alone",
+            "example": "I felt lonely when I first moved, because I didn't know anyone."
           },
           {
             "id": "V1-M2",
@@ -39,9 +39,9 @@
           },
           {
             "id": "V1-M3",
-            "word": "memorable",
-            "meaning": "easy to remember because it was special",
-            "example": "Our trip to Rome was really memorable. I still talk about it."
+            "word": "proud (of)",
+            "meaning": "pleased about something you or someone else did",
+            "example": "My parents were proud of me when I passed my driving test."
           }
         ]
       },
@@ -54,7 +54,7 @@
           "gradually",
           "keep in touch",
           "made a big decision",
-          "memorable",
+          "proud",
           "took up"
         ],
         "items": [
@@ -99,22 +99,23 @@
           }
         ],
         "notUsed": [
-          "memorable",
+          "proud",
           "took up"
         ]
       },
       "chooseVerb": [
         {
           "id": "V1-C1",
-          "question": "I ___ a risk and applied for a job abroad.",
+          "question": "I joined a running club to ___ friends.",
           "options": [
-            "made",
-            "took",
-            "did",
-            "kept"
+            "make",
+            "do",
+            "get",
+            "have"
           ],
-          "answer_index": 1,
-          "reason": "We say take a risk, not make or do a risk. Past simple: took."
+          "answer_index": 0,
+          "reason": "The collocation is make friends: We say make friends, not do or get friends.",
+          "example": "My brother made friends quickly at his new school."
         },
         {
           "id": "V1-C2",
@@ -130,15 +131,16 @@
         },
         {
           "id": "V1-C3",
-          "question": "I decided to ___ a change and cycle to work.",
+          "question": "It took me a few months to ___ down after I moved to Leeds.",
           "options": [
-            "make",
-            "do",
-            "take",
-            "have"
+            "settle",
+            "sit",
+            "lie",
+            "put"
           ],
           "answer_index": 0,
-          "reason": "We say make a change, not do a change."
+          "reason": "Settle down means start to feel comfortable in a new place.",
+          "example": "After a difficult first month, we settled down and started to enjoy the city."
         }
       ],
       "wordForms": [
@@ -156,15 +158,16 @@
         },
         {
           "id": "V1-F2",
-          "question": "Good teachers are ___: they change their plans when something isn't working.",
+          "question": "She's an ___ teacher: she has taught here for twenty years.",
           "options": [
-            "adapt",
-            "adaptable",
-            "adaptation",
-            "adapts"
+            "experience",
+            "experienced",
+            "inexperienced",
+            "experiencing"
           ],
           "answer_index": 1,
-          "reason": "After are we need an adjective, so use adaptable (able to change easily). Adapt is the verb."
+          "reason": "Before a noun we need an adjective; experienced means she has done it for a long time.",
+          "example": "We need an experienced driver for the long journey."
         }
       ],
       "typeTheWord": {
@@ -265,12 +268,12 @@
       },
       "text": {
         "instruction": "Complete the text with words from the box. Two words are not used.",
-        "body": "My (1) ___ is to start a (2) ___ in nursing. I (3) ___ to apply for a course next spring, so this winter I'm going to (4) ___ in maths. I'm really (5) ___ to starting!",
+        "body": "My (1) ___ is to start a (2) ___ in nursing. I (3) ___ to apply for a course next spring, so this winter I'm going to volunteer at a hospital to (4) ___. I'm really (5) ___ to starting!",
         "wordBox": [
           "career",
           "deadline",
+          "gain experience",
           "goal",
-          "improve my skills",
           "intend",
           "looking forward",
           "put off"
@@ -303,10 +306,10 @@
           {
             "id": "V2-T4",
             "gap": 4,
-            "key": "improve my skills",
-            "reason": "Improve your skills means get better at the things you can do. The writer talks about their own skills: improve my skills.",
-            "example": "I'm doing an online course to improve my computer skills.",
-            "pattern": "improve your skills / your English"
+            "key": "gain experience",
+            "reason": "Gain experience means learn skills by doing something. Volunteering at a hospital helps the writer learn about nursing.",
+            "example": "I worked in a shop every summer to gain experience before university.",
+            "pattern": "gain experience (not win experience)"
           },
           {
             "id": "V2-T5",
@@ -337,15 +340,16 @@
         },
         {
           "id": "V2-C2",
-          "question": "We'll need to finish on Thursday to ___ Friday's deadline.",
+          "question": "If we ___ the deadline, we'll have to wait until next year.",
           "options": [
-            "meet",
-            "do",
-            "take",
-            "keep"
+            "miss",
+            "lose",
+            "fail",
+            "drop"
           ],
           "answer_index": 0,
-          "reason": "We say meet a deadline (finish on time), not complete or fulfil a deadline."
+          "reason": "The collocation is miss a deadline: not finish something in time.",
+          "example": "She missed the deadline, so she had to apply again in the spring."
         },
         {
           "id": "V2-C3",
@@ -375,15 +379,16 @@
         },
         {
           "id": "V2-F2",
-          "question": "Getting my driving licence was a big ___ for me.",
+          "question": "Our first event was very ___: over 200 people came.",
           "options": [
-            "achieve",
-            "achievable",
-            "achieving",
-            "achievement"
+            "success",
+            "succeed",
+            "successful",
+            "successfully"
           ],
-          "answer_index": 3,
-          "reason": "After a big we need a noun: achievement."
+          "answer_index": 2,
+          "reason": "After very we need an adjective: successful means it went well.",
+          "example": "The party was a big success: everyone stayed until midnight."
         }
       ],
       "typeTheWord": {
@@ -404,32 +409,30 @@
           },
           {
             "id": "V2-R2",
-            "meaning": "try to reach a goal, step by step",
-            "hint": "w___ t______",
-            "key": "work towards",
+            "meaning": "try or plan to do something",
+            "hint": "a__ t_",
+            "key": "aim to",
             "accept": [
-              "work towards",
-              "work toward",
-              "working towards",
-              "working toward"
+              "aim to"
             ],
-            "example": "She's working towards her driving licence: she has lessons twice a week.",
-            "pattern": "work towards + a goal",
-            "sentence": "I'm w______ t______ a B2 certificate. (= try to reach a goal, step by step)",
-            "reason": "Work towards means try to reach a goal, step by step: She's working towards her driving licence."
+            "example": "We aim to finish the kitchen before the summer.",
+            "pattern": "aim to + verb · my aim is to + verb",
+            "sentence": "I a__ t_ pass my B2 exam next summer. (= try or plan to do something)",
+            "reason": "Aim to means try or plan to do something: We aim to finish the kitchen before the summer."
           },
           {
             "id": "V2-R3",
-            "meaning": "do the first thing to start something",
-            "hint": "t___ t__ f____ s___",
-            "key": "take the first step",
+            "meaning": "decide and get ready to do something in the future",
+            "hint": "p___ t_",
+            "key": "plan to",
             "accept": [
-              "take the first step"
+              "plan to",
+              "planning to"
             ],
-            "example": "Calling the language school was the first step. Well done for taking it!",
-            "pattern": "take the first step (towards something)",
-            "sentence": "Starting a business is scary, but today I'm going to t___ t__ f____ s___. (= do the first thing to start something)",
-            "reason": "Take the first step means do the first thing to start something new or difficult."
+            "example": "They're planning to move to the coast when they retire.",
+            "pattern": "plan to + verb (not plan + -ing)",
+            "sentence": "We p___ t_ visit my grandparents in Galicia at Easter. (= decide and get ready to do something in the future)",
+            "reason": "Plan to means decide and get ready to do something in the future: They're planning to move to the coast."
           }
         ]
       },
@@ -482,13 +485,13 @@
       },
       "text": {
         "instruction": "Complete the text with words from the box. Two words are not used.",
-        "body": "Welcome to the flat! I'm sure you'll (1) ___ everyone here. We have a cleaning (2) ___: everyone has to clean the kitchen once a week. If you want to (3) ___ on Saturday, that's fine, but please tell us first. You don't have to (4) ___ anything for our Sunday dinner. And if you disagree with something, just say so (5) ___.",
+        "body": "Welcome to the flat! I'm sure you'll (1) ___ everyone here. We have a cleaning (2) ___: everyone has to clean the kitchen once a week. We hardly ever (3) ___, but if there's a problem, we talk about it. You don't have to (4) ___ anything for our Sunday dinner. And if you disagree with something, just say so (5) ___.",
         "wordBox": [
           "arrange",
           "awkward",
           "catch up",
+          "fall out",
           "get on with",
-          "invite friends round",
           "politely",
           "routine"
         ],
@@ -512,10 +515,10 @@
           {
             "id": "V3-T3",
             "gap": 3,
-            "key": "invite friends round",
-            "reason": "Invite someone round means ask someone to visit your home. Here the friends visit the flat: invite friends round.",
-            "example": "We often invite friends round for dinner on Fridays.",
-            "pattern": "invite someone round (= to your home)"
+            "key": "fall out",
+            "reason": "Fall out means stop being friendly after an argument. The flatmates hardly ever argue, and they talk about problems.",
+            "example": "My sister and I fell out over money, but we're friends again now.",
+            "pattern": "fall out (with someone) (over something)"
           },
           {
             "id": "V3-T4",
@@ -553,15 +556,16 @@
         },
         {
           "id": "V3-C2",
-          "question": "If you say you'll help, you should ___ your promise.",
+          "question": "When are you ___ in? We need to get your keys ready.",
           "options": [
-            "make",
-            "hold",
-            "give",
-            "keep"
+            "moving",
+            "putting",
+            "taking",
+            "making"
           ],
-          "answer_index": 3,
-          "reason": "We say keep a promise, not complete or do a promise."
+          "answer_index": 0,
+          "reason": "Move in means start living in a new home.",
+          "example": "We moved in on a Sunday, so the shops were closed."
         },
         {
           "id": "V3-C3",
@@ -591,15 +595,16 @@
         },
         {
           "id": "V3-F2",
-          "question": "It's ___ to interrupt someone when they're speaking.",
+          "question": "Tom and I met at school, and our ___ has lasted twenty years.",
           "options": [
-            "polite",
-            "politely",
-            "politeness",
-            "impolite"
+            "friend",
+            "friendly",
+            "friendship",
+            "unfriendly"
           ],
-          "answer_index": 3,
-          "reason": "Impolite means not polite; after It's we need an adjective."
+          "answer_index": 2,
+          "reason": "After our we need a noun for the relationship between friends: friendship.",
+          "example": "Their friendship started on the first day of university."
         }
       ],
       "typeTheWord": {
@@ -687,23 +692,23 @@
           },
           {
             "id": "V4-M3",
-            "word": "welcoming",
-            "meaning": "friendly to visitors",
-            "example": "The people in the village were very welcoming. They invited us for dinner on our first night."
+            "word": "be delayed",
+            "meaning": "happen later than planned",
+            "example": "Our flight was delayed, so we waited at the airport for three hours."
           }
         ]
       },
       "text": {
         "instruction": "Complete the text with words from the box. Two words are not used.",
-        "body": "Our town is a popular (1) ___ in summer. It's easy to (2) ___, because free buses are provided for visitors. You can (3) ___ of the castle, and (4) ___ food is sold at the market every Saturday. There's also an interesting (5) ___: on New Year's Day, everyone is invited to swim in the sea.",
+        "body": "Our town is a popular (1) ___ in summer. There's lots of (2) ___, from hotels to campsites. You can buy a (3) ___ at the castle shop, and (4) ___ food is sold at the market every Saturday. There's also an interesting (5) ___: on New Year's Day, everyone is invited to swim in the sea.",
         "wordBox": [
+          "accommodation",
           "custom",
           "destination",
-          "get around",
           "local",
           "miss a connection",
-          "take a guided tour",
-          "welcoming"
+          "plan a trip",
+          "souvenir"
         ],
         "items": [
           {
@@ -717,18 +722,18 @@
           {
             "id": "V4-T2",
             "gap": 2,
-            "key": "get around",
-            "reason": "Get around means travel from place to place. The free buses help visitors move around the town.",
-            "example": "The easiest way to get around London is by Tube.",
-            "pattern": "get around + a city / by bus"
+            "key": "accommodation",
+            "reason": "Accommodation means places to stay. Hotels and campsites are kinds of accommodation.",
+            "example": "We booked our accommodation online: a small flat near the station.",
+            "pattern": "accommodation is uncountable (not accommodations)"
           },
           {
             "id": "V4-T3",
             "gap": 3,
-            "key": "take a guided tour",
-            "reason": "Take a guided tour means visit a place with a guide who explains things. A guide shows you the castle.",
-            "example": "We took a guided tour of the old town and learnt a lot about its history.",
-            "pattern": "take a guided tour of + a place"
+            "key": "souvenir",
+            "reason": "A souvenir is something you buy to remember a place. Visitors buy one at the castle shop.",
+            "example": "I always bring back a fridge magnet as a souvenir.",
+            "pattern": "buy / bring back a souvenir"
           },
           {
             "id": "V4-T4",
@@ -748,8 +753,8 @@
           }
         ],
         "notUsed": [
-          "welcoming",
-          "miss a connection"
+          "miss a connection",
+          "plan a trip"
         ]
       },
       "chooseVerb": [
@@ -767,15 +772,16 @@
         },
         {
           "id": "V4-C2",
-          "question": "We ___ light because there wasn't much room for luggage.",
+          "question": "We're ___ a trip to Scotland in May.",
           "options": [
-            "travelled",
-            "carried",
-            "took",
-            "brought"
+            "planning",
+            "setting",
+            "doing",
+            "putting"
           ],
           "answer_index": 0,
-          "reason": "Travel light means take very little luggage, for example only a small backpack."
+          "reason": "The collocation is plan a trip: decide where and when you will travel.",
+          "example": "We spent the evening planning a trip to the Lake District."
         },
         {
           "id": "V4-C3",
@@ -847,16 +853,16 @@
           },
           {
             "id": "V4-R3",
-            "meaning": "travel from place to place",
-            "hint": "g__ a_____",
-            "key": "get around",
+            "meaning": "a place to stay, such as a hotel or a flat",
+            "hint": "a____________",
+            "key": "accommodation",
             "accept": [
-              "get around"
+              "accommodation"
             ],
-            "example": "It's easy to get around Amsterdam by bike.",
-            "pattern": "get around + a place / by bike",
-            "sentence": "We rented bikes to g__ a_____ the city. (= travel from place to place)",
-            "reason": "Get around means travel from place to place: It's easy to get around Amsterdam by bike."
+            "example": "The price includes flights and accommodation.",
+            "pattern": "accommodation is uncountable; spell it with cc and mm",
+            "sentence": "We found cheap a____________ near the beach. (= a place to stay, such as a hotel or a flat)",
+            "reason": "Accommodation means a place to stay, such as a hotel or a flat: The price includes flights and accommodation."
           }
         ]
       },

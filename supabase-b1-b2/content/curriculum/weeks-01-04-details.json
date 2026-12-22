@@ -127,9 +127,8 @@
       "title": "A change you got used to",
       "canDo": "Tell a story about a change: say what happened, in order, and how things are now.",
       "featuredVocabulary": [
-        "face a challenge",
-        "get used to + noun or -ing",
-        "since then"
+        "challenge (face a challenge)",
+        "get used to + noun or -ing"
       ],
       "stretchPhrases": [
         "gradually",
@@ -1219,21 +1218,26 @@
       "vocabulary": {
         "core": [
           {
-            "target": "adapt",
-            "type": "v.",
-            "cefr": "B2",
-            "use": "B",
-            "example": "I had to adapt to living abroad.",
-            "extraExample": "Children usually adapt quickly to a new school."
+            "target": "lonely",
+            "type": "adj.",
+            "cefr": "B1",
+            "use": "P",
+            "example": "I felt lonely in my first few weeks in Leeds.",
+            "extraExample": "Living alone can feel lonely at first.",
+            "es": "sentirse solo = feel lonely; alone = sin nadie (it isn't always sad)",
+            "ipa": "/ˈləʊnli/",
+            "stress": "LONEly"
           },
           {
-            "target": "turning point",
-            "type": "n. phr.",
-            "cefr": "B2*",
-            "use": "B",
-            "example": "Moving to Leeds was a turning point in my life.",
-            "collocation": "a turning point",
-            "extraExample": "Getting that scholarship was a real turning point."
+            "target": "experience",
+            "type": "n.",
+            "cefr": "B1",
+            "use": "P",
+            "example": "Living abroad was a great experience.",
+            "extraExample": "Working in a café was a useful experience.",
+            "es": "experiencia = experience; experienced = con experiencia",
+            "ipa": "/ɪkˈspɪəriəns/",
+            "stress": "exPERience"
           },
           {
             "target": "challenge",
@@ -1257,7 +1261,7 @@
           {
             "target": "look back on",
             "type": "mw. v.",
-            "cefr": "B2*",
+            "cefr": "B2",
             "use": "B",
             "example": "When I look back on my first year abroad, I remember the people I met.",
             "collocation": "look back on",
@@ -1276,44 +1280,64 @@
           {
             "target": "gradually",
             "type": "adv.",
-            "cefr": "B2*",
+            "cefr": "B2",
             "use": "B",
             "example": "My English gradually improved while I was living in York.",
             "extraExample": "The noise gradually faded as we walked into the park."
           },
           {
-            "target": "memorable",
+            "target": "proud (of)",
             "type": "adj.",
-            "cefr": "B2*",
-            "use": "B",
-            "example": "Travelling alone was a memorable experience.",
-            "extraExample": "Seeing the Northern Lights was the most memorable night of the trip."
+            "cefr": "B1",
+            "use": "P",
+            "example": "I'm proud of how much my English has improved.",
+            "collocation": "proud of",
+            "extraExample": "She was proud of finishing her first half-marathon.",
+            "es": "orgulloso de = proud of (not proud for)",
+            "ipa": "/ˈpraʊd əv/",
+            "stress": "PROUD of"
           }
         ],
         "collocations": [
           {
             "target": "make a big decision",
+            "type": "v. phr.",
+            "cefr": "B1*",
+            "use": "P",
             "example": "I made a big decision about my future.",
             "collocation": "make a big decision",
             "es": "tomar una decisión = make a decision (you may also hear take a decision in British English)",
             "extraExample": "She made a big decision to move closer to her family."
           },
           {
-            "target": "take a risk",
-            "example": "I took a risk and applied for a job abroad.",
-            "collocation": "take a risk",
-            "es": "correr un riesgo = take a risk (run the risk of + -ing is also correct, but more formal)",
-            "extraExample": "Starting your own café means taking a risk."
+            "target": "make friends",
+            "type": "v. phr.",
+            "cefr": "B1",
+            "use": "P",
+            "example": "I made friends at a running club.",
+            "collocation": "make friends",
+            "extraExample": "It's easier to make friends when you join a club.",
+            "es": "hacer amigos = make friends (not do friends)",
+            "ipa": "/ˌmeɪk ˈfrendz/",
+            "stress": "make FRIENDS"
           },
           {
-            "target": "make a change",
-            "example": "I decided to make a change and cycle to work.",
-            "collocation": "make a change",
-            "es": "hacer un cambio = make a change, not do a change",
-            "extraExample": "We're going to make a few changes to the schedule."
+            "target": "settle down",
+            "type": "phr. v.",
+            "cefr": "B2",
+            "use": "B",
+            "example": "It took me a few months to settle down after I moved to Leeds.",
+            "collocation": "settle down",
+            "extraExample": "The children settled down quickly at their new school.",
+            "es": "adaptarse, instalarse en un sitio nuevo = settle down",
+            "ipa": "/ˌsetl ˈdaʊn/",
+            "stress": "settle DOWN"
           },
           {
             "target": "keep in touch",
+            "type": "v. phr.",
+            "cefr": "B1",
+            "use": "P",
             "example": "I've kept in touch with my old school friends.",
             "collocation": "keep in touch",
             "es": "mantener el contacto = keep in touch (more natural than maintain contact)",
@@ -1321,6 +1345,9 @@
           },
           {
             "target": "make progress",
+            "type": "v. phr.",
+            "cefr": "B1*",
+            "use": "P",
             "example": "I've been making good progress since September.",
             "collocation": "make progress",
             "es": "hacer progresos = make progress, not do progress",
@@ -1328,6 +1355,9 @@
           },
           {
             "target": "take up",
+            "type": "phr. v.",
+            "cefr": "B1",
+            "use": "P",
             "example": "I took up photography after I moved.",
             "collocation": "take up",
             "es": "empezar una afición = take up (a hobby)",
@@ -1345,23 +1375,24 @@
             "card": "decision is productive on the collocation card; decisive and indecisive recognition only"
           },
           {
-            "base": "adapt",
+            "base": "experience",
             "forms": [
-              "adaptable"
+              "experienced",
+              "inexperienced"
             ],
-            "card": "recognition only"
+            "card": "experienced on experience; inexperienced recognition only"
           },
           {
-            "base": "make a change",
+            "base": "change",
             "forms": [
               "unchanged"
             ],
-            "card": "recognition only"
+            "card": "recognition only (no card)"
           }
         ],
         "optional": [],
         "newCards": 14,
-        "note": "Teach get used to + noun or -ing for B1 production; contrast used to + infinitive on the same card. Keep adapt to as guided B2."
+        "note": "Teach get used to + noun or -ing for B1 production; contrast used to + infinitive on the same card. Teach proud of + noun or -ing. Settle down is guided B2."
       },
       "linkers": [
         {
@@ -2413,7 +2444,7 @@
           {
             "target": "determined",
             "type": "adj.",
-            "cefr": "B1",
+            "cefr": "B2",
             "use": "B",
             "example": "He's determined to pass, so he's going to practise every day.",
             "extraExample": "She was determined to learn French before moving to Lyon."
@@ -2421,28 +2452,46 @@
         ],
         "collocations": [
           {
-            "target": "work towards",
-            "example": "I'm working towards a degree in nursing.",
-            "collocation": "work towards",
-            "extraExample": "He's working towards a promotion next year.",
-            "es": "trabajar para conseguir algo. Careful: not \"trabajar hacia\". I'm working towards a B2 certificate."
+            "target": "aim to",
+            "type": "v. / n.",
+            "cefr": "B1",
+            "use": "P",
+            "example": "I aim to finish the course by June. My aim is to work in design.",
+            "collocation": "aim to",
+            "extraExample": "We aim to open the new café in the spring.",
+            "es": "tener como objetivo = aim to + verb; my aim is to… = mi objetivo es…",
+            "ipa": "/ˈeɪm tə/",
+            "stress": "AIM to"
           },
           {
-            "target": "take the first step",
-            "example": "I'll take the first step and contact the college.",
-            "collocation": "take the first step",
-            "es": "dar el primer paso = take the first step, not give the first step",
-            "extraExample": "She took the first step and signed up for a class."
+            "target": "plan to",
+            "type": "v.",
+            "cefr": "B1",
+            "use": "P",
+            "example": "I'm planning to retrain as a nurse.",
+            "collocation": "plan to",
+            "extraExample": "We're planning to visit Edinburgh in the summer.",
+            "es": "tener pensado = plan to + verb (not plan + -ing)",
+            "ipa": "/ˈplæn tə/",
+            "stress": "PLAN to"
           },
           {
-            "target": "improve your skills",
-            "example": "This course will help you improve your skills.",
-            "collocation": "improve your skills",
-            "extraExample": "Volunteering is a great way to improve your skills.",
-            "es": "mejorar tus habilidades. In English we say improve your skills (or your English), not \"improve your abilities\"."
+            "target": "gain experience",
+            "type": "v. phr.",
+            "cefr": "B1*",
+            "use": "P",
+            "example": "Volunteering is a good way to gain experience.",
+            "collocation": "gain experience",
+            "extraExample": "She worked in a hotel for a year to gain experience.",
+            "es": "adquirir experiencia = gain experience (not win experience)",
+            "ipa": "/ˌɡeɪn ɪkˈspɪəriəns/",
+            "stress": "gain exPERience"
           },
           {
             "target": "put (something) off",
+            "type": "phr. v.",
+            "cefr": "B1",
+            "use": "P",
             "example": "Don't put off booking the course. With a pronoun: put it off.",
             "collocation": "put (something) off",
             "es": "posponer / dejar para más tarde = put off",
@@ -2450,17 +2499,25 @@
           },
           {
             "target": "set a goal",
+            "type": "v. phr.",
+            "cefr": "B1*",
+            "use": "P",
             "example": "I'm going to set myself a goal of reading one book a month.",
             "collocation": "set a goal",
             "es": "marcarse un objetivo = set (yourself) a goal",
             "extraExample": "It helps to set a clear goal at the start of the year."
           },
           {
-            "target": "meet a deadline",
-            "example": "We'll need to finish on Thursday to meet Friday's deadline.",
-            "collocation": "meet a deadline",
-            "es": "cumplir un plazo = meet a deadline, not complete a deadline",
-            "extraExample": "We stayed late to meet the deadline."
+            "target": "miss a deadline",
+            "type": "v. phr.",
+            "cefr": "B2",
+            "use": "B",
+            "example": "If we miss the deadline, we'll have to wait until next year.",
+            "collocation": "miss a deadline",
+            "extraExample": "I missed the deadline because I was ill.",
+            "es": "no cumplir un plazo = miss a deadline (not lose a deadline)",
+            "ipa": "/ˌmɪs ə ˈdedlaɪn/",
+            "stress": "miss a DEADline"
           }
         ],
         "families": [
@@ -3459,8 +3516,8 @@
           {
             "target": "catch up (with)",
             "type": "phr. v.",
-            "cefr": "B2",
-            "use": "B",
+            "cefr": "B1",
+            "use": "P",
             "example": "Can we meet after work and catch up? Here: exchange news.",
             "collocation": "catch up (with)",
             "es": "ponerse al día = catch up (with someone)",
@@ -3485,14 +3542,15 @@
             "extraExample": "I try to stick to a routine even when work gets busy."
           },
           {
-            "target": "rely on",
-            "type": "mw. v.",
-            "cefr": "B2",
-            "use": "B",
-            "example": "You can rely on Maria to help if there's a problem.",
-            "collocation": "rely on",
-            "es": "contar con / confiar en = rely on (not rely in)",
-            "extraExample": "You can always rely on David to be on time."
+            "target": "reliable",
+            "type": "adj.",
+            "cefr": "B1",
+            "use": "P",
+            "example": "We need a reliable bus service.",
+            "extraExample": "My old car wasn't very reliable.",
+            "es": "fiable = reliable; poco fiable = unreliable",
+            "ipa": "/rɪˈlaɪəbl/",
+            "stress": "reLIable"
           },
           {
             "target": "misunderstanding",
@@ -3504,13 +3562,16 @@
             "extraExample": "A quick phone call helped us clear up a misunderstanding."
           },
           {
-            "target": "invite (someone) round",
+            "target": "fall out (with)",
             "type": "phr. v.",
-            "cefr": "B1*",
-            "use": "P",
-            "example": "Can I invite some friends round on Saturday? BrE.",
-            "collocation": "invite (someone) round",
-            "extraExample": "Let's invite our neighbours round for dinner on Friday."
+            "cefr": "B2",
+            "use": "B",
+            "example": "Flatmates often fall out over the washing-up.",
+            "collocation": "fall out",
+            "extraExample": "I fell out with my brother, but we're friends again now.",
+            "es": "pelearse, enfadarse con alguien = fall out (with someone)",
+            "ipa": "/ˌfɔːl ˈaʊt/",
+            "stress": "fall OUT"
           },
           {
             "target": "awkward (situation)",
@@ -3534,6 +3595,9 @@
         "collocations": [
           {
             "target": "make an effort",
+            "type": "v. phr.",
+            "cefr": "B1*",
+            "use": "P",
             "example": "We should make an effort to welcome new colleagues.",
             "collocation": "make an effort",
             "es": "hacer un esfuerzo = make an effort, not do an effort",
@@ -3541,6 +3605,9 @@
           },
           {
             "target": "have a lot in common",
+            "type": "v. phr.",
+            "cefr": "B1",
+            "use": "P",
             "example": "We have a lot in common: we both love cycling.",
             "collocation": "have a lot in common",
             "extraExample": "Even though we're different ages, we have a lot in common.",
@@ -3548,6 +3615,9 @@
           },
           {
             "target": "get in touch",
+            "type": "v. phr.",
+            "cefr": "B1",
+            "use": "P",
             "example": "You should get in touch with the organiser.",
             "collocation": "get in touch",
             "es": "ponerse en contacto = get in touch (not put in contact)",
@@ -3555,17 +3625,25 @@
           },
           {
             "target": "come over",
+            "type": "phr. v.",
+            "cefr": "B1*",
+            "use": "P",
             "example": "Can you come over for coffee on Saturday?",
             "collocation": "come over",
             "es": "pasarse por casa = come over",
             "extraExample": "Why don't you come over after work?"
           },
           {
-            "target": "keep a promise",
-            "example": "You should keep a promise even if it's difficult.",
-            "collocation": "keep a promise",
-            "es": "cumplir una promesa = keep a promise, not complete a promise",
-            "extraExample": "He always keeps his promises."
+            "target": "move in",
+            "type": "phr. v.",
+            "cefr": "B1",
+            "use": "P",
+            "example": "When are you moving in? We'll have your keys ready.",
+            "collocation": "move in",
+            "extraExample": "My new flatmate is moving in on Saturday.",
+            "es": "mudarse (a una casa nueva) = move in",
+            "ipa": "/ˌmuːv ˈɪn/",
+            "stress": "move IN"
           }
         ],
         "families": [
@@ -3586,13 +3664,12 @@
             "card": "recognition only on politely"
           },
           {
-            "base": "rely on",
+            "base": "reliable",
             "forms": [
-              "reliable",
               "unreliable",
               "reliably"
             ],
-            "card": "reliable and unreliable on rely on; reliably recognition only"
+            "card": "unreliable on reliable; reliably recognition only"
           }
         ],
         "optional": [
@@ -3648,10 +3725,11 @@
         "local",
         "custom",
         "destination",
-        "tradition",
         "set off"
       ],
-      "stretchPhrases": [],
+      "stretchPhrases": [
+        "tradition"
+      ],
       "grammar": {
         "main": "passive voice (present and past simple).",
         "light": "relative clauses; comparatives and superlatives.",
@@ -4558,22 +4636,23 @@
           {
             "target": "set off",
             "type": "phr. v.",
-            "cefr": "B2",
-            "use": "B",
+            "cefr": "B1",
+            "use": "P",
             "example": "We set off early to avoid the heavy traffic.",
             "collocation": "set off",
             "es": "salir de viaje = set off",
             "extraExample": "We set off at dawn to catch the first ferry."
           },
           {
-            "target": "get around",
-            "type": "phr. v.",
-            "cefr": "B1*",
+            "target": "accommodation",
+            "type": "n.",
+            "cefr": "B1",
             "use": "P",
-            "example": "We were given a map to help us get around the city.",
-            "collocation": "get around",
-            "es": "moverse por una ciudad = get around",
-            "extraExample": "The underground makes it easy to get around London."
+            "example": "The accommodation where we stayed was near the beach.",
+            "extraExample": "Accommodation in the city centre can be expensive.",
+            "es": "alojamiento = accommodation (uncountable: not accommodations)",
+            "ipa": "/əˌkɒməˈdeɪʃn/",
+            "stress": "accommoDAtion"
           },
           {
             "target": "unfamiliar",
@@ -4585,12 +4664,15 @@
             "extraExample": "I was unfamiliar with the ticket machines at first."
           },
           {
-            "target": "welcoming",
-            "type": "adj.",
-            "cefr": "B2*",
-            "use": "B",
-            "example": "The hotel where we stayed had a welcoming atmosphere.",
-            "extraExample": "The café staff were really warm and welcoming."
+            "target": "souvenir",
+            "type": "n.",
+            "cefr": "B1",
+            "use": "P",
+            "example": "I bought a small souvenir at the castle shop.",
+            "extraExample": "We brought back some tea as a souvenir of our trip.",
+            "es": "recuerdo (de un viaje) = souvenir",
+            "ipa": "/ˌsuːvəˈnɪə/",
+            "stress": "souveNIR"
           },
           {
             "target": "local",
@@ -4604,28 +4686,44 @@
         ],
         "collocations": [
           {
-            "target": "take a guided tour",
-            "example": "We took a guided tour of the old town.",
-            "collocation": "take a guided tour",
-            "es": "hacer una visita guiada = take a guided tour, not make a guided tour",
-            "extraExample": "We took a guided tour of the cathedral in the morning."
+            "target": "be delayed",
+            "type": "v. phr.",
+            "cefr": "B1",
+            "use": "P",
+            "example": "Our train was delayed by an hour.",
+            "collocation": "be delayed",
+            "extraExample": "The flight was delayed because of the snow.",
+            "es": "llevar retraso = be delayed",
+            "ipa": "/bi dɪˈleɪd/",
+            "stress": "be deLAYED"
           },
           {
             "target": "try the local food",
+            "type": "v. phr.",
+            "cefr": "B1*",
+            "use": "P",
             "example": "We were encouraged to try the local food.",
             "collocation": "try the local food",
             "es": "probar la comida local = try the local food, not prove the local food",
             "extraExample": "Whenever we travel, we love trying the local food."
           },
           {
-            "target": "travel light",
-            "example": "We travelled light because there wasn't much room for luggage.",
-            "collocation": "travel light",
-            "es": "viajar ligero de equipaje = travel light",
-            "extraExample": "For a two-day trip, it's much easier to travel light."
+            "target": "plan a trip",
+            "type": "v. phr.",
+            "cefr": "B1",
+            "use": "P",
+            "example": "We're planning a trip to Scotland in May.",
+            "collocation": "plan a trip",
+            "extraExample": "Let's plan a trip to the coast for the summer.",
+            "es": "planear un viaje = plan a trip",
+            "ipa": "/ˌplæn ə ˈtrɪp/",
+            "stress": "plan a TRIP"
           },
           {
             "target": "stop overnight",
+            "type": "v. phr.",
+            "cefr": "B1*",
+            "use": "P",
             "example": "We stopped overnight in York before driving on.",
             "collocation": "stop overnight",
             "extraExample": "We stopped overnight in a small guesthouse near the coast.",
@@ -4633,6 +4731,9 @@
           },
           {
             "target": "miss a connection",
+            "type": "v. phr.",
+            "cefr": "B2*",
+            "use": "B",
             "example": "Our flight was delayed, so we missed our connection.",
             "collocation": "miss a connection",
             "es": "perder una conexión / un enlace = miss a connection, not lose a connection",
@@ -4675,7 +4776,7 @@
           }
         ],
         "newCards": 14,
-        "note": "Keep passive models in present and past simple. Destination models a superlative and welcoming a defining relative clause. Local means 'from the area'; touristy is often disapproving."
+        "note": "Keep passive models in present and past simple. Destination models a superlative and accommodation a defining relative clause; be delayed is a past passive. Accommodation is uncountable in British English. Local means 'from the area'; touristy is often disapproving."
       },
       "linkers": [
         {
@@ -4854,7 +4955,7 @@
             "question": "What is the interview mainly about?",
             "options": [
               "how Ellie built a new life in a Scottish village",
-              "why Ellie decided to leave her job at the bank",
+              "how Ellie's grandmother left her a house near Inverness",
               "how Ellie's neighbours helped her fix her house"
             ],
             "key": "how Ellie built a new life in a Scottish village"
@@ -5936,6 +6037,142 @@
       "AI marking compared with a teacher's marks on 10–20 sample answers per week before the pilot (agreement on at least 8 in 10).",
       "Timing checked with 3–5 pilot learners: plan, write and revise fit in about 30 minutes.",
       "A second teacher checks every task, frame and model."
+    ]
+  },
+  "vocabularyBank": {
+    "note": "Words moved out of Weeks 1–4 for level order (Vocabulary, Weeks 1–4, 20 Dec 2026). Use them when writing Weeks 9–16 (about half B2). Not taught, reviewed or tested in Weeks 1–4.",
+    "weeks-09-16": [
+      {
+        "target": "adapt",
+        "type": "v.",
+        "cefr": "B2",
+        "use": "B",
+        "example": "I had to adapt to living abroad.",
+        "extraExample": "Children usually adapt quickly to a new school.",
+        "week": 1,
+        "bank": "weeks-09-16",
+        "replacedBy": "lonely"
+      },
+      {
+        "target": "turning point",
+        "type": "n. phr.",
+        "cefr": "B2*",
+        "use": "B",
+        "example": "Moving to Leeds was a turning point in my life.",
+        "collocation": "a turning point",
+        "extraExample": "Getting that scholarship was a real turning point.",
+        "week": 1,
+        "bank": "weeks-09-16",
+        "replacedBy": "experience"
+      },
+      {
+        "target": "memorable",
+        "type": "adj.",
+        "cefr": "B2*",
+        "use": "B",
+        "example": "Travelling alone was a memorable experience.",
+        "extraExample": "Seeing the Northern Lights was the most memorable night of the trip.",
+        "week": 1,
+        "bank": "weeks-09-16",
+        "replacedBy": "proud (of)"
+      },
+      {
+        "target": "take a risk",
+        "example": "I took a risk and applied for a job abroad.",
+        "collocation": "take a risk",
+        "es": "correr un riesgo = take a risk (run the risk of + -ing is also correct, but more formal)",
+        "extraExample": "Starting your own café means taking a risk.",
+        "week": 1,
+        "bank": "weeks-09-16",
+        "replacedBy": "make friends"
+      },
+      {
+        "target": "work towards",
+        "example": "I'm working towards a degree in nursing.",
+        "collocation": "work towards",
+        "extraExample": "He's working towards a promotion next year.",
+        "es": "trabajar para conseguir algo. Careful: not \"trabajar hacia\". I'm working towards a B2 certificate.",
+        "week": 2,
+        "bank": "weeks-09-16",
+        "replacedBy": "aim to"
+      },
+      {
+        "target": "take the first step",
+        "example": "I'll take the first step and contact the college.",
+        "collocation": "take the first step",
+        "es": "dar el primer paso = take the first step, not give the first step",
+        "extraExample": "She took the first step and signed up for a class.",
+        "week": 2,
+        "bank": "weeks-09-16",
+        "replacedBy": "plan to"
+      },
+      {
+        "target": "rely on",
+        "type": "mw. v.",
+        "cefr": "B2",
+        "use": "B",
+        "example": "You can rely on Maria to help if there's a problem.",
+        "collocation": "rely on",
+        "es": "contar con / confiar en = rely on (not rely in)",
+        "extraExample": "You can always rely on David to be on time.",
+        "week": 3,
+        "bank": "weeks-09-16",
+        "replacedBy": "reliable"
+      },
+      {
+        "target": "keep a promise",
+        "example": "You should keep a promise even if it's difficult.",
+        "collocation": "keep a promise",
+        "es": "cumplir una promesa = keep a promise, not complete a promise",
+        "extraExample": "He always keeps his promises.",
+        "week": 3,
+        "bank": "weeks-09-16",
+        "replacedBy": "move in"
+      },
+      {
+        "target": "get around",
+        "type": "phr. v.",
+        "cefr": "B1*",
+        "use": "P",
+        "example": "We were given a map to help us get around the city.",
+        "collocation": "get around",
+        "es": "moverse por una ciudad = get around",
+        "extraExample": "The underground makes it easy to get around London.",
+        "week": 4,
+        "bank": "weeks-09-16",
+        "replacedBy": "accommodation"
+      },
+      {
+        "target": "welcoming",
+        "type": "adj.",
+        "cefr": "B2*",
+        "use": "B",
+        "example": "The hotel where we stayed had a welcoming atmosphere.",
+        "extraExample": "The café staff were really warm and welcoming.",
+        "week": 4,
+        "bank": "weeks-09-16",
+        "replacedBy": "souvenir"
+      },
+      {
+        "target": "take a guided tour",
+        "example": "We took a guided tour of the old town.",
+        "collocation": "take a guided tour",
+        "es": "hacer una visita guiada = take a guided tour, not make a guided tour",
+        "extraExample": "We took a guided tour of the cathedral in the morning.",
+        "week": 4,
+        "bank": "weeks-09-16",
+        "replacedBy": "be delayed"
+      },
+      {
+        "target": "travel light",
+        "example": "We travelled light because there wasn't much room for luggage.",
+        "collocation": "travel light",
+        "es": "viajar ligero de equipaje = travel light",
+        "extraExample": "For a two-day trip, it's much easier to travel light.",
+        "week": 4,
+        "bank": "weeks-09-16",
+        "replacedBy": "plan a trip"
+      }
     ]
   }
 }

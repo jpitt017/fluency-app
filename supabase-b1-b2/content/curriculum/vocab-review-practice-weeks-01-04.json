@@ -4,52 +4,52 @@
   "note": "Extra deterministic practice items for Review vocabulary and collocation cards (Weeks 1–4). Used only for instant, no-AI extra practice; never alters review schedules.",
   "items": [
     {
-      "id": "VR-W1-adapt-1",
+      "id": "VR-W1-lonely-1",
       "week": 1,
-      "term": "adapt",
-      "prompt": "It took him a few weeks to ___ to the new office.",
+      "term": "lonely",
+      "prompt": "I didn't know anyone in the city, so I felt ___ at first.",
       "options": [
-        "adapt",
-        "adopt",
-        "arrange"
+        "lonely",
+        "reliable",
+        "determined"
       ],
-      "key": "adapt",
+      "key": "lonely",
       "accepted": [],
-      "reason": "We say adapt to + a new situation, place or change: She adapted to her new job quickly."
+      "reason": "Lonely means unhappy because you are alone: I felt lonely in my first few weeks."
     },
     {
-      "id": "VR-W1-adapt-2",
+      "id": "VR-W1-lonely-2",
       "week": 1,
-      "term": "adapt",
-      "prompt": "She ___ (adapt) quickly when she moved to Berlin.",
+      "term": "lonely",
+      "prompt": "Living on your own can be ___ (lone) in the winter.",
       "options": [],
-      "key": "adapted",
+      "key": "lonely",
       "accepted": [],
-      "reason": "The past simple of adapt is adapted, because it's a regular verb: I adapted quickly."
+      "reason": "After can be we need an adjective: lonely means unhappy because you are alone."
     },
     {
-      "id": "VR-W1-turning-point-1",
+      "id": "VR-W1-experience-1",
       "week": 1,
-      "term": "turning point",
-      "prompt": "Starting that course was a ___ in my career.",
+      "term": "experience",
+      "prompt": "Working abroad for a year was a great ___.",
       "options": [
-        "turning point",
-        "deadline",
-        "routine"
+        "experience",
+        "experienced",
+        "experiencing"
       ],
-      "key": "turning point",
+      "key": "experience",
       "accepted": [],
-      "reason": "A turning point is a time when something important changes."
+      "reason": "After a great we need a noun: an experience is something that happens to you and teaches you something."
     },
     {
-      "id": "VR-W1-turning-point-2",
+      "id": "VR-W1-experience-2",
       "week": 1,
-      "term": "turning point",
-      "prompt": "Meeting my business partner was a real ___ (2 words) in my life.",
+      "term": "experience",
+      "prompt": "She's an ___ (experience) nurse: she's worked in hospitals for fifteen years.",
       "options": [],
-      "key": "turning point",
+      "key": "experienced",
       "accepted": [],
-      "reason": "We say a turning point in someone's life: a time when something important changes."
+      "reason": "Before the noun nurse we need the adjective experienced: someone who has done a job for a long time."
     },
     {
       "id": "VR-W1-challenge-1",
@@ -182,28 +182,28 @@
       "reason": "Before the verb grew, use the adverb gradually."
     },
     {
-      "id": "VR-W1-memorable-1",
+      "id": "VR-W1-proud-of-1",
       "week": 1,
-      "term": "memorable",
-      "prompt": "Visiting Granada was a truly ___ trip.",
+      "term": "proud (of)",
+      "prompt": "I'm really proud ___ my sister: she's just finished her degree.",
       "options": [
-        "memorable",
-        "unfamiliar",
-        "awkward"
+        "of",
+        "for",
+        "with"
       ],
-      "key": "memorable",
+      "key": "of",
       "accepted": [],
-      "reason": "Memorable means easy to remember because it was special."
+      "reason": "We say proud of someone or something, not proud for: I am proud of my sister."
     },
     {
-      "id": "VR-W1-memorable-2",
+      "id": "VR-W1-proud-of-2",
       "week": 1,
-      "term": "memorable",
-      "prompt": "It was the most ___ (memory) evening of the holiday.",
+      "term": "proud (of)",
+      "prompt": "He was ___ (pride) of the garden he had made.",
       "options": [],
-      "key": "memorable",
+      "key": "proud",
       "accepted": [],
-      "reason": "Before the noun evening, use the adjective memorable."
+      "reason": "After was we need the adjective proud; pride is the noun. We say proud of something."
     },
     {
       "id": "VR-W1-make-a-big-decision-1",
@@ -230,52 +230,52 @@
       "reason": "We say make a big decision, not do a big decision."
     },
     {
-      "id": "VR-W1-take-a-risk-1",
+      "id": "VR-W1-make-friends-1",
       "week": 1,
-      "term": "take a risk",
-      "prompt": "Opening a small bookshop means ___ a risk.",
-      "options": [
-        "taking",
-        "making",
-        "doing"
-      ],
-      "key": "taking",
-      "accepted": [],
-      "reason": "We say take a risk, not make or do a risk."
-    },
-    {
-      "id": "VR-W1-take-a-risk-2",
-      "week": 1,
-      "term": "take a risk",
-      "prompt": "Are you willing to ___ (take) a risk and move abroad?",
-      "options": [],
-      "key": "take",
-      "accepted": [],
-      "reason": "We say take a risk, not make a risk."
-    },
-    {
-      "id": "VR-W1-make-a-change-1",
-      "week": 1,
-      "term": "make a change",
-      "prompt": "It's never too late to ___ a change in your routine.",
+      "term": "make friends",
+      "prompt": "Joining a choir is a good way to ___ friends in a new town.",
       "options": [
         "make",
         "do",
-        "take"
+        "get"
       ],
       "key": "make",
       "accepted": [],
-      "reason": "We say make a change, not do a change."
+      "reason": "We say make friends, not do friends or get friends."
     },
     {
-      "id": "VR-W1-make-a-change-2",
+      "id": "VR-W1-make-friends-2",
       "week": 1,
-      "term": "make a change",
-      "prompt": "They ___ (make) a few changes to the menu last week.",
+      "term": "make friends",
+      "prompt": "When I moved to Bristol, I ___ (make) friends at the gym.",
       "options": [],
       "key": "made",
       "accepted": [],
-      "reason": "Past simple of make is made: make a change, not do a change."
+      "reason": "The past simple of make is made: I made friends at the gym. We say make friends, not do friends."
+    },
+    {
+      "id": "VR-W1-settle-down-1",
+      "week": 1,
+      "term": "settle down",
+      "prompt": "After a few weeks in the new flat, we started to ___ down.",
+      "options": [
+        "settle",
+        "sit",
+        "lie"
+      ],
+      "key": "settle",
+      "accepted": [],
+      "reason": "Settle down means start to feel comfortable in a new place: It took me months to settle down."
+    },
+    {
+      "id": "VR-W1-settle-down-2",
+      "week": 1,
+      "term": "settle down",
+      "prompt": "The children ___ (settle) down quickly at their new school.",
+      "options": [],
+      "key": "settled",
+      "accepted": [],
+      "reason": "The past simple of settle is settled: they settled down quickly, so they felt comfortable there."
     },
     {
       "id": "VR-W1-keep-in-touch-1",
@@ -571,76 +571,79 @@
       "reason": "Use the adjective determined + to + verb. Determined means very sure you will do something difficult."
     },
     {
-      "id": "VR-W2-work-towards-1",
+      "id": "VR-W2-aim-to-1",
       "week": 2,
-      "term": "work towards",
-      "prompt": "I'm working ___ a B2 certificate this year.",
+      "term": "aim to",
+      "prompt": "We ___ to finish the course by the end of June.",
       "options": [
-        "towards",
-        "about",
-        "after"
+        "aim",
+        "intend for",
+        "look forward"
       ],
-      "key": "towards",
+      "key": "aim",
       "accepted": [],
-      "reason": "We say work towards a goal or qualification, not work about or work after it."
+      "reason": "Aim to + verb means try or plan to do something: We aim to finish by June."
     },
     {
-      "id": "VR-W2-work-towards-2",
+      "id": "VR-W2-aim-to-2",
       "week": 2,
-      "term": "work towards",
-      "prompt": "She's ___ (work towards) a degree in design.",
+      "term": "aim to",
+      "prompt": "My aim is ___ (work) in a design studio.",
       "options": [],
-      "key": "working towards",
+      "key": "to work",
       "accepted": [],
-      "reason": "Use work towards for steady effort toward a goal, not work about or work after it."
+      "reason": "After my aim is we use to + verb: My aim is to work in design."
     },
     {
-      "id": "VR-W2-take-the-first-step-1",
+      "id": "VR-W2-plan-to-1",
       "week": 2,
-      "term": "take the first step",
-      "prompt": "Calling the college is ___ the first step.",
+      "term": "plan to",
+      "prompt": "I'm planning ___ retrain as a nurse next year.",
       "options": [
-        "taking",
-        "giving",
-        "doing"
+        "to",
+        "for",
+        "of"
       ],
-      "key": "taking",
+      "key": "to",
       "accepted": [],
-      "reason": "We say take the first step, not give the first step."
+      "reason": "We say plan to + verb for something we have decided to do: I am planning to retrain."
     },
     {
-      "id": "VR-W2-take-the-first-step-2",
+      "id": "VR-W2-plan-to-2",
       "week": 2,
-      "term": "take the first step",
-      "prompt": "I'll ___ (take) the first step and update my CV tonight.",
+      "term": "plan to",
+      "prompt": "We ___ (plan) to visit Edinburgh in the summer.",
       "options": [],
-      "key": "take",
-      "accepted": [],
-      "reason": "We say take the first step, not give or do the first step."
+      "key": "are planning",
+      "accepted": [
+        "'re planning",
+        "plan"
+      ],
+      "reason": "Use the present continuous for a plan we are making now: We are planning to visit Edinburgh."
     },
     {
-      "id": "VR-W2-improve-your-skills-1",
+      "id": "VR-W2-gain-experience-1",
       "week": 2,
-      "term": "improve your skills",
-      "prompt": "This workshop will help you ___ your skills.",
+      "term": "gain experience",
+      "prompt": "Volunteering is a good way to ___ experience.",
       "options": [
-        "improve",
+        "gain",
         "win",
-        "make"
+        "take"
       ],
-      "key": "improve",
+      "key": "gain",
       "accepted": [],
-      "reason": "We say improve your skills (get better at them), not win or make skills."
+      "reason": "We say gain experience, not win experience: learn skills by doing something."
     },
     {
-      "id": "VR-W2-improve-your-skills-2",
+      "id": "VR-W2-gain-experience-2",
       "week": 2,
-      "term": "improve your skills",
-      "prompt": "Practising aloud is a great way to ___ (improve) your speaking skills.",
+      "term": "gain experience",
+      "prompt": "She worked in a hotel for a year to gain ___ (experienced).",
       "options": [],
-      "key": "improve",
+      "key": "experience",
       "accepted": [],
-      "reason": "We say improve your skills (get better at them), not win or make skills."
+      "reason": "After gain we need the noun experience, not the adjective experienced."
     },
     {
       "id": "VR-W2-put-off-1",
@@ -695,28 +698,28 @@
       "reason": "Set has the same past participle: set yourself a goal, not put or do a goal."
     },
     {
-      "id": "VR-W2-meet-a-deadline-1",
+      "id": "VR-W2-miss-a-deadline-1",
       "week": 2,
-      "term": "meet a deadline",
-      "prompt": "We worked late on Thursday to ___ the deadline.",
+      "term": "miss a deadline",
+      "prompt": "If you ___ the deadline, you'll have to apply again next year.",
       "options": [
-        "meet",
-        "arrive",
-        "do"
+        "miss",
+        "lose",
+        "fail"
       ],
-      "key": "meet",
+      "key": "miss",
       "accepted": [],
-      "reason": "We say meet a deadline, not complete a deadline."
+      "reason": "We say miss a deadline, not lose or fail a deadline: not finish something in time."
     },
     {
-      "id": "VR-W2-meet-a-deadline-2",
+      "id": "VR-W2-miss-a-deadline-2",
       "week": 2,
-      "term": "meet a deadline",
-      "prompt": "She always ___ (meet) her deadlines on time.",
+      "term": "miss a deadline",
+      "prompt": "I ___ (miss) the deadline because I was ill.",
       "options": [],
-      "key": "meets",
+      "key": "missed",
       "accepted": [],
-      "reason": "We say meet a deadline (finish on time), not complete or fulfil a deadline."
+      "reason": "The past simple of miss is missed: I missed the deadline because I was ill."
     },
     {
       "id": "VR-W2-success-1",
@@ -845,28 +848,28 @@
       "reason": "We say daily routine: the things you do every day."
     },
     {
-      "id": "VR-W3-rely-on-1",
+      "id": "VR-W3-reliable-1",
       "week": 3,
-      "term": "rely on",
-      "prompt": "You can always rely ___ David to help.",
+      "term": "reliable",
+      "prompt": "We need a ___ person to look after the keys.",
       "options": [
-        "on",
-        "in",
-        "at"
+        "reliable",
+        "awkward",
+        "unfamiliar"
       ],
-      "key": "on",
-      "accepted": [],
-      "reason": "We say rely on someone, not rely in."
-    },
-    {
-      "id": "VR-W3-rely-on-2",
-      "week": 3,
-      "term": "rely on",
-      "prompt": "She's very ___ (rely) — she never forgets a promise.",
-      "options": [],
       "key": "reliable",
       "accepted": [],
-      "reason": "Reliable is the adjective from rely on: a reliable friend is someone you can rely on."
+      "reason": "Reliable means you can trust someone or something to work well or do what they say."
+    },
+    {
+      "id": "VR-W3-reliable-2",
+      "week": 3,
+      "term": "reliable",
+      "prompt": "The old washing machine was very ___ (reliable): it broke every month.",
+      "options": [],
+      "key": "unreliable",
+      "accepted": [],
+      "reason": "It broke every month, so we need the opposite: unreliable means you cannot trust it to work."
     },
     {
       "id": "VR-W3-misunderstanding-1",
@@ -893,30 +896,28 @@
       "reason": "A misunderstanding is when someone gets the wrong idea."
     },
     {
-      "id": "VR-W3-invite-round-1",
+      "id": "VR-W3-fall-out-with-1",
       "week": 3,
-      "term": "invite (someone) round",
-      "prompt": "Can I invite some friends ___ on Saturday?",
+      "term": "fall out (with)",
+      "prompt": "Flatmates often ___ out over the washing-up.",
       "options": [
-        "round",
-        "on",
-        "off"
+        "fall",
+        "drop",
+        "go"
       ],
-      "key": "round",
-      "accepted": [
-        "over"
-      ],
-      "reason": "In British English we say invite someone round to your home."
+      "key": "fall",
+      "accepted": [],
+      "reason": "Fall out means stop being friendly with someone after an argument."
     },
     {
-      "id": "VR-W3-invite-round-2",
+      "id": "VR-W3-fall-out-with-2",
       "week": 3,
-      "term": "invite (someone) round",
-      "prompt": "They ___ (invite) us round for dinner last Friday.",
+      "term": "fall out (with)",
+      "prompt": "I ___ (fall) out with my brother, but we are friends again now.",
       "options": [],
-      "key": "invited",
+      "key": "fell",
       "accepted": [],
-      "reason": "Invite someone round means invite them to your home. Past simple: invited."
+      "reason": "The past simple of fall is fell (irregular): I fell out with my brother last year."
     },
     {
       "id": "VR-W3-awkward-1",
@@ -925,8 +926,8 @@
       "prompt": "There was an ___ silence when nobody spoke.",
       "options": [
         "awkward",
-        "welcoming",
-        "memorable"
+        "unfamiliar",
+        "politely"
       ],
       "key": "awkward",
       "accepted": [],
@@ -1063,28 +1064,28 @@
       "reason": "Past simple of come over is came over."
     },
     {
-      "id": "VR-W3-keep-a-promise-1",
+      "id": "VR-W3-move-in-1",
       "week": 3,
-      "term": "keep a promise",
-      "prompt": "He always ___ his promises.",
+      "term": "move in",
+      "prompt": "Our new flatmate is ___ in on Saturday, so let's clean the kitchen.",
       "options": [
-        "keeps",
-        "completes",
-        "does"
+        "moving",
+        "putting",
+        "making"
       ],
-      "key": "keeps",
+      "key": "moving",
       "accepted": [],
-      "reason": "We say keep a promise, not complete a promise."
+      "reason": "Move in means start living in a new home: She is moving in on Saturday."
     },
     {
-      "id": "VR-W3-keep-a-promise-2",
+      "id": "VR-W3-move-in-2",
       "week": 3,
-      "term": "keep a promise",
-      "prompt": "It's important to ___ (keep) a promise to a friend.",
+      "term": "move in",
+      "prompt": "When we ___ (move) in, the flat had no furniture.",
       "options": [],
-      "key": "keep",
+      "key": "moved",
       "accepted": [],
-      "reason": "We say keep a promise, not complete or do a promise."
+      "reason": "The past simple of move is moved: When we moved in, the flat was empty."
     },
     {
       "id": "VR-W3-pop-round-1",
@@ -1231,28 +1232,28 @@
       "reason": "The phrasal verb is set off: start a journey."
     },
     {
-      "id": "VR-W4-get-around-1",
+      "id": "VR-W4-accommodation-1",
       "week": 4,
-      "term": "get around",
-      "prompt": "It's easy to ___ the city by tram.",
+      "term": "accommodation",
+      "prompt": "The price of the trip includes flights and ___.",
       "options": [
-        "get around",
-        "set off",
-        "come over"
+        "accommodation",
+        "souvenir",
+        "destination"
       ],
-      "key": "get around",
+      "key": "accommodation",
       "accepted": [],
-      "reason": "Get around means travel from place to place in a town or area."
+      "reason": "Accommodation is a place to stay, such as a hotel or a flat. It is uncountable."
     },
     {
-      "id": "VR-W4-get-around-2",
+      "id": "VR-W4-accommodation-2",
       "week": 4,
-      "term": "get around",
-      "prompt": "We rented bikes to ___ (get around) the island.",
+      "term": "accommodation",
+      "prompt": "We found some cheap ___ (1 word) near the beach.",
       "options": [],
-      "key": "get around",
+      "key": "accommodation",
       "accepted": [],
-      "reason": "We say get around a city or island: travel from place to place."
+      "reason": "Accommodation means a place to stay. It is uncountable in British English: not accommodations."
     },
     {
       "id": "VR-W4-unfamiliar-1",
@@ -1261,7 +1262,7 @@
       "prompt": "We were ___ with the bus ticket machine.",
       "options": [
         "unfamiliar",
-        "welcoming",
+        "reliable",
         "determined"
       ],
       "key": "unfamiliar",
@@ -1279,28 +1280,28 @@
       "reason": "Unfamiliar means new and not known to you."
     },
     {
-      "id": "VR-W4-welcoming-1",
+      "id": "VR-W4-souvenir-1",
       "week": 4,
-      "term": "welcoming",
-      "prompt": "The guesthouse had a warm, ___ atmosphere.",
+      "term": "souvenir",
+      "prompt": "I bought a small ___ at the castle shop to remember the visit.",
       "options": [
-        "welcoming",
-        "awkward",
-        "unfamiliar"
+        "souvenir",
+        "custom",
+        "tradition"
       ],
-      "key": "welcoming",
+      "key": "souvenir",
       "accepted": [],
-      "reason": "Welcoming means friendly and making visitors feel at home."
+      "reason": "A souvenir is something you buy to remember a place you have visited."
     },
     {
-      "id": "VR-W4-welcoming-2",
+      "id": "VR-W4-souvenir-2",
       "week": 4,
-      "term": "welcoming",
-      "prompt": "Everyone in the village was really ___ (welcome) to visitors.",
+      "term": "souvenir",
+      "prompt": "We brought back some tea as a ___ (1 word) of our trip.",
       "options": [],
-      "key": "welcoming",
+      "key": "souvenir",
       "accepted": [],
-      "reason": "Use the adjective welcoming (friendly to visitors), not the verb welcome."
+      "reason": "A souvenir is something you buy or keep to remember a place or a trip."
     },
     {
       "id": "VR-W4-local-1",
@@ -1327,28 +1328,30 @@
       "reason": "We say local fruit or local food: food from the nearby area."
     },
     {
-      "id": "VR-W4-take-a-guided-tour-1",
+      "id": "VR-W4-be-delayed-1",
       "week": 4,
-      "term": "take a guided tour",
-      "prompt": "We ___ a guided tour of the Roman Baths.",
+      "term": "be delayed",
+      "prompt": "Our train was ___ by an hour because of the snow.",
       "options": [
-        "took",
-        "made",
-        "did"
+        "delayed",
+        "missed",
+        "cancelled"
       ],
-      "key": "took",
+      "key": "delayed",
       "accepted": [],
-      "reason": "We say take a guided tour, not make a guided tour."
+      "reason": "Be delayed means happen later than planned: Our train was delayed by an hour."
     },
     {
-      "id": "VR-W4-take-a-guided-tour-2",
+      "id": "VR-W4-be-delayed-2",
       "week": 4,
-      "term": "take a guided tour",
-      "prompt": "I'd love to ___ (take) a guided tour of the castle.",
+      "term": "be delayed",
+      "prompt": "The flight ___ (delay) because of bad weather.",
       "options": [],
-      "key": "take",
-      "accepted": [],
-      "reason": "We say take a guided tour, not make or do a guided tour."
+      "key": "was delayed",
+      "accepted": [
+        "is delayed"
+      ],
+      "reason": "Use the past passive was delayed: the flight happened later than planned."
     },
     {
       "id": "VR-W4-try-the-local-food-1",
@@ -1375,28 +1378,28 @@
       "reason": "We say try the local food, not prove or do the local food."
     },
     {
-      "id": "VR-W4-travel-light-1",
+      "id": "VR-W4-plan-a-trip-1",
       "week": 4,
-      "term": "travel light",
-      "prompt": "For a weekend trip, it's easier to ___ light.",
+      "term": "plan a trip",
+      "prompt": "We're ___ a trip to Scotland in May.",
       "options": [
-        "travel",
-        "walk",
-        "bring"
+        "planning",
+        "doing",
+        "putting"
       ],
-      "key": "travel",
+      "key": "planning",
       "accepted": [],
-      "reason": "Travel light means take very little luggage, so it's easy to move around."
+      "reason": "We say plan a trip: decide where and when you will travel."
     },
     {
-      "id": "VR-W4-travel-light-2",
+      "id": "VR-W4-plan-a-trip-2",
       "week": 4,
-      "term": "travel light",
-      "prompt": "We only took small backpacks so we could travel ___ (1 word).",
+      "term": "plan a trip",
+      "prompt": "Let's ___ (plan) a trip to the coast for the summer.",
       "options": [],
-      "key": "light",
+      "key": "plan",
       "accepted": [],
-      "reason": "Travel light means take very little luggage: one small bag instead of a big suitcase."
+      "reason": "After let's we use the base form: Let's plan a trip to the coast."
     },
     {
       "id": "VR-W4-stop-overnight-1",
