@@ -146,6 +146,9 @@ function loadFeedbackSchema() {
     if (name === './level-guard.mjs') return levelGuardModule;
     // The writing quality gate is a pure sibling module (corrections, main points, B2 upgrades).
     if (name === './writing-feedback-quality.mjs') return require('../../lib/b1b2/writing-feedback-quality.mjs');
+    if (name === './writing-edits.mjs') return require('../../lib/b1b2/writing-edits.mjs');
+    if (name === './spelling-check.mjs') return require('../../lib/b1b2/spelling-check.mjs');
+    if (name === '../curriculum/phrase-error-finders.mjs') return require('../../lib/curriculum/phrase-error-finders.mjs');
     if (name === './speaking-feedback.mjs') return speakingFeedbackModule;
     // The try-2 fix ranking is a pure sibling module (task 30).
     if (name === './speaking-quality.mjs') return require('../../lib/b1b2/speaking-quality.mjs');

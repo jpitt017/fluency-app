@@ -1,3 +1,6 @@
+import * as writingEdits from '../../lib/b1b2/writing-edits.mjs';
+import * as spellingCheck from '../../lib/b1b2/spelling-check.mjs';
+import * as phraseErrorFinders from '../../lib/curriculum/phrase-error-finders.mjs';
 import * as taskTips from '../../lib/b1b2/task-tips.mjs';
 import * as deletedElsewhere from '../../lib/b1b2/data-deleted-elsewhere.mjs';
 import * as feedbackDisplay from '../../lib/b1b2/feedback-display.mjs';
@@ -70,6 +73,9 @@ const feedbackSchema = transpileLoad('lib/b1b2/feedback-schema.ts', {
   './level-guard.mjs': levelGuard,
   './speaking-feedback.mjs': speakingFeedback,
   './speaking-corrections.mjs': speakingCorrections,
+  './writing-edits.mjs': writingEdits,
+  './spelling-check.mjs': spellingCheck,
+  '../curriculum/phrase-error-finders.mjs': phraseErrorFinders,
   './task-tips.mjs': taskTips,
   './feedback-display.mjs': feedbackDisplay,
   './speaking-quality.mjs': speakingQuality,
@@ -96,16 +102,16 @@ test('writing feedback marks four 0-5 areas, has no overall score, caps Content 
     ],
   };
 
-  const under80 = feedbackSchema.validateWritingFeedback(rawWriting, shortText, { weekNumber: 3 });
+  const under80 = feedbackSchema.validateWritingFeedback(rawWriting, shortText, { weekNumber: 3, wordRange: [100, 120] });
   assert.equal(Object.hasOwn(under80, 'score'), false);
   assert.equal(Object.hasOwn(under80, 'rubric'), false);
   assert.equal(under80.contentCappedUnder100, true);
   assert.equal(under80.areas.content.score, 3, 'under 80 words must cap Content at 3 for Weeks 1-8');
-  assert.equal(under80.wordCountTip, `Your text is ${under80.wordCount} words — aim for 100–120.`);
+  assert.equal(under80.wordCountTip, `${under80.wordCount} words — the target is 100–120. Try adding one more detail.`);
   assert.equal(under80.corrections.length, 3, 'at most 3 corrections per text');
   // Task 34b ranks meaning-changing major errors ahead of boundary fixes.
   assert.equal(under80.corrections[0].error_category, 'modal_verb');
-  assert.ok(under80.corrections.some((item) => item.error_category === 'connector'));
+  assert.ok(under80.corrections.some((item) => item.error_category === 'punctuation'), 'the run-together sentence is taught');
   assert.ok(under80.corrections.some((item) => item.error_category === 'modal_verb'), 'Week 3 modal grammar is still taught');
 
   // Placement samples opt out of the Content cap.
@@ -116,16 +122,16 @@ test('writing feedback marks four 0-5 areas, has no overall score, caps Content 
 
   // 105 words (inside 100-120 target for Weeks 1-8) is NOT capped and has no over-limit warning.
   const mediumText = Array.from({ length: 105 }, () => 'word').join(' ') + '.';
-  const onTarget = feedbackSchema.validateWritingFeedback(rawWriting, mediumText, { weekNumber: 1 });
+  const onTarget = feedbackSchema.validateWritingFeedback(rawWriting, mediumText, { weekNumber: 1, wordRange: [100, 120] });
   assert.equal(onTarget.contentCappedUnder100, false);
   assert.equal(onTarget.areas.content.score, 5);
   assert.equal(onTarget.wordCountTip, null);
 
-  // Over 150 words gets "Try to keep to 100–120 words." for Weeks 1-8.
+  // Over the task's own range: one short line.
   const longText = Array.from({ length: 155 }, () => 'word').join(' ') + '.';
-  const over150 = feedbackSchema.validateWritingFeedback(rawWriting, longText, { weekNumber: 1 });
-  assert.equal(over150.wordCountTip, 'Try to keep to 100–120 words.');
-  assert.equal(over150.notes[0], 'Try to keep to 100–120 words.');
+  const over150 = feedbackSchema.validateWritingFeedback(rawWriting, longText, { weekNumber: 1, wordRange: [100, 120] });
+  assert.equal(over150.wordCountTip, '155 words — the target is 100–120. Try cutting one sentence.');
+  assert.equal(over150.notes[0], '155 words — the target is 100–120. Try cutting one sentence.');
 });
 
 test('Weeks 1-4 curriculum has Week 3 email+4 notes, Week 4 call for articles, 4 speaking parts per week, and 0-5 B1-B2 descriptors', () => {

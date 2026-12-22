@@ -1,17 +1,55 @@
 import type Groq from 'groq-sdk';
-import { validateWritingFeedback, type WritingFeedback } from './feedback-schema';
-import { editKey, verifySelectedEdits, type VerifiableEdit } from './edit-verifier.mjs';
+import { validateWritingFeedback, writingEditKey, type WritingEditTrace, type WritingFeedback } from './feedback-schema';
+import { verifySelectedEdits, type VerifiableEdit } from './edit-verifier.mjs';
 
 /** Production passes the Groq SDK; the task-39 eval passes a provider adapter
  * behind the same `chat.completions.create` shape. */
 type CorrectionClient = Pick<Groq, 'chat'>;
+type PlacedEdit = VerifiableEdit & { at?: number; trusted?: boolean };
 
-/** Verify the entire kept set, not just the three teaching points. */
+/**
+ * Verify the entire kept set, not just the three teaching points.
+ *
+ * Task 44 · 1: a refusal removes one edit, never its sentence. The verifier
+ * reads each edit inside the sentence with all the other fixes applied, so one
+ * bad edit can make its good neighbours look wrong. A refused edit whose
+ * neighbour was also refused is therefore read once more with only the
+ * approved edits beside it.
+ */
 export async function verifiedWritingFeedback(groq: CorrectionClient, raw: unknown, text: string, options: Parameters<typeof validateWritingFeedback>[2]) {
-  let selected: VerifiableEdit[] = [];
-  validateWritingFeedback(raw, text, { ...options, onSelectedEdits: edits => { selected = edits; } });
-  const verification = await verifySelectedEdits((params, requestOptions) => groq.chat.completions.create(params, requestOptions), text, selected);
-  const approvedEditKeys = new Set(verification.accepted.map(editKey));
-  const validated: WritingFeedback = validateWritingFeedback(raw, text, { ...options, approvedEditKeys });
-  return { validated, verification };
+  let selected: PlacedEdit[] = [];
+  let trace: WritingEditTrace = [];
+  validateWritingFeedback(raw, text, { ...options, onSelectedEdits: edits => { selected = edits; }, onEditTrace: rows => { trace = rows; } });
+  const create: Parameters<typeof verifySelectedEdits>[0] = (params, requestOptions) => groq.chat.completions.create(params, requestOptions);
+  // A certain spelling fix or a capital letter needs no opinion.
+  const certain = selected.filter((item) => item.trusted);
+  const open = selected.filter((item) => !item.trusted);
+  const first = await verifySelectedEdits(create, text, open, selected);
+  const accepted: PlacedEdit[] = [...first.accepted];
+  const verification = { ...first, accepted: [...certain, ...accepted] };
+  const sentenceStart = (item: PlacedEdit) => {
+    const at = item.at ?? text.indexOf(item.original);
+    return Math.max(...['.', '!', '?', '\n'].map((mark) => text.lastIndexOf(mark, Math.max(0, at - 1))));
+  };
+  const refused = first.failed ? [] : open.filter((item) => !accepted.includes(item));
+  const again = refused.filter((item) => refused.some((other) => other !== item && sentenceStart(other) === sentenceStart(item)));
+  if (again.length) {
+    // One at a time beside the approved edits, so two refused edits in one
+    // sentence do not hide each other a second time.
+    for (const round of [again.filter((item, index) => again.findIndex((other) => sentenceStart(other) === sentenceStart(item)) === index),
+      again.filter((item, index) => again.findIndex((other) => sentenceStart(other) === sentenceStart(item)) !== index)]) {
+      if (!round.length) continue;
+      const second = await verifySelectedEdits(create, text, round, [...verification.accepted, ...round]);
+      verification.promptTokens += second.promptTokens;
+      verification.completionTokens += second.completionTokens;
+      // An unavailable verifier cannot overturn its own first answer.
+      if (!second.failed) verification.accepted = [...verification.accepted, ...second.accepted];
+    }
+  }
+  const approved = new Set(verification.accepted.map((item: PlacedEdit) => writingEditKey(item)));
+  const validated: WritingFeedback = validateWritingFeedback(raw, text, { ...options, approvedEditKeys: approved });
+  // Counts and reasons only: which sentence kept what, never what it says.
+  const verifierDropped = selected.length - approved.size;
+  console.info('[writing-edits]', JSON.stringify({ kept: approved.size, verifierDropped, sentences: trace }));
+  return { validated, verification, trace };
 }

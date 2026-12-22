@@ -9,7 +9,6 @@ import {
 } from '../curriculum/review-new-cards.mjs';
 import { evaluateAiCorrectionForCard } from './ai-review-card-filter.mjs';
 import {
-  applyCorrections,
   buildB2Text,
   calibrateFlatB1Bands,
   FALSE_FRIENDS,
@@ -19,8 +18,7 @@ import {
   modelAnswerKeepsFacts,
   missingRequiredNowPart,
   selectB2Upgrades,
-  selectCorrections,
-  selectMainCorrections,
+  hasClearParagraphs,
   sentenceBoundaryCorrections,
   checkedWritingStrengths,
   specificWritingNextStep,
@@ -49,6 +47,9 @@ import { consistentGrammarVocabularyScore } from './speaking-score.mjs';
 import { checkedSpeakingCorrections, cleanSpokenVersion, fixedSentenceFor, unusedSpeakingNextStep, targetGrammarChecklist } from './speaking-quality.mjs';
 import { applyAllCorrections, rankTryTwoFixes } from './speaking-corrections.mjs';
 import { taskTips } from './task-tips.mjs';
+import { applyWritingEdits, collectWritingEdits, rankWritingEdits } from './writing-edits.mjs';
+import { britishTip } from './spelling-check.mjs';
+import { keyPhrasesForWeek, planLinesForWeek } from '../curriculum/phrase-error-finders.mjs';
 import { dedupeFixes, distinctNextStep, minimalFixDisplay, normaliseFixText, normaliseExplanation } from './feedback-display.mjs';
 
 /**
@@ -223,7 +224,6 @@ export const SPEAKING_AREA_SPECS: Record<
   },
 };
 
-export const OVER_WORD_LIMIT_TIP = 'Try to keep to 100–120 words.';
 export const SHORT_OR_OFF_TOPIC_MESSAGE = 'Try again using this example to help you.';
 
 const WEEK_PRIORITY_CATEGORIES: Record<number, ErrorCategory[]> = {
@@ -335,6 +335,9 @@ export const WritingDevelopmentPointSchema = z.object({
 
 export type WritingDevelopmentPoint = z.infer<typeof WritingDevelopmentPointSchema>;
 
+/** Safety bound only: a 200-word text never reaches it. */
+const MAX_WRITING_EDITS = 120;
+
 export const B2UpgradeSchema = z.object({
   original: z.string().trim().min(1).max(300),
   b2: z.string().trim().min(1).max(400),
@@ -357,6 +360,9 @@ export const WritingFeedbackSchema = z.object({
   notes: z.array(z.string().trim().min(1)).max(8),
   developmentPoint: WritingDevelopmentPointSchema.nullable(),
   corrections: z.array(CorrectionItemSchema).max(MAX_CORRECTIONS_PER_TEXT),
+  /** Every kept edit, one error per pair, in text order (Task 44): Draft 2 is
+   * compared with all of them, not only with the three fixes shown. */
+  allCorrections: z.array(CorrectionItemSchema).max(MAX_WRITING_EDITS).default([]),
   errorPatterns: z.array(z.enum(ERROR_CATEGORIES)).max(8),
   areas: z.object({
     content: WritingAreaFeedbackSchema,
@@ -481,6 +487,8 @@ export function buildWritingSystemPrompt(
   weekGoals?: WritingWeekGoals,
   targetLevel: WritingTargetLevel = writingTargetLevelForWeek(weekGoals?.weekNumber),
   includeModelAnswer = false,
+  /** The task's own range from the curriculum, never a fixed number. */
+  wordRange: readonly [number, number] | null = null,
 ): string {
   void variety;
   const weekChecksBlock = weekGoals
@@ -557,7 +565,8 @@ ${STRETCH_MARKING_RULE}- Score each of the four areas independently from its des
 - Never claim to be official or endorsed by Cambridge, and avoid technical linguistic jargon.
 - Use British English spelling in feedback ("colour", "practise" as a verb, "organised", "centre", "programme"). Valid American English and other correct task-fit choices are not errors: never lower a band for them or change them in the corrected version. Optional British or target-language alternatives belong only in task tips.
 ${modelAnswerRule}
-- Word count rules (Weeks 1–8): target is 100–120 words. Under 80 words caps "content" at 3; 80–99 words caps it at 4. Over 150 words includes the tip "${OVER_WORD_LIMIT_TIP}".
+${wordRange ? `- The task asks for ${wordRange[0]}–${wordRange[1]} words. The server tells the learner when the length is outside this range, so never mention length and never treat it as a language error.` : '- Never mention the length of the text; the server does that.'}
+- The learner's line breaks are real paragraphs. Judge "organisation" on them. A greeting, a sign-off and a name on their own lines are correct and are not sentences.
 
 CONTENT / ORGANISATION MAIN POINT:
 - When Content has a real problem, score it 3 or below and put ONE exact action in its "improvement". This reserves one of the learner's maximum 3 main points, so only the two highest-priority language corrections will also be shown.
@@ -861,6 +870,28 @@ function sanitizeCorrections(
   return prioritized.slice(0, SPEAKING_MAX_CORRECTIONS);
 }
 
+/** Rejections that say nothing about the learner's text being wrong. */
+const HARMLESS_REJECTIONS = new Set(['capitals_only', 'no_change', 'task_tip_only', 'not_error', 'time_phrase_no_preposition',
+  'group_noun_verb', 'already_fixed', 'not_in_text', 'missing_field', 'overlap', 'meaning_changed', 'stranded_preposition']);
+
+/** One short line when the text is outside the task's range, else null. */
+export function writingLengthLine(wordCount: number, range: readonly [number, number] | null): string | null {
+  if (!range || !wordCount) return null;
+  const [min, max] = range;
+  if (!(min > 0) || !(max >= min) || (wordCount >= min && wordCount <= max)) return null;
+  const words = `${wordCount} ${wordCount === 1 ? 'word' : 'words'}`;
+  return `${words} — the target is ${min}–${max}. ${wordCount > max ? 'Try cutting one sentence.' : 'Try adding one more detail.'}`;
+}
+
+type WritingEdit = CorrectionItem & { at: number; end: number; kind: string; final?: boolean; trusted?: boolean; ruleBacked?: boolean; intentRepair?: boolean };
+
+/** One approved edit at one place: the same words can be right elsewhere. */
+export const writingEditKey = (item: { original: string; corrected_sentence: string; at?: number }) => `${item.at ?? ''}|${[item.original, item.corrected_sentence]
+  .map((value) => String(value ?? '').trim().toLowerCase().replace(/[’]/g, "'").replace(/\s+/g, ' ')).join('\u0000')}`;
+
+/** Counts and reasons for each sentence; never the learner's words. */
+export type WritingEditTrace = { sentence: number; proposed: number; kept: number; dropped: Record<string, number> }[];
+
 export function validateWritingFeedback(
   raw: unknown,
   originalText: string,
@@ -868,6 +899,11 @@ export function validateWritingFeedback(
     weekNumber?: number | null;
     skipUnder100Cap?: boolean;
     minWords?: number;
+    /** The task's word range from the curriculum. Without one, no length line. */
+    wordRange?: readonly [number, number] | null;
+    /** Phrases copied from Better in Draft 1: never corrected a second time. */
+    settledPhrases?: string[];
+    onEditTrace?: (trace: WritingEditTrace) => void;
     /** This week's target grammar text (used to rank main points and B2 upgrades). */
     targetGrammar?: string;
     targetLinkers?: string[];
@@ -900,21 +936,12 @@ export function validateWritingFeedback(
   const wordCount = countPlainWords(originalText);
   const isWeeks9Plus = typeof options.weekNumber === 'number' && options.weekNumber > 8;
   const minUncappedWords = isWeeks9Plus ? 100 : 80;
-  const maxWordsBeforeTip = isWeeks9Plus ? 180 : 150;
-  const aimMin = isWeeks9Plus ? 120 : 100;
-  const aimMax = isWeeks9Plus ? 150 : 120;
-  const wordLimitTipText = isWeeks9Plus
-    ? 'Try to keep to 120–150 words.'
-    : OVER_WORD_LIMIT_TIP;
   // F5: detect a clearly missing required part (e.g. final "now" sentence/paragraph).
   const missingRequiredParts = missingRequiredNowPart(originalText, options.requiredPoints ?? []);
   const missingNowPart = missingRequiredParts.length > 0;
   const contentCappedUnder100 = !options.skipUnder100Cap && wordCount > 0 && wordCount < 100;
   const contentCap = wordCount < minUncappedWords ? 3 : 4;
-  // F4: show word count when under the target range. Over the hard limit keeps the existing limit tip.
-  const wordCountTip = wordCount > 0 && wordCount < aimMin
-    ? `Your text is ${wordCount} ${wordCount === 1 ? 'word' : 'words'} — aim for ${aimMin}–${aimMax}.`
-    : (wordCount > maxWordsBeforeTip ? wordLimitTipText : null);
+  const wordCountTip = writingLengthLine(wordCount, options.wordRange ?? null);
 
   let contentCapChangedScore = false;
   function parseArea(
@@ -966,27 +993,36 @@ export function validateWritingFeedback(
     const right = String(b ?? '').trim().toLowerCase();
     return Boolean(left && right && (left.includes(right) || right.includes(left)));
   };
-  const deterministicBoundaries = sentenceBoundaryCorrections(originalText)
-    .filter((issue) => !rawCorrections.some((raw) => overlaps(issue.original, raw?.original)));
-  const selected = selectCorrections([...rawCorrections, ...deterministicBoundaries], {
-    learnerText: originalText,
+  // Task 44: every change is its own edit, so a sentence with three errors
+  // keeps the two good edits when the third is refused.
+  const selected = collectWritingEdits(originalText, rawCorrections, {
+    weekNumber: options.weekNumber ?? null,
     targetGrammar: options.targetGrammar ?? '',
     prompt: options.prompt ?? '',
     targetCategories: weekTargetCategories,
     candidateSpans: options.weekGrammarCandidates ?? [],
-    limit: 32,
+    boundaries: sentenceBoundaryCorrections(originalText),
+    settled: options.settledPhrases ?? [],
   });
-  const verificationKey = (item: CorrectionItem) => [item.original, item.corrected_sentence]
-    .map(value => String(value ?? '').trim().toLowerCase().replace(/[’]/g, "'").replace(/\s+/g, ' ')).join('\u0000');
-  const acceptedCorrections = selected.accepted.filter((item: CorrectionItem) => !options.approvedEditKeys || options.approvedEditKeys.has(verificationKey(item)));
+  const acceptedCorrections: WritingEdit[] = selected.accepted.filter((item: WritingEdit) => !options.approvedEditKeys
+    || options.approvedEditKeys.has(writingEditKey(item)));
   options.onSelectedEdits?.(acceptedCorrections);
-  const flagged = [...acceptedCorrections, ...selected.rejected.filter(({ reason }) =>
-    !['no_change', 'not_error'].includes(reason))];
-  const strengths = checkedWritingStrengths(originalText, options.prompt ?? '', flagged);
+  options.onEditTrace?.(selected.trace);
+  const flagged = acceptedCorrections;
+  const strengths = checkedWritingStrengths(originalText, options.prompt ?? '', flagged, {
+    weekPhrases: options.weekNumber ? [...keyPhrasesForWeek(options.weekNumber), ...planLinesForWeek(options.weekNumber)] : [],
+    targetLinkers: options.targetLinkers ?? [],
+  });
   for (const key of Object.keys(areas) as WritingAreaKey[]) areas[key].strength = strengths[key];
   if (!options.skipUnder100Cap && wordCount < (options.minWords ?? (isWeeks9Plus ? 120 : 100)) && flagged.length >= 3) {
     areas.content.score = Math.min(areas.content.score, 4);
     areas.communicative_achievement.score = Math.min(areas.communicative_achievement.score, 4);
+  }
+  // Task 44 · 17: paragraphs the learner really made count. A clear greeting,
+  // three or more developed paragraphs and no broken sentence is organised.
+  if (hasClearParagraphs(originalText) && !acceptedCorrections.some((item) => item.kind === 'structure' || item.error_category === 'connector')) {
+    areas.organisation.score = Math.max(areas.organisation.score, 4);
+    areas.organisation.improvement = '';
   }
   const lowest = Math.min(...Object.values(areas).map(({ score }) => score));
   for (const area of Object.values(areas)) area.score = Math.min(area.score, lowest + 2);
@@ -997,7 +1033,7 @@ export function validateWritingFeedback(
     paragraphPlan: options.paragraphPlan ?? [],
   }) as WritingDevelopmentPoint | null;
   const uncoveredRejection = selected.rejected.some((rejection) => {
-    if (['capitals_only', 'no_change'].includes(rejection.reason)) return false;
+    if (HARMLESS_REJECTIONS.has(rejection.reason)) return false;
     const covering = acceptedCorrections.filter((item) => overlaps(item.original, rejection.original));
     if (rejection.reason === 'false_friend_wrong_fix') {
       const friend = FALSE_FRIENDS.find((entry) => entry.learner.test(rejection.original));
@@ -1006,23 +1042,10 @@ export function validateWritingFeedback(
     }
     return covering.length === 0 || rejection.reason !== 'overlap';
   });
-  // A rejected proposal must not hide other independently verified edits.
-  // If none survived, do not present the unchanged draft as a correction.
-  // Once an independent verifier has approved specific spans, do not add
-  // unrelated global capitalization, punctuation or whitespace changes.
-  const exactVerifiedEdits = () => {
-    const located = acceptedCorrections.map((item: CorrectionItem) => ({ item, index: originalText.indexOf(item.original) }));
-    const complete = located.every(({ item, index }: { item: CorrectionItem; index: number }) =>
-      index >= 0 && originalText.indexOf(item.original, index + 1) < 0);
-    if (!complete) return { text: originalText, complete: false };
-    let text = originalText;
-    for (const { item, index } of located.sort((a: { index: number }, b: { index: number }) => b.index - a.index)) {
-      text = text.slice(0, index) + item.corrected_sentence + text.slice(index + item.original.length);
-    }
-    return { text, complete: true };
-  };
-  const applied = options.approvedEditKeys ? exactVerifiedEdits() : applyCorrections(originalText, acceptedCorrections);
-  const correctedAvailable = applied.complete && (acceptedCorrections.length > 0 || selected.rejected.length === 0);
+  // Every edit is applied at its own place, so a repeated word is never
+  // ambiguous and the learner's paragraphs stay exactly as they are.
+  const applied = applyWritingEdits(originalText, acceptedCorrections);
+  const correctedAvailable = applied.complete && (acceptedCorrections.length > 0 || selected.rejected.every(({ reason }) => HARMLESS_REJECTIONS.has(reason)));
   const corrected = correctedAvailable
     ? applied.text || originalText.trim() || 'No text submitted.'
     : originalText.trim() || 'No text submitted.';
@@ -1030,14 +1053,16 @@ export function validateWritingFeedback(
   // verb forms and prepositions, so it never pushes a higher-impact fix out.
   const coreFixes = acceptedCorrections.filter((item) => item.kind === 'structure' || item.error_category === 'subject_verb');
   const teachingLimit = developmentPoint?.area === 'content' && coreFixes.length < 3 ? 2 : MAX_CORRECTIONS_PER_TEXT;
-  const teachingCorrections = selectMainCorrections(acceptedCorrections, teachingLimit);
-  const corrections: CorrectionItem[] = teachingCorrections.map((item) => ({
+  const teachingCorrections: WritingEdit[] = rankWritingEdits(originalText, acceptedCorrections, { weekNumber: options.weekNumber ?? null, limit: teachingLimit, targetCategories: weekTargetCategories });
+  const toItem = (item: WritingEdit): CorrectionItem => ({
     original: item.original.slice(0, 300),
     corrected_sentence: item.corrected_sentence.slice(0, 400),
     error_category: coerceErrorCategory(item.error_category),
     explanation: normaliseExplanation(learnerFacingText(item.explanation).slice(0, 500)) || 'Use this clearer B1 form here.',
     severity: coerceSeverity(item.severity),
-  }));
+  });
+  const corrections: CorrectionItem[] = teachingCorrections.map(toItem);
+  const allCorrections: CorrectionItem[] = acceptedCorrections.slice(0, MAX_WRITING_EDITS).map(toItem);
   const derivedPatterns = Array.from(new Set(corrections.map((c) => c.error_category)));
   const rawPatterns = Array.isArray(obj.errorPatterns)
     ? obj.errorPatterns
@@ -1065,7 +1090,8 @@ export function validateWritingFeedback(
     : uniqueNotes;
 
   const closing = closingNote({
-    spellingItems: acceptedCorrections.filter((item) => item.kind === 'spelling').slice(0, 3),
+    spellingItems: acceptedCorrections.filter((item) => item.kind === 'spelling'),
+    britishTip: britishTip(originalText) ? null : undefined,
     learnerText: originalText,
     // F6: the full-stop advice depends on what was actually corrected.
     correctedText: corrected,
@@ -1097,6 +1123,11 @@ export function validateWritingFeedback(
     ? checkedModelAnswer
     : null;
 
+  // Task 44 · 23: American words are one British tip, never an error.
+  const british = britishTip(originalText);
+  const writingTips = [...(british ? [british] : []), ...taskTips(originalText, { weekNumber: options.weekNumber, targetWords: options.targetWords })
+    .filter((tip: string) => !british || !/“(?:film|flat|neighbourhood|got)”/.test(tip))].slice(0, 2);
+
   const strength = areas.language.strength || Object.values(areas).find((area) => area.strength)?.strength;
   const firstFix = corrections[0];
   const action = firstFix
@@ -1107,7 +1138,7 @@ export function validateWritingFeedback(
   return WritingFeedbackSchema.parse({
     corrected,
     correctedAvailable,
-    taskTips: taskTips(originalText, { weekNumber: options.weekNumber, targetWords: options.targetWords }),
+    taskTips: writingTips,
     modelAnswer,
     b2Upgrades,
     b2Text,
@@ -1116,6 +1147,7 @@ export function validateWritingFeedback(
     notes,
     developmentPoint,
     corrections,
+    allCorrections,
     errorPatterns,
     areas,
     wordCount,

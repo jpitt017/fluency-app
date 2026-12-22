@@ -180,7 +180,8 @@ test('F6: the full-stops advice only appears when a sentence boundary was correc
   const runOn = 'I live in Barcelona, I work in a school every day';
   const fixed = 'I live in Barcelona. I work in a school every day.';
   const withFix = closingNote({ learnerText: runOn, correctedText: fixed });
-  assert.match(withFix ?? '', /full stops/i);
+  // Task 44: the learner's own words are quoted, never a generic reminder.
+  assert.match(withFix ?? '', /Two sentences run together here: “Barcelona, I” → “Barcelona\. I”/);
 
   // A draft that already had its full stops gets no generic advice.
   const clean = 'I live in Barcelona. I work in a school every day.';
