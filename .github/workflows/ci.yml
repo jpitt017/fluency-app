@@ -139,6 +139,9 @@ jobs:
       # repairs, common misses, display and Part 3 checks (all 32 weeks).
       - run: node --test tests/unit/task42-*.test.mjs
       - run: node --test tests/unit/task43-*.test.mjs
+      # Task 44: writing feedback (single edits, spelling, paragraphs, length,
+      # target words, praise, Draft 2 progress and the writing fixtures).
+      - run: node --conditions=react-server --experimental-strip-types --experimental-loader ./scripts/real-model-eval/loader.mjs --test tests/unit/task44-*.test.mjs
       # The actual speaking/writing route and recording helper: weekly work
       # counts only when saved, while feedback survives a progress-save error.
       - run: node --test tests/unit/week-output-counting.test.mjs
