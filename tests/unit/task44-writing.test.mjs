@@ -263,3 +263,28 @@ test('2: a British word stays British inside a larger fix', () => {
   assert.equal(change('Then they would practise to send emails.', 'practise to send', 'practice sending'), 'Then they would practise sending emails.');
   assert.doesNotMatch(change('My favourite colour are blue.', 'My favourite colour are blue', 'My favorite color is blue'), /favorite|color\b/);
 });
+
+test('20: a perfect text stays perfect when the model misreads half a sentence', () => {
+  const fix = (original, corrected_sentence, explanation) => ({ original, corrected_sentence, explanation, error_category: 'sentence structure', severity: 'moderate' });
+  const half = "because it's remarkably loud and disturbs the neighbours.";
+  for (const proposal of [
+    fix(half, 'It is remarkably loud and disturbs the neighbours.', "A sentence cannot begin with 'because' as a standalone clause."),
+    fix(half, `**Because**${half.slice(7)}`, 'A sentence must start with a capital letter.'),
+    fix(half, `Because${half.slice(7)}`, 'A sentence must start with a capital letter.'),
+  ]) assert.deepEqual(pairs(W3.text, [proposal]), [], proposal.corrected_sentence);
+  assert.deepEqual(pairs(P1.text, [fix('rather than instead of them', 'rather than them', "Leave out 'instead of'; it is redundant.")]), []);
+});
+
+test('1: a linking word can still be corrected, and bold marks never reach Better', () => {
+  const better = (text, original, corrected_sentence) => applyWritingEdits(text, pairs(text, [{ original, corrected_sentence, explanation: 'Use this word after this verb or noun.', error_category: 'preposition', severity: 'moderate' }])).text;
+  assert.equal(better('It depends of the weather.', 'depends of', 'depends **on**'), 'It depends on the weather.');
+  assert.equal(better('I stayed because the rain.', 'because the rain', 'because of the rain'), 'I stayed because of the rain.');
+});
+
+test('1: a base verb after to or a modal never becomes a past form', () => {
+  const change = (text, original, corrected_sentence) => pairs(text, [{ original, corrected_sentence, explanation: 'Use the past simple.', error_category: 'tense', severity: 'moderate' }]);
+  assert.deepEqual(change('I used to walk to school.', 'walk', 'walked'), []);
+  assert.deepEqual(change('I used to walk to school.', 'used to walk', 'used to walked'), []);
+  assert.deepEqual(change('She could go home early.', 'could go', 'could went'), []);
+  assert.equal(change('Yesterday we walk home.', 'we walk', 'we walked').length, 1);
+});
