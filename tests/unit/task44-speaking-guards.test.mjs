@@ -7,6 +7,7 @@ import { learnerErrorRepairs } from '../../lib/curriculum/learner-error-repairs.
 import { checkedSpeakingCorrections } from '../../lib/b1b2/speaking-quality.mjs';
 import { applyAllCorrections } from '../../lib/b1b2/speaking-corrections.mjs';
 import { verifySelectedEdits } from '../../lib/b1b2/edit-verifier.mjs';
+import { collectWritingEdits } from '../../lib/b1b2/writing-edits.mjs';
 import { weekGrammarStructures } from '../../lib/curriculum/week-grammar.mjs';
 import { planLinesForWeek } from '../../lib/curriculum/phrase-error-finders.mjs';
 
@@ -125,4 +126,109 @@ test('44c · 1: a speaking model proposal cannot borrow a rule that the guards b
   }
   const rent = 'The rent is higher than last year and I am worried';
   assert.equal((await verifySelectedEdits(says('yes'), rent, [{ original: 'I am', corrected_sentence: 'I was' }])).accepted.length, 0);
+});
+
+// ------------------------------------------------------------------------
+// 44c · 5: a past already told does not hide an event verb after it.
+// ------------------------------------------------------------------------
+
+/** [learner sentence, original → corrected] for both channels. */
+const MISSED_BY_THE_44B_GUARD = [
+  ['Yesterday I woke up late and I miss the bus.', 'I miss', 'I missed'],
+  ['Last summer we went to Italy and we visit Rome.', 'we visit', 'we visited'],
+  ['When I was a child I lived in a small town and I go to school by bus.', 'I go', 'I went'],
+  ['Last year I moved to Madrid and I am very lonely at first.', 'I am', 'I was'],
+  ['At my old school we wore a uniform and we have to be quiet.', 'we have to be', 'we had to be'],
+  ['In my last job I worked in a bank and I start at eight.', 'I start', 'I started'],
+];
+
+/** One real error and one similar correct sentence each. */
+const PAIRS = [
+  [['Yesterday I went to the gym and I meet my friend there.', 'I meet', 'I met'], 'Yesterday I went to the gym and now I am tired.'],
+  [['Last weekend we visited my aunt and we eat paella.', 'we eat', 'we ate'], 'Last weekend we visited my aunt and she is a great cook.'],
+  [['Two days ago I bought a bike and I ride it to the beach.', 'I ride', 'I rode'], 'Two days ago I bought a bike and I love it.'],
+  [["Last month I started a new job and at first I don't know anyone.", "I don't know", "I didn't know"], 'Last month I started a new job and I feel happy about it.'],
+  [['At my old school we had a big garden and we play football there.', 'we play', 'we played'], 'At my old school we had a big garden, but now I live in a flat.'],
+  [['When I was a child we lived in Reus and we have to walk to school.', 'we have to walk', 'we had to walk'], 'When I was a child we lived in Reus and we still have a house there.'],
+  [['Last night I cooked dinner and then I watch a film.', 'I watch', 'I watched'], 'Last night I cooked dinner and I usually watch a film after dinner.'],
+  [['Last summer I went to London and I see the Tower of London.', 'I see', 'I saw'], 'Last summer I went to London and my brother lives there.'],
+  [['Yesterday I met Marta and we have coffee together.', 'we have', 'we had'], 'Yesterday I met Marta and she has a flat in Camden.'],
+  [["In my last job I worked in an office and I can't use my phone.", "I can't use", "I couldn't use"], 'In my last job I worked in an office, but I work from home these days.'],
+  [['Last year I joined a choir and that day I sing in front of everyone.', 'I sing', 'I sang'], 'Last year I joined a choir and I know all the songs.'],
+  [['Yesterday I lost my keys and I call my sister for help.', 'I call', 'I called'], 'Yesterday I lost my keys and I hope I find them soon.'],
+  [['As a teenager I played the guitar and I practise in my bedroom.', 'I practise', 'I practised'], 'As a teenager I played the guitar and I still play it every week.'],
+  [['Last week I visited Paris and I take lots of photos.', 'I take', 'I took'], 'Last week I visited Paris and it is a beautiful city.'],
+  [['When I was young we moved to Lleida and I start a new school.', 'I start', 'I started'], 'When I was young we moved to Lleida, so I know the city very well.'],
+];
+
+const writingEdits = (text, week) => collectWritingEdits(text, [], { weekNumber: week }).accepted
+  .map((edit) => `${edit.original} → ${edit.corrected_sentence}`);
+/** The edit's own words, as either channel may widen the span. */
+const hasFix = (edits, original, corrected) => edits.some((edit) => {
+  const [from, to] = edit.split(' → ');
+  return from.startsWith(original) && to.startsWith(corrected) && from.slice(original.length) === to.slice(corrected.length);
+});
+
+function fixedInBothChannels([sentence, original, corrected]) {
+  for (const text of variants(sentence)) {
+    for (const week of WEEKS) {
+      const spoken = learnerErrorRepairs(text, weekOptions(week)).map((item) => `${item.original} → ${item.corrected_sentence}`);
+      assert.ok(hasFix(spoken, original, corrected), `speaking, week ${week}: ${text} → ${JSON.stringify(spoken)}`);
+    }
+  }
+  for (const week of [1, 8, 16, 24, 32]) {
+    const written = writingEdits(sentence, week);
+    assert.ok(hasFix(written, original, corrected), `writing, week ${week}: ${sentence} → ${JSON.stringify(written)}`);
+  }
+}
+
+function staysInBothChannels(sentence) {
+  staysInSpeaking([sentence]);
+  for (const week of [1, 8, 16, 24, 32]) assert.deepEqual(writingEdits(sentence, week), [], `writing, week ${week}: ${sentence}`);
+}
+
+test('44c · 5: the six errors the 44b guard hid are fixed in speaking and writing', () => {
+  for (const item of MISSED_BY_THE_44B_GUARD) fixedInBothChannels(item);
+});
+
+test('44c · 5: fifteen error / correct pairs: only the error changes, in both channels', () => {
+  assert.equal(PAIRS.length, 15);
+  for (const [error, correct] of PAIRS) {
+    fixedInBothChannels(error);
+    staysInBothChannels(correct);
+  }
+});
+
+test('44c · 5: the 44b and 44c correct sentences still get no edit in writing either', () => {
+  for (const sentence of [
+    'Last year I visited Girona, and it is my favourite city.',
+    'The rent is higher than last year and I am worried.',
+    'We have book club on Mondays.',
+    'We have cleaned the kitchen every day this week.',
+    'I met Jordi two years ago, and we are good friends.',
+    'When I was at school, I didn\'t like maths, but I need it for my job.',
+    'I tried coffee last year. Eventually, I get a headache.',
+  ]) staysInBothChannels(sentence);
+});
+
+test('44c · 5: an event the text cannot prove is contextual; a cue or frame proves it', async () => {
+  const flag = (text, original) => learnerErrorRepairs(text, weekOptions(3)).find((item) => item.original.startsWith(original))?.contextual === true;
+  assert.equal(flag('Yesterday I woke up late and I miss the bus.', 'I miss'), true);
+  assert.equal(flag('Last summer we went to Italy and we visit Rome.', 'we visit'), true);
+  assert.equal(flag('When I was a child I lived in a small town and I go to school by bus.', 'I go'), false);
+  assert.equal(flag('Last year I moved to Madrid and I am very lonely at first.', 'I am'), false);
+  assert.equal(flag('Last night I cooked dinner and then I watch a film.', 'I watch'), false);
+  // Speaking: "original correct" stops the contextual one; the proven one keeps its override.
+  assert.equal(await kept('Last summer we went to Italy and we visit Rome.', 3, says('yes')), 0);
+  assert.equal(await kept('Last summer we went to Italy and we visit Rome.', 3, says('no')), 1);
+  assert.equal(await kept('When I was a child I lived in a small town and I go to school by bus.', 3, says('yes')), 1);
+  // Writing: the same.
+  const written = async (text, create) => {
+    const edits = collectWritingEdits(text, [], { weekNumber: 3 }).accepted.map((edit) => ({ ...edit, channel: 'writing' }));
+    assert.equal(edits.length, 1, text);
+    return (await verifySelectedEdits(create, text, edits)).accepted.length;
+  };
+  assert.equal(await written('Last summer we went to Italy and we visit Rome.', says('yes')), 0);
+  assert.equal(await written('Last summer we went to Italy and we visit Rome.', says('no')), 1);
+  assert.equal(await written('When I was a child I lived in a small town and I go to school by bus.', says('yes')), 1);
 });
