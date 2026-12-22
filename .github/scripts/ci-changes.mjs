@@ -86,17 +86,11 @@ const APP_PATTERNS = [
   /^playwright[^/]*\.config\.mjs$/,
 ];
 
-// A change to CI itself is validated in full even on a draft PR: otherwise a
-// broken heavy job would only show up after "Ready for review".
-const CI_SELF_PATTERNS = [/^\.github\/workflows\/ci\.yml$/, /^\.github\/scripts\/ci-changes\.mjs$/];
-
 export function classifyFiles(files) {
   let e2e = false;
   let db = false;
-  let ciSelf = false;
   const reasons = { db: [], e2e: [] };
   for (const file of files) {
-    if (CI_SELF_PATTERNS.some((re) => re.test(file))) ciSelf = true;
     if (DB_PATTERNS.some((re) => re.test(file))) {
       db = true;
       e2e = true;
@@ -112,7 +106,7 @@ export function classifyFiles(files) {
       reasons.db.push(`${file} (unrecognised path)`);
     }
   }
-  return { e2e, db, ciSelf, reasons };
+  return { e2e, db, reasons };
 }
 
 export function decide({ event, draft, files, diffError }) {
@@ -124,14 +118,15 @@ export function decide({ event, draft, files, diffError }) {
 
   const c = classifyFiles(files);
   const sample = (list) => list.slice(0, 3).join(', ') + (list.length > 3 ? ` (+${list.length - 3} more)` : '');
-  if (draft && !c.ciSelf) {
+  // Drafts defer the heavy jobs, whatever changed (CI files included: nearly
+  // every task PR edits ci.yml). They run on "Ready for review", before merge.
+  if (draft) {
     return { e2e: false, db: false, draft: true, reason: 'draft PR: E2E, RLS and migration/deletion run when it is marked ready for review' };
   }
   const why = [];
   if (c.db) why.push(`database/RLS files: ${sample(c.reasons.db)}`);
   if (c.e2e && c.reasons.e2e.length) why.push(`app/test files: ${sample(c.reasons.e2e)}`);
   if (!c.e2e && !c.db) why.push(`only docs, unit tests or eval fixtures changed (${files.length} file(s))`);
-  if (draft && c.ciSelf) why.push('draft PR, but CI itself changed, so it is validated in full');
   return { e2e: c.e2e, db: c.db, draft: Boolean(draft), reason: why.join('; ') };
 }
 
@@ -163,7 +158,8 @@ function selfTest() {
     ['lockfile', pr(['package-lock.json']), { e2e: true, db: true }],
     ['unknown file runs everything', pr(['some/new/thing.xyz']), { e2e: true, db: true }],
     ['draft skips heavy jobs', pr(['src/app/page.tsx', 'supabase-b1-b2/migrations/0108_x.sql'], true), { e2e: false, db: false }],
-    ['draft that changes CI runs in full', pr(['.github/workflows/ci.yml'], true), { e2e: true, db: true }],
+    ['ci.yml change runs everything', pr(['.github/workflows/ci.yml']), { e2e: true, db: true }],
+    ['draft that changes CI waits for ready', pr(['.github/workflows/ci.yml'], true), { e2e: false, db: false }],
     ['empty diff runs everything', pr([]), { e2e: true, db: true }],
     ['diff error runs everything', decide({ event: 'pull_request', diffError: 'x', files: [] }), { e2e: true, db: true }],
     ['schedule runs everything', decide({ event: 'schedule', files: [] }), { e2e: true, db: true }],
