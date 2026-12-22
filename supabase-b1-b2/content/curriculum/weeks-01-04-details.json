@@ -4980,31 +4980,34 @@
             "key": "He came over to help her fix a broken window."
           },
           {
-            "id": "L1-X1",
-            "step": "Language",
-            "question": "\"I'd leave home at seven every morning.\" What does I'd mean here?",
+            "id": "L1-I1",
+            "step": "Attitude",
+            "question": "How does Ellie feel about moving to Scotland now?",
             "options": [
-              "I would (a past habit)",
-              "I had"
+              "glad she stayed",
+              "sorry she left London",
+              "not sure yet"
             ],
-            "key": "I would (a past habit)"
+            "key": "glad she stayed"
           },
           {
-            "id": "L1-X2",
+            "id": "L1-X1",
             "step": "Language",
             "question": "\"My grandmother had left me a small house.\" Did she leave it before or after Ellie decided to move?",
             "options": [
               "before",
               "after"
             ],
-            "key": "before"
+            "key": "before",
+            "answerKey": "L1-X1.v2"
           },
           {
-            "id": "L1-X3",
+            "id": "L1-X2",
             "step": "Language",
             "question": "Complete from the clip: \"It took me months to ___ (3 words) the silence.\"",
             "options": [],
-            "key": "get used to"
+            "key": "get used to",
+            "answerKey": "L1-X2.v2"
           }
         ],
         "respond": "Would you like to live in a village like Ellie's? Why, or why not?"
@@ -5095,6 +5098,17 @@
             "key": "It's too expensive, so she's saving first."
           },
           {
+            "id": "L2-I1",
+            "step": "Attitude",
+            "question": "How does Aisha feel about the scholarship at the end?",
+            "options": [
+              "more hopeful: she'll probably look for one",
+              "sure it's a waste of time",
+              "upset that Tom's cousin got one"
+            ],
+            "key": "more hopeful: she'll probably look for one"
+          },
+          {
             "id": "L2-X1",
             "step": "Language",
             "question": "\"I'm meeting Sarah from HR on Thursday.\" Is this an arrangement or a prediction?",
@@ -5107,19 +5121,10 @@
           {
             "id": "L2-X2",
             "step": "Language",
-            "question": "\"If I had the money, I'd apply this year.\" Does Aisha have the money?",
-            "options": [
-              "Yes",
-              "No"
-            ],
-            "key": "No"
-          },
-          {
-            "id": "L2-X3",
-            "step": "Language",
             "question": "Complete from the clip: \"I'm really ___ (3 words) learning something new.\"",
             "options": [],
-            "key": "looking forward to"
+            "key": "looking forward to",
+            "answerKey": "L2-X2.v2"
           }
         ],
         "respond": "What's one thing you're looking forward to this year, and what will you do to make it happen?"
@@ -5147,13 +5152,14 @@
           {
             "id": "L3-D1",
             "step": "Detail",
-            "question": "Why do they label their food?",
+            "question": "How often do they change turns on the cleaning rota?",
             "options": [
-              "Otherwise Jack eats everything.",
-              "So everyone knows whose turn it is to clean.",
-              "Because the council asks them to."
+              "every week",
+              "on Wednesday nights",
+              "on Fridays"
             ],
-            "key": "Otherwise Jack eats everything."
+            "key": "every week",
+            "answerKey": "L3-D1.v2"
           },
           {
             "id": "L3-D2",
@@ -5190,13 +5196,14 @@
           {
             "id": "L3-D5",
             "step": "Detail",
-            "question": "Why don't they usually eat together?",
+            "question": "What happens if you put glass in the green bin?",
             "options": [
-              "Everyone has a different routine.",
-              "They usually go to the pub instead.",
-              "Jack eats everyone's food."
+              "The council won't collect it.",
+              "Jack has to take it out again.",
+              "The neighbours complain."
             ],
-            "key": "Everyone has a different routine."
+            "key": "The council won't collect it.",
+            "answerKey": "L3-D5.v2"
           },
           {
             "id": "L3-D6",
@@ -5208,6 +5215,17 @@
               "the neighbours"
             ],
             "key": "Jack"
+          },
+          {
+            "id": "L3-I1",
+            "step": "Attitude",
+            "question": "How does Marta feel at the end of the conversation?",
+            "options": [
+              "happy: she wants to join in with the others",
+              "worried about all the rules",
+              "disappointed that they don't eat together"
+            ],
+            "key": "happy: she wants to join in with the others"
           },
           {
             "id": "L3-X1",
@@ -5222,22 +5240,10 @@
           {
             "id": "L3-X2",
             "step": "Language",
-            "question": "\"You don't have to ask.\" Is this not allowed, or not necessary?",
-            "options": [
-              "not allowed",
-              "not necessary"
-            ],
-            "key": "not necessary"
-          },
-          {
-            "id": "L3-X3",
-            "step": "Language",
-            "question": "Complete from the clip: \"Apart from that, we all ___ (3 words) each other really well.\"",
+            "question": "Complete from the clip: \"I'll ___ (1 word) a time for him to show you.\"",
             "options": [],
-            "key": "get on with",
-            "accepted": [
-              "get along with"
-            ]
+            "key": "arrange",
+            "answerKey": "L3-X2.v2"
           }
         ],
         "respond": "Tell a new flatmate one rule in your home and one thing they don't have to do."
@@ -5319,23 +5325,33 @@
           {
             "id": "L4-D6",
             "step": "Detail",
-            "question": "Where is the Christmas market held?",
+            "question": "Why does Joanne tell the group to be careful?",
             "options": [
-              "in the city centre",
-              "on the city walls",
-              "in the Shambles"
+              "The streets are old and uneven.",
+              "The city walls are very high.",
+              "The Shambles is very busy."
             ],
-            "key": "in the city centre"
+            "key": "The streets are old and uneven.",
+            "answerKey": "L4-D6.v2"
+          },
+          {
+            "id": "L4-I1",
+            "step": "Attitude",
+            "question": "How does Joanne sound about York?",
+            "options": [
+              "proud and enthusiastic",
+              "bored, just listing facts",
+              "worried about the weather"
+            ],
+            "key": "proud and enthusiastic"
           },
           {
             "id": "L4-X1",
             "step": "Language",
-            "question": "\"It's visited by millions of tourists every year.\" Is this present or past?",
-            "options": [
-              "present",
-              "past"
-            ],
-            "key": "present"
+            "question": "Complete from the clip: \"We'll ___ (2 words) in five minutes.\"",
+            "options": [],
+            "key": "set off",
+            "answerKey": "L4-X1.v2"
           },
           {
             "id": "L4-X2",
@@ -5343,13 +5359,6 @@
             "question": "Complete from the clip: \"...a narrow street ___ (1 word) butchers used to sell meat.\"",
             "options": [],
             "key": "where"
-          },
-          {
-            "id": "L4-X3",
-            "step": "Language",
-            "question": "Complete from the clip: \"It's much ___ (1 word) up there than in the busy streets below.\"",
-            "options": [],
-            "key": "quieter"
           }
         ],
         "respond": "Tell a visitor about one place in your town: when was it built, and why should they go?"
@@ -5561,6 +5570,17 @@
             "key": "for nine months"
           },
           {
+            "id": "R1-I1",
+            "step": "Attitude",
+            "question": "How does Lucía feel when she thinks about her first winter now?",
+            "options": [
+              "proud that she stayed",
+              "sorry that she moved",
+              "still unhappy about the weather"
+            ],
+            "key": "proud that she stayed"
+          },
+          {
             "id": "R1-X1",
             "step": "Language",
             "question": "\"My friends and I would sit in the square until midnight.\" What does would show?",
@@ -5573,19 +5593,10 @@
           {
             "id": "R1-X2",
             "step": "Language",
-            "question": "\"I've been going to the group every Tuesday for nine months.\" Does she still go?",
-            "options": [
-              "Yes",
-              "No"
-            ],
-            "key": "Yes"
-          },
-          {
-            "id": "R1-X3",
-            "step": "Language",
             "question": "Find the word in the last paragraph that means \"slowly, over a period of time\".",
             "options": [],
-            "key": "gradually"
+            "key": "gradually",
+            "answerKey": "R1-X2.v2"
           }
         ],
         "respond": "What would you find hardest about moving to a new country, and what would help you?"
@@ -5611,24 +5622,25 @@
           {
             "id": "R2-D1",
             "step": "Detail",
-            "question": "How old is Daniel?",
+            "question": "What is Daniel worried about?",
             "options": [
-              "28",
-              "in his thirties",
-              "in his forties"
+              "that he is too old to change career",
+              "that the course is too expensive",
+              "that he has no experience"
             ],
-            "key": "28"
+            "key": "that he is too old to change career",
+            "answerKey": "R2-D1.v2"
           },
           {
             "id": "R2-D2",
             "step": "Detail",
             "question": "What job does Daniel want?",
             "options": [
-              "primary school teacher",
+              "a primary school teacher",
               "a job in a call centre",
               "a job at a college"
             ],
-            "key": "primary school teacher"
+            "key": "a primary school teacher"
           },
           {
             "id": "R2-D3",
@@ -5674,31 +5686,34 @@
             "key": "He'll still learn a lot, and he can apply again next year."
           },
           {
+            "id": "R2-I1",
+            "step": "Attitude",
+            "question": "How does Sam feel about Daniel's plan?",
+            "options": [
+              "positive: Sam thinks he should go for it",
+              "worried that he is too old",
+              "unsure, so Sam tells him to wait"
+            ],
+            "key": "positive: Sam thinks he should go for it"
+          },
+          {
             "id": "R2-X1",
             "step": "Language",
-            "question": "\"If I were you, I'd also talk to some teachers.\" What is Sam doing?",
+            "question": "\"Even if you don't get a place this year, you'll learn a lot.\" Which form comes after if?",
             "options": [
-              "giving advice",
-              "describing a past event"
+              "the present simple (don't get)",
+              "will (won't get)"
             ],
-            "key": "giving advice"
+            "key": "the present simple (don't get)",
+            "answerKey": "R2-X1.v2"
           },
           {
             "id": "R2-X2",
             "step": "Language",
-            "question": "\"If you volunteer for a few hours a week, you'll find out...\" Which form comes after if?",
-            "options": [
-              "present simple",
-              "will"
-            ],
-            "key": "present simple"
-          },
-          {
-            "id": "R2-X3",
-            "step": "Language",
             "question": "Find the word in Daniel's letter that means \"the last day you can do something\".",
             "options": [],
-            "key": "deadline"
+            "key": "deadline",
+            "answerKey": "R2-X2.v2"
           }
         ],
         "respond": "What advice would you give Daniel? Write 2-3 sentences."
@@ -5787,6 +5802,17 @@
             "key": "what time Jess is arriving"
           },
           {
+            "id": "R3-I1",
+            "step": "Attitude",
+            "question": "How does Priya feel about Jess moving in?",
+            "options": [
+              "happy: she wants Jess to feel welcome",
+              "worried that Jess will be noisy",
+              "annoyed about the bills"
+            ],
+            "key": "happy: she wants Jess to feel welcome"
+          },
+          {
             "id": "R3-X1",
             "step": "Language",
             "question": "\"You don't have to clean other people's rooms.\" Is this not allowed, or not necessary?",
@@ -5799,19 +5825,10 @@
           {
             "id": "R3-X2",
             "step": "Language",
-            "question": "\"You mustn't play loud music after 11 p.m.\" Is this not allowed, or not necessary?",
-            "options": [
-              "not allowed",
-              "not necessary"
-            ],
-            "key": "not allowed"
-          },
-          {
-            "id": "R3-X3",
-            "step": "Language",
-            "question": "Find the phrase that means \"have a friendly relationship\".",
+            "question": "Find the word that means \"the usual things you do every day\".",
             "options": [],
-            "key": "get on with"
+            "key": "routines",
+            "answerKey": "R3-X2.v2"
           }
         ],
         "respond": "Write a short reply to Priya: say what time you're arriving and ask her one question about the house."
@@ -5900,28 +5917,31 @@
             "key": "in the streets around the Abbey"
           },
           {
+            "id": "R4-I1",
+            "step": "Attitude",
+            "question": "What does the writer think about people arguing over scones?",
+            "options": [
+              "It's a fun tradition that visitors enjoy.",
+              "It's a serious problem in England.",
+              "It's a good reason to avoid afternoon tea."
+            ],
+            "key": "It's a fun tradition that visitors enjoy."
+          },
+          {
             "id": "R4-X1",
             "step": "Language",
-            "question": "\"They were built by the Romans nearly 2,000 years ago.\" Present or past?",
-            "options": [
-              "present",
-              "past"
-            ],
-            "key": "past"
+            "question": "Find the word in the first paragraph that means \"a place people travel to\".",
+            "options": [],
+            "key": "destination",
+            "answerKey": "R4-X1.v2"
           },
           {
             "id": "R4-X2",
             "step": "Language",
-            "question": "Find the word in the first paragraph that means \"a place people travel to\".",
+            "question": "Complete from the text: \"Scones ___ (2 words) with cream and jam.\"",
             "options": [],
-            "key": "destination"
-          },
-          {
-            "id": "R4-X3",
-            "step": "Language",
-            "question": "Complete from the text: \"It's ___ (1 word) than the busy centre, and the views are better.\"",
-            "options": [],
-            "key": "quieter"
+            "key": "are served",
+            "answerKey": "R4-X2.v2"
           }
         ],
         "respond": "Which place in Bath would you like to visit first, and why?"

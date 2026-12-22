@@ -244,8 +244,21 @@ for (const mode of ['listening', 'reading']) {
     const steps = content.questions?.reduce((counts, question) => ({ ...counts, [question.step]: (counts[question.step] ?? 0) + 1 }), {}) ?? {};
     check(steps.Gist === 1, `${mode} week ${week} needs one gist question`);
     check(steps.Detail === 6, `${mode} week ${week} needs six detail questions`);
-    check(steps.Language === 3, `${mode} week ${week} needs three language questions`);
+    // Task 49 (1.27, 7.72): one attitude/inference question and two language
+    // questions (one word in context, one grammar noticing).
+    check(steps.Attitude === 1, `${mode} week ${week} needs one attitude or inference question`);
+    check(steps.Language === 2, `${mode} week ${week} needs two language questions`);
+    check(Object.keys(steps).every((step) => ['Gist', 'Detail', 'Attitude', 'Language'].includes(step)), `${mode} week ${week} has an unknown question step`);
+    const language = (content.questions ?? []).filter((question) => question.step === 'Language');
+    check(language.filter((question) => question.options.length === 0).length >= 1, `${mode} week ${week} needs a typed word-in-context question`);
+    check(content.questions?.some((question) => question.step === 'Attitude' && question.id === `${mode === 'listening' ? 'L' : 'R'}${week}-I1`), `${mode} week ${week} attitude question must be ${mode === 'listening' ? 'L' : 'R'}${week}-I1`);
     content.questions?.forEach((question) => {
+      // A question rewritten under an existing ID is saved under a new answer
+      // key, so an answer to the old question never counts for the new one.
+      if (question.answerKey !== undefined) {
+        check(new RegExp(`^${question.id}\\.v[2-9]$`).test(question.answerKey), `${question.id} answerKey must be "${question.id}.v<n>"`);
+        check(question.answerKey.length <= 30, `${question.id} answerKey must fit week_input_answers.item_id`);
+      }
       check(!inputIds.has(question.id), `duplicate ${mode} question ID ${question.id}`);
       inputIds.add(question.id);
       check(question.id.startsWith(mode === 'listening' ? 'L' : 'R'), `${question.id} has the wrong ID prefix`);
@@ -254,6 +267,22 @@ for (const mode of ['listening', 'reading']) {
   });
 }
 check(inputIds.size === 80, 'listening and reading must contain 80 unique questions');
+
+// Task 49 (7.71): reading and listening test different points in a week:
+// never the same question, and never the same word or grammar answer twice.
+for (let week = 1; week <= 4; week += 1) {
+  const reading = details.reading?.weeks?.find((entry) => entry.week === week)?.questions ?? [];
+  const listening = details.listening?.weeks?.find((entry) => entry.week === week)?.questions ?? [];
+  const normalise = (value) => String(value).toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
+  const readingQuestions = new Set(reading.map((question) => normalise(question.question)));
+  for (const question of listening) {
+    check(!readingQuestions.has(normalise(question.question)), `week ${week}: ${question.id} repeats a reading question`);
+  }
+  const typedKeys = new Set(reading.filter((question) => question.step === 'Language' && question.options.length === 0).map((question) => normalise(question.key)));
+  for (const question of listening.filter((entry) => entry.step === 'Language' && entry.options.length === 0)) {
+    check(!typedKeys.has(normalise(question.key)), `week ${week}: ${question.id} tests the same word as the reading (${question.key})`);
+  }
+}
 
 const grammarSteps = details.pilotRules?.grammarTask?.steps ?? [];
 check(grammarSteps.length === 9, 'grammar task must have a nine-step structure');

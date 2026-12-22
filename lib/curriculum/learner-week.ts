@@ -12,7 +12,7 @@ import type {
 } from './week-writing-support.mjs';
 import { createServerSupabase } from '@/utils/supabase/server';
 import { projectInputQuestions } from './input-marking.mjs';
-import { isFinalInputAttempt } from './input-attempts.mjs';
+import { currentInputRows, isFinalInputAttempt } from './input-attempts.mjs';
 import {
   getCachedSafeWeekDetails,
   projectSafeWeekDetails,
@@ -234,10 +234,16 @@ function cardMeanings(weekNumber: number, words: string[]): Record<string, strin
  * shared by the reading and listening gates so neither unlocks early.
  */
 function finalInputIds(
-  rows: { item_id?: unknown; correct?: unknown; created_at?: string; updated_at?: string }[],
+  savedRows: { item_id?: unknown; correct?: unknown; created_at?: string; updated_at?: string }[],
   questions: LearnerQuestion[],
+  skill: 'reading' | 'listening',
+  weekNumber: number,
 ): Set<string> {
   const typed = new Set(questions.filter((question) => question.options.length === 0).map((question) => question.id));
+  // Saved rows are keyed by the question's answer key; an answer to an older
+  // version of a rewritten question does not count for the new one.
+  const bundled = details[skill].weeks.find((entry) => entry.week === weekNumber)?.questions ?? [];
+  const rows = currentInputRows(bundled, savedRows) as typeof savedRows;
   return new Set(rows
     .filter((row) => typeof row.item_id === 'string' && isFinalInputAttempt(row, typed.has(row.item_id)))
     .map((row) => row.item_id as string));
@@ -265,7 +271,7 @@ async function loadReadingSupport(
         .eq('user_id', user.id)
         .eq('week_number', weekNumber)
         .eq('skill', 'reading');
-      if (!saved.error && saved.data) answeredIds = finalInputIds(saved.data, questions);
+      if (!saved.error && saved.data) answeredIds = finalInputIds(saved.data, questions, 'reading', weekNumber);
     }
   } catch {
     // Signed out or a failed query: keep the meanings and optional check locked.
@@ -325,7 +331,7 @@ async function loadListeningSupport(
         .eq('user_id', user.id)
         .eq('week_number', weekNumber)
         .eq('skill', 'listening');
-      if (!saved.error && saved.data) answeredIds = finalInputIds(saved.data, questions);
+      if (!saved.error && saved.data) answeredIds = finalInputIds(saved.data, questions, 'listening', weekNumber);
     }
   } catch {
     // Signed out or offline: the transcript stays closed, as it should.

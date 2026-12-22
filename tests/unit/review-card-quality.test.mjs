@@ -152,17 +152,24 @@ test('Part B: Weeks 1–4 accepted grammar answers and W3-V2 nearly-right guidan
 });
 
 test('Requirement 5: reading & listening gap items show word counts, accept variants, and give nearly-right guidance', () => {
+  // Task 49 (1.27): two Language items per text; the typed ones are these.
   const expected = {
-    'L1-X3': '(3 words)',
-    'L2-X3': '(3 words)',
-    'L3-X3': '(3 words)',
+    'L1-X2': '(3 words)',
+    'L2-X2': '(3 words)',
+    'L3-X2': '(1 word)',
+    'L4-X1': '(2 words)',
     'L4-X2': '(1 word)',
-    'L4-X3': '(1 word)',
-    'R4-X3': '(1 word)',
+    'R1-X2': '(1 word)',
+    'R2-X2': '(1 word)',
+    'R3-X2': '(1 word)',
+    'R4-X1': '(1 word)',
+    'R4-X2': '(2 words)',
   };
   for (const [id, tag] of Object.entries(expected)) {
     const q = inputQuestion(id);
     assert.ok(q, `missing ${id}`);
+    assert.equal(q.options.length, 0, `${id} is typed`);
+    if (!/_{2,}/.test(q.question)) continue;
     assert.ok(q.question.includes(tag), `${id} missing "${tag}": ${q.question}`);
     const mode = id.startsWith('L') ? 'listening' : 'reading';
     const week = details[mode].weeks.find((w) => w.questions.some((entry) => entry.id === id));
@@ -179,20 +186,13 @@ test('Requirement 5: reading & listening gap items show word counts, accept vari
     assert.equal(isFullSentence(card.corrected_sentence), true, `${id} card needs full sentence`);
   }
 
-  // L3-X3 accepts both UK "get on with" and US "get along with".
-  const l3x3 = inputQuestion('L3-X3');
-  assert.equal(markInputAnswer(l3x3, 'get on with').correct, true);
-  assert.equal(markInputAnswer(l3x3, 'get along with').correct, true);
-
-  // L4-X3 and R4-X3 give kind guidance for "more quiet".
-  for (const id of ['L4-X3', 'R4-X3']) {
-    const q = inputQuestion(id);
-    assert.equal(markInputAnswer(q, 'quieter').correct, true);
-    const nearly = markInputAnswer(q, 'more quiet');
-    assert.equal(nearly.correct, false);
-    assert.equal(nearly.nearly, true);
-    assert.equal(nearly.reason, 'Right meaning, but we say quieter.');
-  }
+  // R4-X2 gives kind guidance for "is served" (scones is plural).
+  const r4x2 = inputQuestion('R4-X2');
+  assert.equal(markInputAnswer(r4x2, 'are served').correct, true);
+  const nearly = markInputAnswer(r4x2, 'is served');
+  assert.equal(nearly.correct, false);
+  assert.equal(nearly.nearly, true);
+  assert.equal(nearly.reason, 'Right form, but scones is plural, so we say are served.');
 });
 
 test('Requirements 1 & 2: error card enrichment upgrades legacy single-word cards and provides rule + practice without keys', () => {
