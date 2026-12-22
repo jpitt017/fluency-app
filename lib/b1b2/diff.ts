@@ -9,26 +9,25 @@ function tokenizeWords(input: string): string[] {
   return input.trim().split(/\s+/).filter(Boolean);
 }
 
-type ComparableWord = { key: string; text: string };
+type ComparableWord = { key: string; text: string; group: number };
 
 /**
- * One display unit per spoken word. A contraction such as "I'm" becomes the
+ * One comparison unit per spoken word. A contraction such as "I'm" becomes the
  * two comparable words "I" + "am", so "i am" and "I'm" are the same words and
- * never appear as a removal plus an addition. Ordinary words keep their
- * original spelling and punctuation.
+ * never appear as a removal plus an addition. Every unit remembers the word
+ * it came from (`group`), and the diff always shows that whole word exactly
+ * as written: "It's", never "it 's" (Task 49, 7.14c).
  */
 function comparableWords(input: string): ComparableWord[] {
   const result: ComparableWord[] = [];
-  for (const raw of tokenizeWords(input)) {
+  tokenizeWords(input).forEach((raw, group) => {
     const keys = tokenizeForMarking(raw);
     if (keys.length <= 1) {
-      result.push({ key: keys[0] ?? normalizeDiffWord(raw), text: raw });
-      continue;
+      result.push({ key: keys[0] ?? normalizeDiffWord(raw), text: raw, group });
+      return;
     }
-    for (const key of keys) {
-      result.push({ key, text: key === 'i' ? 'I' : key });
-    }
-  }
+    for (const key of keys) result.push({ key, text: raw, group });
+  });
   return result;
 }
 
@@ -85,29 +84,59 @@ export function computeWordDiff(original: string, revised: string): DiffToken[] 
     }
   }
 
-  const tokens: DiffToken[] = [];
+  // Walk the LCS once, unit by unit.
+  const steps: { type: DiffToken['type']; i?: number; j?: number }[] = [];
   let i = 0;
   let j = 0;
   while (i < n && j < m) {
     if (sameWord(a[i], b[j])) {
-      tokens.push({ type: 'same', text: b[j].text });
+      steps.push({ type: 'same', i, j });
       i += 1;
       j += 1;
     } else if (dp[i + 1][j] >= dp[i][j + 1]) {
-      tokens.push({ type: 'removed', text: a[i].text });
+      steps.push({ type: 'removed', i });
       i += 1;
     } else {
-      tokens.push({ type: 'added', text: b[j].text });
+      steps.push({ type: 'added', j });
       j += 1;
     }
   }
-  while (i < n) {
-    tokens.push({ type: 'removed', text: a[i].text });
-    i += 1;
-  }
-  while (j < m) {
-    tokens.push({ type: 'added', text: b[j].text });
-    j += 1;
+  while (i < n) steps.push({ type: 'removed', i: i++ });
+  while (j < m) steps.push({ type: 'added', j: j++ });
+
+  // A written word whose every unit matched is shown once, exactly as the
+  // revised text writes it ("It's", never "it 's"). A contraction that only
+  // partly changed keeps the unit view, so "I will" → "I'm" adds just "am".
+  const changedB = new Set<number>();
+  for (const step of steps) if (step.type === 'added') changedB.add(b[step.j as number].group);
+  const unit = (word: ComparableWord) => (word.key === 'i' ? 'I' : word.key);
+  const multiA = new Set<number>();
+  const multiB = new Set<number>();
+  const countGroups = (words: ComparableWord[], into: Set<number>) => {
+    const seen = new Map<number, number>();
+    for (const word of words) seen.set(word.group, (seen.get(word.group) ?? 0) + 1);
+    for (const [group, count] of seen) if (count > 1) into.add(group);
+  };
+  countGroups(a, multiA);
+  countGroups(b, multiB);
+  const tokens: DiffToken[] = [];
+  const shownB = new Set<number>();
+  for (const step of steps) {
+    if (step.type === 'removed') {
+      const word = a[step.i as number];
+      tokens.push({ type: 'removed', text: multiA.has(word.group) ? unit(word) : word.text });
+    } else if (step.type === 'added') {
+      const word = b[step.j as number];
+      tokens.push({ type: 'added', text: multiB.has(word.group) ? unit(word) : word.text });
+    } else {
+      const word = b[step.j as number];
+      if (!multiB.has(word.group)) tokens.push({ type: 'same', text: word.text });
+      else if (changedB.has(word.group)) tokens.push({ type: 'same', text: unit(word) });
+      else if (!shownB.has(word.group)) {
+        tokens.push({ type: 'same', text: word.text });
+        shownB.add(word.group);
+      }
+    }
   }
   return groupHunkTokens(tokens);
 }

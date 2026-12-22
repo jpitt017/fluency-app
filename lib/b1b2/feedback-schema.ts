@@ -8,6 +8,7 @@ import {
   orderCorrectionsForCards,
 } from '../curriculum/review-new-cards.mjs';
 import { evaluateAiCorrectionForCard } from './ai-review-card-filter.mjs';
+import { buildSingleErrorCard, slipKind } from './review-card-sentence.mjs';
 import {
   buildB2Text,
   calibrateFlatB1Bands,
@@ -1554,14 +1555,30 @@ export async function persistLearnerErrors(
   let createdCount = 0;
 
   for (const row of sortedErrors) {
+    // Task 49 (7.14c): a repeated word, a missing space or an obvious typo is
+    // fixed in the feedback only. There is nothing to learn, so no card.
+    if (slipKind(row.original, row.corrected)) continue;
     const containingSentence = findContainingSentence(params.sourceText, row.original);
-    const rawOriginal =
-      row.original.split(/\s+/).length >= 3
+    // Task 49 (7.14): one mistake per card. Every other mistake reported in
+    // the same sentence is corrected first, so the card's "Correct answer" is
+    // the whole sentence with nothing left to fix.
+    const single = containingSentence
+      ? buildSingleErrorCard({
+        sentence: containingSentence,
+        target: { original: row.original, corrected: row.corrected },
+        others: sortedErrors.filter((other) => other !== row).map((other) => ({ original: other.original, corrected: other.corrected })),
+      })
+      : null;
+    if (single && !single.ok && single.reason !== 'not_found') continue;
+    const rawOriginal = single?.ok
+      ? single.promptSentence
+      : row.original.split(/\s+/).length >= 3
         ? row.original
         : containingSentence ?? row.original;
 
-    const rawCorrected =
-      containingSentence && row.original.split(/\s+/).length < 3
+    const rawCorrected = single?.ok
+      ? single.correctedSentence
+      : containingSentence && row.original.split(/\s+/).length < 3
         ? containingSentence.replace(row.original, row.corrected)
         : row.corrected;
 
@@ -1581,9 +1598,11 @@ export async function persistLearnerErrors(
       corrected: normalizedCard.correctedSentence,
       category: row.category,
       otherLabel: row.other_label ?? null,
-      contextSentence: containingSentence && containingSentence !== rawOriginal ? containingSentence : null,
+      // The card already shows the whole sentence: no repeated Context (7.14).
+      contextSentence: !single?.ok && containingSentence && containingSentence !== rawOriginal ? containingSentence : null,
       explanation: normalizedCard.explanation,
       requireExplanation: true,
+      wholeSentence: Boolean(single?.ok),
     });
     if (!filtered.ok) continue;
 

@@ -139,6 +139,7 @@ function loadFeedbackSchema() {
     if (name === 'zod') return require('zod');
     if (name === './diff') return { normalizeSentenceForCompare: (text) => text.toLowerCase() };
     if (name === './ai-review-card-filter.mjs') return { evaluateAiCorrectionForCard: () => ({ ok: false }) };
+    if (name === './review-card-sentence.mjs') return reviewCardSentence;
     if (name === './british-english.mjs') return { normalizeAiReviewCard: (v) => v, toBritishEnglish: (v) => v };
     // The card-creation policy is a sibling module; validation does not use it.
     if (name === '../curriculum/review-new-cards.mjs') return require('../../lib/curriculum/review-new-cards.mjs');
@@ -271,6 +272,7 @@ import { flagHardWords } from '../../lib/b1b2/pronunciation-flags.mjs';
 import { pronunciationWeek, ipaForWord } from '../../lib/curriculum/pronunciation-support.mjs';
 import { checkMainPoint } from '../../lib/b1b2/writing-feedback-quality.mjs';
 import { pickRerecordSentence } from '../../lib/b1b2/speaking-corrections.mjs';
+import * as reviewCardSentence from '../../lib/b1b2/review-card-sentence.mjs';
 
 function checkedFixture(transcript, corrections, weekNumber = 3) {
   return loadFeedbackSchema().validateSpeakingFeedback({ corrections,

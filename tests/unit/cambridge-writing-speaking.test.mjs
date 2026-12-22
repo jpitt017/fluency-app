@@ -25,6 +25,7 @@ import * as reviewNewCards from '../../lib/curriculum/review-new-cards.mjs';
 import * as diffModule from '../../lib/b1b2/diff.ts';
 import { B1_SPEECH_RATE, SPEAKER_VOICES, VOICE_SETTINGS } from '../../scripts/lib/course-audio/tts.mjs';
 import { BENCHMARK_SENTENCES, LIVE_GROQ_MODEL, runLiveGroqSuite } from '../../scripts/eval-prompts.mjs';
+import * as reviewCardSentence from '../../lib/b1b2/review-card-sentence.mjs';
 
 const require = createRequire(import.meta.url);
 const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
@@ -67,6 +68,7 @@ const feedbackSchema = transpileLoad('lib/b1b2/feedback-schema.ts', {
   './diff': diffModule,
   '../curriculum/review-new-cards.mjs': reviewNewCards,
   './ai-review-card-filter.mjs': aiReviewCardFilter,
+  './review-card-sentence.mjs': reviewCardSentence,
   './writing-feedback-quality.mjs': writingFeedbackQuality,
   './british-english.mjs': britishEnglish,
   './prompt-guard': promptGuard,
