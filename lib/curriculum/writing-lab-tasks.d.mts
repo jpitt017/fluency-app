@@ -19,3 +19,4 @@ export function writingLabTasksOfType(week: number, type: string): WritingLabTas
 export function defaultWritingLabTaskId(week: number, hasWeeklyTask: boolean): string | null;
 export function defaultWritingLabTask(week: number, hasWeeklyTask: boolean): WritingLabTask | null;
 export function writingLabModel(id: string, week: number): string | null;
+export function writingLabWordRange(id: string): [number, number] | null;

@@ -20,8 +20,8 @@ test('the feedback view shows Corrected, Make it B2 and Your text at B2', () => 
   assert.match(view, /Cohesion/);
   assert.match(view, /Precise vocabulary/);
   assert.match(view, /Fix these first/);
-  assert.match(view, /Their words:/);
-  assert.match(view, /Corrected words:/);
+  assert.match(view, /Your words:<\/strong> \{span\.before\}/);
+  assert.match(view, /Better:<\/strong> \{span\.after\}/);
   assert.doesNotMatch(view, /Main points \(up to 3\)/);
 });
 

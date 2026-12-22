@@ -98,7 +98,7 @@
           "\\bcamp\\b(?!site)"
         ],
         "maxMainPoints": 3,
-        "capitalsOnlyAsClosingNote": "Use full stops between complete sentences, then start the next sentence with a capital letter. Remember capital letters for I, names and the start of sentences.",
+        "capitalsOnlyAsClosingNote": "Two sentences run together here: “family, we” → “family. We”. Use a capital letter: “in” → “In”, “i” → “I”.",
         "minUpgrades": 2,
         "maxUpgrades": 3,
         "upgradeKindsInclude": [
@@ -240,7 +240,7 @@
           "\\benjoy cook\\b"
         ],
         "maxMainPoints": 3,
-        "capitalsOnlyAsClosingNote": "Use full stops between complete sentences. Remember to finish your last sentence with a full stop.",
+        "capitalsOnlyAsClosingNote": "Two sentences run together here: “food Since then” → “food. Since then”. Add a full stop after your last sentence: “cook.”",
         "minUpgrades": 0,
         "maxUpgrades": 0,
         "upgradeKindsInclude": [],

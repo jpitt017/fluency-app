@@ -26,6 +26,14 @@ on:
         description: 'Task 39: optional comma list (e.g. F9,F14) to diagnose one fixture without spending on all 25'
         type: string
         default: ''
+      writing_only:
+        description: 'Task 44: run only the writing fixtures (W1–W3, stages, writing types) through the learner route code'
+        type: boolean
+        default: false
+      writing_runs:
+        description: 'Task 44: runs for each writing fixture (1 while iterating, 3 for the final eval)'
+        type: string
+        default: '1'
       part3_only:
         description: 'Task 41: run only the Part 3 partner scripts (skip the feedback fixtures)'
         type: boolean
@@ -103,7 +111,7 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Run fixture-only Groq evaluation
-        if: ${{ !inputs.providers && github.event.label.name != 'cross-provider-eval' }}
+        if: ${{ !inputs.providers && !inputs.writing_only && github.event.label.name != 'cross-provider-eval' }}
         env:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           EVAL_FIXTURES: ${{ github.event.label.name == 'prompt-recall-eval' && 'F1,F6,F7' || '' }}
@@ -111,6 +119,14 @@ jobs:
           PART3_ONLY: ${{ inputs.part3_only && '1' || '0' }}
           PART3_PIPELINES: ${{ inputs.part3_pipelines || 'current' }}
         run: node --conditions=react-server --experimental-strip-types --experimental-loader ./scripts/real-model-eval/loader.mjs scripts/real-model-eval/run.mjs
+      # Task 44: synthetic writing fixtures only; `fixtures` can narrow the list.
+      - name: Run the writing evaluation (task 44)
+        if: ${{ inputs.writing_only && !inputs.providers }}
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          WRITING_RUNS: ${{ inputs.writing_runs || '1' }}
+          WRITING_FIXTURES: ${{ inputs.fixtures }}
+        run: node --conditions=react-server --experimental-strip-types --experimental-loader ./scripts/real-model-eval/loader.mjs scripts/real-model-eval/run-writing.mjs
       # Task 39 · B: the same fixtures and the same pipeline, one provider per
       # correction call. Fixture-only: no Supabase, no learner data. A provider
       # whose secret is absent is skipped and named in the report.

@@ -1,3 +1,6 @@
+import * as writingEdits from '../../lib/b1b2/writing-edits.mjs';
+import * as spellingCheck from '../../lib/b1b2/spelling-check.mjs';
+import * as phraseErrorFinders from '../../lib/curriculum/phrase-error-finders.mjs';
 import * as taskTips from '../../lib/b1b2/task-tips.mjs';
 import * as feedbackDisplay from '../../lib/b1b2/feedback-display.mjs';
 import { text as draftTwo, candidate as draftTwoCandidate } from "../fixtures/writing/task33.mjs";
@@ -61,6 +64,9 @@ const feedbackSchema = transpileLoad('lib/b1b2/feedback-schema.ts', {
   './level-guard.mjs': levelGuard,
   './speaking-feedback.mjs': speakingFeedback,
   './speaking-corrections.mjs': speakingCorrections,
+  './writing-edits.mjs': writingEdits,
+  './spelling-check.mjs': spellingCheck,
+  '../curriculum/phrase-error-finders.mjs': phraseErrorFinders,
   './task-tips.mjs': taskTips,
   './feedback-display.mjs': feedbackDisplay,
   './speaking-quality.mjs': speakingQuality,
@@ -111,9 +117,6 @@ for (const testCase of evalSet.cases) {
 
     // Reminders name only real errors; capitals, when needed, are always last.
     assert.equal(out.closingNote, rules.capitalsOnlyAsClosingNote, `${testCase.id}: closing note matches the real errors`);
-    if (rules.capitalsOnlyAsClosingNote?.includes('Remember capital letters')) {
-      assert.ok(out.closingNote.endsWith('start of sentences.'), 'capitals note ends the feedback');
-    }
     assert.equal(out.correctedAvailable, true, `${testCase.id}: every flagged error has a verified correction`);
     for (const item of out.corrections) {
       assert.ok(out.corrected.includes(item.corrected_sentence), `${testCase.id}: Corrected contains the taught fix`);
@@ -145,8 +148,8 @@ for (const testCase of evalSet.cases) {
 test('Pamplona eval: the text in the spec gets campsite, the comma splice, a passive and a relative upgrade', () => {
   const pamplona = evalSet.cases.find((c) => c.id === 'pamplona-week4');
   const out = validate(pamplona.candidate, pamplona.text, 4);
-  assert.equal(out.corrections[0].error_category, 'connector', 'the sentence boundary comes first');
-  assert.equal(out.corrections[0].corrected_sentence, 'with my family. We stayed');
+  assert.equal(out.corrections[0].error_category, 'punctuation', 'the sentence boundary comes first');
+  assert.equal(out.corrections[0].corrected_sentence, 'family. We');
   assert.equal(out.corrections[1].error_category, 'word_choice', 'the meaning-changing false friend is next');
   assert.equal(out.corrections[1].corrected_sentence, 'outside the city at a campsite.');
   assert.match(out.corrections[1].explanation, /Careful: Spanish un camping = a campsite\./);
@@ -290,7 +293,7 @@ test('priority: meaning and target grammar first, structure next, vocabulary, th
   const picked = quality.selectCorrections(raw, { learnerText: text, targetGrammar: details.weeks[3].writing.grammar });
   assert.deepEqual(picked.accepted.map((item) => item.kind), ['structure', 'words', 'spelling']);
   const note = quality.closingNote({ spellingItems: picked.accepted.filter((i) => i.kind === 'spelling'), learnerText: text });
-  assert.equal(note, "Check these spellings: 'recieved' → 'received'. Use full stops between complete sentences, then start the next sentence with a capital letter. Remember capital letters for I, names and the start of sentences.");
+  assert.equal(note, "Check these spellings: 'recieved' → 'received'. Two sentences run together here: “museum, it” → “museum. It”. Use a capital letter: “i” → “I”.");
 });
 
 test('at most 3 main points are kept when more are proposed', () => {
@@ -409,7 +412,7 @@ test('the validator returns corrected text, B2 text, a closing note and at most 
   assert.equal(out.corrections.length, 1);
   assert.equal(out.corrected, 'Hi Alex, I moved to the flat last month. I enjoy living there. We have a big kitchen.');
   // Capitals are all correct here; the real reminder is the run-together sentence.
-  assert.equal(out.closingNote, 'Use full stops between complete sentences, then start the next sentence with a capital letter.');
+  assert.equal(out.closingNote, 'Two sentences run together here: “there, we” → “there. We”.');
   assert.equal(out.b2Upgrades.length, 1, 'the upgrade with invented words is dropped');
   assert.equal(out.b2Upgrades[0].kind, 'relative');
   assert.equal(out.b2Text, 'Hi Alex, I moved to the flat last month. I enjoy living there. We have a kitchen which is big.');
@@ -803,8 +806,10 @@ test('the Week 1 phone example is fully corrected in every week, with full stops
     const out = validate(example.candidate, example.text, weekNumber);
     assert.equal(out.corrected, expected, `Week ${weekNumber} applies every verified fix`);
     assert.equal(out.correctedAvailable, true);
-    assert.deepEqual(out.corrections.map((item) => item.error_category), ['punctuation', 'tense', 'preposition']);
-    assert.equal(out.closingNote, 'Use full stops between complete sentences. Remember to finish your last sentence with a full stop.');
+    // Task 44: in a week whose grammar is tenses, the verb form leads.
+    assert.deepEqual(out.corrections.map((item) => item.error_category).sort(), ['preposition', 'punctuation', 'tense']);
+    assert.equal(out.corrections[2].error_category, 'preposition');
+    assert.equal(out.closingNote, 'Two sentences run together here: “food Since then” → “food. Since then”. Add a full stop after your last sentence: “cook.”');
     assert.doesNotMatch(out.closingNote, /capital/i, 'capitals are already correct');
     assert.doesNotMatch(JSON.stringify(out), /\bP[1-4]:/, 'no internal paragraph codes reach the learner');
     assert.doesNotMatch(out.feedback, /good effort|well done|great job/i, 'no generic praise fallback');
@@ -912,8 +917,8 @@ test('Marta Week 2 keeps the full future repair and teaches its real rule', () =
   assert.equal(checked.item.explanation, 'Use will in the main clause, and the present simple after when.');
   assert.equal(out.correctedAvailable, true);
   assert.deepEqual(out.corrections.map((item) => item.original), [
-    // Meaning-changing/major fixes precede the week's target grammar.
-    'If I not get a job', 'I apply for jobs in hospitals', 'My goal is become a nurse',
+    // Task 44: the week's own key phrase leads, then its target grammar.
+    'My goal is become a nurse', 'If I not get a job', 'I apply for jobs in hospitals',
   ]);
   assert.equal(out.corrected,
     "Dear Sam, I'm Marta. I work in an office. My goal is to become a nurse. I intend to study part-time. I am starting a first-aid course on 3 March. I am going to save money every month in order to pay for the course. When I finish the course, I'll apply for jobs in hospitals. If I don't get a job, I will volunteer at a clinic. I am looking forward to the course, but I am worried about the exams. Should I tell my boss now? Marta");
@@ -1065,6 +1070,8 @@ test('a genuine comma splice is detected in a separate example, not in the real 
     severity: 'major',
     kind: 'structure',
     position: 24,
+    at: 24,
+    end: 33,
     needsCapital: false,
   }]);
   const marta = evalSet.cases.find((item) => item.id === 'marta-week2-advice-letter');
@@ -1135,16 +1142,17 @@ test('Task 33 flatmate Draft 2: safe praise, ranked fixes, consistent bands and 
   const out = validate(draftTwoCandidate, draftTwo, 3);
   assert.equal(out.wordCount, 97);
   assert.equal(out.corrections[0].corrected_sentence, 'flat. We');
-  assert.equal(out.corrections[1].corrected_sentence, 'We are very happy');
+  // "We" belongs to the full-stop fix beside it: one error for each pair.
+  assert.equal(out.corrections[1].corrected_sentence, 'are very');
   assert.ok(out.corrections.findIndex((point) => point.corrected_sentence === 'very well') < 0);
   assert.equal(out.correctedAvailable, true);
   assert.match(out.corrected, /Welcome to the flat\. We are very happy/);
   assert.match(out.corrected, /get on with each other very well/);
   for (const area of Object.values(out.areas)) assert.doesNotMatch(area.strength, /Welcom|We is/);
   assert.deepEqual(Object.values(out.areas).map(({ score }) => score), [4, 4, 4, 2]);
-  assert.match(out.feedback, /“(?:get on with each other|have to take)”/);
+  assert.match(out.feedback, /“(?:get on with each other|We have to take)”/);
   assert.match(out.feedback, /First, change “flat We” to “flat\. We”/);
-  assert.match(out.closingNote, /'arange togther' → 'arrange together'/);
+  assert.match(out.closingNote, /'arange' → 'arrange', 'togther' → 'together'/);
 });
 
 test('F21 (13 Dec live essay): every adjudicated error is kept and "funnier" is never produced', async () => {

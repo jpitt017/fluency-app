@@ -47,13 +47,6 @@ export interface ModelPhraseHighlight {
   explanation: string;
 }
 
-export interface WeekWordRange {
-  min: number;
-  max: number;
-  capUnder: number;
-  warnOver: number;
-}
-
 export declare function plainGrammarTargetsForWeek(
   weekNumber?: number | null,
   rawGrammar?: string | null,
@@ -92,6 +85,6 @@ export declare function highlightModelAnswer(
   weekNumber?: number | null,
   linkers?: string[],
 ): ModelPhraseHighlight[];
-export declare function wordRangeForWeek(weekNumber?: number | null): WeekWordRange;
+export declare function contentCapWords(weekNumber?: number | null): number;
 
 export declare function draftMostlyCopiesExamples(draft: string, usefulLanguage?: UsefulLanguageEntry[]): boolean;

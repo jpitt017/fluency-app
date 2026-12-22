@@ -251,8 +251,8 @@ function WritingCard({
           <ol className="list-decimal space-y-2 pl-4">
             {correctionPoints.map((point, index) => (
               <li key={index}>
-                <span className="text-stone-600"><strong>Their words:</strong> {text(point.original)}</span>
-                <span className="block font-medium text-emerald-900"><span aria-hidden="true">→ </span><strong>Corrected words:</strong> {text(point.corrected_sentence)}</span>
+                <span className="text-stone-600"><strong>Your words:</strong> {text(point.original)}</span>
+                <span className="block font-medium text-emerald-900"><span aria-hidden="true">→ </span><strong>Better:</strong> {text(point.corrected_sentence)}</span>
                 <span className="block">{learnerFacingText(text(point.explanation) ?? '')}</span>
               </li>
             ))}

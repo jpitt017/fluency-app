@@ -79,9 +79,9 @@ test('Draft 1 teaches exact word pairs once and hides an incomplete Corrected se
   await writing.getByRole('button', { name: 'Check and save Draft 1', exact: true }).click();
 
   const fixes = writing.getByRole('region', { name: 'Fix these first' });
-  await expect(fixes).toContainText('Their words:');
+  await expect(fixes).toContainText('Your words:');
   await expect(fixes).toContainText('depend of');
-  await expect(fixes).toContainText('→ Corrected words:');
+  await expect(fixes).toContainText('→ Better:');
   await expect(fixes).toContainText('depend on');
   await expect(fixes).toContainText('In paragraph 3, use depend on, not depend of.');
   await expect(fixes).not.toContainText('Add a linker.');
@@ -101,6 +101,39 @@ test('Draft 1 teaches exact word pairs once and hides an incomplete Corrected se
   await expect(bands.getByText('Good:', { exact: true })).toHaveCount(0);
   await expect(bands.getByText('Next step:', { exact: true })).toHaveCount(0);
   await expect(bands.getByText(/Content is capped at 3/)).toHaveCount(0);
+});
+
+test('Task 44: Draft 2 shows progress first, and Better keeps the paragraphs', async ({ page }) => {
+  const first = 'Dear Sam,\n\nI find a flat last year.\n\nThanks,\nAlex';
+  const better = first.replace('I find', 'I found');
+  let count = 0;
+  await page.route('**/api/writing/correct', async (route) => {
+    const { text } = route.request().postDataJSON();
+    count += 1;
+    await route.fulfill({ json: {
+      ...response(text, count), corrected: better, correctedAvailable: true, closingNote: null,
+      corrections: [{ original: 'I find', corrected_sentence: 'I found', explanation: 'Use the past simple.', error_category: 'tense' }],
+      draftProgress: count === 2 ? { fixed: 5, total: 6, message: "You fixed 5 of 6. Still check: 'I find' → 'I found'." } : null,
+    } });
+  });
+  await page.goto('/labs?week=1#writing');
+  const writing = page.locator('#writing');
+  const box = writing.locator('textarea');
+  await box.fill(first);
+  await writing.getByRole('button', { name: 'Check and save Draft 1', exact: true }).click();
+  const changed = writing.getByRole('region', { name: 'Corrected' }).getByTestId('changed-text');
+  await expect(changed).toBeVisible();
+  expect((await changed.innerText()).replace(/ +\n/g, '\n').trim()).toBe(better);
+  await expect(writing.getByTestId('draft-progress')).toHaveCount(0);
+
+  await chooseTwoNoticingPoints(writing);
+  await writing.getByRole('button', { name: 'Improve it', exact: true }).click();
+  await box.fill(`${first} `.replace('last year', 'two years ago'));
+  await writing.getByRole('button', { name: 'Check and save Draft 2', exact: true }).click();
+  const progress = writing.getByTestId('draft-progress');
+  await expect(progress).toHaveText("You fixed 5 of 6. Still check: 'I find' → 'I found'.");
+  const above = await progress.evaluate((node) => node.parentElement?.firstElementChild === node);
+  expect(above).toBe(true);
 });
 
 test('writing is not editable until the offline backup has been restored', async ({ page }) => {

@@ -3,7 +3,7 @@
 import ReportFeedback from '@/components/b1b2/ReportFeedback';
 import MoreFeedbackSection from '@/components/b1b2/MoreFeedbackSection';
 import { highlightChanges, writingFeedbackDisplay } from '@/lib/b1b2/writing-revision.mjs';
-import { learnerFacingText, specificWritingNextStep } from '@/lib/b1b2/writing-feedback-quality.mjs';
+import { learnerFacingText, orderedStrengths, praisablePhrases, specificWritingNextStep } from '@/lib/b1b2/writing-feedback-quality.mjs';
 import { WRITING_FEEDBACK_INSTRUCTION } from '@/lib/curriculum/learner-instructions.mjs';
 import { deterministicVerifiedPositive } from '@/lib/b1b2/speaking-quality.mjs';
 import { keyPhrasesForWeek } from '@/lib/curriculum/pronunciation-support.mjs';
@@ -47,7 +47,12 @@ export interface WritingFeedbackData {
   closingNote?: string | null;
   feedback?: string;
   developmentPoint?: WritingDevelopmentPoint | null;
+  /** Up to three fixes for "Fix these in Draft 2". */
   corrections?: WritingCorrectionItem[];
+  /** Every fix in Better: one error for each pair (missing in old feedback). */
+  allCorrections?: Array<Omit<WritingCorrectionItem, 'explanation'> & { explanation?: string }>;
+  /** Draft 2 only: what was fixed since Draft 1. */
+  draftProgress?: { fixed: number; total: number; message: string } | null;
   areas?: {
     content: WritingAreaItem;
     communicative_achievement: WritingAreaItem;
@@ -181,8 +186,9 @@ export default function WritingFeedbackView({
     && specificWritingNextStep(rawDevelopmentPoint.advice, { learnerText: draftText })
     ? rawDevelopmentPoint
     : null;
-  const mainPoints = (data.corrections ?? [])
-    .filter((item) => item.error_category !== 'spelling')
+  // The server ranks them; spelling is always last (older feedback too).
+  const mainPoints = [...(data.corrections ?? [])]
+    .sort((a, b) => Number(a.error_category === 'spelling') - Number(b.error_category === 'spelling'))
     .slice(0, developmentPoint?.area === 'content' ? 2 : 3);
   const showDevelopmentPoint = Boolean(developmentPoint)
     && (developmentPoint?.area === 'content' || mainPoints.length < 3);
@@ -199,12 +205,8 @@ export default function WritingFeedbackView({
   });
   // A1 ① one specific, honest positive from the answer. F2: must quote words that exist in the learner's text.
   const positive = (() => {
-    const candidates = [
-      data.areas?.content?.strength,
-      data.areas?.organisation?.strength,
-      data.areas?.communicative_achievement?.strength,
-      data.areas?.language?.strength,
-    ];
+    // The week's own linkers and structures come first (Task 44).
+    const candidates = orderedStrengths(data.areas);
     for (const c of candidates) {
       const s = String(c ?? "").trim();
       if (!s) continue;
@@ -221,10 +223,10 @@ export default function WritingFeedbackView({
       if (ok) return s;
     }
     // F2 fallback: deterministic verified positive (key phrase the learner actually used).
-    const phrases = weekNumber ? keyPhrasesForWeek(weekNumber) : [];
+    const phrases = praisablePhrases(draftText, weekNumber ? keyPhrasesForWeek(weekNumber) : [], data.allCorrections ?? data.corrections);
     const deterministic = deterministicVerifiedPositive(draftText, {
       keyPhrases: phrases,
-      corrections: data.corrections ?? [],
+      corrections: data.allCorrections ?? data.corrections ?? [],
     });
     if (deterministic) return deterministic;
     // Last resort: truthful, non-grammar-specific acknowledgement (never false grammar praise).
@@ -244,6 +246,12 @@ export default function WritingFeedbackView({
 
   return (
     <div className="space-y-4" data-testid="writing-feedback">
+      {data.draftProgress?.message && (
+        <p data-testid="draft-progress" className="rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-sm font-medium text-indigo-950">
+          {data.draftProgress.message}
+        </p>
+      )}
+
       {display.showNoCorrections && (
         <p className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
           No language errors were flagged in this draft.
@@ -268,10 +276,10 @@ export default function WritingFeedbackView({
               return (
               <li key={`${index}:${item.original}`} className="rounded-lg border border-stone-200 bg-white p-3 text-sm">
                 <p className="text-stone-600">
-                  <strong>Their words:</strong> {span.before}
+                  <strong>Your words:</strong> {span.before}
                 </p>
                 <p className="mt-1 font-medium text-emerald-900">
-                  <span aria-hidden="true">→ </span><strong>Corrected words:</strong> {span.after}
+                  <span aria-hidden="true">→ </span><strong>Better:</strong> {span.after}
                 </p>
                 <p className="mt-1 text-stone-700">{learnerFacingText(item.explanation)}</p>
               </li>

@@ -1,3 +1,4 @@
+import * as writingEdits from '../../lib/b1b2/writing-edits.mjs';
 import * as writingLabTasks from '../../lib/curriculum/writing-lab-tasks.mjs';
 import * as deletedElsewhere from '../../lib/b1b2/data-deleted-elsewhere.mjs';
 import * as weekWritingSupport from '../../lib/curriculum/week-writing-support.mjs';
@@ -190,6 +191,8 @@ function setup({ noAdmin = false, failWrite = false, throwWrite = false, failRef
       validateWritingFeedback: () => validated, validateSpeakingFeedback: () => validated,
     },
     '@/lib/b1b2/verify-writing-feedback': { verifiedWritingFeedback: async () => ({ validated, verification: { promptTokens: 0, completionTokens: 0 } }) },
+    '@/lib/b1b2/writing-evaluation': { proposeWritingFeedback: async () => { throw new Error('The fake cached feedback must be used'); } },
+    '@/lib/b1b2/writing-edits.mjs': writingEdits,
     '@/lib/b1b2/groq-json': { createGroqJsonCompletion: async () => { throw new Error('The fake cached feedback must be used'); } },
     '@/lib/b1b2/speaking-evaluation': { evaluateSpeakingTranscript: async () => ({ validated, structure: null, cuePoints: [], cacheHit: true, promptTokens: 0, completionTokens: 0 }) },
     '@/lib/b1b2/speaking-feedback.mjs': { cueChecklistFromEvidence, fluencyFromWhisper, soundTips },
