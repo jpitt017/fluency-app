@@ -311,6 +311,21 @@ test('the shared speaking wording rules are fixed copy', () => {
   assert.doesNotMatch(PART2_PLAN_COPY, /unlocks/);
 });
 
+test('Part 2 has an optional 1-minute planning timer (Task 49, 1.16)', async () => {
+  const plan = await import('../../lib/b1b2/speaking-plan.mjs');
+  assert.equal(plan.PART2_PLAN_SECONDS, 60);
+  assert.equal(plan.formatPlanTime(60), '1:00');
+  assert.equal(plan.formatPlanTime(8.2), '0:09');
+  assert.equal(plan.formatPlanTime(-3), '0:00');
+  const timer = read('components/b1b2/PlanningTimer.tsx');
+  assert.match(timer, /PART2_PLAN_SECONDS \* 1000/);
+  assert.match(timer, /aria-live="polite"/);
+  // It only counts down: no save, no recording gate.
+  assert.doesNotMatch(timer, /fetch\(|localStorage|disabled=\{!/);
+  const weekSupport = read('components/b1b2/WeekSpeakingSupport.tsx');
+  assert.ok(weekSupport.includes('<PlanningTimer />'));
+});
+
 test('the week surfaces use the route wording, and Part 1 stays out of the week count', () => {
   const weekSupport = read('components/b1b2/WeekSpeakingSupport.tsx');
   assert.ok(weekSupport.includes('{PART2_HEADER(week)}'));

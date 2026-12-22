@@ -11,6 +11,7 @@ import SpeakingFeedbackDetails, {
   type WeekPronunciationFocus,
 } from './SpeakingFeedbackDetails';
 import SpeakingPlanCard from './SpeakingPlanCard';
+import PlanningTimer from './PlanningTimer';
 import { PART2_HEADER, PART2_LISTEN_COPY, PART2_NOTE_MAX_CHARS, PART2_PLAN_COPY, PART2_RECORD_COPY, PLAN_GOALS, SPEAKING_HEADER } from '@/lib/b1b2/speaking-plan.mjs';
 import { supportLevelForWeek } from '@/lib/curriculum/support-level.mjs';
 import { speakingRouteForWeek } from '@/lib/curriculum/speaking-route.mjs';
@@ -387,6 +388,7 @@ export default function WeekSpeakingSupport(props: Props) {
     content: (
       <div className="space-y-3">
       <p className="text-xs font-bold uppercase tracking-wider text-indigo-800">{PART2_HEADER(week)}</p>
+      <PlanningTimer />
       <SpeakingPlanCard
         part="part2"
         goal={PLAN_GOALS.part2}
