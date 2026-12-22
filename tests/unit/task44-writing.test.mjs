@@ -288,3 +288,25 @@ test('1: a base verb after to or a modal never becomes a past form', () => {
   assert.deepEqual(change('She could go home early.', 'could go', 'could went'), []);
   assert.equal(change('Yesterday we walk home.', 'we walk', 'we walked').length, 1);
 });
+
+test('4 and 20: refused proposals never hide the Better text of a perfect draft', () => {
+  const fix = (original, corrected_sentence, error_category, explanation) => ({ original, corrected_sentence, error_category, explanation, severity: 'moderate' });
+  const half = "because it's remarkably loud and disturbs the neighbours.";
+  for (const [fixture, proposals] of [
+    [W3, [
+      fix('moving in this Saturday', 'moving in on this Saturday', 'preposition', "Use 'on' before a specific day."),
+      fix(half, 'It is remarkably loud and disturbs the neighbours.', 'sentence fragment', "A sentence cannot begin with 'because' as a standalone clause."),
+      fix(half, `**Because**${half.slice(7)}`, 'sentence structure', 'A sentence must start with a capital letter.'),
+    ]],
+    [P1, [
+      fix('My family were delighted', 'My family was delighted', 'subject_verb', "Collective nouns like 'family' take a singular verb."),
+      fix('rather than instead of them', 'rather than them', 'collocation', "Leave out 'instead of'; it is redundant."),
+    ]],
+  ]) for (const corrections of [...proposals.map((item) => [item]), proposals]) {
+    const out = validateWritingFeedback({ areas: areas(5), corrections }, fixture.text, { weekNumber: fixture.week });
+    const label = corrections.map((item) => item.corrected_sentence).join(' + ');
+    assert.deepEqual(out.allCorrections, [], label);
+    assert.equal(out.correctedAvailable, true, label);
+    assert.equal(out.corrected, fixture.text.trim(), label);
+  }
+});
