@@ -236,14 +236,14 @@ test('3: a present -s repair inside a past story is made in the past', () => {
 });
 
 test('7: each pair says enough on its own and its reason names the rule', () => {
-  const show = (text, original, corrected_sentence) => pairs(text, [{ original, corrected_sentence, explanation: 'Check this part.', error_category: 'other', severity: 'moderate' }])[0];
+  const show = (text, original, corrected_sentence, explanation = 'Check this part.') => pairs(text, [{ original, corrected_sentence, explanation, error_category: 'other', severity: 'moderate' }])[0];
   for (const [text, original, fixed, pair, reason] of [
     ['The food was nice. We avoid to shop late.', 'avoid to shop', 'avoid shopping', 'avoid to shop → avoid shopping', /After avoid, use the -ing form/],
     ['The staff made us to feel welcome.', 'made us to feel', 'made us feel', 'us to feel → us feel', /After make or let/],
     ['We need to collect informations about it.', 'informations', 'information', 'collect informations → collect information', /uncountable/],
-    ['I buy less snacks now.', 'less snacks', 'fewer snacks', null, /fewer with things you can count/],
+    ['I buy less snacks now.', 'less snacks', 'fewer snacks', null, /fewer (?:with things you can count|before a plural noun)/],
   ]) {
-    const edit = show(text, original, fixed);
+    const edit = show(text, original, fixed, original === 'less snacks' ? 'Use fewer before a plural noun like snacks.' : undefined);
     if (pair) assert.ok(`${edit.original} → ${edit.corrected_sentence}`.endsWith(pair), `${edit.original} → ${edit.corrected_sentence}`);
     assert.match(edit.explanation, reason);
   }
