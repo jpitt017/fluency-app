@@ -498,4 +498,6 @@ mkdirSync('real-model-eval-results', { recursive: true });
 writeFileSync('real-model-eval-results/results.json', JSON.stringify({ generatedAt: new Date().toISOString(), model, callStats: pacing.stats, results }, null, 2));
 writeFileSync('real-model-eval-results/results.md', lines.join('\n') + '\n');
 if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join('\n') + '\n');
+// Synthetic fixtures only: the job log can be read without the artifact.
+console.log(lines.join('\n'));
 if (results.some(x => x.error)) process.exitCode = 1;
