@@ -7,6 +7,7 @@ import { createClient } from '@/utils/supabase/client';
 import { browserDeletionGeneration, DELETION_EPOCH_HEADER } from '@/lib/b1b2/deletion-epoch.mjs';
 import { countWords, fetchWithTimeout, writingHint, writingWordCounter } from '@/lib/b1b2/text-utils.mjs';
 import { placementStartWeek } from '@/lib/curriculum/placement-start.mjs';
+import { PLACEMENT_NOT_SURE, PLACEMENT_NOT_SURE_LABEL } from '@/lib/b1b2/placement-scoring.mjs';
 import type { PlacementQuestionRow, PlacementTextRow } from '@/lib/b1b2/types';
 
 type Placement = 'foundation' | 'stage1' | 'stage2';
@@ -324,6 +325,21 @@ export default function PlacementQuizClient({ questions, texts }: { questions: P
                   {option}
                 </button>
               ))}
+              {/* Task 49 (7.65): a guess must not raise the level, so "I'm not
+                  sure" is always offered and is scored as wrong. */}
+              <button
+                type="button"
+                data-testid="placement-not-sure"
+                aria-pressed={selectedOption === PLACEMENT_NOT_SURE}
+                onClick={() => selectOption(PLACEMENT_NOT_SURE)}
+                className={`w-full rounded-xl border border-dashed px-4 py-3 text-left text-sm font-medium transition ${
+                  selectedOption === PLACEMENT_NOT_SURE
+                    ? 'border-indigo-600 bg-indigo-50 text-indigo-950 shadow-2xs'
+                    : 'border-stone-300 bg-white text-stone-600 hover:border-stone-400 hover:bg-stone-50'
+                }`}
+              >
+                {PLACEMENT_NOT_SURE_LABEL}
+              </button>
             </div>
 
             {selectedOption === null && (

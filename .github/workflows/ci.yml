@@ -156,6 +156,7 @@ jobs:
       - run: node --test tests/unit/support-level.test.mjs
       - run: node --test tests/unit/input-answer-key.test.mjs
       - run: node --test tests/unit/content-rules.test.mjs
+      - run: node --test tests/unit/pricing-copy.test.mjs
       # Writing lab projection, rotation and draft content validation.
       - run: node --test tests/unit/writing-lab-bank-draft.test.mjs tests/unit/writing-lab-tasks.test.mjs
       # Task 36A: the current-week Lab topic, five-step extra-topic coverage,
