@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { TASK44_FIXTURES, W1, W2, W3, P1 } from '../fixtures/writing/task44.mjs';
+import * as F5 from '../fixtures/writing/task34_f5.mjs';
 import { applyWritingEdits, collectWritingEdits, draftProgress, rankWritingEdits } from '../../lib/b1b2/writing-edits.mjs';
 import { orderedStrengths, sentenceBoundaryCorrections, targetWordFeedback } from '../../lib/b1b2/writing-feedback-quality.mjs';
 import { validateWritingFeedback, buildWritingSystemPrompt, writingLengthLine } from '../../lib/b1b2/feedback-schema.ts';
@@ -308,5 +309,24 @@ test('4 and 20: refused proposals never hide the Better text of a perfect draft'
     assert.deepEqual(out.allCorrections, [], label);
     assert.equal(out.correctedAvailable, true, label);
     assert.equal(out.corrected, fixture.text.trim(), label);
+  }
+});
+
+test('1 and 4: neighbouring edits never borrow the same word, so Better is always built', () => {
+  const fix = (original, corrected_sentence) => ({ original, corrected_sentence, explanation: `Use ${corrected_sentence} here.`, error_category: 'tense', severity: 'moderate' });
+  const apart = (text, edits) => {
+    const sorted = [...edits].sort((a, b) => a.at - b.at);
+    for (let i = 1; i < sorted.length; i += 1) assert.ok(sorted[i].at >= sorted[i - 1].end, `${sorted[i - 1].original} | ${sorted[i].original}`);
+    assert.equal(applyWritingEdits(text, edits).complete, true);
+  };
+  const reason = 'Use which for things; the participle of build is built.';
+  const kept = collect(F5.text, [{ ...fix('who was builded', 'which was built'), explanation: reason }], { weekNumber: 4 }).accepted;
+  apart(F5.text, kept);
+  const better = applyWritingEdits(F5.text, kept).text;
+  assert.match(better, /the big cathedral, which was built in/);
+  // Every pair of one-word fixes that stand one word apart, in every fixture.
+  for (const { text, expected } of TASK44_FIXTURES) {
+    apart(text, pairs(text, wholeSentenceRewrites({ text, expected })));
+    apart(text, pairs(text, expected.map(({ wrong, accepted }) => fix(wrong, accepted[0]))));
   }
 });
