@@ -1,0 +1,179 @@
+// Task 44: the writing pipeline keeps one checked edit for each error.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { TASK44_FIXTURES, W1, W2, W3, P1 } from '../fixtures/writing/task44.mjs';
+import { applyWritingEdits, collectWritingEdits, draftProgress, rankWritingEdits } from '../../lib/b1b2/writing-edits.mjs';
+import { sentenceBoundaryCorrections, targetWordFeedback } from '../../lib/b1b2/writing-feedback-quality.mjs';
+import { validateWritingFeedback, buildWritingSystemPrompt, writingLengthLine } from '../../lib/b1b2/feedback-schema.ts';
+import { verifiedWritingFeedback } from '../../lib/b1b2/verify-writing-feedback.ts';
+import { sanitizeLearnerText } from '../../lib/b1b2/prompt-guard.ts';
+import { writingLabWordRange } from '../../lib/curriculum/writing-lab-tasks.mjs';
+import { containsPhrase, matchExpected, outsideExpectedEdits } from '../../scripts/real-model-eval/matcher.mjs';
+
+const paragraphs = (text) => text.split('\n\n').length;
+const sentencesOf = (text) => text.match(/[^.!?\n]+[.!?]*/g).map((value) => value.trim()).filter(Boolean);
+const areas = (score) => Object.fromEntries(['content', 'communicative_achievement', 'organisation', 'language']
+  .map((key) => [key, { score, strength: '', improvement: '' }]));
+const collect = (text, proposals = [], options = {}) => collectWritingEdits(text, proposals, {
+  boundaries: sentenceBoundaryCorrections(text), ...options,
+});
+/** A model that rewrites each wrong sentence whole, with one vague reason. */
+const wholeSentenceRewrites = ({ text, expected }) => sentencesOf(text).flatMap((sentence) => {
+  let fixed = sentence;
+  for (const { wrong, accepted } of expected) fixed = fixed.replace(wrong, accepted[0]);
+  return fixed === sentence ? [] : [{
+    original: sentence, corrected_sentence: fixed, explanation: 'Check the verbs and the spelling.', error_category: 'tense', severity: 'moderate',
+  }];
+});
+/** A verifier that agrees with everything, or refuses what `refuse` names. */
+const verifier = (refuse = () => false) => {
+  const calls = [];
+  return { calls, chat: { completions: { create: async (params) => {
+    const input = JSON.parse(params.messages[1].content.split('\n').slice(1).join('\n'));
+    calls.push(input);
+    return { choices: [{ message: { content: JSON.stringify({ edits: input.edits.map((edit) => refuse(edit)
+      ? { id: edit.id, original_correct: 'yes', corrected_correct: 'yes', same_meaning: 'no' }
+      : { id: edit.id, original_correct: 'no', corrected_correct: 'yes', same_meaning: 'yes' }) }) } }], usage: {} };
+  } } } };
+};
+
+for (const fixture of TASK44_FIXTURES) {
+  test(`1, 4 and 11: ${fixture.id} (week ${fixture.week}) keeps every edit of a rewritten sentence`, () => {
+    for (const { wrong } of fixture.expected) assert.ok(fixture.text.includes(wrong), `fixture text has "${wrong}"`);
+    const { accepted } = collect(fixture.text, wholeSentenceRewrites(fixture), { weekNumber: fixture.week });
+    const { text: better, complete } = applyWritingEdits(fixture.text, accepted);
+    assert.equal(complete, true);
+    const missed = matchExpected(better, fixture.expected).filter(({ found }) => !found).map(({ wrong }) => wrong);
+    assert.deepEqual(missed, []);
+    if (fixture.perfect) assert.deepEqual(accepted, []);
+    assert.equal(paragraphs(better), paragraphs(fixture.text));
+    for (const phrase of fixture.mustNotChange ?? []) assert.ok(containsPhrase(better, phrase), phrase);
+    for (const line of fixture.ownLines ?? []) assert.ok(better.split('\n').includes(line), `"${line}" keeps its own line`);
+    const ignored = (fixture.ignore ?? []).map((wrong) => ({ wrong, accepted: [], ignore: true }));
+    assert.deepEqual(outsideExpectedEdits(fixture.text, better, [...fixture.expected, ...ignored]), []);
+    for (const edit of accepted) assert.ok(edit.explanation, `${edit.original} has a reason`);
+  });
+}
+
+test('1: a refused edit removes only itself, never the rest of its sentence', async () => {
+  const text = 'The bigest chalenge I face was the langage of the office.';
+  const raw = { areas: areas(3), corrections: [
+    { original: text, corrected_sentence: 'The biggest challenge I faced was the language in the office.', explanation: 'Fix it.', error_category: 'tense', severity: 'major' },
+  ] };
+  const { validated, trace } = await verifiedWritingFeedback(verifier((edit) => /\bin\b/.test(edit.corrected)), raw, text, { weekNumber: 1 });
+  assert.equal(validated.corrected, 'The biggest challenge I faced was the language of the office.');
+  assert.doesNotMatch(JSON.stringify(trace), /challenge|office/i, 'the log has counts and reasons, no learner text');
+});
+
+test('2 and 15: the note lists every misspelling once, one word for each pair', () => {
+  const out = validateWritingFeedback({ areas: areas(3), corrections: [] }, W2.text, { weekNumber: 2 });
+  for (const pair of ["'gole' → 'goal'", "'carear' → 'career'", "'mony' → 'money'", "'clinick' → 'clinic'", "'experiense' → 'experience'", "'exans' → 'exams'"]) {
+    assert.equal(out.closingNote.split(pair).length, 2, pair);
+  }
+  assert.doesNotMatch(out.closingNote, /gole carear|full stop|capital/i);
+});
+
+test('2: an irregular past is taught as a verb form, not spelled as another word', () => {
+  const { accepted } = collect('She telled us the news and my hands hurted. I have choosed the red one.', [], {});
+  assert.deepEqual(accepted.map((edit) => [edit.original, edit.corrected_sentence, edit.error_category]),
+    [['She telled', 'She told', 'tense'], ['hands hurted', 'hands hurt', 'tense'], ['have choosed', 'have chosen', 'tense']]);
+  assert.deepEqual(collect('I left it beside my bed and planted a seed.').accepted, []);
+});
+
+test('5 and 6: no praise beside a fix, and a target phrase with an error still counts', () => {
+  const out = validateWritingFeedback({ areas: areas(3), corrections: [] }, W1.text, { weekNumber: 1, targetLinkers: ['since then', 'eventually'] });
+  for (const { strength } of Object.values(out.areas)) assert.doesNotMatch(strength, /since then|eventually|bigest|I find/i);
+  const report = targetWordFeedback(W1.text, W1.keywords, out.allCorrections, { correctedText: out.corrected });
+  assert.deepEqual(report.missing, []);
+  assert.match(report.message, /You used 'face a challenge' — check the form: the biggest challenge I faced/);
+});
+
+test('7: three fixes, the week structure first and never "everyday" before a verb', () => {
+  const { accepted } = collect(W1.text, [], { weekNumber: 1 });
+  const top = rankWritingEdits(W1.text, accepted, { weekNumber: 1 });
+  assert.equal(top.length, 3);
+  assert.ok(top.some((edit) => edit.corrected_sentence === "I've made"), JSON.stringify(top.map((edit) => edit.original)));
+  assert.ok(top.every((edit) => edit.kind === 'words' && edit.ruleId !== 'every-day-adverb'));
+  assert.equal(new Set(top.map((edit) => edit.original)).size, 3);
+});
+
+test('8: the length line reads the range it is given', () => {
+  const tip = (text, wordRange) => validateWritingFeedback({ areas: areas(4), corrections: [] }, text, { weekNumber: 1, wordRange }).wordCountTip;
+  assert.equal(tip(W1.text, [120, 150]), null, '137 words is inside 120–150');
+  const extra = Array.from({ length: 38 }, () => 'very').join(' ');
+  const long = W1.text.replace('Life was quiet', `Life was ${extra} quiet`);
+  assert.equal(tip(long, [120, 150]), '175 words — the target is 120–150. Try cutting one sentence.');
+  assert.equal(tip(W1.text, [100, 120]), '137 words — the target is 100–120. Try cutting one sentence.', 'another range, another message');
+  assert.equal(tip(W1.text, [150, 180]), '137 words — the target is 150–180. Try adding one more detail.');
+  assert.equal(tip(long, undefined), null, 'no authored range, no line');
+  assert.equal(writingLengthLine(150, [120, 150]), null);
+});
+
+test('8: the range comes from the curriculum for the weekly and the lab tasks', () => {
+  const bank = JSON.parse(readFileSync('supabase-b1-b2/content/curriculum/writing-lab-bank-draft.json', 'utf8'));
+  const tasks = bank.tasks ?? Object.values(bank).flat();
+  for (const task of tasks.filter((item) => item?.id && item.wordRange)) assert.deepEqual(writingLabWordRange(task.id), task.wordRange, task.id);
+  assert.equal(writingLabWordRange('no-such-task'), null);
+  const route = readFileSync('src/app/api/writing/correct/route.ts', 'utf8');
+  assert.match(route, /\? weekTask\.writingWords/);
+  assert.match(route, /writingLabWordRange\(body\.labTaskId\)/);
+  assert.match(buildWritingSystemPrompt('British', undefined, 'B1', false, [101, 119]), /101–119/);
+  const lab = readFileSync('components/labs/WritingLab.tsx', 'utf8');
+  assert.doesNotMatch(lab, /100–120|120–150|warnOver/, 'no fixed range in the writing lab');
+});
+
+test('4 and 17: line breaks survive the input guard and four paragraphs are not "needs work"', () => {
+  assert.equal(sanitizeLearnerText(W3.text, 5000, { keepLineBreaks: true }).text, W3.text);
+  const out = validateWritingFeedback({ areas: areas(2), corrections: [] }, W3.text, { weekNumber: 3, wordRange: [120, 150] });
+  assert.ok(out.areas.organisation.score >= 4);
+  assert.equal(out.corrected, W3.text);
+});
+
+test('18 and 20: a correct text gets no edits, no notes and no length line', () => {
+  for (const fixture of [W3, P1]) {
+    const out = validateWritingFeedback({ areas: areas(5), corrections: [] }, fixture.text, { weekNumber: fixture.week });
+    assert.deepEqual(out.allCorrections, []);
+    assert.equal(out.closingNote, null);
+  }
+});
+
+test('19: the week’s own linker is praised before a minor word', () => {
+  const out = validateWritingFeedback({ areas: areas(5), corrections: [] }, W3.text, { weekNumber: 3, targetLinkers: ['in fact', 'apart from that'] });
+  const strengths = Object.values(out.areas).map((area) => area.strength).join(' ');
+  assert.match(strengths, /In fact|Apart from that/);
+  assert.doesNotMatch(strengths, /“before”/i);
+});
+
+test('14: a greeting, a sign-off and a name are never sentences', () => {
+  const text = 'Dear Sam,\n\nI like your column.\n\nBest wishes,\nAlex';
+  const out = validateWritingFeedback({ areas: areas(5), corrections: [
+    { original: 'Best wishes,\nAlex', corrected_sentence: 'Best wishes, Alex.', explanation: 'Use a full stop.', error_category: 'punctuation', severity: 'minor' },
+  ] }, text, { weekNumber: 2 });
+  assert.equal(out.corrected, text);
+  assert.equal(out.closingNote, null);
+});
+
+test('22: Draft 2 counts every kept edit and never repeats a fixed one', () => {
+  const first = collect(W1.text, [], { weekNumber: 1 }).accepted;
+  const better = applyWritingEdits(W1.text, first).text;
+  const second = better.replace('Eventually, I found', 'Eventually, I find');
+  const progress = draftProgress(W1.text, second, first);
+  assert.equal(progress.message, `You fixed ${first.length - 1} of ${first.length}. Still check: 'I find' → 'I found'.`);
+  assert.equal(draftProgress(W1.text, better, first).fixed, first.length);
+  const again = collect(second, [
+    { original: 'I had never lived', corrected_sentence: 'I had not lived', explanation: 'Use not.', error_category: 'tense', severity: 'moderate' },
+  ], { weekNumber: 1, settled: first.map((edit) => edit.corrected_sentence) });
+  assert.deepEqual(again.accepted.map((edit) => edit.original), ['I find']);
+});
+
+test('23: American spelling is a British tip, not an error', () => {
+  const text = 'I painted my apartment a new color. Then we watched a movie in the center.';
+  const out = validateWritingFeedback({ areas: areas(5), corrections: [
+    { original: 'a new color', corrected_sentence: 'a new colour', explanation: 'Use British spelling.', error_category: 'spelling', severity: 'minor' },
+  ] }, text, { weekNumber: 4 });
+  assert.deepEqual(out.allCorrections, []);
+  assert.equal(out.corrected, text);
+  assert.equal(out.areas.language.score, 5);
+  assert.match(out.taskTips.join(' '), /In British English: .*flat.*colour.*film.*centre/);
+});
