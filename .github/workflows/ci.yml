@@ -18,8 +18,11 @@ on:
 # never share a group, so one branch cannot cancel another's run. Each E2E job
 # starts its own local Supabase stack, so there is no cross-branch project lock
 # to serialise; a global concurrency group would only cancel queued runs.
+# Task 45: on main every run gets its own group (the run id is appended), so a
+# newer push to main never cancels the previous main run; every main commit
+# keeps its own full result. PR branches still cancel superseded commits.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}${{ github.ref == 'refs/heads/main' && format('-{0}', github.run_id) || '' }}
   cancel-in-progress: true
 
 jobs:
