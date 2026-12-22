@@ -48,20 +48,20 @@ test('phone: step menu, missed-question note, touch targets, and sticky-header-c
 
   // Paged step hides "Next step →" until the last item is reached.
   await expect(grammar.getByRole('button', { name: 'Next step →', exact: true })).toHaveCount(0);
-  await tab(grammar, 11, 11).click();
+  await tab(grammar, 17, 17).click();
   await expect(grammar.getByRole('button', { name: 'Next step →', exact: true })).toBeVisible();
 
   // Clicking "Next step →" with unanswered required questions opens MissedQuestionsNote.
   await grammar.getByRole('button', { name: 'Next step →', exact: true }).click();
   const missedNote = grammar.getByTestId('missed-questions-note');
   await expect(missedNote).toBeVisible();
-  await expect(missedNote).toContainText('You missed 11 questions:');
+  await expect(missedNote).toContainText('You missed 17 questions:');
   await expectMinHeight(missedNote.getByRole('button', { name: 'Go to question 1' }));
   await expectMinHeight(missedNote.getByRole('button', { name: 'Continue anyway' }));
 
   // "Go to question 1" jumps straight back to item 1.
   await missedNote.getByRole('button', { name: 'Go to question 1' }).click();
-  await expect(grammar.getByRole('tab', { name: 'Go to item 1 of 11', selected: true })).toBeVisible();
+  await expect(grammar.getByRole('tab', { name: 'Go to item 1 of 17', selected: true })).toBeVisible();
 
   // "Continue anyway" advances to Step 3.
   await advanceStep(grammar);
@@ -140,19 +140,19 @@ test('phone: Step 6 Word list toggle, Show a letter hint, partial finish missing
 
     // Answer all remaining counted vocabulary items via API, keeping V1-R1 wrong.
     const restAnswers = [
-      ['V1-M1', 'a time when something important changes'],
+      ['V1-M1', 'unhappy because you are alone'],
       ['V1-M2', 'think about something in the past'],
-      ['V1-M3', 'easy to remember because it was special'],
+      ['V1-M3', 'pleased about something you or someone else did'],
       ['V1-T1', 'made a big decision'],
       ['V1-T2', 'challenge'],
       ['V1-T3', 'get used to'],
       ['V1-T4', 'gradually'],
       ['V1-T5', 'keep in touch'],
-      ['V1-C1', 'took'],
+      ['V1-C1', 'make'],
       ['V1-C2', 'making'],
-      ['V1-C3', 'make'],
+      ['V1-C3', 'settle'],
       ['V1-F1', 'indecisive'],
-      ['V1-F2', 'adaptable'],
+      ['V1-F2', 'experienced'],
     ];
     for (const [id, answer] of restAnswers) {
       const res = await page.request.post('/api/week/vocabulary/mark', { data: { week: 1, id, answer } });

@@ -711,7 +711,7 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
     await page.goto('/week/1');
     await expectFitsPhone(page, 'week-1');
 
-    // 4a. Week 1 Grammar (22 counted items, incl. 1 final wrong choice W1-C2 and 1 typed 2-try W1-G1).
+    // 4a. Week 1 Grammar (25 counted items, incl. 1 final wrong choice W1-C2 and 1 typed 2-try W1-G1).
     const grammar = page.getByTestId('grammar-practice');
     await expect(grammar.getByRole('heading', { name: 'Step 1 of 6: See it' })).toBeVisible();
     for (const id of ['W1-M1', 'W1-M2', 'W1-M3']) {
@@ -720,12 +720,15 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
     }
     await advanceStep(grammar);
 
-    // Step 2: Practise (11 paged items).
+    // Step 2: Practise (17 paged items: Verb forms, choices, completions, Light).
     await expect(grammar.getByRole('heading', { name: 'Step 2 of 6: Practise' })).toBeVisible();
-    const practiseIds = ['W1-C1', 'W1-C2', 'W1-C3', 'W1-C4', 'W1-C5', 'W1-C6', 'W1-G1', 'W1-G2', 'W1-G3', 'W1-G4', 'W1-G5'];
+    const practiseIds = [
+      'W1-VF1', 'W1-VF2', 'W1-VF3', 'W1-C1', 'W1-C2', 'W1-C7', 'W1-C4', 'W1-C5', 'W1-C6',
+      'W1-G1', 'W1-G2', 'W1-G3', 'W1-G4', 'W1-G5', 'W1-L1', 'W1-L4', 'W1-L5',
+    ];
     for (let i = 0; i < practiseIds.length; i += 1) {
       const id = practiseIds[i];
-      await expect(grammar.getByRole('heading', { name: `Item ${i + 1} of 11` })).toBeVisible();
+      await expect(grammar.getByRole('heading', { name: `Item ${i + 1} of ${practiseIds.length}` })).toBeVisible();
       if (id === 'W1-C2') {
         // Choice finality rule: wrong choice is final on the first check.
         const wrong = await checkGrammarItem(page, grammar, id, 'made');
@@ -752,10 +755,11 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
     }
     await advanceStep(grammar);
 
-    // Step 3: Fix it (10/11 >= 90%, so adaptive Rewrite is hidden leaving 3 Fix items).
+    // Step 3: Fix it (13/14 core items >= 90%, so adaptive Rewrite is hidden leaving 3 Fix items).
     await expect(grammar.getByRole('heading', { name: 'Step 3 of 6: Fix it' })).toBeVisible();
-    for (let i = 0; i < 3; i += 1) {
-      const id = `W1-F${i + 1}`;
+    const fixIds = ['W1-F1', 'W1-F4', 'W1-F3'];
+    for (let i = 0; i < fixIds.length; i += 1) {
+      const id = fixIds[i];
       await expect(grammar.getByRole('heading', { name: `Item ${i + 1} of 3` })).toBeVisible();
       const res = await checkGrammarItem(page, grammar, id);
       expect(res.correct, id).toBe(true);
@@ -772,12 +776,12 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
     await expect(grammar.getByRole('heading', { name: 'Step 4 of 6: Use it' })).toBeVisible();
     await advanceStep(grammar);
 
-    // Step 5: Remember (5 choice items).
+    // Step 5: Remember (two reviews of this week; the Extra items stay hidden at 90%+).
     await expect(grammar.getByRole('heading', { name: 'Step 5 of 6: Remember' })).toBeVisible();
-    const rememberIds = ['W1-L1', 'W1-L2', 'W1-L3', 'W1-V1', 'W1-V2'];
+    const rememberIds = ['W1-V3', 'W1-V4'];
     for (let i = 0; i < rememberIds.length; i += 1) {
       const id = rememberIds[i];
-      await expect(grammar.getByRole('heading', { name: `Item ${i + 1} of 5` })).toBeVisible();
+      await expect(grammar.getByRole('heading', { name: `Item ${i + 1} of ${rememberIds.length}` })).toBeVisible();
       const res = await checkGrammarItem(page, grammar, id);
       expect(res.correct, id).toBe(true);
       if (i < rememberIds.length - 1) {
@@ -821,9 +825,13 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
       expect(entry, `participle entry for ${base}`).toBeTruthy();
       if (kindCode === 'c') {
         const radios = card.getByRole('radio');
-        if (!testedParticipleWrongChoice && base === 'know') {
+        // Task 49 changed Week 1's verbs (no "know" item now), so the wrong
+        // choice is tried on the first choice card: any option that is not
+        // the past participle.
+        if (!testedParticipleWrongChoice) {
           testedParticipleWrongChoice = true;
-          await card.getByRole('radio', { name: entry.past, exact: true }).click();
+          const wrongOpt = (await radios.allTextContents()).find((txt) => txt.trim() !== entry.participle);
+          await card.getByRole('radio', { name: wrongOpt.trim(), exact: true }).click();
           const res = await submitAndWait(page, card.getByRole('button', { name: 'Check', exact: true }), '/api/participle/mark');
           expect(res.correct).toBe(false);
           expect(res.final).toBe(true);

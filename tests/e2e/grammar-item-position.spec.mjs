@@ -43,20 +43,22 @@ for (const width of [375, 1280]) {
     await expect(grammar.getByRole('radio')).toHaveCount(6);
     await expect(grammar.getByRole('tablist')).toHaveCount(0);
     await advanceStep(grammar);
-    await position(grammar, 'Practise', 1, 11);
+    await position(grammar, 'Practise', 1, 17);
     await expect(item(grammar, 'Previous')).toBeDisabled();
+    // Task 49: the first choice (W1-C1) is item 4, after the Verb forms boxes.
+    await tab(grammar, 4, 17).click();
     const choice = grammar.getByRole('radio', { name: 'moved', exact: true });
     expect((await choice.locator('..').boundingBox()).height).toBeGreaterThanOrEqual(44);
     await fits(page);
 
-    await tab(grammar, 8, 11).click();
-    await position(grammar, 'Practise', 8, 11);
+    await tab(grammar, 8, 17).click();
+    await position(grammar, 'Practise', 8, 17);
     await page.reload();
-    await position(grammar, 'Practise', 8, 11);
+    await position(grammar, 'Practise', 8, 17);
     await item(grammar, 'Next').click();
-    await position(grammar, 'Practise', 9, 11);
+    await position(grammar, 'Practise', 9, 17);
     await item(grammar, 'Previous').click();
-    await position(grammar, 'Practise', 8, 11);
+    await position(grammar, 'Practise', 8, 17);
 
     await goToStep(grammar, 3);
     await position(grammar, 'Fix it', 1, 6);
@@ -66,7 +68,7 @@ for (const width of [375, 1280]) {
     await expect(grammar.getByRole('textbox')).toHaveCount(1);
     await fits(page);
     await prevStep(grammar).click();
-    await position(grammar, 'Practise', 8, 11);
+    await position(grammar, 'Practise', 8, 17);
     await goToStep(grammar, 3);
     await position(grammar, 'Fix it', 5, 6);
     await goToStep(grammar, 4);
@@ -78,15 +80,15 @@ for (const width of [375, 1280]) {
     await prevStep(grammar).click();
     await position(grammar, 'Fix it', 5, 6);
     await prevStep(grammar).click();
-    await position(grammar, 'Practise', 8, 11);
+    await position(grammar, 'Practise', 8, 17);
 
     // Separate weeks never overwrite one another's position.
     await page.goto('/week/2');
     await expect(grammar.getByRole('heading', { name: 'Step 1 of 6: See it' })).toBeVisible();
     await advanceStep(grammar);
-    await tab(grammar, 3, 11).click();
+    await tab(grammar, 3, 17).click();
     await page.goto('/week/1');
-    await position(grammar, 'Practise', 8, 11);
+    await position(grammar, 'Practise', 8, 17);
     expect(hydrationErrors).toEqual([]);
   });
 
@@ -100,7 +102,7 @@ for (const width of [375, 1280]) {
     await page.goto('/week/1');
     let grammar = page.getByTestId('grammar-practice');
     await advanceStep(grammar);
-    await tab(grammar, 6, 11).click();
+    await tab(grammar, 6, 17).click();
     const { admin, user } = await createReadingLearner(page, `grammar-position-${width}`);
     try {
       await page.goto('/week/1');
@@ -108,19 +110,24 @@ for (const width of [375, 1280]) {
       await expect(grammar.getByRole('heading', { name: 'Step 1 of 6: See it' })).toBeVisible();
       // No local position yet: the server's saved answers open Practise. Its
       // initially selected question must stay selected after it is checked.
-      for (const [id, answer] of [['W1-M1', 'No'], ['W1-M2', 'waiting'], ['W1-M3', 'Yes']]) {
+      // The three Verb forms items (Task 49) come first in Practise; mark them
+      // too, so the first unanswered item is the W1-C1 choice (item 4).
+      for (const [id, answer] of [
+        ['W1-M1', 'No'], ['W1-M2', 'waiting'], ['W1-M3', 'Yes'],
+        ['W1-VF1', 'left'], ['W1-VF2', 'met'], ['W1-VF3', 'has gone'],
+      ]) {
         const response = await page.request.post('/api/week/grammar/mark', { data: { week: 1, id, answer } });
         expect(response.ok(), `marking ${id}: HTTP ${response.status()}`).toBe(true);
       }
       await page.reload();
-      await position(grammar, 'Practise', 1, 11);
+      await position(grammar, 'Practise', 4, 17);
 
       await grammar.getByRole('radio', { name: 'moved', exact: true }).check();
       await submit(page, grammar.getByRole('button', { name: 'Check', exact: true }), '/api/week/grammar/mark');
       await expect(grammar.getByRole('status').filter({ hasText: 'Correct' })).toContainText('You used the past simple: moved');
       await expect(grammar.getByRole('status').filter({ hasText: 'Saved ✓' })).toBeVisible();
       await page.reload();
-      await position(grammar, 'Practise', 1, 11);
+      await position(grammar, 'Practise', 4, 17);
       await expect(grammar.getByRole('radio', { name: 'moved', exact: true })).toBeChecked();
       await item(grammar, 'Next').click();
       await grammar.getByRole('radio', { name: 'made', exact: true }).check();
@@ -128,9 +135,9 @@ for (const width of [375, 1280]) {
       await expect(grammar.getByRole('status').filter({ hasText: 'Not quite.' })).toContainText('"Since then" means up to now.');
       await expect(grammar.getByRole('status').filter({ hasText: 'Saved ✓' })).toBeVisible();
 
-      // This remains item 2 even though the first unanswered item is now 3.
+      // This remains item 5 even though the first unanswered item is now 6.
       await page.reload();
-      await position(grammar, 'Practise', 2, 11);
+      await position(grammar, 'Practise', 5, 17);
       await expect(grammar.getByRole('radio', { name: 'made', exact: true })).toBeChecked();
       await expect(grammar.getByRole('status').filter({ hasText: 'Not quite.' })).toContainText('"Since then" means up to now.');
       // Choice items are final on the first check: after the wrong mark, the
@@ -157,9 +164,9 @@ for (const width of [375, 1280]) {
       await goToStep(grammar, 5);
       await submit(page, grammar.getByRole('button', { name: 'Finish grammar' }), '/api/week/practice/finish');
       const summary = grammar.getByRole('status').filter({ hasText: 'You answered' });
-      // The wrong 'made' mark is final, so 5 of 6 answered questions are right
+      // The wrong 'made' mark is final, so 8 of 9 answered questions are right
       // and the one mistake goes to Review.
-      const afterWrongChoice = "You answered 6 of 22. 5 were right. Great work! You know this grammar well. You can come back and finish the other questions. Your 1 mistake is now in Review. You'll see it again in a few days.";
+      const afterWrongChoice = "You answered 9 of 25. 8 were right. Great work! You know this grammar well. You can come back and finish the other questions. Your 1 mistake is now in Review. You'll see it again in a few days.";
       await expect(summary).toHaveText(afterWrongChoice);
       await page.reload();
       await expect(grammar.getByRole('heading', { name: 'Step 5 of 6: Remember' })).toBeVisible();
@@ -197,7 +204,7 @@ test('invalid stored positions fall back safely, and blocked storage still allow
   await expect(grammar.getByRole('heading', { name: 'Step 1 of 6: See it' })).toBeVisible();
   await advanceStep(grammar);
   await item(grammar, 'Next').click();
-  await position(grammar, 'Practise', 2, 11);
+  await position(grammar, 'Practise', 2, 17);
 });
 
 test('an adaptive hidden rewrite stays remembered while its branch is closed', async ({ page }) => {
@@ -211,21 +218,23 @@ test('an adaptive hidden rewrite stays remembered while its branch is closed', a
     const grammar = page.getByTestId('grammar-practice');
     await expect(grammar.getByRole('heading', { name: 'Step 1 of 6: See it' })).toBeVisible();
     await advanceStep(grammar);
-    await position(grammar, 'Practise', 1, 11);
+    await position(grammar, 'Practise', 1, 17);
     await goToStep(grammar, 3);
     await position(grammar, 'Fix it', 1, 6);
     await tab(grammar, 5, 6).click(); // W1-R2, an optional rewrite.
     await position(grammar, 'Fix it', 5, 6);
     await prevStep(grammar).click();
-    await position(grammar, 'Practise', 1, 11);
-    // Ten right and one wrong is ≥90% of the core items, so the rewrites
+    await position(grammar, 'Practise', 1, 17);
+    // Sixteen right and one wrong is ≥90% of the core items, so the rewrites
     // stay hidden. A checked choice is final, so the branch cannot reopen
     // by re-marking; the remembered rewrite is kept for a future reopen.
     const answers = [
-      ['W1-C1', 'have moved'], ['W1-C2', 'have made'], ['W1-C3', 'had left'],
+      ['W1-VF1', 'left'], ['W1-VF2', 'met'], ['W1-VF3', 'has gone'],
+      ['W1-C1', 'have moved'], ['W1-C2', 'have made'], ['W1-C7', 'had ... left'],
       ['W1-C4', 'was cooking'], ['W1-C5', 'Have ... lived'], ['W1-C6', 'left'],
       ['W1-G1', 'were driving'], ['W1-G2', 'had gone'], ['W1-G3', 'have known'],
       ['W1-G4', 'spent'], ['W1-G5', "hadn't slept"],
+      ['W1-L1', 'used to live'], ['W1-L4', 'would take'], ['W1-L5', "'ve been going"],
     ];
     for (const [id, answer] of answers) {
       const response = await page.request.post('/api/week/grammar/mark', { data: { week: 1, id, answer } });
@@ -256,7 +265,7 @@ test('successful data deletion clears only this learner’s browser positions', 
     await page.goto('/week/1');
     const grammar = page.getByTestId('grammar-practice');
     await advanceStep(grammar);
-    await tab(grammar, 3, 11).click();
+    await tab(grammar, 3, 17).click();
     const own = grammarPositionKey(1, user.id);
     const other = grammarPositionKey(1, 'different-learner');
     await page.evaluate(({ otherKey }) => localStorage.setItem(otherKey, 'keep'), { otherKey: other });

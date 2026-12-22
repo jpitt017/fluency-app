@@ -27,6 +27,8 @@ test('phone: real marks, optional rewrite and partial Finish survive reload on t
     const vocabulary = page.getByRole('region', { name: 'Vocabulary practice', exact: true });
 
     await advanceStep(grammar);
+    // Task 49: the first choice (W1-C1) is item 4, after the three Verb forms boxes.
+    await tab(grammar, 4, 17).click();
     await grammar.getByRole('radio', { name: 'moved', exact: true }).check();
     await submit(page, grammar.getByRole('button', { name: 'Check', exact: true }), '/api/week/grammar/mark');
     await expect(grammar.getByRole('status').filter({ hasText: 'Correct' })).toBeVisible();
@@ -37,12 +39,12 @@ test('phone: real marks, optional rewrite and partial Finish survive reload on t
     await expect(grammar.getByRole('status').filter({ hasText: 'Correct' })).toBeVisible();
     await goToStep(grammar, 5);
     await submit(page, grammar.getByRole('button', { name: 'Finish grammar' }), '/api/week/practice/finish');
-    const grammarSummary = 'You answered 1 of 22. 1 was right. Great work! You know this grammar well. You can come back and finish the other questions.';
+    const grammarSummary = 'You answered 1 of 25. 1 was right. Great work! You know this grammar well. You can come back and finish the other questions.';
     await expect(grammar.getByRole('status').filter({ hasText: 'You answered' })).toHaveText(grammarSummary);
 
     await openWeekTask(page, 'vocabulary-practice');
     for (let n = 0; n < 3; n += 1) await advanceStep(vocabulary);
-    await vocabulary.getByRole('radio', { name: 'took', exact: true }).check();
+    await vocabulary.getByRole('radio', { name: 'make', exact: true }).check();
     await submit(page, vocabulary.getByRole('button', { name: 'Check', exact: true }), '/api/week/vocabulary/mark');
     await expect(vocabulary.getByRole('status').filter({ hasText: 'Correct' })).toBeVisible();
     await advanceStep(vocabulary);
@@ -75,7 +77,7 @@ test('phone: real marks, optional rewrite and partial Finish survive reload on t
     await expect(grammar.getByRole('heading', { name: 'Item 4 of 6' })).toBeVisible();
     await expect(grammar.getByRole('textbox')).toHaveValue("I've been learning English since 2020.");
     await prevStep(grammar).click();
-    await expect(grammar.getByRole('heading', { name: 'Item 1 of 11' })).toBeVisible();
+    await expect(grammar.getByRole('heading', { name: 'Item 4 of 17' })).toBeVisible();
     await expect(grammar.getByRole('radio', { name: 'moved', exact: true })).toBeChecked();
     await expect(grammar.getByRole('status').filter({ hasText: 'Correct' })).toBeVisible();
 
@@ -85,7 +87,7 @@ test('phone: real marks, optional rewrite and partial Finish survive reload on t
     await goToStep(vocabulary, 4);
     await expect(vocabulary.getByRole('heading', { name: 'Item 2 of 3' })).toBeVisible();
     await tab(vocabulary, 1, 3).click();
-    await expect(vocabulary.getByRole('radio', { name: 'took', exact: true })).toBeChecked();
+    await expect(vocabulary.getByRole('radio', { name: 'make', exact: true })).toBeChecked();
     await expect(vocabulary.getByRole('status').filter({ hasText: 'Correct' })).toBeVisible();
     await goToStep(vocabulary, 5);
     await expect(vocabulary.getByRole('heading', { name: 'Item 2 of 2' })).toBeVisible();

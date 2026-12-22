@@ -31,9 +31,9 @@ test('a checked choice is final on the server: a crafted re-check cannot replace
     expect(grammarFinish.summary?.correct).toBe(0);
 
     // Same rule for the vocabulary bank.
-    const vocabWrong = await page.request.post('/api/week/vocabulary/mark', { data: { week: 1, id: 'V1-C1', answer: 'made', usedWordList: false } });
+    const vocabWrong = await page.request.post('/api/week/vocabulary/mark', { data: { week: 1, id: 'V1-C1', answer: 'do', usedWordList: false } });
     expect((await vocabWrong.json()).correct).toBe(false);
-    const vocabAgain = await page.request.post('/api/week/vocabulary/mark', { data: { week: 1, id: 'V1-C1', answer: 'took', usedWordList: false } });
+    const vocabAgain = await page.request.post('/api/week/vocabulary/mark', { data: { week: 1, id: 'V1-C1', answer: 'make', usedWordList: false } });
     const vocabReplayed = await vocabAgain.json();
     expect(vocabReplayed.correct, `re-check of a locked choice answered: ${JSON.stringify(vocabReplayed)}`).toBe(false);
     const vocabFinish = await page.request.post('/api/week/practice/finish', { data: { week: 1, skill: 'vocabulary' } });
@@ -55,7 +55,7 @@ test('after a reload a checked choice shows its saved verdict and stays locked',
     await page.goto('/week/1');
     const grammar = page.getByTestId('grammar-practice');
     await advanceStep(grammar);
-    await tab(grammar, 2, 11).click();
+    await tab(grammar, 5, 17).click(); // W1-C2, after the three Verb forms items
     await grammar.getByRole('radio', { name: 'made', exact: true }).check();
     const [response] = await Promise.all([
       page.waitForResponse((res) => new URL(res.url()).pathname === '/api/week/grammar/mark'
@@ -66,7 +66,7 @@ test('after a reload a checked choice shows its saved verdict and stays locked',
     await expect(grammar.getByRole('status').filter({ hasText: 'Not quite.' })).toBeVisible();
 
     await page.reload();
-    await expect(grammar.getByRole('heading', { name: 'Item 2 of 11' })).toBeVisible();
+    await expect(grammar.getByRole('heading', { name: 'Item 5 of 17' })).toBeVisible();
     await expect(grammar.getByRole('radio', { name: 'made', exact: true })).toBeChecked();
     await expect(grammar.getByRole('radio', { name: 'have made', exact: true })).toBeDisabled();
     await expect(grammar.getByRole('radio', { name: 'made', exact: true })).toBeDisabled();
@@ -77,7 +77,7 @@ test('after a reload a checked choice shows its saved verdict and stays locked',
     await page.goto('/week/1#vocabulary-practice');
     const vocabulary = page.getByRole('region', { name: 'Vocabulary practice', exact: true });
     for (let step = 0; step < 3; step += 1) await advanceStep(vocabulary);
-    await vocabulary.getByRole('radio', { name: 'made', exact: true }).check();
+    await vocabulary.getByRole('radio', { name: 'do', exact: true }).check();
     const [vocabResponse] = await Promise.all([
       page.waitForResponse((res) => new URL(res.url()).pathname === '/api/week/vocabulary/mark'
         && res.request().method() === 'POST', { timeout: 30_000 }),
@@ -101,8 +101,8 @@ test('after a reload a checked choice shows its saved verdict and stays locked',
     await expect(reloadedVocabulary.getByRole('heading', { name: 'Item 2 of 3' })).toBeVisible();
     await reloadedVocabulary.getByRole('tab', { name: 'Go to item 1 of 3' }).click();
     await expect(reloadedVocabulary.getByRole('heading', { name: 'Item 1 of 3' })).toBeVisible();
-    await expect(reloadedVocabulary.getByRole('radio', { name: 'made', exact: true })).toBeChecked();
-    await expect(reloadedVocabulary.getByRole('radio', { name: 'made', exact: true })).toBeDisabled();
+    await expect(reloadedVocabulary.getByRole('radio', { name: 'do', exact: true })).toBeChecked();
+    await expect(reloadedVocabulary.getByRole('radio', { name: 'do', exact: true })).toBeDisabled();
     await expect(reloadedVocabulary.getByRole('button', { name: 'Check', exact: true })).toBeDisabled();
     await expect(reloadedVocabulary.getByRole('status').filter({ hasText: 'Not quite.' })).toBeVisible();
   } finally {
@@ -121,7 +121,7 @@ test('typed items still get two tries: grammar gap fill and vocabulary recall', 
     await page.goto('/week/1');
     const grammar = page.getByTestId('grammar-practice');
     await advanceStep(grammar);
-    await tab(grammar, 8, 11).click(); // W1-G2
+    await tab(grammar, 11, 17).click(); // W1-G2
     await grammar.getByRole('textbox', { name: 'Your answer' }).fill('went');
     const [first] = await Promise.all([
       page.waitForResponse((res) => new URL(res.url()).pathname === '/api/week/grammar/mark'

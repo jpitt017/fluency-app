@@ -41,7 +41,9 @@ test('learner week 1 renders safe content and opens the weekly practice task', a
   const trialPlayer = page.getByText('AI voice – trial recording');
   await expect(audioComingSoon.or(trialPlayer)).toBeVisible();
   await page.goto('/week/1#speaking-practice');
-  await expect(page.getByText(details.weeks[0].speaking.cueCard)).toBeVisible();
+  // Task 49 (1.16): each plan point is shown once with its starter, so the
+  // one-line cue card is gone; the Part 2 prompt is what the learner reads.
+  await expect(page.getByText('Tell me about a change in your life:', { exact: false }).first()).toBeVisible();
   const html = await page.content();
   expect(html).not.toContain('"answer_index"');
   expect(html).not.toContain('"accepted"');
@@ -290,13 +292,18 @@ test('week and labs writing show each useful phrase once under its paragraph wit
 
     const paragraphTwo = writing.getByRole('group', { name: 'Paragraph 2 useful phrases' });
     await expect(paragraphTwo).toBeVisible();
-    await expect(paragraphTwo.getByText("You mustn't... because...", { exact: true })).toBeVisible();
+    // Task 49 (1.19): the starter is a button; its grey example shows only
+    // after a tap, and Use inserts the starter only.
+    const starter = paragraphTwo.getByRole('button', { name: "You mustn't… because…", exact: true });
+    await expect(starter).toBeVisible();
     const exampleText = paragraphTwo.getByText(example, { exact: true });
+    await expect(exampleText).toBeHidden();
+    await starter.click();
     await expect(exampleText).toBeVisible();
     await expect(exampleText).toHaveClass(/text-stone-500/);
-    await expect(writing.getByText("You mustn't... because...", { exact: true })).toHaveCount(1);
+    await expect(writing.getByRole('button', { name: "You mustn't… because…", exact: true })).toHaveCount(1);
 
-    await paragraphTwo.getByRole('button', { name: "Use You mustn't... because..." }).click();
+    await paragraphTwo.getByRole('button', { name: "Use You mustn't… because…" }).click();
     await expect(writing.locator('textarea')).toHaveValue("You mustn't… because ");
 
     const overflow = await page.evaluate(
