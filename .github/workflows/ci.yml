@@ -260,6 +260,8 @@ jobs:
       - run: node --test tests/unit/ci-workflow-queue.test.mjs tests/unit/e2e-job-lock.test.mjs tests/unit/affected-e2e-specs.test.mjs tests/unit/e2e-stale-users.test.mjs tests/unit/task39-workflow.test.mjs
       # Task 45: which changes skip or run the heavy jobs, and the workflow wiring.
       - run: node --test tests/unit/ci-changes.test.mjs
+      # Task 45b: supabase start is retried only on a port clash, 3 tries in all.
+      - run: node --test tests/unit/supabase-start-retry.test.mjs
       # The cross-branch E2E lock library, PR spec selection, stale-fixture
       # cleanup and the workflow shape that keeps one branch from cancelling
       # another (the lock itself is gone: each job owns a local stack).
@@ -418,12 +420,16 @@ jobs:
           exec > >(tee /tmp/supabase-start.log) 2>&1
           report_failure() { while IFS= read -r line; do echo "::error::$line"; done < <(tail -n 25 /tmp/supabase-start.log); }
           trap report_failure ERR
+          # Task 45b: 54320-54329 are inside the ephemeral port range, so an outgoing
+          # connection could take 54322 before Postgres binds it. Reserve them.
+          sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
           # A reused runner can hold containers and a stale Docker network
           # from a previous job (port 54322 was reported in use). Stop any
           # leftover stack first so the fixed ports are free.
           supabase stop --no-backup || true
           supabase init
-          supabase start
+          # Retried (3 tries) only on "address already in use"; any other error fails now.
+          bash .github/scripts/supabase-start-with-retry.sh
           # Hand this stack's own URLs and keys to every later step. The
           # exporter refuses anything except the loopback target the job's
           # guard accepts, so a surprising status stops the job here.
@@ -838,11 +844,15 @@ jobs:
           exec > >(tee /tmp/supabase-start.log) 2>&1
           report_failure() { while IFS= read -r line; do echo "::error::$line"; done < <(tail -n 12 /tmp/supabase-start.log); }
           trap report_failure ERR
+          # Task 45b: 54320-54329 are inside the ephemeral port range, so an outgoing
+          # connection could take 54322 before Postgres binds it. Reserve them.
+          sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
           # Same port-clash guard as the E2E job: a reused runner can hold
           # containers from a previous run; free the fixed ports first.
           supabase stop --no-backup || true
           supabase init
-          supabase start
+          # Retried (3 tries) only on "address already in use"; any other error fails now.
+          bash .github/scripts/supabase-start-with-retry.sh
       - name: Check every migration number is unique
         shell: bash
         # Two files shared 0040 for a while (ai_failure_alerts and

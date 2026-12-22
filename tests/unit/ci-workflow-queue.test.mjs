@@ -64,7 +64,8 @@ test('the E2E job starts its own local stack and waits for no other branch', () 
     'job-level env cannot use the runner context');
   const startStep = e2e.steps[start];
   assert.match(startStep.run, /supabase init/);
-  assert.match(startStep.run, /supabase start/);
+  // Task 45b: started through the port-clash retry wrapper.
+  assert.match(startStep.run, /bash \.github\/scripts\/supabase-start-with-retry\.sh/);
   // A reused runner can hold a stale stack on the fixed ports (54322 was
   // reported in use). The start step must free them first.
   assert.match(startStep.run, /supabase stop --no-backup \|\| true[\s\S]*supabase init/);
@@ -114,15 +115,24 @@ test('PRs select affected specs and main/schedule/dispatch run the full suite', 
 
 // 54322 was once reported in use before `supabase start`; both jobs must
 // stop any stale stack before starting their own, and both must stop at the
-// end no matter the outcome.
+// end no matter the outcome. Task 45b: 54322 is inside the ephemeral port
+// range, so both jobs also reserve 54320-54329 first and start through the
+// wrapper that retries only a port clash (tests/unit/supabase-start-retry).
 test('both Supabase-starting jobs stop a stale stack before starting', () => {
   for (const name of ['playwright-e2e', 'isolated-deletion']) {
     const job = jobs[name];
     assert.ok(job, `${name} job exists`);
-    const start = job.steps.find((step) => typeof step.run === 'string' && /supabase start/.test(step.run));
+    const start = job.steps.find((step) => typeof step.run === 'string' && /supabase-start-with-retry\.sh/.test(step.run));
     assert.ok(start, `${name} starts its own stack`);
-    assert.match(start.run, /supabase stop --no-backup \|\| true[\s\S]*supabase start/,
-      `${name} stops a stale stack before starting`);
+    assert.doesNotMatch(start.run, /^\s*supabase start\s*$/m, `${name} never calls a bare supabase start`);
+    assert.match(start.run,
+      /sudo sysctl -w net\.ipv4\.ip_local_reserved_ports=54320-54329[\s\S]*supabase stop --no-backup \|\| true[\s\S]*supabase init[\s\S]*bash \.github\/scripts\/supabase-start-with-retry\.sh/,
+      `${name} reserves the ports, stops a stale stack, then starts with the retry wrapper`);
+    // The existing error report stays: the tee'd log and the ERR trap that prints its tail.
+    assert.match(start.run, /set -euo pipefail/);
+    assert.match(start.run, /exec > >\(tee \/tmp\/supabase-start\.log\) 2>&1/);
+    assert.match(start.run, /report_failure\(\) \{[^\n]*::error::[^\n]*tail -n \d+ \/tmp\/supabase-start\.log/);
+    assert.match(start.run, /trap report_failure ERR[\s\S]*sudo sysctl/, `${name} sets the trap before anything can fail`);
     const stop = job.steps.find((step) => step.name === 'Stop local Supabase');
     assert.ok(stop, `${name} stops the stack afterwards`);
     assert.equal(stop.if, 'always()');
