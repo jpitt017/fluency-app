@@ -114,6 +114,14 @@ test('5: another second verb, and one that is already past', () => {
   becomes('If we would think before we posted, we would avoid problems.', 'If we thought before we posted, we would avoid problems.');
 });
 
+test('6: a model fix never adds a negative the sentence does not have', () => {
+  const fix = (text, original, corrected_sentence) => applyWritingEdits(text, collectWritingEdits(text, [{ original, corrected_sentence, explanation: 'Check the verb form.' }], { weekNumber: 3 }).accepted).text;
+  const text = 'Did you walk a lot? I did, until I moved to the city.';
+  assert.equal(fix(text, 'I did', "I didn't"), text);
+  assert.equal(fix(text, 'I did, until I moved to the city.', "I didn't, until I moved to the city."), text);
+  assert.equal(fix('She no like coffee.', 'She no like', "She doesn't like"), "She doesn't like coffee.");
+});
+
 test('the learner\'s own small "i" is still corrected', () => {
   becomes('Yesterday i went to Reus with Marta.', 'Yesterday I went to Reus with Marta.');
 });
