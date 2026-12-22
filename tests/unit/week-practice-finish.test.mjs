@@ -47,17 +47,17 @@ function weekOneGrammarItems() {
   }));
 }
 
-test('grammar counts 22 fixed questions in week 1, which is the number the brief quotes', () => {
+test('grammar counts 25 fixed questions in week 1: the 22 the brief quoted plus three Verb forms', () => {
   const planned = weekOneGrammarItems().map((item) => ({ id: item.id, ...grammarItemFlags(item) }));
   const counted = planned.filter((item) => item.counted);
-  assert.equal(counted.length, 22);
-  // Three Meaning, six Choose, five Complete, three Fix, three Light, two Review.
+  assert.equal(counted.length, 25);
+  // Three Meaning, six Choose, eight Complete (incl. 3 Verb forms), three Fix, three Light, two Review.
   const byStep = {};
   for (const item of planned.filter((entry) => entry.counted)) {
     const authored = details.weeks[0].grammar.practice.items.find((entry) => entry.id === item.id);
     byStep[authored.step] = (byStep[authored.step] ?? 0) + 1;
   }
-  assert.deepEqual(byStep, { Meaning: 3, Choose: 6, Complete: 5, Fix: 3, Light: 3, 'Review (clinic)': 2 });
+  assert.deepEqual(byStep, { Meaning: 3, Choose: 6, Complete: 8, Fix: 3, Light: 3, 'Review (this week)': 2 });
 });
 
 test('the app-marked and Extra grammar items never block finishing', () => {

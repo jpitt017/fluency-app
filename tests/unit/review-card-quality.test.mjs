@@ -28,6 +28,7 @@ const enricher = createReviewEnricher({
   vocabularyMeanings,
   inputReasons,
   vocabPractice,
+  retiredGrammar: JSON.parse(readFileSync(new URL('../../lib/curriculum/retired-grammar-items.json', import.meta.url), 'utf8')),
 });
 
 const grammarItem = (id) =>
@@ -72,12 +73,12 @@ test('Part B: Weeks 1–4 accepted grammar answers and W3-V2 nearly-right guidan
     ['W1-R2', 'The film had already started when we arrived.'],
     ['W1-R3', 'I saw an accident while I was walking home.'],
     ['W1-L1', 'lived'],
-    ['W1-L2', 'used to take'],
-    ['W1-L2', 'took'],
+    ['W1-L4', 'used to take'],
+    ['W1-L4', 'took'],
     ['W1-E3', 'has been working'],
     ['W2-C2', "'m going to have"],
     ['W2-C2', 'am going to have'],
-    ['W2-C3', 'is leaving'],
+    ['W2-C7', 'is leaving'],
     ['W2-G1', 'are moving'],
     ['W2-G1', 'are going to move'],
     ['W2-G1', "'re going to move"],
@@ -119,13 +120,13 @@ test('Part B: Weeks 1–4 accepted grammar answers and W3-V2 nearly-right guidan
     ['W3-R2', "We mustn't smoke here."],
     ['W3-R2', 'We must not smoke here.'],
     ['W3-R3', 'Could I sit here, please?'],
-    ['W3-L3', 'However'],
+    ['W3-L4', 'However'],
     ['W3-V1', 'get'],
-    ['W4-C6', 'is served'],
+    ['W4-C7', 'is usually served'],
     ['W4-G4', 'is not included'],
     ['W4-R1', 'The castle was built in the twelfth century.'],
-    ['W4-L1', 'in which'],
-    ['W4-L2', 'that'],
+    ['W4-L4', 'in which'],
+    ['W4-L5', 'that'],
   ];
 
   for (const [id, answer] of cases) {

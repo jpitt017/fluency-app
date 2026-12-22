@@ -63,13 +63,15 @@ const INSTRUCTIONS: Record<LearnerGrammarStep['title'], string> = GRAMMAR_STEP_I
 
 const LEARNER_STEPS: { number: number; title: LearnerGrammarStep['title']; matches: RegExp }[] = [
   { number: 1, title: 'See it', matches: /^(Notice|Meaning)$/ },
-  { number: 2, title: 'Practise', matches: /^(Choose|Complete)$/ },
+  // Task 49 (7.36): the week's Light items are practised here, after the
+  // Verb forms, choose and complete items; Remember only recycles.
+  { number: 2, title: 'Practise', matches: /^(Choose|Complete|Light)$/ },
   { number: 3, title: 'Fix it', matches: /^(Fix|Rewrite)$/ },
   { number: 4, title: 'Use it', matches: /^Use it$/ },
   // 'Review (Week 1)', 'Review (Week 2)' and Week 1's 'Review (clinic)' are all
   // the same idea, so they match on the prefix rather than a fixed list. An
   // exact list here silently dropped two items per week the first time.
-  { number: 5, title: 'Remember', matches: /^(Light|Extra|Review)\b/ },
+  { number: 5, title: 'Remember', matches: /^(Extra|Review)\b/ },
 ];
 
 /**

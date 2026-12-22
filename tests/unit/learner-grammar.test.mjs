@@ -83,7 +83,9 @@ test('all weeks: gap fills accept gap words or the whole sentence in one or ever
   const week4 = details.weeks[3].grammar.practice.items.find((entry) => entry.id === 'W4-G5');
   assert.equal(week4.prompt, 'Where ___ your car ___ (make)?');
   assert.deepEqual(week4.key, ['was', 'made']);
-  assert.deepEqual(week4.accepted, [[], []]);
+  // Task 49 (7.30): the present passive is also right for where a car is made.
+  assert.deepEqual(week4.accepted, [['is'], []]);
+  assert.equal(markLearnerGrammarAnswer(week4, ['is', 'made']), true);
   assert.equal(grammarAnswerSentence(week4, ['was', 'made']), 'Where was your car made?');
   assert.equal(grammarAnswerSentence(week4, ['Where is your car make?', 'Where is your car make?']), 'Where is your car make?');
 });
@@ -91,21 +93,18 @@ test('all weeks: gap fills accept gap words or the whole sentence in one or ever
 test('learner alternatives are explicit; the two former alternatives are Nearly naming the form used', () => {
   assert.deepEqual(LEARNER_GRAMMAR_ALTERNATIVES, {
     'W1-F3': ['I knew her for years before we worked together.'],
-    'W1-E2': ['never saw'],
   });
   const items = details.weeks[0].grammar.practice.items;
   for (const [id, alternatives] of Object.entries(LEARNER_GRAMMAR_ALTERNATIVES)) {
     const item = items.find((entry) => entry.id === id);
     for (const answer of alternatives) assert.equal(markLearnerGrammarAnswer(item, answer), true, `${id}: ${answer}`);
   }
-  // W1-C3 "left" (past simple): changes the order of the events, so it is Nearly, not accepted.
-  const w1c3 = items.find((entry) => entry.id === 'W1-C3');
-  assert.equal(markLearnerGrammarAnswer(w1c3, 'had left'), true);
-  assert.equal(markLearnerGrammarAnswer(w1c3, 'left'), false);
-  assert.equal(
-    nearlyRightGrammarFeedback(w1c3, 'left'),
-    'left is the past simple. Use the past perfect for the earlier action — the train had left before you arrived.',
-  );
+  // Task 49 (7.31): the train item is W1-C7, "had ... left / has ... left",
+  // a final-on-first-check choice with no Nearly answer.
+  const w1c7 = items.find((entry) => entry.id === 'W1-C7');
+  assert.equal(markLearnerGrammarAnswer(w1c7, 'had ... left'), true);
+  assert.equal(markLearnerGrammarAnswer(w1c7, 'has ... left'), false);
+  assert.equal(markLearnerGrammarAnswer(w1c7, ['had', 'left']), true);
   // W1-C5 "Did ... live" (past simple): "ever" needs the present perfect, so it is Nearly.
   const w1c5 = items.find((entry) => entry.id === 'W1-C5');
   assert.equal(markLearnerGrammarAnswer(w1c5, ['Have', 'lived']), true);
@@ -130,7 +129,7 @@ test('learner alternatives are explicit; the two former alternatives are Nearly 
   assert.equal(markLearnerGrammarAnswer(items.find((item) => item.id === 'W1-G1'), 'drive'), false);
   assert.equal(markLearnerGrammarAnswer(items.find((item) => item.id === 'W1-F3'), 'I had knew her for years before we worked together.'), false);
   assert.equal(markLearnerGrammarAnswer(items.find((item) => item.id === 'W1-C2'), 'made'), false);
-  assert.throws(() => markLearnerGrammarAnswer(items.find((item) => item.id === 'W1-C3'), 'left-ish'), /choose/);
+  assert.throws(() => markLearnerGrammarAnswer(items.find((item) => item.id === 'W1-C1'), 'left-ish'), /choose/);
 });
 
 test('Correct + tip: an accepted alternative keeps Correct and its note explains why it is right', () => {
@@ -145,19 +144,19 @@ test('Correct + tip: an accepted alternative keeps Correct and its note explains
   assert.doesNotMatch(altPraise, /Also practise|used to live/);
   // The target answer gets no tip.
   assert.doesNotMatch(learnerGrammarPraise(w1l1, 'used to live'), /Tip:/);
-  // W2-C3: same pattern on a week-2 timetable item.
-  const w2c3 = details.weeks[1].grammar.practice.items.find((entry) => entry.id === 'W2-C3');
+  // W2-C7: same pattern on a week-2 timetable item.
+  const w2c3 = details.weeks[1].grammar.practice.items.find((entry) => entry.id === 'W2-C7');
   assert.equal(markLearnerGrammarAnswer(w2c3, 'is leaving'), true);
   const timetablePraise = learnerGrammarPraise(w2c3, 'is leaving');
   assert.match(timetablePraise, /^You used the present continuous: is leaving\. Tip: /);
   assert.match(timetablePraise, /future plan that is already arranged\.$/);
   assert.doesNotMatch(timetablePraise, /leaves/);
   assert.doesNotMatch(learnerGrammarPraise(w2c3, 'leaves'), /Tip:/);
-  // W1-E2: the code-side alternative carries a content-side explanation.
-  const w1e2 = items.find((entry) => entry.id === 'W1-E2');
-  assert.equal(markLearnerGrammarAnswer(w1e2, 'never saw'), true);
-  assert.match(learnerGrammarPraise(w1e2, 'never saw'), /^You used the past simple: saw\. Tip: /);
-  assert.match(learnerGrammarPraise(w1e2, 'never saw'), /had not happened before you moved\.$/);
+  // W1-V3 (was W1-E2): never saw is accepted in content, with its explanation.
+  const w1v3 = items.find((entry) => entry.id === 'W1-V3');
+  assert.equal(markLearnerGrammarAnswer(w1v3, 'never saw'), true);
+  assert.match(learnerGrammarPraise(w1v3, 'never saw'), /Tip: /);
+  assert.match(learnerGrammarPraise(w1v3, 'never saw'), /had not happened before you moved\.$/);
   // W2-E2: the going-to alternative is Correct with a non-corrective tip.
   const w2e2 = details.weeks[1].grammar.practice.items.find((entry) => entry.id === 'W2-E2');
   assert.equal(markLearnerGrammarAnswer(w2e2, 'will be'), true);
@@ -168,8 +167,8 @@ test('Correct + tip: an accepted alternative keeps Correct and its note explains
 });
 
 test('only an introductory comma in an authored full-sentence grammar answer is optional', () => {
-  const items = details.weeks[0].grammar.practice.items;
-  const fixed = items.find((item) => item.id === 'W1-F2');
+  // The former W1-F2, kept as a fixture: Task 49 replaced it with W1-F4.
+  const fixed = { id: 'W1-F2', step: 'Fix', target: 'Main', prompt: 'When I got home, my flatmate already cooked dinner.', options: [], key: 'When I got home, my flatmate had already cooked dinner.', accepted: [] };
   assert.equal(markLearnerGrammarAnswer(fixed, 'when i got home my flatmate had already cooked dinner'), true);
   assert.equal(markLearnerGrammarAnswer(fixed, 'When I got home, my flatmate had already cooked dinner.'), true);
   assert.equal(markLearnerGrammarAnswer(fixed, 'when i got home my flatmate already cooked dinner'), false);
@@ -180,15 +179,15 @@ test('only an introductory comma in an authored full-sentence grammar answer is 
   assert.equal(matchesGrammarAnswer('when I left, I smiled.', 'when I left I smiled.', false), false);
 });
 
-test('adaptive decisions are made only after all 11 choose and complete answers', () => {
+test('adaptive decisions are made only after all 14 verb forms, choose and complete answers', () => {
   const items = details.weeks[0].grammar.practice.items;
   const core = items.filter(i => ['Choose', 'Complete'].includes(i.step));
-  assert.equal(core.length, 11);
+  assert.equal(core.length, 14);
   assert.equal(grammarBranch(items, {}), null);
-  const results = Object.fromEntries(core.map((item, index) => [item.id, index < 6]));
-  assert.deepEqual(grammarBranch(items, results), { correct: 6, total: 11, extra: true, skipRewrite: false });
-  core.forEach((item, index) => { results[item.id] = index < 10; });
-  assert.deepEqual(grammarBranch(items, results), { correct: 10, total: 11, extra: false, skipRewrite: true });
+  const results = Object.fromEntries(core.map((item, index) => [item.id, index < 8]));
+  assert.deepEqual(grammarBranch(items, results), { correct: 8, total: 14, extra: true, skipRewrite: false });
+  core.forEach((item, index) => { results[item.id] = index < 13; });
+  assert.deepEqual(grammarBranch(items, results), { correct: 13, total: 14, extra: false, skipRewrite: true });
 });
 
 test('each week 1–4 vocabulary item has an authored meaning', () => {
