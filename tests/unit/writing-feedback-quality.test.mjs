@@ -1065,6 +1065,8 @@ test('a genuine comma splice is detected in a separate example, not in the real 
     severity: 'major',
     kind: 'structure',
     position: 24,
+    at: 24,
+    end: 33,
     needsCapital: false,
   }]);
   const marta = evalSet.cases.find((item) => item.id === 'marta-week2-advice-letter');
