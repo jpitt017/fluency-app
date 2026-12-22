@@ -330,3 +330,18 @@ test('1 and 4: neighbouring edits never borrow the same word, so Better is alway
     apart(text, pairs(text, expected.map(({ wrong, accepted }) => fix(wrong, accepted[0]))));
   }
 });
+
+test('1: two alternative fixes for one phrase are never mixed', () => {
+  const text = 'They have less time for speak with their friends.';
+  const fix = (original, corrected_sentence) => ({ original, corrected_sentence, explanation: 'Use the correct verb form after time.', error_category: 'preposition', severity: 'moderate' });
+  const proposals = [
+    fix('for speak with their friends', 'to speak with their friends'),
+    fix('less time for speak with their friends', 'less time for speaking with their friends'),
+  ];
+  for (const list of [proposals, [...proposals].reverse()]) {
+    assert.match(applyWritingEdits(text, pairs(text, list)).text, /time (?:to speak|for speaking) with/);
+  }
+  // One proposal that makes both changes keeps both.
+  const both = 'She depends of go there by car.';
+  assert.equal(applyWritingEdits(both, pairs(both, [fix('depends of go there', 'depends on going there')])).text, 'She depends on going there by car.');
+});
