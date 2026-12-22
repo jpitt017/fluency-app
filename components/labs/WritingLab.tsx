@@ -2,7 +2,8 @@
 
 import { DELETION_EPOCH_HEADER, pageDeletionGeneration } from '@/lib/b1b2/deletion-epoch.mjs';
 import { ACTION_BUTTON_CLASS, SECONDARY_ACTION_BUTTON_CLASS } from '@/lib/curriculum/week-tasks.mjs';
-import { memo, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { showsPlanPoints, supportLevelForWeek, writingStartersPerParagraph, type SupportLevel } from '@/lib/curriculum/support-level.mjs';
 import { useFeedbackScroll } from '@/components/b1b2/useFeedbackScroll';
 import { countWords, writingTaskStatus } from '@/lib/b1b2/text-utils.mjs';
 import { filterWritingAdvice, learnerFacingText } from '@/lib/b1b2/writing-feedback-quality.mjs';
@@ -103,6 +104,8 @@ export interface WritingLabProps {
   featuredWords?: string[];
   /** Guided B2 words ("Try (B2)"). */
   stretchWords?: string[];
+  /** Scaffolding fade (1.18). Defaults to the week's level; free practice keeps full support. */
+  supportLevel?: SupportLevel;
   wordRange?: [number, number];
   inputEmail?: WritingInputEmail | null;
   callForArticles?: WritingCallForArticles | null;
@@ -116,6 +119,17 @@ export interface WritingLabProps {
   stepped?: boolean;
   /** Latest checked weekly sequence, loaded only for this account and task. */
   savedDrafts?: SavedWriting[];
+}
+
+/** Weeks 5–8 keep the starter behind "Need help?"; Weeks 1–4 show it. */
+function StartersDisclosure({ behindHelp, children }: { behindHelp: boolean; children: ReactNode }) {
+  if (!behindHelp) return <>{children}</>;
+  return (
+    <details className="text-xs">
+      <summary className="min-h-8 cursor-pointer py-1 font-semibold text-indigo-800">Need help?</summary>
+      {children}
+    </details>
+  );
 }
 
 /** Whether a check was saved and counted for the week (a retry is allowed otherwise). */
@@ -320,6 +334,7 @@ function WritingLabContent({
   linkers = NO_STRINGS,
   featuredWords,
   stretchWords = NO_STRINGS,
+  supportLevel,
   wordRange,
   inputEmail = null,
   callForArticles = null,
@@ -399,10 +414,16 @@ function WritingLabContent({
   const wordCount = countWords(text);
   const wordStatus = writingTaskStatus(text, 20, wordRange ? minWords : 60);
 
-  const paragraphPrompts = useMemo(
-    () => buildParagraphPlanPrompts(planFrame, usefulLanguage, weekNum),
-    [planFrame, usefulLanguage, weekNum],
-  );
+  const level: SupportLevel = supportLevel ?? (weekNum ? supportLevelForWeek(weekNum) : 'full');
+  const paragraphPrompts = useMemo(() => {
+    if (!showsPlanPoints(level)) return [];
+    const perParagraph = writingStartersPerParagraph(level);
+    return buildParagraphPlanPrompts(planFrame, usefulLanguage, weekNum).map((item) => ({
+      ...item,
+      entries: item.entries.slice(0, perParagraph),
+      starters: item.starters.slice(0, perParagraph),
+    }));
+  }, [planFrame, usefulLanguage, weekNum, level]);
   const selfCheckCriteria = useMemo(() => writingSelfCheckCriteria({
     requiredPoints,
     planFrame,
@@ -643,6 +664,7 @@ function WritingLabContent({
                   className="min-h-10 w-full rounded-lg border border-stone-300 bg-white px-3 text-base sm:text-sm"
                 />
                 {item.entries.length > 0 && (
+                  <StartersDisclosure behindHelp={level === 'help'}>
                   <div
                     role="group"
                     aria-label={`Paragraph ${item.paragraph} useful phrases`}
@@ -699,6 +721,7 @@ function WritingLabContent({
                       ),
                     )}
                   </div>
+                  </StartersDisclosure>
                 )}
               </div>
             ))}

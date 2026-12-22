@@ -1063,9 +1063,12 @@
             "openingLine": "Someone new has just moved to our town. Let's discuss these five ideas and pick the best two. Which one would you try first?"
           },
           "followUpQuestions": [
-            "Do you think big changes are easier when you're younger?",
-            "Why do some people enjoy change more than others?"
-          ]
+            "Do you think most people find it easy to get used to change? Why or why not?",
+            "What's the best way to meet people when you move somewhere new?",
+            "Is it better to change your life gradually or all at once?",
+            "Has your daily routine changed in the last few years?"
+          ],
+          "followUpReleaseStage": "beta"
         }
       },
       "writing": {
@@ -2130,7 +2133,7 @@
           "unlocking": "The speaking task counts once the first recording is submitted; the retry is encouraged, not required."
         },
         "prompt": "Tell me about a goal you have. What have you already arranged, what will you do when that step is complete, and what will you do if the plan changes?",
-        "cueCard": "My goal · Already arranged · When it's done... · If it doesn't work out...",
+        "cueCard": "My goal · Already arranged · Next step · Back-up plan · How I feel",
         "phraseBank": [
           "My goal is to...",
           "I intend to...",
@@ -2194,21 +2197,24 @@
             "Do you prefer planning ahead or deciding on the day?"
           ],
           "discussAndDecide": {
-            "topic": "Planning a class day trip",
+            "topic": "The best way to learn a new skill",
             "options": [
-              "beach",
-              "museum",
-              "mountain walk",
-              "food market",
-              "historic town"
+              "an evening class",
+              "an online course",
+              "a mentor at work",
+              "volunteering",
+              "a weekend workshop"
             ],
-            "decisionTask": "Agree on one.",
-            "openingLine": "We're planning a day trip for our class. Let's talk about these five places and agree on one. Where do you think we should go?"
+            "decisionTask": "Agree on the two best ways for someone with a full-time job.",
+            "openingLine": "A friend wants to learn a new skill but works full-time. Let's look at these five ideas and agree on the two best. Which one would you choose?"
           },
           "followUpQuestions": [
-            "Is it better to travel with a plan or without one?",
-            "How has technology changed the way people make plans?"
-          ]
+            "Is it important to have clear goals? Why?",
+            "What do people usually do when their plans don't work out?",
+            "If you could change career tomorrow, what would you do?",
+            "Is it ever too late to start a new career?"
+          ],
+          "followUpReleaseStage": "beta"
         }
       },
       "writing": {
@@ -3222,7 +3228,7 @@
           "unlocking": "The speaking task counts once the first recording is submitted; the retry is encouraged, not required."
         },
         "prompt": "A new flatmate arrives tomorrow. Record a welcome: explain one shared responsibility, one rule and one optional routine, give one piece of advice, and end with a question for them.",
-        "cueCard": "A shared job · A rule · Something optional · Advice · A question for them",
+        "cueCard": "Welcome · Something we have to do · A rule · Something optional · Advice and a question",
         "phraseBank": [
           "We have to...",
           "You mustn't...",
@@ -3298,9 +3304,12 @@
             "openingLine": "We want our shared flat to work well. Let's discuss these five ideas and agree on the two most important. Which one matters most to you?"
           },
           "followUpQuestions": [
-            "When are strict rules helpful, and when do they get in the way?",
-            "Should workplaces have dress codes today?"
-          ]
+            "What are the most important rules when people share a home?",
+            "Should flatmates do things together, or keep their own routines?",
+            "Is it better to live alone or with other people? Why?",
+            "How can you disagree politely with someone you live with?"
+          ],
+          "followUpReleaseStage": "beta"
         }
       },
       "writing": {
@@ -4310,8 +4319,8 @@
           "conversation": "Any time in the week (recommended); 15 min; 3-4 learner turns with the AI partner, then feedback and one retried turn; AI.",
           "unlocking": "The speaking task counts once the first recording is submitted; the retry is encouraged, not required."
         },
-        "prompt": "Record a short guide for someone visiting your town for the first time. Include a regular event or custom, one fact about the past, one comparison, and a recommendation.",
-        "cueCard": "An event or custom · A fact about the past · A comparison · My recommendation",
+        "prompt": "Make a short guide to your town for a first-time visitor. Talk about: a regular event or tradition, a fact about the past, a comparison, and who would enjoy it.",
+        "cueCard": "Where to start · A fact · A comparison · A custom · A tip",
         "phraseBank": [
           "It was built in...",
           "... is held every...",
@@ -4386,9 +4395,12 @@
             "openingLine": "Some friends are visiting us this weekend. Let's talk through these five ideas and decide on the best day out. Which place sounds best to you?"
           },
           "followUpQuestions": [
-            "Why do some places become too popular with tourists?",
-            "Is it better to visit a place once or go back many times?"
-          ]
+            "Do you prefer famous destinations or quiet places? Why?",
+            "What's the best way to learn about local customs before you visit?",
+            "Should visitors always follow local customs?",
+            "Is tourism good for small towns?"
+          ],
+          "followUpReleaseStage": "beta"
         }
       },
       "writing": {

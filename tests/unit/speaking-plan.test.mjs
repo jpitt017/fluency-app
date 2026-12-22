@@ -140,11 +140,16 @@ test('Part 2 has one plan with a 60-second timer and labelled cue-card notes; Pa
   const warmupAt = weekSupport.indexOf("key: 'part1'");
   const planAt = weekSupport.indexOf("key: 'plan'");
   assert.ok(warmupAt >= 0 && planAt > warmupAt, 'optional Part 1 warm-up is before the Part 2 plan');
-  assert.match(weekSupport, /Your notes/);
+  // Task 49 (1.16, 1.22): one note box per plan point, under its own heading,
+  // about 20 characters, with no per-box "Aim for 5–8 key words" line.
   assert.match(weekSupport, /aria-label=\{`Your notes: \${label}`\}/);
-  assert.match(weekSupport, /maxLength=\{60\}/);
-  assert.match(weekSupport, /Aim for 5–8 key words · \{value\.length\}\/60 characters/);
-  assert.match(weekSupport, /words} words — try fewer, just key words/);
+  assert.match(weekSupport, /maxLength=\{PART2_NOTE_MAX_CHARS\}/);
+  assert.doesNotMatch(weekSupport, /Aim for 5–8 key words/);
+  assert.doesNotMatch(weekSupport, /Your notes: <strong>/, 'the repeated heading list is gone');
+  assert.doesNotMatch(weekSupport, /up to twice before checking/);
+  assert.match(weekSupport, /PART2_RECORD_COPY/);
+  assert.match(weekSupport, /SPEAKING_HEADER/);
+  assert.doesNotMatch(read('components/b1b2/SpeakingPlanCard.tsx'), /Plan before your long turn/);
   assert.doesNotMatch(weekSupport, /1\. Plan · about 2 minutes/);
   assert.match(weekSupport, /label=\{`Record try \${nextTryNumber}`\}/);
 
@@ -276,7 +281,11 @@ test('every authored week has a clearer prompt, a 4–5 step route and an after-
   }
   const week1 = speakingRouteForWeek(1);
   assert.equal(week1.route[0].step, 'Before');
-  assert.equal(week1.route[4].language, "Since then, I've… · I've been …ing for… · When I look back on it, …");
+  // Grammar Plan (22 Dec): one starter beside each heading in Weeks 1–4.
+  assert.equal(week1.route[4].language, "Since then, I've…");
+  assert.deepEqual(speakingRouteForWeek(2).route.map((step) => step.step), ['My goal', 'Already arranged', 'Next step', 'Back-up plan', 'How I feel']);
+  assert.equal(speakingRouteForWeek(2).route[3].language, "If I don't…, I'll…");
+  assert.equal(speakingRouteForWeek(4).prompt, 'Make a short guide to your town for a first-time visitor. Talk about: a regular event or tradition, a fact about the past, a comparison, and who would enjoy it.');
   assert.deepEqual(week1.checklist, ['before and now', 'the difficult part', 'what helped', 'about a minute']);
   assert.equal(speakingRouteForWeek(4).languageNote, 'Use at least two of: local, custom, tradition, destination.');
   // Later weeks have no route yet; check:week-content holds them to the same
@@ -287,11 +296,11 @@ test('every authored week has a clearer prompt, a 4–5 step route and an after-
 });
 
 test('the shared speaking wording rules are fixed copy', () => {
-  assert.equal(PART2_HEADER(3), 'Part 2 · Long turn · 60–90 seconds · Counts for Week 3');
-  assert.equal(PART2_PLAN_COPY, "Write only 5–8 key words. Don't write full sentences — and don't read from a script.");
+  assert.equal(PART2_HEADER(3), 'Part 2 · Your talk · 60–90 seconds · Counts for Week 3');
+  assert.equal(PART2_PLAN_COPY, 'Plan (1 minute). Write 1–2 key words for each point, not sentences.');
   assert.equal(
     PART2_LISTEN_COPY,
-    'Listen to yourself. Did you include every point? Did you speak for about a minute? Then record an improved version.',
+    'Listen to yourself, then read your feedback. Did you talk about every point? Then record again.',
   );
   assert.equal(PART1_HEADER(2), "Part 1 · Optional warm-up · Doesn't count for Week 2");
   assert.equal(PART1_WARMUP_COPY, 'Answer each question aloud for about 30 seconds. Give one reason or example.');
@@ -315,7 +324,8 @@ test('the week surfaces use the route wording, and Part 1 stays out of the week 
   assert.ok(!weekParts.includes('Questions about you · about 1 minute'));
 
   const planCard = read('components/b1b2/SpeakingPlanCard.tsx');
-  assert.ok(planCard.includes('Your plan:'));
+  assert.ok(planCard.includes('aria-label="Speaking plan"'));
+  assert.ok(!planCard.includes('Key phrases:</strong> {phrases.join(\' · \')}</p>}\n          </div>'), 'no separate Key phrases line under the route');
   assert.ok(planCard.includes('After you record:'));
   assert.ok(planCard.includes('After-recording checklist'));
 

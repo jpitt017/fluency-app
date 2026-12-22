@@ -490,18 +490,22 @@ test('the plan card shows the week route, a skippable timer and keeps notes on s
 
     // Shared wording: the Part 2 header counts the week, and the plan section
     // tells the learner to write only key words.
-    await expect(page.getByText('Part 2 · Long turn · 60–90 seconds · Counts for Week 1', { exact: true })).toBeVisible();
-    await expect(page.getByText("Write only 5–8 key words. Don't write full sentences — and don't read from a script.", { exact: true })).toBeVisible();
+    await expect(page.getByText('Part 2 · Your talk · 60–90 seconds · Counts for Week 1', { exact: true })).toBeVisible();
+    await expect(page.getByText('Plan (1 minute). Write 1–2 key words for each point, not sentences.', { exact: true })).toBeVisible();
     // The replaced "unlocks" line is gone until a first recording exists.
     await expect(page.getByText(/Your improved answer unlocks/)).toHaveCount(0);
-    await expect(page.getByText(/Listen to yourself\. Did you include every point\?/)).toHaveCount(0);
+    await expect(page.getByText(/Listen to yourself, then read your feedback\./)).toHaveCount(0);
+    await expect(page.getByText('Speaking · 4 parts · Parts 2 and 3 count for the week', { exact: true })).toBeVisible();
 
     const plan = page.getByTestId('speaking-plan-card').first();
     await expect(plan).toBeVisible();
     await expect(plan.getByText('Tell me about a change in your life: what life was like before, what changed, what was difficult, what helped, and how things are now.')).toBeVisible();
     await expect(plan.getByText('1 · Before')).toBeVisible();
-    await expect(plan.getByText('Before…, I used to… / we would…')).toBeVisible();
-    await expect(plan.getByText("Since then, I've… · I've been …ing for… · When I look back on it, …")).toBeVisible();
+    // Each heading is shown once, with its one starter beside it.
+    await expect(plan.getByText('I used to… / We would…')).toBeVisible();
+    await expect(plan.getByText("Since then, I've…", { exact: true })).toBeVisible();
+    await expect(plan.getByText(/Key phrases:/)).toHaveCount(0);
+    await expect(plan.getByText(/Aim for 5–8 key words/)).toHaveCount(0);
     await expect(plan.getByLabel('After-recording checklist').getByText('☐ before and now')).toBeVisible();
     await expect(plan.getByLabel('After-recording checklist').getByText('☐ about a minute')).toBeVisible();
 
@@ -514,21 +518,19 @@ test('the plan card shows the week route, a skippable timer and keeps notes on s
     // Cue-card boxes are the only Part 2 notes. They remain editable and do
     // not create a second optional-notes box or a second planning step.
     const changeNote = plan.getByLabel('Your notes: The change');
-    const cueNoteLabel = changeNote.locator('xpath=..');
-    await expect(cueNoteLabel.getByText('Aim for 5–8 key words · 0/60 characters', { exact: true })).toBeVisible();
-    await changeNote.fill('Keep the timeline clear');
-    await expect(cueNoteLabel.getByText('Aim for 5–8 key words · 23/60 characters', { exact: true })).toBeVisible();
+    await expect(changeNote).toHaveAttribute('maxlength', '20');
+    await changeNote.fill('new city, alone');
     const firstRecordingStep = speakingStepContent(page, 'try1');
     await firstRecordingStep.getByRole('button', { name: 'Record try 1', exact: true }).click();
-    await expect(changeNote).toHaveValue('Keep the timeline clear');
+    await expect(changeNote).toHaveValue('new city, alone');
     await expect(plan).not.toHaveClass(/sticky/);
-    await expect(plan.getByText('Your plan:')).toBeVisible();
+    await expect(plan.getByRole('list', { name: 'Speaking plan' })).toBeVisible();
     await firstRecordingStep.getByRole('button', { name: 'Stop recording', exact: true }).click();
 
     await expect(page.getByText('First recording version 1 of 3 is ready to keep.')).toBeVisible();
-    await expect(plan.getByText('Your plan:')).toBeVisible();
+    await expect(plan.getByRole('list', { name: 'Speaking plan' })).toBeVisible();
     // After a recording, the plan section shows the listen-check-record line.
-    await expect(page.getByText('Listen to yourself. Did you include every point? Did you speak for about a minute? Then record an improved version.', { exact: true })).toBeVisible();
+    await expect(page.getByText('Listen to yourself, then read your feedback. Did you talk about every point? Then record again.', { exact: true })).toBeVisible();
 
     // The warm-up's section precedes the Part 2 plan in document order. It is
     // optional and uncounted, but visible alongside the flow on desktop.

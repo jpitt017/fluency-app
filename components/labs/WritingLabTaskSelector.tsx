@@ -3,6 +3,7 @@
 import { startTransition, useMemo, useState } from 'react';
 import WritingLab, { type WritingLabProps } from './WritingLab';
 import { SECONDARY_ACTION_BUTTON_CLASS } from '@/lib/curriculum/week-tasks.mjs';
+import { supportLevelForWeek } from '@/lib/curriculum/support-level.mjs';
 import { parseRecentIds, pushRecentId } from '@/lib/curriculum/lab-topic-rotation.mjs';
 import {
   buildWritingTaskIndex,
@@ -75,6 +76,8 @@ export default function WritingLabTaskSelector({ week, learnerId, tasks, weeklyP
     initialDraft: initialLabDraft,
     labGrammarWeek: week,
     labTaskId: active.id,
+    // Writing practice fades with the course like the weekly task (1.18).
+    supportLevel: supportLevelForWeek(week),
     lessonContext: {
       mode: 'free',
       prompt: active.prompt,

@@ -121,9 +121,9 @@ test('pilot and draft gaps warn; ready gaps fail', () => {
   assert.ok(audit.missing.some(({ week }) => week >= 5));
   assert.equal(hasReadyWeekFailures(audit), false);
 
-  fixture.vocabReview.items.find((item) => item.id === 'VR-W1-adapt-1').reason = '';
+  fixture.vocabReview.items.find((item) => item.id === 'VR-W1-lonely-1').reason = '';
   const readyAudit = auditWeekContent(fixture);
-  assert.ok(readyAudit.missing.some(({ week, itemId }) => week === 1 && itemId === 'VR-W1-adapt-1'));
+  assert.ok(readyAudit.missing.some(({ week, itemId }) => week === 1 && itemId === 'VR-W1-lonely-1'));
   assert.equal(hasReadyWeekFailures(readyAudit), true);
 });
 

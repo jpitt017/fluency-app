@@ -12,6 +12,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { supportLevelProblems } from '../lib/curriculum/support-level.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const CURRICULUM = resolve(ROOT, 'supabase-b1-b2/content/curriculum');
@@ -438,6 +439,16 @@ export function auditWeekContent({ syllabus, statuses, details, vocabulary, read
         || routeChecklist.length < 3
         || !routeChecklist.every(hasText)) {
       addMissing(missing, week, 'speaking route (plan card)', `W${week}-speaking-route`, 'needs the clearer prompt, a 4–5 step route with language for each step, and an after-recording checklist of at least three points');
+    }
+
+    // Task 49 (1.18): the starters a week authors must match its support
+    // level (full / Need help? / points only / prompt only).
+    const syllabusWeek = syllabusWeeks.find((row) => row.number === week);
+    const writingUseful = Array.isArray(detail.writing?.usefulLanguage) ? detail.writing.usefulLanguage : [];
+    const writingStarters = [1, 2, 3, 4].map((paragraph) => writingUseful.filter((entry) => entry?.paragraph === paragraph).length);
+    const speakingStarters = routeSteps.map((step) => (hasText(step?.language) ? String(step.language).split(' · ').length : 0));
+    for (const problem of supportLevelProblems({ week, level: syllabusWeek?.supportLevel, speakingStarters, writingStarters })) {
+      addMissing(missing, week, 'support level (scaffolding fade)', `W${week}-support-level`, problem);
     }
 
     // This is a separate source-level evaluation suite, called by runChecks().

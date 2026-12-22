@@ -152,7 +152,9 @@ test('Weeks 1-4 curriculum has Week 3 email+4 notes, Week 4 call for articles, 4
     assert.equal(week.speaking.parts.questionsAboutYou.length, 2);
     assert.equal(week.speaking.parts.discussAndDecide.options.length, 5);
     assert.ok(week.speaking.parts.discussAndDecide.decisionTask.length > 10);
-    assert.equal(week.speaking.parts.followUpQuestions.length, 2);
+    // Task 49 (1.11): four Part 4 questions, beta until a teacher reads them.
+    assert.equal(week.speaking.parts.followUpQuestions.length, 4);
+    assert.equal(week.speaking.parts.followUpReleaseStage, 'beta');
   }
 
   assert.deepEqual(
@@ -757,7 +759,7 @@ test('Labs targets load plain-English grammar with examples and <= 4 target word
   for (const wk of details.weeks) {
     const grammarLines = weekWritingSupport.plainGrammarTargetsForWeek(wk.number, wk.writing.grammar);
     const words = weekWritingSupport.targetWordsForWeek(wk.writing.featuredWords, wk.writing.linkers);
-    assert.ok(grammarLines.length >= 1 && grammarLines.length <= (wk.number === 3 ? 3 : 2));
+    assert.ok(grammarLines.length >= 1 && grammarLines.length <= (wk.number === 1 || wk.number === 3 ? 3 : 2));
     for (const line of grammarLines) {
       assert.ok(line.includes(':'), `plain grammar line should include an example: ${line}`);
       assert.doesNotMatch(line, c1JargonRegex);
@@ -795,7 +797,10 @@ test('Labs targets load plain-English grammar with examples and <= 4 target word
     assert.deepEqual(paraPrompts.map((item) => item.label.split(' · ')[0]), ['Paragraph 1', 'Paragraph 2', 'Paragraph 3', 'Paragraph 4']);
     const frames = paraPrompts.flatMap((item) => item.entries.flatMap(({ phrase, example }) => [phrase, example]));
     for (const word of weekWritingSupport.targetWordsForWeek(wk.writing.featuredWords, wk.writing.linkers)) {
-      assert.ok(frames.some((frame) => frame.toLowerCase().includes(word.toLowerCase())), `Week ${wk.number}: frame or example for ${word}`);
+      // Since Task 49 (1.19) a word can also be taught in its own word list,
+      // with an example, instead of in a starter.
+      const listed = (wk.writing.featuredExamples[word] ?? []).length > 0;
+      assert.ok(listed || frames.some((frame) => frame.toLowerCase().includes(word.toLowerCase())), `Week ${wk.number}: frame or example for ${word}`);
     }
     for (const line of weekWritingSupport.plainGrammarTargetsForWeek(wk.number, wk.writing.grammar)) {
       if (/Could you…/.test(line)) assert.match(line, /^Friendly requests:/);
@@ -854,8 +859,10 @@ test('Weeks 1–4 use the authored P1–P4 plans, featured collocations and new 
   for (const week of details.weeks) {
     assert.deepEqual(week.writing.planFrame.map((item) => item.paragraph), ['P1', 'P2', 'P3', 'P4']);
     assert.ok(week.writing.planFrame.every((item) => item.whatToSay.trim() && item.language.length > 0));
-    assert.deepEqual(Object.keys(week.writing.featuredExamples), week.writing.featuredWords);
-    assert.ok(Object.values(week.writing.featuredExamples).every((examples) => examples.length > 0));
+    // Words to use, Try (B2) and Linkers each carry an example (Task 49, 1.19).
+    for (const word of [...week.writing.featuredWords, ...week.writing.stretchWords, ...week.writing.linkers]) {
+      assert.ok(week.writing.featuredExamples[word]?.length > 0, `Week ${week.number}: ${word} needs an example`);
+    }
     const criteria = weekWritingSupport.writingSelfCheckCriteria({
       requiredPoints: week.writing.requiredPoints,
       planFrame: week.writing.planFrame,
@@ -870,7 +877,7 @@ test('Weeks 1–4 use the authored P1–P4 plans, featured collocations and new 
   }
   assert.equal(
     details.weeks[3].writing.prompt,
-    'Write a short article recommending a place you have visited. Give facts about the place (when it was built, what happens there) and say what you did there. Start paragraph 2 with "To begin with" and paragraph 4 with "All in all". Say who would enjoy the place most. Use at least three of: local, custom, destination, tradition.',
+    'Write a short article recommending a place you have visited. Give facts about the place (when it was built, what happens there) and say what you did there. Start paragraph 2 with "To begin with" and paragraph 4 with "All in all". Say who would enjoy the place most.',
   );
   assert.deepEqual(details.weeks[3].writing.featuredExamples.local, ['a local market', 'local food']);
 });
@@ -899,7 +906,7 @@ test('useful language accepts authored objects and legacy strings, shows each ph
   assert.equal(new Set(shown).size, shown.length);
   const mustnT = prompts
     .find((prompt) => prompt.paragraph === 2)
-    .entries.find((entry) => entry.phrase === "You mustn't... because...");
+    .entries.find((entry) => entry.phrase === "You mustn't… because…");
   assert.equal(mustnT.paragraph, 2);
   assert.match(mustnT.example, /washing machine/);
 
@@ -910,7 +917,7 @@ test('useful language accepts authored objects and legacy strings, shows each ph
     3,
   );
   assert.equal(legacy.length, 4);
-  assert.deepEqual(legacy[0].starters, ['Welcome to the flat!', 'We all get on with each other…']);
+  assert.deepEqual(legacy[0].starters, ['Welcome to the flat!', 'We’re really pleased you’re moving in on…']);
   assert.ok(legacy.every((prompt) => prompt.entries.every((entry) => entry.example === '')));
 
   const snippet = weekWritingSupport.starterInsertText(mustnT.phrase);

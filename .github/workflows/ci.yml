@@ -152,6 +152,8 @@ jobs:
       # 60-second timer, notes), the Part 3 report prompt, the self-check and
       # the positive-first interaction facts in the Part 3 feedback.
       - run: node --test tests/unit/speaking-plan.test.mjs
+      # Task 49 (1.18): the support level fades the same way in speaking and writing.
+      - run: node --test tests/unit/support-level.test.mjs
       # Writing lab projection, rotation and draft content validation.
       - run: node --test tests/unit/writing-lab-bank-draft.test.mjs tests/unit/writing-lab-tasks.test.mjs
       # Task 36A: the current-week Lab topic, five-step extra-topic coverage,

@@ -200,7 +200,7 @@ test('plan phrases come from every week 1–32; frames with a slot, and real err
   const chunks = new Set(protectedPlanChunks());
   // Step labels and fixed lines from Weeks 1–4 routes and Weeks 5–32 lab topics,
   // comma openers from writing-lab starters, and the discourse markers.
-  for (const phrase of ['something optional', 'a comparison', 'if you go set off early', 'all in all', 'since then', 'gradually',
+  for (const phrase of ['something optional', 'a comparison', "i'd set off early", 'all in all', 'since then', 'gradually',
     'my prediction', 'my advice', 'the rule', 'on the other hand', 'in my opinion']) assert.ok(chunks.has(phrase), phrase);
   // Slotted frames are where learners' errors sit: not protected.
   for (const frame of ["i'm going to", 'it started in', "it's one of the most", 'i went to', 'look forward to', 'i have']) assert.ok(!chunks.has(frame), frame);
@@ -221,7 +221,8 @@ test('plan phrases come from every week 1–32; frames with a slot, and real err
     ["All in all, I'd recommend it.", 'All in all', 'In conclusion'],
     ['My prediction, prices will rise.', 'My prediction', 'I predict that'],
     ['Er, the second question, should workplaces have dress codes?', 'the second question, should workplaces', 'Should workplaces'],
-    ['If you go, set off early.', 'set off early', 'leave early'],
+    // Week 4's plan tip (Grammar Plan, 22 Dec): "I'd set off early, because…".
+    ["I'd set off early, because it gets busy.", "I'd set off early", "I'd leave early"],
   ];
   for (const [text, before, after] of blocked) assert.equal(falseCorrectionReason(before, after, text), 'meaning_changed', `${before} → ${after}`);
 });

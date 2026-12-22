@@ -11,7 +11,8 @@ import SpeakingFeedbackDetails, {
   type WeekPronunciationFocus,
 } from './SpeakingFeedbackDetails';
 import SpeakingPlanCard from './SpeakingPlanCard';
-import { PART2_HEADER, PART2_LISTEN_COPY, PART2_PLAN_COPY, PLAN_GOALS } from '@/lib/b1b2/speaking-plan.mjs';
+import { PART2_HEADER, PART2_LISTEN_COPY, PART2_NOTE_MAX_CHARS, PART2_PLAN_COPY, PART2_RECORD_COPY, PLAN_GOALS, SPEAKING_HEADER } from '@/lib/b1b2/speaking-plan.mjs';
+import { supportLevelForWeek } from '@/lib/curriculum/support-level.mjs';
 import { speakingRouteForWeek } from '@/lib/curriculum/speaking-route.mjs';
 import { OptionalPart1Questions, SpeakingPart3And4 } from './WeekSpeakingParts';
 import WeekSpeakingRecordings, { type WeekSpeakingRecordingLink } from './WeekSpeakingRecordings';
@@ -206,7 +207,6 @@ export default function WeekSpeakingSupport(props: Props) {
   const {
     week,
     prompt,
-    cueCard,
     signedIn,
     planNotes,
     usefulPhrases,
@@ -391,35 +391,27 @@ export default function WeekSpeakingSupport(props: Props) {
         part="part2"
         goal={PLAN_GOALS.part2}
         prompt={prompt}
-        phrases={usefulPhrases}
         route={speakingRouteForWeek(week)}
+        supportLevel={supportLevelForWeek(week)}
+        planCopy={PART2_PLAN_COPY}
+        renderNote={(label) => {
+          // One note box per plan point, under its own heading: 1–2 key words.
+          const value = notes[label] ?? '';
+          return (
+            <input
+              type="text"
+              value={value}
+              onChange={(event) => setNotes((current) => ({ ...current, [label]: event.target.value }))}
+              maxLength={PART2_NOTE_MAX_CHARS}
+              placeholder="1–2 key words"
+              className="mt-1 min-h-10 w-full rounded-md border border-indigo-200 bg-white px-2 text-base font-normal sm:text-sm"
+              aria-label={`Your notes: ${label}`}
+            />
+          );
+        }}
+        noteLabels={planNotes}
       >
-        <section className="space-y-3 rounded-xl border border-indigo-100 bg-white p-3" aria-label="Your notes">
-          <p className="text-sm text-stone-700">{PART2_PLAN_COPY}</p>
-          <p className="text-sm text-stone-600">Your notes: <strong>{cueCard}</strong></p>
-          <div className="grid gap-3 sm:grid-cols-2">
-            {planNotes.map((label) => {
-              const value = notes[label] ?? '';
-              const words = value.trim() ? value.trim().split(/\s+/).length : 0;
-              return (
-                <label key={label} className="min-w-0 space-y-1 rounded-lg border border-stone-200 bg-stone-50 p-2 text-sm font-medium">
-                  <span className="block">{label}</span>
-                  <textarea
-                    value={value}
-                    onChange={(event) => setNotes((current) => ({ ...current, [label]: event.target.value }))}
-                    maxLength={60}
-                    rows={2}
-                    className="max-h-16 w-full resize-y overflow-y-auto rounded-md border border-indigo-200 bg-white p-2 text-sm font-normal"
-                    aria-label={`Your notes: ${label}`}
-                  />
-                  <span className="block text-sm font-normal text-stone-600">Aim for 5–8 key words · {value.length}/60 characters</span>
-                  {words > 8 && <span className="block text-sm font-normal text-amber-800">{words} words — try fewer, just key words.</span>}
-                </label>
-              );
-            })}
-          </div>
-          {first && <p className="text-sm text-stone-600">{PART2_LISTEN_COPY}</p>}
-        </section>
+        {first && <p className="text-sm text-stone-600">{PART2_LISTEN_COPY}</p>}
       </SpeakingPlanCard>
       </div>
     ),
@@ -436,7 +428,7 @@ export default function WeekSpeakingSupport(props: Props) {
       <section className="space-y-3 rounded-xl border border-stone-200 p-4">
         <h3 className="font-semibold">2. Record · 60–90 seconds</h3>
         <p className="text-sm text-stone-600">
-          Listen to your recording and, if you like, record again up to twice before checking.
+          {PART2_RECORD_COPY}
         </p>
         {!model && (
           <div className="flex flex-wrap gap-2">
@@ -698,8 +690,8 @@ export default function WeekSpeakingSupport(props: Props) {
       aria-labelledby="week-speaking-title"
     >
       <div>
-        <p className="text-xs font-bold uppercase tracking-wider text-indigo-700">
-          Week {week} · speaking (4 parts · the long turn and Part 3 are required)
+        <p className="text-sm font-bold text-indigo-700">
+          {SPEAKING_HEADER}
         </p>
         <h2 id="week-speaking-title" tabIndex={-1} className="mt-1 text-xl font-semibold">
           Plan, record and compare

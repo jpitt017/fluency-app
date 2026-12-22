@@ -114,7 +114,7 @@
             "have"
           ],
           "answer_index": 0,
-          "reason": "The collocation is make friends: We say make friends, not do or get friends.",
+          "reason": "We say make friends, not do friends or get friends.",
           "example": "My brother made friends quickly at his new school."
         },
         {
@@ -348,7 +348,7 @@
             "drop"
           ],
           "answer_index": 0,
-          "reason": "The collocation is miss a deadline: not finish something in time.",
+          "reason": "We say miss a deadline: you don't finish something in time.",
           "example": "She missed the deadline, so she had to apply again in the spring."
         },
         {
@@ -780,7 +780,7 @@
             "putting"
           ],
           "answer_index": 0,
-          "reason": "The collocation is plan a trip: decide where and when you will travel.",
+          "reason": "We say plan a trip: you decide where and when you will travel.",
           "example": "We spent the evening planning a trip to the Lake District."
         },
         {

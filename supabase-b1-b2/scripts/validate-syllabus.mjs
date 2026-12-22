@@ -6,6 +6,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { SUPPORT_LEVELS, defaultSupportLevel } from '../../lib/curriculum/support-level.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const file = join(here, '..', 'content', 'curriculum', 'two-stage-syllabus.json');
@@ -39,6 +40,10 @@ for (const [index, stage] of (doc.stages ?? []).entries()) {
 
 const seenWeeks = new Set();
 for (const week of doc.weeks ?? []) {
+  // Scaffolding fade (Task 49, 1.18): every week names its support level, and
+  // it matches the shared rule unless a reviewed exception is added here.
+  check(SUPPORT_LEVELS.includes(week.supportLevel), `week ${week.number} needs a supportLevel (${SUPPORT_LEVELS.join(', ')})`);
+  check(week.supportLevel === defaultSupportLevel(week.number), `week ${week.number} supportLevel must be ${defaultSupportLevel(week.number)}`);
   check(!seenWeeks.has(week.number), `duplicate week ${week.number}`);
   seenWeeks.add(week.number);
   const stage = (doc.stages ?? []).find((item) => item.number === week.stage);

@@ -212,6 +212,7 @@ check(details.weeks?.[0]?.writing?.usefulLanguage?.every((entry) => !entry.phras
 check(JSON.stringify(details.weeks?.[3]?.writing?.stretchWords) === JSON.stringify(['tradition']), 'Week 4 Try (B2) is tradition');
 check(details.weeks?.[3]?.writing?.modelAnswer?.includes('a great destination for a short break, and it’s perfect for people who love history'), 'Week 4 model must say who would enjoy the place');
 check(details.weeks?.[1]?.writing?.modelAnswer?.includes('gain more experience'), 'Week 2 model uses the new card gain experience');
+check(details.weeks?.[1]?.speaking?.parts?.discussAndDecide?.topic === 'The best way to learn a new skill', 'Week 2 Part 3 is The best way to learn a new skill');
 check(details.writing?.source?.includes('revised so each task matches the repo reading texts'), 'writing source must record the revision');
 check(details.weeks?.[1]?.writing?.prompt?.includes('Ask Sam advice column'), 'Week 2 writing must be the Ask Sam letter');
 check(details.weeks?.[1]?.writing?.requiredPoints?.some((point) => point.includes('question asking for advice')), 'Week 2 must require an advice question');
@@ -298,7 +299,10 @@ for (const week of details.weeks ?? []) {
   check(parts?.questionsAboutYou?.length === 2, `week ${week.number} speaking needs two Questions about you`);
   check(parts?.discussAndDecide?.options?.length === 5, `week ${week.number} speaking Discuss and decide needs five options`);
   check(Boolean(parts?.discussAndDecide?.decisionTask?.trim()), `week ${week.number} speaking Discuss and decide needs a decisionTask`);
-  check(parts?.followUpQuestions?.length === 2, `week ${week.number} speaking needs two Follow-up questions`);
+  // Task 49 (1.11): four Part 4 questions from the Grammar Plan (22 Dec),
+  // marked beta until a teacher has read them.
+  check(parts?.followUpQuestions?.length === 4, `week ${week.number} speaking needs four Follow-up questions`);
+  check(['beta', 'released'].includes(parts?.followUpReleaseStage), `week ${week.number} Part 4 questions need a releaseStage (beta or released)`);
 }
 const week3Writing = details.weeks?.find((w) => w.number === 3)?.writing;
 check(
