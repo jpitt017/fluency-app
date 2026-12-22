@@ -6,6 +6,33 @@ dispatch. The schedule still exists because it is what proves the deployable
 state is healthy when nobody has pushed; the one job it no longer runs is
 `live-prompt-evals` — see [below](#live-prompt-evals-is-manual-dispatch-only).
 
+## Which jobs run (Task 45)
+
+The `changes` job (`.github/scripts/ci-changes.mjs`, self-tested on every run;
+rules also pinned by `tests/unit/ci-changes.test.mjs`) decides whether a
+**pull request** needs the heavy jobs:
+
+| Change | `build-and-offline-evals` | `playwright-e2e` (browser + RLS/Storage) | `isolated-deletion` (migration replay) |
+| --- | --- | --- | --- |
+| Draft PR (anything) | runs | work steps skipped, says "E2E skipped" | skipped |
+| Docs, unit tests, eval-fixture text only | runs | work steps skipped, says "E2E skipped" | skipped |
+| App, UI, route, `lib/`, curriculum JSON, item banks, prompts, E2E files | runs | runs | skipped |
+| Migrations, SQL, `tests/database`, RLS/deletion/migration files, `package*.json`, `ci.yml` | runs | runs | runs |
+| Any path the rules do not recognise, an empty diff, or a diff that fails | runs | runs | runs |
+| Push to `main`, schedule, manual dispatch | runs | runs | runs |
+
+Marking a draft **Ready for review** starts a new run with the heavy jobs, and
+every push after that runs them. Curriculum content is not docs: a change to
+the curriculum JSON or item banks runs the validators, the week-content check,
+the unit tests (all in `build-and-offline-evals`) and E2E.
+
+`playwright-e2e` is never skipped on purpose. When it is not needed, its work
+steps are skipped, the job succeeds, and its summary and an annotation say
+"E2E skipped", so a green tick there is not a test result. If the `changes` job
+itself fails, `playwright-e2e` is skipped and `rls-isolation` fails, so a broken
+filter blocks the merge instead of waving it through. On `main` a newer push
+never cancels an older run; on PR branches it does.
+
 ## Required checks
 
 The required checks include both offline tests and integration tests against a
