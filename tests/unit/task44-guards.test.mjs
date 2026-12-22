@@ -68,7 +68,7 @@ test('writing rules: a named finished time, would after if, and "three of them"'
     ['Last year I have stopped using social media.', 'I stopped'],
     ['In 2019, we have moved to Bristol.', 'we moved'],
     ['Two years ago she has bought a flat.', 'she bought'],
-    ['If we would think before we post, we would avoid many problems.', 'we thought'],
+    ['If we would think before we post, we would avoid many problems.', 'we thought before we posted'],
     ['Three of them comes with me.', 'Three of them come'],
   ]) assert.ok(writingFix(text).some((pair) => pair.endsWith(`→ ${fix}`)), `${text} ${writingFix(text)}`);
   for (const correct of [

@@ -103,7 +103,7 @@ In conclusion, new technology improves daily life only when we use it carefully.
   expected: [
     x('beleive', 'believe'), x('device make', 'device makes'), x('can to talk', 'can talk'), x('more faster', 'faster', 'much faster'),
     x('informations', 'information'), x('people spends', 'people spend'), x('for speak', 'to speak', 'for speaking'),
-    x('I have stopped', 'I stopped'), x('If we would think', 'If we thought'),
+    x('I have stopped', 'I stopped'), x('If we would think before we download', 'If we thought before we downloaded'),
   ],
   mustNotChange: ['Technology is part of almost everything we do', 'we can work from home', 'I felt much calmer'],
 };

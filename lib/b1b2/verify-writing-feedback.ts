@@ -19,7 +19,7 @@ type PlacedEdit = VerifiableEdit & { at?: number; trusted?: boolean };
 export async function verifiedWritingFeedback(groq: CorrectionClient, raw: unknown, text: string, options: Parameters<typeof validateWritingFeedback>[2]) {
   let selected: PlacedEdit[] = [];
   let trace: WritingEditTrace = [];
-  validateWritingFeedback(raw, text, { ...options, onSelectedEdits: edits => { selected = edits; }, onEditTrace: rows => { trace = rows; } });
+  validateWritingFeedback(raw, text, { ...options, onSelectedEdits: edits => { selected = edits.map((edit) => ({ ...edit, channel: 'writing' as const })); }, onEditTrace: rows => { trace = rows; } });
   const create: Parameters<typeof verifySelectedEdits>[0] = (params, requestOptions) => groq.chat.completions.create(params, requestOptions);
   // A certain spelling fix or a capital letter needs no opinion.
   const certain = selected.filter((item) => item.trusted);
