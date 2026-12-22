@@ -257,3 +257,9 @@ test('19: the same words are never praised twice', () => {
     communicative_achievement: area('You address the reader with “Technology is part of almost everything”.'),
   }), ['You use “Since then” correctly.', 'You mention “part of almost everything we do” in your answer.']);
 });
+
+test('2: a British word stays British inside a larger fix', () => {
+  const change = (text, original, corrected_sentence) => applyWritingEdits(text, pairs(text, [{ original, corrected_sentence, explanation: 'Use the -ing form after this verb.', error_category: 'other', severity: 'moderate' }])).text;
+  assert.equal(change('Then they would practise to send emails.', 'practise to send', 'practice sending'), 'Then they would practise sending emails.');
+  assert.doesNotMatch(change('My favourite colour are blue.', 'My favourite colour are blue', 'My favorite color is blue'), /favorite|color\b/);
+});
