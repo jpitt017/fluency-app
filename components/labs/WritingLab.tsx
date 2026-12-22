@@ -11,8 +11,8 @@ import {
   filterTaskMatchingGrammarIdeas,
   highlightModelAnswer,
   starterInsertText,
+  contentCapWords,
   draftMostlyCopiesExamples,
-  wordRangeForWeek,
   writingSelfCheckCriteria,
   type ModelPhraseHighlight,
 } from '@/lib/curriculum/week-writing-support.mjs';
@@ -176,6 +176,11 @@ function checkedDraftFromSaved(row: SavedWriting): CheckedDraft {
         reason: learnerFacingText(value(rawDevelopment.reason)),
       }
     : null;
+  const rawProgress = feedback.draftProgress && typeof feedback.draftProgress === 'object'
+    ? feedback.draftProgress as Record<string, unknown> : null;
+  const progress = rawProgress && value(rawProgress.message)
+    && typeof rawProgress.fixed === 'number' && typeof rawProgress.total === 'number'
+    ? { fixed: rawProgress.fixed, total: rawProgress.total, message: value(rawProgress.message) } : null;
   return {
     text: row.body,
     result: {
@@ -184,6 +189,15 @@ function checkedDraftFromSaved(row: SavedWriting): CheckedDraft {
       feedback: value(feedback.summary),
       b2Text: value(feedback.b2Text), closingNote: value(feedback.closingNote) || null,
       corrections, b2Upgrades: Array.isArray(feedback.b2Upgrades) ? b2Upgrades : undefined,
+      allCorrections: Array.isArray(feedback.allCorrections)
+        ? records(feedback.allCorrections)
+          .filter((item) => value(item.original) && value(item.corrected_sentence))
+          .map((item) => ({
+            original: value(item.original), corrected_sentence: value(item.corrected_sentence),
+            explanation: value(item.explanation), error_category: value(item.error_category),
+          }))
+        : undefined,
+      draftProgress: progress,
       developmentPoint,
       taskTips: Array.isArray(feedback.taskTips) ? feedback.taskTips.filter((item): item is string => typeof item === 'string').slice(0, 2) : [],
       notes: Array.isArray(feedback.notes) ? feedback.notes.filter((item): item is string => typeof item === 'string') : [],
@@ -324,9 +338,10 @@ function WritingLabContent({
   );
 
   const weekNum = lessonContext?.weekNumber ?? null;
-  const rules = wordRangeForWeek(weekNum);
-  const minWords = wordRange?.[0] ?? rules.min;
-  const maxWords = wordRange?.[1] ?? rules.max;
+  const capUnder = contentCapWords(weekNum);
+  // The target is the task's own curriculum range; without one, none is shown.
+  const [minWords, maxWords] = wordRange ?? [0, Infinity];
+  const aimText = wordRange ? ` (aim for ${minWords}–${maxWords} words)` : '';
 
   // The words live in the learner's account; the hook also keeps an offline backup.
   const text = draft.text;
@@ -376,7 +391,7 @@ function WritingLabContent({
 
   const isWeeklyTask = Boolean(weekNum);
   const wordCount = countWords(text);
-  const wordStatus = writingTaskStatus(text, 20, isWeeklyTask || wordRange ? minWords : 60);
+  const wordStatus = writingTaskStatus(text, 20, wordRange ? minWords : 60);
 
   const paragraphPrompts = useMemo(
     () => buildParagraphPlanPrompts(planFrame, usefulLanguage, weekNum),
@@ -671,7 +686,7 @@ function WritingLabContent({
 
   const draftOneBlock = (
     <>
-      {paragraphPrompts.length > 0 && <h3 className="text-sm font-semibold text-stone-900">Write ({minWords}–{maxWords} words)</h3>}
+      {paragraphPrompts.length > 0 && <h3 className="text-sm font-semibold text-stone-900">Write{wordRange ? ` (${minWords}–${maxWords} words)` : ''}</h3>}
       <textarea
         ref={textareaRef}
         rows={7}
@@ -685,7 +700,7 @@ function WritingLabContent({
         placeholder={
           compactLesson
             ? 'Write your sentences here…'
-            : `Write your B1 → B2 response here (aim for ${minWords}–${maxWords} words)…`
+            : `Write your B1 → B2 response here${aimText}…`
         }
         className={WRITING_TEXTAREA_CLASS}
       />
@@ -697,30 +712,30 @@ function WritingLabContent({
             {wordCount} {wordCount === 1 ? 'word' : 'words'}
           </span>
           <span aria-hidden="true">·</span>
-          <span className="font-medium">
+          {wordRange && <span className="font-medium">
             Target: {minWords}–{maxWords} words
-          </span>
-          {wordCount >= minWords && wordCount <= maxWords && !isUnfinishedLastParagraph(text) && (
+          </span>}
+          {wordRange && wordCount >= minWords && wordCount <= maxWords && !isUnfinishedLastParagraph(text) && (
             <span className="font-semibold text-emerald-700">
               Target met ({minWords}–{maxWords} words)
             </span>
           )}
-          {wordCount >= minWords && wordCount <= maxWords && isUnfinishedLastParagraph(text) && (
+          {wordRange && wordCount >= minWords && wordCount <= maxWords && isUnfinishedLastParagraph(text) && (
             <span className="font-semibold text-amber-800">
               {UNFINISHED_LAST_PARAGRAPH_MESSAGE}
             </span>
           )}
-          {wordCount > rules.warnOver && (
+          {wordRange && wordCount > maxWords && (
             <span className="font-semibold text-amber-800">
               Try to keep to {minWords}–{maxWords} words.
             </span>
           )}
-          {wordCount > 0 && wordCount < rules.capUnder && (
+          {wordCount > 0 && wordCount < capUnder && (
             <span className="text-stone-600">
-              Write at least {rules.capUnder} words so Content is not capped at 3.
+              Write at least {capUnder} words so Content is not capped at 3.
             </span>
           )}
-          {!wordStatus.meetsMinimum && text.trim() && wordCount >= rules.capUnder && (
+          {!wordStatus.meetsMinimum && text.trim() && wordCount >= capUnder && (
             <span className="text-stone-600">{wordStatus.message}</span>
           )}
           {text.trim() && saveLabel(draft.state, draft.savedAt) && (
@@ -786,7 +801,7 @@ function WritingLabContent({
         placeholder={
           compactLesson
             ? 'Write your sentences here…'
-            : `Write your B1 → B2 response here (aim for ${minWords}–${maxWords} words)…`
+            : `Write your B1 → B2 response here${aimText}…`
         }
         className={WRITING_TEXTAREA_CLASS}
       />
@@ -798,30 +813,30 @@ function WritingLabContent({
             {wordCount} {wordCount === 1 ? 'word' : 'words'}
           </span>
           <span aria-hidden="true">·</span>
-          <span className="font-medium">
+          {wordRange && <span className="font-medium">
             Target: {minWords}–{maxWords} words
-          </span>
-          {wordCount >= minWords && wordCount <= maxWords && !isUnfinishedLastParagraph(text) && (
+          </span>}
+          {wordRange && wordCount >= minWords && wordCount <= maxWords && !isUnfinishedLastParagraph(text) && (
             <span className="font-semibold text-emerald-700">
               Target met ({minWords}–{maxWords} words)
             </span>
           )}
-          {wordCount >= minWords && wordCount <= maxWords && isUnfinishedLastParagraph(text) && (
+          {wordRange && wordCount >= minWords && wordCount <= maxWords && isUnfinishedLastParagraph(text) && (
             <span className="font-semibold text-amber-800">
               {UNFINISHED_LAST_PARAGRAPH_MESSAGE}
             </span>
           )}
-          {wordCount > rules.warnOver && (
+          {wordRange && wordCount > maxWords && (
             <span className="font-semibold text-amber-800">
               Try to keep to {minWords}–{maxWords} words.
             </span>
           )}
-          {wordCount > 0 && wordCount < rules.capUnder && (
+          {wordCount > 0 && wordCount < capUnder && (
             <span className="text-stone-600">
-              Write at least {rules.capUnder} words so Content is not capped at 3.
+              Write at least {capUnder} words so Content is not capped at 3.
             </span>
           )}
-          {!wordStatus.meetsMinimum && text.trim() && wordCount >= rules.capUnder && (
+          {!wordStatus.meetsMinimum && text.trim() && wordCount >= capUnder && (
             <span className="text-stone-600">{wordStatus.message}</span>
           )}
           {text.trim() && saveLabel(draft.state, draft.savedAt) && (
@@ -1083,12 +1098,12 @@ function WritingLabContent({
                           {': '}
                           <span className="text-indigo-800">{item.score}/5 — {scoreWord(item.score)}</span>
                         </p>
-                        {meta.key === 'content' && result.contentCapChangedScore && (result.wordCount ?? wordCount) < rules.capUnder && (
+                        {meta.key === 'content' && result.contentCapChangedScore && (result.wordCount ?? wordCount) < capUnder && (
                           <p className="text-sm font-medium text-amber-800">
-                            Under {rules.capUnder} words: Content is capped at 3 / 5.
+                            Under {capUnder} words: Content is capped at 3 / 5.
                           </p>
                         )}
-                        {meta.key === 'content' && result.contentCapChangedScore && rules.capUnder === 80 && (result.wordCount ?? wordCount) >= 80 && (
+                        {meta.key === 'content' && result.contentCapChangedScore && capUnder === 80 && (result.wordCount ?? wordCount) >= 80 && (
                           <p className="text-sm font-medium text-amber-800">Under 100 words: Content is capped at 4 / 5.</p>
                         )}
                         {null /* F2/F6: Good shown once at top level; per-area praise removed to avoid invented/unverified praise. */}
@@ -1314,7 +1329,7 @@ function WritingLabContent({
               {lessonContext?.mode === 'drill'
                 ? ' · Guided task'
                 : isWeeklyTask
-                  ? ` · Week ${lessonContext?.weekNumber} (${minWords}–${maxWords} words)`
+                  ? ` · Week ${lessonContext?.weekNumber}${wordRange ? ` (${minWords}–${maxWords} words)` : ''}`
                   : ' · Free practice'}
             </span>
             <p data-testid="writing-lab-prompt" className="mt-1 text-sm font-medium text-stone-800">{activePrompt}</p>

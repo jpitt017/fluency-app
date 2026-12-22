@@ -79,9 +79,9 @@ test('Draft 1 teaches exact word pairs once and hides an incomplete Corrected se
   await writing.getByRole('button', { name: 'Check and save Draft 1', exact: true }).click();
 
   const fixes = writing.getByRole('region', { name: 'Fix these first' });
-  await expect(fixes).toContainText('Their words:');
+  await expect(fixes).toContainText('Your words:');
   await expect(fixes).toContainText('depend of');
-  await expect(fixes).toContainText('→ Corrected words:');
+  await expect(fixes).toContainText('→ Better:');
   await expect(fixes).toContainText('depend on');
   await expect(fixes).toContainText('In paragraph 3, use depend on, not depend of.');
   await expect(fixes).not.toContainText('Add a linker.');
