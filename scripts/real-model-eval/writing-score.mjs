@@ -19,6 +19,8 @@ export function scoreWriting(fixture, validated) {
     // A sentence with expected errors that is still word for word the learner's.
     untouched: sentencesOf(fixture.text).filter((sentence) => fixture.expected.some(({ wrong }) => sentence.includes(wrong)) && better.includes(sentence)),
     outside: outsideExpectedEdits(fixture.text, better, [...fixture.expected, ...ignored]),
+    // Fair extra fixes the fixture allows: not counted, but always listed.
+    allowed: outsideExpectedEdits(fixture.text, better, fixture.expected),
     protectedChanges: [...(fixture.mustNotChange ?? []).filter((phrase) => !containsPhrase(better, phrase)),
       ...(fixture.ownLines ?? []).filter((line) => !better.split('\n').includes(line))],
     perfectEdits: fixture.perfect ? edits.map(key) : [],
@@ -57,7 +59,14 @@ export function writingTables(results, runs) {
   for (const item of good) for (const row of item.trace ?? []) for (const [reason, count] of Object.entries(row.dropped ?? {})) reasons[reason] = (reasons[reason] ?? 0) + count;
   lines.push('', `Overall: ${found}/${total} (${total ? Math.round(found / total * 1000) / 10 : 0}%). Low organisation score: ${good.filter((item) => item.organisationLow).length}. Calls with a failed pass: ${good.filter((item) => item.incomplete || item.verifierFailed).length}.`,
     '', `Dropped proposals by reason: ${Object.entries(reasons).sort((a, b) => b[1] - a[1]).map(([reason, count]) => `${reason} ${count}`).join(', ') || 'none'}.`);
-  const outside = good.flatMap((item) => item.outside.map(({ before, after }) => `- ${item.id} run ${item.run}: ${before} → ${after}`));
-  if (outside.length) lines.push('', '### Edits outside the expected list', '', ...outside);
+  // Task 44b: always printed, so an extra edit can never go unseen.
+  const line = (item, { before, after }, note = '') => `- ${item.id} run ${item.run}: ${before} → ${after}${note}`;
+  const counted = (item, row) => (item.outside ?? []).some((other) => other.before === row.before && other.after === row.after);
+  const outside = good.flatMap((item) => [
+    ...(item.outside ?? []).map((row) => line(item, row)),
+    ...(item.allowed ?? []).filter((row) => !counted(item, row)).map((row) => line(item, row, ' (allowed extra, not counted)')),
+    ...(item.perfectEdits ?? []).filter(() => !(item.outside ?? []).length).map((edit) => `- ${item.id} run ${item.run}: ${edit} (perfect text)`),
+  ]);
+  lines.push('', '### Edits outside the expected list', '', ...(outside.length ? outside : ['None.']));
   return `${lines.join('\n')}\n`;
 }
