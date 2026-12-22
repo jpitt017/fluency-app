@@ -53,3 +53,31 @@ test('item 23: American words are a tip, never a correction', () => {
     assert.equal(taskTipOnlyReason(`the ${us}`, `the ${uk}`, `I like the ${us}.`), 'task_tip_only', us);
   }
 });
+
+test('a correct "by three" or "love it" keeps its own meaning', () => {
+  assert.equal(falseCorrectionReason('by three', 'at three', "Do you ever feel tired by three o'clock?"), 'meaning_changed');
+  assert.equal(falseCorrectionReason('love it', 'love them', 'The people here are kind and I am sure you will love it.'), 'meaning_changed');
+  assert.equal(falseCorrectionReason('by car park', 'in car park', 'We met by car park.'), null);
+  assert.equal(falseCorrectionReason('wear it', 'wear them', 'I bought new shoes and I wear it every day.'), null);
+});
+
+const writingFix = (text) => learnerErrorRepairs(text, { channel: 'writing' }).map((item) => `${item.original} → ${item.corrected_sentence}`);
+
+test('writing rules: a named finished time, would after if, and "three of them"', () => {
+  for (const [text, fix] of [
+    ['Last year I have stopped using social media.', 'I stopped'],
+    ['In 2019, we have moved to Bristol.', 'we moved'],
+    ['Two years ago she has bought a flat.', 'she bought'],
+    ['If we would think before we post, we would avoid many problems.', 'we thought'],
+    ['Three of them comes with me.', 'Three of them come'],
+  ]) assert.ok(writingFix(text).some((pair) => pair.endsWith(`→ ${fix}`)), `${text} ${writingFix(text)}`);
+  for (const correct of [
+    'Since last year I have stopped using social media.',
+    'I have stopped using social media.',
+    'If you would like to join us, we would be happy to meet you.',
+    'If we thought first, we would avoid problems.',
+    'I asked if they would help, and they said they would.',
+    'One of them comes with me and three of them come later.',
+    'In the last year I have changed jobs twice.',
+  ]) assert.deepEqual(writingFix(correct), [], correct);
+});

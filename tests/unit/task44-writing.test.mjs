@@ -201,3 +201,50 @@ test('12: the writing evaluation is a manual workflow run with the key from GitH
     assert.match(readFileSync(`scripts/real-model-eval/${file}`, 'utf8'), /await proposeWritingFeedback\(client/, `${file} uses the route's own calls`);
   }
 });
+
+const pairs = (text, proposals) => collect(text, proposals).accepted;
+
+test('1: a broken model pair never doubles a word or a "to"', () => {
+  const text = 'We post fast. If we would think first, we make fewer mistakes. I was tired of sit all day.';
+  const kept = pairs(text, [
+    { original: 'If we would', corrected_sentence: 'If we think', explanation: 'Use the present after if.', error_category: 'conditional', severity: 'moderate' },
+    { original: 'tired of', corrected_sentence: 'tired of to', explanation: 'The infinitive needs to.', error_category: 'other', severity: 'moderate' },
+    { original: 'tired of sit', corrected_sentence: 'tired of sitting', explanation: 'Use -ing after of.', error_category: 'other', severity: 'moderate' },
+  ]);
+  const better = applyWritingEdits(text, kept).text;
+  assert.doesNotMatch(better, /think think|of to/);
+  assert.match(better, /tired of sitting/);
+});
+
+test('1: two changes on each side of a comma stay two pairs', () => {
+  const text = 'Make a list. If you will buy only those things, you spend much less.';
+  const kept = pairs(text, [{
+    original: 'If you will buy only those things, you spend much less.', corrected_sentence: 'If you buy only those things, you will spend much less.',
+    explanation: "Use the present in the 'if' clause and 'will' in the main clause.", error_category: 'conditional', severity: 'moderate',
+  }]);
+  assert.equal(kept.length, 2);
+  assert.match(applyWritingEdits(text, kept).text, /If you buy only those things, you will spend much less\./);
+});
+
+test('3: a present -s repair inside a past story is made in the past', () => {
+  const text = 'When we started running together, she always make me go out.';
+  const [edit] = pairs(text, [{ original: 'always make me', corrected_sentence: 'always makes me', explanation: 'Add -s.', error_category: 'subject_verb', severity: 'moderate' }]);
+  assert.equal(edit.corrected_sentence, 'always made');
+  assert.match(edit.explanation, /past simple: made/);
+  const [now] = pairs('Every day she make me go out.', [{ original: 'she make', corrected_sentence: 'she makes', explanation: 'Add -s.', error_category: 'subject_verb', severity: 'moderate' }]);
+  assert.match(now.corrected_sentence, /makes$/);
+});
+
+test('7: each pair says enough on its own and its reason names the rule', () => {
+  const show = (text, original, corrected_sentence) => pairs(text, [{ original, corrected_sentence, explanation: 'Check this part.', error_category: 'other', severity: 'moderate' }])[0];
+  for (const [text, original, fixed, pair, reason] of [
+    ['The food was nice. We avoid to shop late.', 'avoid to shop', 'avoid shopping', 'avoid to shop → avoid shopping', /After avoid, use the -ing form/],
+    ['The staff made us to feel welcome.', 'made us to feel', 'made us feel', 'us to feel → us feel', /After make or let/],
+    ['We need to collect informations about it.', 'informations', 'information', 'collect informations → collect information', /uncountable/],
+    ['I buy less snacks now.', 'less snacks', 'fewer snacks', null, /fewer with things you can count/],
+  ]) {
+    const edit = show(text, original, fixed);
+    if (pair) assert.ok(`${edit.original} → ${edit.corrected_sentence}`.endsWith(pair), `${edit.original} → ${edit.corrected_sentence}`);
+    assert.match(edit.explanation, reason);
+  }
+});
