@@ -9,6 +9,7 @@ import { validateWritingFeedback, buildWritingSystemPrompt, writingLengthLine } 
 import { verifiedWritingFeedback } from '../../lib/b1b2/verify-writing-feedback.ts';
 import { sanitizeLearnerText } from '../../lib/b1b2/prompt-guard.ts';
 import { writingLabWordRange } from '../../lib/curriculum/writing-lab-tasks.mjs';
+import { scoreWriting, writingTables } from '../../scripts/real-model-eval/writing-score.mjs';
 import { containsPhrase, matchExpected, outsideExpectedEdits } from '../../scripts/real-model-eval/matcher.mjs';
 
 const paragraphs = (text) => text.split('\n\n').length;
@@ -176,4 +177,27 @@ test('23: American spelling is a British tip, not an error', () => {
   assert.equal(out.corrected, text);
   assert.equal(out.areas.language.score, 5);
   assert.match(out.taskTips.join(' '), /In British English: .*flat.*colour.*film.*centre/);
+});
+
+test('12: the evaluation scores the learner route output and reports what it drops', () => {
+  const run = (corrections) => validateWritingFeedback({ areas: areas(4), corrections }, W1.text, { weekNumber: 1, wordRange: [120, 150] });
+  const score = scoreWriting(W1, run([]));
+  assert.equal(score.found, 18);
+  assert.deepEqual([score.untouched, score.protectedChanges, score.duplicates, score.paragraphsKept], [[], [], 0, true]);
+  const nothing = scoreWriting(W1, { correctedAvailable: true, corrected: W1.text.replace(/\n\n/g, ' '), corrections: [], allCorrections: [], areas: areas(1) });
+  assert.equal(nothing.found, 0);
+  assert.ok(nothing.untouched.length >= 10);
+  assert.equal(nothing.paragraphsKept, false);
+  const table = writingTables([{ run: 1, trace: [{ dropped: { overlap: 2 } }], ...score }, { run: 2, id: 'W1', error: '429' }], 2);
+  assert.match(table, /\| W1 \| 18\/18 \| error \(429\) \|/);
+  assert.match(table, /overlap 2/);
+});
+
+test('12: the writing evaluation is a manual workflow run with the key from GitHub secrets', () => {
+  const workflow = readFileSync('.github/workflows/real-model-eval.yml', 'utf8');
+  assert.match(workflow, /writing_only:/);
+  assert.match(workflow, /if: \$\{\{ inputs\.writing_only && !inputs\.providers \}\}\n\s+env:\n\s+GROQ_API_KEY: \$\{\{ secrets\.GROQ_API_KEY \}\}/);
+  for (const file of ['run-writing.mjs', 'run.mjs']) {
+    assert.match(readFileSync(`scripts/real-model-eval/${file}`, 'utf8'), /await proposeWritingFeedback\(client/, `${file} uses the route's own calls`);
+  }
 });
