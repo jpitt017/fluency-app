@@ -75,3 +75,16 @@ test('A2: the problem examples are flagged (used to + -ing, never had, take...ge
     assert.ok(candidates.length > 0, `no candidates: ${c.text}`);
   }
 });
+
+test('Task 49: the new Weeks 2-4 finders leave correct English alone', () => {
+  const correct = [
+    [2, "If I don't get a place this spring, I'll try again in autumn."],
+    [2, "I won't go if it rains."],
+    [3, 'What time do you finish work?'],
+    [3, 'Tell me what time you finish. Do you know what time you start?'],
+    [4, 'If you visit Bath, start at the Roman Baths. You will visit the Abbey too.'],
+    [4, "There's a local custom: people argue over scones. There are many local customs."],
+    [4, "I'd set off early, because it gets busy. I'd like to go to the market."],
+  ];
+  for (const [week, text] of correct) assert.equal(isFlaggedByPhraseFinders(text, week), false, text);
+});

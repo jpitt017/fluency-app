@@ -33,7 +33,7 @@ test('Say it uses one respelling system, with symbols only behind the toggle (ta
     for (const { tip, written } of week.grammar.sayIt) {
       assert.doesNotMatch(tip, /\/[^/\s]+\/|[ˈəɪʊæʌɒɔɜθðʃʒŋː]/, `no IPA in the note: ${tip}`);
       assert.doesNotMatch(tip, /"(?:aim|aid|aiv|eyem|eyel|eyev|wuz|hafta|hasta|yoosta)"/i, tip);
-      for (const [, word, spelling] of tip.matchAll(/\b(was|than|can|used to|I'd)\b[^"]*?"([^"]+)"/g)) {
+      for (const [, word, spelling] of tip.matchAll(/\b(was|than|can't|can|used to|I'd)\b[^"]*?"([^"]+)"/g)) {
         respelled.set(word, [...new Set([...(respelled.get(word) ?? []), spelling])]);
       }
       assert.ok(written);
