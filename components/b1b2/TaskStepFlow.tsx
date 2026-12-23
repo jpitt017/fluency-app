@@ -34,6 +34,12 @@ export type FlowStep = {
   optional?: boolean;
   /** Nothing else to press here, so Next takes the main colour. */
   nextPrimary?: boolean;
+  /**
+   * The result of this step is shown in the next step, so finishing it opens
+   * that step (try 1 → Feedback). Leave it out when the result appears here:
+   * the learner stays, and moves on with Next.
+   */
+  opensNext?: boolean;
   content: ReactNode;
 };
 
@@ -141,6 +147,8 @@ export default function TaskStepFlow({
   // A saved check can turn the open step from unfinished to finished and add
   // its next step in one render. Record the step as visited before advancing;
   // relying only on an explicit Next tap loses this history for saved work.
+  // Only a step whose result is in the next step (`opensNext`) moves the
+  // learner; any other finished step stays open and Next takes the main colour.
   useEffect(() => {
     const current = stepsRef.current;
     const previousDone = previousDoneRef.current;

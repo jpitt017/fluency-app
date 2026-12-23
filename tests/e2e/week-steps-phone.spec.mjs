@@ -366,16 +366,13 @@ test('speaking at 375 px: every step with Next, a reload back to the first unfin
     await captureStep(page, 'speaking-5-try2');
     await retry.click();
     await try2.getByRole('button', { name: 'Stop recording', exact: true }).click();
-    // A newly saved retry completes the open step, so the phone flow records it
-    // in browser history and advances to Part 3 before the test reopens it.
-    await expect.poll(() => openStepKey(flow)).toBe('part3');
-    // A saved try gives the step its ✓ and its label names the next try.
+    // A saved try gives the step its ✓ and its label names the next try. The
+    // new feedback is in this step, so the step stays open.
     const retryRow = await stepInList(flow, 'Record try 3');
     await expect(retryRow).toHaveAccessibleName(/, done$/);
     const seen = await page.evaluate(() => JSON.parse(localStorage.getItem('fluency:steps:week-1-speaking') ?? '[]'));
     expect(seen).toContain('try2');
-    await retryRow.click();
-    await expect.poll(() => openStepKey(flow)).toBe('try2');
+    expect(await openStepKey(flow)).toBe('try2');
     await expect(try2.getByRole('heading', { name: 'Try 1', exact: true })).toBeVisible();
     await captureStep(page, 'speaking-5b-try2-saved');
 

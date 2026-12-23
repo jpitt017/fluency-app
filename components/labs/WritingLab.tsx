@@ -1314,6 +1314,7 @@ function WritingLabContent({
       key: 'draft1',
       label: WRITING_STEP_LABELS.draft1,
       done: countedDrafts.length > 0,
+      opensNext: true,
       content: improving ? draftOneSavedBlock : draftOneBlock,
     });
   }

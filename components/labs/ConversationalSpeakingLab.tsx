@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import SpeakingFeedbackDetails, { RecordButton } from '@/components/b1b2/SpeakingFeedbackDetails';
 import SpeakingRecording from '@/components/b1b2/SpeakingRecording';
 import SpeakingPlanCard from '@/components/b1b2/SpeakingPlanCard';
+import { useFeedbackScroll } from '@/components/b1b2/useFeedbackScroll';
 import { DELETION_EPOCH_HEADER } from '@/lib/b1b2/deletion-epoch.mjs';
 import { noticeDataDeletedElsewhere } from '@/lib/b1b2/data-deleted-elsewhere.mjs';
 import { ACTION_BUTTON_CLASS, SECONDARY_ACTION_BUTTON_CLASS } from '@/lib/curriculum/week-tasks.mjs';
@@ -108,6 +109,12 @@ export default function ConversationalSpeakingLab({
     const panel = conversationRef.current;
     if (panel) panel.scrollTop = panel.scrollHeight;
   }, [messages, sending]);
+  // The self-check closes as the feedback opens, so bring its first line up.
+  const feedbackRef = useRef<HTMLDivElement>(null);
+  const { scrollFeedbackIntoView } = useFeedbackScroll();
+  useEffect(() => {
+    if (evalResult) scrollFeedbackIntoView(feedbackRef);
+  }, [evalResult, scrollFeedbackIntoView]);
 
   const userTurns = messages.filter((m) => m.role === 'user');
   const countsAsEnglish = (message: Message) => message.countsAsEnglish ?? !isLikelyNonEnglishTurn(message.content);
@@ -383,7 +390,7 @@ export default function ConversationalSpeakingLab({
             type="button"
             disabled={evaluating || sending}
             onClick={handleFinish}
-            className={`ml-auto ${ACTION_BUTTON_CLASS}`}
+            className={`ml-auto ${finished ? SECONDARY_ACTION_BUTTON_CLASS : ACTION_BUTTON_CLASS}`}
           >
             {evaluating ? 'Checking…' : 'Finish and get feedback'}
           </button>
@@ -472,7 +479,7 @@ export default function ConversationalSpeakingLab({
       )}
 
       {evalResult && (
-        <div className="rounded-xl border border-stone-200 bg-stone-50 p-4">
+        <div ref={feedbackRef} className="scroll-mt-20 rounded-xl border border-stone-200 bg-stone-50 p-4">
           {selfCheckLines.length > 0 && (
             <div aria-label="Your self-check" className="mb-3 space-y-1 rounded-lg border border-teal-200 bg-white p-3">
               <p className="text-sm font-semibold text-teal-950">Your self-check</p>

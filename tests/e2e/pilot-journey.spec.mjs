@@ -10,7 +10,7 @@ import { PART3_BUCKET, part3TurnHref } from '../../lib/b1b2/speaking-part3.mjs';
 import { PARTICIPLE_GROUP_LABELS, participleFor } from '../../lib/curriculum/past-participles.mjs';
 import { canUseReadingGateFixture } from './helpers/reading-gate.mjs';
 import { advanceStep, openWeekTask, inputTaskBar, itemButton, openInputQuestions, openLastItem, openInputAfter } from './helpers/week-tasks.mjs';
-import { goToStep, openStepKey, stepFlow, stepHeading } from './helpers/phone-steps.mjs';
+import { goToStep, openStepKey, stepFlow, stepHeading, stepInList } from './helpers/phone-steps.mjs';
 
 /**
  * Full phone-sized (375 px) learner pilot journey:
@@ -1083,8 +1083,12 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
     await part3.getByRole('button', { name: 'See my feedback', exact: true }).click();
 
     await expect(part3.getByText('Discussion finished and saved.')).toBeVisible();
-    // D2 (task 37): after the discussion is saved, the only primary action is
-    // "Finish and get feedback" — the next-answer recording control is hidden.
+    // The page refreshes and marks Part 3 done. The feedback below must still be
+    // on screen after that, so wait for the tick before reading it.
+    await expect(await stepInList(speakingFlow, 'Part 3')).toHaveAccessibleName(/, done$/);
+    expect(await openStepKey(speakingFlow)).toBe('part3');
+    // D2 (task 37): after the discussion is saved, the next-answer recording
+    // control is hidden. The learner can still ask for the feedback again.
     await expect(part3.getByRole('button', { name: 'Record your next answer', exact: true })).toHaveCount(0);
     await expect(part3.getByRole('button', { name: 'Finish and get feedback', exact: true })).toBeVisible();
     await expect(part3.getByRole('button', { name: 'Finish and get feedback', exact: true })).toBeEnabled();

@@ -72,7 +72,7 @@ test('a saved step is remembered before auto-advancing and restores at its new f
   ];
   const after = [
     { key: 'plan', done: true },
-    { key: 'draft1', done: true },
+    { key: 'draft1', done: true, opensNext: true },
     { key: 'feedback', done: false },
   ];
 
