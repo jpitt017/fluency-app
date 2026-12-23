@@ -28,6 +28,7 @@ import type {
   VocabDueRow,
   XpEventRow,
 } from './types';
+import { TRANSCRIPTION_BACKUP_ENDPOINT, transcriptionBackupSummary } from './transcription-backup.mjs';
 
 /** The live placement diagnostic. `legacy` rows exist alongside it and must not leak in. */
 export const PLACEMENT_VERSION = 'v2';
@@ -643,6 +644,27 @@ export async function loadErrorMonitoringSummary(days = 90): Promise<{ supported
   } catch {
     return { supported: false, rows: [] };
   }
+}
+
+/**
+ * How often the Whisper backup was used in the last `days` days, for the
+ * Teacher Console (task 49 · 4.3). The page has already checked the staff role.
+ * Null when the log cannot be read.
+ */
+export async function loadTranscriptionBackups(days = 30): Promise<string | null> {
+  const admin = createAdminSupabase();
+  if (!admin) return null;
+  const { data, error } = await admin
+    .from('ai_request_logs')
+    .select('error_message')
+    .eq('endpoint', TRANSCRIPTION_BACKUP_ENDPOINT)
+    .gte('created_at', new Date(Date.now() - days * 86_400_000).toISOString())
+    .limit(1000);
+  if (error) {
+    console.error('transcription backup count failed:', error.message);
+    return null;
+  }
+  return transcriptionBackupSummary(data);
 }
 
 export async function loadObservabilitySummary(days = 7): Promise<AiObservabilitySummary | null> {

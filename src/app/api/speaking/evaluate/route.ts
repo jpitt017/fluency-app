@@ -9,7 +9,7 @@ import { persistLearnerErrors } from '@/lib/b1b2/feedback-schema';
 import { evaluateSpeakingTranscript } from '@/lib/b1b2/speaking-evaluation';
 import { buildPart3Feedback, guardPart3Better } from '@/lib/b1b2/part3-feedback.mjs';
 import { fluencyFromWhisper, soundTips } from '@/lib/b1b2/speaking-feedback.mjs';
-import { logAiRequest } from '@/lib/b1b2/observability';
+import { logAiRequest, logTranscriptionBackup } from '@/lib/b1b2/observability';
 import { providerFailureResponse } from '@/lib/b1b2/provider-failure-response';
 import { loadLearnerWeek } from '@/lib/curriculum/learner-week';
 import { getWeek } from '@/lib/curriculum/syllabus';
@@ -19,7 +19,7 @@ import { sanitizeLearnerText } from '@/lib/b1b2/prompt-guard';
 import { parsePart3TurnPath, part3ContentTypeFromPath } from '@/lib/b1b2/speaking-part3.mjs';
 import { isUnusableTranscript, stripLeadingCountdown } from '@/lib/b1b2/verbatim-transcription.mjs';
 import { transcribeLearnerAudio } from '@/lib/b1b2/learner-transcription.mjs';
-import { flagHardWords, LOW_CONFIDENCE } from '@/lib/b1b2/pronunciation-flags.mjs';
+import { flagHardWords, LOW_CONFIDENCE, unclearWords } from '@/lib/b1b2/pronunciation-flags.mjs';
 import {
   ipaForWord,
   pronunciationWeek,
@@ -238,6 +238,7 @@ export async function POST(req: NextRequest) {
         words?: unknown;
         segments?: unknown;
       };
+      await logTranscriptionBackup(supabase, transcription, isSignedIn);
       transcriptionVar = transcription;
       transcript = sanitizeLearnerText(transcription.text ?? '', MAX_TRANSCRIPT_CHARS).text;
       if (partType === 'long_turn' || weeklyTask) transcript = stripLeadingCountdown(transcript);
@@ -328,8 +329,11 @@ export async function POST(req: NextRequest) {
       ...c,
       alternative: c.corrected_sentence,
     }));
+    // Task 49 (4.1): the transcript may have misheard these words, so they get
+    // no sound tip.
+    const unclear = unclearWords({ result: transcriptionVar, transcript: cleanedTranscript, excludeWords: validated.repairedWords });
     const sounds = soundTips(cleanedTranscript, {
-      excludeWords: validated.repairedWords,
+      excludeWords: [...validated.repairedWords, ...unclear],
       weekNumber: effectiveWeek,
     });
     // Task 30 · pronunciation: word confidence from the verbatim transcription
@@ -345,6 +349,7 @@ export async function POST(req: NextRequest) {
         ...(weekPronunciation?.keyPhrases.map((item) => item.phrase) ?? []),
       ]),
     ];
+    // This route has no try 1 to compare with, so no word is flagged from here.
     const hardWords = flagHardWords({
       result: transcriptionVar,
       transcript: cleanedTranscript,

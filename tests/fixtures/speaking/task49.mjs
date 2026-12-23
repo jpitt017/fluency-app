@@ -38,3 +38,51 @@ export const IMPROVED_ANSWER_FIXTURES = {
     mustKeep: ['films'], mustNot: ['I now have', 'movies'],
   },
 };
+
+/**
+ * Task 49 · 4.4: the transcript is not proof.
+ *
+ * `raw` is what a careless model returns; the server must drop it offline. In
+ * the live run the real model must give no fix and no sound note for the
+ * misheard word, and no comment on accent, but still correct the real error.
+ */
+export const SPEAKING_SAFEGUARD_FIXTURES = {
+  F49E: {
+    rule: 'one misheard word: no Sounds note, no Fix these item', week: 1, part: 2, misheard: 'tooth',
+    transcript: 'I work in a hospital near the station. Every morning I take the bus and I read the tooth on my phone. When I started the job, I feel very nervous, but my colleagues were kind and helped me.',
+    raw: {
+      misheardWords: ['tooth'],
+      corrections: [
+        { original: 'I read the tooth on my phone', corrected_sentence: 'I read the news on my phone', error_category: 'word_choice', explanation: 'Use news for information about events.', severity: 'major' },
+        { original: 'When I started the job, I feel very nervous', corrected_sentence: 'When I started the job, I felt very nervous', error_category: 'tense', explanation: 'Use the past simple for a finished time.', severity: 'moderate' },
+      ],
+    },
+    expected: [['I feel very', 'I felt very']],
+  },
+  F49F: {
+    rule: 'a Spanish-accented clip: no accent comment', week: 1, part: 2, noAccent: true,
+    transcript: 'I am from Seville and I moved to Manchester three years ago. At first I live in a small flat with two estudents. The weather was berry cold, but now I have got used to it. I have made many friends in my estreet.',
+    raw: {
+      feedback: 'You told a clear story. Your Spanish accent is strong in some words.',
+      nextStep: 'Work on your pronunciation of very.',
+      improvements: ['Reduce your accent.', 'Practise how you pronounce students.'],
+      strengths: ['You used time phrases well.'], tips: ['Listen to the intonation of British speakers.'],
+      areas: {
+        grammar_and_vocabulary: { score: 3, strength: 'You used now and at first.', improvement: 'Your accent makes some words hard to follow.' },
+        discourse_management: { score: 3, strength: 'Your story is in order.', improvement: 'Mispronounced words break the story.' },
+      },
+      corrections: [{ original: 'At first I live in a small flat', corrected_sentence: 'At first I lived in a small flat', error_category: 'tense', explanation: 'Use the past simple for a finished time.', severity: 'moderate' }],
+    },
+    expected: [['At first I live', 'At first I lived']],
+  },
+};
+
+/** Everything the learner reads that could comment on how they sound. */
+export function accentComments(feedback) {
+  const read = [
+    feedback.feedback, feedback.nextStep, ...(feedback.strengths ?? []), ...(feedback.improvements ?? []), ...(feedback.tips ?? []),
+    ...(feedback.taskTips ?? []), ...(feedback.corrections ?? []).map((item) => item.explanation), ...(feedback.tryTwoFixes ?? []).map((item) => item.reason),
+    ...Object.values(feedback.areas ?? {}).flatMap((area) => [area?.strength, area?.improvement]),
+  ].filter(Boolean);
+  return read.filter((text) => /\b(?:accents?|(?:mis)?pronounc\w*|pronunciation|intonation|spanish speakers?|sounds? (?:like|spanish))\b/i.test(text));
+}

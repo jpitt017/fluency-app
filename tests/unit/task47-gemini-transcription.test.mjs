@@ -234,7 +234,7 @@ test('a pronunciation flag never lands on a word Whisper heard differently', asy
     { word: 'museum', start: 1.4, end: 2, probability: 0.1 },
   ], text: 'I visited beautiful museum.' });
   const result = await transcribeLearnerAudio({ groq, file: clip, env: { TRANSCRIPTION_PROVIDER: 'gemini', GEMINI_API_KEY: 'k' }, fetchImpl: geminiOk('I visit beautiful museum.'), log: () => {} });
-  const flags = flagHardWords({ result, transcript: result.text, ipaLookup: (word) => `/${word}/` });
+  const flags = flagHardWords({ result, transcript: result.text, ipaLookup: (word) => `/${word}/`, firstTryUnclear: ['beautiful', 'museum', 'visited', 'visit'] });
   const words = flags.map((f) => f.word);
   assert.ok(words.includes('beautiful'));
   assert.ok(words.includes('museum'));

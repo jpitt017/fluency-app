@@ -22,7 +22,8 @@ import { register } from 'node:module';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { LENGTH_CAP_FIXTURES } from '../tests/fixtures/writing/length-cap.mjs';
-import { IMPROVED_ANSWER_FIXTURES } from '../tests/fixtures/speaking/task49.mjs';
+import { accentComments, IMPROVED_ANSWER_FIXTURES, SPEAKING_SAFEGUARD_FIXTURES } from '../tests/fixtures/speaking/task49.mjs';
+import { MISHEARD_WORD_RULES } from '../lib/b1b2/misheard-words.mjs';
 import { IMPROVED_ANSWER_RULES, improvedAnswerProblems } from '../lib/b1b2/improved-answer.mjs';
 import { safeChatReply, sentencesWithinLimit } from '../lib/b1b2/chat-language.mjs';
 import {
@@ -959,6 +960,18 @@ async function checkImprovedAnswer() {
     if (/\bmovies?\b/i.test(kept)) fail(`[${id}] American word kept: ${kept}`);
   }
   console.log(`Improved spoken answer: ${Object.keys(IMPROVED_ANSWER_FIXTURES).length} cases (${failures} failures).`);
+  // Task 49 · 4.4: a misheard word and an accented clip.
+  const before = failures;
+  if (!buildSpeakingSystemPrompt('Talk about a change', 'British', { weekNumber: 1 }).includes(MISHEARD_WORD_RULES)) fail('the speaking prompt must carry the misheard-word rules');
+  for (const [id, item] of Object.entries(SPEAKING_SAFEGUARD_FIXTURES)) {
+    const out = validateSpeakingFeedback(item.raw, item.transcript, { weekNumber: item.week });
+    const read = JSON.stringify([out.corrections, out.tryTwoFixes, out.wordsToBetter?.changes, soundTips(out.cleanedTranscript, { weekNumber: item.week, excludeWords: out.repairedWords })]);
+    if (item.misheard && out.wordsToBetter?.changes.some((change) => change.before.includes(item.misheard) && !change.after.includes(item.misheard))) fail(`[${id}] the misheard word was corrected`);
+    if (item.misheard && /"word":"tooth"|news/.test(read)) fail(`[${id}] the misheard word was taught`);
+    if (accentComments(out).length) fail(`[${id}] accent comment: ${accentComments(out).join(' | ')}`);
+    for (const [, right] of item.expected) if (!out.wordsToBetter?.text.includes(right)) fail(`[${id}] the real error was not corrected: ${right}`);
+  }
+  console.log(`Speaking safeguards: ${Object.keys(SPEAKING_SAFEGUARD_FIXTURES).length} cases (${failures - before} failures).`);
   return failures;
 }
 

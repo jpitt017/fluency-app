@@ -144,7 +144,7 @@ function setup({ result = null, hasKey = true, failure = false, signedIn = true,
       const refusal = typeof denyUsage === 'function' ? denyUsage(calls.guard.length) : denyUsage;
       return refusal ? { allowed: false, headers: {}, response: { status: 429, body: { error: typeof refusal === 'string' ? refusal : 'Please wait.' } } } : { allowed: true, headers: { 'X-AI-Units-Charged': '1' } };
     } },
-    '@/lib/b1b2/observability': { logAiRequest: async (_client, entry) => { calls.log.push(entry); } },
+    '@/lib/b1b2/observability': { logAiRequest: async (_client, entry) => { calls.log.push(entry); }, logTranscriptionBackup: async () => {} },
     '@/lib/b1b2/provider-failure-response': { providerFailureResponse: async (options) => {
       calls.providerFailure.push(options);
       return { status: 503, errorMessage: 'Unavailable', response: { status: 503, body: { error: 'Please try again.' } } };

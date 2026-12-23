@@ -502,7 +502,7 @@ test('delete on device A → device B reload → week page shows server state an
     // keeps the test off any AI provider; the E2E spec covers a real save.
     '@/lib/b1b2/ai-guard': { enforceAiUsage: async () => { reachedQuota += 1; return { allowed: false, userId: USER, response: { status: 299, body: { reached: 'ai-quota' } } }; } },
     '@/lib/b1b2/feedback-schema': {}, '@/lib/b1b2/speaking-evaluation': {},
-    '@/lib/b1b2/speaking-feedback.mjs': {}, '@/lib/b1b2/observability': { logAiRequest: async () => {} },
+    '@/lib/b1b2/speaking-feedback.mjs': {}, '@/lib/b1b2/observability': { logAiRequest: async () => {}, logTranscriptionBackup: async () => {} },
     '@/lib/b1b2/provider-failure-response': { providerFailureResponse: async ({ error }) => { throw error; } },
     '@/lib/curriculum/learner-week': {}, '@/lib/curriculum/syllabus': { getWeek: () => null },
     '@/lib/curriculum/week-speaking-support': {}, '@/lib/curriculum/week-models': {},

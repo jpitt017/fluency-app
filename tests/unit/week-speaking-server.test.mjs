@@ -161,7 +161,7 @@ function fixture(options = {}) {
     '@/lib/b1b2/speaking-feedback.mjs': speakingFeedbackAll,
     '@/lib/b1b2/prompt-guard': { sanitizeLearnerText: (value, max) => ({ text: String(value ?? '').trim().slice(0, max) }) },
     '@/lib/b1b2/provider-failure-response': { providerFailureResponse: async () => ({ status: 503, errorMessage: 'redacted', response: { status: 503, body: { error: 'Please try again.' } } }) },
-    '@/lib/b1b2/observability': { logAiRequest: async () => {} },
+    '@/lib/b1b2/observability': { logAiRequest: async () => {}, logTranscriptionBackup: async () => {} },
     '@/lib/curriculum/learner-week': { loadLearnerWeek: async () => ({ speakingPrompt: 'Tell me about a change.' }) },
     '@/lib/b1b2/verbatim-transcription.mjs': verbatimTranscription,
     '@/lib/b1b2/learner-transcription.mjs': learnerTranscription,

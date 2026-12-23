@@ -12,6 +12,7 @@ import Groq from 'groq-sdk';
 import { sanitizeLearnerText } from '@/lib/b1b2/prompt-guard';
 import { TRANSCRIPTION_SETTINGS, isUnusableTranscript } from './verbatim-transcription.mjs';
 import { transcribeLearnerAudio } from './learner-transcription.mjs';
+import { logTranscriptionBackup } from './observability';
 
 export { TRANSCRIPTION_SETTINGS };
 
@@ -23,6 +24,7 @@ export async function transcribeAudio(audio: File): Promise<string> {
   const result = (await transcribeLearnerAudio({ groq: new Groq({ apiKey }), file: audio })) as {
     text?: string;
   };
+  await logTranscriptionBackup(null, result);
   const text = sanitizeLearnerText(result.text ?? '', 4000).text;
   // B2: silent/very-short clips and prompt echoes are not learner speech.
   if (isUnusableTranscript(text)) return '';

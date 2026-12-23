@@ -13,6 +13,7 @@ import { randomUUID } from 'node:crypto';
 import * as nodeCrypto from 'node:crypto';
 import ts from 'typescript';
 import * as levelGuard from '../../lib/b1b2/level-guard.mjs';
+import * as misheardWords from '../../lib/b1b2/misheard-words.mjs';
 import * as improvedAnswer from '../../lib/b1b2/improved-answer.mjs';
 import * as speakingFeedback from '../../lib/b1b2/speaking-feedback.mjs';
 import * as speakingQuality from '../../lib/b1b2/speaking-quality.mjs';
@@ -75,6 +76,7 @@ const feedbackSchema = transpileLoad('lib/b1b2/feedback-schema.ts', {
   './prompt-guard': promptGuard,
   './level-guard.mjs': levelGuard,
   './improved-answer.mjs': improvedAnswer,
+  './misheard-words.mjs': misheardWords,
   './speaking-feedback.mjs': speakingFeedback,
   './speaking-corrections.mjs': speakingCorrections,
   './writing-edits.mjs': writingEdits,
@@ -449,6 +451,7 @@ test('improved-tts is feature-flagged OFF by default, enforces 2/day and 40k/mon
       '@/lib/b1b2/deletion-generation.mjs': { requireUploadEpochForFencedRequest: async () => { if (epochRejected) throw new Error('stale'); } },
       '@/lib/b1b2/data-deleted-elsewhere.mjs': deletedElsewhere,
       '@/lib/b1b2/observability': {
+        logTranscriptionBackup: async () => {},
         async logAiRequest(_client, entry, isSignedIn) {
           assert.equal(isSignedIn, true);
           loggedSyntheses.push(entry);

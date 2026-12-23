@@ -140,6 +140,7 @@ function setup({ noAdmin = false, failWrite = false, throwWrite = false, failRef
   }
   const validated = {
     corrections: [],
+    repairedWords: [],
     wordCount: 7,
     areas: {
       content: { mark: 4, strength: 'Good content.', improvement: 'Add a detail.' },
@@ -199,7 +200,7 @@ function setup({ noAdmin = false, failWrite = false, throwWrite = false, failRef
     '@/lib/b1b2/speaking-part3.mjs': speakingPart3,
     '@/lib/b1b2/part3-feedback.mjs': part3Feedback,
     '@/lib/b1b2/writing-save-target.mjs': { submissionSaveTarget },
-    '@/lib/b1b2/observability': { logAiRequest: async () => {} },
+    '@/lib/b1b2/observability': { logAiRequest: async () => {}, logTranscriptionBackup: async () => {} },
     '@/lib/b1b2/provider-failure-response': { providerFailureResponse: async ({ error }) => { throw error; } },
     // The routes read this week's grammar so a new Review card can lead with it;
     // no week is needed for the counting behaviour under test.

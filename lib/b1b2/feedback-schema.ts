@@ -1,4 +1,5 @@
 import { IMPROVED_ANSWER_RULES, britishWords } from './improved-answer.mjs';
+import { correctsMisheardWord, likelyMisheardWords, MISHEARD_WORD_RULES } from './misheard-words.mjs';
 import { z } from 'zod';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { normalizeSentenceForCompare } from './diff';
@@ -411,6 +412,8 @@ export const SpeakingFeedbackSchema = z.object({
   grammarTip: z.string().nullable(),
   cleanedTranscript: z.string().trim(),
   repairedWords: z.array(z.string()),
+  /** Task 49 (4.2): likely transcription errors, never corrected or taught. */
+  misheardWords: z.array(z.string()).default([]),
   nextStep: z.string().trim().min(1),
   improvedResponse: z.string().trim().min(1),
   highlights: z.array(ImprovedHighlightSchema).max(MAX_IMPROVED_HIGHLIGHTS),
@@ -700,6 +703,7 @@ CRITICAL SPEAKING TRANSCRIPT RULES:
 - DO NOT guess or score pronunciation, word stress, intonation, or accent. Pronunciation is marked by a teacher only — NEVER mention pronunciation in any field.
 - Never infer or penalise speaking speed or pauses from punctuation or transcript length.
 - Before giving feedback, spot obvious speech-to-text transcription mistakes (for example "TV stroke podcast" -> "TV/podcast", or "a state" -> "an estate" when context shows a country/housing estate) and list them in "transcriptionFixes": [{ "heard": "TV stroke podcast", "intended": "TV/podcast" }]. Silently use the intended words in "improvedResponse" and NEVER treat transcription mistakes as learner errors.
+${MISHEARD_WORD_RULES}
 ${STRETCH_MARKING_RULE}
 ${speakingLevelRules}
 - For every item in "corrections": The corrected sentence must keep the learner's ideas. Don't add new information or phrases. Keep the learner's meaning: never swap their words for a set phrase or idiom with a different meaning (for example, "in the end" means "finally" and cannot replace "at the end of the film"); use the closest correct wording that means the same.
@@ -767,6 +771,7 @@ Return ONLY valid JSON with this exact structure (no overall score, no pronuncia
   "transcriptionFixes": [
     { "heard": "TV stroke podcast", "intended": "TV/podcast" }
   ],
+  "misheardWords": ["a word that makes no sense here; usually an empty list"],
   "areas": {
     "grammar_and_vocabulary": { "score": 4, "strength": "One plain B1 sentence.", "improvement": "One plain B1 sentence." },
     "discourse_management": { "score": 4, "strength": "One plain B1 sentence.", "improvement": "One plain B1 sentence." },
@@ -1272,13 +1277,16 @@ export function validateSpeakingFeedback(
       : null,
   };
 
-  const { cleanedTranscript, repairedWords } = cleanTranscriptionArtifacts(
+  const { cleanedTranscript, repairedWords: repaired } = cleanTranscriptionArtifacts(
     originalTranscript,
     Array.isArray(obj.transcriptionFixes)
       ? (obj.transcriptionFixes as Array<{ heard: string; intended: string }>)
       : null,
   );
-  const repairedSet = new Set(repairedWords.map((w) => w.toLowerCase()));
+  const misheardWords = likelyMisheardWords(obj.misheardWords, cleanedTranscript);
+  // Callers leave repaired words out of sound tips and flags; misheard words too.
+  const repairedWords = [...new Set([...repaired, ...misheardWords])];
+  const repairedSet = new Set(repaired.map((w) => w.toLowerCase()));
 
   const rawSanitizedCorrections = sanitizeCorrections(obj.corrections, {
     learnerText: cleanedTranscript,
@@ -1287,6 +1295,7 @@ export function validateSpeakingFeedback(
   });
   // Never correct ASR speech-to-text mistakes ("TV stroke podcast", "a state" -> "an estate")
   let corrections = checkedSpeakingCorrections(cleanedTranscript, rawSanitizedCorrections.filter((item) => {
+    if (correctsMisheardWord(item.original, item.corrected_sentence, misheardWords)) return false;
     const origLower = item.original.toLowerCase();
     if (/\bstroke\b/.test(origLower) && repairedSet.has('stroke')) return false;
     if (/\ba state\b/.test(origLower) && repairedSet.has('estate')) return false;
@@ -1447,6 +1456,7 @@ export function validateSpeakingFeedback(
       ? 'Must is correct for a rule; this week, also practise have to.' : null,
     cleanedTranscript: cleanedTranscript || 'No speech detected.',
     repairedWords,
+    misheardWords,
     nextStep,
     improvedResponse,
     highlights,
