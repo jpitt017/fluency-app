@@ -80,7 +80,7 @@ jobs:
       - name: Check rolling migration compatibility evidence
         if: github.event_name == 'pull_request'
         run: node scripts/check-migration-compatibility.mjs "${{ github.event.pull_request.base.sha }}"
-      - run: node --test tests/unit/migration-compatibility-contract.test.mjs tests/unit/deletion-cors.test.mjs tests/unit/retryable-deletion-rollout.test.mjs tests/unit/search-path-pin-0103.test.mjs tests/unit/anon-privilege-reduction-0104.test.mjs tests/unit/live-drift-0105.test.mjs tests/unit/authenticated-revoke-0106.test.mjs tests/unit/week-input-reflections-0107-compat.test.mjs
+      - run: node --test tests/unit/migration-compatibility-contract.test.mjs tests/unit/deletion-cors.test.mjs tests/unit/retryable-deletion-rollout.test.mjs tests/unit/search-path-pin-0103.test.mjs tests/unit/anon-privilege-reduction-0104.test.mjs tests/unit/live-drift-0105.test.mjs tests/unit/authenticated-revoke-0106.test.mjs tests/unit/week-input-reflections-0107-compat.test.mjs tests/unit/extra-words-0109-compat.test.mjs
       - run: npm run validate:syllabus
       - run: node --test tests/unit/week-content-status.test.mjs
       # Task 18b: the dashboard shows the current week plus every earlier week
@@ -980,6 +980,11 @@ jobs:
           # upserted per owner/week/skill, deleted with learner data, and listed
           # in the live schema guard. The script rolls back all fixtures.
           psql "$db" -v ON_ERROR_STOP=1 -f tests/database/week-input-reflections-0107.sql
+          # 0109: extra words (15 a week, 5 of them saved), the listening and
+          # reading log, review time and test results: limits, owner-only access,
+          # numbers only for teachers, deletion; then two tabs saving at once.
+          psql "$db" -v ON_ERROR_STOP=1 -f tests/database/extra-words-0109.sql
+          TEST_DATABASE_URL="$db" node tests/database/extra-words-concurrency.mjs
           # 0100 wrote four functions out in full: prove the live definitions
           # equal the pre-0100 ones plus exactly the marked Part 3 blocks.
           TEST_DATABASE_URL="$db" PART3_DELTA_FILE=/tmp/part3-pre-defs.json node tests/database/part3-function-delta.mjs verify
@@ -1059,6 +1064,10 @@ jobs:
           # and owner isolation still hold.
           psql "$db" -v ON_ERROR_STOP=1 -q -f supabase-b1-b2/migrations/0107_week_input_reflections.sql
           psql "$db" -v ON_ERROR_STOP=1 -f tests/database/week-input-reflections-0107.sql
+          # 0109 again, last: re-applying 0106 above rewrote the schema guard, and
+          # this puts the 0109 names back. Everything else must stay as it was.
+          psql "$db" -v ON_ERROR_STOP=1 -q -f supabase-b1-b2/migrations/0109_extra_words.sql
+          psql "$db" -v ON_ERROR_STOP=1 -f tests/database/extra-words-0109.sql
           psql "$db" -v ON_ERROR_STOP=1 -f tests/database/delete-learning-data.sql
 
       - name: Stop local Supabase
