@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from './helpers/isolated-test.mjs';
-import { isExpectedCancelledRscPrefetch, isExpectedCancelledUsageRead, isExpectedCancelledVisitRefresh } from './helpers/request-failure-filter.mjs';
+import { isExpectedCancelledRscPrefetch, isExpectedCancelledVisitRefresh } from './helpers/request-failure-filter.mjs';
 
 const bank = JSON.parse(readFileSync(new URL('../fixtures/placement-questions-v2.json', import.meta.url)));
 
@@ -25,7 +25,7 @@ function watchPage(page) {
   page.on('requestfailed', (request) => {
     const failure = request.failure()?.errorText ?? 'unknown';
     // Only canceled, non-navigation _rsc prefetches and visit-refresh POSTs are expected.
-    if (isExpectedCancelledRscPrefetch(request) || isExpectedCancelledVisitRefresh(request) || isExpectedCancelledUsageRead(request)) return;
+    if (isExpectedCancelledRscPrefetch(request) || isExpectedCancelledVisitRefresh(request)) return;
     problems.failedRequests.push(`${request.method()} ${request.url()} :: ${failure}`);
   });
   page.on('response', (response) => {
@@ -237,6 +237,9 @@ test.describe('placement quiz reaches the writing step', () => {
     await page.getByLabel(/^Password/i).fill(password);
     await page.getByRole('button', { name: /^Sign in$/ }).click();
     await page.waitForURL(/\/(dashboard|labs|teacher|onboarding)/, { timeout: 30_000 });
+    // Leave only when the dashboard has finished loading, so its own reads are
+    // checked too and none is cut off by the next page.
+    if (new URL(page.url()).pathname === '/dashboard') await expect(page.getByText(/^AI feedback left today: \d+ of \d+$/)).toBeVisible();
 
     const response = await page.goto('/onboarding/placement');
     await page.getByRole('button', { name: 'Start', exact: true }).click();

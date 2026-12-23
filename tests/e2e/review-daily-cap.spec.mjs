@@ -355,7 +355,8 @@ test.describe('with a signed-in learner', () => {
       // the right answer comes back a few days later.
       const dueAfterRight = new Date(after.data[0].due_at).getTime();
       expect(dueAfterRight).toBeGreaterThan(dueAfterMiss);
-      expect((dueAfterRight - Date.now()) / DAY_MS).toBeGreaterThan(1.5);
+      // FSRS: Again, then Good, is exactly 3 days.
+      expect((dueAfterRight - Date.now()) / DAY_MS).toBeCloseTo(3, 2);
     } finally {
       await releaseTestUser(admin, user.id);
     }
@@ -380,6 +381,9 @@ test.describe('review card: Easy grade and Report this card', () => {
       await page.getByLabel('Your corrected sentence').fill('I moved to Leeds in 2023.');
       await checkInReview(page);
       await expect(page.getByText('Correct.', { exact: true })).toBeVisible({ timeout: 20_000 });
+      const easy = await page.getByRole('button', { name: /^Easy/ }).innerText();
+      const promisedDays = Number(easy.match(/in (\d+) days/)?.[1]);
+      expect(promisedDays, 'a first Easy comes back in 4 days').toBe(4);
       await gradeInReview(page, /^Easy/);
       await expect(page.getByRole('status').filter({ hasText: /You will see this card again in \d+ days\./ })).toBeVisible();
 
@@ -391,7 +395,8 @@ test.describe('review card: Easy grade and Report this card', () => {
       if (error) throw error;
       expect(card.finished_at, 'no grade finishes a card').toBeNull();
       expect(card.suspended).toBe(false);
-      expect((new Date(card.due_at).getTime() - Date.now()) / DAY_MS).toBeGreaterThan(3.9);
+      // The date saved is the date the button promised (less the seconds since the click).
+      expect((new Date(card.due_at).getTime() - Date.now()) / DAY_MS).toBeCloseTo(promisedDays, 2);
     } finally {
       await releaseTestUser(admin, user.id);
     }
