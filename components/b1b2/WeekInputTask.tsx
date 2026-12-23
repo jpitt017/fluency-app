@@ -1,16 +1,25 @@
 'use client';
 
-import { ACTION_BUTTON_CLASS, ACTION_ROW_CLASS } from '@/lib/curriculum/week-tasks.mjs';
-import { LEARNER_MESSAGES } from '@/lib/curriculum/learner-messages.mjs';
+import { ACTION_BUTTON_CLASS, ACTION_ROW_CLASS, CHOOSE_FIRST_HINT, WRITE_FIRST_HINT } from '@/lib/curriculum/week-tasks.mjs';
+import { LEARNER_MESSAGES, verdictPanelClass } from '@/lib/curriculum/learner-messages.mjs';
 import { VerdictLabel } from './LearnerFeedback';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type MouseEvent, type ReactNode } from 'react';
 import { distinctLines } from '@/lib/curriculum/feedback-lines.mjs';
 import { useRouter } from 'next/navigation';
 import type { LearnerQuestion } from '@/lib/curriculum/learner-week';
 import type { SavedInputAnswer, SavedInputAnswers } from '@/lib/curriculum/week-input-types';
 import PracticeItemPager from './PracticeItemPager';
-import { inputSummary, isInputQuestionResolved, isShortOptionSet, seededOptionRandom, shuffleInputOptions } from '@/lib/curriculum/week-input-ui.mjs';
-import { DiffSentence, NextItemButton, TryLabel } from './FeedbackBits';
+import { inputSummary, isInputQuestionResolved, seededOptionRandom, shuffleInputOptions } from '@/lib/curriculum/week-input-ui.mjs';
+import type { PlayableTrial } from '@/lib/curriculum/listening-audio';
+import { endGroups, inputGroupLabel, wellAndReview } from '@/lib/curriculum/end-screen.mjs';
+import EndScreen from './EndScreen';
+import { CorrectSentence, TryLabel } from './FeedbackBits';
+import ListeningTrialPlayer from './ListeningTrialPlayer';
+import OptionCards from './OptionCards';
+import { ReadingPracticeLayout } from './ReadingSupport';
+import TaskBar, { type TaskBarAction } from './TaskBar';
+import TaskStepper from './TaskStepper';
+import { usePracticeNavigation } from './usePracticeNavigation';
 import { choiceFeedbackText } from '@/lib/curriculum/input-choice-feedback.mjs';
 import { useFeedbackScrollAfterCheck } from './useFeedbackScroll';
 
@@ -43,9 +52,9 @@ function Question({
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [displayOptions] = useState(() => shuffleInputOptions(question.options, seededOptionRandom(question.id)));
-  const shortOptions = isShortOptionSet(displayOptions);
   const typed = question.options.length === 0;
   const resolved = isInputQuestionResolved(marked, typed);
+  const needsAnswer = signedIn && !answer.trim();
   const { feedbackRef, requestFeedbackScroll } = useFeedbackScrollAfterCheck(marked);
 
   function choose(value: string) {
@@ -84,79 +93,49 @@ function Question({
   }
 
   return (
-    <div className="rounded-xl bg-stone-50 p-4">
-      <fieldset>
-        <legend className="font-medium">
-          {index + 1}. {question.question}
-        </legend>
-        {shortOptions ? (
-          // True / False and Yes / No: two large buttons side by side. aria-pressed
-          // tells a screen reader which one is chosen; a real button keeps Enter,
-          // Space and focus handling for free.
-          <div className="mt-3 grid grid-cols-2 gap-3">
-            {displayOptions.map((option) => (
-              <button
-                key={option}
-                type="button"
-                aria-pressed={answer === option}
-                disabled={busy || finishing || resolved}
-                onClick={() => choose(option)}
-                className={`min-h-14 rounded-xl border-2 px-3 py-3 text-base font-semibold disabled:opacity-50 ${
-                  answer === option
-                    ? 'border-indigo-700 bg-indigo-700 text-white'
-                    : 'border-stone-300 bg-white text-stone-900'
-                }`}
-              >
-                {option}
-              </button>
-            ))}
-          </div>
-        ) : question.options.length ? (
-          <div className="mt-2 space-y-1">
-            {displayOptions.map((option) => (
-              <label key={option} className="flex gap-2 text-sm text-stone-700">
-                <input
-                  type="radio"
-                  name={question.id}
-                  value={option}
-                  checked={answer === option}
-                  disabled={busy || finishing || resolved}
-                  onChange={() => choose(option)}
-                />
-                {option}
-              </label>
-            ))}
-          </div>
-        ) : (
-          <input
-            aria-label={`Answer to question ${index + 1}`}
-            maxLength={500}
-            value={answer}
-            disabled={busy || finishing || resolved}
-            onChange={(event) => choose(event.target.value)}
-            className="mt-2 w-full rounded border border-stone-300 bg-white p-2"
-          />
-        )}
-      </fieldset>
-      <div className={`mt-3 ${ACTION_ROW_CLASS}`}>
+    <div data-answer-item className="space-y-4">
+      <p id={`${question.id}-question`} className="text-body font-semibold">{question.question}</p>
+      {typed ? (
+        <input
+          aria-label={`Answer to question ${index + 1}`}
+          aria-describedby={`${question.id}-question`}
+          maxLength={500}
+          value={answer}
+          disabled={busy || finishing || resolved}
+          onChange={(event) => choose(event.target.value)}
+          className="min-h-12 w-full rounded-control border border-line-strong bg-white px-3 py-2 text-body"
+        />
+      ) : (
+        <OptionCards
+          name={question.id}
+          options={displayOptions}
+          value={answer}
+          labelledBy={`${question.id}-question`}
+          disabled={busy || finishing || resolved}
+          result={marked ? { correct: marked.correct, correctAnswer: marked.correctAnswer } : null}
+          onChange={choose}
+        />
+      )}
+      <div className={ACTION_ROW_CLASS}>
         <button
           type="button"
           disabled={!signedIn || busy || finishing || resolved || !answer.trim()}
+          aria-describedby={needsAnswer ? `${question.id}-hint` : undefined}
           onClick={check}
           className={ACTION_BUTTON_CLASS}
         >
           {busy ? 'Checking…' : 'Check'}
         </button>
         {typed && !resolved && <TryLabel tries={tries + 1} />}
+        {needsAnswer && <span id={`${question.id}-hint`} className="text-small text-ink-soft">{typed ? WRITE_FIRST_HINT : CHOOSE_FIRST_HINT}</span>}
       </div>
       {marked && (
-        <div ref={feedbackRef} role="status" data-verdict={marked.correct ? 'correct' : marked.verdict === 'nearly' ? 'nearly' : 'not-quite'} className={`mt-2 space-y-1 rounded-lg border p-3 text-sm ${marked.correct ? 'border-emerald-300 bg-emerald-50 text-emerald-900' : 'border-amber-300 bg-amber-50 text-amber-900'}`}>
+        <div ref={feedbackRef} role="status" data-verdict={marked.correct ? 'correct' : marked.verdict === 'nearly' ? 'nearly' : 'not-quite'} className={`scroll-mt-20 space-y-1 ${verdictPanelClass(marked.correct ? 'correct' : marked.verdict === 'nearly' ? 'nearly' : 'wrong')}`}>
           {!typed ? (
             <div className="space-y-1" data-testid="input-choice-feedback">
               <p><VerdictLabel verdict={marked.correct ? 'correct' : 'wrong'} /></p>
               <p><span className="font-semibold">Correct answer: </span>{marked.correctAnswer || (marked.correct ? marked.answer : '')}</p>
               <p>{choiceFeedbackText(marked)}</p>
-              {!marked.correct && <NextItemButton id={question.id} />}
             </div>
           ) : marked.retry ? (
             <div className="space-y-1">
@@ -171,37 +150,23 @@ function Question({
           ) : (
             <div className="space-y-1">
               <p><VerdictLabel verdict={marked.verdict === 'nearly' ? 'nearly' : 'wrong'} /></p>
-              {typed && marked.answer && <p>You wrote: {marked.answer}</p>}
-              {typed ? (
-                (marked.correctSentence || marked.correctAnswer) && (
-                  <p>
-                    <span className="font-semibold">Correct: </span>
-                    <DiffSentence
-                      original={marked.answer ?? ''}
-                      corrected={marked.correctSentence || marked.correctAnswer || ''}
-                    />
-                  </p>
-                )
-              ) : (
-                <>
-                  {marked.correctAnswer && (
-                    <p><span className="font-semibold">Correct answer: </span>{marked.correctAnswer}</p>
-                  )}
-                  {marked.correctSentence && <p><span className="font-semibold">Correct: </span>{marked.correctSentence}</p>}
-                </>
+              {marked.answer && <p>You wrote: {marked.answer}</p>}
+              {(marked.correctSentence || marked.correctAnswer) && (
+                <p>
+                  <span className="font-semibold">Correct: </span>
+                  <CorrectSentence sentence={marked.correctSentence || marked.correctAnswer || ''} word={marked.correctAnswer} answer={marked.answer ?? ''} />
+                </p>
               )}
               {distinctLines([marked.reason, marked.whyNot]).map((line) => <p key={line}>{line}</p>)}
-              {!typed && marked.sourceLine && <p className="text-sm italic text-stone-600">“{marked.sourceLine}”</p>}
-              <NextItemButton id={question.id} />
             </div>
           )}
           {marked.addedToReview && (
-            <p className="mt-1 text-stone-600">I added this to your Review cards so you can practise it again.</p>
+            <p className="mt-1 text-ink-soft">I added this to your Review cards so you can practise it again.</p>
           )}
         </div>
       )}
       {error && (
-        <p role="alert" className="mt-2 text-red-700">
+        <p role="alert" className="text-small text-error">
           {error}
         </p>
       )}
@@ -216,6 +181,12 @@ export default function WeekInputTask({
   available,
   signedIn,
   initiallyAnswered = {},
+  before = null,
+  after = null,
+  text = null,
+  trial = null,
+  audioUrl = null,
+  next = null,
 }: {
   week: number;
   skill: 'reading' | 'listening';
@@ -223,6 +194,16 @@ export default function WeekInputTask({
   available: boolean;
   signedIn: boolean;
   initiallyAnswered?: SavedInputAnswers;
+  /** Before you read / listen: a reason to read and the words to know. */
+  before?: ReactNode;
+  /** After you read / listen: the personal question, and the transcript. */
+  after?: ReactNode;
+  /** The reading text. */
+  text?: ReactNode;
+  /** The released listening track, or a plain audio file. */
+  trial?: PlayableTrial | null;
+  audioUrl?: string | null;
+  next?: { href: string; label: string } | null;
 }) {
   const [results, setResults] = useState<Record<string, boolean>>(() =>
     Object.fromEntries(questions.flatMap((question) => {
@@ -234,10 +215,26 @@ export default function WeekInputTask({
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   const router = useRouter();
+  const [dock, setDock] = useState<HTMLDivElement | null>(null);
+  const [position, setPosition] = useState({ index: 0, total: questions.length });
+  const handlePosition = useCallback(({ index, total }: { index: number; total: number }) => {
+    setPosition((prev) => (prev.index === index && prev.total === total ? prev : { index, total }));
+  }, []);
+  const { sectionRef, stepHeadingRef, focusStep } = usePracticeNavigation();
 
   const answered = Object.keys(results).length;
   const correct = Object.values(results).filter(Boolean).length;
   const complete = questions.length > 0 && answered === questions.length;
+
+  // Before → questions → after. A learner comes back to the questions they
+  // started, or to the result when every question is answered.
+  const verb = skill === 'reading' ? 'read' : 'listen';
+  const steps = [
+    { title: `Before you ${verb}` },
+    { title: skill === 'reading' ? 'Read and answer' : 'Listen and answer', complete },
+    { title: `After you ${verb}` },
+  ];
+  const [step, setStep] = useState(() => (complete ? 2 : answered > 0 ? 1 : 0));
 
   // Every answer is saved by /mark. Refreshing the server tree once the last one
   // is checked is what opens the transcript and card-word meanings: those gates
@@ -264,6 +261,7 @@ export default function WeekInputTask({
         return;
       }
       setMessage('Your answers are saved.');
+      changeStep(2);
       router.refresh();
     } catch (error) {
       console.error('[week-input] save failed:', error);
@@ -303,42 +301,114 @@ export default function WeekInputTask({
     ),
   }));
 
-  return (
-    <div className="space-y-4">
+  function changeStep(index: number) {
+    setStep(index);
+    focusStep();
+  }
+
+  function showQuestion(index: number) {
+    window.dispatchEvent(new CustomEvent('practice:select-item', { detail: { id: questions[index].id, focus: true } }));
+  }
+
+  // "Go to the questions" in the last step opens the step that has them.
+  function openQuestions(event: MouseEvent<HTMLElement>) {
+    if (!(event.target as HTMLElement).closest(`a[href="#${skill}-questions"]`)) return;
+    event.preventDefault();
+    changeStep(1);
+  }
+
+  const lastQuestion = position.index >= questions.length - 1;
+  const answeredHere = questions[position.index] ? questions[position.index].id in results : true;
+  const nextTask: TaskBarAction | null = next && { text: 'Next', label: next.label, href: next.href, primary: complete };
+  const back: TaskBarAction = step === 0
+    ? { text: 'Back', label: `Back to Week ${week}`, href: `/week/${week}` }
+    : step === 1 && position.index > 0
+      ? { text: 'Back', label: 'Back to the previous question', onClick: () => showQuestion(position.index - 1) }
+      : { text: 'Back', label: `Back to ${steps[step - 1].title}`, onClick: () => changeStep(step - 1) };
+  const forward: TaskBarAction | null = step === 2
+    ? nextTask
+    : step === 0
+      ? { text: 'Next', label: `Next step: ${steps[1].title}`, onClick: () => changeStep(1), primary: true }
+      : !lastQuestion
+        ? { text: 'Next', label: 'Next question', onClick: () => showQuestion(position.index + 1), primary: answeredHere }
+        : complete && available && signedIn
+          ? { text: busy ? 'Saving…' : 'Finish', label: busy ? undefined : 'Finish and save', onClick: finish, disabled: busy, primary: true }
+          : { text: 'Next', label: `Next step: ${steps[2].title}`, onClick: () => changeStep(2), primary: false };
+
+  const { well, review } = wellAndReview(endGroups(questions.map((question) => ({ label: inputGroupLabel(question.id), correct: results[question.id] }))));
+  const groupText = (group: { label: string; right: number; total: number }) => `Questions about ${group.label}: ${group.right} of ${group.total}`;
+
+  const questionStep = (
+    <div id={`${skill}-questions`} className="space-y-4">
       <PracticeItemPager
         label={skill === 'reading' ? 'Reading' : 'Listening'}
         unit="Question"
-        previousLabel="Previous"
-        nextLabel="Next"
         items={pages}
         initiallyAnswered={results}
+        marks={results}
+        navigation={false}
+        onPositionChange={handlePosition}
       />
-      {answered > 0 && !complete && (
-        <p className="text-sm text-stone-600">
-          {correct} of {answered} correct so far.
-        </p>
+      {complete ? (
+        <p role="status" className="text-body font-semibold">{inputSummary(answered, correct, questions.length)}</p>
+      ) : answered > 0 && (
+        <p className="text-small text-ink-soft">{correct} of {answered} correct so far.</p>
       )}
+      {available && !signedIn && <p className="text-small text-ink-soft">Sign in to check and save your answers.</p>}
+    </div>
+  );
+  const afterStep = (
+    <div hidden={step !== 2} className="space-y-6" onClick={openQuestions}>
       {complete && (
-        <p role="status" className="rounded-xl bg-indigo-50 p-4 text-lg font-semibold text-indigo-950">
-          {inputSummary(answered, correct, questions.length)}
-        </p>
+        <EndScreen
+          title={skill === 'reading' ? 'Reading finished' : 'Listening finished'}
+          score={inputSummary(answered, correct, questions.length)}
+          well={well && groupText(well)}
+          review={review && groupText(review)}
+          next={next}
+        />
       )}
-      {available && signedIn && complete && (
-        <button
-          type="button"
-          disabled={busy}
-          onClick={finish}
-          className={ACTION_BUTTON_CLASS}
-        >
-          {busy ? 'Saving…' : 'Finish and save'}
-        </button>
+      {after}
+    </div>
+  );
+
+  return (
+    <div ref={(node) => { sectionRef.current = node?.closest<HTMLElement>('section[id]') ?? node; }} data-testid={`${skill}-task`} className="flex flex-1 flex-col gap-4">
+      <TaskStepper label={skill === 'reading' ? 'Reading steps' : 'Listening steps'} steps={steps} current={step} headingRef={stepHeadingRef} onSelect={changeStep} />
+      <div hidden={step !== 0}>{before}</div>
+      {skill === 'reading' ? (
+        <>
+          <div hidden={step !== 1}>{text ? <ReadingPracticeLayout text={text} questions={questionStep} /> : questionStep}</div>
+          {afterStep}
+        </>
+      ) : trial ? (
+        // The track stays in place for the transcript in the last step.
+        <div hidden={step === 0}>
+          <ListeningTrialPlayer trial={trial} dock={dock}>
+            <div hidden={step !== 1}>{questionStep}</div>
+            {afterStep}
+          </ListeningTrialPlayer>
+        </div>
+      ) : (
+        <>
+          <div hidden={step !== 1} className="space-y-4">
+            {audioUrl ? <audio controls src={audioUrl} className="w-full" /> : <p>Audio coming soon.</p>}
+            {questionStep}
+          </div>
+          {afterStep}
+        </>
       )}
-      {available && !signedIn && <p className="text-sm text-stone-600">Sign in to check and save your answers.</p>}
-      {message && (
-        <p role="status" className="text-sm">
-          {message}
-        </p>
-      )}
+      <div className="mt-auto">
+        {message && <p role="status" className="text-small">{message}</p>}
+      </div>
+      <TaskBar
+        label={skill === 'reading' ? 'Reading navigation' : 'Listening navigation'}
+        back={back}
+        next={forward}
+        position={`Step ${step + 1} of ${steps.length}`}
+        detail={step === 1 ? `Question ${position.index + 1} of ${questions.length}` : null}
+        dockRef={trial ? setDock : undefined}
+      />
     </div>
   );
 }

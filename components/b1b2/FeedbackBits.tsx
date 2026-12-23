@@ -80,6 +80,24 @@ export function DiffSentence({ original, corrected, className = '' }: { original
   );
 }
 
+/**
+ * The whole correct sentence after a choice or a gap. The learner chose a word,
+ * not a sentence, so only the right word is marked; when their own sentence is
+ * known, the difference is.
+ */
+export function CorrectSentence({ sentence, original, word, answer }: { sentence: string; original?: string | null; word?: string | null; answer: string }) {
+  if (original) return <DiffSentence original={original} corrected={sentence} />;
+  const at = word ? sentence.toLowerCase().indexOf(word.toLowerCase()) : -1;
+  if (!word || at < 0) return <DiffSentence original={answer} corrected={sentence} />;
+  return (
+    <span>
+      {sentence.slice(0, at)}
+      <mark className="rounded bg-amber-200 px-0.5 text-amber-950">{sentence.slice(at, at + word.length)}</mark>
+      {sentence.slice(at + word.length)}
+    </span>
+  );
+}
+
 export function TryLabel({ tries, max = 2 }: { tries: number; max?: number }) {
   return <span className="text-sm text-stone-600">Try {Math.min(Math.max(tries, 1), max)} of {max}</span>;
 }

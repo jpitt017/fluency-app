@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import type { Ref } from 'react';
 import { ACTION_BUTTON_CLASS, SECONDARY_ACTION_BUTTON_CLASS } from '@/lib/curriculum/week-tasks.mjs';
 
 export type TaskBarAction = {
@@ -26,12 +27,14 @@ function BarButton({ action }: { action: TaskBarAction }) {
  * sticky and not fixed, so at the end of the page it rests under the task and
  * never covers the last line.
  */
-export default function TaskBar({ label, back, next, position, detail, className = '' }: {
+export default function TaskBar({ label, back, next, position, detail, dockRef, className = '' }: {
   label: string;
   back: TaskBarAction;
   next: TaskBarAction | null;
   position: string;
   detail?: string | null;
+  /** A row above the buttons; the listening player docks here. */
+  dockRef?: Ref<HTMLDivElement>;
   className?: string;
 }) {
   return (
@@ -39,14 +42,17 @@ export default function TaskBar({ label, back, next, position, detail, className
       role="group"
       aria-label={label}
       data-task-bar
-      className={`sticky bottom-0 z-20 -mx-4 -mb-4 flex items-center justify-between gap-2 rounded-b-card border-t border-line bg-white px-4 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 sm:-mx-6 sm:-mb-6 sm:px-6 ${className}`}
+      className={`sticky bottom-0 z-20 -mx-4 -mb-4 rounded-b-card border-t border-line bg-white sm:-mx-6 sm:-mb-6 ${className}`}
     >
+      {dockRef && <div ref={dockRef} />}
+      <div className="flex items-center justify-between gap-2 px-4 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 sm:px-6">
       <BarButton action={back} />
       <p className="min-w-0 text-center text-small leading-tight text-ink-soft">
         <span className="block font-semibold text-ink">{position}</span>
         {detail && <span className="block">{detail}</span>}
       </p>
       {next ? <BarButton action={next} /> : <span className="w-11 shrink-0" />}
+      </div>
     </div>
   );
 }

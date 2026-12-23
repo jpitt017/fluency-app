@@ -97,7 +97,8 @@ test('each task has its own page, and a missing task goes back to the week page'
   const page = read('src/app/week/[n]/[task]/page.tsx');
   assert.match(page, /<GrammarPractice/);
   assert.match(page, /<VocabularyPractice/);
-  assert.match(page, /<ReadingPracticeLayout/);
+  assert.match(page, /skill="reading"/);
+  assert.match(page, /skill="listening"/);
   assert.match(page, /id=\{task\.anchor\}/);
   assert.match(page, /if \(!canViewWeek\(viewer\.role, number\)\) notFound\(\)/);
   assert.match(page, /redirect\(`\/week\/\$\{number\}`\)/);

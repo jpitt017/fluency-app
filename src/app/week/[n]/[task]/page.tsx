@@ -1,8 +1,7 @@
 import Link from 'next/link';
 import GrammarPractice from '@/components/b1b2/GrammarPractice';
 import { ListeningAfterQuestions, ListeningBeforePlayer } from '@/components/b1b2/ListeningSupport';
-import { ReadingAfterQuestions, ReadingBeforeQuestions, ReadingPracticeLayout, ReadingText } from '@/components/b1b2/ReadingSupport';
-import ListeningTrialPlayer from '@/components/b1b2/ListeningTrialPlayer';
+import { ReadingAfterQuestions, ReadingBeforeQuestions, ReadingText } from '@/components/b1b2/ReadingSupport';
 import RememberWeek from '@/components/b1b2/RememberWeek';
 import VocabularyPractice from '@/components/b1b2/VocabularyPractice';
 import WeekInputTask from '@/components/b1b2/WeekInputTask';
@@ -96,6 +95,7 @@ function feedbackByWork(feedback: Awaited<ReturnType<typeof loadTeacherFeedback>
   return map;
 }
 
+type NextTask = { href: string; label: string };
 type TaskView = { heading: string; regionLabel: string; body: ReactNode };
 type WeekDetails = NonNullable<Awaited<ReturnType<typeof loadLearnerWeek>>>;
 type Viewer = Awaited<ReturnType<typeof getViewer>>;
@@ -126,36 +126,42 @@ async function vocabularyTask(number: number, viewer: Viewer): Promise<TaskView 
   };
 }
 
-async function readingTask(number: number, viewer: Viewer, details: WeekDetails): Promise<TaskView> {
+async function readingTask(number: number, viewer: Viewer, details: WeekDetails, next: NextTask): Promise<TaskView> {
   const [inputAnswers, inputReflections] = await Promise.all([loadSavedInputAnswers(number), loadSavedReflections(number)]);
   const readingText = details.readingSupport.support
     ? <ReadingText support={details.readingSupport.support} />
-    : <p className="whitespace-pre-line leading-7">{details.reading.text}</p>;
+    : <p className="whitespace-pre-line text-body">{details.reading.text}</p>;
   const readingReflection = inputReflections.items.find((item) => item.skill === 'reading')?.response ?? '';
   return {
     heading: `Reading: ${details.reading.title}`,
     regionLabel: 'Reading practice',
-    body: <ReadingPracticeLayout
-          before={<ReadingBeforeQuestions support={details.readingSupport.support} />}
-          text={readingText}
-          questions={<div id="reading-questions"><WeekInputTask key={`${number}:${viewer.user?.id ?? 'guest'}:reading`} week={number} skill="reading" questions={details.reading.questions} available signedIn={viewer.signedIn} initiallyAnswered={inputAnswers.reading} /></div>}
-          after={<ReadingAfterQuestions
-            week={number}
-            reading={details.readingSupport}
-            signedIn={viewer.signedIn}
-            reflectionSupported={inputReflections.supported}
-            initialReflection={readingReflection}
-          />}
-        />,
+    body: <WeekInputTask
+      key={`${number}:${viewer.user?.id ?? 'guest'}:reading`}
+      week={number}
+      skill="reading"
+      questions={details.reading.questions}
+      available
+      signedIn={viewer.signedIn}
+      initiallyAnswered={inputAnswers.reading}
+      before={<ReadingBeforeQuestions support={details.readingSupport.support} />}
+      text={readingText}
+      next={next}
+      after={<ReadingAfterQuestions
+        week={number}
+        reading={details.readingSupport}
+        signedIn={viewer.signedIn}
+        reflectionSupported={inputReflections.supported}
+        initialReflection={readingReflection}
+      />}
+    />,
   };
 }
 
-async function listeningTask(number: number, viewer: Viewer, details: WeekDetails): Promise<TaskView> {
+async function listeningTask(number: number, viewer: Viewer, details: WeekDetails, next: NextTask): Promise<TaskView> {
   const [trialAudio, inputAnswers, inputReflections] = await Promise.all([
     loadPlayableTrialAudio(number), loadSavedInputAnswers(number), loadSavedReflections(number),
   ]);
   const listeningReflection = inputReflections.items.find((item) => item.skill === 'listening')?.response ?? '';
-  const listeningQuestions = <div id="listening-questions"><WeekInputTask key={`${number}:${viewer.user?.id ?? 'guest'}:listening`} week={number} skill="listening" questions={details.listening.questions} available={Boolean(trialAudio || details.listening.audioUrl)} signedIn={viewer.signedIn} initiallyAnswered={inputAnswers.listening} /></div>;
   const listeningAfterQuestions = <ListeningAfterQuestions
     week={number}
     listening={details.listeningSupport}
@@ -167,10 +173,20 @@ async function listeningTask(number: number, viewer: Viewer, details: WeekDetail
   return {
     heading: `Listening: ${details.listening.title}`,
     regionLabel: 'Listening practice',
-    body: <>
-          <ListeningBeforePlayer support={details.listeningSupport.support} />
-          {trialAudio ? <ListeningTrialPlayer trial={trialAudio}>{listeningQuestions}{listeningAfterQuestions}</ListeningTrialPlayer> : <>{details.listening.audioUrl ? <audio controls src={details.listening.audioUrl} /> : <p>Audio coming soon.</p>}{listeningQuestions}{listeningAfterQuestions}</>}
-        </>,
+    body: <WeekInputTask
+      key={`${number}:${viewer.user?.id ?? 'guest'}:listening`}
+      week={number}
+      skill="listening"
+      questions={details.listening.questions}
+      available={Boolean(trialAudio || details.listening.audioUrl)}
+      signedIn={viewer.signedIn}
+      initiallyAnswered={inputAnswers.listening}
+      before={<ListeningBeforePlayer support={details.listeningSupport.support} />}
+      trial={trialAudio}
+      audioUrl={details.listening.audioUrl}
+      next={next}
+      after={listeningAfterQuestions}
+    />,
   };
 }
 
@@ -288,14 +304,14 @@ export default async function LearnerWeekTaskPage({ params }: TaskPageProps) {
   // The week page explains what is missing, so send the learner there.
   if (!details || !tasks.some((entry) => entry.key === task.key)) redirect(`/week/${number}`);
   if (viewer.user?.id) await ensureWeeklyPracticeSummary(number);
+  const next = nextWeekTask(tasks, task.key, number);
   const view = task.key === 'grammar' ? await grammarTask(number, viewer, tasks.some((entry) => entry.key === 'vocabulary'))
     : task.key === 'vocabulary' ? await vocabularyTask(number, viewer)
-    : task.key === 'reading' ? await readingTask(number, viewer, details)
-    : task.key === 'listening' ? await listeningTask(number, viewer, details)
+    : task.key === 'reading' ? await readingTask(number, viewer, details, next)
+    : task.key === 'listening' ? await listeningTask(number, viewer, details, next)
     : task.key === 'speaking' ? await speakingTask(number, viewer, details)
     : await writingTask(number, viewer, details);
   if (!view) redirect(`/week/${number}`);
-  const next = nextWeekTask(tasks, task.key, number);
 
   return <main data-task-page={task.key} className="mx-auto max-w-4xl px-3 pb-10 pt-3 sm:px-4 sm:pt-6">
     <DeletionEpochSync generation={deletionEpoch?.generation ?? null} completedAt={deletionEpoch?.completedAt ?? null} />

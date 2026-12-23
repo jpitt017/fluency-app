@@ -8,9 +8,8 @@ const details = JSON.parse(read('supabase-b1-b2/content/curriculum/weeks-01-04-d
 test('the learner page offers a "Step X of 7" bar for vocabulary and "Step X of 6" for grammar', () => {
   const vocabulary = read('components/b1b2/VocabularyPractice.tsx');
   const grammar = read('components/b1b2/GrammarPractice.tsx');
-  assert.match(vocabulary, /Step \{current\} of \{total\}: \{label\}/);
-  assert.match(vocabulary, /role="progressbar"/);
   const stepper = read('components/b1b2/TaskStepper.tsx');
+  assert.match(vocabulary, /<TaskStepper/);
   assert.match(grammar, /<TaskStepper/);
   assert.match(stepper, /Step \{current \+ 1\} of \{total\} · \{steps\[current\]\?\.title\}/);
   assert.match(stepper, /role="progressbar"/);
@@ -66,7 +65,8 @@ test('grammar instructions are one short B1 line per step and say nothing about 
 
 test('the learner page keeps the listening player main already shipped', () => {
   const page = read('src/app/week/[n]/[task]/page.tsx');
-  assert.match(page, /ListeningTrialPlayer/);
+  assert.match(page, /trial=\{trialAudio\}/);
+  assert.match(read('components/b1b2/WeekInputTask.tsx'), /<ListeningTrialPlayer trial=\{trial\}/);
   assert.match(page, /loadPlayableTrialAudio/);
   assert.match(page, /GrammarPractice/);
   assert.match(page, /VocabularyPractice/);

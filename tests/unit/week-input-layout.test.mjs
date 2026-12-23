@@ -79,7 +79,7 @@ test('the reading predict line is gone from the learner page but stays in the te
   assert.doesNotMatch(loader, /reading\.predict/, 'the loader no longer passes the authored predict');
   assert.match(before, /support\.before/, 'the purpose-for-reading line is shown');
   assert.match(before, /<WordsToKnow words=\{support\.wordsToKnow\}/, 'the new 4–6 word preparation replaces two key words');
-  assert.match(page, /ReadingPracticeLayout/);
+  assert.match(page, /before=\{<ReadingBeforeQuestions/);
   // Teachers keep the authored prompt: JSON, validator and teacher page.
   for (const week of details.reading.weeks) assert.ok(week.predict.startsWith('Title:'), `week ${week.week} keeps its predict`);
   assert.match(read('supabase-b1-b2/scripts/validate-details.mjs'), /needs a prediction prompt/);
@@ -112,8 +112,10 @@ test('reading and listening questions are one at a time, with a jumpable progres
   const pager = read('components/b1b2/PracticeItemPager.tsx');
   assert.match(task, /<PracticeItemPager/);
   assert.match(task, /unit="Question"/);
-  assert.match(task, /previousLabel="Previous"/);
-  assert.match(task, /nextLabel="Next"/);
+  // Back and Next live in the task bar; the pager keeps the numbered jumps.
+  assert.match(task, /navigation=\{false\}/);
+  assert.match(task, /'Back to the previous question'/);
+  assert.match(task, /'Next question'/);
   assert.match(task, /initiallyAnswered=\{results\}/, 'the pager resumes from final saved answers');
   assert.match(task, /initialAnswer=\{initiallyAnswered\[question\.id\]\}/, 'each question restores its own answer and feedback');
   assert.match(pager, /role="progressbar"/);
@@ -132,19 +134,21 @@ test('reading and listening questions are one at a time, with a jumpable progres
   assert.match(task, /Finish and save/);
 });
 
-test('True/False and Yes/No are large, side-by-side, screen-reader-labelled buttons', () => {
+test('every choice, True/False included, is a full-width answer card with a real radio', () => {
   const task = read('components/b1b2/WeekInputTask.tsx');
-  assert.match(task, /isShortOptionSet\(displayOptions\)/);
-  assert.match(task, /grid grid-cols-2 gap-3/);
-  assert.match(task, /aria-pressed=\{answer === option\}/);
-  assert.match(task, /min-h-14 rounded-xl border-2/);
-  assert.match(task, /type="radio"/, 'longer option sets keep their radios');
+  const cards = read('components/b1b2/OptionCards.tsx');
+  assert.match(task, /<OptionCards/);
+  assert.match(task, /labelledBy=\{`\$\{question\.id\}-question`\}/, 'the question names the group');
+  assert.doesNotMatch(task, /type="radio"|grid-cols-2/, 'no second kind of choice');
+  assert.match(cards, /type="radio"/);
+  assert.match(cards, /min-h-1[1-4]/, 'a 44 px touch target or more');
 });
 
 test('the summary appears after the last question and unlocks the server-side gates', () => {
   const task = read('components/b1b2/WeekInputTask.tsx');
   assert.match(task, /inputSummary\(answered, correct, questions\.length\)/);
-  assert.match(task, /role="status" className="rounded-xl bg-indigo-50/);
+  assert.match(task, /<p role="status" className="text-body font-semibold">\{inputSummary/);
+  assert.match(task, /<EndScreen/);
   assert.match(task, /if \(complete && available && signedIn\) router\.refresh\(\)/);
   assert.match(task, /const complete = questions\.length > 0 && answered === questions\.length/);
   assert.match(read('lib/curriculum/learner-week.ts'), /questionsAnswered = questions\.length > 0 && answered === questions\.length/);
@@ -156,7 +160,7 @@ test('Check four words is one word at a time, with feedback and a short score', 
   assert.match(support, /unit="Word"/);
   assert.match(support, /showPrevious=\{false\}/);
   assert.match(support, /nextLabel="Next"/);
-  assert.match(support, /min-h-14 rounded-xl border-2/, 'large option buttons');
+  assert.match(support, /<OptionCards/, 'the same answer cards as every other choice');
   assert.match(support, /<PracticeItemPager/);
   assert.match(support, /role="status"/, 'one-line feedback after each answer');
   assert.match(support, /glossCheckScore\(correctCount, items\.length\)/);
@@ -186,7 +190,7 @@ test('the reading text is on the page on a phone and a sticky left column on a c
   }
   // The computer keeps its two columns, with the text as the sticky one.
   assert.match(reading, /lg:grid lg:grid-cols-2 lg:items-start/);
-  assert.match(READING_TEXT_INNER_CLASS, /lg:sticky lg:top-20 lg:max-h-\[calc\(100vh-6rem\)\]/);
+  assert.match(READING_TEXT_INNER_CLASS, /lg:sticky lg:top-20 lg:max-h-\[calc\(100vh-11rem\)\]/);
   assert.equal(/max-h-|overflow-|fixed|hidden/.test(READING_TEXT_INNER_CLASS.replace(/lg:[^ ]*/g, '')), false, 'the phone card is never clipped');
 });
 
@@ -198,7 +202,7 @@ test('the player docks only when it is is above the viewport', () => {
   assert.equal(isListeningPlayerPastViewport({ height: 240, bottom: -240 }), true, 'above viewport');
 });
 
-test('one listening player, docked at the bottom of the screen while answering', () => {
+test('one listening player, docked on top of the task bar while answering', () => {
   const player = read('components/b1b2/ListeningTrialPlayer.tsx');
   const page = read('src/app/week/[n]/[task]/page.tsx');
   assert.equal((player.match(/<audio\s+ref=/g) ?? []).length, 1, 'one audio element');
@@ -206,9 +210,15 @@ test('one listening player, docked at the bottom of the screen while answering',
   assert.match(player, /docked \? DOCKED_PLAYER_CLASS/);
   assert.match(player, /compact=\{docked\}/, 'back, play and time stay on screen');
   assert.match(player, /height: dockedGap/, 'the page does not jump when it docks');
-  assert.match(DOCKED_PLAYER_CLASS, /fixed inset-x-0 bottom-0/);
-  assert.match(page, /<ListeningTrialPlayer trial=\{trialAudio\}>/, 'questions and transcript are inside the player section');
-  assert.match(player, /mt-6 pb-24/, 'the last question clears the docked player');
+  // It is a row of the sticky task bar, so it can cover neither a question nor
+  // the Back and Next buttons. The sound element stays out of the moving part.
+  assert.doesNotMatch(DOCKED_PLAYER_CLASS, /fixed|absolute/);
+  assert.match(player, /createPortal\(controls, dock\)/);
+  assert.ok(player.indexOf('<audio') > player.indexOf('return (\n    <div ref={sectionRef}>'), 'the audio element is outside the docked controls');
+  const task = read('components/b1b2/WeekInputTask.tsx');
+  assert.match(page, /trial=\{trialAudio\}/);
+  assert.match(task, /<ListeningTrialPlayer trial=\{trial\} dock=\{dock\}>[\s\S]*?\{questionStep\}[\s\S]*?\{afterStep\}[\s\S]*?<\/ListeningTrialPlayer>/, 'questions and transcript are inside the player section');
+  assert.match(task, /dockRef=\{trial \? setDock : undefined\}/);
 });
 
 test('CI runs the new checks', () => {

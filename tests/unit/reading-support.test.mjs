@@ -143,7 +143,8 @@ test('the page uses the shared, keyboard-operable gloss and gloss-check componen
   assert.ok(vocabularyIndex >= 0 && readingIndex > vocabularyIndex);
   assert.match(page, /<VocabularyPractice/);
   assert.match(page, /!cards \|\| !vocabulary/);
-  assert.match(page, /<ReadingPracticeLayout/);
+  assert.match(read('components/b1b2/WeekInputTask.tsx'), /<ReadingPracticeLayout text=\{text\} questions=\{questionStep\}/);
+  assert.match(page, /text=\{readingText\}/);
   assert.doesNotMatch(page, /Finish and save the reading questions first/);
   assert.match(component, /Answer the reading questions first to open the card-word meanings and gloss check/);
 });

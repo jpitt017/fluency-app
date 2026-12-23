@@ -54,8 +54,11 @@ export default function OptionCards({ name, options, value, onChange, disabled =
               />
               {right && <Check aria-hidden="true" className="h-5 w-5 shrink-0 text-success" strokeWidth={3} />}
               {state === 'wrong' && <X aria-hidden="true" className="h-5 w-5 shrink-0 text-error" strokeWidth={3} />}
-              <span className="min-w-0 flex-1">{option}</span>
-              {stateText && <span aria-hidden="true" className={`shrink-0 text-small font-semibold ${right ? 'text-success' : 'text-error'}`}>{state === 'answer' ? 'Correct answer' : 'Your answer'}</span>}
+              {/* The label drops under a long answer instead of squeezing it. */}
+              <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3">
+                <span className="min-w-0 flex-auto">{option}</span>
+                {stateText && <span aria-hidden="true" className={`shrink-0 text-small font-semibold ${right ? 'text-success' : 'text-error'}`}>{state === 'answer' ? 'Correct answer' : 'Your answer'}</span>}
+              </span>
             </label>
             {stateText && <span id={noteId} className="sr-only">{stateText}</span>}
           </div>

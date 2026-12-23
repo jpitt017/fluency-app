@@ -4,8 +4,9 @@ import { ACTION_BUTTON_CLASS, ACTION_ROW_CLASS } from '@/lib/curriculum/week-tas
 import { useEffect, useRef, useState } from 'react';
 import { parseGapText, gapsCoverItems } from '@/lib/curriculum/vocabulary-gap-text.mjs';
 import { SavedTick } from './PracticeFeedback';
-import { DiffSentence, ExampleWithWord, NextItemButton } from './FeedbackBits';
-import { LEARNER_MESSAGES, verdictSentence, verdictTextClass } from '@/lib/curriculum/learner-messages.mjs';
+import { CorrectSentence, ExampleWithWord } from './FeedbackBits';
+import { LEARNER_MESSAGES, verdictPanelClass, verdictSentence } from '@/lib/curriculum/learner-messages.mjs';
+import { withoutRepeats } from '@/lib/curriculum/feedback-lines.mjs';
 import { VerdictLabel } from './LearnerFeedback';
 import { useFeedbackScrollAfterCheck } from './useFeedbackScroll';
 
@@ -59,7 +60,7 @@ const CHECK_ERROR = LEARNER_MESSAGES.saveFailed;
  * on a wide screen, or as a small fixed panel at the bottom of a phone. A word
  * already used in another gap is greyed out and cannot be picked again;
  * "Remove word" frees it. One Check marks every gap through the same server
- * route the single-question steps use, and the reason lands beside each gap.
+ * route the single-question steps use, and the reasons are listed under the text.
  *
  * Keyboard and screen reader: the gap buttons sit in reading order inside the
  * paragraph; opening one moves focus into the box, Escape closes it and returns
@@ -322,8 +323,7 @@ export default function GapText({
 
   return (
     <div ref={feedbackRef} className="space-y-3" data-testid="gap-text">
-      <p>{text.instruction}</p>
-      <p className="leading-9" data-testid="gap-text-body">
+      <p className="text-body leading-10" data-testid="gap-text-body">
         {segments.map((segment, index) => {
           if (segment.type === 'text') return <span key={index}>{segment.text}</span>;
           const gap = segment.gap;
@@ -354,17 +354,19 @@ export default function GapText({
                   onKeyDown={(event) => {
                     if (event.key === 'Escape' && open) closeBox(true, gap);
                   }}
-                  className={`mx-0.5 rounded-lg border px-2 py-0.5 text-sm font-semibold underline decoration-dotted underline-offset-2 ${
+                  className={`mx-0.5 rounded-control border px-2 py-1 text-small font-semibold ${
                     mark
                       ? mark.correct
-                        ? 'border-emerald-300 bg-emerald-50 text-emerald-900'
-                        : 'border-amber-300 bg-amber-50 text-amber-900'
+                        ? 'border-success bg-success-soft text-success'
+                        : mark.verdict === 'nearly'
+                          ? 'border-warning bg-warning-soft text-warning'
+                          : 'border-error bg-error-soft text-error'
                       : chosen
-                        ? 'border-indigo-300 bg-indigo-50 text-indigo-900'
-                        : 'border-stone-300 bg-stone-50 text-stone-600'
+                        ? 'border-primary bg-primary-soft text-primary'
+                        : 'border-line-strong bg-white text-ink-soft'
                   }`}
                 >
-                  {chosen ?? `(${gap}) choose word`}
+                  {chosen ?? `(${gap}) choose word`}{mark && <span aria-hidden="true"> {mark.correct ? '✓' : '✗'}</span>}
                 </button>
                 {open && !finalMark(gap) && (
                   <span
@@ -429,56 +431,6 @@ export default function GapText({
                   </span>
                 )}
               </span>
-              {(mark || error) && (
-                <span
-                  id={resultId}
-                  data-testid={`gap-result-${gap}`}
-                  className={`mt-1 block text-sm ${error ? 'text-red-700' : verdictTextClass(mark?.correct ? 'correct' : mark?.verdict === 'nearly' ? 'nearly' : 'wrong')}`}
-                >
-                  {error ?? (mark?.retry ? (
-                    <span>
-                      <VerdictLabel verdict="wrong" retry />
-                      {mark.hint && <span className="block">{mark.hint}</span>}
-                    </span>
-                  ) : mark?.correct ? (
-                    <span>
-                      <VerdictLabel verdict="correct" withHelp={mark.withHelp} />{' '}
-                      {mark.feedback}
-                      {mark.example && (
-                        <span className="block">
-                          Example: {mark.word
-                            ? <ExampleWithWord example={mark.example} word={mark.word} />
-                            : mark.example}
-                        </span>
-                      )}
-                      {mark.pattern && <span className="block">Pattern: ({mark.pattern})</span>}
-                    </span>
-                  ) : (
-                    <span className="block space-y-1">
-                      <VerdictLabel verdict={mark?.verdict === 'nearly' ? 'nearly' : 'wrong'} />
-                      {mark?.correctAnswer && (
-                        <span className="block">
-                          <span className="font-semibold">Correct: </span>
-                          {mark.correctSentence
-                            ? <DiffSentence original={choices[gap] ?? ''} corrected={mark.correctSentence} />
-                            : mark.correctAnswer}
-                        </span>
-                      )}
-                      {mark?.whyNot && <span className="block">{mark.whyNot}</span>}
-                      {mark?.reason && <span className="block">{mark.reason}</span>}
-                      {mark?.example && (
-                        <span className="block">
-                          Example: {mark.word
-                            ? <ExampleWithWord example={mark.example} word={mark.word} />
-                            : mark.example}
-                        </span>
-                      )}
-                      {mark?.pattern && <span className="block">Pattern: ({mark.pattern})</span>}
-                      <NextItemButton id={text.items.find((item) => item.gap === gap)?.id ?? String(gap)} />
-                    </span>
-                  ))}
-                </span>
-              )}
             </span>
           );
         })}
@@ -495,11 +447,77 @@ export default function GapText({
         </button>
         <SavedTick saved={savedTick} saving={busy} />
         {signedIn && !allFilled && (
-          <span className="text-sm text-stone-600">Choose a word for every gap to check.</span>
+          <span className="text-small text-ink-soft">Choose a word for every gap to check.</span>
         )}
       </div>
+      {/* Results sit under the text, so the text stays easy to read. */}
+      {text.items.some((item) => marks[item.gap] || errors[item.gap]) && (
+        <ul className="space-y-2" aria-label="Your answers">
+          {text.items.map(({ gap }) => {
+            const chosen = choices[gap];
+            const mark = marks[gap];
+            const error = errors[gap];
+            if (!mark && !error) return null;
+            const resultId = `gap-result-${gap}`;
+            const notes = withoutRepeats([mark?.correctSentence ?? mark?.correctAnswer], {
+              reason: mark?.reason ?? mark?.feedback, whyNot: mark?.whyNot, example: mark?.example, pattern: mark?.pattern,
+            });
+            return (
+                <li
+                  key={gap}
+                  id={resultId}
+                  data-testid={`gap-result-${gap}`}
+                  className={`block text-small ${error ? 'text-error' : verdictPanelClass(mark?.correct ? 'correct' : mark?.verdict === 'nearly' ? 'nearly' : 'wrong')}`}
+                >
+                  <span className="mb-1 block font-semibold text-ink">Gap {gap}{chosen && `: ${chosen}`}</span>
+                  {error ?? (mark?.retry ? (
+                    <span>
+                      <VerdictLabel verdict="wrong" retry />
+                      {mark.hint && <span className="block">{mark.hint}</span>}
+                    </span>
+                  ) : mark?.correct ? (
+                    <span>
+                      <VerdictLabel verdict="correct" withHelp={mark.withHelp} />{' '}
+                      {notes.reason}
+                      {notes.example && (
+                        <span className="block">
+                          Example: {mark?.word
+                            ? <ExampleWithWord example={notes.example} word={mark.word} />
+                            : notes.example}
+                        </span>
+                      )}
+                      {notes.pattern && <span className="block">Pattern: ({notes.pattern})</span>}
+                    </span>
+                  ) : (
+                    <span className="block space-y-1">
+                      <VerdictLabel verdict={mark?.verdict === 'nearly' ? 'nearly' : 'wrong'} />
+                      {mark?.correctAnswer && (
+                        <span className="block">
+                          <span className="font-semibold">Correct: </span>
+                          {mark.correctSentence
+                            ? <CorrectSentence sentence={mark.correctSentence} word={mark.correctAnswer} answer={choices[gap] ?? ''} />
+                            : mark.correctAnswer}
+                        </span>
+                      )}
+                      {notes.reason && <span className="block">{notes.reason}</span>}
+                      {notes.whyNot && <span className="block">{notes.whyNot}</span>}
+                      {notes.example && (
+                        <span className="block">
+                          Example: {mark?.word
+                            ? <ExampleWithWord example={notes.example} word={mark.word} />
+                            : notes.example}
+                        </span>
+                      )}
+                      {notes.pattern && <span className="block">Pattern: ({notes.pattern})</span>}
+                    </span>
+                  ))}
+                </li>
+            );
+          })}
+        </ul>
+      )}
       {allResolved && (
-        <p role="status" data-testid="gap-summary" className="text-sm font-medium text-stone-800">
+        <p role="status" data-testid="gap-summary" className="text-body font-semibold">
           You got {rightCount} of {text.items.length} right.
         </p>
       )}

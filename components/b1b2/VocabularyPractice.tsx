@@ -1,8 +1,9 @@
 'use client';
 
-import { ACTION_BUTTON_CLASS, ACTION_ROW_CLASS, SECONDARY_ACTION_BUTTON_CLASS } from '@/lib/curriculum/week-tasks.mjs';
-import { LEARNER_MESSAGES, verdictSentence, verdictTextClass } from '@/lib/curriculum/learner-messages.mjs';
+import { ACTION_BUTTON_CLASS, ACTION_ROW_CLASS, CHOOSE_FIRST_HINT, SECONDARY_ACTION_BUTTON_CLASS, WRITE_FIRST_HINT } from '@/lib/curriculum/week-tasks.mjs';
+import { LEARNER_MESSAGES, verdictPanelClass, verdictSentence } from '@/lib/curriculum/learner-messages.mjs';
 import { VOCABULARY_STEP_INSTRUCTIONS, instructionForStep } from '@/lib/curriculum/learner-instructions.mjs';
+import { withoutRepeats } from '@/lib/curriculum/feedback-lines.mjs';
 import { VerdictLabel } from './LearnerFeedback';
 import { useCallback, useMemo, useRef, useState, type RefObject } from 'react';
 import { useRouter } from 'next/navigation';
@@ -28,14 +29,16 @@ import {
   FinishSummary,
   MissedQuestionsNote,
   MissingQuestionsList,
-  PracticeStepMenu,
   SavedTick,
   type PracticeSummary,
 } from './PracticeFeedback';
 import { usePracticeNavigation } from './usePracticeNavigation';
 import { useFeedbackScrollAfterCheck } from './useFeedbackScroll';
 import { usePendingChecks } from './usePendingChecks';
-import { DiffSentence, ExampleWithWord, NextItemButton, TryLabel } from './FeedbackBits';
+import { CorrectSentence, ExampleWithWord, TryLabel } from './FeedbackBits';
+import OptionCards from './OptionCards';
+import TaskBar, { type TaskBarAction } from './TaskBar';
+import TaskStepper from './TaskStepper';
 
 type Question = {
   id: string;
@@ -92,29 +95,6 @@ function cleanTypeWordSentence(sentence: string): string {
 /** Four or five cards at a time: enough to scan, not enough to overwhelm. */
 const CARDS_PER_PAGE = 4;
 
-function StepProgress({ current, total, label, headingRef }: {
-  current: number; total: number; label: string; headingRef: RefObject<HTMLHeadingElement | null>;
-}) {
-  const percent = Math.round((current / total) * 100);
-  return (
-    <div className="space-y-1">
-      <h3 ref={headingRef} tabIndex={-1} data-practice-step-heading className="text-sm font-medium text-stone-700">
-        Step {current} of {total}: {label}
-      </h3>
-      <div
-        className="h-2 w-full overflow-hidden rounded-full bg-stone-200"
-        role="progressbar"
-        aria-valuemin={0}
-        aria-valuemax={total}
-        aria-valuenow={current}
-        aria-label={`Step ${current} of ${total}`}
-      >
-        <div className="h-full rounded-full bg-indigo-600 transition-all" style={{ width: `${percent}%` }} />
-      </div>
-    </div>
-  );
-}
-
 function WordCard({
   card,
   note,
@@ -127,24 +107,24 @@ function WordCard({
   compact?: boolean;
 }) {
   return (
-    <article className={compact ? 'rounded-lg border border-stone-200 p-3' : 'rounded-xl border border-stone-200 p-4'}>
-      <h4 className={compact ? 'text-sm font-semibold' : 'font-semibold'}>
+    <article className={`rounded-control border border-line bg-white ${compact ? 'p-3' : 'p-4'}`}>
+      <h4 className={compact ? 'text-body font-semibold' : 'text-subheading font-semibold'}>
         {card.word}{' '}
-        <span className="text-sm font-normal text-stone-500">{card.type}</span>
+        <span className="text-small font-normal text-ink-soft">{card.type}</span>
       </h4>
-      <p className={compact ? 'text-sm' : ''}>{card.meaning}</p>
-      <p className="mt-1 text-sm italic">{card.example}</p>
+      <p className="text-body">{card.meaning}</p>
+      <p className="mt-1 text-small italic text-ink-soft">{card.example}</p>
       {(card.stress || card.ipa) && (
-        <p className="mt-1 text-sm text-stone-600">
+        <p className="mt-1 text-small text-ink-soft">
           <span className="font-semibold">Say it:</span>{' '}
           {card.stress && <span data-testid="word-stress">{card.stress}</span>}
           {card.ipa && <>{' '}<span lang="en-GB-fonipa">{card.ipa}</span></>}
         </p>
       )}
-      {note && <p className="mt-2 text-sm text-amber-900">{note}</p>}
+      {note && <p className="mt-2 rounded-control bg-info-soft px-3 py-2 text-small">{note}</p>}
       {/* Listen shows only where a recording exists (7.63). */}
       {card.audioUrl && (
-        <button type="button" onClick={onPlay} className="mt-2 inline-flex min-h-11 items-center text-sm text-indigo-700 underline">
+        <button type="button" onClick={onPlay} className="mt-2 inline-flex min-h-11 items-center text-small font-semibold text-primary underline">
           Listen
         </button>
       )}
@@ -157,7 +137,6 @@ function PracticeQuestion({
   week,
   signedIn,
   saved,
-  largeOptions = false,
   finishing = false,
   usedWordList = false,
   onAnswered,
@@ -168,7 +147,6 @@ function PracticeQuestion({
   signedIn: boolean;
   /** The saved answer and mark, so a reload shows what the learner already did. */
   saved?: SavedAnswer;
-  largeOptions?: boolean;
   finishing?: boolean;
   usedWordList?: boolean;
   onAnswered: (id: string, saved: SavedAnswer) => void;
@@ -293,49 +271,64 @@ function PracticeQuestion({
   const resolved = Boolean(result && !result.retry);
   const shownAnswer = result?.answer ?? answer;
   const correctText = result?.correctSentence || result?.correctAnswer || null;
-  const prompt = (
-    <span className="block">
-      <span className="block font-medium">{question.prompt}</span>
-      {question.meaning && (
-        <span className="mt-1 block text-sm font-normal text-stone-600">
-          ({question.meaning})
-        </span>
+  const empty = !answer.trim();
+  // Do not repeat what the question, the right answer or a line above says.
+  const notes = withoutRepeats(
+    [question.prompt, question.meaning, question.example, correctText, result?.correct ? shownAnswer : null],
+    {
+      reason: result?.reason ?? result?.feedback,
+      whyNot: result?.whyNot,
+      meaning: result?.meaning,
+      example: result?.example,
+      pattern: result?.pattern,
+    },
+  );
+  function change(value: string) {
+    setAnswer(value);
+    setResult(null);
+    setSavedAt(false);
+  }
+  const extraNotes = (
+    <>
+      {notes.meaning && <p><span className="font-semibold">Meaning: </span>{notes.meaning}</p>}
+      {notes.example && (
+        <p><span className="font-semibold">Example: </span>
+          {result?.word ? <ExampleWithWord example={notes.example} word={result.word} /> : notes.example}
+        </p>
       )}
-      {question.example && question.word && (
-        <span className="mt-1 block text-sm font-normal italic text-stone-600">
-          <ExampleWithWord example={question.example} word={question.word} />
-        </span>
-      )}
-    </span>
+      {notes.pattern && <p><span className="font-semibold">Pattern: </span>({notes.pattern})</p>}
+    </>
   );
 
-  return <div id={`practice-item-${question.id}`} tabIndex={-1} className="scroll-mt-20 space-y-2 rounded-xl bg-stone-50 p-4">
-    {largeOptions && question.options ? (
-      <fieldset>
-        <legend className="font-medium">{question.prompt}</legend>
-        {question.example && question.word && (
-          <p className="mt-1 text-sm italic text-stone-600">
-            <ExampleWithWord example={question.example} word={question.word} />
-          </p>
-        )}
-        <div className="mt-2 space-y-2">
-          {question.options.map((option) => (
-            <label key={option} className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-lg border px-4 py-3 text-base focus-within:ring-2 focus-within:ring-indigo-600 ${answer === option ? 'border-indigo-600 bg-indigo-50' : 'border-stone-300 bg-white'}`}>
-              <input type="radio" name={`${question.id}-options`} value={option} checked={answer === option} disabled={busy || resolved}
-                onChange={() => { setAnswer(option); setResult(null); setSavedAt(false); }} />
-              {option}
-            </label>
-          ))}
-        </div>
-      </fieldset>
-    ) : <>
-      <label htmlFor={question.id} className="block font-medium">{prompt}</label>
-      {question.options ? <select id={question.id} value={answer} disabled={busy || resolved} onChange={e => { setAnswer(e.target.value); setResult(null); setSavedAt(false); }} className="w-full rounded-lg border border-stone-300 bg-white p-2"><option value="">Choose an answer</option>{question.options.map(option => <option key={option} value={option}>{option}</option>)}</select>
-        : <input id={question.id} value={answer} disabled={busy || resolved} onChange={e => { setAnswer(e.target.value); setResult(null); setSavedAt(false); }} maxLength={500} className={`w-full rounded-lg border border-stone-300 bg-white p-2 ${largeOptions ? 'min-h-12' : ''}`} />}
-    </>}
+  return <div id={`practice-item-${question.id}`} data-answer-item tabIndex={-1} className="scroll-mt-20 space-y-4">
+    <div>
+      {question.options
+        ? <p id={`${question.id}-prompt`} className="text-body font-semibold">{question.prompt}</p>
+        : <label htmlFor={question.id} id={`${question.id}-prompt`} className="block text-body font-semibold">{question.prompt}</label>}
+      {question.meaning && <p className="mt-1 text-small text-ink-soft">({question.meaning})</p>}
+      {question.example && question.word && (
+        <p className="mt-1 text-small italic text-ink-soft">
+          <ExampleWithWord example={question.example} word={question.word} />
+        </p>
+      )}
+    </div>
+    {question.options ? (
+      <OptionCards
+        name={`${question.id}-options`}
+        options={question.options}
+        value={answer}
+        labelledBy={`${question.id}-prompt`}
+        disabled={busy || resolved}
+        result={result && !result.retry ? { correct: result.correct, correctAnswer: result.correctAnswer } : null}
+        onChange={change}
+      />
+    ) : (
+      <input id={question.id} value={answer} disabled={busy || resolved} onChange={(event) => change(event.target.value)} maxLength={500} className="min-h-12 w-full rounded-control border border-line-strong bg-white px-3 py-2 text-body" />
+    )}
     <div className={ACTION_ROW_CLASS}>
-      <button type="button" disabled={!signedIn || !answer.trim() || busy || finishing || resolved} onClick={check} className={ACTION_BUTTON_CLASS}>{busy ? 'Checking…' : 'Check'}</button>
+      <button type="button" disabled={!signedIn || empty || busy || finishing || resolved} aria-describedby={signedIn && empty ? `${question.id}-hint` : undefined} onClick={check} className={ACTION_BUTTON_CLASS}>{busy ? 'Checking…' : 'Check'}</button>
       {typedRecall && !resolved && <TryLabel tries={tries + 1} />}
+      {signedIn && empty && <span id={`${question.id}-hint`} className="text-small text-ink-soft">{typedRecall ? WRITE_FIRST_HINT : CHOOSE_FIRST_HINT}</span>}
     </div>
     {result && (
       <div
@@ -343,7 +336,7 @@ function PracticeQuestion({
         role="status"
         aria-live="polite"
         data-verdict={result.correct ? 'correct' : result.verdict === 'nearly' ? 'nearly' : 'not-quite'}
-        className={verdictTextClass(result.correct ? 'correct' : result.verdict === 'nearly' ? 'nearly' : 'wrong')}
+        className={`scroll-mt-20 ${verdictPanelClass(result.correct ? 'correct' : result.verdict === 'nearly' ? 'nearly' : 'wrong')}`}
       >
       {result.retry ? (
         <div className="space-y-2">
@@ -380,50 +373,33 @@ function PracticeQuestion({
           {result.spelling && result.withHelp ? (
             <p><VerdictLabel verdict="correct" withHelp /> — {(result.reason ?? result.feedback).replace(/^Check\b/, 'check')}</p>
           ) : (
-            <p><VerdictLabel verdict="correct" withHelp={result.withHelp} />{' '}{result.reason ?? result.feedback}</p>
+            <p><VerdictLabel verdict="correct" withHelp={result.withHelp} />{notes.reason && ` ${notes.reason}`}</p>
           )}
           {result.spelling && shownAnswer && <p>Your answer: {shownAnswer}</p>}
-          {result.meaning && <p><span className="font-semibold">Meaning: </span>{result.meaning}</p>}
-          {result.example && (
-            <p><span className="font-semibold">Example: </span>
-              {result.word
-                ? <ExampleWithWord example={result.example} word={result.word} />
-                : result.example}
-            </p>
-          )}
-          {result.pattern && <p><span className="font-semibold">Pattern: </span>({result.pattern})</p>}
+          {extraNotes}
         </div>
       ) : (
         <div className="space-y-1">
           <p><VerdictLabel verdict="wrong" /></p>
-          {!question.options && shownAnswer && <p>Your answer: {shownAnswer}</p>}
+          {typedRecall && shownAnswer && <p>Your answer: {shownAnswer}</p>}
           {correctText && (
             <p>
               <span className="font-semibold">Correct: </span>
               {result.correctSentence
-                ? <DiffSentence original={result.answerSentence || shownAnswer} corrected={result.correctSentence} />
+                ? <CorrectSentence sentence={result.correctSentence} original={result.answerSentence} word={result.correctAnswer} answer={shownAnswer} />
                 : result.correctAnswer}
             </p>
           )}
-          {result.reason && <p>{result.reason}</p>}
-          {result.whyNot && <p>{result.whyNot}</p>}
-          {result.meaning && <p><span className="font-semibold">Meaning: </span>{result.meaning}</p>}
-          {result.example && (
-            <p><span className="font-semibold">Example: </span>
-              {result.word
-                ? <ExampleWithWord example={result.example} word={result.word} />
-                : result.example}
-            </p>
-          )}
-          {result.pattern && <p><span className="font-semibold">Pattern: </span>({result.pattern})</p>}
-          <NextItemButton id={question.id} />
+          {notes.reason && <p>{notes.reason}</p>}
+          {notes.whyNot && <p>{notes.whyNot}</p>}
+          {extraNotes}
         </div>
       )}
-      {result.addedToReview && <p className="mt-1 text-stone-600">I added this to your Review cards so you can practise it again.</p>}
+      {result.addedToReview && <p className="mt-1 text-ink-soft">I added this to your Review cards so you can practise it again.</p>}
     </div>)}
     {/* Saving is quiet and belongs below the feedback, not beside Check. */}
     <SavedTick saved={savedAt} saving={busy} />
-    {error && <p role="alert" className="text-red-700">{error}</p>}
+    {error && <p role="alert" className="text-small text-error">{error}</p>}
   </div>;
 }
 
@@ -432,79 +408,43 @@ function PracticeQuestion({
  * bank's internal `use` flag: the words they must produce come first and larger,
  * the words they only need to recognise come second and smaller.
  */
-function WordGroups({
-  cards,
-  careful,
-  countText,
-  onPlay,
-  onPageChanged,
-}: {
+type WordGroup = { key: string; heading: string; items: LearnerVocabularyCard[]; compact: boolean };
+type WordPage = { group: WordGroup; card: LearnerVocabularyCard }[];
+
+/** Words to use first, then words to understand, a few cards on each page. */
+function wordPages(cards: LearnerVocabularyCard[]): WordPage[] {
+  const groups = [
+    { key: 'active', heading: 'Words to use', items: cards.filter((card) => card.use === 'P'), compact: false },
+    { key: 'recognition', heading: 'Words to understand', items: cards.filter((card) => card.use !== 'P'), compact: true },
+  ];
+  const flat = groups.flatMap((group) => group.items.map((card) => ({ group, card })));
+  const pages: WordPage[] = [];
+  for (let i = 0; i < flat.length; i += CARDS_PER_PAGE) pages.push(flat.slice(i, i + CARDS_PER_PAGE));
+  return pages;
+}
+
+function WordGroups({ current, careful, countText, onPlay }: {
+  /** The cards on the open page; the task bar moves between pages. */
+  current: WordPage;
   countText: string;
-  cards: LearnerVocabularyCard[];
   careful: VocabularyExercises['careful'];
   onPlay: (card: LearnerVocabularyCard) => void;
-  onPageChanged: () => void;
 }) {
-  const [page, setPage] = useState(0);
-
-  // Pagination runs across both groups in order, so the learner always moves
-  // forward through "words to use" before "words to understand". Built in one
-  // memo from `cards` so the grouping and the pages cannot disagree.
-  const pages = useMemo(() => {
-    const groups = [
-      { key: 'active', heading: 'Words to use', items: cards.filter((card) => card.use === 'P'), compact: false },
-      { key: 'recognition', heading: 'Words to understand', items: cards.filter((card) => card.use !== 'P'), compact: true },
-    ].filter((group) => group.items.length > 0);
-
-    const flat = groups.flatMap((group) => group.items.map((card) => ({ group, card })));
-    const chunks: { group: (typeof groups)[number]; card: LearnerVocabularyCard }[][] = [];
-    for (let i = 0; i < flat.length; i += CARDS_PER_PAGE) chunks.push(flat.slice(i, i + CARDS_PER_PAGE));
-    return chunks;
-  }, [cards]);
-
-  const current = pages[Math.min(page, pages.length - 1)] ?? [];
   const noteFor = (word: string) => careful.find((entry) => entry.target === word)?.note;
-
   return (
     <div className="space-y-3">
-      <p className="text-sm text-stone-700">
+      <p className="text-small text-ink-soft">
         This week: {countText}. You&apos;ll practise them in the next steps.
       </p>
       {current.map(({ group, card }, index) => {
         const isFirstOfGroup = index === 0 || current[index - 1].group.key !== group.key;
         return (
           <div key={card.word} className="space-y-2">
-            {isFirstOfGroup && (
-              <h3
-                className={
-                  group.compact
-                    ? 'pt-2 text-sm font-semibold text-stone-700'
-                    : 'text-base font-semibold text-stone-900'
-                }
-              >
-                {group.heading}
-              </h3>
-            )}
+            {isFirstOfGroup && <h3 className={group.compact ? 'pt-2 text-body font-semibold' : 'text-subheading font-semibold'}>{group.heading}</h3>}
             <WordCard card={card} note={noteFor(card.word)} onPlay={() => onPlay(card)} compact={group.compact} />
           </div>
         );
       })}
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-sm text-stone-600">
-          Page {Math.min(page, pages.length - 1) + 1} of {pages.length}
-        </p>
-        <button
-          type="button"
-          disabled={page >= pages.length - 1}
-          onClick={() => {
-            setPage((value) => Math.min(pages.length - 1, value + 1));
-            onPageChanged();
-          }}
-          className={ACTION_BUTTON_CLASS}
-        >
-          Next words →
-        </button>
-      </div>
     </div>
   );
 }
@@ -588,11 +528,13 @@ export default function VocabularyPractice({
   const { checking, setChecking } = usePendingChecks();
   const [busy, setBusy] = useState(false);
   const [finishError, setFinishError] = useState('');
-  const [stepLastItem, setStepLastItem] = useState<Record<number, boolean>>({});
+  const [stepPositions, setStepPositions] = useState<Record<number, string>>({});
+  const [wordPage, setWordPage] = useState(0);
+  const pagesOfWords = useMemo(() => wordPages(cards), [cards]);
   const [missedNote, setMissedNote] = useState<{ stepIndex: number; items: { id: string; number: number }[] } | null>(null);
 
-  const handleStepPositionChange = useCallback((stepIndex: number, isLast: boolean) => {
-    setStepLastItem((prev) => (prev[stepIndex] === isLast ? prev : { ...prev, [stepIndex]: isLast }));
+  const handleStepPositionChange = useCallback((stepIndex: number, id: string) => {
+    setStepPositions((prev) => (prev[stepIndex] === id ? prev : { ...prev, [stepIndex]: id }));
   }, []);
 
   // Steps 1-5 are the questions, step 6 is the learner's own sentences.
@@ -714,8 +656,6 @@ export default function VocabularyPractice({
     Math.min(progress?.step ?? 0, steps.length - 1),
   );
   const lastStep = step === steps.length - 1;
-  const pagedStep = step === 3 || step === 4 || step === 5 || step === 6;
-  const showNextStepButton = !pagedStep || stepLastItem[step] === true;
   const next = nextTaskAfter('vocabulary', exercises.week);
 
   function play(card: LearnerVocabularyCard) {
@@ -759,33 +699,31 @@ export default function VocabularyPractice({
 
   function jumpToItem(stepIndex: number, itemId: string) {
     setMissedNote(null);
-    const isPaged = stepIndex === 3 || stepIndex === 4 || stepIndex === 5 || stepIndex === 6;
     if (stepIndex !== step) {
       setStep(stepIndex);
       focusStep();
     }
     requestAnimationFrame(() => {
-      if (isPaged) {
-        window.dispatchEvent(new CustomEvent('practice:select-item', { detail: { id: itemId, focus: true } }));
-      } else if (stepIndex === 2 && gapTextReady) {
-        const textItem = exercises.text.items.find((entry) => entry.id === itemId);
-        const gapButton = textItem
-          ? document.querySelector<HTMLElement>(`button[aria-label^="Gap ${textItem.gap}"]`)
-          : null;
-        if (gapButton) {
-          gapButton.focus({ preventScroll: true });
-          const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-          gapButton.scrollIntoView({ behavior: reducedMotion ? 'instant' : 'smooth', block: 'center' });
-        }
-      } else {
-        const el = document.getElementById(`practice-item-${itemId}`);
-        if (el) {
-          el.focus({ preventScroll: true });
-          const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-          el.scrollIntoView({ behavior: reducedMotion ? 'instant' : 'smooth', block: 'start' });
-        }
+      const gap = stepIndex === 2 && gapTextReady ? exercises.text.items.find((entry) => entry.id === itemId)?.gap : undefined;
+      if (gap === undefined) {
+        showItem(itemId);
+        return;
       }
+      const gapButton = document.querySelector<HTMLElement>(`button[aria-label^="Gap ${gap}"]`);
+      gapButton?.focus({ preventScroll: true });
+      const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      gapButton?.scrollIntoView({ behavior: reducedMotion ? 'instant' : 'smooth', block: 'center' });
     });
+  }
+
+  function showItem(id: string) {
+    setMissedNote(null);
+    window.dispatchEvent(new CustomEvent('practice:select-item', { detail: { id, focus: true } }));
+  }
+
+  function showWords(page: number) {
+    setWordPage(page);
+    focusStep();
   }
 
   function tryAdvanceStep() {
@@ -815,16 +753,55 @@ export default function VocabularyPractice({
     authored: step === 1 ? exercises.match.instruction : step === 2 ? exercises.text.instruction : '',
   });
 
-  return <section ref={(node) => { sectionRef.current = node?.closest<HTMLElement>('section[id]') ?? node; }} className="scroll-mt-20 space-y-4">
-    <PracticeStepMenu
-      label="Vocabulary steps"
-      steps={stepMenuItems}
-      currentStep={step}
-      onSelectStep={(stepIdx) => changeStep(stepIdx)}
-    />
-    <StepProgress current={step + 1} total={steps.length} label={steps[step]} headingRef={stepHeadingRef} />
-    <p className="text-sm text-stone-600">{stepInstruction}</p>
-    {finishError && <p role="alert" className="text-sm text-red-700">{finishError}</p>}
+  // The items the bar moves through: pages of words, then one question a page.
+  // The gap text is one page, because its gaps are read together.
+  const pageIds = step === 0 ? pagesOfWords.map((_, page) => String(page))
+    : step === 2 && gapTextReady ? []
+      : step === 6 ? exercises.yourSentence.map((q) => q.id) : groups[step].map((q) => q.id);
+  const pageIndex = step === 0 ? wordPage : Math.max(0, pageIds.indexOf(stepPositions[step] ?? ''));
+  const goToPage = (page: number) => (step === 0 ? showWords(page) : showItem(pageIds[page]));
+  const answeredHere = step === 0
+    || (step === 2 && gapTextReady ? exercises.text.items.every((item) => typeof results[item.id] === 'boolean') : typeof results[pageIds[pageIndex]] === 'boolean');
+  const finished = Boolean(summary && !summary.scoreNeedsRefresh && summary.reviewMistakes >= summary.wrong);
+  const unit = step === 0 ? 'words' : 'item';
+
+  function barActions(): { back: TaskBarAction; next: TaskBarAction } {
+    const back: TaskBarAction = pageIndex > 0
+      ? { text: 'Back', label: `Back to the previous ${unit}`, onClick: () => goToPage(pageIndex - 1) }
+      : step > 0
+        ? { text: 'Back', label: `Back to ${steps[step - 1]}`, onClick: () => changeStep(step - 1) }
+        : { text: 'Back', label: `Back to Week ${exercises.week}`, href: `/week/${exercises.week}` };
+    if (pageIndex < pageIds.length - 1) {
+      return { back, next: { text: 'Next', label: `Next ${unit}`, onClick: () => goToPage(pageIndex + 1), primary: answeredHere } };
+    }
+    if (!lastStep) {
+      return { back, next: { text: 'Next', label: `Next step: ${steps[step + 1]}`, onClick: tryAdvanceStep, primary: answeredHere } };
+    }
+    if (finished) return { back, next: { text: 'Next', label: next.label, href: next.href, primary: true } };
+    return { back, next: { text: busy ? 'Saving…' : 'Finish', label: busy ? undefined : 'Finish vocabulary', onClick: finish, disabled: !signedIn || busy || checking || !canFinishRule(planned, results), primary: true } };
+  }
+
+  const bar = barActions();
+  const finishNote = !lastStep || pageIndex < pageIds.length - 1 ? null
+    : checking ? 'Checking your answers. Please wait to finish.'
+      : signedIn && !summary ? finishHint(planned, results) : null;
+
+  /** One marked question: keep its result, and take it off the "missed" note. */
+  function recordAnswer(stepIndex: number, id: string, correct: boolean, saved?: SavedAnswer) {
+    setResults((prev) => ({ ...prev, [id]: correct }));
+    if (saved) setSavedAnswers((prev) => ({ ...prev, [id]: saved }));
+    setMissedNote((prev) => {
+      if (!prev || prev.stepIndex !== stepIndex) return prev;
+      const remaining = prev.items.filter((entry) => entry.id !== id);
+      return remaining.length ? { ...prev, items: remaining } : null;
+    });
+    setSummary((prev) => prev ? { ...prev, scoreNeedsRefresh: true } : prev);
+  }
+
+  return <section data-testid="vocabulary-practice" ref={(node) => { sectionRef.current = node?.closest<HTMLElement>('section[id]') ?? node; }} className="flex flex-1 scroll-mt-20 flex-col gap-4">
+    <TaskStepper label="Vocabulary steps" steps={stepMenuItems} current={step} headingRef={stepHeadingRef} onSelect={(stepIdx) => changeStep(stepIdx)} />
+    <p className="text-small text-ink-soft">{stepInstruction}</p>
+    {finishError && <p role="alert" className="text-small text-error">{finishError}</p>}
     {displayedSummary && (
       <div className="space-y-3">
         <FinishSummary
@@ -862,9 +839,9 @@ export default function VocabularyPractice({
         )}
       </div>
     )}
-    {!signedIn && <p className="rounded-lg bg-amber-50 p-3 text-sm">Sign in to check and save your answers.</p>}
+    {!signedIn && <p className="rounded-control bg-warning-soft p-3 text-small">Sign in to check and save your answers.</p>}
     {step === 0 && <div ref={wordsRef} id="vocabulary-words" role="group" aria-label="Words for this week" tabIndex={-1} className="scroll-mt-20">
-      <WordGroups cards={cards} countText={countText ?? `${cards.length} words and phrases`} careful={exercises.careful} onPlay={play} onPageChanged={focusStep} />
+      <WordGroups current={pagesOfWords[wordPage] ?? []} countText={countText ?? `${cards.length} words and phrases`} careful={exercises.careful} onPlay={play} />
     </div>}
 
     {/* Step 3: the gaps sit inside the text. The plain version below only runs
@@ -881,16 +858,7 @@ export default function VocabularyPractice({
           saved={savedAnswers}
           finishing={busy}
           onCheckingChange={(checking) => setChecking('gap-text', checking)}
-          onAnswered={(id, correct) => {
-            setResults((prev) => ({ ...prev, [id]: correct }));
-            setMissedNote((prev) => (prev && prev.stepIndex === 2
-              ? (() => {
-                  const remaining = prev.items.filter((entry) => entry.id !== id);
-                  return remaining.length ? { ...prev, items: remaining } : null;
-                })()
-              : prev));
-            setSummary((prev) => prev ? { ...prev, scoreNeedsRefresh: true } : prev);
-          }}
+          onAnswered={(id, correct) => recordAnswer(2, id, correct)}
           onChanged={(id) => setResults((prev) => {
             const next = { ...prev };
             delete next[id];
@@ -913,18 +881,18 @@ export default function VocabularyPractice({
                 return nextOpen;
               });
             }}
-            className="min-h-11 rounded-lg border border-indigo-300 bg-white px-3 py-2 text-sm font-semibold text-indigo-800 hover:bg-indigo-50"
+            className={SECONDARY_ACTION_BUTTON_CLASS}
           >
             Word list
           </button>
         </div>
         {wordListOpen && (
-          <div data-testid="vocabulary-word-list" className="rounded-xl border border-indigo-200 bg-indigo-50 p-4 text-sm">
-            <p className="font-semibold text-indigo-950">This week&apos;s words (A–Z)</p>
-            <p className="mt-1 text-stone-700">Using this list marks checked answers as answered with help.</p>
+          <div data-testid="vocabulary-word-list" className="rounded-control border border-line bg-info-soft p-4 text-small">
+            <p className="font-semibold">This week&apos;s words (A–Z)</p>
+            <p className="mt-1">Using this list marks checked answers as answered with help.</p>
             <ul className="mt-2 flex flex-wrap gap-2">
               {sortedWords.map((word) => (
-                <li key={word} className="rounded-lg border border-indigo-200 bg-white px-2.5 py-1 font-medium text-stone-800">
+                <li key={word} className="rounded-control border border-line bg-white px-2.5 py-1 font-medium">
                   {word}
                 </li>
               ))}
@@ -933,57 +901,31 @@ export default function VocabularyPractice({
         )}
       </div>
     )}
-    {[1, ...(!gapTextReady ? [2] : [])].map((stepIndex) => (
-      <div key={steps[stepIndex]} hidden={step !== stepIndex} className="space-y-3">
-        {groups[stepIndex].map((q) => (
-          <PracticeQuestion key={q.id} question={q} week={exercises.week} signedIn={signedIn}
-            saved={savedAnswers[q.id]} finishing={busy} onCheckingChange={setChecking}
-            onAnswered={(id, saved) => {
-              setResults((prev) => ({ ...prev, [id]: saved.correct }));
-              setSavedAnswers((prev) => ({ ...prev, [id]: saved }));
-              setMissedNote((prev) => (prev && prev.stepIndex === stepIndex
-                ? (() => {
-                    const remaining = prev.items.filter((entry) => entry.id !== id);
-                    return remaining.length ? { ...prev, items: remaining } : null;
-                  })()
-                : prev));
-              setSummary((prev) => prev ? { ...prev, scoreNeedsRefresh: true } : prev);
-            }}
-          />
-        ))}
-      </div>
-    ))}
-    {[3, 4, 5].map((stepIndex) => <div key={steps[stepIndex]} hidden={step !== stepIndex}>
+    {[1, ...(gapTextReady ? [] : [2]), 3, 4, 5].map((stepIndex) => <div key={steps[stepIndex]} hidden={step !== stepIndex} data-practice-step={steps[stepIndex]} data-practice-step-open={step === stepIndex ? 'true' : 'false'}>
       <PracticeItemPager
         label={`Vocabulary ${steps[stepIndex]}`}
         initiallyAnswered={settledAnswers}
-        onPositionChange={({ isLast }) => handleStepPositionChange(stepIndex, isLast)}
+        marks={results}
+        navigation={false}
+        onPositionChange={({ id }) => handleStepPositionChange(stepIndex, id)}
         items={groups[stepIndex].map((q) => ({
           id: q.id,
           content: <PracticeQuestion key={q.id} question={q} week={exercises.week} signedIn={signedIn}
-            saved={savedAnswers[q.id]} largeOptions finishing={busy}
+            saved={savedAnswers[q.id]} finishing={busy}
             usedWordList={stepIndex === 5 ? wordListUsed : false}
             onCheckingChange={setChecking}
-            onAnswered={(id, saved) => {
-              setResults((prev) => ({ ...prev, [id]: saved.correct }));
-              setSavedAnswers((prev) => ({ ...prev, [id]: saved }));
-              setMissedNote((prev) => (prev && prev.stepIndex === stepIndex
-                ? (() => {
-                    const remaining = prev.items.filter((entry) => entry.id !== id);
-                    return remaining.length ? { ...prev, items: remaining } : null;
-                  })()
-                : prev));
-              setSummary((prev) => prev ? { ...prev, scoreNeedsRefresh: true } : prev);
-            }}
+            onAnswered={(id, saved) => recordAnswer(stepIndex, id, saved.correct, saved)}
           />,
         }))}
       />
     </div>)}
-    <div hidden={step !== 6}>
+    <div hidden={step !== 6} data-practice-step={steps[6]} data-practice-step-open={step === 6 ? 'true' : 'false'}>
       <PracticeItemPager
         label="Vocabulary Your sentences"
         initiallyAnswered={settledAnswers}
-        onPositionChange={({ isLast }) => handleStepPositionChange(6, isLast)}
+        marks={results}
+        navigation={false}
+        onPositionChange={({ id }) => handleStepPositionChange(6, id)}
         items={exercises.yourSentence.map((q) => ({
           id: q.id,
           content: <PersonalSentenceBox key={q.id} week={exercises.week} id={q.id} prompt={q.prompt} signedIn={signedIn}
@@ -1004,40 +946,15 @@ export default function VocabularyPractice({
         onContinueAnyway={() => changeStep(step + 1)}
       />
     )}
-    <div className="mt-6 flex flex-wrap items-center justify-between gap-2">
-      <button
-        type="button"
-        disabled={step === 0}
-        onClick={() => changeStep(step - 1)}
-        className="min-h-11 rounded-lg border border-stone-300 px-4 py-2 text-sm font-semibold disabled:opacity-40"
-      >
-        Previous step
-      </button>
-      {lastStep ? (
-        <div className="flex flex-col items-end gap-1">
-          <button
-            type="button"
-            disabled={!signedIn || busy || checking || !canFinishRule(planned, results)}
-            onClick={finish}
-            className={ACTION_BUTTON_CLASS}
-          >
-            {busy ? 'Saving…' : 'Finish vocabulary'}
-          </button>
-          {checking ? (
-            <span role="status" className="text-sm text-stone-600">Checking your answers. Please wait to finish.</span>
-          ) : signedIn && !summary && finishHint(planned, results) && (
-            <span className="text-sm text-stone-600">{finishHint(planned, results)}</span>
-          )}
-        </div>
-      ) : showNextStepButton ? (
-        <button
-          type="button"
-          onClick={tryAdvanceStep}
-          className={SECONDARY_ACTION_BUTTON_CLASS}
-        >
-          Next step →
-        </button>
-      ) : null}
+    <div className="mt-auto">
+      {finishNote && <p role="status" className="text-right text-small text-ink-soft">{finishNote}</p>}
     </div>
+    <TaskBar
+      label="Vocabulary navigation"
+      back={bar.back}
+      next={bar.next}
+      position={`Step ${step + 1} of ${steps.length}`}
+      detail={pageIds.length > 1 ? (step === 0 ? `Page ${pageIndex + 1} of ${pageIds.length}` : `${pageIndex + 1} of ${pageIds.length} questions`) : null}
+    />
   </section>;
 }

@@ -107,6 +107,6 @@ test('step 3 renders the inline gap text, not a list of separate gap questions',
   assert.match(source, /onChanged=\{\(id\) => setResults\([\s\S]*?delete next\[id\]/);
   // Step 2 stays a list; step 3 only falls back to that list if the text
   // cannot cover the bank. Both stay mounted to retain a draft across steps.
-  assert.match(source, /\[1, \.\.\.\(!gapTextReady \? \[2\] : \[\]\)\]/);
+  assert.match(source, /\[1, \.\.\.\(gapTextReady \? \[\] : \[2\]\), 3, 4, 5\]/);
   assert.match(source, /hidden=\{step !== stepIndex\}/);
 });

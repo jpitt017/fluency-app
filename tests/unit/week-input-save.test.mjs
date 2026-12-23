@@ -358,10 +358,10 @@ test('typed reading gaps show only a retry first, then You wrote and the highlig
   assert.equal(second.body.whyNot, null);
 });
 
-test('the typed reading feedback renders You wrote, a diff and a next-item control', () => {
+test('the typed reading feedback renders You wrote and the correct sentence', () => {
   const source = read('components/b1b2/WeekInputTask.tsx');
-  assert.match(source, /typed && marked\.answer && <p>You wrote: \{marked\.answer\}<\/p>/);
-  assert.match(source, /<DiffSentence/);
+  assert.match(source, /marked\.answer && <p>You wrote: \{marked\.answer\}<\/p>/);
+  assert.match(source, /<CorrectSentence sentence=\{marked\.correctSentence/);
   assert.match(source, /marked\.whyNot/);
 });
 

@@ -37,21 +37,9 @@ export function ReadingBeforeQuestions({ support }: { support: LearnerReadingSup
  * Nothing here can hide the text: no display, max-height, overflow or overlay
  * rule applies to the panel on a narrow screen.
  */
-export function ReadingPracticeLayout({
-  before,
-  text,
-  questions,
-  after,
-}: {
-  before: ReactNode;
-  text: ReactNode;
-  questions: ReactNode;
-  after: ReactNode;
-}) {
+export function ReadingPracticeLayout({ text, questions }: { text: ReactNode; questions: ReactNode }) {
   return (
-    <div className="space-y-4">
-      {before}
-      <div className="lg:grid lg:grid-cols-2 lg:items-start lg:gap-6">
+      <div className="space-y-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6 lg:space-y-0">
         <section
           aria-label="Reading text"
           data-testid="reading-text-panel"
@@ -70,8 +58,6 @@ export function ReadingPracticeLayout({
           {questions}
         </div>
       </div>
-      {after}
-    </div>
   );
 }
 
@@ -81,7 +67,7 @@ export function ReadingText({ support }: { support: LearnerReadingSupport | null
   const cardByWord = new Map(support.cardWords.map((card) => [card.word.toLowerCase(), card]));
   const text = dedupeHighlights(support.text);
   return (
-    <p className="whitespace-pre-line leading-7">
+    <p className="whitespace-pre-line text-body">
       {text.map((segment, index) => {
         const wrap = (node: ReactNode) => segment.known
           ? <u key={index} className="underline-offset-4" data-word-to-know>{node}</u>
@@ -93,7 +79,7 @@ export function ReadingText({ support }: { support: LearnerReadingSupport | null
         if (segment.card) {
           const card = cardByWord.get(segment.card.toLowerCase());
           if (card?.meaning) return wrap(<TapWord kind="card" label={segment.text} meaning={card.meaning} />);
-          return wrap(<span className="rounded-sm bg-emerald-100/70 font-semibold text-emerald-950 underline decoration-emerald-500 decoration-dotted underline-offset-2">{segment.text}</span>);
+          return wrap(<span className="rounded-sm bg-word-known/70 font-semibold underline decoration-emerald-500 decoration-dotted underline-offset-2">{segment.text}</span>);
         }
         return wrap(segment.text);
       })}
