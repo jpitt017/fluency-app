@@ -1,11 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import {
-  expandContraction,
-  sayItFor,
-  splitContractions,
-} from '../../lib/curriculum/say-it.ts';
+import { SOUND_KEY } from '../../lib/curriculum/say-it.ts';
 
 const details = JSON.parse(readFileSync(new URL('../../supabase-b1-b2/content/curriculum/weeks-01-04-details.json', import.meta.url), 'utf8'));
 
@@ -31,30 +27,43 @@ test('weeks carry the Say it entries and the explanation renders them as a box',
   }
 });
 
-test('contractions are split out and expanded to their full forms', () => {
-  const parts = splitContractions("I've been learning English since 2020 and I'm meeting Ana.");
-  assert.deepEqual(parts.filter((part) => part.contraction).map((part) => part.text), ["I've", "I'm"]);
-  assert.equal(expandContraction("I've"), 'I have');
-  assert.equal(expandContraction("I'm"), 'I am');
-  assert.equal(expandContraction('Could'), 'Could');
+test('Say it uses one respelling system, with symbols only behind the toggle (task 49 · 7.42)', () => {
+  const respelled = new Map();
+  for (const week of details.weeks) {
+    for (const { tip, written } of week.grammar.sayIt) {
+      assert.doesNotMatch(tip, /\/[^/\s]+\/|[ˈəɪʊæʌɒɔɜθðʃʒŋː]/, `no IPA in the note: ${tip}`);
+      assert.doesNotMatch(tip, /"(?:aim|aid|aiv|eyem|eyel|eyev|wuz|hafta|hasta|yoosta)"/i, tip);
+      for (const [, word, spelling] of tip.matchAll(/\b(was|than|can|used to|I'd)\b[^"]*?"([^"]+)"/g)) {
+        respelled.set(word, [...new Set([...(respelled.get(word) ?? []), spelling])]);
+      }
+      assert.ok(written);
+    }
+  }
+  for (const [word, spellings] of respelled) assert.equal(spellings.length, 1, `${word}: ${spellings}`);
+  assert.equal(new Set(SOUND_KEY.map((sound) => sound.ipa)).size, SOUND_KEY.length);
+  const [ed] = details.weeks[0].grammar.sayIt.filter((entry) => /started/.test(entry.written));
+  assert.equal(ed.tip, 'Say an extra "id" only after t or d: started, needed. Say worked as "workt".');
+  const box = readFileSync(new URL('../../components/b1b2/FeedbackBits.tsx', import.meta.url), 'utf8');
+  assert.match(box, /SOUND_KEY\.map/);
+  assert.match(box, /\{entry\.tip\}/);
 });
 
-test('negative and full contractions keep the meaning', () => {
-  assert.equal(expandContraction("mustn't"), 'must not');
-  assert.equal(expandContraction("don't"), 'do not');
-  assert.equal(expandContraction("'ll"), "'ll");
-  assert.equal(expandContraction("I'll"), 'I will');
-  assert.equal(expandContraction("she's"), 'she is / she has');
+test('the symbols cover the sounds the note compares', () => {
+  const said = details.weeks.map((week) => week.grammar.sayIt.map((entry) => entry.said).join(' '));
+  assert.match(said[1], /ˈɡənə/);
+  assert.match(said[1], /\/wə\//);
+  assert.match(said[2], /ˈtʃæt/);
+  assert.match(said[3], /ˈðen/);
 });
 
-test('a contraction finds the Say it line that contains it', () => {
-  const entries = details.weeks[0].grammar.sayIt;
-  const entry = sayItFor(entries, "I've");
-  assert.equal(entry?.written, "I've lived here for three years.");
-  assert.equal(sayItFor(entries, 'xyz'), null);
+test('contractions in questions, options and cues are plain text (task 49 · 7.32, 7.39)', () => {
+  for (const file of ['GrammarPractice', 'SentenceBox', 'FeedbackBits']) {
+    const source = readFileSync(new URL(`../../components/b1b2/${file}.tsx`, import.meta.url), 'utf8');
+    assert.doesNotMatch(source, /ContractionText|splitContractions/);
+  }
 });
 
-test('say-it components use British server audio only and show full forms', () => {
+test('say-it components use British server audio only', () => {
   const feedback = readFileSync(new URL('../../components/b1b2/FeedbackBits.tsx', import.meta.url), 'utf8');
   const speech = readFileSync(new URL('../../lib/b1b2/speech.ts', import.meta.url), 'utf8');
   const route = readFileSync(new URL('../../src/app/api/week/sentence/route.ts', import.meta.url), 'utf8');
@@ -64,6 +73,5 @@ test('say-it components use British server audio only and show full forms', () =
   assert.match(feedback, /speakPhrase\(entry\.written\)/);
   assert.match(feedback, /useBritishVoice/);
   assert.match(feedback, /Say it/);
-  assert.match(feedback, /expandContraction/);
   assert.match(route, /withHelp/);
 });

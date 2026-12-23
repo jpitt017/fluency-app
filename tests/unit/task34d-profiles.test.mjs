@@ -80,7 +80,7 @@ test('B1: the weeks listed in the PR have their own profiles wired into the brie
     1: ['narrative tenses', 'present perfect', 'used to'],
     2: ['future forms', 'conditionals'],
     4: ['passive', 'relative clauses', 'comparatives', 'superlative'],
-    8: ['conditionals', 'wish / if only'],
+    8: ['third conditional', 'wish / if only'],
     16: ['Mixed review chosen from your own mistakes'],
     32: ['Mixed review chosen from your own mistakes'],
   };

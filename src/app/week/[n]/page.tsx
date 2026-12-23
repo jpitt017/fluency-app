@@ -25,7 +25,7 @@ import { notFound } from 'next/navigation';
 import { loadLearnerWeek } from '@/lib/curriculum/learner-week';
 import { loadPlayableTrialAudio } from '@/lib/curriculum/load-listening-audio';
 import { learnerGrammar } from '@/lib/curriculum/learner-grammar';
-import { learnerVocabulary } from '@/lib/curriculum/learner-vocabulary';
+import { learnerVocabulary, vocabularyCountText } from '@/lib/curriculum/learner-vocabulary';
 import { learnerVocabularyExercises } from '@/lib/curriculum/learner-vocabulary-exercises';
 import { loadSyllabusContent } from '@/lib/curriculum/syllabus';
 import { loadUnlockedModels } from '@/lib/curriculum/week-models';
@@ -115,8 +115,8 @@ export default async function LearnerWeekPage({ params }: { params: Promise<{ n:
   ]);
   const week = syllabus.weeks.find((item) => item.number === number);
   if (!week) notFound();
-  const header = <header><p className="text-sm font-semibold text-indigo-700">Week {number}</p><h1 className="font-serif text-3xl font-semibold">{details?.title ?? week.theme}</h1>
-    <p className="mt-4 rounded-xl bg-emerald-50 p-4"><strong>By the end of this week I can… </strong>{details?.canDo ?? week.cefr.canDo}</p></header>;
+  const header = <header><p className="text-sm font-semibold text-indigo-700">Week {number}</p><h1 className="font-serif text-3xl font-semibold">{week.theme}</h1>
+    <p className="mt-4 rounded-xl bg-emerald-50 p-4"><strong>By the end of this week I can… </strong>{week.cefr.canDo}.</p></header>;
   if (!details) return <main className="mx-auto max-w-4xl space-y-6 px-4 py-10">
     <DeletionEpochSync generation={deletionEpoch?.generation ?? null} completedAt={deletionEpoch?.completedAt ?? null} />
     <RefreshCurrentWeekOnVisit enabled={viewer.signedIn} />
@@ -203,7 +203,7 @@ export default async function LearnerWeekPage({ params }: { params: Promise<{ n:
         itemsAnswered: weekProgress.vocabulary.itemsAnswered,
 
         progressMinutes: weekProgress.vocabulary.minutes,
-        body: <VocabularyPractice cards={cards} exercises={vocabulary} signedIn={viewer.signedIn} progress={practice.vocabulary} sentencePractice={sentencePractice} />,
+        body: <VocabularyPractice cards={cards} countText={vocabularyCountText(number)} exercises={vocabulary} signedIn={viewer.signedIn} progress={practice.vocabulary} sentencePractice={sentencePractice} />,
       }];
     }
     if (task.key === 'reading') {

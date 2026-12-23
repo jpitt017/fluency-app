@@ -2,8 +2,6 @@
 
 import { ACTION_BUTTON_CLASS, ACTION_ROW_CLASS, SECONDARY_ACTION_BUTTON_CLASS } from '@/lib/curriculum/week-tasks.mjs';
 import { LEARNER_MESSAGES, verdictSentence, verdictTextClass } from '@/lib/curriculum/learner-messages.mjs';
-import { speakPhrase } from '@/lib/b1b2/speech';
-import { useBritishVoice } from '@/lib/b1b2/use-british-voice';
 import { VOCABULARY_STEP_INSTRUCTIONS, instructionForStep } from '@/lib/curriculum/learner-instructions.mjs';
 import { VerdictLabel } from './LearnerFeedback';
 import { useCallback, useMemo, useRef, useState, type RefObject } from 'react';
@@ -128,12 +126,6 @@ function WordCard({
   onPlay: () => void;
   compact?: boolean;
 }) {
-  // A recorded word clip is always available; the device voice is the fallback,
-  // and only when it is British.
-  const britishVoice = useBritishVoice();
-  // A card with authored IPA has no recording yet: it shows the IPA and never
-  // falls back to the device voice (Task 49a, 1.6).
-  const canListen = Boolean(card.audioUrl) || (britishVoice && !card.ipa);
   return (
     <article className={compact ? 'rounded-lg border border-stone-200 p-3' : 'rounded-xl border border-stone-200 p-4'}>
       <h4 className={compact ? 'text-sm font-semibold' : 'font-semibold'}>
@@ -142,13 +134,16 @@ function WordCard({
       </h4>
       <p className={compact ? 'text-sm' : ''}>{card.meaning}</p>
       <p className="mt-1 text-sm italic">{card.example}</p>
-      {!card.audioUrl && card.ipa && (
+      {(card.stress || card.ipa) && (
         <p className="mt-1 text-sm text-stone-600">
-          <span className="font-semibold">Say it:</span> <span lang="en-GB-fonipa">{card.ipa}</span>
+          <span className="font-semibold">Say it:</span>{' '}
+          {card.stress && <span data-testid="word-stress">{card.stress}</span>}
+          {card.ipa && <>{' '}<span lang="en-GB-fonipa">{card.ipa}</span></>}
         </p>
       )}
       {note && <p className="mt-2 text-sm text-amber-900">{note}</p>}
-      {canListen && (
+      {/* Listen shows only where a recording exists (7.63). */}
+      {card.audioUrl && (
         <button type="button" onClick={onPlay} className="mt-2 inline-flex min-h-11 items-center text-sm text-indigo-700 underline">
           Listen
         </button>
@@ -440,9 +435,11 @@ function PracticeQuestion({
 function WordGroups({
   cards,
   careful,
+  countText,
   onPlay,
   onPageChanged,
 }: {
+  countText: string;
   cards: LearnerVocabularyCard[];
   careful: VocabularyExercises['careful'];
   onPlay: (card: LearnerVocabularyCard) => void;
@@ -471,7 +468,7 @@ function WordGroups({
   return (
     <div className="space-y-3">
       <p className="text-sm text-stone-700">
-        This week: {cards.length} new words. You&apos;ll practise them in the next steps.
+        This week: {countText}. You&apos;ll practise them in the next steps.
       </p>
       {current.map(({ group, card }, index) => {
         const isFirstOfGroup = index === 0 || current[index - 1].group.key !== group.key;
@@ -514,12 +511,15 @@ function WordGroups({
 
 export default function VocabularyPractice({
   cards,
+  countText,
   exercises,
   signedIn,
   progress,
   sentencePractice,
 }: {
   cards: LearnerVocabularyCard[];
+  /** "15 words and phrases + 1 word family" */
+  countText?: string | null;
   exercises: VocabularyExercises;
   signedIn: boolean;
   /** What the server has saved for this learner. */
@@ -719,11 +719,7 @@ export default function VocabularyPractice({
   const next = nextTaskAfter('vocabulary');
 
   function play(card: LearnerVocabularyCard) {
-    if (card.audioUrl) { void new Audio(card.audioUrl).play(); return; }
-    if (card.ipa) return;
-    // A recorded word clip plays as recorded; otherwise a British device voice
-    // speaks it, or nothing does (the meaning and example stay on screen).
-    void speakPhrase(card.word);
+    if (card.audioUrl) void new Audio(card.audioUrl).play();
   }
 
   async function finish() {
@@ -873,7 +869,7 @@ export default function VocabularyPractice({
     )}
     {!signedIn && <p className="rounded-lg bg-amber-50 p-3 text-sm">Sign in to check and save your answers.</p>}
     {step === 0 && <div ref={wordsRef} id="vocabulary-words" role="group" aria-label="Words for this week" tabIndex={-1} className="scroll-mt-20">
-      <WordGroups cards={cards} careful={exercises.careful} onPlay={play} onPageChanged={focusStep} />
+      <WordGroups cards={cards} countText={countText ?? `${cards.length} words and phrases`} careful={exercises.careful} onPlay={play} onPageChanged={focusStep} />
     </div>}
 
     {/* Step 3: the gaps sit inside the text. The plain version below only runs

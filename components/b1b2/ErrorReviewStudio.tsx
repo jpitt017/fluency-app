@@ -10,8 +10,9 @@ import {
   normalizeSentenceForCompare,
   type DiffToken,
 } from '@/lib/b1b2/diff';
-import { gradeLabel, type ReviewGrade } from '@/lib/b1b2/fsrs';
+import { gradeLabel, nextReviewText, type ReviewGrade } from '@/lib/b1b2/fsrs';
 import {
+  PRACTISE_ANYWAY_CARDS,
   SESSION_END_MESSAGE,
   SESSION_SECONDS,
   canUpgradeToEasy,
@@ -19,6 +20,7 @@ import {
   gradeForTypedAnswer,
   minutesLabel,
   requeueAfterAgain,
+  tomorrowLabel,
   type planQueue,
 } from '@/lib/b1b2/review-queue.mjs';
 import { cardSeconds as clockCardSeconds, hasSessionEnded, nowMs, secondsSince } from '@/lib/b1b2/review-clock.mjs';
@@ -55,6 +57,7 @@ interface CheckRewriteResponse {
 
 interface GradeResponse {
   finished?: boolean;
+  fsrs?: { interval_days?: number };
   repeatInSession?: boolean;
   error?: string;
 }
@@ -114,9 +117,8 @@ function WordDiffLine({
  * - typed cards get 2 tries: 1st wrong try shows "Not quite. Try again." + a
  *   hint without the answer; 2nd wrong try shows "Your answer → Better", the
  *   reason, the form box (if any), and sets Again;
- * - a right typed answer shows "✓ Correct" and offers "Good — see it once more
- *   in about a week" or "Easy — I know it, finish this card", followed by a
- *   short confirmation;
+ * - a right typed answer shows "✓ Correct" and offers Good or Easy with the
+ *   real date FSRS gives the card, followed by a short confirmation;
  * - a card with no typed answer keeps all four buttons.
  *
  * The sitting has three limits, all decided on the server and passed in as
@@ -157,6 +159,8 @@ export default function ErrorReviewStudio({
   const [loadingMore, setLoadingMore] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const [endedByTime, setEndedByTime] = useState(false);
+  const [tomorrow, setTomorrow] = useState<number | null>(null);
+  const [practisedAhead, setPractisedAhead] = useState(false);
 
   // The sitting starts when the first card is on screen. The refs are filled in
   // by the effect below, never during render: reading the wall clock while
@@ -177,15 +181,31 @@ export default function ErrorReviewStudio({
     return () => clearInterval(timer);
   }, [completed, endedByTime]);
 
+  // The count is read when the sitting ends, so today's grades are in it.
+  const sittingOver = completed || endedByTime;
+  useEffect(() => {
+    if (!sittingOver) return;
+    let active = true;
+    fetch('/api/review/more', { cache: 'no-store' })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data: { tomorrow?: number } | null) => { if (active) setTomorrow(typeof data?.tomorrow === 'number' ? data.tomorrow : null); })
+      .catch(() => { /* The line is left out when the count cannot be read. */ });
+    return () => { active = false; };
+  }, [sittingOver]);
+
   const secondsLeft = Math.max(0, SESSION_SECONDS - elapsed);
   const timeUp = elapsed >= SESSION_SECONDS;
 
-  /** Lift the daily cap for this sitting. The 15 minutes still apply. */
-  const loadMore = useCallback(async () => {
+  /** Lift the daily cap, or bring forward cards that are not due yet (`ahead`). */
+  const loadMore = useCallback(async (ahead = false) => {
     setLoadingMore(true);
     setError('');
     try {
-      const response = await fetch('/api/review/more', { method: 'POST' });
+      const response = await fetch('/api/review/more', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ahead }),
+      });
       const data = (await response.json().catch(() => null)) as { cards?: ReviewQueueCard[]; error?: string } | null;
       if (!response.ok || !data) {
         console.error('[review] load more failed:', data?.error ?? response.status);
@@ -193,8 +213,10 @@ export default function ErrorReviewStudio({
         return;
       }
       const extra = data.cards ?? [];
-      setReviewMore(true);
+      if (ahead) setPractisedAhead(true);
+      else setReviewMore(true);
       if (extra.length === 0) {
+        if (ahead) setError('You have no cards to practise yet.');
         router.refresh();
         return;
       }
@@ -240,13 +262,13 @@ export default function ErrorReviewStudio({
           </p>
         )}
         <p className="mt-1 text-sm text-emerald-900">
-          {endedByTime
-            ? `${SESSION_END_MESSAGE} Done for today ✓ — ${doneCount} ${doneCount === 1 ? 'card' : 'cards'}. Next review: tomorrow.`
-            : doneCount > 0
-              ? `Done for today ✓ — ${doneCount} ${doneCount === 1 ? 'card' : 'cards'}. Next review: tomorrow.`
-              : moreWaiting
-                ? 'You have already done your cards today. Anything still due will be waiting tomorrow.'
-                : 'Nothing to practise today. Come back tomorrow!'}
+          {endedByTime && `${SESSION_END_MESSAGE} `}
+          {doneCount > 0
+            ? `You reviewed ${doneCount} ${doneCount === 1 ? 'card' : 'cards'}.`
+            : moreWaiting
+              ? 'You have already done your cards today.'
+              : 'Come back tomorrow!'}
+          {tomorrow !== null && ` ${tomorrowLabel(tomorrow)}`}
         </p>
         {plan.canReviewMore && !reviewMore && !timeUp && (
           <button
@@ -258,13 +280,22 @@ export default function ErrorReviewStudio({
             {loadingMore ? 'Loading…' : 'Review more'}
           </button>
         )}
+        {!moreWaiting && !practisedAhead && !timeUp && !endedByTime && (
+          <button
+            type="button"
+            disabled={loadingMore}
+            onClick={() => void loadMore(true)}
+            className="mt-4 min-h-11 rounded-xl border border-emerald-300 bg-white px-4 py-2 text-sm font-semibold text-emerald-900 hover:bg-emerald-50 disabled:opacity-60"
+          >
+            {loadingMore ? 'Loading…' : `Practise anyway (${PRACTISE_ANYWAY_CARDS} cards)`}
+          </button>
+        )}
         {error && <p className="mt-2 text-xs font-medium text-rose-700">{error}</p>}
       </section>
     );
   }
 
   const card = cards[index];
-  const atCheck = Boolean(card.check_due_at);
   const typedResult = Boolean(checkResult && 'fixed' in checkResult && !checkResult.retry);
   const isVocab = card.type === 'vocab';
   const isQuestion = card.type === 'error' && card.prompt_sentence.startsWith(REVIEW_QUESTION_PREFIX);
@@ -426,10 +457,9 @@ export default function ErrorReviewStudio({
     if (!over) setIndex((i) => i + 1);
   }
 
-  async function gradeCard(grade: ReviewGrade, confirmationText?: string) {
+  async function gradeCard(grade: ReviewGrade, confirm = false) {
     setBusy(true);
     setError('');
-    if (confirmationText) setGradeConfirmation(confirmationText);
     const seconds = elapsedOnCard();
     try {
       const res = await fetch('/api/srs/review', {
@@ -445,23 +475,24 @@ export default function ErrorReviewStudio({
         return;
       }
 
+      if (confirm) setGradeConfirmation(`You will see this card again ${nextReviewText(data.fsrs?.interval_days ?? 1)}.`);
       setFinishedCount((n) => n + 1);
       setSessionDone((n) => n + 1);
 
       if (data.finished) {
         setCards((current) => current.filter((_, position) => position !== index));
-        clearCardState(Boolean(confirmationText));
+        clearCardState(confirm);
         endIfTimeUp();
         return;
       }
 
       if (data.repeatInSession) {
         setCards((current) => requeueAfterAgain(current, index) as ReviewQueueCard[]);
-        clearCardState(Boolean(confirmationText));
+        clearCardState(confirm);
         return;
       }
 
-      advanceNext(Boolean(confirmationText));
+      advanceNext(confirm);
     } catch (err) {
       console.error('[review] save failed:', err);
       setGradeConfirmation(null);
@@ -475,10 +506,7 @@ export default function ErrorReviewStudio({
   async function gradeFromMarking(easy: boolean) {
     const correct = typedResult ? Boolean(checkResult?.fixed) : false;
     const grade: ReviewGrade = correct ? (easy ? 'easy' : gradeForTypedAnswer(true)) : gradeForTypedAnswer(false);
-    const confirmationText = correct
-      ? (easy || atCheck ? 'Finished ✓' : 'See you in a week')
-      : undefined;
-    await gradeCard(grade, confirmationText);
+    await gradeCard(grade, correct);
   }
 
   const fallbackDiff =
@@ -531,7 +559,7 @@ export default function ErrorReviewStudio({
     && Boolean(card.context_sentence)
     && normalizeSentenceForCompare(card.context_sentence ?? '') !== normalizeSentenceForCompare(card.prompt_sentence);
 
-  const buttonLabel = (grade: ReviewGrade) => gradeLabel(grade, { atCheck });
+  const buttonLabel = (grade: ReviewGrade) => gradeLabel(grade, card);
 
   return (
     <div className="space-y-4">
@@ -564,11 +592,6 @@ export default function ErrorReviewStudio({
               <RotateCcw className="h-3 w-3" />
               <span>{cardLabel}</span>
             </span>
-            {atCheck && (
-              <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold uppercase text-amber-900">
-                One more check
-              </span>
-            )}
           </div>
           <p className="inline-flex items-center gap-1 text-xs font-semibold text-stone-700">
             <Clock className="h-3.5 w-3.5 text-stone-500" />
@@ -864,7 +887,7 @@ export default function ErrorReviewStudio({
                           onClick={() => void gradeFromMarking(false)}
                           className={ACTION_BUTTON_CLASS}
                         >
-                          {atCheck ? 'Good — finish this card' : 'Good — see it once more in about a week'}
+                          {buttonLabel('good')}
                         </button>
                         {canUpgradeToEasy({ correct: true }) && (
                           <button
@@ -873,7 +896,7 @@ export default function ErrorReviewStudio({
                             onClick={() => void gradeFromMarking(true)}
                             className={SECONDARY_ACTION_BUTTON_CLASS}
                           >
-                            Easy — I know it, finish this card
+                            {buttonLabel('easy')}
                           </button>
                         )}
                       </div>
@@ -902,7 +925,7 @@ export default function ErrorReviewStudio({
               ) : (
                 <div>
                   <p className="mb-2 text-sm font-semibold">
-                    How well did you remember it? Again = I forgot. Easy = I knew it at once.
+                    How well did you remember it?
                   </p>
                   <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                     {SELF_GRADES.map((grade) => (

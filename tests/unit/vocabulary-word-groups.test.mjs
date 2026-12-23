@@ -36,15 +36,15 @@ test('cards are paged 4-5 at a time behind "Next words"', () => {
 });
 
 test('step 1 states the week total and the promise of later practice', () => {
-  assert.match(source, /This week: \{cards\.length\} new words\./);
+  assert.match(source, /This week: \{countText\}\./);
   assert.match(source, /You&apos;ll practise them in the next steps\./);
 });
 
-test('the listen button is recorded-clip or British-voice only, and the notes survive', () => {
+test('the listen button shows only for a recorded clip, and the notes survive', () => {
   assert.match(source, /Listen/);
-  // Task 49 (1.13): a card with an IPA line and no recorded clip shows "Say it"
-  // instead of a computer voice, so the British voice is used only without one.
-  assert.match(source, /const canListen = Boolean\(card\.audioUrl\) \|\| \(britishVoice && !card\.ipa\)/);
+  // Task 49 (7.63): no recording means no Listen button, and never a computer voice.
+  assert.match(source, /\{card\.audioUrl && \(\s*<button/);
+  assert.doesNotMatch(source, /speakPhrase|useBritishVoice/);
   assert.ok(!/Temporary computer voice/.test(source), 'no temporary-voice label');
   assert.match(source, /noteFor\(card\.word\)/);
   assert.match(source, /exercises\.careful/);

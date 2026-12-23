@@ -1,8 +1,8 @@
 'use client';
 
-import { useId, useState } from 'react';
+import { useState } from 'react';
 import { computeWordDiff } from '@/lib/b1b2/diff';
-import { expandContraction, sayItFor, splitContractions, type SayItEntry } from '@/lib/curriculum/say-it';
+import { SOUND_KEY, type SayItEntry } from '@/lib/curriculum/say-it';
 import { SHOW_SOUND_SYMBOLS_LABEL } from '@/lib/curriculum/learner-messages.mjs';
 import { splitIpaRuns } from '@/lib/b1b2/sound-symbol-text.mjs';
 import { highlightSegments } from '@/lib/curriculum/example-highlight.mjs';
@@ -103,6 +103,15 @@ export function SayItBox({ entries }: { entries: SayItEntry[] }) {
           </button>
         )}
       </div>
+      {/* One key for the whole panel; symbols show only behind the toggle. */}
+      <p className="text-sm text-stone-700">
+        <span className="font-semibold">Sound key: </span>
+        {SOUND_KEY.map((sound, index) => (
+          <span key={sound.spelling}>
+            {index > 0 && ' · '}“{sound.spelling}” as in {sound.word}{showSymbols && ` ${sound.ipa}`}
+          </span>
+        ))}
+      </p>
       <ul className="space-y-2">
         {entries.map((entry) => (
           <li key={`${entry.written}:${entry.said}`} className="rounded-lg bg-white p-3 text-sm">
@@ -119,7 +128,7 @@ export function SayItBox({ entries }: { entries: SayItEntry[] }) {
               )}
               <p className="font-medium text-stone-900">{entry.written}</p>
             </div>
-            <p className="mt-1 text-stone-700"><SoundSymbolText text={entry.tip} /></p>
+            <p className="mt-1 text-stone-700">{entry.tip}</p>
             {showSymbols && (entry.said || entry.ipa) && (
               <p className="mt-1 text-sm text-stone-500">
                 <span className="sr-only">Sound symbols: </span>
@@ -130,56 +139,6 @@ export function SayItBox({ entries }: { entries: SayItEntry[] }) {
         ))}
       </ul>
     </section>
-  );
-}
-
-/**
- * Practice text with tappable contractions. Tapping shows the full form and
- * the matching "Say it" line, so the learner can connect spelling and sound.
- */
-export function ContractionText({ text, sayIt, className = '' }: { text: string; sayIt?: SayItEntry[]; className?: string }) {
-  const [active, setActive] = useState<number | null>(null);
-  const baseId = useId();
-  const parts = splitContractions(text);
-  const activePart = active === null ? null : parts[active];
-  const entry = activePart?.contraction ? sayItFor(sayIt, activePart.text) : null;
-  return (
-    <span className={className}>
-      {parts.map((part, index) => part.contraction ? (
-        <button
-          key={`${index}:${part.text}`}
-          type="button"
-          aria-expanded={active === index}
-          aria-controls={`${baseId}-contraction`}
-          onClick={(event) => {
-            // A contraction can sit inside a question's <label>; opening the
-            // pronunciation note must not also choose that answer.
-            event.preventDefault();
-            setActive((current) => current === index ? null : index);
-          }}
-          className="rounded px-0.5 font-semibold text-indigo-800 underline decoration-dotted underline-offset-2"
-        >
-          {part.text}
-        </button>
-      ) : (
-        <span key={`${index}:${part.text}`}>{part.text}</span>
-      ))}
-      {activePart?.contraction && (
-        <span id={`${baseId}-contraction`} role="status" className="mt-1 block rounded-lg border border-indigo-200 bg-indigo-50 p-2 text-sm font-normal text-indigo-950">
-          <strong>{activePart.text}</strong> = {expandContraction(activePart.text)}
-          {entry && (
-            <span className="block">
-              Say it: {entry.written}{' '}
-              <details className="inline-block align-baseline">
-                <summary className="cursor-pointer text-xs font-semibold text-indigo-700 underline">{SHOW_SOUND_SYMBOLS_LABEL}</summary>
-                <span className="ml-1 text-violet-900">{entry.said}</span>
-              </details>
-              . <SoundSymbolText text={entry.tip} />
-            </span>
-          )}
-        </span>
-      )}
-    </span>
   );
 }
 

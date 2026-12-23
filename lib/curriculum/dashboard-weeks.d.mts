@@ -7,3 +7,4 @@ export function dashboardWeekFor(input: {
   requestedWeek: number | null;
   currentWeek: number;
 }): number;
+export function weekNotOpenText(param: unknown): string;

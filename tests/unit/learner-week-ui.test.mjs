@@ -170,23 +170,17 @@ test('the week page sends learners to Start speaking/writing task, keeping the w
   assert.match(page, /This week&apos;s tasks aren&apos;t ready yet\. You can practise in Practice\./);
 });
 
-test('the dashboard shows AI practice as a simple bar with B1 labels', () => {
-  const page = read('src/app/dashboard/page.tsx');
+test('the dashboard shows the AI feedback left today, with a bar', () => {
   const disclosure = read('components/b1b2/AiUsageDisclosure.tsx');
-  assert.match(disclosure, /Plenty left today/);
-  assert.match(disclosure, /Nearly finished for today/);
-  assert.match(disclosure, /Finished for today/);
+  assert.match(disclosure, /AI feedback left today: \$\{remaining\} of \$\{limit\}/);
   assert.match(disclosure, /role="progressbar"/);
-  assert.match(disclosure, /aria-label="AI practice left today"/);
-  assert.match(disclosure, /Your AI practice starts again every night at midnight\. This is Madrid time\./);
+  assert.match(disclosure, /midnight \(Madrid time\)/);
   assert.match(read('supabase-b1-b2/migrations/0035_ai_pilot_limits.sql'), /date_trunc\('day', v_now at time zone 'Europe\/Madrid'\)/);
-  // The raw units are not a sentence the learner has to do sums with.
-  assert.ok(!page.includes('AI practice left today: ${'), 'the old numeric line is gone');
 });
 
-test('review explains Again and Easy above the grade buttons', () => {
+test('review asks one question above the grade buttons', () => {
   const source = read('components/b1b2/ErrorReviewStudio.tsx');
-  assert.match(source, /How well did you remember it\? Again = I forgot\. Easy = I knew it at once\./);
-  assert.match(source, /Nothing to practise today\. Come back tomorrow!/);
+  assert.match(source, /How well did you remember it\?/);
+  assert.match(source, /Come back tomorrow!/);
   assert.match(source, /Correct answer/);
 });

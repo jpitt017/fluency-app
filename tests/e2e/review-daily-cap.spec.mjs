@@ -98,14 +98,14 @@ test.describe('with a signed-in learner', () => {
       await expect(page.getByText('Correct.', { exact: true })).toBeVisible({ timeout: 20_000 });
       await expect(page.getByText('How easy was it?')).toBeVisible();
       await expect(page.getByText(/This card comes back once more/)).toHaveCount(0);
-      await expect(page.getByRole('button', { name: 'Good — see it once more in about a week' })).toBeVisible();
-      await expect(page.getByRole('button', { name: 'Easy — I know it, finish this card' })).toBeVisible();
+      await expect(page.getByRole('button', { name: /^Good · in \d+ days$/ })).toBeVisible();
+      await expect(page.getByRole('button', { name: /^Easy · I knew it at once \(in \d+ days\)$/ })).toBeVisible();
       // Hard is not part of marking.
       await expect(page.getByRole('button', { name: /^Hard/ })).toHaveCount(0);
 
       const before = await admin.from('error_review_cards').select('reps, due_at').eq('user_id', user.id).single();
       await gradeInReview(page, /^Good/);
-      await expect(page.getByText('See you in a week')).toBeVisible();
+      await expect(page.getByText(/You will see this card again in \d+ days\./)).toBeVisible();
 
       const after = await admin.from('error_review_cards').select('reps, due_at, last_reviewed_on').eq('user_id', user.id).single();
       if (after.error) throw after.error;
@@ -278,7 +278,7 @@ test.describe('with a signed-in learner', () => {
 
       // The cap is used up: the page says so and offers the button.
       await expect(page.getByRole('heading', { name: 'Done for today ✓' })).toBeVisible();
-      await expect(page.getByText(/Done for today ✓ — \d+ cards\. Next review: tomorrow\./)).toBeVisible();
+      await expect(page.getByText(/You reviewed \d+ cards\. Tomorrow: \d+ cards?\./)).toBeVisible();
       const more = page.getByRole('button', { name: 'Review more' });
       await expect(more).toBeVisible();
 
@@ -352,10 +352,10 @@ test.describe('with a signed-in learner', () => {
       expect(after.data?.length, 'no duplicate card for the same word').toBe(1);
       expect(after.data[0].reps).toBeGreaterThan(first.reps);
       // Good pushes it further out than Again did: the miss is back tomorrow,
-      // the right answer leaves one more check about a week away.
+      // the right answer comes back a few days later.
       const dueAfterRight = new Date(after.data[0].due_at).getTime();
       expect(dueAfterRight).toBeGreaterThan(dueAfterMiss);
-      expect((dueAfterRight - Date.now()) / DAY_MS).toBeGreaterThan(6);
+      expect((dueAfterRight - Date.now()) / DAY_MS).toBeGreaterThan(1.5);
     } finally {
       await releaseTestUser(admin, user.id);
     }
@@ -365,7 +365,7 @@ test.describe('with a signed-in learner', () => {
 test.describe('review card: Easy grade and Report this card', () => {
   test.skip(!url || !key, 'Live test needs the service key');
 
-  test('an Easy grade finishes the card so it does not come back', async ({ page }) => {
+  test('an Easy grade brings the card back later; it is never finished', async ({ page }) => {
     test.setTimeout(150_000);
     const admin = createClient(url, key, { auth: { persistSession: false } });
     const user = await acquireTestUser(admin, 'review-easy');
@@ -380,18 +380,18 @@ test.describe('review card: Easy grade and Report this card', () => {
       await page.getByLabel('Your corrected sentence').fill('I moved to Leeds in 2023.');
       await checkInReview(page);
       await expect(page.getByText('Correct.', { exact: true })).toBeVisible({ timeout: 20_000 });
-      // Good stays available; Easy finishes the card instead of scheduling it.
       await gradeInReview(page, /^Easy/);
-      await expect(page.getByRole('status').filter({ hasText: 'Finished ✓' })).toBeVisible();
+      await expect(page.getByRole('status').filter({ hasText: /You will see this card again in \d+ days\./ })).toBeVisible();
 
       const { data: card, error } = await admin
         .from('error_review_cards')
-        .select('finished_at, suspended')
+        .select('finished_at, suspended, due_at')
         .eq('id', cardId)
         .single();
       if (error) throw error;
-      expect(card.finished_at, 'Easy should finish the card').toBeTruthy();
-      expect(card.suspended).toBe(true);
+      expect(card.finished_at, 'no grade finishes a card').toBeNull();
+      expect(card.suspended).toBe(false);
+      expect((new Date(card.due_at).getTime() - Date.now()) / DAY_MS).toBeGreaterThan(4);
     } finally {
       await releaseTestUser(admin, user.id);
     }

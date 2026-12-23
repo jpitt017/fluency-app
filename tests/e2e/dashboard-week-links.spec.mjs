@@ -60,6 +60,8 @@ test('week links focus each section on a phone and respect reduced motion', asyn
   // than exposing a future week's content or its activity placeholder.
   const draftResponse = await page.goto('/week/5#grammar-practice');
   expect(draftResponse?.status()).toBe(404);
+  await expect(page.getByRole('heading', { name: 'Week 5 opens after the pilot' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Back to this week' })).toHaveAttribute('href', '/dashboard');
 
   // A normal visit has no forced focus, and other existing hashes are untouched.
   await page.goto('/week/1');

@@ -31,6 +31,8 @@ import { WEEK2_16DEC } from '../../tests/fixtures/speaking/part3-week2-16dec.mjs
 import { CLAUSE_SCOPE_FIXTURES as task34fClauseScope } from '../../tests/fixtures/speaking/task34f-clause-scope.mjs';
 import { F26_LEARNER_TURNS, HOTFIX41C_FIXTURES as hotfix41c } from '../../tests/fixtures/speaking/hotfix41c.mjs';
 import { F29_LEARNER_TURNS, TASK42_FIXTURES as task42, WEEK5_ONE_CHOICE_TURNS } from '../../tests/fixtures/speaking/task42.mjs';
+import { IMPROVED_ANSWER_FIXTURES } from '../../tests/fixtures/speaking/task49.mjs';
+import { improvedAnswerProblems } from '../../lib/b1b2/improved-answer.mjs';
 import { fixChangeKey, sameFixSpan } from '../../lib/b1b2/speaking-corrections.mjs';
 import { soundTips, visibleSoundTips } from '../../lib/b1b2/speaking-feedback.mjs';
 import part3Sets from '../../supabase-b1-b2/content/curriculum/part3-sets.json' with { type: 'json' };
@@ -181,6 +183,10 @@ for (const [id, fixture] of Object.entries({ ...task34fClauseScope, ...hotfix41c
     protectedNames: fixture.protectedNames ?? [],
   });
 }
+// Task 49 · 7.9 (e): "Your answer, improved" keeps linkers, interaction and meaning.
+for (const [id, fixture] of Object.entries(IMPROVED_ANSWER_FIXTURES)) {
+  specs.push({ id, text: fixture.transcript, week: fixture.week, grammar: '', part: fixture.part, interactive: Boolean(fixture.interactive), expected: expectedPairs(fixture), improved: { mustKeep: fixture.mustKeep, mustNot: fixture.mustNot } });
+}
 const normalized = s => String(s ?? '').toLowerCase().replace(/[’]/g, "'").replace(/\s+/g, ' ').trim();
 const includes = (text, part) => normalized(text).includes(normalized(part));
 const safeErrorType = error => {
@@ -212,7 +218,7 @@ async function feedback(spec) {
     for (const row of checked.trace) for (const [reason, count] of Object.entries(row.dropped)) droppedByReason[reason] = (droppedByReason[reason] ?? 0) + count;
     diagnostics = { proposed: candidates.length, kept: verification.accepted.length, dropped: Object.values(droppedByReason).reduce((sum, count) => sum + count, 0), droppedByReason, accepted: verification.accepted, rejected: [] };
   } else {
-    const evaluation = await evaluateSpeakingTranscript({ groq: client, supabase: null, transcript: spec.text, prompt: 'Speaking practice', targetPhrase: '', weekNumber: spec.week, weekGrammar: spec.grammar });
+    const evaluation = await evaluateSpeakingTranscript({ groq: client, supabase: null, transcript: spec.text, prompt: 'Speaking practice', targetPhrase: '', weekNumber: spec.week, weekGrammar: spec.grammar, includeInteractive: Boolean(spec.interactive) });
     if (evaluation.extraPassFailed) throw Object.assign(new Error('Speaking extra pass incomplete'), { errorType: evaluation.extraPassFailureReason ?? 'extra_pass_unknown' });
     fallbackUsed = Boolean(evaluation.fallbackUsed);
     raw = { corrections: evaluation.proposedCorrections };
@@ -260,7 +266,13 @@ async function feedback(spec) {
   const listedTwice = (spec.listedOnce ?? []).filter(span => fixes.filter(fix => includes(fix.before, span)).length > 1
     || (validation.wordsToBetter?.changes ?? []).filter(change => includes(change.before, span)).length > 1);
   const grammarScore = validation.areas?.grammar_and_vocabulary?.score ?? null;
-  return { id: spec.id, task42: Boolean(spec.task42), zeroExtraEdits: Boolean(spec.zeroExtraEdits), fixes, duplicateFixes, checklist, trackerMissing, trackerTicked, tipWords, soundTipViolations, listedTwice, grammarScore, fallbackUsed, verification: { counts: verification.counts, failed: verification.failed, unverified: Boolean(verification.unverified), attempts: verification.attempts ?? null }, verifierDecisions, tipMatches, taskTips: validation.taskTips ?? [], proposed: diagnostics.proposed, kept: diagnostics.kept, dropped: diagnostics.dropped, droppedByReason: diagnostics.droppedByReason, found, mustNotChangeChanges, mustNotProduceChanges, protectedTextCheckCount, betterChanges, better, betterAvailable: Boolean(better), possibleFalseCorrectionsForReview: review, protectedChanges, rawCorrections: raw.corrections ?? [], validatedCorrections: validation.corrections, diagnostics };
+  const improvedText = validation.improvedResponse ?? '';
+  const improvedViolations = spec.improved ? [
+    ...improvedAnswerProblems(improvedText, spec.text, { interactive: spec.interactive }),
+    ...spec.improved.mustKeep.filter(phrase => !includes(improvedText, phrase)).map(phrase => `lost: ${phrase}`),
+    ...spec.improved.mustNot.filter(phrase => includes(improvedText, phrase)).map(phrase => `must not: ${phrase}`),
+  ] : null;
+  return { id: spec.id, improvedText: spec.improved ? improvedText : undefined, improvedViolations, task42: Boolean(spec.task42), zeroExtraEdits: Boolean(spec.zeroExtraEdits), fixes, duplicateFixes, checklist, trackerMissing, trackerTicked, tipWords, soundTipViolations, listedTwice, grammarScore, fallbackUsed, verification: { counts: verification.counts, failed: verification.failed, unverified: Boolean(verification.unverified), attempts: verification.attempts ?? null }, verifierDecisions, tipMatches, taskTips: validation.taskTips ?? [], proposed: diagnostics.proposed, kept: diagnostics.kept, dropped: diagnostics.dropped, droppedByReason: diagnostics.droppedByReason, found, mustNotChangeChanges, mustNotProduceChanges, protectedTextCheckCount, betterChanges, better, betterAvailable: Boolean(better), possibleFalseCorrectionsForReview: review, protectedChanges, rawCorrections: raw.corrections ?? [], validatedCorrections: validation.corrections, diagnostics };
 }
 
 const conversationScripts = [
@@ -445,6 +457,10 @@ for (const id of [...new Set(results.filter(r => !r.id.startsWith('Part3')).map(
   lines.push('', `Duplicate fixes across every speaking fixture run: ${all.reduce((t, r) => t + r.duplicateFixes, 0)} (in ${all.filter(r => r.duplicateFixes).length} of ${all.length} runs).`);
   lines.push('', '### Task 42 outside-span edits (before → after)', '');
   for (const r of rows.filter(x => !x.error)) for (const e of r.possibleFalseCorrectionsForReview) lines.push(`- ${r.id} run ${r.run}: ${e.before || '∅'} → ${e.after || '∅'}`);
+}
+{
+  const rows = results.filter(r => r.improvedViolations);
+  if (rows.length) lines.push('', '## Your answer, improved (Task 49)', '', '| Fixture | Run | Problems |', '|---|---:|---|', ...rows.map(r => `| ${r.id} | ${r.run} | ${r.improvedViolations.join('; ').replaceAll('|', '/') || 'none'} |`), '', ...rows.map(r => `- ${r.id} run ${r.run}: ${r.improvedText}`));
 }
 lines.push('', '## Every change in Better', '');
 for (const r of results.filter(x => !x.id.startsWith('Part3'))) {

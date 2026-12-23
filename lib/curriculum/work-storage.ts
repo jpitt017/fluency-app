@@ -399,6 +399,9 @@ export type SavedRecording = {
   transcript: string | null;
   feedback: Record<string, unknown> | null;
   createdAt: string;
+  /** Part 3 turns only: the order in the discussion and the partner's reply. */
+  turnIndex?: number;
+  reply?: string;
 };
 
 type TakeRow = {
@@ -531,7 +534,7 @@ export async function loadRecordings(
     // a pre-0100 schema simply has no rows here.
     let part3 = client
       .from('speaking_part3_turns')
-      .select('id,user_id,week_number,turn_index,recording_path,transcript,status,created_at')
+      .select('id,user_id,week_number,turn_index,recording_path,transcript,reply,status,created_at')
       .eq('user_id', userId)
       .eq('status', 'ready')
       .order('created_at', { ascending: false })
@@ -547,6 +550,8 @@ export async function loadRecordings(
           weekNumber: turn.weekNumber,
           source: 'labs',
           kind: 'part3',
+          turnIndex: turn.turnIndex,
+          reply: typeof (row as Record<string, unknown>).reply === 'string' ? String((row as Record<string, unknown>).reply) : '',
           takeKind: null,
           transcript: typeof (row as Record<string, unknown>).transcript === 'string'
             ? String((row as Record<string, unknown>).transcript)

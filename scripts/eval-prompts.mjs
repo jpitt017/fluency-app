@@ -22,6 +22,8 @@ import { register } from 'node:module';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { LENGTH_CAP_FIXTURES } from '../tests/fixtures/writing/length-cap.mjs';
+import { IMPROVED_ANSWER_FIXTURES } from '../tests/fixtures/speaking/task49.mjs';
+import { IMPROVED_ANSWER_RULES, improvedAnswerProblems } from '../lib/b1b2/improved-answer.mjs';
 import { safeChatReply, sentencesWithinLimit } from '../lib/b1b2/chat-language.mjs';
 import {
   LEVEL_RULES_PROMPT_BLOCK,
@@ -942,13 +944,31 @@ async function checkWritingLengthCap() {
   return failures;
 }
 
+/** Task 49 · 7.9 (e): a bad "Your answer, improved" is rejected, a good one is not. */
+async function checkImprovedAnswer() {
+  const { buildSpeakingSystemPrompt, validateSpeakingFeedback } = await import('../lib/b1b2/feedback-schema.ts');
+  let failures = 0;
+  const fail = (line) => { failures++; console.error(`FAIL ${line}`); };
+  if (!buildSpeakingSystemPrompt('Talk about a change', 'British', { weekNumber: 1 }).includes(IMPROVED_ANSWER_RULES)) fail('the speaking prompt must carry the improved-answer rules');
+  for (const [id, item] of Object.entries(IMPROVED_ANSWER_FIXTURES)) {
+    const options = { interactive: Boolean(item.interactive) };
+    if (!improvedAnswerProblems(item.badVersion, item.transcript, options).includes(item.badProblem)) fail(`[${id}] bad version accepted (${item.rule})`);
+    // The app's own tidying must never break or rewrite the learner's answer.
+    const kept = validateSpeakingFeedback({ improvedResponse: item.transcript }, item.transcript, { weekNumber: item.week, includeInteractive: options.interactive }).improvedResponse;
+    if (improvedAnswerProblems(kept, item.transcript, options).length) fail(`[${id}] the app broke a good version: ${kept}`);
+    if (/\bmovies?\b/i.test(kept)) fail(`[${id}] American word kept: ${kept}`);
+  }
+  console.log(`Improved spoken answer: ${Object.keys(IMPROVED_ANSWER_FIXTURES).length} cases (${failures} failures).`);
+  return failures;
+}
+
 const isDirectCliRun =
   Boolean(process.argv[1]) &&
   import.meta.url === pathToFileURL(resolve(process.argv[1])).href;
 
 if (isDirectCliRun) {
   const args = new Set(process.argv.slice(2));
-  const offlineFailures = checkOfflineSuite() + (await checkWritingLengthCap());
+  const offlineFailures = checkOfflineSuite() + (await checkWritingLengthCap()) + (await checkImprovedAnswer());
   let liveFailures = 0;
   if (!args.has('--offline') && (args.has('--live') || process.env.GROQ_API_KEY)) {
     try {

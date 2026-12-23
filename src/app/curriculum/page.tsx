@@ -65,6 +65,14 @@ function Disclosure({ title, children }: { title: string; children: React.ReactN
   );
 }
 
+const ADAPTATION_TITLES: Record<string, string> = {
+  mistakes: 'Your mistakes',
+  ownWords: 'Your own words',
+  wordsFromTheTexts: 'Words from the texts',
+  everydayTransactions: 'Everyday transactions',
+  themesAndTheCefr: 'Themes and the CEFR',
+};
+
 function checkpointLabel(checkpoint: SyllabusCheckpoint, weeks: SyllabusWeek[]) {
   const week = weeks.find((item) => item.number === checkpoint.afterWeek);
   return week?.theme ?? `Week ${checkpoint.afterWeek}`;
@@ -207,11 +215,11 @@ export default async function CurriculumPage() {
           </div>
           <p className="mt-2 text-xs leading-6 text-stone-300">{syllabus.course.pace}</p>
           <ul className="mt-3 space-y-1.5 text-[11px] text-stone-200">
-            <li>15 min vocabulary · 15 min grammar</li>
+            <li>15 min vocabulary · 20 min grammar</li>
             <li>15 min listening + 15 min reading</li>
             <li>15 min speaking · 15 min AI conversation</li>
-            <li>30 min writing · 15 min review</li>
-            <li className="pt-1 font-semibold text-amber-200">+ ~60 min extra input</li>
+            <li>30 min writing · about 15 min review</li>
+            <li className="pt-1 font-semibold text-amber-200">+ about 60 min extra listening and reading</li>
           </ul>
         </div>
       </section>
@@ -363,7 +371,7 @@ export default async function CurriculumPage() {
         <div className="grid gap-3 md:grid-cols-2">
           {Object.entries(syllabus.adaptation).map(([key, value]) => (
             <div key={key} className="rounded-xl border border-stone-200 bg-white p-4">
-              <p className="text-xs font-bold capitalize text-stone-900">{key.replace(/([A-Z])/g, ' $1')}</p>
+              <p className="text-xs font-bold text-stone-900 first-letter:uppercase">{ADAPTATION_TITLES[key] ?? key.replace(/([A-Z])/g, ' $1')}</p>
               <p className="mt-1.5 text-xs leading-6 text-stone-600">{value}</p>
             </div>
           ))}

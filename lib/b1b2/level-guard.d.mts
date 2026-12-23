@@ -8,6 +8,8 @@ export interface LevelGuardOptions {
   learnerText?: string;
   extraAllowedWords?: string[];
   maxSentenceWords?: number;
+  /** Split only between full clauses, never at a word count (Task 49 · 7.9). */
+  fullClausesOnly?: boolean;
 }
 
 export function getWeekVocabularySet(weekNumber?: number | null): Set<string>;
@@ -18,7 +20,7 @@ export function splitSentences(text: string): string[];
 export function countPlainWords(text: string): number;
 export function maxSentenceWordCount(text: string): number;
 export function hasDisallowedAdvancedGrammar(text: string): boolean;
-export function enforceSentenceWordLimit(text: string, maxWords?: number): string;
+export function enforceSentenceWordLimit(text: string, maxWords?: number, options?: { fullClausesOnly?: boolean }): string;
 export function simplifyToB1B2(text: string, options?: LevelGuardOptions): string;
 export function preserveClearLearnerSentences(
   originalText: string,

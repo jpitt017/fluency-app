@@ -1,3 +1,4 @@
+import { IMPROVED_ANSWER_RULES, britishWords } from './improved-answer.mjs';
 import { z } from 'zod';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { normalizeSentenceForCompare } from './diff';
@@ -482,7 +483,7 @@ export interface SpeakingPromptOptions {
 
 const CATEGORY_LIST_PROMPT = ERROR_CATEGORIES.map((c) => `"${c}"`).join(' | ');
 
-const STRETCH_MARKING_RULE = `- Weeks 12, 25 and 26 include B2+ stretch structures taught for recognition only: inversion and cleft sentences, fronting and emphatic structures, and ellipsis and substitution. Do NOT flag these structures as errors, even when the learner attempts them imperfectly; treat them as optional stretch, not mistakes.
+const STRETCH_MARKING_RULE = `- This course is B1–B2. Never ask the learner to use inversion, cleft sentences, fronting for emphasis, or ellipsis and substitution. If the learner uses one of them correctly, do NOT flag it as an error.
 `;
 
 export function buildWritingSystemPrompt(
@@ -720,6 +721,7 @@ ${interactionBlock}
 - Rewrite the learner's own spoken answer into ONE clean version in "improvedResponse":
   - Keep ONLY their ideas; do NOT add new facts, places, people, or details they did not mention.
   - Fix real errors and keep clear, natural learner sentences as they are.
+  ${IMPROVED_ANSWER_RULES}
   - Every change MUST fix an error; do not add target structures to correct sentences. NEVER add filler with no meaning (for example NEVER add "which is something I want to talk about").
   - Keep roughly the same length (within about 20% of their word count when they spoke 20+ words).
   - Use ${variety} English, B1–B2 words only, and sentences of at most 20 words.
@@ -1378,9 +1380,10 @@ export function validateSpeakingFeedback(
     weekNumber: options.weekNumber,
     learnerText: cleanedTranscript,
     maxSentenceWords: MAX_B1B2_SENTENCE_WORDS,
+    fullClausesOnly: true,
   });
   const improvedResponse =
-    stripMeaninglessFiller(clampLengthNearTranscript(simplifiedImproved, cleanedTranscript)) ||
+    britishWords(stripMeaninglessFiller(clampLengthNearTranscript(simplifiedImproved, cleanedTranscript))) ||
     cleanedTranscript ||
     'No speech detected.';
 

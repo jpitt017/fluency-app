@@ -38,7 +38,7 @@ import { focusNextTask, usePracticeNavigation } from './usePracticeNavigation';
 import { useFeedbackScrollAfterCheck } from './useFeedbackScroll';
 import { ACTION_BUTTON_CLASS, ACTION_ROW_CLASS, SECONDARY_ACTION_BUTTON_CLASS } from '@/lib/curriculum/week-tasks.mjs';
 import { usePendingChecks } from './usePendingChecks';
-import { ContractionText, DiffSentence, FormBox, NextItemButton, SayItBox, SoundSymbolText } from './FeedbackBits';
+import { DiffSentence, FormBox, NextItemButton, SayItBox, SoundSymbolText } from './FeedbackBits';
 import { LEARNER_MESSAGES, verdictTextClass } from '@/lib/curriculum/learner-messages.mjs';
 import { VerdictLabel } from './LearnerFeedback';
 import type { PerfectFormBox } from '@/lib/curriculum/form-box';
@@ -161,7 +161,6 @@ function Item({
         initialAnswer={saved?.answer}
         initialTries={saved?.tries ?? 0}
         freezeWhileChecking={largeOptions}
-        sayIt={item.sayIt}
         onChecked={(onTarget, answer, feedback) => {
           setSavedAt(true);
           onMarked(item.id, {
@@ -235,7 +234,7 @@ function Item({
   return (
     <div id={`practice-item-${item.id}`} tabIndex={-1} className="scroll-mt-20 space-y-2 rounded-xl bg-stone-50 p-4">
       <p id={`${item.id}-prompt`} className="font-medium">
-        <ContractionText text={item.prompt} sayIt={item.sayIt} />
+        {item.prompt}
       </p>
       {isChoice ? (
         <div
@@ -258,7 +257,7 @@ function Item({
                   setSavedAt(false);
                 }}
               />
-              <ContractionText text={option} sayIt={item.sayIt} />
+              {option}
             </label>
           ))}
         </div>
@@ -329,7 +328,7 @@ function Item({
                   <DiffSentence original={marked.answerSentence || shownAnswer || ''} corrected={correctText} />
                 </p>
               )}
-              {marked.reason && <p>{marked.reason}</p>}
+              {marked.reason && <p><strong>Rule: </strong>{marked.reason}</p>}
               {marked.whyNot && <p><SoundSymbolText text={marked.whyNot} /></p>}
               {marked.formBox && <FormBox formBox={marked.formBox} />}
               <NextItemButton id={item.id} />

@@ -1268,6 +1268,9 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
     await expect(portfolioWriting).toContainText(FREE_LABS_WRITING);
 
     await expect(page.getByText(PART2_TRANSCRIPT).first()).toBeVisible();
+    // One card per discussion: the turns are inside the fold (Task 49 · 7.9).
+    await expect(page.getByTestId('portfolio-discussion')).toHaveCount(1);
+    await page.getByTestId('portfolio-discussion').locator('summary').click();
     await expect(page.getByText(PART3_TURN_1).first()).toBeVisible();
     await expect(page.locator(`audio[src="/api/week/speaking/take/${state.part2TakeId}"]`)).toHaveCount(1);
     await expect(page.locator(`audio[src="/api/speaking/part3/recording/${state.part3TurnIds[0]}"]`)).toHaveCount(1);
@@ -1446,6 +1449,7 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
       await expect(freshWriting).toContainText('Practice');
       await expect(freshWriting).toContainText(FREE_LABS_WRITING);
       await expect(freshPage.getByText(PART2_TRANSCRIPT).first()).toBeVisible();
+      await freshPage.getByTestId('portfolio-discussion').locator('summary').click();
       await expect(freshPage.getByText(PART3_TURN_1).first()).toBeVisible();
 
       // Review still hides the reported card and remembers the reviewed card.

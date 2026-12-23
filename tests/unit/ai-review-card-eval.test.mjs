@@ -198,10 +198,10 @@ test('2 & 8. Review studio & report route satisfy wording, 2-try finality, confi
   assert.match(studio, /Your answer → Better/);
   assert.match(studio, /✓ Correct/);
   assert.match(studio, /How easy was it\?/);
-  assert.match(studio, /Good — see it once more in about a week/);
-  assert.match(studio, /Easy — I know it, finish this card/);
-  assert.match(studio, /See you in a week/);
-  assert.match(studio, /Finished ✓/);
+  assert.match(studio, /buttonLabel\('good'\)/);
+  assert.match(studio, /buttonLabel\('easy'\)/);
+  assert.match(studio, /You will see this card again/);
+  assert.doesNotMatch(studio, /Finished ✓|finish this card</);
   assert.doesNotMatch(studio, /This card comes back once more in about a week\./);
   assert.match(studio, /Report this card/);
   assert.match(studio, /\/api\/review\/report/);

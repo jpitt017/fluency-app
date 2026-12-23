@@ -157,11 +157,11 @@ test('the real Weeks 1–4 pass every blocking rule; draft weeks are listed to f
   const ruleItems = audit.missing.filter((item) => ruleSections.has(item.section));
   assert.deepEqual(ruleItems.filter((item) => item.week <= 4), []);
   assert.ok(ruleItems.some((item) => item.week === 5 && /150–180/.test(item.detail)), 'the Weeks 5–8 writing bank is off the syllabus range');
-  assert.ok(ruleItems.some((item) => item.week === 12 && item.section === RELEASE_RULE_SECTIONS['2.5']), 'the Week 12 stretch flag is listed');
+  assert.equal(ruleItems.some((item) => item.section === RELEASE_RULE_SECTIONS['2.5']), false, 'no week has stretch grammar (Task 49 · 7.5)');
   assert.equal(hasReadyWeekFailures({ ...audit, missing: ruleItems }), false, 'draft-week rule items never fail CI');
   const report = formatWeekContentReport(audit);
   assert.match(report, /## To fix before release/);
-  assert.match(report, /Week 12 · \*\*content rule 2\.5/);
+  assert.match(report, /Week 5 · \*\*content rule/);
 });
 
 test('a ready week that breaks a rule fails the content check', () => {

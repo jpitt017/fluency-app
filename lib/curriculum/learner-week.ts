@@ -132,8 +132,6 @@ export async function loadLearnerWeek(number: number): Promise<LearnerWeek | nul
       if (detail) {
         week = {
           ...bundledWeek,
-          ...(detail.title ? { title: detail.title } : {}),
-          ...(detail.canDo ? { canDo: detail.canDo } : {}),
           speaking: {
             ...bundledWeek.speaking,
             ...(detail.speaking?.prompt ? { prompt: detail.speaking.prompt } : {}),

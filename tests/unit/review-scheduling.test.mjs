@@ -1,127 +1,64 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import {
-  CHECK_INTERVAL_DAYS,
-  GRADE_LABELS,
-  gradeLabel,
-  isFinished,
-  isOneMoreCheck,
-  scheduleFsrsReview,
-} from '../../lib/b1b2/fsrs.ts';
+import { gradeLabel, isFinished, nextReviewText, scheduleFsrsReview } from '../../lib/b1b2/fsrs.ts';
 
 /**
- * The four grades, on the two card states that matter:
- *
- *   - a card the learner has never reviewed ("a new card");
- *   - a card sitting on its one-more check, a week after a Good.
- *
- * The rules being pinned (requirement 1a-1d):
- *
- *   Easy  finished, never returns
- *   Good  one more check in about 7 days; right then, finished
- *   Again later today (same session), then tomorrow, normal FSRS spacing
- *   Hard  tomorrow, normal FSRS spacing
- *
- * Dates are compared with a tolerance, because FSRS's stability is a float and
- * the only promise made to the learner is "about a week".
+ * Task 49 · 7.14b: FSRS decides when a card comes back, no grade finishes a
+ * card, and the buttons show the real next date.
  */
 
 const NOW = new Date('2026-03-02T09:00:00.000Z');
 const DAY = 86_400_000;
 
 const newCard = {};
-const atCheck = {
+const knownCard = {
   due_at: NOW.toISOString(),
   reps: 3,
-  stability: 4,
+  stability: 12,
   difficulty: 5,
   fsrs_state: 2,
-  interval_days: 1,
+  interval_days: 12,
+  // A check date left by the old "one more check in a week" rule.
   check_due_at: NOW.toISOString(),
-  last_review_at: new Date(NOW.getTime() - CHECK_INTERVAL_DAYS * DAY).toISOString(),
+  last_review_at: new Date(NOW.getTime() - 12 * DAY).toISOString(),
 };
-
+const GRADES = ['again', 'hard', 'good', 'easy'];
 const daysAway = (iso) => (new Date(iso).getTime() - NOW.getTime()) / DAY;
-const closeTo = (actual, expected, tolerance, message) =>
-  assert.ok(Math.abs(actual - expected) <= tolerance, `${message}: got ${actual}, expected ~${expected}`);
 
-// --- A new card -----------------------------------------------------------
-
-test('Easy on a new card finishes it and it does not come back', () => {
-  const next = scheduleFsrsReview(newCard, 'easy', NOW);
-  assert.equal(next.finished, true);
-  assert.equal(next.check_due_at, null);
-  assert.equal(next.repeat_in_session, false);
+test('no grade finishes a card, whatever its state', () => {
+  for (const card of [newCard, knownCard]) {
+    for (const grade of GRADES) {
+      const next = scheduleFsrsReview(card, grade, NOW);
+      assert.equal(next.finished, false, `${grade} finished the card`);
+      assert.equal(next.check_due_at, null, 'the old check date is cleared');
+      assert.ok(daysAway(next.due_at) >= 1);
+      assert.equal(Math.round(daysAway(next.due_at)), next.interval_days);
+    }
+  }
 });
 
-test('Good on a new card comes back once, in about a week', () => {
-  const next = scheduleFsrsReview(newCard, 'good', NOW);
-  assert.equal(next.finished, false);
-  closeTo(daysAway(next.due_at), CHECK_INTERVAL_DAYS, 0.01, 'the check is a week away');
-  assert.equal(next.check_due_at, next.due_at, 'the next appearance is the one-more check');
-  assert.equal(next.interval_days, CHECK_INTERVAL_DAYS);
+test('a better grade never brings a card back sooner', () => {
+  for (const card of [newCard, knownCard]) {
+    const [again, hard, good, easy] = GRADES.map((grade) => scheduleFsrsReview(card, grade, NOW).interval_days);
+    assert.ok(again <= hard && hard < good && good < easy, `${again} ${hard} ${good} ${easy}`);
+  }
 });
 
-test('Good on a new card has no ten-minute return', () => {
-  // FSRS's own Good on a learning card is minutes away (its first step). Good
-  // here is one more check in a week instead, and that is the whole point.
-  const next = scheduleFsrsReview(newCard, 'good', NOW);
-  assert.ok(daysAway(next.due_at) > 6, `Good came back in ${daysAway(next.due_at)} days`);
+test('a new card: Again repeats in this sitting, Hard is tomorrow, Good is a few days, Easy is longer', () => {
+  const again = scheduleFsrsReview(newCard, 'again', NOW);
+  assert.equal(again.repeat_in_session, true);
+  assert.equal(again.interval_days, 1);
+  const hard = scheduleFsrsReview(newCard, 'hard', NOW);
+  assert.equal(hard.interval_days, 1);
+  assert.equal(hard.repeat_in_session, false);
+  const good = scheduleFsrsReview(newCard, 'good', NOW);
+  assert.ok(good.interval_days >= 2 && good.interval_days <= 5, `${good.interval_days}`);
+  assert.ok(scheduleFsrsReview(newCard, 'easy', NOW).interval_days >= 6);
 });
-
-test('Again on a new card repeats later in this session, then tomorrow', () => {
-  const next = scheduleFsrsReview(newCard, 'again', NOW);
-  assert.equal(next.repeat_in_session, true, 'it comes back in this sitting');
-  assert.equal(next.finished, false);
-  closeTo(daysAway(next.due_at), 1, 0.01, 'the stored return is tomorrow');
-  assert.equal(next.check_due_at, null, 'Again cancels a pending check');
-});
-
-test('Hard on a new card is back tomorrow and does not repeat in the session', () => {
-  const next = scheduleFsrsReview(newCard, 'hard', NOW);
-  assert.equal(next.repeat_in_session, false);
-  assert.equal(next.finished, false);
-  closeTo(daysAway(next.due_at), 1, 0.01, 'Hard is tomorrow');
-  assert.equal(next.interval_days, 1);
-  assert.equal(next.check_due_at, null);
-});
-
-// --- A card at its one-more check ----------------------------------------
-
-test('Good at the one-more check finishes the card', () => {
-  const next = scheduleFsrsReview(atCheck, 'good', NOW);
-  assert.equal(next.finished, true);
-  assert.equal(next.check_due_at, null);
-  assert.equal(next.repeat_in_session, false);
-});
-
-test('Easy at the one-more check also finishes the card', () => {
-  const next = scheduleFsrsReview(atCheck, 'easy', NOW);
-  assert.equal(next.finished, true);
-  assert.equal(next.check_due_at, null);
-});
-
-test('Again at the check drops the card back to normal spacing', () => {
-  const next = scheduleFsrsReview(atCheck, 'again', NOW);
-  assert.equal(next.finished, false);
-  assert.equal(next.check_due_at, null, 'a failed check is no longer a pending check');
-  assert.equal(next.repeat_in_session, true);
-  closeTo(daysAway(next.due_at), 1, 0.01, 'back tomorrow');
-});
-
-test('Hard at the check drops the card back to normal spacing', () => {
-  const next = scheduleFsrsReview(atCheck, 'hard', NOW);
-  assert.equal(next.finished, false);
-  assert.equal(next.check_due_at, null);
-  assert.equal(next.repeat_in_session, false);
-  closeTo(daysAway(next.due_at), 1, 0.01, 'back tomorrow');
-});
-
-// --- The memory state keeps moving ---------------------------------------
 
 test('every grade still advances the FSRS memory state', () => {
-  for (const grade of ['again', 'hard', 'good', 'easy']) {
+  for (const grade of GRADES) {
     const next = scheduleFsrsReview(newCard, grade, NOW);
     assert.equal(next.reps, 1, `${grade} did not count the review`);
     assert.ok(next.stability > 0, `${grade} left stability at zero`);
@@ -129,47 +66,22 @@ test('every grade still advances the FSRS memory state', () => {
   }
 });
 
-test('a finished card is finished whatever arrives afterwards', () => {
-  const finished = { ...atCheck, finished_at: NOW.toISOString() };
-  for (const grade of ['again', 'hard', 'good', 'easy']) {
-    const next = scheduleFsrsReview(finished, grade, NOW);
-    assert.equal(next.finished, true, `${grade} resurrected a finished card`);
-    assert.equal(next.check_due_at, null);
-  }
-});
-
-// --- Reading the state ----------------------------------------------------
-
-test('a card is at its one-more check only while it has a check date and no finish date', () => {
-  assert.equal(isOneMoreCheck({ check_due_at: NOW.toISOString() }), true);
-  assert.equal(isOneMoreCheck({ check_due_at: NOW.toISOString(), finished_at: NOW.toISOString() }), false);
-  assert.equal(isOneMoreCheck({}), false);
-  assert.equal(isFinished({ finished_at: NOW.toISOString() }), true);
+test('a card finished under the old rules stays finished', () => {
+  const finished = { ...knownCard, finished_at: NOW.toISOString() };
+  assert.equal(isFinished(finished), true);
   assert.equal(isFinished({}), false);
+  for (const grade of GRADES) assert.equal(scheduleFsrsReview(finished, grade, NOW).finished, true);
 });
 
-// --- The words on the buttons (requirement 1e) ----------------------------
-
-test('the grade buttons say what happens, in plain words', () => {
-  assert.equal(GRADE_LABELS.again, 'Again · later today');
-  assert.equal(GRADE_LABELS.hard, 'Hard · tomorrow');
-  assert.equal(GRADE_LABELS.good, 'Good · one more check in a week');
-  assert.equal(GRADE_LABELS.easy, 'Easy · finished');
-});
-
-test('at the one-more check, Good says it finishes the card', () => {
-  assert.equal(gradeLabel('good', { atCheck: true }), 'Good · finished');
-  assert.equal(gradeLabel('good'), 'Good · one more check in a week');
-  // The other buttons do not change, because their outcome does not.
-  for (const grade of ['again', 'hard', 'easy']) {
-    assert.equal(gradeLabel(grade, { atCheck: true }), GRADE_LABELS[grade]);
-  }
-});
-
-test('no button promises a technical term', () => {
-  for (const label of Object.values(GRADE_LABELS)) {
-    assert.doesNotMatch(label, /fsrs|interval|stability|retention/i);
-  }
+test('the buttons use B1 words and the real next date', () => {
+  const good = scheduleFsrsReview(newCard, 'good', NOW).interval_days;
+  const easy = scheduleFsrsReview(newCard, 'easy', NOW).interval_days;
+  assert.equal(gradeLabel('again', newCard, NOW), 'Again · I forgot (later today)');
+  assert.equal(gradeLabel('hard', newCard, NOW), 'Hard · tomorrow');
+  assert.equal(gradeLabel('good', newCard, NOW), `Good · in ${good} days`);
+  assert.equal(gradeLabel('easy', newCard, NOW), `Easy · I knew it at once (in ${easy} days)`);
+  assert.notEqual(gradeLabel('good', knownCard, NOW), gradeLabel('good', newCard, NOW));
+  assert.deepEqual([1, 3, 21, 90].map(nextReviewText), ['tomorrow', 'in 3 days', 'in about 3 weeks', 'in about 3 months']);
 });
 
 // --- Where the grade is applied, and where it is not -----------------------
@@ -178,7 +90,7 @@ const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), '
 
 test('marking a card does not decide its fate: the grade does', () => {
   // A right answer used to master the card inside the check route, so it left
-  // Review before the learner could press "Good · one more check in a week".
+  // Review before the learner could choose a grade.
   const route = read('src/app/api/review/check-rewrite/route.ts');
   // (The comment above the code names the old function; the call must be gone.)
   assert.doesNotMatch(route, /rpc\('mark_error_card_mastered'/, 'the check route still masters cards');

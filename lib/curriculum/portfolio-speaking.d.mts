@@ -1,0 +1,25 @@
+import type { SavedRecording } from './work-storage';
+
+export type SpeakingWorkCard = {
+  id: string;
+  name: string;
+  tryNumber: number | null;
+  weekNumber: number | null;
+  createdAt: string;
+  transcript: string | null;
+  feedback: Record<string, unknown> | null;
+  recordingUrl: string;
+  targets: string[];
+  turns: { turnIndex: number | null; recordingUrl: string; transcript: string; reply: string }[];
+};
+export function speakingTaskName(item: Pick<SavedRecording, 'kind' | 'weekNumber' | 'source' | 'feedback'>): string;
+export function speakingWorkCards(recordings: SavedRecording[]): SpeakingWorkCard[];
+export function firstTalkCard(cards: SpeakingWorkCard[]): SpeakingWorkCard | null;
+export function savedSpeakingFeedback(feedback: Record<string, unknown> | null | undefined): {
+  fixes: { before: string; after: string; reason: string }[];
+  better: string;
+  sounds: { word: string; sentence: string }[];
+  grammar: { form: string; used: boolean; quote: string; tried: string }[];
+  grammarTip: string;
+};
+export function oneLineSpeakingFeedback(feedback: Record<string, unknown> | null | undefined): string;

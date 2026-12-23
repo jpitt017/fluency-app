@@ -108,7 +108,7 @@ function inspect(file, seen, violations, extraCheck) {
     if (ts.isStringLiteral(node) && ts.isPropertyAssignment(node.parent) && ['label', 'title', 'text', 'description', 'placeholder', 'action', 'note'].includes(node.parent.name.getText(source))) text = node.text;
     if (ts.isNoSubstitutionTemplateLiteral(node) && ts.isJsxExpression(node.parent)) text = node.text;
     // Privacy policy must identify its actual service provider by name.
-    if (relative(process.cwd(), path) === 'src/app/privacy/page.tsx' && text.trim() === 'Groq:') text = '';
+    if (relative(process.cwd(), path) === 'src/app/privacy/page.tsx') text = text.replace(/\bGroq\b/g, '');
     // Only the true branch of the explicit staff-only footer conditional keeps
     // its old label; a learner can only see the false branch, "Practice".
     if (relative(process.cwd(), path) === 'src/app/layout.tsx' && node.parent && ts.isConditionalExpression(node.parent)
