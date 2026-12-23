@@ -1,5 +1,6 @@
 import DeleteDataButton from '@/components/b1b2/DeleteDataButton';
 import { loadSubscriptionActive, getViewer } from '@/lib/b1b2/data';
+import { CONTACT_EMAIL, CONTROLLER_NAME } from '@/lib/contact.mjs';
 import { transcriptionProvider } from '@/lib/b1b2/learner-transcription.mjs';
 
 export default async function PrivacyPage() {
@@ -12,7 +13,7 @@ export default async function PrivacyPage() {
     <main className="mx-auto max-w-3xl px-4 py-12 text-stone-800 sm:px-6">
       <div className="rounded-2xl border border-stone-200 bg-white p-8 shadow-xs">
         <h1 className="text-3xl font-bold text-stone-900">Privacy Policy &amp; Data Controls</h1>
-        <p className="mt-2 mb-8 text-xs text-stone-500">Last updated: 18 December 2026</p>
+        <p className="mt-2 mb-8 text-xs text-stone-500">Last updated: 23 December 2026</p>
 
         <section className="space-y-6 text-sm leading-relaxed text-stone-700">
           <div className="rounded-xl border border-indigo-200 bg-indigo-50/60 p-4">
@@ -31,6 +32,7 @@ export default async function PrivacyPage() {
                 {googleFirst && ' Google may keep your audio and its text for up to 55 days to check for misuse.'}
               </li>
               <li><strong>How to delete it:</strong> use &ldquo;Delete my learning data &amp; recordings&rdquo; at the bottom of this page.</li>
+              <li><strong>Questions:</strong> email {CONTROLLER_NAME} at <a href={`mailto:${CONTACT_EMAIL}`} className="font-semibold text-indigo-700 underline">{CONTACT_EMAIL}</a>.</li>
             </ul>
           </div>
 
@@ -38,6 +40,13 @@ export default async function PrivacyPage() {
             <h2 className="text-base font-semibold text-stone-900">Adults only (18+)</h2>
             <p className="mt-1.5">
               Fluency Studio is for adults (18+). You must be 18 or over to create an account or use the service. When you sign up, you confirm that you are 18 or over, and we save that confirmation and its date with your login account. If you are under 18, please stop using Fluency Studio and delete your data below.
+            </p>
+          </div>
+
+          <div>
+            <h2 className="text-base font-semibold text-stone-900">Who is responsible for your data</h2>
+            <p className="mt-1.5">
+              {CONTROLLER_NAME} is the data controller for Fluency Studio. This means {CONTROLLER_NAME} decides how your data is used and must keep it safe. For any privacy question or request, for example to see, correct or delete your data, email <a href={`mailto:${CONTACT_EMAIL}`} className="font-semibold text-indigo-700 underline">{CONTACT_EMAIL}</a>.
             </p>
           </div>
 

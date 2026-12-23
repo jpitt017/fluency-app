@@ -1,6 +1,7 @@
 /** Task 49, session B: wording, times and small fixes (one test per item). */
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { CONTACT_EMAIL } from '../../lib/contact.mjs';
 import { existsSync, readFileSync } from 'node:fs';
 import { ADULT_COURSE_TEXT } from '../../lib/auth/adult-confirmation.mjs';
 import { weekGrammarBrief } from '../../lib/curriculum/week-grammar.mjs';
@@ -71,7 +72,11 @@ test('7.2, 7.21, 7.22, 7.24, 7.67: the privacy page says who does what, in B1 En
   // The app's own retention periods did not change.
   assert.match(privacy, /older than 12 months/);
   assert.match(privacy, /after 90 days without use/);
-  for (const page of ['privacy', 'terms']) assert.match(read(`src/app/${page}/page.tsx`), /Last updated: 18 December 2026/);
+  assert.match(read('src/app/privacy/page.tsx'), /Last updated: 23 December 2026/);
+  assert.match(read('src/app/terms/page.tsx'), /Last updated: 18 December 2026/);
+  assert.match(privacy, /\{CONTROLLER_NAME\} is the data controller for Fluency Studio/);
+  assert.match(privacy, /mailto:\$\{CONTACT_EMAIL\}/);
+  assert.match(CONTACT_EMAIL, /^[^@\s]+@[^@\s]+\.[a-z]+$/);
   assert.doesNotMatch(privacy, /\[(?:name|email|controller)|TODO|placeholder/i, 'no placeholder is ever published (7.23)');
 });
 
