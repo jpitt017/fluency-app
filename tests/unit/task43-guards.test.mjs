@@ -213,11 +213,12 @@ test('plan phrases come from every week 1–32; frames with a slot, and real err
     ['Gradually, I get used to the new routine.', 'Gradually, I get', 'Gradually, I got'],
     ['For a comparison, Barcelona have many neighbourhoods.', 'For a comparison, Barcelona have', 'For a comparison, Barcelona has'],
     ["All in all, I'd recommend to visit Park Güell.", 'recommend to visit', 'recommend visiting'],
-    ['I went to stay at home most evenings.', 'went to stay at home', 'stayed at home'],
     ["I'm really look forward to finish the race.", "I'm really look forward to finish", "I'm really looking forward to finishing"],
   ];
   for (const [text, before, after] of ok) assert.equal(falseCorrectionReason(before, after, text), null, `${before} → ${after}`);
   const blocked = [
+    // Task 48b: the learner said that they went.
+    ['I went to stay at home most evenings.', 'went to stay at home', 'stayed at home'],
     ["All in all, I'd recommend it.", 'All in all', 'In conclusion'],
     ['My prediction, prices will rise.', 'My prediction', 'I predict that'],
     ['Er, the second question, should workplaces have dress codes?', 'the second question, should workplaces', 'Should workplaces'],

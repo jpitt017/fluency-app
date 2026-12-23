@@ -119,7 +119,7 @@ jobs:
       - run: node --test tests/unit/learner-messages.test.mjs
       # Task 49, session B: one check per item (times, wording, small fixes).
       - run: node --experimental-strip-types --test tests/unit/task49b.test.mjs tests/unit/input-marking.test.mjs tests/unit/phrase-key-finders.test.mjs
-      - run: node --experimental-strip-types --test tests/unit/task49b-speaking-safeguards.test.mjs
+      - run: node --experimental-strip-types --test tests/unit/task49b-speaking-safeguards.test.mjs tests/unit/task48b-unclear-words.test.mjs
       # Recorded audio only for model answers, listening and shadowing: a missing
       # clip shows "Audio coming soon." and never calls speechSynthesis, and the
       # small TTS controls use British server files, never device synthesis.

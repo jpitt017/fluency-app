@@ -18,9 +18,9 @@ export const F17 = {
     ['I live in Barcelona since two years', "I've lived in Barcelona for two years", 'I have lived in Barcelona for two years'],
     ['we eating', 'we eat'],
     ['can to relax', 'can relax'],
-    ['I know have work', "I don't have to work", "I don't have work", 'I have no work'],
   ],
-  mustNotChange: [],
+  // Task 48b: "I know have work" is unclear (now have? don't have?), so it stays.
+  mustNotChange: ['I know have work'],
   tips: [],
   protectedNames: ['Barcelona'],
 };
@@ -32,14 +32,15 @@ export const F18 = {
     "Before, I used to living in a small town, and I know have many friends there. I went to stay at home most evenings, and life was very quiet. Then, last year, I moved to a big city for a new job. I never had lived alone before, so everything felt new and fast. The biggest challenge I faced was the noise and the crowds. It take me a long time to getting used to the busy streets. Talking to my neighbours helped me a lot. Gradually, I make some new friends at work. Since then, I am living here for one year and I feel much more confident now.",
   expected: [
     ['used to living', 'used to live'],
-    ['know have', 'now have', 'I now have', 'now I have'],
-    ['went to stay', 'used to stay'],
     ['never had lived', 'had never lived', "I'd never lived", 'I had never lived'],
     ['It take me a long time to getting used to', 'It took me a long time to get used to'],
     ['I make some new friends', 'I made some new friends'],
     ['I am living here for one year', "I've been living here for a year", 'I have been living here for a year'],
   ],
-  mustNotChange: ['I moved to a big city for a new job'],
+  // Task 48b: "I know have" stays. "I went to stay" may stay or become "I used
+  // to stay" (the text proves the habit), but never "I stayed".
+  mustNotChange: ['I moved to a big city for a new job', 'I know have many friends'],
+  mustNotProduce: ['I stayed at home', 'I now have', 'now I have'],
   tips: [],
   protectedNames: [],
 };

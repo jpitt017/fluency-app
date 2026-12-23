@@ -9,6 +9,8 @@ export const T1_CORRECTIONS = [
   fix("but finish I'm going to finish at 11 o'clock", "but the music has to stop at 11 o'clock", 'modal_verb', "Use the music has to stop at 11 o'clock to state the stopping-time rule, not finish I'm going to finish."),
   fix('people can use er, the washing machine', "people can't use the washing machine", 'word_choice', "Use can't, not can, if the wet laundry prevents people using the washing machine.", 'minor'),
 ];
+/** Task 48b: a proposal that must be refused. It was the approved answer before,
+ * but it gives the learner's fragment a new meaning. */
 export const T2_CORRECTIONS = [
   fix('And for instance, safety and hygiene. If you wear protective clothing.', 'For instance, safety and hygiene matter if you wear protective clothing.', 'other', 'Complete the fragment while retaining the learner’s conditional meaning.'),
 ];
@@ -28,10 +30,11 @@ export const T1_MUST_NOT_CHANGE = ["You don't have to come to the dinner"];
 export const T1_MUST_NOT_PRODUCE = ['people need to use'];
 // Keep the causal frame and the clothing conditional, while allowing the
 // separately approved "don't meet, see" → "don't see" cleanup below.
-export const T2_MUST_NOT_CHANGE = ["as maybe you don't", 'If you wear protective clothing'];
+export const T2_MUST_NOT_CHANGE = ["as maybe you don't", 'safety and hygiene', 'If you wear protective clothing'];
 export const T2_MUST_NOT_PRODUCE = [
   "if you don't meet",
   'If you must wear protective clothing',
+  'matter if you wear',
 ];
 
 export const T1_CUES = [

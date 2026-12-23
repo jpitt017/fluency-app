@@ -61,7 +61,8 @@ test('Task 39 carries the owner B expected corrections and protected rewrites in
   assert.ok(hasExpected('F13', 'museum who', 'museum which'));
   assert.ok(hasExpected('F21', 'Alone is useful', 'Being alone is useful'));
   assert.ok(hasExpected('T1', 'This smells', 'it smells'));
-  assert.ok(hasExpected('T2', 'And for instance, safety and hygiene. If you wear protective clothing.', 'For instance, safety and hygiene matter if you wear protective clothing.'));
+  assert.deepEqual(fixture('T2').expected, [], 'Task 48b: no fix may complete the fragment');
+  assert.ok(fixture('T2').mustNotProduce.includes('matter if you wear'));
 
   const f1 = fixture('F1');
   assert.ok(f1.mustNotChange.includes('If I have more time, I will'));
@@ -77,7 +78,7 @@ test('Task 39 carries the owner B expected corrections and protected rewrites in
 
 test('T2 protection preserves accepted meaning without flagging the allowed cleanup', () => {
   const t2 = specs.find((item) => item.id === 'T2');
-  const better = "For instance, safety and hygiene matter if you wear protective clothing. As maybe you don't see clients face to face.";
+  const better = "And for instance, safety and hygiene. If you wear protective clothing. As maybe you don't see clients face to face.";
   assert.deepEqual(t2.mustNotChange.filter((phrase) => !containsPhrase(better, phrase)), []);
   assert.deepEqual(t2.mustNotProduce.filter((phrase) => containsPhrase(better, phrase)), []);
 
@@ -87,16 +88,15 @@ test('T2 protection preserves accepted meaning without flagging the allowed clea
   assert.ok(t2.mustNotProduce.some((phrase) => containsPhrase(obligationRewrite, phrase)));
 });
 
-test('T2 gets a verified Better fallback and observes all protected-text checks when the model proposes no fixes', async () => {
+test('T2 stays as the learner said it, even when the model completes the fragment', async () => {
   const t2 = specs.find((item) => item.id === 'T2');
-  const { client } = fakeClient('alpha', { corrections: [] });
-  const result = await runFixture(t2, { provider: client.provider, correctionClient: client });
-  assert.equal(result.betterAvailable, true);
-  assert.equal(result.protectedTextCheckCount, 4);
-  assert.deepEqual(result.mustNotChangeChanges, []);
-  assert.deepEqual(result.mustNotProduceChanges, []);
-  assert.equal(result.found[0].found, true);
-  assert.match(result.ledgerEvidence.better, /safety and hygiene matter if you wear protective clothing/);
+  for (const corrections of [[], [{ original: 'And for instance, safety and hygiene. If you wear protective clothing.', corrected_sentence: 'For instance, safety and hygiene matter if you wear protective clothing.', error_category: 'other', explanation: 'Complete the fragment while retaining the learner’s conditional meaning.' }]]) {
+    const { client } = fakeClient('alpha', { corrections });
+    const result = await runFixture(t2, { provider: client.provider, correctionClient: client });
+    assert.deepEqual(result.mustNotChangeChanges, []);
+    assert.deepEqual(result.mustNotProduceChanges, []);
+    assert.doesNotMatch(String(result.ledgerEvidence.better ?? ''), /matter/);
+  }
 });
 
 test('the whole pipeline runs through a provider client and produces a ledger row per expected span', async () => {
@@ -187,7 +187,7 @@ test('each run reports only its own tokens and calls, even when the client is re
 test('the correction model travels into the pipeline cache key, not a fixed 120B', async () => {
   const source = await import('node:fs').then(({ readFileSync }) => readFileSync(new URL('../../lib/b1b2/speaking-evaluation.ts', import.meta.url), 'utf8'));
   assert.match(source, /correctionModel = 'openai\/gpt-oss-120b'/);
-  assert.match(source, /model: correctionModel,\n    prompt: `speaking-cambridge-v15/);
+  assert.match(source, /model: correctionModel,\n    prompt: `speaking-cambridge-v16/);
   assert.doesNotMatch(source, /model: 'openai\/gpt-oss-120b',\n      fallbackModel/);
 });
 
