@@ -46,7 +46,7 @@ test('375px: labs verb forms — gap gets a hint-only first try, choose is final
 
   const section = page.locator('section#verb-forms');
   await expect(section).toBeVisible();
-  await section.getByRole('radio', { name: 'A–B–C', exact: true }).click();
+  await section.getByRole('radio', { name: 'go – went – gone', exact: true }).click();
   await section.getByRole('button', { name: 'Start verb practice', exact: true }).click();
 
   // Gap fill (be): a wrong first try is a retry with the group hint only.
@@ -56,7 +56,7 @@ test('375px: labs verb forms — gap gets a hint-only first try, choose is final
   await gap.getByLabel('Your answer', { exact: true }).fill('was');
   await check(gap).click();
   await expect(gap).toContainText('Not quite. Try again.');
-  await expect(gap).toContainText('Hint: this verb is in the A–B–C group. The participle often ends in -n.');
+  await expect(gap).toContainText('Hint: this verb changes like go – went – gone. The participle often ends in -n.');
   expect((await gap.textContent()) ?? '').not.toMatch(/\bbeen\b/i);
   // Second try: correct, marked with help, and the three forms appear.
   await gap.getByLabel('Your answer', { exact: true }).fill('been');

@@ -38,7 +38,7 @@ test('the version route is not blocked by the proxy', () => {
 });
 
 test('the login page and callback both carry the fixes from this round', () => {
-  const login = readFileSync(new URL('../../src/app/login/page.tsx', import.meta.url), 'utf8');
+  const login = readFileSync(new URL('../../src/app/login/LoginForm.tsx', import.meta.url), 'utf8');
   // 1. Reset redirect is encoded once, through the helper.
   assert.match(login, /buildRedirectTo\(window\.location\.origin, UPDATE_PASSWORD_PATH\)/);
   assert.doesNotMatch(login, /auth\/callback\?next=\$\{encodeURIComponent/);

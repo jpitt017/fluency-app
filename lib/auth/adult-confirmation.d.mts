@@ -6,4 +6,8 @@ export declare const ADULT_BANNER_TEXT: string;
 export declare const ADULT_BANNER_BUTTON: string;
 export declare const ADULT_UNDER_18_TEXT: string;
 export declare function adultConfirmationMetadata(now?: Date): { adult_confirmed_at: string; adult_confirmation_version: number };
+export declare const ADULT_COURSE_TEXT: string;
+export declare const ADULT_TEACHER_LABEL: string;
+export declare const ADULT_TEACHER_REQUIRED_MESSAGE: string;
+export declare function teacherAdultConfirmationMetadata(teacherId: string, now?: Date): { adult_confirmed_at: string; adult_confirmation_version: number; adult_confirmed_by: string };
 export declare function isAdultConfirmed(metadata: Record<string, unknown> | null | undefined): boolean;

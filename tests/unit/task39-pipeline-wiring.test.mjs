@@ -187,7 +187,7 @@ test('each run reports only its own tokens and calls, even when the client is re
 test('the correction model travels into the pipeline cache key, not a fixed 120B', async () => {
   const source = await import('node:fs').then(({ readFileSync }) => readFileSync(new URL('../../lib/b1b2/speaking-evaluation.ts', import.meta.url), 'utf8'));
   assert.match(source, /correctionModel = 'openai\/gpt-oss-120b'/);
-  assert.match(source, /model: correctionModel,\n    prompt: `speaking-cambridge-v13/);
+  assert.match(source, /model: correctionModel,\n    prompt: `speaking-cambridge-v15/);
   assert.doesNotMatch(source, /model: 'openai\/gpt-oss-120b',\n      fallbackModel/);
 });
 

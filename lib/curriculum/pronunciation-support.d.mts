@@ -13,6 +13,8 @@ export type PronunciationWeekContent = {
   model: string;
   modelStress: string;
   modelAudioUrl: string | null;
+  /** Two linked words of the model sentence, e.g. "used_to". */
+  linking: string;
   keyPhrases: PronunciationKeyPhraseContent[];
 };
 export type KeyPhraseNote = {

@@ -38,7 +38,7 @@ test('learner week 1 renders safe content and opens the weekly practice task', a
   // an unreleased week says "Audio coming soon."; an approved AI trial week
   // shows the player, always labelled as a trial recording.
   const audioComingSoon = page.getByText('Audio coming soon.');
-  const trialPlayer = page.getByText('AI voice – trial recording');
+  const trialPlayer = page.getByText('AI voice (British)');
   await expect(audioComingSoon.or(trialPlayer)).toBeVisible();
   await page.goto('/week/1#speaking-practice');
   // Task 49 (1.16): each plan point is shown once with its starter, so the
@@ -79,7 +79,7 @@ test('learner week 1 renders safe content and opens the weekly practice task', a
   // duplicate weekly task in the lab. The lab remains available for practice.
   const speaking = page.locator('#speaking');
   await expect(speaking.getByText(details.weeks[0].speaking.prompt)).toHaveCount(0);
-  await expect(speaking.getByText('Speak for about 1 minute.', { exact: false })).toBeVisible();
+  await expect(speaking.getByText('Speak for 60–90 seconds.', { exact: false })).toBeVisible();
   await expect(speaking.getByTestId('lab-topic-source')).toHaveText('Topic from Week 1 · Personal experiences and change');
   await expect(speaking.getByText(speakingRoutes.weeks[0].prompt)).toBeVisible();
   await expect(speaking.getByText(/Practise speaking for 1[–-]2 minutes/)).toHaveCount(0);
@@ -97,7 +97,7 @@ test('free Labs speaking starts with the current week task and keeps pronunciati
   await expect(writing.getByText(details.weeks[0].writing.prompt, { exact: true })).toBeVisible();
   await expect(writing.getByText('Practise speaking for 1–2 minutes.', { exact: false })).toHaveCount(0);
   const speaking = page.locator('#speaking');
-  await expect(speaking.getByText('Speak for about 1 minute.', { exact: false })).toBeVisible();
+  await expect(speaking.getByText('Speak for 60–90 seconds.', { exact: false })).toBeVisible();
   await expect(speaking.getByText(/Pronunciation tip for weeks/)).toHaveCount(0);
   await expect(speaking.getByText(/Speaking & fluency focus/)).toHaveCount(0);
   await expect(speaking.getByTestId('lab-topic-source')).toHaveText('Topic from Week 1 · Personal experiences and change');
@@ -249,13 +249,14 @@ for (const [placement, score, target, label] of [
   test(`placement ${placement} button routes to ${target}`, async ({ page }) => {
     await page.route('**/api/placement/score', (route) => route.fulfill({ json: { score, total: 24, placement } }));
     await page.goto('/onboarding/placement');
+    await page.getByRole('button', { name: 'Start', exact: true }).click();
     for (let i = 0; i < 24; i++) {
       await expect(page.getByRole('heading', { name: `Question ${i + 1} of 24` })).toBeVisible();
       await page.getByRole('button', { name: bank.questions[i].options[0], exact: true }).click();
       await page.getByRole('button', { name: i === 23 ? /Continue to Writing Sample/ : 'Next Question' }).click();
     }
     await page.getByRole('button', { name: 'Skip sample' }).click();
-    await expect(page.getByText(`Suggested Band: ${placement === 'foundation' ? 'Foundation' : placement === 'stage1' ? 'Stage 1' : 'Stage 2'}`)).toBeVisible();
+    await expect(page.getByText(`Your level: ${placement === 'foundation' ? 'Below B1' : placement === 'stage1' ? 'B1' : 'B1+'}`, { exact: true })).toBeVisible();
     await page.getByRole('button', { name: label }).click();
     await expect(page).toHaveURL(new RegExp(`${target.replace('/', '\\/')}(?:[?#]|$)`));
   });

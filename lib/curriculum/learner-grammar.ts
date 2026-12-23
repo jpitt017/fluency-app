@@ -35,8 +35,6 @@ export type LearnerGrammarItem = {
   needsAi: boolean;
   /** Learner-facing guidance only; the examples arrive one at a time. */
   useItSupport?: { pattern: string; starters: string[] };
-  /** Pronunciation lines for contractions in this week's practice items. */
-  sayIt?: SayItEntry[];
 };
 
 export type LearnerGrammarStep = {
@@ -107,7 +105,6 @@ export function learnerGrammar(weekNumber: number): LearnerGrammar | null {
           needsAi: step === 'Rewrite' || step === 'Use it',
           // Never serialize the example list in the initial page payload.
           useItSupport: support ? { pattern: support.pattern, starters: [...support.starters] } : undefined,
-          sayIt: grammar.sayIt ? [...grammar.sayIt] : [],
         };
       });
     const adaptive: LearnerGrammarStep['adaptive'] | undefined =

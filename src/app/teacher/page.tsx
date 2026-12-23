@@ -3,7 +3,7 @@ import IssueList from '@/components/b1b2/IssueList';
 import TeacherConsoleClient from '@/components/b1b2/TeacherConsoleClient';
 import TeacherFeedbackComposer from '@/components/b1b2/TeacherFeedbackComposer';
 import ErrorMonitoringPanel from '@/components/b1b2/ErrorMonitoringPanel';
-import { loadErrorMonitoringSummary, loadTeacherFeedbackQueue, loadTeacherRoster } from '@/lib/b1b2/data';
+import { loadErrorMonitoringSummary, loadTeacherFeedbackQueue, loadTeacherRoster, loadTranscriptionBackups } from '@/lib/b1b2/data';
 
 export const dynamic = 'force-dynamic';
 
@@ -80,6 +80,7 @@ export default async function TeacherPage({ searchParams }: { searchParams: Prom
 
   // The review queue is loaded only for an authorised teacher and only when
   // that tab is showing; the roster read above has already established the role.
+  const backups = params.tab === 'errors' ? await loadTranscriptionBackups() : null;
   const queue = params.tab === 'feedback' ? await loadTeacherFeedbackQueue(learners) : null;
 
   return (
@@ -115,7 +116,12 @@ export default async function TeacherPage({ searchParams }: { searchParams: Prom
         </Link>
       </nav>
       {params.tab === 'errors'
-        ? <ErrorMonitoringPanel rows={monitoring.rows} supported={monitoring.supported} />
+        ? <>
+          <p className="rounded-xl border border-stone-200 bg-white p-4 text-sm" data-testid="transcription-backups">
+            Backup transcription (Whisper) used in the last 30 days: <strong>{backups ?? 'not available'}</strong>
+          </p>
+          <ErrorMonitoringPanel rows={monitoring.rows} supported={monitoring.supported} />
+        </>
         : params.tab === 'issues'
           ? <IssueList type={params.type} status={params.status} />
           : params.tab === 'feedback' && queue

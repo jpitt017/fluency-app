@@ -15,7 +15,7 @@ import {
 import { detectUsedFixes } from '@/lib/b1b2/speaking-corrections.mjs';
 import { stripLeadingCountdown } from '@/lib/b1b2/verbatim-transcription.mjs';
 import { transcribeLearnerAudio } from '@/lib/b1b2/learner-transcription.mjs';
-import { flagHardWords } from '@/lib/b1b2/pronunciation-flags.mjs';
+import { flagHardWords, unclearWords } from '@/lib/b1b2/pronunciation-flags.mjs';
 import {
   ipaForWord,
   pronunciationWeek,
@@ -26,7 +26,7 @@ import { getWeek } from '@/lib/curriculum/syllabus';
 import { parseWeekSpeakingTakePath } from '@/lib/b1b2/week-speaking-recordings.mjs';
 import { sanitizeLearnerText } from '@/lib/b1b2/prompt-guard';
 import { providerFailureResponse } from '@/lib/b1b2/provider-failure-response';
-import { logAiRequest } from '@/lib/b1b2/observability';
+import { logAiRequest, logTranscriptionBackup } from '@/lib/b1b2/observability';
 import { loadLearnerWeek } from '@/lib/curriculum/learner-week';
 import { speakingSupportConfig } from '@/lib/curriculum/week-speaking-support';
 
@@ -126,6 +126,8 @@ export async function POST(req: NextRequest) {
 
     let targetStructure = '';
     let sourceHighlights: Array<{ substring: string; label?: string }> = [];
+    // Words try 1 may have misheard: a word is flagged only if try 2 mishears it too.
+    let firstTryUnclear: string[] = [];
     let sourceFixes: Array<{ before: string; after: string; reason: string }> = [];
     if (info.kind === 'structure') {
       const source = await admin
@@ -146,6 +148,10 @@ export async function POST(req: NextRequest) {
         .eq('id', info.sourceTakeId)
         .eq('user_id', user.id)
         .maybeSingle();
+      if (Array.isArray(source.data?.feedback?.pronunciation?.unclearWords)) {
+        firstTryUnclear = (source.data.feedback.pronunciation.unclearWords as unknown[])
+          .filter((word): word is string => typeof word === 'string');
+      }
       if (Array.isArray(source.data?.feedback?.highlights)) {
         sourceHighlights = (source.data.feedback.highlights as Array<{
           substring?: unknown;
@@ -199,6 +205,7 @@ export async function POST(req: NextRequest) {
       words?: unknown;
       segments?: unknown;
     };
+    await logTranscriptionBackup(supabase, transcription, Boolean(userId));
     const transcribedText = sanitizeLearnerText(transcription.text, 4000).text;
     const transcript = info.kind === 'structure' ? transcribedText : stripLeadingCountdown(transcribedText);
     inputChars = transcript.length;
@@ -280,7 +287,9 @@ export async function POST(req: NextRequest) {
         keyPhrases: keyPhrasePool,
         excludeWords: repairedWords,
         ipaLookup: ipaForWord,
+        firstTryUnclear,
       });
+      const unclear = unclearWords({ result: transcription, transcript: cleanedTranscript, excludeWords: repairedWords });
       const unclearPhrases = [
         ...new Set(
           hardWords
@@ -293,7 +302,7 @@ export async function POST(req: NextRequest) {
         unclearPhrases,
         learnerGrammar(info.week)?.sayIt ?? [],
       );
-      const pronunciation = { hardWords, keyPhrases: keyPhraseNotes };
+      const pronunciation = { hardWords, keyPhrases: keyPhraseNotes, unclearWords: unclear };
       // Honest try-2 credit: which of the first take's three fixes are really
       // in this transcript. `used: null` means "cannot tell" and is never
       // shown as a ✓.
@@ -342,7 +351,7 @@ export async function POST(req: NextRequest) {
         cueChecklist,
         fluency,
         soundTips: soundTips(cleanedTranscript, {
-          excludeWords: repairedWords,
+          excludeWords: [...repairedWords, ...unclear],
           weekNumber: info.week,
         }),
       };

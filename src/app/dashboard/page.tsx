@@ -9,6 +9,9 @@ import { isStaffRole } from '@/lib/curriculum/week-content-status';
 import { dashboardWeekFor, openedLearnerWeeks, parseRequestedWeek } from '@/lib/curriculum/dashboard-weeks.mjs';
 import { getWeek as getWeekFromCatalogue, loadSyllabusContent } from '@/lib/curriculum/syllabus';
 import { loadWeekProgress } from '@/lib/curriculum/week-progress';
+import { loadRecordings } from '@/lib/curriculum/work-storage';
+import { oneLineSpeakingFeedback, speakingWorkCards } from '@/lib/curriculum/portfolio-speaking.mjs';
+import LocalDateTime from '@/components/b1b2/LocalDateTime';
 import { WEEK_TASKS } from '@/lib/curriculum/week-tasks.mjs';
 import { loadUnseenTeacherFeedbackCount } from '@/lib/curriculum/teacher-feedback';
 import { createServerSupabase } from '@/utils/supabase/server';
@@ -88,13 +91,19 @@ export default async function DashboardPage({ searchParams }: DashboardProps) {
   const historyWeeks = openedWeeks.includes(weekNumber) ? openedWeeks : [weekNumber];
   const syllabus = await loadSyllabusContent(weekNumber);
   if (data.userId) await ensureWeeklyPracticeSummary(weekNumber);
-  const [review, weekProgress, participleSecurity, unseenFeedback] = await Promise.all([
+  const [review, weekProgress, participleSecurity, unseenFeedback, latestSpeaking] = await Promise.all([
     loadReviewQueue(), loadWeekProgress(data.userId, weekNumber), loadParticipleSecurity(),
     // New teacher feedback since the learner last looked at any of it. One
     // marker on their profile, so this is a comparison and not a read flag.
     (async () => {
       if (!data.userId) return 0;
       return loadUnseenTeacherFeedbackCount(await createServerSupabase(), data.userId);
+    })(),
+    // The newest checked piece of speaking, named the same way as in My work.
+    (async () => {
+      const client = data.userId ? await createServerSupabase() : null;
+      if (!client || !data.userId) return null;
+      return speakingWorkCards(await loadRecordings(client, data.userId, { limit: 20 })).find((card) => card.feedback) ?? null;
     })(),
   ]);
   // Each opened week keeps its own line, so an earlier week's progress is still
@@ -117,6 +126,11 @@ export default async function DashboardPage({ searchParams }: DashboardProps) {
     };
   }
   const week = syllabus.weeks.find((item) => item.number === weekNumber);
+  // Once a task is done the learner is continuing, not starting (7.53).
+  const doneTasks = historyCounts[weekNumber]?.done ?? 0;
+  const startLabel = doneTasks > 0 || weekNumber !== currentWeek
+    ? `Continue Week ${weekNumber} · ${doneTasks} of ${WEEK_TASKS.length} done`
+    : 'Start this week';
   const obs = staff ? await loadObservabilitySummary(7) : null;
   if (!data.signedIn) return <main className="mx-auto max-w-3xl px-4 py-16">
     <h1 className="font-serif text-3xl font-semibold">Your dashboard</h1>
@@ -130,11 +144,11 @@ export default async function DashboardPage({ searchParams }: DashboardProps) {
       <Link href="/dashboard" className="font-semibold text-indigo-700 underline">Back to Week {currentWeek} →</Link>
     </p>}
     <section className="rounded-2xl border border-emerald-200 bg-emerald-50 p-6">
-      <h1 className="font-serif text-3xl font-semibold">{weekNumber === currentWeek ? 'Start this week' : `Week ${weekNumber}`}</h1>
+      <h1 className="font-serif text-3xl font-semibold">{startLabel}</h1>
       <p className="mt-2 font-semibold">Week {weekNumber}: {week?.theme}</p>
-      <p className="mt-2">By the end of this week I can… {week?.cefr.canDo}</p>
+      <p className="mt-2">By the end of this week I can… {week?.cefr.canDo}.</p>
       <Link href={`/week/${weekNumber}`} className="mt-4 inline-block rounded-xl bg-indigo-700 px-5 py-3 font-semibold text-white">
-        {weekNumber === currentWeek ? 'Start this week' : `Continue Week ${weekNumber}`}
+        {startLabel}
       </Link>
     </section>
     <section className="rounded-2xl border border-stone-200 bg-white p-6">
@@ -145,7 +159,7 @@ export default async function DashboardPage({ searchParams }: DashboardProps) {
         {reviewLabel(review)}
       </p>
       <p className="mt-1 text-sm">
-        {review.totalDue} cards due today · {review.reviewedToday} cards finished today
+        {review.totalDue} cards due today · {review.reviewedToday} cards reviewed today
       </p>
       <p className="mt-1 text-sm font-semibold" data-testid="dashboard-verb-forms">{participleSecurity}</p>
       <Link href="/review" className="mt-3 inline-block font-semibold text-indigo-700">Practise your mistakes →</Link>
@@ -170,6 +184,15 @@ export default async function DashboardPage({ searchParams }: DashboardProps) {
       <h2 className="font-serif text-2xl font-semibold">Your progress</h2>
       <WeekProgressList week={weekNumber} progress={weekProgress} />
       <AiUsageDisclosure />
+    </section>
+    <section className="rounded-2xl border border-stone-200 bg-white p-6" data-testid="dashboard-latest-speaking">
+      <h2 className="font-serif text-2xl font-semibold">Latest speaking</h2>
+      {latestSpeaking ? <>
+        <p className="mt-2 font-semibold">{latestSpeaking.name}</p>
+        <p className="text-sm text-stone-600"><LocalDateTime iso={latestSpeaking.createdAt} /></p>
+        <p className="mt-2 text-sm">{oneLineSpeakingFeedback(latestSpeaking.feedback)}</p>
+        <Link href="/portfolio" className="mt-3 inline-block font-semibold text-indigo-700">See it in My work →</Link>
+      </> : <p className="mt-2 text-sm">Your latest checked speaking shows here after you record a talk.</p>}
     </section>
     <OpenedWeeks weeks={historyWeeks} weekNumber={weekNumber} currentWeek={currentWeek} progressByWeek={historyCounts} themes={historyThemes} />
     <WeeklyPaceSelector currentHours={data.weeklyGoalHours} />

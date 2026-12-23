@@ -676,8 +676,11 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
 
     // 2. Placement (24 v2 questions + Skip sample -> Foundation -> Week 1).
     await page.goto('/onboarding/placement');
+    await page.getByRole('button', { name: 'Start', exact: true }).click();
     await expectFitsPhone(page, 'placement');
-    await expect(page.getByRole('button', { name: 'Problem? Tell us' })).toBeVisible();
+    // Task 49 (7.65): no report button or Sign out during the test.
+    await expect(page.getByRole('button', { name: 'Problem? Tell us' })).toBeHidden();
+    await expect(page.getByRole('button', { name: 'Sign out' })).toBeHidden();
     for (let i = 0; i < 24; i += 1) {
       await page.getByTestId('placement-option').first().click();
       const label = i === 23 ? /Continue to Writing Sample/i : /^Next Question$/i;
@@ -691,8 +694,8 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
     ]);
     expect(placementSave.ok(), `placement save returned HTTP ${placementSave.status()}`).toBe(true);
     expect(await placementSave.json()).toMatchObject({ saved: true, currentWeek: 1 });
-    await expect(page.getByRole('heading', { name: 'Placement Check Complete' })).toBeVisible();
-    await expect(page.getByText(/Suggested Band:\s*Foundation/i)).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Your result' })).toBeVisible();
+    await expect(page.getByText('Your level: Below B1')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Start Week 1 →' })).toBeVisible();
     const placedProfile = await admin.from('profiles').select('current_week').eq('id', learner.id).single();
     if (placedProfile.error) throw placedProfile.error;
@@ -1268,6 +1271,9 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
     await expect(portfolioWriting).toContainText(FREE_LABS_WRITING);
 
     await expect(page.getByText(PART2_TRANSCRIPT).first()).toBeVisible();
+    // One card per discussion: the turns are inside the fold (Task 49 · 7.9).
+    await expect(page.getByTestId('portfolio-discussion')).toHaveCount(1);
+    await page.getByTestId('portfolio-discussion').locator('summary').click();
     await expect(page.getByText(PART3_TURN_1).first()).toBeVisible();
     await expect(page.locator(`audio[src="/api/week/speaking/take/${state.part2TakeId}"]`)).toHaveCount(1);
     await expect(page.locator(`audio[src="/api/speaking/part3/recording/${state.part3TurnIds[0]}"]`)).toHaveCount(1);
@@ -1446,6 +1452,7 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
       await expect(freshWriting).toContainText('Practice');
       await expect(freshWriting).toContainText(FREE_LABS_WRITING);
       await expect(freshPage.getByText(PART2_TRANSCRIPT).first()).toBeVisible();
+      await freshPage.getByTestId('portfolio-discussion').locator('summary').click();
       await expect(freshPage.getByText(PART3_TURN_1).first()).toBeVisible();
 
       // Review still hides the reported card and remembers the reviewed card.

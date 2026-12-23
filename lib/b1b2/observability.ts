@@ -1,6 +1,7 @@
 import 'server-only';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { createAdminSupabase } from '@/utils/supabase/admin';
+import { transcriptionBackupLog, type TranscriptionOutcome } from './transcription-backup.mjs';
 import { currentErrorPage, recordOperationalError } from '@/lib/observability/server';
 
 /**
@@ -72,4 +73,14 @@ export async function logAiRequest(
   } catch {
     /* Non-blocking observability log */
   }
+}
+
+/** Task 49 (4.3): count each time the Whisper backup was used, with the reason. */
+export async function logTranscriptionBackup(
+  supabase: SupabaseClient | null,
+  result: TranscriptionOutcome | null | undefined,
+  isSignedIn = false,
+): Promise<void> {
+  const row = transcriptionBackupLog(result);
+  if (row) await logAiRequest(supabase, row, isSignedIn);
 }

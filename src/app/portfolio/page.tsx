@@ -1,11 +1,14 @@
 import Link from 'next/link';
 import { LEARNER_MESSAGES } from '@/lib/curriculum/learner-messages.mjs';
-import SpeakingRecording from '@/components/b1b2/SpeakingRecording';
+import MyRecording from '@/components/b1b2/MyRecording';
+import LocalDateTime from '@/components/b1b2/LocalDateTime';
+import { firstTalkCard, savedSpeakingFeedback, speakingWorkCards, type SpeakingWorkCard } from '@/lib/curriculum/portfolio-speaking.mjs';
+import { scoreWord } from '@/lib/b1b2/feedback-display.mjs';
 import { ChangedText } from '@/components/labs/WritingFeedbackView';
-import { bandChangeGroups, writingFeedbackDisplay } from '@/lib/b1b2/writing-revision.mjs';
+import { bandChangeGroups, NOT_SURE_MESSAGE, writingFeedbackDisplay } from '@/lib/b1b2/writing-revision.mjs';
 import { filterWritingAdvice, learnerFacingText, specificWritingNextStep } from '@/lib/b1b2/writing-feedback-quality.mjs';
 import { createServerSupabase } from '@/utils/supabase/server';
-import { loadPortfolio, loadInputReflections, type SavedInputReflection, type SavedRecording, type SavedWriting } from '@/lib/curriculum/work-storage';
+import { loadPortfolio, loadInputReflections, type SavedInputReflection, type SavedWriting } from '@/lib/curriculum/work-storage';
 import { loadTeacherFeedback, type LearnerTeacherFeedback } from '@/lib/curriculum/teacher-feedback';
 import { recordingTargetKey } from '@/lib/b1b2/teacher-feedback.mjs';
 import TeacherFeedbackCard from '@/components/b1b2/TeacherFeedbackCard';
@@ -51,58 +54,124 @@ function commentsFor(map: Map<string, LearnerTeacherFeedback[]>, key: string | n
   return map.get(key) ?? [];
 }
 
-function SpeakingCard({ item, comments }: { item: SavedRecording; comments: LearnerTeacherFeedback[] }) {
+const SPEAKING_AREAS = [
+  { key: 'grammar_and_vocabulary', label: 'Grammar and words' },
+  { key: 'discourse_management', label: 'Organising your ideas' },
+  { key: 'interactive_communication', label: 'Talking with others' },
+];
+
+/** The four parts the learner saw when the answer was checked. */
+function SavedSpeakingFeedback({ feedback }: { feedback: Record<string, unknown> | null }) {
+  const saved = savedSpeakingFeedback(feedback);
+  const summary = text(asRecord(feedback).summary);
+  const hasParts = saved.fixes.length || saved.better || saved.sounds.length || saved.grammar.length;
+  if (!hasParts) return summary ? <p className="text-sm leading-6 text-stone-700">{summary}</p> : null;
+  return (
+    <div className="space-y-3 text-sm leading-6 text-stone-800" data-testid="saved-speaking-feedback">
+      {saved.fixes.length > 0 && (
+        <section aria-label="Fix these" className="space-y-2 rounded-lg border border-indigo-200 bg-indigo-50/60 p-3">
+          <h3 className="font-semibold text-indigo-950">Fix these</h3>
+          <ul className="space-y-2">
+            {saved.fixes.map((fix) => (
+              <li key={`${fix.before}-${fix.after}`}>
+                <p className="font-semibold">&ldquo;{fix.before}&rdquo; → &ldquo;{fix.after}&rdquo;</p>
+                {fix.reason && <p>{fix.reason}</p>}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {saved.better && (
+        <section aria-label="Better" className="rounded-lg border border-emerald-200 bg-emerald-50/50 p-3">
+          <h3 className="font-semibold text-emerald-950">Better</h3>
+          <p className="whitespace-pre-line">{saved.better}</p>
+        </section>
+      )}
+      {saved.sounds.length > 0 && (
+        <section aria-label="Sounds" className="rounded-lg border border-violet-200 bg-violet-50/60 p-3">
+          <h3 className="font-semibold text-violet-950">Sounds</h3>
+          <p>The app found these words hard to understand. This is practice, not a mark.</p>
+          <ul className="list-disc pl-5">
+            {saved.sounds.map((item) => <li key={item.word}><strong>{item.word}</strong>{item.sentence ? ` — “${item.sentence}”` : ''}</li>)}
+          </ul>
+        </section>
+      )}
+      {saved.grammar.length > 0 && (
+        <section aria-label="This week's grammar" className="rounded-lg border border-stone-200 p-3">
+          <h3 className="font-semibold">This week&apos;s grammar</h3>
+          <ul>
+            {saved.grammar.map((item) => (
+              <li key={item.form}>
+                {item.tried
+                  ? <>You tried <strong>{item.form}</strong> here: “{item.tried}”</>
+                  : <>{item.used ? '✓' : 'Not yet used:'} {item.form}{item.quote ? ` — “${item.quote}”` : ''}</>}
+              </li>
+            ))}
+          </ul>
+          {saved.grammarTip && <p>{saved.grammarTip}</p>}
+        </section>
+      )}
+    </div>
+  );
+}
+
+function SpeakingCard({ item, comments, compareHref }: { item: SpeakingWorkCard; comments: LearnerTeacherFeedback[]; compareHref: string | null }) {
   const feedback = asRecord(item.feedback);
   const areas = asRecord(feedback.areas);
-  const badges = areaBadgeList(
-    [
-      { key: 'grammar_and_vocabulary', label: 'Grammar & vocab', ai: areas.grammar_and_vocabulary as AreaMark | null },
-      { key: 'discourse_management', label: 'Discourse', ai: areas.discourse_management as AreaMark | null },
-      { key: 'pronunciation', label: 'Pronunciation', ai: areas.pronunciation as AreaMark | null },
-      { key: 'interactive_communication', label: 'Interaction', ai: areas.interactive_communication as AreaMark | null },
-    ],
-    asRecord(feedback.teacherAreaMarks) as Record<string, number> | null,
+  const teacherMarks = asRecord(feedback.teacherAreaMarks) as Record<string, number>;
+  const scores = areaBadgeList(
+    SPEAKING_AREAS.map((area) => ({ ...area, ai: areas[area.key] as AreaMark | null })),
+    teacherMarks,
   );
-  const summary = text(feedback.summary);
-  const improved = text(feedback.improvedResponse);
   return (
-    <article className="space-y-3 rounded-2xl border border-stone-200 bg-white p-5">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-xs font-semibold text-indigo-700">
-          {weekLabel(item.weekNumber, item.source)}
-          <span className="ml-2 font-normal text-stone-500">
-            {new Date(item.createdAt).toLocaleString()}
-          </span>
-        </span>
-        {badges.length > 0 && (
-          <div className="flex flex-wrap gap-1.5">
-            {badges.map((b) => (
-              <span
-                key={b.label}
-                className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-[11px] font-bold text-indigo-800"
-              >
-                {b.label}: {b.val}/5
-              </span>
-            ))}
-          </div>
-        )}
+    <article id={workCardAnchor(item)} className="scroll-mt-24 space-y-3 rounded-2xl border border-stone-200 bg-white p-5" data-testid="speaking-work-card">
+      <div className="space-y-1">
+        <h3 className="font-semibold text-indigo-900">
+          {item.name}
+          {item.tryNumber && <span className="ml-2 rounded-full bg-indigo-50 px-2 py-0.5 text-xs font-bold text-indigo-800">Try {item.tryNumber}</span>}
+        </h3>
+        <LocalDateTime iso={item.createdAt} className="block text-sm text-stone-600" />
       </div>
 
       {/* Private: the route re-checks ownership (or staff status) before signing. */}
-      {item.recordingUrl && <SpeakingRecording recordingUrl={item.recordingUrl} />}
+      {item.recordingUrl && <MyRecording src={item.recordingUrl} label={`${item.name}${item.tryNumber ? `, try ${item.tryNumber}` : ''}`} />}
+      {compareHref && (
+        <a href={compareHref} className="inline-flex min-h-11 items-center text-sm font-semibold text-indigo-700 underline">
+          Compare with your first recording
+        </a>
+      )}
 
       {item.transcript && (
-        <p className="rounded-xl bg-stone-50 p-3 text-sm italic text-stone-700">
+        <p className="rounded-xl bg-stone-50 p-3 text-sm italic leading-6 text-stone-700">
           &ldquo;{item.transcript}&rdquo;
         </p>
       )}
 
-      {summary && <p className="text-xs leading-5 text-stone-600">{summary}</p>}
+      {item.turns.length > 0 && (
+        <details className="rounded-xl border border-stone-200 p-3" data-testid="portfolio-discussion">
+          <summary className="min-h-11 cursor-pointer py-2 text-sm font-semibold text-indigo-700">
+            Show the discussion ({item.turns.length} {item.turns.length === 1 ? 'turn' : 'turns'})
+          </summary>
+          <ol className="mt-2 space-y-4">
+            {item.turns.map((turn, index) => (
+              <li key={turn.recordingUrl} className="space-y-2 text-sm leading-6">
+                <p><strong>You:</strong> {turn.transcript}</p>
+                <MyRecording src={turn.recordingUrl} label={`${item.name}, turn ${turn.turnIndex ?? index + 1}`} />
+                {turn.reply && <p className="rounded-lg bg-stone-50 p-2 text-stone-700"><strong>AI partner:</strong> {turn.reply}</p>}
+              </li>
+            ))}
+          </ol>
+        </details>
+      )}
 
-      {improved && (
-        <div className="rounded-lg border-l-4 border-indigo-400 bg-indigo-50/40 p-3 text-xs leading-5 text-stone-700">
-          <strong className="block text-indigo-900">Your answer, improved</strong>
-          {improved}
+      <SavedSpeakingFeedback feedback={item.feedback} />
+
+      {scores.length > 0 && (
+        <div className="text-sm text-stone-700">
+          <p className="font-semibold">How you did (estimate)</p>
+          <ul>
+            {scores.map((score) => <li key={score.label}>{score.label}: {scoreWord(score.val)}</li>)}
+          </ul>
         </div>
       )}
 
@@ -119,6 +188,10 @@ function SpeakingCard({ item, comments }: { item: SavedRecording; comments: Lear
       )}
     </article>
   );
+}
+
+function workCardAnchor(card: SpeakingWorkCard) {
+  return `speaking-${card.id.replace(/[^a-z0-9]+/gi, '-')}`;
 }
 
 /**
@@ -189,6 +262,7 @@ function WritingCard({
     draftText: item.body,
     corrected: corrected ?? '',
     correctedAvailable: feedback.correctedAvailable !== false,
+    possibleMistake: feedback.possibleMistake === true,
     corrections: item.corrections,
     upgrades: Array.isArray(feedback.b2Upgrades) ? b2Upgrades : undefined,
     b2Text: b2Text ?? '',
@@ -209,7 +283,7 @@ function WritingCard({
           {weekLabel(item.weekNumber, item.source)}
           {label && <span className="ml-2 rounded-full bg-indigo-50 px-2 py-0.5 font-bold text-indigo-800">{label}</span>}
           <span className="ml-2 font-normal text-stone-500">
-            {new Date(item.createdAt).toLocaleString()}
+            <LocalDateTime iso={item.createdAt} />
             {item.wordCount ? ` · ${item.wordCount} words` : ''}
           </span>
         </span>
@@ -244,6 +318,7 @@ function WritingCard({
       {display.showNoCorrections && Array.isArray(feedback.b2Upgrades) && (
         <p className="text-xs text-emerald-900">No corrections needed</p>
       )}
+      {display.showNotSure && <p className="text-xs text-amber-900">{NOT_SURE_MESSAGE}</p>}
       {(correctionPoints.length > 0 || showDevelopmentPoint) && (
         <section aria-label="Fix these first" className="space-y-2 rounded-lg border border-stone-200 bg-stone-50/60 p-3 text-xs leading-5 text-stone-700">
           <strong className="block text-stone-900">Fix these first</strong>
@@ -354,7 +429,7 @@ function ReflectionCard({ item }: { item: SavedInputReflection }) {
   return <article className="space-y-2 rounded-2xl border border-stone-200 bg-white p-5">
     <div className="flex flex-wrap items-center justify-between gap-2">
       <span className="text-xs font-semibold text-indigo-700">Week {item.week} · {item.skill === 'reading' ? 'Reading' : 'Listening'}</span>
-      <span className="text-xs text-stone-500">{LEARNER_MESSAGES.saved} {new Date(item.updatedAt).toLocaleString()}</span>
+      <span className="text-xs text-stone-500">{LEARNER_MESSAGES.saved} <LocalDateTime iso={item.updatedAt} /></span>
     </div>
     <p className="whitespace-pre-line rounded-xl bg-stone-50 p-3 text-sm leading-6 text-stone-800">{item.response}</p>
   </article>;
@@ -403,6 +478,8 @@ export default async function PortfolioPage() {
     loadTeacherFeedback(supabase, user.id, { limit: 200 }),
     loadInputReflections(supabase, user.id, { limit: 200 }),
   ]);
+  const speakingCards = speakingWorkCards(recordings);
+  const firstTalk = firstTalkCard(speakingCards);
   // Comments keyed the same way the cards already identify their work: a
   // writing's id, or a recording's playback route (which names its own row).
   const commentsByTarget = new Map<string, LearnerTeacherFeedback[]>();
@@ -422,7 +499,7 @@ export default async function PortfolioPage() {
           </h1>
           <p className="mt-2 max-w-2xl text-sm text-stone-600">
             Speaking and writing from all weeks and Practice are visible to you and your teacher.
-            Your optional reading and listening reflections are unmarked and private to you.
+            Your optional reading and listening reflections are not marked, and only you can see them.
           </p>
         </div>
         <div className="flex gap-2">
@@ -445,20 +522,21 @@ export default async function PortfolioPage() {
         <section className="space-y-4" data-testid="portfolio-speaking">
           <div className="flex items-center justify-between">
             <h2 className="font-serif text-xl font-bold text-stone-900">
-              Speaking ({recordings.length})
+              Speaking ({speakingCards.length})
             </h2>
           </div>
 
-          {recordings.length === 0 ? (
+          {speakingCards.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-stone-300 bg-white p-6 text-sm text-stone-500">
               No speaking yet. Try a speaking task in Practice.
             </div>
           ) : (
-            recordings.map((item) => (
+            speakingCards.map((item) => (
               <SpeakingCard
-                key={`${item.kind}-${item.recordingUrl}-${item.createdAt}`}
+                key={item.id}
                 item={item}
-                comments={commentsFor(commentsByTarget, recordingTargetKey(item.recordingUrl))}
+                comments={item.targets.flatMap((target) => commentsFor(commentsByTarget, recordingTargetKey(target)))}
+                compareHref={item.weekNumber === 4 && item.recordingUrl && firstTalk ? `#${workCardAnchor(firstTalk)}` : null}
               />
             ))
           )}
@@ -488,7 +566,7 @@ export default async function PortfolioPage() {
           <h2 className="font-serif text-xl font-bold text-stone-900">
             Reading &amp; listening reflections ({reflections.items.length})
           </h2>
-          <p className="mt-1 text-sm text-stone-600">Optional, unmarked responses saved from the week pages. Only you can see these.</p>
+          <p className="mt-1 text-sm text-stone-600">Optional responses saved from the week pages. They are not marked. Only you can see these.</p>
         </div>
         {reflections.items.length > 0 ? (
           <div className="grid gap-3 md:grid-cols-2">

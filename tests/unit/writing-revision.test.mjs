@@ -97,7 +97,7 @@ test('draft tabs reflect which drafts have been checked', () => {
 test('empty feedback has no phantom Corrected, B2 text or highlight caption', () => {
   const text = 'I realised the colour was beautiful and organised a visit.';
   assert.deepEqual(writingFeedbackDisplay({ draftText: text, corrected: text, corrections: [], upgrades: [], b2Text: text }), {
-    showCorrected: false, showHighlightCaption: false, showB2Text: false, showNoCorrections: true,
+    showCorrected: false, showHighlightCaption: false, showB2Text: false, showNoCorrections: true, showNotSure: false,
   });
   const deletion = writingFeedbackDisplay({
     draftText: 'I must to go.', corrected: 'I must go.',
@@ -117,7 +117,7 @@ test('empty feedback has no phantom Corrected, B2 text or highlight caption', ()
     draftText: 'i like the colour blue.', corrected: 'I like the colour blue.', corrections: [], upgrades: [], b2Text: 'I like the colour blue.',
   });
   assert.deepEqual(capitalOnly, {
-    showCorrected: true, showHighlightCaption: true, showB2Text: false, showNoCorrections: false,
+    showCorrected: true, showHighlightCaption: true, showB2Text: false, showNoCorrections: false, showNotSure: false,
   }, 'a real capital fix is shown and highlighted, not hidden as already above B2');
   assert.equal(writingFeedbackDisplay({ draftText: text, corrections: [], upgrades: [] }).showNoCorrections, true,
     'the explicit empty lists do not depend on a corrected-text field');
@@ -131,7 +131,7 @@ test('empty feedback has no phantom Corrected, B2 text or highlight caption', ()
     upgrades: [],
     b2Text: text,
   }), {
-    showCorrected: false, showHighlightCaption: false, showB2Text: false, showNoCorrections: true,
+    showCorrected: false, showHighlightCaption: false, showB2Text: false, showNoCorrections: true, showNotSure: false,
   }, 'Task 48a: a content point beside it does not hide the unchanged text');
 });
 
@@ -143,7 +143,7 @@ test('Corrected fails closed when a stored correction was not applied', () => {
     draftText: 'I depend of my mum.', corrected: 'I depend of my mum.',
     corrections, upgrades: [], b2Text: 'I depend of my mum.',
   }), {
-    showCorrected: false, showHighlightCaption: false, showB2Text: false, showNoCorrections: false,
+    showCorrected: false, showHighlightCaption: false, showB2Text: false, showNoCorrections: false, showNotSure: false,
   });
   assert.equal(writingFeedbackDisplay({
     draftText: 'I depend of my mum.', corrected: 'I depend of my mum.', correctedAvailable: false,

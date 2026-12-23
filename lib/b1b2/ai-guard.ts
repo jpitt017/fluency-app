@@ -135,7 +135,7 @@ export async function enforceAiUsage(
         {
           error:
             data.reason === 'daily_limit'
-              ? dailyLimitMessage(tier, process.env.NEXT_PUBLIC_PILOT_PRICING_ENABLED === 'true', retryAfter)
+              ? dailyLimitMessage(tier, process.env.NEXT_PUBLIC_PILOT_PRICING_ENABLED === 'true')
               : 'You are practising too quickly. Please wait a few seconds before trying again.',
           retryAfterSeconds: retryAfter,
           tier,

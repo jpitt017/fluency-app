@@ -120,7 +120,7 @@ test('the dashboard reload reflects completion records for all six weekly tasks'
       await expect(link).toBeVisible();
       await expect(link).toContainText('✓');
     }
-    await expect(page.getByText(/cards due today · \d+ cards finished/)).toBeVisible();
+    await expect(page.getByText(/cards due today · \d+ cards reviewed today/)).toBeVisible();
 
     // The false tick this branch fixes: a completion marker with nothing saved
     // behind it must not count. Removing only the submitted version leaves the

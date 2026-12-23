@@ -1,21 +1,34 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Trash2 } from 'lucide-react';
 import { clearGrammarPositions } from '@/lib/curriculum/grammar-practice-position.mjs';
 import { clearImprovedAnswerTtsCache } from '@/lib/b1b2/speech';
 import { clearLearnerBrowserState } from '@/lib/b1b2/data-deleted-elsewhere.mjs';
 
-export default function DeleteDataButton({ userId }: { userId: string | null }) {
+export default function DeleteDataButton({ userId, hasSubscription = false }: { userId: string | null; hasSubscription?: boolean }) {
   const [confirming, setConfirming] = useState(false);
   const [typed, setTyped] = useState('');
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('');
   const router = useRouter();
+  const dialog = useRef<HTMLDialogElement>(null);
+  const ready = typed.trim().toUpperCase() === 'DELETE';
+
+  // The browser's own modal: it holds the focus, closes with Escape and gives
+  // the focus back to the button that opened it. Cancel has the first focus.
+  useEffect(() => {
+    if (confirming && dialog.current && !dialog.current.open) dialog.current.showModal();
+  }, [confirming]);
+
+  function close() {
+    if (busy) return;
+    dialog.current?.close();
+  }
 
   async function handleDelete() {
-    if (typed.trim() !== 'DELETE') return;
+    if (!ready) return;
     setBusy(true);
     setStatus('');
     try {
@@ -74,9 +87,8 @@ export default function DeleteDataButton({ userId }: { userId: string | null }) 
       try { window.localStorage.removeItem(receiptKey); } catch { /* same */ }
       setStatus(data.alreadyCompleted
         ? 'Your earlier deletion is complete. Data created afterwards was not deleted; start a new request if you want to erase it.'
-        : 'Your learning data and recordings have been deleted.');
-      setConfirming(false);
-      setTyped('');
+        : 'Your data has been deleted.');
+      dialog.current?.close();
       router.refresh();
     } catch (err) {
       console.error('[delete-data] request failed:', err);
@@ -88,52 +100,60 @@ export default function DeleteDataButton({ userId }: { userId: string | null }) 
 
   return (
     <div className="space-y-2.5">
-      {!confirming ? (
-        <button
-          type="button"
-          onClick={() => setConfirming(true)}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-rose-300 bg-rose-50 px-3.5 py-2 text-xs font-semibold text-rose-800 hover:bg-rose-100"
+      <button
+        type="button"
+        onClick={() => { setStatus(''); setConfirming(true); }}
+        className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-rose-300 bg-rose-50 px-3.5 py-2 text-xs font-semibold text-rose-800 hover:bg-rose-100"
+      >
+        <Trash2 className="h-3.5 w-3.5" />
+        <span>Delete my learning data &amp; recordings</span>
+      </button>
+      {confirming && (
+        <dialog
+          ref={dialog}
+          aria-labelledby="delete-data-title"
+          aria-describedby="delete-data-body"
+          onCancel={(event) => { if (busy) event.preventDefault(); }}
+          onClose={() => { setConfirming(false); setTyped(''); }}
+          className="m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl border border-stone-200 bg-white p-5 text-sm text-stone-800 shadow-xl backdrop:bg-stone-900/40"
         >
-          <Trash2 className="h-3.5 w-3.5" />
-          <span>Delete my learning data &amp; recordings</span>
-        </button>
-      ) : (
-        <div className="rounded-xl border border-rose-300 bg-rose-50/70 p-3.5 text-xs">
-          <p className="font-semibold text-rose-950">
-            This permanently erases your lessons, SRS decks, AI feedback logs, error cards, and voice recordings (your login account &amp; Stripe billing remain active unless cancelled separately). Type{' '}
-            <code className="rounded bg-white px-1 py-0.5 font-mono">DELETE</code> to confirm:
+          <h3 id="delete-data-title" className="text-lg font-semibold text-stone-900">Delete all your learning data?</h3>
+          <p id="delete-data-body" className="mt-2 leading-6">
+            This deletes your recordings, your writing, your answers, your review cards and your feedback. You can&apos;t get them back. Your account and your pilot access stay, so you can start again.
+            {hasSubscription && <> If you pay for Fluency Studio, deleting your data doesn&apos;t cancel your payment. To cancel it, use the email address on this page.</>}
           </p>
-          <div className="mt-2 flex flex-wrap gap-2">
-            <input
-              type="text"
-              value={typed}
-              onChange={(e) => setTyped(e.target.value)}
-              placeholder="DELETE"
-              className="rounded-lg border border-rose-300 bg-white px-3 py-1.5 text-xs font-mono text-stone-900"
-            />
+          <label htmlFor="delete-data-confirm" className="mt-4 block font-semibold">Type DELETE to confirm</label>
+          <input
+            id="delete-data-confirm"
+            type="text"
+            autoComplete="off"
+            value={typed}
+            onChange={(event) => setTyped(event.target.value)}
+            className="mt-1 min-h-11 w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-base text-stone-900"
+          />
+          {status && <p role="alert" className="mt-3 text-sm font-medium text-rose-800">{status}</p>}
+          <div className="mt-4 flex flex-wrap gap-2">
             <button
               type="button"
-              disabled={busy || typed.trim() !== 'DELETE'}
+              disabled={busy || !ready}
               onClick={() => void handleDelete()}
-              className="rounded-lg bg-rose-700 px-3 py-1.5 font-semibold text-white hover:bg-rose-800 disabled:opacity-50"
+              className="min-h-11 rounded-lg bg-rose-700 px-4 py-2 font-semibold text-white hover:bg-rose-800 disabled:opacity-50"
             >
-              {busy ? 'Deleting…' : 'Confirm erasure'}
+              {busy ? 'Deleting…' : 'Delete my data'}
             </button>
             <button
               type="button"
+              autoFocus
               disabled={busy}
-              onClick={() => {
-                setConfirming(false);
-                setTyped('');
-              }}
-              className="rounded-lg border border-stone-300 bg-white px-3 py-1.5 font-semibold text-stone-700"
+              onClick={close}
+              className="min-h-11 rounded-lg border border-stone-300 bg-white px-4 py-2 font-semibold text-stone-700"
             >
               Cancel
             </button>
           </div>
-        </div>
+        </dialog>
       )}
-      {status && <p className="text-xs font-medium text-stone-700">{status}</p>}
+      {!confirming && status && <p role="status" className="text-xs font-medium text-stone-700">{status}</p>}
     </div>
   );
 }

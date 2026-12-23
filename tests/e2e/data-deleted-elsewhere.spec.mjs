@@ -73,9 +73,9 @@ test('delete on device A → device B reload → week page shows server state an
     await signInExistingLearner(desk, learner);
     await desk.goto('/privacy');
     await desk.getByRole('button', { name: 'Delete my learning data & recordings' }).click();
-    await desk.getByPlaceholder('DELETE').fill('DELETE');
-    await desk.getByRole('button', { name: 'Confirm erasure' }).click();
-    await expect(desk.getByText('Your learning data and recordings have been deleted.')).toBeVisible();
+    await desk.getByLabel('Type DELETE to confirm').fill('DELETE');
+    await desk.getByRole('button', { name: 'Delete my data', exact: true }).click();
+    await expect(desk.getByText('Your data has been deleted.')).toBeVisible();
     const after = await admin.from('profiles').select('data_deletion_generation,data_deletion_completed_at').eq('id', learner.id).single();
     if (after.error) throw after.error;
     expect(after.data.data_deletion_generation).not.toBe(before.data.data_deletion_generation);

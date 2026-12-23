@@ -23,14 +23,13 @@ test('account deletion bounds metadata listing to the signed-in owner and fences
   assert.match(weekDeletionFunction, /second_recording_path/);
 });
 
-test('AI quota status is fetched only from the signed-in on-demand API route', () => {
+test('AI quota status is fetched only from the signed-in API route', () => {
   const dashboard = read('src/app/dashboard/page.tsx');
   const data = read('lib/b1b2/data.ts');
   const client = read('components/b1b2/AiUsageDisclosure.tsx');
   const route = read('src/app/api/ai/usage/route.ts');
   assert.doesNotMatch(dashboard, /loadAiUsageStatus|get_ai_usage_status/);
   assert.doesNotMatch(data, /get_ai_usage_status/);
-  assert.match(client, /onClick=\{\(\) => void toggle\(\)\}/);
   assert.match(client, /fetch\('\/api\/ai\/usage'/);
   assert.match(route, /await client\.auth\.getUser\(\)/);
   assert.match(route, /client\.rpc\('get_ai_usage_status'\)/);

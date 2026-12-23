@@ -85,7 +85,7 @@ function learnerFiles() {
     'src/app/review/page.tsx',
     'src/app/portfolio/page.tsx',
     'src/app/privacy/page.tsx',
-    'src/app/login/page.tsx',
+    'src/app/login/LoginForm.tsx',
     'src/app/onboarding/placement/page.tsx',
     'src/app/week/[n]/page.tsx',
     'src/app/labs/page.tsx',

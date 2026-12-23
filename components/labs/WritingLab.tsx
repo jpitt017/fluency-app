@@ -12,7 +12,8 @@ import {
   filterTaskMatchingGrammarIdeas,
   highlightModelAnswer,
   starterInsertText,
-  contentCapWords,
+  CONTENT_CAP_SCORE,
+  CONTENT_CAP_WORDS,
   draftMostlyCopiesExamples,
   writingSelfCheckCriteria,
   type ModelPhraseHighlight,
@@ -203,7 +204,7 @@ function checkedDraftFromSaved(row: SavedWriting): CheckedDraft {
     text: row.body,
     result: {
       submissionId: row.id, saved: true, savingFailed: false,
-      corrected: value(feedback.corrected), correctedAvailable: feedback.correctedAvailable !== false,
+      corrected: value(feedback.corrected), correctedAvailable: feedback.correctedAvailable !== false, possibleMistake: feedback.possibleMistake === true,
       feedback: value(feedback.summary),
       b2Text: value(feedback.b2Text), closingNote: value(feedback.closingNote) || null,
       corrections, b2Upgrades: Array.isArray(feedback.b2Upgrades) ? b2Upgrades : undefined,
@@ -359,7 +360,6 @@ function WritingLabContent({
   );
 
   const weekNum = lessonContext?.weekNumber ?? null;
-  const capUnder = contentCapWords(weekNum);
   // The target is the task's own curriculum range; without one, none is shown.
   const [minWords, maxWords] = wordRange ?? [0, Infinity];
   const aimText = wordRange ? ` (aim for ${minWords}–${maxWords} words)` : '';
@@ -782,12 +782,12 @@ function WritingLabContent({
               Try to keep to {minWords}–{maxWords} words.
             </span>
           )}
-          {wordCount > 0 && wordCount < capUnder && (
+          {wordCount > 0 && wordCount < CONTENT_CAP_WORDS && (
             <span className="text-stone-600">
-              Write at least {capUnder} words so Content is not capped at 3.
+              Write at least {CONTENT_CAP_WORDS} words so Content is not capped at 3.
             </span>
           )}
-          {!wordStatus.meetsMinimum && text.trim() && wordCount >= capUnder && (
+          {!wordStatus.meetsMinimum && text.trim() && wordCount >= CONTENT_CAP_WORDS && (
             <span className="text-stone-600">{wordStatus.message}</span>
           )}
           {text.trim() && saveLabel(draft.state, draft.savedAt) && (
@@ -883,12 +883,12 @@ function WritingLabContent({
               Try to keep to {minWords}–{maxWords} words.
             </span>
           )}
-          {wordCount > 0 && wordCount < capUnder && (
+          {wordCount > 0 && wordCount < CONTENT_CAP_WORDS && (
             <span className="text-stone-600">
-              Write at least {capUnder} words so Content is not capped at 3.
+              Write at least {CONTENT_CAP_WORDS} words so Content is not capped at 3.
             </span>
           )}
-          {!wordStatus.meetsMinimum && text.trim() && wordCount >= capUnder && (
+          {!wordStatus.meetsMinimum && text.trim() && wordCount >= CONTENT_CAP_WORDS && (
             <span className="text-stone-600">{wordStatus.message}</span>
           )}
           {text.trim() && saveLabel(draft.state, draft.savedAt) && (
@@ -1150,13 +1150,10 @@ function WritingLabContent({
                           {': '}
                           <span className="text-indigo-800">{item.score}/5 — {scoreWord(item.score)}</span>
                         </p>
-                        {meta.key === 'content' && result.contentCapChangedScore && (result.wordCount ?? wordCount) < capUnder && (
+                        {meta.key === 'content' && result.contentCapChangedScore && (result.wordCount ?? wordCount) < CONTENT_CAP_WORDS && (
                           <p className="text-sm font-medium text-amber-800">
-                            Under {capUnder} words: Content is capped at 3 / 5.
+                            Under {CONTENT_CAP_WORDS} words: Content is capped at {CONTENT_CAP_SCORE} / 5.
                           </p>
-                        )}
-                        {meta.key === 'content' && result.contentCapChangedScore && capUnder === 80 && (result.wordCount ?? wordCount) >= 80 && (
-                          <p className="text-sm font-medium text-amber-800">Under 100 words: Content is capped at 4 / 5.</p>
                         )}
                         {null /* F2/F6: Good shown once at top level; per-area praise removed to avoid invented/unverified praise. */}
                       </div>

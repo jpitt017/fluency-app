@@ -28,6 +28,7 @@ import type {
   VocabDueRow,
   XpEventRow,
 } from './types';
+import { TRANSCRIPTION_BACKUP_ENDPOINT, transcriptionBackupSummary } from './transcription-backup.mjs';
 
 /** The live placement diagnostic. `legacy` rows exist alongside it and must not leak in. */
 export const PLACEMENT_VERSION = 'v2';
@@ -71,6 +72,16 @@ export async function getViewer() {
   return { user, signedIn: true, role };
 }
 
+/** True while the learner has a paid subscription that deletion would not cancel. */
+export async function loadSubscriptionActive(userId: string): Promise<boolean> {
+  const supabase = await createServerSupabase();
+  if (!supabase) return false;
+  const { data, error } = await supabase.from('profiles').select('subscription_status').eq('id', userId).maybeSingle();
+  // If the check fails, show the payment sentence rather than hide it.
+  if (error) return true;
+  return ['active', 'trialing', 'past_due', 'unpaid', 'incomplete', 'paused'].includes(data?.subscription_status ?? '');
+}
+
 export async function loadDashboard(): Promise<{
   signedIn: boolean;
   userId: string | null;
@@ -104,7 +115,7 @@ export async function loadDashboard(): Promise<{
       signedIn: false,
       userId: null,
       recentXp: [],
-      weeklyGoalHours: 4,
+      weeklyGoalHours: 3.5,
       subscriptionStatus: null,
       telemetry: emptyTelemetry,
     };
@@ -119,7 +130,7 @@ export async function loadDashboard(): Promise<{
       signedIn: false,
       userId: null,
       recentXp: [],
-      weeklyGoalHours: 4,
+      weeklyGoalHours: 3.5,
       subscriptionStatus: null,
       telemetry: emptyTelemetry,
     };
@@ -291,7 +302,7 @@ export async function loadDashboard(): Promise<{
     signedIn: true,
     userId: user.id,
     recentXp: (xpRes.data as XpEventRow[] | null) ?? [],
-    weeklyGoalHours: Number(prefRes.data?.target_hours_per_week ?? 4),
+    weeklyGoalHours: Number(prefRes.data?.target_hours_per_week ?? 3.5),
     subscriptionStatus: subRes.data?.subscription_status ?? null,
     telemetry: {
       activeVocabMastered: vocabMasteredRes.count ?? 0,
@@ -335,11 +346,32 @@ export async function loadHeaderSummary(): Promise<HeaderSummary> {
       signedIn: true,
       band: (profileRes.data?.learner_band as LearnerBand | undefined) ?? 'B1_low',
       role: (profileRes.data?.role as HeaderSummary['role']) ?? 'learner',
-      adultConfirmed: isAdultConfirmed(user.user_metadata),
+      // Either the learner's own confirmation or the teacher's (pilot, 7.3).
+      adultConfirmed: isAdultConfirmed(user.user_metadata) || isAdultConfirmed(user.app_metadata),
     };
   } catch {
     return { signedIn: false, band: 'B1_low' };
   }
+}
+
+/** The learner's next word cards to come due, in the shape get_due_cards() returns. */
+async function upcomingWordCards(
+  supabase: NonNullable<Awaited<ReturnType<typeof createServerSupabase>>>, userId: string, now: Date, limit: number,
+): Promise<{ data: VocabDueRow[]; error: null }> {
+  const { data, error } = await supabase
+    .from('vocab_cards')
+    .select('id, due_at, vocab_item_id, vocab_items(term, part_of_speech, definition, example, translation_es)')
+    .eq('user_id', userId)
+    .eq('suspended', false)
+    .gt('due_at', now.toISOString())
+    .order('due_at', { ascending: true })
+    .limit(limit);
+  if (error) console.error('[review] could not read upcoming word cards:', error.message);
+  const rows = (data ?? []).flatMap((row) => {
+    const item = Array.isArray(row.vocab_items) ? row.vocab_items[0] : row.vocab_items;
+    return item ? [{ ...item, card_id: row.id, vocab_item_id: row.vocab_item_id, due_at: row.due_at } as unknown as VocabDueRow] : [];
+  });
+  return { data: rows, error: null };
 }
 
 /**
@@ -358,7 +390,7 @@ export async function loadHeaderSummary(): Promise<HeaderSummary> {
  * a card with no typed answer keeps its four self-rating buttons, and a
  * vocabulary card is answered by recall, so it is self-rated.
  */
-export async function loadReviewQueue(options: { ignoreCap?: boolean } = {}): Promise<{
+export async function loadReviewQueue(options: { ignoreCap?: boolean; ahead?: number } = {}): Promise<{
   signedIn: boolean;
   queue: ReturnType<typeof planQueue> & { cards: ReviewQueueCard[] };
   totalDue: number;
@@ -403,8 +435,8 @@ export async function loadReviewQueue(options: { ignoreCap?: boolean } = {}): Pr
   // Every due card, not only the first 20: the page has to know how many are
   // left over to decide whether "Review more" is worth offering. One row per
   // learner-day cap keeps this small in practice.
-  const [errorResult, vocabResult, errorToday, vocabToday, newErrorToday, newVocabToday] = await Promise.all([
-    supabase
+  const ahead = Math.max(0, options.ahead ?? 0);
+  const activeErrorCards = () => supabase
       .from('error_review_cards')
       // The cast is type-only: the client's generated types need a literal
       // select string, and the columns differ per schema at runtime.
@@ -412,10 +444,13 @@ export async function loadReviewQueue(options: { ignoreCap?: boolean } = {}): Pr
       .eq('user_id', user.id)
       .eq('suspended', false)
       .eq('mastered', false)
-      .lte('due_at', now.toISOString())
-      .order('due_at', { ascending: true })
-      .limit(200),
-    supabase.rpc('get_due_cards', { p_limit: 200 }),
+      .order('due_at', { ascending: true });
+  const [errorResult, vocabResult, errorToday, vocabToday, newErrorToday, newVocabToday] = await Promise.all([
+    // "Practise anyway" (7.64) brings forward the next cards to come due.
+    ahead
+      ? activeErrorCards().gt('due_at', now.toISOString()).limit(ahead)
+      : activeErrorCards().lte('due_at', now.toISOString()).limit(200),
+    ahead ? upcomingWordCards(supabase, user.id, now, ahead) : supabase.rpc('get_due_cards', { p_limit: 200 }),
     supabase
       .from('error_review_cards')
       .select('id', { count: 'exact', head: true })
@@ -468,7 +503,7 @@ export async function loadReviewQueue(options: { ignoreCap?: boolean } = {}): Pr
     for (const row of (states ?? []) as VocabCardState[]) vocabState.set(row.id, row);
   }
 
-  const cards: ReviewQueueCard[] = [
+  const allCards: ReviewQueueCard[] = [
     ...errorCards.map((card) => {
       const reviewMeta = enrichErrorReviewCard(card);
       const { normalized_key: _unusedKey, ...rest } = card;
@@ -518,10 +553,13 @@ export async function loadReviewQueue(options: { ignoreCap?: boolean } = {}): Pr
     }),
   ];
 
+  const cards = ahead
+    ? [...allCards].sort((a, b) => String(a.due_at).localeCompare(String(b.due_at))).slice(0, ahead)
+    : allCards;
   const reviewedToday = (errorToday.count ?? 0) + (vocabToday.count ?? 0);
   const newToday = (newErrorToday.count ?? 0) + (newVocabToday.count ?? 0);
   // "Review more" lifts the card cap for this sitting; the 15 minutes stay.
-  const plan = planQueue(cards, { reviewedToday, newToday, wantMore: options.ignoreCap });
+  const plan = planQueue(cards, { reviewedToday, newToday, wantMore: options.ignoreCap || ahead > 0 });
   // planQueue decided both the order and which cards fit; take exactly its list
   // rather than re-slicing the order, or a new card held back for the 10-a-day
   // limit would slide a later card into the gap.
@@ -541,14 +579,30 @@ export async function loadReviewQueue(options: { ignoreCap?: boolean } = {}): Pr
 }
 
 /**
- * "Verb forms: X of 80 secure" for the dashboard. A verb is secure when its
- * participle Review card is finished — right on the first review and again
- * at the one-more check (or Easy after a right answer). Only per-verb
- * participle cards count (normalized_key "participle:<base>").
+ * How many cards are waiting by the end of tomorrow, across both card types
+ * (task 49 · 7.64). Cards not reached today are included: they wait too.
+ */
+export async function loadTomorrowCount(): Promise<number | null> {
+  const supabase = await createServerSupabase();
+  const user = supabase ? (await supabase.auth.getUser()).data.user : null;
+  if (!supabase || !user) return null;
+  const tomorrow = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
+  const end = `${tomorrow}T23:59:59.999Z`;
+  const [errors, words] = await Promise.all([
+    supabase.from('error_review_cards').select('id', { count: 'exact', head: true })
+      .eq('user_id', user.id).eq('suspended', false).eq('mastered', false).lte('due_at', end),
+    supabase.from('vocab_cards').select('id', { count: 'exact', head: true })
+      .eq('user_id', user.id).eq('suspended', false).lte('due_at', end),
+  ]);
+  if (errors.error || words.error) return null;
+  return (errors.count ?? 0) + (words.count ?? 0);
+}
+
+/**
+ * "Verb forms you know well: X of 80" for the dashboard: verbs whose participle
+ * Review card FSRS now leaves for a week or more.
  *
- * Rolling-deploy tolerant like the queue read: finished_at only exists on
- * the 0070 schema, so on the older one the same finished state is read from
- * `mastered`, which apply_review_grade sets together with it.
+ * Rolling-deploy tolerant like the queue read: finished_at only exists on 0070.
  */
 export async function loadParticipleSecurity(): Promise<string> {
   const supabase = await createServerSupabase();
@@ -557,7 +611,7 @@ export async function loadParticipleSecurity(): Promise<string> {
   if (!user) return participleSecurityLabel([]);
 
   const hasReviewSchedule = await reviewSchemaSupports0070(supabase);
-  const columns = hasReviewSchedule ? 'normalized_key, mastered, finished_at' : 'normalized_key, mastered';
+  const columns = hasReviewSchedule ? 'normalized_key, mastered, interval_days, finished_at' : 'normalized_key, mastered, interval_days';
   const { data, error } = await supabase
     .from('error_review_cards')
     .select(columns as '*')
@@ -568,7 +622,7 @@ export async function loadParticipleSecurity(): Promise<string> {
     console.error('participle security load failed:', error.message);
     return participleSecurityLabel([]);
   }
-  return participleSecurityLabel((data ?? []) as { normalized_key?: string | null; mastered?: boolean | null; finished_at?: string | null }[]);
+  return participleSecurityLabel((data ?? []) as { normalized_key?: string | null; mastered?: boolean | null; interval_days?: number | null; finished_at?: string | null }[]);
 }
 
 export interface OperationalErrorDailyRow {
@@ -590,6 +644,27 @@ export async function loadErrorMonitoringSummary(days = 90): Promise<{ supported
   } catch {
     return { supported: false, rows: [] };
   }
+}
+
+/**
+ * How often the Whisper backup was used in the last `days` days, for the
+ * Teacher Console (task 49 · 4.3). The page has already checked the staff role.
+ * Null when the log cannot be read.
+ */
+export async function loadTranscriptionBackups(days = 30): Promise<string | null> {
+  const admin = createAdminSupabase();
+  if (!admin) return null;
+  const { data, error } = await admin
+    .from('ai_request_logs')
+    .select('error_message')
+    .eq('endpoint', TRANSCRIPTION_BACKUP_ENDPOINT)
+    .gte('created_at', new Date(Date.now() - days * 86_400_000).toISOString())
+    .limit(1000);
+  if (error) {
+    console.error('transcription backup count failed:', error.message);
+    return null;
+  }
+  return transcriptionBackupSummary(data);
 }
 
 export async function loadObservabilitySummary(days = 7): Promise<AiObservabilitySummary | null> {

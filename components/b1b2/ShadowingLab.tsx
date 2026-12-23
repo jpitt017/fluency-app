@@ -2,7 +2,9 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { CheckSquare, Headphones, Mic, Play, RotateCcw, Square, Volume2 } from 'lucide-react';
+import { PLAYBACK_RATES } from './AudioTransportControls';
 import { resolveAudioUrl } from '@/lib/b1b2/audio';
+import { AI_VOICE_LABEL } from '@/lib/curriculum/listening-audio';
 import { AUDIO_COMING_SOON_TEXT, playRecordedAudio, stopActiveAudio } from '@/lib/b1b2/speech';
 
 export interface ShadowingTarget {
@@ -12,9 +14,9 @@ export interface ShadowingTarget {
   note?: string;
 }
 
-const DEFAULT_CHECKLIST = [
+const checklistFor = (linking: string) => [
   { id: 'stress', label: 'I said the important words more strongly.' },
-  { id: 'linking', label: 'I joined words together, like turn_it_on.' },
+  { id: 'linking', label: `I joined words together, like ${linking}.` },
   { id: 'intonation', label: "My voice went up and down like the speaker's." },
   { id: 'pace', label: 'I spoke smoothly, without long stops.' },
 ];
@@ -23,13 +25,17 @@ export default function ShadowingLab({
   targets,
   title = 'Pronunciation practice',
   pronunciationFocus,
+  linking,
 }: {
   targets: ShadowingTarget[];
   title?: string;
   pronunciationFocus?: string;
+  /** Two linked words from the week's sentence, e.g. "used_to" (7.18). */
+  linking: string;
 }) {
+  const checklist = checklistFor(linking);
   const [selectedIdx, setSelectedIdx] = useState(0);
-  const [rate, setRate] = useState<0.85 | 1>(1);
+  const [rate, setRate] = useState<(typeof PLAYBACK_RATES)[number]>(1);
   const [playingModel, setPlayingModel] = useState(false);
   const [modelPlayCount, setModelPlayCount] = useState(0);
   const [selfReplayCount, setSelfReplayCount] = useState(0);
@@ -197,7 +203,7 @@ export default function ShadowingLab({
     setCheckedItems((prev) => ({ ...prev, [id]: !prev[id] }));
   }
 
-  const completedChecks = DEFAULT_CHECKLIST.filter((c) => checkedItems[c.id]).length;
+  const completedChecks = checklist.filter((c) => checkedItems[c.id]).length;
 
   return (
     <div className="rounded-xl border border-stone-200 bg-stone-50/70 p-4">
@@ -209,7 +215,7 @@ export default function ShadowingLab({
           <div>
             <h4 className="text-xs font-bold uppercase tracking-wider text-indigo-900">{title}</h4>
             <p className="text-[11px] text-stone-500">
-              Listen, then say it at the same time. Record yourself and compare.
+              Listen, then say it at the same time. Record yourself and compare. The speaker is an AI voice.
             </p>
             {pronunciationFocus && (
               <p className="mt-1 text-[11px] font-semibold text-emerald-800">
@@ -220,14 +226,14 @@ export default function ShadowingLab({
         </div>
 
         <div className="inline-flex rounded-lg border border-stone-200 bg-white p-0.5 text-[11px] font-semibold">
-          {([0.85, 1] as const).map((s) => (
+          {PLAYBACK_RATES.map((s) => (
             <button
               key={s}
               type="button"
               onClick={() => setRate(s)}
               className={`rounded-md px-2 py-0.5 ${rate === s ? 'bg-indigo-700 text-white' : 'text-stone-600'}`}
             >
-              {s === 1 ? '1.0× Natural' : '0.85× Slow'}
+              {s === 1 ? '1× Normal' : '0.8× Slow'}
             </button>
           ))}
         </div>
@@ -324,7 +330,7 @@ export default function ShadowingLab({
           <div className="mt-3 grid gap-3 border-t border-stone-100 pt-3 sm:grid-cols-2">
             <div className="rounded-lg bg-stone-50 p-2.5">
               <p className="mb-1 text-[11px] font-bold uppercase tracking-wide text-indigo-800">
-                1. The speaker
+                1. The speaker ({AI_VOICE_LABEL})
               </p>
               {audioUnavailable ? (
                 <p className="text-xs font-medium text-amber-900">{AUDIO_COMING_SOON_TEXT}</p>
@@ -370,11 +376,11 @@ export default function ShadowingLab({
               <span>Check your pronunciation</span>
             </span>
             <span>
-              {completedChecks}/{DEFAULT_CHECKLIST.length} checked
+              {completedChecks}/{checklist.length} checked
             </span>
           </div>
           <div className="mt-2 grid gap-1.5 sm:grid-cols-2">
-            {DEFAULT_CHECKLIST.map((item) => (
+            {checklist.map((item) => (
               <label
                 key={item.id}
                 className="flex cursor-pointer items-start gap-2 rounded-lg bg-stone-50 px-2.5 py-1.5 text-xs text-stone-700 hover:bg-stone-100"

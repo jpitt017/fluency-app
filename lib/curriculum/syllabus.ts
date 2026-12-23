@@ -77,6 +77,10 @@ export interface SyllabusWeek {
   cefr: WeekCefr;
   grammar?: { stretch: boolean; structures: string; marking: string };
   mediation?: WeekMediation;
+  /** A draft Part 3 role-play for a later week (Task 49 · 7.6). */
+  conversationScenario?: { title: string; releaseStage: 'draft'; partnerRule: string };
+  /** Extra listening and reading themes besides the week's own (7.7). */
+  extraInputThemes?: string[];
 }
 
 export interface WeeklyTask {
@@ -263,20 +267,15 @@ export async function loadSyllabusContent(weekNumber?: number): Promise<Syllabus
       );
     }
 
-    const hasContent = (value: unknown): boolean =>
-      Boolean(value && typeof value === 'object' && Object.keys(value as object).length > 0);
-    const fallbackField = (week: number, field: string) =>
-      console.warn(`[syllabus] Week ${week}: published ${field} is empty; using bundled content`);
-
     const weeks: SyllabusWeek[] = weekRows.map((row) => {
       const currentWeek = Number(row.week_number);
       const bundled = syllabus.weeks.find((item) => item.number === currentWeek);
-      const dbCefr = row.cefr as WeekCefr | null;
-      const dbGrammar = row.grammar as SyllabusWeek['grammar'] | null;
       const dbMediation = row.mediation as WeekMediation | null;
 
-      if (!hasContent(dbCefr) && bundled?.cefr) fallbackField(currentWeek, 'cefr');
-      if (!hasContent(dbGrammar) && bundled?.grammar) fallbackField(currentWeek, 'grammar');
+      // The curriculum file is the one source for a week's name, grammar and
+      // can-do (Task 49 · 7.5, 7.53). The seeded table can lag behind a content
+      // change, and learners then saw two versions of the same week.
+      if (bundled) return { ...bundled, mediation: resolveMediation(currentWeek, dbMediation, bundled.mediation) as SyllabusWeek['mediation'] };
 
       return {
         number: currentWeek,
@@ -287,9 +286,9 @@ export async function loadSyllabusContent(weekNumber?: number): Promise<Syllabus
         secondaryGrammarLabel: String(row.secondary_grammar_label),
         secondaryGrammar: row.secondary_grammar ? String(row.secondary_grammar) : null,
         skillsFocus: row.skills_focus ? String(row.skills_focus) : null,
-        cefr: (hasContent(dbCefr) ? dbCefr : bundled?.cefr) as WeekCefr,
-        grammar: (hasContent(dbGrammar) ? dbGrammar : bundled?.grammar) as SyllabusWeek['grammar'],
-        mediation: resolveMediation(currentWeek, dbMediation, bundled?.mediation) as SyllabusWeek['mediation'],
+        cefr: row.cefr as WeekCefr,
+        grammar: (row.grammar ?? undefined) as SyllabusWeek['grammar'],
+        mediation: resolveMediation(currentWeek, dbMediation, undefined) as SyllabusWeek['mediation'],
       };
     });
 
@@ -298,7 +297,7 @@ export async function loadSyllabusContent(weekNumber?: number): Promise<Syllabus
       stage: Number(row.stage_number),
       afterWeek: Number(row.after_week),
       code: String(row.code),
-      assessed: String(row.assessed),
+      assessed: syllabus.checkpoints.find((item) => item.code === row.code)?.assessed ?? String(row.assessed),
     }));
 
     return { weeks, checkpoints, source: 'supabase' };

@@ -18,8 +18,15 @@ type Props = {
   onToggle(): void;
   onStop(): void;
   onSeek(to: number): void;
-  onToggleRate(): void;
+  onRate(rate: number): void;
+  /** The listening track offers a slower speed only from the second listen. */
+  showSpeed?: boolean;
+  /** One short row (back, play, time) while the player is docked. */
+  compact?: boolean;
 };
+
+/** Task 49 · 7.13 and 7.18: the same two speeds on every player. */
+export const PLAYBACK_RATES = [0.8, 1] as const;
 
 const SKIP_SECONDS = 5;
 
@@ -36,7 +43,9 @@ export default function AudioTransportControls({
   onToggle,
   onStop,
   onSeek,
-  onToggleRate,
+  onRate,
+  showSpeed = true,
+  compact = false,
 }: Props) {
   const skip = useCallback((offset: number) => {
     onSeek(seconds + offset);
@@ -66,9 +75,11 @@ export default function AudioTransportControls({
   const value = Math.min(Math.max(seconds, 0), max);
   const progress = duration > 0 ? Math.min(100, (value / duration) * 100) : 0;
 
+  const time = <>{formatClock(value)} / {formatClock(duration)}</>;
+
   return (
     <div className="space-y-2" onKeyDown={onKeyDown} data-testid="audio-transport-controls">
-      <div className="space-y-1">
+      {!compact && <div className="space-y-1">
         <label htmlFor={id} className="sr-only">{positionLabel}</label>
         <input
           id={id}
@@ -83,9 +94,9 @@ export default function AudioTransportControls({
           style={{ backgroundSize: `${progress}% 100%` }}
         />
         <p className={`text-sm tabular-nums ${colors.text}`} aria-hidden="true">
-          {formatClock(value)} / {formatClock(duration)}
+          {time}
         </p>
-      </div>
+      </div>}
 
       <div className="flex flex-wrap items-center gap-2">
         <button
@@ -104,7 +115,8 @@ export default function AudioTransportControls({
         >
           {playing ? 'Pause' : playLabel}
         </button>
-        <button
+        {compact && <p className={`text-sm tabular-nums ${colors.text}`}><span className="sr-only">Time: </span>{time}</p>}
+        {!compact && <><button
           type="button"
           onClick={onStop}
           aria-label="Stop playback"
@@ -120,15 +132,19 @@ export default function AudioTransportControls({
         >
           {SKIP_SECONDS} s ⟳
         </button>
-        <button
-          type="button"
-          onClick={onToggleRate}
-          aria-pressed={rate === 0.75}
-          aria-label="Slower speed, three quarters"
-          className={`min-h-11 min-w-11 rounded-xl px-3 py-2 font-semibold ring-1 ${colors.control}`}
-        >
-          {rate === 0.75 ? '0.75×' : '1×'}
-        </button>
+        {showSpeed && <div role="group" aria-label="Speed" className="flex gap-1">
+          {PLAYBACK_RATES.map((option) => (
+            <button
+              key={option}
+              type="button"
+              onClick={() => onRate(option)}
+              aria-pressed={rate === option}
+              className={`min-h-11 min-w-11 rounded-xl px-3 py-2 font-semibold ring-1 ${rate === option ? colors.play : colors.control}`}
+            >
+              {option}×
+            </button>
+          ))}
+        </div>}</>}
       </div>
     </div>
   );

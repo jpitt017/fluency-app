@@ -15,6 +15,7 @@ import { loadUnlockedModels } from '@/lib/curriculum/week-models';
 import { loadWeekSpeakingSupport, speakingSupportConfig } from '@/lib/curriculum/week-speaking-support';
 import { loadPart3LabState } from '@/lib/curriculum/part3-conversation';
 import { loadLearnerWeek } from '@/lib/curriculum/learner-week';
+import { pronunciationWeek as pronunciationEntry } from '@/lib/curriculum/pronunciation-support.mjs';
 import { currentLearnerWeek } from '@/lib/curriculum/current-week';
 import { learnerWeekFromParam, phaseForWeek } from '@/lib/curriculum/syllabus';
 import { discussAndDecidePool } from '@/lib/curriculum/discuss-decide.mjs';
@@ -204,7 +205,7 @@ export default async function LabsPage({ searchParams }: LabsProps) {
             {backToWeek}
             <h2 className="text-lg font-bold text-stone-900">Speaking practice</h2>
             <p className="text-xs text-stone-500">
-              Speak for about 1 minute. The app writes down what you said and gives you feedback.
+              Speak for 60–90 seconds. The app writes down what you said and gives you feedback.
             </p>
             {selectedWeek && (dedicatedSpeaking
               ? <p className="mt-1 text-xs font-semibold text-emerald-800">To complete the weekly speaking task, <Link href={`/week/${weekNumber}#speaking-practice`} className="underline">record it on the Week {weekNumber} page</Link>. This lab is free practice.</p>
@@ -224,6 +225,7 @@ export default async function LabsPage({ searchParams }: LabsProps) {
         <ShadowingLab
           title="Pronunciation practice"
           pronunciationFocus={pronunciationFocus}
+          linking={pronunciationEntry(weekNumber)?.linking ?? 'used_to'}
           targets={pronunciationWeek?.shadowingChunks.length ? pronunciationWeek.shadowingChunks.map((chunk, index) => ({
             label: `Week ${weekNumber} · Sentence ${index + 1}`,
             text: chunk.text,

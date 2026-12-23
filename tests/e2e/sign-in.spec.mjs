@@ -40,7 +40,7 @@ test('a confirmed learner signs in through the password form', async ({ page }) 
       );
     }
 
-    await expect(page.getByRole('heading', { name: 'Start this week' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /^(Start this week|Continue Week \d+ · \d of 6 done)$/ })).toBeVisible();
     const hasSessionCookie = (await page.context().cookies()).some(
       (cookie) => cookie.name.startsWith('sb-') && cookie.name.includes('auth-token'),
     );

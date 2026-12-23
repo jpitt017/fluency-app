@@ -12,6 +12,9 @@ import { createRequire } from 'node:module';
 import { randomUUID } from 'node:crypto';
 import ts from 'typescript';
 import * as levelGuard from '../../lib/b1b2/level-guard.mjs';
+import * as improvedAnswer from '../../lib/b1b2/improved-answer.mjs';
+import * as misheardWords from '../../lib/b1b2/misheard-words.mjs';
+import * as possibleMistake from '../../lib/b1b2/possible-mistake.mjs';
 import * as speakingFeedback from '../../lib/b1b2/speaking-feedback.mjs';
 import * as speakingQuality from '../../lib/b1b2/speaking-quality.mjs';
 import * as speakingCorrections from '../../lib/b1b2/speaking-corrections.mjs';
@@ -64,6 +67,9 @@ const feedbackSchema = transpileLoad('lib/b1b2/feedback-schema.ts', {
   './british-english.mjs': britishEnglish,
   './prompt-guard': promptGuard,
   './level-guard.mjs': levelGuard,
+  './improved-answer.mjs': improvedAnswer,
+  './misheard-words.mjs': misheardWords,
+  './possible-mistake.mjs': possibleMistake,
   './speaking-feedback.mjs': speakingFeedback,
   './speaking-corrections.mjs': speakingCorrections,
   './writing-edits.mjs': writingEdits,
@@ -1151,7 +1157,7 @@ test('Task 33 flatmate Draft 2: safe praise, ranked fixes, consistent bands and 
   assert.match(out.corrected, /Welcome to the flat\. We are very happy/);
   assert.match(out.corrected, /get on with each other very well/);
   for (const area of Object.values(out.areas)) assert.doesNotMatch(area.strength, /Welcom|We is/);
-  assert.deepEqual(Object.values(out.areas).map(({ score }) => score), [4, 4, 4, 2]);
+  assert.deepEqual(Object.values(out.areas).map(({ score }) => score), [3, 4, 4, 2], "under 100 words: Content stops at 3 (Task 49 · 3.1)");
   assert.match(out.feedback, /“(?:get on with each other|We have to take)”/);
   assert.match(out.feedback, /First, change “flat We” to “flat\. We”/);
   assert.match(out.closingNote, /'arange' → 'arrange', 'togther' → 'together'/);

@@ -666,10 +666,11 @@ export default function SpeakingFeedbackDetails({
                     return (
                       <div
                         key={meta.key}
-                        className="space-y-1 rounded-lg border border-stone-200 bg-stone-50/70 p-2.5"
+                        className="min-w-0 space-y-1 rounded-lg border border-stone-200 bg-stone-50/70 p-2.5"
                       >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="font-semibold text-stone-900">
+                        {/* The label and the score wrap on a phone, so neither leaves the card. */}
+                        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+                          <span className="min-w-0 font-semibold text-stone-900">
                             {meta.label}
                             {meta.cambridge !== meta.label ? (
                               <>

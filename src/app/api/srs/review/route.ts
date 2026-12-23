@@ -7,8 +7,7 @@ import { isMissingFunction, reviewSchemaSupports0070 } from '@/lib/b1b2/schema-c
 /**
  * Grade one Review card.
  *
- * The schedule itself is decided in `lib/b1b2/fsrs.ts` (Good = one more check
- * in a week, Easy = finished, Again/Hard = tomorrow) and the card is written
+ * The schedule itself is decided in `lib/b1b2/fsrs.ts` and the card is written
  * through `apply_review_grade()`, which reuses `apply_fsrs_review()` so the XP,
  * the history row and the daily-cap stamp keep one implementation.
  *

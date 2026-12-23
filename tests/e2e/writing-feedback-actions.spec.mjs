@@ -317,3 +317,18 @@ test('a successful check clears the local backup and cancels the pending autosav
   await page.waitForTimeout(1500);
   expect(await storedDraft()).toBeNull();
 });
+
+test('a refused fix that may point at a mistake never says "No corrections needed"', async ({ page }) => {
+  await page.route('**/api/writing/correct', async (route) => {
+    const { text } = route.request().postDataJSON();
+    await route.fulfill({ json: { ...response(text, 1), possibleMistake: true } });
+  });
+  await page.goto('/labs?week=1#writing');
+  const writing = page.locator('#writing');
+  await writing.locator('textarea').fill(FIRST);
+  await writing.getByRole('button', { name: 'Check and save Draft 1' }).click();
+  const feedback = writing.getByTestId('writing-feedback');
+  await expect(feedback.getByText("We didn't find anything we're sure about. Read your text once more.", { exact: true })).toBeVisible();
+  await expect(feedback.getByText('No corrections needed', { exact: true })).toHaveCount(0);
+  await expect(feedback.getByRole('region', { name: 'Corrected' })).toContainText(FIRST);
+});

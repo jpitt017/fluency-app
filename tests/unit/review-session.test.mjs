@@ -71,7 +71,7 @@ test('the page sends the seconds spent on the card with the grade', () => {
   assert.match(route, /p_seconds: seconds \?\? null/);
 });
 
-test('"Again" comes back later in the same sitting, and Easy does not come back', () => {
+test('"Again" comes back later in the same sitting', () => {
   const studio = read('components/b1b2/ErrorReviewStudio.tsx');
   assert.match(studio, /requeueAfterAgain\(current, index\)/);
   assert.match(studio, /if \(data\.finished\)/);

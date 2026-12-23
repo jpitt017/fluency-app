@@ -198,8 +198,8 @@ test('authorisation: only the exact rule pair is rule-backed; never a new capita
   assert.equal(writingGrammarRuleFor('rules is', 'rules are', '', 'I think strict rules is helpful.').id, 'learner-error:plural-subject-verb');
 });
 
-test('every structure profile still exists for all 46 structures and every week builds its options', () => {
-  assert.equal(Object.keys(STRUCTURE_PROFILES).length, 46);
+test('every structure profile still exists for all 57 structures and every week builds its options', () => {
+  assert.equal(Object.keys(STRUCTURE_PROFILES).length, 57);
   for (let week = 1; week <= 32; week += 1) {
     assert.ok(Array.isArray(learnerErrorRepairs('We should to go.', weekOptions(week))));
   }

@@ -47,7 +47,7 @@ function fixture({ markerError = null, failInsert = false, uploadError = false, 
     if (name === '@/lib/b1b2/recording-key.mjs') return { freshRecordingKeyId };
     if (name === '@/lib/curriculum/current-week') return { currentLearnerWeek: async () => 1 };
     if (name === '@/lib/b1b2/transcription') return { transcribeAudio: async () => { transcriptions.push(true); return 'test'; } };
-    if (name === '@/lib/b1b2/observability') return { logAiRequest: async () => {} };
+    if (name === '@/lib/b1b2/observability') return { logAiRequest: async () => {}, logTranscriptionBackup: async () => {} };
     if (name === '@/lib/issues/email') return { sendIssueAlert: async () => {} };
     throw new Error(name);
   } });

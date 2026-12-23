@@ -131,7 +131,7 @@ function fixture(options = {}) {
         ? { allowed: false, response: { status: 429, body: { error: 'Daily limit reached.' } } }
         : { allowed: true, userId: USER, headers: { 'X-AI-Units-Charged': String(units) } };
     } },
-    '@/lib/b1b2/observability': { logAiRequest: async () => {} },
+    '@/lib/b1b2/observability': { logAiRequest: async () => {}, logTranscriptionBackup: async () => {} },
     '@/lib/b1b2/provider-failure-response': { providerFailureResponse: async () => ({ status: 503, errorMessage: 'redacted', response: { status: 503, body: { error: 'Please try again.' } } }) },
     '@/lib/curriculum/current-week': { currentLearnerWeek: async () => 9 },
     '@/lib/curriculum/discuss-decide.mjs': { validDiscussAndDecide },

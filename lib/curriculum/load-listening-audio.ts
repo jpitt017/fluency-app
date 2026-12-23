@@ -16,7 +16,7 @@ export async function loadTrialAudioRows(): Promise<TrialRow[]> {
     if (!client) return [];
     const { data, error } = await client
       .from('listening_audio_trials')
-      .select('week, audio_url, captions_url, source, released');
+      .select('week, audio_url, captions_url, source, duration_seconds, released');
     if (error || !data) return [];
     return data as TrialRow[];
   } catch {

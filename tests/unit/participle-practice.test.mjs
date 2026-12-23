@@ -361,7 +361,7 @@ test('a wrong first typed try returns only the group hint — no answer, no form
     assert.equal(result.correctSentence, null, type);
     assert.equal(result.formBox, null, type);
     assert.equal(result.reason, null, type);
-    assert.equal(result.hint, 'Hint: this verb is in the A–B–C group. The participle often ends in -n.');
+    assert.equal(result.hint, 'Hint: this verb changes like go – went – gone. The participle often ends in -n.');
   }
 });
 
@@ -508,18 +508,19 @@ test('participleMistakeEntry spots slips in weekly answers and leaves other mist
 
 // ------------------------------------------------------------------- secure
 
-test('secure means finished in Review, counted once per verb, labelled out of 80', () => {
+test('known well means a week or more until the next review, counted once per verb, labelled out of 80', () => {
   const cards = [
     { normalized_key: 'participle:eat', finished_at: '2026-01-08T00:00:00Z', mastered: true },
     { normalized_key: 'participle:go', finished_at: null, mastered: true },
     { normalized_key: 'participle:go', finished_at: '2026-01-09T00:00:00Z', mastered: true },
-    { normalized_key: 'participle:know', finished_at: null, mastered: false },
+    { normalized_key: 'participle:know', finished_at: null, mastered: false, interval_days: 6 },
+    { normalized_key: 'participle:see', finished_at: null, mastered: false, interval_days: 7 },
     { normalized_key: 'some other prompt', finished_at: '2026-01-09T00:00:00Z', mastered: true },
     { normalized_key: 'participle:notaverb', finished_at: '2026-01-09T00:00:00Z', mastered: true },
   ];
-  assert.deepEqual([...secureParticipleVerbs(cards)].sort(), ['eat', 'go']);
-  assert.equal(participleSecurityLabel(cards), 'Verb forms: 2 of 80 secure');
-  assert.equal(participleSecurityLabel([]), 'Verb forms: 0 of 80 secure');
+  assert.deepEqual([...secureParticipleVerbs(cards)].sort(), ['eat', 'go', 'see']);
+  assert.equal(participleSecurityLabel(cards), 'Verb forms you know well: 3 of 80');
+  assert.equal(participleSecurityLabel([]), 'Verb forms you know well: 0 of 80');
 });
 
 test('every verb\'s example round-trips through its three shapes', () => {

@@ -11,6 +11,7 @@ import { candidateChecklist, findWeekGrammarCandidates } from './week-grammar-ca
 import { weekGrammarBrief } from '../curriculum/week-grammar.mjs';
 import { cleanSpokenVersion, hasObviousLeftoverError, targetGrammarChecklist } from './speaking-quality.mjs';
 import { verifySelectedEdits } from './edit-verifier.mjs';
+import { improvedAnswerProblems, improvedAnswerRetryPrompt } from './improved-answer.mjs';
 import { consistentGrammarVocabularyScore } from './speaking-score.mjs';
 import { applyAllCorrections, rankTryTwoFixes } from './speaking-corrections.mjs';
 import { changeHunks, diffWords } from './writing-feedback-quality.mjs';
@@ -119,7 +120,7 @@ export async function evaluateSpeakingTranscript(params: {
   const cacheKey = buildEvalCacheKey({
     endpoint: '/api/speaking/evaluate',
     model: correctionModel,
-    prompt: `speaking-cambridge-v13|${prompt}|${targetPhrase}|w:${weekNumber ?? ''}|g:${weekGrammar ?? ''}|gb:${briefText}|int:${includeInteractive ? '1' : '0'}|${partLabel ?? ''}|${preferred ?? ''}|${JSON.stringify(cueLabels)}${conversationForPrompt ? `|conv:${JSON.stringify(conversationForPrompt)}` : ''}`,
+    prompt: `speaking-cambridge-v15|${prompt}|${targetPhrase}|w:${weekNumber ?? ''}|g:${weekGrammar ?? ''}|gb:${briefText}|int:${includeInteractive ? '1' : '0'}|${partLabel ?? ''}|${preferred ?? ''}|${JSON.stringify(cueLabels)}${conversationForPrompt ? `|conv:${JSON.stringify(conversationForPrompt)}` : ''}`,
     input: preCleaned,
     variety: 'British',
   });
@@ -297,6 +298,41 @@ ${wrapLearnerSubmission(preCleaned)}`;
       // The re-record practice separately hides sentences with known errors.
       if (validated.wordsToBetter?.text && hasObviousLeftoverError(validated.wordsToBetter.text)) {
         extraPassFailureReason ??= 'leftover_unresolved';
+      }
+    }
+    // Task 49 · 7.9 (e): never keep a broken "Your answer, improved". Ask once
+    // more, then fall back to the learner's words with the checked corrections.
+    let improvedProblems = improvedAnswerProblems(validated.improvedResponse, validated.cleanedTranscript || preCleaned, { interactive: includeInteractive });
+    if (improvedProblems.length) {
+      try {
+        const retry = await createGroqJsonCompletion(groq, {
+          model: correctionModel,
+          fallbackModel: 'openai/gpt-oss-20b',
+          messages: [
+            { role: 'system', content: improvedAnswerRetryPrompt(improvedProblems, { interactive: includeInteractive }) },
+            { role: 'user', content: wrapLearnerSubmission(preCleaned) },
+          ],
+          temperature: 0.25,
+          maxCompletionTokens: 2048,
+        });
+        fallbackUsed ||= Boolean(retry.fallbackUsed);
+        promptTokens += retry.promptTokens;
+        completionTokens += retry.completionTokens;
+        const improvedResponse = retry.parsed?.improvedResponse;
+        if (typeof improvedResponse === 'string' && improvedResponse.trim()) {
+          const second = validateSpeakingFeedback({ ...raw, improvedResponse }, transcript, { weekNumber, includeInteractive, weekGrammar, question: prompt });
+          improvedProblems = improvedAnswerProblems(second.improvedResponse, second.cleanedTranscript || preCleaned, { interactive: includeInteractive });
+          validated = { ...validated, improvedResponse: second.improvedResponse, highlights: second.highlights };
+        }
+      } catch {
+        console.warn('[speaking] Improved answer retry unavailable.');
+      }
+      if (improvedProblems.length) {
+        validated = {
+          ...validated,
+          improvedResponse: validated.wordsToBetter?.text || validated.cleanedTranscript || preCleaned,
+          highlights: [],
+        };
       }
     }
     const effectiveTranscript = validated.cleanedTranscript || preCleaned;

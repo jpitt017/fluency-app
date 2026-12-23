@@ -24,7 +24,7 @@ import { PARTNER_MODEL, PARTNER_FALLBACK_MODEL, requestPartnerWithFallback } fro
 import { sanitizeLearnerText, wrapLearnerSubmission } from '@/lib/b1b2/prompt-guard';
 import { isUnusableTranscript } from '@/lib/b1b2/verbatim-transcription.mjs';
 import { transcribeLearnerAudio } from '@/lib/b1b2/learner-transcription.mjs';
-import { logAiRequest } from '@/lib/b1b2/observability';
+import { logAiRequest, logTranscriptionBackup } from '@/lib/b1b2/observability';
 import { providerFailureResponse } from '@/lib/b1b2/provider-failure-response';
 import { currentLearnerWeek } from '@/lib/curriculum/current-week';
 import { validDiscussAndDecide } from '@/lib/curriculum/discuss-decide.mjs';
@@ -187,6 +187,7 @@ export async function POST(req: NextRequest) {
       words?: unknown;
       segments?: unknown;
     };
+    await logTranscriptionBackup(supabase, transcription, true);
     const transcript = sanitizeLearnerText(transcription.text ?? '', MAX_TRANSCRIPT_CHARS).text;
     const countsAsEnglish = !isLikelyNonEnglishTurn(transcript);
     inputChars = transcript.length;

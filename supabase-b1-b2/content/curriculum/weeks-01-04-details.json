@@ -114,7 +114,7 @@
     "conversation": "15 minutes recommended; 3–4 turns with the AI partner on the week's theme, grammar and featured words. Feedback after the exchange, then one turn retried.",
     "extensiveInput": "About 60 minutes a week of graded B1 listening or reading with transcripts or captions, tagged to the week's theme; 40 minutes recommended; up to 5 personal words.",
     "progression": "No fixed days or deadlines. The next week opens when speaking, writing and either listening or reading are done.",
-    "level": "Adults and older teenagers (16+) at secure B1. Adult contexts: work, flat-sharing, plans and travel. Judge control and clarity, not the number of forms used.",
+    "level": "Adults (18+) at secure B1. Adult contexts: work, flat-sharing, plans and travel. Judge control and clarity, not the number of forms used.",
     "grammarClinic": "Only syllabus B1 basics: present simple and continuous, articles, quantifiers, prepositions, subject–verb agreement and verb forms. Every Light point is taught in its own week, not moved to the clinic."
   },
   "conversationRules": {
@@ -128,8 +128,8 @@
   "weeks": [
     {
       "number": 1,
-      "title": "A change you got used to",
-      "canDo": "Tell a story about a change: say what happened, in order, and how things are now.",
+      "title": "Personal experiences and change",
+      "canDo": "tell the story of a change in my life, saying how things were before and how they are now",
       "featuredVocabulary": [
         "challenge (face a challenge)",
         "get used to + noun or -ing"
@@ -1037,32 +1037,32 @@
           {
             "written": "I'd never lived abroad.",
             "said": "/aɪd ˈnevə ˈlɪvd əˈbrɔːd/",
-            "tip": "I'd (sounds like \"eyed\") is the short form of I had here. Listen for the short /d/."
+            "tip": "I'd (\"eyed\") is the short form of I had here. Listen for the short d sound at the end."
           },
           {
             "written": "I was waiting for the bus.",
             "said": "/aɪ wəz ˈweɪtɪŋ fə ðə ˈbʌs/",
-            "tip": "was is weak: /wəz/ (sounds like \"wuhz\"), not /wɒz/."
+            "tip": "was is weak here: \"wuhz\"."
           },
           {
             "written": "moved · worked · started",
             "said": "/ˈmuːvd/ · /ˈwɜːkt/ · /ˈstɑːtɪd/",
-            "tip": "-ed adds a syllable /ɪd/ only after t or d: start-ed. After other sounds, no extra syllable: moved, worked."
+            "tip": "Say an extra \"id\" only after t or d: started, needed. Say worked as \"workt\"."
           },
           {
             "written": "I've lived here for three years.",
             "said": "/aɪv ˈlɪvd ˈhɪə fə ˈθriː ˈjɪəz/",
-            "tip": "Say the /v/ in the short form I've: without it, it's the past simple. Spanish speakers: /v/ is top teeth on the lower lip, not /b/."
+            "tip": "Say the v sound in the short form I've: without it, it's the past simple. Spanish speakers: for v, put your top teeth on your lower lip. Don't say b."
           },
           {
             "written": "I used to live in Madrid.",
             "said": "/aɪ ˈjuːstə ˈlɪv ɪn məˈdrɪd/",
-            "tip": "used to is one group (sounds like \"yoosta\"), with /s/, not /z/."
+            "tip": "used to is one group: \"yoostuh\". Say s, not z."
           },
           {
             "written": "I've been studying.",
             "said": "/aɪv bɪn ˈstʌdiɪŋ/",
-            "tip": "been is weak (sounds like \"bin\"). Stress studying."
+            "tip": "been is weak: \"bin\". Stress studying."
           }
         ],
         "learnIt": [
@@ -1564,8 +1564,8 @@
     },
     {
       "number": 2,
-      "title": "A goal and the next step",
-      "canDo": "Describe an intention, name an arrangement, say what happens next and what you'll do if plans change.",
+      "title": "Plans, goals and ambitions",
+      "canDo": "explain a goal, my plans and a back-up plan, and ask for advice in a letter",
       "featuredVocabulary": [
         "goal",
         "intend to",
@@ -2277,13 +2277,13 @@
         "sayIt": [
           {
             "written": "I'm going to call her.",
-            "said": "/aɪm ˈɡəʊɪŋ tə ˈkɔːl hə/",
-            "tip": "to is weak (sounds like \"tuh\"). In informal speech you may hear \"gonna\" /ˈɡənə/; always write going to."
+            "said": "/aɪm ˈɡəʊɪŋ tə ˈkɔːl hə/ · /ˈɡənə/",
+            "tip": "to is weak: \"tuh\". In fast informal speech you may hear \"gonna\"; always write going to."
           },
           {
             "written": "I'll pay. · We'll see. · It'll rain.",
             "said": "/aɪl ˈpeɪ/ · /wiːl ˈsiː/ · /ˈɪtl ˈreɪn/",
-            "tip": "Listen for the /l/ in the short forms I'll, we'll, it'll: I'll pay (future) vs I pay (habit)."
+            "tip": "Listen for the l sound in the short forms I'll, we'll, it'll: I'll pay (future) vs I pay (habit)."
           },
           {
             "written": "I won't go. / I want to go.",
@@ -2292,17 +2292,17 @@
           },
           {
             "written": "We're having lunch.",
-            "said": "/wɪə ˈhævɪŋ ˈlʌntʃ/",
-            "tip": "we're /wɪə/ (sounds like \"weer\") is one syllable. were is different: /wə/ (sounds like \"wuh\")."
+            "said": "/wɪə ˈhævɪŋ ˈlʌntʃ/ · /wə/",
+            "tip": "we're is one syllable: \"weer\". were is different. It is weak: \"wuh\"."
           },
           {
             "written": "If I had time, I'd go.",
             "said": "/ɪf aɪ ˈhæd ˈtaɪm aɪd ˈɡəʊ/",
-            "tip": "I'd (sounds like \"eyed\") is the short form of I would here."
+            "tip": "I'd (\"eyed\") is the short form of I would here."
           },
           {
             "written": "I'm starting a course.",
-            "said": "/aɪm ˈstɑːtɪŋ ə ˈkɔːs/",
+            "said": "/aɪm ˈstɑːtɪŋ ə ˈkɔːs/ · /ˈstʌdi/ · /ˈspeɪn/",
             "tip": "Spanish speakers: no \"e\" before s + consonant: start, study, Spain, not \"estart\"."
           }
         ],
@@ -2794,8 +2794,8 @@
     },
     {
       "number": 3,
-      "title": "Agree on house rules",
-      "canDo": "Say what is required, forbidden, optional or possible, ask and give permission, and offer advice.",
+      "title": "Daily life and social interaction",
+      "canDo": "explain the rules and routines of a shared home politely, and answer questions about them",
       "featuredVocabulary": [
         "get on with",
         "arrange",
@@ -3449,12 +3449,12 @@
           {
             "written": "I have to work.",
             "said": "/aɪ ˈhæftə ˈwɜːk/ · /ˈhæstə/ · /ˈhæt tə/",
-            "tip": "have to sounds like \"hafta\"; has to sounds like \"hasta\"; had to sounds like \"hat tuh\"."
+            "tip": "to is weak: \"tuh\". have to is \"haftuh\", has to is \"hastuh\", and had to is \"hat tuh\"."
           },
           {
             "written": "You mustn't smoke.",
             "said": "/juː ˈmʌsnt ˈsməʊk/",
-            "tip": "The first t in mustn't is silent (sounds like \"mussnt\")."
+            "tip": "The first t in mustn't is silent: \"mussnt\"."
           },
           {
             "written": "You don't have to pay.",
@@ -3464,17 +3464,17 @@
           {
             "written": "I can swim. / I can't swim.",
             "said": "/aɪ kən ˈswɪm/ · /aɪ ˈkɑːnt ˈswɪm/",
-            "tip": "can is weak: /kən/ (sounds like \"kuhn\"). can't is long: /kɑːnt/ (sounds like \"kahnt\"). In British English the vowel is the main clue: the final t is often not heard."
+            "tip": "can is weak: \"kuhn\". can't is long: \"kahnt\". In British English the vowel is the main clue: the final t is often not heard."
           },
           {
             "written": "You should ask. · Could I sit here?",
-            "said": "/juː ʃəd ˈɑːsk/ · /kəd aɪ ˈsɪt ˈhɪə/",
-            "tip": "should and could are weak: /ʃəd/, /kəd/ (sound like \"shuhd\", \"kuhd\"). The l is silent. They are strong, /ʃʊd/, /kʊd/, at the end: \"Yes, you could.\""
+            "said": "/juː ʃəd ˈɑːsk/ · /kəd aɪ ˈsɪt ˈhɪə/ · /ˈʃʊd/ · /ˈkʊd/",
+            "tip": "should and could are weak: \"shuhd\", \"kuhd\". The l is silent. At the end of a sentence they are strong: \"Yes, you could.\""
           },
           {
             "written": "Should I share the kitchen?",
-            "said": "/ʃəd aɪ ˈʃeə ðə ˈkɪtʃɪn/",
-            "tip": "Spanish speakers: should and share start with \"sh\" /ʃ/; chat and kitchen have \"ch\" /tʃ/."
+            "said": "/ʃəd aɪ ˈʃeə ðə ˈkɪtʃɪn/ · /ˈtʃæt/",
+            "tip": "Spanish speakers: should and share start with \"sh\"; chat starts with \"ch\", and kitchen has \"ch\" in the middle."
           }
         ],
         "learnIt": [
@@ -4003,8 +4003,8 @@
     },
     {
       "number": 4,
-      "title": "Give a short visitor guide",
-      "canDo": "Describe customs and past facts in the passive (is built), identify places and compare them.",
+      "title": "Travel and cultural experiences",
+      "canDo": "recommend a place I know, separating facts about it from my own experience",
       "featuredVocabulary": [
         "local",
         "custom",
@@ -4622,32 +4622,32 @@
           {
             "written": "It was built in 1890.",
             "said": "/ɪt wəz ˈbɪlt ɪn ˌeɪˈtiːn ˈnaɪnti/",
-            "tip": "was is weak (sounds like \"wuhz\"). Stress the main verb: BUILT."
+            "tip": "was is weak: \"wuhz\". Stress the main verb: BUILT."
           },
           {
             "written": "The rooms are cleaned daily.",
             "said": "/ðə ˈruːmz ə ˈkliːnd ˈdeɪli/",
-            "tip": "are is weak (sounds like \"uh\"). cleaned ends in a /d/ sound."
+            "tip": "are is weak: \"uh\". cleaned ends in a d sound."
           },
           {
             "written": "It's held every Saturday.",
             "said": "/ɪts ˈheld ˈevri ˈsætədeɪ/",
-            "tip": "Say the last sound of held: /d/."
+            "tip": "Say the last sound of held: d."
           },
           {
             "written": "It's quieter than the centre.",
-            "said": "/ɪts ˈkwaɪətə ðən ðə ˈsentə/",
-            "tip": "than is weak (sounds like \"thuhn\"). then is different (sounds like \"then\")."
+            "said": "/ɪts ˈkwaɪətə ðən ðə ˈsentə/ · /ˈðen/",
+            "tip": "than is weak: \"thuhn\". then has a clear \"e\", as in ten."
           },
           {
             "written": "the place where we met",
             "said": "/ˈweə/ · /ˈwɜː/",
-            "tip": "where (sounds like \"wair\") and were (sounds like \"wur\") sound different."
+            "tip": "where (\"wair\") and were (\"wur\") sound different."
           },
           {
             "written": "It was built · It's cleaned",
-            "said": "/ˈbɪlt/ · /ˈkliːnd/",
-            "tip": "Spanish speakers: short /ɪ/ in built and visit; long /iː/ in cleaned and keep. Say the final consonants in held and built."
+            "said": "/ˈbɪlt/ · /ˈvɪzɪt/ · /ˈkliːnd/ · /ˈkiːp/ · /ˈheld/",
+            "tip": "Spanish speakers: the \"i\" in built and visit is short; the \"ee\" in cleaned and keep is long. Say the final consonants in held and built."
           }
         ],
         "learnIt": [
@@ -5251,8 +5251,8 @@
         },
         {
           "week": 4,
-          "themeTag": "Travel and cultural experiences",
-          "whatToStock": "Travel guides, short documentaries and audio tours with captions",
+          "themeTag": "Travel and cultural experiences · weather",
+          "whatToStock": "Travel guides, short documentaries and audio tours with captions, and one weather forecast or travel update",
           "amount": "4-6 items"
         }
       ],
@@ -5842,8 +5842,8 @@
         },
         {
           "week": 4,
-          "themeTag": "Travel and cultural experiences",
-          "whatToStock": "Short travel guides, blog posts and articles about British places and customs",
+          "themeTag": "Travel and cultural experiences · weather",
+          "whatToStock": "Short travel guides, blog posts and articles about British places and customs, and one text about British weather",
           "amount": "3-4 texts"
         }
       ],

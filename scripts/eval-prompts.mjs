@@ -18,8 +18,13 @@
 
 import { createHash } from 'node:crypto';
 import { appendFileSync } from 'node:fs';
+import { register } from 'node:module';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { LENGTH_CAP_FIXTURES } from '../tests/fixtures/writing/length-cap.mjs';
+import { accentComments, IMPROVED_ANSWER_FIXTURES, SPEAKING_SAFEGUARD_FIXTURES } from '../tests/fixtures/speaking/task49.mjs';
+import { MISHEARD_WORD_RULES } from '../lib/b1b2/misheard-words.mjs';
+import { IMPROVED_ANSWER_RULES, improvedAnswerProblems } from '../lib/b1b2/improved-answer.mjs';
 import { safeChatReply, sentencesWithinLimit } from '../lib/b1b2/chat-language.mjs';
 import {
   LEVEL_RULES_PROMPT_BLOCK,
@@ -917,13 +922,66 @@ async function checkLiveGroq() {
   return runLiveGroqSuite(groq);
 }
 
+/**
+ * Task 49 · 3.2: 95 words is capped at 3 for Content, 105 words is not. The
+ * marks go through the learner route's own validator, loaded only here because
+ * it is TypeScript with Next-style imports.
+ */
+async function checkWritingLengthCap() {
+  register('./real-model-eval/loader.mjs', import.meta.url);
+  const { validateWritingFeedback } = await import('../lib/b1b2/feedback-schema.ts');
+  let failures = 0;
+  for (const fixture of LENGTH_CAP_FIXTURES) {
+    const areas = Object.fromEntries(['content', 'communicative_achievement', 'organisation', 'language']
+      .map((key) => [key, { score: 5, strength: '', improvement: '' }]));
+    const out = validateWritingFeedback({ areas, corrections: [] }, fixture.text, { weekNumber: fixture.week, wordRange: fixture.wordRange });
+    const expected = fixture.capped ? 3 : 5;
+    if (out.wordCount !== fixture.words || out.areas.content.score !== expected || out.contentCapChangedScore !== fixture.capped) {
+      failures++;
+      console.error(`FAIL [${fixture.id}] ${out.wordCount} words: Content ${out.areas.content.score}, expected ${expected}`);
+    }
+  }
+  console.log(`Writing length cap: ${LENGTH_CAP_FIXTURES.length} cases (${failures} failures).`);
+  return failures;
+}
+
+/** Task 49 · 7.9 (e): a bad "Your answer, improved" is rejected, a good one is not. */
+async function checkImprovedAnswer() {
+  const { buildSpeakingSystemPrompt, validateSpeakingFeedback } = await import('../lib/b1b2/feedback-schema.ts');
+  let failures = 0;
+  const fail = (line) => { failures++; console.error(`FAIL ${line}`); };
+  if (!buildSpeakingSystemPrompt('Talk about a change', 'British', { weekNumber: 1 }).includes(IMPROVED_ANSWER_RULES)) fail('the speaking prompt must carry the improved-answer rules');
+  for (const [id, item] of Object.entries(IMPROVED_ANSWER_FIXTURES)) {
+    const options = { interactive: Boolean(item.interactive) };
+    if (!improvedAnswerProblems(item.badVersion, item.transcript, options).includes(item.badProblem)) fail(`[${id}] bad version accepted (${item.rule})`);
+    // The app's own tidying must never break or rewrite the learner's answer.
+    const kept = validateSpeakingFeedback({ improvedResponse: item.transcript }, item.transcript, { weekNumber: item.week, includeInteractive: options.interactive }).improvedResponse;
+    if (improvedAnswerProblems(kept, item.transcript, options).length) fail(`[${id}] the app broke a good version: ${kept}`);
+    if (/\bmovies?\b/i.test(kept)) fail(`[${id}] American word kept: ${kept}`);
+  }
+  console.log(`Improved spoken answer: ${Object.keys(IMPROVED_ANSWER_FIXTURES).length} cases (${failures} failures).`);
+  // Task 49 · 4.4: a misheard word and an accented clip.
+  const before = failures;
+  if (!buildSpeakingSystemPrompt('Talk about a change', 'British', { weekNumber: 1 }).includes(MISHEARD_WORD_RULES)) fail('the speaking prompt must carry the misheard-word rules');
+  for (const [id, item] of Object.entries(SPEAKING_SAFEGUARD_FIXTURES)) {
+    const out = validateSpeakingFeedback(item.raw, item.transcript, { weekNumber: item.week });
+    const read = JSON.stringify([out.corrections, out.tryTwoFixes, out.wordsToBetter?.changes, soundTips(out.cleanedTranscript, { weekNumber: item.week, excludeWords: out.repairedWords })]);
+    if (item.misheard && out.wordsToBetter?.changes.some((change) => change.before.includes(item.misheard) && !change.after.includes(item.misheard))) fail(`[${id}] the misheard word was corrected`);
+    if (item.misheard && /"word":"tooth"|news/.test(read)) fail(`[${id}] the misheard word was taught`);
+    if (accentComments(out).length) fail(`[${id}] accent comment: ${accentComments(out).join(' | ')}`);
+    for (const [, right] of item.expected) if (!out.wordsToBetter?.text.includes(right)) fail(`[${id}] the real error was not corrected: ${right}`);
+  }
+  console.log(`Speaking safeguards: ${Object.keys(SPEAKING_SAFEGUARD_FIXTURES).length} cases (${failures - before} failures).`);
+  return failures;
+}
+
 const isDirectCliRun =
   Boolean(process.argv[1]) &&
   import.meta.url === pathToFileURL(resolve(process.argv[1])).href;
 
 if (isDirectCliRun) {
   const args = new Set(process.argv.slice(2));
-  const offlineFailures = checkOfflineSuite();
+  const offlineFailures = checkOfflineSuite() + (await checkWritingLengthCap()) + (await checkImprovedAnswer());
   let liveFailures = 0;
   if (!args.has('--offline') && (args.has('--live') || process.env.GROQ_API_KEY)) {
     try {

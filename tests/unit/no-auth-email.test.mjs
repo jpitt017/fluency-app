@@ -216,7 +216,7 @@ test('the helper refuses a user that had an auth email queued', async () => {
 test('the app itself may still sign people up: the guard stops at tests and scripts', () => {
   // The login page is how a real learner creates an account, so the flow must
   // stay; only a test or a check is forbidden from invoking it.
-  const login = readFileSync(path.join(repoRoot, 'src/app/login/page.tsx'), 'utf8');
+  const login = readFileSync(path.join(repoRoot, 'src/app/login/LoginForm.tsx'), 'utf8');
   assert.match(stripComments(login), /signUp\s*\(/);
   assert.equal(testFiles.some((file) => file.includes(`${path.sep}src${path.sep}`)), false);
 });

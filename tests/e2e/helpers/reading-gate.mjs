@@ -12,6 +12,8 @@ export const canUseReadingGateFixture = Boolean(url && key);
 
 /** Sign in an admin-created confirmed user without sending auth email. */
 export async function signInExistingLearner(page, user) {
+  // The login page sends a signed-in learner on, so drop any earlier session.
+  await page.context().clearCookies();
   await page.goto('/login');
   await page.getByLabel(/Email/i).fill(user.email);
   await page.getByLabel('Password', { exact: true }).fill(user.password);
@@ -44,6 +46,8 @@ export async function signInExistingLearnerForE2E(page, user) {
     throw new Error(`Could not create an auth cookie for E2E learner ${user.email}`);
   }
 
+  // The login page sends a signed-in learner on, so drop any earlier session.
+  await page.context().clearCookies();
   await page.goto('/login');
   const origin = new URL(page.url()).origin;
   await page.context().addCookies([...cookieJar.values()].map(({ name, value, options = {} }) => ({

@@ -2,7 +2,7 @@
 
 import ReportFeedback from '@/components/b1b2/ReportFeedback';
 import MoreFeedbackSection from '@/components/b1b2/MoreFeedbackSection';
-import { highlightChanges, writingFeedbackDisplay } from '@/lib/b1b2/writing-revision.mjs';
+import { highlightChanges, NOT_SURE_MESSAGE, writingFeedbackDisplay } from '@/lib/b1b2/writing-revision.mjs';
 import { learnerFacingText, orderedStrengths, praisablePhrases, specificWritingNextStep } from '@/lib/b1b2/writing-feedback-quality.mjs';
 import { WRITING_FEEDBACK_INSTRUCTION } from '@/lib/curriculum/learner-instructions.mjs';
 import { deterministicVerifiedPositive } from '@/lib/b1b2/speaking-quality.mjs';
@@ -41,6 +41,7 @@ export interface WritingFeedbackData {
   submissionId?: string | null;
   corrected?: string;
   correctedAvailable?: boolean;
+  possibleMistake?: boolean;
   taskTips?: string[];
   b2Upgrades?: WritingUpgrade[];
   b2Text?: string;
@@ -198,6 +199,7 @@ export default function WritingFeedbackView({
     draftText,
     corrected,
     correctedAvailable: data.correctedAvailable,
+    possibleMistake: data.possibleMistake === true,
     corrections: data.corrections,
     upgrades: data.b2Upgrades,
     b2Text: data.b2Text ?? '',
@@ -317,7 +319,7 @@ export default function WritingFeedbackView({
       )}
 
       {/* Task 48a: nothing to correct → the learner's text, unchanged */}
-      {display.showNoCorrections && (
+      {(display.showNoCorrections || display.showNotSure) && (
         <section aria-label="Corrected" className="space-y-1">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold uppercase tracking-wide text-emerald-700">Your words → Better</span>
@@ -327,7 +329,9 @@ export default function WritingFeedbackView({
               </button>
             )}
           </div>
-          <p className="rounded-lg bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-900">No corrections needed</p>
+          {display.showNotSure
+            ? <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm font-medium text-amber-950">{NOT_SURE_MESSAGE}</p>
+            : <p className="rounded-lg bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-900">No corrections needed</p>}
           <p className="whitespace-pre-line rounded-lg border border-stone-200 bg-white p-3">{draftText.trim()}</p>
         </section>
       )}

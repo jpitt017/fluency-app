@@ -151,7 +151,7 @@ test('the speaking model uses the shared audio transport controls, including sto
   const listening = read('components/b1b2/ListeningTrialPlayer.tsx');
   assert.match(player, /<AudioTransportControls/);
   assert.match(listening, /<AudioTransportControls/);
-  for (const marker of ['⟲ {SKIP_SECONDS} s', '{SKIP_SECONDS} s ⟳', 'Stop', '0.75×', 'type="range"', "event.key === ' '", 'ArrowLeft', 'ArrowRight']) {
+  for (const marker of ['⟲ {SKIP_SECONDS} s', '{SKIP_SECONDS} s ⟳', 'Stop', 'PLAYBACK_RATES', 'type="range"', "event.key === ' '", 'ArrowLeft', 'ArrowRight']) {
     assert.ok(controls.includes(marker), `shared controls include ${marker}`);
   }
 });

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import test from 'node:test';
+import { transcriptionBackupLog } from '../../lib/b1b2/transcription-backup.mjs';
 import ts from 'typescript';
 
 const source = readFileSync(new URL('../../lib/b1b2/observability.ts', import.meta.url), 'utf8');
@@ -34,6 +35,7 @@ function loadLogger({ adminClient }) {
         recordOperationalError: async (event) => { operationalErrors.push(event); },
       };
       if (name === '@/lib/curriculum/learner-messages.mjs' || name === './learner-messages.mjs') return learnerMessages;
+      if (name === './transcription-backup.mjs') return { transcriptionBackupLog };
       throw new Error(`Unexpected dependency: ${name}`);
     },
   });

@@ -43,11 +43,19 @@ function watch(page, label) {
   };
 }
 
+/** Task 49 (7.20): the test now opens on a start screen. */
+async function startTest(page) {
+  const start = page.getByRole('button', { name: /^(Start|Start again)$/ });
+  await start.or(page.getByRole('heading', { name: /Question 1 of \d+/ })).first().waitFor({ timeout: 30_000 });
+  if (await start.count()) await start.click();
+}
+
 async function walk(page, label, viewport) {
   const finish = watch(page, label);
   await page.setViewportSize(viewport);
   const response = await page.goto(`${BASE}/onboarding/placement`, { waitUntil: 'domcontentloaded', timeout: 60_000 });
   assert.equal(response?.status(), 200, `${label}: placement page did not return 200`);
+  await startTest(page);
 
   await page.getByRole('heading', { name: /Question 1 of \d+/ }).waitFor({ timeout: 30_000 });
   const bannerText = await page.getByText(/\d+ questions and a writing task/).evaluate((element) => element.textContent ?? '');
@@ -77,6 +85,7 @@ async function walk(page, label, viewport) {
  */
 async function checkWatchdogStaysQuiet(page) {
   await page.goto(`${BASE}/onboarding/placement`, { waitUntil: 'domcontentloaded', timeout: 60_000 });
+  await startTest(page);
   await page.getByRole('heading', { name: /Question 1 of \d+/ }).waitFor({ timeout: 30_000 });
   const options = page.getByTestId('placement-option');
   if (!(await options.count())) {
@@ -95,6 +104,7 @@ async function checkWatchdogStaysQuiet(page) {
 async function checkSmallPhoneLayout(page) {
   await page.setViewportSize({ width: 375, height: 667 });
   await page.goto(`${BASE}/onboarding/placement`, { waitUntil: 'domcontentloaded', timeout: 60_000 });
+  await startTest(page);
   const bannerText = await page.getByText(/\d+ questions and a writing task/).evaluate((element) => element.textContent ?? '');
   const total = Number(bannerText.match(/(\d+) questions/)?.[1] ?? 24);
   for (let question = 1; question < total; question++) {
@@ -158,7 +168,7 @@ try {
     await walk(page, 'signedin', { width: 1280, height: 720 });
     // Finishing must still work for a signed-in learner (server scoring + save).
     await page.getByRole('button', { name: 'Skip sample' }).click();
-    await page.getByRole('heading', { name: 'Placement Check Complete' }).waitFor({ timeout: 30_000 });
+    await page.getByRole('heading', { name: /Your result|Placement Check Complete/ }).waitFor({ timeout: 30_000 });
     announce('signedin_finish=visible');
     await context.close();
   }

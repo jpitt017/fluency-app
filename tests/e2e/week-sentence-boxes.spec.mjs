@@ -111,7 +111,7 @@ test('vocabulary step 1 groups the words and pages through them', async ({ page 
     await expect(page.locator('html')).toHaveAttribute('data-british-audio-enabled', 'true');
     const vocabulary = page.getByRole('region', { name: 'Vocabulary practice' });
     await expect(vocabulary.getByText('Step 1 of 7: Words')).toBeVisible();
-    await expect(vocabulary.getByText(/This week: 14 new words\./)).toBeVisible();
+    await expect(vocabulary.getByText(/This week: 14 words and phrases\./)).toBeVisible();
     await expect(vocabulary.getByText(/You'll practise them in the next steps/)).toBeVisible();
     const firstPage = vocabulary.getByRole('heading', { name: 'Words to use' });
     await expect(firstPage).toBeVisible();

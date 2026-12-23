@@ -13,6 +13,9 @@ import { randomUUID } from 'node:crypto';
 import * as nodeCrypto from 'node:crypto';
 import ts from 'typescript';
 import * as levelGuard from '../../lib/b1b2/level-guard.mjs';
+import * as misheardWords from '../../lib/b1b2/misheard-words.mjs';
+import * as possibleMistake from '../../lib/b1b2/possible-mistake.mjs';
+import * as improvedAnswer from '../../lib/b1b2/improved-answer.mjs';
 import * as speakingFeedback from '../../lib/b1b2/speaking-feedback.mjs';
 import * as speakingQuality from '../../lib/b1b2/speaking-quality.mjs';
 import * as speakingCorrections from '../../lib/b1b2/speaking-corrections.mjs';
@@ -73,6 +76,9 @@ const feedbackSchema = transpileLoad('lib/b1b2/feedback-schema.ts', {
   './british-english.mjs': britishEnglish,
   './prompt-guard': promptGuard,
   './level-guard.mjs': levelGuard,
+  './improved-answer.mjs': improvedAnswer,
+  './misheard-words.mjs': misheardWords,
+  './possible-mistake.mjs': possibleMistake,
   './speaking-feedback.mjs': speakingFeedback,
   './speaking-corrections.mjs': speakingCorrections,
   './writing-edits.mjs': writingEdits,
@@ -84,7 +90,7 @@ const feedbackSchema = transpileLoad('lib/b1b2/feedback-schema.ts', {
   './speaking-score.mjs': await import('../../lib/b1b2/speaking-score.mjs'),
 });
 
-test('writing feedback marks four 0-5 areas, has no overall score, caps Content under 80 words for Weeks 1-8, warns over 150 words, and caps teaching points at 3 with sentence boundaries first', () => {
+test('writing feedback marks four 0-5 areas, has no overall score, caps Content under 100 words, warns over 150 words, and caps teaching points at 3 with sentence boundaries first', () => {
   const shortText = 'Hi Alex, thanks for your message. I moved into the flat last month, I really enjoy living near the park. We must to share the bills and the kitchen. You have to cleaning the bathroom on Sundays. Some people is not happy about the noise.';
   const rawWriting = {
     score: 95,
@@ -104,17 +110,31 @@ test('writing feedback marks four 0-5 areas, has no overall score, caps Content 
     ],
   };
 
-  const under80 = feedbackSchema.validateWritingFeedback(rawWriting, shortText, { weekNumber: 3, wordRange: [100, 120] });
-  assert.equal(Object.hasOwn(under80, 'score'), false);
-  assert.equal(Object.hasOwn(under80, 'rubric'), false);
-  assert.equal(under80.contentCappedUnder100, true);
-  assert.equal(under80.areas.content.score, 3, 'under 80 words must cap Content at 3 for Weeks 1-8');
-  assert.equal(under80.wordCountTip, `${under80.wordCount} words — the target is 100–120. Try adding one more detail.`);
-  assert.equal(under80.corrections.length, 3, 'at most 3 corrections per text');
+  const under100 = feedbackSchema.validateWritingFeedback(rawWriting, shortText, { weekNumber: 3, wordRange: [100, 120] });
+  assert.equal(Object.hasOwn(under100, 'score'), false);
+  assert.equal(Object.hasOwn(under100, 'rubric'), false);
+  assert.equal(under100.contentCappedUnder100, true);
+  assert.equal(under100.areas.content.score, 3, 'under 100 words must cap Content at 3');
+  assert.equal(under100.wordCountTip, `${under100.wordCount} words — the target is 100–120. Try adding one more detail.`);
+  assert.equal(under100.corrections.length, 3, 'at most 3 corrections per text');
   // Task 34b ranks meaning-changing major errors ahead of boundary fixes.
-  assert.equal(under80.corrections[0].error_category, 'modal_verb');
-  assert.ok(under80.corrections.some((item) => item.error_category === 'punctuation'), 'the run-together sentence is taught');
-  assert.ok(under80.corrections.some((item) => item.error_category === 'modal_verb'), 'Week 3 modal grammar is still taught');
+  assert.equal(under100.corrections[0].error_category, 'modal_verb');
+  assert.ok(under100.corrections.some((item) => item.error_category === 'punctuation'), 'the run-together sentence is taught');
+  assert.ok(under100.corrections.some((item) => item.error_category === 'modal_verb'), 'Week 3 modal grammar is still taught');
+
+  // Task 49 · 3.1: 80–99 words used to be capped at 4; now the cap is 3 up to 99.
+  const words = (n) => Array.from({ length: n }, () => 'word').join(' ') + '.';
+  for (const weekNumber of [1, 12]) {
+    for (const [n, score] of [[85, 3], [99, 3], [100, 5]]) {
+      const out = feedbackSchema.validateWritingFeedback({ areas: rawWriting.areas }, words(n), { weekNumber });
+      assert.equal(out.areas.content.score, score, `Week ${weekNumber}, ${n} words`);
+      assert.equal(out.contentCapChangedScore, score === 3);
+    }
+  }
+  // Another weak area holds Content at 3 anyway, so the cap changed nothing.
+  const heldAnyway = feedbackSchema.validateWritingFeedback({ areas: { ...rawWriting.areas, language: { score: 1 } } }, words(85), { weekNumber: 1 });
+  assert.equal(heldAnyway.areas.content.score, 3);
+  assert.equal(heldAnyway.contentCapChangedScore, false);
 
   // Placement samples opt out of the Content cap.
   const placementSample = feedbackSchema.validateWritingFeedback(rawWriting, shortText, {
@@ -433,6 +453,7 @@ test('improved-tts is feature-flagged OFF by default, enforces 2/day and 40k/mon
       '@/lib/b1b2/deletion-generation.mjs': { requireUploadEpochForFencedRequest: async () => { if (epochRejected) throw new Error('stale'); } },
       '@/lib/b1b2/data-deleted-elsewhere.mjs': deletedElsewhere,
       '@/lib/b1b2/observability': {
+        logTranscriptionBackup: async () => {},
         async logAiRequest(_client, entry, isSignedIn) {
           assert.equal(isSignedIn, true);
           loggedSyntheses.push(entry);

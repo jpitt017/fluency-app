@@ -39,6 +39,7 @@ test('low-confidence words are flagged, capped at three, each with British IPA a
     transcript: 'The vegetable was comfortable near the station airport library um.',
     keyPhrases: [],
     ipaLookup: IPA,
+    firstTryUnclear: ['vegetable', 'comfortable', 'station', 'airport', 'library', 'um'],
   });
   assert.ok(flags.length <= MAX_HARD_WORDS);
   assert.equal(flags.length, 3);
@@ -65,6 +66,7 @@ test('confidently heard words are never flagged, and words without British IPA a
     transcript: 'The vegetable was comfortable.',
     keyPhrases: [],
     ipaLookup: IPA,
+    firstTryUnclear: ['vegetable', 'comfortable'],
   });
   assert.deepEqual(confident, []);
   // A low-confidence word with no dictionary entry cannot be shown, so it is
@@ -74,6 +76,7 @@ test('confidently heard words are never flagged, and words without British IPA a
     transcript: 'floccinaucinihilipilification',
     keyPhrases: [],
     ipaLookup: IPA,
+    firstTryUnclear: ['floccinaucinihilipilification'],
   });
   assert.deepEqual(unknown, []);
   // ASR-repaired words are not the learner's pronunciation either.
@@ -83,6 +86,7 @@ test('confidently heard words are never flagged, and words without British IPA a
     keyPhrases: [],
     excludeWords: ['stroke'],
     ipaLookup: IPA,
+    firstTryUnclear: ['stroke'],
   });
   assert.deepEqual(repaired, []);
 });
@@ -90,7 +94,7 @@ test('confidently heard words are never flagged, and words without British IPA a
 test('a missing key phrase is never flagged as a pronunciation problem', () => {
   const transcript = 'I would like to start a course.';
   const flags = flagHardWords({ transcript, keyPhrases: ['look forward to', 'think'],
-    result: { words: [{ word: 'think', probability: 0.1 }] }, ipaLookup: ipaForWord });
+    result: { words: [{ word: 'think', probability: 0.1 }] }, firstTryUnclear: ['think'], ipaLookup: ipaForWord });
   assert.deepEqual(flags, []);
 });
 

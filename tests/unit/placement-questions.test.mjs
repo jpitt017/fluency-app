@@ -10,6 +10,8 @@ import ts from 'typescript';
 import * as textUtils from '../../lib/b1b2/text-utils.mjs';
 import * as deletionEpoch from '../../lib/b1b2/deletion-epoch.mjs';
 
+import * as placementProgress from '../../lib/curriculum/placement-progress.mjs';
+
 const { countWords, writingHint, writingTaskStatus, writingWordCounter } = textUtils;
 
 /**
@@ -58,7 +60,8 @@ test('every placement question renders its skill without rendering its area', ()
   // is legitimately one of the answer options.
   const compiled = ts.transpileModule(client, {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true },
-  }).outputText;
+  }).outputText.replace("useState)('start')", "useState)('quiz')"); // skip the start screen (7.20)
+  assert.match(compiled, /useState\)\('quiz'\)/);
   const exports = {};
   const Link = ({ children, href, className }) => React.createElement('a', { href, className }, children);
   runInNewContext(compiled, {
@@ -73,6 +76,8 @@ test('every placement question renders its skill without rendering its area', ()
       if (name === '@/lib/b1b2/deletion-epoch.mjs') return deletionEpoch;
       if (name === '@/lib/curriculum/placement-start.mjs') return { placementStartWeek: () => 1 };
       if (name === '@/lib/b1b2/placement-scoring.mjs') return { PLACEMENT_NOT_SURE: -1, PLACEMENT_NOT_SURE_LABEL: "I'm not sure" };
+      if (name === '@/lib/curriculum/placement-progress.mjs') return placementProgress;
+      if (name === '@/lib/auth/adult-confirmation.mjs') return { ADULT_COURSE_TEXT: 'This course is for adults (18+).' };
       if (name === '@/lib/curriculum/learner-messages.mjs' || name === './learner-messages.mjs') return learnerMessages;
       throw new Error(`Unexpected dependency: ${name}`);
     },

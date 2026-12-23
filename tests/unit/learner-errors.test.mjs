@@ -124,7 +124,7 @@ test('portfolio errors stay simple and keep the database detail in the log', asy
 });
 
 test('login keeps technical errors in the log and gives actionable mistakes their own simple lines', () => {
-  const login = read('src/app/login/page.tsx');
+  const login = read('src/app/login/LoginForm.tsx');
   const formatter = login.slice(login.indexOf('function formatAuthError'), login.indexOf('function LoginForm'));
   assert.match(login, /Something went wrong\. Please try again, or message your teacher\./);
   assert.match(formatter, /console\.error/);

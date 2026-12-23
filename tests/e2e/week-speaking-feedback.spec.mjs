@@ -438,6 +438,19 @@ test('at 375px the phone shows the labelled Record try buttons, one step at a ti
     await expect(moreFeedbackBtn).toHaveAttribute('aria-expanded', 'false');
     await moreFeedbackBtn.click();
     await expect(page.getByRole('heading', { name: 'One thing to try next time' }).first()).toBeVisible();
+    // Task 49: every score row stays inside its card, the long pronunciation one too.
+    const scores = page.getByRole('region', { name: 'Speaking feedback by area' }).first();
+    await expect(scores.getByText('4/5 — good')).toHaveCount(2);
+    await expect(scores.getByText('See pronunciation practice above')).toBeVisible();
+    const sticksOut = await scores.evaluate((card) => {
+      const outer = card.getBoundingClientRect();
+      return [...card.querySelectorAll('*')].filter((node) => {
+        const row = node.closest('.rounded-lg').getBoundingClientRect();
+        const box = node.getBoundingClientRect();
+        return box.right > Math.min(outer.right, row === outer ? outer.right : row.right) + 0.5 || box.left < outer.left - 0.5;
+      }).map((node) => node.textContent.slice(0, 60));
+    });
+    expect(sticksOut).toEqual([]);
     for (const text of ['Practise these sounds', 'Your transcript']) {
       const details = page.locator('details').filter({ has: page.locator('summary', { hasText: text }) }).first();
       await expect(details).not.toHaveAttribute('open', '');
@@ -507,7 +520,7 @@ test('the plan card shows the week route, a skippable timer and keeps notes on s
     await expect(plan.getByText(/Key phrases:/)).toHaveCount(0);
     await expect(plan.getByText(/Aim for 5–8 key words/)).toHaveCount(0);
     await expect(plan.getByLabel('After-recording checklist').getByText('☐ before and now')).toBeVisible();
-    await expect(plan.getByLabel('After-recording checklist').getByText('☐ about a minute')).toBeVisible();
+    await expect(plan.getByLabel('After-recording checklist').getByText('☐ 60–90 seconds')).toBeVisible();
 
     // The 60-second plan timer is skippable.
     await plan.getByRole('button', { name: 'Start 60-second plan' }).click();

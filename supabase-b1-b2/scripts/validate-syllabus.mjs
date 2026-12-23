@@ -77,11 +77,12 @@ for (const week of doc.weeks ?? []) {
   }
 }
 
-const expectedStretchWeeks = [12, 25, 26];
+// The course is B1–B2 only (Task 49 · 7.5): no week has stretch grammar.
+const expectedStretchWeeks = [];
 const actualStretchWeeks = (doc.weeks ?? []).filter((week) => week.grammar?.stretch).map((week) => week.number);
 check(
   JSON.stringify(actualStretchWeeks) === JSON.stringify(expectedStretchWeeks),
-  `stretch grammar must be exactly weeks ${expectedStretchWeeks.join(', ')}`,
+  'no week may have stretch grammar: every point is B1 or B2',
 );
 
 const expectedMediationWeeks = [4, 8, 12, 16, 20, 24, 28, 32];

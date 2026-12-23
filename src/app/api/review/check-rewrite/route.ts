@@ -247,14 +247,9 @@ export async function POST(request: NextRequest) {
       errorMessage = 'Semantic checker is not configured';
     }
 
-    // Marking does not decide the card's fate. A right answer used to call
-    // mark_error_card_mastered() here, which removed the card from Review
-    // immediately: the grade the learner then pressed could never be honoured,
-    // so "Good · one more check in a week" would describe a card that had
-    // already gone. A right typed answer is Good (or Easy, if they say so), and
-    // the grade saved by /api/srs/review is what schedules it — Good brings it
-    // back once in about a week, Easy finishes it, and the mastery bonus is
-    // awarded there, the moment the card is actually finished.
+    // Marking does not decide the card's fate: the grade saved by
+    // /api/srs/review schedules it (Good or Easy after a right typed answer,
+    // Again after a wrong one), and no grade finishes a card.
     //
     // So only the attempt text is recorded here; nothing leaves the queue.
     await supabase

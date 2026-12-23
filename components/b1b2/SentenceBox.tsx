@@ -4,9 +4,8 @@ import { ACTION_BUTTON_CLASS, ACTION_ROW_CLASS } from '@/lib/curriculum/week-tas
 import { useRef, useState } from 'react';
 import { useAutoGrowTextarea } from './useAutoGrow';
 import { useFeedbackScrollAfterCheck } from './useFeedbackScroll';
-import type { SayItEntry } from '@/lib/curriculum/say-it';
 import type { PerfectFormBox } from '@/lib/curriculum/form-box';
-import { ContractionText, DiffSentence, FormBox, NextItemButton, TryLabel } from './FeedbackBits';
+import { DiffSentence, FormBox, NextItemButton, TryLabel } from './FeedbackBits';
 import { verdictTextClass } from '@/lib/curriculum/learner-messages.mjs';
 import { VerdictLabel } from './LearnerFeedback';
 
@@ -50,7 +49,6 @@ export default function SentenceBox({
   initialAnswer,
   initialTries = 0,
   freezeWhileChecking = false,
-  sayIt,
 }: {
   week: number;
   id: string;
@@ -69,7 +67,6 @@ export default function SentenceBox({
   initialAnswer?: string;
   /** Server-side try counter, so a reload returns to "Try 2 of 2". */
   initialTries?: number;
-  sayIt?: SayItEntry[];
 }) {
   const [answer, setAnswer] = useState(initialAnswer ?? '');
   const boxRef = useRef<HTMLTextAreaElement | null>(null);
@@ -116,7 +113,7 @@ export default function SentenceBox({
   return (
     <div className="space-y-2 rounded-xl bg-stone-50 p-4">
       <label htmlFor={inputId} className="block font-medium">
-        <ContractionText text={prompt} sayIt={sayIt} />
+        {prompt}
       </label>
       <textarea
         id={inputId}
