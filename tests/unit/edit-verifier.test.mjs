@@ -26,13 +26,14 @@ test('one request verifies all selected edits and counts each reason without log
 test('an authored repair survives an original-correct label but not a bad result; the old T2 fragment pair has no such trust', async () => {
   const fragment = { original: 'And for instance, safety and hygiene. If you wear protective clothing.', corrected_sentence: 'For instance, safety and hygiene matter if you wear protective clothing.' };
   assert.deepEqual((await verifySelectedEdits(async () => result([row(0, 'yes', 'yes', 'yes')]), fragment.original, [fragment])).accepted, []);
-  const repair = { original: 'eat never', corrected_sentence: 'never eat' };
-  const accepted = await verifySelectedEdits(async () => result([row(0, 'yes', 'yes', 'yes')]), repair.original, [repair]);
+  const repair = { original: 'I eat never', corrected_sentence: 'I never eat' };
+  const said = 'I eat never meat.';
+  const accepted = await verifySelectedEdits(async () => result([row(0, 'yes', 'yes', 'yes')]), said, [repair]);
   assert.deepEqual(accepted.accepted, [repair]);
   assert.equal(accepted.decisions[0].verdict, 'owner_approved_override');
   assert.equal(accepted.counts.original_correct, 0);
 
-  const rejected = await verifySelectedEdits(async () => result([row(0, 'yes', 'no', 'yes')]), repair.original, [repair]);
+  const rejected = await verifySelectedEdits(async () => result([row(0, 'yes', 'no', 'yes')]), said, [repair]);
   assert.deepEqual(rejected.accepted, []);
   assert.equal(rejected.counts.original_correct, 1);
 });
