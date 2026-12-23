@@ -285,6 +285,14 @@ test('before 0109 nothing is offered; a visitor sees it only where it exists', a
   assert.equal((await removeSavedWord(client(missing), 'id')).supported, false);
 });
 
+test('a word never explains itself (the first real run gave "as long as" for "long")', () => {
+  const sentence = "I'm sure I'd get used to it, as long as they train me.";
+  const word = textTokens(sentence).findIndex((token) => token.text === 'long');
+  assert.equal(readWordMeaning({ name: false, text: 'long', card: 'long', kind: 'adjective', meaning: 'as long as', spanish: 'tan largo como' }, sentence, word), null);
+  const phrase = readWordMeaning({ name: false, text: 'as long as', card: 'as long as', kind: 'other', meaning: 'only if', spanish: 'siempre que' }, sentence, word);
+  assert.deepEqual([phrase.card, phrase.end - phrase.start], ['as long as', 2]);
+});
+
 test('the run summary shows the word, the card, the meaning and the Spanish', () => {
   const rain = SAVED_WORD_FIXTURES.find((item) => item.id === 'W1-rained');
   const name = SAVED_WORD_FIXTURES.find((item) => item.name);

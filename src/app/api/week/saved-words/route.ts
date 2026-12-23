@@ -8,7 +8,7 @@ import { unitsFor } from '@/lib/b1b2/ai-usage-costs.mjs';
 import { createGroqJsonCompletion } from '@/lib/b1b2/groq-json';
 import { logAiRequest } from '@/lib/b1b2/observability';
 import { reportProviderFailure } from '@/lib/b1b2/provider-failure-response';
-import { readWordMeaning, WORD_MEANING_MODEL, wordMeaningMessages } from '@/lib/b1b2/word-meaning-prompt.mjs';
+import { readWordMeaning, WORD_MEANING_MODEL, WORD_MEANING_SETTINGS, wordMeaningMessages } from '@/lib/b1b2/word-meaning-prompt.mjs';
 import { LEARNER_MESSAGES } from '@/lib/curriculum/learner-messages.mjs';
 import { readStoredCurrentWeek } from '@/lib/curriculum/stored-current-week';
 import { loadLearnerWeek } from '@/lib/curriculum/learner-week';
@@ -67,7 +67,7 @@ async function askForMeaning(client: Client, sentence: string, word: number) {
     const apiKey = process.env.GROQ_API_KEY;
     if (!apiKey) throw Object.assign(new Error('GROQ_API_KEY is not configured'), { status: 401 });
     const completion = await createGroqJsonCompletion(new Groq({ apiKey }), {
-      model: MODEL_ID, messages: wordMeaningMessages(sentence, word), temperature: 0, maxCompletionTokens: 1024,
+      ...WORD_MEANING_SETTINGS, messages: wordMeaningMessages(sentence, word),
     });
     log.promptTokens = completion.promptTokens;
     log.completionTokens = completion.completionTokens;

@@ -10,7 +10,7 @@
 import { appendFileSync } from 'node:fs';
 import Groq from 'groq-sdk';
 import { createGroqJsonCompletion } from '../../lib/b1b2/groq-json.ts';
-import { WORD_MEANING_MODEL, readWordMeaning, wordMeaningMessages } from '../../lib/b1b2/word-meaning-prompt.mjs';
+import { WORD_MEANING_SETTINGS, readWordMeaning, wordMeaningMessages } from '../../lib/b1b2/word-meaning-prompt.mjs';
 import { SAVED_WORD_FIXTURES, savedWordPlace } from '../../tests/fixtures/saved-words.mjs';
 import { pacedCompletion } from './rate-limit.mjs';
 import { wordsReport } from './words-report.mjs';
@@ -35,7 +35,7 @@ for (const item of SAVED_WORD_FIXTURES) {
   let error = null;
   try {
     ({ parsed: raw } = await createGroqJsonCompletion(client, {
-      model: WORD_MEANING_MODEL, messages: wordMeaningMessages(sentence, word), temperature: 0, maxCompletionTokens: 1024,
+      ...WORD_MEANING_SETTINGS, messages: wordMeaningMessages(sentence, word),
     }));
   } catch (cause) {
     // The status only: an SDK error can carry the key in its request options.
