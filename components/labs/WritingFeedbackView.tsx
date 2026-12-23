@@ -152,6 +152,38 @@ function UpgradeSentence({ upgrade }: { upgrade: WritingUpgrade }) {
   );
 }
 
+/** A1 ① one specific, honest positive from the answer. F2: must quote words that exist in the learner's text. */
+export function writingPositive(data: WritingFeedbackData, draftText: string, weekNumber: number | null): string {
+  // The week's own linkers and structures come first (Task 44).
+  const candidates = orderedStrengths(data.areas);
+  for (const c of candidates) {
+    const s = String(c ?? "").trim();
+    if (!s) continue;
+    if (/^(good effort|well done|great job|nice work|good work|excellent|good|very good)[!. ]*$/i.test(s)) continue;
+    // F2: verify quoted words exist in learner text (normalised).
+    const quotes = [
+      ...[...s.matchAll(/[“"]([^”"]+)[”"]/g)].map((m) => m[1]),
+      ...[...s.matchAll(/[‘']([^’']{2,})[’']/g)].map((m) => m[1]),
+    ];
+    const unique = [...new Set(quotes.map((q) => q.trim()).filter(Boolean))];
+    if (unique.length === 0) continue;
+    const src = String(draftText ?? '').toLowerCase().replace(/[’']/g, "'").replace(/\s+/g, ' ');
+    const ok = unique.every((q) => src.includes(String(q).toLowerCase().replace(/[’']/g, "'").replace(/\s+/g, ' ').trim()));
+    if (ok) return s;
+  }
+  // F2 fallback: deterministic verified positive (key phrase the learner actually used).
+  const phrases = praisablePhrases(draftText, weekNumber ? keyPhrasesForWeek(weekNumber) : [], data.allCorrections ?? data.corrections);
+  const deterministic = deterministicVerifiedPositive(draftText, {
+    keyPhrases: phrases,
+    corrections: data.allCorrections ?? data.corrections ?? [],
+  });
+  if (deterministic) return deterministic;
+  // Last resort: truthful, non-grammar-specific acknowledgement (never false grammar praise).
+  const said = String(draftText ?? '').trim();
+  if (said.length >= 10) return 'You answered the task and got your message across.';
+  return '';
+}
+
 /**
  * The feedback for one draft: estimated bands, up to 3 main points
  * (Your words → Better + reason), the closing note, Corrected, Make it B2 and
@@ -204,37 +236,7 @@ export default function WritingFeedbackView({
     upgrades: data.b2Upgrades,
     b2Text: data.b2Text ?? '',
   });
-  // A1 ① one specific, honest positive from the answer. F2: must quote words that exist in the learner's text.
-  const positive = (() => {
-    // The week's own linkers and structures come first (Task 44).
-    const candidates = orderedStrengths(data.areas);
-    for (const c of candidates) {
-      const s = String(c ?? "").trim();
-      if (!s) continue;
-      if (/^(good effort|well done|great job|nice work|good work|excellent|good|very good)[!. ]*$/i.test(s)) continue;
-      // F2: verify quoted words exist in learner text (normalised).
-      const quotes = [
-        ...[...s.matchAll(/[“"]([^”"]+)[”"]/g)].map((m) => m[1]),
-        ...[...s.matchAll(/[‘']([^’']{2,})[’']/g)].map((m) => m[1]),
-      ];
-      const unique = [...new Set(quotes.map((q) => q.trim()).filter(Boolean))];
-      if (unique.length === 0) continue;
-      const src = String(draftText ?? '').toLowerCase().replace(/[’']/g, "'").replace(/\s+/g, ' ');
-      const ok = unique.every((q) => src.includes(String(q).toLowerCase().replace(/[’']/g, "'").replace(/\s+/g, ' ').trim()));
-      if (ok) return s;
-    }
-    // F2 fallback: deterministic verified positive (key phrase the learner actually used).
-    const phrases = praisablePhrases(draftText, weekNumber ? keyPhrasesForWeek(weekNumber) : [], data.allCorrections ?? data.corrections);
-    const deterministic = deterministicVerifiedPositive(draftText, {
-      keyPhrases: phrases,
-      corrections: data.allCorrections ?? data.corrections ?? [],
-    });
-    if (deterministic) return deterministic;
-    // Last resort: truthful, non-grammar-specific acknowledgement (never false grammar praise).
-    const said = String(draftText ?? '').trim();
-    if (said.length >= 10) return 'You answered the task and got your message across.';
-    return '';
-  })();
+  const positive = writingPositive(data, draftText, weekNumber);
   const hasMore =
     (data.taskTips ?? []).length > 0 ||
     Boolean(data.targetWordFeedback?.message) ||

@@ -190,7 +190,7 @@ async function listeningTask(number: number, viewer: Viewer, details: WeekDetail
   };
 }
 
-async function speakingTask(number: number, viewer: Viewer, details: WeekDetails): Promise<TaskView> {
+async function speakingTask(number: number, viewer: Viewer, details: WeekDetails, next: NextTask): Promise<TaskView> {
   const [speakingSupport, savedWork, part3Conversation] = await Promise.all([
     loadWeekSpeakingSupport(number), loadSavedWork(number), loadPart3Conversation(number),
   ]);
@@ -203,7 +203,7 @@ async function speakingTask(number: number, viewer: Viewer, details: WeekDetails
   return {
     heading: 'Speaking',
     regionLabel: 'Speaking practice',
-    body: speakingSupport ? <div className="space-y-3"><WeekSpeakingSupport
+    body: speakingSupport ? <WeekSpeakingSupport
           week={number} prompt={details.speakingPrompt} cueCard={details.cueCard} signedIn={viewer.signedIn}
           planNotes={speakingSupport.planNotes} usefulPhrases={speakingSupport.usefulPhrases}
           initialNotes={speakingSupport.notes} available={speakingSupport.available} weekRecorded={speakingSupport.weekRecorded}
@@ -225,11 +225,13 @@ async function speakingTask(number: number, viewer: Viewer, details: WeekDetails
                 : null;
             })()
           }
-        /><WeekSavedSpeaking items={weekSavedSpeakingItems(savedWork.recordings)} />{recordingComments.length > 0 && <TeacherFeedbackCard items={recordingComments.map((item) => ({ id: item.id, comment: item.comment, teacherName: item.teacherName, age: item.age }))} />}</div> : <div className="space-y-3"><p>{details.speakingPrompt}</p><p><strong>Your notes: </strong>{details.cueCard}</p><Link href={`/labs?week=${number}#speaking`} className={ACTION_BUTTON_CLASS}>Start speaking task</Link></div>,
+          next={next}
+          footer={<><WeekSavedSpeaking items={weekSavedSpeakingItems(savedWork.recordings)} />{recordingComments.length > 0 && <TeacherFeedbackCard items={recordingComments.map((item) => ({ id: item.id, comment: item.comment, teacherName: item.teacherName, age: item.age }))} />}</>}
+        /> : <div className="space-y-3"><p>{details.speakingPrompt}</p><p><strong>Your notes: </strong>{details.cueCard}</p><Link href={`/labs?week=${number}#speaking`} className={ACTION_BUTTON_CLASS}>Start speaking task</Link></div>,
   };
 }
 
-async function writingTask(number: number, viewer: Viewer, details: WeekDetails): Promise<TaskView> {
+async function writingTask(number: number, viewer: Viewer, details: WeekDetails, next: NextTask): Promise<TaskView> {
   const [sentencePractice, unlockedModels, writingDraft, savedWork] = await Promise.all([
     loadWeekSentencePractice(number),
     viewer.signedIn ? loadUnlockedModels(number) : Promise.resolve(null),
@@ -239,13 +241,16 @@ async function writingTask(number: number, viewer: Viewer, details: WeekDetails)
   const weekGrammarIdeas = viewer.signedIn ? grammarWritingIdeas(sentencePractice, number) : [];
   const feedbackByTarget = feedbackByWork(savedWork.feedback);
   const writingComments = savedWork.writing.flatMap((item) => feedbackByTarget.get(`writing:${item.id}`) ?? []);
+  const writingFooter = <>
+    {writingComments.length > 0 && <TeacherFeedbackCard items={writingComments.map((item) => ({ id: item.id, comment: item.comment, teacherName: item.teacherName, age: item.age }))} />}
+        {!viewer.signedIn && <Link href={`/labs?week=${number}#writing`} className={ACTION_BUTTON_CLASS}>Start writing task</Link>}
+  </>;
   return {
     heading: 'Writing',
     regionLabel: 'Writing practice',
-    body: <div className="space-y-4">
-        <WritingLab
+    body: <WritingLab
           key={`${number}:${viewer.user?.id ?? 'guest'}`}
-          stepped
+          weekTask={{ next, footer: writingFooter }}
           initialDraft={writingDraft}
           savedCount={savedWork.writing.length}
           savedDrafts={restorableWeeklyDrafts(savedWork.writing, number, Boolean(unlockedModels?.writing))}
@@ -269,10 +274,7 @@ async function writingTask(number: number, viewer: Viewer, details: WeekDetails)
             targetGrammar: plainGrammarTargetsForWeek(number, details.writingGrammar),
             targetVocabulary: targetWordsForWeek(details.writingFeaturedWords, details.writingLinkers),
           }}
-        />
-        {writingComments.length > 0 && <TeacherFeedbackCard items={writingComments.map((item) => ({ id: item.id, comment: item.comment, teacherName: item.teacherName, age: item.age }))} />}
-        {!viewer.signedIn && <Link href={`/labs?week=${number}#writing`} className={ACTION_BUTTON_CLASS}>Start writing task</Link>}
-      </div>,
+        />,
   };
 }
 
@@ -309,8 +311,8 @@ export default async function LearnerWeekTaskPage({ params }: TaskPageProps) {
     : task.key === 'vocabulary' ? await vocabularyTask(number, viewer)
     : task.key === 'reading' ? await readingTask(number, viewer, details, next)
     : task.key === 'listening' ? await listeningTask(number, viewer, details, next)
-    : task.key === 'speaking' ? await speakingTask(number, viewer, details)
-    : await writingTask(number, viewer, details);
+    : task.key === 'speaking' ? await speakingTask(number, viewer, details, next)
+    : await writingTask(number, viewer, details, next);
   if (!view) redirect(`/week/${number}`);
 
   return <main data-task-page={task.key} className="mx-auto max-w-4xl px-3 pb-10 pt-3 sm:px-4 sm:pt-6">

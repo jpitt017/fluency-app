@@ -4,16 +4,11 @@ import { readFileSync } from 'node:fs';
 import {
   SPEAKING_STEP_LABELS,
   SPEAKING_STEP_ORDER,
-  SPEAKING_STEP_SUMMARIES,
   WRITING_STEP_LABELS,
   WRITING_STEP_ORDER,
-  WRITING_STEP_SUMMARIES,
   completedStepTransition,
   firstUnfinishedStep,
   neighbouringStep,
-  nextStepLabel,
-  stepProgressPercent,
-  stepProgressText,
 } from '../../lib/curriculum/learner-steps.mjs';
 
 /**
@@ -34,6 +29,7 @@ test('speaking and writing keep the step order the task names', () => {
     'try2',
     'part3',
     'model',
+    'finish',
   ]);
   assert.deepEqual([...WRITING_STEP_ORDER], [
     'plan',
@@ -42,21 +38,17 @@ test('speaking and writing keep the step order the task names', () => {
     'compare',
     'selfCheck',
     'draft2',
+    'finish',
   ]);
   for (const order of [SPEAKING_STEP_ORDER, WRITING_STEP_ORDER]) {
     assert.equal(new Set(order).size, order.length, 'no step appears twice');
   }
   for (const key of SPEAKING_STEP_ORDER) {
     assert.ok(SPEAKING_STEP_LABELS[key], `${key} needs a label`);
-    assert.ok(SPEAKING_STEP_SUMMARIES[key], `${key} needs a one-line summary`);
   }
   for (const key of WRITING_STEP_ORDER) {
     assert.ok(WRITING_STEP_LABELS[key], `${key} needs a label`);
-    assert.ok(WRITING_STEP_SUMMARIES[key], `${key} needs a one-line summary`);
   }
-  // "Next: Record try 2 →" is the next action right after the feedback.
-  assert.equal(nextStepLabel(SPEAKING_STEP_LABELS.try2), 'Next: Record try 2 →');
-  assert.equal(nextStepLabel(WRITING_STEP_LABELS.draft2), 'Next: Draft 2 →');
 });
 
 test('a reload lands on the first unfinished step and never on an optional one', () => {
@@ -101,33 +93,28 @@ test('back and next stay inside the list, and the bar never overfills', () => {
   assert.equal(neighbouringStep(steps, 'c', 1), null);
   assert.equal(neighbouringStep(steps, 'a', -1), null);
   assert.equal(neighbouringStep(steps, 'missing', 1), null);
-  assert.equal(stepProgressText(2, 7), 'Step 2 of 7');
-  assert.equal(stepProgressPercent(2, 8), 25);
-  assert.equal(stepProgressPercent(9, 8), 100);
-  assert.equal(stepProgressPercent(0, 0), 0);
 });
 
-test('the phone flow is one step at a time, collapses finished steps and keeps a desktop stacked', () => {
-  const flow = read('components/b1b2/PhoneStepFlow.tsx');
-  // The chrome is phone only; a step body is only hidden below 640 px.
-  assert.match(flow, /sm:hidden/);
-  assert.match(flow, /isOpen \? 'mt-2' : 'mt-2 hidden sm:block'/);
-  assert.match(flow, /\$\{ahead \? 'hidden sm:block' : ''\}/);
-  // "Step 2 of 7" plus a progress bar, as grammar and vocabulary show it.
-  assert.match(flow, /stepProgressText\(currentCountedIndex \+ 1, total\)/);
-  assert.match(flow, /Optional warm-up — this does not count for your week/);
-  assert.match(flow, /countedSteps = steps\.filter\(\(step\) => !step\.optional\)/);
-  assert.match(flow, /role="progressbar"/);
-  assert.match(flow, /aria-valuenow=\{currentCountedIndex \+ 1\}/);
-  // Back / Next directly under the step, with the next step's own name.
-  assert.match(flow, /← Back/);
-  assert.match(flow, /nextStepLabel\(following\.label\)/);
-  // A finished step is one line with a tick and its summary, tappable again.
-  assert.match(flow, /finished \? '✓' : index \+ 1/);
-  assert.match(flow, /finished && !isOpen \? step\.summary : null/);
-  assert.match(flow, /onClick=\{\(\) => goTo\(step\.key\)\}/);
-  // The phone flow accounts for the two-row sticky header on narrow screens.
-  assert.match(flow, /scroll-mt-28.*sm:scroll-mt-20/);
+test('speaking and writing use the shared stepper and task bar, on a phone and on a computer', () => {
+  const flow = read('components/b1b2/TaskStepFlow.tsx');
+  const stepper = read('components/b1b2/TaskStepper.tsx');
+  assert.match(flow, /<TaskStepper/);
+  assert.match(flow, /<TaskBar/);
+  // One layout for every screen, and a closed step stays mounted: a recording or
+  // a draft inside it is not lost.
+  assert.doesNotMatch(flow, /sm:hidden|sm:block/);
+  assert.match(flow, /\{steps\.map\(\(step\) => \([\s\S]*?hidden=\{step\.key !== open\.key\}[\s\S]*?\{step\.content\}/);
+  // An optional step has no number and does not count.
+  assert.match(flow, /counted = steps\.filter\(\(step\) => !step\.optional\)/);
+  assert.match(stepper, /counted = steps\.filter\(\(step\) => !step\.optional\)/);
+  assert.match(stepper, /'Optional' : `Step \$\{position\} of \$\{total\}`/);
+  assert.match(stepper, /role="progressbar"/);
+  // Back and Next name the step they open; the last Next is the next task.
+  assert.match(flow, /`Back to \$\{previous\.label\}`/);
+  assert.match(flow, /`Next: \$\{following\.label\}`/);
+  assert.match(flow, /href: nextTask\.href/);
+  // Any step opens from the stepper.
+  assert.match(flow, /onSelect=\{\(index\) => goTo\(steps\[index\]\.key\)\}/);
   // Saved work can advance the flow without a Next tap. It is recorded before
   // navigation, and the pure transition rule is tested above.
   assert.match(flow, /completedStepTransition\(/);
@@ -136,9 +123,17 @@ test('the phone flow is one step at a time, collapses finished steps and keeps a
   const completionEffect = flow.slice(flow.indexOf('// A saved check'), flow.indexOf('  const open = steps'));
   assert.match(completionEffect, /open === completedKey/);
   assert.doesNotMatch(completionEffect, /cancelAnimationFrame/, 'a later refresh must not cancel an already-earned advance');
-  // No fixed bar: the phone-only duplicate bar was removed in task 16b.
   assert.doesNotMatch(flow, /fixed inset-x-0 bottom-0/);
-  assert.doesNotMatch(flow, /aria-label="Speaking recording controls"/);
+});
+
+test('a learner cannot leave a step while a recording is running', () => {
+  const flow = read('components/b1b2/TaskStepFlow.tsx');
+  assert.match(flow, /useRecordingListener\(setRecording\)/);
+  assert.equal((flow.match(/disabled: recording/g) ?? []).length, 2, 'Back and Next');
+  assert.match(flow, /disabled=\{recording\}/, 'and the stepper');
+  for (const file of ['b1b2/SpeakingFeedbackDetails.tsx', 'b1b2/useSelfRecording.ts', 'labs/SpeakingLab.tsx']) {
+    assert.match(read(`components/${file}`), /useAnnounceRecording\(/, file);
+  }
 });
 
 test('the speaking steps carry every part of the task exactly once', () => {
@@ -150,7 +145,7 @@ test('the speaking steps carry every part of the task exactly once', () => {
       `the speaking flow has a ${key} step`,
     );
   }
-  assert.match(component, /<PhoneStepFlow[\s\S]*?flow=\{`week-\$\{week\}-speaking`\}/);
+  assert.match(component, /<TaskStepFlow[\s\S]*?flow=\{`week-\$\{week\}-speaking`\}/);
   // Part 1 is reachable but optional; the retry is optional; both still show.
   assert.match(component, /key: 'part1',[\s\S]{0,200}optional: true/);
   assert.match(component, /key: 'try2',[\s\S]{0,300}optional: true/);
@@ -172,12 +167,12 @@ test('the writing steps keep two drafts, and the box lives in the step that appl
   for (const key of WRITING_STEP_ORDER) {
     assert.match(lab, new RegExp(`key: '${key}'`), `the writing flow has a ${key} step`);
   }
-  assert.match(lab, /<PhoneStepFlow/);
+  assert.match(lab, /<TaskStepFlow/);
   assert.match(lab, /flow=\{`week-\$\{weekNum\}-writing`\}/);
   // The week task is stepped; the free Lab keeps its single column.
   const page = read('src/app/week/[n]/[task]/page.tsx');
-  assert.match(page, /<WritingLab\n\s+key=\{[^\n]+\n\s+stepped\n/);
-  assert.doesNotMatch(read('src/app/labs/page.tsx'), /\sstepped\b/);
+  assert.match(page, /<WritingLab\n\s+key=\{[^\n]+\n\s+weekTask=\{\{ next,/);
+  assert.doesNotMatch(read('src/app/labs/page.tsx'), /\sweekTask\b/);
   // Two drafts: the second only appears after Improve it, and only one writing
   // box is rendered at a time.
   assert.match(lab, /if \(editable && improving\) \{\n    writingSteps\.push\(\{\n      key: 'draft2'/);

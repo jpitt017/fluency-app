@@ -139,10 +139,11 @@ test('the labelled "Record try N" retry button is shown on a phone, with no phon
   assert.ok(retryStep.indexOf('<RecordButton') >= 0);
   assert.ok(retryStep.indexOf('<RecordButton') < retryStep.indexOf('Choose a useful sentence to keep'),
     'the retry action stays above optional phrase controls on a phone');
-  // The lab keeps its own always-visible bar because its in-flow "Record
-  // again" unmounts while recording, so the bar is the only stop control on a
-  // phone. Nothing there is hidden behind a desktop-only class.
-  assert.match(lab, /aria-label="Speaking recording controls"|fixed inset-x-0 bottom-0 z-50/);
+  // The lab's Record and Stop buttons are in the page on every screen. Its old
+  // fixed phone bar would cover the task bar's Back and Next.
+  assert.match(lab, /\(!feedback \|\| isRecording \|\| isAnalyzing \|\| isStarting\) && \(\s*<div className="flex flex-wrap/);
+  assert.match(lab, /<div className="pt-1">\s*<button[\s\S]*?Record again/);
+  assert.doesNotMatch(lab, /fixed inset-x-0 bottom-0|max-sm:hidden|hidden pt-1 sm:block/);
 });
 
 test('the speaking model uses the shared audio transport controls, including stop', () => {

@@ -11,7 +11,7 @@ test('the learner page offers a "Step X of 7" bar for vocabulary and "Step X of 
   const stepper = read('components/b1b2/TaskStepper.tsx');
   assert.match(vocabulary, /<TaskStepper/);
   assert.match(grammar, /<TaskStepper/);
-  assert.match(stepper, /Step \{current \+ 1\} of \{total\} · \{steps\[current\]\?\.title\}/);
+  assert.match(stepper, /`Step \$\{position\} of \$\{total\}`[\s\S]*\{place\} · \{shown\?\.title\}/);
   assert.match(stepper, /role="progressbar"/);
 
   // Seven vocabulary steps, six grammar steps (task 49 · 7.28).

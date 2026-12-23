@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { ACTION_BUTTON_CLASS } from '@/lib/curriculum/week-tasks.mjs';
@@ -8,6 +8,7 @@ import { LEARNER_MESSAGES } from '@/lib/curriculum/learner-messages.mjs';
 import SpeakingModelPlayer from './SpeakingModelPlayer';
 import SpeakingFeedbackDetails, {
   RecordButton,
+  speakingPositive,
   type WeekPronunciationFocus,
 } from './SpeakingFeedbackDetails';
 import SpeakingPlanCard from './SpeakingPlanCard';
@@ -17,8 +18,9 @@ import { supportLevelForWeek } from '@/lib/curriculum/support-level.mjs';
 import { speakingRouteForWeek } from '@/lib/curriculum/speaking-route.mjs';
 import { OptionalPart1Questions, SpeakingPart3And4 } from './WeekSpeakingParts';
 import WeekSpeakingRecordings, { type WeekSpeakingRecordingLink } from './WeekSpeakingRecordings';
-import PhoneStepFlow, { type FlowStep } from './PhoneStepFlow';
-import { SPEAKING_STEP_LABELS, SPEAKING_STEP_SUMMARIES } from '@/lib/curriculum/learner-steps.mjs';
+import EndScreen from './EndScreen';
+import TaskStepFlow, { type FlowStep } from './TaskStepFlow';
+import { SPEAKING_STEP_LABELS } from '@/lib/curriculum/learner-steps.mjs';
 import { phrasesUsed, splitHighlightedText } from '@/lib/curriculum/speaking-support.mjs';
 import type { SpeakingParts } from '@/lib/curriculum/details';
 import { browserDeletionGeneration, DELETION_EPOCH_HEADER } from '@/lib/b1b2/deletion-epoch.mjs';
@@ -51,6 +53,9 @@ type Props = {
   part3Conversation: SavedPart3Conversation;
   /** The week's Spanish/Catalan-speaker pronunciation focus (task 30 · c). */
   weekPronunciationFocus?: WeekPronunciationFocus | null;
+  next: { href: string; label: string };
+  /** Saved recordings and teacher comments, under every step. */
+  footer?: ReactNode;
 };
 type PracticeResult = { transcript: string; used: boolean };
 type CheckResponse = NonNullable<WeekTake['feedback']> & {
@@ -363,8 +368,7 @@ export default function WeekSpeakingSupport(props: Props) {
   const hasCheckedTry = Boolean(first?.feedback) || tries.some((take) => take.feedback);
   const part1Questions = speakingParts?.questionsAboutYou ?? [];
 
-  // The phone walks these one at a time; a desktop shows them stacked, in the
-  // same order, exactly as the page has always looked. A step only exists when
+  // One step at a time, in this order. A step only exists when
   // it has something to show: the feedback arrives with the first check, the
   // retry and the model with the unlock, and Part 3 with the authored parts.
   const steps: FlowStep[] = [];
@@ -373,8 +377,8 @@ export default function WeekSpeakingSupport(props: Props) {
     steps.push({
       key: 'part1',
       label: SPEAKING_STEP_LABELS.part1,
-      summary: SPEAKING_STEP_SUMMARIES.part1,
       optional: true,
+      nextPrimary: true,
       done: false,
       content: <OptionalPart1Questions week={week} questions={part1Questions} />,
     });
@@ -383,7 +387,7 @@ export default function WeekSpeakingSupport(props: Props) {
   steps.push({
     key: 'plan',
     label: SPEAKING_STEP_LABELS.plan,
-    summary: SPEAKING_STEP_SUMMARIES.plan,
+    nextPrimary: true,
     done: Boolean(first) || Object.values(notes).some((note) => note.trim().length > 0),
     content: (
       <div className="space-y-3">
@@ -422,13 +426,12 @@ export default function WeekSpeakingSupport(props: Props) {
   steps.push({
     key: 'try1',
     label: SPEAKING_STEP_LABELS.try1,
-    summary: SPEAKING_STEP_SUMMARIES.try1,
     // The step is record *and* keep: an unchecked take is still this step, so
     // a reload brings the learner back to keep and check it.
     done: Boolean(first?.feedback),
     content: (
-      <section className="space-y-3 rounded-xl border border-stone-200 p-4">
-        <h3 className="font-semibold">2. Record · 60–90 seconds</h3>
+      <section className="space-y-3">
+        <h3 className="text-subheading font-semibold">2. Record · 60–90 seconds</h3>
         <p className="text-sm text-stone-600">
           {PART2_RECORD_COPY}
         </p>
@@ -474,13 +477,13 @@ export default function WeekSpeakingSupport(props: Props) {
     steps.push({
       key: 'feedback',
       label: SPEAKING_STEP_LABELS.feedback,
-      summary: SPEAKING_STEP_SUMMARIES.feedback,
       // A retry means the learner has already moved on from this feedback; the
       // browser's own step history also settles it once they tap Next.
       done: tries.length > 0,
+      nextPrimary: true,
       content: (
-        <section className="space-y-4 rounded-xl border border-indigo-200 bg-indigo-50/30 p-4">
-          <h3 className="font-semibold">Your feedback</h3>
+        <section className="space-y-4">
+          <h3 className="text-subheading font-semibold">Your feedback</h3>
           {model && first && (
             <div className="space-y-3">
               {weekRecorded === true ? (
@@ -515,12 +518,11 @@ export default function WeekSpeakingSupport(props: Props) {
     steps.push({
       key: 'try2',
       label: `Record try ${nextTryNumber}`,
-      summary: SPEAKING_STEP_SUMMARIES.try2,
       optional: true,
       done: tries.length > 0,
       content: (
-        <section className="space-y-4 rounded-xl border border-amber-200 bg-amber-50/60 p-4">
-          <h3 className="font-semibold">Record again (optional)</h3>
+        <section className="space-y-4">
+          <h3 className="text-subheading font-semibold">Record again (optional)</h3>
           {/* D3: the step header and the Record button both already say
               "Record try N", so the body only adds the fix line — and only
               when this recording actually has ranked fixes to try. */}
@@ -592,7 +594,7 @@ export default function WeekSpeakingSupport(props: Props) {
                             : [current[0], event.target.value],
                         )
                       }
-                      className="w-full rounded-lg border border-amber-300 bg-white p-2"
+                      className="w-full rounded-lg border border-line-strong bg-white p-2"
                     >
                       <option value="">Choose a sentence</option>
                       {takeWithYouChoices.map((choice) => (
@@ -612,7 +614,7 @@ export default function WeekSpeakingSupport(props: Props) {
           )}
           {chosen.length > 0 && (
             <div
-              className="rounded-lg border border-amber-300 bg-white p-3 text-sm"
+              className="rounded-lg border border-line bg-white p-3 text-sm"
               aria-label="Useful sentences to keep"
             >
               <p className="font-semibold">Useful sentences to keep</p>
@@ -620,7 +622,7 @@ export default function WeekSpeakingSupport(props: Props) {
             </div>
           )}
           {tries.map((take, index) => (
-            <article key={take.id ?? `legacy-${index}`} className="space-y-3 rounded-lg bg-white p-4">
+            <article key={take.id ?? `legacy-${index}`} className="space-y-3 border-t border-line pt-4">
               <h4 className="font-semibold">Try {take.sequence}</h4>
               {take.status !== 'checked' && (
                 <p className="text-sm">This saved recording has not been checked yet.</p>
@@ -646,7 +648,6 @@ export default function WeekSpeakingSupport(props: Props) {
     steps.push({
       key: 'part3',
       label: SPEAKING_STEP_LABELS.part3,
-      summary: SPEAKING_STEP_SUMMARIES.part3,
       done: props.part3Conversation.finished,
       content: (
         <SpeakingPart3And4
@@ -663,14 +664,10 @@ export default function WeekSpeakingSupport(props: Props) {
     steps.push({
       key: 'model',
       label: SPEAKING_STEP_LABELS.model,
-      summary: SPEAKING_STEP_SUMMARIES.model,
       done: false,
+      nextPrimary: true,
       content: (
-        <section className="space-y-4 rounded-xl border border-indigo-200 bg-indigo-50/30 p-4">
-          {/* D3: a phone's step header already reads "Compare with the model";
-              the heading stays for a desktop, which stacks bodies with no
-              step-header row. */}
-          <h3 className="hidden sm:block font-semibold">Compare with the model</h3>
+        <section className="space-y-4">
           <AnotherExampleBlock
             model={model}
             usefulPhrases={usefulPhrases}
@@ -685,54 +682,68 @@ export default function WeekSpeakingSupport(props: Props) {
     });
   }
 
-  return (
-    <section
-      id="speaking-practice"
-      className="space-y-5 rounded-2xl border border-indigo-200 bg-white p-5 pb-24 shadow-sm target:scroll-mt-20 sm:pb-5"
-      aria-labelledby="week-speaking-title"
-    >
-      <div>
-        <p className="text-sm font-bold text-indigo-700">
-          {SPEAKING_HEADER}
-        </p>
-        <h2 id="week-speaking-title" tabIndex={-1} className="mt-1 text-xl font-semibold">
-          Plan, record and compare
-        </h2>
-      </div>
+  // The task counts from the first checked recording, so the end screen comes
+  // with it. It is the last step: the second try and Part 3 stay before it.
+  if (weekRecorded === true && latestChecked?.feedback) {
+    const fix = latestChecked.feedback.tryTwoFixes?.[0];
+    steps.push({
+      key: 'finish',
+      label: SPEAKING_STEP_LABELS.finish,
+      done: false,
+      nextPrimary: true,
+      content: (
+        <EndScreen
+          title="Speaking finished"
+          score={`Your recording counts for Week ${week}.${speakingParts && !props.part3Conversation.finished ? ' You can still do Part 3.' : ''}`}
+          well={speakingPositive(latestChecked.feedback, week) || null}
+          review={fix && <>Say “{fix.after}”, not “{fix.before}”.</>}
+          next={props.next}
+        />
+      ),
+    });
+  }
 
-      {/* One set of messages, above the steps, so a save failure is visible
-          whatever step the learner is on. */}
+  // One set of messages, above the open step, so a save failure is visible
+  // whatever step the learner is on.
+  const intro = (
+    <>
+      <p className="text-small text-ink-soft">{SPEAKING_HEADER}</p>
       {!signedIn && (
-        <p className="rounded-lg bg-amber-50 p-3 text-sm">
+        <p className="rounded-lg bg-warning-soft p-3 text-small">
           Sign in to save your notes and recordings.{' '}
-          <Link href="/login" className="font-semibold text-indigo-700 underline">
+          <Link href="/login" className="font-semibold text-primary underline">
             Sign in
           </Link>
         </p>
       )}
       {!props.available && (
-        <p role="alert" className="text-sm text-rose-700">
+        <p role="alert" className="text-small text-error">
           Saved speaking practice is temporarily unavailable. Please try again later.
         </p>
       )}
       {props.pending && (
-        <p className="text-sm">
+        <p className="text-small">
           A recording is being saved or checked. Refresh in a moment. If it stays stuck, try again after 30 minutes.
         </p>
       )}
       {error && (
-        <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">
+        <p role="alert" className="rounded-lg border border-error-line bg-error-soft p-3 text-small text-error">
           {error}
         </p>
       )}
+    </>
+  );
 
-      <div className="space-y-4 rounded-2xl border border-indigo-100 bg-white p-1 sm:p-2">
-        <PhoneStepFlow
-          flow={`week-${week}-speaking`}
-          ariaLabel={`Speaking steps for Week ${week}`}
-          steps={steps}
-        />
-      </div>
-    </section>
+  return (
+    <TaskStepFlow
+      flow={`week-${week}-speaking`}
+      ariaLabel={`Speaking steps for Week ${week}`}
+      label="Speaking"
+      week={week}
+      next={props.next}
+      steps={steps}
+      intro={intro}
+      footer={props.footer}
+    />
   );
 }

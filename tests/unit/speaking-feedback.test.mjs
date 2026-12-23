@@ -422,6 +422,7 @@ test('feedback view shows corrected practice with small original, cue evidence a
     // Task 37 · L3: the view hides IPA behind SoundTip from
     // FeedbackBits. The harness passes the words through unchanged so these
     // assertions keep testing feedback content, not the symbol toggle.
+    if (name === './useRecordingSignal') return { useAnnounceRecording() {} };
     if (name === './FeedbackBits') return { SoundTip: ({ text }) => text };
     if (name === '@/lib/b1b2/sound-symbol-text.mjs') return { respelledSoundText: (text) => text };
     if (name === '@/lib/curriculum/learner-messages.mjs') return require('../../lib/curriculum/learner-messages.mjs');

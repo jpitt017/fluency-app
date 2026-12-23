@@ -1,5 +1,6 @@
 'use client';
 
+import { useAnnounceRecording } from './useRecordingSignal';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 /**
@@ -11,6 +12,7 @@ export function useSelfRecording({ onStream, onStopped }: {
   onStopped?: (recording: Blob) => void;
 } = {}) {
   const [recording, setRecording] = useState(false);
+  useAnnounceRecording(recording);
   const [seconds, setSeconds] = useState(0);
   const [url, setUrl] = useState<string | null>(null);
   const [error, setError] = useState('');

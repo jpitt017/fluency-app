@@ -1,5 +1,6 @@
 'use client';
 
+import { useAnnounceRecording } from './useRecordingSignal';
 import { respelledSoundText } from '@/lib/b1b2/sound-symbol-text.mjs';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import BritishAudioButton from './BritishAudioButton';
@@ -53,6 +54,7 @@ const speakingScoreWord = scoreWord;
 /** One browser recording. Nothing leaves the device until onRecorded is called. */
 export function RecordButton({ label, disabled, onRecorded, onRecordingChange, primary = false }: { label: string; disabled?: boolean; onRecorded: (blob: Blob, generation: string) => void; onRecordingChange?: (recording: boolean) => void; primary?: boolean }) {
   const [recording, setRecording] = useState(false);
+  useAnnounceRecording(recording);
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState('');
   const recorder = useRef<MediaRecorder | null>(null);
@@ -305,6 +307,45 @@ export type WeekPronunciationFocus = {
   modelAudioUrl?: string | null;
 };
 
+/** A1: one specific, honest positive from the answer (or Part 3 strength). */
+export function speakingPositive(feedback: ShortSpeakingFeedback, weekNumber: number | null): string {
+  const areas = feedback.areas;
+  const wordsToBetter = displayBetter(feedback.wordsToBetter);
+  const transcript = feedback.transcript ?? '';
+  // Task 42 · 5: praise never quotes a fixed span or a structure the
+  // tracker shows as "You tried … here".
+  const praiseGuard = {
+    corrections: (feedback.corrections ?? wordsToBetter?.changes ?? []) as Array<{ original?: string; before?: string }>,
+    triedForms: (feedback.targetChecklist ?? []).filter((item) => item.tried).map((item) => item.form),
+  };
+  if (feedback.part3Feedback?.strength) {
+    const s = String(feedback.part3Feedback.strength).trim();
+    // F2: honest praise must quote words that exist in the learner's text.
+    if (s && specificSpeakingComment(s, transcript, praiseGuard)) return s;
+  }
+  const candidates = [
+    areas?.grammar_and_vocabulary?.strength,
+    areas?.discourse_management?.strength,
+    areas?.interactive_communication?.strength,
+    feedback.summary,
+  ];
+  for (const c of candidates) {
+    const s = String(c ?? '').trim();
+    if (s && specificSpeakingComment(s, transcript, praiseGuard)) return s;
+  }
+  // F2 fallback: deterministic verified positive (key phrase / structure the learner used).
+  const phrases = weekNumber ? keyPhrasesForWeek(weekNumber) : [];
+  const deterministic = deterministicVerifiedPositive(transcript, {
+    keyPhrases: phrases,
+    corrections: [...((wordsToBetter?.changes ?? []) as Array<{ original?: string; before?: string }>), ...praiseGuard.corrections],
+  });
+  if (deterministic) return deterministic;
+  // Last resort: a truthful, non-grammar-specific acknowledgement (never false grammar praise).
+  const said = String(transcript ?? '').trim();
+  if (said.length >= 10) return 'You answered the question and got your message across.';
+  return '';
+}
+
 export default function SpeakingFeedbackDetails({
   feedback,
   showImprovedInline = false,
@@ -358,42 +399,7 @@ export default function SpeakingFeedbackDetails({
     areas?.discourse_management?.improvement,
   ], { transcript: feedback.transcript ?? '', better: wordsToBetter?.text ?? '' });
 
-  // A1: one specific, honest positive from the answer (or Part 3 strength).
-  const positive = (() => {
-    const transcript = feedback.transcript ?? '';
-    // Task 42 · 5: praise never quotes a fixed span or a structure the
-    // tracker shows as "You tried … here".
-    const praiseGuard = {
-      corrections: (feedback.corrections ?? wordsToBetter?.changes ?? []) as Array<{ original?: string; before?: string }>,
-      triedForms: (feedback.targetChecklist ?? []).filter((item) => item.tried).map((item) => item.form),
-    };
-    if (feedback.part3Feedback?.strength) {
-      const s = String(feedback.part3Feedback.strength).trim();
-      // F2: honest praise must quote words that exist in the learner's text.
-      if (s && specificSpeakingComment(s, transcript, praiseGuard)) return s;
-    }
-    const candidates = [
-      areas?.grammar_and_vocabulary?.strength,
-      areas?.discourse_management?.strength,
-      areas?.interactive_communication?.strength,
-      feedback.summary,
-    ];
-    for (const c of candidates) {
-      const s = String(c ?? '').trim();
-      if (s && specificSpeakingComment(s, transcript, praiseGuard)) return s;
-    }
-    // F2 fallback: deterministic verified positive (key phrase / structure the learner used).
-    const phrases = weekNumber ? keyPhrasesForWeek(weekNumber) : [];
-    const deterministic = deterministicVerifiedPositive(transcript, {
-      keyPhrases: phrases,
-      corrections: [...((wordsToBetter?.changes ?? []) as Array<{ original?: string; before?: string }>), ...praiseGuard.corrections],
-    });
-    if (deterministic) return deterministic;
-    // Last resort: a truthful, non-grammar-specific acknowledgement (never false grammar praise).
-    const said = String(transcript ?? '').trim();
-    if (said.length >= 10) return 'You answered the question and got your message across.';
-    return '';
-  })();
+  const positive = speakingPositive(feedback, weekNumber);
 
   const part3Corrections = spokenFixesOnly(feedback.part3Feedback?.corrections);
   const isPart3Feedback = Boolean(feedback.part3Feedback);
@@ -716,7 +722,7 @@ export default function SpeakingFeedbackDetails({
                   aria-hidden="true"
                   className={`font-bold ${item.covered ? 'text-emerald-700' : 'text-stone-500'}`}
                 >
-                  {item.covered ? '✓' : '✗'}
+                  {item.covered ? '✓' : '○'}
                 </span>
                 <span>
                   {item.label}{item.covered && item.quote && <span className="block text-xs text-stone-600">“{item.quote}”</span>}{' '}

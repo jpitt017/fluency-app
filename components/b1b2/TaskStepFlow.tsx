@@ -1,45 +1,38 @@
 'use client';
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { SECONDARY_ACTION_BUTTON_CLASS } from '@/lib/curriculum/week-tasks.mjs';
-import {
-  completedStepTransition,
-  firstUnfinishedStep,
-  neighbouringStep,
-  nextStepLabel,
-  stepProgressPercent,
-  stepProgressText,
-} from '@/lib/curriculum/learner-steps.mjs';
+import { completedStepTransition, firstUnfinishedStep, neighbouringStep } from '@/lib/curriculum/learner-steps.mjs';
+import TaskBar, { type TaskBarAction } from './TaskBar';
+import TaskStepper from './TaskStepper';
+import { usePracticeNavigation } from './usePracticeNavigation';
+import { useRecordingListener } from './useRecordingSignal';
 
 /**
- * One step at a time on a phone (< 640 px), the whole task on a desktop.
+ * Speaking and writing, one step at a time (task 49 · 7.46, 7.48), with the same
+ * stepper and bottom bar as the other tasks on a phone and on a computer.
  *
- * The phone layout shows the step the learner is on, collapses the steps they
- * have finished to one line with ✓ and a short summary (tap to reopen), and
- * puts Back / Next directly under the step. A desktop keeps every step stacked
- * as before: the step rows, the progress bar and the Back / Next bar are
- * `sm:hidden`, and a step body is only hidden below 640 px.
+ * Every step stays mounted and only the open one is shown, so a recording, a
+ * draft or a chosen phrase is never lost by moving between steps.
  *
  * Progress is the learner's saved work, not a second store of truth: the
  * caller marks a step `done` from what the server already knows (a saved
  * take, a checked draft). A step the learner has moved past is also remembered
- * in this browser, so a feedback step they have read stays collapsed after a
+ * in this browser, so a feedback step they have read stays finished after a
  * reload even though reading it saved nothing.
  *
- * Nothing here is a gate: the step is navigation, and every control inside a
- * step behaves exactly as it does on a desktop.
+ * Nothing here is a gate: a learner can open any step from the stepper.
  */
 
 export type FlowStep = {
   key: string;
   /** Short label, e.g. "Record try 2". */
   label: string;
-  /** One line shown when the finished step is collapsed. */
-  summary: string;
   /** Finished from saved work or from this browser's step history. */
   done: boolean;
   /** An optional step never becomes the step a reload lands on. */
   optional?: boolean;
+  /** Nothing else to press here, so Next takes the main colour. */
+  nextPrimary?: boolean;
   content: ReactNode;
 };
 
@@ -68,11 +61,16 @@ function writeSeen(storageKey: string, keys: string[]) {
   }
 }
 
-export default function PhoneStepFlow({
+export default function TaskStepFlow({
   flow,
   ariaLabel,
+  label,
   steps,
   requestedStep,
+  week,
+  next: nextTask,
+  intro,
+  footer,
 }: {
   /** Stable id for this task's step history, e.g. "week-1-speaking". */
   flow: string;
@@ -80,6 +78,14 @@ export default function PhoneStepFlow({
   steps: FlowStep[];
   /** A control inside a step may open another step (for example, Use a frame). */
   requestedStep?: { key: string } | null;
+  /** "Speaking" or "Writing", for the names of the stepper and the bar. */
+  label: string;
+  week: number;
+  next: { href: string; label: string };
+  /** Above the open step: the task itself, and anything to report. */
+  intro?: ReactNode | ((step: { key: string; first: boolean }) => ReactNode);
+  /** Under every step, such as the learner's saved recordings. */
+  footer?: ReactNode;
 }) {
   const storageKey = `fluency:steps:${flow}`;
   const [seen, setSeen] = useState<string[]>([]);
@@ -88,7 +94,9 @@ export default function PhoneStepFlow({
   const seenRef = useRef<string[]>([]);
   const [openKey, setOpenKey] = useState<string | null>(() => firstUnfinishedStep(steps));
   const openKeyRef = useRef(openKey);
-  const flowRef = useRef<HTMLDivElement | null>(null);
+  const { sectionRef, stepHeadingRef, focusStep } = usePracticeNavigation();
+  const [recording, setRecording] = useState(false);
+  useRecordingListener(setRecording);
   // Completion can arrive immediately after the learner opens a step. Sync
   // before paint so the following passive completion effect sees that step,
   // not the one that was open on the previous render.
@@ -160,11 +168,6 @@ export default function PhoneStepFlow({
 
   const open = steps.find((step) => step.key === openKey) ?? steps[0] ?? null;
   const currentIndex = open ? Math.max(0, steps.findIndex((step) => step.key === open.key)) : 0;
-  const countedSteps = steps.filter((step) => !step.optional);
-  const currentCountedIndex = open?.optional
-    ? Math.max(0, countedSteps.findIndex((step) => steps.indexOf(step) > currentIndex))
-    : Math.max(0, countedSteps.findIndex((step) => step.key === open?.key));
-  const total = countedSteps.length;
 
   const goTo = useCallback((key: string | null, markSeen?: FlowStep) => {
     if (!key) return;
@@ -175,16 +178,11 @@ export default function PhoneStepFlow({
       setSeen(next);
     }
     setOpenKey(key);
-    const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    requestAnimationFrame(() => {
-      const section = Array.from(
-        flowRef.current?.querySelectorAll<HTMLElement>('[data-step-key]') ?? [],
-      ).find((candidate) => candidate.dataset.stepKey === key);
-      section?.scrollIntoView({ behavior: reducedMotion ? 'instant' : 'smooth', block: 'start' });
-      // A writing box in the step that just opened measured itself while it had
-      // no layout box; ask it to measure again now.
-      window.dispatchEvent(new CustomEvent('learner-step:open'));
-    });
+    focusStep();
+    // A writing box in the step that just opened measured itself while it had
+    // no layout box; ask it to measure again now.
+    requestAnimationFrame(() => window.dispatchEvent(new CustomEvent('learner-step:open')));
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- focusStep only sets state
   }, [doneNow, storageKey]);
 
   useEffect(() => {
@@ -197,97 +195,55 @@ export default function PhoneStepFlow({
 
   const previous = neighbouringStep(steps, open.key, -1);
   const following = neighbouringStep(steps, open.key, 1);
+  const counted = steps.filter((step) => !step.optional);
+  const back: TaskBarAction = previous
+    ? { text: 'Back', label: `Back to ${previous.label}`, onClick: () => goTo(previous.key), disabled: recording }
+    : { text: 'Back', label: `Back to Week ${week}`, href: `/week/${week}` };
+  // The step owns the one main action (Record, Check, Save), so Next is quiet
+  // until the step is finished.
+  const primary = Boolean(open.nextPrimary) || isDone(open);
+  const forward: TaskBarAction = following
+    ? { text: 'Next', label: `Next: ${following.label}`, onClick: () => goTo(following.key, open), disabled: recording, primary }
+    : { text: 'Next', label: nextTask.label, href: nextTask.href, primary };
 
   return (
-    <div ref={flowRef} data-step-flow={flow} aria-label={ariaLabel} role="group" className="scroll-mt-28 space-y-3 sm:scroll-mt-20">
-      {/* Phone only: where the learner is, and how much is left. */}
-      <div className="space-y-1 sm:hidden">
-        {open.optional ? (
-          <p className="text-sm font-medium text-stone-700" data-testid={`${flow}-progress-text`}>
-            Optional warm-up — this does not count for your week.
-          </p>
-        ) : (
-          <>
-            <h3 className="text-sm font-medium text-stone-700" data-testid={`${flow}-progress-text`}>
-              {stepProgressText(currentCountedIndex + 1, total)}: {open.label}
-            </h3>
-            <div
-              className="h-2 w-full overflow-hidden rounded-full bg-stone-200"
-              role="progressbar"
-              aria-valuemin={0}
-              aria-valuemax={total}
-              aria-valuenow={currentCountedIndex + 1}
-              aria-label={stepProgressText(currentCountedIndex + 1, total)}
-            >
-              <div
-                className="h-full rounded-full bg-indigo-600 transition-all"
-                style={{ width: `${stepProgressPercent(currentCountedIndex + 1, total)}%` }}
-              />
-            </div>
-          </>
-        )}
-      </div>
-
-      {steps.map((step, index) => {
-        const isOpen = step.key === open.key;
-        const finished = isDone(step);
-        // A step after the one the learner is on stays out of a phone's way;
-        // a desktop shows every step, as the page always has.
-        const ahead = index > currentIndex;
-        return (
-          <section
-            key={step.key}
-            data-step-key={step.key}
-            data-step-open={isOpen ? 'true' : 'false'}
-            className={`scroll-mt-28 sm:scroll-mt-20 ${ahead ? 'hidden sm:block' : ''}`}
-          >
-            <button
-              type="button"
-              onClick={() => goTo(step.key)}
-              aria-expanded={isOpen}
-              aria-controls={`${flow}-step-${step.key}`}
-              data-testid={`${flow}-step-${step.key}`}
-              className={`flex min-h-11 w-full items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left sm:hidden ${
-                isOpen ? 'border-indigo-300 bg-indigo-50/60' : 'border-stone-200 bg-stone-50'
-              }`}
-            >
-              <span className="flex min-w-0 items-center gap-2">
-                <span aria-hidden="true" className={finished ? 'font-semibold text-emerald-700' : 'text-stone-500'}>
-                  {finished ? '✓' : index + 1}
-                </span>
-                <span className="truncate text-sm font-semibold text-stone-900">{step.label}</span>
-                {step.optional ? <span className="shrink-0 text-xs text-stone-500">optional</span> : null}
-              </span>
-              <span className="shrink-0 text-xs text-stone-600">
-                {finished && !isOpen ? step.summary : null}
-              </span>
-            </button>
-            <div id={`${flow}-step-${step.key}`} className={isOpen ? 'mt-2' : 'mt-2 hidden sm:block'}>
-              {step.content}
-            </div>
-          </section>
-        );
-      })}
-
-      {/* Phone only: Back and Next sit directly under the step, so the next
-          action is never a scroll away. A desktop keeps its own flows. */}
-      <div className="flex flex-wrap items-center gap-2 sm:hidden">
-        <button
-          type="button"
-          onClick={() => goTo(previous?.key ?? null)}
-          disabled={!previous}
-          className={SECONDARY_ACTION_BUTTON_CLASS}
+    <div
+      ref={(node) => { sectionRef.current = node?.closest<HTMLElement>('section[id]') ?? node; }}
+      data-step-flow={flow}
+      aria-label={ariaLabel}
+      role="group"
+      className="flex flex-1 flex-col gap-4"
+    >
+      <TaskStepper
+        label={`${label} steps`}
+        steps={steps.map((step) => ({ title: step.label, complete: isDone(step), optional: step.optional }))}
+        current={currentIndex}
+        headingRef={stepHeadingRef}
+        disabled={recording}
+        onSelect={(index) => goTo(steps[index].key)}
+      />
+      {typeof intro === 'function' ? intro({ key: open.key, first: !previous }) : intro}
+      {steps.map((step) => (
+        <div
+          key={step.key}
+          id={`${flow}-step-${step.key}`}
+          data-step-key={step.key}
+          data-step-open={step.key === open.key ? 'true' : 'false'}
+          hidden={step.key !== open.key}
+          className="space-y-4"
         >
-          ← Back
-        </button>
-        {following ? (
-          // D1: the step body owns the single primary (Check, Record, Save);
-          // the phone's Next is navigation, so it wears the secondary style.
-          <button type="button" onClick={() => goTo(following.key, open)} className={SECONDARY_ACTION_BUTTON_CLASS}>
-            {nextStepLabel(following.label)}
-          </button>
-        ) : null}
-      </div>
+          {step.content}
+        </div>
+      ))}
+      {footer}
+      <div className="mt-auto" />
+      <TaskBar
+        label={`${label} navigation`}
+        back={back}
+        next={forward}
+        position={open.optional ? 'Optional step' : `Step ${counted.indexOf(open) + 1} of ${counted.length}`}
+        detail={recording ? 'Recording…' : null}
+      />
     </div>
   );
 }
