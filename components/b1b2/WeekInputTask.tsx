@@ -14,6 +14,7 @@ import type { PlayableTrial } from '@/lib/curriculum/listening-audio';
 import { endGroups, inputGroupLabel, wellAndReview } from '@/lib/curriculum/end-screen.mjs';
 import EndScreen from './EndScreen';
 import { CorrectSentence, TryLabel } from './FeedbackBits';
+import ListeningClip from './ListeningClip';
 import ListeningTrialPlayer from './ListeningTrialPlayer';
 import OptionCards from './OptionCards';
 import { ReadingPracticeLayout } from './ReadingSupport';
@@ -33,6 +34,7 @@ function Question({
   signedIn,
   finishing,
   initialAnswer,
+  clip,
   onAnswered,
   onChanged,
 }: {
@@ -43,6 +45,8 @@ function Question({
   signedIn: boolean;
   finishing: boolean;
   initialAnswer?: SavedInputAnswer;
+  /** The sentence this question is about, as a part of the week's track. */
+  clip?: { src: string; start: number; end: number } | null;
   onAnswered: (id: string, correct: boolean) => void;
   onChanged: (id: string) => void;
 }) {
@@ -95,6 +99,7 @@ function Question({
   return (
     <div data-answer-item className="space-y-4">
       <p id={`${question.id}-question`} className="text-body font-semibold">{question.question}</p>
+      {clip && <ListeningClip key={question.id} {...clip} />}
       {typed ? (
         <input
           aria-label={`Answer to question ${index + 1}`}
@@ -186,6 +191,7 @@ export default function WeekInputTask({
   text = null,
   trial = null,
   audioUrl = null,
+  clips = {},
   next = null,
 }: {
   week: number;
@@ -203,6 +209,8 @@ export default function WeekInputTask({
   /** The released listening track, or a plain audio file. */
   trial?: PlayableTrial | null;
   audioUrl?: string | null;
+  /** Times of the short clips for the language questions. */
+  clips?: Record<string, { start: number; end: number }>;
   next?: { href: string; label: string } | null;
 }) {
   const [results, setResults] = useState<Record<string, boolean>>(() =>
@@ -284,6 +292,7 @@ export default function WeekInputTask({
         signedIn={signedIn}
         finishing={busy}
         initialAnswer={initiallyAnswered[question.id]}
+        clip={trial && clips[question.id] ? { src: trial.audioUrl, ...clips[question.id] } : null}
         onAnswered={(id, isCorrect) => {
           setMessage('');
           setResults((prev) => ({ ...prev, [id]: isCorrect }));

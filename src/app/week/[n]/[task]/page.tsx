@@ -21,6 +21,7 @@ import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { notFound, redirect } from 'next/navigation';
 import { loadLearnerWeek } from '@/lib/curriculum/learner-week';
+import { loadListeningClips } from '@/lib/curriculum/load-listening-clips';
 import { loadPlayableTrialAudio } from '@/lib/curriculum/load-listening-audio';
 import { learnerGrammar } from '@/lib/curriculum/learner-grammar';
 import { learnerVocabulary, vocabularyCountText } from '@/lib/curriculum/learner-vocabulary';
@@ -161,6 +162,7 @@ async function listeningTask(number: number, viewer: Viewer, details: WeekDetail
   const [trialAudio, inputAnswers, inputReflections] = await Promise.all([
     loadPlayableTrialAudio(number), loadSavedInputAnswers(number), loadSavedReflections(number),
   ]);
+  const clips = await loadListeningClips(trialAudio, details.listening.questions.map((question) => question.id));
   const listeningReflection = inputReflections.items.find((item) => item.skill === 'listening')?.response ?? '';
   const listeningAfterQuestions = <ListeningAfterQuestions
     week={number}
@@ -182,7 +184,9 @@ async function listeningTask(number: number, viewer: Viewer, details: WeekDetail
       signedIn={viewer.signedIn}
       initiallyAnswered={inputAnswers.listening}
       before={<ListeningBeforePlayer support={details.listeningSupport.support} />}
-      trial={trialAudio}
+      // The captions hold the answers to the gaps, so their address stays here.
+      trial={trialAudio && { ...trialAudio, captionsUrl: null }}
+      clips={clips}
       audioUrl={details.listening.audioUrl}
       next={next}
       after={listeningAfterQuestions}

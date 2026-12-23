@@ -216,7 +216,7 @@ test('one listening player, docked on top of the task bar while answering', () =
   assert.match(player, /createPortal\(controls, dock\)/);
   assert.ok(player.indexOf('<audio') > player.indexOf('return (\n    <div ref={sectionRef}>'), 'the audio element is outside the docked controls');
   const task = read('components/b1b2/WeekInputTask.tsx');
-  assert.match(page, /trial=\{trialAudio\}/);
+  assert.match(page, /trial=\{trialAudio && \{ \.\.\.trialAudio, captionsUrl: null \}\}/);
   assert.match(task, /<ListeningTrialPlayer trial=\{trial\} dock=\{dock\}>[\s\S]*?\{questionStep\}[\s\S]*?\{afterStep\}[\s\S]*?<\/ListeningTrialPlayer>/, 'questions and transcript are inside the player section');
   assert.match(task, /dockRef=\{trial \? setDock : undefined\}/);
 });
