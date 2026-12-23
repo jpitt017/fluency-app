@@ -146,14 +146,27 @@ test('extra listening and reading: the learner adds and removes minutes; a teach
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto('/dashboard');
     const card = page.getByTestId('extra-input');
-    await expect(card.getByTestId('extra-input-total')).toHaveText('0 of 60 minutes (at least 40)');
+    await expect(card.getByTestId('extra-input-total')).toHaveText('0 minutes this week · Goal: 40–60');
     await expect(card).toContainText("This is optional. You don't need it to open the next week.");
     await card.getByLabel('Minutes').fill('20');
     await card.getByLabel(/What was it about/).fill(note);
     await card.getByRole('button', { name: 'Add minutes' }).click();
-    await expect(card.getByTestId('extra-input-total')).toHaveText('20 of 60 minutes (at least 40)');
+    await expect(card.getByTestId('extra-input-total')).toHaveText('20 minutes this week · Goal: 40–60');
+    const { data: log } = await admin.from('extra_input_log').select('skill').eq('user_id', user.id).single();
+    expect(log.skill).toBe('listening');
+    await expect(card.getByText('Listening or watching · 20 min')).toBeVisible();
     await expect(card.getByText(note)).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    // From 40 minutes the goal is reached; the bar is full at 60.
+    const more = await page.request.post('/api/extra-input', { data: { id: crypto.randomUUID(), skill: 'reading', minutes: 40 } });
+    expect(more.status()).toBe(201);
+    await page.reload();
+    await expect(card.getByTestId('extra-input-total')).toHaveText('60 minutes this week · Goal: 40–60');
+    await expect(card.getByTestId('extra-input-goal')).toHaveText('Goal reached ✓');
+    await expect(card.getByTestId('extra-input-bar')).toHaveAttribute('style', /width:\s*100%/);
+    await card.getByRole('button', { name: 'Remove 40 minutes: Reading' }).click();
+    await expect(card.getByTestId('extra-input-total')).toHaveText('20 minutes this week · Goal: 40–60');
+    await expect(card.getByTestId('extra-input-goal')).toHaveCount(0);
     const tooLong = await page.request.post('/api/extra-input', { data: { id: crypto.randomUUID(), skill: 'reading', minutes: 181 } });
     expect(tooLong.status()).toBe(400);
     await add(admin, user.id, fillers(2));
@@ -176,8 +189,8 @@ test('extra listening and reading: the learner adds and removes minutes; a teach
       await context.close();
     }
 
-    await card.getByRole('button', { name: 'Remove 20 minutes of listening' }).click();
-    await expect(card.getByTestId('extra-input-total')).toHaveText('0 of 60 minutes (at least 40)');
+    await card.getByRole('button', { name: 'Remove 20 minutes: Listening or watching' }).click();
+    await expect(card.getByTestId('extra-input-total')).toHaveText('0 minutes this week · Goal: 40–60');
   } finally {
     await admin.from('profiles').update({ role: 'learner' }).eq('id', teacher.id);
     await admin.from('profiles').update({ full_name: null }).eq('id', user.id);

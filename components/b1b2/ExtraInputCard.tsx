@@ -6,11 +6,13 @@ import { browserDeletionGeneration, DELETION_EPOCH_HEADER } from '@/lib/b1b2/del
 import { LEARNER_MESSAGES } from '@/lib/curriculum/learner-messages.mjs';
 import { ACTION_BUTTON_CLASS } from '@/lib/curriculum/week-tasks.mjs';
 import {
-  EXTRA_INPUT_MAX_MINUTES, EXTRA_INPUT_MAX_NOTE, EXTRA_INPUT_TARGET, extraInputEntry, extraInputText,
+  EXTRA_INPUT_MAX_MINUTES, EXTRA_INPUT_MAX_NOTE, EXTRA_INPUT_TARGET, extraInputEntry, extraInputGoalReached, extraInputText,
   type ExtraInput, type ExtraInputSkill,
 } from '@/lib/curriculum/extra-input.mjs';
 
-const SKILLS: { key: ExtraInputSkill; label: string }[] = [{ key: 'listening', label: 'Listening' }, { key: 'reading', label: 'Reading' }];
+const SKILLS: { key: ExtraInputSkill; label: string }[] = [{ key: 'listening', label: 'Listening or watching' }, { key: 'reading', label: 'Reading' }];
+/** The saved value stays "listening"; only the words on the page say "or watching". */
+const skillLabel = (skill: ExtraInputSkill) => SKILLS.find(({ key }) => key === skill)?.label ?? skill;
 
 /** This week's listening and reading outside the course. Always optional. */
 export default function ExtraInputCard({ minutes, entries }: Pick<ExtraInput, 'minutes' | 'entries'>) {
@@ -64,12 +66,13 @@ export default function ExtraInputCard({ minutes, entries }: Pick<ExtraInput, 'm
     <section className="rounded-2xl border border-stone-200 bg-white p-6" data-testid="extra-input" aria-labelledby="extra-input-heading">
       <h2 id="extra-input-heading" className="font-serif text-2xl font-semibold">Extra listening and reading</h2>
       <p className="mt-2 font-semibold" data-testid="extra-input-total">{extraInputText(minutes)}</p>
+      {extraInputGoalReached(minutes) && <p className="mt-1 font-semibold text-success" data-testid="extra-input-goal">Goal reached ✓</p>}
       <div className="mt-2 h-2 overflow-hidden rounded-full bg-stone-200" aria-hidden="true">
-        <div className="h-full bg-primary" style={{ width: `${Math.min(100, (minutes / EXTRA_INPUT_TARGET) * 100)}%` }} />
+        <div data-testid="extra-input-bar" className="h-full bg-primary" style={{ width: `${Math.min(100, (minutes / EXTRA_INPUT_TARGET) * 100)}%` }} />
       </div>
       <p className="mt-2 text-sm">Did you watch, listen to or read something in English this week? Add your minutes here. This is optional. You don&apos;t need it to open the next week.</p>
       <form onSubmit={add} className="mt-4 space-y-3">
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid gap-3 sm:grid-cols-2">
           <label className="text-sm font-semibold">What did you do?
             <select value={skill} onChange={(event) => setSkill(event.target.value as ExtraInputSkill)} className="mt-1 min-h-12 w-full rounded-control border border-line-strong bg-white px-3 text-body font-normal">
               {SKILLS.map(({ key, label }) => <option key={key} value={key}>{label}</option>)}
@@ -79,7 +82,7 @@ export default function ExtraInputCard({ minutes, entries }: Pick<ExtraInput, 'm
             <input type="number" inputMode="numeric" min={1} max={EXTRA_INPUT_MAX_MINUTES} step={1} required value={time} onChange={(event) => setTime(event.target.value)} className="mt-1 min-h-12 w-full rounded-control border border-line-strong bg-white px-3 text-body font-normal" />
           </label>
         </div>
-        <label className="block text-sm font-semibold">What was it about? (one line)
+        <label className="block text-sm font-semibold">What was it about? (optional)
           <input type="text" maxLength={EXTRA_INPUT_MAX_NOTE} value={note} onChange={(event) => setNote(event.target.value)} aria-describedby="extra-input-private" className="mt-1 min-h-12 w-full rounded-control border border-line-strong bg-white px-3 text-body font-normal" />
         </label>
         <p id="extra-input-private" className="text-sm text-stone-600">Only you can read this line. Your teacher sees only the minutes.</p>
@@ -90,8 +93,8 @@ export default function ExtraInputCard({ minutes, entries }: Pick<ExtraInput, 'm
       </form>
       {entries.length > 0 && <ul className="mt-4 divide-y divide-line border-t border-line" aria-label="This week">
         {entries.map((entry) => <li key={entry.id} className="flex items-center justify-between gap-3 py-2">
-          <p className="min-w-0 text-sm"><span className="font-semibold">{entry.skill === 'listening' ? 'Listening' : 'Reading'} · {entry.minutes} min</span>{entry.note && <span className="block break-words text-stone-600">{entry.note}</span>}</p>
-          <button type="button" disabled={busy} onClick={() => remove(entry.id)} aria-label={`Remove ${entry.minutes} minutes of ${entry.skill}`} className="min-h-11 shrink-0 px-2 text-sm font-semibold text-primary underline">Remove</button>
+          <p className="min-w-0 text-sm"><span className="font-semibold">{skillLabel(entry.skill)} · {entry.minutes} min</span>{entry.note && <span className="block break-words text-stone-600">{entry.note}</span>}</p>
+          <button type="button" disabled={busy} onClick={() => remove(entry.id)} aria-label={`Remove ${entry.minutes} minutes: ${skillLabel(entry.skill)}`} className="min-h-11 shrink-0 px-2 text-sm font-semibold text-primary underline">Remove</button>
         </li>)}
       </ul>}
     </section>

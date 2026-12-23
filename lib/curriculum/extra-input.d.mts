@@ -9,6 +9,7 @@ export declare const EXTRA_INPUT_MINIMUM: number;
 export declare const EXTRA_INPUT_MAX_MINUTES: number;
 export declare const EXTRA_INPUT_MAX_NOTE: number;
 export declare function madridWeekStart(now?: Date): string;
+export declare function extraInputGoalReached(minutes: number): boolean;
 export declare function extraInputText(minutes: number): string;
 export declare function extraInputEntry(body: unknown): ExtraInputEntry | null;
 export declare function loadExtraInput(client: SupabaseClient, userId: string, now?: Date): Promise<ExtraInput>;

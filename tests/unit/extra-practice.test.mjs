@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { extraInputEntry, extraInputText, loadExtraInput, madridWeekStart, saveExtraInput } from '../../lib/curriculum/extra-input.mjs';
+import { extraInputEntry, extraInputGoalReached, extraInputText, loadExtraInput, madridWeekStart, saveExtraInput } from '../../lib/curriculum/extra-input.mjs';
 import { VOCABULARY_SIZE_TEST_AVAILABLE, saveExternalTestResult, testPointAfterWeek } from '../../lib/curriculum/external-tests.mjs';
 
 const read = (path) => readFileSync(path, 'utf8');
@@ -22,7 +22,10 @@ test('one entry is 1 to 180 minutes with a note of up to 200 characters', () => 
   for (const bad of [{ minutes: 0 }, { minutes: 181 }, { minutes: 1.5 }, { minutes: '20' }, { note: 'x'.repeat(201) }, { note: 5 }, { skill: 'writing' }, { id: 'x' }]) {
     assert.equal(extraInputEntry({ ...entry, ...bad }), null, JSON.stringify(bad));
   }
-  assert.equal(extraInputText(20), '20 of 60 minutes (at least 40)');
+  assert.equal(extraInputText(0), '0 minutes this week · Goal: 40–60');
+  assert.equal(extraInputText(1), '1 minute this week · Goal: 40–60');
+  assert.equal(extraInputText(75), '75 minutes this week · Goal: 40–60');
+  assert.deepEqual([0, 39, 40, 75].map(extraInputGoalReached), [false, false, true, true]);
 });
 
 test('a repeated tap is one entry; before 0109 the form is not shown', async () => {
