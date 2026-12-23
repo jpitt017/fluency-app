@@ -1,0 +1,138 @@
+import { expect, test } from './helpers/isolated-test.mjs';
+import { answerReadingAndFinish, canUseReadingGateFixture, createReadingLearner, removeReadingLearner } from './helpers/reading-gate.mjs';
+import { acquireTestUser, releaseTestUser } from '../../scripts/lib/e2e-user-pool.mjs';
+
+/** Task 49 · Phase 5: Words to know go into Review, 15 a week. */
+test.skip(!canUseReadingGateFixture, 'Needs a signed-in test learner');
+
+const fillers = (count) => Array.from({ length: count }, (_, n) => ({ word_key: `filler ${n}`, term: `filler ${n}`, sentence: 'A sentence.', meaning: 'a meaning', meaning_es: 'es' }));
+const add = async (admin, userId, words) => {
+  const { data, error } = await admin.rpc('add_extra_words', { p_user_id: userId, p_source: 'words_to_know', p_week: 1, p_skill: 'reading', p_words: words });
+  expect(error).toBeNull();
+  return data;
+};
+const rows = async (admin, userId) => {
+  const { data, error } = await admin.from('learner_extra_words').select('id,word_key,status,skill,reps').eq('user_id', userId).order('created_at');
+  expect(error).toBeNull();
+  return data;
+};
+
+test('the word box is under the score, saves a tick at once, and stays put', async ({ page }) => {
+  test.setTimeout(90_000);
+  const { admin, user } = await createReadingLearner(page, 'review-words');
+  try {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await answerReadingAndFinish(page, 1);
+    await page.goto('/week/1/reading');
+    const box = page.getByTestId('review-words-box');
+    const score = page.getByTestId('end-screen');
+    await expect(box.getByRole('heading', { name: 'These words go into Review' })).toBeVisible();
+    await expect(box.getByRole('checkbox')).toHaveCount(4);
+    for (const tick of await box.getByRole('checkbox').all()) await expect(tick).toBeChecked();
+    await expect(score).toBeVisible();
+    expect((await box.boundingBox()).y).toBeGreaterThanOrEqual((await score.boundingBox()).y + (await score.boundingBox()).height);
+    await expect(page.locator('[data-task-bar]').getByRole('link')).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    expect((await rows(admin, user.id)).map((row) => row.status)).toEqual(Array(4).fill('active'));
+
+    const first = box.getByRole('checkbox').first();
+    await first.scrollIntoViewIfNeeded();
+    const before = await page.evaluate(() => window.scrollY);
+    expect((await box.locator('label').first().boundingBox()).height).toBeGreaterThanOrEqual(44);
+    await first.click();
+    await expect(box.getByRole('status')).toHaveText('Saved ✓');
+    await expect(first).not.toBeChecked();
+    expect(Math.abs(await page.evaluate(() => window.scrollY) - before)).toBeLessThan(4);
+    await expect(page).toHaveURL(/\/week\/1\/reading$/);
+
+    // The choice is still there later, and opening the box again adds nothing.
+    await page.reload();
+    await expect(box.getByRole('checkbox')).toHaveCount(4);
+    await expect(box.getByRole('checkbox').first()).not.toBeChecked();
+    expect((await rows(admin, user.id)).map((row) => row.status).sort()).toEqual(['active', 'active', 'active', 'unticked']);
+  } finally {
+    await removeReadingLearner(admin, user);
+  }
+});
+
+test('with 15 words this week the rest wait, and unticking one lets the next in', async ({ page }) => {
+  test.setTimeout(90_000);
+  const { admin, user } = await createReadingLearner(page, 'review-words-limit');
+  try {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await add(admin, user.id, fillers(13));
+    await answerReadingAndFinish(page, 1);
+    await page.goto('/week/1/reading');
+    const box = page.getByTestId('review-words-box');
+    await expect(box.getByTestId('words-waiting')).toHaveText("You've added 15 extra words this week, which is the limit. These 2 words will go into Review next week.");
+    await expect(box.getByText('Next week', { exact: true })).toHaveCount(2);
+    await box.getByRole('checkbox').first().click();
+    await expect(box.getByTestId('words-waiting')).toContainText('This word will go into Review next week.');
+    await expect(box.getByText('Next week', { exact: true })).toHaveCount(1);
+  } finally {
+    await removeReadingLearner(admin, user);
+  }
+});
+
+test('the box needs finished questions, and one learner never sees another learner’s words', async ({ page }) => {
+  test.setTimeout(90_000);
+  const { admin, user } = await createReadingLearner(page, 'review-words-gate');
+  const other = await acquireTestUser(admin, 'review-words-other');
+  try {
+    const early = await page.request.post('/api/week/words', { data: { week: 1, skill: 'reading' } });
+    expect(early.status()).toBe(400);
+    expect(await rows(admin, user.id)).toEqual([]);
+
+    const [theirs] = await add(admin, other.id, fillers(1));
+    await answerReadingAndFinish(page, 1);
+    const change = await page.request.post('/api/week/words', { data: { week: 1, skill: 'reading', id: theirs.id, kept: false } });
+    expect(change.status()).toBe(404);
+    expect((await rows(admin, other.id))[0].status).toBe('active');
+    const mine = await (await page.request.post('/api/week/words', { data: { week: 1, skill: 'reading' } })).json();
+    expect(JSON.stringify(mine)).not.toContain('filler');
+    // Everything due in Review: this learner's mistakes first, then their words.
+    const { cards } = await (await page.request.post('/api/review/more', { data: {} })).json();
+    expect(cards.filter((card) => card.type === 'extra')).toHaveLength(4);
+    expect(cards.slice(-4).every((card) => card.type === 'extra')).toBe(true);
+    expect(JSON.stringify(cards)).not.toContain('filler');
+  } finally {
+    await releaseTestUser(admin, other.id);
+    await removeReadingLearner(admin, user);
+  }
+});
+
+test('an extra word is reviewed like any word card, and can be reported', async ({ page }) => {
+  test.setTimeout(90_000);
+  const { admin, user } = await createReadingLearner(page, 'review-words-card');
+  try {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await add(admin, user.id, [
+      { word_key: 'rota', term: 'a rota', sentence: 'Check the rota on the wall.', meaning: 'a list of who works when', meaning_es: 'un cuadro de turnos' },
+      { word_key: 'shift', term: 'a shift', sentence: 'My shift ends at six.', meaning: 'a period of work', meaning_es: 'un turno' },
+    ]);
+    await page.goto('/review');
+    await expect(page.getByText('a rota', { exact: true })).toBeVisible();
+    await expect(page.getByText('a list of who works when')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Show the meaning' }).click();
+    await expect(page.getByText('a list of who works when')).toBeVisible();
+    const [graded] = await Promise.all([
+      page.waitForResponse((response) => response.url().endsWith('/api/srs/review')),
+      page.getByRole('button', { name: /^Good/ }).click(),
+    ]);
+    expect(graded.status()).toBe(200);
+    expect((await rows(admin, user.id)).find((row) => row.word_key === 'rota').reps).toBe(1);
+    const time = await admin.from('review_time_daily').select('cards').eq('user_id', user.id).single();
+    expect(time.data.cards).toBe(1);
+
+    await expect(page.getByText('a shift', { exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Report this card' }).click();
+    await page.getByRole('textbox').last().fill('The meaning is not clear.');
+    await Promise.all([
+      page.waitForResponse((response) => response.url().endsWith('/api/review/report') && response.status() === 201),
+      page.getByRole('button', { name: /^(Send|Report)/ }).last().click(),
+    ]);
+    expect((await rows(admin, user.id)).find((row) => row.word_key === 'shift').status).toBe('reported');
+  } finally {
+    await removeReadingLearner(admin, user);
+  }
+});

@@ -288,7 +288,8 @@ export default function ErrorReviewStudio({
 
   const card = cards[index];
   const typedResult = Boolean(checkResult && 'fixed' in checkResult && !checkResult.retry);
-  const isVocab = card.type === 'vocab';
+  // Extra words are word cards too: they are answered by recall.
+  const isVocab = card.type !== 'error';
   const isQuestion = card.type === 'error' && card.prompt_sentence.startsWith(REVIEW_QUESTION_PREFIX);
   const errorMeta = card.type === 'error' ? card.reviewMeta : undefined;
   const vocabMeta = card.type === 'vocab' ? card.vocabMeta : undefined;
@@ -525,7 +526,7 @@ export default function ErrorReviewStudio({
         : 'Fix this sentence without hints:';
 
   const cardLabel = reviewCardLabel({
-    type: card.type,
+    type: isVocab ? 'vocab' : 'error',
     category: card.type === 'error' ? card.category : 'collocation',
     cardFormat: card.type === 'error' ? card.card_format : 'fix_sentence',
     isQuestion,

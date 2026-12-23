@@ -147,6 +147,7 @@ async function readingTask(number: number, viewer: Viewer, details: WeekDetails,
       before={<ReadingBeforeQuestions support={details.readingSupport.support} />}
       text={readingText}
       next={next}
+      hasReviewWords={Boolean(details.readingSupport.support?.wordsToKnow.length)}
       after={<ReadingAfterQuestions
         week={number}
         reading={details.readingSupport}
@@ -189,6 +190,7 @@ async function listeningTask(number: number, viewer: Viewer, details: WeekDetail
       clips={clips}
       audioUrl={details.listening.audioUrl}
       next={next}
+      hasReviewWords={Boolean(details.listeningSupport.support?.wordsToKnow.length)}
       after={listeningAfterQuestions}
     />,
   };

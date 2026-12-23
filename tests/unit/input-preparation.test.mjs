@@ -1,3 +1,4 @@
+import * as extraWords from '../../lib/curriculum/extra-words.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -40,6 +41,7 @@ function component(name) {
     if (id === 'next/link' || id === 'lucide-react') return require(id);
     if (id.endsWith('/option-state.mjs')) return optionState;
     if (id.endsWith('/end-screen.mjs')) return endScreen;
+    if (id.endsWith('/extra-words.mjs')) return extraWords;
     if (id === './usePracticeNavigation') return { usePracticeNavigation: () => ({ sectionRef: { current: null }, stepHeadingRef: { current: null }, focusStep() {} }) };
     if (id === './ListeningTrialPlayer') return { __esModule: true, default: ({ children }) => children };
     if (id.endsWith('/week-input-ui.mjs')) return inputUi;

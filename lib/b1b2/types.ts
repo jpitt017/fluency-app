@@ -592,6 +592,30 @@ export type ReviewQueueCard =
       first_reviewed_on?: string | null;
       hasTypedAnswer: false;
       vocabMeta?: VocabReviewMeta;
+    }
+  /** An extra word: a Word to know or a saved word (task 49). */
+  | {
+      type: 'extra';
+      id: string;
+      source: 'words_to_know' | 'personal';
+      term: string;
+      definition: string;
+      example: string;
+      translation_es: string | null;
+      meaning_source: 'course' | 'ai' | null;
+      due_at: string;
+      interval_days: number | null;
+      stability: number | null;
+      difficulty: number | null;
+      fsrs_state: number | null;
+      learning_steps: number | null;
+      reps: number | null;
+      lapses: number | null;
+      last_review_at: string | null;
+      last_reviewed_on: string | null;
+      check_due_at?: string | null;
+      first_reviewed_on?: string | null;
+      hasTypedAnswer: false;
     };
 
 export type PlacementSkill = 'grammar' | 'vocabulary' | 'reading';

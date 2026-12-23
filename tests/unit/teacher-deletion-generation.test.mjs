@@ -55,6 +55,11 @@ function rosterFixture(generationResult) {
     '@/utils/supabase/admin': { createAdminSupabase: () => null },
     // Task 47: the header reads the 18+ confirmation from auth metadata.
     '@/lib/auth/adult-confirmation.mjs': { isAdultConfirmed: () => true },
+    // The roster reads no learner's words.
+    '@/lib/curriculum/extra-words.mjs': {
+      loadExtraReviewCards() { throw new Error('Unexpected extra words in teacher roster'); },
+      countExtraCardsDue() { throw new Error('Unexpected extra words in teacher roster'); },
+    },
     './feedback-schema': { ERROR_CATEGORY_LABELS: {} },
     './week-speaking-recordings.mjs': { weekSpeakingAttemptRecordings: () => [], weekSpeakingTakeRecording: () => null },
     './improved-tts-config.mjs': ttsConfig,
