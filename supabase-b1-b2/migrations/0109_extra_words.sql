@@ -2,7 +2,7 @@
 -- per day, and storage for outside test results (task 49, session D).
 --
 -- Additive only. Five new tables, eight new learner/server functions, one
--- teacher summary function and one trigger function. No existing table, policy,
+-- teacher summary function and two trigger functions. No existing table, policy,
 -- grant or function signature changes. Two existing functions are patched in
 -- place by exact anchor, as 0107 did: delete_my_learning_data() gains one marked
 -- block, and verify_app_schema() learns the new names.
@@ -61,6 +61,8 @@ grant execute on function public.extra_word_week(timestamptz) to authenticated, 
 --   counted_week  the week this word used one of the places. It stays when a
 --              word that has already been reviewed is unticked or removed, so
 --              the places cannot be reused by swapping words.
+--   text_start, text_end  where a saved word or phrase stands in its text, as
+--              word numbers, so tapping it again opens the same card.
 create table if not exists public.learner_extra_words (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
@@ -70,6 +72,8 @@ create table if not exists public.learner_extra_words (
   word_key text not null,
   term text not null,
   sentence text not null default '',
+  text_start smallint,
+  text_end smallint,
   meaning text,
   meaning_es text,
   meaning_source text,
@@ -97,6 +101,8 @@ create table if not exists public.learner_extra_words (
   constraint learner_extra_words_key_check check (word_key = lower(btrim(word_key)) and length(word_key) between 1 and 80),
   constraint learner_extra_words_term_check check (length(term) <= 80 and (status = 'removed' or length(btrim(term)) > 0)),
   constraint learner_extra_words_sentence_check check (length(sentence) <= 600),
+  constraint learner_extra_words_place_check check (
+    (text_start is null) = (text_end is null) and (text_start is null or (text_start >= 0 and text_end >= text_start))),
   constraint learner_extra_words_meaning_check check (
     (meaning is null) = (meaning_source is null)
     and length(coalesce(meaning, '')) <= 300 and length(coalesce(meaning_es, '')) <= 200),
@@ -216,7 +222,7 @@ grant execute on function public.release_waiting_extra_words() to authenticated;
 -- Add words the server took from the course text. Server only: the learner id
 -- comes from the session, never from the browser. Waiting words go in first.
 -- A word that already has a row keeps it, with the learner's earlier choice.
--- p_words: [{"word_key","term","sentence","meaning","meaning_es"}]
+-- p_words: [{"word_key","term","sentence","meaning","meaning_es","text_start","text_end"}]
 create or replace function public.add_extra_words(
   p_user_id uuid, p_source text, p_week smallint, p_skill text, p_words jsonb)
 returns jsonb language plpgsql security definer set search_path = pg_catalog, public, pg_temp
@@ -255,9 +261,10 @@ begin
       end if;
       v_place := public.extra_word_has_place(p_user_id, p_source);
       insert into public.learner_extra_words
-        (user_id, source, week_number, skill, word_key, term, sentence, meaning, meaning_es, meaning_source, status, counted_week, created_at)
+        (user_id, source, week_number, skill, word_key, term, sentence, text_start, text_end, meaning, meaning_es, meaning_source, status, counted_week, created_at)
       values
         (p_user_id, p_source, p_week, p_skill, v_key, btrim(v_word->>'term'), coalesce(v_word->>'sentence', ''),
+         (v_word->>'text_start')::smallint, (v_word->>'text_end')::smallint,
          nullif(v_word->>'meaning', ''), nullif(v_word->>'meaning_es', ''),
          case when nullif(v_word->>'meaning', '') is null then null else 'course' end,
          case when v_place then 'active' else 'waiting' end,
@@ -326,7 +333,7 @@ begin
   else
     update public.learner_extra_words
        set status = 'removed', word_key = 'removed:' || id::text, term = '', sentence = '',
-           meaning = null, meaning_es = null, meaning_source = null
+           text_start = null, text_end = null, meaning = null, meaning_es = null, meaning_source = null
      where id = v_row.id;
   end if;
   perform public.release_waiting_extra_words_for(v_uid);
@@ -422,6 +429,28 @@ create policy "extra input own insert" on public.extra_input_log
 drop policy if exists "extra input own delete" on public.extra_input_log;
 create policy "extra input own delete" on public.extra_input_log
   for delete to authenticated using (auth.uid() = user_id);
+-- At most ten entries a learner a day (logged_on is the day in Spain). The lock
+-- makes two tabs take turns, so the second one counts after the first has been
+-- saved. A repeat of a saved entry passes through to the primary key, which
+-- refuses it, so a retry after a lost answer is not mistaken for an 11th entry.
+create or replace function public.enforce_extra_input_limit()
+returns trigger language plpgsql security definer set search_path = pg_catalog, public, pg_temp
+as $$
+begin
+  perform pg_advisory_xact_lock(hashtextextended('extra-input:' || new.user_id::text, 0));
+  if tg_op = 'INSERT' and exists (select 1 from public.extra_input_log l where l.id = new.id and l.user_id = new.user_id) then
+    return new;
+  end if;
+  if (select count(*) from public.extra_input_log l
+       where l.user_id = new.user_id and l.logged_on = new.logged_on and l.id <> new.id) >= 10 then
+    raise exception 'Daily extra practice limit reached' using errcode = 'P0001';
+  end if;
+  return new;
+end $$;
+revoke all on function public.enforce_extra_input_limit() from public, anon, authenticated;
+drop trigger if exists enforce_extra_input_limit on public.extra_input_log;
+create trigger enforce_extra_input_limit before insert or update of user_id, logged_on on public.extra_input_log
+  for each row execute function public.enforce_extra_input_limit();
 drop trigger if exists guard_pending_data_deletion on public.extra_input_log;
 create trigger guard_pending_data_deletion before insert or update or delete on public.extra_input_log
   for each row execute function public.guard_pending_data_deletion_row('user_id');
@@ -560,13 +589,13 @@ declare
     array['week_input_reflections,writing_drafts,',
           'week_input_reflections,extra_word_settings,learner_extra_words,extra_input_log,review_time_daily,external_test_results,writing_drafts,'],
     array['week_input_reflections=created_at,',
-          'extra_word_settings=singleton,weekly_limit,weekly_saved_limit;learner_extra_words=check_due_at,counted_week,created_at,difficulty,due_at,finished_at,first_reviewed_on,fsrs_state,id,interval_days,lapses,last_review_at,last_reviewed_on,learning_steps,meaning,meaning_es,meaning_requested_at,meaning_source,reps,sentence,skill,source,stability,status,term,updated_at,user_id,week_number,word_key;extra_input_log=created_at,id,logged_on,minutes,note,skill,user_id;review_time_daily=cards,review_date,seconds,user_id;external_test_results=cefr,created_at,details,id,score,taken_on,test_kind,test_point,user_id;week_input_reflections=created_at,'],
+          'extra_word_settings=singleton,weekly_limit,weekly_saved_limit;learner_extra_words=check_due_at,counted_week,created_at,difficulty,due_at,finished_at,first_reviewed_on,fsrs_state,id,interval_days,lapses,last_review_at,last_reviewed_on,learning_steps,meaning,meaning_es,meaning_requested_at,meaning_source,reps,sentence,skill,source,stability,status,term,text_end,text_start,updated_at,user_id,week_number,word_key;extra_input_log=created_at,id,logged_on,minutes,note,skill,user_id;review_time_daily=cards,review_date,seconds,user_id;external_test_results=cefr,created_at,details,id,score,taken_on,test_kind,test_point,user_id;week_input_reflections=created_at,'],
     array['apply_fsrs_review|11,',
-          'apply_fsrs_review|11,extra_word_week|1,enforce_extra_word_limit|0,extra_word_has_place|2,release_waiting_extra_words_for|1,release_waiting_extra_words|0,add_extra_words|5,set_extra_word_kept|2,remove_saved_word|1,claim_extra_word_meaning|2,apply_extra_word_review|12,record_review_time|1,teacher_get_extra_practice|0,'],
+          'apply_fsrs_review|11,extra_word_week|1,enforce_extra_word_limit|0,enforce_extra_input_limit|0,extra_word_has_place|2,release_waiting_extra_words_for|1,release_waiting_extra_words|0,add_extra_words|5,set_extra_word_kept|2,remove_saved_word|1,claim_extra_word_meaning|2,apply_extra_word_review|12,record_review_time|1,teacher_get_extra_practice|0,'],
     array['public|week_input_reflections|week input reflections own delete,',
           'public|extra_word_settings|extra word settings read,public|learner_extra_words|extra words own select,public|extra_input_log|extra input own select,public|extra_input_log|extra input own insert,public|extra_input_log|extra input own delete,public|review_time_daily|review time own select,public|week_input_reflections|week input reflections own delete,'],
     array['public|week_input_reflections|guard_pending_data_deletion,',
-          'public|learner_extra_words|enforce_extra_word_limit,public|learner_extra_words|guard_pending_data_deletion,public|learner_extra_words|learner_extra_words_touch,public|extra_input_log|guard_pending_data_deletion,public|review_time_daily|guard_pending_data_deletion,public|external_test_results|guard_pending_data_deletion,public|week_input_reflections|guard_pending_data_deletion,']
+          'public|learner_extra_words|enforce_extra_word_limit,public|learner_extra_words|guard_pending_data_deletion,public|learner_extra_words|learner_extra_words_touch,public|extra_input_log|enforce_extra_input_limit,public|extra_input_log|guard_pending_data_deletion,public|review_time_daily|guard_pending_data_deletion,public|external_test_results|guard_pending_data_deletion,public|week_input_reflections|guard_pending_data_deletion,']
   ];
 begin
   select pg_get_functiondef('public.verify_app_schema()'::regprocedure) into definition;
@@ -608,7 +637,7 @@ begin
     raise exception '0109: only the learner may read the note';
   end if;
   for f in select p.oid::regprocedure::text as name, p.proconfig from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-            where n.nspname = 'public' and p.proname in ('enforce_extra_word_limit', 'extra_word_has_place', 'release_waiting_extra_words_for',
+            where n.nspname = 'public' and p.proname in ('enforce_extra_word_limit', 'enforce_extra_input_limit', 'extra_word_has_place', 'release_waiting_extra_words_for',
               'release_waiting_extra_words', 'add_extra_words', 'set_extra_word_kept', 'remove_saved_word', 'claim_extra_word_meaning',
               'apply_extra_word_review', 'record_review_time', 'teacher_get_extra_practice', 'delete_my_learning_data', 'verify_app_schema') loop
     if f.proconfig is distinct from array['search_path=pg_catalog, public, pg_temp'] then

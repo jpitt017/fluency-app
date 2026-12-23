@@ -39,6 +39,7 @@ drop function public.release_waiting_extra_words_for(uuid);
 drop function public.extra_word_has_place(uuid, text);
 drop table public.learner_extra_words, public.extra_input_log, public.review_time_daily, public.external_test_results, public.extra_word_settings;
 drop function public.enforce_extra_word_limit();
+drop function public.enforce_extra_input_limit();
 drop function public.extra_word_week(timestamptz);
 
 do $$

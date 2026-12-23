@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { extraInputEntry, extraInputGoalReached, extraInputText, loadExtraInput, madridWeekStart, saveExtraInput } from '../../lib/curriculum/extra-input.mjs';
+import { EXTRA_INPUT_A_DAY, extraInputEntry, extraInputGoalReached, extraInputText, loadExtraInput, madridWeekStart, saveExtraInput } from '../../lib/curriculum/extra-input.mjs';
 import { VOCABULARY_SIZE_TEST_AVAILABLE, saveExternalTestResult, testPointAfterWeek } from '../../lib/curriculum/external-tests.mjs';
 
 const read = (path) => readFileSync(path, 'utf8');
@@ -28,11 +28,13 @@ test('one entry is 1 to 180 minutes with a note of up to 200 characters', () => 
   assert.deepEqual([0, 39, 40, 75].map(extraInputGoalReached), [false, false, true, true]);
 });
 
-test('a repeated tap is one entry; before 0109 the form is not shown', async () => {
+test('a repeated tap is one entry; an 11th entry says so; before 0109 the form is not shown', async () => {
   const insert = (error) => ({ from: () => ({ insert: async () => ({ error }) }) });
   assert.deepEqual(await saveExtraInput(insert(null), {}), { ok: true, supported: true });
   assert.deepEqual(await saveExtraInput(insert({ code: '23505' }), {}), { ok: true, supported: true });
   assert.deepEqual(await saveExtraInput(insert({ code: 'PGRST205' }), {}), { ok: false, supported: false });
+  assert.deepEqual(await saveExtraInput(insert({ code: 'P0001', message: 'Daily extra practice limit reached' }), {}), { ok: false, supported: true, dayFull: true });
+  assert.match(read('supabase-b1-b2/migrations/0109_extra_words.sql'), new RegExp(`>= ${EXTRA_INPUT_A_DAY} then\\s+raise exception 'Daily extra practice limit reached'`));
   const query = { select: () => query, eq: () => query, gte: () => query, order: async () => ({ data: null, error: { code: 'PGRST205' } }) };
   assert.equal((await loadExtraInput({ from: () => query }, 'u')).supported, false);
 });

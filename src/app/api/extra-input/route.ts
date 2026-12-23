@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createServerSupabase } from '@/utils/supabase/server';
 import { LEARNER_MESSAGES } from '@/lib/curriculum/learner-messages.mjs';
-import { extraInputEntry, saveExtraInput } from '@/lib/curriculum/extra-input.mjs';
+import { EXTRA_INPUT_DAY_FULL, extraInputEntry, saveExtraInput } from '@/lib/curriculum/extra-input.mjs';
 
 /** Add or remove the learner's own extra listening and reading (task 49 · 5.7). */
 async function signedInClient() {
@@ -16,6 +16,7 @@ export async function POST(request: Request) {
   const entry = extraInputEntry(await request.json().catch(() => null));
   if (!entry) return NextResponse.json({ error: 'Please check the minutes and the note.' }, { status: 400 });
   const saved = await saveExtraInput(session.client, entry);
+  if (saved.dayFull) return NextResponse.json({ error: EXTRA_INPUT_DAY_FULL, dayFull: true }, { status: 409 });
   if (!saved.ok) return NextResponse.json({ error: LEARNER_MESSAGES.saveFailed }, { status: 503 });
   return NextResponse.json({ saved: true }, { status: 201 });
 }

@@ -44,7 +44,19 @@ try {
     `update public.learner_extra_words set status = 'active', counted_week = public.extra_word_week() where id = $1`, [waiting[index].id])));
   assert.equal(raced.filter((result) => result.status === 'fulfilled').length, 1, 'one free place takes one word');
   assert.equal((await counts()).counted, 15);
-  console.log('0109 concurrency: the weekly limit held');
+
+  // Ten extra listening and reading entries a day, however many tabs are open.
+  const log = (await Promise.all(tabs.map(async (tab) => {
+    const results = [];
+    for (let n = 0; n < 3; n += 1) {
+      results.push(...await Promise.allSettled([tab.query(
+        `insert into public.extra_input_log (user_id, skill, minutes) values ($1, 'reading', 5)`, [user])]));
+    }
+    return results;
+  }))).flat();
+  assert.equal(log.filter((result) => result.status === 'fulfilled').length, 10, 'ten entries a day');
+  for (const result of log) if (result.status === 'rejected') assert.equal(result.reason.message, 'Daily extra practice limit reached');
+  console.log('0109 concurrency: the weekly and daily limits held');
 } finally {
   await admin.query('delete from auth.users where id = $1', [user]);
   await Promise.all(clients.map((client) => client.end()));

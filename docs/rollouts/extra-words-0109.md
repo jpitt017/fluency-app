@@ -8,8 +8,8 @@ It is additive. No existing table, policy, grant or function signature changes.
 | Table | What it holds | Who can use it |
 |---|---|---|
 | `extra_word_settings` | One row: 15 extra words a week, 5 of them saved. The database refuses anything higher. | Signed-in people can read it. Nobody can change it from the app. |
-| `learner_extra_words` | Words to know and saved words: the word, its sentence, meaning, Spanish, status and review dates. | A learner can read only their own rows. All writes go through functions. Teachers: no access. |
-| `extra_input_log` | Extra listening and reading: 1–180 minutes and a note of up to 200 characters. | A learner can read, add and delete only their own rows. Teachers: no access. The server role cannot read the note. |
+| `learner_extra_words` | Words to know and saved words: the word or phrase, its sentence and place in the text, meaning, Spanish, status and review dates. | A learner can read only their own rows. All writes go through functions. Teachers: no access. |
+| `extra_input_log` | Extra listening and reading: 1–180 minutes and a note of up to 200 characters, at most 10 entries a day (Spanish time). | A learner can read, add and delete only their own rows. Teachers: no access. The server role cannot read the note. |
 | `review_time_daily` | Seconds and cards reviewed, one row per learner and day. | A learner can read only their own rows. Teachers: no access. |
 | `external_test_results` | EF SET and vocabulary-size results. | Server role only. Learners and teachers: no access. |
 
@@ -36,6 +36,7 @@ RLS is on for all five. Signed-out visitors have no access to any of them.
 | `apply_extra_word_review`, `record_review_time` | Signed-in learner, own rows | Save a review; add up review time. |
 | `teacher_get_extra_practice` | Teachers and admins | Counts and minutes per learner. No words, sentences or notes. |
 | `enforce_extra_word_limit` | Trigger | Refuses a 16th extra word, or a 6th saved word, in a week, for every writer. |
+| `enforce_extra_input_limit` | Trigger | Refuses an 11th listening or reading entry on one day (Spanish time), for every writer. |
 | `extra_word_week`, `extra_word_has_place`, `release_waiting_extra_words_for` | Helpers | The Monday of the week in Spain; the count; the shared release step. |
 
 `delete_my_learning_data()` gains one marked block that clears the four learner

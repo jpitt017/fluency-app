@@ -6,7 +6,7 @@ import { browserDeletionGeneration, DELETION_EPOCH_HEADER } from '@/lib/b1b2/del
 import { LEARNER_MESSAGES } from '@/lib/curriculum/learner-messages.mjs';
 import { ACTION_BUTTON_CLASS } from '@/lib/curriculum/week-tasks.mjs';
 import {
-  EXTRA_INPUT_MAX_MINUTES, EXTRA_INPUT_MAX_NOTE, EXTRA_INPUT_TARGET, extraInputEntry, extraInputGoalReached, extraInputText,
+  EXTRA_INPUT_DAY_FULL, EXTRA_INPUT_MAX_MINUTES, EXTRA_INPUT_MAX_NOTE, EXTRA_INPUT_TARGET, extraInputEntry, extraInputGoalReached, extraInputText,
   type ExtraInput, type ExtraInputSkill,
 } from '@/lib/curriculum/extra-input.mjs';
 
@@ -30,6 +30,11 @@ export default function ExtraInputCard({ minutes, entries }: Pick<ExtraInput, 'm
     setMessage(null);
     try {
       const response = await request();
+      if (response.status === 409) {
+        // The limit, not a fault: what the learner typed stays in the form.
+        setMessage({ text: EXTRA_INPUT_DAY_FULL, failed: true });
+        return;
+      }
       if (!response.ok) throw new Error(String(response.status));
       onSaved?.();
       setMessage({ text: LEARNER_MESSAGES.saved, failed: false });

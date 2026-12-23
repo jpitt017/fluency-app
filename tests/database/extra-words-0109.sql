@@ -79,6 +79,13 @@ begin
   select count(*) into n from public.learner_extra_words where user_id = v_other and counted_week = v_week;
   if n <> 15 then raise exception 'Saved words and Words to know share the 15, found %', n; end if;
 
+  -- A saved phrase remembers where it stands in the text.
+  begin
+    update public.learner_extra_words set text_start = 4, text_end = 3 where user_id = v_other and word_key = 's1';
+    raise exception 'A phrase must not end before it starts';
+  exception when check_violation then null; end;
+  update public.learner_extra_words set text_start = 4, text_end = 6 where user_id = v_other and word_key = 's3';
+
   -- One AI meaning per saved word.
   update public.learner_extra_words set meaning = null, meaning_source = null where user_id = v_other and word_key = 's1' returning id into v_id;
   if not public.claim_extra_word_meaning(v_other, v_id) then raise exception 'The first request may ask the AI'; end if;
@@ -147,6 +154,18 @@ begin
   begin insert into public.extra_input_log (skill, minutes, note) values ('reading', 5, repeat('x', 201)); raise exception 'A 201-character note must be refused'; exception when check_violation then null; end;
   begin insert into public.extra_input_log (skill, minutes, logged_on) values ('reading', 5, '2020-01-01'); raise exception 'The learner must not set the date'; exception when insufficient_privilege then null; end;
 
+  -- Ten entries a day. An 11th is refused, a repeat of a saved one is a repeat,
+  -- and taking one out makes room again.
+  insert into public.extra_input_log (skill, minutes) select 'reading', 1 from generate_series(1, 9);
+  begin insert into public.extra_input_log (skill, minutes) values ('reading', 1); raise exception 'An 11th entry must be refused';
+  exception when raise_exception then if sqlerrm <> 'Daily extra practice limit reached' then raise; end if; end;
+  select id into v_id from public.extra_input_log where minutes = 1 limit 1;
+  begin insert into public.extra_input_log (id, skill, minutes) values (v_id, 'reading', 1); raise exception 'A repeat must not save twice';
+  exception when unique_violation then null; end;
+  delete from public.extra_input_log where id = v_id;
+  insert into public.extra_input_log (skill, minutes) values ('reading', 1);
+  delete from public.extra_input_log where minutes = 1;
+
   perform public.record_review_time(90);
   perform public.record_review_time(999999);
   if (select seconds from public.review_time_daily) <> 3690 or (select cards from public.review_time_daily) <> 2 then
@@ -185,7 +204,7 @@ begin
   select id into v_id from public.learner_extra_words where word_key = 's3';
   perform public.apply_extra_word_review(v_id, 'good', now() + interval '3 days', 3, 3, 5, 2::smallint, 0::smallint, 1, 0);
   perform public.remove_saved_word(v_id);
-  if not exists (select 1 from public.learner_extra_words where id = v_id and status = 'removed' and term = '' and sentence = '' and meaning is null and counted_week is not null and word_key not like '%s3%') then
+  if not exists (select 1 from public.learner_extra_words where id = v_id and status = 'removed' and term = '' and sentence = '' and text_start is null and meaning is null and counted_week is not null and word_key not like '%s3%') then
     raise exception 'A removed, reviewed word must keep only its place';
   end if;
 end $$;
@@ -209,6 +228,19 @@ begin
   end loop;
 end $$;
 reset role;
+
+-- The daily limit counts one learner and one day at a time.
+do $$
+declare v_other uuid := current_setting('test.other')::uuid; v_today date := (now() at time zone 'Europe/Madrid')::date;
+begin
+  insert into public.extra_input_log (user_id, skill, minutes, logged_on) select v_other, 'reading', 1, v_today - 1 from generate_series(1, 10);
+  insert into public.extra_input_log (user_id, skill, minutes) select v_other, 'reading', 1 from generate_series(1, 10);
+  begin
+    update public.extra_input_log set logged_on = v_today where user_id = v_other and logged_on = v_today - 1;
+    raise exception 'Entries must not be moved into a full day';
+  exception when raise_exception then if sqlerrm <> 'Daily extra practice limit reached' then raise; end if; end;
+  delete from public.extra_input_log where user_id = v_other;
+end $$;
 
 -- The server role cannot read a note either.
 set local role service_role;

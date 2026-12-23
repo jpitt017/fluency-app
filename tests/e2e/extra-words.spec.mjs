@@ -189,6 +189,18 @@ test('extra listening and reading: the learner adds and removes minutes; a teach
       await context.close();
     }
 
+    // Ten entries a day: the 11th is refused with a clear message, and what the
+    // learner typed is still in the form.
+    for (let n = 0; n < 9; n += 1) {
+      expect((await page.request.post('/api/extra-input', { data: { id: crypto.randomUUID(), skill: 'reading', minutes: 1 } })).status()).toBe(201);
+    }
+    await card.getByLabel('Minutes').fill('15');
+    await card.getByRole('button', { name: 'Add minutes' }).click();
+    await expect(card.getByRole('alert')).toHaveText("You've added 10 entries today, which is the limit. You can add more tomorrow.");
+    await expect(card.getByLabel('Minutes')).toHaveValue('15');
+    expect((await admin.from('extra_input_log').delete().eq('user_id', user.id).eq('minutes', 1)).error).toBeNull();
+    await page.reload();
+
     await card.getByRole('button', { name: 'Remove 20 minutes: Listening or watching' }).click();
     await expect(card.getByTestId('extra-input-total')).toHaveText('0 minutes this week · Goal: 40–60');
   } finally {
