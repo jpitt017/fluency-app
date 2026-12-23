@@ -47,6 +47,7 @@ function rosterFixture(generationResult) {
       events.push(`rpc:${name}`);
       if (name === 'teacher_get_data_deletion_generations') return generationResult;
       if (name === 'teacher_get_roster') return Promise.resolve({ data: [{ user_id: LEARNER }], error: null });
+      if (name === 'teacher_get_extra_practice') return Promise.resolve({ data: null, error: { code: 'PGRST202' } });
       throw new Error(`Unexpected RPC ${name}`);
     },
   };

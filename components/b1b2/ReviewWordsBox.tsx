@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { browserDeletionGeneration, DELETION_EPOCH_HEADER } from '@/lib/b1b2/deletion-epoch.mjs';
 import { LEARNER_MESSAGES } from '@/lib/curriculum/learner-messages.mjs';
 import { SECONDARY_ACTION_BUTTON_CLASS } from '@/lib/curriculum/week-tasks.mjs';
 import { waitingWordsLine, type WordsBoxItem } from '@/lib/curriculum/extra-words.mjs';
@@ -22,7 +23,7 @@ export default function ReviewWordsBox({ week, skill }: { week: number; skill: '
     try {
       const response = await fetch('/api/week/words', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', [DELETION_EPOCH_HEADER]: browserDeletionGeneration() },
         body: JSON.stringify({ week, skill, ...choice }),
       });
       if (!response.ok) return null;

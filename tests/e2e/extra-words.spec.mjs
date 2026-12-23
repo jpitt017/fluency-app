@@ -1,5 +1,5 @@
 import { expect, test } from './helpers/isolated-test.mjs';
-import { answerReadingAndFinish, canUseReadingGateFixture, createReadingLearner, removeReadingLearner } from './helpers/reading-gate.mjs';
+import { answerReadingAndFinish, canUseReadingGateFixture, createReadingLearner, removeReadingLearner, signInExistingLearner } from './helpers/reading-gate.mjs';
 import { acquireTestUser, releaseTestUser } from '../../scripts/lib/e2e-user-pool.mjs';
 
 /** Task 49 · Phase 5: Words to know go into Review, 15 a week. */
@@ -133,6 +133,55 @@ test('an extra word is reviewed like any word card, and can be reported', async 
     ]);
     expect((await rows(admin, user.id)).find((row) => row.word_key === 'shift').status).toBe('reported');
   } finally {
+    await removeReadingLearner(admin, user);
+  }
+});
+
+test('extra listening and reading: the learner adds and removes minutes; a teacher sees only numbers', async ({ page, browser }) => {
+  test.setTimeout(120_000);
+  const { admin, user } = await createReadingLearner(page, 'extra-minutes');
+  const teacher = await acquireTestUser(admin, 'extra-minutes-teacher');
+  const note = 'A private podcast about my city';
+  try {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto('/dashboard');
+    const card = page.getByTestId('extra-input');
+    await expect(card.getByTestId('extra-input-total')).toHaveText('0 of 60 minutes (at least 40)');
+    await expect(card).toContainText("This is optional. You don't need it to open the next week.");
+    await card.getByLabel('Minutes').fill('20');
+    await card.getByLabel(/What was it about/).fill(note);
+    await card.getByRole('button', { name: 'Add minutes' }).click();
+    await expect(card.getByTestId('extra-input-total')).toHaveText('20 of 60 minutes (at least 40)');
+    await expect(card.getByText(note)).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    const tooLong = await page.request.post('/api/extra-input', { data: { id: crypto.randomUUID(), skill: 'reading', minutes: 181 } });
+    expect(tooLong.status()).toBe(400);
+    await add(admin, user.id, fillers(2));
+    const name = `Extra Minutes ${user.id.slice(0, 8)}`;
+    expect((await admin.from('profiles').update({ full_name: name }).eq('id', user.id)).error).toBeNull();
+
+    expect((await admin.from('profiles').update({ role: 'teacher' }).eq('id', teacher.id)).error).toBeNull();
+    const context = await browser.newContext({ baseURL: new URL(page.url()).origin });
+    try {
+      const staff = await context.newPage();
+      await signInExistingLearner(staff, teacher);
+      await staff.goto('/teacher');
+      await staff.getByRole('button').filter({ hasText: name }).first().click({ timeout: 10_000 });
+      const numbers = staff.getByTestId('teacher-extra-practice');
+      await expect(numbers).toContainText('20 min');
+      await expect(numbers).toContainText('2 of 15');
+      expect(await staff.content()).not.toContain(note);
+      expect(await staff.content()).not.toContain('filler 0');
+    } finally {
+      await context.close();
+    }
+
+    await card.getByRole('button', { name: 'Remove 20 minutes of listening' }).click();
+    await expect(card.getByTestId('extra-input-total')).toHaveText('0 of 60 minutes (at least 40)');
+  } finally {
+    await admin.from('profiles').update({ role: 'learner' }).eq('id', teacher.id);
+    await admin.from('profiles').update({ full_name: null }).eq('id', user.id);
+    await releaseTestUser(admin, teacher.id);
     await removeReadingLearner(admin, user);
   }
 });

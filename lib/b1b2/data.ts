@@ -807,7 +807,7 @@ export async function loadTeacherRoster(): Promise<{
   const generations = generationRes.data && typeof generationRes.data === 'object' && !Array.isArray(generationRes.data)
     ? generationRes.data as Record<string, unknown> : {};
 
-  const [{ data, error }, attemptsRes, pilotRes] = await Promise.all([
+  const [{ data, error }, attemptsRes, pilotRes, extraRes] = await Promise.all([
     supabase.rpc('teacher_get_roster'),
     supabase
       .from('mediation_attempts')
@@ -815,11 +815,15 @@ export async function loadTeacherRoster(): Promise<{
       .order('created_at', { ascending: false })
       .limit(200),
     supabase.from('pilot_learners').select('user_id'),
+    // Numbers only, and only for staff (0109). Absent before it is live.
+    supabase.rpc('teacher_get_extra_practice'),
   ]);
   if (error) {
     console.error('teacher_get_roster failed:', error.message);
     return { signedIn: true, authorized: true, learners: [] };
   }
+
+  const extraPractice = (extraRes.error ? {} : extraRes.data ?? {}) as Record<string, TeacherRosterLearner['extra_practice']>;
 
   const attemptsByUser = new Map<string, TeacherRosterLearner['mediation_attempts']>();
   for (const row of attemptsRes.data ?? []) {
@@ -965,6 +969,7 @@ export async function loadTeacherRoster(): Promise<{
     weekly_recordings: recordingsByUser.get(learner.user_id) ?? [],
     weekly_takes: weeklyTakesByUser.get(learner.user_id) ?? [],
     review: reviewByUser.get(learner.user_id) ?? { due: 0, waiting: 0, finished_today: 0 },
+    extra_practice: extraPractice[learner.user_id] ?? null,
   }));
 
   return { signedIn: true, authorized: true, learners };

@@ -5,6 +5,7 @@ import {
   cefrBalanceWarnings,
   glossOverlapIssues,
   lemmaKey,
+  newCardIssues,
   stretchIssues,
   syllabusWritingRange,
   wordsToKnowCardIssues,
@@ -176,4 +177,20 @@ test('a ready week that breaks a rule fails the content check', () => {
   ].sort());
   assert.equal(hasReadyWeekFailures(audit), true);
   assert.doesNotMatch(formatWeekContentReport({ ...audit, missing: week1 }), /## To fix before release/, 'ready-week problems are failures, not the release list');
+});
+
+test('5.9: Weeks 17–32 may add 2 or 3 bank cards, up to 19 new cards; earlier weeks may not', () => {
+  const week = (core, bank) => ({ vocabulary: {
+    core: Array.from({ length: core }, (_, n) => ({ target: `word ${n}` })),
+    collocations: [],
+    optional: Array.from({ length: bank }, (_, n) => ({ target: `bank ${n}`, source: 'bank' })),
+    newCards: core + bank,
+  } });
+  for (const [number, core, bank] of [[1, 17, 0], [16, 17, 0], [17, 17, 0], [17, 17, 2], [32, 16, 3]]) {
+    assert.deepEqual(newCardIssues({ week: number, detail: week(core, bank) }), [], `Week ${number}: ${core} + ${bank}`);
+  }
+  for (const [number, core, bank, message] of [
+    [16, 10, 2, /only Weeks 17–32/], [17, 10, 1, /none, 2 or 3/], [20, 10, 4, /none, 2 or 3/], [20, 17, 3, /20 new cards; the limit is 19/], [4, 18, 0, /18 new cards; the limit is 17/],
+  ]) assert.match(newCardIssues({ week: number, detail: week(core, bank) })[0]?.detail ?? '', message);
+  assert.match(newCardIssues({ week: 20, detail: { vocabulary: { core: [{ target: 'x', source: 'evp' }] } } })[0].detail, /unknown source/);
 });
