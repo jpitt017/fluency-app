@@ -1133,7 +1133,7 @@
           },
           {
             "form": "Present perfect",
-            "use": "A change or experience up to now (since, for, ever, never)",
+            "use": "A situation, change or experience up to now (since, for, ever, never)",
             "example": "I've lived here for three years.",
             "forSpanishSpeakers": [
               {
@@ -1151,8 +1151,8 @@
             "example": "We used to meet every Thursday. We would argue about the ending.",
             "forSpanishSpeakers": [
               {
-                "wrong": "I would live in Madrid.",
-                "right": "I used to live in Madrid."
+                "wrong": "When I was a child, I would live in Madrid.",
+                "right": "When I was a child, I used to live in Madrid."
               }
             ],
             "pattern": "used to / would + verb",
@@ -2406,7 +2406,7 @@
           {
             "written": "We're having lunch.",
             "said": "/wɪə ˈhævɪŋ ˈlʌntʃ/ · /wə/",
-            "tip": "**we're** is one syllable: \"weer\". **were** is different. It is weak: \"wuh\"."
+            "tip": "**we're** is one syllable: \"weer\". **were** is a different word: when it's weak, it sounds like \"wuh\"."
           },
           {
             "written": "If I had time, I'd go.",
@@ -3721,7 +3721,7 @@
           },
           {
             "form": "Question forms and linkers (Light)",
-            "use": "Auxiliary before the subject; no do when who is the subject. On the other hand, apart from that, in fact",
+            "use": "Put do / does before the subject. Don't use do / does when who is the subject. Linkers: on the other hand, apart from that, in fact",
             "example": "What time do you usually get home? Who takes the bins out?",
             "forSpanishSpeakers": [
               {
@@ -4949,7 +4949,7 @@
           },
           {
             "form": "by + agent",
-            "use": "Only when who did it matters",
+            "use": "Say who did it only when it's important",
             "example": "The photos were taken by my grandfather.",
             "forSpanishSpeakers": "Leave it out when it adds nothing: My wallet was stolen.",
             "pattern": "passive + by + person or thing",
@@ -4970,12 +4970,12 @@
           },
           {
             "form": "Comparatives and superlatives (Light)",
-            "use": "Compare two places; say which is the most",
+            "use": "Compare two things (quieter), or say which one is top of a group (the busiest)",
             "example": "quieter than the centre · the busiest street · better, best",
             "forSpanishSpeakers": [
               {
-                "wrong": "It's more quiet than the centre.",
-                "right": "It's quieter than the centre."
+                "wrong": "It's more cheap than the centre.",
+                "right": "It's cheaper than the centre."
               },
               {
                 "wrong": "It's the most big street.",

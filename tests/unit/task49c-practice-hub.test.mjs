@@ -74,7 +74,8 @@ test('"finished" is only for all the tasks; otherwise the title says what is ope
   assert.equal(weekEndTitle({ week: 1, tasksLeft: 0, nextWeekOpen: true }), 'Week 1 finished');
   assert.equal(weekEndTitle({ week: 1, tasksLeft: 1, nextWeekOpen: true }), 'Week 2 is open');
   // Week 4 today: nothing opens after it yet, so it must not say so.
-  assert.equal(weekEndTitle({ week: 4, tasksLeft: 2, nextWeekOpen: false }), 'Week 4: needed tasks done');
+  assert.equal(weekEndTitle({ week: 4, tasksLeft: 2, nextWeekOpen: false }), "You've done what you need for Week 4");
+  assert.equal(weekEndTitle({ week: 2, tasksLeft: 1, nextWeekOpen: false }), "You've done what you need for Week 2");
 });
 
 test('the last bottom button names the next task', () => {

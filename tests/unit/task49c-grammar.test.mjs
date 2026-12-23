@@ -105,3 +105,14 @@ test('a wrong sentence for Spanish speakers always has its right version, never 
   assert.match(boxes, /sr-only">Wrong: /);
   assert.match(boxes, /sr-only">Right: /);
 });
+
+test('the wording the teacher checked on 23 December stays as approved', () => {
+  const box = (week, form) => weeks[week - 1].grammar.learnIt.find((entry) => entry.form.startsWith(form));
+  assert.deepEqual(box(1, 'used to').forSpanishSpeakers, [{ wrong: 'When I was a child, I would live in Madrid.', right: 'When I was a child, I used to live in Madrid.' }]);
+  assert.equal(weeks[0].grammar.learnIt.find((entry) => entry.form === 'Present perfect').use, 'A situation, change or experience up to now (since, for, ever, never)');
+  assert.equal(weeks[1].grammar.sayIt[3].tip, '**we\'re** is one syllable: "weer". **were** is a different word: when it\'s weak, it sounds like "wuh".');
+  assert.equal(box(3, 'Question forms').use, "Put do / does before the subject. Don't use do / does when who is the subject. Linkers: on the other hand, apart from that, in fact");
+  assert.equal(box(4, 'by + agent').use, "Say who did it only when it's important");
+  assert.equal(box(4, 'Comparatives').use, 'Compare two things (quieter), or say which one is top of a group (the busiest)');
+  assert.deepEqual(box(4, 'Comparatives').forSpanishSpeakers.map(({ wrong }) => wrong), ["It's more cheap than the centre.", "It's the most big street."]);
+});
