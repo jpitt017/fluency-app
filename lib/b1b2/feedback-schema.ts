@@ -10,6 +10,8 @@ import {
 import { evaluateAiCorrectionForCard } from './ai-review-card-filter.mjs';
 import { buildSingleErrorCard, slipKind } from './review-card-sentence.mjs';
 import {
+  CONTENT_CAP_SCORE,
+  CONTENT_CAP_WORDS,
   buildB2Text,
   calibrateFlatB1Bands,
   FALSE_FRIENDS,
@@ -937,15 +939,14 @@ export function validateWritingFeedback(
 
   const wordCount = countPlainWords(originalText);
   const isWeeks9Plus = typeof options.weekNumber === 'number' && options.weekNumber > 8;
-  const minUncappedWords = isWeeks9Plus ? 100 : 80;
   // F5: detect a clearly missing required part (e.g. final "now" sentence/paragraph).
   const missingRequiredParts = missingRequiredNowPart(originalText, options.requiredPoints ?? []);
   const missingNowPart = missingRequiredParts.length > 0;
-  const contentCappedUnder100 = !options.skipUnder100Cap && wordCount > 0 && wordCount < 100;
-  const contentCap = wordCount < minUncappedWords ? 3 : 4;
+  const contentCappedUnder100 = !options.skipUnder100Cap && wordCount > 0 && wordCount < CONTENT_CAP_WORDS;
   const wordCountTip = writingLengthLine(wordCount, options.wordRange ?? null);
 
   let contentCapChangedScore = false;
+  let contentBeforeCap = 0;
   function parseArea(
     key: WritingAreaKey,
     legacyKey: string,
@@ -955,8 +956,9 @@ export function validateWritingFeedback(
         ? (rawAreas[key] as Record<string, unknown>)
         : {};
     let score = clampAreaBand(areaObj.score ?? areaObj.mark ?? legacyRubric[legacyKey], 3);
-    if (key === 'content' && contentCappedUnder100 && score > contentCap) {
-      score = contentCap;
+    if (key === 'content') contentBeforeCap = score;
+    if (key === 'content' && contentCappedUnder100 && score > CONTENT_CAP_SCORE) {
+      score = CONTENT_CAP_SCORE;
       contentCapChangedScore = true;
     }
     // F5: a clearly missing required part (e.g. final "now" sentence) caps Content.
@@ -1028,6 +1030,12 @@ export function validateWritingFeedback(
   }
   const lowest = Math.min(...Object.values(areas).map(({ score }) => score));
   for (const area of Object.values(areas)) area.score = Math.min(area.score, lowest + 2);
+  // Task 49 · 3.1: the note explains a lower mark, so it stays hidden when
+  // Content would have had the same mark without the cap.
+  if (contentCapChangedScore) {
+    const lowestOther = Math.min(...(Object.keys(areas) as WritingAreaKey[]).filter((key) => key !== 'content').map((key) => areas[key].score));
+    contentCapChangedScore = Math.min(contentBeforeCap, lowestOther + 2) > areas.content.score;
+  }
   const developmentPoint = writingDevelopmentPoint(areas, {
     prompt: options.prompt ?? '',
     learnerText: originalText,

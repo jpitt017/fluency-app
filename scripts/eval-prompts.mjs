@@ -18,8 +18,10 @@
 
 import { createHash } from 'node:crypto';
 import { appendFileSync } from 'node:fs';
+import { register } from 'node:module';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { LENGTH_CAP_FIXTURES } from '../tests/fixtures/writing/length-cap.mjs';
 import { safeChatReply, sentencesWithinLimit } from '../lib/b1b2/chat-language.mjs';
 import {
   LEVEL_RULES_PROMPT_BLOCK,
@@ -917,13 +919,36 @@ async function checkLiveGroq() {
   return runLiveGroqSuite(groq);
 }
 
+/**
+ * Task 49 · 3.2: 95 words is capped at 3 for Content, 105 words is not. The
+ * marks go through the learner route's own validator, loaded only here because
+ * it is TypeScript with Next-style imports.
+ */
+async function checkWritingLengthCap() {
+  register('./real-model-eval/loader.mjs', import.meta.url);
+  const { validateWritingFeedback } = await import('../lib/b1b2/feedback-schema.ts');
+  let failures = 0;
+  for (const fixture of LENGTH_CAP_FIXTURES) {
+    const areas = Object.fromEntries(['content', 'communicative_achievement', 'organisation', 'language']
+      .map((key) => [key, { score: 5, strength: '', improvement: '' }]));
+    const out = validateWritingFeedback({ areas, corrections: [] }, fixture.text, { weekNumber: fixture.week, wordRange: fixture.wordRange });
+    const expected = fixture.capped ? 3 : 5;
+    if (out.wordCount !== fixture.words || out.areas.content.score !== expected || out.contentCapChangedScore !== fixture.capped) {
+      failures++;
+      console.error(`FAIL [${fixture.id}] ${out.wordCount} words: Content ${out.areas.content.score}, expected ${expected}`);
+    }
+  }
+  console.log(`Writing length cap: ${LENGTH_CAP_FIXTURES.length} cases (${failures} failures).`);
+  return failures;
+}
+
 const isDirectCliRun =
   Boolean(process.argv[1]) &&
   import.meta.url === pathToFileURL(resolve(process.argv[1])).href;
 
 if (isDirectCliRun) {
   const args = new Set(process.argv.slice(2));
-  const offlineFailures = checkOfflineSuite();
+  const offlineFailures = checkOfflineSuite() + (await checkWritingLengthCap());
   let liveFailures = 0;
   if (!args.has('--offline') && (args.has('--live') || process.env.GROQ_API_KEY)) {
     try {

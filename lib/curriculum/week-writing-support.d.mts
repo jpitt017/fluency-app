@@ -85,6 +85,7 @@ export declare function highlightModelAnswer(
   weekNumber?: number | null,
   linkers?: string[],
 ): ModelPhraseHighlight[];
-export declare function contentCapWords(weekNumber?: number | null): number;
+export declare const CONTENT_CAP_WORDS: number;
+export declare const CONTENT_CAP_SCORE: number;
 
 export declare function draftMostlyCopiesExamples(draft: string, usefulLanguage?: UsefulLanguageEntry[]): boolean;

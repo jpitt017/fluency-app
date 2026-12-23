@@ -30,6 +30,10 @@ export function scoreWriting(fixture, validated) {
     points: points.map(key),
     organisation: validated.areas?.organisation?.score ?? null,
     organisationLow: Boolean(fixture.minOrganisation && (validated.areas?.organisation?.score ?? 0) < fixture.minOrganisation),
+    content: validated.areas?.content?.score ?? null,
+    // Task 49 · 3.2: under 100 words, Content stops at 3; from 100 it does not.
+    capWrong: typeof fixture.capped === 'boolean' && (validated.contentCappedUnder100 !== fixture.capped
+      || (fixture.capped && (validated.areas?.content?.score ?? 0) > 3)),
     scores: Object.values(validated.areas ?? {}).map((area) => area?.score ?? null),
     strengths: Object.values(validated.areas ?? {}).map((area) => area?.strength).filter(Boolean),
     note: validated.closingNote ?? null,
@@ -57,7 +61,7 @@ export function writingTables(results, runs) {
   const found = good.reduce((sum, item) => sum + item.found, 0), total = good.reduce((sum, item) => sum + item.total, 0);
   const reasons = {};
   for (const item of good) for (const row of item.trace ?? []) for (const [reason, count] of Object.entries(row.dropped ?? {})) reasons[reason] = (reasons[reason] ?? 0) + count;
-  lines.push('', `Overall: ${found}/${total} (${total ? Math.round(found / total * 1000) / 10 : 0}%). Low organisation score: ${good.filter((item) => item.organisationLow).length}. Calls with a failed pass: ${good.filter((item) => item.incomplete || item.verifierFailed).length}.`,
+  lines.push('', `Overall: ${found}/${total} (${total ? Math.round(found / total * 1000) / 10 : 0}%). Low organisation score: ${good.filter((item) => item.organisationLow).length}. Wrong length cap: ${good.filter((item) => item.capWrong).length}. Calls with a failed pass: ${good.filter((item) => item.incomplete || item.verifierFailed).length}.`,
     '', `Dropped proposals by reason: ${Object.entries(reasons).sort((a, b) => b[1] - a[1]).map(([reason, count]) => `${reason} ${count}`).join(', ') || 'none'}.`);
   // Task 44b: always printed, so an extra edit can never go unseen.
   const line = (item, { before, after }, note = '') => `- ${item.id} run ${item.run}: ${before} → ${after}${note}`;

@@ -1151,7 +1151,7 @@ test('Task 33 flatmate Draft 2: safe praise, ranked fixes, consistent bands and 
   assert.match(out.corrected, /Welcome to the flat\. We are very happy/);
   assert.match(out.corrected, /get on with each other very well/);
   for (const area of Object.values(out.areas)) assert.doesNotMatch(area.strength, /Welcom|We is/);
-  assert.deepEqual(Object.values(out.areas).map(({ score }) => score), [4, 4, 4, 2]);
+  assert.deepEqual(Object.values(out.areas).map(({ score }) => score), [3, 4, 4, 2], "under 100 words: Content stops at 3 (Task 49 · 3.1)");
   assert.match(out.feedback, /“(?:get on with each other|We have to take)”/);
   assert.match(out.feedback, /First, change “flat We” to “flat\. We”/);
   assert.match(out.closingNote, /'arange' → 'arrange', 'togther' → 'together'/);
