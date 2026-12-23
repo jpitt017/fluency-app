@@ -1,3 +1,4 @@
+import { CONTACT_EMAIL } from '@/lib/contact.mjs';
 import Link from 'next/link';
 
 // Task 49 (7.66). Only claims the app keeps today: AI feedback has a daily
@@ -36,7 +37,7 @@ export default function PricingPage() {
 
         <div className="space-y-5 rounded-2xl border border-stone-200 bg-stone-50 p-6 text-center md:col-span-5">
           <p className="text-2xl font-bold text-stone-900">Free during the pilot</p>
-          <p className="text-sm text-stone-700">Schools: contact us</p>
+          <p className="text-sm text-stone-700"><a href={`mailto:${CONTACT_EMAIL}`} className="font-semibold text-indigo-700 underline">Schools: contact us</a></p>
 
           <Link href="/labs" className="inline-block text-xs font-semibold text-indigo-700 hover:underline">
             Try speaking and writing practice →

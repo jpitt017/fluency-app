@@ -323,7 +323,7 @@ test('7.61: each text has one attitude question and at most one grammar question
 test('7.66: no price and no upgrade button during the pilot', () => {
   const pricing = read('src/app/pricing/page.tsx');
   assert.match(pricing, /Free during the pilot/);
-  assert.match(pricing, /Schools: contact us/);
+  assert.match(pricing, /<a href=\{`mailto:\$\{CONTACT_EMAIL\}`\}[^>]*>Schools: contact us<\/a>/);
   assert.doesNotMatch(pricing, /£|€|Upgrade to Pro|checkout|Stripe/);
 });
 
