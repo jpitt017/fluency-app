@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  MINI_PLAYER_WRAPPER_CLASS,
+  DOCKED_PLAYER_CLASS,
   READING_TEXT_INNER_CLASS,
   READING_TEXT_PANEL_CLASS,
   formatClock,
@@ -190,7 +190,7 @@ test('the reading text is on the page on a phone and a sticky left column on a c
   assert.equal(/max-h-|overflow-|fixed|hidden/.test(READING_TEXT_INNER_CLASS.replace(/lg:[^ ]*/g, '')), false, 'the phone card is never clipped');
 });
 
-test('the replay player appears only when the rendered full player is above the viewport', () => {
+test('the player docks only when it is is above the viewport', () => {
   assert.equal(isListeningPlayerPastViewport({ height: 0, bottom: 0 }), false, 'closed accordion is not scrolled past');
   assert.equal(isListeningPlayerPastViewport({ height: 240, bottom: 800 }), false, 'below viewport');
   assert.equal(isListeningPlayerPastViewport({ height: 240, bottom: 1 }), false, 'still partly visible');
@@ -198,24 +198,17 @@ test('the replay player appears only when the rendered full player is above the 
   assert.equal(isListeningPlayerPastViewport({ height: 240, bottom: -240 }), true, 'above viewport');
 });
 
-test('the small replay player has one audio element, fixed phone position and desktop column', () => {
+test('one listening player, docked at the bottom of the screen while answering', () => {
   const player = read('components/b1b2/ListeningTrialPlayer.tsx');
   const page = read('src/app/week/[n]/page.tsx');
-  assert.equal((player.match(/<audio\s+ref=/g) ?? []).length, 1, 'one audio element drives both players');
-  assert.match(player, /data-testid="listening-mini-player"/);
-  assert.match(player, /aria-pressed=\{playing\}/, 'play/pause exposes its state');
-  assert.match(player, /⟲ 5 s/);
-  assert.match(player, /aria-label="Back 5 seconds"/);
-  assert.match(player, /formatClock\(seconds\)\} \/ \{formatClock\(duration\)/, 'the time');
-  assert.match(player, /onMiniKeyDown/, 'keyboard shortcuts');
-  assert.match(player, /IntersectionObserver/, 'appears once the full player is scrolled past');
-  assert.match(player, /MINI_PLAYER_WRAPPER_CLASS/);
-  assert.match(player, /lg:col-span-3/, 'questions column');
-  assert.match(player, /lg:sticky lg:top-20/, 'beside the questions on a computer');
-  assert.match(MINI_PLAYER_WRAPPER_CLASS, /fixed inset-x-0 bottom-0/);
-  assert.match(MINI_PLAYER_WRAPPER_CLASS, /lg:static/);
+  assert.equal((player.match(/<audio\s+ref=/g) ?? []).length, 1, 'one audio element');
+  assert.match(player, /IntersectionObserver/, 'docks once it is scrolled past');
+  assert.match(player, /docked \? DOCKED_PLAYER_CLASS/);
+  assert.match(player, /compact=\{docked\}/, 'back, play and time stay on screen');
+  assert.match(player, /height: dockedGap/, 'the page does not jump when it docks');
+  assert.match(DOCKED_PLAYER_CLASS, /fixed inset-x-0 bottom-0/);
   assert.match(page, /<ListeningTrialPlayer trial=\{trialAudio\}>/, 'questions and transcript are inside the player section');
-  assert.match(player, /pb-28 lg:col-span-3 lg:pb-0/, 'phone content clears the bottom bar');
+  assert.match(player, /mt-6 pb-24/, 'the last question clears the docked player');
 });
 
 test('CI runs the new checks', () => {

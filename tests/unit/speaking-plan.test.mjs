@@ -288,7 +288,7 @@ test('every authored week has a clearer prompt, a 4–5 step route and an after-
   assert.deepEqual(speakingRouteForWeek(2).route.map((step) => step.step), ['My goal', 'Already arranged', 'Next step', 'Back-up plan', 'How I feel']);
   assert.equal(speakingRouteForWeek(2).route[3].language, "If I don't…, I'll…");
   assert.equal(speakingRouteForWeek(4).prompt, 'Make a short guide to your town for a first-time visitor. Talk about: a regular event or tradition, a fact about the past, a comparison, and who would enjoy it.');
-  assert.deepEqual(week1.checklist, ['before and now', 'the difficult part', 'what helped', 'about a minute']);
+  assert.deepEqual(week1.checklist, ['before and now', 'the difficult part', 'what helped', '60–90 seconds']);
   assert.equal(speakingRouteForWeek(4).languageNote, 'Use at least two of: local, custom, tradition, destination.');
   // Later weeks have no route yet; check:week-content holds them to the same
   // section before they can be marked ready.

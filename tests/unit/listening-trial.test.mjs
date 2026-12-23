@@ -68,7 +68,7 @@ test('a released AI trial row resolves to a playable track with accent metadata'
   const playable = resolveTrialAudio(1, [releasedRow(1)]);
   assert.ok(playable);
   assert.equal(playable.label, AI_TRIAL_LABEL);
-  assert.equal(playable.label, 'AI voice – trial recording');
+  assert.equal(playable.label, 'AI voice (British)');
   assert.equal(playable.playsSuggested, 2);
   assert.equal(playable.speakers, 'Host (southern English) · Ellie (Scottish)');
   assert.match(playable.audioUrl, /weeks-01-04\/ai-trial\/week-1-listening\.mp3$/);

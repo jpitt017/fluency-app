@@ -457,9 +457,9 @@ otherwise, because learners rely on the voices to tell speakers apart.
 3. `mode: release`, `weeks: "1"` copies the reviewed MP3 and WebVTT from
    `course-audio-review` into the public `course-audio` bucket and sets
    `audio_url` + `released = true`. That is the only code path that makes a track
-   playable. The page then shows the player labelled **AI voice – trial
-   recording**, with the speakers' accents and a note that the real voices will
-   replace it. The track plays twice (first listen for the gist task, second for
+   playable. The page then shows the player labelled **AI voice
+   (British)**, with the speakers' accents. If the studio
+   voices are recorded, they replace it. The track plays twice (first listen for the gist task, second for
    detail) with the transcript hidden.
 4. `mode: revoke` un-approves a track: the public URLs are cleared, the public
    copy is removed from `course-audio`, and learners go back to "Audio coming

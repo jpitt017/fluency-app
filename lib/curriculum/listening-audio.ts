@@ -10,13 +10,15 @@
  *    `listening_audio_trials` row is `released`. Every row starts
  *    `unreleased`, so shipping this code plays nothing.
  * 2. The label always says the voice is synthetic, as the listening
- *    production notes and OpenAI's usage policy require.
+ *    production notes require.
  *
  * The module is deliberately client-safe: no network, no `server-only`, no
  * environment reads, no transcript or answer data.
  */
 
-export const AI_TRIAL_LABEL = 'AI voice – trial recording';
+/** Every player of a course or model recording says the voice is AI (7.1). */
+export const AI_VOICE_LABEL = 'AI voice';
+export const AI_TRIAL_LABEL = 'AI voice (British)';
 export const AI_TRIAL_SOURCE = 'ai-trial';
 
 export interface TrialSpeaker {
@@ -99,6 +101,7 @@ export interface TrialRow {
   audio_url: string | null;
   captions_url?: string | null;
   source?: string | null;
+  duration_seconds?: number | string | null;
   released?: boolean | null;
 }
 
@@ -108,6 +111,8 @@ export interface PlayableTrial {
   captionsUrl: string | null;
   label: string;
   speakers: string | null;
+  /** The real length, saved when the track was made: shown before Play. */
+  durationSeconds: number;
   /**
    * How many listens the page *suggests*: one for the main idea, one for detail.
    * It is guidance, not a limit — the player no longer stops at it, and the count
@@ -142,6 +147,7 @@ export function resolveTrialAudio(week: number, rows: readonly TrialRow[] | null
     captionsUrl: row.captions_url?.trim() || null,
     label: AI_TRIAL_LABEL,
     speakers: describeTrialSpeakers(week),
+    durationSeconds: Math.max(0, Number(row.duration_seconds) || 0),
     playsSuggested: TRIAL_PLAYS_SUGGESTED,
   };
 }

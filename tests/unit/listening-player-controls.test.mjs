@@ -13,7 +13,7 @@ test('the shared transport has the listening and speaking controls', () => {
   assert.match(controls, /Stop/, 'stop playback');
   assert.match(controls, /Pause/, 'play/pause');
   assert.match(controls, /formatClock\(value\)\} \/ \{formatClock\(duration\)/, 'elapsed / total time');
-  assert.match(controls, /0\.75×|1×/, 'playback speed');
+  assert.match(controls, /PLAYBACK_RATES = \[0\.8, 1\]/, 'two playback speeds (Task 49 · 7.13, 7.18)');
 });
 
 test('keyboard and screen-reader affordances are present in the shared player', () => {
@@ -33,6 +33,17 @@ test('phones get large touch targets on every transport control', () => {
 test('the listening trial has no play limit, only guidance', () => {
   assert.doesNotMatch(player, /listensLeft|both listens used|disabled=\{!playing/);
   assert.match(player, /Play it again as often as you need/);
+});
+
+test('Task 49 · 7.13: AI label, length before Play, speeds from the second listen, one guidance line', () => {
+  const page = readFileSync(new URL('../../src/app/week/[n]/page.tsx', import.meta.url), 'utf8');
+  assert.match(player, /\{AI_TRIAL_LABEL\}/);
+  assert.match(player, /useState\(trial\.durationSeconds\)/, 'the length is known before the file loads');
+  assert.match(player, /showSpeed = suggestedDone \|\| \(used > 0 && !playing && seconds === 0\)/);
+  assert.equal(((player.match(/'Listen once for the main idea, then once more for the detail\.'/g) ?? []).length), 1);
+  assert.doesNotMatch(page, /Listen once for the main idea/);
+  assert.doesNotMatch(player, /Quick replay|real voices/);
+  assert.equal((player.match(/<AudioTransportControls/g) ?? []).length, 1, 'one player only (7.62)');
 });
 
 test('a play report can never interrupt listening', () => {

@@ -99,7 +99,7 @@ test('Week 18 nature topic names a concrete subject and keeps its plan, phrases 
     'what it is and where to find it',
     'what is unusual about it',
     'why you find it interesting',
-    'about a minute',
+    '60–90 seconds',
   ]);
 });
 

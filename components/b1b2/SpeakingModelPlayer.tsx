@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import AudioTransportControls, { formatClock } from './AudioTransportControls';
+import { AI_VOICE_LABEL } from '@/lib/curriculum/listening-audio';
 import { AUDIO_COMING_SOON_TEXT } from '@/lib/b1b2/speech';
 
 /**
@@ -77,12 +78,6 @@ export default function SpeakingModelPlayer({ audioUrl }: { audioUrl: string | n
     [duration],
   );
 
-  const toggleRate = useCallback(() => {
-    const nextRate = rate === 0.75 ? 1 : 0.75;
-    setRate(nextRate);
-    if (audioRef.current) audioRef.current.playbackRate = nextRate;
-  }, [rate]);
-
   return (
     <div className="space-y-2" data-testid="speaking-model-player">
       {unavailable ? (
@@ -132,6 +127,7 @@ export default function SpeakingModelPlayer({ audioUrl }: { audioUrl: string | n
               Loading the model audio…
             </p>
           ) : (
+            <><p className="text-sm text-stone-600">{AI_VOICE_LABEL}</p>
             <AudioTransportControls
               id="speaking-model-seek"
               positionLabel="Position in the speaking model"
@@ -144,8 +140,8 @@ export default function SpeakingModelPlayer({ audioUrl }: { audioUrl: string | n
               onToggle={toggle}
               onStop={stop}
               onSeek={seek}
-              onToggleRate={toggleRate}
-            />
+              onRate={setRate}
+            /></>
           )}
         </>
       )}

@@ -507,7 +507,7 @@ test('the plan card shows the week route, a skippable timer and keeps notes on s
     await expect(plan.getByText(/Key phrases:/)).toHaveCount(0);
     await expect(plan.getByText(/Aim for 5–8 key words/)).toHaveCount(0);
     await expect(plan.getByLabel('After-recording checklist').getByText('☐ before and now')).toBeVisible();
-    await expect(plan.getByLabel('After-recording checklist').getByText('☐ about a minute')).toBeVisible();
+    await expect(plan.getByLabel('After-recording checklist').getByText('☐ 60–90 seconds')).toBeVisible();
 
     // The 60-second plan timer is skippable.
     await plan.getByRole('button', { name: 'Start 60-second plan' }).click();

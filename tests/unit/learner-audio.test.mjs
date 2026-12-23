@@ -162,6 +162,7 @@ test('the speaking model player shows "Audio coming soon." and never speaks', ()
       if (name === 'react/jsx-runtime') return nodeRequire('react/jsx-runtime');
       if (name === './AudioTransportControls')
         return { __esModule: true, default: () => null, formatClock: () => '0:00' };
+      if (name === '@/lib/curriculum/listening-audio') return { AI_VOICE_LABEL: 'AI voice' };
       if (name === '@/lib/b1b2/speech') return { AUDIO_COMING_SOON_TEXT: 'Audio coming soon.' };
       throw new Error(`Unexpected import ${name}`);
     },

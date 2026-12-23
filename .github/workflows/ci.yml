@@ -117,6 +117,8 @@ jobs:
       - run: node --test tests/unit/placement.test.mjs
       - run: node --test tests/unit/learner-wording.test.mjs
       - run: node --test tests/unit/learner-messages.test.mjs
+      # Task 49, session B: one check per item (times, wording, small fixes).
+      - run: node --experimental-strip-types --test tests/unit/task49b.test.mjs
       # Recorded audio only for model answers, listening and shadowing: a missing
       # clip shows "Audio coming soon." and never calls speechSynthesis, and the
       # small TTS controls use British server files, never device synthesis.

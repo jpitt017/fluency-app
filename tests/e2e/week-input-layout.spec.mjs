@@ -1,7 +1,7 @@
 import { expect, test } from './helpers/isolated-test.mjs';
 import { readFileSync } from 'node:fs';
 import {
-  MINI_PLAYER_WRAPPER_CLASS,
+  DOCKED_PLAYER_CLASS,
   READING_TEXT_INNER_CLASS,
   READING_TEXT_PANEL_CLASS,
   questionPositionLabel,
@@ -112,10 +112,10 @@ test('at 1280 px: the text stays on the left with the questions on the right', a
   await expect(column.getByRole('progressbar')).toHaveAttribute('aria-valuetext', questionPositionLabel(0, 10));
 });
 
-test('375 px and 1280 px: the replay player and reading text classes really switch layout', async ({ page }) => {
+test('375 px and 1280 px: the docked player and reading text classes really lay out', async ({ page }) => {
   await page.goto('/week/1'); // loads the app's compiled Tailwind stylesheet
   await page.setViewportSize({ width: 375, height: 667 });
-  const phoneMini = await measure(page, MINI_PLAYER_WRAPPER_CLASS);
+  const phoneMini = await measure(page, DOCKED_PLAYER_CLASS);
   expect(phoneMini.position).toBe('fixed');
   expect(phoneMini.bottom).toBe('0px');
   // The passage is a plain block on a phone and never an overlay.
@@ -124,94 +124,58 @@ test('375 px and 1280 px: the replay player and reading text classes really swit
   expect((await measure(page, READING_TEXT_INNER_CLASS)).position).toBe('static');
 
   await page.setViewportSize({ width: 1280, height: 800 });
-  const desktopMini = await measure(page, MINI_PLAYER_WRAPPER_CLASS);
-  expect(desktopMini.position).toBe('static');
+  const desktopMini = await measure(page, DOCKED_PLAYER_CLASS);
+  expect(desktopMini.position).toBe('fixed');
   expect((await measure(page, READING_TEXT_PANEL_CLASS)).display).toBe('block');
   expect((await measure(page, READING_TEXT_PANEL_CLASS)).position).toBe('static');
   // The inner card is what sticks in the left column on a computer.
   expect((await measure(page, READING_TEXT_INNER_CLASS)).position).toBe('sticky');
 });
 
-test('the real replay player keeps its controls when approved audio is present', async ({ page }) => {
-  await page.goto('/week/1#listening-practice');
-  const full = page.getByTestId('listening-trial-player');
-  if (process.env.E2E_SUPABASE_PROJECT_REF === E2E_LOCAL_PROJECT_REF) {
-    await expect(full).toHaveCount(1);
-  } else {
-    test.skip((await full.count()) === 0, 'The local E2E fixture has no approved trial audio');
-  }
-  // The week accordion starts closed until its hash-opening effect runs. A
-  // scroll against a still-hidden question panel does nothing, so wait for
-  // the actual player before testing its intersection-driven mini player.
-  await expect(full).toBeVisible();
-  // Let the accordion's requestAnimationFrame focus/scroll finish before
-  // starting the deliberate scroll that drives the mini player.
-  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-  const mini = page.getByTestId('listening-mini-player');
-  for (const [width, height, expected] of [[375, 667, 'fixed'], [1280, 800, 'static']]) {
-    await page.setViewportSize({ width, height });
-    const questions = page.locator('#listening-questions');
-    await expect(questions).toBeVisible();
-    if (width === 375) {
-      // Put the full player below the viewport, then jump straight over it.
-      // An IntersectionObserver alone sees two non-intersecting positions and
-      // may never notify about that jump.
-      await full.evaluate((el) => window.scrollBy({
-        top: el.getBoundingClientRect().top - window.innerHeight - 32,
-        behavior: 'instant',
-      }));
-      await expect.poll(() => full.evaluate((el) => el.getBoundingClientRect().top)).toBeGreaterThan(height);
-      await expect(mini).toBeHidden();
-      await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+for (const observers of [true, false]) {
+  test(`the one listening player docks while answering${observers ? '' : ', even without observer APIs'}`, async ({ page }) => {
+    if (!observers) {
+      await page.addInitScript(() => {
+        Object.defineProperty(window, 'IntersectionObserver', { value: undefined, configurable: true });
+        Object.defineProperty(window, 'ResizeObserver', { value: undefined, configurable: true });
+      });
     }
-    // Scroll the questions to the top so the full player is above the viewport:
-    // that is when the small player takes over on a phone.
-    await questions.evaluate((el) => el.scrollIntoView({ block: 'start', behavior: 'instant' }));
-    if (width === 375) {
-      await expect.poll(() => full.evaluate((el) => el.getBoundingClientRect().bottom)).toBeLessThanOrEqual(0);
-    }
-    await expect(mini).toBeVisible();
-    await expect(mini.getByRole('button', { name: 'Back 5 seconds' })).toBeVisible();
-    await expect(mini.getByRole('button', { name: /Play|Pause/ })).toBeVisible();
-    expect(await mini.locator('p').first().textContent()).toMatch(/\d:\d\d \/ \d:\d\d/);
-    const wrapper = page.getByTestId('listening-mini-player-wrapper');
-    expect(await wrapper.evaluate((el) => getComputedStyle(el).position)).toBe(expected);
-    if (width === 375) {
-      await full.scrollIntoViewIfNeeded();
-      await expect(mini).toBeHidden();
-      await questions.evaluate((el) => el.scrollIntoView({ block: 'start', behavior: 'instant' }));
-      await expect(mini).toBeVisible();
+    await page.setViewportSize({ width: 375, height: 667 });
+    await page.goto('/week/1#listening-practice');
+    const player = page.getByTestId('listening-trial-player');
+    if (process.env.E2E_SUPABASE_PROJECT_REF === E2E_LOCAL_PROJECT_REF) {
+      await expect(player).toHaveCount(1);
     } else {
-      const questionsBox = await questions.boundingBox();
-      const miniBox = await wrapper.boundingBox();
-      expect(miniBox.x).toBeGreaterThan(questionsBox.x);
+      test.skip((await player.count()) === 0, 'The local E2E fixture has no approved trial audio');
     }
-  }
-});
-
-test('phone replay visibility follows scrolling even without observer APIs', async ({ page }) => {
-  await page.addInitScript(() => {
-    Object.defineProperty(window, 'IntersectionObserver', { value: undefined, configurable: true });
-    Object.defineProperty(window, 'ResizeObserver', { value: undefined, configurable: true });
+    await expect(player).toBeVisible();
+    await expect(player).toContainText('AI voice (British)');
+    await expect(player.getByText('Listen once for the main idea, then once more for the detail.')).toHaveCount(1);
+    // The first listen is at normal speed.
+    await expect(player.getByRole('group', { name: 'Speed' })).toHaveCount(0);
+    // Let the accordion's requestAnimationFrame focus/scroll finish before
+    // starting the deliberate scroll that docks the player.
+    await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    const questions = page.locator('#listening-questions');
+    for (const [width, height] of [[375, 667], [1280, 800]]) {
+      await page.setViewportSize({ width, height });
+      await player.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+      await expect(player).toHaveAttribute('data-docked', 'false');
+      // Below the viewport it must not dock; then jump straight over it.
+      await player.evaluate((el) => window.scrollBy({ top: el.getBoundingClientRect().top - window.innerHeight - 32, behavior: 'instant' }));
+      await expect(player).toHaveAttribute('data-docked', 'false');
+      await questions.evaluate((el) => el.scrollIntoView({ block: 'start', behavior: 'instant' }));
+      await expect(player).toHaveAttribute('data-docked', 'true');
+      expect(await player.evaluate((el) => getComputedStyle(el).position)).toBe('fixed');
+      await expect(player.getByRole('button', { name: 'Back 5 seconds' })).toBeVisible();
+      await expect(player.getByRole('button', { name: /Play|Pause/ })).toBeVisible();
+      await expect(player).toContainText(/\d:\d\d \/ \d:\d\d/);
+      const box = await player.boundingBox();
+      expect(box.height, 'one short row').toBeLessThan(90);
+      expect(Math.round(box.y + box.height)).toBe(height);
+    }
   });
-  await page.setViewportSize({ width: 375, height: 667 });
-  await page.goto('/week/1#listening-practice');
-  const full = page.getByTestId('listening-trial-player');
-  if (process.env.E2E_SUPABASE_PROJECT_REF === E2E_LOCAL_PROJECT_REF) {
-    await expect(full).toHaveCount(1);
-  } else {
-    test.skip((await full.count()) === 0, 'The local E2E fixture has no approved trial audio');
-  }
-  await expect(full).toBeVisible();
-  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-  const mini = page.getByTestId('listening-mini-player');
-  await full.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
-  await expect(mini).toBeHidden();
-  await page.locator('#listening-questions').evaluate((el) => el.scrollIntoView({ block: 'start', behavior: 'instant' }));
-  await expect(mini).toBeVisible();
-  await full.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
-  await expect(mini).toBeHidden();
-});
+}
 
 test('Check four words is one word at a time at 375 px and 1280 px', async ({ page }) => {
   test.skip(!canUseReadingGateFixture, 'Needs a service-key test learner');
