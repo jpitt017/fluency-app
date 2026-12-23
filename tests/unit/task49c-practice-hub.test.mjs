@@ -55,6 +55,13 @@ test('a week is finished with speaking, writing, and reading or listening', () =
   assert.equal(weekNeededTasksDone({ speaking: done, writing: done, reading: not, listening: not }), false);
   assert.equal(weekNeededTasksDone({ speaking: not, writing: done, reading: done, listening: done }), false);
   assert.equal(weekNeededTasksDone(null), false);
+  // Week 2 opens after the long turn, while Part 3 is still to do.
+  const started = { done: false, itemsAnswered: 1 };
+  assert.equal(weekNeededTasksDone({ speaking: started, writing: done, reading: done }, { nextOpened: true }), true);
+  assert.equal(weekNeededTasksDone({ speaking: started, writing: done, reading: done }), false);
+  // A learner who was placed in a later week has not finished this one.
+  const none = { done: false, itemsAnswered: 0 };
+  assert.equal(weekNeededTasksDone({ speaking: none, writing: none, reading: none, listening: none }, { nextOpened: true }), false);
 });
 
 test('the week end screen says a week is open only when the server opened it', () => {

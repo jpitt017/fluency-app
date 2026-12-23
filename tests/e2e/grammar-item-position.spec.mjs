@@ -1,10 +1,11 @@
 import { expect, test } from './helpers/isolated-test.mjs';
 import { grammarPositionKey } from '../../lib/curriculum/grammar-practice-position.mjs';
-import { advanceStep, goToStep, goBackOneStep } from './helpers/week-tasks.mjs';
+import { goToStep, goBackOneStep, itemButton, openLastItem } from './helpers/week-tasks.mjs';
 import { canUseReadingGateFixture, createReadingLearner, removeReadingLearner } from './helpers/reading-gate.mjs';
 
-const item = (region, direction) => region.getByRole('button', { name: `${direction} item`, exact: true });
-const tab = (region, n, total) => region.getByRole('tab', { name: `Go to item ${n} of ${total}`, exact: true });
+const item = itemButton;
+// A checked item's name ends in \", right\" or \", not right\".
+const tab = (region, n, total) => region.getByRole('tab', { name: new RegExp(`^Go to item ${n} of ${total}(?:, (?:not )?right)?$`) });
 
 async function position(region, stepTitle, n, total) {
   await expect(region.getByRole('heading', { name: new RegExp(`Step [1-6] of 6 · ${stepTitle}`) })).toBeVisible();
@@ -36,14 +37,14 @@ for (const width of [375, 1280]) {
     await page.goto('/week/1/grammar');
     const grammar = page.getByTestId('grammar-practice');
 
-    // The original See it presentation and Use it boxes are not paginated.
+    // See it and Use it also show one question at a time, under the examples.
     await expect(grammar.getByRole('heading', { name: 'Step 1 of 6 · See it' })).toBeVisible();
     await expect(grammar.locator('p.whitespace-pre-line')).toBeVisible();
-    await expect(grammar.getByRole('radio')).toHaveCount(6);
-    await expect(grammar.getByRole('tablist')).toHaveCount(0);
-    await advanceStep(grammar);
+    await expect(grammar.getByRole('radio')).toHaveCount(2);
+    await expect(tab(grammar, 1, 3)).toHaveAttribute('aria-selected', 'true');
+    await goToStep(grammar, 3);
     await position(grammar, 'Practise', 1, 17);
-    await expect(item(grammar, 'Previous')).toBeDisabled();
+    await expect(item(grammar, 'Previous')).toHaveCount(0);
     // Task 49: the first choice (W1-C1) is item 4, after the Verb forms boxes.
     await tab(grammar, 4, 17).click();
     const choice = grammar.getByRole('radio', { name: 'moved', exact: true });
@@ -59,7 +60,7 @@ for (const width of [375, 1280]) {
     await item(grammar, 'Previous').click();
     await position(grammar, 'Practise', 8, 17);
 
-    await goToStep(grammar, 3);
+    await goToStep(grammar, 4);
     await position(grammar, 'Fix it', 1, 6);
     await tab(grammar, 5, 6).click();
     await page.reload();
@@ -68,14 +69,14 @@ for (const width of [375, 1280]) {
     await fits(page);
     await goBackOneStep(grammar);
     await position(grammar, 'Practise', 8, 17);
-    await goToStep(grammar, 3);
-    await position(grammar, 'Fix it', 5, 6);
     await goToStep(grammar, 4);
-    await expect(grammar.getByRole('heading', { name: 'Step 4 of 6 · Use it' })).toBeVisible();
-    await expect(grammar.getByRole('textbox')).toHaveCount(2);
-    await expect(grammar.getByRole('tablist')).toHaveCount(0);
+    await position(grammar, 'Fix it', 5, 6);
+    await goToStep(grammar, 5);
+    await expect(grammar.getByRole('heading', { name: 'Step 5 of 6 · Use it' })).toBeVisible();
+    await expect(grammar.getByRole('textbox')).toHaveCount(1);
+    await expect(tab(grammar, 1, 2)).toHaveAttribute('aria-selected', 'true');
     await page.reload();
-    await expect(grammar.getByRole('heading', { name: 'Step 4 of 6 · Use it' })).toBeVisible();
+    await expect(grammar.getByRole('heading', { name: 'Step 5 of 6 · Use it' })).toBeVisible();
     await goBackOneStep(grammar);
     await position(grammar, 'Fix it', 5, 6);
     await goBackOneStep(grammar);
@@ -84,7 +85,7 @@ for (const width of [375, 1280]) {
     // Separate weeks never overwrite one another's position.
     await page.goto('/week/2/grammar');
     await expect(grammar.getByRole('heading', { name: 'Step 1 of 6 · See it' })).toBeVisible();
-    await advanceStep(grammar);
+    await goToStep(grammar, 3);
     await tab(grammar, 3, 17).click();
     await page.goto('/week/1/grammar');
     await position(grammar, 'Practise', 8, 17);
@@ -100,7 +101,7 @@ for (const width of [375, 1280]) {
     // A signed-out position cannot become a different learner's position.
     await page.goto('/week/1/grammar');
     let grammar = page.getByTestId('grammar-practice');
-    await advanceStep(grammar);
+    await goToStep(grammar, 3);
     await tab(grammar, 6, 17).click();
     const { admin, user } = await createReadingLearner(page, `grammar-position-${width}`);
     try {
@@ -145,7 +146,7 @@ for (const width of [375, 1280]) {
       await expect(grammar.getByRole('radio', { name: 'made', exact: true })).toBeDisabled();
       await expect(grammar.getByRole('button', { name: 'Check', exact: true })).toBeDisabled();
 
-      await goToStep(grammar, 3);
+      await goToStep(grammar, 4);
       await position(grammar, 'Fix it', 1, 6);
       await grammar.getByRole('textbox', { name: 'Your answer' }).fill('I moved to Leeds in 2023.');
       await submit(page, grammar.getByRole('button', { name: 'Check', exact: true }), '/api/week/grammar/mark');
@@ -160,7 +161,8 @@ for (const width of [375, 1280]) {
       await page.reload();
       await position(grammar, 'Fix it', 4, 6);
       await tab(grammar, 1, 6).click();
-      await goToStep(grammar, 5);
+      await goToStep(grammar, 6);
+      await openLastItem(grammar);
       await submit(page, grammar.getByRole('button', { name: 'Finish grammar' }), '/api/week/practice/finish');
       const summary = grammar.getByRole('status').filter({ hasText: 'You answered' });
       // The wrong 'made' mark is final, so 8 of 9 answered questions are right
@@ -168,7 +170,7 @@ for (const width of [375, 1280]) {
       const afterWrongChoice = "You answered 9 of 25. 8 were right. Great work! You know this grammar well. You can come back and finish the other questions. Your 1 mistake is now in Review. You'll see it again in a few days.";
       await expect(summary).toHaveText(afterWrongChoice);
       await page.reload();
-      await expect(grammar.getByRole('heading', { name: 'Step 5 of 6 · Remember' })).toBeVisible();
+      await expect(grammar.getByRole('heading', { name: 'Step 6 of 6 · Remember' })).toBeVisible();
       await expect(summary).toHaveText(afterWrongChoice);
       await goBackOneStep(grammar);
       await goBackOneStep(grammar);
@@ -201,7 +203,7 @@ test('invalid stored positions fall back safely, and blocked storage still allow
   });
   await page.reload();
   await expect(grammar.getByRole('heading', { name: 'Step 1 of 6 · See it' })).toBeVisible();
-  await advanceStep(grammar);
+  await goToStep(grammar, 3);
   await item(grammar, 'Next').click();
   await position(grammar, 'Practise', 2, 17);
 });
@@ -216,9 +218,9 @@ test('an adaptive hidden rewrite stays remembered while its branch is closed', a
     await page.goto('/week/1/grammar');
     const grammar = page.getByTestId('grammar-practice');
     await expect(grammar.getByRole('heading', { name: 'Step 1 of 6 · See it' })).toBeVisible();
-    await advanceStep(grammar);
-    await position(grammar, 'Practise', 1, 17);
     await goToStep(grammar, 3);
+    await position(grammar, 'Practise', 1, 17);
+    await goToStep(grammar, 4);
     await position(grammar, 'Fix it', 1, 6);
     await tab(grammar, 5, 6).click(); // W1-R2, an optional rewrite.
     await position(grammar, 'Fix it', 5, 6);
@@ -245,7 +247,7 @@ test('an adaptive hidden rewrite stays remembered while its branch is closed', a
     // navigate back to Fix it. The remembered rewrite is not shown; the pager
     // falls back to the first visible page and the remember store keeps the
     // hidden item for later.
-    await goToStep(grammar, 3);
+    await goToStep(grammar, 4);
     await position(grammar, 'Fix it', 1, 3);
     await expect(grammar.getByRole('textbox')).toHaveCount(1);
     const key = grammarPositionKey(1, user.id);
@@ -263,7 +265,7 @@ test('successful data deletion clears only this learner’s browser positions', 
   try {
     await page.goto('/week/1/grammar');
     const grammar = page.getByTestId('grammar-practice');
-    await advanceStep(grammar);
+    await goToStep(grammar, 3);
     await tab(grammar, 3, 17).click();
     const own = grammarPositionKey(1, user.id);
     const other = grammarPositionKey(1, 'different-learner');

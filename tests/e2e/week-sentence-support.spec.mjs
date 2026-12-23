@@ -15,17 +15,17 @@ const vocabularyExample2 = 'It took me a long time to get used to the cold weath
 async function openGrammarUseIt(page) {
   const grammar = page.getByTestId('grammar-practice');
   await expect(grammar.getByText(/Step \d of 6 ·/)).toBeVisible();
-  await goToStep(grammar, 4);
-  await expect(grammar.getByText('Step 4 of 6 · Use it')).toBeVisible();
+  await goToStep(grammar, 5);
+  await expect(grammar.getByText('Step 5 of 6 · Use it')).toBeVisible();
   return { grammar, item: grammar.getByText(grammarPrompt, { exact: true }).locator('..') };
 }
 
 async function openVocabularySentences(page, prompt = vocabularyPrompt) {
   await openWeekTask(page, 'vocabulary-practice');
   const vocabulary = page.getByRole('region', { name: 'Vocabulary practice' });
-  await expect(vocabulary.getByText(/Step \d of 7:/)).toBeVisible();
+  await expect(vocabulary.getByText(/Step \d of 7 ·/)).toBeVisible();
   await goToStep(vocabulary, 7);
-  await expect(vocabulary.getByText('Step 7 of 7: Your sentences')).toBeVisible();
+  await expect(vocabulary.getByText('Step 7 of 7 · Your sentences')).toBeVisible();
   return { vocabulary, item: vocabulary.getByText(prompt, { exact: true }).locator('..') };
 }
 
@@ -83,7 +83,7 @@ test('each of Weeks 2–4 shows its own imaginary learner model', async ({ page 
   for (let week = 2; week <= 4; week += 1) {
     await page.goto(`/week/${week}/grammar`);
     const grammar = page.getByTestId('grammar-practice');
-    await goToStep(grammar, 4);
+    await goToStep(grammar, 5);
     await expect(grammar.getByText('An example by an imaginary learner')).toBeVisible();
     await expect(grammar.getByText(models[week - 2], { exact: true })).toBeVisible();
     await expect(grammar.getByText(/Pattern:/).first()).toBeVisible();
@@ -95,6 +95,7 @@ test('each of Weeks 2–4 shows its own imaginary learner model', async ({ page 
       await expect(grammar.locator('#sentence-W4-U1-help')).not.toContainText('Write about your own life.');
     }
     if (week === 2) {
+      await grammar.getByRole('tab', { name: 'Go to item 2 of 2' }).click();
       const item = grammar.getByText('Write 2–3 sentences about what you would do if you had a free year with no work or study.', { exact: true }).locator('..');
       await item.getByRole('button', { name: 'Help me start' }).click();
       const starter = 'If I had more money, I would ______ .';
@@ -138,8 +139,9 @@ test('copied examples do not spend a check; the UI displays one rewrite and both
     await vocabItem.getByRole('button', { name: 'Show an example' }).click();
     await expect(vocabItem.getByText(vocabularyExample2)).toBeVisible();
     await expectCopiedExampleRejected(page, vocabItem, vocabularyExample2);
-    // One task is open at a time: go back to grammar before touching its item.
+    // Each task is its own page: go back to grammar before touching its item.
     await openWeekTask(page, 'grammar-practice');
+    await openGrammarUseIt(page);
     const saved = await admin.from('week_sentence_practice').select('item_id').eq('user_id', user.id);
     if (saved.error) throw saved.error;
     expect(saved.data).toHaveLength(0);
@@ -191,13 +193,13 @@ test('saved versions reload, ideas stay in the same week, and deletion clears th
       { user_id: user.id, week_number: 1, item_id: 'V1-S1', kind: 'vocabulary-sentence', first_answer: 'A vocabulary answer.', first_feedback: { good: 'Good.', corrected: 'A vocabulary correction.', tip: 'Read it again.' }, first_on_target: true },
     ]);
     if (inserted.error) throw inserted.error;
-    await page.goto('/week/1');
+    await page.goto('/week/1/grammar');
     const { item } = await openGrammarUseIt(page);
     await expect(item.getByRole('region', { name: 'Your first version' })).toContainText('I used play chess. Now I swim.');
     await expect(item.getByRole('region', { name: 'Your second version' })).toContainText('You added to.');
     await expect(item.getByText('You have checked this item twice.')).toBeVisible();
 
-    await page.goto('/labs?week=1#writing');
+    await page.goto('/labs/writing?week=1');
     const writing = page.locator('#writing');
     await expect(writing.getByRole('heading', { name: 'Useful phrases' })).toHaveCount(0);
     await expect(writing.getByRole('group', { name: 'Paragraph 1 useful phrases' })).toBeVisible();
@@ -205,11 +207,11 @@ test('saved versions reload, ideas stay in the same week, and deletion clears th
     await expect(writing).toContainText(second.corrected);
     await expect(writing).not.toContainText('We are meeting on Sunday.');
     await expect(writing).not.toContainText('A vocabulary correction.');
-    await page.goto('/labs?week=2#writing');
+    await page.goto('/labs/writing?week=2');
     await page.locator('#writing').locator('summary').filter({ hasText: 'Your grammar-practice sentences' }).click();
     await expect(page.locator('#writing')).toContainText('We are meeting on Sunday.');
     await expect(page.locator('#writing')).not.toContainText(second.corrected);
-    await page.goto('/labs#writing');
+    await page.goto('/labs/writing');
     await expect(page.getByRole('heading', { name: 'Useful phrases' })).toHaveCount(0);
     // Free practice now includes the current week's plan and its phrases.
     await expect(page.locator('#writing').getByRole('group', { name: 'Paragraph 1 useful phrases' })).toBeVisible();
@@ -220,7 +222,7 @@ test('saved versions reload, ideas stay in the same week, and deletion clears th
     const remaining = await admin.from('week_sentence_practice').select('item_id').eq('user_id', user.id);
     if (remaining.error) throw remaining.error;
     expect(remaining.data).toHaveLength(0);
-    await page.goto('/labs?week=1#writing');
+    await page.goto('/labs/writing?week=1');
     await expect(page.locator('summary').filter({ hasText: 'Your grammar-practice sentences' })).toHaveCount(0);
   } finally {
     await removeReadingLearner(admin, user);

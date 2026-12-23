@@ -122,7 +122,7 @@ test('a learner gets a 60-second server link for their own recording, not anothe
     const newForeign = await ownerPage.request.get(`/api/week/speaking/take/${data.otherTakeId}`, { maxRedirects: 0 });
     expect(newForeign.status()).toBe(404);
 
-    const week = await ownerPage.goto('/week/1');
+    const week = await ownerPage.goto('/week/1/speaking');
     expect(week?.status()).toBe(200);
     await expect(ownerPage.locator('[data-testid^="week-speaking-recording-"]')).toHaveCount(2);
     const html = await ownerPage.content();

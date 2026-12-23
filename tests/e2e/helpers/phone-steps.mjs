@@ -1,12 +1,10 @@
 import { expect } from './isolated-test.mjs';
 
 /**
- * Task 27: speaking and writing are one step at a time below 640 px.
+ * Speaking and writing are one step at a time on every screen (task 49 · 7.46).
  *
  * The step flow owns the step state, and it says which step is open with
- * `data-step-open` on the step row, so a test never has to guess from layout.
- * On a desktop every step is stacked and the first unfinished one is "open",
- * which these helpers read the same way.
+ * `data-step-open`, so a test never has to guess from layout.
  */
 export function stepFlow(scope) {
   return scope.locator('[data-step-flow]').first();
@@ -28,5 +26,40 @@ export async function goToStep(flow, key, max = 12) {
     if (!(await next.isVisible().catch(() => false))) break;
     await next.click();
   }
+  await expect.poll(() => openStepKey(flow)).toBe(key);
+}
+
+/** "Step 2 of 4 · Record try 1": the line at the top of the task. */
+export function stepHeading(flow) {
+  return flow.locator('[data-practice-step-heading]');
+}
+
+/** The Back button in the bar at the bottom, on any step but the first. */
+export function backButton(flow) {
+  return flow.locator('[data-task-bar]').getByRole('button', { name: /^Back to / });
+}
+
+/**
+ * One step in the step list, by its short label. Below 640 px the list opens
+ * from "All steps". A finished step's name ends in ", done".
+ */
+export async function stepInList(flow, label) {
+  const list = flow.getByRole('navigation', { name: / steps$/ });
+  const allSteps = flow.getByRole('button', { name: 'All steps', exact: true });
+  if (!(await list.isVisible()) && await allSteps.isVisible()) await allSteps.click();
+  const escaped = label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return list.getByRole('button', { name: new RegExp(`^(?:\\d+\\. )?${escaped}(?: \\(optional\\))?(?:, done)?$`) });
+}
+
+/** Open any step from the step list, forwards or back. */
+export async function openStep(flow, key) {
+  await expect(flow).toBeVisible();
+  if ((await openStepKey(flow)) === key) return;
+  const keys = await flow.locator('[data-step-key]').evaluateAll((steps) => steps.map((step) => step.dataset.stepKey));
+  expect(keys).toContain(key);
+  const list = flow.getByRole('navigation', { name: / steps$/ });
+  const allSteps = flow.getByRole('button', { name: 'All steps', exact: true });
+  if (!(await list.isVisible()) && await allSteps.isVisible()) await allSteps.click();
+  await list.getByRole('button').nth(keys.indexOf(key)).click();
   await expect.poll(() => openStepKey(flow)).toBe(key);
 }

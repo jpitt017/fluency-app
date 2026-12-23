@@ -14,7 +14,7 @@ const key = process.env.E2E_SUPABASE_SERVICE_ROLE_KEY;
 
 // Short, exact labels only: a small icon or an inline word can stay smaller,
 // a main action cannot.
-const MAIN_ACTION = /^(?:Check|Check my answer|Check four words|Finish|Finish grammar|Finish vocabulary|Next|Next: .+|Next words →|Save|Saved ✓|Start|Start recording|Record try \d+|Start speaking task|Start writing task|Keep and check this recording|Sign in|Show the text|Improve it|Try again)$/;
+const MAIN_ACTION = /^(?:Check|Check my answer|Check four words|Finish|Finish grammar|Finish vocabulary|Next|Back|All steps|Next: .+|Save|Saved ✓|Start|Start recording|Record try \d+|Start speaking task|Start writing task|Keep and check this recording|Sign in|Show the text|Improve it|Try again)$/;
 
 async function tapTargetViolations(page) {
   return page.evaluate((patternSource) => {
@@ -61,6 +61,12 @@ test('main actions are at least 44 × 44 px at 375 px wide', async ({ page }) =>
       ['review', '/review'],
       ['my work', '/portfolio'],
       ['account and privacy', '/privacy'],
+      ['practice', '/labs'],
+      ['practice: speaking', '/labs/speaking'],
+      ['practice: writing', '/labs/writing'],
+      ['practice: discuss', '/labs/discuss'],
+      ['practice: verb forms', '/labs/verb-forms'],
+      ['practice: pronunciation', '/labs/pronunciation'],
     ]) {
       await page.goto(path);
       await page.waitForLoadState('networkidle').catch(() => {});

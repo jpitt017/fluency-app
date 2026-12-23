@@ -2,7 +2,7 @@ import { expect, test } from './helpers/isolated-test.mjs';
 import { readFileSync } from 'node:fs';
 import { createClient } from '@supabase/supabase-js';
 import { acquireTestUser, releaseTestUser } from '../../scripts/lib/e2e-user-pool.mjs';
-import { isShortOptionSet } from '../../lib/curriculum/week-input-ui.mjs';
+import { inputTaskBar, openInputAfter, openInputQuestions } from './helpers/week-tasks.mjs';
 import { goToStep, stepFlow } from './helpers/phone-steps.mjs';
 
 const bank = JSON.parse(readFileSync(new URL('../fixtures/placement-questions-v2.json', import.meta.url)));
@@ -30,10 +30,14 @@ async function checkReadingAnswer(page, panel, question) {
 }
 
 test('learner week 1 renders safe content and opens the weekly practice task', async ({ page }) => {
-  const response = await page.goto('/week/1/listening');
+  const response = await page.goto('/week/1');
   expect(response?.status()).toBe(200);
   await expect(page.getByText('By the end of this week I can…', { exact: false })).toBeVisible();
+  await expect(page.locator('[data-task-card]')).toHaveCount(6);
+  await page.goto('/week/1/reading');
   await expect(page.getByRole('heading', { name: /Reading:/ })).toBeVisible();
+  await page.goto('/week/1/listening');
+  await openInputQuestions(page.locator('#listening-practice'));
   // Listening audio depends on the approval flag in `listening_audio_trials`:
   // an unreleased week says "Audio coming soon."; an approved AI trial week
   // shows the player, always labelled as a trial recording.
@@ -64,19 +68,24 @@ test('learner week 1 renders safe content and opens the weekly practice task', a
   expect(html).not.toContain(details.weeks[0].writing.modelAnswer);
   await page.goto('/week/1/writing');
   await page.getByRole('link', { name: 'Start writing task' }).click();
-  await expect(page).toHaveURL(/\/labs\?week=1#writing/);
-  // The way back is on screen at the task itself (the #writing anchor scrolls
-  // past the page header), and the task counts for the week.
+  await expect(page).toHaveURL(/\/labs\/writing\?week=1$/);
+  // The way back is on screen above the task, and the task counts for the week.
   const writingSection = page.locator('#writing');
-  const back = writingSection.getByRole('link', { name: '← Back to Week 1' });
-  await expect(back).toBeVisible();
+  const back = page.getByRole('link', { name: '← Back to Week 1' });
+  await expect(back).toBeInViewport();
   await expect(back).toHaveAttribute('href', '/week/1');
   await expect(writingSection.getByText('This task counts for Week 1.')).toBeVisible();
   const signInHref = await page.getByRole('link', { name: 'Sign in for AI feedback →' }).getAttribute('href');
-  expect(new URL(signInHref, 'http://localhost').searchParams.get('next')).toBe('/labs?week=1');
+  expect(new URL(signInHref, 'http://localhost').searchParams.get('next')).toBe('/labs/writing?week=1');
   await expect(page.getByText(details.weeks[0].writing.prompt)).toBeVisible();
+  const writingHtml = await page.content();
+  expect(writingHtml).not.toContain(details.weeks[0].speaking.model);
+  expect(writingHtml).not.toContain(details.weeks[0].writing.modelAnswer);
   // Weeks 1–4 have a dedicated speaking flow on the week page rather than a
   // duplicate weekly task in the lab. The lab remains available for practice.
+  // An old link to the speaking part of Practice opens its own page.
+  await page.goto('/labs?week=1#speaking');
+  await expect(page).toHaveURL(/\/labs\/speaking\?week=1$/);
   const speaking = page.locator('#speaking');
   await expect(speaking.getByText(details.weeks[0].speaking.prompt)).toHaveCount(0);
   await expect(speaking.getByText('Speak for 60–90 seconds.', { exact: false })).toBeVisible();
@@ -91,11 +100,17 @@ test('learner week 1 renders safe content and opens the weekly practice task', a
 });
 
 test('free Labs speaking starts with the current week task and keeps pronunciation practice', async ({ page }) => {
+  // Practice is five cards, and each one opens its own page.
   await page.goto('/labs');
+  await expect(page.locator('[data-practice-card]')).toHaveText([/^Writing/, /^Speaking/, /^Pronunciation/, /^Verb forms/, /^Discuss and decide/]);
+  await page.locator('[data-practice-card="writing"]').click();
+  await expect(page).toHaveURL(/\/labs\/writing$/);
   const writing = page.locator('#writing');
   await expect(writing.getByText('Task from Week 1', { exact: true })).toBeVisible();
   await expect(writing.getByText(details.weeks[0].writing.prompt, { exact: true })).toBeVisible();
   await expect(writing.getByText('Practise speaking for 1–2 minutes.', { exact: false })).toHaveCount(0);
+  await page.getByRole('link', { name: '← Practice', exact: true }).click();
+  await page.locator('[data-practice-card="speaking"]').click();
   const speaking = page.locator('#speaking');
   await expect(speaking.getByText('Speak for 60–90 seconds.', { exact: false })).toBeVisible();
   await expect(speaking.getByText(/Pronunciation tip for weeks/)).toHaveCount(0);
@@ -104,6 +119,7 @@ test('free Labs speaking starts with the current week task and keeps pronunciati
   await expect(speaking.getByText(speakingRoutes.weeks[0].prompt)).toBeVisible();
   await expect(speaking.getByText(/Practise speaking for 1[–-]2 minutes/)).toHaveCount(0);
   await expect(speaking.getByText(/This task counts for Week/)).toHaveCount(0);
+  await page.goto('/labs/pronunciation');
   await expect(page.getByRole('button', { name: 'Week 1 · Sentence 1' })).toBeVisible();
   // Free practice has no recorded clip, so the sentence stays and the note
   // replaces the Listen button; the browser voice is never used.
@@ -112,7 +128,7 @@ test('free Labs speaking starts with the current week task and keeps pronunciati
 
   // Current-week pronunciation notes use the B1 "short sound" wording without
   // changing the teacher's authored bank.
-  await page.goto('/labs?week=2');
+  await page.goto('/labs/pronunciation?week=2');
   await expect(page.getByRole('button', { name: 'Week 2 · Sentence 1' })).toBeVisible();
   await expect(page.getByText('to has a short sound ("tuh"); stress on look, for and see')).toBeVisible();
 });
@@ -132,10 +148,10 @@ test('signing in from a weekly writing task keeps the week in the submitted requ
     await page.getByRole('textbox', { name: /Email/i }).fill(user.email);
     await page.getByLabel('Password', { exact: true }).fill(user.password);
     await page.getByRole('button', { name: /Sign in/i }).click();
-    await page.waitForURL(/\/labs\?week=1(?:[&#]|$)/, { timeout: 60_000 });
+    await page.waitForURL(/\/labs\/writing\?week=1(?:[&#]|$)/, { timeout: 60_000 });
 
     const writing = page.locator('#writing');
-    await expect(writing.getByRole('link', { name: '← Back to Week 1' })).toBeVisible();
+    await expect(page.getByRole('link', { name: '← Back to Week 1' })).toBeVisible();
     await expect(writing.getByText('This task counts for Week 1.')).toBeVisible();
 
     // Intercept only the AI response: this checks the actual browser request
@@ -175,6 +191,7 @@ test('checked reading answers are saved and Finish records the week', async ({ p
     const questionsRegion = section.locator('#reading-questions');
     const bank = details.reading.weeks[0].questions;
     const count = bank.length;
+    await openInputQuestions(section);
     await expect(questionsRegion.getByRole('heading', { name: `Question 1 of ${count}` })).toBeVisible();
     await expect(questionsRegion.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '1');
     // One question at a time: Next advances, the bar jumps back to any question,
@@ -184,9 +201,7 @@ test('checked reading answers are saved and Finish records the week', async ({ p
       const panel = questionsRegion.getByRole('tabpanel');
       const question = bank[index];
       const answer = correctReadingAnswer(question);
-      if (isShortOptionSet(question.options)) {
-        await panel.getByRole('button', { name: answer, exact: true }).click();
-      } else if (question.options.length) {
+      if (question.options.length) {
         await panel.getByRole('radio', { name: answer, exact: true }).check();
       } else {
         await panel.locator('input:not([type="radio"])').fill(answer);
@@ -200,35 +215,30 @@ test('checked reading answers are saved and Finish records the week', async ({ p
           if (await answerError.count()) return `error: ${await answerError.textContent()}`;
           return 'pending';
         }, { timeout: 30_000 }).toBe('feedback');
-        await questionsRegion.getByRole('button', { name: 'Next', exact: true }).click();
+        await inputTaskBar(section).getByRole('button', { name: 'Next question' }).click();
       } else {
         // The last saved answer refreshes the server tree and replaces its
         // per-item status with the authoritative completion summary.
-        await expect(section.getByText(/You answered 10 of 10\. \d+ (?:was|were) right\./)).toBeVisible();
+        await expect(section.locator('#reading-questions, [data-testid="reading-question-column"]').getByText(/You answered 10 of 10\. \d+ (?:was|were) right\./).first()).toBeVisible();
       }
     }
-    const finish = section.getByRole('button', { name: 'Finish and save' });
-    await expect(finish).toBeVisible();
-    await expect(section.getByText(/You answered 10 of 10\. \d+ (?:was|were) right\./)).toBeVisible();
-
     // A saved choice is final. The answer controls stay locked and the checked
     // mark remains part of the complete task; choosing by text avoids depending
     // on the independently shuffled radio order.
-    await questionsRegion.getByRole('tab', { name: `Go to question 1 of ${count}` }).click();
+    await questionsRegion.getByRole('tab', { name: new RegExp(`^Go to question 1 of ${count}`) }).click();
     const first = questionsRegion.getByRole('tabpanel');
     const firstAnswer = correctReadingAnswer(bank[0]);
     await expect(first.getByRole('radio', { name: firstAnswer, exact: true })).toBeChecked();
     await expect(first.getByRole('radio', { name: firstAnswer, exact: true })).toBeDisabled();
-    await expect(finish).toBeVisible();
-    await expect(section.getByText(/You answered 10 of 10\. \d+ (?:was|were) right\./)).toBeVisible();
-    const [finishResponse] = await Promise.all([
-      page.waitForResponse((candidate) => new URL(candidate.url()).pathname === '/api/week/input'
-        && candidate.request().method() === 'POST', { timeout: 30_000 }),
-      finish.click(),
-    ]);
+
+    // The last answer already saved the score, so the last step shows the end
+    // screen and leads on; the Finish request itself still works.
+    await openInputAfter(section);
+    await expect(section.getByTestId('end-screen')).toContainText(/You answered 10 of 10\. \d+ (?:was|were) right\./);
+    await expect(section.getByRole('link', { name: 'Next: Listening →' }).first()).toBeVisible();
+    const finishResponse = await page.request.post('/api/week/input', { data: { week: 1, skill: 'reading' } });
     const finishBody = await finishResponse.json().catch(() => null);
     expect(finishResponse.ok(), `Finish returned HTTP ${finishResponse.status()}: ${JSON.stringify(finishBody)}`).toBe(true);
-    await expect(section.getByRole('status').filter({ hasText: 'Your answers are saved.' })).toBeVisible();
 
     const saved = await admin.from('week_input_answers').select('item_id').eq('user_id', user.id).eq('week_number', 1).eq('skill', 'reading');
     if (saved.error) throw saved.error;
@@ -280,7 +290,7 @@ test('week and labs writing show each useful phrase once under its paragraph wit
 
   for (const target of [
     { path: '/week/3/writing', section: '#writing-practice' },
-    { path: '/labs?week=3#writing', section: '#writing' },
+    { path: '/labs/writing?week=3', section: '#writing' },
   ]) {
     await page.goto(target.path);
     const writing = page.locator(target.section);
@@ -324,24 +334,29 @@ test('learner navigation remembers the last opened week and hides staff links', 
   for (const label of ['Curriculum', 'Assessments', 'Teacher', 'Pricing']) {
     await expect(nav.getByRole('link', { name: label })).toHaveCount(0);
   }
-  await expect(page.getByRole('heading', { name: 'Plan, record and compare' })).toBeVisible();
+  await expect(page.locator('[data-practice-step-heading]')).toHaveText(/^Step 1 of \d+ · Plan/);
+  await page.getByRole('button', { name: 'Next: Record try 1' }).click();
   await expect(page.getByRole('heading', { name: '2. Record · 60–90 seconds' })).toBeVisible();
   await page.reload();
   await expect(nav.getByRole('link', { name: 'This week' })).toHaveAttribute('href', '/week/4');
 });
 
 test('Labs loads week-specific B1 targets, hides C1 terms, steps through B1 writing plan -> write -> highlighted model -> improve it, and fits 375px viewports', async ({ page }) => {
-  // 1. /labs with no week selected: empty targets and zero C1 terms.
-  await page.goto('/labs');
-  const labsNoWeekText = await page.locator('body').innerText();
-  for (const forbidden of ['Hedging & concession', 'compelling evidence', 'concede a point', 'on balance']) {
-    expect(labsNoWeekText).not.toContain(forbidden);
+  // 1. Practice with no week selected: empty targets and zero C1 terms, on the
+  // hub and on every tool page.
+  for (const path of ['/labs', '/labs/speaking', '/labs/pronunciation', '/labs/verb-forms', '/labs/discuss', '/labs/writing']) {
+    await page.goto(path);
+    const labsNoWeekText = await page.locator('body').innerText();
+    for (const forbidden of ['Hedging & concession', 'compelling evidence', 'concede a point', 'on balance']) {
+      expect(labsNoWeekText, path).not.toContain(forbidden);
+    }
   }
+  await expect(page.locator('#writing')).toBeVisible();
   await expect(page.locator('#writing').getByText('Grammar:', { exact: true })).toHaveCount(0);
   await expect(page.locator('#writing').getByText('Target words:', { exact: true })).toHaveCount(0);
 
   // 2. /labs?week=2#writing: Week 2 plain-English grammar + <= 4 target words + stepped B1 writing UI.
-  await page.goto('/labs?week=2#writing');
+  await page.goto('/labs/writing?week=2');
   const writing = page.locator('#writing');
   await expect(writing.getByText(/Plans: I'm going to/)).toBeVisible();
   for (const targetWord of ['goal', 'intend to', 'career', 'look forward to']) {
@@ -442,7 +457,7 @@ test('Labs loads week-specific B1 targets, hides C1 terms, steps through B1 writ
 
   // 3. 375px mobile viewport check on /week/1 and /labs?week=1#writing (zero horizontal overflow).
   await page.setViewportSize({ width: 375, height: 812 });
-  for (const path of ['/week/1', '/week/1/speaking', '/labs?week=1#writing']) {
+  for (const path of ['/week/1', '/week/1/speaking', '/labs/writing?week=1']) {
     await page.goto(path);
     await expect(page.locator('main')).toBeVisible();
     const overflow = await page.evaluate(

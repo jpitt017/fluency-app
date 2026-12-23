@@ -1195,7 +1195,9 @@ function WritingLabContent({
             // F6: drop repeated "Feedback" paragraph (the corrections + specific next steps already cover it).
             const moreSummary = null;
 
-            const nextAction = stage === 'revise' && activeDraft === 0 && !improving ? (
+            // In the week task the button waits for the Compare step, which is
+            // where the bar's Next leads; a dead button here would not say why.
+            const nextAction = stage === 'revise' && activeDraft === 0 && !improving && (noticingComplete || !weekTask) ? (
               <div>
                 <button
                   type="button"

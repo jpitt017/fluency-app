@@ -346,7 +346,7 @@ export default function SpeakingLab({
               type="button"
               onClick={startRecording}
               disabled={isAnalyzing || isStarting}
-              className="rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-800 disabled:opacity-50"
+              className="min-h-11 rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-800 disabled:opacity-50"
             >
               {isStarting
                 ? 'Starting microphone…'

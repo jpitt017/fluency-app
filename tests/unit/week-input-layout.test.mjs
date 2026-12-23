@@ -200,6 +200,9 @@ test('the player docks only when it is is above the viewport', () => {
   assert.equal(isListeningPlayerPastViewport({ height: 240, bottom: 1 }), false, 'still partly visible');
   assert.equal(isListeningPlayerPastViewport({ height: 240, bottom: 0 }), true, 'just past the top');
   assert.equal(isListeningPlayerPastViewport({ height: 240, bottom: -240 }), true, 'above viewport');
+  assert.equal(isListeningPlayerPastViewport({ height: 220, bottom: 65 }, 65), true, 'behind the sticky header');
+  assert.equal(isListeningPlayerPastViewport({ height: 220, bottom: 200 }, 65), false, 'more than half still below the header');
+  assert.equal(isListeningPlayerPastViewport({ height: 220, bottom: 900 }, 65), false, 'below the viewport');
 });
 
 test('one listening player, docked on top of the task bar while answering', () => {

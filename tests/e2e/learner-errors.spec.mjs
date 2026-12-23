@@ -19,7 +19,7 @@ test('login hides provider details and shows the B1 technical-error line', async
 test('writing shows a simple network error but keeps an actionable daily-limit message', async ({ page }) => {
   const abort = (route) => route.abort('failed');
   await page.route('**/api/writing/correct', abort);
-  await page.goto('/labs?week=1#writing');
+  await page.goto('/labs/writing?week=1');
   const writing = page.locator('#writing');
   await writing.locator('textarea').fill('Last year I moved to a new city and found a job. It was a big change for me.');
   await writing.getByRole('button', { name: 'Check and save Draft 1' }).click();
@@ -38,7 +38,7 @@ test('weekly writing keeps feedback but reports whether it counted', async ({ pa
   await page.route('**/api/writing/correct', (route) => route.fulfill({ json: {
     corrected: 'A clearer sentence.', weekRecorded: saved,
   } }));
-  await page.goto('/labs?week=1#writing');
+  await page.goto('/labs/writing?week=1');
   const writing = page.locator('#writing');
   await writing.locator('textarea').fill('Last year I moved to a new city and found a job. It was a big change for me.');
   await writing.getByRole('button', { name: 'Check and save Draft 1' }).click();

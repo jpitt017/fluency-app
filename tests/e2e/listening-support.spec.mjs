@@ -1,3 +1,4 @@
+import { openInputAfter } from './helpers/week-tasks.mjs';
 import { test, expect } from './helpers/isolated-test.mjs';
 import { readFileSync } from 'node:fs';
 import { createClient } from '@supabase/supabase-js';
@@ -29,7 +30,7 @@ const listeningIds = week1Listening.questions.map((question) => question.id);
 test('Before you listen and all preparation meanings are shown without the old predict line', async ({ page }) => {
   await page.goto('/week/1/listening');
   const listening = page.locator('#listening-practice');
-  await expect(listening.getByRole('heading', { name: 'Before you listen' })).toBeVisible();
+  await expect(listening.getByRole('heading', { name: 'Before you listen', exact: true })).toBeVisible();
   await expect(listening.getByText('Ellie moved from London to a village in Scotland.', { exact: false })).toBeVisible();
   await expect(listening.getByRole('heading', { name: 'Words to know' })).toBeVisible();
   await expect(listening.getByText('when there is no noise at all', { exact: true })).toBeVisible();
@@ -50,6 +51,7 @@ test('the transcript is not in the page before the listening questions are answe
   expect(html).not.toContain('Realised means');
   expect(html).not.toContain('me di cuenta');
 
+  await openInputAfter(page.locator('#listening-practice'));
   await expect(page.getByText('Answer the listening questions first', { exact: false })).toBeVisible();
   // A <details> summary is a button in the accessibility tree, not a heading.
   await expect(page.getByText('Go further (3–4 min)', { exact: true })).toBeAttached();
@@ -95,6 +97,7 @@ async function answerListeningQuestions(page) {
 /** "Go further" is a <details>; its contents are unreachable until it is open. */
 async function openGoFurther(page) {
   const listening = page.locator('#listening-practice');
+  await openInputAfter(listening);
   const summary = listening.getByText('Go further (3–4 min)', { exact: true });
   await expect(summary).toBeVisible();
   const details = listening.locator('details');
@@ -196,6 +199,7 @@ test.describe('with a signed-in learner', () => {
 
       // Still closed for this learner, who has answered nothing.
       await page.goto('/week/1/listening');
+      await openInputAfter(page.locator('#listening-practice'));
       await expect(page.getByText('Answer the listening questions first', { exact: false })).toBeVisible();
       expect(await page.content()).not.toContain('Welcome back to Fresh Starts');
 
@@ -289,6 +293,7 @@ for (const support of preparation.weeks) {
       await expect(card.locator('[lang="es"]')).toHaveText(word.es);
       await expect(card.locator('[lang="es"]')).toBeVisible();
     }
+    await openInputAfter(listening);
     const after = listening.getByRole('region', { name: 'After you listen', exact: true });
     await expect(after.getByText(support.after, { exact: true })).toBeVisible();
     await after.getByRole('textbox').fill('My optional answer.');

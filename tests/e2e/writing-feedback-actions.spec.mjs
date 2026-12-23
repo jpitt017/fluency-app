@@ -39,7 +39,7 @@ async function openFirstDraft(page, { completeNoticing = true } = {}) {
     calls.push(payload);
     await route.fulfill({ json: response(payload.text, ++count) });
   });
-  await page.goto('/labs?week=1#writing');
+  await page.goto('/labs/writing?week=1');
   const writing = page.locator('#writing');
   const box = writing.locator('textarea');
   await box.fill(FIRST);
@@ -73,7 +73,7 @@ test('Draft 1 teaches exact word pairs once and hides an incomplete Corrected se
       },
     } });
   });
-  await page.goto('/labs?week=1#writing');
+  await page.goto('/labs/writing?week=1');
   const writing = page.locator('#writing');
   await writing.locator('textarea').fill(text);
   await writing.getByRole('button', { name: 'Check and save Draft 1', exact: true }).click();
@@ -116,7 +116,7 @@ test('Task 44: Draft 2 shows progress first, and Better keeps the paragraphs', a
       draftProgress: count === 2 ? { fixed: 5, total: 6, message: "You fixed 5 of 6. Still check: 'I find' → 'I found'." } : null,
     } });
   });
-  await page.goto('/labs?week=1#writing');
+  await page.goto('/labs/writing?week=1');
   const writing = page.locator('#writing');
   const box = writing.locator('textarea');
   await box.fill(first);
@@ -144,7 +144,7 @@ test('writing is not editable until the offline backup has been restored', async
     await route.continue();
   });
   try {
-    await page.goto('/labs?week=1#writing', { waitUntil: 'commit' });
+    await page.goto('/labs/writing?week=1', { waitUntil: 'commit' });
     const writing = page.locator('#writing');
     await expect(writing.getByRole('status')).toHaveText('Loading your writing…');
     await expect(writing.locator('textarea')).toHaveCount(0);
@@ -265,7 +265,7 @@ test('a failed save stays on Draft 1 and does not show the saved completion mess
     const { text } = route.request().postDataJSON();
     await route.fulfill({ json: { ...response(text, 1), saved: false, savingFailed: true, submissionId: null } });
   });
-  await page.goto('/labs?week=1#writing');
+  await page.goto('/labs/writing?week=1');
   const writing = page.locator('#writing');
   const box = writing.locator('textarea');
   await box.fill(FIRST);
@@ -285,7 +285,7 @@ test('an offline draft is restored on reload without a hydration error', async (
   await page.addInitScript((text) => {
     localStorage.setItem('fluency:writing-draft:week:1', JSON.stringify({ text, planNotes: [], updatedAt: new Date().toISOString() }));
   }, FIRST);
-  await page.goto('/labs?week=1#writing');
+  await page.goto('/labs/writing?week=1');
   const writing = page.locator('#writing');
   await expect(writing.locator('textarea')).toHaveValue(FIRST);
   await expect(writing.getByRole('button', { name: 'Check and save Draft 1' })).toBeEnabled();
@@ -297,7 +297,7 @@ test('capital-only corrections are shown without inventing B2 upgrades', async (
     const { text } = route.request().postDataJSON();
     await route.fulfill({ json: { ...response(text, 1), corrected: text.toUpperCase(), b2Text: text.toUpperCase() } });
   });
-  await page.goto('/labs?week=1#writing');
+  await page.goto('/labs/writing?week=1');
   const writing = page.locator('#writing');
   await writing.locator('textarea').fill(FIRST);
   await writing.getByRole('button', { name: 'Check and save Draft 1' }).click();
@@ -323,7 +323,7 @@ test('a refused fix that may point at a mistake never says "No corrections neede
     const { text } = route.request().postDataJSON();
     await route.fulfill({ json: { ...response(text, 1), possibleMistake: true } });
   });
-  await page.goto('/labs?week=1#writing');
+  await page.goto('/labs/writing?week=1');
   const writing = page.locator('#writing');
   await writing.locator('textarea').fill(FIRST);
   await writing.getByRole('button', { name: 'Check and save Draft 1' }).click();

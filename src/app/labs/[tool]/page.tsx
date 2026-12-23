@@ -9,7 +9,6 @@ import LabPart3DiscussionSelector from '@/components/labs/LabPart3DiscussionSele
 import ShadowingLab from '@/components/b1b2/ShadowingLab';
 import ParticipleLabs from '@/components/b1b2/ParticipleLabs';
 import RefreshCurrentWeekOnVisit from '@/components/b1b2/RefreshCurrentWeekOnVisit';
-import ReportProblemButton from '@/components/b1b2/ReportProblemButton';
 import { loadDraft, loadWritings } from '@/lib/curriculum/work-storage';
 import { restorableWeeklyDrafts } from '@/lib/b1b2/writing-revision.mjs';
 import { createServerSupabase } from '@/utils/supabase/server';
@@ -264,9 +263,6 @@ export default async function PracticeToolPage({ params, searchParams }: ToolPag
         </div>
         {body}
       </section>
-      <div className="flex justify-end">
-        <ReportProblemButton className="inline-flex min-h-11 items-center text-small font-semibold text-ink-soft underline" />
-      </div>
     </main>
   );
 }

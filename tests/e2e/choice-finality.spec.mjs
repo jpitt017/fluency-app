@@ -54,7 +54,7 @@ test('after a reload a checked choice shows its saved verdict and stays locked',
   try {
     await page.goto('/week/1/grammar');
     const grammar = page.getByTestId('grammar-practice');
-    await advanceStep(grammar);
+    await goToStep(grammar, 3);
     await tab(grammar, 5, 17).click(); // W1-C2, after the three Verb forms items
     await grammar.getByRole('radio', { name: 'made', exact: true }).check();
     const [response] = await Promise.all([
@@ -120,7 +120,7 @@ test('typed items still get two tries: grammar gap fill and vocabulary recall', 
     // Grammar gap fill: a wrong first try waits, a right second try is final.
     await page.goto('/week/1/grammar');
     const grammar = page.getByTestId('grammar-practice');
-    await advanceStep(grammar);
+    await goToStep(grammar, 3);
     await tab(grammar, 11, 17).click(); // W1-G2
     await grammar.getByRole('textbox', { name: 'Your answer' }).fill('went');
     const [first] = await Promise.all([

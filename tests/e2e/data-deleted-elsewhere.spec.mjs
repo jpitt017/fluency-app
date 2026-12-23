@@ -3,6 +3,7 @@ import { createClient } from '@supabase/supabase-js';
 import { assertE2ESupabaseApiTarget, LIVE_PROJECT_REF } from '../../scripts/assert-e2e-supabase-target.mjs';
 import { acquireTestUser, releaseTestUser } from '../../scripts/lib/e2e-user-pool.mjs';
 import { canUseReadingGateFixture, signInExistingLearner } from './helpers/reading-gate.mjs';
+import { goToStep } from './helpers/phone-steps.mjs';
 import { openWeekTask } from './helpers/week-tasks.mjs';
 
 // Live incident 2026-12-18: after "Delete my learning data" on the computer,
@@ -38,7 +39,9 @@ async function fakeMicrophone(page) {
 }
 
 async function recordTry1(page) {
-  const step = page.locator('[data-step-flow="week-1-speaking"]').locator('#week-1-speaking-step-try1');
+  const flow = page.locator('[data-step-flow="week-1-speaking"]');
+  await goToStep(flow, 'try1');
+  const step = flow.locator('#week-1-speaking-step-try1');
   await step.getByRole('button', { name: 'Record try 1', exact: true }).click();
   await step.getByRole('button', { name: 'Stop recording', exact: true }).click();
 }

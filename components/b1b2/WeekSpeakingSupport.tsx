@@ -423,6 +423,19 @@ export default function WeekSpeakingSupport(props: Props) {
     ),
   });
 
+  // The plan is one step back while they record, so its points and the learner's
+  // key words stay beside the Record button.
+  const planReminder = planNotes.length > 0 && (
+    <section className="rounded-control border border-line bg-info-soft p-3">
+      <h4 className="text-small font-semibold">Your plan</h4>
+      <ul aria-label="Your plan" className="mt-1 space-y-1 text-small">
+        {planNotes.map((label) => (
+          <li key={label} className="break-words"><strong>{label}</strong>{notes[label]?.trim() ? `: ${notes[label].trim()}` : ''}</li>
+        ))}
+      </ul>
+    </section>
+  );
+
   steps.push({
     key: 'try1',
     label: SPEAKING_STEP_LABELS.try1,
@@ -435,6 +448,7 @@ export default function WeekSpeakingSupport(props: Props) {
         <p className="text-sm text-stone-600">
           {PART2_RECORD_COPY}
         </p>
+        {!model && planReminder}
         {!model && (
           <div className="flex flex-wrap gap-2">
             <RecordButton
@@ -519,7 +533,9 @@ export default function WeekSpeakingSupport(props: Props) {
       key: 'try2',
       label: `Record try ${nextTryNumber}`,
       optional: true,
-      done: tries.length > 0,
+      // A saved try whose check failed keeps the learner here, beside
+      // "Check your saved try", while they still have a check to use.
+      done: tries.length > 0 && !(needsCheck && checksRemaining > 0),
       content: (
         <section className="space-y-4">
           <h3 className="text-subheading font-semibold">Record again (optional)</h3>

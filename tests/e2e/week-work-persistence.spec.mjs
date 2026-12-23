@@ -1,3 +1,4 @@
+import { openStep, stepFlow } from './helpers/phone-steps.mjs';
 import { expect, test } from './helpers/isolated-test.mjs';
 import { createClient } from '@supabase/supabase-js';
 import { acquireTestUser, releaseTestUser } from '../../scripts/lib/e2e-user-pool.mjs';
@@ -38,6 +39,7 @@ test('a Week 4 draft saved on one device is on the account on a second device', 
     await page.goto('/week/4/writing');
     const writing = page.locator('#writing-practice-body');
     await expect(writing).toBeVisible();
+    await openStep(stepFlow(writing), 'draft1');
     await writing.locator('textarea').first().fill(WEEK_4_TEXT);
 
     // The autosave says so on screen, and the row is really on the account.

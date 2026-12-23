@@ -1,6 +1,6 @@
 import { test, expect } from './helpers/isolated-test.mjs';
 import { readFileSync } from 'node:fs';
-import { weekTaskCard } from './helpers/week-tasks.mjs';
+import { weekTaskCard, openInputQuestions } from './helpers/week-tasks.mjs';
 import { answerReadingAndFinish, canUseReadingGateFixture, createReadingLearner, removeReadingLearner } from './helpers/reading-gate.mjs';
 
 const details = JSON.parse(
@@ -146,7 +146,7 @@ test('the done mark comes from completions and saved attempts', async ({ page })
   }
 });
 
-test('checked answers colour green for correct, amber for not quite, red only for errors', async ({ page }) => {
+test('checked answers are green with a ✓ when correct and red with a ✗ when wrong, never by colour alone', async ({ page }) => {
   test.setTimeout(240_000);
   const questions = details.reading.weeks[0].questions;
   const { admin, user } = await createReadingLearner(page, 'week-task-colours');
@@ -172,6 +172,7 @@ test('checked answers colour green for correct, amber for not quite, red only fo
       });
     });
     await page.goto('/week/1/reading');
+    await openInputQuestions(page.locator('#reading-practice'));
     const panel = page.locator('#reading-questions').getByRole('tabpanel');
     async function answer(option) {
       const button = panel.getByRole('button', { name: option, exact: true });
@@ -196,8 +197,12 @@ test('checked answers colour green for correct, amber for not quite, red only fo
     const wrongMark = await mark();
     await expect(wrongMark).toContainText('Not quite');
     const wrongClass = await wrongMark.getAttribute('class');
-    expect(wrongClass).toContain('amber');
-    expect(wrongClass).not.toMatch(/red|rose/);
+    // Amber is only for "nearly right" (task 49, session C decision 3).
+    expect(wrongClass).toContain('rose');
+    expect(wrongClass).not.toMatch(/amber/);
+    await expect(panel.locator('[data-option-state="wrong"] svg')).toBeVisible();
+    await expect(panel.locator('[data-option-state="wrong"]')).toContainText('Your answer');
+    await expect(panel.locator('[data-option-state="answer"]')).toContainText('Correct answer');
 
     // Wait for the pager to expose question two before targeting its controls.
     const secondTab = page.locator('#reading-questions').getByRole('tab', { name: `Go to question 2 of ${questions.length}` });
@@ -207,6 +212,7 @@ test('checked answers colour green for correct, amber for not quite, red only fo
     await answer(correctOption(second));
     await expect(await mark()).toContainText('Correct');
     expect(await (await mark()).getAttribute('class')).toContain('emerald');
+    await expect(panel.locator('[data-option-state="correct"] svg')).toBeVisible();
   } finally {
     await removeReadingLearner(admin, user);
   }

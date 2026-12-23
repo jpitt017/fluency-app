@@ -1,5 +1,5 @@
 import { LEARNER_MESSAGES } from '../../lib/curriculum/learner-messages.mjs';
-import { advanceStep, openWeekTask } from './helpers/week-tasks.mjs';
+import { advanceStep, openWeekTask, openLastItem } from './helpers/week-tasks.mjs';
 import { expect, test } from './helpers/isolated-test.mjs';
 import { canUseReadingGateFixture, createReadingLearner, removeReadingLearner } from './helpers/reading-gate.mjs';
 
@@ -38,9 +38,12 @@ async function mark(page, skill, id, answer, correct) {
 
 async function finish(page, region, skill) {
   const button = region.getByRole('button', { name: `Finish ${skill}`, exact: true });
-  for (let step = 0; step < 7 && !(await button.isVisible()); step += 1) {
+  // A saved place can already be the last step.
+  const lastStep = region.getByRole('heading', { name: /Step (\d) of \1 ·/ });
+  for (let step = 0; step < 7 && !(await lastStep.isVisible()); step += 1) {
     await advanceStep(region);
   }
+  await openLastItem(region);
   // After the last step renders, the button enables itself; the default
   // 5s raced hydration of the restored step on loaded CI runners.
   await expect(button).toBeEnabled({ timeout: RESTORE_TIMEOUT });
@@ -66,7 +69,7 @@ async function expectAdvice(region, skill, band, sentence) {
   const review = panel.getByRole('link', { name: reviewName });
   await expect(review).toHaveCount(band === 'high' ? 0 : 1);
   if (band !== 'high') await expect(review).toHaveAttribute('href', '/review');
-  await expect(panel.getByRole('button', { name: nextName })).toHaveCount(band === 'low' ? 0 : 1);
+  await expect(panel.getByRole('link', { name: nextName })).toHaveCount(band === 'low' ? 0 : 1);
   return panel;
 }
 
@@ -173,9 +176,10 @@ for (const { label, width, height, motion, behavior } of [
       panel = await expectAdvice(grammar, 'grammar', 'middle', grammarMiddleAgain);
       await page.reload();
       panel = await expectAdvice(grammar, 'grammar', 'middle', grammarMiddleAgain);
-      await activateWithKeyboard(page, panel.getByRole('button', { name: 'Next: Vocabulary →' }));
+      await activateWithKeyboard(page, panel.getByRole('link', { name: 'Next: Vocabulary →' }));
       const vocabulary = page.getByRole('region', { name: 'Vocabulary practice', exact: true });
-      await expect(vocabulary.getByRole('heading', { name: 'Step 1 of 7: Words' })).toBeFocused({ timeout: RESTORE_TIMEOUT });
+      await expect(page.locator('#vocabulary-practice h1')).toBeFocused({ timeout: RESTORE_TIMEOUT });
+      await expect(vocabulary.getByRole('heading', { name: 'Step 1 of 7 · Words' })).toBeVisible();
     } finally {
       await removeReadingLearner(middle.admin, middle.user);
     }
@@ -194,9 +198,10 @@ for (const { label, width, height, motion, behavior } of [
       await expectAdvice(grammar, 'grammar', 'high', grammarHigh);
       await page.reload();
       const panel = await expectAdvice(grammar, 'grammar', 'high', grammarHigh);
-      await activateWithKeyboard(page, panel.getByRole('button', { name: 'Next: Vocabulary →' }));
+      await activateWithKeyboard(page, panel.getByRole('link', { name: 'Next: Vocabulary →' }));
       const vocabulary = page.getByRole('region', { name: 'Vocabulary practice', exact: true });
-      await expect(vocabulary.getByRole('heading', { name: 'Step 1 of 7: Words' })).toBeFocused({ timeout: RESTORE_TIMEOUT });
+      await expect(page.locator('#vocabulary-practice h1')).toBeFocused({ timeout: RESTORE_TIMEOUT });
+      await expect(vocabulary.getByRole('heading', { name: 'Step 1 of 7 · Words' })).toBeVisible();
     } finally {
       await removeReadingLearner(high.admin, high.user);
     }
@@ -229,13 +234,13 @@ for (const { label, width, height, motion, behavior } of [
       await finish(page, vocabulary, 'vocabulary');
       let panel = await expectAdvice(vocabulary, 'vocabulary', 'low', vocabularyLow);
       await activateWithKeyboard(page, panel.getByRole('button', { name: 'Look at the words again' }));
-      await expect(vocabulary.getByRole('heading', { name: 'Step 1 of 7: Words' })).toBeVisible({ timeout: RESTORE_TIMEOUT });
+      await expect(vocabulary.getByRole('heading', { name: 'Step 1 of 7 · Words' })).toBeVisible({ timeout: RESTORE_TIMEOUT });
       const words = vocabulary.getByRole('group', { name: 'Words for this week' });
-      await expect(words.getByText('Page 1 of', { exact: false })).toBeVisible();
+      await expect(vocabulary.getByText('Page 1 of', { exact: false })).toBeVisible();
       await expectFocusedAndScrolled(page, words, 'vocabulary-words', behavior);
       // The existing word-card pages still work after returning to them.
-      await activateWithKeyboard(page, words.getByRole('button', { name: 'Next words →' }));
-      await expect(words.getByText('Page 2 of', { exact: false })).toBeVisible();
+      await activateWithKeyboard(page, vocabulary.getByRole('button', { name: 'Next words' }));
+      await expect(vocabulary.getByText('Page 2 of', { exact: false })).toBeVisible();
       await panel.getByRole('link', { name: 'Practise my words' }).focus();
       await Promise.all([page.waitForURL('**/review'), page.keyboard.press('Enter')]);
       await expect(page.getByRole('heading', { name: 'Practise your mistakes' })).toBeVisible();
@@ -262,7 +267,7 @@ for (const { label, width, height, motion, behavior } of [
       let panel = await expectAdvice(vocabulary, 'vocabulary', 'middle', vocabularyMiddle);
       await page.reload();
       panel = await expectAdvice(vocabulary, 'vocabulary', 'middle', vocabularyMiddle);
-      await activateWithKeyboard(page, panel.getByRole('button', { name: 'Next: Reading →' }));
+      await activateWithKeyboard(page, panel.getByRole('link', { name: 'Next: Reading →' }));
       await expect(page.locator('#reading-practice h1')).toBeFocused({ timeout: RESTORE_TIMEOUT });
     } finally {
       await removeReadingLearner(middle.admin, middle.user);
@@ -282,7 +287,7 @@ for (const { label, width, height, motion, behavior } of [
       await expectAdvice(vocabulary, 'vocabulary', 'high', vocabularyHigh);
       await page.reload();
       const panel = await expectAdvice(vocabulary, 'vocabulary', 'high', vocabularyHigh);
-      await activateWithKeyboard(page, panel.getByRole('button', { name: 'Next: Reading →' }));
+      await activateWithKeyboard(page, panel.getByRole('link', { name: 'Next: Reading →' }));
       await expect(page.locator('#reading-practice h1')).toBeFocused({ timeout: RESTORE_TIMEOUT });
     } finally {
       await removeReadingLearner(high.admin, high.user);

@@ -1,10 +1,5 @@
-import { readFileSync } from 'node:fs';
 import { expect, test } from './helpers/isolated-test.mjs';
-import { deriveWeekParticipleBases, participleCheckItems } from '../../lib/curriculum/participle-practice.mjs';
 import { acceptedParticipleForms, participleFor } from '../../lib/curriculum/past-participles.mjs';
-
-const details = JSON.parse(readFileSync(new URL('../../supabase-b1-b2/content/curriculum/weeks-01-04-details.json', import.meta.url), 'utf8'));
-const weekOneCheck = participleCheckItems(1, deriveWeekParticipleBases(details.weeks[0].grammar.practice.items));
 
 async function fits(page) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
@@ -13,30 +8,32 @@ async function fits(page) {
 const card = (scope, id) => scope.locator(`article[data-participle-item="${id}"]`);
 const check = (scope) => scope.getByRole('button', { name: 'Check', exact: true });
 
-test('375px: week 1 shows the five-item participle check, fits, and leaks no answer before checking', async ({ page }) => {
+test('375px: Verb forms is in Practice, not in the week, fits, and leaks no answer before checking', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 667 });
-  await page.goto('/week/1');
+  await page.goto('/week/1/grammar');
+  await page.getByRole('button', { name: 'All steps', exact: true }).click();
+  await expect(page.getByRole('button', { name: /^2\. Learn it/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Verb forms/ })).toHaveCount(0);
 
-  const verbFormsStep = page.getByRole('button', { name: /Verb forms/ });
-  await expect(verbFormsStep).toBeVisible();
-  await expect(page.getByRole('region', { name: 'Verb forms', exact: true })).toHaveCount(0, 'the check is hidden on earlier steps');
-  await verbFormsStep.click();
-  const region = page.getByRole('region', { name: 'Verb forms', exact: true });
-  await expect(region).toHaveCount(1);
-  await expect(region).toBeVisible();
-  await expect(region.locator('article[data-participle-item]')).toHaveCount(weekOneCheck.length);
+  await page.goto('/labs');
+  await page.locator('[data-practice-card="verb-forms"]').click();
+  const section = page.locator('section#verb-forms');
+  await section.getByRole('button', { name: 'Start verb practice', exact: true }).click();
+  const cards = section.locator('article[data-participle-item]');
+  await expect(cards).toHaveCount(10);
 
   // Before any check, a gap card shows the blank and the base cue only: the
   // participle itself must not be anywhere in the card's DOM text.
-  const firstItem = weekOneCheck.find((item) => item.type === 'gap');
-  const first = card(region, firstItem.id);
-  await expect(first).toContainText(firstItem.prompt);
-  const firstText = (await first.textContent()) ?? '';
-  for (const form of acceptedParticipleForms(participleFor(firstItem.base))) {
-    if (form === firstItem.base) continue;
-    expect(firstText.toLowerCase()).not.toContain(form);
+  const gaps = await cards.evaluateAll((nodes) => nodes
+    .filter((node) => node.querySelector('input:not([type="radio"])') && /___/.test(node.textContent))
+    .map((node) => ({ id: node.dataset.participleItem, text: node.textContent.toLowerCase() })));
+  expect(gaps.length).toBeGreaterThan(0);
+  for (const { id, text } of gaps) {
+    const base = /^pp-(.+)-g-\d+$/.exec(id)[1];
+    for (const form of acceptedParticipleForms(participleFor(base))) {
+      if (form !== base) expect(text, id).not.toMatch(new RegExp(`\\b${form}\\b`));
+    }
   }
-  await expect(region).toContainText('Sign in to check and save your answers.');
   await fits(page);
 });
 

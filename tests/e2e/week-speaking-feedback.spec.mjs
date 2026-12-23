@@ -5,6 +5,7 @@ import { createClient } from '@supabase/supabase-js';
 import { assertE2ESupabaseApiTarget } from '../../scripts/assert-e2e-supabase-target.mjs';
 import { acquireTestUser, releaseTestUser } from '../../scripts/lib/e2e-user-pool.mjs';
 import { canUseReadingGateFixture, signInExistingLearner } from './helpers/reading-gate.mjs';
+import { openStep as openFlowStep, stepInList } from './helpers/phone-steps.mjs';
 import { openWeekTask } from './helpers/week-tasks.mjs';
 
 // The real isolated Storage and server refreshes can take longer than a local
@@ -125,10 +126,10 @@ async function fakeChecks(page, admin, userId, responses = []) {
 }
 
 async function record(page, buttonName) {
-  // Keep the locator inside the learner's actual recording step. The desktop
-  // deliberately stacks every step, and a page-wide exact-name locator can
-  // otherwise become ambiguous if another step or control uses the same label.
+  // Keep the locator inside the learner's actual recording step, and open that
+  // step first: every screen shows one step at a time.
   const stepKey = buttonName === 'Record try 1' ? 'try1' : 'try2';
+  await openStep(page, stepKey);
   const step = speakingStepContent(page, stepKey);
   await step.getByRole('button', { name: buttonName, exact: true }).click();
   await step.getByRole('button', { name: 'Stop recording', exact: true }).click();
@@ -150,6 +151,8 @@ function speakingStepContent(page, key) {
 async function openStepKey(flow) {
   return flow.locator('[data-step-open="true"]').first().getAttribute('data-step-key');
 }
+
+const openStep = (page, key) => openFlowStep(speakingFlow(page), key);
 
 async function goToStep(flow, key, max = 10) {
   for (let attempt = 0; attempt < max; attempt += 1) {
@@ -224,6 +227,8 @@ test('weekly versions, model, phrase card, three comparisons and deletion surviv
     expect(firstTakes.data.filter((row) => row.transcript)).toHaveLength(1);
     expect((await admin.from('week_output_submissions').select('skill').eq('user_id', learner.id).eq('skill', 'speaking')).data).toHaveLength(1);
 
+    // The example has its own step.
+    await openStep(page, 'model');
     await page.locator('summary').filter({ hasText: 'Another example' }).click();
     // This fixture week has no recorded model clip, so the player says so rather
     // than offering a transport bar or a browser voice. The script and structure
@@ -231,6 +236,7 @@ test('weekly versions, model, phrase card, three comparisons and deletion surviv
     await expect(page.getByTestId('speaking-model-player')).toContainText('Audio coming soon.');
     await page.getByRole('button', { name: 'Show the script' }).click();
     await expect(page.getByText('The change — Introduces the change.')).toBeVisible();
+    await openStep(page, 'try2');
     await page.getByLabel('Useful sentence 1 (optional)').selectOption("Since then, I've");
     await page.getByLabel('Useful sentence 2 (optional)').selectOption('When I look back on');
     await expect(page.getByLabel('Useful sentences to keep')).toContainText("Since then, I've");
@@ -239,6 +245,9 @@ test('weekly versions, model, phrase card, three comparisons and deletion surviv
     for (const index of [1, 2, 3]) {
       // The first saved take is try 1; this loop records retries 2–4.
       await record(page, `Record try ${index + 1}`);
+      // A saved try finishes the step and opens Part 3; its result is one step back.
+      if (index === 1) await baseExpect.poll(() => openStepKey(speakingFlow(page))).toBe('part3');
+      await openStep(page, 'try2');
       try {
         await expect(page.getByRole('heading', { name: `Try ${index}`, exact: true })).toBeVisible();
       } catch (error) {
@@ -263,7 +272,8 @@ test('weekly versions, model, phrase card, three comparisons and deletion surviv
     await expect(page.getByText('You have recorded all three tries.')).toBeVisible();
     await page.reload();
     await openWeekTask(page, 'speaking-practice');
-    await expect(page.getByText('You can get feedback 1 more time today').first()).toBeVisible();
+    await openStep(page, 'try2');
+    await expect(speakingStepContent(page, 'try2').getByText('You can get feedback 1 more time today').first()).toBeVisible();
     const allTakes = await admin.from('week_speaking_takes').select('id,recording_path,kind').eq('user_id', learner.id);
     expect(allTakes.data).toHaveLength(6);
     const html = await page.content();
@@ -320,9 +330,9 @@ test('saved recordings recover from quota, provider and retry-check errors after
     await expect(page.getByText(/You can get feedback .* more times? today/)).toHaveCount(0);
     await page.getByRole('button', { name: 'Keep and check this recording' }).click();
     await expect(page.getByText('Your first recording counts for Week 1.')).toBeVisible();
-    await expect(page.getByText('You can get feedback 3 more times today').first()).toBeVisible();
 
     failCapture = true;
+    await openStep(page, 'try2');
     const retryStep = speakingStepContent(page, 'try2');
     // D3: the step header and the Record button already say "Record try 2",
     // so the body line is gone; this legacy fixture has no ranked fixes, so
@@ -335,12 +345,16 @@ test('saved recordings recover from quota, provider and retry-check errors after
     responses.push('failed');
     await record(page, 'Record try 2');
     await expect(retryStep.getByRole('button', { name: 'Check your saved try' })).toBeVisible();
-    await expect(page.getByText('You can get feedback 2 more times today').first()).toBeVisible();
+    await expect(retryStep.getByText('You can get feedback 2 more times today').first()).toBeVisible();
     await page.reload();
     await openWeekTask(page, 'speaking-practice');
+    await openStep(page, 'try2');
     await speakingStepContent(page, 'try2').getByRole('button', { name: 'Check your saved try' }).click();
-    await expect(page.getByRole('heading', { name: 'Try 1', exact: true })).toBeVisible();
-    await expect(page.getByText('You can get feedback 1 more time today').first()).toBeVisible();
+    // The checked try finishes the step, which opens Part 3; its result is one step back.
+    await baseExpect.poll(() => openStepKey(speakingFlow(page)), { timeout: 30_000 }).toBe('part3');
+    await openStep(page, 'try2');
+    await expect(retryStep.getByRole('heading', { name: 'Try 1', exact: true })).toBeVisible();
+    await expect(retryStep.getByText('You can get feedback 1 more time today').first()).toBeVisible();
   } finally { await releaseTestUser(admin, learner.id); }
 });
 
@@ -370,7 +384,7 @@ test('the speaking lab shows recording, improved answer, one next step, Record a
     await page.addInitScript(() => {
       if ('speechSynthesis' in window) window.speechSynthesis.speak = () => { throw new Error('Device voice forbidden'); };
     });
-    await page.goto('/labs#speaking');
+    await page.goto('/labs/speaking');
     const lab = page.locator('#speaking');
     await expect(lab.getByLabel('Live audio waveform')).toBeHidden();
     await lab.getByRole('button', { name: 'Start recording' }).click();
@@ -459,7 +473,7 @@ test('at 375px the phone shows the labelled Record try buttons, one step at a ti
     // be desktop-only, with a fixed bar labelled "Record again" standing in for
     // it on a phone, so no button called "Record try 2" existed there.
     await expect(page.getByLabel('Speaking recording controls')).toHaveCount(0);
-    await flow.getByRole('button', { name: 'Next: Record try 2 →' }).click();
+    await flow.getByRole('button', { name: 'Next: Record try 2' }).click();
     await expect.poll(() => openStepKey(flow)).toBe('try2');
     // One check was used for try 1, so four remain — hidden when N > 3 (Task 37 B).
     await expect(flow.locator('[data-step-open="true"]').getByText(/You can get feedback .* more times? today/)).toHaveCount(0);
@@ -477,8 +491,9 @@ test('at 375px the phone shows the labelled Record try buttons, one step at a ti
     // A newly saved retry completes the open step, so the phone flow records it
     // in browser history and advances to Part 3 before the test reopens it.
     await expect.poll(() => openStepKey(flow)).toBe('part3');
-    const retryRow = flow.getByTestId('week-1-speaking-step-try2');
-    await expect(retryRow).toContainText('✓');
+    // A saved try gives the step its ✓ and its label names the next try.
+    const retryRow = await stepInList(flow, 'Record try 3');
+    await expect(retryRow).toHaveAccessibleName(/, done$/);
     const seen = await page.evaluate(() => JSON.parse(localStorage.getItem('fluency:steps:week-1-speaking') ?? '[]'));
     expect(seen).toContain('try2');
     await retryRow.click();
@@ -501,6 +516,8 @@ test('the plan card shows the week route, a skippable timer and keeps notes on s
     await page.goto('/week/1');
     await openWeekTask(page, 'speaking-practice');
 
+    // The first step is the optional warm-up; Next opens the plan.
+    await openStep(page, 'plan');
     // Shared wording: the Part 2 header counts the week, and the plan section
     // tells the learner to write only key words.
     await expect(page.getByText('Part 2 · Your talk · 60–90 seconds · Counts for Week 1', { exact: true })).toBeVisible();
@@ -533,25 +550,32 @@ test('the plan card shows the week route, a skippable timer and keeps notes on s
     const changeNote = plan.getByLabel('Your notes: The change');
     await expect(changeNote).toHaveAttribute('maxlength', '20');
     await changeNote.fill('new city, alone');
+    await openStep(page, 'try1');
     const firstRecordingStep = speakingStepContent(page, 'try1');
+    const planReminder = firstRecordingStep.getByRole('list', { name: 'Your plan' });
     await firstRecordingStep.getByRole('button', { name: 'Record try 1', exact: true }).click();
-    await expect(changeNote).toHaveValue('new city, alone');
-    await expect(plan).not.toHaveClass(/sticky/);
-    await expect(plan.getByRole('list', { name: 'Speaking plan' })).toBeVisible();
+    // The plan's points and the learner's key words stay on screen with Stop.
+    await expect(planReminder).toBeInViewport();
+    await expect(planReminder).toContainText('The change: new city, alone');
+    await expect(firstRecordingStep.getByRole('button', { name: 'Stop recording', exact: true })).toBeInViewport();
     await firstRecordingStep.getByRole('button', { name: 'Stop recording', exact: true }).click();
 
     await expect(page.getByText('First recording version 1 of 3 is ready to keep.')).toBeVisible();
+    await expect(planReminder).toBeVisible();
+    await openStep(page, 'plan');
     await expect(plan.getByRole('list', { name: 'Speaking plan' })).toBeVisible();
+    await expect(changeNote).toHaveValue('new city, alone');
     // After a recording, the plan section shows the listen-check-record line.
     await expect(page.getByText('Listen to yourself, then read your feedback. Did you talk about every point? Then record again.', { exact: true })).toBeVisible();
 
     // The warm-up's section precedes the Part 2 plan in document order. It is
-    // optional and uncounted, but visible alongside the flow on desktop.
+    // optional and uncounted, and one step back from the plan.
     const part1Step = page.locator('[data-step-key="part1"]');
     const warmupBeforePlan = await part1Step.evaluate((element) => Boolean(
       element.compareDocumentPosition(document.querySelector('[data-step-key="plan"]')) & Node.DOCUMENT_POSITION_FOLLOWING,
     ));
     expect(warmupBeforePlan).toBe(true);
+    await openStep(page, 'part1');
     await expect(part1Step).toBeVisible();
     // Part 1 says it does not count and shows the good-answer line per question.
     const part1 = page.locator('section[aria-label="Part 1 optional warm-up"]');
@@ -564,6 +588,7 @@ test('the plan card shows the week route, a skippable timer and keeps notes on s
     page.setDefaultTimeout(15_000);
     const part3 = page.locator('section[aria-label="Part 3 discuss and decide"]');
     await page.setViewportSize({ width: 1280, height: 900 });
+    await openStep(page, 'part3');
     await part3.scrollIntoViewIfNeeded();
     const options = part3.getByLabel('Five options to discuss').locator('li');
     await expect(options).toHaveCount(5);

@@ -1,3 +1,4 @@
+import { openInputQuestions, openInputAfter } from './helpers/week-tasks.mjs';
 import { expect, test } from './helpers/isolated-test.mjs';
 import { readFileSync } from 'node:fs';
 
@@ -95,6 +96,8 @@ for (const week of weeks) {
       // links do.
       await expect(section.locator('#reading-practice-body')).not.toHaveAttribute('hidden', '');
 
+      // The text is one tap away: the bar's Next opens it with the questions.
+      await openInputQuestions(section);
       const panel = section.getByTestId('reading-text-panel');
       await expect(panel).toBeVisible();
       await expect(panel.getByRole('heading', { name: 'Reading text' })).toBeVisible();
@@ -116,7 +119,9 @@ for (const week of weeks) {
       await panel.scrollIntoViewIfNeeded();
       const reach = await panel.evaluate((el) => {
         const rect = el.getBoundingClientRect();
-        const y = Math.min(rect.bottom, window.innerHeight) - 24;
+        // The bar with Back and Next is below this point, never over the text above it.
+        const bar = document.querySelector('[data-task-bar]').getBoundingClientRect();
+        const y = Math.min(rect.bottom, bar.top) - 24;
         const hit = document.elementFromPoint(rect.x + rect.width / 2, y);
         return { onScreen: rect.bottom > 0 && rect.top < window.innerHeight, covered: !el.contains(hit) };
       });
@@ -144,6 +149,7 @@ for (const week of weeks) {
       const section = page.locator('#listening-practice');
       await expect(section.locator('#listening-practice-body')).not.toHaveAttribute('hidden', '');
 
+      await openInputAfter(section);
       // The transcript area is labelled, and the button that opens it is a real
       // button: visible, in the phone's width, and not under the fixed replay
       // bar that sits at the bottom of the screen.
@@ -211,8 +217,7 @@ for (const week of weeks) {
       await expect(part2).toBeVisible();
       // A signed-out visitor cannot record, but the control is laid out on the
       // phone and named; the recording itself is covered by the signed-in spec.
-      // The step header also carries the name "Record try 1"; assert the action button.
-      await expect(try1.getByRole('button', { name: 'Record try 1', exact: true }).nth(1)).toBeVisible();
+      await expect(try1.getByRole('button', { name: 'Record try 1', exact: true })).toBeVisible();
 
       // Part 3 (discuss and decide) has its own recorder, one step further on.
       for (let step = 0; step < 10 && (await openKey()) !== 'part3'; step += 1) {
@@ -240,6 +245,7 @@ for (const week of weeks) {
     await page.setViewportSize(DESKTOP);
     await page.goto(`/week/${week}/reading`);
     const reading = page.locator('#reading-practice');
+    await openInputQuestions(reading);
     const panel = reading.getByTestId('reading-text-panel');
     await expect(panel).toBeVisible();
     await expect(panel).toContainText(passageOpening(week));
@@ -250,6 +256,7 @@ for (const week of weeks) {
 
     await page.goto(`/week/${week}/listening`);
     const listening = page.locator('#listening-practice');
+    await openInputAfter(listening);
     await expect(listening.getByRole('heading', { name: 'Transcript', exact: true })).toBeVisible();
     await expect(listening.getByText('Go further (3–4 min)', { exact: true })).toBeVisible();
   });

@@ -65,7 +65,7 @@ test('grammar instructions are one short B1 line per step and say nothing about 
 
 test('the learner page keeps the listening player main already shipped', () => {
   const page = read('src/app/week/[n]/[task]/page.tsx');
-  assert.match(page, /trial=\{trialAudio\}/);
+  assert.match(page, /trial=\{trialAudio && /);
   assert.match(read('components/b1b2/WeekInputTask.tsx'), /<ListeningTrialPlayer trial=\{trial\}/);
   assert.match(page, /loadPlayableTrialAudio/);
   assert.match(page, /GrammarPractice/);

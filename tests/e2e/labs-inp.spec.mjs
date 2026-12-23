@@ -1,7 +1,7 @@
 import { expect, test } from './helpers/isolated-test.mjs';
 
 /**
- * INP hotfix (issue #186): the writing-lab controls on /labs must never block
+ * INP hotfix (issue #186): the writing-lab controls in Practice must never block
  * the main thread. Chrome reported a 3,241 ms interaction on "Choose a writing
  * type" / "Another task" — a modal confirm inside the click handler waited on
  * the learner while holding the thread. These checks run at phone width and
@@ -13,7 +13,7 @@ test.use({ serviceWorkers: 'block' });
 
 test('Another task shows the new prompt within 300 ms of the click at 375 px', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
-  await page.goto('/labs');
+  await page.goto('/labs/writing');
   const writing = page.locator('#writing');
   const prompt = writing.getByTestId('writing-lab-prompt');
   await expect(prompt).toBeVisible();
@@ -31,7 +31,7 @@ test('Another task shows the new prompt within 300 ms of the click at 375 px', a
 
 test('choosing a writing type responds within 300 ms at 375 px', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
-  await page.goto('/labs');
+  await page.goto('/labs/writing');
   const writing = page.locator('#writing');
   const select = writing.getByLabel('Choose a writing type');
   await expect(select).toBeVisible();

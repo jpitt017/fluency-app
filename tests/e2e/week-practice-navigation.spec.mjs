@@ -1,4 +1,4 @@
-import { openWeekTask, nextStepButton } from './helpers/week-tasks.mjs';
+import { openWeekTask, nextStepButton, openLastItem } from './helpers/week-tasks.mjs';
 import { expect, test } from './helpers/isolated-test.mjs';
 import { canUseReadingGateFixture, createReadingLearner, removeReadingLearner } from './helpers/reading-gate.mjs';
 
@@ -41,10 +41,12 @@ for (const [motion, behavior] of [['no-preference', 'smooth'], ['reduce', 'insta
       return calls.filter((call) => call.id === id).at(-1);
     }
 
+    // See it has three questions; its last one leads to the next step.
+    await openLastItem(grammar);
     await activate(nextStepButton(grammar));
     const continueAnyway = grammar.getByRole('button', { name: 'Continue anyway', exact: true });
     if (await continueAnyway.isVisible().catch(() => false)) await activate(continueAnyway);
-    await expect(grammar.getByRole('heading', { name: 'Step 2 of 6 · Practise' })).toBeFocused();
+    await expect(grammar.getByRole('heading', { name: 'Step 2 of 6 · Learn it' })).toBeFocused();
     await atTop(panel);
     expect(await lastScroll('grammar-practice')).toEqual({ id: 'grammar-practice', behavior, block: 'start' });
     // The step list comes next in the tab order, then the item chips.
@@ -97,22 +99,24 @@ for (const [motion, behavior] of [['no-preference', 'smooth'], ['reduce', 'insta
         return calls.filter((call) => call.id === 'vocabulary-practice').at(-1);
       }
 
-      await activate(vocabulary.getByRole('button', { name: 'Next words →' }));
+      await activate(vocabulary.getByRole('button', { name: 'Next words' }));
       await expect(vocabulary.getByText('Page 2 of', { exact: false })).toBeVisible();
-      await expect(vocabulary.getByRole('heading', { name: 'Step 1 of 7: Words' })).toBeFocused();
+      await expect(vocabulary.getByRole('heading', { name: 'Step 1 of 7 · Words' })).toBeFocused();
       await atTop();
       expect(await lastScroll()).toEqual({ id: 'vocabulary-practice', behavior, block: 'start' });
       await page.keyboard.press('Tab');
-      // Task 49 replaced "turning point", the one recorded word on page 2; the
-      // new cards show IPA only, so the next stop is the page's own Next button.
-      await expect(vocabulary.getByRole('button', { name: 'Next words →' })).toBeFocused();
+      // The step list comes next in the tab order; Next stays in the bar.
+      await expect(vocabulary.getByRole('button', { name: 'All steps', exact: true })).toBeFocused();
 
-      await activate(vocabulary.getByRole('button', { name: 'Next step →', exact: true }));
-      await expect(vocabulary.getByRole('heading', { name: 'Step 2 of 7: Match' })).toBeFocused();
+      while (await vocabulary.getByRole('button', { name: 'Next words' }).isVisible()) {
+        await activate(vocabulary.getByRole('button', { name: 'Next words' }));
+      }
+      await activate(nextStepButton(vocabulary));
+      await expect(vocabulary.getByRole('heading', { name: 'Step 2 of 7 · Match' })).toBeFocused();
       await atTop();
       expect(await lastScroll()).toEqual({ id: 'vocabulary-practice', behavior, block: 'start' });
-      await activate(vocabulary.getByRole('button', { name: 'Previous step', exact: true }));
-      await expect(vocabulary.getByRole('heading', { name: 'Step 1 of 7: Words' })).toBeFocused();
+      await activate(vocabulary.getByRole('button', { name: 'Back to Words', exact: true }));
+      await expect(vocabulary.getByRole('heading', { name: 'Step 1 of 7 · Words' })).toBeFocused();
       await atTop();
       expect(await lastScroll()).toEqual({ id: 'vocabulary-practice', behavior, block: 'start' });
     } finally {

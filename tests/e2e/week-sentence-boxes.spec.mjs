@@ -3,7 +3,7 @@ import { test, expect } from './helpers/isolated-test.mjs';
 import { createClient } from '@supabase/supabase-js';
 import { acquireTestUser, releaseTestUser } from '../../scripts/lib/e2e-user-pool.mjs';
 import { canUseReadingGateFixture, createReadingLearner, removeReadingLearner } from './helpers/reading-gate.mjs';
-import { advanceStep, goToStep } from './helpers/week-tasks.mjs';
+import { advanceStep, goToStep, nextStepButton } from './helpers/week-tasks.mjs';
 
 // This spec intercepts its public-capability HTML fixture, not offline behaviour.
 // A service worker's navigation fetch bypasses page.route interception.
@@ -39,8 +39,10 @@ async function openGrammarStep(page, title) {
 }
 
 test('the three boxes replace the old dead-end copy', async ({ page }) => {
-  const response = await page.goto('/week/1');
-  const html = await response.text();
+  // The boxes are on the grammar and vocabulary pages.
+  const grammarHtml = await (await page.goto('/week/1/grammar')).text();
+  const vocabularyHtml = await (await page.goto('/week/1/vocabulary')).text();
+  const html = grammarHtml + vocabularyHtml;
 
   // The removed strings must be gone from the served markup, not just hidden.
   expect(html).not.toContain('Write your sentence in the speaking or writing box');
@@ -84,7 +86,7 @@ test('vocabulary step 7 has a text box and Check button', async ({ page }) => {
     await page.goto('/week/1/vocabulary');
     const vocabulary = page.getByRole('region', { name: 'Vocabulary practice' });
     await goToStep(vocabulary, 7);
-    await expect(vocabulary.getByText('Step 7 of 7: Your sentences')).toBeVisible();
+    await expect(vocabulary.getByText('Step 7 of 7 · Your sentences')).toBeVisible();
     await expect(vocabulary.getByText('Write 1 sentence about something that was difficult at first but now feels normal.')).toBeVisible();
     await expect(vocabulary.getByRole('textbox').first()).toBeVisible();
     await expect(vocabulary.getByRole('button', { name: 'Check', exact: true }).first()).toBeDisabled();
@@ -101,7 +103,7 @@ test('vocabulary step 1 groups the words and pages through them', async ({ page 
   try {
     // Enable only the non-secret capability projected in the server HTML.
     // No key or synthesis is supplied, and no device voice is installed.
-    await page.route(/\/week\/1(?:\?.*)?$/, async (route) => {
+    await page.route(/\/week\/1\/vocabulary(?:\?.*)?$/, async (route) => {
       const response = await route.fetch();
       const html = await response.text();
       if (route.request().isNavigationRequest()) expect(html).toContain('data-british-audio-enabled="false"');
@@ -110,7 +112,7 @@ test('vocabulary step 1 groups the words and pages through them', async ({ page 
     await page.goto('/week/1/vocabulary');
     await expect(page.locator('html')).toHaveAttribute('data-british-audio-enabled', 'true');
     const vocabulary = page.getByRole('region', { name: 'Vocabulary practice' });
-    await expect(vocabulary.getByText('Step 1 of 7: Words')).toBeVisible();
+    await expect(vocabulary.getByText('Step 1 of 7 · Words')).toBeVisible();
     await expect(vocabulary.getByText(/This week: 14 words and phrases\./)).toBeVisible();
     await expect(vocabulary.getByText(/You'll practise them in the next steps/)).toBeVisible();
     const firstPage = vocabulary.getByRole('heading', { name: 'Words to use' });
@@ -122,14 +124,15 @@ test('vocabulary step 1 groups the words and pages through them', async ({ page 
     // Each page is waited for by its own "Page n of m" label before the next
     // read. Reading isDisabled()/isVisible() without waiting races the React
     // re-render after a click, and a click with no timeout ran to the test cap.
-    const nextWords = vocabulary.getByRole('button', { name: 'Next words →' });
+    const nextWords = vocabulary.getByRole('button', { name: 'Next words' });
     const understand = vocabulary.getByRole('heading', { name: 'Words to understand' });
     await expect(nextWords).toBeVisible();
     let sawUnderstand = (await understand.count()) > 0;
     let pages = 1;
     for (let i = 0; i < 6; i += 1) {
+      // The last page's Next leads to the next step, so "Next words" is gone.
+      if (await nextStepButton(vocabulary).isVisible()) break;
       await expect(nextWords).toBeVisible();
-      if (await nextWords.isDisabled()) break;
       await nextWords.click({ timeout: 15_000 });
       pages += 1;
       await expect(vocabulary.getByText(new RegExp(`^Page ${pages} of \\d+$`))).toBeVisible();
@@ -137,7 +140,8 @@ test('vocabulary step 1 groups the words and pages through them', async ({ page 
     }
     expect(sawUnderstand, 'the recognition group is never reached').toBe(true);
     expect(pages, 'step 1 showed every card at once').toBeGreaterThan(1);
-    await expect(nextWords).toBeDisabled();
+    await expect(nextWords).toHaveCount(0);
+    await expect(nextStepButton(vocabulary)).toBeVisible();
     await expect(vocabulary.getByRole('button', { name: /Listen/ }).first()).toBeVisible();
   } finally {
     await removeReadingLearner(admin, user);

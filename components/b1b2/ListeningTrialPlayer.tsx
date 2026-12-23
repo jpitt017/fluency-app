@@ -104,7 +104,8 @@ export default function ListeningTrialPlayer({ trial, dock, children }: {
       frame = null;
       const box = node.getBoundingClientRect();
       const sectionBelow = (sectionRef.current?.getBoundingClientRect().bottom ?? 0) > 0;
-      const past = isListeningPlayerPastViewport(box) && sectionBelow;
+      const headerBottom = document.querySelector('header')?.getBoundingClientRect().bottom ?? 0;
+      const past = isListeningPlayerPastViewport(box, headerBottom) && sectionBelow;
       setDockedGap((gap) => (past ? gap ?? box.height : null));
     };
     const scheduleUpdate = () => {

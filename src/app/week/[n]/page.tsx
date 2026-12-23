@@ -38,7 +38,7 @@ export default async function LearnerWeekPage({ params }: { params: Promise<{ n:
 
   const taskKeys = weekTasksFor(number).map((task) => task.key);
   const nextWeekVisible = number < 32 && canViewWeek(null, number + 1);
-  const weekFinished = Boolean(progress) && weekNeededTasksDone(progress);
+  const weekFinished = Boolean(progress) && weekNeededTasksDone(progress, { nextOpened: currentWeek > number });
 
   return <main className="mx-auto max-w-4xl space-y-6 px-4 py-6 sm:py-10">
     <DeletionEpochSync generation={deletionEpoch?.generation ?? null} completedAt={deletionEpoch?.completedAt ?? null} />

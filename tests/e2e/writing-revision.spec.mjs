@@ -1,3 +1,4 @@
+import { openStep, stepFlow } from './helpers/phone-steps.mjs';
 import { LEARNER_MESSAGES } from '../../lib/curriculum/learner-messages.mjs';
 import { expect, test } from './helpers/isolated-test.mjs';
 import { createClient } from '@supabase/supabase-js';
@@ -126,6 +127,8 @@ test('Draft 1 shows fixes, Corrected and Make it B2; Draft 2 shows tabs, highlig
     await page.goto('/week/4/writing');
     const body = page.locator('#writing-practice-body');
     await expect(body).toBeVisible();
+    const flow = stepFlow(body);
+    await openStep(flow, 'draft1');
     await body.locator('textarea').first().fill(DRAFT_1);
     await body.getByRole('button', { name: 'Check and save Draft 1' }).click();
 
@@ -151,8 +154,10 @@ test('Draft 1 shows fixes, Corrected and Make it B2; Draft 2 shows tabs, highlig
 
     // The model action must restore the learner's own Draft 1, not the model.
     const box = body.locator('textarea').first();
+    await openStep(flow, 'draft1');
     await box.fill('');
     const model = body.getByRole('region', { name: 'Model answer' });
+    await openStep(flow, 'compare');
     await chooseTwoNoticingPoints(body);
     await model.getByRole('button', { name: 'Improve it', exact: true }).click();
     await expect(box).toHaveValue(DRAFT_1);
@@ -167,6 +172,7 @@ test('Draft 1 shows fixes, Corrected and Make it B2; Draft 2 shows tabs, highlig
 
     const tabs = body.getByRole('tab');
     await expect(tabs).toHaveCount(2);
+    await openStep(flow, 'feedback');
     await expect(body.getByRole('tab', { name: 'Draft 2' })).toHaveAttribute('aria-selected', 'true');
     await expect(body.getByTestId('band-changes')).toContainText('Went up: Easy to follow?: 2 → 3');
     await expect(body.getByTestId('band-changes')).toContainText('Went down: Grammar and words: 5 → 4');
@@ -303,6 +309,8 @@ test('saved weekly Draft 1 can be improved after reload, and a linked saved Draf
     const body = page.locator('#writing-practice-body');
     const box = body.locator('textarea').first();
     const model = body.getByRole('region', { name: 'Model answer' });
+    const flow = stepFlow(body);
+    await openStep(flow, 'compare');
     await expect(model.getByRole('button', { name: 'Improve it' })).toBeVisible();
     await chooseTwoNoticingPoints(body);
     await model.getByRole('button', { name: 'Improve it' }).click();
@@ -324,6 +332,7 @@ test('saved weekly Draft 1 can be improved after reload, and a linked saved Draf
     await expect(body.getByTestId('revision-complete').getByRole('link', { name: 'My work' })).toHaveAttribute('href', '/portfolio');
     await expect(body.locator('textarea')).toHaveCount(0);
     await expect(model.getByRole('button', { name: 'Improve it' })).toHaveCount(0);
+    await openStep(flow, 'feedback');
     // A2: band changes are under "More feedback" (collapsed by default).
     const moreFeedback = body.getByRole('button', { name: 'More feedback' });
     if (await moreFeedback.count() > 0 && (await moreFeedback.getAttribute('aria-expanded')) !== 'true') await moreFeedback.click();
@@ -340,6 +349,7 @@ test('saved weekly Draft 1 can be improved after reload, and a linked saved Draf
     })), newer);
     await page.reload();
     await expect(body.locator('textarea').first()).toHaveValue(newer);
+    await openStep(flow, 'draft1');
     await expect(body.getByRole('button', { name: 'Check and save Draft 1' })).toBeEnabled();
     await expect(body.getByTestId('revision-complete')).toHaveCount(0);
     expect(hydrationErrors).toEqual([]);
@@ -365,7 +375,7 @@ test('checking waits for an in-flight autosave and keeps a failed check retryabl
       checks += 1;
       await route.fulfill({ json: { ...firstDraftResponse(), saved: false, savingFailed: true, submissionId: null, modelAnswer: null, weekRecorded: false } });
     });
-    await page.goto('/labs?week=1#writing');
+    await page.goto('/labs/writing?week=1');
     const writing = page.locator('#writing');
     const box = writing.locator('textarea');
     const saveStarted = page.waitForRequest('**/api/writing/draft');

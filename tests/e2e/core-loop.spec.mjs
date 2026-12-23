@@ -27,7 +27,7 @@ test.describe('B1 -> B2 Core Learning Loop', () => {
         };
       }
     });
-    await page.goto('/labs');
+    await page.goto('/labs/pronunciation');
     // No dead Listen button either: the note replaces it.
     await expect(page.getByRole('button', { name: 'Listen to the sentence', exact: true })).toHaveCount(0);
     await expect(page.locator('#shadowing-audio-coming-soon')).toHaveText('Audio coming soon.');
@@ -42,7 +42,7 @@ test.describe('B1 -> B2 Core Learning Loop', () => {
     // A released recording may now be available. Block audio so a failed clip
     // is also reported as coming soon rather than spoken by the browser.
     await page.route('**/*.mp3*', (route) => route.abort());
-    await page.goto('/labs');
+    await page.goto('/labs/pronunciation');
     await expect(page.getByText(/Pronunciation practice/i).first()).toBeVisible();
     await expect(page.getByText(/Check your pronunciation/i)).toBeVisible();
     await expect(page.getByText(/Speaker plays:/i)).toBeVisible();
@@ -137,7 +137,7 @@ test.describe('B1 -> B2 Core Learning Loop', () => {
       page.getByText(/recommend a place I know, separating facts about it from my own experience/i),
     ).toBeVisible();
 
-    await page.goto('/labs?week=4');
+    await page.goto('/labs/pronunciation?week=4');
     await expect(page.getByText(/word stress and -ed endings/i).first()).toBeVisible();
 
     await page.goto('/review?week=4');
@@ -280,7 +280,7 @@ test.describe('B1 -> B2 Core Learning Loop', () => {
 
     await signIn(page, email, password);
 
-    await page.goto('/labs');
+    await page.goto('/labs/writing');
     const draftArea = page.getByPlaceholder(/Write your B1 → B2 response here/i);
     await expect(draftArea).toBeVisible();
     await draftArea.fill('Moving to Edinburgh was turning point in my career.');

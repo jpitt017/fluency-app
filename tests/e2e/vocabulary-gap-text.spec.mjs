@@ -1,5 +1,5 @@
 import { expect, test } from './helpers/isolated-test.mjs';
-import { advanceStep } from './helpers/week-tasks.mjs';
+import { advanceStep, goBackOneStep } from './helpers/week-tasks.mjs';
 import { readFileSync } from 'node:fs';
 import { createClient } from '@supabase/supabase-js';
 import { acquireTestUser, releaseTestUser } from '../../scripts/lib/e2e-user-pool.mjs';
@@ -34,10 +34,10 @@ test.afterEach(async () => {
 async function locateGapStep(page) {
   await page.goto('/week/1/vocabulary');
   const vocabulary = page.getByRole('region', { name: 'Vocabulary practice' });
-  await expect(vocabulary.getByText('Step 1 of 7: Words')).toBeVisible();
+  await expect(vocabulary.getByText('Step 1 of 7 · Words')).toBeVisible();
   await advanceStep(vocabulary);
   await advanceStep(vocabulary);
-  await expect(vocabulary.getByText('Step 3 of 7: Complete the text')).toBeVisible();
+  await expect(vocabulary.getByText('Step 3 of 7 · Complete the text')).toBeVisible();
   return vocabulary;
 }
 
@@ -125,9 +125,9 @@ test('phone: gaps sit inside the text, the word box is a fixed panel, used words
 
   // Moving between steps must not discard an unfinished choice.
   await advanceStep(vocabulary);
-  await expect(vocabulary.getByText('Step 4 of 7: Choose the verb')).toBeVisible();
-  await vocabulary.getByRole('button', { name: 'Previous step', exact: true }).click();
-  await expect(vocabulary.getByText('Step 3 of 7: Complete the text')).toBeVisible();
+  await expect(vocabulary.getByText('Step 4 of 7 · Choose the verb')).toBeVisible();
+  await goBackOneStep(vocabulary);
+  await expect(vocabulary.getByText('Step 3 of 7 · Complete the text')).toBeVisible();
   await expect(vocabulary.getByTestId('gap-button-1')).toHaveText('made a big decision');
   await expect(vocabulary.getByTestId('gap-button-2')).toHaveText('(2) choose word');
 
@@ -200,8 +200,8 @@ test.describe('with a signed-in learner', () => {
 
       // The checked choices and reasons also remain visible after changing steps.
       await advanceStep(vocabulary);
-      await vocabulary.getByRole('button', { name: 'Previous step', exact: true }).click();
-      await expect(vocabulary.getByTestId('gap-button-1')).toHaveText('made a big decision');
+      await goBackOneStep(vocabulary);
+      await expect(vocabulary.getByTestId('gap-button-1')).toHaveText('made a big decision ✓');
       await expect(vocabulary.getByTestId('gap-result-1')).toContainText(week1.text.items[0].reason);
       await expect(vocabulary.getByTestId('gap-summary')).toHaveText('You got 5 of 5 right.');
 
@@ -230,12 +230,12 @@ test.describe('with a signed-in learner', () => {
       // unfinished step (Match); one Next returns to the gap text.
       await page.reload();
       const reloaded = page.getByRole('region', { name: 'Vocabulary practice' });
-      await expect(reloaded.getByText('Step 2 of 7: Match')).toBeVisible();
+      await expect(reloaded.getByText('Step 2 of 7 · Match')).toBeVisible();
       await advanceStep(reloaded);
-      await expect(reloaded.getByText('Step 3 of 7: Complete the text')).toBeVisible();
-      await expect(reloaded.getByTestId('gap-button-1')).toHaveText('made a big decision');
+      await expect(reloaded.getByText('Step 3 of 7 · Complete the text')).toBeVisible();
+      await expect(reloaded.getByTestId('gap-button-1')).toHaveText('made a big decision ✓');
       await expect(reloaded.getByTestId('gap-button-1')).toBeDisabled();
-      await expect(reloaded.getByTestId('gap-button-2')).toHaveText('challenge');
+      await expect(reloaded.getByTestId('gap-button-2')).toHaveText('challenge ✓');
       await expect(reloaded.getByTestId('gap-result-1')).toContainText('Correct');
       await expect(reloaded.getByTestId('gap-result-2')).toContainText('Correct');
       await expect(reloaded.getByTestId('gap-summary')).toHaveText('You got 5 of 5 right.');
@@ -298,10 +298,10 @@ test.describe('with a signed-in learner', () => {
       // Reload: the gap shows its final state — correct with help, locked.
       await page.reload();
       const reloaded = page.getByRole('region', { name: 'Vocabulary practice' });
-      await expect(reloaded.getByText('Step 2 of 7: Match')).toBeVisible();
+      await expect(reloaded.getByText('Step 2 of 7 · Match')).toBeVisible();
       await advanceStep(reloaded);
-      await expect(reloaded.getByText('Step 3 of 7: Complete the text')).toBeVisible();
-      await expect(reloaded.getByTestId('gap-button-1')).toHaveText('made a big decision');
+      await expect(reloaded.getByText('Step 3 of 7 · Complete the text')).toBeVisible();
+      await expect(reloaded.getByTestId('gap-button-1')).toHaveText('made a big decision ✓');
       await expect(reloaded.getByTestId('gap-button-1')).toBeDisabled();
       await expect(reloaded.getByTestId('gap-result-1')).toContainText('Correct with help');
       await expect(reloaded.getByTestId('gap-summary')).toHaveText('You got 5 of 5 right.');

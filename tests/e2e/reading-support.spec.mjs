@@ -1,3 +1,4 @@
+import { openInputAfter, openInputQuestions } from './helpers/week-tasks.mjs';
 import { expect, test } from './helpers/isolated-test.mjs';
 import { readFileSync } from 'node:fs';
 import { answerReadingAndFinish, canUseReadingGateFixture, createReadingLearner, removeReadingLearner } from './helpers/reading-gate.mjs';
@@ -12,6 +13,7 @@ test('a signed-in learner saves, restores and clears an optional reading reflect
   const reflection = 'The writer changes their mind after the first paragraph.';
   try {
     await page.goto('/week/1/reading');
+    await openInputAfter(page.locator('#reading-practice'));
     let after = page.getByRole('region', { name: 'After you read', exact: true });
     const input = after.getByRole('textbox');
     await input.fill(reflection);
@@ -23,6 +25,7 @@ test('a signed-in learner saves, restores and clears an optional reading reflect
     await expect(portfolio).toContainText('Week 1 · Reading');
 
     await page.goto('/week/1/reading');
+    await openInputAfter(page.locator('#reading-practice'));
     after = page.getByRole('region', { name: 'After you read', exact: true });
     await expect(after.getByRole('textbox')).toHaveValue(reflection);
     await after.getByRole('textbox').fill('');
@@ -50,6 +53,7 @@ test('reading purpose, words to know and tappable glosses appear before the ques
   expect(copy).not.toContain('Was she ready?');
   expect(await response.text()).not.toContain('Was she ready?');
 
+  await openInputQuestions(reading);
   const square = reading.getByRole('button', { name: 'square', exact: true });
   await expect(square).toBeVisible();
   await square.click();
@@ -63,6 +67,8 @@ test('reading purpose, words to know and tappable glosses appear before the ques
   await expect(reading.getByRole('button', { name: 'challenge', exact: true })).toHaveCount(0);
   await expect(reading).not.toContainText('something new and difficult that needs effort');
   await expect(reading).not.toContainText('start to feel that something new is normal');
+  // Vocabulary has its own page and is never locked by the reading answers.
+  await page.goto('/week/1/vocabulary');
   await expect(page.getByRole('region', { name: 'Vocabulary practice' })).toBeVisible();
 });
 
@@ -77,12 +83,11 @@ test('card meanings and the one-word-at-a-time gloss check open only after saved
     const readingBeforeAnswer = page.locator('#reading-practice');
     await expect(readingBeforeAnswer).not.toContainText('something new and difficult that needs effort');
     await expect(readingBeforeAnswer.getByRole('button', { name: 'challenge', exact: true })).toHaveCount(0);
-    await expect(page.getByRole('region', { name: 'Vocabulary practice' })).toBeVisible();
-
     await answerReadingAndFinish(page);
     // Already on this URL: reload to get the server's unlocked card meanings.
     await page.reload();
     const reading = page.locator('#reading-practice');
+    await openInputQuestions(reading);
     const card = reading.getByRole('button', { name: 'challenge', exact: true });
     await expect(card).toBeVisible();
     await expect(card).toHaveAttribute('aria-expanded', 'false');
@@ -94,6 +99,7 @@ test('card meanings and the one-word-at-a-time gloss check open only after saved
     await page.keyboard.press('Escape');
     await expect(card).toBeFocused();
 
+    await openInputAfter(reading);
     await reading.getByText('Go further (2–3 min)', { exact: true }).click();
     const glossCheck = reading.locator('section[aria-labelledby="reading-gloss-check-heading"]');
     await expect(glossCheck.getByRole('heading', { name: 'Check four words' })).toBeVisible();
@@ -103,7 +109,7 @@ test('card meanings and the one-word-at-a-time gloss check open only after saved
     if (before.error) throw before.error;
     const answerResponse = page.waitForResponse((entry) => entry.url().endsWith('/api/week/reading/gloss'));
     const firstPanel = glossCheck.getByRole('tabpanel');
-    await firstPanel.getByRole('button', { name: items[0].options[0], exact: true }).click();
+    await firstPanel.getByRole('radio', { name: items[0].options[0], exact: true }).check();
     await firstPanel.getByRole('button', { name: 'Check', exact: true }).click();
     const checked = await answerResponse;
     expect(checked.status()).toBe(200);
@@ -124,7 +130,7 @@ test('card meanings and the one-word-at-a-time gloss check open only after saved
       await glossCheck.getByRole('button', { name: 'Next', exact: true }).click();
       await expect(glossCheck.getByRole('heading', { name: `Word ${index + 1} of 4` })).toBeVisible();
       const panel = glossCheck.getByRole('tabpanel');
-      await panel.getByRole('button', { name: items[index].options[0], exact: true }).click();
+      await panel.getByRole('radio', { name: items[index].options[0], exact: true }).check();
       await panel.getByRole('button', { name: 'Check', exact: true }).click();
       await expect(panel.getByRole('status')).toBeVisible();
     }
@@ -151,8 +157,12 @@ for (const support of content.weeks) {
       await expect(card.locator('p').nth(1)).toBeVisible();
       await expect(card.locator('[lang="es"]')).toHaveText(word.es);
       await expect(card.locator('[lang="es"]')).toBeVisible();
+    }
+    await openInputQuestions(reading);
+    for (const word of support.wordsToKnow) {
       await expect(reading.locator('u[data-word-to-know]').filter({ hasText: new RegExp(word.term, 'i') }).first()).toBeVisible();
     }
+    await openInputAfter(reading);
     const after = reading.getByRole('region', { name: 'After you read', exact: true });
     await expect(after.getByText(support.after, { exact: true })).toBeVisible();
     await expect(after).toContainText(support.noticeForTask);

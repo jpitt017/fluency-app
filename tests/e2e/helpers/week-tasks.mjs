@@ -49,6 +49,18 @@ export async function advanceStep(region) {
       await expect(lastTab).toHaveAttribute('aria-selected', 'true');
     }
   }
+  // Word cards have pages and no tabs: Next turns the page until the last one.
+  if (count === 0) {
+    const bar = region.locator('[data-task-bar]');
+    const nextPage = bar.getByRole('button', { name: 'Next words', exact: true });
+    for (let page = 0; page < 12; page += 1) {
+      await expect(nextStep.or(nextPage)).toBeVisible();
+      if (await nextStep.isVisible()) break;
+      const before = await bar.locator('p').textContent();
+      await nextPage.click();
+      await expect(bar.locator('p')).not.toHaveText(before);
+    }
+  }
   await expect(nextStep).toBeVisible();
   await nextStep.click();
   const continueAnyway = region.getByRole('button', { name: 'Continue anyway', exact: true });
@@ -77,4 +89,52 @@ export async function goBackOneStep(region) {
   if (await previous.count()) return previous.click();
   const heading = (await region.locator('[data-practice-step-heading]').textContent()) ?? '';
   return goToStep(region, Number(heading.match(/Step (\d+)/)[1]) - 1);
+}
+
+/**
+ * Reading and Listening are three steps: the text or track, the questions, and
+ * what comes after them. The bar at the bottom holds the only Next and Back.
+ */
+export function inputTaskBar(section) {
+  return section.locator('[data-task-bar]');
+}
+
+/** Go from the text or the "before you listen" step to the questions. */
+export async function openInputQuestions(section) {
+  const questions = section.locator('#reading-questions, #listening-questions');
+  // A learner who has answered everything opens on the last step, so use the
+  // step list and not Next.
+  if (!(await questions.isVisible())) await openInputStep(section, 1);
+  await expect(questions).toBeVisible();
+}
+
+/**
+ * Next and Back between items are in the bar at the bottom. On the last item
+ * Next opens the next step, and on the first item Back opens the step before,
+ * so these two names are absent there.
+ */
+export function itemButton(region, direction) {
+  return region.locator('[data-task-bar]').getByRole('button', {
+    name: direction === 'Next' ? 'Next item' : 'Back to the previous item',
+    exact: true,
+  });
+}
+
+/** Open the last Reading or Listening step: "After you read", the word check and the end screen. */
+export async function openInputAfter(section) {
+  await openInputStep(section, 2);
+}
+
+async function openInputStep(section, index) {
+  const steps = section.getByRole('navigation', { name: / steps$/ });
+  const allSteps = section.getByRole('button', { name: 'All steps', exact: true });
+  if (!(await steps.isVisible()) && await allSteps.isVisible()) await allSteps.click();
+  await steps.getByRole('button').nth(index).click();
+}
+
+/** Finish is the bar's button on the last item of the last step, so open that item. */
+export async function openLastItem(region) {
+  const last = region.locator('[role="tablist"]:visible').last().getByRole('tab').last();
+  await last.click();
+  await expect(last).toHaveAttribute('aria-selected', 'true');
 }
