@@ -25,10 +25,10 @@ test('4.1: a word is flagged only when both tries mishear it', () => {
 });
 
 test('4.1: a word the transcript may have misheard gets no sound tip', () => {
-  const transcript = 'I read three books.';
-  assert.equal(soundTips(transcript).some((tip) => tip.word === 'three'), true);
-  const excludeWords = unclearWords({ result: heard(['three', 0.1]), transcript });
-  assert.equal(soundTips(transcript, { excludeWords }).some((tip) => tip.word === 'three'), false);
+  const transcript = 'I think books help.';
+  assert.equal(soundTips(transcript).some((tip) => tip.word === 'think'), true);
+  const excludeWords = unclearWords({ result: heard(['think', 0.1]), transcript });
+  assert.equal(soundTips(transcript, { excludeWords }).some((tip) => tip.word === 'think'), false);
 });
 
 test('4.1: the weekly check saves try 1 and compares try 2; Practice never flags a word', () => {

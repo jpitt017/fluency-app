@@ -26,6 +26,14 @@ export async function verifiedWritingFeedback(groq: CorrectionClient, raw: unkno
   const open = selected.filter((item) => !item.trusted);
   const first = await verifySelectedEdits(create, text, open, selected);
   const accepted: PlacedEdit[] = [...first.accepted];
+  // Task 49: "the words are wrong, but so is this fix" is a possible mistake;
+  // "the words were right" is not. A later answer replaces the first one.
+  const doubted = new Map<PlacedEdit, boolean>();
+  const doubt = (items: PlacedEdit[], decisions: { id: number; verdict: string }[] | undefined) => items.forEach((item, id) => {
+    const verdict = decisions?.find((entry) => entry.id === id)?.verdict;
+    doubted.set(item, verdict !== 'accepted' && verdict !== 'original_correct' && verdict !== 'owner_approved_override');
+  });
+  doubt(open, first.decisions);
   const verification = { ...first, accepted: [...certain, ...accepted] };
   const sentenceStart = (item: PlacedEdit) => {
     const at = item.at ?? text.indexOf(item.original);
@@ -43,6 +51,7 @@ export async function verifiedWritingFeedback(groq: CorrectionClient, raw: unkno
       verification.promptTokens += second.promptTokens;
       verification.completionTokens += second.completionTokens;
       // An unavailable verifier cannot overturn its own first answer.
+      if (!second.failed) doubt(round, second.decisions);
       if (!second.failed) verification.accepted = [...verification.accepted, ...second.accepted];
     }
   }
@@ -57,6 +66,9 @@ export async function verifiedWritingFeedback(groq: CorrectionClient, raw: unkno
     validated.correctedAvailable = true;
     validated.corrected = text.trim();
   }
+  // The learner's words are never called correct while a doubt is open.
+  const openDoubt = selected.some((item) => !approved.has(writingEditKey(item)) && doubted.get(item));
+  validated.possibleMistake = !validated.allCorrections?.length && (validated.possibleMistake || knownErrorLeft || openDoubt);
   // Counts and reasons only: which sentence kept what, never what it says.
   const verifierDropped = selected.length - approved.size;
   console.info('[writing-edits]', JSON.stringify({ kept: approved.size, verifierDropped, sentences: trace }));

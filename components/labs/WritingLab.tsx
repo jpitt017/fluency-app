@@ -204,7 +204,7 @@ function checkedDraftFromSaved(row: SavedWriting): CheckedDraft {
     text: row.body,
     result: {
       submissionId: row.id, saved: true, savingFailed: false,
-      corrected: value(feedback.corrected), correctedAvailable: feedback.correctedAvailable !== false,
+      corrected: value(feedback.corrected), correctedAvailable: feedback.correctedAvailable !== false, possibleMistake: feedback.possibleMistake === true,
       feedback: value(feedback.summary),
       b2Text: value(feedback.b2Text), closingNote: value(feedback.closingNote) || null,
       corrections, b2Upgrades: Array.isArray(feedback.b2Upgrades) ? b2Upgrades : undefined,

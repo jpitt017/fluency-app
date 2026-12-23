@@ -5,7 +5,7 @@ import LocalDateTime from '@/components/b1b2/LocalDateTime';
 import { firstTalkCard, savedSpeakingFeedback, speakingWorkCards, type SpeakingWorkCard } from '@/lib/curriculum/portfolio-speaking.mjs';
 import { scoreWord } from '@/lib/b1b2/feedback-display.mjs';
 import { ChangedText } from '@/components/labs/WritingFeedbackView';
-import { bandChangeGroups, writingFeedbackDisplay } from '@/lib/b1b2/writing-revision.mjs';
+import { bandChangeGroups, NOT_SURE_MESSAGE, writingFeedbackDisplay } from '@/lib/b1b2/writing-revision.mjs';
 import { filterWritingAdvice, learnerFacingText, specificWritingNextStep } from '@/lib/b1b2/writing-feedback-quality.mjs';
 import { createServerSupabase } from '@/utils/supabase/server';
 import { loadPortfolio, loadInputReflections, type SavedInputReflection, type SavedWriting } from '@/lib/curriculum/work-storage';
@@ -262,6 +262,7 @@ function WritingCard({
     draftText: item.body,
     corrected: corrected ?? '',
     correctedAvailable: feedback.correctedAvailable !== false,
+    possibleMistake: feedback.possibleMistake === true,
     corrections: item.corrections,
     upgrades: Array.isArray(feedback.b2Upgrades) ? b2Upgrades : undefined,
     b2Text: b2Text ?? '',
@@ -317,6 +318,7 @@ function WritingCard({
       {display.showNoCorrections && Array.isArray(feedback.b2Upgrades) && (
         <p className="text-xs text-emerald-900">No corrections needed</p>
       )}
+      {display.showNotSure && <p className="text-xs text-amber-900">{NOT_SURE_MESSAGE}</p>}
       {(correctionPoints.length > 0 || showDevelopmentPoint) && (
         <section aria-label="Fix these first" className="space-y-2 rounded-lg border border-stone-200 bg-stone-50/60 p-3 text-xs leading-5 text-stone-700">
           <strong className="block text-stone-900">Fix these first</strong>

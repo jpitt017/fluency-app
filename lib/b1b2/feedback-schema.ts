@@ -54,6 +54,7 @@ import { applyAllCorrections, rankTryTwoFixes } from './speaking-corrections.mjs
 import { taskTips } from './task-tips.mjs';
 import { applyWritingEdits, collectWritingEdits, rankWritingEdits } from './writing-edits.mjs';
 import { britishTip } from './spelling-check.mjs';
+import { isPossibleMistake } from './possible-mistake.mjs';
 import { keyPhrasesForWeek, planLinesForWeek } from '../curriculum/phrase-error-finders.mjs';
 import { dedupeFixes, distinctNextStep, minimalFixDisplay, normaliseFixText, normaliseExplanation } from './feedback-display.mjs';
 
@@ -356,6 +357,8 @@ export type B2Upgrade = z.infer<typeof B2UpgradeSchema>;
 export const WritingFeedbackSchema = z.object({
   corrected: z.string().trim().min(1),
   correctedAvailable: z.boolean().default(true),
+  /** Task 49: nothing was corrected, but a refused fix may point at a mistake. */
+  possibleMistake: z.boolean().default(false),
   taskTips: z.array(z.string()).max(2).default([]),
   modelAnswer: z.string().trim().min(1).max(1600).nullable(),
   b2Upgrades: z.array(B2UpgradeSchema).max(3),
@@ -1155,6 +1158,7 @@ export function validateWritingFeedback(
   return WritingFeedbackSchema.parse({
     corrected,
     correctedAvailable,
+    possibleMistake: allCorrections.length === 0 && selected.rejected.some(isPossibleMistake),
     taskTips: writingTips,
     modelAnswer,
     b2Upgrades,

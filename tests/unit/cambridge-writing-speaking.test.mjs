@@ -14,6 +14,7 @@ import * as nodeCrypto from 'node:crypto';
 import ts from 'typescript';
 import * as levelGuard from '../../lib/b1b2/level-guard.mjs';
 import * as misheardWords from '../../lib/b1b2/misheard-words.mjs';
+import * as possibleMistake from '../../lib/b1b2/possible-mistake.mjs';
 import * as improvedAnswer from '../../lib/b1b2/improved-answer.mjs';
 import * as speakingFeedback from '../../lib/b1b2/speaking-feedback.mjs';
 import * as speakingQuality from '../../lib/b1b2/speaking-quality.mjs';
@@ -77,6 +78,7 @@ const feedbackSchema = transpileLoad('lib/b1b2/feedback-schema.ts', {
   './level-guard.mjs': levelGuard,
   './improved-answer.mjs': improvedAnswer,
   './misheard-words.mjs': misheardWords,
+  './possible-mistake.mjs': possibleMistake,
   './speaking-feedback.mjs': speakingFeedback,
   './speaking-corrections.mjs': speakingCorrections,
   './writing-edits.mjs': writingEdits,
