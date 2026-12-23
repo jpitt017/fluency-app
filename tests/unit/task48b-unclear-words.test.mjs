@@ -48,6 +48,14 @@ test('2: in speaking a model may not turn "know" + verb into "now" or a negative
     }
   }
   assert.match(better(text, [fix('I can to relax and I know have work', 'I can relax and I now have work', 'After can, use the base verb.', 'modal_verb')]), /I can relax and I know have work\./);
+  // Eval 51335127259, F17 run 2: an added "I" chooses a meaning as well.
+  for (const [before, after] of [['I know have work', 'I know I have work'], ['know have', 'know I have'], ['know', 'know I'], ['have work', 'I have work'], ['I know have work', "I know I don't have work"], ['I know have work', 'I know that I have work']]) {
+    assert.ok(!spoken(text, [fix(before, after)]).some((item) => /know|^have/.test(item.original)), `${before} → ${after}`);
+  }
+  const sentence = 'I like weekends because I can to relax and I know have work.';
+  assert.equal(better(text, [fix(sentence, 'I like weekends because I can relax and I know I have work.', 'After can, use the base verb.', 'modal_verb')]), sentence.replace('can to relax', 'can relax'));
+  assert.equal(withUnclearWordsKept(sentence, 'I like weekends because I can relax and I know I have work.', [], { wholeAnswer: true }).text, sentence.replace('can to relax', 'can relax'));
+  assert.equal(withUnclearWordsKept('I know is important', 'I know it is important').text, 'I know it is important');
   // "know" stays in this one, so it is an ordinary grammar fix.
   assert.equal(withUnclearWordsKept('I know speak English', 'I know how to speak English').text, 'I know how to speak English');
 });
