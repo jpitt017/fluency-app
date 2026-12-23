@@ -468,11 +468,12 @@ const allExpected = {
     { "wrong": "who enjoys", "accepted": ["who enjoy"] },
     { "wrong": "should setting off", "accepted": ["should set off"] }
   ],
+  // Task 48b: 10 errors, not 11. "I wait for nobody" is correct English, so it is
+  // no longer expected; compare older F21 scores without it.
   "F21": [
     { "wrong": "people wonders", "accepted": ["people wonder"] },
     { "wrong": "make exercise", "accepted": ["do exercise", "exercise"] },
     { "wrong": "very flexibility", "accepted": ["very flexible", "flexible"] },
-    { "wrong": "wait for nobody", "accepted": ["wait for anybody", "didn't wait for anybody", "did not wait for anybody"] },
     { "wrong": "I move to a new town", "accepted": ["I moved to a new town"] },
     { "wrong": "more motivate", "accepted": ["more motivation", "more motivated"] },
     { "wrong": "used to going", "accepted": ["used to go"] },

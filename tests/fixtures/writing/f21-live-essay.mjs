@@ -16,12 +16,11 @@ export const targetGrammar = 'comparatives and superlatives; linking words; opin
 
 export const targetKeywords = ['motivation', 'flexibility', 'exercise'];
 
-/** The ten live errors: original span → the correction a good pass must keep. */
+/** The live errors (10 since Task 48b: "I wait for nobody" is correct): original span → the correction a good pass must keep. */
 export const expectedCorrections = [
   { original: 'people wonders', corrected: 'people wonder', explanation: 'Use the base form after the plural subject people: people wonder, not wonders.', error_category: 'subject_verb', severity: 'major' },
   { original: 'make exercise', corrected: 'do exercise', explanation: 'Use do exercise — make is not used with exercise.', error_category: 'word_choice', severity: 'moderate' },
   { original: 'very flexibility', corrected: 'very flexible', explanation: 'Use the adjective flexible after very, not the noun flexibility.', error_category: 'word_form', severity: 'moderate' },
-  { original: 'wait for nobody', corrected: 'wait for anybody', explanation: 'Use anybody in a positive sentence, not nobody.', error_category: 'word_choice', severity: 'moderate' },
   { original: 'I move to a new town', corrected: 'I moved to a new town', explanation: 'Use the past simple moved for last year, not the present move.', error_category: 'tense', severity: 'major' },
   { original: 'more motivate', corrected: 'more motivation', explanation: 'Use the noun motivation after more, not the verb motivate.', error_category: 'word_form', severity: 'moderate' },
   { original: 'used to going', corrected: 'used to go', explanation: 'Use used to plus the base form: used to go, not used to going.', error_category: 'grammar', severity: 'major' },

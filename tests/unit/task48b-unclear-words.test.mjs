@@ -11,7 +11,8 @@ import { falseCorrectionReason } from '../../lib/b1b2/false-correction-guard.mjs
 import { collectWritingEdits } from '../../lib/b1b2/writing-edits.mjs';
 import { americanWords, CONFUSIONS, spellingFindings } from '../../lib/b1b2/spelling-check.mjs';
 import { expected } from '../fixtures/speaking/task34b-expected.mjs';
-import { knownUnnecessaryChanges, text as f21Text } from '../fixtures/writing/f21-live-essay.mjs';
+import { expectedCorrections as f21Corrections, knownUnnecessaryChanges, text as f21Text } from '../fixtures/writing/f21-live-essay.mjs';
+import { T_ESSAY } from '../fixtures/writing/task44.mjs';
 import { containsPhrase, matchExpected } from '../../scripts/real-model-eval/matcher.mjs';
 import { LEARNER_ERROR_RULES, learnerErrorRuleFor } from '../../lib/curriculum/learner-error-repairs.mjs';
 
@@ -167,4 +168,13 @@ test('eval: F4 accepts "before I relax", and F21 names its known unnecessary cha
     assert.ok(containsPhrase(f21Text, original), original);
     assert.ok(!containsPhrase(f21Text, corrected), corrected);
   }
+});
+
+test('eval: "I wait for nobody" is not an F21 error; "don\'t have to wait for nobody" still is one', () => {
+  assert.equal(expected.F21.length, 10);
+  assert.equal(f21Corrections.length, 10);
+  assert.ok(![...expected.F21.map((item) => item.wrong), ...f21Corrections.map((item) => item.original)].some((wrong) => /nobody/.test(wrong)));
+  assert.deepEqual(knownUnnecessaryChanges, [{ original: 'I wait for nobody', corrected: "I don't wait for anyone" }]);
+  assert.match(T_ESSAY.text, /you don't have to wait for nobody/);
+  assert.ok(T_ESSAY.expected.some((item) => item.wrong === 'wait for nobody'));
 });
