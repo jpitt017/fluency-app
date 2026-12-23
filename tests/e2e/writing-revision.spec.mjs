@@ -123,7 +123,7 @@ test('Draft 1 shows fixes, Corrected and Make it B2; Draft 2 shows tabs, highlig
       await route.fulfill({ json: calls.length === 1 ? firstDraftResponse() : secondDraftResponse() });
     });
 
-    await page.goto('/week/4#writing-practice');
+    await page.goto('/week/4/writing');
     const body = page.locator('#writing-practice-body');
     await expect(body).toBeVisible();
     await body.locator('textarea').first().fill(DRAFT_1);
@@ -299,7 +299,7 @@ test('saved weekly Draft 1 can be improved after reload, and a linked saved Draf
     expect(marker.error).toBeNull();
 
     await signIn(page, user);
-    await page.goto('/week/4#writing-practice');
+    await page.goto('/week/4/writing');
     const body = page.locator('#writing-practice-body');
     const box = body.locator('textarea').first();
     const model = body.getByRole('region', { name: 'Model answer' });

@@ -309,25 +309,23 @@ test('verb and word-form mistakes create full-sentence Review cards with options
 });
 
 test('grammar points at vocabulary when there is one, and the sections have anchors', () => {
-  assert.deepEqual(nextTaskAfter('grammar', { hasVocabulary: true }), {
+  assert.deepEqual(nextTaskAfter('grammar', 1, { hasVocabulary: true }), {
     label: 'Next: Vocabulary →',
-    href: '#vocabulary-practice',
+    href: '/week/1/vocabulary',
   });
-  assert.deepEqual(nextTaskAfter('vocabulary'), { label: 'Next: Reading →', href: '#reading-practice' });
-  assert.deepEqual(nextTaskAfter('grammar', { hasVocabulary: false }).href, '#reading-practice');
+  assert.deepEqual(nextTaskAfter('vocabulary', 1), { label: 'Next: Reading →', href: '/week/1/reading' });
+  assert.deepEqual(nextTaskAfter('grammar', 1, { hasVocabulary: false }).href, '/week/1/reading');
 
-  const page = read('src/app/week/[n]/page.tsx');
+  const page = read('src/app/week/[n]/[task]/page.tsx');
   assert.match(page, /<GrammarPractice/);
   assert.match(page, /<VocabularyPractice/);
-  // The anchors in nextTaskAfter must exist, or the button lands nowhere. The
-  // accordion renders each section with `id={task.anchor}`, so the anchors live
-  // in the shared task map and the layout has to use them.
+  // Old links still end in these anchors, so the task map keeps them and each
+  // task page renders its section with `id={task.anchor}`.
   const taskMap = read('lib/curriculum/week-tasks.mjs');
   for (const anchor of ['grammar-practice', 'vocabulary-practice', 'reading-practice', 'listening-practice', 'speaking-practice', 'writing-practice']) {
     assert.ok(taskMap.includes(`anchor: '${anchor}'`), `week-tasks.mjs has no ${anchor} anchor`);
   }
-  const layout = read('components/b1b2/WeekTaskLayout.tsx');
-  assert.match(layout, /id=\{task\.anchor\}/);
+  assert.match(page, /id=\{task\.anchor\}/);
 });
 
 test('the components finish rather than disabling Next on the last step', () => {

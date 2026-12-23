@@ -32,7 +32,7 @@ test.afterEach(async () => {
 });
 
 async function locateGapStep(page) {
-  await page.goto('/week/1#vocabulary-practice');
+  await page.goto('/week/1/vocabulary');
   const vocabulary = page.getByRole('region', { name: 'Vocabulary practice' });
   await expect(vocabulary.getByText('Step 1 of 7: Words')).toBeVisible();
   await advanceStep(vocabulary);

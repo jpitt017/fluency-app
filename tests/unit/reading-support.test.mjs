@@ -132,7 +132,7 @@ test('the page uses the shared, keyboard-operable gloss and gloss-check componen
   assert.match(component, /card\?\.meaning/);
   assert.match(component, /decoration-emerald-500/);
 
-  const page = read('src/app/week/[n]/page.tsx');
+  const page = read('src/app/week/[n]/[task]/page.tsx');
   // The one-task accordion walks the page in the order the finish buttons
   // already used: grammar → vocabulary → reading → listening → speaking →
   // writing, so vocabulary now precedes reading (vocabulary's finish button
@@ -142,7 +142,7 @@ test('the page uses the shared, keyboard-operable gloss and gloss-check componen
   const readingIndex = taskMap.indexOf("key: 'reading'");
   assert.ok(vocabularyIndex >= 0 && readingIndex > vocabularyIndex);
   assert.match(page, /<VocabularyPractice/);
-  assert.match(page, /cards && vocabulary/);
+  assert.match(page, /!cards \|\| !vocabulary/);
   assert.match(page, /<ReadingPracticeLayout/);
   assert.doesNotMatch(page, /Finish and save the reading questions first/);
   assert.match(component, /Answer the reading questions first to open the card-word meanings and gloss check/);

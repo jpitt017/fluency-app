@@ -14,9 +14,9 @@ const vocabularyExample2 = 'It took me a long time to get used to the cold weath
 
 async function openGrammarUseIt(page) {
   const grammar = page.getByTestId('grammar-practice');
-  await expect(grammar.getByText(/Step \d of 6:/)).toBeVisible();
+  await expect(grammar.getByText(/Step \d of 6 ·/)).toBeVisible();
   await goToStep(grammar, 4);
-  await expect(grammar.getByText('Step 4 of 6: Use it')).toBeVisible();
+  await expect(grammar.getByText('Step 4 of 6 · Use it')).toBeVisible();
   return { grammar, item: grammar.getByText(grammarPrompt, { exact: true }).locator('..') };
 }
 
@@ -47,7 +47,7 @@ async function expectCopiedExampleRejected(page, item, answer, message = 'Try to
 }
 
 test('grammar guidance and staged vocabulary examples work for a signed-out learner', async ({ page }) => {
-  await page.goto('/week/1');
+  await page.goto('/week/1/grammar');
   const { grammar, item } = await openGrammarUseIt(page);
   await expect(grammar.getByText('An example by an imaginary learner')).toBeVisible();
   await expect(grammar.getByText(/Since I started my new job, I have made some good friends/)).toBeVisible();
@@ -81,7 +81,7 @@ test('each of Weeks 2–4 shows its own imaginary learner model', async ({ page 
     "The old market in my town was built a hundred years ago. Fresh bread is sold there every morning. My town is quieter than the city nearby, and it's the friendliest place I know.",
   ];
   for (let week = 2; week <= 4; week += 1) {
-    await page.goto(`/week/${week}`);
+    await page.goto(`/week/${week}/grammar`);
     const grammar = page.getByTestId('grammar-practice');
     await goToStep(grammar, 4);
     await expect(grammar.getByText('An example by an imaginary learner')).toBeVisible();
@@ -126,7 +126,7 @@ test('copied examples do not spend a check; the UI displays one rewrite and both
   test.setTimeout(180_000);
   const { admin, user } = await createReadingLearner(page, 'sentence-support-ui');
   try {
-    await page.goto('/week/1');
+    await page.goto('/week/1/grammar');
     const { item } = await openGrammarUseIt(page);
     await item.getByRole('button', { name: 'Show an example' }).click();
     await expect(item.getByText(grammarExample)).toBeVisible();

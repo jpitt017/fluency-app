@@ -43,23 +43,3 @@ export function usePracticeNavigation() {
     },
   };
 }
-
-/** The next-task button uses the same motion and focus rules. */
-export function focusNextTask(id: string) {
-  if (typeof window === 'undefined') return;
-  // WeekTaskLayout keeps one task open at a time: announce the jump so the
-  // target task opens before focus lands on its heading. The hash records the
-  // open task, so a reload comes back to it, without scrolling on its own.
-  window.dispatchEvent(new CustomEvent('week-task:open', { detail: id }));
-  if (!window.location.hash.includes(`#${id}`)) {
-    window.history.replaceState(null, '', `#${id}`);
-  }
-  // Focus after the opened task has rendered: a hidden heading cannot take
-  // focus, and the open state lands on the next frame at the latest.
-  requestAnimationFrame(() => {
-    const section = document.getElementById(id);
-    const heading = section?.querySelector<HTMLElement>('[data-practice-step-heading]')
-      ?? section?.querySelector<HTMLElement>('h2');
-    focusAndScroll(section, heading ?? null);
-  });
-}

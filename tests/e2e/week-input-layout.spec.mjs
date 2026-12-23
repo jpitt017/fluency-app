@@ -36,7 +36,7 @@ async function measure(page, className) {
 
 test('at 375 px: the reading text is on the page, then one question at a time', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 667 });
-  await page.goto('/week/1#reading-practice');
+  await page.goto('/week/1/reading');
   const reading = page.locator('#reading-practice');
   const questions = reading.locator('#reading-questions');
   const panel = reading.getByTestId('reading-text-panel');
@@ -92,7 +92,7 @@ test('at 375 px: the reading text is on the page, then one question at a time', 
 
 test('at 1280 px: the text stays on the left with the questions on the right', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto('/week/1#reading-practice');
+  await page.goto('/week/1/reading');
   const reading = page.locator('#reading-practice');
   await reading.scrollIntoViewIfNeeded();
   const panel = reading.getByTestId('reading-text-panel');
@@ -141,7 +141,7 @@ for (const observers of [true, false]) {
       });
     }
     await page.setViewportSize({ width: 375, height: 667 });
-    await page.goto('/week/1#listening-practice');
+    await page.goto('/week/1/listening');
     const player = page.getByTestId('listening-trial-player');
     if (process.env.E2E_SUPABASE_PROJECT_REF === E2E_LOCAL_PROJECT_REF) {
       await expect(player).toHaveCount(1);
@@ -186,7 +186,7 @@ test('Check four words is one word at a time at 375 px and 1280 px', async ({ pa
     await answerReadingAndFinish(page);
     for (const [width, height] of [[375, 667], [1280, 800]]) {
       await page.setViewportSize({ width, height });
-      await page.goto('/week/1#reading-practice');
+      await page.goto('/week/1/reading');
       // A same-URL goto does not reload, and the <details> state would carry
       // across widths: reload so each width starts from a fresh render.
       await page.reload();

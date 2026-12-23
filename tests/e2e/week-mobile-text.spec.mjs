@@ -8,7 +8,7 @@ test.use({ serviceWorkers: 'block', reducedMotion: 'reduce' });
 /**
  * The reading text and the listening transcript reach a phone.
  *
- * The reported bug: signed in on a phone, /week/1#reading-practice showed
+ * The reported bug: signed in on a phone, /week/1/reading showed
  * "Before you read" and "Words to know" and then the questions — no reading
  * text anywhere, and no control that offered it. The passage was a fixed
  * overlay opened by a floating button, and that button only rendered while the
@@ -89,11 +89,10 @@ for (const week of weeks) {
     page.on('pageerror', (error) => problems.push(error.message));
     for (const width of PHONE_WIDTHS) {
       await page.setViewportSize({ width, height: PHONE_HEIGHT });
-      await page.goto(`/week/${week}#reading-practice`);
+      await page.goto(`/week/${week}/reading`);
       const section = page.locator('#reading-practice');
       // The hash opened the reading task and scrolled to it, as the dashboard
       // links do.
-      await expect(section.locator('#reading-practice-toggle')).toHaveAttribute('aria-expanded', 'true');
       await expect(section.locator('#reading-practice-body')).not.toHaveAttribute('hidden', '');
 
       const panel = section.getByTestId('reading-text-panel');
@@ -138,12 +137,11 @@ for (const week of weeks) {
     page.on('pageerror', (error) => problems.push(error.message));
     for (const width of PHONE_WIDTHS) {
       await page.setViewportSize({ width, height: PHONE_HEIGHT });
-      await page.goto(`/week/${week}#listening-practice`);
+      await page.goto(`/week/${week}/listening`);
       // A same-URL goto does not reload, and an opened <details> would carry
       // the transcript across widths: reload so each width starts closed.
       await page.reload();
       const section = page.locator('#listening-practice');
-      await expect(section.locator('#listening-practice-toggle')).toHaveAttribute('aria-expanded', 'true');
       await expect(section.locator('#listening-practice-body')).not.toHaveAttribute('hidden', '');
 
       // The transcript area is labelled, and the button that opens it is a real
@@ -189,12 +187,11 @@ for (const week of weeks) {
     }, `fluency:steps:week-${week}-speaking`);
     for (const width of PHONE_WIDTHS) {
       await page.setViewportSize({ width, height: PHONE_HEIGHT });
-      await page.goto(`/week/${week}#speaking-practice`);
+      await page.goto(`/week/${week}/speaking`);
       // A same-URL goto does not reload, and this walk leaves a recorded take
       // in the component's state: reload so each width starts from the top.
       await page.reload();
       const section = page.locator('#speaking-practice');
-      await expect(section.locator('#speaking-practice-toggle')).toHaveAttribute('aria-expanded', 'true');
 
       // Task 27: the phone shows one step at a time, so the record control is
       // reached with the step's own Next button rather than by scrolling.
@@ -241,7 +238,7 @@ for (const week of weeks) {
   test(`Week ${week} on a desktop: the passage is the left column and the transcript button is visible`, async ({ page }, testInfo) => {
     test.skip(phoneProject(testInfo.project.name), 'Desktop layout: covered by the desktop project');
     await page.setViewportSize(DESKTOP);
-    await page.goto(`/week/${week}#reading-practice`);
+    await page.goto(`/week/${week}/reading`);
     const reading = page.locator('#reading-practice');
     const panel = reading.getByTestId('reading-text-panel');
     await expect(panel).toBeVisible();
@@ -251,7 +248,7 @@ for (const week of weeks) {
     expect(panelBox.x).toBeLessThan(questionsBox.x);
     expect(panelBox.x + panelBox.width).toBeLessThanOrEqual(questionsBox.x + 1);
 
-    await page.goto(`/week/${week}#listening-practice`);
+    await page.goto(`/week/${week}/listening`);
     const listening = page.locator('#listening-practice');
     await expect(listening.getByRole('heading', { name: 'Transcript', exact: true })).toBeVisible();
     await expect(listening.getByText('Go further (3–4 min)', { exact: true })).toBeVisible();

@@ -29,12 +29,12 @@ const key = process.env.E2E_SUPABASE_SERVICE_ROLE_KEY;
  */
 async function openGrammarStep(page, title) {
   const grammar = page.getByTestId('grammar-practice');
-  await expect(grammar.getByText(/Step \d of 6: /)).toBeVisible();
+  await expect(grammar.getByText(/Step \d of 6 · /)).toBeVisible();
   for (let i = 0; i < 5; i += 1) {
-    if (await grammar.getByText(new RegExp(`Step \\d of 6: ${title}`)).isVisible()) return grammar;
+    if (await grammar.getByText(new RegExp(`Step \\d of 6 · ${title}`)).isVisible()) return grammar;
     await advanceStep(grammar);
   }
-  await expect(grammar.getByText(new RegExp(`Step \\d of 6: ${title}`))).toBeVisible();
+  await expect(grammar.getByText(new RegExp(`Step \\d of 6 · ${title}`))).toBeVisible();
   return grammar;
 }
 
@@ -54,9 +54,9 @@ test('the three boxes replace the old dead-end copy', async ({ page }) => {
 });
 
 test('grammar "Fix it" rewrite items have a text box and a Check button', async ({ page }) => {
-  await page.goto('/week/1');
+  await page.goto('/week/1/grammar');
   const grammar = await openGrammarStep(page, 'Fix it');
-  await expect(grammar.getByText(/Step \d of 6: Fix it/)).toBeVisible();
+  await expect(grammar.getByText(/Step \d of 6 · Fix it/)).toBeVisible();
 
   // Three repair items come first, followed by the separate rewrite items.
   // Open the first rewrite before testing its multi-line box.
@@ -68,9 +68,9 @@ test('grammar "Fix it" rewrite items have a text box and a Check button', async 
 });
 
 test('grammar "Use it" has a text box and a Check button', async ({ page }) => {
-  await page.goto('/week/1');
+  await page.goto('/week/1/grammar');
   const grammar = await openGrammarStep(page, 'Use it');
-  await expect(grammar.getByText(/Step \d of 6: Use it/)).toBeVisible();
+  await expect(grammar.getByText(/Step \d of 6 · Use it/)).toBeVisible();
   await expect(grammar.getByRole('textbox').first()).toBeVisible();
   await expect(grammar.getByRole('button', { name: 'Check', exact: true }).first()).toBeDisabled();
   await expect(grammar.locator('p:visible').filter({ hasText: 'Write your response and press Check. The app will give you feedback.' }).first()).toBeVisible();
@@ -81,7 +81,7 @@ test('vocabulary step 7 has a text box and Check button', async ({ page }) => {
   test.setTimeout(180_000);
   const { admin, user } = await createReadingLearner(page, 'sentence-vocab-step7');
   try {
-    await page.goto('/week/1#vocabulary-practice');
+    await page.goto('/week/1/vocabulary');
     const vocabulary = page.getByRole('region', { name: 'Vocabulary practice' });
     await goToStep(vocabulary, 7);
     await expect(vocabulary.getByText('Step 7 of 7: Your sentences')).toBeVisible();
@@ -107,7 +107,7 @@ test('vocabulary step 1 groups the words and pages through them', async ({ page 
       if (route.request().isNavigationRequest()) expect(html).toContain('data-british-audio-enabled="false"');
       await route.fulfill({ response, body: enableServerAudioFixture(html) });
     });
-    await page.goto('/week/1#vocabulary-practice');
+    await page.goto('/week/1/vocabulary');
     await expect(page.locator('html')).toHaveAttribute('data-british-audio-enabled', 'true');
     const vocabulary = page.getByRole('region', { name: 'Vocabulary practice' });
     await expect(vocabulary.getByText('Step 1 of 7: Words')).toBeVisible();

@@ -226,7 +226,7 @@ test('7.10: the task times are the syllabus times, everywhere', () => {
     ['grammar', 20], ['vocabulary', 15], ['reading', 15], ['listening', 15], ['speaking', 15], ['writing', 30],
   ]);
   assert.deepEqual(WEEK_PROGRESS_TASKS, WEEK_TASKS.map(({ key, minutes }) => ({ key, minutes })));
-  assert.match(read('components/b1b2/WeekProgressList.tsx'), /Minutes are estimates/);
+  assert.match(read('components/b1b2/WeekTaskCards.tsx'), /Minutes are estimates/);
 });
 
 test('7.10, 7.19: three study paces, and the weekly goal text', () => {
@@ -319,7 +319,7 @@ test('7.20, 7.65: placement has a start screen, saves progress and gives a plain
 
   assert.match(read('src/app/onboarding/page.tsx'), /redirect\('\/onboarding\/placement'\)/);
   assert.match(read('src/app/globals.css'), /html\[data-placement-test\] \[data-hide-during-placement\]/);
-  for (const file of ['AppHeader', 'IssueReporter']) assert.match(read(`components/b1b2/${file}.tsx`), /data-hide-during-placement/);
+  for (const file of ['AppHeader', 'ReportProblemButton']) assert.match(read(`components/b1b2/${file}.tsx`), /data-hide-during-placement/);
 });
 
 test('7.58: extra writing tasks use the same word range as the week', () => {

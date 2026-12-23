@@ -27,7 +27,7 @@ const key = process.env.E2E_SUPABASE_SERVICE_ROLE_KEY;
 const listeningIds = week1Listening.questions.map((question) => question.id);
 
 test('Before you listen and all preparation meanings are shown without the old predict line', async ({ page }) => {
-  await page.goto('/week/1#listening-practice');
+  await page.goto('/week/1/listening');
   const listening = page.locator('#listening-practice');
   await expect(listening.getByRole('heading', { name: 'Before you listen' })).toBeVisible();
   await expect(listening.getByText('Ellie moved from London to a village in Scotland.', { exact: false })).toBeVisible();
@@ -40,7 +40,7 @@ test('Before you listen and all preparation meanings are shown without the old p
 });
 
 test('the transcript is not in the page before the listening questions are answered', async ({ page }) => {
-  const response = await page.goto('/week/1#listening-practice');
+  const response = await page.goto('/week/1/listening');
   const html = await response.text();
 
   // Not hidden with CSS: absent from the served markup.
@@ -56,7 +56,7 @@ test('the transcript is not in the page before the listening questions are answe
 });
 
 test('no answer key reaches the browser, in markup or in page data', async ({ page }) => {
-  await page.goto('/week/1#listening-practice');
+  await page.goto('/week/1/listening');
 
   // The page's own scripts and flight data, not just the visible HTML.
   const payloads = await page.evaluate(() => {
@@ -120,7 +120,7 @@ test.describe('gloss interaction, with a signed-in learner', () => {
     try {
       await signIn(page, user);
       await answerListeningQuestions(page);
-      await page.goto('/week/1#listening-practice');
+      await page.goto('/week/1/listening');
       await openGoFurther(page);
 
       // The gloss inside the transcript, not a key-word card.
@@ -150,7 +150,7 @@ test.describe('gloss interaction, with a signed-in learner', () => {
     try {
       await signIn(page, user);
       await answerListeningQuestions(page);
-      await page.goto('/week/1#listening-practice');
+      await page.goto('/week/1/listening');
       await openGoFurther(page);
 
       const gloss = page.locator('#listening-practice details').getByRole('button', { name: 'realised', exact: true }).first();
@@ -195,7 +195,7 @@ test.describe('with a signed-in learner', () => {
       await signIn(page, user);
 
       // Still closed for this learner, who has answered nothing.
-      await page.goto('/week/1#listening-practice');
+      await page.goto('/week/1/listening');
       await expect(page.getByText('Answer the listening questions first', { exact: false })).toBeVisible();
       expect(await page.content()).not.toContain('Welcome back to Fresh Starts');
 
@@ -274,7 +274,7 @@ test.describe('with a signed-in learner', () => {
 const preparation = JSON.parse(readFileSync(new URL('../../supabase-b1-b2/content/curriculum/listening-support-weeks-01-04.json', import.meta.url), 'utf8'));
 for (const support of preparation.weeks) {
   test(`Week ${support.week}: listening Before, bilingual Words to know and optional After`, async ({ page }) => {
-    await page.goto(`/week/${support.week}#listening-practice`);
+    await page.goto(`/week/${support.week}/listening`);
     const listening = page.locator('#listening-practice');
     await expect(listening.getByRole('heading', { name: 'Before you listen', exact: true })).toBeVisible();
     await expect(listening.getByText(support.before, { exact: true })).toBeVisible();

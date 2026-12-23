@@ -10,13 +10,15 @@ test('the learner page offers a "Step X of 7" bar for vocabulary and "Step X of 
   const grammar = read('components/b1b2/GrammarPractice.tsx');
   assert.match(vocabulary, /Step \{current\} of \{total\}: \{label\}/);
   assert.match(vocabulary, /role="progressbar"/);
-  assert.match(grammar, /Step \{current\} of \{total\}: \{title\}/);
-  assert.match(grammar, /role="progressbar"/);
+  const stepper = read('components/b1b2/TaskStepper.tsx');
+  assert.match(grammar, /<TaskStepper/);
+  assert.match(stepper, /Step \{current \+ 1\} of \{total\} · \{steps\[current\]\?\.title\}/);
+  assert.match(stepper, /role="progressbar"/);
 
   // Seven vocabulary steps, five grammar steps.
   const vocabularySteps = vocabulary.match(/const steps = \[([\s\S]*?)\];/)[1].split("',").length;
   assert.equal(vocabularySteps, 7, 'vocabulary keeps its seven steps');
-  assert.match(grammar, /total=\{steps\.length \+ Number\(hasVerbForms\)\}/);
+  assert.match(grammar, /totalSteps = steps\.length \+ Number\(hasVerbForms\)/);
   assert.match(grammar, /title: 'Verb forms'/);
 });
 
@@ -62,7 +64,7 @@ test('grammar instructions are one short B1 line per step and say nothing about 
 });
 
 test('the learner page keeps the listening player main already shipped', () => {
-  const page = read('src/app/week/[n]/page.tsx');
+  const page = read('src/app/week/[n]/[task]/page.tsx');
   assert.match(page, /ListeningTrialPlayer/);
   assert.match(page, /loadPlayableTrialAudio/);
   assert.match(page, /GrammarPractice/);
@@ -126,7 +128,7 @@ test('a task opened from /week/[n] shows the way back and keeps its week for cou
   // durable flow, while any other published week keeps the original lab task.
   assert.match(page, /\.\.\.\(selectedWeek \? \{ weekNumber \} : \{\}\)/);
   assert.match(page, /dedicatedSpeaking = Boolean\(selectedWeek && speakingSupportConfig\(weekNumber\)\)/);
-  assert.match(page, /\/week\/\$\{weekNumber\}#speaking-practice/);
+  assert.match(page, /\/week\/\$\{weekNumber\}\/speaking/);
   assert.match(page, /This lab is free practice/);
   assert.match(page, /unlockedSpeaking = dedicatedSpeaking && viewer\.signedIn \? await loadWeekSpeakingSupport\(weekNumber\)/);
   assert.match(page, /<LabPart2TopicSelector[\s\S]*?topics=\{labTopics\.pool\}[\s\S]*?defaultTopicId=\{labTopics\.defaultTopicId\}/);
@@ -164,10 +166,10 @@ test('writing lab defaults to the current week while pronunciation uses that wee
 });
 
 test('the week page sends learners to Start speaking/writing task, keeping the week in the URL', () => {
-  const page = read('src/app/week/[n]/page.tsx');
+  const page = read('src/app/week/[n]/[task]/page.tsx');
   assert.match(page, /href=\{`\/labs\?week=\$\{number\}#speaking`\}[^>]*>Start speaking task</);
   assert.match(page, /href=\{`\/labs\?week=\$\{number\}#writing`\}[^>]*>Start writing task</);
-  assert.match(page, /This week&apos;s tasks aren&apos;t ready yet\. You can practise in Practice\./);
+  assert.match(read('src/app/week/[n]/page.tsx'), /This week&apos;s tasks aren&apos;t ready yet\. You can practise in Practice\./);
 });
 
 test('the dashboard shows the AI feedback left today, with a bar', () => {

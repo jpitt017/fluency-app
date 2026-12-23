@@ -7,7 +7,7 @@ import { learnerGrammarReason, LEARNER_GRAMMAR_REASONS } from '../../lib/curricu
 
 // Follow learner page/component imports, checking rendered text, not internal names or APIs.
 const pages = ['src/app/page.tsx', 'src/app/layout.tsx', 'src/app/dashboard/page.tsx',
-  'src/app/labs/page.tsx', 'src/app/review/page.tsx', 'src/app/week/[n]/page.tsx',
+  'src/app/labs/page.tsx', 'src/app/review/page.tsx', 'src/app/week/[n]/page.tsx', 'src/app/week/[n]/[task]/page.tsx',
   'src/app/portfolio/page.tsx', 'src/app/login/page.tsx', 'src/app/login/LoginForm.tsx', 'src/app/onboarding/placement/page.tsx',
   'src/app/pricing/page.tsx', 'src/app/privacy/page.tsx', 'src/app/terms/page.tsx', 'src/app/syllabus/page.tsx'];
 const jargon = /\b(?:fsrs|telemetry|error ledger|error density|deduplicated|rubric|diagnostic|whisper|groq|prosody|latency|retention|populate|ai output studio)\b/i;

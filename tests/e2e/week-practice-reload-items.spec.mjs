@@ -1,10 +1,9 @@
-import { advanceStep, goToStep, openWeekTask } from './helpers/week-tasks.mjs';
+import { advanceStep, goToStep, openWeekTask, goBackOneStep } from './helpers/week-tasks.mjs';
 import { test, expect } from './helpers/isolated-test.mjs';
 import { canUseReadingGateFixture, createReadingLearner, removeReadingLearner } from './helpers/reading-gate.mjs';
 
 test.use({ actionTimeout: 15_000 });
 
-const prevStep = (region) => region.getByRole('button', { name: 'Previous step', exact: true });
 const tab = (region, position, total) => region.getByRole('tab', { name: `Go to item ${position} of ${total}` });
 
 async function submit(page, button, path) {
@@ -22,7 +21,7 @@ test('phone: real marks, optional rewrite and partial Finish survive reload on t
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const { admin, user } = await createReadingLearner(page, 'item-reload');
   try {
-    await page.goto('/week/1');
+    await page.goto('/week/1/grammar');
     const grammar = page.getByTestId('grammar-practice');
     const vocabulary = page.getByRole('region', { name: 'Vocabulary practice', exact: true });
 
@@ -71,12 +70,12 @@ test('phone: real marks, optional rewrite and partial Finish survive reload on t
     await expect(grammar.getByRole('status').filter({ hasText: 'You answered' })).toHaveText(grammarSummary);
     // Grammar returns to the actual step last visited, then to the last
     // selected item in each paged step, with its saved answer and feedback.
-    await expect(grammar.getByRole('heading', { name: 'Step 5 of 6: Remember' })).toBeVisible();
-    await prevStep(grammar).click();
-    await prevStep(grammar).click();
+    await expect(grammar.getByRole('heading', { name: 'Step 5 of 6 · Remember' })).toBeVisible();
+    await goBackOneStep(grammar);
+    await goBackOneStep(grammar);
     await expect(grammar.getByRole('heading', { name: 'Item 4 of 6' })).toBeVisible();
     await expect(grammar.getByRole('textbox')).toHaveValue("I've been learning English since 2020.");
-    await prevStep(grammar).click();
+    await goBackOneStep(grammar);
     await expect(grammar.getByRole('heading', { name: 'Item 4 of 17' })).toBeVisible();
     await expect(grammar.getByRole('radio', { name: 'moved', exact: true })).toBeChecked();
     await expect(grammar.getByRole('status').filter({ hasText: 'Correct' })).toBeVisible();

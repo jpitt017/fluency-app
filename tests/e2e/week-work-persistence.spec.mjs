@@ -35,7 +35,7 @@ test('a Week 4 draft saved on one device is on the account on a second device', 
   try {
     // Device one: write in the Week 4 writing task.
     await signIn(page, user);
-    await page.goto('/week/4#writing-practice');
+    await page.goto('/week/4/writing');
     const writing = page.locator('#writing-practice-body');
     await expect(writing).toBeVisible();
     await writing.locator('textarea').first().fill(WEEK_4_TEXT);
@@ -63,7 +63,7 @@ test('a Week 4 draft saved on one device is on the account on a second device', 
     const second = await browser.newContext();
     const deviceTwo = await second.newPage();
     await signIn(deviceTwo, user);
-    await deviceTwo.goto('/week/4#writing-practice');
+    await deviceTwo.goto('/week/4/writing');
     await expect(deviceTwo.locator('#writing-practice-body')).toBeVisible();
     // The words came back from the account, not from this device.
     expect(await deviceTwo.evaluate(() => window.localStorage.length)).toBeGreaterThanOrEqual(0);

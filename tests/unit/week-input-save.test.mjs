@@ -457,7 +457,7 @@ test('saved input loader filters owner, week and known questions without project
   assert.equal(JSON.stringify(restored.reading[typed.id]).includes(typed.key), false, 'a first typed retry cannot leak its key');
   assert.equal(JSON.stringify(restored).includes('foreign'), false);
   assert.deepEqual(Object.keys(restored.listening), []);
-  const page = read('src/app/week/[n]/page.tsx');
+  const page = read('src/app/week/[n]/[task]/page.tsx');
   assert.match(page, /initiallyAnswered=\{inputAnswers\.reading\}/);
   assert.match(page, /initiallyAnswered=\{inputAnswers\.listening\}/);
 });

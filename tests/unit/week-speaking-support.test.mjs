@@ -73,7 +73,7 @@ test('the model and useful phrases stay server-gated until the kept first record
   assert.match(projection, /const unlocked = Boolean\(flow\?\.model_unlocked && attempt\?\.first_recording_path && attempt\.first_transcript\)/);
   assert.match(projection, /model: unlocked \? \{ text: staticWeek\.speaking\.model, audioUrl: modelAudioUrl, parts: config\.modelParts \} : null/);
   assert.match(projection, /usefulPhrases: unlocked \? config\.noticePhrases : \[\]/);
-  const page = read('src/app/week/[n]/page.tsx');
+  const page = read('src/app/week/[n]/[task]/page.tsx');
   assert.match(page, /loadWeekSpeakingSupport\(number\)/);
 });
 

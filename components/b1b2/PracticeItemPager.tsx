@@ -23,6 +23,8 @@ export default function PracticeItemPager({
   previousLabel,
   nextLabel,
   showPrevious = true,
+  marks,
+  navigation = true,
 }: {
   label: string;
   items: Page[];
@@ -32,12 +34,16 @@ export default function PracticeItemPager({
   /** Optional controlled selection for a caller that remembers its position. */
   selectedItemId?: string;
   onSelectItem?: (id: string) => void;
-  onPositionChange?: (position: { index: number; total: number; isLast: boolean }) => void;
+  onPositionChange?: (position: { index: number; total: number; isLast: boolean; id: string }) => void;
   /** "Item" for grammar/vocabulary, "Question" for input, "Word" for the check. */
   unit?: string;
   previousLabel?: string;
   nextLabel?: string;
   showPrevious?: boolean;
+  /** Right or not, by item id: shows numbered chips with ✓ and ✗ (7.48). */
+  marks?: Record<string, boolean>;
+  /** False when the task bar at the bottom of the screen moves the items. */
+  navigation?: boolean;
 }) {
   const baseId = useId();
   const unitLower = unit.toLowerCase();
@@ -54,9 +60,21 @@ export default function PracticeItemPager({
   const total = visible.length;
   const isLast = total === 0 || selectedIndex >= total - 1;
 
+  const currentId = visible[selectedIndex]?.id ?? '';
+
   useEffect(() => {
-    onPositionChange?.({ index: selectedIndex, total, isLast });
-  }, [onPositionChange, selectedIndex, total, isLast]);
+    onPositionChange?.({ index: selectedIndex, total, isLast, id: currentId });
+  }, [onPositionChange, selectedIndex, total, isLast, currentId]);
+
+  // The chips are one row that scrolls sideways on a phone. Keep the open one in
+  // view by moving the row only, never the page.
+  useEffect(() => {
+    if (!marks) return;
+    const tab = tabRefs.current[selectedIndex];
+    const row = tab?.parentElement;
+    if (!tab || !row) return;
+    row.scrollLeft = tab.offsetLeft - row.offsetLeft - (row.clientWidth - tab.clientWidth) / 2;
+  }, [marks, selectedIndex]);
 
   // Only an explicit Previous/Next item action moves focus or scrolls. Entering
   // a step still follows the existing step-heading navigation and ordinary
@@ -134,11 +152,13 @@ export default function PracticeItemPager({
           <div
             role="tablist"
             aria-label={`${label} ${unitLower} progress`}
-            className="grid gap-1"
-            style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(1.5rem, 1fr))' }}
+            className={marks ? '-mx-1 flex gap-2 overflow-x-auto px-1 py-1 sm:flex-wrap' : 'grid gap-1'}
+            style={marks ? undefined : { gridTemplateColumns: 'repeat(auto-fit, minmax(1.5rem, 1fr))' }}
           >
             {visible.map((item, index) => {
               const panelIndex = items.indexOf(item);
+              const mark = marks?.[item.id];
+              const selected = index === selectedIndex;
               return (
                 <button
                   key={item.id}
@@ -146,15 +166,20 @@ export default function PracticeItemPager({
                   type="button"
                   role="tab"
                   id={`${baseId}-tab-${panelIndex}`}
-                  aria-label={`Go to ${unitLower} ${index + 1} of ${total}`}
+                  aria-label={`Go to ${unitLower} ${index + 1} of ${total}${mark === undefined ? '' : mark ? ', right' : ', not right'}`}
                   aria-selected={index === selectedIndex}
                   aria-controls={`${baseId}-panel-${panelIndex}`}
                   tabIndex={index === selectedIndex ? 0 : -1}
                   onClick={() => show(index)}
                   onKeyDown={(event) => onTabKeyDown(event, index)}
-                  className="flex min-h-11 min-w-6 items-center rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-700"
+                  className={marks
+                    ? `inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-1 rounded-full border px-3 text-small font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${selected ? 'ring-2 ring-primary ring-offset-1' : ''} ${
+                      mark === undefined ? (selected ? 'border-primary bg-primary-soft text-primary' : 'border-line-strong bg-white text-ink')
+                        : mark ? 'border-success bg-success-soft text-success' : 'border-error bg-error-soft text-error'}`
+                    : 'flex min-h-11 min-w-6 items-center rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-700'}
                 >
-                  <span aria-hidden="true" className={`block h-2 w-full rounded-full ${index <= selectedIndex ? 'bg-indigo-600' : 'bg-stone-200'}`} />
+                  {marks ? <><span>{index + 1}</span>{mark !== undefined && <span aria-hidden="true">{mark ? '✓' : '✗'}</span>}</> :
+                  <span aria-hidden="true" className={`block h-2 w-full rounded-full ${index <= selectedIndex ? 'bg-indigo-600' : 'bg-stone-200'}`} />}
                 </button>
               );
             })}
@@ -176,7 +201,7 @@ export default function PracticeItemPager({
           </div>
         );
       })}
-      {total > 0 && (
+      {navigation && total > 0 && (
         <div role="group" aria-label={`${label} ${unitLower} navigation`} className={`flex gap-2 ${showPrevious ? 'justify-between' : 'justify-end'}`}>
           {showPrevious && (
             <button

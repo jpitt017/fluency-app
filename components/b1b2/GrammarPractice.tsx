@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from 'react';
 import { useRouter } from 'next/navigation';
 import type { LearnerGrammar, LearnerGrammarItem, LearnerGrammarStep } from '@/lib/curriculum/learner-grammar';
 import { visibleItems } from '@/lib/curriculum/grammar-branch.mjs';
@@ -30,16 +30,18 @@ import {
   FinishSummary,
   MissedQuestionsNote,
   MissingQuestionsList,
-  PracticeStepMenu,
   SavedTick,
   type PracticeSummary,
 } from './PracticeFeedback';
-import { focusNextTask, usePracticeNavigation } from './usePracticeNavigation';
+import { usePracticeNavigation } from './usePracticeNavigation';
 import { useFeedbackScrollAfterCheck } from './useFeedbackScroll';
-import { ACTION_BUTTON_CLASS, ACTION_ROW_CLASS, SECONDARY_ACTION_BUTTON_CLASS } from '@/lib/curriculum/week-tasks.mjs';
+import { ACTION_BUTTON_CLASS, ACTION_ROW_CLASS, CHOOSE_FIRST_HINT, WRITE_FIRST_HINT } from '@/lib/curriculum/week-tasks.mjs';
 import { usePendingChecks } from './usePendingChecks';
-import { DiffSentence, FormBox, NextItemButton, SayItBox, SoundSymbolText } from './FeedbackBits';
-import { LEARNER_MESSAGES, verdictTextClass } from '@/lib/curriculum/learner-messages.mjs';
+import OptionCards from './OptionCards';
+import TaskBar, { type TaskBarAction } from './TaskBar';
+import TaskStepper from './TaskStepper';
+import { DiffSentence, FormBox, SayItBox, SoundSymbolText } from './FeedbackBits';
+import { LEARNER_MESSAGES, verdictPanelClass } from '@/lib/curriculum/learner-messages.mjs';
 import { VerdictLabel } from './LearnerFeedback';
 import type { PerfectFormBox } from '@/lib/curriculum/form-box';
 import ParticipleSession from './ParticipleSession';
@@ -71,36 +73,12 @@ function remembersItems(title: LearnerGrammarStep['title']): title is 'Practise'
   return title === 'Practise' || title === 'Fix it';
 }
 
-function ProgressBar({ current, total, title, headingRef }: {
-  current: number; total: number; title: string; headingRef: RefObject<HTMLHeadingElement | null>;
-}) {
-  const percent = Math.round((current / total) * 100);
-  return (
-    <div className="space-y-1">
-      <h3 ref={headingRef} tabIndex={-1} data-practice-step-heading className="text-sm font-medium text-stone-700">
-        Step {current} of {total}: {title}
-      </h3>
-      <div
-        className="h-2 w-full overflow-hidden rounded-full bg-stone-200"
-        role="progressbar"
-        aria-valuemin={0}
-        aria-valuemax={total}
-        aria-valuenow={current}
-        aria-label={`Step ${current} of ${total}`}
-      >
-        <div className="h-full rounded-full bg-indigo-600 transition-all" style={{ width: `${percent}%` }} />
-      </div>
-    </div>
-  );
-}
-
 function Item({
   item,
   week,
   signedIn,
   saved,
   personal,
-  largeOptions = false,
   finishing = false,
   onMarked,
   onCheckingChange,
@@ -111,7 +89,6 @@ function Item({
   /** The saved answer from the server, when there is one. */
   saved?: SavedAnswer;
   personal?: SentencePractice;
-  largeOptions?: boolean;
   finishing?: boolean;
   onMarked: (id: string, saved: SavedAnswer) => void;
   onCheckingChange?: (id: string, checking: boolean) => void;
@@ -160,7 +137,7 @@ function Item({
         rows={item.step === 'Use it' ? 3 : 2}
         initialAnswer={saved?.answer}
         initialTries={saved?.tries ?? 0}
-        freezeWhileChecking={largeOptions}
+        freezeWhileChecking
         onChecked={(onTarget, answer, feedback) => {
           setSavedAt(true);
           onMarked(item.id, {
@@ -230,37 +207,28 @@ function Item({
   // A checked fixed-choice item is final — the first Check ends the item.
   // Only typed gap-fill and fix-it repairs keep the two-try flow.
   const resolved = Boolean(marked && !marked.retry);
+  const empty = answer.every((part) => !part.trim());
+  const needsAnswer = signedIn && empty && !resolved;
 
   return (
-    <div id={`practice-item-${item.id}`} tabIndex={-1} className="scroll-mt-20 space-y-2 rounded-xl bg-stone-50 p-4">
-      <p id={`${item.id}-prompt`} className="font-medium">
+    <div id={`practice-item-${item.id}`} data-answer-item tabIndex={-1} className="scroll-mt-20 space-y-4">
+      <p id={`${item.id}-prompt`} className="text-body font-semibold">
         {item.prompt}
       </p>
       {isChoice ? (
-        <div
-          role={largeOptions ? 'radiogroup' : undefined}
-          aria-labelledby={largeOptions ? `${item.id}-prompt` : undefined}
-          className={largeOptions ? 'space-y-2' : 'space-y-1'}
-        >
-          {item.options.map((option) => (
-            <label key={option} className={largeOptions
-              ? `flex min-h-12 cursor-pointer items-center gap-3 rounded-lg border px-4 py-3 text-base focus-within:ring-2 focus-within:ring-indigo-600 ${answer[0] === option ? 'border-indigo-600 bg-indigo-50' : 'border-stone-300 bg-white'}`
-              : 'flex items-center gap-2 text-sm'}>
-              <input
-                type="radio"
-                name={`${item.id}-options`}
-                checked={answer[0] === option}
-                disabled={busy || resolved}
-                onChange={() => {
-                  setAnswer([option]);
-                  setMarked(null);
-                  setSavedAt(false);
-                }}
-              />
-              {option}
-            </label>
-          ))}
-        </div>
+        <OptionCards
+          name={`${item.id}-options`}
+          options={item.options}
+          value={answer[0]}
+          labelledBy={`${item.id}-prompt`}
+          disabled={busy || resolved}
+          result={marked && !marked.retry ? marked : null}
+          onChange={(option) => {
+            setAnswer([option]);
+            setMarked(null);
+            setSavedAt(false);
+          }}
+        />
       ) : (
         <div className="flex flex-wrap gap-2">
           {answer.map((value, index) => (
@@ -269,8 +237,8 @@ function Item({
               value={value}
               maxLength={500}
               aria-label={item.blankCount > 1 ? `Blank ${index + 1}` : 'Your answer'}
-              aria-describedby={largeOptions ? `${item.id}-prompt` : undefined}
-              disabled={(largeOptions && busy) || resolved}
+              aria-describedby={`${item.id}-prompt`}
+              disabled={busy || resolved}
               onChange={(event) => {
                 const next = [...answer];
                 next[index] = event.target.value;
@@ -278,7 +246,7 @@ function Item({
                 setMarked(null);
                 setSavedAt(false);
               }}
-              className="min-w-40 flex-1 rounded-lg border border-stone-300 bg-white p-2"
+              className="min-h-12 min-w-40 flex-1 rounded-control border border-line-strong bg-white px-3 py-2 text-body"
             />
           ))}
         </div>
@@ -286,12 +254,14 @@ function Item({
       <div className={ACTION_ROW_CLASS}>
         <button
           type="button"
-          disabled={!signedIn || busy || finishing || resolved || answer.every((part) => !part.trim())}
+          disabled={!signedIn || busy || finishing || resolved || empty}
+          aria-describedby={needsAnswer ? `${item.id}-hint` : undefined}
           onClick={check}
           className={ACTION_BUTTON_CLASS}
         >
           {busy ? 'Checking…' : 'Check'}
         </button>
+        {needsAnswer && <span id={`${item.id}-hint`} className="text-small text-ink-soft">{isChoice ? CHOOSE_FIRST_HINT : WRITE_FIRST_HINT}</span>}
         <SavedTick saved={savedAt} error={error || undefined} saving={busy} />
       </div>
       {marked && (
@@ -300,7 +270,7 @@ function Item({
           role="status"
           aria-live="polite"
           data-verdict={marked.correct ? 'correct' : marked.nearly ? 'nearly' : 'not-quite'}
-          className={verdictTextClass(marked.correct ? 'correct' : marked.nearly ? 'nearly' : 'wrong')}
+          className={`scroll-mt-20 ${verdictPanelClass(marked.correct ? 'correct' : marked.nearly ? 'nearly' : 'wrong')}`}
         >
           {marked.retry ? (
             <div className="space-y-1">
@@ -331,7 +301,6 @@ function Item({
               {marked.reason && <p><strong>Rule: </strong>{marked.reason}</p>}
               {marked.whyNot && <p><SoundSymbolText text={marked.whyNot} /></p>}
               {marked.formBox && <FormBox formBox={marked.formBox} />}
-              <NextItemButton id={item.id} />
             </div>
           )}
         </div>
@@ -394,12 +363,13 @@ export default function GrammarPractice({
   const { checking, setChecking } = usePendingChecks();
   const [busy, setBusy] = useState(false);
   const [finishError, setFinishError] = useState('');
-  const [stepLastItem, setStepLastItem] = useState<Record<number, boolean>>({});
+  const [stepPositions, setStepPositions] = useState<Record<number, string>>({});
   const [missedNote, setMissedNote] = useState<{ stepIndex: number; items: { id: string; number: number }[] } | null>(null);
   const current: LearnerGrammarStep = steps[Math.min(index, steps.length - 1)];
 
-  const handleStepPositionChange = useCallback((stepIndex: number, isLast: boolean) => {
-    setStepLastItem((prev) => (prev[stepIndex] === isLast ? prev : { ...prev, [stepIndex]: isLast }));
+  // Which question each step shows, so the task bar can move from there.
+  const handleStepPositionChange = useCallback((stepIndex: number, id: string) => {
+    setStepPositions((prev) => (prev[stepIndex] === id ? prev : { ...prev, [stepIndex]: id }));
   }, []);
 
   // If saved answers initially open a paged step, record the visible item even
@@ -515,10 +485,8 @@ export default function GrammarPractice({
     () => visibleItems(current, steps, results) as LearnerGrammarItem[],
     [current, steps, results],
   );
-  const currentPaged = current.title === 'Practise' || current.title === 'Fix it' || current.title === 'Remember';
-  const showNextStepButton = !currentPaged || stepLastItem[index] === true;
   const lastStep = index === steps.length - 1;
-  const next = nextTaskAfter('grammar', { hasVocabulary });
+  const next = nextTaskAfter('grammar', week, { hasVocabulary });
 
   async function finish() {
     setBusy(true);
@@ -549,10 +517,6 @@ export default function GrammarPractice({
     }
   }
 
-  function goToNextTask() {
-    focusNextTask(next.href.replace('#', ''));
-  }
-
   function changeStep(nextIndex: number, target?: RefObject<HTMLElement | null>) {
     const clamped = Math.max(0, Math.min(steps.length - 1, nextIndex));
     const nextStep = steps[clamped];
@@ -574,24 +538,19 @@ export default function GrammarPractice({
     setMissedNote(null);
     const targetStep = steps[stepIndex];
     if (!targetStep) return;
-    const isPaged = targetStep.title === 'Practise' || targetStep.title === 'Fix it' || targetStep.title === 'Remember';
     positionStore.update((previous) => ({
       step: targetStep.title,
-      items: isPaged ? { ...previous?.items, [targetStep.title]: itemId } : { ...previous?.items },
+      items: remembersItems(targetStep.title)
+        ? { ...previous?.items, [targetStep.title]: itemId }
+        : { ...previous?.items },
     }));
     if (stepIndex !== index) focusStep();
-    requestAnimationFrame(() => {
-      if (isPaged) {
-        window.dispatchEvent(new CustomEvent('practice:select-item', { detail: { id: itemId, focus: true } }));
-      } else {
-        const el = document.getElementById(`practice-item-${itemId}`);
-        if (el) {
-          el.focus({ preventScroll: true });
-          const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-          el.scrollIntoView({ behavior: reducedMotion ? 'instant' : 'smooth', block: 'start' });
-        }
-      }
-    });
+    requestAnimationFrame(() => showItem(itemId));
+  }
+
+  function showItem(id: string) {
+    setMissedNote(null);
+    window.dispatchEvent(new CustomEvent('practice:select-item', { detail: { id, focus: true } }));
   }
 
   function tryAdvanceStep() {
@@ -617,19 +576,57 @@ export default function GrammarPractice({
     return menu;
   }, [steps, results, hasVerbForms, participleCount, participleItems]);
 
+  const itemIndex = Math.max(0, currentShown.findIndex((item) => item.id === stepPositions[index]));
+  const currentItem = currentShown[itemIndex];
+  const onLastItem = itemIndex >= currentShown.length - 1;
+  const answered = Boolean(currentItem) && typeof results[currentItem.id] === 'boolean';
+  const mayFinish = signedIn && !busy && !checking && canFinishRule(planned, results);
+  // A finished section offers the next task, unless Finish still has work to do:
+  // a newer score, or mistakes that did not reach Review.
+  const finished = Boolean(summary && !summary.scoreNeedsRefresh && summary.reviewMistakes >= summary.wrong);
+  const nextTaskAction: TaskBarAction = { text: 'Next', label: next.label, href: next.href, primary: true };
+
+  function barActions(): { back: TaskBarAction; next: TaskBarAction } {
+    if (showVerbForms) {
+      return {
+        back: { text: 'Back', label: `Back to ${steps[index].title}`, onClick: () => { setShowVerbForms(false); focusStep(); } },
+        next: nextTaskAction,
+      };
+    }
+    const back: TaskBarAction = itemIndex > 0
+      ? { text: 'Back', label: 'Back to the previous item', onClick: () => showItem(currentShown[itemIndex - 1].id) }
+      : index > 0
+        ? { text: 'Back', label: `Back to ${steps[index - 1].title}`, onClick: () => changeStep(index - 1) }
+        : { text: 'Back', label: `Back to Week ${week}`, href: `/week/${week}` };
+    if (!onLastItem) {
+      return { back, next: { text: 'Next', label: 'Next item', onClick: () => showItem(currentShown[itemIndex + 1].id), primary: answered } };
+    }
+    if (!lastStep) {
+      return { back, next: { text: 'Next', label: `Next step: ${steps[index + 1].title}`, onClick: tryAdvanceStep, primary: answered } };
+    }
+    if (finished) return { back, next: nextTaskAction };
+    return { back, next: { text: busy ? 'Saving…' : 'Finish', label: busy ? undefined : 'Finish grammar', onClick: finish, disabled: !mayFinish, primary: true } };
+  }
+
+  const bar = barActions();
+  const finishNote: ReactNode = !lastStep || !onLastItem || showVerbForms ? null
+    : checking ? 'Checking your answers. Please wait to finish.'
+      : signedIn && !summary ? finishHint(planned, results) : null;
+  const totalSteps = steps.length + Number(hasVerbForms);
+
   return (
-    <section data-testid="grammar-practice" ref={(node) => { sectionRef.current = node?.closest<HTMLElement>('section[id]') ?? node; }} className="scroll-mt-20 space-y-4">
-      <PracticeStepMenu
+    <section data-testid="grammar-practice" ref={(node) => { sectionRef.current = node?.closest<HTMLElement>('section[id]') ?? node; }} className="flex flex-1 scroll-mt-20 flex-col gap-4">
+      <TaskStepper
         label="Grammar steps"
         steps={stepMenuItems}
-        currentStep={showVerbForms ? steps.length : index}
-        onSelectStep={(stepIdx) => {
-          if (hasVerbForms && stepIdx === steps.length) setShowVerbForms(true);
+        current={showVerbForms ? steps.length : index}
+        headingRef={stepHeadingRef}
+        onSelect={(stepIdx) => {
+          if (hasVerbForms && stepIdx === steps.length) { setShowVerbForms(true); focusStep(); }
           else { setShowVerbForms(false); changeStep(stepIdx); }
         }}
       />
-      <ProgressBar current={showVerbForms ? steps.length + 1 : current.number} total={steps.length + Number(hasVerbForms)} title={showVerbForms ? 'Verb forms' : current.title} headingRef={stepHeadingRef} />
-      <p className="text-sm text-stone-600">{showVerbForms ? 'Practise past participles (gone, made, seen) in short sentences. Mistakes come back in your Review.' : current.instruction}</p>
+      <p className="text-small text-ink-soft">{showVerbForms ? 'Practise past participles (gone, made, seen) in short sentences. Mistakes come back in your Review.' : current.instruction}</p>
       {finishError && <p role="alert" className="text-sm text-red-700">{finishError}</p>}
       {displayedSummary && (
         <div className="space-y-3">
@@ -643,7 +640,6 @@ export default function GrammarPractice({
             unfixedCount={unfixedCount}
             onOpenFix={() => setFixOpen((open) => !open)}
             onRevisit={() => changeStep(0, examplesRef)}
-            onNext={goToNextTask}
           />
           {missingSteps.length > 0 && (
             <MissingQuestionsList
@@ -669,13 +665,10 @@ export default function GrammarPractice({
           )}
         </div>
       )}
-      {current.title === 'See it' && (
-        <div className="space-y-3">
-          <p ref={examplesRef} id="grammar-examples" tabIndex={-1} className="scroll-mt-20 whitespace-pre-line rounded-xl bg-indigo-50 p-4 text-sm leading-7">{grammar.notice}</p>
-          <SayItBox entries={grammar.sayIt} />
-        </div>
+      {!showVerbForms && current.title === 'See it' && (
+        <p ref={examplesRef} id="grammar-examples" tabIndex={-1} className="scroll-mt-20 whitespace-pre-line rounded-control bg-info-soft p-4 text-body leading-relaxed">{grammar.notice}</p>
       )}
-      {current.title === 'Use it' && grammar.useItModel && (
+      {!showVerbForms && current.title === 'Use it' && grammar.useItModel && (
         <div className="rounded-xl bg-indigo-50 p-4 text-sm leading-7">
           <p className="font-semibold">An example by an imaginary learner</p>
           <p>{grammar.useItModel}</p>
@@ -689,8 +682,7 @@ export default function GrammarPractice({
         // The same adaptive rules and restored results decide which questions
         // exist before the pager counts or displays them.
         const shown = visibleItems(step, steps, results) as LearnerGrammarItem[];
-        const paged = step.title === 'Practise' || step.title === 'Fix it' || step.title === 'Remember';
-        const pages = (paged ? step.items : shown).map((item) => ({
+        const pages = step.items.map((item) => ({
           id: item.id,
           content: <Item
             key={item.id}
@@ -699,7 +691,6 @@ export default function GrammarPractice({
             signedIn={signedIn}
             saved={savedAnswers[item.id]}
             personal={sentencePractice?.[item.id]}
-            largeOptions={paged}
             finishing={!item.needsAi && item.target !== 'Extra' && busy}
             onCheckingChange={!item.needsAi && item.target !== 'Extra' ? setChecking : undefined}
             onMarked={(id, saved) => {
@@ -726,39 +717,34 @@ export default function GrammarPractice({
         }));
         // Keep each step mounted while another is open: unchecked drafts,
         // pending checks and feedback survive step navigation as well.
-        if (paged) {
-          const rememberedTitle = remembersItems(step.title) ? step.title : null;
-          const selectedItemId = rememberedTitle
-            ? grammarPositionItem(step.items, shown, initialAnswers, position?.items[rememberedTitle])
-            : undefined;
-          return <div
-            key={step.number}
-            hidden={showVerbForms || stepIndex !== index}
-            data-practice-step={step.title}
-            data-practice-step-open={!showVerbForms && stepIndex === index ? 'true' : 'false'}
-          >
-            <PracticeItemPager
-              label={`Grammar ${step.title}`}
-              items={pages}
-              visibleIds={new Set(shown.map((item) => item.id))}
-              initiallyAnswered={initialAnswers}
-              selectedItemId={selectedItemId}
-              onPositionChange={({ isLast }) => handleStepPositionChange(stepIndex, isLast)}
-              onSelectItem={rememberedTitle ? (id) => positionStore.update((previous) => ({
-                step: rememberedTitle,
-                items: { ...previous?.items, [rememberedTitle]: id },
-              })) : undefined}
-            />
-          </div>;
-        }
+        const rememberedTitle = remembersItems(step.title) ? step.title : null;
+        const selectedItemId = rememberedTitle
+          ? grammarPositionItem(step.items, shown, initialAnswers, position?.items[rememberedTitle])
+          : undefined;
+        const open = !showVerbForms && stepIndex === index;
         return <div
           key={step.number}
-          hidden={showVerbForms || stepIndex !== index}
+          hidden={!open}
           data-practice-step={step.title}
-          data-practice-step-open={!showVerbForms && stepIndex === index ? 'true' : 'false'}
-          className="space-y-3"
-        >{pages.map((page) => page.content)}</div>;
+          data-practice-step-open={open ? 'true' : 'false'}
+        >
+          <PracticeItemPager
+            label={`Grammar ${step.title}`}
+            items={pages}
+            visibleIds={new Set(shown.map((item) => item.id))}
+            initiallyAnswered={initialAnswers}
+            selectedItemId={selectedItemId}
+            marks={results}
+            navigation={false}
+            onPositionChange={({ id }) => handleStepPositionChange(stepIndex, id)}
+            onSelectItem={rememberedTitle ? (id) => positionStore.update((previous) => ({
+              step: rememberedTitle,
+              items: { ...previous?.items, [rememberedTitle]: id },
+            })) : undefined}
+          />
+        </div>;
       })}
+      {!showVerbForms && current.title === 'See it' && <SayItBox entries={grammar.sayIt} />}
       {!showVerbForms && missedNote && missedNote.stepIndex === index && (
         <MissedQuestionsNote
           missed={missedNote.items}
@@ -766,41 +752,16 @@ export default function GrammarPractice({
           onContinueAnyway={() => changeStep(index + 1)}
         />
       )}
-      <div className="mt-6 flex flex-wrap items-center justify-between gap-2">
-        <button
-          type="button"
-          disabled={!showVerbForms && index === 0}
-          onClick={() => { if (showVerbForms) setShowVerbForms(false); else changeStep(index - 1); }}
-          className="min-h-11 rounded-lg border border-stone-300 px-4 py-2 text-sm font-semibold disabled:opacity-40"
-        >
-          Previous step
-        </button>
-        {!showVerbForms && lastStep ? (
-          <div className="flex flex-col items-end gap-1">
-            <button
-              type="button"
-              disabled={!signedIn || busy || checking || !canFinishRule(planned, results)}
-              onClick={finish}
-              className={ACTION_BUTTON_CLASS}
-            >
-              {busy ? 'Saving…' : 'Finish grammar'}
-            </button>
-            {checking ? (
-              <span role="status" className="text-sm text-stone-600">Checking your answers. Please wait to finish.</span>
-            ) : signedIn && !summary && finishHint(planned, results) && (
-              <span className="text-sm text-stone-600">{finishHint(planned, results)}</span>
-            )}
-          </div>
-        ) : !showVerbForms && showNextStepButton ? (
-          <button
-            type="button"
-            onClick={tryAdvanceStep}
-            className={SECONDARY_ACTION_BUTTON_CLASS}
-          >
-            Next step →
-          </button>
-        ) : null}
+      <div className="mt-auto space-y-2">
+        {finishNote && <p role="status" className="text-right text-small text-ink-soft">{finishNote}</p>}
       </div>
+      <TaskBar
+        label="Grammar navigation"
+        back={bar.back}
+        next={bar.next}
+        position={`Step ${showVerbForms ? totalSteps : index + 1} of ${totalSteps}`}
+        detail={!showVerbForms && currentShown.length > 1 ? `${itemIndex + 1} of ${currentShown.length} questions` : null}
+      />
     </section>
   );
 }

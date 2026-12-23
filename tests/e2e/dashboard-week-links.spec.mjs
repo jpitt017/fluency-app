@@ -29,7 +29,7 @@ const url = process.env.E2E_SUPABASE_URL;
 const key = process.env.E2E_SUPABASE_SERVICE_ROLE_KEY;
 
 async function expectSection(page, id) {
-  const heading = page.locator(`#${id} h2`).first();
+  const heading = page.locator(`#${id} h1`).first();
   await expect(heading).toBeVisible();
   await expect(heading).toBeFocused();
   await expect(heading).toBeInViewport();
@@ -51,39 +51,21 @@ test('week links focus each section on a phone and respect reduced motion', asyn
     expect(await page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior)).toBe('auto');
   }
 
-  // Changing between section hashes on the same page also moves focus.
-  await page.goto('/week/1#reading-practice');
+  // An old hash typed on the week page opens the task as well.
+  await page.goto('/week/1');
   await page.evaluate(() => { window.location.hash = '#writing-practice'; });
   await expectSection(page, 'writing-practice');
 
   // Draft weeks are hidden from learners: a deep link must fail closed rather
   // than exposing a future week's content or its activity placeholder.
-  const draftResponse = await page.goto('/week/5#grammar-practice');
+  const draftResponse = await page.goto('/week/5/grammar');
   expect(draftResponse?.status()).toBe(404);
   await expect(page.getByRole('heading', { name: 'Week 5 opens after the pilot' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Back to this week' })).toHaveAttribute('href', '/dashboard');
 
-  // A normal visit has no forced focus, and other existing hashes are untouched.
-  await page.goto('/week/1');
-  await expect(page.locator('#grammar-practice h2').first()).not.toBeFocused();
-  await page.goto('/week/1#listening-questions');
-  await expect(page.locator('#listening-practice h2').first()).not.toBeFocused();
-});
-
-test('deep links use smooth scrolling when reduced motion is not requested', async ({ page }) => {
-  await page.setViewportSize({ width: 375, height: 667 });
-  await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await page.addInitScript(() => {
-    window.weekLinkScrolls = [];
-    const original = Element.prototype.scrollIntoView;
-    Element.prototype.scrollIntoView = function (options) {
-      if (this.id === 'listening-practice') window.weekLinkScrolls.push(options?.behavior);
-      return original.call(this, options);
-    };
-  });
-  await page.goto('/week/1#listening-practice');
-  await expectSection(page, 'listening-practice');
-  expect(await page.evaluate(() => window.weekLinkScrolls)).toContain('smooth');
+  // A normal visit has no forced focus.
+  await page.goto('/week/1/grammar');
+  await expect(page.locator('#grammar-practice h1').first()).not.toBeFocused();
 });
 
 test('signed-in dashboard cards open the matching section of the current week', async ({ page }) => {
@@ -107,10 +89,10 @@ test('signed-in dashboard cards open the matching section of the current week', 
 
     for (const [label, id] of sections) {
       const card = page.getByRole('link', { name: new RegExp(`^${label}\\b`) });
-      await expect(card).toHaveAttribute('href', `/week/1#${id}`);
+      await expect(card).toHaveAttribute('href', `/week/1/${id.replace('-practice', '')}`);
       await card.focus();
       await page.keyboard.press('Enter');
-      await expect(page).toHaveURL(new RegExp(`/week/1#${id}$`));
+      await expect(page).toHaveURL(new RegExp(`/week/1/${id.replace('-practice', '')}$`));
       await expectSection(page, id);
       await page.goBack();
       await expect(page).toHaveURL(/\/dashboard\?week=4$/);

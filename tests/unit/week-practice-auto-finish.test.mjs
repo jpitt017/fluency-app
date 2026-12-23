@@ -100,7 +100,8 @@ test('a failed summary write is left eligible for a later visit to retry', async
 test('dashboard and week page both run the server-side Review recovery before rendering', () => {
   const dashboard = read('src/app/dashboard/page.tsx');
   const week = read('src/app/week/[n]/page.tsx');
-  for (const source of [dashboard, week]) {
+  const task = read('src/app/week/[n]/[task]/page.tsx');
+  for (const source of [dashboard, week, task]) {
     assert.match(source, /ensureWeeklyPracticeSummary\(/);
   }
 });

@@ -123,7 +123,7 @@ test('the playback route is owner/staff gated, no-store, and does not return a S
 
 test('learner and teacher views both use the same playback component', () => {
   const learner = readFileSync('components/b1b2/WeekSpeakingSupport.tsx', 'utf8');
-  const weekPage = readFileSync('src/app/week/[n]/page.tsx', 'utf8');
+  const weekPage = readFileSync('src/app/week/[n]/[task]/page.tsx', 'utf8');
   const teacher = readFileSync('components/b1b2/TeacherConsoleClient.tsx', 'utf8');
   const roster = readFileSync('lib/b1b2/data.ts', 'utf8');
   assert.match(learner, /<WeekSpeakingRecordings recordings=\{props\.recordings\}/);

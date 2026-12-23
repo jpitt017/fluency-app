@@ -14,7 +14,7 @@ import { readPart3Conversation } from './part3-conversation';
 import { weekSpeakingAttemptRecordings, weekSpeakingTakeRecording } from '@/lib/b1b2/week-speaking-recordings.mjs';
 
 export type WeekTaskKey = 'grammar' | 'vocabulary' | 'reading' | 'listening' | 'speaking' | 'writing';
-export type WeekTaskProgress = { done: boolean; itemsAnswered: number; minutes: number };
+export type WeekTaskProgress = { done: boolean; itemsAnswered: number; total: number; minutes: number };
 export type WeekProgress = Record<WeekTaskKey, WeekTaskProgress>;
 
 const EMPTY_PROGRESS: WeekProgress = makeWeekProgress({}) as WeekProgress;

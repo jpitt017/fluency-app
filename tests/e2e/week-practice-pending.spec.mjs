@@ -1,8 +1,7 @@
-import { advanceStep, goToStep, openWeekTask } from './helpers/week-tasks.mjs';
+import { advanceStep, goToStep, openWeekTask, goBackOneStep } from './helpers/week-tasks.mjs';
 import { test, expect } from './helpers/isolated-test.mjs';
 import { canUseReadingGateFixture, createReadingLearner, removeReadingLearner } from './helpers/reading-gate.mjs';
 
-const prevStep = (region) => region.getByRole('button', { name: 'Previous step', exact: true });
 
 test('phone: counted grammar and gap checks finish after leaving their steps', async ({ page }) => {
   test.skip(!canUseReadingGateFixture, 'Needs a signed-in test learner');
@@ -23,7 +22,7 @@ test('phone: counted grammar and gap checks finish after leaving their steps', a
       if (route.request().postDataJSON().id.startsWith('V1-T')) await heldGaps;
       await route.fulfill({ status: 200, json: { correct: true, feedback: 'That is right.' } });
     });
-    await page.goto('/week/1');
+    await page.goto('/week/1/grammar');
     const grammar = page.getByTestId('grammar-practice');
     await advanceStep(grammar);
     await grammar.getByRole('tab', { name: 'Go to item 4 of 17' }).click();
@@ -46,7 +45,7 @@ test('phone: counted grammar and gap checks finish after leaving their steps', a
     await vocabulary.getByRole('radio', { name: 'make', exact: true }).check();
     await vocabulary.getByRole('button', { name: 'Check', exact: true }).click();
     await expect(vocabulary.getByRole('status').filter({ hasText: 'Correct' })).toBeVisible();
-    await prevStep(vocabulary).click();
+    await goBackOneStep(vocabulary);
     for (let n = 1; n <= 5; n += 1) {
       await vocabulary.getByTestId(`gap-button-${n}`).click();
       await vocabulary.getByTestId('gap-word-box').locator('button[data-word]:not(:disabled)').first().click();

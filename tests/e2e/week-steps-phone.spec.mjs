@@ -273,7 +273,7 @@ test('speaking at 375 px: every step with Next, a reload back to the first unfin
     await signInExistingLearnerForE2E(page, learner);
     await fakeSpeakingCheck(page, admin, learner.id);
 
-    await page.goto('/week/1#speaking-practice');
+    await page.goto('/week/1/speaking');
     await openWeekTask(page, 'speaking-practice');
     const flow = page.locator(SPEAKING);
     await expect(flow).toBeVisible();
@@ -418,7 +418,7 @@ test('writing at 375 px: every step, a reload back to the feedback, and boxes th
     await signInExistingLearnerForE2E(page, learner);
     await fakeWritingCheck(page, admin, learner.id);
 
-    await page.goto('/week/1#writing-practice');
+    await page.goto('/week/1/writing');
     await openWeekTask(page, 'writing-practice');
     const flow = page.locator(WRITING);
     await expect(flow).toBeVisible();
@@ -530,7 +530,7 @@ test('grammar "Use it" gives the phone a sentence box it can see in', async ({ p
   try {
     await page.setViewportSize(PHONE);
     await signInExistingLearnerForE2E(page, learner);
-    await page.goto('/week/1#grammar-practice');
+    await page.goto('/week/1/grammar');
     await openWeekTask(page, 'grammar-practice');
     const grammar = page.getByTestId('grammar-practice');
     // Step 4 of the grammar walk is "Use it": See it → Practise → Fix it → Use it.
@@ -582,7 +582,7 @@ test('Week 3 writing at 375 px: one plan, insert a frame, and block copied examp
       markCalls += 1;
       await route.fulfill({ status: 500, json: { error: 'Unexpected marking request' } });
     });
-    await page.goto('/week/3#writing-practice');
+    await page.goto('/week/3/writing');
     await openWeekTask(page, 'writing-practice');
     const flow = page.locator('[data-step-flow="week-3-writing"]');
     const plan = flow.getByRole('region', { name: 'Plan your four paragraphs' });

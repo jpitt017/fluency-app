@@ -129,12 +129,12 @@ for (const { label, width, height, motion, behavior } of [
     const low = await createReadingLearner(page, `finish-advice-grammar-low-${label}`);
     try {
       await mark(page, 'grammar', 'W1-C1', 'have moved', false);
-      await page.goto('/week/1');
+      await page.goto('/week/1/grammar');
       const grammar = page.getByTestId('grammar-practice');
       await finish(page, grammar, 'grammar');
       let panel = await expectAdvice(grammar, 'grammar', 'low', grammarLow);
       await activateWithKeyboard(page, panel.getByRole('button', { name: 'Read the examples again' }));
-      await expect(grammar.getByRole('heading', { name: 'Step 1 of 6: See it' })).toBeVisible({ timeout: RESTORE_TIMEOUT });
+      await expect(grammar.getByRole('heading', { name: 'Step 1 of 6 · See it' })).toBeVisible({ timeout: RESTORE_TIMEOUT });
       const examples = grammar.locator('#grammar-examples');
       await expect(examples).toContainText('Three years ago, I moved to Bristol');
       await expectFocusedAndScrolled(page, examples, 'grammar-examples', behavior);
@@ -145,8 +145,8 @@ for (const { label, width, height, motion, behavior } of [
       await Promise.all([page.waitForURL('**/review'), page.keyboard.press('Enter')]);
       await expect(page.getByRole('heading', { name: 'Practise your mistakes' })).toBeVisible();
       await expect(page.getByText(/I ___ to Bristol three years ago\./)).toBeVisible();
-      await page.goto('/week/1');
-      await expect(grammar.getByRole('heading', { name: 'Step 1 of 6: See it' })).toBeVisible({ timeout: RESTORE_TIMEOUT });
+      await page.goto('/week/1/grammar');
+      await expect(grammar.getByRole('heading', { name: 'Step 1 of 6 · See it' })).toBeVisible({ timeout: RESTORE_TIMEOUT });
       await expectAdvice(grammar, 'grammar', 'low', grammarLow);
     } finally {
       await removeReadingLearner(low.admin, low.user);
@@ -157,7 +157,7 @@ for (const { label, width, height, motion, behavior } of [
     try {
       await mark(page, 'grammar', 'W1-C1', 'moved', true);
       await mark(page, 'grammar', 'W1-C2', 'made', false);
-      await page.goto('/week/1');
+      await page.goto('/week/1/grammar');
       const grammar = page.getByTestId('grammar-practice');
       await finish(page, grammar, 'grammar');
       let panel = await expectAdvice(grammar, 'grammar', 'middle', grammarMiddle);
@@ -188,7 +188,7 @@ for (const { label, width, height, motion, behavior } of [
       await mark(page, 'grammar', 'W1-C7', 'had ... left', true);
       await mark(page, 'grammar', 'W1-C1', 'moved', true);
       await mark(page, 'grammar', 'W1-C2', 'made', false);
-      await page.goto('/week/1');
+      await page.goto('/week/1/grammar');
       const grammar = page.getByTestId('grammar-practice');
       await finish(page, grammar, 'grammar');
       await expectAdvice(grammar, 'grammar', 'high', grammarHigh);
@@ -224,7 +224,7 @@ for (const { label, width, height, motion, behavior } of [
     const low = await createReadingLearner(page, `finish-advice-vocab-low-${label}`);
     try {
       await mark(page, 'vocabulary', 'V1-C1', 'do', false);
-      await page.goto('/week/1#vocabulary-practice');
+      await page.goto('/week/1/vocabulary');
       const vocabulary = page.getByRole('region', { name: 'Vocabulary practice', exact: true });
       await finish(page, vocabulary, 'vocabulary');
       let panel = await expectAdvice(vocabulary, 'vocabulary', 'low', vocabularyLow);
@@ -256,14 +256,14 @@ for (const { label, width, height, motion, behavior } of [
     try {
       await mark(page, 'vocabulary', 'V1-C1', 'make', true);
       await mark(page, 'vocabulary', 'V1-F1', 'decisive', false);
-      await page.goto('/week/1#vocabulary-practice');
+      await page.goto('/week/1/vocabulary');
       const vocabulary = page.getByRole('region', { name: 'Vocabulary practice', exact: true });
       await finish(page, vocabulary, 'vocabulary');
       let panel = await expectAdvice(vocabulary, 'vocabulary', 'middle', vocabularyMiddle);
       await page.reload();
       panel = await expectAdvice(vocabulary, 'vocabulary', 'middle', vocabularyMiddle);
       await activateWithKeyboard(page, panel.getByRole('button', { name: 'Next: Reading →' }));
-      await expect(page.locator('#reading-practice h2')).toBeFocused({ timeout: RESTORE_TIMEOUT });
+      await expect(page.locator('#reading-practice h1')).toBeFocused({ timeout: RESTORE_TIMEOUT });
     } finally {
       await removeReadingLearner(middle.admin, middle.user);
     }
@@ -276,14 +276,14 @@ for (const { label, width, height, motion, behavior } of [
       await mark(page, 'vocabulary', 'V1-C3', 'settle', true);
       await mark(page, 'vocabulary', 'V1-C1', 'make', true);
       await mark(page, 'vocabulary', 'V1-F1', 'decisive', false);
-      await page.goto('/week/1#vocabulary-practice');
+      await page.goto('/week/1/vocabulary');
       const vocabulary = page.getByRole('region', { name: 'Vocabulary practice', exact: true });
       await finish(page, vocabulary, 'vocabulary');
       await expectAdvice(vocabulary, 'vocabulary', 'high', vocabularyHigh);
       await page.reload();
       const panel = await expectAdvice(vocabulary, 'vocabulary', 'high', vocabularyHigh);
       await activateWithKeyboard(page, panel.getByRole('button', { name: 'Next: Reading →' }));
-      await expect(page.locator('#reading-practice h2')).toBeFocused({ timeout: RESTORE_TIMEOUT });
+      await expect(page.locator('#reading-practice h1')).toBeFocused({ timeout: RESTORE_TIMEOUT });
     } finally {
       await removeReadingLearner(high.admin, high.user);
     }

@@ -1,5 +1,5 @@
 import { expect, test } from './helpers/isolated-test.mjs';
-import { advanceStep, goToStep, openWeekTask } from './helpers/week-tasks.mjs';
+import { advanceStep, goToStep, openWeekTask, nextStepButton } from './helpers/week-tasks.mjs';
 import { canUseReadingGateFixture, createReadingLearner, removeReadingLearner } from './helpers/reading-gate.mjs';
 
 const tab = (region, n, total) => region.getByRole('tab', { name: new RegExp(`^${n}(?:\\s|$)`), exact: false }).or(
@@ -31,7 +31,7 @@ test('phone: step menu, missed-question note, touch targets, and sticky-header-c
   await page.setViewportSize({ width: 375, height: 667 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   try {
-    await page.goto('/week/1', { waitUntil: 'domcontentloaded' });
+    await page.goto('/week/1/grammar', { waitUntil: 'domcontentloaded' });
   } catch (error) {
     if (!String(error?.message ?? error).includes('ERR_ABORTED')) throw error;
   }
@@ -40,19 +40,19 @@ test('phone: step menu, missed-question note, touch targets, and sticky-header-c
   const stepNav = grammar.getByRole('navigation', { name: 'Grammar steps' });
   await expect(stepNav).toBeVisible();
   await expectMinHeight(stepNav.getByRole('button', { name: /1\. See it/ }));
-  await expectMinHeight(grammar.getByRole('button', { name: 'Next step →', exact: true }));
+  await expectMinHeight(nextStepButton(grammar));
 
   // Step 1 -> Step 2 via step menu.
   await goToStep(grammar, 2);
-  await expect(grammar.getByRole('heading', { name: 'Step 2 of 6: Practise' })).toBeVisible();
+  await expect(grammar.getByRole('heading', { name: 'Step 2 of 6 · Practise' })).toBeVisible();
 
   // Paged step hides "Next step →" until the last item is reached.
-  await expect(grammar.getByRole('button', { name: 'Next step →', exact: true })).toHaveCount(0);
+  await expect(nextStepButton(grammar)).toHaveCount(0);
   await tab(grammar, 17, 17).click();
-  await expect(grammar.getByRole('button', { name: 'Next step →', exact: true })).toBeVisible();
+  await expect(nextStepButton(grammar)).toBeVisible();
 
   // Clicking "Next step →" with unanswered required questions opens MissedQuestionsNote.
-  await grammar.getByRole('button', { name: 'Next step →', exact: true }).click();
+  await nextStepButton(grammar).click();
   const missedNote = grammar.getByTestId('missed-questions-note');
   await expect(missedNote).toBeVisible();
   await expect(missedNote).toContainText('You missed 17 questions:');
@@ -65,7 +65,7 @@ test('phone: step menu, missed-question note, touch targets, and sticky-header-c
 
   // "Continue anyway" advances to Step 3.
   await advanceStep(grammar);
-  await expect(grammar.getByRole('heading', { name: 'Step 3 of 6: Fix it' })).toBeVisible();
+  await expect(grammar.getByRole('heading', { name: 'Step 3 of 6 · Fix it' })).toBeVisible();
 
   // Switching week tasks scrolls the opened task below the sticky header.
   await openWeekTask(page, 'vocabulary-practice');
@@ -87,7 +87,7 @@ test('phone: Step 6 Word list toggle, Show a letter hint, partial finish missing
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const { admin, user } = await createReadingLearner(page, 'week-practice-ux');
   try {
-    await page.goto('/week/1#vocabulary-practice');
+    await page.goto('/week/1/vocabulary');
     const vocabulary = page.getByRole('region', { name: 'Vocabulary practice', exact: true });
     await goToStep(vocabulary, 6);
     await expect(vocabulary.getByRole('heading', { name: 'Step 6 of 7: Type the word' })).toBeVisible();
@@ -167,7 +167,7 @@ test('phone: Step 6 Word list toggle, Show a letter hint, partial finish missing
     await expect(vocabCardBefore).not.toContainText('✓');
 
     // Return to Week 1 Finish step, open "Fix your mistakes", and answer V1-R1 correctly.
-    await page.goto('/week/1#vocabulary-practice');
+    await page.goto('/week/1/vocabulary');
     const vocabAfter = page.getByRole('region', { name: 'Vocabulary practice', exact: true });
     await goToStep(vocabAfter, 7);
     await vocabAfter.getByRole('button', { name: 'Finish vocabulary' }).click();

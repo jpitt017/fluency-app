@@ -2,7 +2,7 @@ import { openWeekTask } from './helpers/week-tasks.mjs';
 import { test, expect } from './helpers/isolated-test.mjs';
 
 test('reading card meanings stay gated while vocabulary practice remains available', async ({ page }) => {
-  const response = await page.goto('/week/1#reading-practice');
+  const response = await page.goto('/week/1/reading');
   expect(response.ok()).toBeTruthy();
   const html = await response.text();
   expect(html).not.toContain('It took me a few weeks to get used to working from home.');

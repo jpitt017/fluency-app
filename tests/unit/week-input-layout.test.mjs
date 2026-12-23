@@ -71,7 +71,7 @@ test('the reading predict line is gone from the learner page but stays in the te
   const before = read('components/b1b2/ReadingSupport.tsx');
   const projection = read('lib/curriculum/reading-support.mjs');
   const loader = read('lib/curriculum/learner-week.ts');
-  const page = read('src/app/week/[n]/page.tsx');
+  const page = read('src/app/week/[n]/[task]/page.tsx');
   const teacher = read('components/curriculum/InputSpec.tsx');
   assert.doesNotMatch(before, /support\.predict/, 'no predict line before the reading questions');
   assert.doesNotMatch(before, /\{support\.predict\}|First line:/, 'no old predict copy rendered');
@@ -119,7 +119,7 @@ test('reading and listening questions are one at a time, with a jumpable progres
   assert.match(pager, /role="progressbar"/);
   assert.match(pager, /aria-valuetext=\{`\$\{unit\} \$\{selectedIndex \+ 1\} of \$\{total\}`\}/);
   assert.match(pager, /role="tablist"/);
-  assert.match(pager, /aria-label=\{`Go to \$\{unitLower\} \$\{index \+ 1\} of \$\{total\}`\}/);
+  assert.match(pager, /aria-label=\{`Go to \$\{unitLower\} \$\{index \+ 1\} of \$\{total\}\$\{mark === undefined \? '' : mark \? ', right' : ', not right'\}`\}/);
   assert.match(pager, /onTabKeyDown/);
   assert.match(pager, /hidden=\{position < 0 \|\| position !== selectedIndex\}/, 'panels stay mounted, so marks and reasons survive a jump');
   assert.match(pager, /unit = 'Item'/, 'grammar/vocabulary keep their Item wording');
@@ -200,7 +200,7 @@ test('the player docks only when it is is above the viewport', () => {
 
 test('one listening player, docked at the bottom of the screen while answering', () => {
   const player = read('components/b1b2/ListeningTrialPlayer.tsx');
-  const page = read('src/app/week/[n]/page.tsx');
+  const page = read('src/app/week/[n]/[task]/page.tsx');
   assert.equal((player.match(/<audio\s+ref=/g) ?? []).length, 1, 'one audio element');
   assert.match(player, /IntersectionObserver/, 'docks once it is scrolled past');
   assert.match(player, /docked \? DOCKED_PLAYER_CLASS/);

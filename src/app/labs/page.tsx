@@ -208,7 +208,7 @@ export default async function LabsPage({ searchParams }: LabsProps) {
               Speak for 60–90 seconds. The app writes down what you said and gives you feedback.
             </p>
             {selectedWeek && (dedicatedSpeaking
-              ? <p className="mt-1 text-xs font-semibold text-emerald-800">To complete the weekly speaking task, <Link href={`/week/${weekNumber}#speaking-practice`} className="underline">record it on the Week {weekNumber} page</Link>. This lab is free practice.</p>
+              ? <p className="mt-1 text-xs font-semibold text-emerald-800">To complete the weekly speaking task, <Link href={`/week/${weekNumber}/speaking`} className="underline">record it on the Week {weekNumber} page</Link>. This lab is free practice.</p>
               : <p className="mt-1 text-xs font-semibold text-emerald-800">This task counts for Week {weekNumber}.</p>)}
           </div>
           <LabPart2TopicSelector

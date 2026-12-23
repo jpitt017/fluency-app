@@ -293,8 +293,8 @@ test('labs rounds prefer unpractised verbs once there is history', () => {
 });
 
 test('the check is the final grammar step named Verb forms and marks only its menu item complete', () => {
-  const page = readFileSync(new URL('../../src/app/week/[n]/page.tsx', import.meta.url), 'utf8');
-  assert.match(page, /participleItems=\{participleItems\}/, 'the week page passes this week’s check into grammar');
+  const page = readFileSync(new URL('../../src/app/week/[n]/[task]/page.tsx', import.meta.url), 'utf8');
+  assert.match(page, /participleItems=\{participleCheckForWeek\(number, participleHistory\)\}/, 'the week page passes this week’s check into grammar');
   assert.match(page, /loadParticipleHistory/, 'the page ranks the check with the learner\'s attempts');
   const grammar = readFileSync(new URL('../../components/b1b2/GrammarPractice.tsx', import.meta.url), 'utf8');
   assert.match(grammar, /title: 'Verb forms'/);

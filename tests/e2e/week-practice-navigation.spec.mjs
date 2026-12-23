@@ -1,4 +1,4 @@
-import { openWeekTask } from './helpers/week-tasks.mjs';
+import { openWeekTask, nextStepButton } from './helpers/week-tasks.mjs';
 import { expect, test } from './helpers/isolated-test.mjs';
 import { canUseReadingGateFixture, createReadingLearner, removeReadingLearner } from './helpers/reading-gate.mjs';
 
@@ -17,7 +17,7 @@ for (const [motion, behavior] of [['no-preference', 'smooth'], ['reduce', 'insta
         return original.call(this, options);
       };
     });
-    await page.goto('/week/1');
+    await page.goto('/week/1/grammar');
     expect(await page.evaluate(() => window.practiceScrolls)).toEqual([]);
     const grammar = page.getByTestId('grammar-practice');
     // Scroll assertions measure the task panel (the element the app scrolls
@@ -41,16 +41,17 @@ for (const [motion, behavior] of [['no-preference', 'smooth'], ['reduce', 'insta
       return calls.filter((call) => call.id === id).at(-1);
     }
 
-    await activate(grammar.getByRole('button', { name: 'Next step →', exact: true }));
+    await activate(nextStepButton(grammar));
     const continueAnyway = grammar.getByRole('button', { name: 'Continue anyway', exact: true });
     if (await continueAnyway.isVisible().catch(() => false)) await activate(continueAnyway);
-    await expect(grammar.getByRole('heading', { name: 'Step 2 of 6: Practise' })).toBeFocused();
+    await expect(grammar.getByRole('heading', { name: 'Step 2 of 6 · Practise' })).toBeFocused();
     await atTop(panel);
     expect(await lastScroll('grammar-practice')).toEqual({ id: 'grammar-practice', behavior, block: 'start' });
+    // The step list comes next in the tab order, then the item chips.
     await page.keyboard.press('Tab');
-    await expect(grammar.getByRole('tab', { name: 'Go to item 1 of 17' })).toBeFocused();
-    await activate(grammar.getByRole('button', { name: 'Previous step', exact: true }));
-    await expect(grammar.getByRole('heading', { name: 'Step 1 of 6: See it' })).toBeFocused();
+    await expect(grammar.getByRole('button', { name: /^(?:All steps|1\. See it.*)$/ })).toBeFocused();
+    await activate(grammar.getByRole('button', { name: 'Back to See it', exact: true }));
+    await expect(grammar.getByRole('heading', { name: 'Step 1 of 6 · See it' })).toBeFocused();
     await atTop(panel);
     expect(await lastScroll('grammar-practice')).toEqual({ id: 'grammar-practice', behavior, block: 'start' });
   });

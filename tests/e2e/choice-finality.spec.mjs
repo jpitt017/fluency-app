@@ -52,7 +52,7 @@ test('after a reload a checked choice shows its saved verdict and stays locked',
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const { admin, user } = await createReadingLearner(page, 'choice-finality-reload');
   try {
-    await page.goto('/week/1');
+    await page.goto('/week/1/grammar');
     const grammar = page.getByTestId('grammar-practice');
     await advanceStep(grammar);
     await tab(grammar, 5, 17).click(); // W1-C2, after the three Verb forms items
@@ -74,7 +74,7 @@ test('after a reload a checked choice shows its saved verdict and stays locked',
     await expect(grammar.getByRole('status').filter({ hasText: 'Not quite.' })).toBeVisible();
 
     // Vocabulary choices follow the same rule.
-    await page.goto('/week/1#vocabulary-practice');
+    await page.goto('/week/1/vocabulary');
     const vocabulary = page.getByRole('region', { name: 'Vocabulary practice', exact: true });
     for (let step = 0; step < 3; step += 1) await advanceStep(vocabulary);
     await vocabulary.getByRole('radio', { name: 'do', exact: true }).check();
@@ -118,7 +118,7 @@ test('typed items still get two tries: grammar gap fill and vocabulary recall', 
   const { admin, user } = await createReadingLearner(page, 'choice-finality-typed');
   try {
     // Grammar gap fill: a wrong first try waits, a right second try is final.
-    await page.goto('/week/1');
+    await page.goto('/week/1/grammar');
     const grammar = page.getByTestId('grammar-practice');
     await advanceStep(grammar);
     await tab(grammar, 11, 17).click(); // W1-G2
@@ -143,7 +143,7 @@ test('typed items still get two tries: grammar gap fill and vocabulary recall', 
     await expect(grammar.getByRole('status').filter({ hasText: 'Correct' })).toBeVisible();
 
     // Vocabulary typed recall: same two-try shape.
-    await page.goto('/week/1#vocabulary-practice');
+    await page.goto('/week/1/vocabulary');
     const vocabulary = page.getByRole('region', { name: 'Vocabulary practice', exact: true });
     await goToStep(vocabulary, 6);
     await tab(vocabulary, 2, 3).click(); // V1-R2: regret

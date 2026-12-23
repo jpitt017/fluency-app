@@ -175,7 +175,7 @@ test('the writing steps keep two drafts, and the box lives in the step that appl
   assert.match(lab, /<PhoneStepFlow/);
   assert.match(lab, /flow=\{`week-\$\{weekNum\}-writing`\}/);
   // The week task is stepped; the free Lab keeps its single column.
-  const page = read('src/app/week/[n]/page.tsx');
+  const page = read('src/app/week/[n]/[task]/page.tsx');
   assert.match(page, /<WritingLab\n\s+key=\{[^\n]+\n\s+stepped\n/);
   assert.doesNotMatch(read('src/app/labs/page.tsx'), /\sstepped\b/);
   // Two drafts: the second only appears after Improve it, and only one writing
@@ -214,7 +214,8 @@ test('the grammar phone test selects the textbox only from the open practice ste
   const grammar = read('components/b1b2/GrammarPractice.tsx');
   const phoneTest = read('tests/e2e/week-steps-phone.spec.mjs');
   assert.match(grammar, /data-practice-step=\{step\.title\}/);
-  assert.match(grammar, /data-practice-step-open=\{!showVerbForms && stepIndex === index \? 'true' : 'false'\}/);
+  assert.match(grammar, /data-practice-step-open=\{open \? 'true' : 'false'\}/);
+  assert.match(grammar, /const open = !showVerbForms && stepIndex === index;/);
   assert.match(phoneTest, /grammar\.locator\('\[data-practice-step="Use it"\]\[data-practice-step-open="true"\]'\)/);
   assert.doesNotMatch(phoneTest, /grammar\.locator\('textarea'\)\.first\(\)/);
 });

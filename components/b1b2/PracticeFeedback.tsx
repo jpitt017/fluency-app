@@ -2,7 +2,7 @@
 
 import { ACTION_BUTTON_CLASS, ACTION_ROW_CLASS, SECONDARY_ACTION_BUTTON_CLASS } from '@/lib/curriculum/week-tasks.mjs';
 import Link from 'next/link';
-import { useId } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import { formatMissedQuestionsNote, practiceScoreBand } from '@/lib/curriculum/week-practice.mjs';
 import { SaveStatus } from '@/components/b1b2/LearnerFeedback';
 
@@ -69,10 +69,24 @@ export function MissedQuestionsNote({
   onGoToItem: (id: string) => void;
   onContinueAnyway: () => void;
 }) {
-  if (!missed.length) return null;
+  const noteRef = useRef<HTMLDivElement>(null);
+  const shown = missed.length > 0;
+  // The note opens because the learner pressed Next in the bar at the bottom of
+  // the screen, so bring it into view and start keyboard users on it.
+  useEffect(() => {
+    if (!shown) return;
+    noteRef.current?.focus({ preventScroll: true });
+    const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    noteRef.current?.scrollIntoView({ behavior: reducedMotion ? 'instant' : 'smooth', block: 'center' });
+  }, [shown]);
+  if (!shown) return null;
   const first = missed[0];
   return (
     <div
+      ref={noteRef}
+      tabIndex={-1}
+      role="group"
+      aria-label="Questions you missed"
       data-testid="missed-questions-note"
       className="space-y-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950"
     >
@@ -186,7 +200,6 @@ export function FinishSummary({
   nextLabel,
   nextHref,
   onRevisit,
-  onNext,
   mistakesCount = 0,
   unfixedCount = 0,
   onOpenFix,
@@ -198,8 +211,6 @@ export function FinishSummary({
   nextHref: string;
   /** Reopens step 1 and focuses the examples or words. */
   onRevisit: () => void;
-  /** Scrolls in-page instead of navigating, for "#..." targets. */
-  onNext?: () => void;
   mistakesCount?: number;
   unfixedCount?: number;
   onOpenFix?: () => void;
@@ -256,15 +267,9 @@ export function FinishSummary({
           </Link>
         )}
         {(band === 'middle' || band === 'high' || band === 'none') && (
-          onNext ? (
-            <button type="button" onClick={onNext} className={band === 'middle' ? secondaryAction : primaryAction}>
-              {nextLabel}
-            </button>
-          ) : (
-            <a href={nextHref} className={band === 'middle' ? secondaryAction : primaryAction}>
-              {nextLabel}
-            </a>
-          )
+          <Link href={nextHref} prefetch={false} className={band === 'middle' ? secondaryAction : primaryAction}>
+            {nextLabel}
+          </Link>
         )}
       </div>
     </section>

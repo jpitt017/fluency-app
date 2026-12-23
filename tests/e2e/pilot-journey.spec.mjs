@@ -711,12 +711,12 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
     await expect(page.getByRole('progressbar', { name: "This week's task progress" })).toHaveAttribute('aria-valuenow', '0');
 
     // Open Week 1 from the dashboard.
-    await page.goto('/week/1');
+    await page.goto('/week/1/grammar');
     await expectFitsPhone(page, 'week-1');
 
     // 4a. Week 1 Grammar (25 counted items, incl. 1 final wrong choice W1-C2 and 1 typed 2-try W1-G1).
     const grammar = page.getByTestId('grammar-practice');
-    await expect(grammar.getByRole('heading', { name: 'Step 1 of 6: See it' })).toBeVisible();
+    await expect(grammar.getByRole('heading', { name: 'Step 1 of 6 · See it' })).toBeVisible();
     for (const id of ['W1-M1', 'W1-M2', 'W1-M3']) {
       const res = await checkGrammarItem(page, grammar, id);
       expect(res.correct, id).toBe(true);
@@ -724,7 +724,7 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
     await advanceStep(grammar);
 
     // Step 2: Practise (17 paged items: Verb forms, choices, completions, Light).
-    await expect(grammar.getByRole('heading', { name: 'Step 2 of 6: Practise' })).toBeVisible();
+    await expect(grammar.getByRole('heading', { name: 'Step 2 of 6 · Practise' })).toBeVisible();
     const practiseIds = [
       'W1-VF1', 'W1-VF2', 'W1-VF3', 'W1-C1', 'W1-C2', 'W1-C7', 'W1-C4', 'W1-C5', 'W1-C6',
       'W1-G1', 'W1-G2', 'W1-G3', 'W1-G4', 'W1-G5', 'W1-L1', 'W1-L4', 'W1-L5',
@@ -751,7 +751,7 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
       }
       if (i < practiseIds.length - 1) {
         await grammar
-          .getByRole('group', { name: 'Grammar Practise item navigation' })
+          .getByRole('group', { name: 'Grammar navigation' })
           .getByRole('button', { name: 'Next item', exact: true })
           .click();
       }
@@ -759,7 +759,7 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
     await advanceStep(grammar);
 
     // Step 3: Fix it (13/14 core items >= 90%, so adaptive Rewrite is hidden leaving 3 Fix items).
-    await expect(grammar.getByRole('heading', { name: 'Step 3 of 6: Fix it' })).toBeVisible();
+    await expect(grammar.getByRole('heading', { name: 'Step 3 of 6 · Fix it' })).toBeVisible();
     const fixIds = ['W1-F1', 'W1-F4', 'W1-F3'];
     for (let i = 0; i < fixIds.length; i += 1) {
       const id = fixIds[i];
@@ -768,7 +768,7 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
       expect(res.correct, id).toBe(true);
       if (i < 2) {
         await grammar
-          .getByRole('group', { name: 'Grammar Fix it item navigation' })
+          .getByRole('group', { name: 'Grammar navigation' })
           .getByRole('button', { name: 'Next item', exact: true })
           .click();
       }
@@ -776,11 +776,11 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
     await advanceStep(grammar);
 
     // Step 4: Use it (optional personal AI sentences) -> advance to Step 5.
-    await expect(grammar.getByRole('heading', { name: 'Step 4 of 6: Use it' })).toBeVisible();
+    await expect(grammar.getByRole('heading', { name: 'Step 4 of 6 · Use it' })).toBeVisible();
     await advanceStep(grammar);
 
     // Step 5: Remember (two reviews of this week; the Extra items stay hidden at 90%+).
-    await expect(grammar.getByRole('heading', { name: 'Step 5 of 6: Remember' })).toBeVisible();
+    await expect(grammar.getByRole('heading', { name: 'Step 5 of 6 · Remember' })).toBeVisible();
     const rememberIds = ['W1-V3', 'W1-V4'];
     for (let i = 0; i < rememberIds.length; i += 1) {
       const id = rememberIds[i];
@@ -789,7 +789,7 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
       expect(res.correct, id).toBe(true);
       if (i < rememberIds.length - 1) {
         await grammar
-          .getByRole('group', { name: 'Grammar Remember item navigation' })
+          .getByRole('group', { name: 'Grammar navigation' })
           .getByRole('button', { name: 'Next item', exact: true })
           .click();
       }
@@ -798,7 +798,7 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
     // Finish grammar -> generates W1-C2 Review card; tick stays off until fixed.
     await submitAndWait(page, grammar.getByRole('button', { name: 'Finish grammar', exact: true }), '/api/week/practice/finish');
     await expect(grammar.getByRole('button', { name: 'Fix your mistakes', exact: true })).toBeVisible();
-    await expect(page.locator('a[href="#grammar-practice"]')).not.toContainText('✓');
+    await expect(page.locator('a[data-task-card="grammar"]')).not.toContainText('✓');
 
     // Fix your mistakes (W1-C2 -> 'have made').
     await grammar.getByRole('button', { name: 'Fix your mistakes', exact: true }).click();
@@ -1000,7 +1000,7 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
     await expect(speaking.getByText(PART2_TRANSCRIPT).first()).toBeVisible();
     expect(state.part2TakeId).toBeTruthy();
     await expectPrivateRedirect(page, `/api/week/speaking/take/${state.part2TakeId}`);
-    await expect(page.locator('a[href="#speaking-practice"]')).not.toContainText('✓');
+    await expect(page.locator('a[data-task-card="speaking"]')).not.toContainText('✓');
 
     // Part 3 spoken Discuss and decide (required, no text input box), own step.
     await goToStep(speakingFlow, 'part3');
@@ -1013,7 +1013,7 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
     await expect(part3.getByText(PART3_TURN_1)).toBeVisible();
     await expect(part3.getByText(PART3_REPLY_1)).toBeVisible();
     await expect(part3.getByText('1 English answer · 1 recording — speak, then stop to send.')).toBeVisible();
-    await expect(page.locator('a[href="#speaking-practice"]')).not.toContainText('✓');
+    await expect(page.locator('a[data-task-card="speaking"]')).not.toContainText('✓');
 
     // A reload in the middle of the conversation keeps both sides of the turn
     // and its private playable recording; an unfinished discussion is not done,
@@ -1030,7 +1030,7 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
     const playback = await page.request.get(restoredRecording);
     expect(playback.status()).toBe(200);
     expect(await playback.text()).toBe('synthetic pilot audio');
-    await expect(page.locator('a[href="#speaking-practice"]')).not.toContainText('✓');
+    await expect(page.locator('a[data-task-card="speaking"]')).not.toContainText('✓');
 
     await part3.getByRole('button', { name: 'Record your next answer', exact: true }).click();
     await part3.getByRole('button', { name: 'Stop recording', exact: true }).click();
@@ -1080,7 +1080,7 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
     const part3Attempt = await admin.from('speaking_attempts').select('feedback').eq('id', state.part3AttemptId).single();
     expect(part3Attempt.error).toBeNull();
     expect(part3Attempt.data.feedback.interaction).toEqual({ followUp: true, disagreement: true });
-    await expect(page.locator('a[href="#speaking-practice"]')).toContainText('✓');
+    await expect(page.locator('a[data-task-card="speaking"]')).toContainText('✓');
 
     const checkpoint = await page.request.get(`/api/checkpoints/recording/${state.part3AttemptId}`, { maxRedirects: 0 });
     expect(checkpoint.status()).toBeGreaterThanOrEqual(300);
@@ -1148,7 +1148,7 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
     expect(state.draft2Id).toBeTruthy();
 
     // Reload /week/1: all 6 tasks are ticked ✓ and Listening transcript is unlocked.
-    await page.goto('/week/1');
+    await page.goto('/week/1/grammar');
     for (const anchor of [
       'grammar-practice',
       'vocabulary-practice',
@@ -1157,7 +1157,7 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
       'speaking-practice',
       'writing-practice',
     ]) {
-      await expect(page.locator(`a[href="#${anchor}"]`), `Week 1 tick missing for ${anchor}`).toContainText('✓');
+      await expect(page.locator(`a[data-task-card="${anchor.replace('-practice', '')}"]`), `Week 1 tick missing for ${anchor}`).toContainText('✓');
     }
     await openWeekTask(page, 'reading-practice');
     await expectSavedInputTask(page.locator('#reading-practice'), week1Reading, 'reading');
@@ -1383,7 +1383,7 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
       await expect(freshPage.getByText(/^Week 2:/)).toBeVisible();
 
       // Week 1 still has all 6 ticks ✓, Fix your mistakes status, listening transcript, speaking & writing.
-      await freshPage.goto('/week/1');
+      await freshPage.goto('/week/1/grammar');
       for (const anchor of [
         'grammar-practice',
         'vocabulary-practice',
@@ -1392,7 +1392,7 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
         'speaking-practice',
         'writing-practice',
       ]) {
-        await expect(freshPage.locator(`a[href="#${anchor}"]`), `fresh context missing ✓ for ${anchor}`).toContainText('✓');
+        await expect(freshPage.locator(`a[data-task-card="${anchor.replace('-practice', '')}"]`), `fresh context missing ✓ for ${anchor}`).toContainText('✓');
       }
       await expect(freshPage.getByTestId('grammar-practice').getByText(/All 1 mistake checked in Fix your mistakes\./)).toBeVisible();
 

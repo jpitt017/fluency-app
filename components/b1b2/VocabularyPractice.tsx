@@ -32,7 +32,7 @@ import {
   SavedTick,
   type PracticeSummary,
 } from './PracticeFeedback';
-import { focusNextTask, usePracticeNavigation } from './usePracticeNavigation';
+import { usePracticeNavigation } from './usePracticeNavigation';
 import { useFeedbackScrollAfterCheck } from './useFeedbackScroll';
 import { usePendingChecks } from './usePendingChecks';
 import { DiffSentence, ExampleWithWord, NextItemButton, TryLabel } from './FeedbackBits';
@@ -716,7 +716,7 @@ export default function VocabularyPractice({
   const lastStep = step === steps.length - 1;
   const pagedStep = step === 3 || step === 4 || step === 5 || step === 6;
   const showNextStepButton = !pagedStep || stepLastItem[step] === true;
-  const next = nextTaskAfter('vocabulary');
+  const next = nextTaskAfter('vocabulary', exercises.week);
 
   function play(card: LearnerVocabularyCard) {
     if (card.audioUrl) void new Audio(card.audioUrl).play();
@@ -749,10 +749,6 @@ export default function VocabularyPractice({
       setBusy(false);
       focusStep();
     }
-  }
-
-  function goToNextTask() {
-    focusNextTask(next.href.replace('#', ''));
   }
 
   function changeStep(nextStepIndex: number, target?: RefObject<HTMLElement | null>) {
@@ -841,7 +837,6 @@ export default function VocabularyPractice({
           unfixedCount={unfixedCount}
           onOpenFix={() => setFixOpen((open) => !open)}
           onRevisit={() => changeStep(0, wordsRef)}
-          onNext={goToNextTask}
         />
         {missingSteps.length > 0 && (
           <MissingQuestionsList

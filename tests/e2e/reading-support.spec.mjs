@@ -11,7 +11,7 @@ test('a signed-in learner saves, restores and clears an optional reading reflect
   const { admin, user } = await createReadingLearner(page, 'week-input-reflection');
   const reflection = 'The writer changes their mind after the first paragraph.';
   try {
-    await page.goto('/week/1#reading-practice');
+    await page.goto('/week/1/reading');
     let after = page.getByRole('region', { name: 'After you read', exact: true });
     const input = after.getByRole('textbox');
     await input.fill(reflection);
@@ -22,7 +22,7 @@ test('a signed-in learner saves, restores and clears an optional reading reflect
     await expect(portfolio).toContainText(reflection);
     await expect(portfolio).toContainText('Week 1 · Reading');
 
-    await page.goto('/week/1#reading-practice');
+    await page.goto('/week/1/reading');
     after = page.getByRole('region', { name: 'After you read', exact: true });
     await expect(after.getByRole('textbox')).toHaveValue(reflection);
     await after.getByRole('textbox').fill('');
@@ -37,7 +37,7 @@ test('a signed-in learner saves, restores and clears an optional reading reflect
 
 test('reading purpose, words to know and tappable glosses appear before the questions, with no predict line', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
-  const response = await page.goto('/week/1#reading-practice');
+  const response = await page.goto('/week/1/reading');
   expect(response.ok()).toBeTruthy();
   const reading = page.locator('#reading-practice');
   await expect(reading.getByText(content.weeks[0].before, { exact: true })).toBeVisible();
@@ -73,7 +73,7 @@ test('card meanings and the one-word-at-a-time gloss check open only after saved
   await page.setViewportSize({ width: 1280, height: 800 });
   const { admin, user } = await createReadingLearner(page, 'reading-support-gate');
   try {
-    await page.goto('/week/1#reading-practice');
+    await page.goto('/week/1/reading');
     const readingBeforeAnswer = page.locator('#reading-practice');
     await expect(readingBeforeAnswer).not.toContainText('something new and difficult that needs effort');
     await expect(readingBeforeAnswer.getByRole('button', { name: 'challenge', exact: true })).toHaveCount(0);
@@ -137,7 +137,7 @@ test('card meanings and the one-word-at-a-time gloss check open only after saved
 for (const support of content.weeks) {
   test(`Week ${support.week}: reading Before, Words to know, underlines and optional unmarked After`, async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
-    await page.goto(`/week/${support.week}#reading-practice`);
+    await page.goto(`/week/${support.week}/reading`);
     const reading = page.locator('#reading-practice');
     await expect(reading.getByRole('heading', { name: 'Before you read', exact: true })).toBeVisible();
     await expect(reading.getByText(support.before, { exact: true })).toBeVisible();

@@ -13,6 +13,8 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import AppHeader from '@/components/b1b2/AppHeader';
 import IssueReporter from '@/components/b1b2/IssueReporter';
+import ReportProblemButton from '@/components/b1b2/ReportProblemButton';
+import RouteFocus from '@/components/b1b2/RouteFocus';
 import OfflineBanner from '@/components/b1b2/OfflineBanner';
 import DataDeletedElsewhereNotice from '@/components/b1b2/DataDeletedElsewhereNotice';
 import AdultConfirmationBanner from '@/components/b1b2/AdultConfirmationBanner';
@@ -38,13 +40,14 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const isStaff = summary.role === 'teacher' || summary.role === 'admin';
 
   return (
-    <html lang="en" data-british-audio-enabled={britishAudioEnabled ? 'true' : 'false'}>
+    <html lang="en" data-scroll-behavior="smooth" data-british-audio-enabled={britishAudioEnabled ? 'true' : 'false'}>
       <body className="min-h-screen bg-[#faf9f6] text-stone-900 antialiased">
         <OfflineBanner />
         <DataDeletedElsewhereNotice />
         <AppHeader summary={summary} week={week} pricingEnabled={pricingEnabled} />
         {/* Task 47: one-time, non-blocking 18+ confirmation for older accounts. */}
         {summary.signedIn && summary.adultConfirmed === false && <AdultConfirmationBanner />}
+        <RouteFocus />
         <IssueReporter signedIn={summary.signedIn} isStaff={isStaff} />
         <div className="min-h-[calc(100vh-118px)]">{children}</div>
         <footer className="border-t border-stone-200 bg-white/60 pt-6 pb-20">
@@ -58,6 +61,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               {pricingEnabled && <Link href="/pricing" className="inline-flex min-h-11 min-w-11 items-center justify-center hover:text-stone-800">Pricing</Link>}
               <Link href="/privacy" className="inline-flex min-h-11 min-w-11 items-center justify-center hover:text-stone-800">Privacy</Link>
               <Link href="/terms" className="inline-flex min-h-11 min-w-11 items-center justify-center hover:text-stone-800">Terms</Link>
+              <span data-footer-report><ReportProblemButton className="inline-flex min-h-11 min-w-11 items-center justify-center hover:text-stone-800" /></span>
             </div>
           </div>
         </footer>

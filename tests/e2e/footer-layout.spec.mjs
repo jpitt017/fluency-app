@@ -7,7 +7,7 @@ for (const [width, height] of [[375, 812], [1280, 600]]) {
     test.setTimeout(120_000);
     await page.setViewportSize({ width, height });
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    for (const path of ['/week/1#speaking-practice', '/week/1#writing-practice', '/labs?week=1', '/review', '/teacher', '/privacy', '/terms']) {
+    for (const path of ['/week/1/speaking', '/week/1/writing', '/labs?week=1', '/review', '/teacher', '/privacy', '/terms']) {
       for (const [name, destination] of [['Privacy', '/privacy'], ['Terms', '/terms']]) {
         await page.goto(path);
         const reporter = page.getByRole('button', { name: 'Problem? Tell us' });
