@@ -112,7 +112,7 @@ test('empty feedback has no phantom Corrected, B2 text or highlight caption', ()
   });
   assert.equal(upgradeOnly.showCorrected, false);
   assert.equal(upgradeOnly.showB2Text, true);
-  assert.equal(upgradeOnly.showNoCorrections, false);
+  assert.equal(upgradeOnly.showNoCorrections, true, 'a B2 idea is not a correction');
   const capitalOnly = writingFeedbackDisplay({
     draftText: 'i like the colour blue.', corrected: 'I like the colour blue.', corrections: [], upgrades: [], b2Text: 'I like the colour blue.',
   });
@@ -130,10 +130,9 @@ test('empty feedback has no phantom Corrected, B2 text or highlight caption', ()
     corrections: [],
     upgrades: [],
     b2Text: text,
-    developmentPoint: { area: 'content', advice: 'Add the missing choice.' },
   }), {
-    showCorrected: false, showHighlightCaption: false, showB2Text: false, showNoCorrections: false,
-  }, 'a Content main point must not claim the draft is already above B2');
+    showCorrected: false, showHighlightCaption: false, showB2Text: false, showNoCorrections: true,
+  }, 'Task 48a: a content point beside it does not hide the unchanged text');
 });
 
 test('Corrected fails closed when a stored correction was not applied', () => {

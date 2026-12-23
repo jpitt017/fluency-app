@@ -201,7 +201,6 @@ export default function WritingFeedbackView({
     corrections: data.corrections,
     upgrades: data.b2Upgrades,
     b2Text: data.b2Text ?? '',
-    developmentPoint,
   });
   // A1 ① one specific, honest positive from the answer. F2: must quote words that exist in the learner's text.
   const positive = (() => {
@@ -249,12 +248,6 @@ export default function WritingFeedbackView({
       {data.draftProgress?.message && (
         <p data-testid="draft-progress" className="rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-sm font-medium text-indigo-950">
           {data.draftProgress.message}
-        </p>
-      )}
-
-      {display.showNoCorrections && (
-        <p className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
-          No language errors were flagged in this draft.
         </p>
       )}
 
@@ -320,6 +313,22 @@ export default function WritingFeedbackView({
           <p className="text-xs text-stone-600">We corrected the clearest mistakes. Your teacher may find more.</p>
           <ReportFeedback kind="writing" feedbackId={data.submissionId} edits={(data.corrections ?? []).map(item => ({ before: item.original, after: item.corrected_sentence }))} />
           {display.showHighlightCaption && <p className="text-xs text-stone-500">Highlighted words are the changes.</p>}
+        </section>
+      )}
+
+      {/* Task 48a: nothing to correct → the learner's text, unchanged */}
+      {display.showNoCorrections && (
+        <section aria-label="Corrected" className="space-y-1">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold uppercase tracking-wide text-emerald-700">Your words → Better</span>
+            {onSpeak && (
+              <button type="button" onClick={() => onSpeak(draftText)} className="text-sm text-indigo-700">
+                Listen
+              </button>
+            )}
+          </div>
+          <p className="rounded-lg bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-900">No corrections needed</p>
+          <p className="whitespace-pre-line rounded-lg border border-stone-200 bg-white p-3">{draftText.trim()}</p>
         </section>
       )}
 

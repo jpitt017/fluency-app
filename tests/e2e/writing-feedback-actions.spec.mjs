@@ -182,8 +182,9 @@ test('Draft 1 noticing offers four short choices and requires exactly two before
 test('model Improve it copies Draft 1, scrolls and focuses; completion has truthful labels and no empty editor', async ({ page }) => {
   const { writing, box, calls } = await openFirstDraft(page);
   const feedback = writing.getByTestId('writing-feedback');
-  await expect(feedback.getByText('No language errors were flagged in this draft.', { exact: true })).toBeVisible();
-  await expect(feedback.getByRole('region', { name: 'Corrected' })).toHaveCount(0);
+  await expect(feedback.getByText('No corrections needed', { exact: true })).toBeVisible();
+  await expect(feedback.getByRole('region', { name: 'Corrected' })).toContainText(FIRST);
+  await expect(feedback.getByRole('region', { name: 'Corrected' }).locator('mark')).toHaveCount(0);
   await expect(feedback.getByRole('region', { name: 'Your text at B2' })).toHaveCount(0);
   await expect(feedback.getByText('Highlighted words are the changes.')).toHaveCount(0);
   // A2: closing note is under "More feedback" (collapsed by default).
@@ -301,7 +302,7 @@ test('capital-only corrections are shown without inventing B2 upgrades', async (
   await writing.locator('textarea').fill(FIRST);
   await writing.getByRole('button', { name: 'Check and save Draft 1' }).click();
   const feedback = writing.getByTestId('writing-feedback');
-  await expect(feedback.getByText('No language errors were flagged in this draft.', { exact: true })).toHaveCount(0);
+  await expect(feedback.getByText('No corrections needed', { exact: true })).toHaveCount(0);
   await expect(feedback.getByRole('region', { name: 'Corrected' })).toBeVisible();
   await expect(feedback.getByRole('region', { name: 'Corrected' }).locator('mark').first()).toBeVisible();
   await expect(feedback.getByRole('region', { name: 'Your text at B2' })).toHaveCount(0);

@@ -13,6 +13,7 @@ import { part3InteractionNote } from '@/lib/b1b2/speaking-plan.mjs';
 import type { ShortSpeakingFeedback } from '@/lib/b1b2/speaking-feedback.mjs';
 import { visibleSoundTips } from '@/lib/b1b2/speaking-feedback.mjs';
 import { scoreWord } from '@/lib/b1b2/feedback-display.mjs';
+import { displayBetter, speakingTip, spokenFixesOnly } from '@/lib/b1b2/spoken-display.mjs';
 import MoreFeedbackSection from '@/components/b1b2/MoreFeedbackSection';
 
 const SPEAKING_AREAS_META = [
@@ -303,17 +304,6 @@ export type WeekPronunciationFocus = {
   modelAudioUrl?: string | null;
 };
 
-function closeUnbalancedQuotes(text: string) {
-  let out = String(text ?? '').trim();
-  if (!out) return out;
-  const curlyOpen = (out.match(/\u201C/g) ?? []).length;
-  const curlyClose = (out.match(/\u201D/g) ?? []).length;
-  if (curlyOpen > curlyClose) out = `${out}\u201D`;
-  const straightDouble = (out.match(/"/g) ?? []).length;
-  if (straightDouble % 2 === 1) out = `${out}"`;
-  return out;
-}
-
 export default function SpeakingFeedbackDetails({
   feedback,
   showImprovedInline = false,
@@ -342,8 +332,9 @@ export default function SpeakingFeedbackDetails({
   weekNumber?: number | null;
 }) {
   const areas = feedback.areas;
-  const wordsToBetter = feedback.wordsToBetter ?? null;
-  const tryTwoFixes = feedback.tryTwoFixes ?? [];
+  // Task 48a: feedback saved before this change is cleaned here too.
+  const wordsToBetter = displayBetter(feedback.wordsToBetter);
+  const tryTwoFixes = spokenFixesOnly(feedback.tryTwoFixes);
   const fixesUsed = feedback.fixesUsed ?? [];
   const pronunciation = feedback.pronunciation ?? null;
   const hardWords = pronunciation?.hardWords ?? [];
@@ -360,13 +351,11 @@ export default function SpeakingFeedbackDetails({
   const originalSentence = practice?.original ?? null;
   const rerecordSentence = practice ? cleanSpokenVersion(practice.corrected) : null;
   const teacherMarks = feedback.teacherAreaMarks;
-  const oneThingToTry =
-    feedback.nextStep ||
-    areas?.grammar_and_vocabulary?.improvement ||
-    areas?.discourse_management?.improvement ||
-    feedback.summary ||
-    feedback.feedback ||
-    '';
+  const oneThingToTry = speakingTip([
+    feedback.nextStep,
+    areas?.grammar_and_vocabulary?.improvement,
+    areas?.discourse_management?.improvement,
+  ], { transcript: feedback.transcript ?? '', better: wordsToBetter?.text ?? '' });
 
   // A1: one specific, honest positive from the answer (or Part 3 strength).
   const positive = (() => {
@@ -405,7 +394,7 @@ export default function SpeakingFeedbackDetails({
     return '';
   })();
 
-  const part3Corrections = feedback.part3Feedback?.corrections ?? [];
+  const part3Corrections = spokenFixesOnly(feedback.part3Feedback?.corrections);
   const isPart3Feedback = Boolean(feedback.part3Feedback);
 
   return (
@@ -511,7 +500,7 @@ export default function SpeakingFeedbackDetails({
           className="space-y-1 rounded-xl border border-emerald-200 bg-emerald-50/70 p-3.5"
         >
           <h4 className="font-semibold text-emerald-950">One thing to try next time</h4>
-          <p className="text-stone-800">{closeUnbalancedQuotes(oneThingToTry)}</p>
+          <p className="text-stone-800">{oneThingToTry}</p>
         </section>
       )}
       {/* Task 20 · Part 3: interaction note shown once (merged into Part 3 block when present). */}

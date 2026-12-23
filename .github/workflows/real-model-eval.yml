@@ -179,6 +179,18 @@ jobs:
         run: |
           { echo "Evaluation of $EVAL_SHA (run $GITHUB_RUN_ID)."; cat real-model-eval-results/results.md; } > /tmp/eval-comment.md
           gh pr comment "$PR_NUMBER" --body-file /tmp/eval-comment.md
+      - name: Post the writing report to the PR
+        # Task 48a: a writing_only run saves writing.md, not results.md.
+        if: always() && inputs.writing_only && inputs.pr_number != '' && hashFiles('real-model-eval-results/writing.md') != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ inputs.pr_number }}
+          EVAL_SHA: ${{ steps.source.outputs.sha }}
+        run: |
+          # GitHub refuses a comment over 65,536 characters.
+          { echo "Writing evaluation of $EVAL_SHA (run $GITHUB_RUN_ID)."; echo; head -c 60000 real-model-eval-results/writing.md; } > /tmp/writing-comment.md
+          gh pr comment "$PR_NUMBER" --body-file /tmp/writing-comment.md
       - name: Post compressed fixture diagnostics for manual review
         if: always() && (github.event_name != 'workflow_dispatch' || inputs.pr_number != '') && hashFiles('real-model-eval-results/results.json') != ''
         env:

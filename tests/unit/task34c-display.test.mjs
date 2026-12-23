@@ -80,14 +80,13 @@ test('F1: "One thing to try next time" does not repeat a listed fix', () => {
   assert.doesNotMatch(restated, /we would eat dinner/);
   assert.doesNotMatch(restated, /used to \/ would/i);
 
-  // Another point (a concrete corrected phrase not in the listed fixes) is used
-  // when the model next step repeats a fix.
+  // Task 48a: the learner's corrected sentence is not a tip, so it is not used.
   const anotherPoint = distinctNextStep({
     modelNextStep: 'Try: “was cook” → “was cooking”.',
     fixes,
     alternativeAfter: "I've lived in Barcelona for two years",
   });
-  assert.equal(anotherPoint, 'Try again: "I\'ve lived in Barcelona for two years".');
+  assert.equal(anotherPoint, 'Say one more example for each idea, using your own words.');
 
   // A tip is picked when there is no alternative point.
   const tipFallback = distinctNextStep({

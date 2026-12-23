@@ -123,11 +123,11 @@ test('F33: owner-supplied Week 4 Part 2 fixture, with ignored phrases outside bo
   for (const r of learnerErrorRepairs(F33.transcript, { weekNumber: 4 })) {
     for (const phrase of F33.mustNotChange) assert.ok(!phrase.toLowerCase().includes(r.original.toLowerCase()) || phrase === r.original, `${r.original} in ${phrase}`);
   }
-  // Without the model, the rules find 8 of the 11; "for see", "a amazing" and
-  // "Barcelona have" are left to the model.
+  // Without the model, the rules find 9 of the 11 ("for see" since Task 48a);
+  // "a amazing" and "Barcelona have" are left to the model.
   const kept = checkedSpeakingCorrections(F33.transcript, [], { weekNumber: 4 }).map((c) => c.original.toLowerCase());
   const ruleFound = F33.expected.filter(([wrong]) => kept.some((before) => wrong.toLowerCase().includes(before) || before.includes(wrong.toLowerCase())));
-  assert.equal(ruleFound.length, 8);
+  assert.equal(ruleFound.length, 9);
   const spans = [...expectedPairs(F33), ...F33.ignore.map((wrong) => ({ wrong, accepted: [], ignore: true }))];
   const edited = F33.transcript.replace('go to the streets', 'take to the streets').replace('my town', 'my city')
     .replace('Sagrada Familia started', 'Sagrada Família was started').replace('one local tradition', 'a local tradition');

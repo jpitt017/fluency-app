@@ -47,7 +47,7 @@ test('item 13 (Week 16): the same words changed in two different places stay two
   assert.equal(ranked.length, 2);
 });
 
-import { distinctNextStep, explanationForFix, weekGrammarNextStep } from '../../lib/b1b2/feedback-display.mjs';
+import { distinctNextStep, explanationForFix } from '../../lib/b1b2/feedback-display.mjs';
 import { fixedSentenceFor } from '../../lib/b1b2/speaking-quality.mjs';
 
 test('item 14 (Week 3): an explanation quoting another fix is replaced by one about this fix', () => {
@@ -62,14 +62,13 @@ test('item 14 (Week 6, Week 10, Week 24): matching explanations are kept, empty 
   assert.equal(explanationForFix('', 'so that to save', 'so that I can save'), 'Say "I can" instead of "to" here.');
 });
 
-test('item 14: "One thing to try next time" is a full phrase from the learner\'s sentence, never one word', () => {
-  assert.equal(weekGrammarNextStep('', { after: 'her' }), '');
+test('item 14: a fix can be shown in its full corrected sentence, and one word is never a tip', () => {
   const transcript = 'I do this job because my mother cook, so I want to help she.';
   const corrections = [{ original: 'help she', corrected_sentence: 'help her' }, { original: 'mother cook', corrected_sentence: 'mother cooks' }];
   const sentence = fixedSentenceFor(transcript, corrections[0], corrections);
   assert.equal(sentence, 'I do this job because my mother cooks, so I want to help her.');
-  assert.equal(weekGrammarNextStep('', { after: sentence }), `Try again: "${sentence}".`);
-  assert.notEqual(distinctNextStep({ alternativeAfter: 'her', tips: [] }), 'Try again: "her".');
+  // Task 48a: neither the word nor the sentence is offered as a tip.
+  for (const alternativeAfter of ['her', sentence]) assert.doesNotMatch(distinctNextStep({ alternativeAfter, tips: [] }), /Try again|\bher\b/);
 });
 
 test('eval 50170237864: overlapping spans with the same change are one fix ("everybody feel" / "feel angry")', () => {

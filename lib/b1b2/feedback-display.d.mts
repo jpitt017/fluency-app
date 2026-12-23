@@ -5,7 +5,6 @@ export declare function fixCountText(count: number): string;
 export declare function minimalFixDisplay(before: unknown, after: unknown, transcript?: string): { before: string; after: string };
 export declare function isGoodExplanation(text: unknown): boolean;
 export declare function normaliseExplanation(text: unknown): string;
-export declare function weekGrammarNextStep(weekGrammar?: string | null, fix?: { after?: string } | null): string;
 export declare function distinctNextStep(options?: {
   modelNextStep?: string;
   fixes?: DisplayFix[];

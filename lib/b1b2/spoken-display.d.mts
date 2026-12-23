@@ -1,0 +1,11 @@
+type BetterChange = { before: string; after: string; reason: string };
+type Better = { text: string; changes: BetterChange[] };
+export declare function withoutFillers(text: string | null | undefined): string;
+export declare function spokenDisplayText(text: string | null | undefined): string;
+export declare function displayBetter<T extends Better>(wordsToBetter: T | null | undefined): T | null;
+export declare function isSpellingOnlyChange(before: string | null | undefined, after: string | null | undefined): boolean;
+export declare function spokenFixesOnly<T extends object>(fixes: T[] | null | undefined): T[];
+export declare const DEFAULT_SPEAKING_TIP: string;
+export declare function tidyTip(text: string | null | undefined): string;
+export declare function repeatsASentence(tip: string, texts?: string[]): boolean;
+export declare function speakingTip(candidates: Array<string | null | undefined>, options?: { transcript?: string; better?: string }): string;
