@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { ADULT_TEACHER_LABEL } from '@/lib/auth/adult-confirmation.mjs';
 import { useRouter } from 'next/navigation';
 import { Award, CheckCircle2, Mic, PenLine, UserCheck } from 'lucide-react';
 import WeekSpeakingRecordings from './WeekSpeakingRecordings';
@@ -53,6 +54,8 @@ export default function TeacherConsoleClient({ learners }: { learners: TeacherRo
     Record<string, 'ready_for_b2_exam_prep' | 'named_next_step'>
   >({});
   const [savingKey, setSavingKey] = useState<string | null>(null);
+  // 7.3: the age tick belongs to one learner; choosing another clears it.
+  const [adultTickFor, setAdultTickFor] = useState<string | null>(null);
   const [feedbackBanner, setFeedbackBanner] = useState<string>('');
 
   const selected = learners.find((l) => l.user_id === selectedId) ?? learners[0] ?? null;
@@ -87,7 +90,7 @@ export default function TeacherConsoleClient({ learners }: { learners: TeacherRo
     try {
       const response = await fetch('/api/teacher/pilot', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ userId, enabled, deletionGeneration: selected?.deletion_generation ?? null }),
+        body: JSON.stringify({ userId, enabled, adultConfirmed: enabled && adultTickFor === userId, deletionGeneration: selected?.deletion_generation ?? null }),
       });
       const body = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(body.error || 'Could not update pilot access.');
@@ -265,10 +268,22 @@ export default function TeacherConsoleClient({ learners }: { learners: TeacherRo
               <p className="mt-1 text-xs text-stone-600">
                 Pilot learners get 120 units a day. An active Pro subscription takes priority.
               </p>
+              {selected.pilot === false && (
+                <label className="mt-2 flex min-h-11 cursor-pointer items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    required
+                    checked={adultTickFor === selected.user_id}
+                    onChange={(event) => setAdultTickFor(event.target.checked ? selected.user_id : null)}
+                    className="h-4 w-4 accent-indigo-700"
+                  />
+                  <span>{ADULT_TEACHER_LABEL}</span>
+                </label>
+              )}
               {selected.pilot !== null && (
                 <button
                   type="button"
-                  disabled={savingKey !== null}
+                  disabled={savingKey !== null || (!selected.pilot && adultTickFor !== selected.user_id)}
                   onClick={() => setPilot(selected.user_id, !selected.pilot)}
                   className="mt-2 rounded-lg border border-indigo-700 px-3 py-2 text-xs font-semibold text-indigo-700 disabled:opacity-50"
                 >

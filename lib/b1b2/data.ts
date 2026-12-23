@@ -71,6 +71,16 @@ export async function getViewer() {
   return { user, signedIn: true, role };
 }
 
+/** True while the learner has a paid subscription that deletion would not cancel. */
+export async function loadSubscriptionActive(userId: string): Promise<boolean> {
+  const supabase = await createServerSupabase();
+  if (!supabase) return false;
+  const { data, error } = await supabase.from('profiles').select('subscription_status').eq('id', userId).maybeSingle();
+  // If the check fails, show the payment sentence rather than hide it.
+  if (error) return true;
+  return ['active', 'trialing', 'past_due', 'unpaid', 'incomplete', 'paused'].includes(data?.subscription_status ?? '');
+}
+
 export async function loadDashboard(): Promise<{
   signedIn: boolean;
   userId: string | null;
@@ -335,7 +345,8 @@ export async function loadHeaderSummary(): Promise<HeaderSummary> {
       signedIn: true,
       band: (profileRes.data?.learner_band as LearnerBand | undefined) ?? 'B1_low',
       role: (profileRes.data?.role as HeaderSummary['role']) ?? 'learner',
-      adultConfirmed: isAdultConfirmed(user.user_metadata),
+      // Either the learner's own confirmation or the teacher's (pilot, 7.3).
+      adultConfirmed: isAdultConfirmed(user.user_metadata) || isAdultConfirmed(user.app_metadata),
     };
   } catch {
     return { signedIn: false, band: 'B1_low' };

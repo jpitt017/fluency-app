@@ -124,8 +124,8 @@ test('learning-data deletion survives the staged application/schema order', asyn
     }
     const confirm = async () => {
       await page.getByRole('button', { name: 'Delete my learning data & recordings' }).click();
-      await page.getByPlaceholder('DELETE').fill('DELETE');
-      await page.getByRole('button', { name: 'Confirm erasure' }).click();
+      await page.locator('#delete-data-confirm, input[placeholder="DELETE"]').fill('DELETE');
+      await page.getByRole('button', { name: /^(Confirm erasure|Delete my data)$/ }).click();
     };
     let receipt;
     if (newApp) {
@@ -151,7 +151,7 @@ test('learning-data deletion survives the staged application/schema order', asyn
       interrupt = undefined;
       await page.reload();
       await confirm();
-      await expect(page.getByText('Your learning data and recordings have been deleted.')).toBeVisible();
+      await expect(page.getByText(/^(Your learning data and recordings have been deleted|Your data has been deleted)\.$/)).toBeVisible();
     } else {
       // The archived old application still sends its original one-step request.
       await confirm();

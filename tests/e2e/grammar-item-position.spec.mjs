@@ -281,9 +281,9 @@ test('successful data deletion clears only this learner’s browser positions', 
     });
     await page.goto('/privacy');
     await page.getByRole('button', { name: 'Delete my learning data & recordings' }).click();
-    await page.getByPlaceholder('DELETE').fill('DELETE');
-    await page.getByRole('button', { name: 'Confirm erasure' }).click();
-    await expect(page.getByText('Your learning data and recordings have been deleted.')).toBeVisible();
+    await page.getByLabel('Type DELETE to confirm').fill('DELETE');
+    await page.getByRole('button', { name: 'Delete my data', exact: true }).click();
+    await expect(page.getByText('Your data has been deleted.')).toBeVisible();
     expect(await page.evaluate((key) => localStorage.getItem(key), own)).toBeNull();
     expect(await page.evaluate((key) => localStorage.getItem(key), other)).toBe('keep');
   } finally {
@@ -314,13 +314,13 @@ test('blocked browser storage stops deletion before files are removed and can re
       };
     });
     await page.getByRole('button', { name: 'Delete my learning data & recordings' }).click();
-    await page.getByPlaceholder('DELETE').fill('DELETE');
-    await page.getByRole('button', { name: 'Confirm erasure' }).click();
+    await page.getByLabel('Type DELETE to confirm').fill('DELETE');
+    await page.getByRole('button', { name: 'Delete my data', exact: true }).click();
     await expect(page.getByText('Deletion could not finish. Some files may already be gone. Please try again.')).toBeVisible();
     expect(phases).toEqual(['begin']);
     await page.evaluate(() => window.__restoreFixtureStorage());
-    await page.getByRole('button', { name: 'Confirm erasure' }).click();
-    await expect(page.getByText('Your learning data and recordings have been deleted.')).toBeVisible();
+    await page.getByRole('button', { name: 'Delete my data', exact: true }).click();
+    await expect(page.getByText('Your data has been deleted.')).toBeVisible();
     expect(phases).toEqual(['begin', 'begin', 'finish']);
   } finally {
     await removeReadingLearner(admin, user);
@@ -344,8 +344,8 @@ test('deletion retry keeps its receipt across reload and never starts a second j
     });
     const confirm = async () => {
       await page.getByRole('button', { name: 'Delete my learning data & recordings' }).click();
-      await page.getByPlaceholder('DELETE').fill('DELETE');
-      await page.getByRole('button', { name: 'Confirm erasure' }).click();
+      await page.getByLabel('Type DELETE to confirm').fill('DELETE');
+      await page.getByRole('button', { name: 'Delete my data', exact: true }).click();
     };
     await page.goto('/privacy');
     await confirm();
@@ -383,13 +383,13 @@ test('a stale deletion receipt requires a new explicit confirmation', async ({ p
     const key = `learning-data-deletion:${user.id}`;
     await page.evaluate((item) => localStorage.setItem(item, 'old-fixture-receipt'), key);
     await page.getByRole('button', { name: 'Delete my learning data & recordings' }).click();
-    await page.getByPlaceholder('DELETE').fill('DELETE');
-    await page.getByRole('button', { name: 'Confirm erasure' }).click();
+    await page.getByLabel('Type DELETE to confirm').fill('DELETE');
+    await page.getByRole('button', { name: 'Delete my data', exact: true }).click();
     await expect(page.getByText('This saved request could not be verified. Confirm again to start or resume deletion of your current data.')).toBeVisible();
     expect(phases).toEqual(['finish']);
     expect(await page.evaluate((item) => localStorage.getItem(item), key)).toBeNull();
-    await page.getByRole('button', { name: 'Confirm erasure' }).click();
-    await expect(page.getByText('Your learning data and recordings have been deleted.')).toBeVisible();
+    await page.getByRole('button', { name: 'Delete my data', exact: true }).click();
+    await expect(page.getByText('Your data has been deleted.')).toBeVisible();
     expect(phases).toEqual(['finish', 'begin', 'finish']);
   } finally {
     await removeReadingLearner(admin, user);

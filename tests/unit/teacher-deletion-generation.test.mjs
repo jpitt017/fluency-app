@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import * as adultConfirmation from '../../lib/auth/adult-confirmation.mjs';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { runInNewContext } from 'node:vm';
@@ -96,10 +97,12 @@ test('staff pins each target generation before reading the roster, and 0080 rema
   assert.match(readFileSync('components/b1b2/TeacherConsoleClient.tsx', 'utf8'), /deletionGeneration: selected\?\.deletion_generation/);
 });
 
-function pilotRoute(rpcError = null, signedIn = true) {
+function pilotRoute(rpcError = null, signedIn = true, { role = 'teacher', admin = true, confirmError = null } = {}) {
   const calls = [];
+  const confirmations = [];
   const client = {
     auth: { getUser: async () => ({ data: { user: signedIn ? { id: STAFF } : null } }) },
+    from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { role } }) }) }) }),
     rpc(name, args) {
       const call = { name, args, headers: {} };
       calls.push(call);
@@ -114,14 +117,20 @@ function pilotRoute(rpcError = null, signedIn = true) {
     'next/server': { NextResponse: { json: (body, options = {}) => ({ body, status: options.status ?? 200 }) } },
     '@/utils/supabase/server': { createServerSupabase: async () => client },
     '@/lib/b1b2/deletion-epoch.mjs': epoch,
+    '@/lib/auth/adult-confirmation.mjs': adultConfirmation,
+    '@/utils/supabase/admin': {
+      createAdminSupabase: () => admin ? { auth: { admin: {
+        updateUserById: async (id, attributes) => { confirmations.push({ id, ...attributes, rpcCalls: calls.length }); return { error: confirmError }; },
+      } } } : null,
+    },
   });
-  return { POST, calls };
+  return { POST, calls, confirmations };
 }
 const request = (body) => ({ json: async () => body });
 
 test('teacher pilot route sends the target generation and accepts old-schema clients', async () => {
   const f = pilotRoute();
-  assert.equal((await f.POST(request({ userId: LEARNER, enabled: true, deletionGeneration: GENERATION }))).status, 200);
+  assert.equal((await f.POST(request({ userId: LEARNER, enabled: true, adultConfirmed: true, deletionGeneration: GENERATION }))).status, 200);
   assert.equal(f.calls[0].name, 'teacher_set_pilot');
   assert.equal(f.calls[0].args.p_user_id, LEARNER);
   assert.equal(f.calls[0].headers[epoch.DELETION_TARGET_EPOCH_HEADER], GENERATION);
@@ -129,14 +138,37 @@ test('teacher pilot route sends the target generation and accepts old-schema cli
   assert.equal(Object.keys(f.calls[1].headers).length, 0);
   assert.equal((await f.POST(request({ userId: LEARNER, enabled: true, deletionGeneration: 'bad' }))).status, 400);
   assert.equal(f.calls.length, 2, 'invalid generation must never reach the RPC');
-  assert.equal((await pilotRoute(null, false).POST(request({ userId: LEARNER, enabled: true }))).status, 401);
+  assert.equal((await pilotRoute(null, false).POST(request({ userId: LEARNER, enabled: true, adultConfirmed: true }))).status, 401);
+});
+
+test('Task 49 · 7.3: pilot access needs the teacher’s 18+ tick, saved with who and when', async () => {
+  const f = pilotRoute();
+  const refused = await f.POST(request({ userId: LEARNER, enabled: true }));
+  assert.equal(refused.status, 400);
+  assert.match(refused.body.error, /18 or over/);
+  assert.equal(f.calls.length + f.confirmations.length, 0, 'nothing is written without the tick');
+  assert.equal((await f.POST(request({ userId: LEARNER, enabled: true, adultConfirmed: true }))).status, 200);
+  const [saved] = f.confirmations;
+  assert.equal(saved.id, LEARNER);
+  assert.equal(saved.app_metadata.adult_confirmed_by, STAFF);
+  assert.equal(adultConfirmation.isAdultConfirmed(saved.app_metadata), true);
+  assert.equal(saved.rpcCalls, 0, 'the record is saved before the access is given');
+  // Removing access needs no tick, and never touches the confirmation.
+  assert.equal((await f.POST(request({ userId: LEARNER, enabled: false }))).status, 200);
+  assert.equal(f.confirmations.length, 1);
+  for (const [options, status] of [[{ role: 'learner' }, 403], [{ admin: false }, 503], [{ confirmError: { message: 'x' } }, 502]]) {
+    const failing = pilotRoute(null, true, options);
+    assert.equal((await failing.POST(request({ userId: LEARNER, enabled: true, adultConfirmed: true }))).status, status);
+    assert.equal(failing.calls.length, 0, 'no access without a saved confirmation');
+  }
+  assert.match(readFileSync('components/b1b2/TeacherConsoleClient.tsx', 'utf8'), /disabled=\{savingKey !== null \|\| \(!selected\.pilot && adultTickFor !== selected\.user_id\)\}/);
 });
 
 test('stale staff work reports a refresh conflict without silently retrying', async () => {
   const f = pilotRoute({ code: 'P0001', message: 'stale' });
-  const result = await f.POST(request({ userId: LEARNER, enabled: true, deletionGeneration: GENERATION }));
+  const result = await f.POST(request({ userId: LEARNER, enabled: true, adultConfirmed: true, deletionGeneration: GENERATION }));
   assert.equal(result.status, 409);
   assert.match(result.body.error, /Refresh the roster/);
   assert.equal(f.calls.length, 1);
-  assert.equal((await pilotRoute({ code: '42501' }).POST(request({ userId: LEARNER, enabled: true }))).status, 403);
+  assert.equal((await pilotRoute({ code: '42501' }).POST(request({ userId: LEARNER, enabled: true, adultConfirmed: true }))).status, 403);
 });

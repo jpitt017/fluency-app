@@ -1,15 +1,39 @@
 import DeleteDataButton from '@/components/b1b2/DeleteDataButton';
-import { getViewer } from '@/lib/b1b2/data';
+import { loadSubscriptionActive, getViewer } from '@/lib/b1b2/data';
+import { transcriptionProvider } from '@/lib/b1b2/learner-transcription.mjs';
 
 export default async function PrivacyPage() {
   const { user } = await getViewer();
+  const hasSubscription = user ? await loadSubscriptionActive(user.id) : false;
+  // 7.21: say which service writes down speech as this deployment is set up,
+  // so the page never calls Groq "the backup" while it is really the main one.
+  const googleFirst = transcriptionProvider(process.env) === 'gemini';
   return (
     <main className="mx-auto max-w-3xl px-4 py-12 text-stone-800 sm:px-6">
       <div className="rounded-2xl border border-stone-200 bg-white p-8 shadow-xs">
         <h1 className="text-3xl font-bold text-stone-900">Privacy Policy &amp; Data Controls</h1>
-        <p className="mt-2 mb-8 text-xs text-stone-500">Last updated: December 18, 2026</p>
+        <p className="mt-2 mb-8 text-xs text-stone-500">Last updated: 18 December 2026</p>
 
         <section className="space-y-6 text-sm leading-relaxed text-stone-700">
+          <div className="rounded-xl border border-indigo-200 bg-indigo-50/60 p-4">
+            <h2 className="text-base font-semibold text-stone-900">In short</h2>
+            <ul className="mt-1.5 list-disc space-y-1 pl-5">
+              <li><strong>What we collect:</strong> your email address, your recordings, your writing, your answers and your progress.</li>
+              <li>
+                <strong>Who works on it:</strong>{' '}
+                {googleFirst
+                  ? 'Google turns your speech into text. Groq writes your feedback, and is the backup for turning speech into text.'
+                  : 'Groq writes your feedback and turns your speech into text.'}{' '}
+                Other companies keep the app running; they are in section 3.
+              </li>
+              <li>
+                <strong>How long we keep it:</strong> we delete your study recordings after 12 months. You can delete them sooner.
+                {googleFirst && ' Google may keep your audio and its text for up to 55 days to check for misuse.'}
+              </li>
+              <li><strong>How to delete it:</strong> use &ldquo;Delete my learning data &amp; recordings&rdquo; at the bottom of this page.</li>
+            </ul>
+          </div>
+
           <div className="rounded-xl border border-amber-200 bg-amber-50 p-4">
             <h2 className="text-base font-semibold text-stone-900">Adults only (18+)</h2>
             <p className="mt-1.5">
@@ -40,10 +64,14 @@ export default async function PrivacyPage() {
             </p>
             <ul className="mt-2 list-disc space-y-1 pl-5">
               <li><strong>Supabase:</strong> Database hosting, private storage buckets, and user authentication.</li>
-              <li><strong>Groq:</strong> Provides feedback on your speaking and writing, and turns speech into text (as the main speech-to-text service, or as the backup and for word timings when Google is used).</li>
-              <li><strong>Google (Gemini API):</strong> Turns your speech recordings into text. Google processes the audio and the text it returns on servers around the world, including outside the UK and the EU, under Google&apos;s Data Processing Addendum and the Standard Contractual Clauses. Google keeps them for up to 55 days to detect abuse, and does not use them to train or improve its models. Every request we send to Google is marked not to be stored, so your audio and transcripts are never kept in our own Google request logs. Our deletion (below) covers our own copies only; Google deletes its copies at the end of that period.</li>
-              <li><strong>OpenAI:</strong> Pre-generated curriculum audio synthesis (TTS, no learner PII).</li>
-              <li><strong>ElevenLabs:</strong> Optional improved-answer speech synthesis (when enabled); the improved answer is sent to generate audio.</li>
+              <li>
+                <strong>Groq:</strong> Groq writes your feedback.{' '}
+                {googleFirst
+                  ? "If Google's speech-to-text doesn't work, Groq turns your speech into text instead (the backup). Groq also gets each recording to find when you say each word."
+                  : 'At the moment, Groq also turns your speech into text.'}
+              </li>
+              <li><strong>Google (Gemini API):</strong> {googleFirst ? 'Turns your speech recordings into text.' : 'Turns your speech recordings into text when we use it. At the moment, we do not send your recordings to Google.'} Google processes the audio and the text it returns on servers around the world, including outside the UK and the EU, under Google&apos;s Data Processing Addendum and the Standard Contractual Clauses. Google may keep them for up to 55 days to check for misuse, and does not use them to train or improve its models. Every request we send to Google is marked not to be stored, so your audio and transcripts are never kept in our own Google request logs. Our deletion (below) covers our own copies only; Google deletes its copies at the end of that period.</li>
+              <li><strong>ElevenLabs:</strong> Made the course audio (AI voices). It gets no learner data for this. If the audio for &ldquo;Your answer, improved&rdquo; is turned on, we send the improved answer to ElevenLabs to make that audio.</li>
               <li><strong>Stripe:</strong> Payment processing, customer records, and subscription billing.</li>
               <li><strong>Resend:</strong> Sends an alert when a user reports a broken feature.</li>
               <li><strong>Vercel:</strong> Hosts the app and runs scheduled data deletion.</li>
@@ -54,7 +82,7 @@ export default async function PrivacyPage() {
           <div>
             <h2 className="text-base font-semibold text-stone-900">Speech recordings and international transfers</h2>
             <p className="mt-1.5">
-              When you record your speaking, the audio is sent only to the two speech-to-text services named in section 3, to turn it into text for your feedback. It is not sent anywhere else. Both services may process it outside the UK and the EU; these transfers are covered by the providers&apos; data processing terms (for Google, its Data Processing Addendum with the Standard Contractual Clauses). Google may keep the audio and transcript for up to 55 days for abuse monitoring, not for training.
+              {googleFirst ? 'When you record your speaking, the audio is sent only to Google and Groq (see section 3), to turn it into text for your feedback.' : 'When you record your speaking, the audio is sent only to Groq (see section 3), to turn it into text for your feedback.'} It is not sent anywhere else. These services may process it outside the UK and the EU; these transfers are covered by the providers&apos; data processing terms (for Google, its Data Processing Addendum with the Standard Contractual Clauses). Google may keep the audio and transcript for up to 55 days to check for misuse, not for training.
             </p>
           </div>
 
@@ -79,7 +107,7 @@ export default async function PrivacyPage() {
               Confirming <strong>Delete my learning data &amp; recordings</strong> below starts erasing your lesson progress, vocabulary and mistake review cards, learner error logs, writing drafts, saved reading and listening reflections, speaking transcripts, issue reports, their attachments, AI request logs, and voice recordings in Supabase Storage. If deletion is interrupted, some files may already be gone. Please retry on this device until you see the confirmation; saving new work is paused while deletion is pending. We retain a small deletion security marker with your login account to prevent late uploads from restoring deleted files; it is removed when the account closes. Your login email and any active Stripe subscription remain intact so paid access is not lost unexpectedly; to close your login account or cancel Stripe billing permanently, visit Billing or contact support.
             </p>
             <div className="mt-4">
-              <DeleteDataButton userId={user?.id ?? null} />
+              <DeleteDataButton userId={user?.id ?? null} hasSubscription={hasSubscription} />
             </div>
           </div>
         </section>

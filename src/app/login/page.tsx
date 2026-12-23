@@ -1,6 +1,7 @@
 'use client';
 
 import { Suspense, useEffect, useState } from 'react';
+import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Eye, EyeOff, Mail } from 'lucide-react';
 import { createClient } from '@/utils/supabase/client';
@@ -18,7 +19,7 @@ import {
   signupsEnabled,
   UPDATE_PASSWORD_PATH,
 } from '@/lib/auth/email-links.mjs';
-import { ADULT_CHECKBOX_LABEL, ADULT_REQUIRED_MESSAGE, adultConfirmationMetadata } from '@/lib/auth/adult-confirmation.mjs';
+import { ADULT_CHECKBOX_LABEL, ADULT_COURSE_TEXT, ADULT_REQUIRED_MESSAGE, adultConfirmationMetadata } from '@/lib/auth/adult-confirmation.mjs';
 
 type PendingAction = 'auth' | 'magic' | 'reset' | null;
 
@@ -268,8 +269,8 @@ function LoginForm({ emailLinks, signupsOpen }: { emailLinks: boolean; signupsOp
             ? 'Choose a new password (at least 6 characters) for your account'
             : isSignUp
               ? signupsOpen
-                ? 'Start your B1 → B2 English course'
-                : 'Pilot accounts are made by your teacher'
+                ? `Start your B1 → B2 English course. ${ADULT_COURSE_TEXT}`
+                : ADULT_COURSE_TEXT
               : 'Sign in to practise and review your mistakes'}
         </p>
       </div>
@@ -403,7 +404,10 @@ function LoginForm({ emailLinks, signupsOpen }: { emailLinks: boolean; signupsOp
               onChange={(event) => setIsAdult(event.target.checked)}
               className="mt-0.5 h-4 w-4 shrink-0 accent-indigo-700"
             />
-            <span>{ADULT_CHECKBOX_LABEL}</span>
+            <span>
+              {ADULT_CHECKBOX_LABEL} Read our <Link href="/privacy" className="font-semibold text-indigo-700 underline">Privacy page</Link>{' '}
+              and <Link href="/terms" className="font-semibold text-indigo-700 underline">Terms</Link>.
+            </span>
           </label>
         )}
 

@@ -99,10 +99,7 @@ test('E2: the guard charges nothing for an exempt user and reports the exemption
 });
 
 test('E2: the limit message says when the allowance resets', () => {
-  const message = dailyLimitMessage('free', false, 3600 * 4);
-  assert.match(message, /resets just after midnight, Spain time/);
-  assert.match(message, /in about 4 hours/);
-  assert.doesNotMatch(message, /tomorrow/);
+  assert.equal(dailyLimitMessage('pilot', false), "You've used today's AI feedback. You can practise again tomorrow.");
 });
 
 test('E1: a recording under two seconds is not a take', () => {

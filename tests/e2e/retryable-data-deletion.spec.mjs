@@ -51,8 +51,8 @@ test('a real pending deletion resumes after reload and its receipt preserves lat
     await page.route('**/api/account/delete-data', interrupt);
     const confirm = async () => {
       await page.getByRole('button', { name: 'Delete my learning data & recordings' }).click();
-      await page.getByPlaceholder('DELETE').fill('DELETE');
-      await page.getByRole('button', { name: 'Confirm erasure' }).click();
+      await page.getByLabel('Type DELETE to confirm').fill('DELETE');
+      await page.getByRole('button', { name: 'Delete my data', exact: true }).click();
     };
     await confirm();
     await expect(page.getByText('Synthetic interruption; please retry.')).toBeVisible();
@@ -71,7 +71,7 @@ test('a real pending deletion resumes after reload and its receipt preserves lat
     interrupt = undefined;
     await page.reload();
     await confirm();
-    await expect(page.getByText('Your learning data and recordings have been deleted.')).toBeVisible();
+    await expect(page.getByText('Your data has been deleted.')).toBeVisible();
     expect(await page.evaluate((key) => window.localStorage.getItem(key), receiptKey)).toBeNull();
     expect((await admin.storage.from('issue-attachments').download(ownerIssue)).error).toBeTruthy();
     expect((await admin.storage.from('speaking-recordings').download(ownerAudio)).error).toBeTruthy();
