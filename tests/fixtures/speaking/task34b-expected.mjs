@@ -164,7 +164,7 @@ const allExpected = {
     }
   ],
   "F4": [
-    { "wrong": "before relax", "accepted": ["before relaxing"] },
+    { "wrong": "before relax", "accepted": ["before relaxing", "before I relax"] },
     {
       "wrong": "I probably put on",
       "accepted": [
@@ -468,11 +468,12 @@ const allExpected = {
     { "wrong": "who enjoys", "accepted": ["who enjoy"] },
     { "wrong": "should setting off", "accepted": ["should set off"] }
   ],
+  // Task 48b: 10 errors, not 11. "I wait for nobody" is correct English, so it is
+  // no longer expected; compare older F21 scores without it.
   "F21": [
     { "wrong": "people wonders", "accepted": ["people wonder"] },
     { "wrong": "make exercise", "accepted": ["do exercise", "exercise"] },
     { "wrong": "very flexibility", "accepted": ["very flexible", "flexible"] },
-    { "wrong": "wait for nobody", "accepted": ["wait for anybody", "didn't wait for anybody", "did not wait for anybody"] },
     { "wrong": "I move to a new town", "accepted": ["I moved to a new town"] },
     { "wrong": "more motivate", "accepted": ["more motivation", "more motivated"] },
     { "wrong": "used to going", "accepted": ["used to go"] },
@@ -510,14 +511,8 @@ const allExpected = {
       ]
     }
   ],
-  "T2": [
-    {
-      "wrong": "And for instance, safety and hygiene. If you wear protective clothing.",
-      "accepted": [
-        "For instance, safety and hygiene matter if you wear protective clothing."
-      ]
-    }
-  ],
+  // Task 48b: the old answer added a verb to the learner's fragment.
+  "T2": [],
   "T3": [
     {
       "wrong": "I am go",

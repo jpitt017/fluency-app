@@ -1,5 +1,6 @@
 import { IMPROVED_ANSWER_RULES, britishWords } from './improved-answer.mjs';
-import { correctsMisheardWord, likelyMisheardWords, MISHEARD_WORD_RULES } from './misheard-words.mjs';
+import { withUnclearWordsKept } from './unclear-words.mjs';
+import { guessedWords, likelyMisheardWords, mentionsMisheardWord, MISHEARD_WORD_RULES, transcriptionErrorWords } from './misheard-words.mjs';
 import { z } from 'zod';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { normalizeSentenceForCompare } from './diff';
@@ -753,7 +754,8 @@ CORRECTIONS:
 - Catch question order ("What do you usually time get up" → "What time do you usually get up"), "come to dinner" without the, and "coffee in the morning".
 - Resolve a confused stopping-time rule to "but the music has to stop at 11 o'clock" when that is clearly the context; do not mark the act of self-correction as an error or swap going to for will without a real reason.
 - A possible contradiction (e.g. wet laundry smells and people CAN use the machine) is uncertain: ask "Did you mean…?", never silently change the meaning.
-- Complete fragments with the fewest words while keeping the learner's conditional meaning: "For instance, safety and hygiene. If you wear protective clothing." → "For instance, safety and hygiene matter if you wear protective clothing."
+- Leave a spoken fragment as it is ("For instance, safety and hygiene. If you wear protective clothing."). Never add a verb or an "if" that the learner did not say to make it a full sentence.
+- "I went to stay at home" is not "I stayed at home". Leave it, or use "I used to stay" only when the answer proves a habit in the past.
 - Completed visits: "I have went twice before" → "I've been there twice before", not gone (still away).
 - Remove er/erm/um, resolve self-corrections to the final choice (clear, clean → clean; don't meet, see clients → don't see clients), and remove stray "as" before "maybe" in Better only. Keep the transcript verbatim. Do not rank these tidy-ups as grammar fixes.
 - must is valid for a rule: have to is a target-language tip, NOT a correction. If advice with should is missing, suggest "You should ask if you need a blanket." as a tip, not a fix.
@@ -1208,6 +1210,22 @@ export function validateSpeakingFeedback(
   const legacyRubric = obj.rubric && typeof obj.rubric === 'object' ? (obj.rubric as Record<string, unknown>) : {};
 
   const pronunciationClaim = /\b(?:(?:mis)?pron(?:ounc|unci)\w*|accents?|phoneme\w*|intonation)\b/i;
+  const { cleanedTranscript, repairedWords: repaired } = cleanTranscriptionArtifacts(
+    originalTranscript,
+    Array.isArray(obj.transcriptionFixes)
+      ? (obj.transcriptionFixes as Array<{ heard: string; intended: string }>)
+      : null,
+  );
+  const misheardWords = [...new Set([
+    ...likelyMisheardWords(obj.misheardWords, cleanedTranscript),
+    ...transcriptionErrorWords(cleanedTranscript),
+    ...guessedWords(obj.corrections, cleanedTranscript),
+  ])];
+  const aboutMisheard = (text: unknown) => mentionsMisheardWord(String(text ?? ''), misheardWords);
+  // Callers leave repaired words out of sound tips and flags; misheard words too.
+  const repairedWords = [...new Set([...repaired, ...misheardWords])];
+  const repairedSet = new Set(repaired.map((w) => w.toLowerCase()));
+
   const cleanList = (items: unknown, limit = 4) =>
     Array.isArray(items)
       ? items
@@ -1217,7 +1235,7 @@ export function validateSpeakingFeedback(
               maxSentenceWords: MAX_B1B2_SENTENCE_WORDS,
             }),
           )
-          .filter((item) => Boolean(item) && !pronunciationClaim.test(item))
+          .filter((item) => Boolean(item) && !pronunciationClaim.test(item) && !aboutMisheard(item))
           .slice(0, limit)
       : [];
 
@@ -1233,11 +1251,11 @@ export function validateSpeakingFeedback(
         : {};
     return {
       score: clampAreaBand(areaObj.score ?? areaObj.mark ?? legacyFallbackScore, 3),
-      strength: oneB1Sentence(areaObj.strength, defaultStrength, {
+      strength: oneB1Sentence(aboutMisheard(areaObj.strength) ? undefined : areaObj.strength, defaultStrength, {
         weekNumber: options.weekNumber,
         stripPronunciation: true,
       }),
-      improvement: oneB1Sentence(areaObj.improvement, defaultImprovement, {
+      improvement: oneB1Sentence(aboutMisheard(areaObj.improvement) ? undefined : areaObj.improvement, defaultImprovement, {
         weekNumber: options.weekNumber,
         stripPronunciation: true,
       }),
@@ -1281,17 +1299,6 @@ export function validateSpeakingFeedback(
       : null,
   };
 
-  const { cleanedTranscript, repairedWords: repaired } = cleanTranscriptionArtifacts(
-    originalTranscript,
-    Array.isArray(obj.transcriptionFixes)
-      ? (obj.transcriptionFixes as Array<{ heard: string; intended: string }>)
-      : null,
-  );
-  const misheardWords = likelyMisheardWords(obj.misheardWords, cleanedTranscript);
-  // Callers leave repaired words out of sound tips and flags; misheard words too.
-  const repairedWords = [...new Set([...repaired, ...misheardWords])];
-  const repairedSet = new Set(repaired.map((w) => w.toLowerCase()));
-
   const rawSanitizedCorrections = sanitizeCorrections(obj.corrections, {
     learnerText: cleanedTranscript,
     weekNumber: options.weekNumber,
@@ -1299,14 +1306,13 @@ export function validateSpeakingFeedback(
   });
   // Never correct ASR speech-to-text mistakes ("TV stroke podcast", "a state" -> "an estate")
   let corrections = checkedSpeakingCorrections(cleanedTranscript, rawSanitizedCorrections.filter((item) => {
-    if (correctsMisheardWord(item.original, item.corrected_sentence, misheardWords)) return false;
     const origLower = item.original.toLowerCase();
     if (/\bstroke\b/.test(origLower) && repairedSet.has('stroke')) return false;
     if (/\ba state\b/.test(origLower) && repairedSet.has('estate')) return false;
     const origWords = origLower.match(/[a-z0-9]+/g) ?? [];
     if (origWords.length > 0 && origWords.every((w) => repairedSet.has(w))) return false;
     return true;
-  }), { weekNumber: options.weekNumber ?? null, question: options.question ?? '' });
+  }), { weekNumber: options.weekNumber ?? null, question: options.question ?? '', misheardWords });
 
   // "Your words → Better" (task 30): the full transcript with EVERY error
   // corrected, each change kept as "their words → corrected words". When one
@@ -1373,7 +1379,7 @@ export function validateSpeakingFeedback(
   const cleanedFeedback =
     typeof obj.feedback === 'string'
       ? splitSentences(obj.feedback)
-          .filter((sentence) => !pronunciationClaim.test(sentence))
+          .filter((sentence) => !pronunciationClaim.test(sentence) && !aboutMisheard(sentence))
           .join(' ')
           .trim()
       : '';
@@ -1388,7 +1394,8 @@ export function validateSpeakingFeedback(
     typeof obj.improvedResponse === 'string' && obj.improvedResponse.trim()
       ? stripMeaninglessFiller(obj.improvedResponse.trim())
       : cleanedTranscript || 'No speech detected.';
-  const withRepairsApplied = cleanTranscriptionArtifacts(rawImproved).cleanedTranscript;
+  // Task 48b: the improved answer keeps an unclear word too ("I know have").
+  const withRepairsApplied = withUnclearWordsKept(cleanedTranscript, cleanTranscriptionArtifacts(rawImproved).cleanedTranscript, misheardWords, { wholeAnswer: true }).text;
   const simplifiedImproved = simplifyToB1B2(withRepairsApplied, {
     weekNumber: options.weekNumber,
     learnerText: cleanedTranscript,
@@ -1415,7 +1422,7 @@ export function validateSpeakingFeedback(
   const aboutWriting = (text: string) => /\b(?:capital letters?|capitali[sz]|lower[- ]case|upper[- ]case|punctuation|full stops?|commas?)\b/i.test(text);
   const improvementsList = cleanList(obj.improvements).filter((item) => !aboutWriting(item));
   const modelNextStep = unusedSpeakingNextStep(oneB1Sentence(
-    obj.nextStep ?? improvementsList[0] ?? areas.grammar_and_vocabulary.improvement,
+    (aboutMisheard(obj.nextStep) ? undefined : obj.nextStep) ?? improvementsList[0] ?? areas.grammar_and_vocabulary.improvement,
     areas.grammar_and_vocabulary.improvement,
     { weekNumber: options.weekNumber, stripPronunciation: true },
   ), cleanedTranscript);
