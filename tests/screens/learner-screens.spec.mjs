@@ -40,6 +40,12 @@ const pages = [
   { name: '12-review', path: '/review' },
   { name: '13-my-work', path: '/portfolio' },
   { name: '14-account-privacy', path: '/privacy' },
+  { name: '15-practice', path: '/labs' },
+  { name: '16-practice-writing', path: '/labs/writing' },
+  { name: '17-practice-speaking', path: '/labs/speaking' },
+  { name: '18-practice-pronunciation', path: '/labs/pronunciation' },
+  { name: '19-practice-verb-forms', path: '/labs/verb-forms' },
+  { name: '20-practice-discuss', path: '/labs/discuss' },
 ];
 
 test('capture every learner page at 375 px and desktop width', async ({ page }) => {
