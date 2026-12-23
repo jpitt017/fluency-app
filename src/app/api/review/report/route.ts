@@ -80,7 +80,7 @@ export async function POST(request: NextRequest) {
       .update({ status: 'reported' })
       .eq('id', cardId)
       .eq('user_id', user.id)
-      .eq('status', 'active')
+      .in('status', ['active', 'waiting'])
       .select('id, source, week_number, skill, term, sentence, meaning, meaning_es, meaning_source')
       .maybeSingle();
     if (hideErr) {

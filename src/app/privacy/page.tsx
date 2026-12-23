@@ -53,7 +53,7 @@ export default async function PrivacyPage() {
           <div>
             <h2 className="text-base font-semibold text-stone-900">1. Information We Collect</h2>
             <p className="mt-1.5">
-              We collect information you provide directly when creating an account, such as your email address and authentication credentials via Supabase. When you use our speaking and writing studios, we process your voice audio and text submissions to store your progress and generate AI-driven feedback. You may also choose to save optional, unmarked reading and listening reflections to your account; these are not sent for AI feedback. Issue reports include your message and device details. You may choose to add a screenshot, recording or last saved answer.
+              We collect information you provide directly when creating an account, such as your email address and authentication credentials via Supabase. When you use our speaking and writing studios, we process your voice audio and text submissions to store your progress and generate AI-driven feedback. You may also choose to save optional, unmarked reading and listening reflections to your account; these are not sent for AI feedback. We also save the words you put into Review and the sentences they come from, your extra listening and reading (the minutes, the type and your note), how long you spend in Review each day, and, if you take one, your vocabulary-size test results. Only you can read your saved words and your notes. Teachers see numbers only, for example how many words and how many minutes. If you report a card, the report includes that card. Issue reports include your message and device details. You may choose to add a screenshot, recording or last saved answer.
             </p>
           </div>
 
@@ -74,7 +74,7 @@ export default async function PrivacyPage() {
             <ul className="mt-2 list-disc space-y-1 pl-5">
               <li><strong>Supabase:</strong> Database hosting, private storage buckets, and user authentication.</li>
               <li>
-                <strong>Groq:</strong> Groq writes your feedback.{' '}
+                <strong>Groq:</strong> Groq writes your feedback. When you save a word that has no meaning in the course, Groq gets that word and its sentence from the course text, and writes the meaning.{' '}
                 {googleFirst
                   ? "If Google's speech-to-text doesn't work, Groq turns your speech into text instead (the backup). Groq also gets each recording to find when you say each word."
                   : 'At the moment, Groq also turns your speech into text.'}
@@ -113,7 +113,7 @@ export default async function PrivacyPage() {
           <div className="rounded-xl border border-stone-200 bg-stone-50 p-5">
             <h2 className="text-base font-semibold text-stone-900">5. Your EU / GDPR Rights &amp; Data Deletion</h2>
             <p className="mt-1.5 text-xs leading-5 text-stone-600">
-              Confirming <strong>Delete my learning data &amp; recordings</strong> below starts erasing your lesson progress, vocabulary and mistake review cards, learner error logs, writing drafts, saved reading and listening reflections, speaking transcripts, issue reports, their attachments, AI request logs, and voice recordings in Supabase Storage. If deletion is interrupted, some files may already be gone. Please retry on this device until you see the confirmation; saving new work is paused while deletion is pending. We retain a small deletion security marker with your login account to prevent late uploads from restoring deleted files; it is removed when the account closes. Your login email and any active Stripe subscription remain intact so paid access is not lost unexpectedly; to close your login account or cancel a payment, email <a href={`mailto:${CONTACT_EMAIL}`} className="font-semibold text-indigo-700 underline">{CONTACT_EMAIL}</a>.
+              Confirming <strong>Delete my learning data &amp; recordings</strong> below starts erasing your lesson progress, vocabulary and mistake review cards, learner error logs, writing drafts, saved reading and listening reflections, saved words, extra listening and reading minutes and notes, Review time, test results, speaking transcripts, issue reports, their attachments, AI request logs, and voice recordings in Supabase Storage. If deletion is interrupted, some files may already be gone. Please retry on this device until you see the confirmation; saving new work is paused while deletion is pending. We retain a small deletion security marker with your login account to prevent late uploads from restoring deleted files; it is removed when the account closes. Your login email and any active Stripe subscription remain intact so paid access is not lost unexpectedly; to close your login account or cancel a payment, email <a href={`mailto:${CONTACT_EMAIL}`} className="font-semibold text-indigo-700 underline">{CONTACT_EMAIL}</a>.
             </p>
             <div className="mt-4">
               <DeleteDataButton userId={user?.id ?? null} hasSubscription={hasSubscription} />

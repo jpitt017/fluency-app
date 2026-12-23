@@ -4,6 +4,7 @@ import { ListeningAfterQuestions, ListeningBeforePlayer } from '@/components/b1b
 import { ReadingAfterQuestions, ReadingBeforeQuestions, ReadingText } from '@/components/b1b2/ReadingSupport';
 import RememberWeek from '@/components/b1b2/RememberWeek';
 import VocabularyPractice from '@/components/b1b2/VocabularyPractice';
+import { SaveWordsProvider } from '@/components/b1b2/SaveWords';
 import WeekInputTask from '@/components/b1b2/WeekInputTask';
 import WeekSpeakingSupport from '@/components/b1b2/WeekSpeakingSupport';
 import WritingLab from '@/components/labs/WritingLab';
@@ -17,6 +18,8 @@ import { restorableWeeklyDrafts } from '@/lib/b1b2/writing-revision.mjs';
 import { loadTeacherFeedback } from '@/lib/curriculum/teacher-feedback';
 import { recordingTargetKey } from '@/lib/b1b2/teacher-feedback.mjs';
 import { createServerSupabase } from '@/utils/supabase/server';
+import { createAdminSupabase } from '@/utils/supabase/admin';
+import { loadSavedWords } from '@/lib/curriculum/saved-words.mjs';
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { notFound, redirect } from 'next/navigation';
@@ -65,6 +68,14 @@ async function loadSavedReflections(week: number) {
   const user = client ? (await client.auth.getUser()).data.user : null;
   if (!client || !user) return { items: [], supported: false } as const;
   return loadInputReflections(client, user.id, { weekNumber: week, limit: 2 });
+}
+
+/** This text's saved words; `supported` is false until 0109 is live. */
+async function loadSavedWordsState(week: number, skill: 'reading' | 'listening') {
+  const client = await createServerSupabase();
+  if (!client) return { supported: false, count: 0, words: [] };
+  const userId = (await client.auth.getUser()).data.user?.id ?? null;
+  return loadSavedWords({ client, admin: createAdminSupabase(), userId, week, skill });
 }
 
 async function loadSavedWork(week: number) {
@@ -128,7 +139,7 @@ async function vocabularyTask(number: number, viewer: Viewer): Promise<TaskView 
 }
 
 async function readingTask(number: number, viewer: Viewer, details: WeekDetails, next: NextTask): Promise<TaskView> {
-  const [inputAnswers, inputReflections] = await Promise.all([loadSavedInputAnswers(number), loadSavedReflections(number)]);
+  const [inputAnswers, inputReflections, savedWords] = await Promise.all([loadSavedInputAnswers(number), loadSavedReflections(number), loadSavedWordsState(number, 'reading')]);
   const readingText = details.readingSupport.support
     ? <ReadingText support={details.readingSupport.support} />
     : <p className="whitespace-pre-line text-body">{details.reading.text}</p>;
@@ -136,8 +147,7 @@ async function readingTask(number: number, viewer: Viewer, details: WeekDetails,
   return {
     heading: `Reading: ${details.reading.title}`,
     regionLabel: 'Reading practice',
-    body: <WeekInputTask
-      key={`${number}:${viewer.user?.id ?? 'guest'}:reading`}
+    body: <SaveWordsProvider key={`${number}:${viewer.user?.id ?? 'guest'}:reading`} week={number} skill="reading" signedIn={viewer.signedIn} finished={details.readingSupport.questionsAnswered} initial={savedWords}><WeekInputTask
       week={number}
       skill="reading"
       questions={details.reading.questions}
@@ -155,13 +165,13 @@ async function readingTask(number: number, viewer: Viewer, details: WeekDetails,
         reflectionSupported={inputReflections.supported}
         initialReflection={readingReflection}
       />}
-    />,
+    /></SaveWordsProvider>,
   };
 }
 
 async function listeningTask(number: number, viewer: Viewer, details: WeekDetails, next: NextTask): Promise<TaskView> {
-  const [trialAudio, inputAnswers, inputReflections] = await Promise.all([
-    loadPlayableTrialAudio(number), loadSavedInputAnswers(number), loadSavedReflections(number),
+  const [trialAudio, inputAnswers, inputReflections, savedWords] = await Promise.all([
+    loadPlayableTrialAudio(number), loadSavedInputAnswers(number), loadSavedReflections(number), loadSavedWordsState(number, 'listening'),
   ]);
   const clips = await loadListeningClips(trialAudio, details.listening.questions.map((question) => question.id));
   const listeningReflection = inputReflections.items.find((item) => item.skill === 'listening')?.response ?? '';
@@ -176,8 +186,7 @@ async function listeningTask(number: number, viewer: Viewer, details: WeekDetail
   return {
     heading: `Listening: ${details.listening.title}`,
     regionLabel: 'Listening practice',
-    body: <WeekInputTask
-      key={`${number}:${viewer.user?.id ?? 'guest'}:listening`}
+    body: <SaveWordsProvider key={`${number}:${viewer.user?.id ?? 'guest'}:listening`} week={number} skill="listening" signedIn={viewer.signedIn} finished={details.listeningSupport.transcriptUnlocked} initial={savedWords}><WeekInputTask
       week={number}
       skill="listening"
       questions={details.listening.questions}
@@ -192,7 +201,7 @@ async function listeningTask(number: number, viewer: Viewer, details: WeekDetail
       next={next}
       hasReviewWords={Boolean(details.listeningSupport.support?.wordsToKnow.length)}
       after={listeningAfterQuestions}
-    />,
+    /></SaveWordsProvider>,
   };
 }
 

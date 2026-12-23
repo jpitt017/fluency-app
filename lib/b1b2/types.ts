@@ -598,6 +598,8 @@ export type ReviewQueueCard =
       type: 'extra';
       id: string;
       source: 'words_to_know' | 'personal';
+      week_number: number;
+      skill: 'reading' | 'listening';
       term: string;
       definition: string;
       example: string;

@@ -13,6 +13,7 @@
  * Usage:
  *   node scripts/eval-prompts.mjs            # offline checks + live Groq if GROQ_API_KEY is set
  *   node scripts/eval-prompts.mjs --offline  # deterministic offline checks only
+ *   node scripts/eval-prompts.mjs --words    # offline checks + the saved-word meanings on Groq, nothing else
  *   node scripts/eval-prompts.mjs --live     # requires GROQ_API_KEY
  */
 
@@ -23,6 +24,8 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { LENGTH_CAP_FIXTURES } from '../tests/fixtures/writing/length-cap.mjs';
 import { accentComments, IMPROVED_ANSWER_FIXTURES, SPEAKING_SAFEGUARD_FIXTURES } from '../tests/fixtures/speaking/task49.mjs';
+import { SAVED_WORD_FIXTURES, savedWordAnswer, savedWordPlace } from '../tests/fixtures/saved-words.mjs';
+import { readWordMeaning, wordMeaningMessages } from '../lib/b1b2/word-meaning-prompt.mjs';
 import { MISHEARD_WORD_RULES } from '../lib/b1b2/misheard-words.mjs';
 import { IMPROVED_ANSWER_RULES, improvedAnswerProblems } from '../lib/b1b2/improved-answer.mjs';
 import { safeChatReply, sentencesWithinLimit } from '../lib/b1b2/chat-language.mjs';
@@ -975,15 +978,51 @@ async function checkImprovedAnswer() {
   return failures;
 }
 
+/** Task 49 · 6.2: the phrase, a name, and answers that do not fit the sentence. */
+function checkSavedWords() {
+  let failures = 0;
+  const fail = (line) => { failures++; console.error(`FAIL ${line}`); };
+  for (const item of SAVED_WORD_FIXTURES) {
+    const { sentence, word } = savedWordPlace(item);
+    if (!wordMeaningMessages(sentence, word)[1].content.includes(`[[${item.tap}]]`)) fail(`[${item.id}] the tapped word is not marked`);
+    const read = readWordMeaning(savedWordAnswer(item), sentence, word);
+    if (item.name ? read?.name !== true : read?.card !== item.cards[0]) fail(`[${item.id}] a good answer was refused`);
+    if (!item.name && readWordMeaning({ ...savedWordAnswer(item), text: 'not in this sentence' }, sentence, word)) fail(`[${item.id}] a phrase from outside the sentence was accepted`);
+  }
+  console.log(`Saved words: ${SAVED_WORD_FIXTURES.length} cases (${failures} failures).`);
+  return failures;
+}
+
+/** The same cases on the real model: one request each. Only with --words. */
+async function checkLiveSavedWords() {
+  if (!process.env.GROQ_API_KEY) { console.error('GROQ_API_KEY is not set.'); return 1; }
+  const { default: Groq } = await import('groq-sdk');
+  const { createGroqJsonCompletion } = await import('../lib/b1b2/groq-json.ts');
+  const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
+  let failures = 0;
+  for (const item of SAVED_WORD_FIXTURES) {
+    const { sentence, word } = savedWordPlace(item);
+    const { parsed } = await createGroqJsonCompletion(groq, { model: LIVE_GROQ_MODEL, messages: wordMeaningMessages(sentence, word), temperature: 0, maxCompletionTokens: 1024 });
+    const read = readWordMeaning(parsed, sentence, word);
+    const ok = item.name ? read?.name === true : item.cards.includes(read?.card?.toLowerCase());
+    if (!ok) failures++;
+    console.log(`${ok ? 'ok  ' : 'FAIL'} [${item.id}] ${item.tap} -> ${JSON.stringify(read)}`);
+  }
+  console.log(`Saved words on the model: ${SAVED_WORD_FIXTURES.length - failures}/${SAVED_WORD_FIXTURES.length}. Read the meanings and the Spanish too.`);
+  return failures;
+}
+
 const isDirectCliRun =
   Boolean(process.argv[1]) &&
   import.meta.url === pathToFileURL(resolve(process.argv[1])).href;
 
 if (isDirectCliRun) {
   const args = new Set(process.argv.slice(2));
-  const offlineFailures = checkOfflineSuite() + (await checkWritingLengthCap()) + (await checkImprovedAnswer());
+  const offlineFailures = checkOfflineSuite() + (await checkWritingLengthCap()) + (await checkImprovedAnswer()) + checkSavedWords();
   let liveFailures = 0;
-  if (!args.has('--offline') && (args.has('--live') || process.env.GROQ_API_KEY)) {
+  if (args.has('--words')) {
+    liveFailures = await checkLiveSavedWords();
+  } else if (!args.has('--offline') && (args.has('--live') || process.env.GROQ_API_KEY)) {
     try {
       liveFailures = await checkLiveGroq();
     } catch (error) {
