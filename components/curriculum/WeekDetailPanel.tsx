@@ -77,7 +77,7 @@ export default function WeekDetailPanel({
               key={word}
               className="rounded-full border border-dashed border-stone-300 bg-white px-2.5 py-1 text-[11px] text-stone-600"
             >
-              stretch: {word}
+              B2 challenge: {word}
             </span>
           ))}
         </div>

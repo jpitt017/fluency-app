@@ -4,6 +4,7 @@ import vocabularyBank from '../../supabase-b1-b2/content/curriculum/vocabulary-e
 import vocabularyMeanings from './vocabulary-meanings.json';
 import inputReasons from './input-reasons.json';
 import vocabPractice from '../../supabase-b1-b2/content/curriculum/vocab-review-practice-weeks-01-04.json';
+import retiredGrammar from './retired-grammar-items.json';
 import { createReviewEnricher } from './review-card-enrichment.mjs';
 import type { ErrorReviewMeta, VocabReviewMeta } from '@/lib/b1b2/types';
 
@@ -13,6 +14,7 @@ const enricher = createReviewEnricher({
   vocabularyMeanings,
   inputReasons,
   vocabPractice,
+  retiredGrammar,
 });
 
 export function enrichErrorReviewCard(card: {

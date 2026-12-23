@@ -84,7 +84,7 @@
     },
     {
       "week": 3,
-      "model": "In our flat, you have to wash your dishes. You mustn't leave the front door open. You don't have to cook for everyone. What time do you usually leave home?",
+      "model": "In our flat, you have to wash your dishes. You mustn't leave the front door open. You don't have to cook for everyone. Who do you usually go shopping with?",
       "items": [
         {
           "id": "W3-U1",
@@ -104,17 +104,17 @@
           }
         },
         {
-          "id": "W3-U2",
-          "pattern": "Ask about your flatmate's usual day: Do you ... ? What time do you ... ?",
+          "id": "W3-U3",
+          "pattern": "Ask one subject question with Who…? (no do) and one question that ends with a preposition.",
           "starters": [
-            "What time do you ______ ?",
-            "Do you usually ______ ?",
-            "When do you ______ ?"
+            "Who ______ ?",
+            "Who do you usually ______ with?",
+            "What does the ______ include?"
           ],
           "examples": [
-            "What time do you usually leave home? Do you cook in the evening?"
+            "Who takes the bins out? Who do you usually cook with?"
           ],
-          "targetCheck": "routine-questions",
+          "targetCheck": "subject-and-preposition-questions",
           "sentenceCount": {
             "min": 2,
             "max": 2

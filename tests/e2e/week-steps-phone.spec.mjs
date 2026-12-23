@@ -284,7 +284,7 @@ test('speaking at 375 px: every step with Next, a reload back to the first unfin
     await expect(page.getByTestId('week-1-speaking-progress-text')).toContainText(SPEAKING_STEP_LABELS.plan);
     await expect(page.getByRole('progressbar', { name: /^Step 1 of \d+$/ })).toBeVisible();
     expect(await openStepKey(flow)).toBe('plan');
-    const routePhrase = flow.getByRole('list', { name: 'Speaking plan' }).getByText('The biggest challenge I faced was… · It took me a while to get used to…');
+    const routePhrase = flow.getByRole('list', { name: 'Speaking plan' }).getByText("When I moved / started…, I'd never… before.");
     await expect(routePhrase).toBeVisible();
     const phraseLayout = await routePhrase.evaluate((el) => ({
       overflow: el.scrollWidth > el.clientWidth,
@@ -590,9 +590,10 @@ test('Week 3 writing at 375 px: one plan, insert a frame, and block copied examp
     await expect(plan.getByText('Paragraph 1 · Welcome', { exact: true })).toBeVisible();
     await expect(plan.getByText(/\bP[1-4]\b|\b1\. 1\./)).toHaveCount(0);
     await expect(page.getByText(/Your notes — cover all four/)).toHaveCount(0);
+    await plan.getByRole('button', { name: 'We have to…', exact: true }).click();
     await expect(plan.getByText('We have to clean the bathroom once a week.')).toBeVisible();
     const examples = await plan.getByTestId('writing-frame-example').allTextContents();
-    await plan.getByRole('button', { name: 'Use We have to...', exact: true }).click();
+    await plan.getByRole('button', { name: 'Use We have to…', exact: true }).click();
     const box = flow.getByTestId('writing-box');
     await expect(box).toBeVisible();
     await expect(box).toHaveValue('We have to ');

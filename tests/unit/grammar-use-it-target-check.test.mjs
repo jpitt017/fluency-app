@@ -15,7 +15,7 @@ const correct = {
   'plans-arrangements': "I'm going to learn to cook. I'm meeting my cousin on Saturday.",
   'second-conditional': 'If I had more time, I would learn to bake. I would also travel.',
   'flat-rules': "You have to wash the dishes. You mustn't leave the door open. You don't have to cook for everyone.",
-  'routine-questions': 'What time do you leave home? Do you cook in the evening?',
+  'subject-and-preposition-questions': 'Who takes the bins out? Who do you usually cook with?',
   'past-present-passive': 'The old market was built in 1900. Fresh bread is sold there every morning.',
   'comparative-superlative': 'My town is quieter than the city. It is the friendliest place I know.',
 };
@@ -26,7 +26,7 @@ const missing = {
   'plans-arrangements': "I'm going to learn to cook. I'm going to meet my cousin on Saturday.",
   'second-conditional': 'If I have more time, I will learn to bake. I will travel too.',
   'flat-rules': "You have to wash the dishes. You mustn't leave the door open. You can cook for everyone.",
-  'routine-questions': 'What time you leave home? You cook in the evening?',
+  'subject-and-preposition-questions': 'Who does take the bins out? What time do you get up?',
   'past-present-passive': 'The old market was built in 1900. People sell fresh bread there every morning.',
   'comparative-superlative': 'My town is quieter than the city. I like it very much.',
 };

@@ -20,7 +20,8 @@ test('the pilot content keeps the shape the page relies on', () => {
   assert.deepEqual(content.weeks.map((week) => week.week), WEEKS);
   for (const week of content.weeks) {
     assert.equal(week.keyWords.length, 2, `week ${week.week} has two key words`);
-    assert.equal(week.glosses.length, 7, `week ${week.week} has seven glosses`);
+    // Listening Support (22 Dec 2026): 5–7 glosses, about 2–3% of the script.
+    assert.ok(week.glosses.length >= 5 && week.glosses.length <= 7, `week ${week.week} has 5–7 glosses`);
     assert.equal(week.glossCheck.length, 4, `week ${week.week} has a four-item gloss check`);
     for (const item of week.glossCheck) {
       assert.ok(Number.isInteger(item.answerIndex), 'answerIndex is an integer');

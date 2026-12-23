@@ -55,16 +55,16 @@
           "why": "above A2"
         },
         {
+          "tap": "nearly",
+          "meaning": "almost, but not completely",
+          "es": "casi",
+          "why": "often confused with near"
+        },
+        {
           "tap": "miss",
           "meaning": "feel sad because something is not with you",
           "es": "echo de menos",
           "why": "key word"
-        },
-        {
-          "tap": "proud",
-          "meaning": "happy about something good you did",
-          "es": "orgullosa",
-          "why": "useful, often unknown"
         },
         {
           "tap": "give up",
@@ -89,11 +89,16 @@
         {
           "text": "look back on",
           "card": "look back on"
+        },
+        {
+          "text": "proud",
+          "card": "proud (of)"
         }
       ],
       "glossCheck": [
         {
           "stem": "\"I miss my family.\" This means I:",
+          "target": "miss",
           "options": [
             "feel sad because they aren't here",
             "can't find them",
@@ -104,6 +109,7 @@
         },
         {
           "stem": "\"Don't give up!\" This means:",
+          "target": "give up",
           "options": [
             "don't stop trying",
             "don't start",
@@ -113,24 +119,27 @@
           "feedback": "Give up = stop trying. Lucía is proud that she didn't give up."
         },
         {
-          "stem": "\"She was proud of her exam result.\" She felt:",
+          "stem": "\"It rained nearly every day.\" Did it rain every day?",
+          "target": "nearly",
           "options": [
-            "happy about something good she did",
-            "surprised",
-            "worried"
+            "almost, but not every day",
+            "yes, every day",
+            "no, it never rained"
           ],
           "answerIndex": 0,
-          "feedback": "Proud = orgulloso/a: happy about something you did. She's proud of herself."
+          "feedback": "Nearly = casi: almost, but not completely. In Manchester it rained on most days, but not all of them."
         },
         {
           "stem": "\"Gradually, I made new friends.\" Gradually means:",
+          "target": "Gradually",
           "options": [
             "slowly, over time",
             "suddenly",
             "never"
           ],
           "answerIndex": 0,
-          "feedback": "Gradually = poco a poco, a little at a time. Manchester slowly felt like home."
+          "feedback": "Gradually = poco a poco, a little at a time. Manchester slowly felt like home.",
+          "cardWord": true
         }
       ],
       "wordCount": 219,
@@ -210,10 +219,10 @@
           "why": "key word"
         },
         {
-          "tap": "volunteer",
-          "meaning": "work without pay to help people",
-          "es": "hacer voluntariado",
-          "why": "key word"
+          "tap": "make a great teacher",
+          "meaning": "be very good as a teacher",
+          "es": "serás un gran profesor",
+          "why": "make + job: hard to guess"
         },
         {
           "tap": "application",
@@ -250,17 +259,19 @@
       ],
       "glossCheck": [
         {
-          "stem": "\"I volunteer at a hospital.\" This means I:",
+          "stem": "\"She'll make a great doctor.\" This means she:",
+          "target": "make a great",
           "options": [
-            "work there without pay",
-            "am a patient there",
-            "am a doctor there"
+            "will be very good as a doctor",
+            "will train other doctors",
+            "will visit a doctor"
           ],
           "answerIndex": 0,
-          "feedback": "Volunteer = trabajar sin cobrar para ayudar. Daniel could volunteer at a local school."
+          "feedback": "Make a great … = be very good in that job. Sam thinks Daniel will be a very good teacher."
         },
         {
           "stem": "\"Send your application by Friday.\" An application is:",
+          "target": "application",
           "options": [
             "the form you send to ask for a place",
             "the money you pay",
@@ -271,6 +282,7 @@
         },
         {
           "stem": "\"My parents are in their sixties.\" They are:",
+          "target": "in their sixties",
           "options": [
             "aged 60–69",
             "married for 60 years",
@@ -281,13 +293,15 @@
         },
         {
           "stem": "\"I've set a goal: run 5 km.\" This means I've:",
+          "target": "set a goal",
           "options": [
             "decided on something to achieve",
             "finished it",
             "forgotten it"
           ],
           "answerIndex": 0,
-          "feedback": "Set a goal = fijarse una meta: decide what you want to achieve."
+          "feedback": "Set a goal = fijarse una meta: decide what you want to achieve.",
+          "cardWord": true
         }
       ],
       "wordCount": 213,
@@ -313,10 +327,10 @@
           "es": "un curso de formación"
         },
         {
-          "word": "experience",
-          "term": "experience",
-          "meaning": "knowledge you get by doing something",
-          "es": "experiencia"
+          "word": "volunteer",
+          "term": "volunteer",
+          "meaning": "work without being paid, to help people",
+          "es": "hacer voluntariado"
         },
         {
           "word": "the process",
@@ -325,7 +339,7 @@
           "es": "el proceso"
         }
       ],
-      "noticeForTask": "\"If I were you, I'd…\" · \"Even if you don't…, you'll…\" — useful for advice and plans."
+      "noticeForTask": "\"If I were you, I'd…\" · \"Even if you don't…, you'll…\" · \"What should I do?\" — useful for plans and for asking a friend's advice."
     },
     {
       "week": 3,
@@ -406,6 +420,7 @@
       "glossCheck": [
         {
           "stem": "\"We split the cost of the taxi.\" This means we:",
+          "target": "split",
           "options": [
             "shared it",
             "didn't pay",
@@ -416,6 +431,7 @@
         },
         {
           "stem": "\"I see my grandparents once a fortnight.\" This means:",
+          "target": "a fortnight",
           "options": [
             "every two weeks",
             "every weekend",
@@ -426,6 +442,7 @@
         },
         {
           "stem": "\"Nobody minds if you're late.\" This means:",
+          "target": "nobody minds",
           "options": [
             "nobody is unhappy about it",
             "nobody knows",
@@ -436,13 +453,15 @@
         },
         {
           "stem": "\"We have a lot in common.\" This means we:",
+          "target": "have a lot in common",
           "options": [
             "like the same things",
             "live together",
             "have a lot of money"
           ],
           "answerIndex": 0,
-          "feedback": "Have a lot in common = tener mucho en común."
+          "feedback": "Have a lot in common = tener mucho en común.",
+          "cardWord": true
         }
       ],
       "wordCount": 221,
@@ -470,8 +489,8 @@
         {
           "word": "weeknights",
           "term": "weeknights",
-          "meaning": "Monday to Thursday or Friday evenings",
-          "es": "entre semana, por la noche"
+          "meaning": "the evenings from Monday to Thursday, before a working day",
+          "es": "las noches entre semana"
         },
         {
           "word": "feel free to",
@@ -565,6 +584,7 @@
       "glossCheck": [
         {
           "stem": "\"The houses stand in a row.\" They are:",
+          "target": "row",
           "options": [
             "in a line, next to each other",
             "in a circle",
@@ -575,6 +595,7 @@
         },
         {
           "stem": "\"Don't miss the museum!\" This means:",
+          "target": "don't miss",
           "options": [
             "make sure you see it",
             "don't go there",
@@ -585,6 +606,7 @@
         },
         {
           "stem": "\"My brothers often argue.\" They:",
+          "target": "argue",
           "options": [
             "disagree, often angrily",
             "play together",
@@ -594,14 +616,16 @@
           "feedback": "Argue = discutir, not 'argüir'. People argue about putting jam or cream first."
         },
         {
-          "stem": "\"I always travel light.\" This means I:",
+          "stem": "\"Our train was delayed by an hour.\" This means it:",
+          "target": "be delayed",
           "options": [
-            "take only a small bag",
-            "travel at night",
-            "travel by plane"
+            "arrived later than planned",
+            "was cancelled",
+            "arrived early"
           ],
           "answerIndex": 0,
-          "feedback": "Travel light = viajar con poco equipaje: take only a small bag."
+          "feedback": "Be delayed = llegar con retraso: later than planned. Check the trains before you set off for Bath.",
+          "cardWord": true
         }
       ],
       "wordCount": 219,
@@ -609,10 +633,10 @@
       "after": "For a first visit, would you choose the Roman Baths, the Royal Crescent or a walk by the river? Why?",
       "wordsToKnow": [
         {
-          "word": "set off",
-          "term": "set off",
-          "meaning": "start a journey",
-          "es": "salir, ponerse en camino"
+          "word": "a spa",
+          "term": "spa",
+          "meaning": "a place where people relax and bathe in warm water",
+          "es": "un balneario / un spa"
         },
         {
           "word": "curved",

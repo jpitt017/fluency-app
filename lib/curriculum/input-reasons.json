@@ -74,6 +74,16 @@
     {
       "week": 1,
       "skill": "reading",
+      "id": "R1-I1",
+      "question": "How does Lucía feel when she thinks about her first winter now?",
+      "key": "proud that she stayed",
+      "reason": "She says she still misses the sun, but she is not sorry she moved: she is proud that she didn't give up.",
+      "sourceLine": "when I look back on that first winter, I'm proud that I didn't give up.",
+      "reasonStatus": "draft, pending teacher review"
+    },
+    {
+      "week": 1,
+      "skill": "reading",
       "id": "R1-X1",
       "question": "\"My friends and I would sit in the square until midnight.\" What does would show?",
       "key": "a repeated action in the past",
@@ -85,16 +95,6 @@
       "week": 1,
       "skill": "reading",
       "id": "R1-X2",
-      "question": "\"I've been going to the group every Tuesday for nine months.\" Does she still go?",
-      "key": "Yes",
-      "reason": "“I've been going to the group every Tuesday for nine months now.” Have been going shows she still goes.",
-      "sourceLine": "I've been going to the group every Tuesday for nine months now.",
-      "reasonStatus": "draft, pending teacher review"
-    },
-    {
-      "week": 1,
-      "skill": "reading",
-      "id": "R1-X3",
       "question": "Find the word in the last paragraph that means \"slowly, over a period of time\".",
       "key": "gradually",
       "reason": "“Gradually, Manchester has started to feel like home.” Gradually means slowly over time.",
@@ -115,10 +115,10 @@
       "week": 2,
       "skill": "reading",
       "id": "R2-D1",
-      "question": "How old is Daniel?",
-      "key": "28",
-      "reason": "Sam mentions people in their thirties or forties, but Daniel says he is 28.",
-      "sourceLine": "I'm 28 and I work in a call centre.",
+      "question": "What is Daniel worried about?",
+      "key": "that he is too old to change career",
+      "reason": "Daniel says he is worried that it's too late. He does not talk about money, and Sam is the one who mentions experience.",
+      "sourceLine": "My goal is to become a primary school teacher, but I'm worried it's too late.",
       "reasonStatus": "draft, pending teacher review"
     },
     {
@@ -126,7 +126,7 @@
       "skill": "reading",
       "id": "R2-D2",
       "question": "What job does Daniel want?",
-      "key": "primary school teacher",
+      "key": "a primary school teacher",
       "reason": "He works in a call centre now, and the college runs the course; neither is his goal.",
       "sourceLine": "My goal is to become a primary school teacher",
       "reasonStatus": "draft, pending teacher review"
@@ -174,27 +174,27 @@
     {
       "week": 2,
       "skill": "reading",
+      "id": "R2-I1",
+      "question": "How does Sam feel about Daniel's plan?",
+      "key": "positive: Sam thinks he should go for it",
+      "reason": "Sam tells Daniel it isn't too late and says he will make a great teacher, so Sam is positive about the plan.",
+      "sourceLine": "It's definitely not too late!",
+      "reasonStatus": "draft, pending teacher review"
+    },
+    {
+      "week": 2,
+      "skill": "reading",
       "id": "R2-X1",
-      "question": "\"If I were you, I'd also talk to some teachers.\" What is Sam doing?",
-      "key": "giving advice",
-      "reason": "“If I were you, I'd also talk to some teachers.” If I were you is used to give advice.",
-      "sourceLine": "If I were you, I'd also talk to some teachers.",
+      "question": "\"Even if you don't get a place this year, you'll learn a lot.\" Which form comes after if?",
+      "key": "the present simple (don't get)",
+      "reason": "After if we use the present simple for the future, so Sam says don't get, not won't get.",
+      "sourceLine": "Even if you don't get a place this year, you'll learn a lot from the process",
       "reasonStatus": "draft, pending teacher review"
     },
     {
       "week": 2,
       "skill": "reading",
       "id": "R2-X2",
-      "question": "\"If you volunteer for a few hours a week, you'll find out...\" Which form comes after if?",
-      "key": "present simple",
-      "reason": "“If you volunteer for a few hours a week, you'll find out whether you really enjoy it” After if, we use present simple.",
-      "sourceLine": "If you volunteer for a few hours a week, you'll find out whether you really enjoy it",
-      "reasonStatus": "draft, pending teacher review"
-    },
-    {
-      "week": 2,
-      "skill": "reading",
-      "id": "R2-X3",
       "question": "Find the word in Daniel's letter that means \"the last day you can do something\".",
       "key": "deadline",
       "reason": "“the deadline is next month” Deadline means the last day.",
@@ -274,6 +274,16 @@
     {
       "week": 3,
       "skill": "reading",
+      "id": "R3-I1",
+      "question": "How does Priya feel about Jess moving in?",
+      "key": "happy: she wants Jess to feel welcome",
+      "reason": "Priya explains the rules, but she opens by saying everyone is looking forward to meeting Jess and says she'd be very welcome.",
+      "sourceLine": "We're all really looking forward to meeting you on Saturday!",
+      "reasonStatus": "draft, pending teacher review"
+    },
+    {
+      "week": 3,
+      "skill": "reading",
       "id": "R3-X1",
       "question": "\"You don't have to clean other people's rooms.\" Is this not allowed, or not necessary?",
       "key": "not necessary",
@@ -285,20 +295,10 @@
       "week": 3,
       "skill": "reading",
       "id": "R3-X2",
-      "question": "\"You mustn't play loud music after 11 p.m.\" Is this not allowed, or not necessary?",
-      "key": "not allowed",
-      "reason": "“you mustn't play loud music after 11 p.m. on weeknights” Mustn't means not allowed.",
-      "sourceLine": "you mustn't play loud music after 11 p.m. on weeknights",
-      "reasonStatus": "draft, pending teacher review"
-    },
-    {
-      "week": 3,
-      "skill": "reading",
-      "id": "R3-X3",
-      "question": "Find the phrase that means \"have a friendly relationship\".",
-      "key": "get on with",
-      "reason": "“we get on with each other really well” Get on with means have a friendly relationship.",
-      "sourceLine": "we get on with each other really well",
+      "question": "Find the word that means \"the usual things you do every day\".",
+      "key": "routines",
+      "reason": "Priya says they all have different routines: the usual things each person does, like working nights.",
+      "sourceLine": "We all have different routines (I work nights twice a week)",
       "reasonStatus": "draft, pending teacher review"
     },
     {
@@ -374,17 +374,17 @@
     {
       "week": 4,
       "skill": "reading",
-      "id": "R4-X1",
-      "question": "\"They were built by the Romans nearly 2,000 years ago.\" Present or past?",
-      "key": "past",
-      "reason": "“They were built by the Romans nearly 2,000 years ago” Were built is past simple passive.",
-      "sourceLine": "They were built by the Romans nearly 2,000 years ago",
+      "id": "R4-I1",
+      "question": "What does the writer think about people arguing over scones?",
+      "key": "It's a fun tradition that visitors enjoy.",
+      "reason": "The writer tells visitors to be careful as a joke, then says it's a tradition that visitors love, so it is fun, not a problem.",
+      "sourceLine": "It's a tradition that visitors love.",
       "reasonStatus": "draft, pending teacher review"
     },
     {
       "week": 4,
       "skill": "reading",
-      "id": "R4-X2",
+      "id": "R4-X1",
       "question": "Find the word in the first paragraph that means \"a place people travel to\".",
       "key": "destination",
       "reason": "“it's a popular destination for a weekend away” A destination is a place people travel to.",
@@ -394,11 +394,11 @@
     {
       "week": 4,
       "skill": "reading",
-      "id": "R4-X3",
-      "question": "Complete from the text: \"It's ___ (1 word) than the busy centre, and the views are better.\"",
-      "key": "quieter",
-      "reason": "“It's quieter than the busy centre, and the views are better.” Quieter compares two places.",
-      "sourceLine": "It's quieter than the busy centre, and the views are better.",
+      "id": "R4-X2",
+      "question": "Complete from the text: \"Scones ___ (2 words) with cream and jam.\"",
+      "key": "are served",
+      "reason": "The passive present simple is are + served: we say who or what receives the action, not who does it.",
+      "sourceLine": "Scones are served with cream and jam",
       "reasonStatus": "draft, pending teacher review"
     },
     {
@@ -474,17 +474,17 @@
     {
       "week": 1,
       "skill": "listening",
-      "id": "L1-X1",
-      "question": "\"I'd leave home at seven every morning.\" What does I'd mean here?",
-      "key": "I would (a past habit)",
-      "reason": "“I'd leave home at seven every morning.” I'd means I would for a past habit.",
-      "sourceLine": "I'd leave home at seven every morning.",
+      "id": "L1-I1",
+      "question": "How does Ellie feel about moving to Scotland now?",
+      "key": "glad she stayed",
+      "reason": "Ellie found the first months hard, but now she laughs that she nearly went back to London, so she is glad she stayed.",
+      "sourceLine": "I can't believe I nearly went back to London!",
       "reasonStatus": "draft, pending teacher review"
     },
     {
       "week": 1,
       "skill": "listening",
-      "id": "L1-X2",
+      "id": "L1-X1",
       "question": "\"My grandmother had left me a small house.\" Did she leave it before or after Ellie decided to move?",
       "key": "before",
       "reason": "“My grandmother had left me a small house near Inverness” Had left means it happened before she decided.",
@@ -494,7 +494,7 @@
     {
       "week": 1,
       "skill": "listening",
-      "id": "L1-X3",
+      "id": "L1-X2",
       "question": "Complete from the clip: \"It took me months to ___ (3 words) the silence.\"",
       "key": "get used to",
       "reason": "“It took me months to get used to the silence.” Get used to means something becomes normal.",
@@ -578,6 +578,16 @@
     {
       "week": 2,
       "skill": "listening",
+      "id": "L2-I1",
+      "question": "How does Aisha feel about the scholarship at the end?",
+      "key": "more hopeful: she'll probably look for one",
+      "reason": "Aisha worries that the deadline is soon, but she says she might look for one and thanks Tom, so she sounds more hopeful.",
+      "sourceLine": "Really? Maybe I will.",
+      "reasonStatus": "draft, pending teacher review"
+    },
+    {
+      "week": 2,
+      "skill": "listening",
       "id": "L2-X1",
       "question": "\"I'm meeting Sarah from HR on Thursday.\" Is this an arrangement or a prediction?",
       "key": "an arrangement",
@@ -589,16 +599,6 @@
       "week": 2,
       "skill": "listening",
       "id": "L2-X2",
-      "question": "\"If I had the money, I'd apply this year.\" Does Aisha have the money?",
-      "key": "No",
-      "reason": "“If I had the money, I'd apply this year.” If I had shows she does not have it now.",
-      "sourceLine": "If I had the money, I'd apply this year.",
-      "reasonStatus": "draft, pending teacher review"
-    },
-    {
-      "week": 2,
-      "skill": "listening",
-      "id": "L2-X3",
       "question": "Complete from the clip: \"I'm really ___ (3 words) learning something new.\"",
       "key": "looking forward to",
       "reason": "“I'm really looking forward to learning something new.” Look forward to means feel happy about something coming.",
@@ -623,10 +623,10 @@
       "week": 3,
       "skill": "listening",
       "id": "L3-D1",
-      "question": "Why do they label their food?",
-      "key": "Otherwise Jack eats everything.",
-      "reason": "The rota shows the cleaning turns, and the council only matters for the bins.",
-      "sourceLine": "We have to label our food in the fridge, otherwise Jack eats everything!",
+      "question": "How often do they change turns on the cleaning rota?",
+      "key": "every week",
+      "reason": "Dan says they take turns every week. Wednesday night is when the bins go out, and Friday is the pub.",
+      "sourceLine": "We take turns every week.",
       "reasonStatus": "draft, pending teacher review"
     },
     {
@@ -663,10 +663,10 @@
       "week": 3,
       "skill": "listening",
       "id": "L3-D5",
-      "question": "Why don't they usually eat together?",
-      "key": "Everyone has a different routine.",
-      "reason": "The pub is only on Fridays, and Jack eating food is why they use labels.",
-      "sourceLine": "Not really. Everyone has a different routine.",
+      "question": "What happens if you put glass in the green bin?",
+      "key": "The council won't collect it.",
+      "reason": "Dan says the council won't collect it. The neighbours are about the washing machine, and Jack fixes the heating.",
+      "sourceLine": "you mustn't put glass in the green bin. The council won't collect it.",
       "reasonStatus": "draft, pending teacher review"
     },
     {
@@ -677,6 +677,16 @@
       "key": "Jack",
       "reason": "Dan will only arrange the time, and the neighbours are mentioned for the washing machine.",
       "sourceLine": "You should ask Jack. He can fix anything.",
+      "reasonStatus": "draft, pending teacher review"
+    },
+    {
+      "week": 3,
+      "skill": "listening",
+      "id": "L3-I1",
+      "question": "How does Marta feel at the end of the conversation?",
+      "key": "happy: she wants to join in with the others",
+      "reason": "Dan invites her to the pub on Fridays and she says she would love to come, so she is happy to join in.",
+      "sourceLine": "I'd love to.",
       "reasonStatus": "draft, pending teacher review"
     },
     {
@@ -693,20 +703,10 @@
       "week": 3,
       "skill": "listening",
       "id": "L3-X2",
-      "question": "\"You don't have to ask.\" Is this not allowed, or not necessary?",
-      "key": "not necessary",
-      "reason": "“You don't have to ask” Don't have to means not necessary.",
-      "sourceLine": "You don't have to ask",
-      "reasonStatus": "draft, pending teacher review"
-    },
-    {
-      "week": 3,
-      "skill": "listening",
-      "id": "L3-X3",
-      "question": "Complete from the clip: \"Apart from that, we all ___ (3 words) each other really well.\"",
-      "key": "get on with",
-      "reason": "“Apart from that, we all get on with each other really well.” Get on with means have a friendly relationship.",
-      "sourceLine": "Apart from that, we all get on with each other really well.",
+      "question": "Complete from the clip: \"I'll ___ (1 word) a time for him to show you.\"",
+      "key": "arrange",
+      "reason": "Dan will arrange a time: he will plan when Jack can show Marta the heating.",
+      "sourceLine": "I'll arrange a time for him to show you.",
       "reasonStatus": "draft, pending teacher review"
     },
     {
@@ -773,20 +773,30 @@
       "week": 4,
       "skill": "listening",
       "id": "L4-D6",
-      "question": "Where is the Christmas market held?",
-      "key": "in the city centre",
-      "reason": "Joanne says the market is held in the city centre. The walls and the Shambles are other stops on the tour.",
-      "sourceLine": "every winter, a Christmas market is held in the city centre",
+      "question": "Why does Joanne tell the group to be careful?",
+      "key": "The streets are old and uneven.",
+      "reason": "Joanne says the streets are very old and uneven. She talks about the walls and the Shambles, but not as a danger.",
+      "sourceLine": "The streets are very old and uneven, so please be careful where you walk.",
+      "reasonStatus": "draft, pending teacher review"
+    },
+    {
+      "week": 4,
+      "skill": "listening",
+      "id": "L4-I1",
+      "question": "How does Joanne sound about York?",
+      "key": "proud and enthusiastic",
+      "reason": "Joanne calls York a really popular destination, talks about the best views and sounds excited to start, so she is proud of it.",
+      "sourceLine": "York is one of the oldest cities in England, and it's a really popular destination.",
       "reasonStatus": "draft, pending teacher review"
     },
     {
       "week": 4,
       "skill": "listening",
       "id": "L4-X1",
-      "question": "\"It's visited by millions of tourists every year.\" Is this present or past?",
-      "key": "present",
-      "reason": "“It's visited by millions of tourists every year.” Is visited is present simple passive.",
-      "sourceLine": "It's visited by millions of tourists every year.",
+      "question": "Complete from the clip: \"We'll ___ (2 words) in five minutes.\"",
+      "key": "set off",
+      "reason": "Set off means start a journey: the group will start the walking tour in five minutes.",
+      "sourceLine": "We'll set off in five minutes, so get your coats on.",
       "reasonStatus": "draft, pending teacher review"
     },
     {
@@ -797,16 +807,6 @@
       "key": "where",
       "reason": "“a narrow street where butchers used to sell meat” Where is used for a place.",
       "sourceLine": "a narrow street where butchers used to sell meat",
-      "reasonStatus": "draft, pending teacher review"
-    },
-    {
-      "week": 4,
-      "skill": "listening",
-      "id": "L4-X3",
-      "question": "Complete from the clip: \"It's much ___ (1 word) up there than in the busy streets below.\"",
-      "key": "quieter",
-      "reason": "“It's much quieter up there than in the busy streets below.” Quieter compares two places.",
-      "sourceLine": "It's much quieter up there than in the busy streets below.",
       "reasonStatus": "draft, pending teacher review"
     }
   ]

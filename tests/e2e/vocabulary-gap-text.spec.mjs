@@ -260,7 +260,7 @@ test.describe('with a signed-in learner', () => {
       // First check: gap 1 is wrong, so it gets feedback and stays editable;
       // the gaps that are already right are final.
       const check = vocabulary.getByTestId('gap-check');
-      await pickWord(vocabulary, 1, 'memorable');
+      await pickWord(vocabulary, 1, 'proud');
       for (const item of week1.text.items) {
         if (item.gap !== 1) await pickWord(vocabulary, item.gap, item.key);
       }

@@ -2,6 +2,7 @@ import 'server-only';
 import details from '../../supabase-b1-b2/content/curriculum/weeks-01-04-details.json';
 import reasons from './input-reasons.json';
 import { restoreInputAnswer } from './input-feedback.mjs';
+import { inputAnswerKey } from './input-attempts.mjs';
 import { createServerSupabase } from '@/utils/supabase/server';
 import type { SavedInputAnswer, SavedInputAnswers } from './week-input-types';
 
@@ -25,7 +26,9 @@ export async function loadSavedInputAnswers(week: number): Promise<SavedInputs> 
       if ((row.skill !== 'reading' && row.skill !== 'listening') || typeof row.item_id !== 'string') continue;
       const skill: Skill = row.skill;
       const item = details[skill].weeks.find((entry) => entry.week === week)?.questions
-        .find((question) => question.id === row.item_id);
+        // A rewritten question has a new answer key: an answer to its older
+        // version is not restored against the new question.
+        .find((question) => inputAnswerKey(question) === row.item_id);
       if (!item) continue;
       const reviewed = reasons.items.find((entry) => entry.week === week && entry.skill === skill && entry.id === item.id);
       const feedback = restoreInputAnswer(item, row, reviewed) as SavedInputAnswer | null;

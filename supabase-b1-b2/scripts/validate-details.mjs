@@ -47,7 +47,7 @@ details.weeks?.forEach((week, index) => {
   check(Boolean(week.cefr?.level?.trim()), `week ${position} needs a CEFR level`);
   check(Boolean(week.grammar?.main?.trim()), `week ${position} needs main grammar notes`);
   check(Boolean(week.grammar?.light?.trim()), `week ${position} needs light grammar notes`);
-  check(Boolean(week.writing?.words?.[0] === 100 && week.writing?.words?.[1] === 120), `week ${position} writing must be 100–120 words`);
+  check(Boolean(week.writing?.words?.[0] === 120 && week.writing?.words?.[1] === 150), `week ${position} writing must be 120–150 words`);
   check(Boolean(week.conversation?.openingLine?.trim()), `week ${position} needs a conversation scenario`);
   check(week.vocabulary?.core?.length === expectedCore[index], `week ${position} core count is wrong`);
   check(week.vocabulary?.collocations?.length === expectedCollocations[index], `week ${position} collocation count is wrong`);
@@ -69,7 +69,19 @@ details.weeks?.forEach((week, index) => {
   const practice = week.grammar?.practice;
   check(practice?.steps?.length === 9, `week ${position} needs the nine-step grammar task`);
   check(Boolean(practice?.notice?.text?.trim()), `week ${position} needs the notice text`);
-  check(practice?.items?.length === 30, `week ${position} needs 30 grammar practice items`);
+  // Task 49 (1.28): 3 Verb forms items join Practise, so 33 items a week.
+  check(practice?.items?.length === 33, `week ${position} needs 33 grammar practice items`);
+  const verbForms = (practice?.items ?? []).filter((item) => item.group === 'Verb forms');
+  check(verbForms.length === 3 && verbForms.every((item) => item.step === 'Complete' && item.id.startsWith(`W${position}-VF`)), `week ${position} needs three week-specific Verb forms items`);
+  check((practice?.items ?? []).filter((item) => item.step === 'Light').length === 3, `week ${position} needs three Light items for Practise`);
+  check((practice?.items ?? []).filter((item) => /^Review\b/.test(item.step)).length === 2, `week ${position} needs two Remember items`);
+  check(Array.isArray(week.grammar?.learnIt) && week.grammar.learnIt.length >= 5 && week.grammar.learnIt.every((row) => row.form && row.use && row.example), `week ${position} needs a Learn it rule box per form`);
+  check(Array.isArray(week.grammar?.sayIt) && week.grammar.sayIt.length === 6, `week ${position} Say it has exactly six lines`);
+  check(Array.isArray(week.grammar?.sayItChecks) && week.grammar.sayItChecks.length === 2, `week ${position} Say it needs two quick checks`);
+  // 7.43: short forms are not weak forms.
+  for (const entry of week.grammar?.sayIt ?? []) {
+    check(!/\b(?:I'm|I've|I'd|She's|We'd)\b[^.]*\bis weak\b/.test(entry.tip ?? ''), `week ${position} Say it calls a short form weak: ${entry.written}`);
+  }
   practice?.items?.forEach((item) => {
     check(!allGrammarIds.has(item.id), `duplicate grammar item ID ${item.id}`);
     allGrammarIds.add(item.id);
@@ -110,11 +122,18 @@ details.weeks?.forEach((week, index) => {
   check(Boolean(speaking?.delayedRecall?.trim()), `week ${position} needs a delayed-recall prompt`);
   check(Boolean(speaking?.b2Stretch?.trim()), `week ${position} needs a B2 stretch`);
 });
-check(allGrammarIds.size === 120, 'the item bank must contain 120 unique items');
+check(allGrammarIds.size === 132, 'the item bank must contain 132 unique items');
 
-const week1Item = details.weeks?.[0]?.grammar?.practice?.items?.find((item) => item.id === 'W1-L3');
-check(week1Item?.options?.join('/') === "'ve been studying/study", "W1-L3 must offer 've been studying / study'");
-check(week1Item?.key === "'ve been studying", "W1-L3 key must be 've been studying'");
+// Task 49 (1.28): the task file's unambiguous Light and Remember versions.
+const week1Item = details.weeks?.[0]?.grammar?.practice?.items?.find((item) => item.id === 'W1-L5');
+check(week1Item?.key === "'ve been going" && ['have been going', "'ve gone", 'have gone'].every((form) => week1Item.accepted.includes(form)), "W1-L5 must accept 've been going, have been going, 've gone and have gone");
+const week1Remember = details.weeks?.[0]?.grammar?.practice?.items?.find((item) => item.id === 'W1-V3');
+check(week1Remember?.key === 'had never seen' && week1Remember.accepted.includes('never saw'), 'W1-V3 must accept had never seen and never saw');
+check(!JSON.stringify(details.weeks?.[0]?.grammar?.practice?.items ?? []).includes("engineer"), 'Week 1 Remember must not test a/an');
+const week3Linker = details.weeks?.[2]?.grammar?.practice?.items?.find((item) => item.id === 'W3-L4');
+check(week3Linker?.options?.join('/') === 'On the other hand/In fact', 'W3-L4 must offer On the other hand / In fact');
+// 7.38: Week 4 Remember must not repeat the Week 3 museum item.
+check(!(details.weeks?.[3]?.grammar?.practice?.items ?? []).some((item) => /museum/.test(item.prompt) && item.step.startsWith('Review')), 'Week 4 Remember must not repeat the Week 3 museum item');
 const week1Gap = details.weeks?.[0]?.grammar?.practice?.items?.find((item) => item.id === 'W1-C5');
 check(JSON.stringify(week1Gap?.key) === '["Have","lived"]', 'W1-C5 needs one key per gap');
 const week4Gap = details.weeks?.[3]?.grammar?.practice?.items?.find((item) => item.id === 'W4-G5');
@@ -140,7 +159,7 @@ details.weeks?.forEach((week, index) => {
   const writing = week.writing;
   check(String(writing?.status).includes('pilot draft'), `week ${index + 1} writing must be marked as pilot draft`);
   check(Boolean(writing?.prompt?.trim()), `week ${index + 1} needs a writing prompt`);
-  check(writing?.words?.[0] === 100 && writing?.words?.[1] === 120, `week ${index + 1} writing must be 100–120 words`);
+  check(writing?.words?.[0] === 120 && writing?.words?.[1] === 150, `week ${index + 1} writing must be 120–150 words`);
   check(writing?.requiredPoints?.length === [5, 6, 5, 5][index], `week ${index + 1} needs the revised number of required points`);
   check(writing?.planFrame?.length === 4, `week ${index + 1} needs a four-step plan frame`);
   check(writing?.usefulLanguage?.length >= 5, `week ${index + 1} needs useful language`);
@@ -181,7 +200,38 @@ details.weeks?.forEach((week, index) => {
   check(Boolean(writing?.modelAnswer?.trim()), `week ${index + 1} needs a model answer`);
   check(Boolean(writing?.delayedRecall?.trim()), `week ${index + 1} needs a delayed-recall prompt`);
   check(Boolean(writing?.pairedReading?.trim()), `week ${index + 1} needs its paired reading`);
+  // Writing screen rules (Writing Content, 19 Dec 2026): Weeks 1–4 show
+  // exactly two starters per paragraph, prompts start with a capital letter,
+  // linkers are listed on their own and every listed word has an example.
+  for (let paragraph = 1; paragraph <= 4; paragraph += 1) {
+    const count = usefulLanguage.filter((entry) => entry?.paragraph === paragraph).length;
+    check(count === 2, `week ${index + 1} paragraph ${paragraph} needs exactly 2 starters (has ${count})`);
+  }
+  for (const frame of writing?.planFrame ?? []) {
+    const prompt = String(frame?.whatToSay ?? '');
+    const afterTopic = prompt.includes(':') ? prompt.slice(prompt.indexOf(':') + 1).trim() : prompt;
+    check(/^[A-Z]/.test(prompt) && /^[A-Z]/.test(afterTopic), `week ${index + 1} ${frame?.paragraph} prompt must start with a capital letter`);
+    check((frame?.language ?? []).length <= 2, `week ${index + 1} ${frame?.paragraph} lists more than 2 starters`);
+  }
+  const linkerSet = new Set((writing?.linkers ?? []).map((item) => String(item).toLowerCase()));
+  for (const word of writing?.featuredWords ?? []) {
+    check(!linkerSet.has(String(word).toLowerCase()), `week ${index + 1} lists the linker "${word}" as a word to use`);
+  }
+  check((writing?.linkers ?? []).every((item) => !/\(/.test(item)), `week ${index + 1} linkers must be plain phrases`);
+  const examples = Object.fromEntries(Object.entries(writing?.featuredExamples ?? {}).map(([key, value]) => [key.toLowerCase(), value]));
+  for (const word of [...(writing?.featuredWords ?? []), ...(writing?.stretchWords ?? []), ...(writing?.linkers ?? [])]) {
+    check(Array.isArray(examples[String(word).toLowerCase()]) && examples[String(word).toLowerCase()].length > 0, `week ${index + 1} word "${word}" needs an example`);
+  }
+  // Non-defining relative clauses are recognition only in Week 4.
+  for (const entry of usefulLanguage) {
+    check(!/,\s*which\b/i.test(`${entry?.phrase ?? ''} ${entry?.example ?? ''}`), `week ${index + 1} starter "${entry?.phrase}" uses a non-defining relative clause`);
+  }
 });
+check(details.weeks?.[0]?.writing?.usefulLanguage?.every((entry) => !entry.phrase.startsWith('When you face a challenge')), 'Week 1 must not offer the general-advice starter');
+check(JSON.stringify(details.weeks?.[3]?.writing?.stretchWords) === JSON.stringify(['tradition']), 'Week 4 Try (B2) is tradition');
+check(details.weeks?.[3]?.writing?.modelAnswer?.includes('a great destination for a short break, and it’s perfect for people who love history'), 'Week 4 model must say who would enjoy the place');
+check(details.weeks?.[1]?.writing?.modelAnswer?.includes('gain more experience'), 'Week 2 model uses the new card gain experience');
+check(details.weeks?.[1]?.speaking?.parts?.discussAndDecide?.topic === 'The best way to learn a new skill', 'Week 2 Part 3 is The best way to learn a new skill');
 check(details.writing?.source?.includes('revised so each task matches the repo reading texts'), 'writing source must record the revision');
 check(details.weeks?.[1]?.writing?.prompt?.includes('Ask Sam advice column'), 'Week 2 writing must be the Ask Sam letter');
 check(details.weeks?.[1]?.writing?.requiredPoints?.some((point) => point.includes('question asking for advice')), 'Week 2 must require an advice question');
@@ -213,8 +263,21 @@ for (const mode of ['listening', 'reading']) {
     const steps = content.questions?.reduce((counts, question) => ({ ...counts, [question.step]: (counts[question.step] ?? 0) + 1 }), {}) ?? {};
     check(steps.Gist === 1, `${mode} week ${week} needs one gist question`);
     check(steps.Detail === 6, `${mode} week ${week} needs six detail questions`);
-    check(steps.Language === 3, `${mode} week ${week} needs three language questions`);
+    // Task 49 (1.27, 7.72): one attitude/inference question and two language
+    // questions (one word in context, one grammar noticing).
+    check(steps.Attitude === 1, `${mode} week ${week} needs one attitude or inference question`);
+    check(steps.Language === 2, `${mode} week ${week} needs two language questions`);
+    check(Object.keys(steps).every((step) => ['Gist', 'Detail', 'Attitude', 'Language'].includes(step)), `${mode} week ${week} has an unknown question step`);
+    const language = (content.questions ?? []).filter((question) => question.step === 'Language');
+    check(language.filter((question) => question.options.length === 0).length >= 1, `${mode} week ${week} needs a typed word-in-context question`);
+    check(content.questions?.some((question) => question.step === 'Attitude' && question.id === `${mode === 'listening' ? 'L' : 'R'}${week}-I1`), `${mode} week ${week} attitude question must be ${mode === 'listening' ? 'L' : 'R'}${week}-I1`);
     content.questions?.forEach((question) => {
+      // A question rewritten under an existing ID is saved under a new answer
+      // key, so an answer to the old question never counts for the new one.
+      if (question.answerKey !== undefined) {
+        check(new RegExp(`^${question.id}\\.v[2-9]$`).test(question.answerKey), `${question.id} answerKey must be "${question.id}.v<n>"`);
+        check(question.answerKey.length <= 30, `${question.id} answerKey must fit week_input_answers.item_id`);
+      }
       check(!inputIds.has(question.id), `duplicate ${mode} question ID ${question.id}`);
       inputIds.add(question.id);
       check(question.id.startsWith(mode === 'listening' ? 'L' : 'R'), `${question.id} has the wrong ID prefix`);
@@ -224,10 +287,26 @@ for (const mode of ['listening', 'reading']) {
 }
 check(inputIds.size === 80, 'listening and reading must contain 80 unique questions');
 
+// Task 49 (7.71): reading and listening test different points in a week:
+// never the same question, and never the same word or grammar answer twice.
+for (let week = 1; week <= 4; week += 1) {
+  const reading = details.reading?.weeks?.find((entry) => entry.week === week)?.questions ?? [];
+  const listening = details.listening?.weeks?.find((entry) => entry.week === week)?.questions ?? [];
+  const normalise = (value) => String(value).toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
+  const readingQuestions = new Set(reading.map((question) => normalise(question.question)));
+  for (const question of listening) {
+    check(!readingQuestions.has(normalise(question.question)), `week ${week}: ${question.id} repeats a reading question`);
+  }
+  const typedKeys = new Set(reading.filter((question) => question.step === 'Language' && question.options.length === 0).map((question) => normalise(question.key)));
+  for (const question of listening.filter((entry) => entry.step === 'Language' && entry.options.length === 0)) {
+    check(!typedKeys.has(normalise(question.key)), `week ${week}: ${question.id} tests the same word as the reading (${question.key})`);
+  }
+}
+
 const grammarSteps = details.pilotRules?.grammarTask?.steps ?? [];
 check(grammarSteps.length === 9, 'grammar task must have a nine-step structure');
 check(grammarSteps.reduce((sum, step) => sum + step.minutes, 0) === 20, 'grammar task steps must total 20 minutes');
-check(grammarSteps.reduce((sum, step) => sum + (step.items ?? 0), 0) === 25, 'grammar task steps must total 25 auto-marked items');
+check(grammarSteps.reduce((sum, step) => sum + (step.items ?? 0), 0) === 28, 'grammar task steps must total 28 auto-marked items');
 
 const progression = String(details.pilotRules?.progression ?? '');
 for (const phrase of ['speaking', 'writing', 'either listening or reading']) {
@@ -268,7 +347,10 @@ for (const week of details.weeks ?? []) {
   check(parts?.questionsAboutYou?.length === 2, `week ${week.number} speaking needs two Questions about you`);
   check(parts?.discussAndDecide?.options?.length === 5, `week ${week.number} speaking Discuss and decide needs five options`);
   check(Boolean(parts?.discussAndDecide?.decisionTask?.trim()), `week ${week.number} speaking Discuss and decide needs a decisionTask`);
-  check(parts?.followUpQuestions?.length === 2, `week ${week.number} speaking needs two Follow-up questions`);
+  // Task 49 (1.11): four Part 4 questions from the Grammar Plan (22 Dec),
+  // marked beta until a teacher has read them.
+  check(parts?.followUpQuestions?.length === 4, `week ${week.number} speaking needs four Follow-up questions`);
+  check(['beta', 'released'].includes(parts?.followUpReleaseStage), `week ${week.number} Part 4 questions need a releaseStage (beta or released)`);
 }
 const week3Writing = details.weeks?.find((w) => w.number === 3)?.writing;
 check(
@@ -470,5 +552,5 @@ if (errors.length) {
 }
 
 console.log(
-  `Details OK: 4 weeks (${expectedCards.reduce((a, b) => a + b, 0)} cards), 120 grammar items, 80 input questions, 4 full writing tasks, 4 writing + 4 speaking criteria, 24 placement questions, ${cp.items.length} checkpoint items + ${cp.reserves.length} reserves.`,
+  `Details OK: 4 weeks (${expectedCards.reduce((a, b) => a + b, 0)} cards), 132 grammar items, 80 input questions, 4 full writing tasks, 4 writing + 4 speaking criteria, 24 placement questions, ${cp.items.length} checkpoint items + ${cp.reserves.length} reserves.`,
 );

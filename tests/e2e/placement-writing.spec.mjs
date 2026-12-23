@@ -34,7 +34,18 @@ async function walkToWritingStep(page) {
     const next = page.getByTestId('placement-continue');
     await expect(next).toBeDisabled();
 
+    // Task 49 (7.65): "I'm not sure" is offered on every question and is
+    // enough to continue; the learner then picks a real option here.
+    const notSure = page.getByTestId('placement-not-sure');
+    await expect(notSure).toHaveText("I'm not sure");
+    if (index === 0) {
+      await notSure.click();
+      await expect(notSure).toHaveAttribute('aria-pressed', 'true');
+      await expect(next).toBeEnabled();
+    }
+
     await options.first().click();
+    await expect(notSure).toHaveAttribute('aria-pressed', 'false');
     await expect(next).toBeEnabled();
 
     if (index === QUESTION_COUNT - 1) {

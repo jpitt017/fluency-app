@@ -36,8 +36,12 @@ test('speaking route wraps, the idle waveform is hidden, and the conversation is
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto('/labs?week=1');
   const route = page.getByRole('list', { name: 'Speaking plan' });
-  const phrase = route.getByText('The biggest challenge I faced was… · It took me a while to get used to…');
+  // Task 49 (1.16): one starter per plan point, so each line is short. The
+  // check is that a plan line wraps rather than truncating: pin the item to
+  // the narrowest width it allows and require it to wrap there.
+  const phrase = route.getByText("When I moved / started…, I'd never… before.");
   await expect(phrase).toBeVisible();
+  await phrase.evaluate((el) => { el.style.maxWidth = '9rem'; });
   const layout = await phrase.evaluate((el) => ({
     overflow: el.scrollWidth > el.clientWidth,
     textOverflow: getComputedStyle(el).textOverflow,

@@ -110,7 +110,10 @@ test('the page gate reads saved reading answers on the server and unlocks only w
 test('the gloss-check route enforces the question gate and saves only deletable answer rows', () => {
   const route = read('src/app/api/week/reading/gloss/route.ts');
   assert.ok(route.includes('questionIds.every((id) => savedIds.has(id))'));
-  assert.match(route, /from\('syllabus_input_items_safe'\)/);
+  // Task 49 (1.27): the gate uses the bundled questions the page shows; the
+  // seeded syllabus_input_items rows still hold the old question IDs.
+  assert.doesNotMatch(route, /syllabus_input_items_safe/);
+  assert.match(route, /currentInputRows\(bankQuestions, saved\.data \?\? \[\]\)/);
   assert.ok(route.indexOf('questions.every') < route.indexOf('marked = markReadingGloss'));
   assert.match(route, /skill:\s*'reading'/);
   assert.match(route, /from\('week_input_answers'\)[\s\S]*?\.upsert\(/);

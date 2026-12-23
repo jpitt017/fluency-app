@@ -3,12 +3,15 @@
 import { useState } from 'react';
 import Link from 'next/link';
 
+// Task 49 (7.66, points 2–5). Only claims the app keeps today: AI feedback has
+// a daily limit, conversations are turn by turn, and the teacher console is
+// staff-only. Price, currency, the pilot upgrade button and a schools line
+// (points 1, 6, 7) are the owner's decision and are not changed here.
 const INCLUDED = [
-  'Unlimited AI speaking feedback + Pronunciation practice',
-  'Writing practice with feedback on every line, and help to say it better',
-  'Real-time conversational English role-play across B1 → B2 scenarios',
+  'Daily AI speaking and writing feedback, and pronunciation practice',
+  'Writing practice with feedback and help to say it better',
+  'Practice conversations with an AI partner, from B1 to B2',
   'Practice for your mistakes and a place to save your work',
-  'Teacher console support for live feedback and pronunciation notes',
 ];
 
 export default function PricingPage() {

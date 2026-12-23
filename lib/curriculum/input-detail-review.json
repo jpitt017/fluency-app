@@ -94,16 +94,16 @@
       "id": "R2-D1",
       "week": 2,
       "skill": "reading",
-      "question": "How old is Daniel?",
+      "question": "What is Daniel worried about?",
       "options": [
-        "28",
-        "in his thirties",
-        "in his forties"
+        "that he is too old to change career",
+        "that the course is too expensive",
+        "that he has no experience"
       ],
-      "key": "28",
+      "key": "that he is too old to change career",
       "needsText": true,
       "distractorsFromText": true,
-      "note": "Both wrong options re-use real details from the same text, put in the wrong place."
+      "note": "Owner rewrite (20 Dec 2026 Reading/Listening Content): answerable only from the text; each distractor is another detail from the same text."
     },
     {
       "id": "R2-D2",
@@ -111,14 +111,14 @@
       "skill": "reading",
       "question": "What job does Daniel want?",
       "options": [
-        "primary school teacher",
+        "a primary school teacher",
         "a job in a call centre",
         "a job at a college"
       ],
-      "key": "primary school teacher",
+      "key": "a primary school teacher",
       "needsText": true,
       "distractorsFromText": true,
-      "note": "Both wrong options re-use real details from the same text, put in the wrong place."
+      "note": "Owner rewrite (20 Dec 2026 Reading/Listening Content): answerable only from the text; each distractor is another detail from the same text."
     },
     {
       "id": "R2-D3",
@@ -538,16 +538,16 @@
       "id": "L3-D1",
       "week": 3,
       "skill": "listening",
-      "question": "Why do they label their food?",
+      "question": "How often do they change turns on the cleaning rota?",
       "options": [
-        "Otherwise Jack eats everything.",
-        "So everyone knows whose turn it is to clean.",
-        "Because the council asks them to."
+        "every week",
+        "on Wednesday nights",
+        "on Fridays"
       ],
-      "key": "Otherwise Jack eats everything.",
+      "key": "every week",
       "needsText": true,
       "distractorsFromText": true,
-      "note": "Both wrong options re-use real details from the same text, put in the wrong place."
+      "note": "Owner rewrite (20 Dec 2026 Reading/Listening Content): answerable only from the text; each distractor is another detail from the same text."
     },
     {
       "id": "L3-D2",
@@ -597,16 +597,16 @@
       "id": "L3-D5",
       "week": 3,
       "skill": "listening",
-      "question": "Why don't they usually eat together?",
+      "question": "What happens if you put glass in the green bin?",
       "options": [
-        "Everyone has a different routine.",
-        "They usually go to the pub instead.",
-        "Jack eats everyone's food."
+        "The council won't collect it.",
+        "Jack has to take it out again.",
+        "The neighbours complain."
       ],
-      "key": "Everyone has a different routine.",
+      "key": "The council won't collect it.",
       "needsText": true,
       "distractorsFromText": true,
-      "note": "Both wrong options re-use real details from the same text, put in the wrong place."
+      "note": "Owner rewrite (20 Dec 2026 Reading/Listening Content): answerable only from the text; each distractor is another detail from the same text."
     },
     {
       "id": "L3-D6",
@@ -701,16 +701,16 @@
       "id": "L4-D6",
       "week": 4,
       "skill": "listening",
-      "question": "Where is the Christmas market held?",
+      "question": "Why does Joanne tell the group to be careful?",
       "options": [
-        "in the city centre",
-        "on the city walls",
-        "in the Shambles"
+        "The streets are old and uneven.",
+        "The city walls are very high.",
+        "The Shambles is very busy."
       ],
-      "key": "in the city centre",
+      "key": "The streets are old and uneven.",
       "needsText": true,
       "distractorsFromText": true,
-      "note": "No clear common-knowledge shortcut or unsupported content distractor found. True/False items are assessed on the claim, not on the literal labels."
+      "note": "Owner rewrite (20 Dec 2026 Reading/Listening Content): answerable only from the text; each distractor is another detail from the same text."
     }
   ]
 }

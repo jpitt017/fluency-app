@@ -7,10 +7,10 @@
       "type": "informal email",
       "reader": "a friend",
       "purpose": "invite a friend to visit and help them prepare",
-      "prompt": "Email a friend and invite them to visit your town next month. Say what you will do together and what they should bring. Write 100–120 words.",
+      "prompt": "Email a friend and invite them to visit your town next month. Say what you will do together and what they should bring. Write 120–150 words.",
       "wordRange": [
-        100,
-        120
+        120,
+        150
       ],
       "plan": [
         {
@@ -75,7 +75,7 @@
         "market",
         "comfortable"
       ],
-      "model": "Hi Sam,\n\nI hope you are well. Would you like to visit me next month? It would be lovely to catch up after such a long time, and you can stay in my spare room.\n\nOn Saturday, we could explore the old town and have lunch at the market. There is a small café there that makes wonderful cakes.\n\nIf the weather is good, we can walk along the river on Sunday. Please bring comfortable shoes and a light jacket, because the evenings can be cool.\n\nLet me know which weekend suits you. I am really looking forward to seeing you again.\n\nBest wishes,\nAlex",
+      "model": "Hi Sam,\n\nI hope you are well. Would you like to visit me next month? It would be lovely to catch up after such a long time, and you can stay in my spare room.\n\nOn Saturday, we could explore the old town and have lunch at the market. There is a small café there that makes wonderful cakes. After lunch, we could visit the castle museum. It is free at weekends.\n\nIf the weather is good, we can walk along the river on Sunday. Please bring comfortable shoes and a light jacket, because the evenings can be cool.\n\nLet me know which weekend suits you. My parents would love to meet you too. I am really looking forward to seeing you again.\n\nBest wishes,\nAlex",
       "grammar": [
         "invitations and suggestions",
         "question forms",
@@ -90,10 +90,10 @@
       "type": "formal email",
       "reader": "the manager of a community centre",
       "purpose": "ask about joining a class",
-      "prompt": "Email the manager of a community centre about a photography class. Explain why you are interested and ask about the time, cost and equipment. Write 100–120 words.",
+      "prompt": "Email the manager of a community centre about a photography class. Explain why you are interested and ask about the time, cost and equipment. Write 120–150 words.",
       "wordRange": [
-        100,
-        120
+        120,
+        150
       ],
       "plan": [
         {
@@ -158,7 +158,7 @@
         "equipment",
         "available"
       ],
-      "model": "Dear Centre Manager,\n\nI am writing to ask for information about your photography class. I saw a notice at the library and would like to join if places are still available.\n\nI have enjoyed taking photographs for several years, but I have never studied photography. I would like to learn how to take better pictures of people and places.\n\nCould you tell me what time the class starts and how much it costs? I would also like to know whether I need to bring any equipment, or whether the centre provides cameras for beginners.\n\nThank you for your help. I look forward to hearing from you.\n\nYours faithfully,\nAlex Green",
+      "model": "Dear Centre Manager,\n\nI am writing to ask for information about your photography class. I saw a notice at the library and would like to join if places are still available.\n\nI have enjoyed taking photographs for several years, but I have never studied photography. A friend of mine took the class last year and said it was excellent. I would like to learn how to take better pictures of people and places.\n\nCould you tell me what time the class starts and how much it costs? I would also like to know whether I need to bring any equipment, or whether the centre provides cameras for beginners.\n\nThank you for your help. I look forward to hearing from you.\n\nYours faithfully,\nAlex Green",
       "grammar": [
         "polite requests",
         "modal verbs",
@@ -172,10 +172,10 @@
       "type": "review",
       "reader": "readers of a local website",
       "purpose": "describe a café and recommend it to suitable visitors",
-      "prompt": "Write a review of a café for a local website. Describe the food and service, and say who would enjoy visiting it. Write 100–120 words.",
+      "prompt": "Write a review of a café for a local website. Describe the food and service, and say who would enjoy visiting it. Write 120–150 words.",
       "wordRange": [
-        100,
-        120
+        120,
+        150
       ],
       "plan": [
         {
@@ -240,7 +240,7 @@
         "fresh",
         "recommend"
       ],
-      "model": "A lovely spot for lunch\n\nLast weekend I visited the Garden Café near the station with my sister. It is small, but the bright room and plants make it a pleasant place to sit.\n\nI ordered a cheese sandwich and a bowl of soup. Both were fresh and tasty, and the portions were large enough for lunch. The prices were reasonable too.\n\nThe staff were friendly and brought our food quickly. Although the café was busy, we could still talk without raising our voices.\n\nI would recommend this café to anyone looking for a relaxed lunch with friends. It is especially useful if you are waiting for a train.",
+      "model": "A lovely spot for lunch\n\nLast weekend I visited the Garden Café near the station with my sister. It is small, but the bright room and plants make it a pleasant place to sit.\n\nI ordered a cheese sandwich and a bowl of soup. Both were fresh and tasty, and the portions were large enough for lunch. The prices were reasonable too.\n\nThe staff were friendly and brought our food quickly. The waiter even suggested a cake for my sister, and it was delicious. Although the café was busy, we could still talk without raising our voices.\n\nI would recommend this café to anyone looking for a relaxed lunch with friends. It is especially useful if you are waiting for a train.",
       "grammar": [
         "describing with adjectives",
         "comparatives and superlatives",
@@ -255,10 +255,10 @@
       "type": "article",
       "reader": "readers of a student magazine",
       "purpose": "describe a useful new habit and encourage readers to try it",
-      "prompt": "Write an article for a student magazine about a useful habit you have started. Explain how it helps you and give readers advice about starting it. Write 100–120 words.",
+      "prompt": "Write an article for a student magazine about a useful habit you have started. Explain how it helps you and give readers advice about starting it. Write 120–150 words.",
       "wordRange": [
-        100,
-        120
+        120,
+        150
       ],
       "plan": [
         {
@@ -323,7 +323,7 @@
         "routine",
         "gradually"
       ],
-      "model": "A simple habit that changed my evenings\n\nHave you ever wanted to find more time to read? Last year I started a simple habit: reading for twenty minutes before bed instead of looking at my phone.\n\nAt first, I found it difficult to put my phone away. I chose a short book and left it beside my bed, so it was easy to remember.\n\nSince then, reading has become part of my evening routine. I sleep better, and I have discovered some wonderful stories. I also enjoy talking about books with my friends.\n\nMy advice is to start with just a few minutes each day. Gradually, you may find yourself looking forward to that quiet time.",
+      "model": "A simple habit that changed my evenings\n\nHave you ever wanted to find more time to read? Last year I started a simple habit: reading for twenty minutes before bed instead of looking at my phone.\n\nAt first, I found it difficult to put my phone away. I chose a short book and left it beside my bed, so it was easy to remember. After a week, I did not miss my phone at all.\n\nSince then, reading has become part of my evening routine. I sleep better, and I have discovered some wonderful stories. I also enjoy talking about books with my friends.\n\nMy advice is to start with just a few minutes each day. Gradually, you may find yourself looking forward to that quiet time.",
       "grammar": [
         "imperatives and advice",
         "modal verbs",
@@ -337,10 +337,10 @@
       "type": "essay",
       "reader": "your English teacher",
       "purpose": "discuss advantages of exercising alone and with others",
-      "prompt": "Your English teacher has asked you to write an essay. Is it better to exercise alone or with other people? Discuss both options and give your opinion. Write 100–120 words.",
+      "prompt": "Your English teacher has asked you to write an essay. Is it better to exercise alone or with other people? Discuss both options and give your opinion. Write 120–150 words.",
       "wordRange": [
-        100,
-        120
+        120,
+        150
       ],
       "plan": [
         {
@@ -405,7 +405,7 @@
         "motivation",
         "flexible"
       ],
-      "model": "Many people want to exercise regularly, but they do not always agree about the best way to do it. Some prefer being alone, while others enjoy a group.\n\nOn the one hand, exercising alone is flexible. You can choose a time that suits you and change your plans when you need to. It can also be peaceful.\n\nOn the other hand, exercising with friends can increase your motivation. They may encourage you to continue when you feel tired, and the activity can be more enjoyable.\n\nIn my opinion, both choices are useful. However, I prefer exercising with other people because I enjoy their company and find it easier to keep going.",
+      "model": "Many people want to exercise regularly, but they do not always agree about the best way to do it. Some prefer being alone, while others enjoy a group.\n\nOn the one hand, exercising alone is flexible. You can choose a time that suits you and change your plans when you need to. For example, you can go for a run early in the morning before work. It can also be peaceful.\n\nOn the other hand, exercising with friends can increase your motivation. They may encourage you to continue when you feel tired, and the activity can be more enjoyable.\n\nIn my opinion, both choices are useful. However, I prefer exercising with other people because I enjoy their company and find it easier to keep going.",
       "grammar": [
         "comparatives and superlatives",
         "linking words",
@@ -419,10 +419,10 @@
       "type": "informal email",
       "reader": "a friend",
       "purpose": "describe a new routine and suggest meeting",
-      "prompt": "Email a friend about a new activity you have started. Explain how you got used to it and suggest a time to meet. Write 100–120 words.",
+      "prompt": "Email a friend about a new activity you have started. Explain how you got used to it and suggest a time to meet. Write 120–150 words.",
       "wordRange": [
-        100,
-        120
+        120,
+        150
       ],
       "plan": [
         {
@@ -487,7 +487,7 @@
         "challenge",
         "enjoy"
       ],
-      "model": "Hi Mia,\n\nI wanted to tell you about the swimming class I started last month. It takes place at the sports centre near my flat every Tuesday evening.\n\nAt first, getting there after work was a challenge. I used to go straight home, and I was often tired by six o’clock. A colleague offered to come with me, which really helped.\n\nSince then, the class has become part of my routine. I enjoy being in the water, and I have already met some friendly people.\n\nShall we meet for coffee on Saturday? I would love to hear what you have been doing too.\n\nSee you soon,\nAlex",
+      "model": "Hi Mia,\n\nI wanted to tell you about the swimming class I started last month. It takes place at the sports centre near my flat every Tuesday evening.\n\nAt first, getting there after work was a challenge. I used to go straight home, and I was often tired by six o’clock. I also found the cold water strange for the first few weeks. A colleague offered to come with me, which really helped.\n\nSince then, the class has become part of my routine. I enjoy being in the water, and I have already met some friendly people.\n\nShall we meet for coffee on Saturday? I am free after eleven. I would love to hear what you have been doing too.\n\nSee you soon,\nAlex",
       "grammar": [
         "invitations and suggestions",
         "question forms",
@@ -503,10 +503,10 @@
       "type": "formal email",
       "reader": "the organiser of a town event",
       "purpose": "request information about helping at an event",
-      "prompt": "Email the organiser of a town food festival. Explain why you would like to help and ask about the hours, duties and training. Write 100–120 words.",
+      "prompt": "Email the organiser of a town food festival. Explain why you would like to help and ask about the hours, duties and training. Write 120–150 words.",
       "wordRange": [
-        100,
-        120
+        120,
+        150
       ],
       "plan": [
         {
@@ -571,7 +571,7 @@
         "event",
         "experience"
       ],
-      "model": "Dear Festival Organiser,\n\nI am writing to ask about opportunities to volunteer at the town food festival next month. I read about the event on the council website and would be interested in helping.\n\nI would like to meet people in my area and learn more about local food. I have some experience of welcoming visitors because I helped at a school fair last year.\n\nCould you tell me what hours volunteers are needed and what duties they usually have? I would also like to know whether you provide any training before the festival begins.\n\nThank you for your time. I look forward to your reply.\n\nYours faithfully,\nAlex Green",
+      "model": "Dear Festival Organiser,\n\nI am writing to ask about opportunities to volunteer at the town food festival next month. I read about the event on the council website and would be interested in helping.\n\nI would like to meet people in my area and learn more about local food. I have some experience of welcoming visitors because I helped at a school fair last year. I am free at weekends and can work in the mornings or afternoons.\n\nCould you tell me what hours volunteers are needed and what duties they usually have? I would also like to know whether you provide any training before the festival begins.\n\nThank you for your time. I look forward to your reply.\n\nYours faithfully,\nAlex Green",
       "grammar": [
         "polite requests",
         "modal verbs",
@@ -585,10 +585,10 @@
       "type": "review",
       "reader": "readers of a travel blog",
       "purpose": "review a place and advise future visitors",
-      "prompt": "Write a review of a park you visited for a travel blog. Describe what visitors can do there and say when it is best to visit. Write 100–120 words.",
+      "prompt": "Write a review of a park you visited for a travel blog. Describe what visitors can do there and say when it is best to visit. Write 120–150 words.",
       "wordRange": [
-        100,
-        120
+        120,
+        150
       ],
       "plan": [
         {
@@ -653,7 +653,7 @@
         "view",
         "recommend"
       ],
-      "model": "A peaceful afternoon in Hill Park\n\nLast month I spent an afternoon at Hill Park, just outside the town centre. I went with two friends, and we all enjoyed the peaceful atmosphere.\n\nVisitors can walk around the lake, hire bicycles or have a picnic under the trees. We followed a path to the top of the hill, where the view of the town was wonderful.\n\nIn my experience, the best time to go is early in the morning. It was quite busy after lunch, especially near the café and the children’s play area.\n\nOverall, I would recommend the park to anyone who wants fresh air without travelling far. Take a bottle of water and comfortable shoes.",
+      "model": "A peaceful afternoon in Hill Park\n\nLast month I spent an afternoon at Hill Park, just outside the town centre. I went with two friends, and we all enjoyed the peaceful atmosphere.\n\nVisitors can walk around the lake, hire bicycles or have a picnic under the trees. We followed a path to the top of the hill, where the view of the town was wonderful. There is also a small farm where children can feed the animals.\n\nIn my experience, the best time to go is early in the morning. It was quite busy after lunch, especially near the café and the children’s play area.\n\nOverall, I would recommend the park to anyone who wants fresh air without travelling far. Take a bottle of water and comfortable shoes.",
       "grammar": [
         "describing with adjectives",
         "comparatives and superlatives",
@@ -668,10 +668,10 @@
       "type": "article",
       "reader": "readers of a local magazine",
       "purpose": "describe a place where people can meet and explain its value",
-      "prompt": "Write an article for a local magazine about a place where people in your area can meet. Describe the place and explain why it is useful. Write 100–120 words.",
+      "prompt": "Write an article for a local magazine about a place where people in your area can meet. Describe the place and explain why it is useful. Write 120–150 words.",
       "wordRange": [
-        100,
-        120
+        120,
+        150
       ],
       "plan": [
         {
@@ -736,7 +736,7 @@
         "local",
         "welcome"
       ],
-      "model": "The garden bringing neighbours together\n\nHave you visited the new community garden near the library? It opened last spring, and it has quickly become a place where neighbours can meet.\n\nDuring the week, local people grow vegetables and flowers in small shared spaces. On Saturday mornings, volunteers offer free advice to anyone who wants to learn. You do not need any experience.\n\nFor me, the best thing about the garden is the welcome. When I first moved here, I did not know many people. Working beside my neighbours helped me make friends and feel at home.\n\nWhy not visit next Saturday? You could bring a friend, have a cup of tea and see what is growing.",
+      "model": "The garden bringing neighbours together\n\nHave you visited the new community garden near the library? It opened last spring, and it has quickly become a place where neighbours can meet.\n\nDuring the week, local people grow vegetables and flowers in small shared spaces. On Saturday mornings, volunteers offer free advice to anyone who wants to learn. You do not need any experience. There is also a small shed with tools that everyone can borrow.\n\nFor me, the best thing about the garden is the welcome. When I first moved here, I did not know many people. Working beside my neighbours helped me make friends and feel at home.\n\nWhy not visit next Saturday? You could bring a friend, have a cup of tea and see what is growing.",
       "grammar": [
         "imperatives and advice",
         "modal verbs",
@@ -750,10 +750,10 @@
       "type": "essay",
       "reader": "your English teacher",
       "purpose": "consider two ways to learn about a new place",
-      "prompt": "Your English teacher has asked you to write an essay. Is it better to learn about a new place from local people or from the internet? Discuss both and give your opinion. Write 100–120 words.",
+      "prompt": "Your English teacher has asked you to write an essay. Is it better to learn about a new place from local people or from the internet? Discuss both and give your opinion. Write 120–150 words.",
       "wordRange": [
-        100,
-        120
+        120,
+        150
       ],
       "plan": [
         {
@@ -818,7 +818,7 @@
         "advice",
         "useful"
       ],
-      "model": "When we visit a new place, good information can help us make the most of our time. We can search online, or we can ask people who live there.\n\nOn the one hand, the internet is useful before a trip. We can compare prices, check opening times and find directions without leaving home. However, some websites are not up to date.\n\nOn the other hand, local people can give personal advice. They may know quiet places that visitors would not find online. Of course, their choices may not suit everyone.\n\nIn my opinion, the best approach is to use both. I would plan online first and then ask local people for suggestions.",
+      "model": "When we visit a new place, good information can help us make the most of our time. We can search online, or we can ask people who live there.\n\nOn the one hand, the internet is useful before a trip. We can compare prices, check opening times and find directions without leaving home. However, some websites are not up to date.\n\nOn the other hand, local people can give personal advice. They may know quiet places that visitors would not find online. For example, a friend’s neighbour once told us about a beautiful beach that was not in any guidebook. Of course, their choices may not suit everyone.\n\nIn my opinion, the best approach is to use both. I would plan online first and then ask local people for suggestions.",
       "grammar": [
         "comparatives and superlatives",
         "linking words",

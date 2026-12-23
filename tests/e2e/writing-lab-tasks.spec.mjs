@@ -27,7 +27,7 @@ test('writing task selection changes the prompt and plan, and sends its task and
     await writing.getByLabel('Choose a writing type').selectOption('review');
     await writing.getByRole('button', { name: 'Another task' }).click();
     await expect(writing.getByText('Extra task · Review')).toBeVisible();
-    const prompt = 'Write a review of a café for a local website. Describe the food and service, and say who would enjoy visiting it. Write 100–120 words.';
+    const prompt = 'Write a review of a café for a local website. Describe the food and service, and say who would enjoy visiting it. Write 120–150 words.';
     await expect(writing.getByText(prompt, { exact: true })).toBeVisible();
     await expect(writing.getByText('Introduce the café and your visit.', { exact: false }).first()).toBeVisible();
     await expect.poll(() => plan.innerText()).not.toBe(oldPlan);

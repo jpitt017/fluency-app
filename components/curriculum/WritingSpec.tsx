@@ -41,7 +41,7 @@ export default function WritingSpec({ writing, spec }: { writing: WritingDetail;
               </li>
             ))}
           </ul>
-          {writing.stretchWords.length > 0 && <span className="text-stone-500">Stretch: {writing.stretchWords.join(', ')}</span>}
+          {writing.stretchWords.length > 0 && <span className="text-stone-500">B2 challenge: {writing.stretchWords.join(', ')}</span>}
         </div>
         <p className="mt-1"><strong className="font-semibold text-stone-800">Linkers:</strong> {writing.linkers.join(', ')}</p>
         <p className="mt-1"><strong className="font-semibold text-stone-800">Paired reading:</strong> {writing.pairedReading}</p>

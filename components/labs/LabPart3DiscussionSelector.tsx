@@ -6,6 +6,7 @@ import type { SavedPart3Conversation } from '@/lib/curriculum/part3-conversation
 import type { LabDiscussionSet } from '@/lib/curriculum/discuss-decide.mjs';
 import {
   LAB_DISCUSSION_RECENT_KEY,
+  labConversationFor,
   nextItemId,
   parseRecentIds,
   pushRecentId,
@@ -40,17 +41,12 @@ function safeWriteRecent(key: string, ids: string[]) {
   }
 }
 
-const EMPTY_CONVERSATION: SavedPart3Conversation = {
-  turns: [],
-  turnsUsed: 0,
-  finished: false,
-};
-
 /**
  * Labs-only Part 3 rotation. Each selected set uses its own opening line,
- * options and week number. Weeks 1–4 restore their authored, unchanged history;
- * for weeks 5–32 the previous Lab used generic frames, so only their per-week
- * cap is carried forward and old turns are not shown under a new situation.
+ * options and week number. The topic the page opens with restores its saved
+ * turns (Weeks 1–4 only). After "Another discussion" each topic starts a new,
+ * empty conversation (Task 49, 7.12); the old turns stay in My work, and the
+ * per-week turn cap always carries forward.
  * The week-page component does not receive this selector and remains unchanged.
  */
 export default function LabPart3DiscussionSelector({
@@ -65,21 +61,17 @@ export default function LabPart3DiscussionSelector({
     ? defaultDiscussionId as string
     : discussions[0]?.id ?? '';
   const [activeId, setActiveId] = useState(initialId);
+  const [switched, setSwitched] = useState(false);
   const key = useMemo(() => storageKey(learnerId), [learnerId]);
   const activeDiscussion = discussions.find((set) => set.id === activeId) ?? discussions[0] ?? null;
-  const savedConversation = activeDiscussion ? conversationsByWeek[activeDiscussion.week] : null;
-  const conversationForActive = !activeDiscussion
-    ? EMPTY_CONVERSATION
-    : activeDiscussion.week <= 4
-      ? {
-          ...(savedConversation ?? EMPTY_CONVERSATION),
-          turnsUsed: Math.max(savedConversation?.turnsUsed ?? 0, turnsUsedByWeek[activeDiscussion.week] ?? 0),
-        }
-      : {
-          turns: [],
-          turnsUsed: turnsUsedByWeek[activeDiscussion.week] ?? 0,
-          finished: false,
-        };
+  const active = activeDiscussion
+    ? labConversationFor<SavedPart3Conversation>({
+        week: activeDiscussion.week,
+        isOpeningTopic: !switched && activeDiscussion.id === initialId,
+        saved: conversationsByWeek[activeDiscussion.week],
+        turnsUsedForWeek: turnsUsedByWeek[activeDiscussion.week],
+      })
+    : null;
 
   useEffect(() => {
     const recent = safeReadRecent(key);
@@ -94,24 +86,28 @@ export default function LabPart3DiscussionSelector({
     if (!nextId) return;
     // Swapping the conversation is interruptible work, so the tap itself stays
     // under the INP budget (hotfix, issue #186).
-    startTransition(() => setActiveId(nextId));
+    startTransition(() => {
+      setSwitched(true);
+      setActiveId(nextId);
+    });
     safeWriteRecent(key, pushRecentId(recentWithCurrent, nextId));
   }
 
-  if (!activeDiscussion) {
+  if (!activeDiscussion || !active) {
     return <p role="status" className="text-sm text-stone-600">No discussions are available yet.</p>;
   }
 
   return (
     <ConversationalSpeakingLab
-      key={activeDiscussion.id}
+      // A new key per switch, so even a topic seen earlier opens empty.
+      key={`${activeDiscussion.id}:${switched ? 'new' : 'opening'}`}
       weekNumber={activeDiscussion.week}
       discussAndDecide={activeDiscussion}
       keyLanguage={keyLanguageByWeek[activeDiscussion.week] ?? []}
-      initialConversation={conversationForActive}
+      initialConversation={active.conversation}
       onAnotherDiscussion={chooseAnotherDiscussion}
       anotherDiscussionDisabled={discussions.length < 2}
-      historyHidden={activeDiscussion.week > 4 && (turnsUsedByWeek[activeDiscussion.week] ?? 0) > 0}
+      historyHidden={active.historyHidden}
     />
   );
 }

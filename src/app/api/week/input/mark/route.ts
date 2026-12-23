@@ -7,7 +7,7 @@ import { createServerSupabase } from '@/utils/supabase/server';
 import { readStoredCurrentWeek } from '@/lib/curriculum/stored-current-week';
 import { createAdminSupabase } from '@/utils/supabase/admin';
 import { inputReviewCard } from '@/lib/curriculum/week-practice-review.mjs';
-import { isFinalInputAttempt } from '@/lib/curriculum/input-attempts.mjs';
+import { currentInputRows, inputAnswerKey, isFinalInputAttempt } from '@/lib/curriculum/input-attempts.mjs';
 import { inputFeedback } from '@/lib/curriculum/input-feedback.mjs';
 
 type Skill = 'reading' | 'listening';
@@ -131,7 +131,7 @@ export async function POST(request: Request) {
         return false;
       }
       const typedIds = new Set(completionQuestions.filter((question) => question.options.length === 0).map((question) => question.id));
-      const savedIds = new Set(savedAnswers
+      const savedIds = new Set(currentInputRows(completionQuestions, savedAnswers)
         .filter((row: { item_id: string; correct?: boolean; created_at?: string; updated_at?: string }) => (
           isFinalInputAttempt(row, typedIds.has(row.item_id))
         ))
@@ -160,7 +160,9 @@ export async function POST(request: Request) {
       .eq('user_id', user.id)
       .eq('week_number', weekNumber)
       .eq('skill', skill)
-      .eq('item_id', item.id);
+      // A rewritten question is saved under its own answer key, so a stale
+      // answer to the older question never locks or marks the new one.
+      .eq('item_id', inputAnswerKey(item));
     if (readError || !Array.isArray(data)) {
       console.error('[input] Could not read the previous answer:', readError ?? 'invalid result');
       return NextResponse.json({ error: LEARNER_MESSAGES.saveFailed }, { status: 503 });
@@ -231,7 +233,7 @@ export async function POST(request: Request) {
         user_id: user.id,
         week_number: weekNumber,
         skill,
-        item_id: item.id,
+        item_id: inputAnswerKey(item),
         answer: body.answer,
         correct: marked.correct,
       },

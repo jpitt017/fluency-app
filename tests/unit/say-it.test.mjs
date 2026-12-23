@@ -12,7 +12,8 @@ const details = JSON.parse(readFileSync(new URL('../../supabase-b1-b2/content/cu
 test('the attachment supplies Say it lines for every week', () => {
   for (const week of details.weeks) {
     const entries = week.grammar.sayIt;
-    assert.ok(Array.isArray(entries) && entries.length >= 8, `week ${week.number} needs Say it lines`);
+    // Task 49 (7.42): Say it is cut to six lines a week.
+    assert.ok(Array.isArray(entries) && entries.length === 6, `week ${week.number} needs six Say it lines`);
     for (const entry of entries) {
       assert.ok(entry.written.trim());
       assert.ok(entry.said.trim());
@@ -49,7 +50,7 @@ test('negative and full contractions keep the meaning', () => {
 test('a contraction finds the Say it line that contains it', () => {
   const entries = details.weeks[0].grammar.sayIt;
   const entry = sayItFor(entries, "I've");
-  assert.equal(entry?.written, 'I’ve made new friends.'.replace('’', "'"));
+  assert.equal(entry?.written, "I've lived here for three years.");
   assert.equal(sayItFor(entries, 'xyz'), null);
 });
 

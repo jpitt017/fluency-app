@@ -6,7 +6,7 @@ import { createServerSupabase } from '@/utils/supabase/server';
 import { practicePlan } from './week-practice-plan';
 import { effectiveGrammarMark } from './week-grammar-saved-mark';
 import { isGrammarGapFill } from './grammar-marking.mjs';
-import { isFinalInputAttempt } from './input-attempts.mjs';
+import { currentInputRows, isFinalInputAttempt } from './input-attempts.mjs';
 import { makeWeekProgress } from './week-progress-shape.mjs';
 import { weekNumberOfRow } from './week-done.mjs';
 import { loadWritings } from './work-storage';
@@ -69,8 +69,8 @@ export async function loadWeekProgress(userId: string | null, week: number): Pro
     const writingForWeek = writingRows.filter((row) => weekNumberOfRow(row) === week).length;
 
     const content = details as unknown as {
-      reading: { weeks: { week: number; questions: { id: string; options: string[] }[] }[] };
-      listening: { weeks: { week: number; questions: { id: string; options: string[] }[] }[] };
+      reading: { weeks: { week: number; questions: { id: string; options: string[]; answerKey?: string }[] }[] };
+      listening: { weeks: { week: number; questions: { id: string; options: string[]; answerKey?: string }[] }[] };
     };
     const readingDetails = content.reading.weeks.find((entry) => entry.week === week);
     const listeningDetails = content.listening.weeks.find((entry) => entry.week === week);
@@ -180,13 +180,14 @@ export async function loadWeekProgress(userId: string | null, week: number): Pro
         .map((question) => question.id) ?? [],
     );
     const typedBySkill = { reading: typedInputIds('reading'), listening: typedInputIds('listening') };
-    const inputAnswers = ((inputAnswerResult.data ?? []) as {
-      skill?: unknown;
-      item_id?: unknown;
-      correct?: unknown;
-      created_at?: string;
-      updated_at?: string;
-    }[]).filter((row) => {
+    type InputRow = { skill?: unknown; item_id?: unknown; correct?: unknown; created_at?: string; updated_at?: string };
+    const savedInputRows = (inputAnswerResult.data ?? []) as InputRow[];
+    // Rows use each question's answer key: an answer to an older version of a
+    // rewritten question does not count for the new one.
+    const inputAnswers = (['reading', 'listening'] as const).flatMap((skill) => currentInputRows(
+      (skill === 'reading' ? readingDetails : listeningDetails)?.questions ?? [],
+      savedInputRows.filter((row) => row.skill === skill),
+    ) as InputRow[]).filter((row) => {
       if (row.skill !== 'reading' && row.skill !== 'listening') return false;
       if (typeof row.item_id !== 'string') return false;
       const typed = typedBySkill[row.skill].has(row.item_id);

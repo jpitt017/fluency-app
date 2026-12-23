@@ -255,14 +255,15 @@ test('typed Fix-it accepts a bare repair and full corrected sentence, but hides 
   assert.equal(fixture.tables.week_grammar_attempts.length, 2);
 });
 
-test('a past participle passive auxiliary gets the exact first-try guidance without revealing the answer', async () => {
+test('a wrong Fix answer gets its own first-try guidance without revealing the answer', async () => {
+  // Task 49 (1.28): W1-F4 replaced the former W1-F2 (flatmate / cooked).
   const fixture = setup({ currentWeek: 1 });
   const first = await fixture.markGrammar({ json: async () => ({
-    week: 1, id: 'W1-F2', answer: 'When I got home, my flatmate was already cooked dinner.',
+    week: 1, id: 'W1-F4', answer: "I didn't recognise my old town because it was changed a lot.",
   }) });
   assert.equal(first.body.retry, true);
   assert.equal(first.body.correctSentence, null);
-  assert.equal(first.body.hint, "Nearly. 'Was cooked' is passive — it means someone cooked your flatmate! For an earlier action, use had + past participle (had cooked).");
+  assert.equal(first.body.hint, 'The town changed before I saw it again. Which tense shows the earlier action?');
 });
 
 test('typed grammar gap fills withhold the answer until the second wrong try and sentence feedback is not duplicated', async () => {
@@ -368,7 +369,7 @@ test('Week 2 sentence repair and Week 3 word order produce clear, answerable Rev
 function sevenGrammarAnswers(fixture) {
   const values = [
     ['W1-M1', 'No', true], ['W1-M2', 'waiting', true], ['W1-M3', 'Yes', true],
-    ['W1-C1', 'have moved', false], ['W1-C2', 'have made', true], ['W1-C3', 'had left', true],
+    ['W1-C1', 'have moved', false], ['W1-C2', 'have made', true], ['W1-C7', 'had ... left', true],
     // "Did ... live" is Nearly now, not an accepted answer: an old false mark stays false.
     ['W1-C5', 'Did ... live', false],
   ];
@@ -381,18 +382,18 @@ test('real finish route counts seven checked questions, adds only the wrong one,
   const fixture = setup();
   sevenGrammarAnswers(fixture);
   fixture.addAttempt('week_grammar_attempts', 'W1-R1', 'optional rewrite', false);
-  fixture.addAttempt('week_grammar_attempts', 'W1-E1', 'optional extra', false);
+  fixture.addAttempt('week_grammar_attempts', 'W1-E4', 'optional extra', false);
   fixture.addAttempt('week_grammar_attempts', 'unknown', 'not a question', false);
   fixture.addAttempt('week_grammar_attempts', 'W1-C4', 'other learner', false, 'someone-else');
 
-  const response = await fixture.finish(request('grammar', { answered: 22, correct: 22, wrong: 0 }));
+  const response = await fixture.finish(request('grammar', { answered: 25, correct: 25, wrong: 0 }));
   assert.equal(response.status, 200);
   const summary = plain(response.body.summary);
   assert.deepEqual({ total: summary.total, answered: summary.answered, correct: summary.correct, wrong: summary.wrong },
-    { total: 22, answered: 7, correct: 5, wrong: 2 });
+    { total: 25, answered: 7, correct: 5, wrong: 2 });
   assert.equal(
     summary.sentence,
-    "You answered 7 of 22. 5 were right. Good effort! You can come back and finish the other questions. Your 2 mistakes are now in Review. You'll see them again in a few days.",
+    "You answered 7 of 25. 5 were right. Good effort! You can come back and finish the other questions. Your 2 mistakes are now in Review. You'll see them again in a few days.",
   );
   assert.equal(fixture.tables.error_review_cards.length, 2);
   assert.deepEqual(
@@ -451,7 +452,7 @@ test('vocabulary wrong answers use real word cards or a repair card, never an in
   assert.match(response.body.summary.sentence, /These words are new for you\. That's OK! Look at the words again/);
   assert.deepEqual(fixture.reviewUpdates, [{ userId: 'learner', term: 'make a big decision', correct: false, ensureOnly: true }]);
   assert.equal(fixture.tables.error_review_cards.length, 2);
-  assert.equal(fixture.tables.error_review_cards[0].corrected_sentence, 'I took a risk and applied for a job abroad.');
+  assert.equal(fixture.tables.error_review_cards[0].corrected_sentence, 'I joined a running club to make friends.');
   const reloaded = await fixture.progress.loadWeekPracticeProgress(1);
   assert.equal(reloaded.vocabulary.summary.sentence, response.body.summary.sentence);
   assert.equal(reloaded.vocabulary.summary.wrong, 3);
@@ -462,7 +463,7 @@ test('older incomplete Review snapshots do not claim all mistakes were saved', a
     const fixture = setup();
     fixture.tables.week_skill_completions.push({
       user_id: 'learner', week_number: 1, skill,
-      answered: 2, correct: 1, total: skill === 'grammar' ? 22 : 16,
+      answered: 2, correct: 1, total: skill === 'grammar' ? 25 : 16,
       review_count: 0, completed_at: '2025-01-01T00:00:00Z',
     });
     const summary = (await fixture.progress.loadWeekPracticeProgress(1))[skill].summary;
@@ -476,9 +477,9 @@ test('older incomplete Review snapshots do not claim all mistakes were saved', a
 test('zero checked fixed questions cannot be finished even if an optional answer exists', async () => {
   const fixture = setup();
   fixture.addAttempt('week_grammar_attempts', 'W1-R1', 'optional rewrite', true);
-  const response = await fixture.finish(request('grammar', { correct: 22, total: 22 }));
+  const response = await fixture.finish(request('grammar', { correct: 25, total: 25 }));
   assert.equal(response.status, 400);
-  assert.equal(response.body.remaining, 22);
+  assert.equal(response.body.remaining, 25);
   assert.equal(fixture.tables.week_skill_completions.length, 0);
   assert.equal(fixture.tables.error_review_cards.length, 0);
 });
@@ -517,15 +518,15 @@ test('the latest mark wins across pages and wrong multi-blank arrays restore and
 
 test('old false grammar marks are corrected on read except the Nearly past-simple question', async () => {
   const fixture = setup();
-  fixture.addAttempt('week_grammar_attempts', 'W1-F2', 'when i got home my flatmate had already cooked dinner', false);
+  fixture.addAttempt('week_grammar_attempts', 'W1-F4', "i didn't recognise my old town because it had changed a lot", false);
   fixture.addAttempt('week_grammar_attempts', 'W1-C5', 'Did ... live', false);
   fixture.addAttempt('week_grammar_attempts', 'W1-R2', 'when we arrived the film had already started', false);
   fixture.addAttempt('week_grammar_attempts', 'W1-U1', 'my own sentence', false);
   fixture.tables.week_skill_completions.push({ user_id: 'learner', week_number: 1, skill: 'grammar',
-    answered: 2, correct: 0, total: 22, review_count: 2, completed_at: '2025-01-01T00:00:00Z' });
+    answered: 2, correct: 0, total: 25, review_count: 2, completed_at: '2025-01-01T00:00:00Z' });
 
   const loaded = await fixture.progress.loadWeekPracticeProgress(1);
-  assert.equal(loaded.grammar.answers['W1-F2'].correct, true);
+  assert.equal(loaded.grammar.answers['W1-F4'].correct, true);
   assert.equal(loaded.grammar.answers['W1-C5'].correct, false, '"Did ... live" is Nearly now, not an accepted answer');
   assert.equal(loaded.grammar.answers['W1-R2'].correct, true);
   assert.equal(loaded.grammar.answers['W1-U1'].correct, false, 'open answers are not guessed on read');

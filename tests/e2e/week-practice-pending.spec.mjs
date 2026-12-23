@@ -26,6 +26,7 @@ test('phone: counted grammar and gap checks finish after leaving their steps', a
     await page.goto('/week/1');
     const grammar = page.getByTestId('grammar-practice');
     await advanceStep(grammar);
+    await grammar.getByRole('tab', { name: 'Go to item 4 of 17' }).click();
     await grammar.getByRole('radio', { name: 'moved', exact: true }).check();
     await grammar.getByRole('button', { name: 'Check', exact: true }).click();
     await expect(grammar.getByRole('button', { name: 'Checking…' })).toBeDisabled();
@@ -42,7 +43,7 @@ test('phone: counted grammar and gap checks finish after leaving their steps', a
     await openWeekTask(page, 'vocabulary-practice');
     const vocabulary = page.getByRole('region', { name: 'Vocabulary practice', exact: true });
     for (let n = 0; n < 3; n += 1) await advanceStep(vocabulary);
-    await vocabulary.getByRole('radio', { name: 'took', exact: true }).check();
+    await vocabulary.getByRole('radio', { name: 'make', exact: true }).check();
     await vocabulary.getByRole('button', { name: 'Check', exact: true }).click();
     await expect(vocabulary.getByRole('status').filter({ hasText: 'Correct' })).toBeVisible();
     await prevStep(vocabulary).click();

@@ -80,7 +80,7 @@ test('no answer key reaches the browser, in markup or in page data', async ({ pa
  */
 async function answerListeningQuestions(page) {
   for (const question of week1Listening.questions) {
-    // L1-X3 has no options: it is a short typed answer, and the route rejects a
+    // L1-X2 has no options: it is a short typed answer, and the route rejects a
     // choice that is not offered. The first option is right for the multiple
     // choice items, which is all this needs -- the gate counts saved answers,
     // not correct ones.

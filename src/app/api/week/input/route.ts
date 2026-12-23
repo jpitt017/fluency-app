@@ -5,7 +5,8 @@ import { readStoredCurrentWeek } from '@/lib/curriculum/stored-current-week';
 import { createAdminSupabase } from '@/utils/supabase/admin';
 import { loadLearnerWeek } from '@/lib/curriculum/learner-week';
 import { loadPlayableTrialAudio } from '@/lib/curriculum/load-listening-audio';
-import { isFinalInputAttempt } from '@/lib/curriculum/input-attempts.mjs';
+import { currentInputRows, isFinalInputAttempt } from '@/lib/curriculum/input-attempts.mjs';
+import details from '@/supabase-b1-b2/content/curriculum/weeks-01-04-details.json';
 
 /** Save completion only after every question has a saved, server-checked answer. */
 export async function POST(request: Request) {
@@ -43,7 +44,10 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: LEARNER_MESSAGES.saveFailed }, { status: 503 });
   }
   const typed = new Set(task.questions.filter((question) => question.options.length === 0).map((question) => question.id));
-  const checked = new Set((answers ?? [])
+  // Rows are keyed by each question's answer key: an answer to an older
+  // version of a rewritten question does not finish the new one.
+  const bundled = details[body.skill as 'reading' | 'listening'].weeks.find((entry) => entry.week === weekNumber)?.questions ?? [];
+  const checked = new Set(currentInputRows(bundled, answers ?? [])
     .filter((answer) => isFinalInputAttempt(answer, typed.has(answer.item_id)))
     .map((answer) => answer.item_id as string));
   if (!task.questions.every((question) => checked.has(question.id))) {

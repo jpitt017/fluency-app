@@ -120,7 +120,9 @@ export function vocabularyReveal(weekNumber: number, id: string, _answer: unknow
       hint: null,
     };
   }
-  const choice = [...week.chooseVerb, ...week.wordForms].find((entry) => entry.id === id);
+  const choice = [...week.chooseVerb, ...week.wordForms].find((entry) => entry.id === id) as
+    | WithExample<(typeof week.chooseVerb)[number]>
+    | undefined;
   if (choice) {
     const target = choice.options[choice.answer_index];
     return {
@@ -128,6 +130,9 @@ export function vocabularyReveal(weekNumber: number, id: string, _answer: unknow
       correctSentence: fullSentenceFor(choice.question, target),
       reason: choice.reason,
       whyNot: null,
+      // A new example sentence (never the exercise sentence), shown after the
+      // answer, where one is authored (Vocabulary Exercises, 22 Dec 2026).
+      example: choice.example ?? null,
       hint: null,
     };
   }

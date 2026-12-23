@@ -1,0 +1,431 @@
+{
+  "status": "retired Task 49 (1.28); kept only so existing Review cards keep their rule and practice",
+  "weeks": [
+    {
+      "number": 1,
+      "items": [
+        {
+          "id": "W1-C3",
+          "step": "Choose",
+          "target": "Main",
+          "prompt": "When I arrived at the station, the train ___.",
+          "options": [
+            "left",
+            "had left"
+          ],
+          "key": "had left",
+          "accepted": [],
+          "reason": "We use the past perfect (had + past participle) for the earlier action: the train left first, then I arrived.",
+          "rule": "past-perfect",
+          "whyNot": {
+            "left": "\"Left\" would mean it left when I arrived. Use \"had left\" for the earlier action."
+          },
+          "formBox": {
+            "verb": "leave",
+            "tense": "past",
+            "continuous": false,
+            "pattern": "had + past participle",
+            "forms": "leave → left → left",
+            "example": "I had left / I'd left",
+            "line": "had + past participle · leave → left → left · I had left / I'd left",
+            "sayIt": {
+              "written": "I'd left",
+              "ipa": "/aɪd ˈleft/"
+            },
+            "like": "buy → bought → bought"
+          }
+        },
+        {
+          "id": "W1-F2",
+          "step": "Fix",
+          "target": "Main",
+          "prompt": "When I got home, my flatmate already cooked dinner.",
+          "options": [],
+          "key": "When I got home, my flatmate had already cooked dinner.",
+          "accepted": [],
+          "reason": "The cooking happened before I got home, so use the past perfect.",
+          "rule": "past-perfect",
+          "formBox": {
+            "verb": "cook",
+            "tense": "past",
+            "continuous": false,
+            "pattern": "had + past participle",
+            "forms": "cook → cooked → cooked",
+            "example": "I had cooked / I'd cooked",
+            "line": "had + past participle · cook → cooked → cooked · I had cooked / I'd cooked",
+            "sayIt": null,
+            "like": null
+          },
+          "hint": "Dinner was already ready when the speaker got home. Which tense shows that earlier action?"
+        },
+        {
+          "id": "W1-L2",
+          "step": "Light",
+          "target": "Light",
+          "prompt": "Every summer, my grandfather ___ us fishing.",
+          "options": [
+            "would take",
+            "has taken"
+          ],
+          "key": "would take",
+          "accepted": [
+            "used to take",
+            "took"
+          ],
+          "reason": "Would take describes a repeated action in the past.",
+          "rule": "used-to-would",
+          "acceptedWhy": {
+            "used to take": "Used to also describes a repeated action in the past.",
+            "took": "The past simple also describes a repeated action in the past."
+          },
+          "whyNot": {
+            "has taken": "\"Has taken\" connects to now. This is a finished habit from the past."
+          }
+        },
+        {
+          "id": "W1-L3",
+          "step": "Light",
+          "target": "Light",
+          "prompt": "I'm tired because I ___ all morning.",
+          "options": [
+            "'ve been studying",
+            "study"
+          ],
+          "key": "'ve been studying",
+          "accepted": [],
+          "reason": "We use it for an activity that lasted up to now, with a result you can see.",
+          "rule": "present-perfect-continuous",
+          "whyNot": {
+            "study": "\"I study\" is a general habit. You're tired because of the activity up to now."
+          },
+          "formBox": {
+            "verb": "study",
+            "tense": "present",
+            "continuous": true,
+            "pattern": "have/has been + -ing",
+            "forms": "study → studied → studied",
+            "example": "I have been studying / I've been studying",
+            "line": "have/has been + -ing · study → studied → studied · I have been studying / I've been studying",
+            "sayIt": {
+              "written": "I've been studying",
+              "ipa": "/aɪv ˈbɪn/"
+            },
+            "like": null
+          }
+        },
+        {
+          "id": "W1-V1",
+          "step": "Review (clinic)",
+          "target": "Review",
+          "prompt": "I usually ___ to work, but this week I'm working from home.",
+          "options": [
+            "walk",
+            "am walking"
+          ],
+          "key": "walk",
+          "accepted": [],
+          "reason": "A usual habit uses the present simple: I walk to work.",
+          "rule": "present-simple-habit",
+          "whyNot": {
+            "am walking": "\"I'm walking\" is for now or a temporary situation. \"Usually\" means a habit."
+          }
+        },
+        {
+          "id": "W1-V2",
+          "step": "Review (clinic)",
+          "target": "Review",
+          "prompt": "She's ___ engineer.",
+          "options": [
+            "a",
+            "an"
+          ],
+          "key": "an",
+          "accepted": [],
+          "reason": "Engineer starts with a vowel sound, so use an engineer.",
+          "rule": "articles-a-an",
+          "whyNot": {
+            "a": "\"Engineer\" starts with a vowel sound /e/, so use \"an\"."
+          }
+        },
+        {
+          "id": "W1-E1",
+          "step": "Extra",
+          "target": "Extra",
+          "prompt": "We ___ (watch) TV when the lights went out.",
+          "options": [],
+          "key": "were watching",
+          "accepted": [],
+          "reason": "We use the past continuous for the action in progress, like watching TV. The lights going out is the short action that interrupted it.",
+          "rule": "past-continuous",
+          "hint": "The lights went out during the action. Which past tense was already in progress?"
+        },
+        {
+          "id": "W1-E2",
+          "step": "Extra",
+          "target": "Extra",
+          "prompt": "I ___ (never / see) snow until I moved to Canada.",
+          "options": [],
+          "key": "had never seen",
+          "accepted": [
+            "never saw"
+          ],
+          "reason": "We use the past perfect with never for something that had not happened before another past event, like moving to Canada.",
+          "rule": "past-perfect",
+          "acceptedWhy": {
+            "never saw": "Never saw also describes something that had not happened before you moved."
+          },
+          "formBox": {
+            "verb": "see",
+            "tense": "past",
+            "continuous": false,
+            "pattern": "had + past participle",
+            "forms": "see → saw → seen",
+            "example": "I had seen / I'd seen",
+            "line": "had + past participle · see → saw → seen · I had seen / I'd seen",
+            "sayIt": {
+              "written": "I'd seen",
+              "ipa": "/aɪd ˈsiːn/"
+            },
+            "like": "be → was / were → been"
+          },
+          "hint": "The move to Canada came first. Use never with the tense for an earlier past action."
+        }
+      ]
+    },
+    {
+      "number": 2,
+      "items": [
+        {
+          "id": "W2-M2",
+          "step": "Meaning",
+          "target": "Main",
+          "prompt": "\"When I finish it, I'll apply.\" Is finishing the course in the present or the future?",
+          "options": [
+            "present",
+            "future"
+          ],
+          "key": "future",
+          "accepted": [],
+          "reason": "After when, use the present simple for the future.",
+          "whyNot": {
+            "present": "After \"when\" we use the present simple, but it's about the future."
+          }
+        },
+        {
+          "id": "W2-C1",
+          "step": "Choose",
+          "target": "Main",
+          "prompt": "Look at those clouds! It ___ rain.",
+          "options": [
+            "'s going to",
+            "'s raining"
+          ],
+          "key": "'s going to",
+          "accepted": [],
+          "reason": "We use going to for a prediction when you can see something that will cause it, like these clouds.",
+          "rule": "going-to-plan-prediction",
+          "whyNot": {
+            "'s raining": "It isn't raining yet. You can see the clouds, so it's a prediction: going to."
+          }
+        },
+        {
+          "id": "W2-C3",
+          "step": "Choose",
+          "target": "Main",
+          "prompt": "My flight ___ at 6 a.m., so I need to leave home at 4.",
+          "options": [
+            "leaves",
+            "is leave"
+          ],
+          "key": "leaves",
+          "accepted": [
+            "is leaving"
+          ],
+          "reason": "Flight times are timetables. We use the present simple for timetables, even in the future.",
+          "rule": "present-simple-timetable",
+          "acceptedWhy": {
+            "is leaving": "The present continuous also describes a future plan that is already arranged."
+          },
+          "whyNot": {
+            "is leave": "\"Is leave\" isn't correct. Timetables use the present simple: leaves."
+          }
+        },
+        {
+          "id": "W2-V2",
+          "step": "Review (Week 1)",
+          "target": "Review",
+          "prompt": "When I was young, I ___ love cartoons.",
+          "options": [
+            "used to",
+            "would"
+          ],
+          "key": "used to",
+          "accepted": [],
+          "reason": "Love is a state, so would is not possible.",
+          "rule": "used-to-would",
+          "whyNot": {
+            "would": "\"Would\" isn't used with states like love. Use \"used to\"."
+          }
+        }
+      ]
+    },
+    {
+      "number": 3,
+      "items": [
+        {
+          "id": "W3-L3",
+          "step": "Light",
+          "target": "Light",
+          "prompt": "The flat is small. ___, it's very close to the station.",
+          "options": [
+            "On the other hand",
+            "Apart from that"
+          ],
+          "key": "On the other hand",
+          "accepted": [
+            "However"
+          ],
+          "reason": "We use on the other hand to add a contrasting point: small (bad) but close to the station (good).",
+          "rule": "contrast-linkers",
+          "whyNot": {
+            "Apart from that": "\"Apart from that\" adds a similar point. \"Small\" and \"close to the station\" contrast."
+          }
+        },
+        {
+          "id": "W3-U2",
+          "step": "Use it",
+          "target": "Main",
+          "prompt": "Write 2 questions to ask your new flatmate about their routine.",
+          "options": [],
+          "key": "Two correctly formed questions",
+          "accepted": [],
+          "reason": "AI checks word order and gives one correction."
+        }
+      ]
+    },
+    {
+      "number": 4,
+      "items": [
+        {
+          "id": "W4-M2",
+          "step": "Meaning",
+          "target": "Main",
+          "prompt": "\"Work on its cathedral was started in 1226.\" Present or past?",
+          "options": [
+            "present",
+            "past"
+          ],
+          "key": "past",
+          "accepted": [],
+          "reason": "Was + past participle is the past simple passive.",
+          "whyNot": {
+            "present": "\"Was started\" uses \"was\", so it's past. The present would be \"is started\"."
+          }
+        },
+        {
+          "id": "W4-C6",
+          "step": "Choose",
+          "target": "Main",
+          "prompt": "Paella ___ in the pan it is cooked in.",
+          "options": [
+            "is usually served",
+            "usually serves"
+          ],
+          "key": "is usually served",
+          "accepted": [
+            "is served"
+          ],
+          "reason": "Paella doesn't serve itself; people serve it. Use the present passive: is (usually) served.",
+          "rule": "present-simple-passive",
+          "whyNot": {
+            "usually serves": "Paella doesn't serve anything. People serve it: passive."
+          }
+        },
+        {
+          "id": "W4-F2",
+          "step": "Fix",
+          "target": "Main",
+          "prompt": "The windows are clean every week.",
+          "options": [],
+          "key": "The windows are cleaned every week.",
+          "accepted": [],
+          "reason": "Someone cleans the windows: use are plus the past participle cleaned.",
+          "rule": "present-simple-passive",
+          "hint": "Someone cleans the windows every week. Change this routine to the present passive."
+        },
+        {
+          "id": "W4-L1",
+          "step": "Light",
+          "target": "Light",
+          "prompt": "That's the restaurant ___ we had our first date.",
+          "options": [
+            "where",
+            "which"
+          ],
+          "key": "where",
+          "accepted": [
+            "in which"
+          ],
+          "reason": "We use where for a place when a full clause follows.",
+          "rule": "relative-clauses",
+          "whyNot": {
+            "which": "\"Which\" needs a missing object (\"the restaurant which we liked\"). Here the clause is complete, so use \"where\"."
+          }
+        },
+        {
+          "id": "W4-L2",
+          "step": "Light",
+          "target": "Light",
+          "prompt": "The woman ___ lives next door is a doctor.",
+          "options": [
+            "who",
+            "which"
+          ],
+          "key": "who",
+          "accepted": [
+            "that"
+          ],
+          "reason": "We use who for people, or that. We use which for things, not people.",
+          "rule": "relative-clauses",
+          "whyNot": {
+            "which": "\"Which\" is for things. For people, use \"who\" (or \"that\")."
+          }
+        },
+        {
+          "id": "W4-L3",
+          "step": "Light",
+          "target": "Light",
+          "prompt": "The old town is ___ the new town.",
+          "options": [
+            "more beautiful than",
+            "the most beautiful"
+          ],
+          "key": "more beautiful than",
+          "accepted": [],
+          "reason": "For long adjectives, use more + adjective + than to compare two things.",
+          "rule": "comparatives",
+          "whyNot": {
+            "the most beautiful": "\"The most\" compares three or more. With two places and \"than\", use \"more … than\"."
+          }
+        },
+        {
+          "id": "W4-V1",
+          "step": "Review (Week 3)",
+          "target": "Review",
+          "prompt": "You ___ pay for the museum on Sundays. It's free.",
+          "options": [
+            "don't have to",
+            "mustn't"
+          ],
+          "key": "don't have to",
+          "accepted": [],
+          "reason": "It's free, so paying isn't necessary: don't have to. (Mustn't would mean it's forbidden.)",
+          "rule": "no-obligation-dont-have-to",
+          "whyNot": {
+            "mustn't": "\"Mustn't\" means it's forbidden. It's free, so paying isn't necessary."
+          }
+        }
+      ]
+    }
+  ]
+}
