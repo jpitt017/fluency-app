@@ -64,6 +64,7 @@ test('3: likely transcription errors are never corrected in speaking, and a real
   for (const week of WEEKS) assert.equal(better(text, items, week), text.replace('I live', 'I lived'), `week ${week}`);
   assert.deepEqual(guessedWords([fix('I leave in Madrid', 'I live in Madrid'), fix('a confortable flat', 'a comfortable flat'), fix('I buyed it', 'I bought it')], 'I leave in Madrid in a confortable flat. I buyed it.'), ['leave', 'confortable']);
   for (const [a, b] of [['berry', 'very'], ['estreet', 'street'], ['leave', 'live'], ['want', "won't"], ['then', 'than'], ['walk', 'work'], ['thing', 'think'], ['there', 'their']]) assert.ok(soundsLike(a, b) && soundsLike(b, a), `${a} / ${b}`);
+  for (const [a, b] of [['meet', 'met'], ['feed', 'fed'], ['know', 'knew'], ['this', 'these'], ['live', 'life'], ['make', 'take']]) assert.ok(!soundsLike(a, b), `${a} / ${b}`);
 });
 
 test('3: real wrong words and wrong forms are still corrected in speaking', () => {
