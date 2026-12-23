@@ -26,8 +26,8 @@ const canUseFixture = Boolean(
 );
 const SPEAKING = '[data-step-flow="week-1-speaking"]';
 const WRITING = '[data-step-flow="week-1-writing"]';
-/** The filled main button, not the outlined quiet one. */
-const MAIN = /(?:^|\s)bg-primary(?:\s|$)/;
+/** The filled main button (Record has its own blue), not the outlined quiet one. */
+const MAIN = /(?:^|\s)bg-(?:primary|indigo-700)(?:\s|$)/;
 
 async function fakeMicrophone(page) {
   await page.addInitScript(() => {
@@ -72,6 +72,7 @@ async function fakeTalkCheck(page, admin, userId) {
       transcript,
       improvedResponse: "I worked in a shop. Since then, I've met friendly neighbours.",
       highlights: [{ substring: "Since then, I've", label: 'Present perfect', explanation: 'Connects the past change to now.' }],
+      wordsToBetter: { text: "Since then, I've made good friends.", changes: [{ before: 'made friends', after: 'made good friends', reason: 'Add one detail.' }] },
       showExampleFirst: false,
       areas: AREAS,
       cuePoints: [],
@@ -137,6 +138,15 @@ async function waitUntilStepFinished(page, flow, storageKey, key) {
   }));
 }
 
+/** The first line of the new feedback is on screen, below the sticky header. */
+async function expectFeedbackStartOnScreen(page, line) {
+  await expect(line).toBeInViewport();
+  await expect.poll(async () => {
+    const [box, header] = await Promise.all([line.boundingBox(), page.getByRole('banner').boundingBox()]);
+    return box.y >= header.y + header.height;
+  }).toBe(true);
+}
+
 async function withLearner(page, name, body) {
   test.skip(!canUseFixture, 'Isolated E2E Supabase admin credentials are unavailable.');
   test.setTimeout(180_000);
@@ -177,7 +187,9 @@ test('finishing Part 3 keeps its feedback open, and Next becomes the main button
     await expect(next).not.toHaveClass(MAIN);
     await part3.getByRole('button', { name: 'Record your first answer', exact: true }).click();
     await part3.getByRole('button', { name: 'Stop recording', exact: true }).click();
-    await part3.getByRole('button', { name: 'Finish and get feedback', exact: true }).click();
+    const finish = part3.getByRole('button', { name: 'Finish and get feedback', exact: true });
+    await expect(finish).toHaveClass(MAIN);
+    await finish.click();
     for (const label of ['I spoke clearly', 'I reacted to my partner', "I used this week's phrases"]) {
       await part3.getByRole('group', { name: label }).getByRole('button').first().click();
     }
@@ -186,13 +198,14 @@ test('finishing Part 3 keeps its feedback open, and Next becomes the main button
     await waitUntilStepFinished(page, flow, 'fluency:steps:week-1-speaking', 'part3');
     expect(await openStepKey(flow)).toBe('part3');
     await expect(part3.getByText('Discussion finished and saved.')).toBeVisible();
-    await expect(part3.getByText('Ask your partner for a reason.')).toBeVisible();
+    await expectFeedbackStartOnScreen(page, part3.getByText('Your self-check'));
     const more = part3.getByRole('button', { name: 'More feedback' });
     if ((await more.getAttribute('aria-expanded')) !== 'true') await more.click();
+    await expect(part3.getByText('Ask your partner for a reason.')).toBeVisible();
     await expect(part3.getByRole('region', { name: 'Talking with your partner' }).getByText('You asked your partner a follow-up question — that kept the conversation going.')).toBeVisible();
     // Next is the one main button now.
     await expect(next).toHaveClass(MAIN);
-    await expect(part3.getByRole('button', { name: 'Finish and get feedback', exact: true })).not.toHaveClass(MAIN);
+    await expect(finish).not.toHaveClass(MAIN);
     await expect(await stepInList(flow, 'Part 3')).toHaveAccessibleName(/, done$/);
 
     // The learner moves on when they choose to. A reload opens the next unfinished step.
@@ -214,13 +227,14 @@ test('checking try 2 keeps its feedback open, and Next becomes the main button',
     await expect.poll(() => openStepKey(flow)).toBe('try2');
     const try2 = flow.locator('[data-step-key="try2"]');
     await expect(flow.getByRole('button', { name: 'Next: Part 3' })).not.toHaveClass(MAIN);
+    await expect(try2.getByRole('button', { name: 'Record try 2', exact: true })).toHaveClass(MAIN);
     await try2.getByRole('button', { name: 'Record try 2', exact: true }).click();
     await try2.getByRole('button', { name: 'Stop recording', exact: true }).click();
 
     await waitUntilStepFinished(page, flow, 'fluency:steps:week-1-speaking', 'try2');
     expect(await openStepKey(flow)).toBe('try2');
     await expect(try2.getByRole('heading', { name: 'Try 1', exact: true })).toBeVisible();
-    // The new feedback is on screen, not below the fold.
+    await expectFeedbackStartOnScreen(page, try2.getByText('Good:'));
     await expect(try2.getByTestId('improved-answer-card')).toBeInViewport();
     await expect(flow.getByRole('button', { name: 'Next: Part 3' })).toHaveClass(MAIN);
     await expect(try2.getByRole('button', { name: 'Record try 3', exact: true })).not.toHaveClass(MAIN);

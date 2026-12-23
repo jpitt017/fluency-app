@@ -442,6 +442,7 @@ export default function WeekSpeakingSupport(props: Props) {
     // The step is record *and* keep: an unchecked take is still this step, so
     // a reload brings the learner back to keep and check it.
     done: Boolean(first?.feedback),
+    opensNext: true,
     content: (
       <section className="space-y-3">
         <h3 className="text-subheading font-semibold">2. Record · 60–90 seconds</h3>
@@ -516,7 +517,7 @@ export default function WeekSpeakingSupport(props: Props) {
           {/* The feedback sits directly under the recording step, and the way to
               the next try is the step's own Next button, right below. */}
           {first && (
-            <div ref={feedbackRef} tabIndex={-1} className="scroll-mt-2 outline-none">
+            <div ref={feedbackRef} tabIndex={-1} className="scroll-mt-20 outline-none">
               {details(first, true)}
             </div>
           )}
@@ -529,13 +530,14 @@ export default function WeekSpeakingSupport(props: Props) {
     // retryCount persists successful retry uploads: try 1 exists → try 2;
     // a failed upload does not consume a try or change the next label.
     const nextTryNumber = props.first ? props.retryCount + 2 : 1;
+    const retryChecked = tries.length > 0 && !(needsCheck && checksRemaining > 0);
     steps.push({
       key: 'try2',
       label: `Record try ${nextTryNumber}`,
       optional: true,
       // A saved try whose check failed keeps the learner here, beside
       // "Check your saved try", while they still have a check to use.
-      done: tries.length > 0 && !(needsCheck && checksRemaining > 0),
+      done: retryChecked,
       content: (
         <section className="space-y-4">
           <h3 className="text-subheading font-semibold">Record again (optional)</h3>
@@ -584,7 +586,8 @@ export default function WeekSpeakingSupport(props: Props) {
             <RecordButton
               label={`Record try ${nextTryNumber}`}
               disabled={blocked}
-              primary
+              // Once a retry is checked, Next is the main button.
+              primary={!retryChecked}
               onRecorded={(blob, generation) => void save(blob, 'retry', first?.id ?? undefined, generation)}
             />
           ) : (
@@ -643,7 +646,7 @@ export default function WeekSpeakingSupport(props: Props) {
               {take.status !== 'checked' && (
                 <p className="text-sm">This saved recording has not been checked yet.</p>
               )}
-              {take.feedback && <div ref={latestFeedbackKey === take.id ? feedbackRef : undefined} tabIndex={-1} className="scroll-mt-2 outline-none">{
+              {take.feedback && <div ref={latestFeedbackKey === take.id ? feedbackRef : undefined} tabIndex={-1} className="scroll-mt-20 outline-none">{
                 details(
                   take,
                   true,

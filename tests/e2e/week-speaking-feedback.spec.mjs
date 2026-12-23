@@ -245,11 +245,10 @@ test('weekly versions, model, phrase card, three comparisons and deletion surviv
     for (const index of [1, 2, 3]) {
       // The first saved take is try 1; this loop records retries 2–4.
       await record(page, `Record try ${index + 1}`);
-      // A saved try finishes the step and opens Part 3; its result is one step back.
-      if (index === 1) await baseExpect.poll(() => openStepKey(speakingFlow(page))).toBe('part3');
-      await openStep(page, 'try2');
+      // The result of a saved try is in this step, so the step stays open.
       try {
         await expect(page.getByRole('heading', { name: `Try ${index}`, exact: true })).toBeVisible();
+        expect(await openStepKey(speakingFlow(page))).toBe('try2');
       } catch (error) {
         const takes = await admin.from('week_speaking_takes').select('kind,sequence,status').eq('user_id', learner.id);
         const flows = await admin.from('week_speaking_flows').select('retry_count,checks_used,active_upload_id,active_check_id').eq('user_id', learner.id);
@@ -350,9 +349,9 @@ test('saved recordings recover from quota, provider and retry-check errors after
     await openWeekTask(page, 'speaking-practice');
     await openStep(page, 'try2');
     await speakingStepContent(page, 'try2').getByRole('button', { name: 'Check your saved try' }).click();
-    // The checked try finishes the step, which opens Part 3; its result is one step back.
-    await baseExpect.poll(() => openStepKey(speakingFlow(page)), { timeout: 30_000 }).toBe('part3');
-    await openStep(page, 'try2');
+    // The checked try finishes the step, and its result stays open here.
+    await expect(await stepInList(speakingFlow(page), 'Record try 3')).toHaveAccessibleName(/, done$/, { timeout: 30_000 });
+    expect(await openStepKey(speakingFlow(page))).toBe('try2');
     await expect(retryStep.getByRole('heading', { name: 'Try 1', exact: true })).toBeVisible();
     await expect(retryStep.getByText('You can get feedback 1 more time today').first()).toBeVisible();
   } finally { await releaseTestUser(admin, learner.id); }
@@ -488,16 +487,13 @@ test('at 375px the phone shows the labelled Record try buttons, one step at a ti
     expect(firstBox.height).toBeGreaterThanOrEqual(44);
     await firstTry.click();
     await retryStep.getByRole('button', { name: 'Stop recording', exact: true }).click();
-    // A newly saved retry completes the open step, so the phone flow records it
-    // in browser history and advances to Part 3 before the test reopens it.
-    await expect.poll(() => openStepKey(flow)).toBe('part3');
-    // A saved try gives the step its ✓ and its label names the next try.
+    // A saved try gives the step its ✓ and its label names the next try. The
+    // new feedback is in this step, so the step stays open.
     const retryRow = await stepInList(flow, 'Record try 3');
     await expect(retryRow).toHaveAccessibleName(/, done$/);
     const seen = await page.evaluate(() => JSON.parse(localStorage.getItem('fluency:steps:week-1-speaking') ?? '[]'));
     expect(seen).toContain('try2');
-    await retryRow.click();
-    await expect.poll(() => openStepKey(flow)).toBe('try2');
+    expect(await openStepKey(flow)).toBe('try2');
     await expect(retryStep.getByRole('heading', { name: 'Try 1', exact: true })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   } finally { await releaseTestUser(admin, learner.id); }
