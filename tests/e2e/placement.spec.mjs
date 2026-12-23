@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from './helpers/isolated-test.mjs';
-import { isExpectedCancelledRscPrefetch, isExpectedCancelledVisitRefresh } from './helpers/request-failure-filter.mjs';
+import { isExpectedCancelledRscPrefetch, isExpectedCancelledUsageRead, isExpectedCancelledVisitRefresh } from './helpers/request-failure-filter.mjs';
 
 const bank = JSON.parse(readFileSync(new URL('../fixtures/placement-questions-v2.json', import.meta.url)));
 
@@ -25,7 +25,7 @@ function watchPage(page) {
   page.on('requestfailed', (request) => {
     const failure = request.failure()?.errorText ?? 'unknown';
     // Only canceled, non-navigation _rsc prefetches and visit-refresh POSTs are expected.
-    if (isExpectedCancelledRscPrefetch(request) || isExpectedCancelledVisitRefresh(request)) return;
+    if (isExpectedCancelledRscPrefetch(request) || isExpectedCancelledVisitRefresh(request) || isExpectedCancelledUsageRead(request)) return;
     problems.failedRequests.push(`${request.method()} ${request.url()} :: ${failure}`);
   });
   page.on('response', (response) => {

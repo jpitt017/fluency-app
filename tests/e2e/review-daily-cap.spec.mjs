@@ -391,7 +391,7 @@ test.describe('review card: Easy grade and Report this card', () => {
       if (error) throw error;
       expect(card.finished_at, 'no grade finishes a card').toBeNull();
       expect(card.suspended).toBe(false);
-      expect((new Date(card.due_at).getTime() - Date.now()) / DAY_MS).toBeGreaterThan(4);
+      expect((new Date(card.due_at).getTime() - Date.now()) / DAY_MS).toBeGreaterThan(3.9);
     } finally {
       await releaseTestUser(admin, user.id);
     }

@@ -115,10 +115,10 @@ test('placement quiz reaches the writing task and the result on a phone', async 
   await expect(page.getByRole('heading', { name: 'Your result' })).toBeVisible();
   expect(sentPrompt).toBe(WRITING_PROMPT);
   await expect(page.getByText('Your level: B1+')).toBeVisible();
-  await expect(page.getByText('Quiz 22/24')).toBeVisible();
+  await expect(page.getByText('You got 22 of 24 questions right.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Start Week 1 →' })).toHaveAttribute('type', 'button');
   await expect(page.getByRole('button', { name: 'Start Week 1 →' })).toBeVisible();
-  await expect(page.getByText('Start with Week 1 while later weeks are being prepared.')).toBeVisible();
+  await expect(page.getByText('You start at Week 1. Later weeks are not open yet.')).toBeVisible();
 });
 
 test('the writing step can be skipped and still shows the result', async ({ page }) => {

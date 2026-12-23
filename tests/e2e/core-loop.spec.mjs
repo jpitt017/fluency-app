@@ -51,7 +51,7 @@ test.describe('B1 -> B2 Core Learning Loop', () => {
 
     await page.goto('/privacy');
     await expect(page.getByRole('button', { name: /Delete my learning data/i })).toBeVisible();
-    await expect(page.getByText(/OpenAI/i)).toBeVisible();
+    await expect(page.getByText(/ElevenLabs/i).first()).toBeVisible();
     await expect(page.getByText(/Automated 12-month purge/i)).toBeVisible();
 
     await page.goto('/review');

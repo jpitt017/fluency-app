@@ -159,7 +159,8 @@ for (const observers of [true, false]) {
     const questions = page.locator('#listening-questions');
     for (const [width, height] of [[375, 667], [1280, 800]]) {
       await page.setViewportSize({ width, height });
-      await player.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+      // A docked player is fixed, so scroll to its place in the page.
+      await player.evaluate((el) => el.parentElement.scrollIntoView({ block: 'center', behavior: 'instant' }));
       await expect(player).toHaveAttribute('data-docked', 'false');
       // Below the viewport it must not dock; then jump straight over it.
       await player.evaluate((el) => window.scrollBy({ top: el.getBoundingClientRect().top - window.innerHeight - 32, behavior: 'instant' }));
