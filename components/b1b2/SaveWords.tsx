@@ -212,10 +212,17 @@ function SaveWordPanel({ week, skill, signedIn, tapped, saved, count, opener, on
 
   useEffect(() => {
     heading.current?.focus({ preventScroll: true });
-    // Keep the tapped word in view above the panel on a phone.
-    const word = opener.current?.getBoundingClientRect();
-    const top = panel.current?.getBoundingClientRect().top;
-    if (word && top !== undefined && word.bottom > top - 12) window.scrollBy({ top: word.bottom - top + 48 });
+    // Keep the tapped word in view above the panel on a phone, also when the
+    // panel grows after saving. It never scrolls when the word can be seen.
+    const section = panel.current;
+    if (!section) return;
+    const observer = new ResizeObserver(() => {
+      const word = opener.current?.getBoundingClientRect();
+      const top = section.getBoundingClientRect().top;
+      if (word && word.top < window.innerHeight && word.bottom > top - 12) window.scrollBy({ top: word.bottom - top + 48 });
+    });
+    observer.observe(section);
+    return () => observer.disconnect();
   }, [opener]);
 
   useEffect(() => {

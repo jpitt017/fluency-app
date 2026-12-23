@@ -108,6 +108,9 @@ test('an extra word is reviewed like any word card, and can be reported', async 
     await page.setViewportSize({ width: 375, height: 812 });
     await add(admin, user.id, [
       { word_key: 'rota', term: 'a rota', sentence: 'Check the rota on the wall.', meaning: 'a list of who works when', meaning_es: 'un cuadro de turnos' },
+    ]);
+    // Added after it, so it is always the second card.
+    await add(admin, user.id, [
       { word_key: 'shift', term: 'a shift', sentence: 'My shift ends at six.', meaning: 'a period of work', meaning_es: 'un turno' },
     ]);
     await page.goto('/review');
@@ -194,10 +197,10 @@ test('extra listening and reading: the learner adds and removes minutes; a teach
     for (let n = 0; n < 9; n += 1) {
       expect((await page.request.post('/api/extra-input', { data: { id: crypto.randomUUID(), skill: 'reading', minutes: 1 } })).status()).toBe(201);
     }
-    await card.getByLabel('Minutes').fill('15');
+    await card.getByLabel('Minutes', { exact: true }).fill('15');
     await card.getByRole('button', { name: 'Add minutes' }).click();
     await expect(card.getByRole('alert')).toHaveText("You've added 10 entries today, which is the limit. You can add more tomorrow.");
-    await expect(card.getByLabel('Minutes')).toHaveValue('15');
+    await expect(card.getByLabel('Minutes', { exact: true })).toHaveValue('15');
     expect((await admin.from('extra_input_log').delete().eq('user_id', user.id).eq('minutes', 1)).error).toBeNull();
     await page.reload();
 

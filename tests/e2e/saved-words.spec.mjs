@@ -67,6 +67,8 @@ test.describe('signed in', () => {
       expect((await (await answer).json()).word).toMatchObject({ term: 'get used to', meaning: null });
       await expect(panel(page).getByText('get used to', { exact: true })).toBeVisible();
       await expect(panel(page)).toContainText("You'll see the meaning when you finish the questions.");
+      // The panel is taller now; the tapped word is still above it.
+      await expect.poll(async () => { const at = await word(page, used).boundingBox(); return at.y + at.height <= (await panel(page).boundingBox()).y; }).toBe(true);
       expect(await rows(admin, user.id)).toMatchObject([{ term: 'get used to', sentence: 'It took me a long time to get used to it.', meaning: null, status: 'active', source: 'personal' }]);
 
       // Any word of the phrase opens the same card, also after a reload.

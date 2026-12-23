@@ -74,10 +74,11 @@ export default async function PrivacyPage() {
             <ul className="mt-2 list-disc space-y-1 pl-5">
               <li><strong>Supabase:</strong> Database hosting, private storage buckets, and user authentication.</li>
               <li>
-                <strong>Groq:</strong> Groq writes your feedback. When you save a word that has no meaning in the course, Groq gets that word and its sentence from the course text, and writes the meaning.{' '}
+                <strong>Groq:</strong> Groq writes your feedback.{' '}
                 {googleFirst
                   ? "If Google's speech-to-text doesn't work, Groq turns your speech into text instead (the backup). Groq also gets each recording to find when you say each word."
-                  : 'At the moment, Groq also turns your speech into text.'}
+                  : 'At the moment, Groq also turns your speech into text.'}{' '}
+                When you save a word that has no meaning in the course, Groq gets that word and its sentence from the course text, and writes the meaning.
               </li>
               <li><strong>Google (Gemini API):</strong> {googleFirst ? 'Turns your speech recordings into text.' : 'Turns your speech recordings into text when we use it. At the moment, we do not send your recordings to Google.'} Google processes the audio and the text it returns on servers around the world, including outside the UK and the EU, under Google&apos;s Data Processing Addendum and the Standard Contractual Clauses. Google may keep them for up to 55 days to check for misuse, and does not use them to train or improve its models. Every request we send to Google is marked not to be stored, so your audio and transcripts are never kept in our own Google request logs. Our deletion (below) covers our own copies only; Google deletes its copies at the end of that period.</li>
               <li><strong>ElevenLabs:</strong> Made the course audio (AI voices). It gets no learner data for this. If the audio for &ldquo;Your answer, improved&rdquo; is turned on, we send the improved answer to ElevenLabs to make that audio.</li>
