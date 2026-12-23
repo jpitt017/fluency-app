@@ -162,8 +162,12 @@ export default function TaskStepFlow({
     // Do not cancel this frame if a refresh adds later steps before it runs.
     // The guard preserves any deliberate navigation made by the learner.
     requestAnimationFrame(() => {
+      if (openKeyRef.current !== completedKey || transition.nextKey === completedKey) return;
       setOpenKey((open) => open === completedKey ? transition.nextKey : open);
+      // The button they pressed is gone with its step, so move the focus on too.
+      focusStep();
     });
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- focusStep only sets state
   }, [completionState, storageKey]);
 
   const open = steps.find((step) => step.key === openKey) ?? steps[0] ?? null;

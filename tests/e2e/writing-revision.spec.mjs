@@ -1,4 +1,4 @@
-import { openStep, stepFlow } from './helpers/phone-steps.mjs';
+import { openStep, openStepKey, stepFlow, stepHeading } from './helpers/phone-steps.mjs';
 import { LEARNER_MESSAGES } from '../../lib/curriculum/learner-messages.mjs';
 import { expect, test } from './helpers/isolated-test.mjs';
 import { createClient } from '@supabase/supabase-js';
@@ -160,9 +160,12 @@ test('Draft 1 shows fixes, Corrected and Make it B2; Draft 2 shows tabs, highlig
     await openStep(flow, 'compare');
     await chooseTwoNoticingPoints(body);
     await model.getByRole('button', { name: 'Improve it', exact: true }).click();
+    // The reminders come first, with the focus on their heading; then the box.
+    await expect.poll(() => openStepKey(flow)).toBe('selfCheck');
+    await expect(stepHeading(flow)).toBeFocused();
+    await openStep(flow, 'draft2');
     await expect(box).toHaveValue(DRAFT_1);
-    await expect(box).toBeFocused();
-    await expect(box).toBeInViewport();
+    await expect(box).toBeVisible();
     await expect(body.getByText('Your Draft 1 is in the box. Change it, then press Check improved draft.', { exact: true })).toBeVisible();
     // Draft 2: a changed text is required, then it is checked and kept as a second draft.
     await box.fill(DRAFT_2);
@@ -314,8 +317,10 @@ test('saved weekly Draft 1 can be improved after reload, and a linked saved Draf
     await expect(model.getByRole('button', { name: 'Improve it' })).toBeVisible();
     await chooseTwoNoticingPoints(body);
     await model.getByRole('button', { name: 'Improve it' }).click();
+    await expect.poll(() => openStepKey(flow)).toBe('selfCheck');
+    await openStep(flow, 'draft2');
     await expect(box).toHaveValue(DRAFT_1);
-    await expect(box).toBeFocused();
+    await expect(box).toBeVisible();
     await expect(body.getByText('Your Draft 1 is in the box. Change it, then press Check improved draft.')).toBeVisible();
 
     const second = await admin.from('writing_submissions').insert({

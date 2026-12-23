@@ -510,6 +510,11 @@ function WritingLabContent({
     setActiveDraft(0);
     setSelfChecked([]);
     setImproving(true);
+    // The week task opens its next step: the reminders, then the box.
+    if (weekTask) {
+      setRequestedStep({ key: selfCheckCriteria.length > 0 ? 'selfCheck' : 'draft2' });
+      return;
+    }
     window.requestAnimationFrame(() => {
       textareaRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       textareaRef.current?.focus({ preventScroll: true });

@@ -384,13 +384,15 @@ test('speaking at 375 px: every step with Next, a reload back to the first unfin
     await captureStep(page, 'speaking-6-part3');
     await goToStep(flow, 'model');
     await captureStep(page, 'speaking-7-model');
+    await goToStep(flow, 'finish');
+    await expect(flow.locator('[data-step-open="true"]').getByTestId('end-screen')).toBeVisible();
     // The last step leads out of the task, to Writing or back to the week.
     await expect(flow.getByRole('button', { name: /^Next: / })).toHaveCount(0);
     await expect(flow.locator('[data-task-bar]').getByRole('link', { name: 'Next: Writing →' })).toBeVisible();
 
     // Back works, and the bar says where the learner is.
     await backButton(flow).click();
-    await expect.poll(() => openStepKey(flow)).toBe('part3');
+    await expect.poll(() => openStepKey(flow)).toBe('model');
 
     // A finished step has ✓ in the step list, and choosing it reopens it.
     const try1Row = await stepInList(flow, SPEAKING_STEP_LABELS.try1);

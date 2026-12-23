@@ -9,7 +9,7 @@ import { freshRecordingKeyId } from '../../lib/b1b2/recording-key.mjs';
 import { PART3_BUCKET, part3TurnHref } from '../../lib/b1b2/speaking-part3.mjs';
 import { PARTICIPLE_GROUP_LABELS, participleFor } from '../../lib/curriculum/past-participles.mjs';
 import { canUseReadingGateFixture } from './helpers/reading-gate.mjs';
-import { advanceStep, openWeekTask, inputTaskBar, itemButton, openInputQuestions, openLastItem } from './helpers/week-tasks.mjs';
+import { advanceStep, openWeekTask, inputTaskBar, itemButton, openInputQuestions, openLastItem, openInputAfter } from './helpers/week-tasks.mjs';
 import { goToStep, openStepKey, stepFlow, stepHeading } from './helpers/phone-steps.mjs';
 
 /**
@@ -988,7 +988,7 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
     const reading = page.locator('#reading-practice');
     await answerInputTask(page, reading, week1Reading);
     await submitAndWait(page, reading.getByRole('button', { name: 'Finish and save', exact: true }), '/api/week/input');
-    await expect(reading.getByText(/saved/i).first()).toBeVisible();
+    await expect(reading.getByTestId('end-screen')).toContainText(/You answered 10 of 10\./);
 
     // 4e. Week 1 Listening (10 questions; 10th answer auto-saves completion and unlocks transcript).
     await openWeekTask(page, 'listening-practice');
@@ -1187,6 +1187,7 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
     await openWeekTask(page, 'listening-practice');
     const listeningAfter = page.locator('#listening-practice');
     await expectSavedInputTask(listeningAfter, week1Listening, 'listening');
+    await openInputAfter(listeningAfter);
     await expect(listeningAfter.getByText(/Your transcript is open\./i)).toBeVisible();
     await listeningAfter.locator('summary').filter({ hasText: /Go further/i }).click();
     await expect(listeningAfter.getByText(/Welcome back to Fresh Starts/i)).toBeVisible();
@@ -1345,7 +1346,8 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
       await expect(page.getByRole('button', { name: 'Problem? Tell us' }), `missing on ${signedInPath}`).toBeVisible();
     }
 
-    // 10. Sign out via the header button and confirm private playback is blocked (401).
+    // 10. Sign out from the header menu and confirm private playback is blocked (401).
+    await page.getByRole('button', { name: 'Open navigation menu' }).click();
     await page.getByRole('button', { name: 'Sign out', exact: true }).click();
     await page.waitForURL((url) => url.pathname === '/', { timeout: 30_000 });
     const unauthTake = await page.request.get(`/api/week/speaking/take/${state.part2TakeId}`, { maxRedirects: 0 });
@@ -1424,6 +1426,7 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
       await openWeekTask(freshPage, 'listening-practice');
       const freshListening = freshPage.locator('#listening-practice');
       await expectSavedInputTask(freshListening, week1Listening, 'listening');
+      await openInputAfter(freshListening);
       await expect(freshListening.getByText(/Your transcript is open\./i)).toBeVisible();
       await freshListening.locator('summary').filter({ hasText: /Go further/i }).click();
       await expect(freshListening.getByText(/Welcome back to Fresh Starts/i)).toBeVisible();

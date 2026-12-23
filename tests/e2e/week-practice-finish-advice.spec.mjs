@@ -1,5 +1,5 @@
 import { LEARNER_MESSAGES } from '../../lib/curriculum/learner-messages.mjs';
-import { advanceStep, openWeekTask, openLastItem } from './helpers/week-tasks.mjs';
+import { goToStep, openWeekTask, openLastItem } from './helpers/week-tasks.mjs';
 import { expect, test } from './helpers/isolated-test.mjs';
 import { canUseReadingGateFixture, createReadingLearner, removeReadingLearner } from './helpers/reading-gate.mjs';
 
@@ -38,11 +38,13 @@ async function mark(page, skill, id, answer, correct) {
 
 async function finish(page, region, skill) {
   const button = region.getByRole('button', { name: `Finish ${skill}`, exact: true });
-  // A saved place can already be the last step.
+  // A saved place can already be the last step, and it is restored just after
+  // the page opens, so ask for the last step until it is the open one.
   const lastStep = region.getByRole('heading', { name: /Step (\d) of \1 ·/ });
-  for (let step = 0; step < 7 && !(await lastStep.isVisible()); step += 1) {
-    await advanceStep(region);
-  }
+  await expect(async () => {
+    if (!(await lastStep.isVisible())) await goToStep(region, skill === 'grammar' ? 6 : 7);
+    await expect(lastStep).toBeVisible({ timeout: 1_000 });
+  }).toPass({ timeout: RESTORE_TIMEOUT });
   await openLastItem(region);
   // After the last step renders, the button enables itself; the default
   // 5s raced hydration of the restored step on loaded CI runners.
