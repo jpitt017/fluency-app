@@ -14,6 +14,9 @@
  *                           ./say-it-review/ only: no Storage or database write.
  *                           --only say-it-w3-s1 re-records named clips;
  *                           --dry-run prints the plan and calls nothing
+ *   --say-it-level DIR      even out the volume of a downloaded review artifact
+ *                           into ./say-it-levelled/ (--source-run N): no API
+ *                           call, Storage or database write
  *   --say-it-release DIR    upload the clips named in --only from a downloaded
  *                           review artifact, behind the two-key approval guard
  *
@@ -99,6 +102,7 @@ import {
   releaseSayItClips,
   selectSayItClips,
 } from './lib/course-audio/say-it-trial.mjs';
+import { SAY_IT_PEAK_DBTP, SAY_IT_TARGET_LUFS, levelSayItClips } from './lib/course-audio/say-it-level.mjs';
 
 /**
  * The voice settings a summary reports, read from the config.
@@ -977,6 +981,29 @@ async function sayItGenerate(only) {
   console.log(`${clips.length} clips, ${charactersUsed} characters used. Artifact only: nothing uploaded or released.`);
 }
 
+/** Same recordings, even volume. Local files only: no API key, no Supabase. */
+async function sayItLevel(sourceDir, sourceRun) {
+  if (!sourceDir || sourceDir.startsWith('--')) throw new Error('--say-it-level needs the review artifact folder');
+  const outputDir = path.join(process.cwd(), 'say-it-levelled');
+  const { clips } = await levelSayItClips({ sourceDir, outputDir, sourceRun, log: (message) => console.log(message) });
+  const loudness = clips.map((clip) => clip.loudnessLufs);
+  const rows = [
+    '# Say it clips, levelled — Weeks 1–4',
+    '',
+    `Same recordings as run ${sourceRun}, brought to about ${SAY_IT_TARGET_LUFS} LUFS with peaks at or below ${SAY_IT_PEAK_DBTP} dBTP. Download the \`say-it-levelled\` artifact from this run.`,
+    'Only the volume changed. Nothing was recorded, uploaded to Storage, saved in the database or released.',
+    '',
+    '| File | Old LUFS | New LUFS | Old peak | New peak | Gain | Peaks held down | Old length | New length | Original (sha256) |',
+    '| --- | ---: | ---: | ---: | ---: | ---: | --- | ---: | ---: | --- |',
+    ...clips.map((clip) => `| ${clip.name}.mp3 | ${clip.source.loudnessLufs} | ${clip.loudnessLufs} | ${clip.source.truePeakDbtp} | ${clip.truePeakDbtp} | ${clip.gainDb} dB | ${clip.peakLimited ? 'yes' : 'no'} | ${clip.source.durationSeconds}s | ${clip.durationSeconds}s | run ${clip.source.run}, ${clip.source.file} (${clip.source.sha256.slice(0, 12)}) |`),
+    '',
+    `Total: ${clips.length} clips, ${Math.min(...loudness)} to ${Math.max(...loudness)} LUFS.`,
+  ];
+  await writeFile(path.join(outputDir, 'review.md'), `${rows.join('\n')}\n`, 'utf8');
+  if (process.env.GITHUB_STEP_SUMMARY) await appendSummary(...rows);
+  console.log(`${clips.length} clips levelled, ${Math.min(...loudness)} to ${Math.max(...loudness)} LUFS. Artifact only: nothing uploaded or released.`);
+}
+
 /** Upload the approved Say it clips. Writes files only, never a database row. */
 async function sayItRelease(artifactDir, approved) {
   const verdict = checkApprovalTarget({ url: supabaseUrl, bypass: isApprovalBypassRequested() });
@@ -993,6 +1020,10 @@ async function sayItRelease(artifactDir, approved) {
 
 async function main() {
   if (args.includes('--say-it-generate')) return sayItGenerate(nameListArg('--only'));
+  if (args.includes('--say-it-level')) {
+    const runIdx = args.indexOf('--source-run');
+    return sayItLevel(args[args.indexOf('--say-it-level') + 1], runIdx === -1 ? null : args[runIdx + 1]);
+  }
   if (args.includes('--say-it-release')) return sayItRelease(args[args.indexOf('--say-it-release') + 1], nameListArg('--only'));
   if (args.includes('--speaking-voice-check')) return speakingVoiceCheck();
   if (args.includes('--speaking-generate')) return speakingGenerate();
