@@ -74,11 +74,14 @@ test('item 11: on weekends / on the weekend → at the weekend; "in the weekend"
 });
 
 // --------------------------------------------------------------- item 12 ---
-test('item 12: "and I know have" keeps the subject: "and I now have"', () => {
-  for (const week of [1, 11, 25]) {
-    twoClause(week, 'I moved here in 2020 and I know have many friends.', 'I moved here in 2020 and I now have many friends.');
+// Task 48b removed the rule: "I know have" is unclear, and "I know work is
+// important" is correct English that the rule changed.
+test('item 12 (removed in Task 48b): "know" is never changed to "now"', () => {
+  for (let week = 1; week <= 32; week += 1) {
+    for (const text of ['I moved here in 2020 and I know have many friends.', 'I know her well. I know how to cook.', 'I know work is important.', 'We know live music is popular here.']) {
+      assert.deepEqual(pairs(text, week), [], `week ${week}: ${text}`);
+    }
   }
-  assert.deepEqual(pairs('I know her well. I know how to cook.'), []);
 });
 
 // ---------------------------------------------------------------- item 4 ---
