@@ -143,7 +143,7 @@ export default function SpeakingSpec({ speaking }: { speaking: SpeakingDetail })
       <div className="grid gap-3 md:grid-cols-2">
         <Panel title="Delayed recall · 3–5 days later" icon={Mic}>
           <p>“{speaking.delayedRecall}”</p>
-          <p><strong className="font-semibold text-stone-800">B2 stretch:</strong> {speaking.b2Stretch}</p>
+          <p><strong className="font-semibold text-stone-800">B2 challenge:</strong> {speaking.b2Stretch}</p>
         </Panel>
         <details className="rounded-xl border border-stone-200 bg-white px-4 py-3 text-[11px] leading-5">
           <summary className="cursor-pointer font-bold text-stone-900">Weekly speaking flow and unlocking</summary>

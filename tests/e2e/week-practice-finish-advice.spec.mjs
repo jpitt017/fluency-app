@@ -94,10 +94,10 @@ async function expectFocusedAndScrolled(page, target, id, behavior) {
   }, { timeout: 10_000 }).toBe(true);
 }
 
-const grammarLow = "You answered 1 of 22. 0 were right. This grammar is new for you. That's OK! Read the examples again, then practise the questions you got wrong. You can come back and finish the other questions. Your 1 mistake is now in Review. You'll see it again in a few days.";
-const grammarMiddle = "You answered 2 of 22. 1 was right. Good effort! You can come back and finish the other questions. Your 1 mistake is now in Review. You'll see it again in a few days.";
-const grammarMiddleAgain = "You answered 3 of 22. 2 were right. Good effort! You can come back and finish the other questions. Your 1 mistake is now in Review. You'll see it again in a few days.";
-const grammarHigh = "You answered 5 of 22. 4 were right. Great work! You know this grammar well. You can come back and finish the other questions. Your 1 mistake is now in Review. You'll see it again in a few days.";
+const grammarLow = "You answered 1 of 25. 0 were right. This grammar is new for you. That's OK! Read the examples again, then practise the questions you got wrong. You can come back and finish the other questions. Your 1 mistake is now in Review. You'll see it again in a few days.";
+const grammarMiddle = "You answered 2 of 25. 1 was right. Good effort! You can come back and finish the other questions. Your 1 mistake is now in Review. You'll see it again in a few days.";
+const grammarMiddleAgain = "You answered 3 of 25. 2 were right. Good effort! You can come back and finish the other questions. Your 1 mistake is now in Review. You'll see it again in a few days.";
+const grammarHigh = "You answered 5 of 25. 4 were right. Great work! You know this grammar well. You can come back and finish the other questions. Your 1 mistake is now in Review. You'll see it again in a few days.";
 const vocabularyLow = "You answered 1 of 16. 0 were right. These words are new for you. That's OK! Look at the words again, then practise them. You can come back and finish the other questions. Your 1 mistake is now in Review. You'll see it again in a few days.";
 const vocabularyMiddle = "You answered 2 of 16. 1 was right. Good effort! You can come back and finish the other questions. Your 1 mistake is now in Review. You'll see it again in a few days.";
 const vocabularyHigh = "You answered 5 of 16. 4 were right. Great work! You know these words well. You can come back and finish the other questions. Your 1 mistake is now in Review. You'll see it again in a few days.";
@@ -185,7 +185,7 @@ for (const { label, width, height, motion, behavior } of [
     try {
       await mark(page, 'grammar', 'W1-M1', 'No', true);
       await mark(page, 'grammar', 'W1-M2', 'waiting', true);
-      await mark(page, 'grammar', 'W1-C3', 'had left', true);
+      await mark(page, 'grammar', 'W1-C7', 'had ... left', true);
       await mark(page, 'grammar', 'W1-C1', 'moved', true);
       await mark(page, 'grammar', 'W1-C2', 'made', false);
       await page.goto('/week/1');
@@ -223,7 +223,7 @@ for (const { label, width, height, motion, behavior } of [
     // Vocabulary follows the same bands, with its own labels and words page.
     const low = await createReadingLearner(page, `finish-advice-vocab-low-${label}`);
     try {
-      await mark(page, 'vocabulary', 'V1-C1', 'made', false);
+      await mark(page, 'vocabulary', 'V1-C1', 'do', false);
       await page.goto('/week/1#vocabulary-practice');
       const vocabulary = page.getByRole('region', { name: 'Vocabulary practice', exact: true });
       await finish(page, vocabulary, 'vocabulary');
@@ -242,7 +242,7 @@ for (const { label, width, height, motion, behavior } of [
       const cards = await low.admin.from('error_review_cards').select('category, corrected_sentence').eq('user_id', low.user.id);
       if (cards.error) throw cards.error;
       expect(cards.data).toEqual(expect.arrayContaining([
-        { category: 'collocation', corrected_sentence: 'I took a risk and applied for a job abroad.' },
+        { category: 'collocation', corrected_sentence: 'I joined a running club to make friends.' },
       ]));
       await page.goto('/week/1');
       await openWeekTask(page, 'vocabulary-practice');
@@ -254,7 +254,7 @@ for (const { label, width, height, motion, behavior } of [
     // 50%: Review and Next, no revisit button, persists after reload.
     const middle = await createReadingLearner(page, `finish-advice-vocab-mid-${label}`);
     try {
-      await mark(page, 'vocabulary', 'V1-C1', 'took', true);
+      await mark(page, 'vocabulary', 'V1-C1', 'make', true);
       await mark(page, 'vocabulary', 'V1-F1', 'decisive', false);
       await page.goto('/week/1#vocabulary-practice');
       const vocabulary = page.getByRole('region', { name: 'Vocabulary practice', exact: true });
@@ -271,10 +271,10 @@ for (const { label, width, height, motion, behavior } of [
     // 80%: only Next remains, including after reload.
     const high = await createReadingLearner(page, `finish-advice-vocab-high-${label}`);
     try {
-      await mark(page, 'vocabulary', 'V1-F2', 'adaptable', true);
+      await mark(page, 'vocabulary', 'V1-F2', 'experienced', true);
       await mark(page, 'vocabulary', 'V1-C2', 'making', true);
-      await mark(page, 'vocabulary', 'V1-C3', 'make', true);
-      await mark(page, 'vocabulary', 'V1-C1', 'took', true);
+      await mark(page, 'vocabulary', 'V1-C3', 'settle', true);
+      await mark(page, 'vocabulary', 'V1-C1', 'make', true);
       await mark(page, 'vocabulary', 'V1-F1', 'decisive', false);
       await page.goto('/week/1#vocabulary-practice');
       const vocabulary = page.getByRole('region', { name: 'Vocabulary practice', exact: true });

@@ -89,16 +89,40 @@ test('the Lab conversation greeting, five options and week number use the select
   const page = readFileSync('src/app/labs/page.tsx', 'utf8');
   assert.match(lab, /const initialGreeting = discussAndDecide\?\.openingLine/);
   assert.match(lab, /discussAndDecide\.options\.map/);
-  assert.match(selector, /key=\{activeDiscussion\.id\}/);
+  assert.match(selector, /key=\{`\$\{activeDiscussion\.id\}:\$\{switched \? 'new' : 'opening'\}`\}/);
   assert.match(selector, /weekNumber=\{activeDiscussion\.week\}/);
   assert.match(selector, /discussAndDecide=\{activeDiscussion\}/);
-  assert.match(selector, /turnsUsed: Math\.max\(savedConversation\?\.turnsUsed/);
+  assert.match(selector, /isOpeningTopic: !switched && activeDiscussion\.id === initialId/);
   assert.match(selector, /keyLanguage=\{keyLanguageByWeek\[activeDiscussion\.week\] \?\? \[\]\}/);
-  assert.match(selector, /historyHidden=\{activeDiscussion\.week > 4/);
+  assert.match(selector, /historyHidden=\{active\.historyHidden\}/);
   assert.match(page, /keyLanguageByWeek=\{labDiscussionKeyLanguageByWeek\}/);
   assert.match(lab, /hiddenPriorTurns > 0/);
 });
 
 test('Part 3 localStorage history has its own per-learner key', () => {
   assert.equal(LAB_DISCUSSION_RECENT_KEY, 'fluency-labs-part3-recent-discussions');
+});
+
+test('Task 49 (7.12): another discussion starts a new, empty conversation and keeps the turn cap', async () => {
+  const { labConversationFor } = await import('../../lib/curriculum/lab-topic-rotation.mjs');
+  const saved = { turns: [{ turnId: 't1', turnIndex: 1, href: '/x', transcript: 'I think…', reply: 'Good point.' }], turnsUsed: 3, finished: true };
+  // The topic the page opened with restores its Weeks 1–4 history.
+  assert.deepEqual(labConversationFor({ week: 2, isOpeningTopic: true, saved, turnsUsedForWeek: 3 }), {
+    conversation: { turns: saved.turns, turnsUsed: 3, finished: true },
+    historyHidden: false,
+  });
+  // After a switch, any topic (the first one again included) opens empty with the cap.
+  assert.deepEqual(labConversationFor({ week: 2, isOpeningTopic: false, saved, turnsUsedForWeek: 5 }), {
+    conversation: { turns: [], turnsUsed: 5, finished: false },
+    historyHidden: true,
+  });
+  // Weeks 5–32 never restore old generic-frame turns.
+  assert.deepEqual(labConversationFor({ week: 9, isOpeningTopic: true, saved, turnsUsedForWeek: 0 }).conversation.turns, []);
+  // A learner with no turns sees no "earlier turns" note.
+  assert.deepEqual(labConversationFor({ week: 9, isOpeningTopic: false, saved: undefined, turnsUsedForWeek: 0 }), {
+    conversation: { turns: [], turnsUsed: 0, finished: false },
+    historyHidden: false,
+  });
+  const selector = readFileSync('components/labs/LabPart3DiscussionSelector.tsx', 'utf8');
+  assert.match(selector, /setSwitched\(true\);\s*setActiveId\(nextId\);/);
 });

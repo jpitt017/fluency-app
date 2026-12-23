@@ -72,6 +72,7 @@ test('every placement question renders its skill without rendering its area', ()
       if (name === '@/lib/b1b2/text-utils.mjs') return textUtils;
       if (name === '@/lib/b1b2/deletion-epoch.mjs') return deletionEpoch;
       if (name === '@/lib/curriculum/placement-start.mjs') return { placementStartWeek: () => 1 };
+      if (name === '@/lib/b1b2/placement-scoring.mjs') return { PLACEMENT_NOT_SURE: -1, PLACEMENT_NOT_SURE_LABEL: "I'm not sure" };
       if (name === '@/lib/curriculum/learner-messages.mjs' || name === './learner-messages.mjs') return learnerMessages;
       throw new Error(`Unexpected dependency: ${name}`);
     },
@@ -88,6 +89,8 @@ test('every placement question renders its skill without rendering its area', ()
     assert.match(html, new RegExp(`data-testid="placement-skill"[^>]*>${labels[question.skill]}<`), question.id);
     assert.match(html, /24 questions and a writing task/);
     assert.doesNotMatch(html, /24-questions/);
+    // Task 49 (7.65): every question offers I'm not sure.
+    assert.match(html, /data-testid="placement-not-sure"[^>]*>I&#x27;m not sure</);
   }
 
   // An unexpected missing skill must not fall back to the diagnostic area.

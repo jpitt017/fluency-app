@@ -131,7 +131,9 @@ function WordCard({
   // A recorded word clip is always available; the device voice is the fallback,
   // and only when it is British.
   const britishVoice = useBritishVoice();
-  const canListen = Boolean(card.audioUrl) || britishVoice;
+  // A card with authored IPA has no recording yet: it shows the IPA and never
+  // falls back to the device voice (Task 49a, 1.6).
+  const canListen = Boolean(card.audioUrl) || (britishVoice && !card.ipa);
   return (
     <article className={compact ? 'rounded-lg border border-stone-200 p-3' : 'rounded-xl border border-stone-200 p-4'}>
       <h4 className={compact ? 'text-sm font-semibold' : 'font-semibold'}>
@@ -140,6 +142,11 @@ function WordCard({
       </h4>
       <p className={compact ? 'text-sm' : ''}>{card.meaning}</p>
       <p className="mt-1 text-sm italic">{card.example}</p>
+      {!card.audioUrl && card.ipa && (
+        <p className="mt-1 text-sm text-stone-600">
+          <span className="font-semibold">Say it:</span> <span lang="en-GB-fonipa">{card.ipa}</span>
+        </p>
+      )}
       {note && <p className="mt-2 text-sm text-amber-900">{note}</p>}
       {canListen && (
         <button type="button" onClick={onPlay} className="mt-2 inline-flex min-h-11 items-center text-sm text-indigo-700 underline">
@@ -713,6 +720,7 @@ export default function VocabularyPractice({
 
   function play(card: LearnerVocabularyCard) {
     if (card.audioUrl) { void new Audio(card.audioUrl).play(); return; }
+    if (card.ipa) return;
     // A recorded word clip plays as recorded; otherwise a British device voice
     // speaks it, or nothing does (the meaning and example stay on screen).
     void speakPhrase(card.word);

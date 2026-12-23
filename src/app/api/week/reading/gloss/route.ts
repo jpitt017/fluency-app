@@ -6,7 +6,7 @@ import { markReadingGloss } from '@/lib/curriculum/reading-support.mjs';
 import { createServerSupabase } from '@/utils/supabase/server';
 import { readStoredCurrentWeek } from '@/lib/curriculum/stored-current-week';
 import { createAdminSupabase } from '@/utils/supabase/admin';
-import { isFinalInputAttempt } from '@/lib/curriculum/input-attempts.mjs';
+import { currentInputRows, isFinalInputAttempt } from '@/lib/curriculum/input-attempts.mjs';
 
 /** Optional reading gloss practice, available only after all checked reading answers are saved. */
 export async function POST(request: Request) {
@@ -25,17 +25,11 @@ export async function POST(request: Request) {
   if (currentWeek === null) return NextResponse.json({ error: 'Could not check your progress.' }, { status: 503 });
   if (week > currentWeek) return NextResponse.json({ error: 'This week is not open yet.' }, { status: 403 });
 
-  const fallbackQuestions = details.reading.weeks.find((entry) => entry.week === week)?.questions ?? [];
-  const questionBank = await client
-    .from('syllabus_input_items_safe')
-    .select('payload')
-    .eq('week_number', week)
-    .eq('mode', 'reading')
-    .order('sort_order');
-  const questions = questionBank.data?.length
-    ? questionBank.data.map((row) => row.payload as { id?: unknown })
-    : fallbackQuestions;
-  const questionIds = questions.map((question) => question.id).filter((id): id is string => typeof id === 'string');
+  // The page shows and marks the bundled questions (learner-week.ts), so the
+  // gate uses the same list. The seeded syllabus_input_items rows keep the
+  // pre-Task-49 question IDs, which a learner can no longer answer.
+  const bankQuestions = details.reading.weeks.find((entry) => entry.week === week)?.questions ?? [];
+  const questionIds = bankQuestions.map((question) => question.id);
   if (questionIds.length === 0) return NextResponse.json({ error: 'This check is not available.' }, { status: 404 });
   const saved = await client
     .from('week_input_answers')
@@ -44,12 +38,12 @@ export async function POST(request: Request) {
     .eq('week_number', week)
     .eq('skill', 'reading');
   if (saved.error) return NextResponse.json({ error: 'Could not check your reading progress.' }, { status: 503 });
-  // The bank decides which answers are typed, even when the safe projection
-  // supplies the question list.
-  const typed = new Set(fallbackQuestions
+  const typed = new Set(bankQuestions
     .filter((question) => question.options.length === 0)
     .map((question) => question.id));
-  const savedIds = new Set((saved.data ?? [])
+  // Saved rows use each question's answer key; an answer to an older version
+  // of a rewritten question does not open the check.
+  const savedIds = new Set(currentInputRows(bankQuestions, saved.data ?? [])
     .filter((row) => typeof row.item_id === 'string' && isFinalInputAttempt(row, typed.has(row.item_id)))
     .map((row) => row.item_id as string));
   if (!questionIds.every((id) => savedIds.has(id))) {

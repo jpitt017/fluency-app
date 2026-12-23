@@ -33,13 +33,12 @@ test('every signed-out read the app makes is still granted to anon by 0104', () 
 });
 
 test('the relations 0104 takes away from anon have no reader that would break', () => {
-  // syllabus_input_items_safe: only the signed-in gloss route reads it, and that
-  // route returns 401 before any read when there is no user.
+  // syllabus_input_items_safe: the signed-in gloss route used to read it; since
+  // Task 49 (1.27) it gates on the bundled questions, so no code reads it.
   const gloss = readFileSync('src/app/api/week/reading/gloss/route.ts', 'utf8');
-  assert.match(gloss, /\.from\('syllabus_input_items_safe'\)/);
   assert.match(gloss, /if \(!client \|\| !user\) return NextResponse\.json\(.*status: 401/);
-  // The three syllabus views no code reads at all.
-  const readers = ['syllabus_assessments_safe', 'syllabus_grammar_items_safe', 'syllabus_checkpoint_items_safe'];
+  // The syllabus views no code reads at all.
+  const readers = ['syllabus_assessments_safe', 'syllabus_grammar_items_safe', 'syllabus_checkpoint_items_safe', 'syllabus_input_items_safe'];
   const roots = ['src', 'lib', 'components', 'supabase-b1-b2/scripts'];
   for (const name of readers) {
     for (const root of roots) {

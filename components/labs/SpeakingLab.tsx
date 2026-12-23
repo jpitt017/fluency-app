@@ -40,6 +40,8 @@ interface SpeakingLabProps {
   labTopic?: LabSpeakingTopic;
   onAnotherTopic?: () => void;
   anotherTopicDisabled?: boolean;
+  /** The weekly Part 1 shows its instruction once, above this lab (Task 49, 1.25). */
+  hidePromptText?: boolean;
 }
 
 export default function SpeakingLab({
@@ -54,6 +56,7 @@ export default function SpeakingLab({
   labTopic,
   onAnotherTopic,
   anotherTopicDisabled = false,
+  hidePromptText = false,
 }: SpeakingLabProps) {
   const [isRecording, setIsRecording] = useState(false);
   const [isStarting, setIsStarting] = useState(false);
@@ -295,7 +298,7 @@ export default function SpeakingLab({
       )}
       {!labTopic && (lessonContext?.prompt || speakingFocus || languages.length > 0 || lessonContext?.durationSeconds) && (
         <div className="space-y-2 rounded-xl border border-emerald-200/70 bg-emerald-50/70 p-3.5">
-          {lessonContext?.prompt && <p className="text-sm font-medium text-stone-800">{lessonContext.prompt}</p>}
+          {lessonContext?.prompt && !hidePromptText && <p className="text-sm font-medium text-stone-800">{lessonContext.prompt}</p>}
           {lessonContext?.durationSeconds ? (
             <p className="text-sm text-stone-700">{speakForMinutesLabel(lessonContext.durationSeconds)}</p>
           ) : null}

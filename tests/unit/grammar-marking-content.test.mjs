@@ -52,7 +52,9 @@ test('every Week 1–4 typed gap accepts its key with the printed subject repeat
       const prefixes = keys.map((_key, index) => gapPrefixWords(entry, index));
       const answer = answerWithPrefix(entry);
       assert.equal(markFixedGrammarAnswer(entry, answer), true, `${entry.id}: ${JSON.stringify(answer)}`);
-      if (prefixes.some((prefix) => prefix.length)) changed.push({ id: entry.id, prompt: entry.prompt, prefix: prefixes.find((prefix) => prefix.length).join(' ') });
+      // Task 49 (1.28): Verb forms items are checked by the assertion above;
+      // this list pins the original Complete items.
+      if (entry.group !== 'Verb forms' && prefixes.some((prefix) => prefix.length)) changed.push({ id: entry.id, prompt: entry.prompt, prefix: prefixes.find((prefix) => prefix.length).join(' ') });
     }
   }
   assert.deepEqual(changed, [
@@ -76,7 +78,8 @@ test('every Week 1–4 typed gap accepts its key with the printed subject repeat
 test('all authored typed grammar items have their own hint and contraction-equivalent keys', () => {
   assert.deepEqual(typedGrammarContentIssues(details), []);
   const typed = details.weeks.flatMap((week) => week.grammar.practice.items).filter((entry) => entry.options.length === 0 && entry.step !== 'Use it');
-  assert.equal(typed.length, 57);
+  // 57 before Task 49, plus 12 Verb forms items and the typed W1 Light/Remember items.
+  assert.equal(typed.length, 72);
   assert.equal(new Set(typed.map((entry) => entry.hint)).size, typed.length, 'every item has distinct guidance');
   for (const entry of typed) {
     assert.notEqual(entry.hint, GENERIC_GRAMMAR_HINT);

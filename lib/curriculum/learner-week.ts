@@ -12,7 +12,7 @@ import type {
 } from './week-writing-support.mjs';
 import { createServerSupabase } from '@/utils/supabase/server';
 import { projectInputQuestions } from './input-marking.mjs';
-import { isFinalInputAttempt } from './input-attempts.mjs';
+import { currentInputRows, isFinalInputAttempt } from './input-attempts.mjs';
 import {
   getCachedSafeWeekDetails,
   projectSafeWeekDetails,
@@ -96,6 +96,7 @@ export type LearnerWeek = {
   writingRequiredPoints: string[];
   writingUsefulLanguage: UsefulLanguageEntry[];
   writingFeaturedWords: string[];
+  writingStretchWords: string[];
   writingFeaturedExamples: WritingFeaturedExamples;
   writingLinkers: string[];
   writingGrammar: string;
@@ -194,6 +195,9 @@ export async function loadLearnerWeek(number: number): Promise<LearnerWeek | nul
       ? ([...week.writing.usefulLanguage] as UsefulLanguageEntry[])
       : [],
     writingFeaturedWords: Array.isArray(week.writing.featuredWords) ? [...week.writing.featuredWords] : [],
+    writingStretchWords: Array.isArray((week.writing as { stretchWords?: unknown }).stretchWords)
+      ? ((week.writing as { stretchWords: unknown[] }).stretchWords.filter((word): word is string => typeof word === 'string'))
+      : [],
     writingFeaturedExamples: week.writing.featuredExamples && typeof week.writing.featuredExamples === 'object'
       ? ({ ...week.writing.featuredExamples } as unknown as WritingFeaturedExamples)
       : {},
@@ -201,8 +205,8 @@ export async function loadLearnerWeek(number: number): Promise<LearnerWeek | nul
     writingGrammar: typeof week.writing.grammar === 'string' ? week.writing.grammar : '',
     writingWords:
       Array.isArray(week.writing.words) && week.writing.words.length >= 2
-        ? [Number(week.writing.words[0]) || 100, Number(week.writing.words[1]) || 120]
-        : [100, 120],
+        ? [Number(week.writing.words[0]) || 120, Number(week.writing.words[1]) || 150]
+        : [120, 150],
     writingInputEmail: rawWeekWriting.inputEmail ?? null,
     writingCallForArticles: rawWeekWriting.callForArticles ?? null,
     reading: { title: reading.title, text: reading.text, questions: readingQuestions },
@@ -230,10 +234,16 @@ function cardMeanings(weekNumber: number, words: string[]): Record<string, strin
  * shared by the reading and listening gates so neither unlocks early.
  */
 function finalInputIds(
-  rows: { item_id?: unknown; correct?: unknown; created_at?: string; updated_at?: string }[],
+  savedRows: { item_id?: unknown; correct?: unknown; created_at?: string; updated_at?: string }[],
   questions: LearnerQuestion[],
+  skill: 'reading' | 'listening',
+  weekNumber: number,
 ): Set<string> {
   const typed = new Set(questions.filter((question) => question.options.length === 0).map((question) => question.id));
+  // Saved rows are keyed by the question's answer key; an answer to an older
+  // version of a rewritten question does not count for the new one.
+  const bundled = details[skill].weeks.find((entry) => entry.week === weekNumber)?.questions ?? [];
+  const rows = currentInputRows(bundled, savedRows) as typeof savedRows;
   return new Set(rows
     .filter((row) => typeof row.item_id === 'string' && isFinalInputAttempt(row, typed.has(row.item_id)))
     .map((row) => row.item_id as string));
@@ -261,7 +271,7 @@ async function loadReadingSupport(
         .eq('user_id', user.id)
         .eq('week_number', weekNumber)
         .eq('skill', 'reading');
-      if (!saved.error && saved.data) answeredIds = finalInputIds(saved.data, questions);
+      if (!saved.error && saved.data) answeredIds = finalInputIds(saved.data, questions, 'reading', weekNumber);
     }
   } catch {
     // Signed out or a failed query: keep the meanings and optional check locked.
@@ -321,7 +331,7 @@ async function loadListeningSupport(
         .eq('user_id', user.id)
         .eq('week_number', weekNumber)
         .eq('skill', 'listening');
-      if (!saved.error && saved.data) answeredIds = finalInputIds(saved.data, questions);
+      if (!saved.error && saved.data) answeredIds = finalInputIds(saved.data, questions, 'listening', weekNumber);
     }
   } catch {
     // Signed out or offline: the transcript stays closed, as it should.

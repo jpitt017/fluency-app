@@ -28,6 +28,7 @@ const enricher = createReviewEnricher({
   vocabularyMeanings,
   inputReasons,
   vocabPractice,
+  retiredGrammar: JSON.parse(readFileSync(new URL('../../lib/curriculum/retired-grammar-items.json', import.meta.url), 'utf8')),
 });
 
 const grammarItem = (id) =>
@@ -72,12 +73,12 @@ test('Part B: Weeks 1–4 accepted grammar answers and W3-V2 nearly-right guidan
     ['W1-R2', 'The film had already started when we arrived.'],
     ['W1-R3', 'I saw an accident while I was walking home.'],
     ['W1-L1', 'lived'],
-    ['W1-L2', 'used to take'],
-    ['W1-L2', 'took'],
+    ['W1-L4', 'used to take'],
+    ['W1-L4', 'took'],
     ['W1-E3', 'has been working'],
     ['W2-C2', "'m going to have"],
     ['W2-C2', 'am going to have'],
-    ['W2-C3', 'is leaving'],
+    ['W2-C7', 'is leaving'],
     ['W2-G1', 'are moving'],
     ['W2-G1', 'are going to move'],
     ['W2-G1', "'re going to move"],
@@ -119,13 +120,13 @@ test('Part B: Weeks 1–4 accepted grammar answers and W3-V2 nearly-right guidan
     ['W3-R2', "We mustn't smoke here."],
     ['W3-R2', 'We must not smoke here.'],
     ['W3-R3', 'Could I sit here, please?'],
-    ['W3-L3', 'However'],
+    ['W3-L4', 'However'],
     ['W3-V1', 'get'],
-    ['W4-C6', 'is served'],
+    ['W4-C7', 'is usually served'],
     ['W4-G4', 'is not included'],
     ['W4-R1', 'The castle was built in the twelfth century.'],
-    ['W4-L1', 'in which'],
-    ['W4-L2', 'that'],
+    ['W4-L4', 'in which'],
+    ['W4-L5', 'that'],
   ];
 
   for (const [id, answer] of cases) {
@@ -152,17 +153,24 @@ test('Part B: Weeks 1–4 accepted grammar answers and W3-V2 nearly-right guidan
 });
 
 test('Requirement 5: reading & listening gap items show word counts, accept variants, and give nearly-right guidance', () => {
+  // Task 49 (1.27): two Language items per text; the typed ones are these.
   const expected = {
-    'L1-X3': '(3 words)',
-    'L2-X3': '(3 words)',
-    'L3-X3': '(3 words)',
+    'L1-X2': '(3 words)',
+    'L2-X2': '(3 words)',
+    'L3-X2': '(1 word)',
+    'L4-X1': '(2 words)',
     'L4-X2': '(1 word)',
-    'L4-X3': '(1 word)',
-    'R4-X3': '(1 word)',
+    'R1-X2': '(1 word)',
+    'R2-X2': '(1 word)',
+    'R3-X2': '(1 word)',
+    'R4-X1': '(1 word)',
+    'R4-X2': '(2 words)',
   };
   for (const [id, tag] of Object.entries(expected)) {
     const q = inputQuestion(id);
     assert.ok(q, `missing ${id}`);
+    assert.equal(q.options.length, 0, `${id} is typed`);
+    if (!/_{2,}/.test(q.question)) continue;
     assert.ok(q.question.includes(tag), `${id} missing "${tag}": ${q.question}`);
     const mode = id.startsWith('L') ? 'listening' : 'reading';
     const week = details[mode].weeks.find((w) => w.questions.some((entry) => entry.id === id));
@@ -179,20 +187,13 @@ test('Requirement 5: reading & listening gap items show word counts, accept vari
     assert.equal(isFullSentence(card.corrected_sentence), true, `${id} card needs full sentence`);
   }
 
-  // L3-X3 accepts both UK "get on with" and US "get along with".
-  const l3x3 = inputQuestion('L3-X3');
-  assert.equal(markInputAnswer(l3x3, 'get on with').correct, true);
-  assert.equal(markInputAnswer(l3x3, 'get along with').correct, true);
-
-  // L4-X3 and R4-X3 give kind guidance for "more quiet".
-  for (const id of ['L4-X3', 'R4-X3']) {
-    const q = inputQuestion(id);
-    assert.equal(markInputAnswer(q, 'quieter').correct, true);
-    const nearly = markInputAnswer(q, 'more quiet');
-    assert.equal(nearly.correct, false);
-    assert.equal(nearly.nearly, true);
-    assert.equal(nearly.reason, 'Right meaning, but we say quieter.');
-  }
+  // R4-X2 gives kind guidance for "is served" (scones is plural).
+  const r4x2 = inputQuestion('R4-X2');
+  assert.equal(markInputAnswer(r4x2, 'are served').correct, true);
+  const nearly = markInputAnswer(r4x2, 'is served');
+  assert.equal(nearly.correct, false);
+  assert.equal(nearly.nearly, true);
+  assert.equal(nearly.reason, 'Right form, but scones is plural, so we say are served.');
 });
 
 test('Requirements 1 & 2: error card enrichment upgrades legacy single-word cards and provides rule + practice without keys', () => {
@@ -240,11 +241,11 @@ test('Requirement 3: vocabulary cards highlight full collocations, show conditio
   const span2 = findCollocationSpan(s2, 'put (something) off');
   assert.equal(s2.slice(span2.start, span2.end), 'put the meeting off');
 
-  // Spanish mismatch included for "take a risk" (correr un riesgo), omitted for transparent cognate "ambition".
-  const riskMeta = enricher.enrichVocabReviewCard({ term: 'take a risk', definition: 'old', translation_es: 'old' });
-  assert.equal(riskMeta.collocation, 'take a risk');
+  // Spanish mismatch included for "make friends" (hacer amigos), omitted for transparent cognate "ambition".
+  const riskMeta = enricher.enrichVocabReviewCard({ term: 'make friends', definition: 'old', translation_es: 'old' });
+  assert.equal(riskMeta.collocation, 'make friends');
   assert.ok(riskMeta.meaning.length > 5);
-  assert.ok(riskMeta.es && riskMeta.es.includes('correr un riesgo'));
+  assert.ok(riskMeta.es && riskMeta.es.includes('hacer amigos'));
   assert.ok(riskMeta.extraExample && findCollocationSpan(riskMeta.extraExample, riskMeta.collocation));
   assert.ok(riskMeta.practiceItems.length >= 2);
 
@@ -356,7 +357,7 @@ test('Teacher check: ruleExamples never repeat a same-week practice item prompt 
   // Spot-check Section A distractors do not contain secondary valid answers.
   const byId = new Map(vocabPractice.items.map((item) => [item.id, item]));
   assert.deepEqual(byId.get('VR-W1-make-a-big-decision-1').options, ['made', 'did', 'put']);
-  assert.deepEqual(byId.get('VR-W1-take-a-risk-1').options, ['taking', 'making', 'doing']);
+  assert.deepEqual(byId.get('VR-W1-make-friends-1').options, ['make', 'do', 'get']);
   assert.deepEqual(byId.get('VR-W2-intend-1').options, ['intend', 'pretend', 'catch']);
   assert.deepEqual(byId.get('VR-W3-arrange-1').options, ['arrange', 'repair', 'mend']);
 });

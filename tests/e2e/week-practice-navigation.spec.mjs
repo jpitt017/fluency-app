@@ -48,7 +48,7 @@ for (const [motion, behavior] of [['no-preference', 'smooth'], ['reduce', 'insta
     await atTop(panel);
     expect(await lastScroll('grammar-practice')).toEqual({ id: 'grammar-practice', behavior, block: 'start' });
     await page.keyboard.press('Tab');
-    await expect(grammar.getByRole('tab', { name: 'Go to item 1 of 11' })).toBeFocused();
+    await expect(grammar.getByRole('tab', { name: 'Go to item 1 of 17' })).toBeFocused();
     await activate(grammar.getByRole('button', { name: 'Previous step', exact: true }));
     await expect(grammar.getByRole('heading', { name: 'Step 1 of 6: See it' })).toBeFocused();
     await atTop(panel);
@@ -102,7 +102,9 @@ for (const [motion, behavior] of [['no-preference', 'smooth'], ['reduce', 'insta
       await atTop();
       expect(await lastScroll()).toEqual({ id: 'vocabulary-practice', behavior, block: 'start' });
       await page.keyboard.press('Tab');
-      await expect(vocabulary.getByRole('button', { name: /Listen/ }).first()).toBeFocused();
+      // Task 49 replaced "turning point", the one recorded word on page 2; the
+      // new cards show IPA only, so the next stop is the page's own Next button.
+      await expect(vocabulary.getByRole('button', { name: 'Next words →' })).toBeFocused();
 
       await activate(vocabulary.getByRole('button', { name: 'Next step →', exact: true }));
       await expect(vocabulary.getByRole('heading', { name: 'Step 2 of 7: Match' })).toBeFocused();

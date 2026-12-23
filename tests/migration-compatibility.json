@@ -139,5 +139,15 @@
       "tests/unit/week-work-storage.test.mjs"
     ],
     "overlap_notes": "0107 is additive: it creates one owner-only week_input_reflections table, with no change to the old app’s tables, privileges, storage paths or calls. The old app ignores the new relation; its existing delete-my-data call remains compatible because the migration patches the function by an exact anchor and adds only a delete for the new table, while verify_app_schema() keeps its current body and only gains the declared table, columns, four policies and two triggers. No old-app grant is narrowed and no existing object is dropped. The new app tolerates the pre-0107 schema: lib/curriculum/work-storage.ts maps a missing relation (42P01/PGRST205) to supported:false for reads, saves and clears; the reflection UI says it is not saved yet rather than claiming success. During overlap, account-level reflection persistence is unavailable until 0107 applies, but the week tasks remain usable. tests/database/week-input-reflections-0107.sql proves authenticated owner-only CRUD, limits, upsert, timestamps, deletion isolation, and the runtime schema/deletion guards on the replay database. The migration is additive and re-applicable; CI replays it, runs the acceptance script, then re-applies it and repeats the proof. Do not apply it live outside the reviewed-migration workflow."
+  },
+  "0108_weekly_vocab_card_swaps.sql": {
+    "old_app_new_schema": [
+      "tests/unit/weekly-vocab-swaps-0108.test.mjs"
+    ],
+    "new_app_old_schema": [
+      "tests/unit/weekly-vocab-swaps-0108.test.mjs",
+      "tests/unit/week-vocab-review-server.test.mjs"
+    ],
+    "overlap_notes": "0108 is additive: it inserts 16 vocab_items rows into the existing weeks-01-04 deck (on conflict do nothing) and adds a guard that they exist. It creates, drops, alters, renames or revokes nothing, and does not touch vocab_cards or vocab_reviews, so the old app (which never asks for these terms) is unaffected. The new app tolerates the pre-0108 schema: updateReviewFromWeeklyPractice returns { updated: false } when a term has no deck row, so the weekly answer is still saved and marked and only the Review follow-on is skipped until 0108 applies. The 16 replaced items are left in the deck on purpose; their learners' cards and history are removed only by a separate migration after the owner approves the affected counts. Re-applying 0108 inserts nothing. Apply it live only through the reviewed-migration workflow."
   }
 }

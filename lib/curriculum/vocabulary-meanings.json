@@ -8,16 +8,16 @@
       "week": 1,
       "definitions": [
         {
-          "target": "adapt",
+          "target": "lonely",
           "kind": "core",
-          "use": "B",
-          "definition": "change the way you do things to fit a new situation"
+          "use": "P",
+          "definition": "unhappy because you are alone"
         },
         {
-          "target": "turning point",
+          "target": "experience",
           "kind": "core",
-          "use": "B",
-          "definition": "a time when something important changes"
+          "use": "P",
+          "definition": "something that happens to you and teaches you something"
         },
         {
           "target": "challenge",
@@ -50,10 +50,10 @@
           "definition": "slowly, a little at a time"
         },
         {
-          "target": "memorable",
+          "target": "proud (of)",
           "kind": "core",
-          "use": "B",
-          "definition": "easy to remember because it was special"
+          "use": "P",
+          "definition": "pleased about something you or someone else did"
         },
         {
           "target": "make a big decision",
@@ -61,14 +61,14 @@
           "definition": "decide something important"
         },
         {
-          "target": "take a risk",
+          "target": "make friends",
           "kind": "collocation",
-          "definition": "do something even though it might go wrong"
+          "definition": "meet people and start to be their friend"
         },
         {
-          "target": "make a change",
+          "target": "settle down",
           "kind": "collocation",
-          "definition": "start doing something in a new or different way"
+          "definition": "start to feel comfortable in a new place"
         },
         {
           "target": "keep in touch",
@@ -170,19 +170,19 @@
           "definition": "very sure you will do something, even if it's difficult"
         },
         {
-          "target": "work towards",
+          "target": "aim to",
           "kind": "collocation",
-          "definition": "try to reach a goal, step by step"
+          "definition": "try or plan to do something"
         },
         {
-          "target": "take the first step",
+          "target": "plan to",
           "kind": "collocation",
-          "definition": "do the first thing to start something"
+          "definition": "decide and get ready to do something in the future"
         },
         {
-          "target": "improve your skills",
+          "target": "gain experience",
           "kind": "collocation",
-          "definition": "get better at the things you can do"
+          "definition": "learn skills by doing something"
         },
         {
           "target": "put (something) off",
@@ -195,9 +195,9 @@
           "definition": "decide what you want to do and when"
         },
         {
-          "target": "meet a deadline",
+          "target": "miss a deadline",
           "kind": "collocation",
-          "definition": "finish something on time"
+          "definition": "not finish something by the last day"
         },
         {
           "target": "ambitious",
@@ -248,7 +248,7 @@
         {
           "target": "catch up (with)",
           "kind": "core",
-          "use": "B",
+          "use": "P",
           "definition": "meet someone and tell each other your news"
         },
         {
@@ -264,10 +264,10 @@
           "definition": "the usual things you do every day"
         },
         {
-          "target": "rely on",
+          "target": "reliable",
           "kind": "core",
-          "use": "B",
-          "definition": "trust someone to help you"
+          "use": "P",
+          "definition": "you can trust it or them to work well"
         },
         {
           "target": "misunderstanding",
@@ -276,10 +276,10 @@
           "definition": "a problem because people understand something in different ways"
         },
         {
-          "target": "invite (someone) round",
+          "target": "fall out (with)",
           "kind": "core",
-          "use": "P",
-          "definition": "ask someone to visit your home"
+          "use": "B",
+          "definition": "stop being friendly with someone after an argument"
         },
         {
           "target": "awkward (situation)",
@@ -314,9 +314,9 @@
           "definition": "visit someone at their home"
         },
         {
-          "target": "keep a promise",
+          "target": "move in",
           "kind": "collocation",
-          "definition": "do what you said you would do"
+          "definition": "start living in a new home"
         },
         {
           "target": "unfriendly",
@@ -384,14 +384,14 @@
         {
           "target": "set off",
           "kind": "core",
-          "use": "B",
+          "use": "P",
           "definition": "start a journey"
         },
         {
-          "target": "get around",
+          "target": "accommodation",
           "kind": "core",
           "use": "P",
-          "definition": "travel from place to place"
+          "definition": "a place to stay, such as a hotel or a flat"
         },
         {
           "target": "unfamiliar",
@@ -400,10 +400,10 @@
           "definition": "new to you; you don't know it well"
         },
         {
-          "target": "welcoming",
+          "target": "souvenir",
           "kind": "core",
-          "use": "B",
-          "definition": "friendly to visitors"
+          "use": "P",
+          "definition": "something you buy to remember a place"
         },
         {
           "target": "local",
@@ -412,9 +412,9 @@
           "definition": "from or in the area where you are"
         },
         {
-          "target": "take a guided tour",
+          "target": "be delayed",
           "kind": "collocation",
-          "definition": "visit a place with a guide who explains things"
+          "definition": "happen later than planned"
         },
         {
           "target": "try the local food",
@@ -422,9 +422,9 @@
           "definition": "eat dishes that people from the area make"
         },
         {
-          "target": "travel light",
+          "target": "plan a trip",
           "kind": "collocation",
-          "definition": "take very little luggage"
+          "definition": "decide where and when you will travel"
         },
         {
           "target": "stop overnight",

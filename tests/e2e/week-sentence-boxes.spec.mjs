@@ -208,10 +208,11 @@ test('the sentence route accepts an authored answer, saves it, and deletion clea
       checkedWith: 'target-form', tries: 1,
     });
 
-    // A missing introductory comma does not make an otherwise exact grammar
-    // repair or rewrite wrong, and neither creates a Review card.
+    // Lower case, a missing full stop or a missing introductory comma does not
+    // make an otherwise exact grammar repair or rewrite wrong, and neither
+    // creates a Review card. (Task 49 replaced W1-F2 with W1-F4.)
     const repair = await request.post('/api/week/grammar/mark', {
-      data: { week: 1, id: 'W1-F2', answer: 'when i got home my flatmate had already cooked dinner' },
+      data: { week: 1, id: 'W1-F4', answer: "i didn't recognise my old town because it had changed a lot" },
     });
     expect(repair.status()).toBe(200);
     expect((await repair.json()).correct).toBe(true);

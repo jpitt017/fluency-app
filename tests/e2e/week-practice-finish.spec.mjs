@@ -18,7 +18,7 @@ import { acquireTestUser, releaseTestUser } from '../../scripts/lib/e2e-user-poo
  *    key and is skipped without it.
  *
  * The answers are sent through the marking routes, as the page itself does. The
- * transcript-style shortcut is deliberate: waiting for twenty-two Check buttons
+ * transcript-style shortcut is deliberate: waiting for twenty-five Check buttons
  * would make the spec about the browser's speed, and the finish route reads the
  * saved rows either way -- the same rows the buttons would have written.
  */
@@ -29,18 +29,21 @@ const vocabularyBank = JSON.parse(
   readFileSync(new URL('../../supabase-b1-b2/content/curriculum/vocabulary-exercises-weeks-01-04-v2.json', import.meta.url)),
 );
 
-/** Week 1's counted grammar questions: 22 of them, the number the brief quotes. */
+/** Week 1's counted grammar questions: 25 of them (Task 49 added three Verb forms). */
 const GRAMMAR_ANSWERS = [
   // See it: three meaning checks (See it is step 1 and holds no answer boxes).
   { id: 'W1-M1', answer: 'No' },
   { id: 'W1-M2', answer: 'waiting' },
   { id: 'W1-M3', answer: 'Yes' },
-  // Practise: six choices. One is deliberately wrong (W1-C2), so the summary
-  // has a mistake to report and a Review card to add. W1-C3 uses the target
-  // "had left" — "left" is Nearly now and would add a second mistake.
+  // Practise: three Verb forms, six choices, five completions and three Light
+  // items. One choice is deliberately wrong (W1-C2), so the summary has a
+  // mistake to report and a Review card to add.
+  { id: 'W1-VF1', answer: 'left' },
+  { id: 'W1-VF2', answer: 'met' },
+  { id: 'W1-VF3', answer: 'has gone' },
   { id: 'W1-C1', answer: 'moved' },
   { id: 'W1-C2', answer: 'made' },
-  { id: 'W1-C3', answer: 'had left' },
+  { id: 'W1-C7', answer: 'had ... left' },
   { id: 'W1-C4', answer: 'was cooking' },
   { id: 'W1-C5', answer: 'Have ... lived' },
   { id: 'W1-C6', answer: 'left' },
@@ -52,14 +55,14 @@ const GRAMMAR_ANSWERS = [
   { id: 'W1-G5', answer: 'had not slept' },
   // Fix it: three repairs.
   { id: 'W1-F1', answer: 'I moved to Leeds in 2023.' },
-  { id: 'W1-F2', answer: 'When I got home, my flatmate had already cooked dinner.' },
+  { id: 'W1-F4', answer: "I didn't recognise my old town because it had changed a lot." },
   { id: 'W1-F3', answer: 'I had known her for years before we worked together.' },
-  // Remember: three light items and two earlier-week reviews.
   { id: 'W1-L1', answer: 'used to live' },
-  { id: 'W1-L2', answer: 'would take' },
-  { id: 'W1-L3', answer: "'ve been studying" },
-  { id: 'W1-V1', answer: 'walk' },
-  { id: 'W1-V2', answer: 'an' },
+  { id: 'W1-L4', answer: 'would take' },
+  { id: 'W1-L5', answer: "'ve been going" },
+  // Remember: two reviews of this week's grammar.
+  { id: 'W1-V3', answer: 'had never seen' },
+  { id: 'W1-V4', answer: 'has worked' },
 ];
 
 async function signIn(page, user) {
@@ -173,12 +176,12 @@ test.describe('with a signed-in learner', () => {
       await page.goto('/week/1');
       const grammar = page.getByTestId('grammar-practice');
       const expectedGrammarSentence =
-        "You answered 22 of 22. 21 were right. Great work! You know this grammar well. Your 1 mistake is now in Review. You'll see it again in a few days.";
+        "You answered 25 of 25. 24 were right. Great work! You know this grammar well. Your 1 mistake is now in Review. You'll see it again in a few days.";
       await expect(grammar.getByRole('status').filter({ hasText: 'You answered' })).toHaveText(expectedGrammarSentence);
       const automatic = await admin.from('week_skill_completions').select('answered,correct,total,review_count')
         .eq('user_id', user.id).eq('week_number', 1).eq('skill', 'grammar').single();
       if (automatic.error) throw automatic.error;
-      expect(automatic.data).toEqual({ answered: 22, correct: 21, total: 22, review_count: 1 });
+      expect(automatic.data).toEqual({ answered: 25, correct: 24, total: 25, review_count: 1 });
       const automaticCards = await admin.from('error_review_cards').select('prompt_sentence').eq('user_id', user.id);
       if (automaticCards.error) throw automaticCards.error;
       expect(automaticCards.data?.length).toBe(1, 'opening the week creates the mistake card without Finish');
@@ -196,7 +199,7 @@ test.describe('with a signed-in learner', () => {
       await expect(grammar.getByRole('status').filter({ hasText: 'You answered' })).toHaveText(expectedGrammarSentence);
       await finishFromUi(page, finish);
 
-      // One short summary in B1 English, with the real counts: 21 of 22 right,
+      // One short summary in B1 English, with the real counts: 24 of 25 right,
       // because W1-C2 was answered wrongly on purpose.
       const summary = grammar.getByRole('status').filter({ hasText: 'You answered' });
       await expect(summary).toBeVisible();
@@ -213,7 +216,7 @@ test.describe('with a signed-in learner', () => {
         .eq('skill', 'grammar')
         .single();
       if (saved.error) throw saved.error;
-      expect(saved.data).toEqual({ answered: 22, correct: 21, total: 22, review_count: 1 });
+      expect(saved.data).toEqual({ answered: 25, correct: 24, total: 25, review_count: 1 });
 
       // The mistake really is in Review, deduplicated on a second finish.
       const cards = await admin
@@ -245,11 +248,14 @@ test.describe('with a signed-in learner', () => {
       // Step 2: another saved choice, and a typed completion in its box.
       await advanceStep(reloaded);
       await expect(reloaded.getByText('Step 2 of 6: Practise')).toBeVisible();
+      // Item 1 is now a Verb forms box (Task 49).
+      await expect(reloaded.getByRole('textbox', { name: 'Your answer', exact: true })).toHaveValue('left');
+      await reloaded.getByRole('tab', { name: 'Go to item 4 of 17' }).click();
       await expect(reloaded.getByRole('radio', { name: 'moved', exact: true })).toBeChecked();
-      await reloaded.getByRole('tab', { name: 'Go to item 7 of 11' }).click();
+      await reloaded.getByRole('tab', { name: 'Go to item 10 of 17' }).click();
       await expect(reloaded.getByRole('textbox', { name: 'Your answer', exact: true })).toHaveValue('were driving');
       // The one answered wrongly is marked wrong on its own item.
-      await reloaded.getByRole('tab', { name: 'Go to item 2 of 11' }).click();
+      await reloaded.getByRole('tab', { name: 'Go to item 5 of 17' }).click();
       await expect(
         reloaded.getByText('I ___ a lot of new friends since then.'),
       ).toBeVisible();
@@ -402,7 +408,7 @@ test.describe('with a signed-in learner', () => {
       await signIn(page, user);
       const grammarAnswers = [
         ['W1-M1', 'No', true], ['W1-M2', 'waiting', true], ['W1-M3', 'Yes', true],
-        ['W1-C1', 'have moved', false], ['W1-C2', 'have made', true], ['W1-C3', 'had left', true],
+        ['W1-C1', 'have moved', false], ['W1-C2', 'have made', true], ['W1-C7', 'had ... left', true],
         ['W1-C5', 'Did ... live', false],
       ];
       for (const [id, answer, correct] of grammarAnswers) {
@@ -414,7 +420,7 @@ test.describe('with a signed-in learner', () => {
       const vocabularyAnswers = [
         [bank.match.items[0].id, bank.match.items[0].meaning, true],
         [bank.match.items[1].id, bank.match.items[1].meaning, true],
-        [bank.chooseVerb[0].id, bank.chooseVerb[0].options[0], false],
+        [bank.chooseVerb[0].id, bank.chooseVerb[0].options[1], false],
       ];
       for (const [id, answer, correct] of vocabularyAnswers) {
         const response = await page.request.post('/api/week/vocabulary/mark', { data: { week: 1, id, answer } });
@@ -432,7 +438,7 @@ test.describe('with a signed-in learner', () => {
       const finishGrammar = grammar.getByRole('button', { name: 'Finish grammar' });
       await expect(finishGrammar).toBeEnabled();
       await finishFromUi(page, finishGrammar, true);
-      const grammarSummary = "You answered 7 of 22. 5 were right. Good effort! You can come back and finish the other questions. Your 2 mistakes are now in Review. You'll see them again in a few days.";
+      const grammarSummary = "You answered 7 of 25. 5 were right. Good effort! You can come back and finish the other questions. Your 2 mistakes are now in Review. You'll see them again in a few days.";
       await expect(grammar.getByRole('status').filter({ hasText: 'You answered' })).toHaveText(grammarSummary);
       await expect(grammar.getByRole('heading', { name: 'Step 5 of 6: Remember' })).toBeFocused();
       // The scroll target is the task panel, not the component inside it.
@@ -462,7 +468,7 @@ test.describe('with a signed-in learner', () => {
       await page.emulateMedia({ reducedMotion: 'reduce' });
 
       // Reload keeps the last visited step and the exact snapshot. The other
-      // 15 questions were not turned into Review cards.
+      // 18 questions were not turned into Review cards.
       await page.reload();
       await expect(grammar.getByRole('heading', { name: 'Step 5 of 6: Remember' })).toBeVisible();
       await expect(grammar.getByRole('status').filter({ hasText: 'You answered' })).toHaveText(grammarSummary);
@@ -475,13 +481,13 @@ test.describe('with a signed-in learner', () => {
       // Check one more answer in the UI, then leave and return to that step.
       // The live Finish score updates immediately while the server snapshot stays
       // flagged as needing refresh until Finish is pressed again.
-      await grammar.getByRole('tab', { name: 'Go to item 4 of 11' }).click();
+      await grammar.getByRole('tab', { name: 'Go to item 7 of 17' }).click();
       const more = grammar.locator('div.rounded-xl.bg-stone-50').filter({ hasText: 'I ___ dinner when my phone rang.' });
       await more.getByRole('radio', { name: 'was cooking', exact: true }).check();
       await postFromUi(page, more.getByRole('button', { name: 'Check', exact: true }), '/api/week/grammar/mark');
       await expect(more.getByRole('status').filter({ hasText: 'Correct' })).toBeVisible();
       await expect(grammar.getByText('Your latest answers may not match this score. Press Finish again to update it.')).toBeVisible();
-      await expect(grammar.getByRole('status').filter({ hasText: 'You answered' })).toContainText('You answered 8 of 22. 6 were right.');
+      await expect(grammar.getByRole('status').filter({ hasText: 'You answered' })).toContainText('You answered 8 of 25. 6 were right.');
       await goToStep(grammar, 3);
       await grammar.getByRole('button', { name: 'Previous step', exact: true }).click();
       await expect(more.getByRole('radio', { name: 'was cooking', exact: true })).toBeChecked();
@@ -508,13 +514,13 @@ test.describe('with a signed-in learner', () => {
       const cardsAfter = await admin.from('error_review_cards').select('category, corrected_sentence').eq('user_id', user.id);
       if (cardsAfter.error) throw cardsAfter.error;
       expect(cardsAfter.data).toEqual(expect.arrayContaining([
-        { category: 'collocation', corrected_sentence: 'I took a risk and applied for a job abroad.' },
+        { category: 'collocation', corrected_sentence: 'I joined a running club to make friends.' },
       ]));
       expect(cardsAfter.data.length).toBe(3);
       const completion = await admin.from('week_skill_completions').select('skill,answered,correct,total,review_count').eq('user_id', user.id);
       if (completion.error) throw completion.error;
       expect(completion.data).toEqual(expect.arrayContaining([
-        { skill: 'grammar', answered: 7, correct: 5, total: 22, review_count: 2 },
+        { skill: 'grammar', answered: 7, correct: 5, total: 25, review_count: 2 },
         { skill: 'vocabulary', answered: 3, correct: 2, total: 16, review_count: 1 },
       ]));
 
@@ -522,7 +528,7 @@ test.describe('with a signed-in learner', () => {
       await expect(vocabulary.getByRole('status').filter({ hasText: 'You answered' })).toHaveText(vocabularySummary);
       await openWeekTask(page, 'grammar-practice');
       await expect(grammar.getByRole('status').filter({ hasText: 'You answered' })).toHaveText(
-        'You answered 8 of 22. 6 were right. Good effort! Press Finish again to add your mistakes to Review. You can come back and finish the other questions.',
+        'You answered 8 of 25. 6 were right. Good effort! Press Finish again to add your mistakes to Review. You can come back and finish the other questions.',
       );
       await expect(grammar.getByText('Your latest answers may not match this score. Press Finish again to update it.')).toBeVisible();
       await openWeekTask(page, 'vocabulary-practice');
@@ -585,11 +591,11 @@ test.describe('with a signed-in learner', () => {
 
       // Nothing answered yet: no completion, and no invented score.
       const early = await page.request.post('/api/week/practice/finish', {
-        data: { week: 1, skill: 'grammar', correct: 22, total: 22 },
+        data: { week: 1, skill: 'grammar', correct: 25, total: 25 },
       });
       expect(early.status()).toBe(400);
       const body = await early.json();
-      expect(body.remaining).toBe(22);
+      expect(body.remaining).toBe(25);
 
       const none = await admin
         .from('week_skill_completions')

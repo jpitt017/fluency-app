@@ -16,7 +16,7 @@ const grammar = JSON.parse(read('supabase-b1-b2/content/curriculum/grammar-use-i
 const vocabulary = JSON.parse(read('supabase-b1-b2/content/curriculum/vocab-sentence-support-weeks-01-04.json'));
 const details = JSON.parse(read('supabase-b1-b2/content/curriculum/weeks-01-04-details.json'));
 const bank = JSON.parse(read('supabase-b1-b2/content/curriculum/vocabulary-exercises-weeks-01-04-v2.json'));
-const revisedWeek3Model = "In our flat, you have to wash your dishes. You mustn't leave the front door open. You don't have to cook for everyone. What time do you usually leave home?";
+const revisedWeek3Model = "In our flat, you have to wash your dishes. You mustn't leave the front door open. You don't have to cook for everyone. Who do you usually go shopping with?";
 const revisedV4Example = "In my town, it's a tradition to have a big festival in August, and visitors are invited to join.";
 
 function renderPersonalSentenceBox(props) {

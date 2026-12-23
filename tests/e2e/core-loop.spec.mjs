@@ -172,7 +172,7 @@ test.describe('B1 -> B2 Core Learning Loop', () => {
     const weekRes = await page.goto('/curriculum/weeks/1');
     expect(weekRes?.status()).toBeLessThan(500);
     await expect(page.getByText(/Full practice set · pilot draft/i)).toBeVisible();
-    await expect(page.getByText(/W1-L3/)).toBeVisible();
+    await expect(page.getByText(/W1-L5/)).toBeVisible();
     await expect(page.getByText(/Authoring notes for teachers/i)).toBeVisible();
 
     const assessmentRes = await page.goto('/assessments');

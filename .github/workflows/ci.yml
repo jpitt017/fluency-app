@@ -152,6 +152,13 @@ jobs:
       # 60-second timer, notes), the Part 3 report prompt, the self-check and
       # the positive-first interaction facts in the Part 3 feedback.
       - run: node --test tests/unit/speaking-plan.test.mjs
+      # Task 49 (1.18): the support level fades the same way in speaking and writing.
+      - run: node --test tests/unit/support-level.test.mjs
+      - run: node --test tests/unit/input-answer-key.test.mjs
+      - run: node --test tests/unit/content-rules.test.mjs
+      - run: node --test tests/unit/pricing-copy.test.mjs
+      - run: node --test tests/unit/review-card-sentence.test.mjs
+      - run: node --test tests/unit/review-replaced-word-cards.test.mjs
       # Writing lab projection, rotation and draft content validation.
       - run: node --test tests/unit/writing-lab-bank-draft.test.mjs tests/unit/writing-lab-tasks.test.mjs
       # Task 36A: the current-week Lab topic, five-step extra-topic coverage,
@@ -217,7 +224,7 @@ jobs:
       - run: node --test tests/unit/approved-review-removal.test.mjs tests/unit/review-cards-cleanup-pr117.test.mjs tests/unit/cleanup-invalid-review-cards.test.mjs
       # The explicit alias list from inflected gap answers to their cards, and
       # that every linked term resolves to an authored card (44 of 44).
-      - run: node --test tests/unit/vocabulary-review-link.test.mjs
+      - run: node --test tests/unit/vocabulary-review-link.test.mjs tests/unit/weekly-vocab-swaps-0108.test.mjs
       - run: node --test tests/unit/vocabulary-word-groups.test.mjs
       # Step 3: gaps inline in the text, one Check, server marking, a11y wiring.
       - run: node --test tests/unit/vocabulary-gap-text.test.mjs

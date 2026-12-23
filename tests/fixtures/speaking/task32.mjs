@@ -35,9 +35,11 @@ export const T2_MUST_NOT_PRODUCE = [
 ];
 
 export const T1_CUES = [
-  ['A shared job', 'we must take out the rubbish and the kitchen must stay clear, clean'],
+  // Week 3 plan points from the Grammar Plan (22 Dec 2026); the learner's
+  // recording is unchanged.
+  ['Welcome', 'Welcome to the flat'],
+  ['Something we have to do', 'we must take out the rubbish and the kitchen must stay clear, clean'],
   ["A rule", 'you must not leave wet laundry sitting in the washing machine'],
   ["Something optional", "You don't have to come to the dinner"],
-  ['Advice', 'If you need a blanket, please ask'],
-  ['A question for them', 'What do you usually time get up in the morning'],
+  ['Advice and a question', 'If you need a blanket, please ask'],
 ].map(([label, quote]) => ({ label, quote }));

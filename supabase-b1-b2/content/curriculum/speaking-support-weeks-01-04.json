@@ -2,7 +2,7 @@
   "version": "speaking-support-v2",
   "status": "pilot draft: second-teacher review pending",
   "flow": [
-    "1 Plan (2 min): one note box per cue-card point; model hidden",
+    "1 Plan (1 min): one note box per plan point, 1–2 key words each; model hidden",
     "2 Record: keep your first recording",
     "3 Check your first recording and listen to the model",
     "4 Review the labelled model and note the phrases that help",
@@ -137,8 +137,9 @@
       "planNotes": [
         "My goal",
         "Already arranged",
-        "When it's done...",
-        "If it doesn't work out..."
+        "Next step",
+        "Back-up plan",
+        "How I feel"
       ],
       "modelParts": [
         {
@@ -157,7 +158,7 @@
         },
         {
           "cuePoints": [
-            "Already arranged"
+            "How I feel"
           ],
           "purpose": "Adds something to look forward to.",
           "text": "I'm looking forward to seeing some of the students' work."
@@ -171,28 +172,28 @@
         },
         {
           "cuePoints": [
-            "My goal"
+            "How I feel"
           ],
           "purpose": "Adds an opinion about the goal.",
           "text": "I think it'll be hard work, but it'll be worth it."
         },
         {
           "cuePoints": [
-            "When it's done..."
+            "Next step"
           ],
           "purpose": "Explains the next step.",
           "text": "When I finish the course, I'll apply for a few junior roles and use my project to show what I can do."
         },
         {
           "cuePoints": [
-            "If it doesn't work out..."
+            "Back-up plan"
           ],
           "purpose": "Gives a backup plan.",
           "text": "If I don't get a place this spring, I'll take an evening class instead."
         },
         {
           "cuePoints": [
-            "If it doesn't work out..."
+            "How I feel"
           ],
           "purpose": "Adds an imagined alternative.",
           "text": "And if I had more free time, I'd study full-time, but I need to keep working for now."
@@ -223,16 +224,17 @@
         "My goal is to"
       ],
       "planNotes": [
-        "A shared job",
+        "Welcome",
+        "Something we have to do",
         "A rule",
         "Something optional",
-        "Advice",
-        "A question for them"
+        "Advice and a question"
       ],
       "modelParts": [
         {
           "cuePoints": [
-            "A shared job",
+            "Welcome",
+            "Something we have to do",
             "A rule"
           ],
           "purpose": "Welcomes the flatmate and gives a shared job and a rule.",
@@ -261,35 +263,35 @@
         },
         {
           "cuePoints": [
-            "Advice"
+            "Advice and a question"
           ],
           "purpose": "Reassures the flatmate.",
           "text": "I couldn't cook at all when I moved in, so don't worry if you're still learning."
         },
         {
           "cuePoints": [
-            "Advice"
+            "Advice and a question"
           ],
           "purpose": "Suggests a useful plan.",
           "text": "I think we should arrange a cleaning rota around our work hours."
         },
         {
           "cuePoints": [
-            "A rule"
+            "Something optional"
           ],
           "purpose": "Adds information about the routine.",
           "text": "Apart from that, there's no fixed routine."
         },
         {
           "cuePoints": [
-            "Advice"
+            "Advice and a question"
           ],
           "purpose": "Encourages the flatmate to ask.",
           "text": "We all get on with each other really well, so if you're not sure about something, just ask."
         },
         {
           "cuePoints": [
-            "A question for them"
+            "Advice and a question"
           ],
           "purpose": "Asks the flatmate a question.",
           "text": "What time do you usually get home, by the way?"
@@ -320,51 +322,52 @@
         "We have to"
       ],
       "planNotes": [
-        "An event or custom",
-        "A fact about the past",
+        "Where to start",
+        "A fact",
         "A comparison",
-        "My recommendation"
+        "A custom",
+        "A tip"
       ],
       "modelParts": [
         {
           "cuePoints": [
-            "My recommendation"
+            "Where to start"
           ],
           "purpose": "Recommends a place to start.",
           "text": "If you visit this town, start at the market hall."
         },
         {
           "cuePoints": [
-            "A fact about the past",
-            "An event or custom"
+            "A fact"
           ],
           "purpose": "Gives a past fact and a regular event.",
           "text": "It was built in 1890, and the food market is held there every Saturday."
         },
         {
           "cuePoints": [
-            "An event or custom"
+            "A custom"
           ],
           "purpose": "Describes a local tradition.",
           "text": "It's a local tradition, and you can try food from nearby farms."
         },
         {
           "cuePoints": [
-            "My recommendation"
+            "A comparison",
+            "A tip"
           ],
           "purpose": "Explains when to go.",
           "text": "It's the busiest place in town on a Saturday morning, so I'd set off early."
         },
         {
           "cuePoints": [
-            "An event or custom"
+            "A custom"
           ],
           "purpose": "Explains another local custom.",
           "text": "There's also a local custom that surprises visitors: most shops are closed on Wednesday afternoons, so plan your shopping for another day."
         },
         {
           "cuePoints": [
-            "My recommendation"
+            "A tip"
           ],
           "purpose": "Recommends another activity.",
           "text": "Afterwards, take a walk by the river."

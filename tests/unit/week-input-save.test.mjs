@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
 import { markInputAnswer, projectInputQuestions } from '../../lib/curriculum/input-marking.mjs';
-import { isFinalInputAttempt } from '../../lib/curriculum/input-attempts.mjs';
+import * as inputAttempts from '../../lib/curriculum/input-attempts.mjs';
 import * as inputFeedback from '../../lib/curriculum/input-feedback.mjs';
 import * as reviewCards from '../../lib/curriculum/week-practice-review.mjs';
 
@@ -27,7 +27,7 @@ function route(path, dependencies, logs) {
     '@/supabase-b1-b2/content/curriculum/weeks-01-04-details.json': details,
     '@/lib/curriculum/input-reasons.json': reasons,
     '@/lib/curriculum/input-marking.mjs': { markInputAnswer },
-    '@/lib/curriculum/input-attempts.mjs': { isFinalInputAttempt },
+    '@/lib/curriculum/input-attempts.mjs': inputAttempts,
     '@/lib/curriculum/input-feedback.mjs': inputFeedback,
     '@/lib/curriculum/week-practice-review.mjs': reviewCards,
     ...dependencies,
@@ -179,7 +179,7 @@ test('a completed input answer reports completion read or write failures so the 
     const fixture = setup(config);
     for (const question of questionsForWeek.slice(0, -1)) {
       fixture.attempts.push({
-        user_id: 'learner-1', week_number: 1, skill: 'reading', item_id: question.id,
+        user_id: 'learner-1', week_number: 1, skill: 'reading', item_id: inputAttempts.inputAnswerKey(question),
       });
     }
     const final = questionsForWeek.at(-1);
@@ -202,7 +202,7 @@ test('replaying a final answer retries a failed completion without replacing the
     const fixture = setup(config);
     const final = questions.reading.at(-1);
     for (const question of questions.reading.slice(0, -1)) {
-      fixture.attempts.push({ user_id: 'learner-1', week_number: 1, skill: 'reading', item_id: question.id });
+      fixture.attempts.push({ user_id: 'learner-1', week_number: 1, skill: 'reading', item_id: inputAttempts.inputAnswerKey(question) });
     }
     const payload = { week: 1, skill: 'reading', id: final.id, answer: final.key };
     assert.equal((await fixture.mark(request(payload))).status, 503);
@@ -241,7 +241,7 @@ test('a previous-answer read failure cannot overwrite a final choice or claim fe
   ]) {
     const fixture = setup(config);
     const question = questions.reading[0];
-    const original = { user_id: 'learner-1', week_number: 1, skill: 'reading', item_id: question.id,
+    const original = { user_id: 'learner-1', week_number: 1, skill: 'reading', item_id: inputAttempts.inputAnswerKey(question),
       answer: question.options[0], correct: true };
     fixture.attempts.push(original);
     const result = await fixture.mark(request({ week: 1, skill: 'reading', id: question.id, answer: question.options[1] }));
@@ -298,7 +298,7 @@ test('a completion-write failure never reports that the week was saved', async (
   for (const config of [{ noAdmin: true }, { writeError: 'private SQL failure' }, { throwWrite: true }]) {
     const fixture = setup(config);
     for (const question of questions.reading) {
-      fixture.attempts.push({ user_id: 'learner-1', week_number: 1, skill: 'reading', item_id: question.id });
+      fixture.attempts.push({ user_id: 'learner-1', week_number: 1, skill: 'reading', item_id: inputAttempts.inputAnswerKey(question) });
     }
     const result = await fixture.finish(request({ week: 1, skill: 'reading' }));
     assert.equal(result.status, 503);
@@ -312,7 +312,7 @@ test('a completion-write failure never reports that the week was saved', async (
 test('completion saves return the stored week without repeating the progress RPC', async () => {
   const fixture = setup();
   for (const question of questions.reading) {
-    fixture.attempts.push({ user_id: 'learner-1', week_number: 1, skill: 'reading', item_id: question.id });
+    fixture.attempts.push({ user_id: 'learner-1', week_number: 1, skill: 'reading', item_id: inputAttempts.inputAnswerKey(question) });
   }
   const result = await fixture.finish(request({ week: 1, skill: 'reading' }));
   assert.equal(result.status, 200);
@@ -337,7 +337,7 @@ test('listening completion uses the same approved-audio gate as the page', async
 
 test('typed reading gaps show only a retry first, then You wrote and the highlighted source sentence', async () => {
   const fixture = setup();
-  const body = { week: 1, skill: 'reading', id: 'R1-X3', answer: 'quickly' };
+  const body = { week: 1, skill: 'reading', id: 'R1-X2', answer: 'quickly' };
   const first = await fixture.mark(request(body));
   assert.equal(first.status, 200);
   assert.equal(first.body.retry, true);
@@ -413,7 +413,10 @@ test('saved input loader filters owner, week and known questions without project
   const typed = week1.questions.at(-1);
   const saved = [
     { user_id: 'learner-1', week_number: 1, skill: 'reading', item_id: choice.id, answer: choice.options[1], correct: false, created_at: '2026-01-01T00:00:00Z', updated_at: '2026-01-01T00:00:00Z' },
-    { user_id: 'learner-1', week_number: 1, skill: 'reading', item_id: typed.id, answer: 'wrong', correct: false, created_at: '2026-01-01T00:00:00Z', updated_at: '2026-01-01T00:00:00Z' },
+    // R1-X2 was rewritten in Task 49, so its answer is saved under its answer key.
+    { user_id: 'learner-1', week_number: 1, skill: 'reading', item_id: inputAttempts.inputAnswerKey(typed), answer: 'wrong', correct: false, created_at: '2026-01-01T00:00:00Z', updated_at: '2026-01-01T00:00:00Z' },
+    // An answer to the old R1-X2 ("Does she still go?") is not restored.
+    { user_id: 'learner-1', week_number: 1, skill: 'reading', item_id: 'R1-X2', answer: 'Yes', correct: true, created_at: '2026-01-01T00:00:00Z', updated_at: '2026-01-01T00:00:00Z' },
     { user_id: 'someone-else', week_number: 1, skill: 'reading', item_id: week1.questions[1].id, answer: 'foreign', correct: true },
     { user_id: 'learner-1', week_number: 2, skill: 'reading', item_id: week1.questions[2].id, answer: 'other-week', correct: true },
     { user_id: 'learner-1', week_number: 1, skill: 'reading', item_id: 'gloss-1-1', answer: 'not a task question', correct: true },
@@ -441,6 +444,7 @@ test('saved input loader filters owner, week and known questions without project
     '../../supabase-b1-b2/content/curriculum/weeks-01-04-details.json': details,
     './input-reasons.json': reasons,
     './input-feedback.mjs': inputFeedback,
+    './input-attempts.mjs': inputAttempts,
     '@/utils/supabase/server': { createServerSupabase: async () => client },
   };
   const exports = {};

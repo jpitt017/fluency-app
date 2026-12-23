@@ -14,10 +14,14 @@
   "pilotRules": {
     "grammarTask": {
       "minutes": 20,
-      "autoMarkedItems": 25,
+      "autoMarkedItems": 28,
       "breakdown": [
         {
           "type": "meaning checks",
+          "count": 3
+        },
+        {
+          "type": "verb forms",
           "count": 3
         },
         {
@@ -63,9 +67,9 @@
         },
         {
           "step": 3,
-          "name": "Choose",
+          "name": "Verb forms and choose",
           "minutes": 3,
-          "items": 6
+          "items": 9
         },
         {
           "step": 4,
@@ -106,7 +110,7 @@
       ]
     },
     "speaking": "Record 60–90 seconds. Hide the model before the first take. One specific AI correction, then record again straight away.",
-    "writing": "30 minutes, 100–120 words, instant AI feedback and revise-and-retry. A few days later a new speaking prompt without the phrase bank.",
+    "writing": "30 minutes, 120–150 words, instant AI feedback and revise-and-retry. A few days later a new speaking prompt without the phrase bank.",
     "conversation": "15 minutes recommended; 3–4 turns with the AI partner on the week's theme, grammar and featured words. Feedback after the exchange, then one turn retried.",
     "extensiveInput": "About 60 minutes a week of graded B1 listening or reading with transcripts or captions, tagged to the week's theme; 40 minutes recommended; up to 5 personal words.",
     "progression": "No fixed days or deadlines. The next week opens when speaking, writing and either listening or reading are done.",
@@ -127,9 +131,8 @@
       "title": "A change you got used to",
       "canDo": "Tell a story about a change: say what happened, in order, and how things are now.",
       "featuredVocabulary": [
-        "face a challenge",
-        "get used to + noun or -ing",
-        "since then"
+        "challenge (face a challenge)",
+        "get used to + noun or -ing"
       ],
       "stretchPhrases": [
         "gradually",
@@ -165,8 +168,8 @@
             },
             {
               "step": 3,
-              "exercise": "Choose in context: two options",
-              "items": 6,
+              "exercise": "Verb forms (3), then choose in context: two options",
+              "items": 9,
               "time": "3 min",
               "markedBy": "App"
             },
@@ -216,7 +219,7 @@
           "extraPractice": "Each week has 3 extra items. A learner who scores below 60% on steps 3-4 gets them before moving on; a learner who scores 90% or more on steps 3-4 skips step 6.",
           "feedback": "Every item has a one-line reason, shown straight after the answer. Wrong answers become review cards. In steps 6 and 8 the AI accepts any correct answer that uses the target form, not only the key.",
           "itemFormat": "Each item has an id, a step, a target (Main, Light or Review), the prompt, the options where there are any, the key, accepted variants, and the reason.",
-          "week1Review": "There is no earlier course grammar in Week 1, so its review items come from the grammar clinic (present simple vs continuous, articles).",
+          "week1Review": "Week 1 has no earlier course grammar, so Remember recycles this week's forms in new sentences.",
           "items": [
             {
               "id": "W1-M1",
@@ -289,6 +292,64 @@
               }
             },
             {
+              "id": "W1-VF1",
+              "step": "Complete",
+              "target": "Main",
+              "prompt": "Yesterday I ___ (leave) work at six and went straight home.",
+              "options": [],
+              "key": "left",
+              "accepted": [],
+              "reason": "Yesterday is a finished time: the past simple of leave is left (leave – left – left).",
+              "rule": "past-simple-finished",
+              "group": "Verb forms",
+              "hint": "Yesterday is a finished time. What is the past simple of leave?"
+            },
+            {
+              "id": "W1-VF2",
+              "step": "Complete",
+              "target": "Main",
+              "prompt": "We ___ (meet) at university in 2015, and we are still good friends.",
+              "options": [],
+              "key": "met",
+              "accepted": [],
+              "reason": "In 2015 is a finished time: the past simple of meet is met (meet – met – met).",
+              "rule": "past-simple-finished",
+              "group": "Verb forms",
+              "hint": "In 2015 is finished. What is the past simple of meet?"
+            },
+            {
+              "id": "W1-VF3",
+              "step": "Complete",
+              "target": "Main",
+              "prompt": "My sister ___ (go) to Australia for a year, so I really miss her.",
+              "options": [],
+              "key": "has gone",
+              "accepted": [
+                "'s gone"
+              ],
+              "reason": "She left and is still away, so use the present perfect: has + gone (go – went – gone).",
+              "rule": "present-perfect-experience",
+              "group": "Verb forms",
+              "hint": "She is still in Australia. Which tense joins the past and now, and what is the participle of go?",
+              "acceptedWhy": {
+                "'s gone": "'s gone is the short form of has gone."
+              },
+              "formBox": {
+                "verb": "go",
+                "tense": "present",
+                "continuous": false,
+                "pattern": "have/has + past participle",
+                "forms": "go → went → gone",
+                "example": "she has gone / she's gone",
+                "line": "have/has + past participle · go → went → gone · she has gone / she's gone",
+                "sayIt": {
+                  "written": "She's gone",
+                  "ipa": "/ʃiːz ˈɡɒn/"
+                },
+                "like": "do → did → done"
+              }
+            },
+            {
               "id": "W1-C1",
               "step": "Choose",
               "target": "Main",
@@ -337,20 +398,26 @@
               }
             },
             {
-              "id": "W1-C3",
+              "id": "W1-C7",
               "step": "Choose",
               "target": "Main",
-              "prompt": "When I arrived at the station, the train ___.",
+              "prompt": "When I arrived at the station, the train ___ already ___, so I took a taxi.",
               "options": [
-                "left",
-                "had left"
+                "had ... left",
+                "has ... left"
               ],
-              "key": "had left",
-              "accepted": [],
-              "reason": "We use the past perfect (had + past participle) for the earlier action: the train left first, then I arrived.",
+              "key": [
+                "had",
+                "left"
+              ],
+              "accepted": [
+                [],
+                []
+              ],
+              "reason": "The train left before I arrived, so we use the past perfect: had already left.",
               "rule": "past-perfect",
               "whyNot": {
-                "left": "\"Left\" would mean it left when I arrived. Use \"had left\" for the earlier action."
+                "has ... left": "has left is the present perfect. The story is in the past, so use had left for the earlier action."
               },
               "formBox": {
                 "verb": "leave",
@@ -358,13 +425,13 @@
                 "continuous": false,
                 "pattern": "had + past participle",
                 "forms": "leave → left → left",
-                "example": "I had left / I'd left",
-                "line": "had + past participle · leave → left → left · I had left / I'd left",
+                "example": "it had left / it'd left",
+                "line": "had + past participle · leave → left → left · it had left / it'd left",
                 "sayIt": {
-                  "written": "I'd left",
-                  "ipa": "/aɪd ˈleft/"
+                  "written": "had already left",
+                  "ipa": "/həd ɔːlˈredi ˈleft/"
                 },
-                "like": "buy → bought → bought"
+                "like": "keep → kept → kept"
               }
             },
             {
@@ -454,7 +521,9 @@
               "prompt": "By the time I got to the party, most people ___ (go) home.",
               "options": [],
               "key": "had gone",
-              "accepted": [],
+              "accepted": [
+                "'d gone"
+              ],
               "reason": "Use the past perfect for the earlier action: people went home before I got to the party.",
               "rule": "past-perfect",
               "formBox": {
@@ -471,7 +540,10 @@
                 },
                 "like": "be → was / were → been"
               },
-              "hint": "Most people left before the speaker arrived. Which tense shows the earlier action?"
+              "hint": "Most people left before the speaker arrived. Which tense shows the earlier action?",
+              "acceptedWhy": {
+                "'d gone": "'d gone is the short form of had gone."
+              }
             },
             {
               "id": "W1-G3",
@@ -552,27 +624,29 @@
               "hint": "The year 2023 is a finished time. Which tense fits a finished past time?"
             },
             {
-              "id": "W1-F2",
+              "id": "W1-F4",
               "step": "Fix",
               "target": "Main",
-              "prompt": "When I got home, my flatmate already cooked dinner.",
+              "prompt": "I didn't recognise my old town because it changed a lot.",
               "options": [],
-              "key": "When I got home, my flatmate had already cooked dinner.",
-              "accepted": [],
-              "reason": "The cooking happened before I got home, so use the past perfect.",
+              "key": "I didn't recognise my old town because it had changed a lot.",
+              "accepted": [
+                "I didn't recognise my old town because it'd changed a lot."
+              ],
+              "reason": "The change happened before I saw the town, so use the past perfect: it had changed.",
               "rule": "past-perfect",
+              "hint": "The town changed before I saw it again. Which tense shows the earlier action?",
               "formBox": {
-                "verb": "cook",
+                "verb": "change",
                 "tense": "past",
                 "continuous": false,
                 "pattern": "had + past participle",
-                "forms": "cook → cooked → cooked",
-                "example": "I had cooked / I'd cooked",
-                "line": "had + past participle · cook → cooked → cooked · I had cooked / I'd cooked",
+                "forms": "change → changed → changed",
+                "example": "it had changed / it'd changed",
+                "line": "had + past participle · change → changed → changed · it had changed / it'd changed",
                 "sayIt": null,
                 "like": null
-              },
-              "hint": "Dinner was already ready when the speaker got home. Which tense shows that earlier action?"
+              }
             },
             {
               "id": "W1-F3",
@@ -698,10 +772,10 @@
               }
             },
             {
-              "id": "W1-L2",
+              "id": "W1-L4",
               "step": "Light",
               "target": "Light",
-              "prompt": "Every summer, my grandfather ___ us fishing.",
+              "prompt": "When I was little, my grandfather ___ us fishing every summer.",
               "options": [
                 "would take",
                 "has taken"
@@ -711,43 +785,47 @@
                 "used to take",
                 "took"
               ],
-              "reason": "Would take describes a repeated action in the past.",
+              "reason": "Would + infinitive describes a repeated action in the past. Has taken connects to now, but he is talking about his childhood.",
               "rule": "used-to-would",
+              "whyNot": {
+                "has taken": "has taken is the present perfect, but this is a repeated action in a finished past time (when I was little)."
+              },
               "acceptedWhy": {
                 "used to take": "Used to also describes a repeated action in the past.",
                 "took": "The past simple also describes a repeated action in the past."
-              },
-              "whyNot": {
-                "has taken": "\"Has taken\" connects to now. This is a finished habit from the past."
               }
             },
             {
-              "id": "W1-L3",
+              "id": "W1-L5",
               "step": "Light",
               "target": "Light",
-              "prompt": "I'm tired because I ___ all morning.",
-              "options": [
-                "'ve been studying",
-                "study"
+              "prompt": "I ___ (go) to the same gym for two years now, and I still love it.",
+              "options": [],
+              "key": "'ve been going",
+              "accepted": [
+                "have been going",
+                "'ve gone",
+                "have gone"
               ],
-              "key": "'ve been studying",
-              "accepted": [],
-              "reason": "We use it for an activity that lasted up to now, with a result you can see.",
+              "reason": "The activity started two years ago and is still going on, so use the present perfect continuous: I have been going.",
               "rule": "present-perfect-continuous",
-              "whyNot": {
-                "study": "\"I study\" is a general habit. You're tired because of the activity up to now."
+              "hint": "The gym started two years ago and is still going on. Which tense shows an activity up to now?",
+              "acceptedWhy": {
+                "have been going": "Have been going is the full form of 've been going.",
+                "'ve gone": "The present perfect simple also works with for and a habit that continues now.",
+                "have gone": "The present perfect simple also works with for and a habit that continues now."
               },
               "formBox": {
-                "verb": "study",
+                "verb": "go",
                 "tense": "present",
                 "continuous": true,
-                "pattern": "have/has been + -ing",
-                "forms": "study → studied → studied",
-                "example": "I have been studying / I've been studying",
-                "line": "have/has been + -ing · study → studied → studied · I have been studying / I've been studying",
+                "pattern": "have/has + been + -ing",
+                "forms": "go → going",
+                "example": "I have been going / I've been going",
+                "line": "have/has + been + -ing · go → going · I have been going / I've been going · 've gone is also accepted",
                 "sayIt": {
-                  "written": "I've been studying",
-                  "ipa": "/aɪv ˈbɪn/"
+                  "written": "I've been going",
+                  "ipa": "/aɪv bɪn ˈɡəʊɪŋ/"
                 },
                 "like": null
               }
@@ -784,62 +862,21 @@
               }
             },
             {
-              "id": "W1-V1",
-              "step": "Review (clinic)",
+              "id": "W1-V3",
+              "step": "Review (this week)",
               "target": "Review",
-              "prompt": "I usually ___ to work, but this week I'm working from home.",
-              "options": [
-                "walk",
-                "am walking"
-              ],
-              "key": "walk",
-              "accepted": [],
-              "reason": "A usual habit uses the present simple: I walk to work.",
-              "rule": "present-simple-habit",
-              "whyNot": {
-                "am walking": "\"I'm walking\" is for now or a temporary situation. \"Usually\" means a habit."
-              }
-            },
-            {
-              "id": "W1-V2",
-              "step": "Review (clinic)",
-              "target": "Review",
-              "prompt": "She's ___ engineer.",
-              "options": [
-                "a",
-                "an"
-              ],
-              "key": "an",
-              "accepted": [],
-              "reason": "Engineer starts with a vowel sound, so use an engineer.",
-              "rule": "articles-a-an",
-              "whyNot": {
-                "a": "\"Engineer\" starts with a vowel sound /e/, so use \"an\"."
-              }
-            },
-            {
-              "id": "W1-E1",
-              "step": "Extra",
-              "target": "Extra",
-              "prompt": "We ___ (watch) TV when the lights went out.",
-              "options": [],
-              "key": "were watching",
-              "accepted": [],
-              "reason": "We use the past continuous for the action in progress, like watching TV. The lights going out is the short action that interrupted it.",
-              "rule": "past-continuous",
-              "hint": "The lights went out during the action. Which past tense was already in progress?"
-            },
-            {
-              "id": "W1-E2",
-              "step": "Extra",
-              "target": "Extra",
-              "prompt": "I ___ (never / see) snow until I moved to Canada.",
+              "prompt": "I ___ (never / see) snow until I moved to Scotland.",
               "options": [],
               "key": "had never seen",
-              "accepted": [],
-              "reason": "We use the past perfect with never for something that had not happened before another past event, like moving to Canada.",
+              "accepted": [
+                "'d never seen",
+                "never saw"
+              ],
+              "reason": "Seeing snow came after the move, so we use the past perfect with never: I had never seen snow before.",
               "rule": "past-perfect",
+              "hint": "The snow came after the move. Which tense shows that something had not happened before then?",
               "acceptedWhy": {
+                "'d never seen": "'d never seen is the short form of had never seen.",
                 "never saw": "Never saw also describes something that had not happened before you moved."
               },
               "formBox": {
@@ -848,15 +885,89 @@
                 "continuous": false,
                 "pattern": "had + past participle",
                 "forms": "see → saw → seen",
-                "example": "I had seen / I'd seen",
-                "line": "had + past participle · see → saw → seen · I had seen / I'd seen",
+                "example": "I had never seen / I'd never seen",
+                "line": "had + past participle · see → saw → seen · I had never seen / I'd never seen · never saw is also accepted",
                 "sayIt": {
-                  "written": "I'd seen",
-                  "ipa": "/aɪd ˈsiːn/"
+                  "written": "I'd never seen",
+                  "ipa": "/aɪd ˈnevə ˈsiːn/"
                 },
                 "like": "be → was / were → been"
+              }
+            },
+            {
+              "id": "W1-V4",
+              "step": "Review (this week)",
+              "target": "Review",
+              "prompt": "My brother ___ (work) as a nurse for ten years, and he still loves it.",
+              "options": [],
+              "key": "has worked",
+              "accepted": [
+                "'s worked",
+                "has been working",
+                "'s been working"
+              ],
+              "reason": "He started ten years ago and still works as a nurse, so use the present perfect with for: he has worked.",
+              "rule": "present-perfect-experience",
+              "hint": "He started ten years ago and still works there. Which tense goes with for and still?",
+              "acceptedWhy": {
+                "'s worked": "'s worked is the short form of has worked.",
+                "has been working": "Has been working also shows an activity that started in the past and continues now.",
+                "'s been working": "'s been working also shows an activity that started in the past and continues now."
               },
-              "hint": "The move to Canada came first. Use never with the tense for an earlier past action."
+              "formBox": {
+                "verb": "work",
+                "tense": "present",
+                "continuous": false,
+                "pattern": "have/has + past participle",
+                "forms": "work → worked → worked",
+                "example": "he has worked / he's worked",
+                "line": "have/has + past participle · work → worked → worked · he has worked / he's worked · has been working is also accepted",
+                "sayIt": null,
+                "like": null
+              }
+            },
+            {
+              "id": "W1-E4",
+              "step": "Extra",
+              "target": "Extra",
+              "prompt": "It ___ (snow) when we left the house this morning.",
+              "options": [],
+              "key": "was snowing",
+              "accepted": [],
+              "reason": "Use the past continuous (was + -ing) for the background when something happened: it was snowing.",
+              "rule": "past-continuous",
+              "hint": "The snow was the background when we left. Which past tense shows an action in progress?"
+            },
+            {
+              "id": "W1-E5",
+              "step": "Extra",
+              "target": "Extra",
+              "prompt": "By the time the film ended, we ___ (eat) all the popcorn.",
+              "options": [],
+              "key": "had eaten",
+              "accepted": [
+                "'d eaten"
+              ],
+              "reason": "The eating finished before the film ended, so use the past perfect: had eaten.",
+              "rule": "past-perfect",
+              "hint": "The popcorn was finished before the film ended. Which tense shows the earlier action?",
+              "acceptedWhy": {
+                "'d eaten": "'d eaten is the short form of had eaten."
+              },
+              "formBox": {
+                "verb": "eat",
+                "tense": "past",
+                "continuous": false,
+                "pattern": "had + past participle",
+                "forms": "eat → ate → eaten",
+                "example": "we had eaten / we'd eaten",
+                "line": "had + past participle · eat → ate → eaten · we had eaten / we'd eaten",
+                "sayIt": {
+                  "written": "we'd eaten",
+                  "ipa": "/wiːd ˈiːtn/"
+                },
+                "like": "take → took → taken"
+              }
             },
             {
               "id": "W1-E3",
@@ -925,50 +1036,75 @@
         "sayIt": [
           {
             "written": "I'd never lived abroad.",
-            "said": "/aɪd ˈnevə/",
-            "tip": "\"I'd\" = I had. The /d/ is very short, so listen carefully."
+            "said": "/aɪd ˈnevə ˈlɪvd əˈbrɔːd/",
+            "tip": "I'd (sounds like \"eyed\") is the short form of I had here. Listen for the short /d/."
           },
           {
             "written": "I was waiting for the bus.",
-            "said": "/wəz/",
-            "tip": "\"was\" is weak and short in a sentence (sounds like \"wuz\"): /wəz/, not /wɒz/."
-          },
-          {
-            "written": "They were late.",
-            "said": "/wə/",
-            "tip": "\"were\" is weak (sounds like \"wuh\"): /wə/."
+            "said": "/aɪ wəz ˈweɪtɪŋ fə ðə ˈbʌs/",
+            "tip": "was is weak: /wəz/ (sounds like \"wuhz\"), not /wɒz/."
           },
           {
             "written": "moved · worked · started",
             "said": "/ˈmuːvd/ · /ˈwɜːkt/ · /ˈstɑːtɪd/",
-            "tip": "Only add an extra syllable (an \"id\" sound): /ɪd/ after t or d. Say \"workt\", not \"work-ed\"."
+            "tip": "-ed adds a syllable /ɪd/ only after t or d: start-ed. After other sounds, no extra syllable: moved, worked."
           },
           {
-            "written": "I've made new friends.",
-            "said": "/aɪv/",
-            "tip": "\"I've\" = I have, weak (sounds like \"aiv\"): /aɪv/. Say the \"v\" sound: /v/, or the meaning becomes past simple."
-          },
-          {
-            "written": "She's left her job.",
-            "said": "/ʃiːz/",
-            "tip": "\"She's\" = she has, weak (sounds like \"sheez\"): /ʃiːz/. (\"left\" is a past participle.)"
+            "written": "I've lived here for three years.",
+            "said": "/aɪv ˈlɪvd ˈhɪə fə ˈθriː ˈjɪəz/",
+            "tip": "Say the /v/ in the short form I've: without it, it's the past simple. Spanish speakers: /v/ is top teeth on the lower lip, not /b/."
           },
           {
             "written": "I used to live in Madrid.",
-            "said": "/ˈjuːstə/",
-            "tip": "One quick group: \"yoosta\". The s is /s/, not /z/."
-          },
-          {
-            "written": "We'd go to the beach.",
-            "said": "/wiːd/",
-            "tip": "\"We'd\" = we would (a past habit). \"to\" is weak (a short \"tuh\" sound): /tə/."
+            "said": "/aɪ ˈjuːstə ˈlɪv ɪn məˈdrɪd/",
+            "tip": "used to is one group (sounds like \"yoosta\"), with /s/, not /z/."
           },
           {
             "written": "I've been studying.",
-            "said": "/aɪv ˈbɪn/",
-            "tip": "\"been\" is often short (sounds like \"bin\"): /bɪn/."
+            "said": "/aɪv bɪn ˈstʌdiɪŋ/",
+            "tip": "been is weak (sounds like \"bin\"). Stress studying."
           }
-        ]
+        ],
+        "learnIt": [
+          {
+            "form": "Past simple",
+            "use": "A finished event at a finished time (ago, last year, in 2023)",
+            "example": "I moved to Bristol three years ago.",
+            "forSpanishSpeakers": "Not I have moved … in 2023."
+          },
+          {
+            "form": "Past continuous",
+            "use": "The background: an action in progress when something happened",
+            "example": "While I was waiting for the bus, I started chatting."
+          },
+          {
+            "form": "Past perfect",
+            "use": "An earlier past event that explains what happened next",
+            "example": "I had never lived abroad before."
+          },
+          {
+            "form": "Present perfect",
+            "use": "A change or experience up to now (since, for, ever, never)",
+            "example": "I've lived here for three years.",
+            "forSpanishSpeakers": "Not I live here since three years (vivo aquí desde hace…)."
+          },
+          {
+            "form": "used to / would (Light)",
+            "use": "Past habits; would for repeated actions only, not states",
+            "example": "We used to meet every Thursday. We would argue about the ending.",
+            "forSpanishSpeakers": "Not I would live in Madrid."
+          },
+          {
+            "form": "Present perfect continuous (Light)",
+            "use": "An activity that started in the past and is still going on",
+            "example": "I've been going to that club ever since."
+          }
+        ],
+        "sayItChecks": [
+          "Which do you hear: I've lived or I lived?",
+          "worked: one syllable or two?"
+        ],
+        "rememberPlan": "Week 1 has no earlier course grammar, so Remember recycles this week's forms in new sentences."
       },
       "speaking": {
         "status": "pilot draft — pending second-teacher review",
@@ -1064,9 +1200,12 @@
             "openingLine": "Someone new has just moved to our town. Let's discuss these five ideas and pick the best two. Which one would you try first?"
           },
           "followUpQuestions": [
-            "Do you think big changes are easier when you're younger?",
-            "Why do some people enjoy change more than others?"
-          ]
+            "Do you think most people find it easy to get used to change? Why or why not?",
+            "What's the best way to meet people when you move somewhere new?",
+            "Is it better to change your life gradually or all at once?",
+            "Has your daily routine changed in the last few years?"
+          ],
+          "followUpReleaseStage": "beta"
         }
       },
       "writing": {
@@ -1074,15 +1213,14 @@
         "title": "A change I got used to",
         "durationMinutes": 30,
         "words": [
-          100,
-          120
+          120,
+          150
         ],
         "prompt": "Write a personal narrative about a change in your life. Set the scene, use since then or eventually to move the story on, and close with one sentence about how things are now.",
         "grammar": "narrative tenses; present perfect vs past simple; used to / would; present perfect continuous",
         "featuredWords": [
           "face a challenge",
-          "get used to",
-          "since then"
+          "get used to"
         ],
         "featuredExamples": {
           "face a challenge": [
@@ -1091,8 +1229,17 @@
           "get used to": [
             "I got used to getting up early"
           ],
+          "gradually": [
+            "Gradually, the city started to feel like home."
+          ],
+          "look back on": [
+            "When I look back on that year, I feel proud."
+          ],
           "since then": [
             "Since then, I've made lots of friends."
+          ],
+          "eventually": [
+            "Eventually, I found a job I enjoyed."
           ]
         },
         "stretchWords": [
@@ -1114,90 +1261,83 @@
         "planFrame": [
           {
             "paragraph": "P1",
-            "whatToSay": "Before: say where you lived and what life was like.",
+            "whatToSay": "Before: Where you lived and what life was like.",
             "language": [
-              "I used to… / We would… (repeated past actions)",
-              "When I…, I had never… before."
+              "When I…, I had never… before.",
+              "I used to…"
             ]
           },
           {
             "paragraph": "P2",
-            "whatToSay": "The change: say what happened and what was difficult.",
+            "whatToSay": "The change: What happened and what was difficult.",
             "language": [
-              "When I moved / started…, …",
-              "The biggest challenge I faced was…"
+              "The biggest challenge I faced was…",
+              "It took me a while to get used to…"
             ]
           },
           {
             "paragraph": "P3",
-            "whatToSay": "What helped: say who or what helped, and how things moved on.",
+            "whatToSay": "What helped: Who or what helped, and how things moved on.",
             "language": [
-              "At first,…",
-              "It took me a while to get used to + -ing / noun",
-              "Eventually,…"
+              "Eventually,…",
+              "Since then, I've…"
             ]
           },
           {
             "paragraph": "P4",
-            "whatToSay": "Now: one or two sentences about today.",
+            "whatToSay": "Now: One or two sentences about today.",
             "language": [
-              "Since then, I've…",
-              "I've been …ing for…",
-              "Now…"
+              "Now…",
+              "When I look back on it,…"
             ]
           }
         ],
         "usefulLanguage": [
           {
-            "phrase": "When I..., I had never... before",
+            "phrase": "When I…, I had never… before.",
             "paragraph": 1,
             "example": "When I moved to Madrid, I had never lived in a big city before."
           },
           {
-            "phrase": "I used to... / We would...",
+            "phrase": "I used to…",
             "paragraph": 1,
             "example": "I used to walk to school, and we would play in the street after dinner."
           },
           {
-            "phrase": "The biggest challenge I faced was...",
+            "phrase": "The biggest challenge I faced was…",
             "paragraph": 2,
             "example": "The biggest challenge I faced was speaking Spanish at work."
           },
           {
-            "phrase": "It took me a while to get used to...",
+            "phrase": "It took me a while to get used to…",
             "paragraph": 2,
             "example": "It took me a while to get used to the noise at night."
           },
           {
-            "phrase": "Eventually,...",
+            "phrase": "Eventually,…",
             "paragraph": 3,
             "example": "Eventually, I found a good language exchange."
           },
           {
-            "phrase": "Since then, I've...",
+            "phrase": "Since then, I've…",
             "paragraph": 3,
             "example": "Since then, I've made friends from all over the world."
           },
           {
-            "phrase": "I've been ...ing for...",
-            "paragraph": 3,
-            "example": "I've been going to the same gym for two years."
-          },
-          {
-            "phrase": "Now...",
+            "phrase": "Now…",
             "paragraph": 4,
             "example": "Now I can't imagine living anywhere else."
           },
           {
-            "phrase": "When you face a challenge, …",
-            "paragraph": 2,
-            "example": "When you face a challenge, it helps to talk to a friend."
+            "phrase": "When I look back on it,…",
+            "paragraph": 4,
+            "example": "When I look back on it, I'm glad I took the job."
           }
         ],
         "onTarget": "covers every required point; uses the past perfect or past continuous once and the present perfect once; uses two featured items; organises the story in a clear order.",
         "correctionPriority": "1) past simple vs present perfect with time words (I have moved in 2020); 2) would with states (would live); 3) the -ing form after get used to.",
         "reviseAndRetryFocus": "Add one sentence with the past perfect or past continuous to set the scene, and check every finished time (last year, in 2020) uses the past simple.",
-        "modelAnswer": "Before I moved to the city, I lived in a small village. I used to know everyone, and neighbours would often stop to chat.\n\nWhen I finished university, I moved to the city for my first job. I had never lived alone before, and the biggest challenge I faced was cooking for myself.\n\nFor a few weeks, I ate takeaways almost every night! Then my flatmate’s mum gave me an easy recipe book. Eventually, I got used to my new routine.\n\nSince then, I’ve learnt twenty dishes, and I’ve been inviting friends for dinner every month. Now the city feels like home.",
+        "modelAnswer": "When I finished university, I moved from a small village to the city for my first job. I had never lived alone before, and at first everything felt strange. In the village, I used to know everyone, and my neighbours would often stop to chat. In the city, nobody said hello.\n\nThe biggest challenge I faced was cooking for myself. For the first few weeks, I ate takeaways almost every night! Then my flatmate’s mum gave me a simple recipe book, and I started to try one new dish every weekend.\n\nEventually, I got used to my new routine. Since then, I’ve learnt to cook about twenty dishes, and I’ve been inviting friends round for dinner every month. Now the city feels like home, and I’m proud of how much I’ve changed.",
         "delayedRecall": "Tell me about a new routine that felt strange at first. What helped it feel normal?",
         "pairedReading": "\"A year in Manchester\" (blog post)"
       },
@@ -1219,21 +1359,26 @@
       "vocabulary": {
         "core": [
           {
-            "target": "adapt",
-            "type": "v.",
-            "cefr": "B2",
-            "use": "B",
-            "example": "I had to adapt to living abroad.",
-            "extraExample": "Children usually adapt quickly to a new school."
+            "target": "lonely",
+            "type": "adj.",
+            "cefr": "B1",
+            "use": "P",
+            "example": "I felt lonely in my first few weeks in Leeds.",
+            "extraExample": "Living alone can feel lonely at first.",
+            "es": "sentirse solo = feel lonely; alone = sin nadie (it isn't always sad)",
+            "ipa": "/ˈləʊnli/",
+            "stress": "LONEly"
           },
           {
-            "target": "turning point",
-            "type": "n. phr.",
-            "cefr": "B2*",
-            "use": "B",
-            "example": "Moving to Leeds was a turning point in my life.",
-            "collocation": "a turning point",
-            "extraExample": "Getting that scholarship was a real turning point."
+            "target": "experience",
+            "type": "n.",
+            "cefr": "B1",
+            "use": "P",
+            "example": "Living abroad was a great experience.",
+            "extraExample": "Working in a café was a useful experience.",
+            "es": "experiencia = experience; experienced = con experiencia",
+            "ipa": "/ɪkˈspɪəriəns/",
+            "stress": "exPERience"
           },
           {
             "target": "challenge",
@@ -1257,7 +1402,7 @@
           {
             "target": "look back on",
             "type": "mw. v.",
-            "cefr": "B2*",
+            "cefr": "B2",
             "use": "B",
             "example": "When I look back on my first year abroad, I remember the people I met.",
             "collocation": "look back on",
@@ -1276,44 +1421,64 @@
           {
             "target": "gradually",
             "type": "adv.",
-            "cefr": "B2*",
+            "cefr": "B2",
             "use": "B",
             "example": "My English gradually improved while I was living in York.",
             "extraExample": "The noise gradually faded as we walked into the park."
           },
           {
-            "target": "memorable",
+            "target": "proud (of)",
             "type": "adj.",
-            "cefr": "B2*",
-            "use": "B",
-            "example": "Travelling alone was a memorable experience.",
-            "extraExample": "Seeing the Northern Lights was the most memorable night of the trip."
+            "cefr": "B1",
+            "use": "P",
+            "example": "I'm proud of how much my English has improved.",
+            "collocation": "proud of",
+            "extraExample": "She was proud of finishing her first half-marathon.",
+            "es": "orgulloso de = proud of (not proud for)",
+            "ipa": "/ˈpraʊd əv/",
+            "stress": "PROUD of"
           }
         ],
         "collocations": [
           {
             "target": "make a big decision",
+            "type": "v. phr.",
+            "cefr": "B1*",
+            "use": "P",
             "example": "I made a big decision about my future.",
             "collocation": "make a big decision",
             "es": "tomar una decisión = make a decision (you may also hear take a decision in British English)",
             "extraExample": "She made a big decision to move closer to her family."
           },
           {
-            "target": "take a risk",
-            "example": "I took a risk and applied for a job abroad.",
-            "collocation": "take a risk",
-            "es": "correr un riesgo = take a risk (run the risk of + -ing is also correct, but more formal)",
-            "extraExample": "Starting your own café means taking a risk."
+            "target": "make friends",
+            "type": "v. phr.",
+            "cefr": "B1",
+            "use": "P",
+            "example": "I made friends at a running club.",
+            "collocation": "make friends",
+            "extraExample": "It's easier to make friends when you join a club.",
+            "es": "hacer amigos = make friends (not do friends)",
+            "ipa": "/ˌmeɪk ˈfrendz/",
+            "stress": "make FRIENDS"
           },
           {
-            "target": "make a change",
-            "example": "I decided to make a change and cycle to work.",
-            "collocation": "make a change",
-            "es": "hacer un cambio = make a change, not do a change",
-            "extraExample": "We're going to make a few changes to the schedule."
+            "target": "settle down",
+            "type": "phr. v.",
+            "cefr": "B2",
+            "use": "B",
+            "example": "It took me a few months to settle down after I moved to Leeds.",
+            "collocation": "settle down",
+            "extraExample": "The children settled down quickly at their new school.",
+            "es": "adaptarse, instalarse en un sitio nuevo = settle down",
+            "ipa": "/ˌsetl ˈdaʊn/",
+            "stress": "settle DOWN"
           },
           {
             "target": "keep in touch",
+            "type": "v. phr.",
+            "cefr": "B1",
+            "use": "P",
             "example": "I've kept in touch with my old school friends.",
             "collocation": "keep in touch",
             "es": "mantener el contacto = keep in touch (more natural than maintain contact)",
@@ -1321,6 +1486,9 @@
           },
           {
             "target": "make progress",
+            "type": "v. phr.",
+            "cefr": "B1*",
+            "use": "P",
             "example": "I've been making good progress since September.",
             "collocation": "make progress",
             "es": "hacer progresos = make progress, not do progress",
@@ -1328,6 +1496,9 @@
           },
           {
             "target": "take up",
+            "type": "phr. v.",
+            "cefr": "B1",
+            "use": "P",
             "example": "I took up photography after I moved.",
             "collocation": "take up",
             "es": "empezar una afición = take up (a hobby)",
@@ -1345,23 +1516,24 @@
             "card": "decision is productive on the collocation card; decisive and indecisive recognition only"
           },
           {
-            "base": "adapt",
+            "base": "experience",
             "forms": [
-              "adaptable"
+              "experienced",
+              "inexperienced"
             ],
-            "card": "recognition only"
+            "card": "experienced on experience; inexperienced recognition only"
           },
           {
-            "base": "make a change",
+            "base": "change",
             "forms": [
               "unchanged"
             ],
-            "card": "recognition only"
+            "card": "recognition only (no card)"
           }
         ],
         "optional": [],
         "newCards": 14,
-        "note": "Teach get used to + noun or -ing for B1 production; contrast used to + infinitive on the same card. Keep adapt to as guided B2."
+        "note": "Teach get used to + noun or -ing for B1 production; contrast used to + infinitive on the same card. Teach proud of + noun or -ing. Settle down is guided B2."
       },
       "linkers": [
         {
@@ -1431,8 +1603,8 @@
             },
             {
               "step": 3,
-              "exercise": "Choose in context: two options",
-              "items": 6,
+              "exercise": "Verb forms (3), then choose in context: two options",
+              "items": 9,
               "time": "3 min",
               "markedBy": "App"
             },
@@ -1500,19 +1672,19 @@
               }
             },
             {
-              "id": "W2-M2",
+              "id": "W2-M4",
               "step": "Meaning",
               "target": "Main",
-              "prompt": "\"When I finish it, I'll apply.\" Is finishing the course in the present or the future?",
+              "prompt": "\"When I finish it, I'll apply.\" Does finish here talk about now or later?",
               "options": [
-                "present",
-                "future"
+                "now",
+                "later"
               ],
-              "key": "future",
+              "key": "later",
               "accepted": [],
-              "reason": "After when, use the present simple for the future.",
+              "reason": "After when, the present simple finish talks about the future: the speaker will finish the course later.",
               "whyNot": {
-                "present": "After \"when\" we use the present simple, but it's about the future."
+                "now": "The present simple after when looks like now, but here it means a future time."
               }
             },
             {
@@ -1532,20 +1704,80 @@
               }
             },
             {
-              "id": "W2-C1",
+              "id": "W2-VF1",
+              "step": "Complete",
+              "target": "Main",
+              "prompt": "I promise I ___ (not / tell) anyone your secret.",
+              "options": [],
+              "key": "won't tell",
+              "accepted": [
+                "will not tell"
+              ],
+              "reason": "A promise is a decision made now, so we use will; the negative short form is won't.",
+              "rule": "will-offer-opinion",
+              "group": "Verb forms",
+              "hint": "A promise is a decision made now. What is the negative of will?",
+              "acceptedWhy": {
+                "will not tell": "Will not tell is the full form of won't tell."
+              }
+            },
+            {
+              "id": "W2-VF2",
+              "step": "Complete",
+              "target": "Main",
+              "prompt": "We ___ (meet) the landlord at ten tomorrow. It's all arranged.",
+              "options": [],
+              "key": "'re meeting",
+              "accepted": [
+                "are meeting",
+                "'re going to meet",
+                "are going to meet"
+              ],
+              "reason": "An arrangement with a time uses the present continuous: we're meeting (short form of we are).",
+              "rule": "present-continuous-arrangement",
+              "group": "Verb forms",
+              "hint": "It is arranged with a time. Which present tense do we use for arrangements?",
+              "acceptedWhy": {
+                "are meeting": "Are meeting is the full form of 're meeting.",
+                "'re going to meet": "Going to also describes an arrangement that is already planned.",
+                "are going to meet": "Going to also describes an arrangement that is already planned."
+              }
+            },
+            {
+              "id": "W2-VF3",
+              "step": "Complete",
+              "target": "Main",
+              "prompt": "She ___ (not / be going to) change jobs this year. She's happy where she is.",
+              "options": [],
+              "key": "isn't going to",
+              "accepted": [
+                "'s not going to",
+                "is not going to"
+              ],
+              "reason": "A negative plan uses be not going to: she isn't going to (or she's not going to).",
+              "rule": "going-to-plan-prediction",
+              "group": "Verb forms",
+              "hint": "This is a plan, in the negative. Where does not go in be going to?",
+              "acceptedWhy": {
+                "'s not going to": "'s not going to is another short form of is not going to.",
+                "is not going to": "Is not going to is the full form of isn't going to."
+              }
+            },
+            {
+              "id": "W2-C8",
               "step": "Choose",
               "target": "Main",
               "prompt": "Look at those clouds! It ___ rain.",
               "options": [
                 "'s going to",
-                "'s raining"
+                "rains"
               ],
               "key": "'s going to",
               "accepted": [],
-              "reason": "We use going to for a prediction when you can see something that will cause it, like these clouds.",
+              "reason": "We can see the clouds now, so this is a prediction from evidence: use going to.",
               "rule": "going-to-plan-prediction",
               "whyNot": {
-                "'s raining": "It isn't raining yet. You can see the clouds, so it's a prediction: going to."
+                "rains": "rains is the present simple for a fact or habit; it does not fit before another verb here."
               }
             },
             {
@@ -1571,25 +1803,25 @@
               }
             },
             {
-              "id": "W2-C3",
+              "id": "W2-C7",
               "step": "Choose",
               "target": "Main",
               "prompt": "My flight ___ at 6 a.m., so I need to leave home at 4.",
               "options": [
                 "leaves",
-                "is leave"
+                "leave"
               ],
               "key": "leaves",
               "accepted": [
                 "is leaving"
               ],
-              "reason": "Flight times are timetables. We use the present simple for timetables, even in the future.",
+              "reason": "A timetable uses the present simple, and with it (my flight) we add -s: it leaves.",
               "rule": "present-simple-timetable",
               "acceptedWhy": {
                 "is leaving": "The present continuous also describes a future plan that is already arranged."
               },
               "whyNot": {
-                "is leave": "\"Is leave\" isn't correct. Timetables use the present simple: leaves."
+                "leave": "My flight is it, so the present simple needs -s: leaves."
               }
             },
             {
@@ -1702,13 +1934,19 @@
               "key": "'m not coming",
               "accepted": [
                 "am not coming",
-                "am not going to come"
+                "am not going to come",
+                "won't come",
+                "will not come",
+                "'m not going to come"
               ],
               "reason": "The dentist appointment is arranged, so use the present continuous negative: I'm not coming.",
               "rule": "present-continuous-arrangement",
               "acceptedWhy": {
                 "am not coming": "Am not coming is the full form of 'm not coming and describes the same arrangement.",
-                "am not going to come": "Going to also describes an arrangement that is already decided."
+                "am not going to come": "Going to also describes an arrangement that is already decided.",
+                "won't come": "Will also works for a decision about the future.",
+                "will not come": "Will not come is the full form of won't come.",
+                "'m not going to come": "Going to also describes an arrangement that is already decided."
               },
               "hint": "The appointment is already arranged. Make the future arrangement negative."
             },
@@ -1918,20 +2156,20 @@
               }
             },
             {
-              "id": "W2-V2",
+              "id": "W2-V3",
               "step": "Review (Week 1)",
               "target": "Review",
-              "prompt": "When I was young, I ___ love cartoons.",
+              "prompt": "I ___ like vegetables when I was a child, but now I love them.",
               "options": [
-                "used to",
-                "would"
+                "didn't use to",
+                "wouldn't"
               ],
-              "key": "used to",
+              "key": "didn't use to",
               "accepted": [],
-              "reason": "Love is a state, so would is not possible.",
+              "reason": "Like is a state, so we use didn't use to, not would: would is only for repeated actions.",
               "rule": "used-to-would",
               "whyNot": {
-                "would": "\"Would\" isn't used with states like love. Use \"used to\"."
+                "wouldn't": "Would is for repeated past actions, not states like like."
               }
             },
             {
@@ -2039,45 +2277,70 @@
         "sayIt": [
           {
             "written": "I'm going to call her.",
-            "said": "/ˈɡəʊɪŋ tə/",
-            "tip": "\"to\" is weak (a short \"tuh\" sound): /tə/. In fast speech you may hear \"gonna\" (sounds like \"gun-uh\"): /ˈɡʌnə/, but always write \"going to\"."
+            "said": "/aɪm ˈɡəʊɪŋ tə ˈkɔːl hə/",
+            "tip": "to is weak (sounds like \"tuh\"). In informal speech you may hear \"gonna\" /ˈɡənə/; always write going to."
           },
           {
             "written": "I'll pay. · We'll see. · It'll rain.",
-            "said": "/aɪl/ · /wiːl/ · /ɪtl/",
-            "tip": "'ll is very short (sounds like \"uhl/weel/itl\"): /aɪl/, /wiːl/, /ɪtl/. Listen for the \"l\" sound: /l/: \"I'll pay\" (future) vs \"I pay\" (habit)."
+            "said": "/aɪl ˈpeɪ/ · /wiːl ˈsiː/ · /ˈɪtl ˈreɪn/",
+            "tip": "Listen for the /l/ in the short forms I'll, we'll, it'll: I'll pay (future) vs I pay (habit)."
           },
           {
             "written": "I won't go. / I want to go.",
-            "said": "/ˈwəʊnt/ / /ˈwɒnt/",
-            "tip": "Different vowels: \"won't\" rhymes with \"don't\". \"to\" is weak (a short \"tuh\" sound): /tə/."
-          },
-          {
-            "written": "I'm meeting her at six.",
-            "said": "/aɪm/",
-            "tip": "\"I'm\" is weak (sounds like \"aim\"): /aɪm/. Use \"I'm\", not \"I am\", in normal speech."
+            "said": "/aɪ ˈwəʊnt ˈɡəʊ/ · /aɪ ˈwɒnt tə ˈɡəʊ/",
+            "tip": "won't rhymes with don't; want has a short \"o\"."
           },
           {
             "written": "We're having lunch.",
-            "said": "/wɪə/",
-            "tip": "\"We're\" is one syllable (sounds like \"weer\"): /wɪə/, like \"were\" (sounds like \"wur\"): /wɜː/ but different vowel."
+            "said": "/wɪə ˈhævɪŋ ˈlʌntʃ/",
+            "tip": "we're /wɪə/ (sounds like \"weer\") is one syllable. were is different: /wə/ (sounds like \"wuh\")."
           },
           {
             "written": "If I had time, I'd go.",
-            "said": "/aɪd/",
-            "tip": "\"I'd\" = I would, weak (sounds like \"aid\"): /aɪd/."
+            "said": "/ɪf aɪ ˈhæd ˈtaɪm aɪd ˈɡəʊ/",
+            "tip": "I'd (sounds like \"eyed\") is the short form of I would here."
           },
           {
-            "written": "If I were you, …",
-            "said": "/wə/",
-            "tip": "\"were\" is weak (sounds like \"wuh\"): /wə/."
-          },
-          {
-            "written": "When I finish, I'll call.",
-            "said": "/wen aɪ ˈfɪnɪʃ aɪl ˈkɔːl/",
-            "tip": "No 'll after \"when\": say \"when I finish\", not \"when I'll finish\"."
+            "written": "I'm starting a course.",
+            "said": "/aɪm ˈstɑːtɪŋ ə ˈkɔːs/",
+            "tip": "Spanish speakers: no \"e\" before s + consonant: start, study, Spain, not \"estart\"."
           }
-        ]
+        ],
+        "learnIt": [
+          {
+            "form": "going to",
+            "use": "A plan or intention decided before now; a prediction from what you can see",
+            "example": "I'm going to update my CV. Look at those clouds! It's going to rain."
+          },
+          {
+            "form": "Present continuous",
+            "use": "A fixed arrangement with a time and other people",
+            "example": "I'm meeting a careers adviser on Tuesday.",
+            "forSpanishSpeakers": "Not I meet him on Tuesday for an arrangement."
+          },
+          {
+            "form": "will",
+            "use": "A prediction from opinion; a decision or offer made now",
+            "example": "I think it'll be hard. I'll help you."
+          },
+          {
+            "form": "Present simple",
+            "use": "Timetables, and after when, as soon as, before, after, if",
+            "example": "The course starts on 3 March. When I finish, I'll apply.",
+            "forSpanishSpeakers": "Not when I will finish (Spanish: cuando termine)."
+          },
+          {
+            "form": "Conditionals 0–2 (Light, review)",
+            "use": "0: always true · 1: real possibility · 2: unlikely or imagined",
+            "example": "If you heat ice, it melts. If it rains, we'll stay in. If I had more time, I'd study full-time.",
+            "forSpanishSpeakers": "Not If I would have…."
+          }
+        ],
+        "sayItChecks": [
+          "Which do you hear: I'll pay or I pay?",
+          "won't or want?"
+        ],
+        "rememberPlan": "From the learner's error cards; otherwise one Week 1 item each on the present perfect and used to, in new sentences."
       },
       "speaking": {
         "status": "pilot draft — pending second-teacher review",
@@ -2098,7 +2361,7 @@
           "unlocking": "The speaking task counts once the first recording is submitted; the retry is encouraged, not required."
         },
         "prompt": "Tell me about a goal you have. What have you already arranged, what will you do when that step is complete, and what will you do if the plan changes?",
-        "cueCard": "My goal · Already arranged · When it's done... · If it doesn't work out...",
+        "cueCard": "My goal · Already arranged · Next step · Back-up plan · How I feel",
         "phraseBank": [
           "My goal is to...",
           "I intend to...",
@@ -2162,21 +2425,24 @@
             "Do you prefer planning ahead or deciding on the day?"
           ],
           "discussAndDecide": {
-            "topic": "Planning a class day trip",
+            "topic": "The best way to learn a new skill",
             "options": [
-              "beach",
-              "museum",
-              "mountain walk",
-              "food market",
-              "historic town"
+              "an evening class",
+              "an online course",
+              "a mentor at work",
+              "volunteering",
+              "a weekend workshop"
             ],
-            "decisionTask": "Agree on one.",
-            "openingLine": "We're planning a day trip for our class. Let's talk about these five places and agree on one. Where do you think we should go?"
+            "decisionTask": "Agree on the two best ways for someone with a full-time job.",
+            "openingLine": "A friend wants to learn a new skill but works full-time. Let's look at these five ideas and agree on the two best. Which one would you choose?"
           },
           "followUpQuestions": [
-            "Is it better to travel with a plan or without one?",
-            "How has technology changed the way people make plans?"
-          ]
+            "Is it important to have clear goals? Why?",
+            "What do people usually do when their plans don't work out?",
+            "If you could change career tomorrow, what would you do?",
+            "Is it ever too late to start a new career?"
+          ],
+          "followUpReleaseStage": "beta"
         }
       },
       "writing": {
@@ -2184,8 +2450,8 @@
         "title": "A goal and a plan",
         "durationMinutes": 30,
         "words": [
-          100,
-          120
+          120,
+          150
         ],
         "prompt": "Write a letter to the Ask Sam advice column about a goal. Include a confirmed arrangement, your next step, a back-up plan and one question asking for advice. Use in order to once to explain a purpose.",
         "grammar": "going to; present continuous for arrangements; will; present simple after when / as soon as; first and second conditionals",
@@ -2207,13 +2473,16 @@
           ],
           "look forward to": [
             "I'm looking forward to starting the course"
+          ],
+          "in order to": [
+            "I'm going to save money in order to pay for the course."
           ]
         },
         "stretchWords": [],
         "linkers": [
           "in order to"
         ],
-        "readerAndPurpose": "A letter to an advice column, like Daniel’s letter in this week’s reading. The aim is to explain your situation and plans clearly, then ask one clear question.",
+        "readerAndPurpose": "A letter to an advice column. Sam doesn’t know you, so explain your situation clearly, then ask one clear question.",
         "requiredPoints": [
           "The goal",
           "One arrangement that is already fixed (day or date)",
@@ -2225,100 +2494,83 @@
         "planFrame": [
           {
             "paragraph": "P1",
-            "whatToSay": "Greeting and your goal: who you are and what you want to do.",
+            "whatToSay": "Who you are and your goal: Say a little about yourself and your goal.",
             "language": [
-              "Dear Sam,",
-              "I'm… and I work in…",
-              "My goal is to… / I intend to…"
+              "Dear Sam, I'm… and I work in…",
+              "My goal is to…"
             ]
           },
           {
             "paragraph": "P2",
-            "whatToSay": "What is already arranged: one fixed plan with a day or date.",
+            "whatToSay": "Already arranged: One fixed plan with a day or date, and why.",
             "language": [
-              "I'm starting / meeting… on + day/date",
+              "I'm starting / meeting… on…",
               "I'm going to… in order to…"
             ]
           },
           {
             "paragraph": "P3",
-            "whatToSay": "Next step and back-up plan.",
+            "whatToSay": "Next step and back-up plan: What you'll do next, and what you'll do if it doesn't work.",
             "language": [
-              "When / As soon as I finish…, I'll…",
+              "When I finish…, I'll…",
               "If I don't…, I'll…"
             ]
           },
           {
             "paragraph": "P4",
-            "whatToSay": "Your worry, one question, and a close.",
+            "whatToSay": "Your worry and your question: How you feel, one question for Sam, and a close (Thanks, [name]).",
             "language": [
-              "I'm looking forward to + -ing, but I'm worried about…",
-              "Should I…?",
-              "Thanks, [name]"
+              "I'm looking forward to…, but I'm worried about…",
+              "Should I…?"
             ]
           }
         ],
         "usefulLanguage": [
           {
-            "phrase": "My goal is to...",
+            "phrase": "Dear Sam, I'm… and I work in…",
+            "paragraph": 1,
+            "example": "Dear Sam, I'm 26 and I work in a hotel."
+          },
+          {
+            "phrase": "My goal is to…",
             "paragraph": 1,
             "example": "My goal is to become a nurse."
           },
           {
-            "phrase": "I intend to...",
-            "paragraph": 1,
-            "example": "I intend to study part-time while I work."
-          },
-          {
-            "phrase": "I'm meeting / starting... on...",
+            "phrase": "I'm starting / meeting… on…",
             "paragraph": 2,
             "example": "I'm starting a first-aid course on 3 March."
           },
           {
-            "phrase": "I'm going to... in order to...",
+            "phrase": "I'm going to… in order to…",
             "paragraph": 2,
             "example": "I'm going to save some money every month in order to pay for the course."
           },
           {
-            "phrase": "When I finish..., I'll...",
+            "phrase": "When I finish…, I'll…",
             "paragraph": 3,
             "example": "When I finish the course, I'll apply for jobs in hospitals."
           },
           {
-            "phrase": "If I don't..., I'll...",
+            "phrase": "If I don't…, I'll…",
             "paragraph": 3,
             "example": "If I don't get a job straight away, I'll volunteer at a clinic."
           },
           {
-            "phrase": "I'm looking forward to..., but I'm worried about...",
+            "phrase": "I'm looking forward to…, but I'm worried about…",
             "paragraph": 4,
             "example": "I'm looking forward to the course, but I'm worried about the exams."
           },
           {
-            "phrase": "Should I...?",
+            "phrase": "Should I…?",
             "paragraph": 4,
             "example": "Should I tell my boss now?"
-          },
-          {
-            "phrase": "Thanks,",
-            "paragraph": 4,
-            "example": "Thanks, Marta"
-          },
-          {
-            "phrase": "I’d like a career in…",
-            "paragraph": 1,
-            "example": "I’d like a career in design."
-          },
-          {
-            "phrase": "I look forward to…",
-            "paragraph": 4,
-            "example": "I look forward to hearing your advice."
           }
         ],
         "onTarget": "covers every required point; uses at least two future forms correctly; uses a first or second conditional; uses two featured items; ends with one clear question for Sam; has a greeting and close that suit an advice column.",
         "correctionPriority": "1) will after when, as soon as or if (when I will finish); 2) going to vs present continuous for fixed arrangements; 3) look forward to + -ing.",
         "reviseAndRetryFocus": "Check every time clause (when, as soon as, before, after) uses the present simple, and add a day or date to the arrangement.",
-        "modelAnswer": "Dear Sam,\n\nI’m 31 and I work in a bank, but my goal is to start a career in graphic design.\n\nMy online course starts on 10 January, and I’m meeting my tutor next Monday. I’m going to practise every evening in order to build a portfolio quickly.\n\nWhen I finish the course in June, I’ll apply for junior design jobs. If I don’t find one straight away, I’ll do freelance work for experience.\n\nI intend to keep my bank job until then. I’m looking forward to the course, but I’m worried about telling my manager. Should I tell her now, or wait until I find a new job?\n\nThanks,\nLucía",
+        "modelAnswer": "Dear Sam,\n\nI’m 31 and I work in a bank, but my goal is to start a career in graphic design. I’ve already signed up for an online course. It starts on 10 January, and I’m meeting my tutor for the first time next Monday.\n\nI’m going to practise every evening in order to build a portfolio quickly. When I finish the course in June, I’ll apply for junior jobs in design studios. If I don’t find a job straight away, I’ll do some freelance work to gain more experience.\n\nI intend to keep my current job until then, so it’ll be a busy six months. I’m really looking forward to the course, but I’m worried about money. Should I tell my manager about my plans now, or wait until June?\n\nThanks,\nLucía",
         "delayedRecall": "You've decided to learn a new skill. What have you arranged, what will you do afterwards, and what will you do if it doesn't work out?",
         "pairedReading": "\"Ask Sam\" (advice column)"
       },
@@ -2413,7 +2665,7 @@
           {
             "target": "determined",
             "type": "adj.",
-            "cefr": "B1",
+            "cefr": "B2",
             "use": "B",
             "example": "He's determined to pass, so he's going to practise every day.",
             "extraExample": "She was determined to learn French before moving to Lyon."
@@ -2421,28 +2673,46 @@
         ],
         "collocations": [
           {
-            "target": "work towards",
-            "example": "I'm working towards a degree in nursing.",
-            "collocation": "work towards",
-            "extraExample": "He's working towards a promotion next year.",
-            "es": "trabajar para conseguir algo. Careful: not \"trabajar hacia\". I'm working towards a B2 certificate."
+            "target": "aim to",
+            "type": "v. / n.",
+            "cefr": "B1",
+            "use": "P",
+            "example": "I aim to finish the course by June. My aim is to work in design.",
+            "collocation": "aim to",
+            "extraExample": "We aim to open the new café in the spring.",
+            "es": "tener como objetivo = aim to + verb; my aim is to… = mi objetivo es…",
+            "ipa": "/ˈeɪm tə/",
+            "stress": "AIM to"
           },
           {
-            "target": "take the first step",
-            "example": "I'll take the first step and contact the college.",
-            "collocation": "take the first step",
-            "es": "dar el primer paso = take the first step, not give the first step",
-            "extraExample": "She took the first step and signed up for a class."
+            "target": "plan to",
+            "type": "v.",
+            "cefr": "B1",
+            "use": "P",
+            "example": "I'm planning to retrain as a nurse.",
+            "collocation": "plan to",
+            "extraExample": "We're planning to visit Edinburgh in the summer.",
+            "es": "tener pensado = plan to + verb (not plan + -ing)",
+            "ipa": "/ˈplæn tə/",
+            "stress": "PLAN to"
           },
           {
-            "target": "improve your skills",
-            "example": "This course will help you improve your skills.",
-            "collocation": "improve your skills",
-            "extraExample": "Volunteering is a great way to improve your skills.",
-            "es": "mejorar tus habilidades. In English we say improve your skills (or your English), not \"improve your abilities\"."
+            "target": "gain experience",
+            "type": "v. phr.",
+            "cefr": "B1*",
+            "use": "P",
+            "example": "Volunteering is a good way to gain experience.",
+            "collocation": "gain experience",
+            "extraExample": "She worked in a hotel for a year to gain experience.",
+            "es": "adquirir experiencia = gain experience (not win experience)",
+            "ipa": "/ˌɡeɪn ɪkˈspɪəriəns/",
+            "stress": "gain exPERience"
           },
           {
             "target": "put (something) off",
+            "type": "phr. v.",
+            "cefr": "B1",
+            "use": "P",
             "example": "Don't put off booking the course. With a pronoun: put it off.",
             "collocation": "put (something) off",
             "es": "posponer / dejar para más tarde = put off",
@@ -2450,17 +2720,25 @@
           },
           {
             "target": "set a goal",
+            "type": "v. phr.",
+            "cefr": "B1*",
+            "use": "P",
             "example": "I'm going to set myself a goal of reading one book a month.",
             "collocation": "set a goal",
             "es": "marcarse un objetivo = set (yourself) a goal",
             "extraExample": "It helps to set a clear goal at the start of the year."
           },
           {
-            "target": "meet a deadline",
-            "example": "We'll need to finish on Thursday to meet Friday's deadline.",
-            "collocation": "meet a deadline",
-            "es": "cumplir un plazo = meet a deadline, not complete a deadline",
-            "extraExample": "We stayed late to meet the deadline."
+            "target": "miss a deadline",
+            "type": "v. phr.",
+            "cefr": "B2",
+            "use": "B",
+            "example": "If we miss the deadline, we'll have to wait until next year.",
+            "collocation": "miss a deadline",
+            "extraExample": "I missed the deadline because I was ill.",
+            "es": "no cumplir un plazo = miss a deadline (not lose a deadline)",
+            "ipa": "/ˌmɪs ə ˈdedlaɪn/",
+            "stress": "miss a DEADline"
           }
         ],
         "families": [
@@ -2555,8 +2833,8 @@
             },
             {
               "step": 3,
-              "exercise": "Choose in context: two options",
-              "items": 6,
+              "exercise": "Verb forms (3), then choose in context: two options",
+              "items": 9,
               "time": "3 min",
               "markedBy": "App"
             },
@@ -2655,6 +2933,54 @@
               "reason": "Here can describes what Tom is able to do.",
               "whyNot": {
                 "permission": "Permission is \"You can use my phone\". Here \"can fix\" means he is able to."
+              }
+            },
+            {
+              "id": "W3-VF1",
+              "step": "Complete",
+              "target": "Main",
+              "prompt": "Last year I ___ (have to) work every Saturday.",
+              "options": [],
+              "key": "had to",
+              "accepted": [],
+              "reason": "Last year is past, so the past form of have to is had to.",
+              "rule": "obligation-have-to-must",
+              "group": "Verb forms",
+              "hint": "Last year is in the past. What is the past form of have to?"
+            },
+            {
+              "id": "W3-VF2",
+              "step": "Complete",
+              "target": "Main",
+              "prompt": "My brother ___ (have to) start work at six every morning.",
+              "options": [],
+              "key": "has to",
+              "accepted": [],
+              "reason": "With he, she or it, have to becomes has to in the present simple.",
+              "rule": "obligation-have-to-must",
+              "group": "Verb forms",
+              "hint": "The subject is my brother (he). How does have to change after he?"
+            },
+            {
+              "id": "W3-VF3",
+              "step": "Complete",
+              "target": "Main",
+              "prompt": "When I was five, I ___ (not / can) read.",
+              "options": [],
+              "key": "couldn't",
+              "accepted": [
+                "could not",
+                "wasn't able to",
+                "was not able to"
+              ],
+              "reason": "For general ability in the past, the negative of can is couldn't (or wasn't able to).",
+              "rule": "ability-can-could",
+              "group": "Verb forms",
+              "hint": "This is ability in the past, in the negative. What is the past of can?",
+              "acceptedWhy": {
+                "could not": "Could not is the full form of couldn't.",
+                "wasn't able to": "Wasn't able to also describes ability in the past.",
+                "was not able to": "Was not able to also describes ability in the past."
               }
             },
             {
@@ -2951,22 +3277,25 @@
               }
             },
             {
-              "id": "W3-L3",
+              "id": "W3-L4",
               "step": "Light",
               "target": "Light",
               "prompt": "The flat is small. ___, it's very close to the station.",
               "options": [
                 "On the other hand",
-                "Apart from that"
+                "In fact"
               ],
               "key": "On the other hand",
               "accepted": [
                 "However"
               ],
-              "reason": "We use on the other hand to add a contrasting point: small (bad) but close to the station (good).",
+              "reason": "On the other hand introduces a contrasting point: the flat is small, but its location is good.",
               "rule": "contrast-linkers",
               "whyNot": {
-                "Apart from that": "\"Apart from that\" adds a similar point. \"Small\" and \"close to the station\" contrast."
+                "In fact": "In fact adds a stronger or surprising detail; it does not introduce a contrast."
+              },
+              "acceptedWhy": {
+                "However": "However also introduces a contrast."
               }
             },
             {
@@ -2980,14 +3309,14 @@
               "reason": "AI checks the form and gives one correction."
             },
             {
-              "id": "W3-U2",
+              "id": "W3-U3",
               "step": "Use it",
               "target": "Main",
-              "prompt": "Write 2 questions to ask your new flatmate about their routine.",
+              "prompt": "Write 2 questions to ask a new flatmate. Use one subject question (Who…?) and one with a preposition at the end (Who do you usually cook with?).",
               "options": [],
-              "key": "Two correctly formed questions",
+              "key": "Two correct questions: one subject question and one ending in a preposition",
               "accepted": [],
-              "reason": "AI checks word order and gives one correction."
+              "reason": "AI checks the question word order: no do in a subject question, and the preposition at the end in the other question."
             },
             {
               "id": "W3-V1",
@@ -3119,45 +3448,77 @@
         "sayIt": [
           {
             "written": "I have to work.",
-            "said": "/ˈhæftə/",
-            "tip": "In \"have to\", the v sounds like f: \"hafta\"."
-          },
-          {
-            "written": "She has to go. · I had to wait.",
-            "said": "/ˈhæstə/ · /ˈhættə/",
-            "tip": "\"hasta\", \"hatta\"."
+            "said": "/aɪ ˈhæftə ˈwɜːk/ · /ˈhæstə/ · /ˈhæt tə/",
+            "tip": "have to sounds like \"hafta\"; has to sounds like \"hasta\"; had to sounds like \"hat tuh\"."
           },
           {
             "written": "You mustn't smoke.",
-            "said": "/ˈmʌsnt/",
-            "tip": "The first t is silent: \"mussnt\"."
+            "said": "/juː ˈmʌsnt ˈsməʊk/",
+            "tip": "The first t in mustn't is silent (sounds like \"mussnt\")."
           },
           {
             "written": "You don't have to pay.",
-            "said": "/ˈdəʊnt ˈhæftə/",
-            "tip": "Stress \"don't\": it changes the meaning."
+            "said": "/juː ˈdəʊnt ˈhæftə ˈpeɪ/",
+            "tip": "Stress don't: it changes the meaning."
           },
           {
             "written": "I can swim. / I can't swim.",
-            "said": "/kən ˈswɪm/ / /ˈkɑːnt ˈswɪm/",
-            "tip": "\"can\" is weak (a short \"kuhn\" sound): /kən/. \"can't\" is long and stressed. The stress tells you which one it is."
+            "said": "/aɪ kən ˈswɪm/ · /aɪ ˈkɑːnt ˈswɪm/",
+            "tip": "can is weak: /kən/ (sounds like \"kuhn\"). can't is long: /kɑːnt/ (sounds like \"kahnt\"). In British English the vowel is the main clue: the final t is often not heard."
           },
           {
-            "written": "You should rest. · You shouldn't worry.",
-            "said": "/ʃəd/ · /ˈʃʊdnt/",
-            "tip": "\"should\" is weak (sounds like \"shud\"): /ʃəd/. The l in should, could, would is silent."
+            "written": "You should ask. · Could I sit here?",
+            "said": "/juː ʃəd ˈɑːsk/ · /kəd aɪ ˈsɪt ˈhɪə/",
+            "tip": "should and could are weak: /ʃəd/, /kəd/ (sound like \"shuhd\", \"kuhd\"). The l is silent. They are strong, /ʃʊd/, /kʊd/, at the end: \"Yes, you could.\""
           },
           {
-            "written": "Could I sit here? · I couldn't sleep.",
-            "said": "/kəd/ · /ˈkʊdnt/",
-            "tip": "\"could\" is weak (sounds like \"kud\"): /kəd/. The l is silent."
-          },
-          {
-            "written": "What time do you get up?",
-            "said": "/djə/",
-            "tip": "\"do you\" joins together (sounds like \"djuh\"): /djə/."
+            "written": "Should I share the kitchen?",
+            "said": "/ʃəd aɪ ˈʃeə ðə ˈkɪtʃɪn/",
+            "tip": "Spanish speakers: should and share start with \"sh\" /ʃ/; chat and kitchen have \"ch\" /tʃ/."
           }
-        ]
+        ],
+        "learnIt": [
+          {
+            "form": "have to",
+            "use": "A rule or requirement",
+            "example": "You have to label your food.",
+            "forSpanishSpeakers": "has to for he/she/it."
+          },
+          {
+            "form": "mustn't",
+            "use": "Not allowed",
+            "example": "You mustn't smoke inside.",
+            "forSpanishSpeakers": "mustn't ≠ don't have to (no deber ≠ no tener que)."
+          },
+          {
+            "form": "don't have to",
+            "use": "Not necessary (you can if you want)",
+            "example": "You don't have to join us."
+          },
+          {
+            "form": "should",
+            "use": "Advice",
+            "example": "You should ask Jack.",
+            "forSpanishSpeakers": "Not should to."
+          },
+          {
+            "form": "can / could",
+            "use": "Ability (could = past) and permission (could = softer)",
+            "example": "He can fix anything. Could I use your phone?",
+            "forSpanishSpeakers": "Not Can I to leave?"
+          },
+          {
+            "form": "Question forms and linkers (Light)",
+            "use": "Auxiliary before the subject; no do when who is the subject. On the other hand, apart from that, in fact.",
+            "example": "What time do you usually get home? Who takes the bins out?",
+            "forSpanishSpeakers": "Not Who does take…?"
+          }
+        ],
+        "sayItChecks": [
+          "Which do you hear: I can or I can't?",
+          "share or chair?"
+        ],
+        "rememberPlan": "From error cards; otherwise one Week 2 item (time clause) and one Week 1 item (past perfect), in new sentences."
       },
       "speaking": {
         "status": "pilot draft — pending second-teacher review",
@@ -3178,7 +3539,7 @@
           "unlocking": "The speaking task counts once the first recording is submitted; the retry is encouraged, not required."
         },
         "prompt": "A new flatmate arrives tomorrow. Record a welcome: explain one shared responsibility, one rule and one optional routine, give one piece of advice, and end with a question for them.",
-        "cueCard": "A shared job · A rule · Something optional · Advice · A question for them",
+        "cueCard": "Welcome · Something we have to do · A rule · Something optional · Advice and a question",
         "phraseBank": [
           "We have to...",
           "You mustn't...",
@@ -3254,9 +3615,12 @@
             "openingLine": "We want our shared flat to work well. Let's discuss these five ideas and agree on the two most important. Which one matters most to you?"
           },
           "followUpQuestions": [
-            "When are strict rules helpful, and when do they get in the way?",
-            "Should workplaces have dress codes today?"
-          ]
+            "What are the most important rules when people share a home?",
+            "Should flatmates do things together, or keep their own routines?",
+            "Is it better to live alone or with other people? Why?",
+            "How can you disagree politely with someone you live with?"
+          ],
+          "followUpReleaseStage": "beta"
         }
       },
       "writing": {
@@ -3264,8 +3628,8 @@
         "title": "Welcome to the flat",
         "durationMinutes": 30,
         "words": [
-          100,
-          120
+          120,
+          150
         ],
         "prompt": "Write a welcome message for a new flatmate. Include one requirement, one rule, one optional thing and one piece of advice. Use at least one of the week’s linkers: on the other hand, in fact, apart from that.",
         "grammar": "have to, mustn’t, don’t have to, should, can / could; questions",
@@ -3287,13 +3651,22 @@
           ],
           "politely": [
             "please ask politely first"
+          ],
+          "on the other hand": [
+            "The flat is far from the centre. On the other hand, the park is very close."
+          ],
+          "in fact": [
+            "Your room is small. In fact, it's the smallest in the flat."
+          ],
+          "apart from that": [
+            "Apart from that, the flat is very quiet."
           ]
         },
         "stretchWords": [],
         "linkers": [
           "on the other hand",
           "in fact",
-          "apart from that (required)"
+          "apart from that"
         ],
         "readerAndPurpose": "A friendly welcome email to someone moving in. The aim is to explain how the flat works without sounding strict.",
         "requiredPoints": [
@@ -3306,7 +3679,7 @@
         "planFrame": [
           {
             "paragraph": "P1",
-            "whatToSay": "Welcome: say hello and when they're arriving.",
+            "whatToSay": "Welcome: Say hello and when they're moving in.",
             "language": [
               "Welcome to the flat!",
               "We're really pleased you're moving in on…"
@@ -3314,7 +3687,7 @@
           },
           {
             "paragraph": "P2",
-            "whatToSay": "Requirements and rules: one thing they must do, one thing they mustn't.",
+            "whatToSay": "Rules: One thing everyone must do, and one thing they mustn't do.",
             "language": [
               "We have to…",
               "You mustn't… because…"
@@ -3322,20 +3695,18 @@
           },
           {
             "paragraph": "P3",
-            "whatToSay": "What's optional, and one piece of advice.",
+            "whatToSay": "Optional things and advice: Something optional, and one piece of advice.",
             "language": [
               "You don't have to…, but…",
-              "On the other hand,… / Apart from that,…",
               "You should…"
             ]
           },
           {
             "paragraph": "P4",
-            "whatToSay": "A friendly close, or a question for them.",
+            "whatToSay": "A friendly close: A friendly sentence, or a question for them.",
             "language": [
               "We all get on with each other…",
-              "What time are you arriving?",
-              "See you on…!"
+              "What time are you arriving?"
             ]
           }
         ],
@@ -3346,69 +3717,39 @@
             "example": "Welcome to the flat! We're happy you're moving in."
           },
           {
-            "phrase": "We have to...",
+            "phrase": "We're really pleased you're moving in on…",
+            "paragraph": 1,
+            "example": "We're really pleased you're moving in on Sunday."
+          },
+          {
+            "phrase": "We have to…",
             "paragraph": 2,
             "example": "We have to clean the bathroom once a week."
           },
           {
-            "phrase": "You mustn't... because...",
+            "phrase": "You mustn't… because…",
             "paragraph": 2,
             "example": "You mustn't use the washing machine after 10 p.m. because it's very loud."
           },
           {
-            "phrase": "You don't have to..., but...",
+            "phrase": "You don't have to…, but…",
             "paragraph": 3,
             "example": "You don't have to cook with us, but you're always welcome."
           },
           {
-            "phrase": "You should...",
+            "phrase": "You should…",
             "paragraph": 3,
             "example": "You should buy a bike, because the shops are quite far."
           },
           {
-            "phrase": "On the other hand,...",
-            "paragraph": 3,
-            "example": "The flat is far from the centre. On the other hand, the park is very close."
-          },
-          {
-            "phrase": "In fact,...",
-            "paragraph": 3,
-            "example": "Your room is small. In fact, it's the smallest in the flat, but it's very sunny."
-          },
-          {
-            "phrase": "Apart from that,...",
-            "paragraph": 3,
-            "example": "Apart from that, the flat is very quiet."
-          },
-          {
-            "phrase": "We all get on with each other...",
+            "phrase": "We all get on with each other…",
             "paragraph": 4,
-            "example": "We all get on with each other really well."
+            "example": "We all get on with each other and often watch films together."
           },
           {
-            "phrase": "See you on...!",
+            "phrase": "What time are you arriving?",
             "paragraph": 4,
-            "example": "See you on Saturday!"
-          },
-          {
-            "phrase": "We can arrange a time to…",
-            "paragraph": 2,
-            "example": "We can arrange a time to clean the kitchen."
-          },
-          {
-            "phrase": "Our usual routine is to…",
-            "paragraph": 3,
-            "example": "Our usual routine is to have dinner at seven."
-          },
-          {
-            "phrase": "Could you…?",
-            "paragraph": 4,
-            "example": "Could you let me know what time you’ll arrive?"
-          },
-          {
-            "phrase": "You can ask politely if…",
-            "paragraph": 3,
-            "example": "You can ask politely if you need to borrow something."
+            "example": "What time are you arriving? I can meet you at the station."
           }
         ],
         "onTarget": "covers every required point; uses have to, mustn’t and don’t have to correctly between them; gives advice with should; uses one of the week’s linkers; uses two featured items.",
@@ -3459,8 +3800,8 @@
           {
             "target": "catch up (with)",
             "type": "phr. v.",
-            "cefr": "B2",
-            "use": "B",
+            "cefr": "B1",
+            "use": "P",
             "example": "Can we meet after work and catch up? Here: exchange news.",
             "collocation": "catch up (with)",
             "es": "ponerse al día = catch up (with someone)",
@@ -3485,14 +3826,15 @@
             "extraExample": "I try to stick to a routine even when work gets busy."
           },
           {
-            "target": "rely on",
-            "type": "mw. v.",
-            "cefr": "B2",
-            "use": "B",
-            "example": "You can rely on Maria to help if there's a problem.",
-            "collocation": "rely on",
-            "es": "contar con / confiar en = rely on (not rely in)",
-            "extraExample": "You can always rely on David to be on time."
+            "target": "reliable",
+            "type": "adj.",
+            "cefr": "B1",
+            "use": "P",
+            "example": "We need a reliable bus service.",
+            "extraExample": "My old car wasn't very reliable.",
+            "es": "fiable = reliable; poco fiable = unreliable",
+            "ipa": "/rɪˈlaɪəbl/",
+            "stress": "reLIable"
           },
           {
             "target": "misunderstanding",
@@ -3504,13 +3846,16 @@
             "extraExample": "A quick phone call helped us clear up a misunderstanding."
           },
           {
-            "target": "invite (someone) round",
+            "target": "fall out (with)",
             "type": "phr. v.",
-            "cefr": "B1*",
-            "use": "P",
-            "example": "Can I invite some friends round on Saturday? BrE.",
-            "collocation": "invite (someone) round",
-            "extraExample": "Let's invite our neighbours round for dinner on Friday."
+            "cefr": "B2",
+            "use": "B",
+            "example": "Flatmates often fall out over the washing-up.",
+            "collocation": "fall out",
+            "extraExample": "I fell out with my brother, but we're friends again now.",
+            "es": "pelearse, enfadarse con alguien = fall out (with someone)",
+            "ipa": "/ˌfɔːl ˈaʊt/",
+            "stress": "fall OUT"
           },
           {
             "target": "awkward (situation)",
@@ -3534,6 +3879,9 @@
         "collocations": [
           {
             "target": "make an effort",
+            "type": "v. phr.",
+            "cefr": "B1*",
+            "use": "P",
             "example": "We should make an effort to welcome new colleagues.",
             "collocation": "make an effort",
             "es": "hacer un esfuerzo = make an effort, not do an effort",
@@ -3541,6 +3889,9 @@
           },
           {
             "target": "have a lot in common",
+            "type": "v. phr.",
+            "cefr": "B1",
+            "use": "P",
             "example": "We have a lot in common: we both love cycling.",
             "collocation": "have a lot in common",
             "extraExample": "Even though we're different ages, we have a lot in common.",
@@ -3548,6 +3899,9 @@
           },
           {
             "target": "get in touch",
+            "type": "v. phr.",
+            "cefr": "B1",
+            "use": "P",
             "example": "You should get in touch with the organiser.",
             "collocation": "get in touch",
             "es": "ponerse en contacto = get in touch (not put in contact)",
@@ -3555,17 +3909,25 @@
           },
           {
             "target": "come over",
+            "type": "phr. v.",
+            "cefr": "B1*",
+            "use": "P",
             "example": "Can you come over for coffee on Saturday?",
             "collocation": "come over",
             "es": "pasarse por casa = come over",
             "extraExample": "Why don't you come over after work?"
           },
           {
-            "target": "keep a promise",
-            "example": "You should keep a promise even if it's difficult.",
-            "collocation": "keep a promise",
-            "es": "cumplir una promesa = keep a promise, not complete a promise",
-            "extraExample": "He always keeps his promises."
+            "target": "move in",
+            "type": "phr. v.",
+            "cefr": "B1",
+            "use": "P",
+            "example": "When are you moving in? We'll have your keys ready.",
+            "collocation": "move in",
+            "extraExample": "My new flatmate is moving in on Saturday.",
+            "es": "mudarse (a una casa nueva) = move in",
+            "ipa": "/ˌmuːv ˈɪn/",
+            "stress": "move IN"
           }
         ],
         "families": [
@@ -3586,13 +3948,12 @@
             "card": "recognition only on politely"
           },
           {
-            "base": "rely on",
+            "base": "reliable",
             "forms": [
-              "reliable",
               "unreliable",
               "reliably"
             ],
-            "card": "reliable and unreliable on rely on; reliably recognition only"
+            "card": "unreliable on reliable; reliably recognition only"
           }
         ],
         "optional": [
@@ -3648,10 +4009,11 @@
         "local",
         "custom",
         "destination",
-        "tradition",
         "set off"
       ],
-      "stretchPhrases": [],
+      "stretchPhrases": [
+        "tradition"
+      ],
       "grammar": {
         "main": "passive voice (present and past simple).",
         "light": "relative clauses; comparatives and superlatives.",
@@ -3682,8 +4044,8 @@
             },
             {
               "step": 3,
-              "exercise": "Choose in context: two options",
-              "items": 6,
+              "exercise": "Verb forms (3), then choose in context: two options",
+              "items": 9,
               "time": "3 min",
               "markedBy": "App"
             },
@@ -3751,19 +4113,19 @@
               }
             },
             {
-              "id": "W4-M2",
+              "id": "W4-M4",
               "step": "Meaning",
               "target": "Main",
-              "prompt": "\"Work on its cathedral was started in 1226.\" Present or past?",
+              "prompt": "\"Work on its cathedral was started in 1226.\" Do we know who started the work? Why not?",
               "options": [
-                "present",
-                "past"
+                "No: who started it doesn't matter here",
+                "Yes: the people of Toledo"
               ],
-              "key": "past",
+              "key": "No: who started it doesn't matter here",
               "accepted": [],
-              "reason": "Was + past participle is the past simple passive.",
+              "reason": "The passive focuses on the work and the date. The text never says who started it, because it is not important here.",
               "whyNot": {
-                "present": "\"Was started\" uses \"was\", so it's past. The present would be \"is started\"."
+                "Yes: the people of Toledo": "The sentence has no by + person, so we are not told who started it."
               }
             },
             {
@@ -3781,6 +4143,45 @@
               "whyNot": {
                 "the city": "\"Where\" follows \"a viewpoint\", so it tells us about the viewpoint."
               }
+            },
+            {
+              "id": "W4-VF1",
+              "step": "Complete",
+              "target": "Main",
+              "prompt": "Spanish and Catalan ___ (speak) in Barcelona.",
+              "options": [],
+              "key": "are spoken",
+              "accepted": [],
+              "reason": "A fact now with a plural subject: are + past participle. speak – spoke – spoken.",
+              "rule": "present-simple-passive",
+              "group": "Verb forms",
+              "hint": "Two languages, and a fact now. Which form of be, and what is the participle of speak?"
+            },
+            {
+              "id": "W4-VF2",
+              "step": "Complete",
+              "target": "Main",
+              "prompt": "Two paintings ___ (steal) from the museum in 1990.",
+              "options": [],
+              "key": "were stolen",
+              "accepted": [],
+              "reason": "A fact about the past with a plural subject: were + past participle. steal – stole – stolen.",
+              "rule": "past-simple-passive",
+              "group": "Verb forms",
+              "hint": "Two paintings, in 1990. Which past form of be, and what is the participle of steal?"
+            },
+            {
+              "id": "W4-VF3",
+              "step": "Complete",
+              "target": "Main",
+              "prompt": "These chairs ___ (make) by hand in a small village.",
+              "options": [],
+              "key": "are made",
+              "accepted": [],
+              "reason": "A fact now with a plural subject: are + past participle. make – made – made.",
+              "rule": "present-simple-passive",
+              "group": "Verb forms",
+              "hint": "The chairs are made now, by people we do not name. Which form of be, and what is the participle of make?"
             },
             {
               "id": "W4-C1",
@@ -3868,22 +4269,25 @@
               }
             },
             {
-              "id": "W4-C6",
+              "id": "W4-C7",
               "step": "Choose",
               "target": "Main",
-              "prompt": "Paella ___ in the pan it is cooked in.",
+              "prompt": "Paella ___ in a big pan.",
               "options": [
-                "is usually served",
-                "usually serves"
+                "is served",
+                "serves"
               ],
-              "key": "is usually served",
+              "key": "is served",
               "accepted": [
-                "is served"
+                "is usually served"
               ],
-              "reason": "Paella doesn't serve itself; people serve it. Use the present passive: is (usually) served.",
+              "reason": "The paella does not serve anyone: it receives the action, so use the passive is served.",
               "rule": "present-simple-passive",
               "whyNot": {
-                "usually serves": "Paella doesn't serve anything. People serve it: passive."
+                "serves": "serves is active, so it would mean the paella serves something."
+              },
+              "acceptedWhy": {
+                "is usually served": "Adding usually keeps the same passive form."
               }
             },
             {
@@ -3947,7 +4351,9 @@
                 "made"
               ],
               "accepted": [
-                [],
+                [
+                  "is"
+                ],
                 []
               ],
               "reason": "Past passive question: was + subject + past participle.",
@@ -3967,16 +4373,16 @@
               "hint": "Someone built the museum in 1920. Use the past passive with the correct participle."
             },
             {
-              "id": "W4-F2",
+              "id": "W4-F4",
               "step": "Fix",
               "target": "Main",
-              "prompt": "The windows are clean every week.",
+              "prompt": "The windows are wash every week.",
               "options": [],
-              "key": "The windows are cleaned every week.",
+              "key": "The windows are washed every week.",
               "accepted": [],
-              "reason": "Someone cleans the windows: use are plus the past participle cleaned.",
+              "reason": "The present passive is are + past participle: are washed, not are wash.",
               "rule": "present-simple-passive",
-              "hint": "Someone cleans the windows every week. Change this routine to the present passive."
+              "hint": "This is the present passive. What form of wash comes after are?"
             },
             {
               "id": "W4-F3",
@@ -4023,16 +4429,21 @@
               "prompt": "Someone stole my wallet on the train. (passive)",
               "options": [],
               "key": "My wallet was stolen on the train.",
-              "accepted": [],
-              "reason": "We do not know who did it, so the passive is the natural choice.",
+              "accepted": [
+                "My wallet was stolen by someone on the train."
+              ],
+              "reason": "We do not know who stole it, so we use the passive and leave out by someone: it adds nothing.",
               "rule": "past-simple-passive",
-              "hint": "Someone stole the wallet on the train. Rewrite it in the past passive."
+              "hint": "Someone stole the wallet on the train. Rewrite it in the past passive.",
+              "acceptedWhy": {
+                "My wallet was stolen by someone on the train.": "This is correct, but by someone adds nothing, so we usually leave it out."
+              }
             },
             {
-              "id": "W4-L1",
+              "id": "W4-L4",
               "step": "Light",
               "target": "Light",
-              "prompt": "That's the restaurant ___ we had our first date.",
+              "prompt": "That's the café ___ we had lunch.",
               "options": [
                 "where",
                 "which"
@@ -4041,46 +4452,52 @@
               "accepted": [
                 "in which"
               ],
-              "reason": "We use where for a place when a full clause follows.",
+              "reason": "Where introduces a place: the café is the place we had lunch.",
               "rule": "relative-clauses",
               "whyNot": {
-                "which": "\"Which\" needs a missing object (\"the restaurant which we liked\"). Here the clause is complete, so use \"where\"."
+                "which": "We would need which … in; for a place, use where."
+              },
+              "acceptedWhy": {
+                "in which": "In which is a formal way to say where."
               }
             },
             {
-              "id": "W4-L2",
+              "id": "W4-L5",
               "step": "Light",
               "target": "Light",
-              "prompt": "The woman ___ lives next door is a doctor.",
+              "prompt": "The man ___ runs the shop is very friendly.",
               "options": [
                 "who",
-                "which"
+                "where"
               ],
               "key": "who",
               "accepted": [
                 "that"
               ],
-              "reason": "We use who for people, or that. We use which for things, not people.",
+              "reason": "Who introduces a person: the man is the person who runs the shop.",
               "rule": "relative-clauses",
               "whyNot": {
-                "which": "\"Which\" is for things. For people, use \"who\" (or \"that\")."
+                "where": "Where is for places, not people."
+              },
+              "acceptedWhy": {
+                "that": "That can also introduce a person in a defining relative clause."
               }
             },
             {
-              "id": "W4-L3",
+              "id": "W4-L6",
               "step": "Light",
               "target": "Light",
-              "prompt": "The old town is ___ the new town.",
+              "prompt": "It's ___ street in the city.",
               "options": [
-                "more beautiful than",
-                "the most beautiful"
+                "the busiest",
+                "busier"
               ],
-              "key": "more beautiful than",
+              "key": "the busiest",
               "accepted": [],
-              "reason": "For long adjectives, use more + adjective + than to compare two things.",
+              "reason": "We compare one street with all the others in the city, so we use the superlative: the busiest.",
               "rule": "comparatives",
               "whyNot": {
-                "the most beautiful": "\"The most\" compares three or more. With two places and \"than\", use \"more … than\"."
+                "busier": "busier compares two things and needs than; here we compare all the streets."
               }
             },
             {
@@ -4104,20 +4521,20 @@
               "reason": "AI checks the form and gives one correction."
             },
             {
-              "id": "W4-V1",
+              "id": "W4-V3",
               "step": "Review (Week 3)",
               "target": "Review",
-              "prompt": "You ___ pay for the museum on Sundays. It's free.",
+              "prompt": "You ___ book the boat trip. You can buy a ticket on the day.",
               "options": [
                 "don't have to",
                 "mustn't"
               ],
               "key": "don't have to",
               "accepted": [],
-              "reason": "It's free, so paying isn't necessary: don't have to. (Mustn't would mean it's forbidden.)",
+              "reason": "Booking is not necessary, but it is allowed, so we use don't have to.",
               "rule": "no-obligation-dont-have-to",
               "whyNot": {
-                "mustn't": "\"Mustn't\" means it's forbidden. It's free, so paying isn't necessary."
+                "mustn't": "mustn't means it is not allowed, but booking is fine."
               }
             },
             {
@@ -4203,51 +4620,73 @@
         },
         "sayIt": [
           {
-            "written": "It's held every Saturday.",
-            "said": "/ɪts ˈheld/",
-            "tip": "\"is\" often becomes 's: \"it's held\"."
+            "written": "It was built in 1890.",
+            "said": "/ɪt wəz ˈbɪlt ɪn ˌeɪˈtiːn ˈnaɪnti/",
+            "tip": "was is weak (sounds like \"wuhz\"). Stress the main verb: BUILT."
           },
           {
             "written": "The rooms are cleaned daily.",
-            "said": "/ə ˈkliːnd/",
-            "tip": "\"are\" is weak (a short \"uh\" sound): /ə/. \"cleaned\" ends in a \"d\" sound: /d/."
+            "said": "/ðə ˈruːmz ə ˈkliːnd ˈdeɪli/",
+            "tip": "are is weak (sounds like \"uh\"). cleaned ends in a /d/ sound."
           },
           {
-            "written": "It was built in 1890.",
-            "said": "/wəz ˈbɪlt/",
-            "tip": "Weak \"was\"; stress the main verb: BUILT."
-          },
-          {
-            "written": "They were caught.",
-            "said": "/wə ˈkɔːt/",
-            "tip": "\"were\" is weak (sounds like \"wuh\"): /wə/. \"caught\" rhymes with \"short\"."
-          },
-          {
-            "written": "spoken · stolen · built · held",
-            "said": "/ˈspəʊkən/ · /ˈstəʊlən/ · /ˈbɪlt/ · /ˈheld/",
-            "tip": "Common irregular past participles."
+            "written": "It's held every Saturday.",
+            "said": "/ɪts ˈheld ˈevri ˈsætədeɪ/",
+            "tip": "Say the last sound of held: /d/."
           },
           {
             "written": "It's quieter than the centre.",
-            "said": "/ˈkwaɪətə ðən/",
-            "tip": "\"-er\" is a weak \"uh\" sound: /ə/; \"than\" is weak (sounds like \"thun\"): /ðən/. Don't confuse it with \"then\" (sounds like \"then\"): /ðen/."
-          },
-          {
-            "written": "It's busier at weekends.",
-            "said": "/ˈbɪziə/",
-            "tip": "\"busy\" sounds like \"bizzy\": /ˈbɪzi/."
+            "said": "/ɪts ˈkwaɪətə ðən ðə ˈsentə/",
+            "tip": "than is weak (sounds like \"thuhn\"). then is different (sounds like \"then\")."
           },
           {
             "written": "the place where we met",
-            "said": "/weə/",
-            "tip": "\"where\" (sounds like \"wair\"): /weə/ and \"were\" (sounds like \"wur\"): /wɜː/ sound different."
+            "said": "/ˈweə/ · /ˈwɜː/",
+            "tip": "where (sounds like \"wair\") and were (sounds like \"wur\") sound different."
           },
           {
-            "written": "It's the most beautiful street.",
-            "said": "/ðə ˈməʊst/",
-            "tip": "Stress \"most\"."
+            "written": "It was built · It's cleaned",
+            "said": "/ˈbɪlt/ · /ˈkliːnd/",
+            "tip": "Spanish speakers: short /ɪ/ in built and visit; long /iː/ in cleaned and keep. Say the final consonants in held and built."
           }
-        ]
+        ],
+        "learnIt": [
+          {
+            "form": "Present simple passive",
+            "use": "Regular events and facts now (is/are + past participle)",
+            "example": "The market is held every Saturday. English is spoken here.",
+            "forSpanishSpeakers": "Se habla inglés → English is spoken."
+          },
+          {
+            "form": "Past simple passive",
+            "use": "Facts about the past (was/were + past participle)",
+            "example": "The bridge was built in 1890.",
+            "forSpanishSpeakers": "Not was build."
+          },
+          {
+            "form": "by + agent",
+            "use": "Only when who did it matters",
+            "example": "The photos were taken by my grandfather.",
+            "forSpanishSpeakers": "Leave it out when it adds nothing: My wallet was stolen."
+          },
+          {
+            "form": "Defining relative clauses (Light)",
+            "use": "who (people), which/that (things), where (places)",
+            "example": "It's the street where butchers used to sell meat.",
+            "forSpanishSpeakers": "Not the street which they sold meat."
+          },
+          {
+            "form": "Comparatives and superlatives (Light)",
+            "use": "Compare two places; say which is the most",
+            "example": "quieter than the centre · the busiest street · better, best",
+            "forSpanishSpeakers": "Not more quiet, the most big."
+          }
+        ],
+        "sayItChecks": [
+          "Which do you hear: than or then?",
+          "fill or feel?"
+        ],
+        "rememberPlan": "From error cards; otherwise one Week 3 item (don't have to, new sentence) and one Week 2 item (second conditional)."
       },
       "speaking": {
         "status": "pilot draft — pending second-teacher review",
@@ -4268,8 +4707,8 @@
           "conversation": "Any time in the week (recommended); 15 min; 3-4 learner turns with the AI partner, then feedback and one retried turn; AI.",
           "unlocking": "The speaking task counts once the first recording is submitted; the retry is encouraged, not required."
         },
-        "prompt": "Record a short guide for someone visiting your town for the first time. Include a regular event or custom, one fact about the past, one comparison, and a recommendation.",
-        "cueCard": "An event or custom · A fact about the past · A comparison · My recommendation",
+        "prompt": "Make a short guide to your town for a first-time visitor. Talk about: a regular event or tradition, a fact about the past, a comparison, and who would enjoy it.",
+        "cueCard": "Where to start · A fact · A comparison · A custom · A tip",
         "phraseBank": [
           "It was built in...",
           "... is held every...",
@@ -4344,9 +4783,12 @@
             "openingLine": "Some friends are visiting us this weekend. Let's talk through these five ideas and decide on the best day out. Which place sounds best to you?"
           },
           "followUpQuestions": [
-            "Why do some places become too popular with tourists?",
-            "Is it better to visit a place once or go back many times?"
-          ]
+            "Do you prefer famous destinations or quiet places? Why?",
+            "What's the best way to learn about local customs before you visit?",
+            "Should visitors always follow local customs?",
+            "Is tourism good for small towns?"
+          ],
+          "followUpReleaseStage": "beta"
         }
       },
       "writing": {
@@ -4354,16 +4796,15 @@
         "title": "A trip worth taking",
         "durationMinutes": 30,
         "words": [
-          100,
-          120
+          120,
+          150
         ],
-        "prompt": "Write a short article recommending a place you have visited. Give facts about the place (when it was built, what happens there) and say what you did there. Start paragraph 2 with \"To begin with\" and paragraph 4 with \"All in all\". Say who would enjoy the place most. Use at least three of: local, custom, destination, tradition.",
-        "grammar": "present and past passive; relative clauses (which, where); comparatives and superlatives",
+        "prompt": "Write a short article recommending a place you have visited. Give facts about the place (when it was built, what happens there) and say what you did there. Start paragraph 2 with \"To begin with\" and paragraph 4 with \"All in all\". Say who would enjoy the place most.",
+        "grammar": "present and past passive; defining relative clauses (which, where); comparatives and superlatives",
         "featuredWords": [
           "local",
           "custom",
           "destination",
-          "tradition",
           "set off"
         ],
         "featuredExamples": {
@@ -4382,25 +4823,33 @@
           ],
           "set off": [
             "set off early"
+          ],
+          "to begin with": [
+            "To begin with, we visited the cathedral."
+          ],
+          "all in all": [
+            "All in all, it was a great trip."
           ]
         },
-        "stretchWords": [],
+        "stretchWords": [
+          "tradition"
+        ],
         "linkers": [
           "to begin with",
           "all in all"
         ],
-        "readerAndPurpose": "A short article or note for someone planning a visit. The aim is to inform (facts) and recommend (your experience).",
+        "readerAndPurpose": "A short article for someone planning a visit. The aim is to inform (facts) and recommend (your experience).",
         "requiredPoints": [
           "At least one fact about the place in the passive (was built, is held)",
           "What you personally did",
           "A comparison or superlative",
-          "A recommendation",
+          "A recommendation and who would enjoy it",
           "to begin with and all in all"
         ],
         "planFrame": [
           {
             "paragraph": "P1",
-            "whatToSay": "Where you went and when, and your first opinion.",
+            "whatToSay": "Where and when: Where you went, when, and your first opinion.",
             "language": [
               "Last summer I spent… in…",
               "I'd definitely recommend it."
@@ -4408,103 +4857,75 @@
           },
           {
             "paragraph": "P2",
-            "whatToSay": "To begin with: one place you visited — one fact about it + what you did there.",
+            "whatToSay": "To begin with: One place you visited: one fact about it and what you did there.",
             "language": [
               "To begin with, we visited…",
-              "It was built in… / … is held every…",
-              "…, which… / a place where…"
+              "It was built in… / …is held every…"
             ]
           },
           {
             "paragraph": "P3",
-            "whatToSay": "Another place or activity, with a comparison.",
+            "whatToSay": "Another place: Another place or activity, with a comparison.",
             "language": [
               "Later, we…",
-              "It was quieter / busier than…",
-              "It's one of the most…"
+              "It's quieter / busier than…"
             ]
           },
           {
             "paragraph": "P4",
-            "whatToSay": "All in all: your recommendation, who would enjoy it most, and one tip.",
+            "whatToSay": "All in all: Your recommendation, who would enjoy it, and one tip.",
             "language": [
-              "All in all, … is a great destination for…",
-              "It's perfect for people who…",
+              "All in all,… is a great destination for…",
               "If you go, set off early…"
             ]
           }
         ],
         "usefulLanguage": [
           {
-            "phrase": "Last month I spent... in...",
+            "phrase": "Last summer I spent… in…",
             "paragraph": 1,
-            "example": "Last month I spent three days in Seville."
+            "example": "Last summer I spent three days in Seville."
           },
           {
-            "phrase": "To begin with, we visited...",
+            "phrase": "I'd definitely recommend it.",
+            "paragraph": 1,
+            "example": "I'd definitely recommend it to families."
+          },
+          {
+            "phrase": "To begin with, we visited…",
             "paragraph": 2,
             "example": "To begin with, we visited the cathedral."
           },
           {
-            "phrase": "It was built in... / ... is held every...",
+            "phrase": "It was built in… / …is held every…",
             "paragraph": 2,
             "example": "It was built in the 15th century. A market is held near it every Sunday."
           },
           {
-            "phrase": "..., which was...,",
-            "paragraph": 2,
-            "example": "We saw the Alcázar, which was amazing, and then had lunch nearby."
-          },
-          {
-            "phrase": "a place where...",
+            "phrase": "Later, we…",
             "paragraph": 3,
-            "example": "Triana is a place where you can hear flamenco at night."
+            "example": "Later, we had lunch by the river."
           },
           {
-            "phrase": "It's quieter / busier than...",
+            "phrase": "It's quieter / busier than…",
             "paragraph": 3,
             "example": "The river is quieter than the city centre."
           },
           {
-            "phrase": "It's one of the most...",
-            "paragraph": 3,
-            "example": "It's one of the most beautiful cities in Spain."
-          },
-          {
-            "phrase": "All in all,...",
+            "phrase": "All in all,… is a great destination for…",
             "paragraph": 4,
-            "example": "All in all, it was a great trip."
+            "example": "All in all, Seville is a great destination for families."
           },
           {
-            "phrase": "If you go, set off early...",
+            "phrase": "If you go, set off early…",
             "paragraph": 4,
             "example": "If you go, set off early to avoid the heat."
-          },
-          {
-            "phrase": "It’s a popular destination for…",
-            "paragraph": 1,
-            "example": "It’s a popular destination for walkers."
-          },
-          {
-            "phrase": "At the local market, you can…",
-            "paragraph": 2,
-            "example": "At the local market, you can buy bread and cheese."
-          },
-          {
-            "phrase": "One local custom is to…",
-            "paragraph": 3,
-            "example": "One local custom is to share food with visitors."
-          },
-          {
-            "phrase": "An old tradition here is…",
-            "paragraph": 3,
-            "example": "An old tradition here is the spring dance."
           }
         ],
         "onTarget": "covers every required point; uses at least one present or past passive correctly; uses a comparative or superlative; uses to begin with and all in all; uses two featured items.",
         "correctionPriority": "1) be + past participle (was build, is visit); 2) irregular participles (held, built, taken); 3) comparative forms (more quiet, the most big).",
         "reviseAndRetryFocus": "Turn one fact about the place into the passive, and check each comparison uses -er / -est or more / most correctly.",
-        "modelAnswer": "Last summer I spent a weekend in Edinburgh, and I’d definitely recommend it.\n\nTo begin with, we visited Edinburgh Castle, which sits on an old volcano. The oldest part was built in the twelfth century. Most days, a gun is fired at one o’clock, a tradition which started in 1861.\n\nLater, we walked down the Royal Mile, a busy street where you find small local shops and cafés. Then we climbed Arthur’s Seat. It was harder than I expected, but the view was the best of the trip.\n\nAll in all, Edinburgh is a great destination for history lovers and walkers. If you go, set off early, because the castle gets busy by lunchtime.",
+        "modelAnswer": "Last summer I spent a weekend in Edinburgh, and I’d definitely recommend it.\n\nTo begin with, we visited Edinburgh Castle. It sits on an old volcano, and the oldest part was built in the twelfth century. Most days, a gun is fired at one o’clock, a tradition which started in 1861.\n\nLater, we walked down the Royal Mile, a busy street where you find small local shops and cafés. Then we climbed Arthur’s Seat. It was harder than I expected, but the view was the best of the trip. In the evening, the Old Town was much quieter than during the day.\n\nAll in all, Edinburgh is a great destination for a short break, and it’s perfect for people who love history. If you go, set off early, because the castle gets busy by lunchtime.",
         "delayedRecall": "Introduce a venue in your neighbourhood. Say what normally takes place there, give one fact about its past and compare it with another place.",
         "pairedReading": "\"48 hours in Bath\" (travel guide); model set in Edinburgh to avoid repeating Bath",
         "callForArticles": {
@@ -4558,22 +4979,23 @@
           {
             "target": "set off",
             "type": "phr. v.",
-            "cefr": "B2",
-            "use": "B",
+            "cefr": "B1",
+            "use": "P",
             "example": "We set off early to avoid the heavy traffic.",
             "collocation": "set off",
             "es": "salir de viaje = set off",
             "extraExample": "We set off at dawn to catch the first ferry."
           },
           {
-            "target": "get around",
-            "type": "phr. v.",
-            "cefr": "B1*",
+            "target": "accommodation",
+            "type": "n.",
+            "cefr": "B1",
             "use": "P",
-            "example": "We were given a map to help us get around the city.",
-            "collocation": "get around",
-            "es": "moverse por una ciudad = get around",
-            "extraExample": "The underground makes it easy to get around London."
+            "example": "The accommodation where we stayed was near the beach.",
+            "extraExample": "Accommodation in the city centre can be expensive.",
+            "es": "alojamiento = accommodation (uncountable: not accommodations)",
+            "ipa": "/əˌkɒməˈdeɪʃn/",
+            "stress": "accommoDAtion"
           },
           {
             "target": "unfamiliar",
@@ -4585,12 +5007,15 @@
             "extraExample": "I was unfamiliar with the ticket machines at first."
           },
           {
-            "target": "welcoming",
-            "type": "adj.",
-            "cefr": "B2*",
-            "use": "B",
-            "example": "The hotel where we stayed had a welcoming atmosphere.",
-            "extraExample": "The café staff were really warm and welcoming."
+            "target": "souvenir",
+            "type": "n.",
+            "cefr": "B1",
+            "use": "P",
+            "example": "I bought a small souvenir at the castle shop.",
+            "extraExample": "We brought back some tea as a souvenir of our trip.",
+            "es": "recuerdo (de un viaje) = souvenir",
+            "ipa": "/ˌsuːvəˈnɪə/",
+            "stress": "souveNIR"
           },
           {
             "target": "local",
@@ -4604,28 +5029,44 @@
         ],
         "collocations": [
           {
-            "target": "take a guided tour",
-            "example": "We took a guided tour of the old town.",
-            "collocation": "take a guided tour",
-            "es": "hacer una visita guiada = take a guided tour, not make a guided tour",
-            "extraExample": "We took a guided tour of the cathedral in the morning."
+            "target": "be delayed",
+            "type": "v. phr.",
+            "cefr": "B1",
+            "use": "P",
+            "example": "Our train was delayed by an hour.",
+            "collocation": "be delayed",
+            "extraExample": "The flight was delayed because of the snow.",
+            "es": "llevar retraso = be delayed",
+            "ipa": "/bi dɪˈleɪd/",
+            "stress": "be deLAYED"
           },
           {
             "target": "try the local food",
+            "type": "v. phr.",
+            "cefr": "B1*",
+            "use": "P",
             "example": "We were encouraged to try the local food.",
             "collocation": "try the local food",
             "es": "probar la comida local = try the local food, not prove the local food",
             "extraExample": "Whenever we travel, we love trying the local food."
           },
           {
-            "target": "travel light",
-            "example": "We travelled light because there wasn't much room for luggage.",
-            "collocation": "travel light",
-            "es": "viajar ligero de equipaje = travel light",
-            "extraExample": "For a two-day trip, it's much easier to travel light."
+            "target": "plan a trip",
+            "type": "v. phr.",
+            "cefr": "B1",
+            "use": "P",
+            "example": "We're planning a trip to Scotland in May.",
+            "collocation": "plan a trip",
+            "extraExample": "Let's plan a trip to the coast for the summer.",
+            "es": "planear un viaje = plan a trip",
+            "ipa": "/ˌplæn ə ˈtrɪp/",
+            "stress": "plan a TRIP"
           },
           {
             "target": "stop overnight",
+            "type": "v. phr.",
+            "cefr": "B1*",
+            "use": "P",
             "example": "We stopped overnight in York before driving on.",
             "collocation": "stop overnight",
             "extraExample": "We stopped overnight in a small guesthouse near the coast.",
@@ -4633,6 +5074,9 @@
           },
           {
             "target": "miss a connection",
+            "type": "v. phr.",
+            "cefr": "B2*",
+            "use": "B",
             "example": "Our flight was delayed, so we missed our connection.",
             "collocation": "miss a connection",
             "es": "perder una conexión / un enlace = miss a connection, not lose a connection",
@@ -4675,7 +5119,7 @@
           }
         ],
         "newCards": 14,
-        "note": "Keep passive models in present and past simple. Destination models a superlative and welcoming a defining relative clause. Local means 'from the area'; touristy is often disapproving."
+        "note": "Keep passive models in present and past simple. Destination models a superlative and accommodation a defining relative clause; be delayed is a past passive. Accommodation is uncountable in British English. Local means 'from the area'; touristy is often disapproving."
       },
       "linkers": [
         {
@@ -4854,7 +5298,7 @@
             "question": "What is the interview mainly about?",
             "options": [
               "how Ellie built a new life in a Scottish village",
-              "why Ellie decided to leave her job at the bank",
+              "how Ellie's grandmother left her a house near Inverness",
               "how Ellie's neighbours helped her fix her house"
             ],
             "key": "how Ellie built a new life in a Scottish village"
@@ -4924,31 +5368,34 @@
             "key": "He came over to help her fix a broken window."
           },
           {
-            "id": "L1-X1",
-            "step": "Language",
-            "question": "\"I'd leave home at seven every morning.\" What does I'd mean here?",
+            "id": "L1-I1",
+            "step": "Attitude",
+            "question": "How does Ellie feel about moving to Scotland now?",
             "options": [
-              "I would (a past habit)",
-              "I had"
+              "glad she stayed",
+              "sorry she left London",
+              "not sure yet"
             ],
-            "key": "I would (a past habit)"
+            "key": "glad she stayed"
           },
           {
-            "id": "L1-X2",
+            "id": "L1-X1",
             "step": "Language",
             "question": "\"My grandmother had left me a small house.\" Did she leave it before or after Ellie decided to move?",
             "options": [
               "before",
               "after"
             ],
-            "key": "before"
+            "key": "before",
+            "answerKey": "L1-X1.v2"
           },
           {
-            "id": "L1-X3",
+            "id": "L1-X2",
             "step": "Language",
             "question": "Complete from the clip: \"It took me months to ___ (3 words) the silence.\"",
             "options": [],
-            "key": "get used to"
+            "key": "get used to",
+            "answerKey": "L1-X2.v2"
           }
         ],
         "respond": "Would you like to live in a village like Ellie's? Why, or why not?"
@@ -5039,6 +5486,17 @@
             "key": "It's too expensive, so she's saving first."
           },
           {
+            "id": "L2-I1",
+            "step": "Attitude",
+            "question": "How does Aisha feel about the scholarship at the end?",
+            "options": [
+              "more hopeful: she'll probably look for one",
+              "sure it's a waste of time",
+              "upset that Tom's cousin got one"
+            ],
+            "key": "more hopeful: she'll probably look for one"
+          },
+          {
             "id": "L2-X1",
             "step": "Language",
             "question": "\"I'm meeting Sarah from HR on Thursday.\" Is this an arrangement or a prediction?",
@@ -5051,19 +5509,10 @@
           {
             "id": "L2-X2",
             "step": "Language",
-            "question": "\"If I had the money, I'd apply this year.\" Does Aisha have the money?",
-            "options": [
-              "Yes",
-              "No"
-            ],
-            "key": "No"
-          },
-          {
-            "id": "L2-X3",
-            "step": "Language",
             "question": "Complete from the clip: \"I'm really ___ (3 words) learning something new.\"",
             "options": [],
-            "key": "looking forward to"
+            "key": "looking forward to",
+            "answerKey": "L2-X2.v2"
           }
         ],
         "respond": "What's one thing you're looking forward to this year, and what will you do to make it happen?"
@@ -5091,13 +5540,14 @@
           {
             "id": "L3-D1",
             "step": "Detail",
-            "question": "Why do they label their food?",
+            "question": "How often do they change turns on the cleaning rota?",
             "options": [
-              "Otherwise Jack eats everything.",
-              "So everyone knows whose turn it is to clean.",
-              "Because the council asks them to."
+              "every week",
+              "on Wednesday nights",
+              "on Fridays"
             ],
-            "key": "Otherwise Jack eats everything."
+            "key": "every week",
+            "answerKey": "L3-D1.v2"
           },
           {
             "id": "L3-D2",
@@ -5134,13 +5584,14 @@
           {
             "id": "L3-D5",
             "step": "Detail",
-            "question": "Why don't they usually eat together?",
+            "question": "What happens if you put glass in the green bin?",
             "options": [
-              "Everyone has a different routine.",
-              "They usually go to the pub instead.",
-              "Jack eats everyone's food."
+              "The council won't collect it.",
+              "Jack has to take it out again.",
+              "The neighbours complain."
             ],
-            "key": "Everyone has a different routine."
+            "key": "The council won't collect it.",
+            "answerKey": "L3-D5.v2"
           },
           {
             "id": "L3-D6",
@@ -5152,6 +5603,17 @@
               "the neighbours"
             ],
             "key": "Jack"
+          },
+          {
+            "id": "L3-I1",
+            "step": "Attitude",
+            "question": "How does Marta feel at the end of the conversation?",
+            "options": [
+              "happy: she wants to join in with the others",
+              "worried about all the rules",
+              "disappointed that they don't eat together"
+            ],
+            "key": "happy: she wants to join in with the others"
           },
           {
             "id": "L3-X1",
@@ -5166,22 +5628,10 @@
           {
             "id": "L3-X2",
             "step": "Language",
-            "question": "\"You don't have to ask.\" Is this not allowed, or not necessary?",
-            "options": [
-              "not allowed",
-              "not necessary"
-            ],
-            "key": "not necessary"
-          },
-          {
-            "id": "L3-X3",
-            "step": "Language",
-            "question": "Complete from the clip: \"Apart from that, we all ___ (3 words) each other really well.\"",
+            "question": "Complete from the clip: \"I'll ___ (1 word) a time for him to show you.\"",
             "options": [],
-            "key": "get on with",
-            "accepted": [
-              "get along with"
-            ]
+            "key": "arrange",
+            "answerKey": "L3-X2.v2"
           }
         ],
         "respond": "Tell a new flatmate one rule in your home and one thing they don't have to do."
@@ -5263,23 +5713,33 @@
           {
             "id": "L4-D6",
             "step": "Detail",
-            "question": "Where is the Christmas market held?",
+            "question": "Why does Joanne tell the group to be careful?",
             "options": [
-              "in the city centre",
-              "on the city walls",
-              "in the Shambles"
+              "The streets are old and uneven.",
+              "The city walls are very high.",
+              "The Shambles is very busy."
             ],
-            "key": "in the city centre"
+            "key": "The streets are old and uneven.",
+            "answerKey": "L4-D6.v2"
+          },
+          {
+            "id": "L4-I1",
+            "step": "Attitude",
+            "question": "How does Joanne sound about York?",
+            "options": [
+              "proud and enthusiastic",
+              "bored, just listing facts",
+              "worried about the weather"
+            ],
+            "key": "proud and enthusiastic"
           },
           {
             "id": "L4-X1",
             "step": "Language",
-            "question": "\"It's visited by millions of tourists every year.\" Is this present or past?",
-            "options": [
-              "present",
-              "past"
-            ],
-            "key": "present"
+            "question": "Complete from the clip: \"We'll ___ (2 words) in five minutes.\"",
+            "options": [],
+            "key": "set off",
+            "answerKey": "L4-X1.v2"
           },
           {
             "id": "L4-X2",
@@ -5287,13 +5747,6 @@
             "question": "Complete from the clip: \"...a narrow street ___ (1 word) butchers used to sell meat.\"",
             "options": [],
             "key": "where"
-          },
-          {
-            "id": "L4-X3",
-            "step": "Language",
-            "question": "Complete from the clip: \"It's much ___ (1 word) up there than in the busy streets below.\"",
-            "options": [],
-            "key": "quieter"
           }
         ],
         "respond": "Tell a visitor about one place in your town: when was it built, and why should they go?"
@@ -5505,6 +5958,17 @@
             "key": "for nine months"
           },
           {
+            "id": "R1-I1",
+            "step": "Attitude",
+            "question": "How does Lucía feel when she thinks about her first winter now?",
+            "options": [
+              "proud that she stayed",
+              "sorry that she moved",
+              "still unhappy about the weather"
+            ],
+            "key": "proud that she stayed"
+          },
+          {
             "id": "R1-X1",
             "step": "Language",
             "question": "\"My friends and I would sit in the square until midnight.\" What does would show?",
@@ -5517,19 +5981,10 @@
           {
             "id": "R1-X2",
             "step": "Language",
-            "question": "\"I've been going to the group every Tuesday for nine months.\" Does she still go?",
-            "options": [
-              "Yes",
-              "No"
-            ],
-            "key": "Yes"
-          },
-          {
-            "id": "R1-X3",
-            "step": "Language",
             "question": "Find the word in the last paragraph that means \"slowly, over a period of time\".",
             "options": [],
-            "key": "gradually"
+            "key": "gradually",
+            "answerKey": "R1-X2.v2"
           }
         ],
         "respond": "What would you find hardest about moving to a new country, and what would help you?"
@@ -5555,24 +6010,25 @@
           {
             "id": "R2-D1",
             "step": "Detail",
-            "question": "How old is Daniel?",
+            "question": "What is Daniel worried about?",
             "options": [
-              "28",
-              "in his thirties",
-              "in his forties"
+              "that he is too old to change career",
+              "that the course is too expensive",
+              "that he has no experience"
             ],
-            "key": "28"
+            "key": "that he is too old to change career",
+            "answerKey": "R2-D1.v2"
           },
           {
             "id": "R2-D2",
             "step": "Detail",
             "question": "What job does Daniel want?",
             "options": [
-              "primary school teacher",
+              "a primary school teacher",
               "a job in a call centre",
               "a job at a college"
             ],
-            "key": "primary school teacher"
+            "key": "a primary school teacher"
           },
           {
             "id": "R2-D3",
@@ -5618,31 +6074,34 @@
             "key": "He'll still learn a lot, and he can apply again next year."
           },
           {
+            "id": "R2-I1",
+            "step": "Attitude",
+            "question": "How does Sam feel about Daniel's plan?",
+            "options": [
+              "positive: Sam thinks he should go for it",
+              "worried that he is too old",
+              "unsure, so Sam tells him to wait"
+            ],
+            "key": "positive: Sam thinks he should go for it"
+          },
+          {
             "id": "R2-X1",
             "step": "Language",
-            "question": "\"If I were you, I'd also talk to some teachers.\" What is Sam doing?",
+            "question": "\"Even if you don't get a place this year, you'll learn a lot.\" Which form comes after if?",
             "options": [
-              "giving advice",
-              "describing a past event"
+              "the present simple (don't get)",
+              "will (won't get)"
             ],
-            "key": "giving advice"
+            "key": "the present simple (don't get)",
+            "answerKey": "R2-X1.v2"
           },
           {
             "id": "R2-X2",
             "step": "Language",
-            "question": "\"If you volunteer for a few hours a week, you'll find out...\" Which form comes after if?",
-            "options": [
-              "present simple",
-              "will"
-            ],
-            "key": "present simple"
-          },
-          {
-            "id": "R2-X3",
-            "step": "Language",
             "question": "Find the word in Daniel's letter that means \"the last day you can do something\".",
             "options": [],
-            "key": "deadline"
+            "key": "deadline",
+            "answerKey": "R2-X2.v2"
           }
         ],
         "respond": "What advice would you give Daniel? Write 2-3 sentences."
@@ -5731,6 +6190,17 @@
             "key": "what time Jess is arriving"
           },
           {
+            "id": "R3-I1",
+            "step": "Attitude",
+            "question": "How does Priya feel about Jess moving in?",
+            "options": [
+              "happy: she wants Jess to feel welcome",
+              "worried that Jess will be noisy",
+              "annoyed about the bills"
+            ],
+            "key": "happy: she wants Jess to feel welcome"
+          },
+          {
             "id": "R3-X1",
             "step": "Language",
             "question": "\"You don't have to clean other people's rooms.\" Is this not allowed, or not necessary?",
@@ -5743,19 +6213,10 @@
           {
             "id": "R3-X2",
             "step": "Language",
-            "question": "\"You mustn't play loud music after 11 p.m.\" Is this not allowed, or not necessary?",
-            "options": [
-              "not allowed",
-              "not necessary"
-            ],
-            "key": "not allowed"
-          },
-          {
-            "id": "R3-X3",
-            "step": "Language",
-            "question": "Find the phrase that means \"have a friendly relationship\".",
+            "question": "Find the word that means \"the usual things you do every day\".",
             "options": [],
-            "key": "get on with"
+            "key": "routines",
+            "answerKey": "R3-X2.v2"
           }
         ],
         "respond": "Write a short reply to Priya: say what time you're arriving and ask her one question about the house."
@@ -5844,28 +6305,31 @@
             "key": "in the streets around the Abbey"
           },
           {
+            "id": "R4-I1",
+            "step": "Attitude",
+            "question": "What does the writer think about people arguing over scones?",
+            "options": [
+              "It's a fun tradition that visitors enjoy.",
+              "It's a serious problem in England.",
+              "It's a good reason to avoid afternoon tea."
+            ],
+            "key": "It's a fun tradition that visitors enjoy."
+          },
+          {
             "id": "R4-X1",
             "step": "Language",
-            "question": "\"They were built by the Romans nearly 2,000 years ago.\" Present or past?",
-            "options": [
-              "present",
-              "past"
-            ],
-            "key": "past"
+            "question": "Find the word in the first paragraph that means \"a place people travel to\".",
+            "options": [],
+            "key": "destination",
+            "answerKey": "R4-X1.v2"
           },
           {
             "id": "R4-X2",
             "step": "Language",
-            "question": "Find the word in the first paragraph that means \"a place people travel to\".",
+            "question": "Complete from the text: \"Scones ___ (2 words) with cream and jam.\"",
             "options": [],
-            "key": "destination"
-          },
-          {
-            "id": "R4-X3",
-            "step": "Language",
-            "question": "Complete from the text: \"It's ___ (1 word) than the busy centre, and the views are better.\"",
-            "options": [],
-            "key": "quieter"
+            "key": "are served",
+            "answerKey": "R4-X2.v2"
           }
         ],
         "respond": "Which place in Bath would you like to visit first, and why?"
@@ -5907,7 +6371,7 @@
         "what": "model shown with grammar and featured words highlighted"
       }
     ],
-    "marking": "Writing descriptors (task achievement, vocabulary, grammar, organisation); B1 target; under 80 words caps Content at 3; over 150 words adds the tip 'Try to keep to 100–120 words.'; British spelling taught, American noted not penalised.",
+    "marking": "Writing descriptors (task achievement, vocabulary, grammar, organisation); B1 target; under 80 words caps Content at 3; over 150 words adds the tip 'Try to keep to 120–150 words.'; British spelling taught, American noted not penalised.",
     "unlocking": "Required: next week opens when speaking, writing and either listening or reading are done.",
     "source": "Writing Content PDF (21 Nov 2026), revised so each task matches the repo reading texts.",
     "weeks": [
@@ -5929,13 +6393,149 @@
       }
     ],
     "reviewChecklist": [
-      "Each model answer is 100–120 words, covers every required point and uses the week's grammar, two or more featured words and the named linkers.",
+      "Each model answer is 120–150 words, covers every required point and uses the week's grammar, two or more featured words and the named linkers.",
       "Required points are concrete enough for the AI to check (each maps to a form or a piece of content).",
       "Week 4 model facts checked: Edinburgh Castle on an extinct volcano; its oldest part (St Margaret's Chapel) built in the twelfth century; the One O'Clock Gun fired most days since 1861. The model is set in Edinburgh so it doesn't repeat the Week 4 reading (Bath).",
       "Correction priorities match the grammar plan and the speaking content for the same week.",
       "AI marking compared with a teacher's marks on 10–20 sample answers per week before the pilot (agreement on at least 8 in 10).",
       "Timing checked with 3–5 pilot learners: plan, write and revise fit in about 30 minutes.",
       "A second teacher checks every task, frame and model."
+    ]
+  },
+  "vocabularyBank": {
+    "note": "Words moved out of Weeks 1–4 for level order (Vocabulary, Weeks 1–4, 20 Dec 2026). Use them when writing Weeks 9–16 (about half B2). Not taught, reviewed or tested in Weeks 1–4.",
+    "weeks-09-16": [
+      {
+        "target": "adapt",
+        "type": "v.",
+        "cefr": "B2",
+        "use": "B",
+        "example": "I had to adapt to living abroad.",
+        "extraExample": "Children usually adapt quickly to a new school.",
+        "week": 1,
+        "bank": "weeks-09-16",
+        "replacedBy": "lonely"
+      },
+      {
+        "target": "turning point",
+        "type": "n. phr.",
+        "cefr": "B2*",
+        "use": "B",
+        "example": "Moving to Leeds was a turning point in my life.",
+        "collocation": "a turning point",
+        "extraExample": "Getting that scholarship was a real turning point.",
+        "week": 1,
+        "bank": "weeks-09-16",
+        "replacedBy": "experience"
+      },
+      {
+        "target": "memorable",
+        "type": "adj.",
+        "cefr": "B2*",
+        "use": "B",
+        "example": "Travelling alone was a memorable experience.",
+        "extraExample": "Seeing the Northern Lights was the most memorable night of the trip.",
+        "week": 1,
+        "bank": "weeks-09-16",
+        "replacedBy": "proud (of)"
+      },
+      {
+        "target": "take a risk",
+        "example": "I took a risk and applied for a job abroad.",
+        "collocation": "take a risk",
+        "es": "correr un riesgo = take a risk (run the risk of + -ing is also correct, but more formal)",
+        "extraExample": "Starting your own café means taking a risk.",
+        "week": 1,
+        "bank": "weeks-09-16",
+        "replacedBy": "make friends"
+      },
+      {
+        "target": "work towards",
+        "example": "I'm working towards a degree in nursing.",
+        "collocation": "work towards",
+        "extraExample": "He's working towards a promotion next year.",
+        "es": "trabajar para conseguir algo. Careful: not \"trabajar hacia\". I'm working towards a B2 certificate.",
+        "week": 2,
+        "bank": "weeks-09-16",
+        "replacedBy": "aim to"
+      },
+      {
+        "target": "take the first step",
+        "example": "I'll take the first step and contact the college.",
+        "collocation": "take the first step",
+        "es": "dar el primer paso = take the first step, not give the first step",
+        "extraExample": "She took the first step and signed up for a class.",
+        "week": 2,
+        "bank": "weeks-09-16",
+        "replacedBy": "plan to"
+      },
+      {
+        "target": "rely on",
+        "type": "mw. v.",
+        "cefr": "B2",
+        "use": "B",
+        "example": "You can rely on Maria to help if there's a problem.",
+        "collocation": "rely on",
+        "es": "contar con / confiar en = rely on (not rely in)",
+        "extraExample": "You can always rely on David to be on time.",
+        "week": 3,
+        "bank": "weeks-09-16",
+        "replacedBy": "reliable"
+      },
+      {
+        "target": "keep a promise",
+        "example": "You should keep a promise even if it's difficult.",
+        "collocation": "keep a promise",
+        "es": "cumplir una promesa = keep a promise, not complete a promise",
+        "extraExample": "He always keeps his promises.",
+        "week": 3,
+        "bank": "weeks-09-16",
+        "replacedBy": "move in"
+      },
+      {
+        "target": "get around",
+        "type": "phr. v.",
+        "cefr": "B1*",
+        "use": "P",
+        "example": "We were given a map to help us get around the city.",
+        "collocation": "get around",
+        "es": "moverse por una ciudad = get around",
+        "extraExample": "The underground makes it easy to get around London.",
+        "week": 4,
+        "bank": "weeks-09-16",
+        "replacedBy": "accommodation"
+      },
+      {
+        "target": "welcoming",
+        "type": "adj.",
+        "cefr": "B2*",
+        "use": "B",
+        "example": "The hotel where we stayed had a welcoming atmosphere.",
+        "extraExample": "The café staff were really warm and welcoming.",
+        "week": 4,
+        "bank": "weeks-09-16",
+        "replacedBy": "souvenir"
+      },
+      {
+        "target": "take a guided tour",
+        "example": "We took a guided tour of the old town.",
+        "collocation": "take a guided tour",
+        "es": "hacer una visita guiada = take a guided tour, not make a guided tour",
+        "extraExample": "We took a guided tour of the cathedral in the morning.",
+        "week": 4,
+        "bank": "weeks-09-16",
+        "replacedBy": "be delayed"
+      },
+      {
+        "target": "travel light",
+        "example": "We travelled light because there wasn't much room for luggage.",
+        "collocation": "travel light",
+        "es": "viajar ligero de equipaje = travel light",
+        "extraExample": "For a two-day trip, it's much easier to travel light.",
+        "week": 4,
+        "bank": "weeks-09-16",
+        "replacedBy": "plan a trip"
+      }
     ]
   }
 }

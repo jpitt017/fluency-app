@@ -50,7 +50,7 @@ test('all six task types report saved counts, completion and estimated minutes',
   assert.equal(progress.speaking.itemsAnswered, 2);
   assert.equal(progress.speaking.done, true);
   assert.equal(progress.writing.done, true);
-  assert.equal(progress.writing.minutes, 10);
+  assert.equal(progress.writing.minutes, 30);
   assert.equal(progress.listening.minutes, 8);
 });
 

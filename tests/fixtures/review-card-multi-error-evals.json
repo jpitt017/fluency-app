@@ -1,0 +1,61 @@
+{
+  "note": "Task 49 (7.14, 7.14c): learner sentences with 3-4 mistakes. Each target must become a card that tests that mistake only, with a fully correct, British, full-stop answer; slips become no card.",
+  "cases": [
+    {
+      "id": "sunday-films",
+      "sentence": "On Sunday, I staying at home and watch movies because I need relax before the Monday.",
+      "errors": [
+        { "original": "I staying", "corrected": "I stay", "category": "verb_form", "explanation": "Use the present simple for a habit: I stay." },
+        { "original": "movies", "corrected": "films", "category": "vocabulary", "explanation": "In British English we say films, not movies." },
+        { "original": "need relax", "corrected": "need to relax", "category": "verb_pattern", "explanation": "Need is followed by to + verb: need to relax." },
+        { "original": "before the Monday", "corrected": "before Monday", "category": "article", "explanation": "We don't use the before days of the week: before Monday." }
+      ],
+      "expected": {
+        "I staying": ["On Sunday, I staying at home and watch films because I need to relax before Monday.", "On Sunday, I stay at home and watch films because I need to relax before Monday."],
+        "movies": ["On Sunday, I stay at home and watch movies because I need to relax before Monday.", "On Sunday, I stay at home and watch films because I need to relax before Monday."],
+        "need relax": ["On Sunday, I stay at home and watch films because I need relax before Monday.", "On Sunday, I stay at home and watch films because I need to relax before Monday."],
+        "before the Monday": ["On Sunday, I stay at home and watch films because I need to relax before the Monday.", "On Sunday, I stay at home and watch films because I need to relax before Monday."]
+      }
+    },
+    {
+      "id": "common-ground-slip",
+      "sentence": "it's a good way to to socialise and maybe make common ground with someone",
+      "errors": [
+        { "original": "to to socialise", "corrected": "to socialise", "category": "other", "explanation": "You wrote to twice." },
+        { "original": "make common ground", "corrected": "find common ground", "category": "collocation", "explanation": "We say find common ground, not make common ground." }
+      ],
+      "expected": {
+        "to to socialise": null,
+        "make common ground": ["It's a good way to socialise and maybe make common ground with someone.", "It's a good way to socialise and maybe find common ground with someone."]
+      }
+    },
+    {
+      "id": "flat-weekend",
+      "sentence": "Last year I move to a apartment in the city centre and I have met many freinds there.",
+      "errors": [
+        { "original": "I move", "corrected": "I moved", "category": "tense", "explanation": "Last year is a finished time, so use the past simple: moved." },
+        { "original": "a apartment", "corrected": "a flat", "category": "vocabulary", "explanation": "In British English we say a flat." },
+        { "original": "I have met", "corrected": "I met", "category": "tense", "explanation": "Last year is a finished time, so use the past simple: met." },
+        { "original": "freinds", "corrected": "friends", "category": "spelling", "explanation": "Friends is spelt i before e." }
+      ],
+      "expected": {
+        "I move": ["Last year I move to a flat in the city centre and I met many friends there.", "Last year I moved to a flat in the city centre and I met many friends there."],
+        "a apartment": ["Last year I moved to a apartment in the city centre and I met many friends there.", "Last year I moved to a flat in the city centre and I met many friends there."],
+        "I have met": ["Last year I moved to a flat in the city centre and I have met many friends there.", "Last year I moved to a flat in the city centre and I met many friends there."],
+        "freinds": null
+      }
+    },
+    {
+      "id": "broken-answer",
+      "sentence": "When you go to the shop you must to bring a bag.",
+      "errors": [
+        { "original": "go to the shop", "corrected": "go to the. Shop", "category": "other", "explanation": "Broken model output." },
+        { "original": "must to bring", "corrected": "must bring", "category": "modal", "explanation": "After must, use the verb without to: must bring." }
+      ],
+      "expected": {
+        "go to the shop": null,
+        "must to bring": ["When you go to the shop you must to bring a bag.", "When you go to the shop you must bring a bag."]
+      }
+    }
+  ]
+}

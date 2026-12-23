@@ -479,11 +479,11 @@ test('every copied teaching example and weekly model gives the exact message wit
 
 test('the revised Week 3 model and V4-S2 example are copy-protected before any check or charge', async () => {
   const fixture = setup({ currentWeek: 4 });
-  const model = "In our flat, you have to wash your dishes. You mustn't leave the front door open. You don't have to cook for everyone. What time do you usually leave home?";
+  const model = "In our flat, you have to wash your dishes. You mustn't leave the front door open. You don't have to cook for everyone. Who do you usually go shopping with?";
   const example = "In my town, it's a tradition to have a big festival in August, and visitors are invited to join.";
   for (const [id, answer, week] of [
     ['W3-U1', model, 3],
-    ['W3-U2', `${model} I also clean on Sundays.`, 3],
+    ['W3-U3', `${model} I also clean on Sundays.`, 3],
     ['V4-S2', `${example} My sister comes too.`, 4],
   ]) {
     const response = await fixture.post(id, answer, 1, week);

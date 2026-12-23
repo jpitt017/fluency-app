@@ -17,6 +17,7 @@ const enricher = createReviewEnricher({
   vocabularyMeanings: readJson('lib/curriculum/vocabulary-meanings.json'),
   inputReasons: readJson('lib/curriculum/input-reasons.json'),
   vocabPractice: readJson('supabase-b1-b2/content/curriculum/vocab-review-practice-weeks-01-04.json'),
+  retiredGrammar: readJson('lib/curriculum/retired-grammar-items.json'),
 });
 
 test('offline AI Review card eval set: CI fails if a known-bad correction would be created again', () => {

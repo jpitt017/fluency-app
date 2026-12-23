@@ -77,7 +77,7 @@ test('grammar guidance and staged vocabulary examples work for a signed-out lear
 test('each of Weeks 2–4 shows its own imaginary learner model', async ({ page }) => {
   const models = [
     "I'm going to learn to cook next month. I'm meeting my cousin on Saturday to make our first meal. If I had more time, I would learn to bake too.",
-    "In our flat, you have to wash your dishes. You mustn't leave the front door open. You don't have to cook for everyone. What time do you usually leave home?",
+    "In our flat, you have to wash your dishes. You mustn't leave the front door open. You don't have to cook for everyone. Who do you usually go shopping with?",
     "The old market in my town was built a hundred years ago. Fresh bread is sold there every morning. My town is quieter than the city nearby, and it's the friendliest place I know.",
   ];
   for (let week = 2; week <= 4; week += 1) {
