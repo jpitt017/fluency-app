@@ -314,6 +314,9 @@ test('saved weekly Draft 1 can be improved after reload, and a linked saved Draf
       feedback: { summary: 'A clear revision.', corrected: DRAFT_2, b2Upgrades: [], b2Text: DRAFT_2, areas: areas(3, 4) },
     }).select('id').single();
     expect(second.error).toBeNull();
+    // The page sends the restored words to the server again shortly after it
+    // opens. Let that save finish, so the draft written below is the newest one.
+    const resaved = page.waitForResponse((response) => response.url().endsWith('/api/writing/draft') && response.request().method() === 'POST');
     await page.reload();
     await expect(body.getByTestId('revision-complete')).toHaveText('Done ✓ Both drafts are saved — see them in My work');
     await expect(body.getByTestId('revision-complete').getByRole('link', { name: 'My work' })).toHaveAttribute('href', '/portfolio');
@@ -326,6 +329,7 @@ test('saved weekly Draft 1 can be improved after reload, and a linked saved Draf
     await expect(body.getByTestId('writing-feedback')).toContainText('No language errors were flagged in this draft.');
 
     // A newer, different offline draft must not be hidden by the saved pair.
+    expect((await resaved).status()).toBe(200);
     const newer = 'A new piece that I have not checked yet.';
     const hydrationErrors = [];
     page.on('pageerror', (error) => { if (/hydrat/i.test(error.message)) hydrationErrors.push(error.message); });
