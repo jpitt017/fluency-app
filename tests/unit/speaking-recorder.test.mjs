@@ -82,9 +82,12 @@ function fixture(kind, { constructorFails = false } = {}) {
     '@/lib/b1b2/speaking-plan.mjs': speakingPlan,
     '@/lib/curriculum/speaking-route.mjs': speakingRoute,
     '@/lib/curriculum/learner-messages.mjs': { speakForMinutesLabel: (seconds) => { const m = Math.max(1, Math.round(Number(seconds) / 60)); return `Speak for about ${m} ${m === 1 ? 'minute' : 'minutes'}.`; }, SHOW_SOUND_SYMBOLS_LABEL: 'Show sound symbols' },
-    // Task 37 · L3: SpeakingFeedbackDetails hides IPA behind SoundSymbolText
+    // Task 37 · L3: SpeakingFeedbackDetails hides IPA behind SoundTip
     // from FeedbackBits; RecordButton never renders it, so a stub is enough.
-    './FeedbackBits': { SoundSymbolText: () => null },
+    './useRecordingSignal': { useAnnounceRecording() {} },
+    '@/components/b1b2/useRecordingSignal': { useAnnounceRecording() {} },
+    './FeedbackBits': { SoundTip: () => null },
+    '@/lib/b1b2/sound-symbol-text.mjs': { respelledSoundText: (text) => text },
     '@/lib/curriculum/pronunciation-support.mjs': { keyPhrasesForWeek: () => [] },
     '@/lib/b1b2/speaking-corrections.mjs': speakingCorrections,
     '@/lib/b1b2/spoken-display.mjs': spokenDisplay,

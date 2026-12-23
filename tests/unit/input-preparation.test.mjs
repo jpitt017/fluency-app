@@ -13,7 +13,10 @@ import { choiceFeedbackText } from '../../lib/curriculum/input-choice-feedback.m
 import { inputFeedback, restoreInputAnswer } from '../../lib/curriculum/input-feedback.mjs';
 import { markInputAnswer } from '../../lib/curriculum/input-marking.mjs';
 import * as inputUi from '../../lib/curriculum/week-input-ui.mjs';
+import * as endScreen from '../../lib/curriculum/end-screen.mjs';
+import * as optionState from '../../lib/curriculum/option-state.mjs';
 import * as tasks from '../../lib/curriculum/week-tasks.mjs';
+import * as feedbackLines from '../../lib/curriculum/feedback-lines.mjs';
 import * as learnerMessages from '../../lib/curriculum/learner-messages.mjs';
 import * as learnerInstructions from '../../lib/curriculum/learner-instructions.mjs';
 
@@ -34,13 +37,19 @@ function component(name) {
   runInNewContext(compiled, { exports, console, require: (id) => {
     if (id === 'react' || id === 'react/jsx-runtime') return require(id);
     if (id === 'next/navigation') return { useRouter: () => ({ refresh() {} }) };
+    if (id === 'next/link' || id === 'lucide-react') return require(id);
+    if (id.endsWith('/option-state.mjs')) return optionState;
+    if (id.endsWith('/end-screen.mjs')) return endScreen;
+    if (id === './usePracticeNavigation') return { usePracticeNavigation: () => ({ sectionRef: { current: null }, stepHeadingRef: { current: null }, focusStep() {} }) };
+    if (id === './ListeningTrialPlayer') return { __esModule: true, default: ({ children }) => children };
     if (id.endsWith('/week-input-ui.mjs')) return inputUi;
+    if (id.endsWith('/feedback-lines.mjs')) return feedbackLines;
     if (id.endsWith('/week-tasks.mjs')) return tasks;
     if (id.endsWith('/learner-messages.mjs')) return learnerMessages;
     if (id.endsWith('/learner-instructions.mjs')) return learnerInstructions;
     if (id.endsWith('/input-choice-feedback.mjs')) return { choiceFeedbackText };
     if (id === './PracticeItemPager') return { __esModule: true, default: ({ items }) => React.createElement('div', null, items.map((item) => React.createElement('div', { key: item.id }, item.content))) };
-    if (id === './FeedbackBits') return { DiffSentence: () => null, NextItemButton: () => null, TryLabel: () => null };
+    if (id === './FeedbackBits') return { CorrectSentence: () => null, DiffSentence: () => null, TryLabel: () => null };
     if (id === './useFeedbackScroll') return {
       useFeedbackScroll: () => ({ scrollFeedbackIntoView() {} }),
       useFeedbackScrollAfterCheck: () => ({ feedbackRef: { current: null }, requestFeedbackScroll() {} }),

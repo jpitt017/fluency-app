@@ -22,7 +22,7 @@ test('the lab sends Part 3 audio through the same no-speech and echo gate', () =
 });
 
 test('Task 36 keeps the concrete Part 3 pool and saved turns scoped to Labs', () => {
-  const page = read('src/app/labs/page.tsx');
+  const page = read('src/app/labs/[tool]/page.tsx');
   const selector = read('components/labs/LabPart3DiscussionSelector.tsx');
   assert.match(page, /loadPart3LabState\(unlockedLabWeeks\)/);
   assert.match(page, /discussAndDecidePool\(unlockedLabWeeks, weekNumber\)/);

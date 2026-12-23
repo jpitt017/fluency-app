@@ -4,7 +4,65 @@
    helper so tests can reuse them; make sure Tailwind scans that file too. */
 @source "../../lib/curriculum/week-input-ui.mjs";
 
+/*
+ * Design tokens (task 49 · 7.54). They write down the look the app already has:
+ * one role per colour, one type scale, one card shape. docs/DESIGN_TOKENS.md says
+ * when to use each one. New learner screens use these names, not raw palette
+ * steps, so one meaning keeps one colour everywhere.
+ */
+@theme static {
+  /* Primary: the one main action, the current step, links. */
+  --color-primary: var(--color-indigo-700);
+  --color-primary-strong: var(--color-indigo-800);
+  --color-primary-soft: var(--color-indigo-50);
+  --color-primary-line: var(--color-indigo-200);
+  /* Success: a right answer, a finished task, the can-do box. */
+  --color-success: var(--color-emerald-800);
+  --color-success-soft: var(--color-emerald-50);
+  --color-success-line: var(--color-emerald-300);
+  /* Error: a wrong answer, or something that failed. */
+  --color-error: var(--color-rose-800);
+  --color-error-soft: var(--color-rose-50);
+  --color-error-line: var(--color-rose-300);
+  /* Warning: nearly right, or something to look at. */
+  --color-warning: var(--color-amber-900);
+  --color-warning-soft: var(--color-amber-50);
+  --color-warning-line: var(--color-amber-300);
+  /* Info: examples and explanations. */
+  --color-info: var(--color-indigo-950);
+  --color-info-soft: var(--color-indigo-50);
+  --color-info-line: var(--color-indigo-200);
+  /* Words in a text: amber = new, green = known. */
+  --color-word-new: var(--color-amber-100);
+  --color-word-known: var(--color-emerald-100);
+  /* Text and lines. */
+  --color-ink: var(--color-stone-900);
+  --color-ink-soft: var(--color-stone-600);
+  --color-line: var(--color-stone-200);
+  --color-line-strong: var(--color-stone-400);
+
+  /* Type scale: headings 28 / 22 / 18, body 17, small 14. */
+  --text-title: 1.75rem;
+  --text-title--line-height: 1.2;
+  --text-heading: 1.375rem;
+  --text-heading--line-height: 1.3;
+  --text-subheading: 1.125rem;
+  --text-subheading--line-height: 1.4;
+  --text-body: 1.0625rem;
+  --text-body--line-height: 1.5;
+  --text-small: 0.875rem;
+  --text-small--line-height: 1.45;
+
+  /* Shape. Spacing is the 8-point part of Tailwind's scale: 2, 4, 6, 8. */
+  --radius-card: 1rem;
+  --radius-control: 0.75rem;
+  --shadow-card: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+}
+
 :root {
+  /* The app has one light look for now (7.73): browsers must not darken form
+     controls, scroll bars or the audio player on their own. */
+  color-scheme: only light;
   --background: #faf9f6;
   --foreground: #18181b;
   --surface: #ffffff;
@@ -22,6 +80,17 @@ html {
   html {
     scroll-behavior: auto;
   }
+}
+
+/* A sticky task bar sits at the bottom of a task page. Keep a control that takes
+   focus, or a scrolled-to question, clear of it. */
+html:has([data-task-bar]) {
+  scroll-padding-bottom: 6rem;
+}
+
+/* A task page already ends with its own report button. */
+body:has([data-task-page]) [data-footer-report] {
+  display: none;
 }
 
 /* Client-side hash navigation may not update :target after pushState. */

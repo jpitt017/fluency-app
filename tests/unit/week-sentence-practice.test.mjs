@@ -79,11 +79,11 @@ test('writing ideas are only grammar from the selected week and use the newest u
 });
 
 test('weekly writing shows useful phrases and folded matching grammar sentences only for an explicit weekly task', () => {
-  const labs = read('src/app/labs/page.tsx');
+  const labs = read('src/app/labs/[tool]/page.tsx');
   const ui = read('components/labs/WritingLab.tsx');
-  assert.match(labs, /const selectedWeek = weekParam \? pronunciationWeek : null/);
+  assert.match(labs, /const selectedWeek = fromWeek \? pronunciationWeek : null/);
   assert.match(labs, /selectedWeek && viewer\.signedIn/);
-  assert.match(labs, /grammarWritingIdeas\(await loadWeekSentencePractice\(weekNumber\), weekNumber\)/);
+  assert.match(labs, /selectedWeek && viewer\.signedIn \? loadWeekSentencePractice\(weekNumber\) : null[\s\S]*?grammarWritingIdeas\(sentencePractice, weekNumber\)/);
   assert.match(labs, /weeklyProps=\{pronunciationWeek \? \{[\s\S]*?grammarIdeas,/);
   const selector = read('components/labs/WritingLabTaskSelector.tsx');
   assert.match(selector, /const currentProps = extraProps \?\? weeklyProps/);

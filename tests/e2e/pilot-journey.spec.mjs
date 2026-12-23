@@ -7,10 +7,10 @@ import { acquireTestUser, releaseTestUser } from '../../scripts/lib/e2e-user-poo
 import { readDeletionGeneration, hasExplicitUploadGeneration } from '../../lib/b1b2/deletion-generation.mjs';
 import { freshRecordingKeyId } from '../../lib/b1b2/recording-key.mjs';
 import { PART3_BUCKET, part3TurnHref } from '../../lib/b1b2/speaking-part3.mjs';
-import { participleFor } from '../../lib/curriculum/past-participles.mjs';
+import { PARTICIPLE_GROUP_LABELS, participleFor } from '../../lib/curriculum/past-participles.mjs';
 import { canUseReadingGateFixture } from './helpers/reading-gate.mjs';
-import { advanceStep, openWeekTask } from './helpers/week-tasks.mjs';
-import { goToStep, openStepKey, stepFlow } from './helpers/phone-steps.mjs';
+import { advanceStep, openWeekTask, inputTaskBar, itemButton, openInputQuestions, openLastItem, openInputAfter } from './helpers/week-tasks.mjs';
+import { goToStep, openStepKey, stepFlow, stepHeading } from './helpers/phone-steps.mjs';
 
 /**
  * Full phone-sized (375 px) learner pilot journey:
@@ -40,6 +40,11 @@ const LEARNER_PAGES = [
   '/week/1',
   '/review',
   '/labs',
+  '/labs/writing',
+  '/labs/speaking',
+  '/labs/pronunciation',
+  '/labs/verb-forms',
+  '/labs/discuss',
   '/portfolio',
   '/privacy',
   '/terms',
@@ -176,6 +181,7 @@ async function checkGrammarItem(page, region, id, overrideAnswer) {
 }
 
 async function answerInputTask(page, section, questions) {
+  await openInputQuestions(section);
   for (let i = 0; i < questions.length; i += 1) {
     const q = questions[i];
     await expect(section.getByRole('heading', { name: `Question ${i + 1} of ${questions.length}` })).toBeVisible();
@@ -199,19 +205,17 @@ async function answerInputTask(page, section, questions) {
     );
     expect(result.correct, `${q.id} should be marked right`).toBe(true);
     if (i < questions.length - 1) {
-      await section
-        .getByRole('group', { name: /question navigation/i })
-        .getByRole('button', { name: 'Next', exact: true })
-        .click();
+      await inputTaskBar(section).getByRole('button', { name: 'Next question' }).click();
     }
   }
 }
 
 async function expectSavedInputTask(section, questions, skill) {
-  await expect(section.getByText(`You answered ${questions.length} of ${questions.length}. ${questions.length} were right.`)).toBeVisible();
+  await openInputQuestions(section);
+  await expect(section.locator(`#${skill}-questions`).getByText(`You answered ${questions.length} of ${questions.length}. ${questions.length} were right.`)).toBeVisible();
   const first = questions[0];
-  await section.getByRole('tab', { name: `Go to question 1 of ${questions.length}` }).click();
-  const firstPanel = section.getByRole('tabpanel', { name: `Go to question 1 of ${questions.length}` });
+  await section.getByRole('tab', { name: new RegExp(`^Go to question 1 of ${questions.length}`) }).click();
+  const firstPanel = section.getByRole('tabpanel', { name: new RegExp(`^Go to question 1 of ${questions.length}`) });
   const chosen = firstPanel.locator(`input[type="radio"][name="${first.id}"][value=${JSON.stringify(resolveOption(first.options, first.key))}]`);
   await expect(chosen).toBeChecked();
   await expect(chosen).toBeDisabled();
@@ -224,8 +228,8 @@ async function expectSavedInputTask(section, questions, skill) {
   expect((await feedback.textContent()).split(quote).length - 1).toBe(1);
 
   const last = questions.at(-1);
-  await section.getByRole('tab', { name: `Go to question ${questions.length} of ${questions.length}` }).click();
-  const lastPanel = section.getByRole('tabpanel', { name: `Go to question ${questions.length} of ${questions.length}` });
+  await section.getByRole('tab', { name: new RegExp(`^Go to question ${questions.length} of ${questions.length}`) }).click();
+  const lastPanel = section.getByRole('tabpanel', { name: new RegExp(`^Go to question ${questions.length} of ${questions.length}`) });
   const typed = lastPanel.getByLabel(`Answer to question ${questions.length}`);
   await expect(typed).toHaveValue(last.key);
   await expect(typed).toBeDisabled();
@@ -234,8 +238,10 @@ async function expectSavedInputTask(section, questions, skill) {
 
 async function expectLocalListeningFixture(section) {
   const player = section.getByTestId('listening-trial-player');
+  await openInputQuestions(section);
   await expect(player).toBeVisible();
-  const audio = player.locator('audio');
+  // The sound is beside the controls, so it plays on when they move to the bar.
+  const audio = section.getByTestId('listening-task').locator('audio').first();
   await expect.poll(() => audio.evaluate((element) => Number.isFinite(element.duration) ? element.duration : 0))
     .toBeGreaterThan(0);
 }
@@ -325,7 +331,7 @@ test('reading and listening restore final wrong choices and a typed first retry'
       const section = page.locator(`#${skill}-practice`);
       if (skill === 'listening' && target.projectRef === E2E_LOCAL_PROJECT_REF) await expectLocalListeningFixture(section);
       await expect(section.getByText('0 of 1 correct so far.')).toBeVisible();
-      await section.getByRole('tab', { name: `Go to question 1 of ${questions.length}` }).click();
+      await section.getByRole('tab', { name: new RegExp(`^Go to question 1 of ${questions.length}`) }).click();
       const savedChoice = section.locator(`input[type="radio"][name="${choice.id}"][value=${JSON.stringify(wrong)}]`);
       await expect(savedChoice).toBeChecked();
       await expect(savedChoice).toBeDisabled();
@@ -335,7 +341,7 @@ test('reading and listening restore final wrong choices and a typed first retry'
       expect((await feedback.textContent()).split(quote).length - 1).toBe(1);
       await expect(section.getByRole('status').filter({ hasText: 'Correct answer:' })).toContainText(choiceMark.correctAnswer);
 
-      await section.getByRole('tab', { name: `Go to question ${questions.length} of ${questions.length}` }).click();
+      await section.getByRole('tab', { name: new RegExp(`^Go to question ${questions.length} of ${questions.length}`) }).click();
       const input = section.getByLabel(`Answer to question ${questions.length}`);
       await expect(input).toHaveValue('completely wrong');
       await expect(input).toBeEnabled();
@@ -351,6 +357,22 @@ test('reading and listening restore final wrong choices and a typed first retry'
     await releaseTestUser(admin, learner.id);
   }
 });
+
+/**
+ * The ✓ is on the week page and the task is on its own page, so read the card in
+ * a second tab: the task the learner is in the middle of stays as it is.
+ */
+async function expectTaskDone(page, key, done, message) {
+  const hub = await page.context().newPage();
+  try {
+    await hub.goto('/week/1');
+    const status = hub.locator(`a[data-task-card="${key}"] [data-status]`);
+    if (done) await expect(status, message).toHaveText('Done ✓');
+    else await expect(status, message).not.toHaveText(/✓/);
+  } finally {
+    await hub.close();
+  }
+}
 
 test('full pilot learner journey at 375px persists across sign-out and a new browser context', async ({ page, browser, baseURL }) => {
   test.skip(!canUseFixture, 'Isolated E2E Supabase admin credentials are unavailable.');
@@ -711,20 +733,26 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
     await expect(page.getByRole('progressbar', { name: "This week's task progress" })).toHaveAttribute('aria-valuenow', '0');
 
     // Open Week 1 from the dashboard.
-    await page.goto('/week/1');
+    await page.goto('/week/1/grammar');
     await expectFitsPhone(page, 'week-1');
 
     // 4a. Week 1 Grammar (25 counted items, incl. 1 final wrong choice W1-C2 and 1 typed 2-try W1-G1).
     const grammar = page.getByTestId('grammar-practice');
-    await expect(grammar.getByRole('heading', { name: 'Step 1 of 6: See it' })).toBeVisible();
+    await expect(grammar.getByRole('heading', { name: 'Step 1 of 6 · See it' })).toBeVisible();
     for (const id of ['W1-M1', 'W1-M2', 'W1-M3']) {
       const res = await checkGrammarItem(page, grammar, id);
       expect(res.correct, id).toBe(true);
+      if (id !== 'W1-M3') await itemButton(grammar, 'Next').click();
     }
     await advanceStep(grammar);
 
-    // Step 2: Practise (17 paged items: Verb forms, choices, completions, Light).
-    await expect(grammar.getByRole('heading', { name: 'Step 2 of 6: Practise' })).toBeVisible();
+    // Step 2: Learn it (the forms, with an optional "Say it").
+    await expect(grammar.getByRole('heading', { name: 'Step 2 of 6 · Learn it' })).toBeVisible();
+    await expectFitsPhone(page, 'week-1-learn-it');
+    await advanceStep(grammar);
+
+    // Step 3: Practise (17 paged items: Verb forms, choices, completions, Light).
+    await expect(grammar.getByRole('heading', { name: 'Step 3 of 6 · Practise' })).toBeVisible();
     const practiseIds = [
       'W1-VF1', 'W1-VF2', 'W1-VF3', 'W1-C1', 'W1-C2', 'W1-C7', 'W1-C4', 'W1-C5', 'W1-C6',
       'W1-G1', 'W1-G2', 'W1-G3', 'W1-G4', 'W1-G5', 'W1-L1', 'W1-L4', 'W1-L5',
@@ -750,16 +778,13 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
         expect(res.correct, id).toBe(true);
       }
       if (i < practiseIds.length - 1) {
-        await grammar
-          .getByRole('group', { name: 'Grammar Practise item navigation' })
-          .getByRole('button', { name: 'Next item', exact: true })
-          .click();
+        await itemButton(grammar, 'Next').click();
       }
     }
     await advanceStep(grammar);
 
-    // Step 3: Fix it (13/14 core items >= 90%, so adaptive Rewrite is hidden leaving 3 Fix items).
-    await expect(grammar.getByRole('heading', { name: 'Step 3 of 6: Fix it' })).toBeVisible();
+    // Step 4: Fix it (13/14 core items >= 90%, so adaptive Rewrite is hidden leaving 3 Fix items).
+    await expect(grammar.getByRole('heading', { name: 'Step 4 of 6 · Fix it' })).toBeVisible();
     const fixIds = ['W1-F1', 'W1-F4', 'W1-F3'];
     for (let i = 0; i < fixIds.length; i += 1) {
       const id = fixIds[i];
@@ -767,20 +792,17 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
       const res = await checkGrammarItem(page, grammar, id);
       expect(res.correct, id).toBe(true);
       if (i < 2) {
-        await grammar
-          .getByRole('group', { name: 'Grammar Fix it item navigation' })
-          .getByRole('button', { name: 'Next item', exact: true })
-          .click();
+        await itemButton(grammar, 'Next').click();
       }
     }
     await advanceStep(grammar);
 
-    // Step 4: Use it (optional personal AI sentences) -> advance to Step 5.
-    await expect(grammar.getByRole('heading', { name: 'Step 4 of 6: Use it' })).toBeVisible();
+    // Step 5: Use it (optional personal AI sentences) -> advance to Step 6.
+    await expect(grammar.getByRole('heading', { name: 'Step 5 of 6 · Use it' })).toBeVisible();
     await advanceStep(grammar);
 
-    // Step 5: Remember (two reviews of this week; the Extra items stay hidden at 90%+).
-    await expect(grammar.getByRole('heading', { name: 'Step 5 of 6: Remember' })).toBeVisible();
+    // Step 6: Remember (two reviews of this week; the Extra items stay hidden at 90%+).
+    await expect(grammar.getByRole('heading', { name: 'Step 6 of 6 · Remember' })).toBeVisible();
     const rememberIds = ['W1-V3', 'W1-V4'];
     for (let i = 0; i < rememberIds.length; i += 1) {
       const id = rememberIds[i];
@@ -788,17 +810,14 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
       const res = await checkGrammarItem(page, grammar, id);
       expect(res.correct, id).toBe(true);
       if (i < rememberIds.length - 1) {
-        await grammar
-          .getByRole('group', { name: 'Grammar Remember item navigation' })
-          .getByRole('button', { name: 'Next item', exact: true })
-          .click();
+        await itemButton(grammar, 'Next').click();
       }
     }
 
     // Finish grammar -> generates W1-C2 Review card; tick stays off until fixed.
     await submitAndWait(page, grammar.getByRole('button', { name: 'Finish grammar', exact: true }), '/api/week/practice/finish');
     await expect(grammar.getByRole('button', { name: 'Fix your mistakes', exact: true })).toBeVisible();
-    await expect(page.locator('a[href="#grammar-practice"]')).not.toContainText('✓');
+    await expectTaskDone(page, 'grammar', false);
 
     // Fix your mistakes (W1-C2 -> 'have made').
     await grammar.getByRole('button', { name: 'Fix your mistakes', exact: true }).click();
@@ -809,18 +828,20 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
     await expect(fixPanel.getByTestId('fix-mistake-feedback')).toContainText(/Correct/);
     await expect(grammar.getByText(/All 1 mistake checked in Fix your mistakes\./)).toBeVisible();
 
-    // 4b. Verb forms is the final grammar step; the check is hidden until selected.
-    const verbFormsStep = grammar.getByRole('button', { name: /Verb forms/ });
-    const participleSection = grammar.getByRole('region', { name: 'Verb forms', exact: true });
-    await expect(participleSection).toHaveCount(0);
-    await expect(verbFormsStep.locator('span[aria-hidden="true"]')).toHaveCount(0);
-    await verbFormsStep.click();
-    await expect(participleSection).toBeVisible();
+    // 4b. Verb forms is a Practice page, not a grammar step.
+    await expect(grammar.getByRole('button', { name: /Verb forms/ })).toHaveCount(0);
+    await page.goto('/labs');
+    await page.locator('[data-practice-card="verb-forms"]').click();
+    await expectFitsPhone(page, 'practice-verb-forms');
+    const participleSection = page.locator('section#verb-forms');
+    // A–B–C verbs have three different forms, so a round has choices too.
+    await participleSection.getByRole('radio', { name: PARTICIPLE_GROUP_LABELS.ABC, exact: true }).click();
+    await participleSection.getByRole('button', { name: 'Start verb practice', exact: true }).click();
     const participleCards = participleSection.locator('article[data-participle-item]');
-    await expect(participleCards).toHaveCount(5);
+    await expect(participleCards).toHaveCount(10);
     let testedParticipleRetry = false;
     let testedParticipleWrongChoice = false;
-    for (let i = 0; i < 5; i += 1) {
+    for (let i = 0; i < 10; i += 1) {
       const card = participleCards.nth(i);
       const itemId = await card.getAttribute('data-participle-item');
       const [, base, kindCode] = itemId.split('-');
@@ -833,7 +854,7 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
         // the past participle.
         if (!testedParticipleWrongChoice) {
           testedParticipleWrongChoice = true;
-          const wrongOpt = (await radios.allTextContents()).find((txt) => txt.trim() !== entry.participle);
+          const wrongOpt = (await radios.evaluateAll((all) => all.map((radio) => radio.value))).find((txt) => txt.trim() !== entry.participle);
           await card.getByRole('radio', { name: wrongOpt.trim(), exact: true }).click();
           const res = await submitAndWait(page, card.getByRole('button', { name: 'Check', exact: true }), '/api/participle/mark');
           expect(res.correct).toBe(false);
@@ -841,7 +862,7 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
           expect(res.cardCreated).toBe(true);
           await expect(card.getByText('We added this verb to your Review.')).toBeVisible();
         } else {
-          const targetOpt = (await radios.allTextContents()).find((txt) => txt.trim() === entry.participle);
+          const targetOpt = (await radios.evaluateAll((all) => all.map((radio) => radio.value))).find((txt) => txt.trim() === entry.participle);
           await card.getByRole('radio', { name: targetOpt.trim(), exact: true }).click();
           const res = await submitAndWait(page, card.getByRole('button', { name: 'Check', exact: true }), '/api/participle/mark');
           expect(res.correct).toBe(true);
@@ -865,22 +886,23 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
       }
     }
     expect(testedParticipleWrongChoice).toBe(true);
-    await expect(participleSection.getByText('5 of 5 done')).toBeVisible();
-    await expect(verbFormsStep.locator('span[aria-hidden="true"]')).toHaveText('✓');
+    await expect(participleSection.getByText('10 of 10 done')).toBeVisible();
 
     // 4c. Week 1 Vocabulary (steps 1-7, 16 counted items, incl. gap text + typed 2-try).
+    await page.goto('/week/1');
     await openWeekTask(page, 'vocabulary-practice');
     const vocab = page.locator('#vocabulary-practice');
     await expect(vocab.locator('[data-practice-step-heading]')).toContainText('Words');
     await advanceStep(vocab);
 
-    // Step 2: Match (3 <select> controls).
+    // Step 2: Match (3 words, one at a time, with answer cards).
     await expect(vocab.locator('[data-practice-step-heading]')).toContainText('Match');
-    for (const item of week1Vocab.match.items) {
+    for (const [i, item] of week1Vocab.match.items.entries()) {
       const box = vocab.locator(`#practice-item-${item.id}`);
-      await box.locator(`select#${item.id}`).selectOption(item.meaning);
+      await box.locator(`input[type="radio"][value=${JSON.stringify(item.meaning)}]`).check();
       const res = await submitAndWait(page, box.getByRole('button', { name: 'Check', exact: true }), '/api/week/vocabulary/mark');
       expect(res.correct, item.id).toBe(true);
+      if (i < week1Vocab.match.items.length - 1) await itemButton(vocab, 'Next').click();
     }
     await advanceStep(vocab);
 
@@ -905,7 +927,7 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
       const res = await submitAndWait(page, box.getByRole('button', { name: 'Check', exact: true }), '/api/week/vocabulary/mark');
       expect(res.correct, item.id).toBe(true);
       if (i < week1Vocab.chooseVerb.length - 1) {
-        await vocab.locator('[role="group"][aria-label*="Choose the verb"] button:has-text("Next item")').click();
+        await itemButton(vocab, 'Next').click();
       }
     }
     await advanceStep(vocab);
@@ -921,7 +943,7 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
       const res = await submitAndWait(page, box.getByRole('button', { name: 'Check', exact: true }), '/api/week/vocabulary/mark');
       expect(res.correct, item.id).toBe(true);
       if (i < week1Vocab.wordForms.length - 1) {
-        await vocab.locator('[role="group"][aria-label*="Word forms"] button:has-text("Next item")').click();
+        await itemButton(vocab, 'Next').click();
       }
     }
     await advanceStep(vocab);
@@ -950,13 +972,14 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
       expect(res.correct, item.id).toBe(true);
       if (i === 0) expect(res.withHelp).toBe(true);
       if (i < week1Vocab.typeTheWord.items.length - 1) {
-        await vocab.locator('[role="group"][aria-label*="Type the word"] button:has-text("Next item")').click();
+        await itemButton(vocab, 'Next').click();
       }
     }
     await advanceStep(vocab);
 
     // Step 7: Your sentences -> Finish vocabulary.
     await expect(vocab.locator('[data-practice-step-heading]')).toContainText('Your sentences');
+    await openLastItem(vocab);
     await submitAndWait(page, vocab.getByRole('button', { name: 'Finish vocabulary', exact: true }), '/api/week/practice/finish');
     await expect(vocab.getByText(/16\s+(?:of|\/)\s+16/i)).toBeVisible();
 
@@ -965,7 +988,7 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
     const reading = page.locator('#reading-practice');
     await answerInputTask(page, reading, week1Reading);
     await submitAndWait(page, reading.getByRole('button', { name: 'Finish and save', exact: true }), '/api/week/input');
-    await expect(reading.getByText(/saved/i).first()).toBeVisible();
+    await expect(reading.getByTestId('end-screen')).toContainText(/You answered 10 of 10\./);
 
     // 4e. Week 1 Listening (10 questions; 10th answer auto-saves completion and unlocks transcript).
     await openWeekTask(page, 'listening-practice');
@@ -981,7 +1004,7 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
     // so the recording step is reached by walking the steps, not by scrolling.
     const speakingFlow = stepFlow(speaking);
     await expect(speakingFlow).toBeVisible();
-    await expect(page.getByTestId('week-1-speaking-progress-text')).toHaveText(/^Step 1 of \d+:/);
+    await expect(stepHeading(speakingFlow)).toHaveText(/^Step 1 of \d+ · /);
     await goToStep(speakingFlow, 'try1');
 
     // Part 2 real capture -> real Storage -> RPC-backed check.
@@ -1000,7 +1023,7 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
     await expect(speaking.getByText(PART2_TRANSCRIPT).first()).toBeVisible();
     expect(state.part2TakeId).toBeTruthy();
     await expectPrivateRedirect(page, `/api/week/speaking/take/${state.part2TakeId}`);
-    await expect(page.locator('a[href="#speaking-practice"]')).not.toContainText('✓');
+    await expectTaskDone(page, 'speaking', false);
 
     // Part 3 spoken Discuss and decide (required, no text input box), own step.
     await goToStep(speakingFlow, 'part3');
@@ -1013,7 +1036,7 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
     await expect(part3.getByText(PART3_TURN_1)).toBeVisible();
     await expect(part3.getByText(PART3_REPLY_1)).toBeVisible();
     await expect(part3.getByText('1 English answer · 1 recording — speak, then stop to send.')).toBeVisible();
-    await expect(page.locator('a[href="#speaking-practice"]')).not.toContainText('✓');
+    await expectTaskDone(page, 'speaking', false);
 
     // A reload in the middle of the conversation keeps both sides of the turn
     // and its private playable recording; an unfinished discussion is not done,
@@ -1030,7 +1053,7 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
     const playback = await page.request.get(restoredRecording);
     expect(playback.status()).toBe(200);
     expect(await playback.text()).toBe('synthetic pilot audio');
-    await expect(page.locator('a[href="#speaking-practice"]')).not.toContainText('✓');
+    await expectTaskDone(page, 'speaking', false);
 
     await part3.getByRole('button', { name: 'Record your next answer', exact: true }).click();
     await part3.getByRole('button', { name: 'Stop recording', exact: true }).click();
@@ -1080,7 +1103,7 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
     const part3Attempt = await admin.from('speaking_attempts').select('feedback').eq('id', state.part3AttemptId).single();
     expect(part3Attempt.error).toBeNull();
     expect(part3Attempt.data.feedback.interaction).toEqual({ followUp: true, disagreement: true });
-    await expect(page.locator('a[href="#speaking-practice"]')).toContainText('✓');
+    await expectTaskDone(page, 'speaking', true);
 
     const checkpoint = await page.request.get(`/api/checkpoints/recording/${state.part3AttemptId}`, { maxRedirects: 0 });
     expect(checkpoint.status()).toBeGreaterThanOrEqual(300);
@@ -1101,14 +1124,14 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
 
     // 4g. Week 1 Writing (autosave + Draft 1 + Draft 2).
     await writingDashLink.click();
-    await page.waitForURL(/\/week\/1#writing-practice$/);
+    await page.waitForURL(/\/week\/1\/writing$/);
     const writing = page.locator('#writing-practice');
     // Task 27: Plan -> Draft 1 -> feedback -> compare -> self-check -> Draft 2,
     // one step at a time on the phone. The wall of text the learner used to
     // scroll is gone; each step has its own Next button.
     const writingFlow = stepFlow(writing);
     await expect(writingFlow).toBeVisible();
-    await expect(page.getByTestId('week-1-writing-progress-text')).toHaveText(/^Step 1 of \d+:/);
+    await expect(stepHeading(writingFlow)).toHaveText(/^Step 1 of \d+ · /);
     await goToStep(writingFlow, 'draft1');
     const writingBox = writing.locator('textarea').first();
     await expect(writingBox).toBeVisible();
@@ -1148,7 +1171,7 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
     expect(state.draft2Id).toBeTruthy();
 
     // Reload /week/1: all 6 tasks are ticked ✓ and Listening transcript is unlocked.
-    await page.goto('/week/1');
+    await page.goto('/week/1/grammar');
     for (const anchor of [
       'grammar-practice',
       'vocabulary-practice',
@@ -1157,13 +1180,14 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
       'speaking-practice',
       'writing-practice',
     ]) {
-      await expect(page.locator(`a[href="#${anchor}"]`), `Week 1 tick missing for ${anchor}`).toContainText('✓');
+      await expectTaskDone(page, anchor.replace('-practice', ''), true, `Week 1 tick missing for ${anchor}`);
     }
     await openWeekTask(page, 'reading-practice');
     await expectSavedInputTask(page.locator('#reading-practice'), week1Reading, 'reading');
     await openWeekTask(page, 'listening-practice');
     const listeningAfter = page.locator('#listening-practice');
     await expectSavedInputTask(listeningAfter, week1Listening, 'listening');
+    await openInputAfter(listeningAfter);
     await expect(listeningAfter.getByText(/Your transcript is open\./i)).toBeVisible();
     await listeningAfter.locator('summary').filter({ hasText: /Go further/i }).click();
     await expect(listeningAfter.getByText(/Welcome back to Fresh Starts/i)).toBeVisible();
@@ -1322,7 +1346,8 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
       await expect(page.getByRole('button', { name: 'Problem? Tell us' }), `missing on ${signedInPath}`).toBeVisible();
     }
 
-    // 10. Sign out via the header button and confirm private playback is blocked (401).
+    // 10. Sign out from the header menu and confirm private playback is blocked (401).
+    await page.getByRole('button', { name: 'Open navigation menu' }).click();
     await page.getByRole('button', { name: 'Sign out', exact: true }).click();
     await page.waitForURL((url) => url.pathname === '/', { timeout: 30_000 });
     const unauthTake = await page.request.get(`/api/week/speaking/take/${state.part2TakeId}`, { maxRedirects: 0 });
@@ -1383,7 +1408,7 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
       await expect(freshPage.getByText(/^Week 2:/)).toBeVisible();
 
       // Week 1 still has all 6 ticks ✓, Fix your mistakes status, listening transcript, speaking & writing.
-      await freshPage.goto('/week/1');
+      await freshPage.goto('/week/1/grammar');
       for (const anchor of [
         'grammar-practice',
         'vocabulary-practice',
@@ -1392,7 +1417,7 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
         'speaking-practice',
         'writing-practice',
       ]) {
-        await expect(freshPage.locator(`a[href="#${anchor}"]`), `fresh context missing ✓ for ${anchor}`).toContainText('✓');
+        await expectTaskDone(freshPage, anchor.replace('-practice', ''), true, `fresh context missing ✓ for ${anchor}`);
       }
       await expect(freshPage.getByTestId('grammar-practice').getByText(/All 1 mistake checked in Fix your mistakes\./)).toBeVisible();
 
@@ -1401,6 +1426,7 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
       await openWeekTask(freshPage, 'listening-practice');
       const freshListening = freshPage.locator('#listening-practice');
       await expectSavedInputTask(freshListening, week1Listening, 'listening');
+      await openInputAfter(freshListening);
       await expect(freshListening.getByText(/Your transcript is open\./i)).toBeVisible();
       await freshListening.locator('summary').filter({ hasText: /Go further/i }).click();
       await expect(freshListening.getByText(/Welcome back to Fresh Starts/i)).toBeVisible();

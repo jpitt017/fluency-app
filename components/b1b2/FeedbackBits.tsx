@@ -2,9 +2,8 @@
 
 import { useState } from 'react';
 import { computeWordDiff } from '@/lib/b1b2/diff';
-import { SOUND_KEY, type SayItEntry } from '@/lib/curriculum/say-it';
 import { SHOW_SOUND_SYMBOLS_LABEL } from '@/lib/curriculum/learner-messages.mjs';
-import { splitIpaRuns } from '@/lib/b1b2/sound-symbol-text.mjs';
+import { hasSoundSymbols, respelledSoundText, splitIpaRuns } from '@/lib/b1b2/sound-symbol-text.mjs';
 import { highlightSegments } from '@/lib/curriculum/example-highlight.mjs';
 import { speakPhrase } from '@/lib/b1b2/speech';
 import { useBritishVoice } from '@/lib/b1b2/use-british-voice';
@@ -45,6 +44,24 @@ export function SoundSymbolText({ text, className = '' }: { text: string; classN
   );
 }
 
+/**
+ * One sound tip in the speaking feedback: the same respellings as Say it, with
+ * the symbols behind one button for the whole tip (task 49 · 7.42).
+ */
+export function SoundTip({ text }: { text: string }) {
+  const [showSymbols, setShowSymbols] = useState(false);
+  return (
+    <>
+      {showSymbols ? text : respelledSoundText(text)}
+      {hasSoundSymbols(text) && (
+        <button type="button" aria-pressed={showSymbols} onClick={() => setShowSymbols((value) => !value)} className="ml-1 min-h-11 text-small font-semibold text-primary underline">
+          {showSymbols ? 'Hide sound symbols' : SHOW_SOUND_SYMBOLS_LABEL}
+        </button>
+      )}
+    </>
+  );
+}
+
 /** The correct sentence with the words the learner missed highlighted. */
 export function DiffSentence({ original, corrected, className = '' }: { original: string; corrected: string; className?: string }) {
   const tokens = computeWordDiff(original, corrected).filter((token) => token.type !== 'removed');
@@ -63,6 +80,24 @@ export function DiffSentence({ original, corrected, className = '' }: { original
   );
 }
 
+/**
+ * The whole correct sentence after a choice or a gap. The learner chose a word,
+ * not a sentence, so only the right word is marked; when their own sentence is
+ * known, the difference is.
+ */
+export function CorrectSentence({ sentence, original, word, answer }: { sentence: string; original?: string | null; word?: string | null; answer: string }) {
+  if (original) return <DiffSentence original={original} corrected={sentence} />;
+  const at = word ? sentence.toLowerCase().indexOf(word.toLowerCase()) : -1;
+  if (!word || at < 0) return <DiffSentence original={answer} corrected={sentence} />;
+  return (
+    <span>
+      {sentence.slice(0, at)}
+      <mark className="rounded bg-amber-200 px-0.5 text-amber-950">{sentence.slice(at, at + word.length)}</mark>
+      {sentence.slice(at + word.length)}
+    </span>
+  );
+}
+
 export function TryLabel({ tries, max = 2 }: { tries: number; max?: number }) {
   return <span className="text-sm text-stone-600">Try {Math.min(Math.max(tries, 1), max)} of {max}</span>;
 }
@@ -77,68 +112,6 @@ export function NextItemButton({ id }: { id: string }) {
     >
       Next item
     </button>
-  );
-}
-
-/** A small pronunciation box for a week's grammar explanation. */
-export function SayItBox({ entries }: { entries: SayItEntry[] }) {
-  // Only offer a voice when the device has a British one; otherwise the
-  // written form and the tip are the whole lesson (no American substitute).
-  const britishVoice = useBritishVoice();
-  const [showSymbols, setShowSymbols] = useState(false);
-  if (!entries.length) return null;
-  const hasSymbols = entries.some((entry) => entry.said || entry.ipa);
-  return (
-    <section aria-label="Say it" className="space-y-2 rounded-xl border border-indigo-200 bg-indigo-50 p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h4 className="font-semibold text-indigo-950">Say it</h4>
-        {hasSymbols && (
-          <button
-            type="button"
-            onClick={() => setShowSymbols((v) => !v)}
-            aria-pressed={showSymbols}
-            className="min-h-11 text-xs font-semibold text-indigo-700 underline"
-          >
-            {showSymbols ? 'Hide sound symbols' : SHOW_SOUND_SYMBOLS_LABEL}
-          </button>
-        )}
-      </div>
-      {/* One key for the whole panel; symbols show only behind the toggle. */}
-      <p className="text-sm text-stone-700">
-        <span className="font-semibold">Sound key: </span>
-        {SOUND_KEY.map((sound, index) => (
-          <span key={sound.spelling}>
-            {index > 0 && ' · '}“{sound.spelling}” as in {sound.word}{showSymbols && ` ${sound.ipa}`}
-          </span>
-        ))}
-      </p>
-      <ul className="space-y-2">
-        {entries.map((entry) => (
-          <li key={`${entry.written}:${entry.said}`} className="rounded-lg bg-white p-3 text-sm">
-            <div className="flex flex-wrap items-center gap-2">
-              {britishVoice && (
-                <button
-                  type="button"
-                  onClick={() => { void speakPhrase(entry.written); }}
-                  className="min-h-11 shrink-0 rounded-lg border border-indigo-300 bg-indigo-50 px-3 py-1.5 text-sm font-semibold text-indigo-800"
-                  aria-label={`Listen: ${entry.written}`}
-                >
-                  ▶ Listen
-                </button>
-              )}
-              <p className="font-medium text-stone-900">{entry.written}</p>
-            </div>
-            <p className="mt-1 text-stone-700">{entry.tip}</p>
-            {showSymbols && (entry.said || entry.ipa) && (
-              <p className="mt-1 text-sm text-stone-500">
-                <span className="sr-only">Sound symbols: </span>
-                {entry.ipa || entry.said}
-              </p>
-            )}
-          </li>
-        ))}
-      </ul>
-    </section>
   );
 }
 

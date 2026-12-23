@@ -42,8 +42,19 @@ async function audit(page, label) {
 const PAGES = [
   { path: '/dashboard', label: 'dashboard' },
   { path: '/week/1', label: 'week page' },
+  { path: '/week/1/grammar', label: 'grammar task page' },
+  { path: '/week/1/vocabulary', label: 'vocabulary task page' },
+  { path: '/week/1/reading', label: 'reading task page' },
+  { path: '/week/1/listening', label: 'listening task page' },
+  { path: '/week/1/speaking', label: 'speaking task page' },
+  { path: '/week/1/writing', label: 'writing task page' },
+  { path: '/labs', label: 'practice page' },
+  { path: '/labs/speaking', label: 'practice speaking page' },
+  { path: '/labs/pronunciation', label: 'pronunciation page' },
+  { path: '/labs/verb-forms', label: 'verb forms page' },
+  { path: '/labs/discuss', label: 'discuss and decide page' },
   { path: '/review', label: 'review' },
-  { path: '/labs?week=1#writing', label: 'writing page' },
+  { path: '/labs/writing?week=1', label: 'writing page' },
 ];
 
 test('dashboard, week, Review and writing have named controls and AA contrast', async ({ page }) => {

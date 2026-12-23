@@ -358,10 +358,10 @@ test('typed reading gaps show only a retry first, then You wrote and the highlig
   assert.equal(second.body.whyNot, null);
 });
 
-test('the typed reading feedback renders You wrote, a diff and a next-item control', () => {
+test('the typed reading feedback renders You wrote and the correct sentence', () => {
   const source = read('components/b1b2/WeekInputTask.tsx');
-  assert.match(source, /typed && marked\.answer && <p>You wrote: \{marked\.answer\}<\/p>/);
-  assert.match(source, /<DiffSentence/);
+  assert.match(source, /marked\.answer && <p>You wrote: \{marked\.answer\}<\/p>/);
+  assert.match(source, /<CorrectSentence sentence=\{marked\.correctSentence/);
   assert.match(source, /marked\.whyNot/);
 });
 
@@ -457,7 +457,7 @@ test('saved input loader filters owner, week and known questions without project
   assert.equal(JSON.stringify(restored.reading[typed.id]).includes(typed.key), false, 'a first typed retry cannot leak its key');
   assert.equal(JSON.stringify(restored).includes('foreign'), false);
   assert.deepEqual(Object.keys(restored.listening), []);
-  const page = read('src/app/week/[n]/page.tsx');
+  const page = read('src/app/week/[n]/[task]/page.tsx');
   assert.match(page, /initiallyAnswered=\{inputAnswers\.reading\}/);
   assert.match(page, /initiallyAnswered=\{inputAnswers\.listening\}/);
 });

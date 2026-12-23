@@ -63,6 +63,8 @@ test('the readiness audit passes completed Weeks 1–4 and reports audio as pend
   const audit = auditWeekContent(data);
   assert.deepEqual(audit.errors, []);
   assert.equal(audit.missing.filter(({ week }) => week <= 4).length, 0);
+  // Task 49 (7.45): every Say it line needs its clip. Recording waits for the owner's OK.
+  assert.equal(audit.pending.filter(({ section }) => section === 'grammar sayIt audio').length, 24);
   assert.ok(audit.missing.some((entry) => entry.week === 5 && entry.section === 'grammar sayIt' && entry.itemId === 'W5-grammar-sayit'));
   assert.equal(audit.pending.filter(({ section }) => section === 'natural-speed audio').length, 4);
   assert.equal(audit.pending.filter(({ dependency }) => dependency === 'Task 22 owner question rewrites').length, 0);
@@ -194,4 +196,18 @@ test('Task 22 requires support, exact short quotes and current semantic detail r
     assert.ok(audit.missing.some((r) => r.week === week && r.section === 'reading and listening Before / Words to know / After'));
     assert.ok(audit.missing.some((r) => r.week === week && r.section === 'Gist questions with main-idea keys and plausible details'));
   }
+});
+
+test('Say it: one respelling for a word and no symbols in the note (task 49 · 7.42, 7.45)', () => {
+  const two = structuredClone(data);
+  const lines = two.details.weeks[0].grammar.sayIt;
+  lines[0].tip = 'was is weak: say "wuhz".';
+  lines[1].tip = 'was is weak: say "woz".';
+  assert.equal(hasReadyWeekFailures(auditWeekContent(two)), true);
+  const symbols = structuredClone(data);
+  symbols.details.weeks[0].grammar.sayIt[0].tip = 'was is weak: /wəz/.';
+  assert.equal(hasReadyWeekFailures(auditWeekContent(symbols)), true);
+  const recorded = structuredClone(data);
+  recorded.details.weeks[0].grammar.sayIt[0].audioUrl = '/audio/w1-1.mp3';
+  assert.equal(auditWeekContent(recorded).pending.filter(({ section }) => section === 'grammar sayIt audio').length, 23);
 });

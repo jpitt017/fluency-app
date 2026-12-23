@@ -1,5 +1,6 @@
 'use client';
 
+import { distinctLines } from '@/lib/curriculum/feedback-lines.mjs';
 import { ACTION_BUTTON_CLASS, ACTION_ROW_CLASS } from '@/lib/curriculum/week-tasks.mjs';
 import { useRef, useState } from 'react';
 import { useAutoGrowTextarea } from './useAutoGrow';
@@ -161,8 +162,7 @@ export default function SentenceBox({
             <>
               <p><VerdictLabel verdict="correct" withHelp={feedback.withHelp} /></p>
               <p>{feedback.answer || answer}</p>
-              {feedback.good && <p>{feedback.good}</p>}
-              {feedback.note && <p className="text-stone-700">{feedback.note}</p>}
+              {distinctLines([feedback.good, feedback.note]).map((line) => <p key={line}>{line}</p>)}
               {feedback.formBox && <FormBox formBox={feedback.formBox} />}
             </>
           ) : (
@@ -179,10 +179,8 @@ export default function SentenceBox({
                   <DiffSentence original={feedback.answer || answer} corrected={feedback.corrected} />
                 </p>
               )}
-              {feedback.reason && <p>{feedback.reason}</p>}
-              {feedback.whyNot && <p>{feedback.whyNot}</p>}
-              {feedback.good && <p className="text-stone-700">{feedback.good}</p>}
-              {feedback.tip && <p className="text-stone-700">{feedback.tip}</p>}
+              {/* The AI's tip can repeat the authored rule; say it once. */}
+              {distinctLines([feedback.reason, feedback.whyNot, feedback.good, feedback.tip]).map((line) => <p key={line}>{line}</p>)}
               {feedback.formBox && <FormBox formBox={feedback.formBox} />}
               <NextItemButton id={id} />
             </>

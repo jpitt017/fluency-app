@@ -21,8 +21,10 @@ export function useFeedbackScroll() {
 
     // Do not jump the page when the feedback is already visible.
     const rect = element.getBoundingClientRect();
-    const alreadyVisible =
-      rect.top >= 0 && rect.bottom <= (window.innerHeight || document.documentElement.clientHeight);
+    // On a task page the bar at the bottom covers the last part of the screen.
+    const bar = document.querySelector<HTMLElement>('[data-task-bar]');
+    const bottom = (window.innerHeight || document.documentElement.clientHeight) - (bar?.offsetHeight ?? 0);
+    const alreadyVisible = rect.top >= 0 && rect.bottom <= bottom;
     if (alreadyVisible) return;
 
     // Announce to screen readers without interrupting the learner.
@@ -30,7 +32,10 @@ export function useFeedbackScroll() {
     element.setAttribute('aria-atomic', 'true');
 
     const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    element.scrollIntoView({
+    // Answer cards carry their own ✓ and ✗, so bring the whole question into view:
+    // the cards first, then the explanation under them.
+    const target = (bar && element.closest<HTMLElement>('[data-answer-item]')) || element;
+    target.scrollIntoView({
       behavior: reducedMotion ? 'instant' : 'smooth',
       block: 'start',
     });

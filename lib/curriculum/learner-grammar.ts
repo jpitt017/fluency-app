@@ -2,20 +2,22 @@ import 'server-only';
 import details from '../../supabase-b1-b2/content/curriculum/weeks-01-04-details.json';
 import { projectLearnerGrammar } from './grammar-marking.mjs';
 import { grammarUseItSupport } from './week-sentence-support';
-import { GRAMMAR_STEP_INSTRUCTIONS } from './learner-instructions.mjs';
-import type { SayItEntry } from './say-it';
+import { GRAMMAR_STEP_INSTRUCTIONS, LEARN_IT_WITH_AUDIO_INSTRUCTION } from './learner-instructions.mjs';
+import { learnerSayItChecks, sayItHasAudio, type SayItCheck, type SayItEntry } from './say-it';
+import { learnerFormName } from './notice-forms.mjs';
 
 /**
- * The learner's grammar practice: five steps instead of the teacher page's nine.
+ * The learner's grammar practice: six steps instead of the teacher page's nine.
  *
  * The teacher's nine steps are an authoring structure. Learners get the same
- * items and the same reasons grouped into five they can act on:
+ * items and the same reasons grouped into steps they can act on:
  *
  *   1 See it      teacher steps 1-2  notice text + meaning checks
- *   2 Practise     steps 3-4         choose + complete
- *   3 Fix it       steps 5-6         find the mistake + rewrite
- *   4 Use it       step 8            sentences of your own (AI feedback)
- *   5 Remember     steps 7 and 9      extra point + spaced review
+ *   2 Learn it     (no questions)    a rule box for each form, and Say it
+ *   3 Practise     steps 3-4 and 7   verb forms, choose, complete, light point
+ *   4 Fix it       steps 5-6         find the mistake + rewrite
+ *   5 Use it       step 8            sentences of your own (AI feedback)
+ *   6 Remember     step 9            spaced review
  *
  * The adaptive rules stay: after Practise, a learner below 60% on choose and
  * complete gets the extra items, and one at 90% or above skips the rewrite.
@@ -39,15 +41,31 @@ export type LearnerGrammarItem = {
 
 export type LearnerGrammarStep = {
   number: number;
-  title: 'See it' | 'Practise' | 'Fix it' | 'Use it' | 'Remember';
+  title: 'See it' | 'Learn it' | 'Practise' | 'Fix it' | 'Use it' | 'Remember';
   instruction: string;
   items: LearnerGrammarItem[];
   /** True when the adaptive rules decide which of the items appear. */
   adaptive?: 'extra-if-below-60' | 'skip-rewrite-at-90';
 };
 
+export type FormPictureKind =
+  | 'past-finished' | 'past-background' | 'past-earlier' | 'past-to-now' | 'past-to-now-going' | 'past-habit'
+  | 'future-plan' | 'future-arranged' | 'future-now' | 'future-timetable' | 'now-regular' | 'chance'
+  | 'required' | 'forbidden' | 'optional' | 'advice' | 'possible' | 'question' | 'receives' | 'joins' | 'compares';
+
+/** One rule box in Learn it. */
+export type LearnItForm = {
+  form: string; use: string; pattern: string; example: string; picture: FormPictureKind;
+  /** A wrong sentence beside the right one, or a plain note that is not about a wrong sentence. */
+  forSpanishSpeakers?: string | { wrong: string; right: string; note?: string }[];
+};
+
 export type LearnerGrammar = {
   notice: string;
+  /** The week's forms in the See it text, in order, each with its name. */
+  noticeForms: { text: string; form: string }[];
+  learnIt: LearnItForm[];
+  sayItChecks: SayItCheck[];
   /** A short example by an imaginary learner, shown before the Use it boxes. */
   useItModel: string | null;
   /** Pronunciation teaching shown in the explanation step. */
@@ -61,15 +79,17 @@ const INSTRUCTIONS: Record<LearnerGrammarStep['title'], string> = GRAMMAR_STEP_I
 
 const LEARNER_STEPS: { number: number; title: LearnerGrammarStep['title']; matches: RegExp }[] = [
   { number: 1, title: 'See it', matches: /^(Notice|Meaning)$/ },
+  // No questions here, so no authored step matches it.
+  { number: 2, title: 'Learn it', matches: /^Learn it$/ },
   // Task 49 (7.36): the week's Light items are practised here, after the
   // Verb forms, choose and complete items; Remember only recycles.
-  { number: 2, title: 'Practise', matches: /^(Choose|Complete|Light)$/ },
-  { number: 3, title: 'Fix it', matches: /^(Fix|Rewrite)$/ },
-  { number: 4, title: 'Use it', matches: /^Use it$/ },
+  { number: 3, title: 'Practise', matches: /^(Choose|Complete|Light)$/ },
+  { number: 4, title: 'Fix it', matches: /^(Fix|Rewrite)$/ },
+  { number: 5, title: 'Use it', matches: /^Use it$/ },
   // 'Review (Week 1)', 'Review (Week 2)' and Week 1's 'Review (clinic)' are all
   // the same idea, so they match on the prefix rather than a fixed list. An
   // exact list here silently dropped two items per week the first time.
-  { number: 5, title: 'Remember', matches: /^(Extra|Review)\b/ },
+  { number: 6, title: 'Remember', matches: /^(Extra|Review)\b/ },
 ];
 
 /**
@@ -113,8 +133,8 @@ export function learnerGrammar(weekNumber: number): LearnerGrammar | null {
         : definition.title === 'Fix it'
           ? 'skip-rewrite-at-90'
           : undefined;
-    return { number: definition.number, title: definition.title, instruction: INSTRUCTIONS[definition.title], items, adaptive };
-  }).filter((step) => step.items.length > 0);
+    return { number: definition.number, title: definition.title, instruction: definition.title === 'Learn it' && sayItHasAudio((grammar.sayIt ?? []) as SayItEntry[]) ? LEARN_IT_WITH_AUDIO_INSTRUCTION : INSTRUCTIONS[definition.title], items, adaptive };
+  }).filter((step) => step.items.length > 0 || (step.title === 'Learn it' && grammar.learnIt.length > 0));
 
   // Nothing may be dropped on the way from the teacher page to the learner one:
   // the brief is to keep every item and every reason. Fail loudly rather than
@@ -127,6 +147,9 @@ export function learnerGrammar(weekNumber: number): LearnerGrammar | null {
   }
   return {
     notice: projected.notice,
+    noticeForms: practice.notice.forms.map(({ text, form }) => ({ text, form: learnerFormName(form) })),
+    learnIt: (grammar.learnIt as LearnItForm[]).map((entry) => ({ ...entry, form: learnerFormName(entry.form) })),
+    sayItChecks: learnerSayItChecks(grammar.sayItChecks),
     useItModel: useItSupport?.model ?? null,
     sayIt: grammar.sayIt ? [...grammar.sayIt] : [],
     steps,

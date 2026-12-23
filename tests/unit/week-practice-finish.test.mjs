@@ -1,3 +1,4 @@
+import * as endScreen from '../../lib/curriculum/end-screen.mjs';
 import * as learnerMessages from '../../lib/curriculum/learner-messages.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -145,6 +146,19 @@ test('grammar and vocabulary summaries keep counts, give the matching advice, an
   );
 });
 
+function loadEndScreen(Link) {
+  const compiled = ts.transpileModule(read('components/b1b2/EndScreen.tsx'), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true },
+  }).outputText;
+  const exports = {};
+  const modules = {
+    react: React, 'react/jsx-runtime': jsxRuntime, 'next/link': Link, 'lucide-react': { Check: () => null },
+    '@/lib/curriculum/week-tasks.mjs': { ACTION_BUTTON_CLASS: '', ACTION_ROW_CLASS: '' },
+  };
+  runInNewContext(compiled, { exports, require: (name) => modules[name] });
+  return exports;
+}
+
 test('the Finish panel warns about incomplete Review and later answers', () => {
   // Render the real client component without a browser or a live database.
   const compiled = ts.transpileModule(read('components/b1b2/PracticeFeedback.tsx'), {
@@ -160,6 +174,8 @@ test('the Finish panel warns about incomplete Review and later answers', () => {
       if (name === 'next/link') return Link;
       if (name === '@/lib/curriculum/week-practice.mjs') return { practiceScoreBand };
       if (name === '@/lib/curriculum/week-tasks.mjs') return { ACTION_BUTTON_CLASS: '' };
+      if (name === '@/lib/curriculum/end-screen.mjs') return endScreen;
+      if (name === './EndScreen') return loadEndScreen(Link);
       if (name === '@/components/b1b2/LearnerFeedback') {
         return { SaveStatus: () => null };
       }
@@ -309,25 +325,23 @@ test('verb and word-form mistakes create full-sentence Review cards with options
 });
 
 test('grammar points at vocabulary when there is one, and the sections have anchors', () => {
-  assert.deepEqual(nextTaskAfter('grammar', { hasVocabulary: true }), {
+  assert.deepEqual(nextTaskAfter('grammar', 1, { hasVocabulary: true }), {
     label: 'Next: Vocabulary →',
-    href: '#vocabulary-practice',
+    href: '/week/1/vocabulary',
   });
-  assert.deepEqual(nextTaskAfter('vocabulary'), { label: 'Next: Reading →', href: '#reading-practice' });
-  assert.deepEqual(nextTaskAfter('grammar', { hasVocabulary: false }).href, '#reading-practice');
+  assert.deepEqual(nextTaskAfter('vocabulary', 1), { label: 'Next: Reading →', href: '/week/1/reading' });
+  assert.deepEqual(nextTaskAfter('grammar', 1, { hasVocabulary: false }).href, '/week/1/reading');
 
-  const page = read('src/app/week/[n]/page.tsx');
+  const page = read('src/app/week/[n]/[task]/page.tsx');
   assert.match(page, /<GrammarPractice/);
   assert.match(page, /<VocabularyPractice/);
-  // The anchors in nextTaskAfter must exist, or the button lands nowhere. The
-  // accordion renders each section with `id={task.anchor}`, so the anchors live
-  // in the shared task map and the layout has to use them.
+  // Old links still end in these anchors, so the task map keeps them and each
+  // task page renders its section with `id={task.anchor}`.
   const taskMap = read('lib/curriculum/week-tasks.mjs');
   for (const anchor of ['grammar-practice', 'vocabulary-practice', 'reading-practice', 'listening-practice', 'speaking-practice', 'writing-practice']) {
     assert.ok(taskMap.includes(`anchor: '${anchor}'`), `week-tasks.mjs has no ${anchor} anchor`);
   }
-  const layout = read('components/b1b2/WeekTaskLayout.tsx');
-  assert.match(layout, /id=\{task\.anchor\}/);
+  assert.match(page, /id=\{task\.anchor\}/);
 });
 
 test('the components finish rather than disabling Next on the last step', () => {

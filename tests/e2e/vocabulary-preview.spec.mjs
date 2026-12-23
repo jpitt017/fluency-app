@@ -1,8 +1,8 @@
-import { openWeekTask } from './helpers/week-tasks.mjs';
+import { openInputQuestions, openWeekTask } from './helpers/week-tasks.mjs';
 import { test, expect } from './helpers/isolated-test.mjs';
 
 test('reading card meanings stay gated while vocabulary practice remains available', async ({ page }) => {
-  const response = await page.goto('/week/1#reading-practice');
+  const response = await page.goto('/week/1/reading');
   expect(response.ok()).toBeTruthy();
   const html = await response.text();
   expect(html).not.toContain('It took me a few weeks to get used to working from home.');
@@ -13,10 +13,11 @@ test('reading card meanings stay gated while vocabulary practice remains availab
   // reading-card meaning. The vocabulary section itself remains usable.
   const reading = page.locator('#reading-practice');
   await expect(reading.getByRole('button', { name: 'challenge', exact: true })).toHaveCount(0);
+  await openInputQuestions(reading);
   await expect(reading.getByText('challenge', { exact: true })).toBeVisible();
   await expect(reading).not.toContainText('something new and difficult that needs effort');
-  await expect(page.getByRole('region', { name: 'Vocabulary practice' })).toBeVisible();
   await openWeekTask(page, 'vocabulary-practice');
+  await expect(page.getByRole('region', { name: 'Vocabulary practice' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Words to use' })).toBeVisible();
 });
 

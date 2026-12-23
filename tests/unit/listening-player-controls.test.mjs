@@ -36,7 +36,7 @@ test('the listening trial has no play limit, only guidance', () => {
 });
 
 test('Task 49 · 7.13: AI label, length before Play, speeds from the second listen, one guidance line', () => {
-  const page = readFileSync(new URL('../../src/app/week/[n]/page.tsx', import.meta.url), 'utf8');
+  const page = readFileSync(new URL('../../src/app/week/[n]/[task]/page.tsx', import.meta.url), 'utf8');
   assert.match(player, /\{AI_TRIAL_LABEL\}/);
   assert.match(player, /useState\(trial\.durationSeconds\)/, 'the length is known before the file loads');
   assert.match(player, /showSpeed = suggestedDone \|\| \(used > 0 && !playing && seconds === 0\)/);

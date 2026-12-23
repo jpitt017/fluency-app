@@ -16,7 +16,7 @@ test('pilot weeks remain learner-visible while draft weeks are staff-only', asyn
     if (role.error) throw role.error;
     await signInExistingLearner(page, user);
 
-    for (const path of ['/week/5', '/labs?week=5', '/review?week=5']) {
+    for (const path of ['/week/5', '/week/5/grammar', '/labs?week=5', '/labs/writing?week=5', '/review?week=5']) {
       const response = await page.goto(path);
       expect(response?.status(), `learner must not access ${path}`).toBe(404);
     }
@@ -25,14 +25,14 @@ test('pilot weeks remain learner-visible while draft weeks are staff-only', asyn
 
     const teacherRole = await admin.from('profiles').update({ role: 'teacher' }).eq('id', user.id).select('id').single();
     if (teacherRole.error) throw teacherRole.error;
-    for (const path of ['/week/5', '/labs?week=5', '/review?week=5']) {
+    for (const path of ['/week/5', '/week/5/grammar', '/labs?week=5', '/labs/writing?week=5', '/review?week=5']) {
       const response = await page.goto(path);
       expect(response?.status(), `teacher should be able to inspect ${path}`).toBe(200);
     }
 
     const promoted = await admin.from('profiles').update({ role: 'admin' }).eq('id', user.id).select('id').single();
     if (promoted.error) throw promoted.error;
-    for (const path of ['/week/5', '/labs?week=5', '/review?week=5']) {
+    for (const path of ['/week/5', '/week/5/grammar', '/labs?week=5', '/labs/writing?week=5', '/review?week=5']) {
       const response = await page.goto(path);
       expect(response?.status(), `admin should be able to inspect ${path}`).toBe(200);
     }

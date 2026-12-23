@@ -3,7 +3,9 @@
 import { useState } from 'react';
 import { ACTION_BUTTON_CLASS, SECONDARY_ACTION_BUTTON_CLASS } from '@/lib/curriculum/week-tasks.mjs';
 import type { FixSavedAnswer } from '@/lib/curriculum/week-practice-progress';
+import { distinctLines } from '@/lib/curriculum/feedback-lines.mjs';
 import { FormBox } from './FeedbackBits';
+import OptionCards from './OptionCards';
 import { verdictSentence } from '@/lib/curriculum/learner-messages.mjs';
 import { useFeedbackScrollAfterCheck } from './useFeedbackScroll';
 
@@ -52,6 +54,8 @@ export default function FixMistakesPanel({
     return firstUnfixed >= 0 ? firstUnfixed : 0;
   });
   const [drafts, setDrafts] = useState<Record<string, string | string[]>>({});
+  /** The choice question whose cards show the last mark, until a new pick. */
+  const [markedChoice, setMarkedChoice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const currentItem = items.length > 0 ? items[Math.min(index, items.length - 1)] : null;
@@ -94,6 +98,7 @@ export default function FixMistakesPanel({
         return;
       }
       requestFeedbackScroll();
+      setMarkedChoice(current.id);
       onFixed(current.id, data);
     } catch {
       setError('Could not check your answer. Please try again.');
@@ -134,7 +139,7 @@ export default function FixMistakesPanel({
       </div>
 
       <div className="space-y-3 rounded-lg bg-stone-50 p-4">
-        <p className="font-medium text-stone-900">{current.prompt}</p>
+        <p id={`fix-question-${current.id}`} className="font-medium text-stone-900">{current.prompt}</p>
         {current.sentence && (
           <p className="rounded-lg bg-white p-3 text-sm text-stone-800">{current.sentence}</p>
         )}
@@ -146,24 +151,19 @@ export default function FixMistakesPanel({
         )}
 
         {current.kind === 'choice' && current.options && (
-          <div className="space-y-2">
-            {current.options.map((option) => (
-              <label
-                key={option}
-                className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-stone-200 bg-white px-3 py-2 text-sm"
-              >
-                <input
-                  type="radio"
-                  name={`fix-${current.id}`}
-                  value={option}
-                  checked={singleValue === option}
-                  disabled={busy}
-                  onChange={() => setDrafts((prev) => ({ ...prev, [current.id]: option }))}
-                />
-                <span>{option}</span>
-              </label>
-            ))}
-          </div>
+          <OptionCards
+            key={current.id}
+            name={`fix-${current.id}`}
+            labelledBy={`fix-question-${current.id}`}
+            options={current.options}
+            value={singleValue}
+            disabled={busy}
+            onChange={(option) => {
+              setDrafts((prev) => ({ ...prev, [current.id]: option }));
+              setMarkedChoice(null);
+            }}
+            result={savedFix && markedChoice === current.id ? { correct: savedFix.correct, correctAnswer: savedFix.correctAnswer } : null}
+          />
         )}
 
         {current.kind === 'gap-text' && current.options && (
@@ -275,8 +275,7 @@ export default function FixMistakesPanel({
                     {savedFix.correctSentence ?? savedFix.correctAnswer}
                   </p>
                 )}
-                {savedFix.whyNot && <p>{savedFix.whyNot}</p>}
-                {savedFix.reason && <p>{savedFix.reason}</p>}
+                {distinctLines([savedFix.whyNot, savedFix.reason]).map((line) => <p key={line}>{line}</p>)}
                 {savedFix.example && savedFix.example !== savedFix.correctSentence && (
                   <p>Example: {savedFix.example}</p>
                 )}

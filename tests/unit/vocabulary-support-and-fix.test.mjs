@@ -1,3 +1,6 @@
+import * as feedbackLines from '../../lib/curriculum/feedback-lines.mjs';
+import * as noticeForms from '../../lib/curriculum/notice-forms.mjs';
+import * as sayIt from '../../lib/curriculum/say-it.ts';
 import * as learnerMessages from '../../lib/curriculum/learner-messages.mjs';
 import * as learnerInstructions from '../../lib/curriculum/learner-instructions.mjs';
 import { test } from 'node:test';
@@ -47,6 +50,9 @@ function loadTs(path, modules) {
     require(name) {
       if (name === '@/lib/curriculum/learner-messages.mjs' || name === './learner-messages.mjs') return learnerMessages;
       if (/learner-instructions\.mjs$/.test(name)) return learnerInstructions;
+      if (name === './feedback-lines.mjs') return feedbackLines;
+      if (name === './notice-forms.mjs') return noticeForms;
+      if (name === './say-it') return sayIt;
       if (!(name in modules)) throw new Error(`Unexpected dependency: ${name}`);
       return modules[name];
     },

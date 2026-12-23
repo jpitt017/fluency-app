@@ -77,7 +77,7 @@ test('a free practice check uses the current week for feedback and Draft 2 links
       await route.fulfill({ json: checkResponse(id, calls.length === 1 ? DRAFT_1_CORRECTED : DRAFT_2) });
     });
 
-    await page.goto('/labs#writing');
+    await page.goto('/labs/writing');
     const body = page.locator('#writing');
     await body.locator('textarea').first().fill(DRAFT_1);
     await body.getByRole('button', { name: 'Check and save Draft 1' }).first().click();

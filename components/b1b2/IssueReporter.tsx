@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { OPEN_ISSUE_REPORT_EVENT } from '@/lib/b1b2/issue-report-event.mjs';
 import { browserDeletionGeneration, DELETION_EPOCH_HEADER } from '@/lib/b1b2/deletion-epoch.mjs';
 
 type Recorder = { stream: MediaStream; context: AudioContext; processor: ScriptProcessorNode; source: MediaStreamAudioSourceNode; chunks: Float32Array[]; samples: number; timer: ReturnType<typeof setTimeout> };
@@ -53,6 +54,20 @@ export default function IssueReporter({ signedIn, isStaff = false }: { signedIn:
     if (r) { clearTimeout(r.timer); r.processor.disconnect(); r.source.disconnect(); r.stream.getTracks().forEach(track => track.stop()); void r.context.close(); }
   }, []);
 
+  // The buttons live in the menu, in the footer and at the end of each task, so
+  // nothing floats over the page.
+  useEffect(() => {
+    function open() {
+      if (dialog.current?.open) return;
+      reportEpoch.current = browserDeletionGeneration();
+      setSent(false);
+      setError('');
+      dialog.current?.showModal();
+    }
+    window.addEventListener(OPEN_ISSUE_REPORT_EVENT, open);
+    return () => window.removeEventListener(OPEN_ISSUE_REPORT_EVENT, open);
+  }, []);
+
   async function startRecording() {
     setError(''); setAudio(null);
     try {
@@ -98,14 +113,9 @@ export default function IssueReporter({ signedIn, isStaff = false }: { signedIn:
     }
     finally { setBusy(false); }
   }
-  return <>
-    {/* Keep the launcher in the header area at every width. A fixed pill can
-        cover page actions, banners and footer links at arbitrary scroll positions. */}
-    <div data-hide-during-placement className="mx-auto flex w-full max-w-6xl justify-end px-4 pb-2 sm:px-6">
-      <button type="button" onClick={() => { reportEpoch.current = browserDeletionGeneration(); setSent(false); setError(''); dialog.current?.showModal(); }} className="min-h-11 rounded-full bg-indigo-700 px-4 py-2.5 text-xs font-semibold leading-5 text-white shadow-lg hover:bg-indigo-800">Problem? Tell us</button>
-    </div>
+  return (
     <dialog ref={dialog} onCancel={event => { if (busy) event.preventDefault(); else finishRecording(false); }} className="m-auto max-h-[90vh] w-[min(32rem,calc(100%-2rem))] overflow-y-auto rounded-2xl bg-white p-6 shadow-xl backdrop:bg-black/50">
-      <div className="flex justify-between gap-4"><h2 className="text-xl font-bold">Tell us about a problem</h2><button type="button" onClick={close} aria-label="Close" disabled={busy}>✕</button></div>
+      <div className="flex justify-between gap-4"><h2 className="text-xl font-bold">Tell us about a problem</h2><button type="button" onClick={close} aria-label="Close" disabled={busy} className="-mr-2 -mt-2 inline-flex min-h-11 min-w-11 items-center justify-center">✕</button></div>
       {sent ? <div className="mt-5 space-y-4"><p>Thank you! We&apos;ll look at this soon.</p><button type="button" onClick={close} className="rounded-lg bg-indigo-700 px-4 py-2 text-white">Close</button></div> : !signedIn ? <div className="mt-5"><p>Please sign in to send a report.</p><a href="/login" className="mt-3 inline-block font-semibold text-indigo-700 underline">Sign in</a></div> : <form onSubmit={send} className="mt-4 space-y-4">
         <label className="block text-sm font-semibold">What would you like to tell us?<select value={type} onChange={e => setType(e.target.value)} className="mt-1 block w-full rounded-lg border p-2">
           <option value="broken">Something is broken</option><option value="unclear">I don&apos;t understand</option><option value="feedback">The feedback is wrong</option><option value="idea">An idea</option>
@@ -126,5 +136,5 @@ export default function IssueReporter({ signedIn, isStaff = false }: { signedIn:
         <button disabled={busy || recording || (mode === 'voice' && !audio)} className="rounded-lg bg-indigo-700 px-4 py-2 font-semibold text-white disabled:opacity-50">{busy ? 'Sending…' : 'Send report'}</button>
       </form>}
     </dialog>
-  </>;
+  );
 }

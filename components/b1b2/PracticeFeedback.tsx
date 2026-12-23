@@ -1,10 +1,12 @@
 'use client';
 
-import { ACTION_BUTTON_CLASS, ACTION_ROW_CLASS, SECONDARY_ACTION_BUTTON_CLASS } from '@/lib/curriculum/week-tasks.mjs';
+import { ACTION_BUTTON_CLASS, SECONDARY_ACTION_BUTTON_CLASS } from '@/lib/curriculum/week-tasks.mjs';
 import Link from 'next/link';
-import { useId } from 'react';
+import { useEffect, useRef } from 'react';
 import { formatMissedQuestionsNote, practiceScoreBand } from '@/lib/curriculum/week-practice.mjs';
+import { wellAndReview, type EndGroup } from '@/lib/curriculum/end-screen.mjs';
 import { SaveStatus } from '@/components/b1b2/LearnerFeedback';
+import EndScreen from './EndScreen';
 
 export type MissingStepGroup = {
   stepIndex: number;
@@ -69,10 +71,24 @@ export function MissedQuestionsNote({
   onGoToItem: (id: string) => void;
   onContinueAnyway: () => void;
 }) {
-  if (!missed.length) return null;
+  const noteRef = useRef<HTMLDivElement>(null);
+  const shown = missed.length > 0;
+  // The note opens because the learner pressed Next in the bar at the bottom of
+  // the screen, so bring it into view and start keyboard users on it.
+  useEffect(() => {
+    if (!shown) return;
+    noteRef.current?.focus({ preventScroll: true });
+    const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    noteRef.current?.scrollIntoView({ behavior: reducedMotion ? 'instant' : 'smooth', block: 'center' });
+  }, [shown]);
+  if (!shown) return null;
   const first = missed[0];
   return (
     <div
+      ref={noteRef}
+      tabIndex={-1}
+      role="group"
+      aria-label="Questions you missed"
       data-testid="missed-questions-note"
       className="space-y-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950"
     >
@@ -186,10 +202,10 @@ export function FinishSummary({
   nextLabel,
   nextHref,
   onRevisit,
-  onNext,
   mistakesCount = 0,
   unfixedCount = 0,
   onOpenFix,
+  groups = [],
 }: {
   title: string;
   skill: 'grammar' | 'vocabulary';
@@ -198,75 +214,65 @@ export function FinishSummary({
   nextHref: string;
   /** Reopens step 1 and focuses the examples or words. */
   onRevisit: () => void;
-  /** Scrolls in-page instead of navigating, for "#..." targets. */
-  onNext?: () => void;
   mistakesCount?: number;
   unfixedCount?: number;
   onOpenFix?: () => void;
+  /** Marks by step, for one thing done well and one to look at again. */
+  groups?: EndGroup[];
 }) {
-  const headingId = useId();
   const band = practiceScoreBand(summary);
   const primaryAction = ACTION_BUTTON_CLASS;
-  const secondaryAction = 'inline-flex min-h-11 items-center justify-center rounded-lg border border-indigo-700 bg-white px-4 py-2 text-sm font-semibold text-indigo-700';
+  const { well, review } = wellAndReview(groups);
+  const groupText = (group: EndGroup) => `${group.label}: ${group.right} of ${group.total} right`;
+  const extraActions = (mistakesCount > 0 && onOpenFix) || band === 'low' || band === 'middle';
   return (
-    <section
-      aria-labelledby={headingId}
-      className="space-y-3 rounded-xl border border-emerald-300 bg-emerald-50 p-4"
+    <EndScreen
+      title={title}
+      score={summary.sentence}
+      well={well && groupText(well)}
+      review={review && groupText(review)}
+      next={band === 'low' ? null : { href: nextHref, label: nextLabel }}
+      nextPrimary={band !== 'middle'}
+      actions={extraActions ? (
+        <>
+          {mistakesCount > 0 && onOpenFix && (
+            <button
+              type="button"
+              onClick={onOpenFix}
+              className={unfixedCount > 0 ? primaryAction : SECONDARY_ACTION_BUTTON_CLASS}
+            >
+              Fix your mistakes
+            </button>
+          )}
+          {band === 'low' && (
+            <button type="button" onClick={onRevisit} className={primaryAction}>
+              {skill === 'grammar' ? 'Read the examples again' : 'Look at the words again'}
+            </button>
+          )}
+          {(band === 'low' || band === 'middle') && (
+            <Link href="/review" prefetch={false} className={band === 'low' ? SECONDARY_ACTION_BUTTON_CLASS : primaryAction}>
+              {skill === 'grammar' ? 'Practise my mistakes' : 'Practise my words'}
+            </Link>
+          )}
+        </>
+      ) : null}
     >
-      <h3 id={headingId} className="font-semibold text-emerald-900">
-        {title}
-      </h3>
-      <p role="status" className="text-sm text-emerald-950">
-        {summary.sentence}
-      </p>
       {summary.reviewMistakes < summary.wrong && (
-        <p className="text-sm text-amber-900">Some mistakes may not be in Review yet. Press Finish again to add them.</p>
+        <p className="text-small">Some mistakes may not be in Review yet. Press Finish again to add them.</p>
       )}
       {summary.scoreNeedsRefresh ? (
         <>
-          <p className="text-sm text-emerald-900">Your latest answers may not match this score. Press Finish again to update it.</p>
-          <p className="text-sm text-amber-900">New mistakes may not be in Review yet.</p>
+          <p className="text-small">Your latest answers may not match this score. Press Finish again to update it.</p>
+          <p className="text-small">New mistakes may not be in Review yet.</p>
         </>
       ) : summary.answered < summary.total ? (
-        <p className="text-sm text-emerald-900">After checking more answers, press Finish again to update your score.</p>
+        <p className="text-small">After checking more answers, press Finish again to update your score.</p>
       ) : null}
       {mistakesCount > 0 && unfixedCount === 0 && (
-        <p className="text-sm font-medium text-emerald-900">
+        <p className="text-small font-semibold text-success">
           ✓ All {mistakesCount} {mistakesCount === 1 ? 'mistake' : 'mistakes'} checked in Fix your mistakes.
         </p>
       )}
-      <div className={ACTION_ROW_CLASS}>
-        {mistakesCount > 0 && onOpenFix && (
-          <button
-            type="button"
-            onClick={onOpenFix}
-            className={unfixedCount > 0 ? primaryAction : SECONDARY_ACTION_BUTTON_CLASS}
-          >
-            Fix your mistakes
-          </button>
-        )}
-        {band === 'low' && (
-          <button type="button" onClick={onRevisit} className={primaryAction}>
-            {skill === 'grammar' ? 'Read the examples again' : 'Look at the words again'}
-          </button>
-        )}
-        {(band === 'low' || band === 'middle') && (
-          <Link href="/review" prefetch={false} className={band === 'low' ? secondaryAction : primaryAction}>
-            {skill === 'grammar' ? 'Practise my mistakes' : 'Practise my words'}
-          </Link>
-        )}
-        {(band === 'middle' || band === 'high' || band === 'none') && (
-          onNext ? (
-            <button type="button" onClick={onNext} className={band === 'middle' ? secondaryAction : primaryAction}>
-              {nextLabel}
-            </button>
-          ) : (
-            <a href={nextHref} className={band === 'middle' ? secondaryAction : primaryAction}>
-              {nextLabel}
-            </a>
-          )
-        )}
-      </div>
-    </section>
+    </EndScreen>
   );
 }

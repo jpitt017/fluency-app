@@ -35,12 +35,14 @@ import {
   skipReasonError,
 } from '@/lib/b1b2/writing-revision.mjs';
 import WritingFeedbackView, {
+  writingPositive,
   ChangedText,
   type WritingFeedbackData,
 } from './WritingFeedbackView';
-import PhoneStepFlow, { type FlowStep } from '@/components/b1b2/PhoneStepFlow';
+import EndScreen from '@/components/b1b2/EndScreen';
+import TaskStepFlow, { type FlowStep } from '@/components/b1b2/TaskStepFlow';
 import { WRITING_TEXTAREA_CLASS, useAutoGrowTextarea } from '@/components/b1b2/useAutoGrow';
-import { WRITING_STEP_LABELS, WRITING_STEP_SUMMARIES } from '@/lib/curriculum/learner-steps.mjs';
+import { WRITING_STEP_LABELS } from '@/lib/curriculum/learner-steps.mjs';
 import type { LessonLabContext } from './LessonLabContext';
 import type { SavedWriting } from '@/lib/curriculum/work-storage';
 import { useWorkDraft, saveLabel, type ServerDraft } from './useWorkDraft';
@@ -116,8 +118,8 @@ export interface WritingLabProps {
   signedIn?: boolean;
   /** How many submitted versions this account already has for the task. */
   savedCount?: number;
-  /** One step at a time on a phone: the /week/[n] task, not the free Lab. */
-  stepped?: boolean;
+  /** The /week/[n] task: one step at a time, with the task bar. Not the free Lab. */
+  weekTask?: { next: { href: string; label: string }; footer?: ReactNode };
   /** Latest checked weekly sequence, loaded only for this account and task. */
   savedDrafts?: SavedWriting[];
 }
@@ -341,7 +343,7 @@ function WritingLabContent({
   callForArticles = null,
   savedCount = 0,
   savedDrafts = NO_DRAFTS,
-  stepped = false,
+  weekTask,
   draft,
 }: WritingLabProps & { draft: ReturnType<typeof useWorkDraft> }) {
   const activePrompt =
@@ -508,6 +510,11 @@ function WritingLabContent({
     setActiveDraft(0);
     setSelfChecked([]);
     setImproving(true);
+    // The week task opens its next step: the reminders, then the box.
+    if (weekTask) {
+      setRequestedStep({ key: selfCheckCriteria.length > 0 ? 'selfCheck' : 'draft2' });
+      return;
+    }
     window.requestAnimationFrame(() => {
       textareaRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       textareaRef.current?.focus({ preventScroll: true });
@@ -627,10 +634,9 @@ function WritingLabContent({
   // is skipped); the steps below only decide what is on screen.
   const editable = stage !== 'complete' && stage !== 'skipped';
 
-  // The writing task is walked one step at a time on a phone and shown stacked
-  // on a desktop; both read the same blocks, in the same order, so the two
-  // layouts can never disagree about what comes next. Nothing here decides what
-  // is saved or counted: a step is finished from the drafts already on the
+  // The week task shows one step at a time and the free Lab shows them stacked;
+  // both read the same blocks, in the same order. Nothing here decides what is
+  // saved or counted: a step is finished from the drafts already on the
   // account.
   const canUseFrame = !loading && (countedDrafts.length === 0 || (stage === 'revise' && improving));
   const planBlock = (
@@ -1194,7 +1200,9 @@ function WritingLabContent({
             // F6: drop repeated "Feedback" paragraph (the corrections + specific next steps already cover it).
             const moreSummary = null;
 
-            const nextAction = stage === 'revise' && activeDraft === 0 && !improving ? (
+            // In the week task the button waits for the Compare step, which is
+            // where the bar's Next leads; a dead button here would not say why.
+            const nextAction = stage === 'revise' && activeDraft === 0 && !improving && (noticingComplete || !weekTask) ? (
               <div>
                 <button
                   type="button"
@@ -1292,7 +1300,7 @@ function WritingLabContent({
     writingSteps.push({
       key: 'plan',
       label: WRITING_STEP_LABELS.plan,
-      summary: WRITING_STEP_SUMMARIES.plan,
+      nextPrimary: true,
       // The plan is done once the learner has started writing: a returning learner with a saved draft should not be sent back
       // to the plan, and the plan stays one tap away in its collapsed row.
       done:
@@ -1305,7 +1313,6 @@ function WritingLabContent({
     writingSteps.push({
       key: 'draft1',
       label: WRITING_STEP_LABELS.draft1,
-      summary: WRITING_STEP_SUMMARIES.draft1,
       done: countedDrafts.length > 0,
       content: improving ? draftOneSavedBlock : draftOneBlock,
     });
@@ -1314,10 +1321,10 @@ function WritingLabContent({
     writingSteps.push({
       key: 'feedback',
       label: WRITING_STEP_LABELS.feedback,
-      summary: WRITING_STEP_SUMMARIES.feedback,
       // Reading feedback saves nothing, so it is finished when the learner
       // moves past it (this browser) rather than by a database row.
       done: false,
+      nextPrimary: stage !== 'revise' || Boolean(modelText),
       content: feedbackBlock,
     });
   }
@@ -1325,11 +1332,11 @@ function WritingLabContent({
     writingSteps.push({
       key: 'compare',
       label: WRITING_STEP_LABELS.compare,
-      summary: WRITING_STEP_SUMMARIES.compare,
       // Selecting the two noticing points does not finish this step: the
       // learner still needs to choose Improve it. Mark it done only when that
       // action opens the self-check and Draft 2 steps.
       done: improving,
+      nextPrimary: stage !== 'revise',
       content: modelBlock,
     });
   }
@@ -1337,11 +1344,11 @@ function WritingLabContent({
     writingSteps.push({
       key: 'selfCheck',
       label: WRITING_STEP_LABELS.selfCheck,
-      summary: WRITING_STEP_SUMMARIES.selfCheck,
       // The reminders never block a submission, so this step never becomes the
       // step a reload lands on.
       optional: true,
       done: selfChecked.length > 0,
+      nextPrimary: true,
       content: selfCheckBlock,
     });
   }
@@ -1349,23 +1356,35 @@ function WritingLabContent({
     writingSteps.push({
       key: 'draft2',
       label: WRITING_STEP_LABELS.draft2,
-      summary: WRITING_STEP_SUMMARIES.draft2,
       done: countedDrafts.length >= 2,
       content: draftTwoBlock,
     });
   }
 
-  return (
-    <div className={compactLesson ? 'space-y-3' : 'space-y-4'}>
-      {stage === 'complete' && (
-        <p role="status" data-testid="revision-complete" className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-900">
-          {bothSaved ? (
-            <>Done ✓ Both drafts are saved — see them in <a href="/portfolio" className="underline">My work</a></>
-          ) : (
-            <>Both drafts were checked. {LEARNER_MESSAGES.saveFailed}</>
-          )}
-        </p>
-      )}
+  if (weekTask && (stage === 'complete' || stage === 'skipped') && result) {
+    const last = countedDrafts.at(-1);
+    const fix = result.corrections?.[0];
+    writingSteps.push({
+      key: 'finish',
+      label: WRITING_STEP_LABELS.finish,
+      done: false,
+      nextPrimary: true,
+      content: (
+        <EndScreen
+          title="Writing finished"
+          score={stage === 'complete'
+            ? `You wrote two drafts for Week ${weekNum}.`
+            : `You wrote one draft for Week ${weekNum}. It counts as “with help”.`}
+          well={writingPositive(result, last?.text ?? '', weekNum) || null}
+          review={fix && <>Write “{fix.corrected_sentence}”</>}
+          next={weekTask.next}
+        />
+      ),
+    });
+  }
+
+  const taskBlock = (
+    <>
       {compactLesson ? (
         <p className="text-sm leading-6 text-stone-700">
           <span className="font-semibold text-stone-900">Task:</span> {activePrompt}
@@ -1439,15 +1458,6 @@ function WritingLabContent({
 
       <WritingTaskInputs inputEmail={inputEmail} callForArticles={callForArticles} />
 
-      {savedCount > 0 && (
-        <p className="text-xs font-medium text-emerald-800" data-testid="writing-saved-coach">
-          {savedCount === 1
-            ? 'Your last piece for this task is saved on your account. Read it in My work.'
-            : `You have ${savedCount} saved pieces for this task. Read them in My work.`}{' '}
-          <a href="/portfolio" className="underline">My work</a>
-        </p>
-      )}
-
       {/* Matching grammar-practice sentences, folded away */}
       {matchingGrammarIdeas.length > 0 && (
         <details className="rounded-xl border border-stone-200 bg-stone-50 p-3.5">
@@ -1461,29 +1471,71 @@ function WritingLabContent({
           </ul>
         </details>
       )}
-
+    </>
+  );
+  const noticeBlock = (
+    <>
+      {stage === 'complete' && (
+        <p role="status" data-testid="revision-complete" className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-900">
+          {bothSaved ? (
+            <>Done ✓ Both drafts are saved — see them in <a href="/portfolio" className="underline">My work</a></>
+          ) : (
+            <>Both drafts were checked. {LEARNER_MESSAGES.saveFailed}</>
+          )}
+        </p>
+      )}
+      {savedCount > 0 && (
+        <p className="text-xs font-medium text-emerald-800" data-testid="writing-saved-coach">
+          {savedCount === 1
+            ? 'Your last piece for this task is saved on your account. Read it in My work.'
+            : `You have ${savedCount} saved pieces for this task. Read them in My work.`}{' '}
+          <a href="/portfolio" className="underline">My work</a>
+        </p>
+      )}
       {error && error !== WRITING_OWN_WORDS && (
         <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">
           {error}
         </p>
       )}
+    </>
+  );
 
-      {stepped ? (
-        <PhoneStepFlow
-          flow={`week-${weekNum}-writing`}
-          ariaLabel={`Writing steps for Week ${weekNum}`}
-          steps={writingSteps}
-          requestedStep={requestedStep}
-        />
-      ) : (
-        <div className={compactLesson ? 'space-y-3' : 'space-y-4'}>
-          {writingSteps.map((step) => (
-            <div key={step.key} className="space-y-3">
-              {step.content}
-            </div>
-          ))}
+  if (weekTask) {
+    return (
+      <TaskStepFlow
+        flow={`week-${weekNum}-writing`}
+        ariaLabel={`Writing steps for Week ${weekNum}`}
+        label="Writing"
+        week={weekNum ?? 1}
+        next={weekTask.next}
+        steps={writingSteps}
+        requestedStep={requestedStep}
+        // The task is open on the first step and one tap away on the others.
+        intro={({ first }) => (
+          <>
+            {noticeBlock}
+            {first && editable ? taskBlock : (
+              <details className="rounded-control border border-line p-3">
+                <summary className="min-h-11 cursor-pointer py-2 text-small font-semibold text-primary">Show the task and useful words</summary>
+                <div className="mt-2 space-y-4">{taskBlock}</div>
+              </details>
+            )}
+          </>
+        )}
+        footer={weekTask.footer}
+      />
+    );
+  }
+
+  return (
+    <div className={compactLesson ? 'space-y-3' : 'space-y-4'}>
+      {taskBlock}
+      {noticeBlock}
+      {writingSteps.map((step) => (
+        <div key={step.key} className="space-y-3">
+          {step.content}
         </div>
-      )}
+      ))}
     </div>
   );
 }

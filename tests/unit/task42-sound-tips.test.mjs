@@ -5,7 +5,7 @@ import { soundTips, soundTipsForWeek, weekPronunciationWords } from '../../lib/b
 
 const words = (tips) => tips.map((item) => item.word.toLowerCase());
 
-test('Week 3 (F28): no v/b tip on "have" — have to is taught as HAFF-tuh', () => {
+test('Week 3 (F28): no v/b tip on "have" — have to is taught as HAF-tuh', () => {
   const text = "First, we have to clean the bathroom. You don't have to cook. I have a very big room.";
   assert.ok(!words(soundTips(text, { weekNumber: 3 })).includes('have'));
 });
@@ -43,7 +43,7 @@ test('item 23: no usable tip means no "Practise these sounds" section (weeks 2, 
   assert.deepEqual(visibleSoundTips([], 2), []);
   assert.deepEqual(visibleSoundTips([{ word: 'very', label: 'The v and b sounds', tip: '' }], 12), []);
   assert.deepEqual(visibleSoundTips([{ word: ' ', label: 'x', tip: 'y' }], 12), []);
-  // Week 3: the only tip contradicts have to = 'HAFF-tuh', so nothing is left.
+  // Week 3: the only tip contradicts have to = 'HAF-tuh', so nothing is left.
   assert.deepEqual(visibleSoundTips([{ word: 'have', label: 'The v and b sounds', tip: "have = 'hav'" }], 3), []);
   assert.equal(visibleSoundTips([{ word: 'very', label: 'The v and b sounds', tip: 'Lower lip.' }], 3).length, 1);
 });

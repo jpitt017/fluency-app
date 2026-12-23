@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
@@ -12,9 +12,11 @@ import {
   Menu,
   Mic,
   RotateCcw,
+  UserRound,
   X,
 } from 'lucide-react';
 import type { HeaderSummary } from '@/lib/b1b2/types';
+import ReportProblemButton from './ReportProblemButton';
 import SignOutButton from './SignOutButton';
 
 const BAND_LABEL: Record<string, string> = {
@@ -52,10 +54,32 @@ export default function AppHeader({ summary, week, pricingEnabled }: { summary: 
   ];
   const pathname = usePathname();
   const isLoginPage = pathname === '/login';
-  const [mobileOpen, setMobileOpen] = useState(false);
+  // One switch for both sizes: on a phone ☰ opens the whole menu with Account at
+  // the end; on a wider screen the links are always there and it opens Account.
+  const [menuOpen, setMenuOpen] = useState(false);
+  const headerRef = useRef<HTMLElement>(null);
+  const closeMenu = () => setMenuOpen(false);
+  useEffect(() => {
+    if (!menuOpen) return;
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key !== 'Escape') return;
+      setMenuOpen(false);
+      const buttons = headerRef.current?.querySelectorAll<HTMLElement>('[data-menu-button]') ?? [];
+      Array.from(buttons).find((button) => button.offsetParent)?.focus();
+    }
+    function onPointerDown(event: PointerEvent) {
+      if (!headerRef.current?.contains(event.target as Node)) setMenuOpen(false);
+    }
+    document.addEventListener('keydown', onKeyDown);
+    document.addEventListener('pointerdown', onPointerDown);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('pointerdown', onPointerDown);
+    };
+  }, [menuOpen]);
 
   return (
-    <header className="sticky top-0 z-30 border-b border-stone-200/80 bg-[#faf9f6]/90 backdrop-blur-md">
+    <header ref={headerRef} className="sticky top-0 z-30 border-b border-stone-200/80 bg-[#faf9f6]/90 backdrop-blur-md">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3 sm:px-6">
         <div className="flex items-center gap-5">
           <Link href="/" className="group flex items-center gap-2.5">
@@ -76,7 +100,7 @@ export default function AppHeader({ summary, week, pricingEnabled }: { summary: 
           <nav
             aria-label="Main navigation"
             className={`${
-              mobileOpen ? 'flex' : 'hidden'
+              menuOpen ? 'flex' : 'hidden'
             } order-3 w-full flex-wrap items-center gap-1 border-t border-stone-200/70 pt-2 md:order-2 md:flex md:w-auto md:flex-nowrap md:border-t-0 md:pt-0`}
           >
             {navItems.map((item) => {
@@ -86,9 +110,9 @@ export default function AppHeader({ summary, week, pricingEnabled }: { summary: 
                 <Link
                   key={item.href}
                   href={item.href}
-                  onClick={() => setMobileOpen(false)}
+                  onClick={closeMenu}
                   aria-label={item.label}
-                  className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition ${
+                  className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition ${
                     active
                       ? 'bg-stone-900 text-white shadow-2xs'
                       : 'text-stone-600 hover:bg-stone-200/60 hover:text-stone-900'
@@ -127,7 +151,6 @@ export default function AppHeader({ summary, week, pricingEnabled }: { summary: 
                 <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
                 <span className="font-semibold text-indigo-700">{BAND_LABEL[summary.band] ?? 'B1 Low'}</span>
               </Link>
-              <span data-hide-during-placement><SignOutButton /></span>
             </>
           ) : (
             <>
@@ -149,15 +172,45 @@ export default function AppHeader({ summary, week, pricingEnabled }: { summary: 
           {!isLoginPage && (
             <button
               type="button"
-              onClick={() => setMobileOpen((prev) => !prev)}
-              aria-expanded={mobileOpen}
-              aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
-              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-stone-200 bg-white text-stone-700 md:hidden"
+              data-menu-button
+              data-hide-during-placement
+              onClick={() => setMenuOpen((prev) => !prev)}
+              aria-expanded={menuOpen}
+              aria-controls="account-menu"
+              className="hidden min-h-11 items-center gap-1.5 rounded-lg border border-stone-200 bg-white px-3 text-xs font-semibold text-stone-700 md:inline-flex"
             >
-              {mobileOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+              <UserRound aria-hidden="true" className="h-4 w-4" />
+              {summary.signedIn ? 'Account' : 'Help'}
+            </button>
+          )}
+          {!isLoginPage && (
+            <button
+              type="button"
+              data-menu-button
+              onClick={() => setMenuOpen((prev) => !prev)}
+              aria-expanded={menuOpen}
+              aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+              className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-stone-200 bg-white text-stone-700 md:hidden"
+            >
+              {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
             </button>
           )}
         </div>
+
+        {menuOpen && !isLoginPage && (
+          <section
+            id="account-menu"
+            data-hide-during-placement
+            aria-label={summary.signedIn ? 'Account' : 'Help'}
+            className="order-4 flex w-full flex-wrap items-center gap-2 border-t border-stone-200/70 pt-2 md:justify-end"
+          >
+            <p className="mr-auto text-small font-semibold text-ink md:mr-2">
+              {summary.signedIn ? <>Account <span className="font-normal text-ink-soft">· Level {BAND_LABEL[summary.band] ?? 'B1 Low'}</span></> : 'Help'}
+            </p>
+            <ReportProblemButton onOpen={closeMenu} className="inline-flex min-h-11 items-center rounded-lg px-3 text-small font-semibold text-primary hover:bg-primary-soft" />
+            {summary.signedIn && <SignOutButton />}
+          </section>
+        )}
       </div>
     </header>
   );

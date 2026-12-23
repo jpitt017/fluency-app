@@ -23,7 +23,7 @@ export default function SignOutButton() {
       type="button"
       onClick={handleSignOut}
       disabled={busy}
-      className="rounded-lg border border-stone-200 bg-white px-3 py-1.5 text-xs font-semibold text-stone-700 transition hover:bg-stone-100 disabled:opacity-50"
+      className="inline-flex min-h-11 items-center rounded-lg border border-line-strong bg-white px-4 text-small font-semibold text-ink hover:bg-stone-100"
     >
       {busy ? 'Signing out…' : 'Sign out'}
     </button>

@@ -32,7 +32,7 @@ test('"Words to use" comes first and is the larger of the two', () => {
 test('cards are paged 4-5 at a time behind "Next words"', () => {
   const perPage = Number(/const CARDS_PER_PAGE = (\d+)/.exec(source)?.[1]);
   assert.ok(perPage >= 4 && perPage <= 5, `expected 4-5 cards per page, got ${perPage}`);
-  assert.match(source, /Next words →/);
+  assert.match(source, /label: `Next \$\{unit\}`/);
 });
 
 test('step 1 states the week total and the promise of later practice', () => {

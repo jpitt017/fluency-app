@@ -4,6 +4,7 @@ import vocabularyBank from '../../supabase-b1-b2/content/curriculum/vocabulary-e
 import vocabularyMeanings from './vocabulary-meanings.json';
 import { learnerGrammarReason } from './learner-grammar-reasons.mjs';
 import { grammarAnswerSentence } from './grammar-marking.mjs';
+import { oneRule } from './feedback-lines.mjs';
 import { termForExercise } from './vocabulary-review-link.mjs';
 import { fullSentenceFor } from './answer-feedback.mjs';
 import { fillTypeWordSentence, revealOneLetterHint } from './vocabulary-hint.mjs';
@@ -59,8 +60,7 @@ export function grammarReveal(week: number, id: string, answer: unknown): FixedR
     correctAnswer,
     correctSentence: correctSentence || correctAnswer,
     answerSentence: grammarAnswerSentence(item, answer),
-    reason: learnerGrammarReason(item),
-    whyNot: item.whyNot?.[chosen] ?? null,
+    ...oneRule(item.id, learnerGrammarReason(item), item.whyNot?.[chosen]),
     hint: item.hint ?? null,
     formBox: item.formBox ?? null,
   };

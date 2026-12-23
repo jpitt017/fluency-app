@@ -5,19 +5,21 @@ import { readFileSync } from 'node:fs';
 const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
 const details = JSON.parse(read('supabase-b1-b2/content/curriculum/weeks-01-04-details.json'));
 
-test('the learner page offers a "Step X of 7" bar for vocabulary and "Step X of 5" normally and "Step X of 6" when Verb forms is available for grammar', () => {
+test('the learner page offers a "Step X of 7" bar for vocabulary and "Step X of 6" for grammar', () => {
   const vocabulary = read('components/b1b2/VocabularyPractice.tsx');
   const grammar = read('components/b1b2/GrammarPractice.tsx');
-  assert.match(vocabulary, /Step \{current\} of \{total\}: \{label\}/);
-  assert.match(vocabulary, /role="progressbar"/);
-  assert.match(grammar, /Step \{current\} of \{total\}: \{title\}/);
-  assert.match(grammar, /role="progressbar"/);
+  const stepper = read('components/b1b2/TaskStepper.tsx');
+  assert.match(vocabulary, /<TaskStepper/);
+  assert.match(grammar, /<TaskStepper/);
+  assert.match(stepper, /`Step \$\{position\} of \$\{total\}`[\s\S]*\{place\} · \{shown\?\.title\}/);
+  assert.match(stepper, /role="progressbar"/);
 
-  // Seven vocabulary steps, five grammar steps.
+  // Seven vocabulary steps, six grammar steps (task 49 · 7.28).
   const vocabularySteps = vocabulary.match(/const steps = \[([\s\S]*?)\];/)[1].split("',").length;
   assert.equal(vocabularySteps, 7, 'vocabulary keeps its seven steps');
-  assert.match(grammar, /total=\{steps\.length \+ Number\(hasVerbForms\)\}/);
-  assert.match(grammar, /title: 'Verb forms'/);
+  const order = [...read('lib/curriculum/learner-grammar.ts').matchAll(/\{ number: \d, title: '([^']+)'/g)].map((match) => match[1]);
+  assert.deepEqual(order, ['See it', 'Learn it', 'Practise', 'Fix it', 'Use it', 'Remember']);
+  assert.doesNotMatch(grammar, /Verb forms/);
 });
 
 test('vocabulary keeps one short B1 instruction per step', () => {
@@ -42,16 +44,16 @@ test('vocabulary keeps one short B1 instruction per step', () => {
 test('grammar instructions are one short B1 line per step and say nothing about branches', () => {
   const source = read('lib/curriculum/learner-grammar.ts');
   const catalogue = read('lib/curriculum/learner-instructions.mjs');
-  // The projection reads the shared catalogue: five steps, five instructions.
+  // The projection reads the shared catalogue: six steps, six instructions.
   assert.match(source, /GRAMMAR_STEP_INSTRUCTIONS/);
-  // No second, local copy of the five lines.
+  // No second, local copy of the six lines.
   assert.doesNotMatch(source, /title: '[^']+',\s*\n\s*instruction: '/);
   const block = catalogue.match(/GRAMMAR_STEP_INSTRUCTIONS = Object\.freeze\(\{([\s\S]*?)\}\)/)[1];
   const lines = block
     .split('\n')
     .map((line) => line.trim())
     .filter(Boolean);
-  assert.equal(lines.length, 5, 'five steps, five instructions');
+  assert.equal(lines.length, 6, 'six steps, six instructions');
   for (const line of lines) {
     // Each line is `Key: 'instruction',` — check the instruction only.
     const text = /:\s*'([^']+)'/.exec(line)?.[1];
@@ -62,8 +64,9 @@ test('grammar instructions are one short B1 line per step and say nothing about 
 });
 
 test('the learner page keeps the listening player main already shipped', () => {
-  const page = read('src/app/week/[n]/page.tsx');
-  assert.match(page, /ListeningTrialPlayer/);
+  const page = read('src/app/week/[n]/[task]/page.tsx');
+  assert.match(page, /trial=\{trialAudio && /);
+  assert.match(read('components/b1b2/WeekInputTask.tsx'), /<ListeningTrialPlayer trial=\{trial\}/);
   assert.match(page, /loadPlayableTrialAudio/);
   assert.match(page, /GrammarPractice/);
   assert.match(page, /VocabularyPractice/);
@@ -111,22 +114,20 @@ test('no learner-facing projection ships a key, accepted answer or reason of ano
 });
 
 test('a task opened from /week/[n] shows the way back and keeps its week for counting', () => {
-  const page = read('src/app/labs/page.tsx');
-  // "← Back to Week N" is rendered from the week param, in the page header and
-  // in both task sections, so it is on screen even after the #speaking anchor
-  // scrolls past the header.
+  const page = read('src/app/labs/[tool]/page.tsx');
+  // "← Back to Week N" is rendered from the week param at the top of the tool's
+  // own page, right above the task.
   assert.match(page, /← Back to Week \{weekNumber\}/);
   assert.match(page, /href=\{`\/week\/\$\{weekNumber\}`\}/);
-  const backLinkUses = page.match(/\{backToWeek\}/g) ?? [];
-  assert.ok(backLinkUses.length >= 2, 'the back link appears at the tasks, not only the header');
+  assert.ok(page.indexOf('← Back to Week') < page.indexOf('<section id={tool.anchor}'), 'the back link comes before the task');
   assert.match(page, /This task counts for Week \{weekNumber\}\./);
   // A visitor who signs in from a weekly task returns to that same week.
-  assert.match(page, /encodeURIComponent\(weekParam \? `\/labs\?week=\$\{weekNumber\}` : '\/labs'\)/);
+  assert.match(page, /encodeURIComponent\(practiceToolHref\(tool\.key, fromWeek \? weekNumber : null\)\)/);
   // Writing keeps its weekly context. Supported speaking weeks link to the
   // durable flow, while any other published week keeps the original lab task.
   assert.match(page, /\.\.\.\(selectedWeek \? \{ weekNumber \} : \{\}\)/);
   assert.match(page, /dedicatedSpeaking = Boolean\(selectedWeek && speakingSupportConfig\(weekNumber\)\)/);
-  assert.match(page, /\/week\/\$\{weekNumber\}#speaking-practice/);
+  assert.match(page, /\/week\/\$\{weekNumber\}\/speaking/);
   assert.match(page, /This lab is free practice/);
   assert.match(page, /unlockedSpeaking = dedicatedSpeaking && viewer\.signedIn \? await loadWeekSpeakingSupport\(weekNumber\)/);
   assert.match(page, /<LabPart2TopicSelector[\s\S]*?topics=\{labTopics\.pool\}[\s\S]*?defaultTopicId=\{labTopics\.defaultTopicId\}/);
@@ -146,9 +147,9 @@ test('a task opened from /week/[n] shows the way back and keeps its week for cou
 });
 
 test('writing lab defaults to the current week while pronunciation uses that week', () => {
-  const page = read('src/app/labs/page.tsx');
+  const page = read('src/app/labs/[tool]/page.tsx');
   assert.match(page, /const pronunciationWeek = await loadLearnerWeek\(weekNumber\)/);
-  assert.match(page, /const selectedWeek = weekParam \? pronunciationWeek : null/);
+  assert.match(page, /const selectedWeek = fromWeek \? pronunciationWeek : null/);
   assert.match(page, /<WritingLabTaskSelector/);
   assert.match(page, /prompt: pronunciationWeek\.writingPrompt/);
   assert.match(page, /labGrammarWeek: selectedWeek \? undefined : weekNumber/);
@@ -164,10 +165,10 @@ test('writing lab defaults to the current week while pronunciation uses that wee
 });
 
 test('the week page sends learners to Start speaking/writing task, keeping the week in the URL', () => {
-  const page = read('src/app/week/[n]/page.tsx');
-  assert.match(page, /href=\{`\/labs\?week=\$\{number\}#speaking`\}[^>]*>Start speaking task</);
-  assert.match(page, /href=\{`\/labs\?week=\$\{number\}#writing`\}[^>]*>Start writing task</);
-  assert.match(page, /This week&apos;s tasks aren&apos;t ready yet\. You can practise in Practice\./);
+  const page = read('src/app/week/[n]/[task]/page.tsx');
+  assert.match(page, /href=\{`\/labs\/speaking\?week=\$\{number\}`\}[^>]*>Start speaking task</);
+  assert.match(page, /href=\{`\/labs\/writing\?week=\$\{number\}`\}[^>]*>Start writing task</);
+  assert.match(read('src/app/week/[n]/page.tsx'), /This week&apos;s tasks aren&apos;t ready yet\. You can practise in Practice\./);
 });
 
 test('the dashboard shows the AI feedback left today, with a bar', () => {

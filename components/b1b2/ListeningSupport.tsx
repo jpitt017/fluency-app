@@ -1,10 +1,11 @@
 'use client';
 
-import { ACTION_BUTTON_CLASS } from '@/lib/curriculum/week-tasks.mjs';
-import { verdictSentence } from '@/lib/curriculum/learner-messages.mjs';
+import { ACTION_BUTTON_CLASS, CHOOSE_FIRST_HINT } from '@/lib/curriculum/week-tasks.mjs';
+import { verdictPanelClass, verdictSentence } from '@/lib/curriculum/learner-messages.mjs';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { LearnerListening, LearnerListeningSupport } from '@/lib/curriculum/learner-week';
 import { WordsToKnow, PersonalResponse } from './InputPreparation';
+import OptionCards from './OptionCards';
 import PracticeItemPager from './PracticeItemPager';
 import { glossCheckScore } from '@/lib/curriculum/week-input-ui.mjs';
 import { dedupeHighlights } from '@/lib/curriculum/highlight-dedupe.mjs';
@@ -76,8 +77,8 @@ export function TapWord({
         // touches the punctuation after it (task 49 · 7.70).
         className={
           kind === 'gloss'
-            ? 'rounded-sm bg-amber-100/70 text-left font-semibold leading-[inherit] text-amber-950 underline decoration-amber-600 decoration-dotted underline-offset-2'
-            : 'rounded-sm bg-emerald-100/70 text-left font-semibold leading-[inherit] text-emerald-950 underline decoration-emerald-600 decoration-dotted underline-offset-2'
+            ? 'rounded-sm bg-word-new/70 text-left font-semibold leading-[inherit] text-ink underline decoration-amber-600 decoration-dotted underline-offset-2'
+            : 'rounded-sm bg-word-known/70 text-left font-semibold leading-[inherit] text-ink underline decoration-emerald-600 decoration-dotted underline-offset-2'
         }
       >
         {label}
@@ -112,7 +113,7 @@ export function Transcript({ support }: { support: LearnerListeningSupport }) {
   return (
     <div className="space-y-3">
       <p className="text-sm text-stone-700">{WORD_LEGEND_INSTRUCTION}</p>
-      <div className="whitespace-pre-line rounded-xl bg-stone-50 p-4 text-sm leading-7">
+      <div className="whitespace-pre-line rounded-control border border-line bg-white p-4 text-body">
         {dedupeHighlights(support.transcript ?? []).map((segment, index) =>
           segment.gloss ? (
             <TapWord
@@ -220,35 +221,19 @@ export function GlossCheck({
     return {
       id: item.id,
       content: (
-        <div className="rounded-xl bg-stone-50 p-4">
-          <fieldset>
-            <legend className="font-medium">{item.stem}</legend>
-            <div className="mt-3 grid gap-3 sm:grid-cols-2">
-              {item.options.map((option) => (
-                <button
-                  key={option}
-                  type="button"
-                  aria-pressed={choice[item.id] === option}
-                  disabled={busy === item.id || Boolean(marked)}
-                  onClick={() => {
-                    setChoice((previous) => ({ ...previous, [item.id]: option }));
-                    setResult((previous) => {
-                      const next = { ...previous };
-                      delete next[item.id];
-                      return next;
-                    });
-                  }}
-                  className={`min-h-14 rounded-xl border-2 px-3 py-3 text-left text-base font-medium disabled:opacity-50 ${
-                    choice[item.id] === option
-                      ? 'border-indigo-700 bg-indigo-700 text-white'
-                      : 'border-stone-300 bg-white text-stone-900'
-                  }`}
-                >
-                  {option}
-                </button>
-              ))}
-            </div>
-          </fieldset>
+        <div data-answer-item>
+          <div>
+            <p id={`${item.id}-stem`} className="mb-3 text-body font-semibold">{item.stem}</p>
+            <OptionCards
+              name={item.id}
+              options={item.options}
+              value={choice[item.id] ?? ''}
+              labelledBy={`${item.id}-stem`}
+              disabled={busy === item.id || Boolean(marked)}
+              result={marked ? { correct: marked.correct, correctAnswer: marked.answer } : null}
+              onChange={(option) => setChoice((previous) => ({ ...previous, [item.id]: option }))}
+            />
+          </div>
           <button
             type="button"
             disabled={!choice[item.id] || busy === item.id || Boolean(marked)}
@@ -257,9 +242,10 @@ export function GlossCheck({
           >
             {busy === item.id ? 'Checking…' : 'Check'}
           </button>
+          {!choice[item.id] && <span className="ml-3 text-small text-ink-soft">{CHOOSE_FIRST_HINT}</span>}
           {marked && (
-            <div ref={(element) => { if (element) feedbackRefs.current.set(item.id, element); else feedbackRefs.current.delete(item.id); }} role="status" data-verdict={marked.correct ? 'correct' : 'not-quite'} className={`mt-2 space-y-1 rounded-lg border p-3 text-sm ${marked.correct ? 'border-emerald-300 bg-emerald-50 text-emerald-900' : 'border-amber-300 bg-amber-50 text-amber-900'}`}>
-              <strong>{marked.correct ? verdictSentence('correct') : `${verdictSentence('wrong')} The answer is "${marked.answer}".`}</strong>
+            <div ref={(element) => { if (element) feedbackRefs.current.set(item.id, element); else feedbackRefs.current.delete(item.id); }} role="status" data-verdict={marked.correct ? 'correct' : 'not-quite'} className={`mt-3 space-y-1 ${verdictPanelClass(marked.correct ? 'correct' : 'wrong')}`}>
+              <strong>{marked.correct ? verdictSentence('correct') : `${verdictSentence('wrong')} The answer is "${marked.answer}".`}</strong>{' '}
               {marked.feedback}
             </div>
           )}

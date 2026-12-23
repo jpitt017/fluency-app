@@ -16,7 +16,7 @@ test('writing task selection changes the prompt and plan, and sends its task and
     await page.getByLabel('Password', { exact: true }).fill(user.password);
     await page.getByRole('button', { name: /Sign in/i }).click();
     await page.waitForURL(/\/dashboard|\/labs/);
-    await page.goto('/labs?week=1#writing');
+    await page.goto('/labs/writing?week=1');
     const writing = page.locator('#writing');
     await expect(writing.getByText('Task from Week 1')).toBeVisible();
     await expect(writing.getByText(details.weeks[0].writing.prompt, { exact: true })).toBeVisible();

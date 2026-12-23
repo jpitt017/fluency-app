@@ -26,7 +26,7 @@ test('Another topic changes the Part 2 prompt and plan on a 375px viewport', asy
     await page.getByRole('button', { name: /Sign in/i }).click();
     await page.waitForURL(/\/dashboard|\/labs/);
 
-    await page.goto('/labs#speaking');
+    await page.goto('/labs/speaking');
     const speaking = page.locator('#speaking');
     const planCard = speaking.getByTestId('speaking-plan-card');
     const prompt = planCard.locator('p').first();

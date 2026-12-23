@@ -7,7 +7,7 @@ for (const [width, height] of [[375, 812], [1280, 600]]) {
     test.setTimeout(120_000);
     await page.setViewportSize({ width, height });
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    for (const path of ['/week/1#speaking-practice', '/week/1#writing-practice', '/labs?week=1', '/review', '/teacher', '/privacy', '/terms']) {
+    for (const path of ['/week/1/speaking', '/week/1/writing', '/labs', '/labs/writing?week=1', '/labs/speaking?week=1', '/review', '/teacher', '/privacy', '/terms']) {
       for (const [name, destination] of [['Privacy', '/privacy'], ['Terms', '/terms']]) {
         await page.goto(path);
         const reporter = page.getByRole('button', { name: 'Problem? Tell us' });
@@ -34,7 +34,7 @@ for (const [width, height] of [[375, 812], [1280, 600]]) {
 
 test('speaking route wraps, the idle waveform is hidden, and the conversation is usable in a short desktop window', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
-  await page.goto('/labs?week=1');
+  await page.goto('/labs/speaking?week=1');
   const route = page.getByRole('list', { name: 'Speaking plan' });
   // Task 49 (1.16): one starter per plan point, so each line is short. The
   // check is that a plan line wraps rather than truncating: pin the item to
@@ -55,9 +55,11 @@ test('speaking route wraps, the idle waveform is hidden, and the conversation is
   expect(layout.height).toBeGreaterThan(layout.lineHeight);
   await expect(page.locator('#speaking canvas[aria-label="Live audio waveform"]')).toBeHidden();
   await expect(page.locator('#speaking').getByRole('button', { name: 'Start recording' })).toBeVisible();
+  await page.goto('/labs/pronunciation?week=1');
   await expect(page.getByText(/word stress and -ed endings/i).first()).toBeVisible();
 
   await page.setViewportSize({ width: 1280, height: 600 });
+  await page.goto('/labs/discuss?week=1');
   const conversation = page.getByLabel('Conversation', { exact: true });
   await expect(conversation).toBeVisible();
   expect((await conversation.boundingBox()).height).toBeGreaterThanOrEqual(240);

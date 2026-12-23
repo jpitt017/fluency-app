@@ -48,9 +48,9 @@ const authored = [
 
 async function openUseIt(page) {
   const grammar = page.getByTestId('grammar-practice');
-  await expect(grammar.getByText(/Step \d of 6:/)).toBeVisible();
-  await goToStep(grammar, 4);
-  await expect(grammar.getByText('Step 4 of 6: Use it')).toBeVisible();
+  await expect(grammar.getByText(/Step \d of 6 ·/)).toBeVisible();
+  await goToStep(grammar, 5);
+  await expect(grammar.getByText('Step 5 of 6 · Use it')).toBeVisible();
   return grammar;
 }
 
@@ -79,7 +79,7 @@ test('a wrong sentence count explains the count instead of reporting a failed sa
     expect(profile.data.current_week).toBe(4);
 
     for (const entry of authored) {
-      await page.goto(`/week/${entry.week}`);
+      await page.goto(`/week/${entry.week}/grammar`);
       const grammar = await openUseIt(page);
       const item = grammar.getByText(entry.prompt, { exact: true }).locator('..');
       const box = item.getByRole('textbox');
@@ -144,7 +144,7 @@ test('a copied example is a suggestion, not a failed save', async ({ page }) => 
   try {
     const refreshed = page.waitForResponse((response) => new URL(response.url()).pathname === '/api/week/refresh'
       && response.request().method() === 'POST', { timeout: 30_000 });
-    await page.goto('/week/1');
+    await page.goto('/week/1/grammar');
     expect((await refreshed).ok()).toBe(true);
 
     const grammar = await openUseIt(page);
@@ -181,7 +181,7 @@ test('a route failure with no explanation keeps the neutral save message', async
   try {
     const refreshed = page.waitForResponse((response) => new URL(response.url()).pathname === '/api/week/refresh'
       && response.request().method() === 'POST', { timeout: 30_000 });
-    await page.goto('/week/1');
+    await page.goto('/week/1/grammar');
     expect((await refreshed).ok()).toBe(true);
 
     const grammar = await openUseIt(page);

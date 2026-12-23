@@ -5,7 +5,34 @@ export type SayItEntry = {
   ipa?: string;
   /** The note, with respellings in quotes and no IPA. */
   tip: string;
+  /** The recorded British clip. Without one the line has no Listen button. */
+  audioUrl?: string | null;
 };
+
+/**
+ * "Listen and say" promises a recording, so a week uses that name only when
+ * every line has one. Until then the panel is "Say it".
+ */
+export function sayItHasAudio(entries: readonly { audioUrl?: string | null }[]): boolean {
+  return entries.length > 0 && entries.every((entry) => Boolean(entry.audioUrl?.trim()));
+}
+
+/** The note in parts: **was** marks the word it explains, shown in bold. */
+export function sayItNoteParts(tip: string): { text: string; bold: boolean }[] {
+  return tip.split('**').map((text, index) => ({ text, bold: index % 2 === 1 })).filter((part) => part.text);
+}
+
+/** A quick check as the learner gets it: no answer, only what they can choose. */
+export type SayItCheck = { id: string; question: string; options: string[]; audioUrl: string | null };
+
+type AuthoredCheck = { id: string; question: string; options: string[]; answer: string; audioText?: string; audioUrl?: string | null };
+
+/** A check that asks "Which do you hear?" is shown only once its clip exists. */
+export function learnerSayItChecks(checks: readonly AuthoredCheck[] = []): SayItCheck[] {
+  return checks
+    .filter((check) => !check.audioText || check.audioUrl)
+    .map(({ id, question, options, audioUrl }) => ({ id, question, options: [...options], audioUrl: audioUrl ?? null }));
+}
 
 /**
  * One respelling for each sound, shown once at the top of every Say it panel

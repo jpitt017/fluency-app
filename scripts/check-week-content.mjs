@@ -7,7 +7,7 @@
 import { createHash } from 'node:crypto';
 import { inputSupportIssues } from '../lib/curriculum/input-support-check.mjs';
 import { typedGrammarContentIssues } from '../lib/curriculum/grammar-marking-content.mjs';
-import { RHOTIC_OR_AME, hasLetters, ipaNotationIssues, sayItIssues } from '../lib/curriculum/ipa-notation.mjs';
+import { RHOTIC_OR_AME, hasLetters, ipaNotationIssues, respellingIssues, sayItAudioIssues, sayItIssues } from '../lib/curriculum/ipa-notation.mjs';
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -323,6 +323,12 @@ export function auditWeekContent({ syllabus, statuses, details, vocabulary, read
           addMissing(missing, week, 'grammar sayIt', entryId, issue);
         }
       });
+      // Every line needs its clip, but recording waits for the owner's OK, so a
+      // missing one is reported as pending and does not fail a ready week.
+      sayIt.forEach((entry, index) => {
+        for (const issue of sayItAudioIssues(entry)) addPending(pending, week, 'grammar sayIt audio', `W${week}-sayIt-${index + 1}`, 'recorded Say it audio (task 49 · 7.41)', issue);
+      });
+      for (const issue of respellingIssues(sayIt)) addMissing(missing, week, 'grammar sayIt', `W${week}-sayIt`, issue);
     }
     const grammarItems = practice?.items ?? [];
     for (const issue of typedGrammarIssues.filter((entry) => entry.week === week.number)) {

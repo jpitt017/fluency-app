@@ -142,14 +142,17 @@ test('the server loader reads the epoch from profiles on each render, and fails 
 });
 
 test('every page that records or saves learner work renders the server epoch', () => {
-  for (const file of ['src/app/week/[n]/page.tsx', 'src/app/labs/page.tsx', 'src/app/review/page.tsx', 'src/app/onboarding/placement/page.tsx']) {
+  for (const file of ['src/app/week/[n]/page.tsx', 'src/app/week/[n]/[task]/page.tsx', 'src/app/labs/page.tsx', 'src/app/labs/[tool]/page.tsx', 'src/app/review/page.tsx', 'src/app/onboarding/placement/page.tsx']) {
     const source = readFileSync(file, 'utf8');
     assert.match(source, /loadPageDeletionEpoch\(\)/, file);
     assert.match(source, /<DeletionEpochSync generation=\{deletionEpoch\?\.generation \?\? null\} completedAt=\{deletionEpoch\?\.completedAt \?\? null\} \/>/, file);
   }
-  const week = readFileSync('src/app/week/[n]/page.tsx', 'utf8');
-  assert.equal(week.match(/<DeletionEpochSync /g).length, 2, 'both week layouts (with and without activities)');
-  assert.match(week, /export const dynamic = 'force-dynamic'/);
+  // One layout per page now, with or without activities, so one sync each.
+  for (const file of ['src/app/week/[n]/page.tsx', 'src/app/week/[n]/[task]/page.tsx']) {
+    const week = readFileSync(file, 'utf8');
+    assert.equal(week.match(/<DeletionEpochSync /g).length, week.match(/<main /g).length, file);
+    assert.match(week, /export const dynamic = 'force-dynamic'/, file);
+  }
   const sync = readFileSync('components/b1b2/DeletionEpochSync.tsx', 'utf8');
   assert.match(sync, /useLayoutEffect/);
   assert.match(sync, /clearPageDeletionGeneration\(token\)/);
@@ -167,7 +170,7 @@ test('the week page lists speaking saved on another device, as My work does', ()
   assert.equal(items[0].href, '/api/checkpoints/recording/z');
   assert.equal(items[2].href, null);
   assert.equal(items[2].transcript, 'I live in Girona.');
-  const week = readFileSync('src/app/week/[n]/page.tsx', 'utf8');
+  const week = readFileSync('src/app/week/[n]/[task]/page.tsx', 'utf8');
   assert.match(week, /<WeekSavedSpeaking items=\{weekSavedSpeakingItems\(savedWork\.recordings\)\} \/>/);
 });
 

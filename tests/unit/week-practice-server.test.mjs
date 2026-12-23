@@ -19,6 +19,9 @@ import * as rewriteFeedback from '../../lib/curriculum/rewrite-feedback.mjs';
 import * as vocabularyMarking from '../../lib/curriculum/vocabulary-marking.mjs';
 import * as vocabularyHints from '../../lib/curriculum/vocabulary-hint.mjs';
 import * as participlePractice from '../../lib/curriculum/participle-practice.mjs';
+import * as feedbackLines from '../../lib/curriculum/feedback-lines.mjs';
+import * as noticeForms from '../../lib/curriculum/notice-forms.mjs';
+import * as sayIt from '../../lib/curriculum/say-it.ts';
 import * as participleReviewCard from '../../lib/curriculum/participle-review-card.mjs';
 
 const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
@@ -39,6 +42,9 @@ function load(path, modules, logs) {
     require: (name) => {
       if (name === '@/lib/curriculum/learner-messages.mjs' || name === './learner-messages.mjs') return learnerMessages;
       if (name === '@/lib/curriculum/learner-instructions.mjs' || name === './learner-instructions.mjs') return learnerInstructions;
+      if (name === './feedback-lines.mjs') return feedbackLines;
+      if (name === './notice-forms.mjs') return noticeForms;
+      if (name === './say-it') return sayIt;
       if (!(name in modules)) throw new Error(`Unexpected dependency: ${name}`);
       return modules[name];
     },

@@ -25,8 +25,8 @@ async function fakeMicrophone(page) {
 }
 
 async function openPart3(page, week) {
-  await page.goto(`/labs?week=${week}#speaking`);
-  return page.locator('section[aria-label="Part 3 role-play practice"]');
+  await page.goto(`/labs/discuss?week=${week}`);
+  return page.locator('section#discuss');
 }
 
 test('Part 3 scripted agreement exposes tappable self-check boxes at 375 px and desktop for weeks 1, 2, 8, 16 and 32', async ({ page }) => {

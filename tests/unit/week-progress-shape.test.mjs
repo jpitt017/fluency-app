@@ -63,8 +63,8 @@ test('grammar and vocabulary become done from every required saved item without 
     grammarTotal: 2,
     vocabularyTotal: 2,
   });
-  assert.deepEqual(progress.grammar, { done: true, itemsAnswered: 2, minutes: 20 });
-  assert.deepEqual(progress.vocabulary, { done: true, itemsAnswered: 2, minutes: 15 });
+  assert.deepEqual(progress.grammar, { done: true, itemsAnswered: 2, total: 2, minutes: 20 });
+  assert.deepEqual(progress.vocabulary, { done: true, itemsAnswered: 2, total: 2, minutes: 15 });
 
   const partial = makeWeekProgress({
     grammarItemIds: ['g1', 'optional-rewrite'],
@@ -102,14 +102,14 @@ test('partial progress is not marked complete and minutes are prorated estimates
     listeningQuestionIds: Array.from({ length: 10 }, (_, index) => `l${index + 1}`),
     listeningTotal: 10,
   });
-  assert.deepEqual(progress.listening, { done: false, itemsAnswered: 2, minutes: 3 });
-  assert.deepEqual(progress.writing, { done: false, itemsAnswered: 0, minutes: 0 });
+  assert.deepEqual(progress.listening, { done: false, itemsAnswered: 2, total: 10, minutes: 3 });
+  assert.deepEqual(progress.writing, { done: false, itemsAnswered: 0, total: 1, minutes: 0 });
 });
 
 test('speaking needs both the long turn and a finished discussion, in either order', () => {
-  assert.deepEqual(makeWeekProgress({}).speaking, { done: false, itemsAnswered: 0, minutes: 0 });
-  assert.deepEqual(makeWeekProgress({ speakingPart2: true }).speaking, { done: false, itemsAnswered: 1, minutes: 8 });
-  assert.deepEqual(makeWeekProgress({ speakingPart3Finished: true }).speaking, { done: false, itemsAnswered: 1, minutes: 8 });
-  assert.deepEqual(makeWeekProgress({ speakingPart2: true, speakingPart3Finished: true }).speaking, { done: true, itemsAnswered: 2, minutes: 15 });
+  assert.deepEqual(makeWeekProgress({}).speaking, { done: false, itemsAnswered: 0, total: 2, minutes: 0 });
+  assert.deepEqual(makeWeekProgress({ speakingPart2: true }).speaking, { done: false, itemsAnswered: 1, total: 2, minutes: 8 });
+  assert.deepEqual(makeWeekProgress({ speakingPart3Finished: true }).speaking, { done: false, itemsAnswered: 1, total: 2, minutes: 8 });
+  assert.deepEqual(makeWeekProgress({ speakingPart2: true, speakingPart3Finished: true }).speaking, { done: true, itemsAnswered: 2, total: 2, minutes: 15 });
   assert.equal(makeWeekProgress({ outputSubmissions: [{ skill: 'speaking' }] }).speaking.done, false, 'a stale marker alone cannot complete speaking');
 });

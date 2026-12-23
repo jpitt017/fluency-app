@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import AudioTransportControls, { formatClock } from './AudioTransportControls';
 import { DOCKED_PLAYER_CLASS, isListeningPlayerPastViewport } from '@/lib/curriculum/week-input-ui.mjs';
 import {
@@ -26,7 +27,7 @@ import {
  *   control, where those keys must keep their normal meaning.
  * - One player (Task 49 · 7.13). `children` are the questions and the transcript
  *   gate; once the learner scrolls past the player it docks, as one short row,
- *   at the bottom of the screen until the listening section ends.
+ *   on top of the task bar until the listening section ends.
  *
  * Accessibility notes, since this is a media player:
  * - Every control is a real <button> with an accessible name, so screen readers
@@ -56,7 +57,12 @@ function subscribe(onChange: () => void) {
 
 export { formatClock };
 
-export default function ListeningTrialPlayer({ trial, children }: { trial: PlayableTrial; children?: ReactNode }) {
+export default function ListeningTrialPlayer({ trial, dock, children }: {
+  trial: PlayableTrial;
+  /** The row in the task bar where the player docks. */
+  dock: HTMLElement | null;
+  children?: ReactNode;
+}) {
   const storageKey = trialPlayKey(trial.week);
   const used = useSyncExternalStore(
     subscribe,
@@ -80,7 +86,7 @@ export default function ListeningTrialPlayer({ trial, children }: { trial: Playa
   const [announcement, setAnnouncement] = useState('');
   /** The player's own height while docked, kept as a gap so nothing jumps. */
   const [dockedGap, setDockedGap] = useState<number | null>(null);
-  const docked = dockedGap !== null;
+  const docked = dockedGap !== null && dock !== null;
 
   useEffect(() => {
     if (audioRef.current) audioRef.current.playbackRate = rate;
@@ -98,7 +104,8 @@ export default function ListeningTrialPlayer({ trial, children }: { trial: Playa
       frame = null;
       const box = node.getBoundingClientRect();
       const sectionBelow = (sectionRef.current?.getBoundingClientRect().bottom ?? 0) > 0;
-      const past = isListeningPlayerPastViewport(box) && sectionBelow;
+      const headerBottom = document.querySelector('header')?.getBoundingClientRect().bottom ?? 0;
+      const past = isListeningPlayerPastViewport(box, headerBottom) && sectionBelow;
       setDockedGap((gap) => (past ? gap ?? box.height : null));
     };
     const scheduleUpdate = () => {
@@ -180,78 +187,76 @@ export default function ListeningTrialPlayer({ trial, children }: { trial: Playa
   // The first listen is at normal speed; the choice appears once it is over.
   const showSpeed = suggestedDone || (used > 0 && !playing && seconds === 0);
 
+  const controls = (
+    <div
+      className={docked ? DOCKED_PLAYER_CLASS : 'space-y-3 rounded-control border border-line bg-info-soft p-4'}
+      data-testid="listening-trial-player"
+      data-docked={docked}
+    >
+      <div className={docked ? 'sr-only' : ''}>
+        <p className="text-body font-semibold">{AI_TRIAL_LABEL}</p>
+        {trial.speakers && <p className="text-small text-ink-soft">Speakers: {trial.speakers}</p>}
+      </div>
+      <AudioTransportControls
+        id={`trial-seek-${trial.week}`}
+        positionLabel="Position in the track"
+        seconds={seconds}
+        duration={duration}
+        playing={playing}
+        rate={rate}
+        playLabel={used === 0 ? 'Play the track' : 'Play again'}
+        tone="indigo"
+        onToggle={toggle}
+        onStop={stop}
+        onSeek={seek}
+        onRate={setRate}
+        showSpeed={showSpeed}
+        compact={docked}
+      />
+      {/* Guidance, never a gate. */}
+      {!docked && <p className="text-small text-ink-soft">
+        {suggestedDone
+          ? 'You have listened twice. Play it again as often as you need.'
+          : 'Listen once for the main idea, then once more for the detail.'}
+      </p>}
+    </div>
+  );
+
   return (
     <div ref={sectionRef}>
-      <div ref={anchorRef} style={docked ? { height: dockedGap } : undefined}>
-      <div
-        className={docked ? DOCKED_PLAYER_CLASS : 'space-y-3 rounded-xl bg-amber-50 p-4 ring-1 ring-amber-200'}
-        data-testid="listening-trial-player"
-        data-docked={docked}
-      >
-        <div className={docked ? 'sr-only' : ''}>
-          <p className="font-semibold text-amber-900">{AI_TRIAL_LABEL}</p>
-          {trial.speakers && <p className="text-sm text-amber-900/80">Speakers: {trial.speakers}</p>}
-        </div>
-
-        <audio
-          ref={audioRef}
-          src={trial.audioUrl}
-          preload="metadata"
-          onLoadedMetadata={() => {
-            const audio = audioRef.current;
-            if (audio && Number.isFinite(audio.duration)) setDuration(audio.duration);
-            if (audio) audio.playbackRate = rate;
-          }}
-          onPlay={() => {
-            setPlaying(true);
-            setAnnouncement('Playing');
-          }}
-          onPause={() => {
-            setPlaying(false);
-            setAnnouncement(audioRef.current?.currentTime === 0 ? 'Stopped' : 'Paused');
-          }}
-          onEnded={() => {
-            setPlaying(false);
-            setSeconds(0);
-            setAnnouncement('Finished');
-            const audio = audioRef.current;
-            if (audio) audio.currentTime = 0;
-          }}
-          onTimeUpdate={() => setSeconds(audioRef.current?.currentTime ?? 0)}
-        />
-
-        <AudioTransportControls
-          id={`trial-seek-${trial.week}`}
-          positionLabel="Position in the track"
-          seconds={seconds}
-          duration={duration}
-          playing={playing}
-          rate={rate}
-          playLabel={used === 0 ? 'Play the track' : 'Play again'}
-          onToggle={toggle}
-          onStop={stop}
-          onSeek={seek}
-          onRate={setRate}
-          showSpeed={showSpeed}
-          compact={docked}
-        />
-
-        {/* Guidance, never a gate. */}
-        {!docked && <p className="text-sm text-amber-900/80">
-          {suggestedDone
-            ? 'You have listened twice. Play it again as often as you need.'
-            : 'Listen once for the main idea, then once more for the detail.'}
-        </p>}
-
-        {/* Announced on play/pause/seek only, not on every timeupdate. */}
-        <p role="status" aria-live="polite" className="sr-only">
-          {announcement}
-        </p>
+      {/* The sound stays here while the buttons move to the bar, so it never stops. */}
+      <audio
+        ref={audioRef}
+        src={trial.audioUrl}
+        preload="metadata"
+        onLoadedMetadata={() => {
+          const audio = audioRef.current;
+          if (audio && Number.isFinite(audio.duration)) setDuration(audio.duration);
+          if (audio) audio.playbackRate = rate;
+        }}
+        onPlay={() => {
+          setPlaying(true);
+          setAnnouncement('Playing');
+        }}
+        onPause={() => {
+          setPlaying(false);
+          setAnnouncement(audioRef.current?.currentTime === 0 ? 'Stopped' : 'Paused');
+        }}
+        onEnded={() => {
+          setPlaying(false);
+          setSeconds(0);
+          setAnnouncement('Finished');
+          const audio = audioRef.current;
+          if (audio) audio.currentTime = 0;
+        }}
+        onTimeUpdate={() => setSeconds(audioRef.current?.currentTime ?? 0)}
+      />
+      <div ref={anchorRef} style={docked ? { height: dockedGap ?? undefined } : undefined}>
+        {docked && dock ? createPortal(controls, dock) : controls}
       </div>
-
-      </div>
-
-      {children && <div className="mt-6 pb-24">{children}</div>}
+      {/* Announced on play/pause/seek only, not on every timeupdate. */}
+      <p role="status" aria-live="polite" className="sr-only">{announcement}</p>
+      {children && <div className="mt-4">{children}</div>}
     </div>
   );
 }

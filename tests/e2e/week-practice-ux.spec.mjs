@@ -1,5 +1,5 @@
 import { expect, test } from './helpers/isolated-test.mjs';
-import { advanceStep, goToStep, openWeekTask } from './helpers/week-tasks.mjs';
+import { advanceStep, goToStep, openWeekTask, nextStepButton, openLastItem, itemButton } from './helpers/week-tasks.mjs';
 import { canUseReadingGateFixture, createReadingLearner, removeReadingLearner } from './helpers/reading-gate.mjs';
 
 const tab = (region, n, total) => region.getByRole('tab', { name: new RegExp(`^${n}(?:\\s|$)`), exact: false }).or(
@@ -31,28 +31,33 @@ test('phone: step menu, missed-question note, touch targets, and sticky-header-c
   await page.setViewportSize({ width: 375, height: 667 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   try {
-    await page.goto('/week/1', { waitUntil: 'domcontentloaded' });
+    await page.goto('/week/1/grammar', { waitUntil: 'domcontentloaded' });
   } catch (error) {
     if (!String(error?.message ?? error).includes('ERR_ABORTED')) throw error;
   }
 
   const grammar = page.getByTestId('grammar-practice');
   const stepNav = grammar.getByRole('navigation', { name: 'Grammar steps' });
+  // On a phone the step list opens from "All steps".
+  await expect(stepNav).toBeHidden();
+  const allSteps = grammar.getByRole('button', { name: 'All steps', exact: true });
+  await expectMinHeight(allSteps);
+  await allSteps.click();
   await expect(stepNav).toBeVisible();
   await expectMinHeight(stepNav.getByRole('button', { name: /1\. See it/ }));
-  await expectMinHeight(grammar.getByRole('button', { name: 'Next step →', exact: true }));
+  await expectMinHeight(itemButton(grammar, 'Next'));
 
-  // Step 1 -> Step 2 via step menu.
-  await goToStep(grammar, 2);
-  await expect(grammar.getByRole('heading', { name: 'Step 2 of 6: Practise' })).toBeVisible();
+  // See it -> Practise from the step list.
+  await goToStep(grammar, 3);
+  await expect(grammar.getByRole('heading', { name: 'Step 3 of 6 · Practise' })).toBeVisible();
 
-  // Paged step hides "Next step →" until the last item is reached.
-  await expect(grammar.getByRole('button', { name: 'Next step →', exact: true })).toHaveCount(0);
+  // Paged step hides "Next step" until the last item is reached.
+  await expect(nextStepButton(grammar)).toHaveCount(0);
   await tab(grammar, 17, 17).click();
-  await expect(grammar.getByRole('button', { name: 'Next step →', exact: true })).toBeVisible();
+  await expect(nextStepButton(grammar)).toBeVisible();
 
-  // Clicking "Next step →" with unanswered required questions opens MissedQuestionsNote.
-  await grammar.getByRole('button', { name: 'Next step →', exact: true }).click();
+  // Clicking "Next step" with unanswered required questions opens MissedQuestionsNote.
+  await nextStepButton(grammar).click();
   const missedNote = grammar.getByTestId('missed-questions-note');
   await expect(missedNote).toBeVisible();
   await expect(missedNote).toContainText('You missed 17 questions:');
@@ -63,9 +68,9 @@ test('phone: step menu, missed-question note, touch targets, and sticky-header-c
   await missedNote.getByRole('button', { name: 'Go to question 1' }).click();
   await expect(grammar.getByRole('tab', { name: 'Go to item 1 of 17', selected: true })).toBeVisible();
 
-  // "Continue anyway" advances to Step 3.
+  // "Continue anyway" advances to Fix it.
   await advanceStep(grammar);
-  await expect(grammar.getByRole('heading', { name: 'Step 3 of 6: Fix it' })).toBeVisible();
+  await expect(grammar.getByRole('heading', { name: 'Step 4 of 6 · Fix it' })).toBeVisible();
 
   // Switching week tasks scrolls the opened task below the sticky header.
   await openWeekTask(page, 'vocabulary-practice');
@@ -87,10 +92,10 @@ test('phone: Step 6 Word list toggle, Show a letter hint, partial finish missing
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const { admin, user } = await createReadingLearner(page, 'week-practice-ux');
   try {
-    await page.goto('/week/1#vocabulary-practice');
+    await page.goto('/week/1/vocabulary');
     const vocabulary = page.getByRole('region', { name: 'Vocabulary practice', exact: true });
     await goToStep(vocabulary, 6);
-    await expect(vocabulary.getByRole('heading', { name: 'Step 6 of 7: Type the word' })).toBeVisible();
+    await expect(vocabulary.getByRole('heading', { name: 'Step 6 of 7 · Type the word' })).toBeVisible();
 
     // Word list toggle opens and shows this week's words with >=44px button.
     const wordListBtn = vocabulary.getByRole('button', { name: 'Word list', exact: true });
@@ -126,6 +131,7 @@ test('phone: Step 6 Word list toggle, Show a letter hint, partial finish missing
     await page.reload();
     const reloadedVocab = page.getByRole('region', { name: 'Vocabulary practice', exact: true });
     await goToStep(reloadedVocab, 7);
+    await openLastItem(reloadedVocab);
     await reloadedVocab.getByRole('button', { name: 'Finish vocabulary' }).click();
 
     // Partial finish shows live score + MissingQuestionsList + Fix your mistakes button.
@@ -136,7 +142,7 @@ test('phone: Step 6 Word list toggle, Show a letter hint, partial finish missing
 
     // Clicking a missing question jumps directly to that step and question.
     await missingList.getByRole('button', { name: /Go to/ }).first().click();
-    await expect(reloadedVocab.getByRole('heading', { name: 'Step 2 of 7: Match' })).toBeVisible();
+    await expect(reloadedVocab.getByRole('heading', { name: 'Step 2 of 7 · Match' })).toBeVisible();
 
     // Answer all remaining counted vocabulary items via API, keeping V1-R1 wrong.
     const restAnswers = [
@@ -167,9 +173,10 @@ test('phone: Step 6 Word list toggle, Show a letter hint, partial finish missing
     await expect(vocabCardBefore).not.toContainText('✓');
 
     // Return to Week 1 Finish step, open "Fix your mistakes", and answer V1-R1 correctly.
-    await page.goto('/week/1#vocabulary-practice');
+    await page.goto('/week/1/vocabulary');
     const vocabAfter = page.getByRole('region', { name: 'Vocabulary practice', exact: true });
     await goToStep(vocabAfter, 7);
+    await openLastItem(vocabAfter);
     await vocabAfter.getByRole('button', { name: 'Finish vocabulary' }).click();
     await expect(vocabAfter.getByRole('status').filter({ hasText: /You answered 16 of 16/ })).toBeVisible();
 

@@ -6,6 +6,7 @@ import { createClient } from '@supabase/supabase-js';
 import { assertE2ESupabaseApiTarget } from '../../scripts/assert-e2e-supabase-target.mjs';
 import { acquireTestUser, releaseTestUser } from '../../scripts/lib/e2e-user-pool.mjs';
 import { canUseReadingGateFixture, signInExistingLearnerForE2E } from './helpers/reading-gate.mjs';
+import { backButton, stepHeading, stepInList } from './helpers/phone-steps.mjs';
 import { advanceStep, openWeekTask } from './helpers/week-tasks.mjs';
 import { SPEAKING_STEP_LABELS, WRITING_STEP_LABELS } from '../../lib/curriculum/learner-steps.mjs';
 
@@ -273,15 +274,15 @@ test('speaking at 375 px: every step with Next, a reload back to the first unfin
     await signInExistingLearnerForE2E(page, learner);
     await fakeSpeakingCheck(page, admin, learner.id);
 
-    await page.goto('/week/1#speaking-practice');
+    await page.goto('/week/1/speaking');
     await openWeekTask(page, 'speaking-practice');
     const flow = page.locator(SPEAKING);
     await expect(flow).toBeVisible();
 
     // One step at a time: step 1 is open, everything else is closed.
     await expect(flow.locator('[data-step-open="true"]')).toHaveCount(1);
-    await expect(page.getByTestId('week-1-speaking-progress-text')).toHaveText(/^Step 1 of \d+:/);
-    await expect(page.getByTestId('week-1-speaking-progress-text')).toContainText(SPEAKING_STEP_LABELS.plan);
+    await expect(stepHeading(flow)).toHaveText(/^Step 1 of \d+ · /);
+    await expect(stepHeading(flow)).toContainText(SPEAKING_STEP_LABELS.plan);
     await expect(page.getByRole('progressbar', { name: /^Step 1 of \d+$/ })).toBeVisible();
     expect(await openStepKey(flow)).toBe('plan');
     const routePhrase = flow.getByRole('list', { name: 'Speaking plan' }).getByText("When I moved / started…, I'd never… before.");
@@ -300,16 +301,17 @@ test('speaking at 375 px: every step with Next, a reload back to the first unfin
       element.compareDocumentPosition(document.querySelector('[data-step-key="plan"]')) & Node.DOCUMENT_POSITION_FOLLOWING,
     ));
     expect(warmupPrecedesPlan).toBe(true);
-    await flow.getByRole('button', { name: '← Back' }).click();
+    await backButton(flow).click();
     await expect.poll(() => openStepKey(flow)).toBe('part1');
-    await expect(page.getByTestId('week-1-speaking-progress-text')).toContainText('Optional warm-up — this does not count');
+    await expect(stepHeading(flow)).toHaveText(/^Optional · /);
+    await expect(flow.locator('[data-task-bar]')).toContainText('Optional step');
     await captureStep(page, 'speaking-2-part1');
 
     // Return to Plan and then continue to Record try 1; the optional warm-up
     // is never inserted between the plan and the recording step.
-    await flow.getByRole('button', { name: `Next: ${SPEAKING_STEP_LABELS.plan} →` }).click();
+    await flow.getByRole('button', { name: `Next: ${SPEAKING_STEP_LABELS.plan}` }).click();
     await expect.poll(() => openStepKey(flow)).toBe('plan');
-    await flow.getByRole('button', { name: `Next: ${SPEAKING_STEP_LABELS.try1} →` }).click();
+    await flow.getByRole('button', { name: `Next: ${SPEAKING_STEP_LABELS.try1}` }).click();
     await expect.poll(() => openStepKey(flow)).toBe('try1');
     const record = flow.locator('#week-1-speaking-step-try1').getByRole('button', { name: 'Record try 1', exact: true });
     await expect(record).toBeVisible();
@@ -339,7 +341,7 @@ test('speaking at 375 px: every step with Next, a reload back to the first unfin
     await expect(moreFeedback).toHaveAttribute('aria-expanded', 'false');
     await expect(flow.getByText(/^Good:/).first()).toBeVisible();
     await expect(flow.getByText(/Fix these in try 2/).first()).toBeVisible();
-    await expect(flow.getByRole('button', { name: `Next: ${SPEAKING_STEP_LABELS.try2} →` })).toBeVisible();
+    await expect(flow.getByRole('button', { name: `Next: ${SPEAKING_STEP_LABELS.try2}` })).toBeVisible();
     await captureStep(page, 'speaking-4-feedback');
     await moreFeedback.click();
     await expect(flow.getByRole('heading', { name: 'One thing to try next time' })).toBeVisible();
@@ -351,7 +353,7 @@ test('speaking at 375 px: every step with Next, a reload back to the first unfin
     await expect.poll(() => openStepKey(flow)).toBe('feedback');
 
     // Feedback → Record try 2, whose button is on screen without scrolling.
-    const next = flow.getByRole('button', { name: `Next: ${SPEAKING_STEP_LABELS.try2} →` });
+    const next = flow.getByRole('button', { name: `Next: ${SPEAKING_STEP_LABELS.try2}` });
     await expect(next).toBeVisible();
     await next.click();
     await expect.poll(() => openStepKey(flow)).toBe('try2');
@@ -367,8 +369,9 @@ test('speaking at 375 px: every step with Next, a reload back to the first unfin
     // A newly saved retry completes the open step, so the phone flow records it
     // in browser history and advances to Part 3 before the test reopens it.
     await expect.poll(() => openStepKey(flow)).toBe('part3');
-    const retryRow = flow.getByTestId('week-1-speaking-step-try2');
-    await expect(retryRow).toContainText('✓');
+    // A saved try gives the step its ✓ and its label names the next try.
+    const retryRow = await stepInList(flow, 'Record try 3');
+    await expect(retryRow).toHaveAccessibleName(/, done$/);
     const seen = await page.evaluate(() => JSON.parse(localStorage.getItem('fluency:steps:week-1-speaking') ?? '[]'));
     expect(seen).toContain('try2');
     await retryRow.click();
@@ -381,20 +384,22 @@ test('speaking at 375 px: every step with Next, a reload back to the first unfin
     await captureStep(page, 'speaking-6-part3');
     await goToStep(flow, 'model');
     await captureStep(page, 'speaking-7-model');
+    await goToStep(flow, 'finish');
+    await expect(flow.locator('[data-step-open="true"]').getByTestId('end-screen')).toBeVisible();
+    // The last step leads out of the task, to Writing or back to the week.
     await expect(flow.getByRole('button', { name: /^Next: / })).toHaveCount(0);
+    await expect(flow.locator('[data-task-bar]').getByRole('link', { name: 'Next: Writing →' })).toBeVisible();
 
     // Back works, and the bar says where the learner is.
-    await flow.getByRole('button', { name: '← Back' }).click();
-    await expect.poll(() => openStepKey(flow)).toBe('part3');
+    await backButton(flow).click();
+    await expect.poll(() => openStepKey(flow)).toBe('model');
 
-    // A finished step is one line with ✓ and a summary, and tapping it reopens.
-    const part3Row = flow.getByTestId('week-1-speaking-step-part3');
-    await expect(part3Row).toBeVisible();
-    await expect(page.getByTestId('week-1-speaking-step-try1')).toContainText(SPEAKING_STEP_LABELS.try1);
-    await expect(page.getByTestId('week-1-speaking-step-try1')).toContainText('✓');
-    await page.getByTestId('week-1-speaking-step-try1').click();
+    // A finished step has ✓ in the step list, and choosing it reopens it.
+    const try1Row = await stepInList(flow, SPEAKING_STEP_LABELS.try1);
+    await expect(try1Row).toHaveAccessibleName(/, done$/);
+    await try1Row.click();
     await expect.poll(() => openStepKey(flow)).toBe('try1');
-    await expect(page.getByTestId('week-1-speaking-progress-text')).toContainText(SPEAKING_STEP_LABELS.try1);
+    await expect(stepHeading(flow)).toContainText(SPEAKING_STEP_LABELS.try1);
 
     // No fixed recording bar came back with the steps.
     await expect(page.getByLabel('Speaking recording controls')).toHaveCount(0);
@@ -418,16 +423,16 @@ test('writing at 375 px: every step, a reload back to the feedback, and boxes th
     await signInExistingLearnerForE2E(page, learner);
     await fakeWritingCheck(page, admin, learner.id);
 
-    await page.goto('/week/1#writing-practice');
+    await page.goto('/week/1/writing');
     await openWeekTask(page, 'writing-practice');
     const flow = page.locator(WRITING);
     await expect(flow).toBeVisible();
     await expect(flow.locator('[data-step-open="true"]')).toHaveCount(1);
-    await expect(page.getByTestId('week-1-writing-progress-text')).toContainText(WRITING_STEP_LABELS.plan);
+    await expect(stepHeading(flow)).toContainText(WRITING_STEP_LABELS.plan);
     await captureStep(page, 'writing-1-plan');
 
     // Plan → Draft 1.
-    await flow.getByRole('button', { name: `Next: ${WRITING_STEP_LABELS.draft1} →` }).click();
+    await flow.getByRole('button', { name: `Next: ${WRITING_STEP_LABELS.draft1}` }).click();
     await expect.poll(() => openStepKey(flow)).toBe('draft1');
 
     const box = flow.getByTestId('writing-box');
@@ -486,7 +491,7 @@ test('writing at 375 px: every step, a reload back to the feedback, and boxes th
     await expect.poll(() => openStepKey(flow)).toBe('feedback');
 
     // Feedback → Compare with the model → Improve it → Self-check → Draft 2.
-    await flow.getByRole('button', { name: `Next: ${WRITING_STEP_LABELS.compare} →` }).click();
+    await flow.getByRole('button', { name: `Next: ${WRITING_STEP_LABELS.compare}` }).click();
     await expect.poll(() => openStepKey(flow)).toBe('compare');
     await captureStep(page, 'writing-4-compare');
     const noticing = flow.getByRole('region', { name: 'Compare with the model' });
@@ -496,7 +501,7 @@ test('writing at 375 px: every step, a reload back to the feedback, and boxes th
 
     await expect.poll(() => openStepKey(flow), { timeout: 30_000 }).toBe('selfCheck');
     await captureStep(page, 'writing-5-selfcheck');
-    await flow.getByRole('button', { name: `Next: ${WRITING_STEP_LABELS.draft2} →` }).click();
+    await flow.getByRole('button', { name: `Next: ${WRITING_STEP_LABELS.draft2}` }).click();
     await expect.poll(() => openStepKey(flow)).toBe('draft2');
     await captureStep(page, 'writing-6-draft2');
 
@@ -530,11 +535,11 @@ test('grammar "Use it" gives the phone a sentence box it can see in', async ({ p
   try {
     await page.setViewportSize(PHONE);
     await signInExistingLearnerForE2E(page, learner);
-    await page.goto('/week/1#grammar-practice');
+    await page.goto('/week/1/grammar');
     await openWeekTask(page, 'grammar-practice');
     const grammar = page.getByTestId('grammar-practice');
-    // Step 4 of the grammar walk is "Use it": See it → Practise → Fix it → Use it.
-    for (let step = 0; step < 3; step += 1) await advanceStep(grammar);
+    // Step 5 of the grammar walk is "Use it": See it → Learn it → Practise → Fix it → Use it.
+    for (let step = 0; step < 4; step += 1) await advanceStep(grammar);
     await expect(grammar.locator('[data-practice-step-heading]')).toContainText('Use it');
 
     // Earlier grammar steps keep their sentence boxes mounted but hidden. Walk
@@ -582,7 +587,7 @@ test('Week 3 writing at 375 px: one plan, insert a frame, and block copied examp
       markCalls += 1;
       await route.fulfill({ status: 500, json: { error: 'Unexpected marking request' } });
     });
-    await page.goto('/week/3#writing-practice');
+    await page.goto('/week/3/writing');
     await openWeekTask(page, 'writing-practice');
     const flow = page.locator('[data-step-flow="week-3-writing"]');
     const plan = flow.getByRole('region', { name: 'Plan your four paragraphs' });

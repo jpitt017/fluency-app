@@ -1,5 +1,6 @@
 'use client';
 
+import { useAnnounceRecording } from '@/components/b1b2/useRecordingSignal';
 import { useEffect, useRef, useState } from 'react';
 import type { LessonLabContext } from './LessonLabContext';
 import type { LabSpeakingTopic } from '@/lib/curriculum/lab-topics.mjs';
@@ -59,6 +60,7 @@ export default function SpeakingLab({
   hidePromptText = false,
 }: SpeakingLabProps) {
   const [isRecording, setIsRecording] = useState(false);
+  useAnnounceRecording(isRecording);
   const [isStarting, setIsStarting] = useState(false);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [feedback, setFeedback] = useState<SpeakingFeedback | null>(null);
@@ -338,13 +340,13 @@ export default function SpeakingLab({
       )}
 
       {(!feedback || isRecording || isAnalyzing || isStarting) && (
-        <div className={`flex flex-wrap items-center gap-4 ${hasSeenFeedback ? 'max-sm:hidden' : ''}`}>
+        <div className="flex flex-wrap items-center gap-4">
           {!isRecording ? (
             <button
               type="button"
               onClick={startRecording}
               disabled={isAnalyzing || isStarting}
-              className="rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-800 disabled:opacity-50"
+              className="min-h-11 rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-800 disabled:opacity-50"
             >
               {isStarting
                 ? 'Starting microphone…'
@@ -424,7 +426,7 @@ export default function SpeakingLab({
             weekNumber={lessonContext?.weekNumber ?? null}
             afterNextStep={
               !isRecording && !isAnalyzing && !isStarting ? (
-                <div className="hidden pt-1 sm:block">
+                <div className="pt-1">
                   <button
                     type="button"
                     onClick={startRecording}
@@ -437,12 +439,6 @@ export default function SpeakingLab({
             }
           />
           </div>
-        </div>
-      )}
-
-      {hasSeenFeedback && (
-        <div className="fixed inset-x-0 bottom-0 z-50 border-t border-stone-200 bg-white px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-lg sm:hidden">
-          <button type="button" onClick={isRecording ? stopRecording : startRecording} disabled={isAnalyzing || isStarting} className="min-h-11 rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{isRecording ? 'Stop recording' : isAnalyzing ? 'Checking…' : isStarting ? 'Starting…' : 'Record again'}</button>
         </div>
       )}
 

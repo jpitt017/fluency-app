@@ -2,9 +2,11 @@
 
 import { useRef, useState } from 'react';
 import { FormBox, SoundSymbolText } from './FeedbackBits';
+import { withoutRepeats } from '@/lib/curriculum/feedback-lines.mjs';
 import { verdictTextClass } from '@/lib/curriculum/learner-messages.mjs';
 import { ACTION_BUTTON_CLASS, ACTION_ROW_CLASS } from '@/lib/curriculum/week-tasks.mjs';
 import { VerdictLabel } from './LearnerFeedback';
+import OptionCards from './OptionCards';
 import type { ParticipleItem, ParticipleMark } from '@/lib/curriculum/participle-practice.mjs';
 
 type MarkResponse = ParticipleMark & {
@@ -78,30 +80,23 @@ function ParticipleItemCard({
     }
   }
 
+  // Say each thing once: the reason can repeat the answer line.
+  const notes = withoutRepeats([result?.correct ? null : result?.correctSentence], { reason: result?.reason });
+
   return (
     <article data-participle-item={item.id} className="space-y-2 rounded-xl bg-stone-50 p-4">
       <p className="text-xs font-semibold uppercase tracking-wide text-indigo-700">{TYPE_LABELS[item.type]}</p>
-      <p className="font-medium">{item.prompt}</p>
+      <p id={`participle-${item.id}-question`} className="font-medium">{item.prompt}</p>
       {item.type === 'choose' && item.options ? (
-        <div role="radiogroup" aria-label="Choose the missing word" className="flex flex-wrap gap-2">
-          {item.options.map((option) => (
-            <button
-              key={option}
-              type="button"
-              role="radio"
-              aria-checked={answer === option}
-              disabled={final || busy}
-              onClick={() => setAnswer(option)}
-              className={`min-h-12 flex-1 basis-28 rounded-xl border-2 px-4 py-2 text-sm font-semibold transition disabled:opacity-60 ${
-                answer === option
-                  ? 'border-indigo-700 bg-indigo-700 text-white'
-                  : 'border-stone-300 bg-white text-stone-900 hover:border-indigo-400'
-              }`}
-            >
-              {option}
-            </button>
-          ))}
-        </div>
+        <OptionCards
+          name={`participle-${item.id}`}
+          labelledBy={`participle-${item.id}-question`}
+          options={item.options}
+          value={answer}
+          onChange={setAnswer}
+          disabled={final || busy}
+          result={result && !result.retry ? { correct: result.correct, correctAnswer: result.correctAnswer } : null}
+        />
       ) : (
         <input
           value={answer}
@@ -138,14 +133,14 @@ function ParticipleItemCard({
           ) : result.correct ? (
             <>
               <p><VerdictLabel verdict="correct" withHelp={result.withHelp} /></p>
-              {result.reason && <p>{result.reason}</p>}
+              {notes.reason && <p>{notes.reason}</p>}
               {result.formBox && <FormBox formBox={result.formBox} />}
               {result.sayItNote && <p className="text-sm"><SoundSymbolText text={result.sayItNote} /></p>}
             </>
           ) : (
             <>
               <p><VerdictLabel verdict="wrong" /></p>
-              {result.reason && <p>{result.reason}</p>}
+              {notes.reason && <p>{notes.reason}</p>}
               {result.correctSentence && (
                 <p><span className="font-semibold">Correct: </span>{result.correctSentence}</p>
               )}

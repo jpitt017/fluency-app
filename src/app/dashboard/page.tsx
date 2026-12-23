@@ -1,18 +1,18 @@
 import Link from 'next/link';
 import { WeeklyPaceSelector } from '@/components/b1b2/DashboardControls';
-import WeekProgressList from '@/components/b1b2/WeekProgressList';
+import WeekTaskCards from '@/components/b1b2/WeekTaskCards';
 import { loadDashboard, loadHeaderSummary, loadObservabilitySummary, loadParticipleSecurity, loadReviewQueue } from '@/lib/b1b2/data';
 import AiUsageDisclosure from '@/components/b1b2/AiUsageDisclosure';
 import RefreshCurrentWeekOnVisit from '@/components/b1b2/RefreshCurrentWeekOnVisit';
 import { currentLearnerWeek } from '@/lib/curriculum/current-week';
-import { isStaffRole } from '@/lib/curriculum/week-content-status';
+import { canViewWeek, isStaffRole } from '@/lib/curriculum/week-content-status';
 import { dashboardWeekFor, openedLearnerWeeks, parseRequestedWeek } from '@/lib/curriculum/dashboard-weeks.mjs';
 import { getWeek as getWeekFromCatalogue, loadSyllabusContent } from '@/lib/curriculum/syllabus';
 import { loadWeekProgress } from '@/lib/curriculum/week-progress';
 import { loadRecordings } from '@/lib/curriculum/work-storage';
 import { oneLineSpeakingFeedback, speakingWorkCards } from '@/lib/curriculum/portfolio-speaking.mjs';
 import LocalDateTime from '@/components/b1b2/LocalDateTime';
-import { WEEK_TASKS } from '@/lib/curriculum/week-tasks.mjs';
+import { WEEK_TASKS, weekUnlockLead } from '@/lib/curriculum/week-tasks.mjs';
 import { loadUnseenTeacherFeedbackCount } from '@/lib/curriculum/teacher-feedback';
 import { createServerSupabase } from '@/utils/supabase/server';
 
@@ -182,7 +182,11 @@ export default async function DashboardPage({ searchParams }: DashboardProps) {
     )}
     <section className="rounded-2xl border border-stone-200 bg-white p-6">
       <h2 className="font-serif text-2xl font-semibold">Your progress</h2>
-      <WeekProgressList week={weekNumber} progress={weekProgress} />
+      <div className="mt-4"><WeekTaskCards
+        week={weekNumber}
+        progress={weekProgress}
+        unlockLead={weekUnlockLead({ week: weekNumber, currentWeek, nextWeekVisible: weekNumber < 32 && canViewWeek(null, weekNumber + 1) })}
+      /></div>
       <AiUsageDisclosure />
     </section>
     <section className="rounded-2xl border border-stone-200 bg-white p-6" data-testid="dashboard-latest-speaking">

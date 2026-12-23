@@ -5,9 +5,15 @@ import {
   WEEK_TASKS,
   WEEK_OVERVIEW_ANCHOR,
   nextWeekTask,
-  shouldScrollToTask,
+  weekTaskByKey,
+  weekTaskHref,
+  weekTaskHrefForHash,
+  weekTaskNeededText,
+  weekTaskStatus,
+  weekUnlockLead,
   weekTaskMinutesText,
   ACTION_BUTTON_CLASS,
+  SECONDARY_ACTION_BUTTON_CLASS,
 } from '../../lib/curriculum/week-tasks.mjs';
 import { nextTaskAfter } from '../../lib/curriculum/week-practice.mjs';
 
@@ -29,74 +35,82 @@ test('the overview lists the six tasks in tour order, with the dashboard anchors
   assert.equal(weekTaskMinutesText(10), '10 min');
 });
 
-test('a server refresh does not scroll an already-open task', () => {
-  assert.equal(shouldScrollToTask(null, 'speaking'), true, 'a deep link opens and scrolls');
-  assert.equal(shouldScrollToTask('grammar', 'speaking'), true, 'a real task change scrolls');
-  assert.equal(shouldScrollToTask('speaking', 'speaking'), false, 'a refresh must not pull the learner away from feedback');
+test('old one-page links open the right task page', () => {
+  // MUST NOT BREAK (task 49): /week/1 and /week/1#speaking-practice.
+  for (const task of WEEK_TASKS) {
+    assert.equal(weekTaskHrefForHash(1, `#${task.anchor}`), `/week/1/${task.key}`);
+    assert.equal(weekTaskHref(1, task.key), `/week/1/${task.key}`);
+    assert.equal(weekTaskByKey(task.key), task);
+  }
+  // An anchor inside a task keeps its place on the new page.
+  assert.equal(weekTaskHrefForHash(2, '#reading-questions'), '/week/2/reading#reading-questions');
+  // Anything else leaves the week page open.
+  for (const hash of ['', '#', `#${WEEK_OVERVIEW_ANCHOR}`, '#nothing', '#constructor', null]) {
+    assert.equal(weekTaskHrefForHash(1, hash), null, String(hash));
+  }
+  assert.equal(weekTaskByKey('constructor'), null);
 });
 
 test('every task ends with "Next: … →", and the tour agrees with the finish buttons', () => {
-  assert.deepEqual(nextWeekTask(WEEK_TASKS, 'grammar'), { label: 'Next: Vocabulary →', href: '#vocabulary-practice' });
-  assert.deepEqual(nextWeekTask(WEEK_TASKS, 'vocabulary'), { label: 'Next: Reading →', href: '#reading-practice' });
-  assert.deepEqual(nextWeekTask(WEEK_TASKS, 'reading'), { label: 'Next: Listening →', href: '#listening-practice' });
-  assert.deepEqual(nextWeekTask(WEEK_TASKS, 'listening'), { label: 'Next: Speaking →', href: '#speaking-practice' });
-  assert.deepEqual(nextWeekTask(WEEK_TASKS, 'speaking'), { label: 'Next: Writing →', href: '#writing-practice' });
-  assert.deepEqual(nextWeekTask(WEEK_TASKS, 'writing'), { label: 'Next: Week overview →', href: `#${WEEK_OVERVIEW_ANCHOR}` });
+  assert.deepEqual(nextWeekTask(WEEK_TASKS, 'grammar', 1), { label: 'Next: Vocabulary →', href: '/week/1/vocabulary' });
+  assert.deepEqual(nextWeekTask(WEEK_TASKS, 'vocabulary', 1), { label: 'Next: Reading →', href: '/week/1/reading' });
+  assert.deepEqual(nextWeekTask(WEEK_TASKS, 'reading', 1), { label: 'Next: Listening →', href: '/week/1/listening' });
+  assert.deepEqual(nextWeekTask(WEEK_TASKS, 'listening', 1), { label: 'Next: Speaking →', href: '/week/1/speaking' });
+  assert.deepEqual(nextWeekTask(WEEK_TASKS, 'speaking', 1), { label: 'Next: Writing →', href: '/week/1/writing' });
+  assert.deepEqual(nextWeekTask(WEEK_TASKS, 'writing', 1), { label: 'Next: Week overview →', href: '/week/1' });
 
-  // The finish summaries use nextTaskAfter; the accordion footers use
+  // The finish summaries use nextTaskAfter; the task pages use
   // nextWeekTask. The two must never disagree about where a learner goes next.
   for (const key of ['grammar', 'vocabulary', 'reading', 'listening', 'speaking', 'writing']) {
-    assert.deepEqual(nextTaskAfter(key), nextWeekTask(WEEK_TASKS, key));
+    assert.deepEqual(nextTaskAfter(key, 1), nextWeekTask(WEEK_TASKS, key, 1));
   }
-  assert.deepEqual(nextTaskAfter('grammar', { hasVocabulary: true }), nextWeekTask(WEEK_TASKS, 'grammar'));
-  assert.deepEqual(nextTaskAfter('grammar', { hasVocabulary: false }).href, '#reading-practice');
+  assert.deepEqual(nextTaskAfter('grammar', 1, { hasVocabulary: true }), nextWeekTask(WEEK_TASKS, 'grammar', 1));
+  assert.deepEqual(nextTaskAfter('grammar', 1, { hasVocabulary: false }).href, '/week/1/reading');
 });
 
-test('the layout keeps one task open at a time and jumps to the dashboard anchors', () => {
-  const layout = read('components/b1b2/WeekTaskLayout.tsx');
-  // The task bodies stay mounted; only the hidden attribute flips, so a step's
-  // state survives switching tasks.
-  assert.match(layout, /hidden=\{!open\}/);
-  assert.match(layout, /aria-expanded=\{open\}/);
-  // Overview cards jump to the same section ids the dashboard links use.
-  assert.match(layout, /href=\{`#\$\{task\.anchor\}`\}/);
-  assert.match(layout, /id=\{task\.anchor\}/);
-  assert.match(layout, /id=\{WEEK_OVERVIEW_ANCHOR\}/);
-  // The signed-out phone header wraps to two rows, so task and overview
-  // anchors need a larger scroll margin on phones than on desktop.
-  assert.match(layout, /scroll-mt-28[^\"]*sm:scroll-mt-20/);
-  const globalCss = read('src/app/globals.css');
-  assert.match(globalCss, /@media \(max-width: 639px\)[\s\S]*?\[data-week-link-target\][\s\S]*?scroll-margin-top: 7rem/);
-  // The "Next: … →" button opens the target and moves focus there.
-  assert.match(layout, /focusNextTask\(next\.href\.slice\(1\)\)/);
-  // A hash for a task (a dashboard deep link, or an overview card) opens it.
-  assert.match(layout, /addEventListener\('hashchange'/);
-  assert.match(layout, /addEventListener\('week-task:open'/);
-  const navigation = read('components/b1b2/usePracticeNavigation.ts');
-  assert.match(navigation, /new CustomEvent\('week-task:open', \{ detail: id \}\)/);
+test('a status is always in words, and the needed tasks match the unlock rule', () => {
+  assert.deepEqual(weekTaskStatus({ done: false, itemsAnswered: 0 }), { key: 'not-started', label: 'Not started' });
+  assert.deepEqual(weekTaskStatus({ done: false, itemsAnswered: 2 }), { key: 'in-progress', label: 'In progress' });
+  assert.deepEqual(weekTaskStatus({ done: true, itemsAnswered: 0 }), { key: 'done', label: 'Done ✓' });
+  // refresh_current_week(): speaking, writing, and reading or listening.
+  assert.deepEqual(WEEK_TASKS.filter((task) => weekTaskNeededText(task.key)).map((task) => task.key), ['reading', 'listening', 'speaking', 'writing']);
+  assert.equal(weekUnlockLead({ week: 1, currentWeek: 1, nextWeekVisible: true }), 'To open Week 2,');
+  assert.equal(weekUnlockLead({ week: 4, currentWeek: 4, nextWeekVisible: false }), 'To finish Week 4,');
+  assert.equal(weekUnlockLead({ week: 1, currentWeek: 2, nextWeekVisible: true }), null, 'Week 2 is already open');
 });
 
-test('the week page reads task done state from the shared saved-progress loader', () => {
+test('the week page is a short hub that reads the shared saved-progress loader', () => {
   const page = read('src/app/week/[n]/page.tsx');
   const progress = read('lib/curriculum/week-progress.ts');
   assert.match(page, /loadWeekProgress\(viewer\.user\?\.id \?\? null, number\)/);
+  assert.match(page, /<WeekTaskCards/);
+  assert.match(page, /<OpenWeekTaskFromHash week=\{number\} \/>/);
+  assert.match(page, /id=\{WEEK_OVERVIEW_ANCHOR\}/);
+  assert.doesNotMatch(page, /<GrammarPractice|<VocabularyPractice|<WritingLab/, 'no task runs on the hub');
+  assert.match(read('src/app/dashboard/page.tsx'), /<WeekTaskCards/, 'the dashboard shows the same cards');
   assert.match(progress, /week_grammar_attempts/);
   assert.match(progress, /week_vocabulary_attempts/);
   assert.doesNotMatch(progress, /week_skill_completions/);
-  for (const skill of ['grammar', 'vocabulary', 'reading', 'listening', 'speaking', 'writing']) {
-    assert.match(page, new RegExp(`done: weekProgress\\.${skill}\\.done`));
-  }
 });
 
-test('the week page assembles the tasks in one shared slot per task', () => {
-  const page = read('src/app/week/[n]/page.tsx');
-  assert.match(page, /<WeekTaskLayout tasks=\{tasks\} \/>/);
+test('each task has its own page, and a missing task goes back to the week page', () => {
+  const page = read('src/app/week/[n]/[task]/page.tsx');
   assert.match(page, /<GrammarPractice/);
   assert.match(page, /<VocabularyPractice/);
-  assert.match(page, /<ReadingPracticeLayout/);
-  // The section shells and their h2s moved into the layout; the page no longer
-  // renders bare sections with the dashboard ids.
-  assert.doesNotMatch(page, /<section id="(?:grammar|vocabulary|reading|listening|speaking|writing)-practice"/);
+  assert.match(page, /skill="reading"/);
+  assert.match(page, /skill="listening"/);
+  assert.match(page, /id=\{task\.anchor\}/);
+  assert.match(page, /if \(!canViewWeek\(viewer\.role, number\)\) notFound\(\)/);
+  assert.match(page, /redirect\(`\/week\/\$\{number\}`\)/);
+});
+
+test('a disabled button is a readable outline, never a faded colour', () => {
+  for (const style of [ACTION_BUTTON_CLASS, SECONDARY_ACTION_BUTTON_CLASS]) {
+    assert.doesNotMatch(style, /disabled:opacity/);
+    assert.match(style, /disabled:bg-white/);
+    assert.match(style, /disabled:text-ink-soft/);
+    assert.match(style, /disabled:border-line-strong/);
+  }
 });
 
 test('the main action is one shared button style in every task', () => {
@@ -144,7 +158,11 @@ test('learner text is at least 14px; 12px is only for labels', () => {
   }
   for (const file of [
     'src/app/week/[n]/page.tsx',
-    'components/b1b2/WeekTaskLayout.tsx',
+    'src/app/week/[n]/[task]/page.tsx',
+    'components/b1b2/WeekTaskCards.tsx',
+    'components/b1b2/TaskBar.tsx',
+    'components/b1b2/TaskStepper.tsx',
+    'components/b1b2/OptionCards.tsx',
     'components/b1b2/GrammarPractice.tsx',
     'components/b1b2/VocabularyPractice.tsx',
     'components/b1b2/WeekInputTask.tsx',
