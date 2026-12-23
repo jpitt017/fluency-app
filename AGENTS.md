@@ -153,7 +153,11 @@ rule, see `lib/curriculum/feedback-lines.mjs`), and count the item as answered e
 when it is wrong. Typed items keep two tries.** This applies to grammar and
 vocabulary choices and gaps, reading/listening choices, and the gloss checks.
 
-For a choice item there is no retry-only state and no second-check gate in the
+**The one exception is the word-box gap text** (the vocabulary step "Complete
+the text", where each gap opens a box of words): its gaps keep two tries, like
+typed items. No other choice item does.
+
+For any other choice item there is no retry-only state and no second-check gate in the
 browser, saved-answer restoration, progress counts, task completion, adaptive
 branches or Review. For a typed item, the first wrong Check returns only the
 retry instruction and hint; the second Check reveals the answer and teaching.

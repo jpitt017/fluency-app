@@ -73,3 +73,16 @@ test('7.42: sound tips in speaking feedback use the Say it respellings, with sym
   assert.equal(hasSoundSymbols('End with /d/.'), false);
   assert.doesNotMatch(read('components/b1b2/SpeakingFeedbackDetails.tsx'), /SoundSymbolText/);
 });
+
+test('the Week 3 question pattern also fits "Who takes the bins out?"', () => {
+  const details = readFileSync(new URL('../../supabase-b1-b2/content/curriculum/weeks-01-04-details.json', import.meta.url), 'utf8');
+  assert.ok(details.includes('"pattern": "question word + do / does + subject + verb · who (subject) + verb"'));
+});
+
+test('"comfortable" is respelt KUMF everywhere, never COMF', () => {
+  for (const file of ['supabase-b1-b2/content/curriculum/pronunciation-weeks-01-32.json', 'lib/b1b2/speaking-feedback.mjs']) {
+    const text = readFileSync(new URL(`../../${file}`, import.meta.url), 'utf8');
+    assert.ok(text.includes('KUMF-tuh-buhl'), file);
+    assert.ok(!/COMF-/i.test(text), file);
+  }
+});

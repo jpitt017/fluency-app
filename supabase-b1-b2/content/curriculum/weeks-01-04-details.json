@@ -3681,7 +3681,7 @@
             "use": "Auxiliary before the subject; no do when who is the subject. On the other hand, apart from that, in fact.",
             "example": "What time do you usually get home? Who takes the bins out?",
             "forSpanishSpeakers": "Not Who does take…?",
-            "pattern": "question word + do / does + subject + verb",
+            "pattern": "question word + do / does + subject + verb · who (subject) + verb",
             "picture": "question"
           }
         ],
