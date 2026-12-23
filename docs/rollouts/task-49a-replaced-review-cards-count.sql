@@ -1,5 +1,6 @@
 -- Task 49a: count the Review cards that the replaced vocabulary items own.
--- READ ONLY. Run against the live project before the deletion migration is
+-- Outcome: deletion not needed (result at the end); 0109 is cancelled.
+-- READ ONLY. It was run against the live project before any deletion migration was
 -- written; it changes nothing. Matches by card ID: vocab_cards rows whose
 -- vocab_item_id is one of the 16 replaced items in the `weeks-01-04` deck
 -- (the module-1..4 decks are listed separately: weekly practice also updates a
@@ -38,3 +39,12 @@ from replaced r
 left join public.vocab_cards vc on vc.vocab_item_id = r.id
 left join public.vocab_reviews vr on vr.card_id = vc.id
 order by 1;
+
+-- Result on live (run by the owner, read only, 23 Dec 2026):
+--   2 cards, 1 account, 0 review history rows:
+--   module-1 · turning point and module-3 · get around.
+--   None in the weeks-01-04 deck.
+-- Decision: the deletion is not needed. Migration 0109 is cancelled and will
+-- not be written. The two cards stay as they are; Review still opens and marks
+-- an old card for a replaced word (tests/unit/review-replaced-word-cards.test.mjs,
+-- tests/e2e/review-replaced-word-card.spec.mjs).

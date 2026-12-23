@@ -140,7 +140,7 @@ test('ten more American words, in normal sentences, become grammatical British E
     ['I ordered a burger and french fries.', 'I ordered a burger and chips.'],
     ['The kitchen faucet is broken again.', 'The kitchen tap is broken again.'],
     ['My winter clothes are in the closet.', 'My winter clothes are in the wardrobe.'],
-    ['I failed math last semester.', 'I failed maths last term.'],
+    ['I failed math at school.', 'I failed maths at school.'],
     ['We drove on the freeway for three hours.', 'We drove on the motorway for three hours.'],
     ['I bought some medicine at the drugstore.', "I bought some medicine at the chemist's."],
     ['My cell phone is broken.', 'My mobile phone is broken.'],
@@ -165,4 +165,23 @@ test('a question ends with a question mark, with or without one in the learner\'
   for (const question of ['Do you like living here', 'How often do you go swimming', 'Is your sister at home', 'Can I ask you something']) {
     assert.equal(looksLikeQuestion(question), true, question);
   }
+});
+
+test('"the movies" as a place or outing becomes "the cinema"; other uses become "films"', () => {
+  const cases = [
+    ['We go to the movies every Friday.', 'We go to the cinema every Friday.'],
+    ['Last night we went to the movies.', 'Last night we went to the cinema.'],
+    ['I met her at the movies.', 'I met her at the cinema.'],
+    ['She goes to the movies with her sister.', 'She goes to the cinema with her sister.'],
+    ['Have you been to the movies recently?', 'Have you been to the cinema recently?'],
+    ['I love movies.', 'I love films.'],
+    ['The movies I like are all old.', 'The films I like are all old.'],
+    ['We talked about the movies we had seen.', 'We talked about the films we had seen.'],
+  ];
+  for (const [american, british] of cases) assert.equal(britishSentence(american), british, american);
+});
+
+test('"semester" stays: it is normal at British universities', () => {
+  assert.equal(britishSentence('I studied in Lisbon for a semester.'), 'I studied in Lisbon for a semester.');
+  assert.equal(britishSentence('The semesters are long.'), 'The semesters are long.');
 });
