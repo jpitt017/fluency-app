@@ -48,6 +48,15 @@ export async function verifiedWritingFeedback(groq: CorrectionClient, raw: unkno
   }
   const approved = new Set(verification.accepted.map((item: PlacedEdit) => writingEditKey(item)));
   const validated: WritingFeedback = validateWritingFeedback(raw, text, { ...options, approvedEditKeys: approved });
+  // Task 48a: a refused suggestion (an optional comma, a change without a rule)
+  // is not a mistake, so a draft with nothing to correct keeps its Better text,
+  // unchanged. Not when a known false friend got a wrong fix, or when the
+  // verifier could not be reached: then something may still be wrong.
+  const knownErrorLeft = trace.some((row) => row.dropped.false_friend_wrong_fix) || (verification.failed && approved.size < selected.length);
+  if (!validated.correctedAvailable && !validated.allCorrections?.length && !knownErrorLeft && text.trim()) {
+    validated.correctedAvailable = true;
+    validated.corrected = text.trim();
+  }
   // Counts and reasons only: which sentence kept what, never what it says.
   const verifierDropped = selected.length - approved.size;
   console.info('[writing-edits]', JSON.stringify({ kept: approved.size, verifierDropped, sentences: trace }));

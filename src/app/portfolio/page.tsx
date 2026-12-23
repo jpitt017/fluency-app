@@ -192,7 +192,6 @@ function WritingCard({
     corrections: item.corrections,
     upgrades: Array.isArray(feedback.b2Upgrades) ? b2Upgrades : undefined,
     b2Text: b2Text ?? '',
-    developmentPoint: hasDevelopmentPoint ? developmentPoint : null,
   });
   const closingNote = text(feedback.closingNote);
   const bandGroups = previous
@@ -243,7 +242,7 @@ function WritingCard({
 
       {summary && <p className="text-xs leading-5 text-stone-600">{summary}</p>}
       {display.showNoCorrections && Array.isArray(feedback.b2Upgrades) && (
-        <p className="text-xs text-emerald-900">No language errors were flagged in this draft.</p>
+        <p className="text-xs text-emerald-900">No corrections needed</p>
       )}
       {(correctionPoints.length > 0 || showDevelopmentPoint) && (
         <section aria-label="Fix these first" className="space-y-2 rounded-lg border border-stone-200 bg-stone-50/60 p-3 text-xs leading-5 text-stone-700">

@@ -176,8 +176,10 @@ test('Draft 1 shows fixes, Corrected and Make it B2; Draft 2 shows tabs, highlig
     await expect(body.locator('textarea')).toHaveCount(0);
     await expect(model.getByRole('button', { name: 'Improve it', exact: true })).toHaveCount(0);
     const empty = body.getByTestId('writing-feedback');
-    await expect(empty.getByText('No language errors were flagged in this draft.')).toBeVisible();
-    await expect(empty.getByText('Your words → Better', { exact: true })).toHaveCount(0);
+    await expect(empty.getByText('No corrections needed')).toBeVisible();
+    // Task 48a: the draft is shown unchanged, with nothing highlighted.
+    await expect(empty.getByRole('region', { name: 'Corrected' })).toContainText(DRAFT_2);
+    await expect(empty.getByRole('region', { name: 'Corrected' }).locator('mark')).toHaveCount(0);
     await expect(empty.getByText('Your text at B2', { exact: true })).toHaveCount(0);
     await expect(empty.getByText('Highlighted words are the changes.')).toHaveCount(0);
     // New words are highlighted in the changed text.
@@ -323,7 +325,7 @@ test('saved weekly Draft 1 can be improved after reload, and a linked saved Draf
     const moreFeedback = body.getByRole('button', { name: 'More feedback' });
     if (await moreFeedback.count() > 0 && (await moreFeedback.getAttribute('aria-expanded')) !== 'true') await moreFeedback.click();
     await expect(body.getByTestId('band-changes')).toContainText('Went down: Grammar and words: 5 → 4');
-    await expect(body.getByTestId('writing-feedback')).toContainText('No language errors were flagged in this draft.');
+    await expect(body.getByTestId('writing-feedback')).toContainText('No corrections needed');
 
     // A newer, different offline draft must not be hidden by the saved pair.
     const newer = 'A new piece that I have not checked yet.';
