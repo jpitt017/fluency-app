@@ -5,6 +5,7 @@ import test from 'node:test';
 import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
 import * as epoch from '../../lib/b1b2/deletion-epoch.mjs';
+import * as transcriptionBackup from '../../lib/b1b2/transcription-backup.mjs';
 import * as ttsConfig from '../../lib/b1b2/improved-tts-config.mjs';
 
 const STAFF = '11111111-1111-4111-8111-111111111111';
@@ -57,6 +58,7 @@ function rosterFixture(generationResult) {
     './feedback-schema': { ERROR_CATEGORY_LABELS: {} },
     './week-speaking-recordings.mjs': { weekSpeakingAttemptRecordings: () => [], weekSpeakingTakeRecording: () => null },
     './improved-tts-config.mjs': ttsConfig,
+    './transcription-backup.mjs': transcriptionBackup,
     './review-queue.mjs': { orderQueue() {}, planQueue() {} },
     './diff': { normalizeSentenceForCompare: (text) => String(text ?? '').trim().toLowerCase() },
     // The roster asks whether 0070's columns exist. This fixture is the schema
