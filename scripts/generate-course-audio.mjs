@@ -9,6 +9,12 @@
  *   --speaking-release 1,2  copy selected weeks to the public bucket behind the
  *                           existing production two-key approval guard
  *
+ * Say it clips (ElevenLabs):
+ *   --say-it-generate       the Weeks 1-4 Say it lines and quick-check clips, to
+ *                           ./say-it-review/ only: no Storage or database write.
+ *                           --only say-it-w3-s1 re-records named clips;
+ *                           --dry-run prints the plan and calls nothing
+ *
  * Weeks 1-4 listening (the current production path, ElevenLabs voices):
  *   --voice-check       the reviewed lines -> private review bucket: Tom's first
  *                       two Week 2 lines, Marta's three longest Week 3 turns and
@@ -83,6 +89,13 @@ import {
   generateSpeakingVoiceCheck,
   publishSpeakingWeek,
 } from './lib/course-audio/speaking-trial.mjs';
+import {
+  SAY_IT_CHARACTER_LIMIT,
+  assertWithinCharacterLimit,
+  generateSayItClips,
+  readSayItPlan,
+  selectSayItClips,
+} from './lib/course-audio/say-it-trial.mjs';
 
 /**
  * The voice settings a summary reports, read from the config.
@@ -923,7 +936,46 @@ async function speakingVoiceCheck() {
   console.log('Speaking voice-check clips generated as workflow artifacts only. Nothing uploaded to Storage or released.');
 }
 
+/** Say it clips as a review artifact. Never opens a Supabase client. */
+async function sayItGenerate(only) {
+  const plan = await readSayItPlan();
+  const wanted = selectSayItClips(plan.clips, only);
+  const planned = assertWithinCharacterLimit(wanted);
+  if (dryRun) {
+    for (const clip of wanted) console.log(`${clip.name}.mp3 — ${clip.speaker}, ${clip.characters} characters: ${clip.parts.join(' | ')}`);
+    console.log(`Dry run: ${wanted.length} clips, ${planned} characters (limit ${SAY_IT_CHARACTER_LIMIT}). No audio generated.`);
+    return;
+  }
+  if (!elevenLabsKey) throw new Error('Set ELEVENLABS_API_KEY to record the Say it clips.');
+  const outputDir = path.join(process.cwd(), 'say-it-review');
+  const { clips, charactersUsed } = await generateSayItClips({
+    apiKey: elevenLabsKey,
+    outputDir,
+    only,
+    log: (message) => console.log(message),
+  });
+  const reused = Object.entries(plan.checkClips).filter(([, name]) => /-s\d$/.test(name) && clips.some((clip) => clip.name === name));
+  const cell = (value) => String(value).replaceAll('|', '\\|');
+  const rows = [
+    '# Say it clips for review — Weeks 1–4',
+    '',
+    'Download the `say-it-review` artifact from this run. Nothing was uploaded to Storage, saved in the database or released.',
+    '',
+    '| File | Voice | Text | Spoken as (\u23f8 = pause) | Length | Characters used | Listen for |',
+    '| --- | --- | --- | --- | ---: | ---: | --- |',
+    ...clips.map((clip) => `| ${clip.name}.mp3 | ${clip.speaker} (${clip.voice}) | ${cell(clip.text)} | ${clip.parts.join(' \u23f8 ')} | ${clip.durationSeconds}s | ${clip.charactersUsed} | ${cell(clip.listenFor)} |`),
+    '',
+    `Total: ${clips.length} clips, ${charactersUsed} characters used (limit ${SAY_IT_CHARACTER_LIMIT}).`,
+    ...reused.map(([id, name]) => `Quick check ${id} reuses ${name}.mp3.`),
+  ];
+  await writeFile(path.join(outputDir, 'review.md'), `${rows.join('\n')}\n`, 'utf8');
+  if (process.env.GITHUB_STEP_SUMMARY) await appendSummary(...rows);
+  for (const clip of clips) console.log(`${clip.name}.mp3: "${clip.text}", ${clip.durationSeconds}s, ${clip.charactersUsed} characters`);
+  console.log(`${clips.length} clips, ${charactersUsed} characters used. Artifact only: nothing uploaded or released.`);
+}
+
 async function main() {
+  if (args.includes('--say-it-generate')) return sayItGenerate(nameListArg('--only'));
   if (args.includes('--speaking-voice-check')) return speakingVoiceCheck();
   if (args.includes('--speaking-generate')) return speakingGenerate();
   const speakingReleaseWeekList = listArg('--speaking-release');

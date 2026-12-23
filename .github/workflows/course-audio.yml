@@ -11,6 +11,11 @@
 #   speaking-release    copy one reviewed speaking week into the public bucket; update its curriculum audio URLs.
 #   speaking-revoke     remove one week's public speaking clips and clear its curriculum audio URLs.
 #                       production requires the same two-key acknowledgement.
+#   say-it-generate     record the Weeks 1–4 "Say it" lines and quick-check clips
+#                       as the `say-it-review` artifact only; no Storage or
+#                       database write. `only` re-records named clips. Reports
+#                       each clip's text, length and characters used, and stops
+#                       over 1,000 characters.
 #   voice-check  synthesise the lines a review asks for by name (one clip per
 #                request), upload them to the private review bucket and attach
 #                them as the `voice-check` artifact, so the voices and their
@@ -51,12 +56,12 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: 'speaking-voice-check | speaking-generate | speaking-release | speaking-revoke | voice-check | voice-sample | generate | review | release | revoke | delete | delete-probes | list'
+        description: 'speaking-voice-check | speaking-generate | speaking-release | speaking-revoke | say-it-generate | voice-check | voice-sample | generate | review | release | revoke | delete | delete-probes | list'
         type: choice
-        options: [speaking-voice-check, speaking-generate, speaking-release, speaking-revoke, voice-check, voice-sample, generate, review, release, revoke, delete, delete-probes, list]
+        options: [speaking-voice-check, speaking-generate, speaking-release, speaking-revoke, say-it-generate, voice-check, voice-sample, generate, review, release, revoke, delete, delete-probes, list]
         default: voice-check
       weeks:
-        description: 'Weeks to act on (comma separated, 1–4; speaking-voice-check is always Week 1, voice-check ignores this, one week only for voice-sample)'
+        description: 'Weeks to act on (comma separated, 1–4; speaking-voice-check is always Week 1, voice-check and say-it ignore this, one week only for voice-sample)'
         type: string
         default: '1,2,3,4'
       pace:
@@ -65,11 +70,11 @@ on:
         options: [b1]
         default: b1
       dry_run:
-        description: 'generate: report speakers and length, generate nothing'
+        description: 'generate / say-it-generate: report the plan, generate nothing'
         type: boolean
         default: false
       only:
-        description: 'voice-check: named clips to re-record (e.g. tom-two-lines); empty = all of them'
+        description: 'voice-check / say-it-generate: named clips to re-record (e.g. tom-two-lines or say-it-w3-s1,say-it-w2-c1); empty = all of them'
         type: string
         default: ''
       confirm:
@@ -112,11 +117,11 @@ jobs:
       - run: npm ci
 
       - name: Install ffmpeg (MP3 encoding)
-        if: ${{ inputs.mode == 'generate' || inputs.mode == 'voice-check' || inputs.mode == 'voice-sample' || inputs.mode == 'speaking-voice-check' || inputs.mode == 'speaking-generate' }}
+        if: ${{ inputs.mode == 'generate' || inputs.mode == 'voice-check' || inputs.mode == 'voice-sample' || inputs.mode == 'speaking-voice-check' || inputs.mode == 'speaking-generate' || (inputs.mode == 'say-it-generate' && !inputs.dry_run) }}
         run: sudo apt-get update && sudo apt-get install -y ffmpeg
 
       - name: Check ELEVENLABS_API_KEY availability
-        if: ${{ (inputs.mode == 'generate' && !inputs.dry_run) || inputs.mode == 'voice-check' || inputs.mode == 'voice-sample' || inputs.mode == 'speaking-voice-check' || inputs.mode == 'speaking-generate' }}
+        if: ${{ (inputs.mode == 'generate' && !inputs.dry_run) || inputs.mode == 'voice-check' || inputs.mode == 'voice-sample' || inputs.mode == 'speaking-voice-check' || inputs.mode == 'speaking-generate' || (inputs.mode == 'say-it-generate' && !inputs.dry_run) }}
         env:
           ELEVENLABS_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
         run: |
@@ -135,12 +140,12 @@ jobs:
         if: ${{ (inputs.mode == 'release' || inputs.mode == 'revoke' || inputs.mode == 'speaking-release' || inputs.mode == 'speaking-revoke') && inputs.allow_production_release && inputs.production_ack == 'release to learners' }}
         run: echo "::warning::Learner-facing audio is being written to the production project. This is only legitimate as a deliberate, human-reviewed release - never as a test."
 
-      # Every mode except a generate dry-run and the artifact-only speaking
-      # voice check reads or writes Supabase, so a missing secret is fatal here
+      # Every mode except a generate dry-run and the artifact-only modes
+      # (speaking voice check, say-it-generate) reads or writes Supabase, so a missing secret is fatal here
       # first. The value is never printed: only its length, so an empty secret
       # that is merely whitespace is still distinguishable from a short one.
       - name: Check SUPABASE_SERVICE_ROLE_KEY availability
-        if: ${{ (inputs.mode != 'generate' || !inputs.dry_run) && inputs.mode != 'speaking-voice-check' }}
+        if: ${{ (inputs.mode != 'generate' || !inputs.dry_run) && inputs.mode != 'speaking-voice-check' && inputs.mode != 'say-it-generate' }}
         env:
           SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: |
@@ -188,6 +193,30 @@ jobs:
           name: speaking-voice-check
           path: speaking-voice-check/
           retention-days: 3
+
+      # Artifact only: this step is given no Supabase key, so it cannot write to
+      # Storage or the database.
+      - name: Record the Say it clips
+        if: ${{ inputs.mode == 'say-it-generate' }}
+        env:
+          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+          ONLY: ${{ inputs.only }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          options=(--say-it-generate)
+          if [ -n "$ONLY" ]; then options+=(--only "$ONLY"); fi
+          if [ "$DRY_RUN" = "true" ]; then options+=(--dry-run); fi
+          node scripts/generate-course-audio.mjs "${options[@]}"
+
+      # Kept for 30 days: say-it-release uploads these exact files, by run.
+      - name: Say it clips for a listen (MP3 + report)
+        if: ${{ inputs.mode == 'say-it-generate' && !inputs.dry_run }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: say-it-review
+          path: say-it-review/
+          if-no-files-found: error
+          retention-days: 30
 
       - name: Generate all speaking clips, unreleased in private review storage
         if: ${{ inputs.mode == 'speaking-generate' }}

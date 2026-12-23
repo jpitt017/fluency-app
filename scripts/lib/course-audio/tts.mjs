@@ -487,7 +487,7 @@ export async function synthesiseTurn(options) {
       );
     } catch (error) {
       lastError = error;
-      if (attempt === attempts) throw error;
+      if (attempt === attempts || error.noRetry) throw error;
       log(`    ${speaker}: request failed (${error.message}); retrying`);
       await sleep(backoffMs(attempt));
       continue;
