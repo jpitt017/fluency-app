@@ -51,3 +51,34 @@ test('a marked change still meets the guards: "moving in *on* this Saturday" is 
     assert.deepEqual(checkedSpeakingCorrections(text, [proposal]), [], after);
   }
 });
+
+test('one "to" is enough for two verbs joined with "and" or "or"', () => {
+  const text = 'I do this because I want to relax after a busy week and talk with people.';
+  for (const [before, after] of [
+    [text, text.replace('and talk', 'and to talk')], ['and talk', 'and to talk'], ['talk', 'to talk'], ['and', 'and to'],
+  ]) assert.equal(falseCorrectionReason(before, after, text), 'meaning_changed', before);
+  assert.deepEqual(checkedSpeakingCorrections(text, [fix(text, text.replace('and talk', 'and to talk'))]), []);
+  assert.equal(falseCorrectionReason('want talk', 'want to talk', 'I am tired and I want talk with people.'), null);
+});
+
+test('two pronouns with the same meaning are never a correction', () => {
+  assert.equal(falseCorrectionReason('for nobody', 'for no one', 'I wait for nobody.'), 'meaning_changed');
+  assert.equal(falseCorrectionReason('everybody', 'everyone', 'I like everybody.'), 'meaning_changed');
+  assert.equal(falseCorrectionReason('nobody want', 'nobody wants', 'Nobody want it.'), null);
+});
+
+test('"don\'t … anyone" is one change: never half of it', () => {
+  const text = 'I am strong, and I wait for nobody because my friends help me.';
+  const edits = (...list) => collectWritingEdits(text, list, { weekNumber: 1 }).accepted.map((item) => [item.original, item.corrected_sentence]);
+  const whole = fix('wait for nobody because my friends help me.', "don't wait for anyone because my friends help me.");
+  const half = fix(text, text.replace('nobody', 'anyone'));
+  const both = edits(whole, half);
+  assert.equal(both.length, 1);
+  assert.match(both[0][0], /wait for nobody$/);
+  assert.match(both[0][1], /don't wait for anyone$/);
+  assert.deepEqual(edits(half), []);
+  assert.deepEqual(edits(fix('I wait for', "I don't wait for")), []);
+  // Already negative: only the pronoun is wrong.
+  const known = collectWritingEdits("I don't know nothing about them.", [fix("don't know nothing", "don't know anything")], { weekNumber: 1 }).accepted;
+  assert.match(known[0]?.corrected_sentence ?? '', /anything/);
+});
