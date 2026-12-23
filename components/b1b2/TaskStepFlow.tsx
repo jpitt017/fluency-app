@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { completedStepTransition, firstUnfinishedStep, neighbouringStep } from '@/lib/curriculum/learner-steps.mjs';
+import { taskBarNextText } from '@/lib/curriculum/week-tasks.mjs';
 import TaskBar, { type TaskBarAction } from './TaskBar';
 import TaskStepper from './TaskStepper';
 import { usePracticeNavigation } from './usePracticeNavigation';
@@ -208,7 +209,7 @@ export default function TaskStepFlow({
   const primary = Boolean(open.nextPrimary) || isDone(open);
   const forward: TaskBarAction = following
     ? { text: 'Next', label: `Next: ${following.label}`, onClick: () => goTo(following.key, open), disabled: recording, primary }
-    : { text: 'Next', label: nextTask.label, href: nextTask.href, primary };
+    : { text: taskBarNextText(nextTask.label), label: nextTask.label, href: nextTask.href, primary };
 
   return (
     <div

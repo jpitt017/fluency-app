@@ -1075,32 +1075,32 @@
           {
             "written": "I'd never lived abroad.",
             "said": "/aɪd ˈnevə ˈlɪvd əˈbrɔːd/",
-            "tip": "I'd (\"eyed\") is the short form of I had here. Listen for the short d sound at the end."
+            "tip": "**I'd** (\"eyed\") is the short form of I had here. Say a short d at the end."
           },
           {
             "written": "I was waiting for the bus.",
             "said": "/aɪ wəz ˈweɪtɪŋ fə ðə ˈbʌs/",
-            "tip": "was is weak here: \"wuhz\"."
+            "tip": "**was** is weak here: \"wuhz\"."
           },
           {
             "written": "moved · worked · started",
             "said": "/ˈmuːvd/ · /ˈwɜːkt/ · /ˈstɑːtɪd/",
-            "tip": "Say an extra \"id\" only after t or d: started, needed. Say worked as \"wurkt\"."
+            "tip": "Say an extra \"id\" only after t or d: **started**, **needed**. Say **worked** as \"wurkt\"."
           },
           {
             "written": "I've lived here for three years.",
             "said": "/aɪv ˈlɪvd ˈhɪə fə ˈθriː ˈjɪəz/",
-            "tip": "Say the v sound in the short form I've: without it, it's the past simple. Spanish speakers: for v, put your top teeth on your lower lip. Don't say b."
+            "tip": "Say the v sound in the short form **I've**: without it, it's the past simple. Spanish speakers: for v, put your top teeth on your lower lip. Don't say b."
           },
           {
             "written": "I used to live in Madrid.",
             "said": "/aɪ ˈjuːstə ˈlɪv ɪn məˈdrɪd/",
-            "tip": "used to is one group: \"yoostuh\". Say s, not z."
+            "tip": "**used to** is one group: \"yoostuh\". Say s, not z."
           },
           {
             "written": "I've been studying.",
             "said": "/aɪv bɪn ˈstʌdiɪŋ/",
-            "tip": "been is weak: \"bin\". Stress studying."
+            "tip": "**been** is weak: \"bin\". Stress **studying**."
           }
         ],
         "learnIt": [
@@ -1108,7 +1108,12 @@
             "form": "Past simple",
             "use": "A finished event at a finished time (ago, last year, in 2023)",
             "example": "I moved to Bristol three years ago.",
-            "forSpanishSpeakers": "Not I have moved … in 2023.",
+            "forSpanishSpeakers": [
+              {
+                "wrong": "I have moved in 2023.",
+                "right": "I moved in 2023."
+              }
+            ],
             "pattern": "verb + -ed, or an irregular past form (went, made)",
             "picture": "past-finished"
           },
@@ -1130,7 +1135,13 @@
             "form": "Present perfect",
             "use": "A change or experience up to now (since, for, ever, never)",
             "example": "I've lived here for three years.",
-            "forSpanishSpeakers": "Not I live here since three years (vivo aquí desde hace…).",
+            "forSpanishSpeakers": [
+              {
+                "wrong": "I live here since three years.",
+                "right": "I've lived here for three years.",
+                "note": "Spanish: vivo aquí desde hace…"
+              }
+            ],
             "pattern": "have / has + past participle",
             "picture": "past-to-now"
           },
@@ -1138,7 +1149,12 @@
             "form": "used to / would (Light)",
             "use": "Past habits; would for repeated actions only, not states",
             "example": "We used to meet every Thursday. We would argue about the ending.",
-            "forSpanishSpeakers": "Not I would live in Madrid.",
+            "forSpanishSpeakers": [
+              {
+                "wrong": "I would live in Madrid.",
+                "right": "I used to live in Madrid."
+              }
+            ],
             "pattern": "used to / would + verb",
             "picture": "past-habit"
           },
@@ -2375,32 +2391,32 @@
           {
             "written": "I'm going to call her.",
             "said": "/aɪm ˈɡəʊɪŋ tə ˈkɔːl hə/ · /ˈɡənə/",
-            "tip": "to is weak: \"tuh\". In fast informal speech you may hear \"gonna\"; always write going to."
+            "tip": "**to** is weak: \"tuh\". In fast informal speech you may hear \"gonna\"; always write **going to**."
           },
           {
             "written": "I'll pay. · We'll see. · It'll rain.",
             "said": "/aɪl ˈpeɪ/ · /wiːl ˈsiː/ · /ˈɪtl ˈreɪn/",
-            "tip": "Listen for the l sound in the short forms I'll, we'll, it'll: I'll pay (future) vs I pay (habit)."
+            "tip": "Say the l sound in the short forms **I'll**, **we'll**, **it'll**: I'll pay (future) vs I pay (habit)."
           },
           {
             "written": "I won't go. / I want to go.",
             "said": "/aɪ ˈwəʊnt ˈɡəʊ/ · /aɪ ˈwɒnt tə ˈɡəʊ/",
-            "tip": "won't rhymes with don't; want has a short \"o\"."
+            "tip": "**won't** rhymes with don't; **want** has a short \"o\"."
           },
           {
             "written": "We're having lunch.",
             "said": "/wɪə ˈhævɪŋ ˈlʌntʃ/ · /wə/",
-            "tip": "we're is one syllable: \"weer\". were is different. It is weak: \"wuh\"."
+            "tip": "**we're** is one syllable: \"weer\". **were** is different. It is weak: \"wuh\"."
           },
           {
             "written": "If I had time, I'd go.",
             "said": "/ɪf aɪ ˈhæd ˈtaɪm aɪd ˈɡəʊ/",
-            "tip": "I'd (\"eyed\") is the short form of I would here."
+            "tip": "**I'd** (\"eyed\") is the short form of I would here."
           },
           {
             "written": "I'm starting a course.",
             "said": "/aɪm ˈstɑːtɪŋ ə ˈkɔːs/ · /ˈstʌdi/ · /ˈspeɪn/",
-            "tip": "Spanish speakers: no \"e\" before s + consonant: start, study, Spain, not \"estart\"."
+            "tip": "Spanish speakers: no \"e\" before s + consonant: **start**, **study**, **Spain**, not \"estart\"."
           }
         ],
         "learnIt": [
@@ -2415,7 +2431,13 @@
             "form": "Present continuous",
             "use": "A fixed arrangement with a time and other people",
             "example": "I'm meeting a careers adviser on Tuesday.",
-            "forSpanishSpeakers": "Not I meet him on Tuesday for an arrangement.",
+            "forSpanishSpeakers": [
+              {
+                "wrong": "I meet him on Tuesday.",
+                "right": "I'm meeting him on Tuesday.",
+                "note": "It's an arrangement."
+              }
+            ],
             "pattern": "am / is / are + verb + -ing",
             "picture": "future-arranged"
           },
@@ -2430,7 +2452,13 @@
             "form": "Present simple",
             "use": "Timetables, and after when, as soon as, before, after, if",
             "example": "The course starts on 3 March. When I finish, I'll apply.",
-            "forSpanishSpeakers": "Not when I will finish (Spanish: cuando termine).",
+            "forSpanishSpeakers": [
+              {
+                "wrong": "When I will finish, I'll apply.",
+                "right": "When I finish, I'll apply.",
+                "note": "Spanish: cuando termine."
+              }
+            ],
             "pattern": "verb, or verb + -s",
             "picture": "future-timetable"
           },
@@ -2438,7 +2466,12 @@
             "form": "Conditionals 0–2 (Light, review)",
             "use": "0: always true · 1: real possibility · 2: unlikely or imagined",
             "example": "If you heat ice, it melts. If it rains, we'll stay in. If I had more time, I'd study full-time.",
-            "forSpanishSpeakers": "Not If I would have….",
+            "forSpanishSpeakers": [
+              {
+                "wrong": "If I would have more time, I'd study full-time.",
+                "right": "If I had more time, I'd study full-time."
+              }
+            ],
             "pattern": "0: if + present, present · 1: if + present, will · 2: if + past, would",
             "picture": "chance"
           }
@@ -3608,32 +3641,32 @@
           {
             "written": "I have to work.",
             "said": "/aɪ ˈhæftə ˈwɜːk/ · /ˈhæstə/ · /ˈhæt tə/",
-            "tip": "to is weak: \"tuh\". have to is \"haftuh\", has to is \"hastuh\", and had to is \"hat tuh\"."
+            "tip": "**to** is weak: \"tuh\". **have to** is \"haftuh\", **has to** is \"hastuh\", and **had to** is \"hat tuh\"."
           },
           {
             "written": "You mustn't smoke.",
             "said": "/juː ˈmʌsnt ˈsməʊk/",
-            "tip": "The first t in mustn't is silent: \"mussnt\"."
+            "tip": "The first t in **mustn't** is silent: \"mussnt\"."
           },
           {
             "written": "You don't have to pay.",
             "said": "/juː ˈdəʊnt ˈhæftə ˈpeɪ/",
-            "tip": "Stress don't: it changes the meaning."
+            "tip": "Stress **don't**: it changes the meaning."
           },
           {
             "written": "I can swim. / I can't swim.",
             "said": "/aɪ kən ˈswɪm/ · /aɪ ˈkɑːnt ˈswɪm/",
-            "tip": "can is weak: \"kuhn\". can't is long: \"kahnt\". In British English the vowel is the main clue: the final t is often not heard."
+            "tip": "**can** is weak: \"kuhn\". **can't** is long: \"kahnt\". In British English the vowel is the main clue: the final t is often not heard."
           },
           {
             "written": "You should ask. · Could I sit here?",
             "said": "/juː ʃəd ˈɑːsk/ · /kəd aɪ ˈsɪt ˈhɪə/ · /ˈʃʊd/ · /ˈkʊd/",
-            "tip": "should and could are weak: \"shuhd\", \"kuhd\". The l is silent. At the end of a sentence they are strong: \"Yes, you could.\""
+            "tip": "**should** and **could** are weak: \"shuhd\", \"kuhd\". The l is silent. At the end of a sentence they are strong: \"Yes, you could.\""
           },
           {
             "written": "Should I share the kitchen?",
             "said": "/ʃəd aɪ ˈʃeə ðə ˈkɪtʃɪn/ · /ˈtʃæt/",
-            "tip": "Spanish speakers: should and share start with \"sh\"; chat starts with \"ch\", and kitchen has \"ch\" in the middle."
+            "tip": "Spanish speakers: **should** and **share** start with \"sh\"; **chat** starts with \"ch\", and **kitchen** has \"ch\" in the middle."
           }
         ],
         "learnIt": [
@@ -3664,7 +3697,12 @@
             "form": "should",
             "use": "Advice",
             "example": "You should ask Jack.",
-            "forSpanishSpeakers": "Not should to.",
+            "forSpanishSpeakers": [
+              {
+                "wrong": "You should to ask Jack.",
+                "right": "You should ask Jack."
+              }
+            ],
             "pattern": "should + verb",
             "picture": "advice"
           },
@@ -3672,15 +3710,25 @@
             "form": "can / could",
             "use": "Ability (could = past) and permission (could = softer)",
             "example": "He can fix anything. Could I use your phone?",
-            "forSpanishSpeakers": "Not Can I to leave?",
+            "forSpanishSpeakers": [
+              {
+                "wrong": "Can I to leave?",
+                "right": "Can I leave?"
+              }
+            ],
             "pattern": "can / could + verb",
             "picture": "possible"
           },
           {
             "form": "Question forms and linkers (Light)",
-            "use": "Auxiliary before the subject; no do when who is the subject. On the other hand, apart from that, in fact.",
+            "use": "Auxiliary before the subject; no do when who is the subject. On the other hand, apart from that, in fact",
             "example": "What time do you usually get home? Who takes the bins out?",
-            "forSpanishSpeakers": "Not Who does take…?",
+            "forSpanishSpeakers": [
+              {
+                "wrong": "Who does take the bins out?",
+                "right": "Who takes the bins out?"
+              }
+            ],
             "pattern": "question word + do / does + subject + verb · who (subject) + verb",
             "picture": "question"
           }
@@ -4849,32 +4897,32 @@
           {
             "written": "It was built in 1890.",
             "said": "/ɪt wəz ˈbɪlt ɪn ˌeɪˈtiːn ˈnaɪnti/",
-            "tip": "was is weak: \"wuhz\". Stress the main verb: BUILT."
+            "tip": "**was** is weak: \"wuhz\". Stress the main verb: BUILT."
           },
           {
             "written": "The rooms are cleaned daily.",
             "said": "/ðə ˈruːmz ə ˈkliːnd ˈdeɪli/",
-            "tip": "are is weak: \"uh\". cleaned ends in a d sound."
+            "tip": "**are** is weak: \"uh\". **cleaned** ends in a d sound."
           },
           {
             "written": "It's held every Saturday.",
             "said": "/ɪts ˈheld ˈevri ˈsætədeɪ/",
-            "tip": "Say the last sound of held: d."
+            "tip": "Say the last sound of **held**: d."
           },
           {
             "written": "It's quieter than the centre.",
             "said": "/ɪts ˈkwaɪətə ðən ðə ˈsentə/ · /ˈðen/",
-            "tip": "than is weak: \"thuhn\". then has a clear \"e\", as in ten."
+            "tip": "**than** is weak: \"thuhn\". **then** has a clear \"e\", as in ten."
           },
           {
             "written": "the place where we met",
             "said": "/ˈweə/ · /ˈwɜː/",
-            "tip": "where (\"wair\") and were (\"wur\") sound different."
+            "tip": "**where** (\"wair\") and **were** (\"wur\") sound different."
           },
           {
             "written": "It was built · It's cleaned",
             "said": "/ˈbɪlt/ · /ˈvɪzɪt/ · /ˈkliːnd/ · /ˈkiːp/ · /ˈheld/",
-            "tip": "Spanish speakers: the \"i\" in built and visit is short; the \"ee\" in cleaned and keep is long. Say the final consonants in held and built."
+            "tip": "Spanish speakers: the \"i\" in **built** and **visit** is short; the \"ee\" in **cleaned** and **keep** is long. Say the final consonants in **held** and **built**."
           }
         ],
         "learnIt": [
@@ -4890,7 +4938,12 @@
             "form": "Past simple passive",
             "use": "Facts about the past (was/were + past participle)",
             "example": "The bridge was built in 1890.",
-            "forSpanishSpeakers": "Not was build.",
+            "forSpanishSpeakers": [
+              {
+                "wrong": "The bridge was build in 1890.",
+                "right": "The bridge was built in 1890."
+              }
+            ],
             "pattern": "was / were + past participle",
             "picture": "past-finished"
           },
@@ -4906,7 +4959,12 @@
             "form": "Defining relative clauses (Light)",
             "use": "who (people), which/that (things), where (places)",
             "example": "It's the street where butchers used to sell meat.",
-            "forSpanishSpeakers": "Not the street which they sold meat.",
+            "forSpanishSpeakers": [
+              {
+                "wrong": "It's the street which they sold meat.",
+                "right": "It's the street where they sold meat."
+              }
+            ],
             "pattern": "noun + who / which / that / where",
             "picture": "joins"
           },
@@ -4914,7 +4972,16 @@
             "form": "Comparatives and superlatives (Light)",
             "use": "Compare two places; say which is the most",
             "example": "quieter than the centre · the busiest street · better, best",
-            "forSpanishSpeakers": "Not more quiet, the most big.",
+            "forSpanishSpeakers": [
+              {
+                "wrong": "It's more quiet than the centre.",
+                "right": "It's quieter than the centre."
+              },
+              {
+                "wrong": "It's the most big street.",
+                "right": "It's the biggest street."
+              }
+            ],
             "pattern": "-er / more … than · the -est / the most …",
             "picture": "compares"
           }

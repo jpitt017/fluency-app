@@ -40,6 +40,8 @@ test('7.28: every Learn it box has a pattern, a picture and an example', () => {
   for (const week of weeks) for (const form of week.grammar.learnIt) {
     assert.ok(form.pattern && form.picture && form.example, `week ${week.number}: ${form.form}`);
     assert.ok(picture.includes(form.picture), `${form.picture} is drawn`);
+    // The box adds the full stop itself.
+    assert.doesNotMatch(form.use, /\.$/, form.form);
   }
 });
 
@@ -85,4 +87,21 @@ test('"comfortable" is respelt KUMF everywhere, never COMF', () => {
     assert.ok(text.includes('KUMF-tuh-buhl'), file);
     assert.ok(!/COMF-/i.test(text), file);
   }
+});
+
+test('a wrong sentence for Spanish speakers always has its right version, never "Not …"', () => {
+  let pairs = 0;
+  for (const week of weeks) for (const { form, forSpanishSpeakers: note } of week.grammar.learnIt) {
+    if (typeof note === 'string') assert.doesNotMatch(note, /^Not\b/, `${week.number} ${form}`);
+    if (!Array.isArray(note)) continue;
+    for (const { wrong, right } of note) {
+      pairs += 1;
+      assert.ok(wrong && right && wrong !== right, `${week.number} ${form}`);
+      assert.match(`${wrong} ${right}`, /^[A-Z].*[.?] [A-Z].*[.?]$/);
+    }
+  }
+  assert.equal(pairs, 13);
+  const boxes = read('components/b1b2/LearnItBoxes.tsx');
+  assert.match(boxes, /sr-only">Wrong: /);
+  assert.match(boxes, /sr-only">Right: /);
 });

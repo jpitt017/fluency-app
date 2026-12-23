@@ -2,8 +2,8 @@ import 'server-only';
 import details from '../../supabase-b1-b2/content/curriculum/weeks-01-04-details.json';
 import { projectLearnerGrammar } from './grammar-marking.mjs';
 import { grammarUseItSupport } from './week-sentence-support';
-import { GRAMMAR_STEP_INSTRUCTIONS } from './learner-instructions.mjs';
-import { learnerSayItChecks, type SayItCheck, type SayItEntry } from './say-it';
+import { GRAMMAR_STEP_INSTRUCTIONS, LEARN_IT_WITH_AUDIO_INSTRUCTION } from './learner-instructions.mjs';
+import { learnerSayItChecks, sayItHasAudio, type SayItCheck, type SayItEntry } from './say-it';
 import { learnerFormName } from './notice-forms.mjs';
 
 /**
@@ -55,7 +55,9 @@ export type FormPictureKind =
 
 /** One rule box in Learn it. */
 export type LearnItForm = {
-  form: string; use: string; pattern: string; example: string; picture: FormPictureKind; forSpanishSpeakers?: string;
+  form: string; use: string; pattern: string; example: string; picture: FormPictureKind;
+  /** A wrong sentence beside the right one, or a plain note that is not about a wrong sentence. */
+  forSpanishSpeakers?: string | { wrong: string; right: string; note?: string }[];
 };
 
 export type LearnerGrammar = {
@@ -131,7 +133,7 @@ export function learnerGrammar(weekNumber: number): LearnerGrammar | null {
         : definition.title === 'Fix it'
           ? 'skip-rewrite-at-90'
           : undefined;
-    return { number: definition.number, title: definition.title, instruction: INSTRUCTIONS[definition.title], items, adaptive };
+    return { number: definition.number, title: definition.title, instruction: definition.title === 'Learn it' && sayItHasAudio((grammar.sayIt ?? []) as SayItEntry[]) ? LEARN_IT_WITH_AUDIO_INSTRUCTION : INSTRUCTIONS[definition.title], items, adaptive };
   }).filter((step) => step.items.length > 0 || (step.title === 'Learn it' && grammar.learnIt.length > 0));
 
   // Nothing may be dropped on the way from the teacher page to the learner one:

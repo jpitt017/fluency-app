@@ -9,6 +9,19 @@ export type SayItEntry = {
   audioUrl?: string | null;
 };
 
+/**
+ * "Listen and say" promises a recording, so a week uses that name only when
+ * every line has one. Until then the panel is "Say it".
+ */
+export function sayItHasAudio(entries: readonly { audioUrl?: string | null }[]): boolean {
+  return entries.length > 0 && entries.every((entry) => Boolean(entry.audioUrl?.trim()));
+}
+
+/** The note in parts: **was** marks the word it explains, shown in bold. */
+export function sayItNoteParts(tip: string): { text: string; bold: boolean }[] {
+  return tip.split('**').map((text, index) => ({ text, bold: index % 2 === 1 })).filter((part) => part.text);
+}
+
 /** A quick check as the learner gets it: no answer, only what they can choose. */
 export type SayItCheck = { id: string; question: string; options: string[]; audioUrl: string | null };
 

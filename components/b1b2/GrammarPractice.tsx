@@ -36,7 +36,7 @@ import {
 } from './PracticeFeedback';
 import { usePracticeNavigation } from './usePracticeNavigation';
 import { useFeedbackScrollAfterCheck } from './useFeedbackScroll';
-import { ACTION_BUTTON_CLASS, ACTION_ROW_CLASS, CHOOSE_FIRST_HINT, WRITE_FIRST_HINT } from '@/lib/curriculum/week-tasks.mjs';
+import { ACTION_BUTTON_CLASS, ACTION_ROW_CLASS, CHOOSE_FIRST_HINT, WRITE_FIRST_HINT, taskBarNextText } from '@/lib/curriculum/week-tasks.mjs';
 import { usePendingChecks } from './usePendingChecks';
 import OptionCards from './OptionCards';
 import TaskBar, { type TaskBarAction } from './TaskBar';
@@ -576,7 +576,7 @@ export default function GrammarPractice({
   // A finished section offers the next task, unless Finish still has work to do:
   // a newer score, or mistakes that did not reach Review.
   const finished = Boolean(summary && !summary.scoreNeedsRefresh && summary.reviewMistakes >= summary.wrong);
-  const nextTaskAction: TaskBarAction = { text: 'Next', label: next.label, href: next.href, primary: true };
+  const nextTaskAction: TaskBarAction = { text: taskBarNextText(next.label), label: next.label, href: next.href, primary: true };
 
   function barActions(): { back: TaskBarAction; next: TaskBarAction } {
     const back: TaskBarAction = itemIndex > 0

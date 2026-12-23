@@ -60,7 +60,7 @@ test('a language question has a short clip, and only its times reach the browser
   }
 });
 
-test('a finished week shows a calm summary and the way to the next week', async ({ page }) => {
+test('the end of a week says what is open, what is left, and when it is finished', async ({ page }) => {
   test.skip(!canUseReadingGateFixture, 'Needs a signed-in test learner');
   test.setTimeout(120_000);
   const { admin, user } = await createReadingLearner(page, 'week-finished');
@@ -85,11 +85,16 @@ test('a finished week shows a calm summary and the way to the next week', async 
     const input = await admin.from('week_input_submissions').insert({ user_id: user.id, week_number: 1, skill: 'reading' });
     expect(input.error).toBeNull();
 
-    const refreshed = page.waitForResponse((response) => new URL(response.url()).pathname === '/api/week/refresh' && response.request().method() === 'POST');
+    // One visit is enough: the page updates itself once the server opens Week 2.
     await page.goto('/week/1');
-    expect((await refreshed).ok()).toBe(true);
-    await page.reload();
-    await expect(page.getByRole('heading', { name: 'Week 1 finished' })).toBeVisible();
+    // Only the needed tasks are done, and Speaking still has its discussion.
+    const end = page.getByTestId('end-screen');
+    await expect(end.getByRole('heading', { name: 'Week 2 is open' })).toBeVisible();
+    await expect(end.getByText('Week 2 is open')).toHaveCount(1);
+    await expect(end).not.toContainText('finished');
+    await expect(end).toContainText('Your speaking discussion is still to do.');
+    await expect(end).toContainText('3 tasks are still here');
+    await expect(end.getByRole('link', { name: 'Go to Speaking' })).toHaveAttribute('href', '/week/1/speaking');
     await expect(page.getByTestId('week-can-do')).toContainText('Now I can');
     await expect(page.getByRole('link', { name: 'Next: Week 2 →' })).toHaveAttribute('href', '/week/2');
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

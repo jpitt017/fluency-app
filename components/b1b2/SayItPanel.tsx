@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { ChevronDown, Mic, Play, Square } from 'lucide-react';
-import { SOUND_KEY, type SayItCheck, type SayItEntry } from '@/lib/curriculum/say-it';
+import { SOUND_KEY, sayItHasAudio, sayItNoteParts, type SayItCheck, type SayItEntry } from '@/lib/curriculum/say-it';
 import { CHOOSE_FIRST_HINT, SECONDARY_ACTION_BUTTON_CLASS } from '@/lib/curriculum/week-tasks.mjs';
 import { SHOW_SOUND_SYMBOLS_LABEL, verdictPanelClass } from '@/lib/curriculum/learner-messages.mjs';
 import { resolveAudioUrl } from '@/lib/b1b2/audio';
@@ -36,7 +36,7 @@ function SayItLine({ entry, showSymbols }: { entry: SayItEntry; showSymbols: boo
   return (
     <li className="space-y-2 rounded-control border border-line bg-white p-3">
       <p className="text-body font-semibold">{entry.written}</p>
-      <p className="text-body">{entry.tip}</p>
+      <p className="text-body">{sayItNoteParts(entry.tip).map((part, index) => part.bold ? <strong key={index}>{part.text}</strong> : part.text)}</p>
       {showSymbols && symbols && <p className="text-body text-ink-soft"><span className="sr-only">Sound symbols: </span>{symbols}</p>}
       <div className="flex flex-wrap gap-2">
         {audio && <ListenButtons url={audio} text={entry.written} />}
@@ -109,8 +109,8 @@ function QuickCheck({ check, week, signedIn }: { check: SayItCheck; week: number
 }
 
 /**
- * "Listen and say", under the rule boxes in Learn it (7.28, 7.41, 7.45). It is
- * optional and closed at first. Listen appears only beside a line that has a
+ * "Say it", under the rule boxes in Learn it (7.28, 7.41, 7.45); "Listen and
+ * say" once the week has its recordings. It is optional and closed at first. Listen appears only beside a line that has a
  * recorded British clip; the device's own voice is never used.
  */
 export default function SayItPanel({ entries, checks, week, signedIn }: { entries: SayItEntry[]; checks: SayItCheck[]; week: number; signedIn: boolean }) {
@@ -119,7 +119,7 @@ export default function SayItPanel({ entries, checks, week, signedIn }: { entrie
   if (!entries.length) return null;
   return (
     <details className="group rounded-card border border-line bg-info-soft" data-testid="say-it">
-      <summary className="flex min-h-12 cursor-pointer items-center justify-between gap-2 px-4 text-body font-semibold text-primary">Listen and say (optional, {entries.length} lines)<ChevronDown aria-hidden="true" className="h-5 w-5 shrink-0 transition group-open:rotate-180 motion-reduce:transition-none" /></summary>
+      <summary className="flex min-h-12 cursor-pointer items-center justify-between gap-2 px-4 py-3 text-body text-primary"><span className="min-w-0"><span className="font-semibold">{sayItHasAudio(entries) ? 'Listen and say' : 'Say it'}</span> <span className="whitespace-nowrap text-small">(optional, {entries.length} lines)</span></span><ChevronDown aria-hidden="true" className="h-5 w-5 shrink-0 transition group-open:rotate-180 motion-reduce:transition-none" /></summary>
       <div className="space-y-3 px-4 pb-4">
         {/* One key for the whole panel; symbols show only behind the button. */}
         <p className="text-small">

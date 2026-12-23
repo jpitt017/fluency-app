@@ -1,6 +1,6 @@
 'use client';
 
-import { ACTION_BUTTON_CLASS, ACTION_ROW_CLASS, CHOOSE_FIRST_HINT, WRITE_FIRST_HINT } from '@/lib/curriculum/week-tasks.mjs';
+import { ACTION_BUTTON_CLASS, ACTION_ROW_CLASS, CHOOSE_FIRST_HINT, WRITE_FIRST_HINT, taskBarNextText } from '@/lib/curriculum/week-tasks.mjs';
 import { LEARNER_MESSAGES, verdictPanelClass } from '@/lib/curriculum/learner-messages.mjs';
 import { VerdictLabel } from './LearnerFeedback';
 import { useCallback, useEffect, useState, type MouseEvent, type ReactNode } from 'react';
@@ -328,7 +328,7 @@ export default function WeekInputTask({
 
   const lastQuestion = position.index >= questions.length - 1;
   const answeredHere = questions[position.index] ? questions[position.index].id in results : true;
-  const nextTask: TaskBarAction | null = next && { text: 'Next', label: next.label, href: next.href, primary: complete };
+  const nextTask: TaskBarAction | null = next && { text: taskBarNextText(next.label), label: next.label, href: next.href, primary: complete };
   const back: TaskBarAction = step === 0
     ? { text: 'Back', label: `Back to Week ${week}`, href: `/week/${week}` }
     : step === 1 && position.index > 0

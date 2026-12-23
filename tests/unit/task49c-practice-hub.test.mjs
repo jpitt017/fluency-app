@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { PRACTICE_TOOLS, practiceToolByKey, practiceToolHref, practiceToolHrefForHash } from '../../lib/curriculum/practice-tools.mjs';
-import { weekNeededTasksDone } from '../../lib/curriculum/week-tasks.mjs';
+import { taskBarNextText, weekEndTitle, weekNeededTasksDone } from '../../lib/curriculum/week-tasks.mjs';
 import { normalizeErrorPage } from '../../lib/observability/error-labels.mjs';
 
 const read = (file) => readFileSync(new URL(`../../${file}`, import.meta.url), 'utf8');
@@ -47,7 +47,7 @@ test('errors on a Practice tool page are counted under Practice', () => {
   assert.equal(normalizeErrorPage('/labs/a/b'), '/other');
 });
 
-test('a week is finished with speaking, writing, and reading or listening', () => {
+test('the end screen shows once speaking, writing, and reading or listening are done', () => {
   const done = { done: true };
   const not = { done: false };
   assert.equal(weekNeededTasksDone({ speaking: done, writing: done, reading: not, listening: done }), true);
@@ -67,5 +67,17 @@ test('a week is finished with speaking, writing, and reading or listening', () =
 test('the week end screen says a week is open only when the server opened it', () => {
   const page = read('src/app/week/[n]/page.tsx');
   assert.match(page, /nextWeekOpen=\{nextWeekVisible && currentWeek > number\}/);
-  assert.match(read('components/b1b2/WeekComplete.tsx'), /nextWeekOpen && <p role="status"/);
+  assert.match(read('components/b1b2/WeekComplete.tsx'), /nextWeekOpen && tasksLeft === 0 && <p role="status"/);
+});
+
+test('"finished" is only for all the tasks; otherwise the title says what is open', () => {
+  assert.equal(weekEndTitle({ week: 1, tasksLeft: 0, nextWeekOpen: true }), 'Week 1 finished');
+  assert.equal(weekEndTitle({ week: 1, tasksLeft: 1, nextWeekOpen: true }), 'Week 2 is open');
+  // Week 4 today: nothing opens after it yet, so it must not say so.
+  assert.equal(weekEndTitle({ week: 4, tasksLeft: 2, nextWeekOpen: false }), 'Week 4: needed tasks done');
+});
+
+test('the last bottom button names the next task', () => {
+  assert.equal(taskBarNextText('Next: Listening →'), 'Listening →');
+  assert.equal(taskBarNextText('Next: Week overview →'), 'Overview →');
 });

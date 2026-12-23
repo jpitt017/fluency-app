@@ -5,9 +5,9 @@ import type { Ref } from 'react';
 import { ACTION_BUTTON_CLASS, SECONDARY_ACTION_BUTTON_CLASS } from '@/lib/curriculum/week-tasks.mjs';
 
 export type TaskBarAction = {
-  /** Short text on the button: "Back", "Next", "Finish". */
+  /** Short text on the button: "Back", "Next", "Finish", or the next task: "Listening →". */
   text: string;
-  /** What it does, for a screen reader; starts with `text`. */
+  /** What it does, for a screen reader; contains `text`. */
   label?: string;
   href?: string;
   onClick?: () => void;
@@ -17,7 +17,7 @@ export type TaskBarAction = {
 };
 
 function BarButton({ action }: { action: TaskBarAction }) {
-  const className = `${action.primary ? ACTION_BUTTON_CLASS : SECONDARY_ACTION_BUTTON_CLASS} shrink-0`;
+  const className = `${action.primary ? ACTION_BUTTON_CLASS : SECONDARY_ACTION_BUTTON_CLASS} shrink-0 max-[359px]:px-2`;
   if (action.href) return <Link href={action.href} prefetch={false} aria-label={action.label} className={className}>{action.text}</Link>;
   return <button type="button" aria-label={action.label} disabled={action.disabled} onClick={action.onClick} className={className}>{action.text}</button>;
 }

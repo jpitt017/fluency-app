@@ -746,7 +746,7 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
     }
     await advanceStep(grammar);
 
-    // Step 2: Learn it (the forms, with an optional "Listen and say").
+    // Step 2: Learn it (the forms, with an optional "Say it").
     await expect(grammar.getByRole('heading', { name: 'Step 2 of 6 · Learn it' })).toBeVisible();
     await expectFitsPhone(page, 'week-1-learn-it');
     await advanceStep(grammar);

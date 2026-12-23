@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { SOUND_KEY } from '../../lib/curriculum/say-it.ts';
+import { SOUND_KEY, sayItHasAudio, sayItNoteParts } from '../../lib/curriculum/say-it.ts';
 
 const details = JSON.parse(readFileSync(new URL('../../supabase-b1-b2/content/curriculum/weeks-01-04-details.json', import.meta.url), 'utf8'));
 
@@ -42,10 +42,10 @@ test('Say it uses one respelling system, with symbols only behind the toggle (ta
   for (const [word, spellings] of respelled) assert.equal(spellings.length, 1, `${word}: ${spellings}`);
   assert.equal(new Set(SOUND_KEY.map((sound) => sound.ipa)).size, SOUND_KEY.length);
   const [ed] = details.weeks[0].grammar.sayIt.filter((entry) => /started/.test(entry.written));
-  assert.equal(ed.tip, 'Say an extra "id" only after t or d: started, needed. Say worked as "wurkt".');
+  assert.equal(ed.tip, 'Say an extra "id" only after t or d: **started**, **needed**. Say **worked** as "wurkt".');
   const box = readFileSync(new URL('../../components/b1b2/SayItPanel.tsx', import.meta.url), 'utf8');
   assert.match(box, /SOUND_KEY\.map/);
-  assert.match(box, /\{entry\.tip\}/);
+  assert.match(box, /sayItNoteParts\(entry\.tip\)/);
 });
 
 test('the symbols cover the sounds the note compares', () => {
@@ -74,4 +74,23 @@ test('Say it plays the recorded British clip only, never a device or live voice 
   assert.match(panel, /\{audio && <ListenButtons/);
   assert.doesNotMatch(panel, /speakPhrase|speechSynthesis/);
   assert.match(route, /withHelp/);
+});
+
+test('every note marks the word it explains, and none asks the learner to listen without audio', () => {
+  assert.deepEqual(sayItNoteParts('**was** is weak: "wuhz".'), [{ text: 'was', bold: true }, { text: ' is weak: "wuhz".', bold: false }]);
+  for (const week of details.weeks) for (const { tip } of week.grammar.sayIt) {
+    assert.ok(sayItNoteParts(tip).some((part) => part.bold), tip);
+    assert.equal(tip.split('**').length % 2, 1, `every ** is closed: ${tip}`);
+    assert.doesNotMatch(tip, /\blisten\b/i);
+  }
+});
+
+test('the panel is "Say it" until every line of the week has its recording', () => {
+  assert.equal(sayItHasAudio([]), false);
+  assert.equal(sayItHasAudio([{ audioUrl: '/a.mp3' }, {}]), false);
+  assert.equal(sayItHasAudio([{ audioUrl: '/a.mp3' }, { audioUrl: '/b.mp3' }]), true);
+  const panel = readFileSync(new URL('../../components/b1b2/SayItPanel.tsx', import.meta.url), 'utf8');
+  assert.match(panel, /sayItHasAudio\(entries\) \? 'Listen and say' : 'Say it'/);
+  const grammar = readFileSync(new URL('../../lib/curriculum/learner-grammar.ts', import.meta.url), 'utf8');
+  assert.match(grammar, /sayItHasAudio\(\(grammar\.sayIt \?\? \[\]\) as SayItEntry\[\]\) \? LEARN_IT_WITH_AUDIO_INSTRUCTION/);
 });

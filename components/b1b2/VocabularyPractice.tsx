@@ -1,7 +1,7 @@
 'use client';
 
 import { endGroups } from '@/lib/curriculum/end-screen.mjs';
-import { ACTION_BUTTON_CLASS, ACTION_ROW_CLASS, CHOOSE_FIRST_HINT, SECONDARY_ACTION_BUTTON_CLASS, WRITE_FIRST_HINT } from '@/lib/curriculum/week-tasks.mjs';
+import { ACTION_BUTTON_CLASS, ACTION_ROW_CLASS, CHOOSE_FIRST_HINT, SECONDARY_ACTION_BUTTON_CLASS, WRITE_FIRST_HINT, taskBarNextText } from '@/lib/curriculum/week-tasks.mjs';
 import { LEARNER_MESSAGES, verdictPanelClass, verdictSentence } from '@/lib/curriculum/learner-messages.mjs';
 import { VOCABULARY_STEP_INSTRUCTIONS, instructionForStep } from '@/lib/curriculum/learner-instructions.mjs';
 import { withoutRepeats } from '@/lib/curriculum/feedback-lines.mjs';
@@ -778,7 +778,7 @@ export default function VocabularyPractice({
     if (!lastStep) {
       return { back, next: { text: 'Next', label: `Next step: ${steps[step + 1]}`, onClick: tryAdvanceStep, primary: answeredHere } };
     }
-    if (finished) return { back, next: { text: 'Next', label: next.label, href: next.href, primary: true } };
+    if (finished) return { back, next: { text: taskBarNextText(next.label), label: next.label, href: next.href, primary: true } };
     return { back, next: { text: busy ? 'Saving…' : 'Finish', label: busy ? undefined : 'Finish vocabulary', onClick: finish, disabled: !signedIn || busy || checking || !canFinishRule(planned, results), primary: true } };
   }
 

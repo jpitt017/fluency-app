@@ -42,7 +42,7 @@ export default async function LearnerWeekPage({ params }: { params: Promise<{ n:
 
   return <main className="mx-auto max-w-4xl space-y-6 px-4 py-6 sm:py-10">
     <DeletionEpochSync generation={deletionEpoch?.generation ?? null} completedAt={deletionEpoch?.completedAt ?? null} />
-    <RefreshCurrentWeekOnVisit enabled={viewer.signedIn} />
+    <RefreshCurrentWeekOnVisit enabled={viewer.signedIn} currentWeek={currentWeek} />
     {!viewer.signedIn && <RememberWeek week={number} />}
     <header>
       <p className="text-small font-semibold text-primary">Week {number}</p>
@@ -53,6 +53,7 @@ export default async function LearnerWeekPage({ params }: { params: Promise<{ n:
       week={number}
       canDo={week.cefr.canDo}
       tasksLeft={taskKeys.filter((key) => !progress[key as keyof typeof progress]?.done).length}
+      speakingLeft={!progress.speaking.done}
       nextWeekOpen={nextWeekVisible && currentWeek > number}
       nextWeekVisible={nextWeekVisible}
     />}
