@@ -24,7 +24,9 @@ export function useFeedbackScroll() {
     // On a task page the bar at the bottom covers the last part of the screen.
     const bar = document.querySelector<HTMLElement>('[data-task-bar]');
     const bottom = (window.innerHeight || document.documentElement.clientHeight) - (bar?.offsetHeight ?? 0);
-    const alreadyVisible = rect.top >= 0 && rect.bottom <= bottom;
+    // The sticky site header covers the first part of it.
+    const top = Math.max(0, document.querySelector('header')?.getBoundingClientRect().bottom ?? 0);
+    const alreadyVisible = rect.top >= top && rect.bottom <= bottom;
     if (alreadyVisible) return;
 
     // Announce to screen readers without interrupting the learner.
