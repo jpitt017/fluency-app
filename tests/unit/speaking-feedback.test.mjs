@@ -73,7 +73,7 @@ test('fixed sound rules select at most two words actually in the transcript, wit
   for (const [text, expected] of [
     ['speak', 'Starting with s'], ['square', 'Starting with s'], ['worked', 'Past ending /t/'], ['played', 'Past ending /d/'],
     ['wanted', 'Past ending /ɪd/'], ['very', 'The v and b sounds'], ['think', 'The th sound'],
-    ['sheep', 'Short and long vowels'], ['comfortable', 'Word stress'], ['vegetable', 'Word stress'], ['interesting', 'Word stress'],
+    ['leave', 'Short and long vowels'], ['comfortable', 'Word stress'], ['vegetable', 'Word stress'], ['interesting', 'Word stress'],
   ]) {
     const tips = soundTips(text);
     assert.equal(tips[0]?.word, text);
@@ -97,7 +97,7 @@ test('every sound tip shows a real respelling of the word, never a placeholder',
     'arrived', 'called', 'changed', 'cleaned', 'enjoyed', 'lived', 'loved', 'moved', 'opened', 'played',
     'decided', 'ended', 'invited', 'needed', 'started', 'visited', 'waited', 'wanted',
     'comfortable', 'vegetable', 'interesting',
-    'ship', 'sheep', 'think', 'very',
+    'leave', 'think', 'very',
   ];
   for (const word of words) {
     const [tip] = soundTips(`I said ${word} yesterday.`);
@@ -427,6 +427,7 @@ test('feedback view shows corrected practice with small original, cue evidence a
     if (name === '@/lib/b1b2/speaking-corrections.mjs') return corrections;
     if (name === '@/lib/b1b2/speaking-feedback.mjs') return require('../../lib/b1b2/speaking-feedback.mjs');
     if (name === '@/lib/b1b2/feedback-display.mjs') return require('../../lib/b1b2/feedback-display.mjs');
+    if (name === '@/lib/b1b2/spoken-display.mjs') return require('../../lib/b1b2/spoken-display.mjs');
     if (name === '@/lib/b1b2/deletion-epoch.mjs') return {};
     if (name === '@/lib/b1b2/speaking-plan.mjs') return require('../../lib/b1b2/speaking-plan.mjs');
     if (name === '@/lib/curriculum/pronunciation-support.mjs') return require('../../lib/curriculum/pronunciation-support.mjs');

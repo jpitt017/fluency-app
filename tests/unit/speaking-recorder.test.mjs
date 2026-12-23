@@ -9,6 +9,7 @@ import * as speakingPlan from '../../lib/b1b2/speaking-plan.mjs';
 import * as speakingRoute from '../../lib/curriculum/speaking-route.mjs';
 import * as speakingQuality from '../../lib/b1b2/speaking-quality.mjs';
 import * as speakingCorrections from '../../lib/b1b2/speaking-corrections.mjs';
+import * as spokenDisplay from '../../lib/b1b2/spoken-display.mjs';
 
 // Exercise the real component handlers with lightweight hooks and media fakes.
 // Permission promises can resolve after a user leaves; no browser or remote
@@ -86,6 +87,7 @@ function fixture(kind, { constructorFails = false } = {}) {
     './FeedbackBits': { SoundSymbolText: () => null },
     '@/lib/curriculum/pronunciation-support.mjs': { keyPhrasesForWeek: () => [] },
     '@/lib/b1b2/speaking-corrections.mjs': speakingCorrections,
+    '@/lib/b1b2/spoken-display.mjs': spokenDisplay,
     '@/components/b1b2/SpeakingFeedbackDetails': { __esModule: true, default() {} },
     '@/components/b1b2/SpeakingPlanCard': { __esModule: true, default() {} },
     '@/components/b1b2/ImprovedAnswerCard': { __esModule: true, default() {} },
