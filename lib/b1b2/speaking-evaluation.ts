@@ -9,12 +9,14 @@ import { GRAMMAR_CORRECTION_PROMPT, numberCorrectionSentences } from './grammar-
 import { mergeGrammarCorrections, weekGrammarCheckPrompt } from './week-grammar-pass.mjs';
 import { candidateChecklist, findWeekGrammarCandidates } from './week-grammar-candidates.mjs';
 import { weekGrammarBrief } from '../curriculum/week-grammar.mjs';
-import { cleanSpokenVersion, fixedSentenceFor, hasObviousLeftoverError, targetGrammarChecklist } from './speaking-quality.mjs';
+import { cleanSpokenVersion, hasObviousLeftoverError, targetGrammarChecklist } from './speaking-quality.mjs';
 import { verifySelectedEdits } from './edit-verifier.mjs';
 import { consistentGrammarVocabularyScore } from './speaking-score.mjs';
 import { applyAllCorrections, rankTryTwoFixes } from './speaking-corrections.mjs';
 import { changeHunks, diffWords } from './writing-feedback-quality.mjs';
-import { weekGrammarNextStep } from './feedback-display.mjs';
+import { finalFixExplanation } from './feedback-display.mjs';
+import { displayBetter, speakingTip, spokenFixesOnly } from './spoken-display.mjs';
+import { taskTips } from './task-tips.mjs';
 import { transcriptSentences } from './speaking-corrections.mjs';
 import {
   cleanTranscriptionArtifacts,
@@ -369,9 +371,9 @@ ${wrapLearnerSubmission(preCleaned)}`;
   });
   // "One thing to try next time" must not repeat a listed fix and must not
   // show an internal syllabus label. Prefer another week-grammar point not
-  // already listed, then any other kept correction not listed, then keep the
+  // already listed, then any other kept correction not listed, then the
   // schema's next step (which already falls back to a tip).
-  const alternative = [...kept]
+  const alternative = spokenFixesOnly(kept)
     .sort((a, b) => {
       const aWeek = weekGrammarCandidateSpans.some((span) => {
         const candidate = normal(span), original = normal(a.original);
@@ -384,14 +386,18 @@ ${wrapLearnerSubmission(preCleaned)}`;
       return aWeek - bWeek;
     })
     .find((item) => !listedFix(item.original) && !listedFix(item.corrected_sentence));
-  // Task 42 · 14: the whole corrected sentence, not the bare changed words.
-  const grammarNextStep = weekGrammarNextStep(weekGrammar, alternative
-    ? { after: fixedSentenceFor(effectiveTranscript, alternative, kept) }
-    : null);
-  if (grammarNextStep) validated.nextStep = grammarNextStep;
   // Task 42 · 1: the verbatim transcript keeps fillers (um, er) and stammered
   // repeats; Better never shows them, exactly as the first-pass Better does.
-  validated.wordsToBetter = applied.text && applied.changes.length ? { text: cleanSpokenVersion(applied.text), changes: applied.changes.map(change => ({ before: change.before, after: change.after, reason: change.reason })) } : null;
+  validated.wordsToBetter = displayBetter(applied.text && applied.changes.length ? { text: cleanSpokenVersion(applied.text), changes: applied.changes.map(change => ({ before: change.before, after: change.after, reason: change.reason })) } : null);
+  // Task 48a: the grammar point behind that fix, as a tip. The corrected
+  // sentence itself is already in Better, so it is never given again here.
+  const alternativeTip = alternative
+    ? finalFixExplanation(alternative.explanation ?? '', alternative.original, alternative.corrected_sentence) : '';
+  validated.nextStep = speakingTip([
+    /^(?:Say ["“]|Did you mean)/i.test(alternativeTip) ? '' : alternativeTip,
+    String(validated.nextStep ?? '').replace(/^You should ask\b/, 'Use should to give advice: you should ask'),
+    ...taskTips(effectiveTranscript, { weekNumber: weekNumber ?? null }),
+  ], { transcript: effectiveTranscript, better: validated.wordsToBetter?.text ?? '' });
   const cuePoints = cuePointEvidence(raw.cuePoints, effectiveTranscript, cueLabels);
   const cueChecklist = cueChecklistFromEvidence(raw.cuePoints, effectiveTranscript, cueLabels);
   return {

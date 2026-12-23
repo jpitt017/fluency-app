@@ -7,7 +7,6 @@ import { speakingCorrectionDropReason } from '../../lib/b1b2/speaking-quality.mj
 import { checkMainPoint, selectCorrections } from '../../lib/b1b2/writing-feedback-quality.mjs';
 import { verifySelectedEdits } from '../../lib/b1b2/edit-verifier.mjs';
 import { rankTryTwoFixes } from '../../lib/b1b2/speaking-corrections.mjs';
-import { weekGrammarNextStep } from '../../lib/b1b2/feedback-display.mjs';
 
 const spans = (text, week) => findWeekGrammarCandidates(text, week).map((item) => item.span.toLowerCase());
 
@@ -98,19 +97,6 @@ test('B4: writing Fix these also ranks finder-backed grammar after meaning', () 
   ];
   const selected = selectCorrections(raw, { learnerText, candidateSpans: ['was build'], limit: 3 });
   assert.deepEqual(selected.accepted.map((item) => item.original), ['My friend say', 'was build', 'in the coast']);
-});
-
-test('B4: next-time coaching uses a whole corrected phrase, with no internal syllabus label', () => {
-  // B1 (2026-12-13 retest): "One thing to try next time" must not show
-  // internal syllabus labels like "Practise Passive voice…"; use a B1
-  // sentence with the learner's own corrected phrase.
-  assert.equal(
-    weekGrammarNextStep('Passive voice', { after: 'was built' }),
-    'Try again: "was built".',
-  );
-  // No example means no next-step sentence (never invent one from a label).
-  assert.equal(weekGrammarNextStep('Passive voice', { after: '' }), '');
-  assert.equal(weekGrammarNextStep('', { after: '' }), '');
 });
 
 test('B1: always-on finders see modal + irregular past, so/but contrast and past time + present verb', () => {
