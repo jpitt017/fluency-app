@@ -59,6 +59,7 @@ const RULES = {
       ['We need a new furniture for the flat.', 'We need some new furniture for the flat.'],
       ["I don't have an information about it.", "I don't have any information about it."],
       ['I have a luggage with me.', 'I have some luggage with me.'],
+      ['A good advice is important.', 'Good advice is important.'],
       ['My mum makes a food for the family.', 'My mum makes food for the family.'],
     ],
     stay: ['It was a piece of advice.', 'It was a homework task.', 'There is an information desk.', 'It is a food I love.',
