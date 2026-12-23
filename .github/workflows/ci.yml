@@ -291,7 +291,7 @@ jobs:
       - run: node --test tests/unit/listening-gloss-save.test.mjs
       - run: node --test tests/unit/listening-audio-pipeline.test.mjs
       # Say it clips: neutral names, no symbols voiced, artifact only, approved-only release.
-      - run: node --test tests/unit/say-it-audio.test.mjs tests/unit/say-it-level.test.mjs
+      - run: node --test tests/unit/say-it-audio.test.mjs tests/unit/say-it-level.test.mjs tests/unit/answer-bundle.test.mjs
       - run: node --test tests/unit/listening-audio-delete.test.mjs
       # The player's controls: progress bar, ±5 s, keyboard, touch targets, and
       # that the two-play limit stays gone.

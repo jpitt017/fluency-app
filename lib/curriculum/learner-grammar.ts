@@ -149,7 +149,7 @@ export function learnerGrammar(weekNumber: number): LearnerGrammar | null {
     notice: projected.notice,
     noticeForms: practice.notice.forms.map(({ text, form }) => ({ text, form: learnerFormName(form) })),
     learnIt: (grammar.learnIt as LearnItForm[]).map((entry) => ({ ...entry, form: learnerFormName(entry.form) })),
-    sayItChecks: learnerSayItChecks(grammar.sayItChecks),
+    sayItChecks: learnerSayItChecks(grammar.sayItChecks, weekNumber),
     useItModel: useItSupport?.model ?? null,
     sayIt: grammar.sayIt ? [...grammar.sayIt] : [],
     steps,

@@ -18,6 +18,8 @@ import {
 import { SPEAKER_VOICES } from '../../scripts/lib/course-audio/tts.mjs';
 import { assertReviewKey, assertSayItKey } from '../../scripts/lib/course-audio/delete-guard.mjs';
 import { PRODUCTION_PROJECT_REF } from '../../scripts/lib/course-audio/environment.mjs';
+import { learnerSayItChecks } from '../../lib/curriculum/say-it.ts';
+import { sayItAudioResponse } from '../../lib/curriculum/say-it-audio.mjs';
 
 // No test here reaches a real service: fetch, ffmpeg and Supabase are all fakes.
 const details = JSON.parse(readFileSync(new URL('../../supabase-b1-b2/content/curriculum/weeks-01-04-details.json', import.meta.url), 'utf8'));
@@ -242,4 +244,62 @@ test('the command line plans without a key, and refuses a production release bef
   const refused = run(['--say-it-release', '/nowhere', '--only', 'say-it-w1-s1'], { NEXT_PUBLIC_SUPABASE_URL: PRODUCTION });
   assert.equal(refused.status, 1);
   assert.match(refused.stdout, /Refusing to change approval state on production/);
+});
+
+const CLIP = `https://${PRODUCTION_PROJECT_REF}.supabase.co/storage/v1/object/public/course-audio/`;
+
+test('all 24 lines and the 7 quick checks that use audio point at their own released clip', () => {
+  let lines = 0;
+  let checks = 0;
+  for (const week of details.weeks) {
+    for (const entry of week.grammar.sayIt) {
+      const clip = clips.find((item) => item.week === week.number && /-s\d$/.test(item.name) && item.text === entry.written);
+      assert.equal(entry.audioUrl, `${CLIP}${clip.key}`, entry.written);
+      lines += 1;
+    }
+    for (const check of week.grammar.sayItChecks) {
+      if (!check.audioText) { assert.equal(check.audioUrl, undefined, check.id); continue; }
+      const clip = clips.find((item) => item.name === checkClips[check.id]);
+      assert.equal(clip.text, check.audioText);
+      assert.equal(check.audioUrl, `${CLIP}${clip.key}`, check.id);
+      checks += 1;
+    }
+  }
+  assert.equal(lines, 24);
+  assert.equal(checks, 7);
+});
+
+test('what the browser gets for a quick check never points to its clip, words or answer', () => {
+  for (const week of details.weeks) {
+    const sent = learnerSayItChecks(week.grammar.sayItChecks, week.number);
+    assert.equal(sent.length, 2, `week ${week.number}`);
+    const lineClips = week.grammar.sayIt.map((entry) => entry.audioUrl);
+    for (const check of sent) {
+      const authored = week.grammar.sayItChecks.find((item) => item.id === check.id);
+      assert.deepEqual(Object.keys(check).sort(), ['audioUrl', 'id', 'options', 'question']);
+      assert.equal(check.audioUrl, authored.audioText ? `/api/week/grammar/say-it-audio?week=${week.number}&id=${check.id}` : null);
+      assert.ok(!lineClips.includes(check.audioUrl));
+    }
+  }
+});
+
+test('the quick-check clip supports the byte ranges iPhones ask for, and a missing clip is a plain failure', async (t) => {
+  t.mock.method(console, 'error', () => {});
+  const asked = [];
+  const file = async (url) => { asked.push(url); return new Response(Buffer.from('0123456789'), { headers: { etag: 'w3-s6' } }); };
+  const get = (range) => sayItAudioResponse(`${CLIP}x.mp3`, range, file);
+  const whole = await get(null);
+  assert.equal(whole.status, 200);
+  assert.equal(await whole.text(), '0123456789');
+  assert.equal(whole.headers.get('etag'), null, 'nothing from the storage answer is passed on');
+  for (const [range, body, contentRange] of [['bytes=0-1', '01', 'bytes 0-1/10'], ['bytes=4-', '456789', 'bytes 4-9/10'], ['bytes=-3', '789', 'bytes 7-9/10'], ['bytes=8-99', '89', 'bytes 8-9/10']]) {
+    const part = await get(range);
+    assert.equal(part.status, 206, range);
+    assert.equal(await part.text(), body);
+    assert.equal(part.headers.get('content-range'), contentRange);
+  }
+  assert.equal((await get('bytes=10-')).status, 416);
+  const missing = await sayItAudioResponse(`${CLIP}x.mp3`, null, async () => new Response('', { status: 404 }));
+  assert.equal(missing.status, 502);
+  assert.equal(await missing.text(), '');
 });

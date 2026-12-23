@@ -119,6 +119,15 @@ test('a missing recorded clip reports unavailable and never triggers speech synt
   assert.equal(spoken.length, 0);
 });
 
+test('tapping Slow while Listen is still loading is not reported as a broken clip', async () => {
+  const { speech } = loadSpeech({ voices: [GB] });
+  // The fake clip rejects when stopped, as a browser does for an unfinished play().
+  const first = speech.playRecordedAudio('/course-audio/a.mp3');
+  const second = speech.playRecordedAudio('/course-audio/a.mp3');
+  assert.equal(await first, 'audio');
+  assert.equal(await second, 'unavailable');
+});
+
 test('playAudioOrSpeak never uses a device voice, including British voices', async () => {
   const american = loadSpeech({ voices: [US] });
   assert.equal(await american.speech.playAudioOrSpeak(null, 'A chat reply.'), 'no-british-voice');

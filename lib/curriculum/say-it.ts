@@ -27,11 +27,16 @@ export type SayItCheck = { id: string; question: string; options: string[]; audi
 
 type AuthoredCheck = { id: string; question: string; options: string[]; answer: string; audioText?: string; audioUrl?: string | null };
 
-/** A check that asks "Which do you hear?" is shown only once its clip exists. */
-export function learnerSayItChecks(checks: readonly AuthoredCheck[] = []): SayItCheck[] {
+/**
+ * A check that asks "Which do you hear?" is shown only once its clip exists.
+ * Some checks reuse a line's clip, and that line's words are on the page, so the
+ * clip's own address would give the answer away. The browser gets a neutral
+ * address instead, and the server finds the clip.
+ */
+export function learnerSayItChecks(checks: readonly AuthoredCheck[] = [], week: number): SayItCheck[] {
   return checks
     .filter((check) => !check.audioText || check.audioUrl)
-    .map(({ id, question, options, audioUrl }) => ({ id, question, options: [...options], audioUrl: audioUrl ?? null }));
+    .map(({ id, question, options, audioUrl }) => ({ id, question, options: [...options], audioUrl: audioUrl ? `/api/week/grammar/say-it-audio?week=${week}&id=${id}` : null }));
 }
 
 /**

@@ -50,10 +50,11 @@ test('7.45: two quick checks a week; the browser never gets the answer, and a he
     const checks = week.grammar.sayItChecks;
     assert.equal(checks.length, 2, `week ${week.number}`);
     for (const check of checks) assert.ok(check.options.includes(check.answer), check.id);
-    for (const sent of learnerSayItChecks(checks)) assert.ok(!('answer' in sent) && !('audioText' in sent), sent.id);
+    for (const sent of learnerSayItChecks(checks, week.number)) assert.ok(!('answer' in sent) && !('audioText' in sent), sent.id);
     const withAudio = checks.map((check) => ({ ...check, audioUrl: '/a.mp3' }));
-    assert.equal(learnerSayItChecks(withAudio).length, 2);
-    for (const sent of learnerSayItChecks(checks)) assert.ok(!checks.find((check) => check.id === sent.id).audioText);
+    assert.equal(learnerSayItChecks(withAudio, week.number).length, 2);
+    const noClips = checks.map((check) => ({ ...check, audioUrl: null }));
+    for (const sent of learnerSayItChecks(noClips, week.number)) assert.ok(!checks.find((check) => check.id === sent.id).audioText);
   }
   const route = read('src/app/api/week/grammar/say-it-check/route.ts');
   assert.match(route, /week\.number > currentWeek/);
