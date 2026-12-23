@@ -504,10 +504,12 @@ days: MP3s, `review.md` and `say-it-review.json`. `only` re-records named clips.
 - A run stops at 1,000 characters.
 
 `mode: say-it-level` takes the originals of the say-it-generate run given in
-`review_run` and brings each to -18 LUFS (within 1 LU, true peak at or below
+`review_run` and brings each to `target_lufs` (default -18 LUFS; within 1 LU, true peak at or below
 -1.5 dBTP). It changes the volume only: one gain per clip, plus a peak limiter
 where the gain alone would pass the ceiling. The result is the `say-it-levelled`
-artifact, whose manifest gives old and new loudness, length and the original file.
+artifact, whose manifest gives old and new loudness, length and the original file. The run
+stops if any original differs from the reviewed manifest. Its summary also lists
+the loudness of the public listening tracks and speaking models, for comparison.
 
 `mode: say-it-release` uploads the clips named in `only` from the run given in
 `review_run`, with the same checkbox and phrase as every other release. It

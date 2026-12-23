@@ -18,8 +18,9 @@
 #                       over 1,000 characters.
 #   say-it-level        take the clips of the say-it-generate run given in
 #                       `review_run` and even out their volume, as the
-#                       `say-it-levelled` artifact only. Records nothing; no
-#                       Storage or database write.
+#                       `say-it-levelled` artifact only. Also measures the
+#                       site's public listening tracks and speaking models for
+#                       comparison. Records nothing; no Storage or database write.
 #   say-it-release      upload the clips named in `only`, exactly as reviewed in
 #                       the say-it-level (or say-it-generate) run given in
 #                       `review_run`, to the
@@ -89,6 +90,10 @@ on:
         description: 'say-it-level: the say-it-generate run to level. say-it-release: the run whose clips you approved'
         type: string
         default: ''
+      target_lufs:
+        description: 'say-it-level: target loudness in LUFS, from -24 to -14'
+        type: string
+        default: '-18'
       confirm:
         description: 'delete / delete-probes: actually delete (off = dry run). Never applies to a released week'
         type: boolean
@@ -324,12 +329,14 @@ jobs:
             || { echo "::error::Run $REVIEW_RUN has no Say it clips for $MODE."; exit 1; }
           gh run download "$REVIEW_RUN" --repo "$GITHUB_REPOSITORY" --name "$artifact" --dir say-it-review
 
-      # Same recordings, even volume. No API key and no Supabase key here.
+      # Same recordings, even volume. No API key and no Supabase key here: the
+      # eight comparison files are plain downloads of public audio.
       - name: Level the Say it clips
         if: ${{ inputs.mode == 'say-it-level' }}
         env:
           REVIEW_RUN: ${{ inputs.review_run }}
-        run: node scripts/generate-course-audio.mjs --say-it-level say-it-review --source-run "$REVIEW_RUN"
+          TARGET_LUFS: ${{ inputs.target_lufs }}
+        run: node scripts/generate-course-audio.mjs --say-it-level say-it-review --source-run "$REVIEW_RUN" --target "$TARGET_LUFS"
 
       - name: Levelled Say it clips for a listen (MP3 + report)
         if: ${{ inputs.mode == 'say-it-level' }}

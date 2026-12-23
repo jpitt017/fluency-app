@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import YAML from 'yaml';
-import { levelClip, levelSayItClips } from '../../scripts/lib/course-audio/say-it-level.mjs';
+import { COMPARISON_FILES, comparisonAdvice, levelClip, levelSayItClips, measureCourseAudio, parseTargetLufs } from '../../scripts/lib/course-audio/say-it-level.mjs';
 import { readSayItPlan, releaseSayItClips } from '../../scripts/lib/course-audio/say-it-trial.mjs';
 import { encodeMp3, pcmToWav } from '../../scripts/lib/course-audio/tts.mjs';
 
@@ -86,6 +86,15 @@ test('levelling refuses a changed original, levelled clips, an odd name or no ru
   await assert.rejects(level(await reviewRun(t, (clip) => ({ ...clip, sha256: 'x' }))), /not the file that was reviewed/);
   await assert.rejects(level(await reviewRun(t, (clip) => ({ ...clip, source: {} }))), /already levelled/);
   await assert.rejects(level(await reviewRun(t, (clip) => ({ ...clip, name: '../x' }))), /not a Say it clip/);
+  const oneChanged = await reviewRun(t);
+  await writeFile(path.join(oneChanged, 'say-it-w4-c2.mp3'), 'changed');
+  await assert.rejects(level(oneChanged), /say-it-w4-c2 is not the file that was reviewed/);
+  const oneExtra = await reviewRun(t);
+  await writeFile(path.join(oneExtra, 'say-it-w4-c1.mp3'), 'extra');
+  await assert.rejects(level(oneExtra), /Not in the reviewed manifest: say-it-w4-c1/);
+  const oneMissing = await reviewRun(t);
+  await rm(path.join(oneMissing, 'say-it-w4-c2.mp3'));
+  await assert.rejects(level(oneMissing), /ENOENT/);
   await assert.rejects(level(await reviewRun(t), null), /number of the reviewed run/);
   assert.deepEqual(await readdir(outputDir), []);
 });
@@ -111,7 +120,8 @@ test('release accepts a levelled run with the same checks: exact file, same text
 
 test('the workflow levels from the originals, with no API or Supabase key, as an artifact', () => {
   const level = step('Level the Say it clips');
-  assert.deepEqual(Object.keys(level.env), ['REVIEW_RUN']);
+  assert.deepEqual(Object.keys(level.env), ['REVIEW_RUN', 'TARGET_LUFS']);
+  assert.equal(workflow.on.workflow_dispatch.inputs.target_lufs.default, '-18');
   assert.doesNotMatch(level.run, /\$\{\{/);
   const allowedKeys = steps.filter((item) => item.if?.includes("== 'say-it-level'")).flatMap((item) => Object.keys(item.env ?? {}));
   assert.ok(!allowedKeys.some((key) => /SUPABASE|ELEVENLABS|ALLOW_PRODUCTION/.test(key)), allowedKeys.join());
@@ -120,6 +130,46 @@ test('the workflow levels from the originals, with no API or Supabase key, as an
   const { run } = step('Fetch the reviewed Say it clips');
   assert.match(run, /allowed='say-it-\(levelled\|review\)'/);
   assert.match(run, /"\$MODE" = "say-it-level" \]; then allowed='say-it-review'/);
+});
+
+test('the target can be changed, and a slip is refused', async (t) => {
+  assert.equal(parseTargetLufs(''), -18);
+  assert.equal(parseTargetLufs(' -16.5 '), -16.5);
+  for (const bad of ['18', '-1.8', '-180', 'loud', '-18; ls', '-1e1']) assert.throws(() => parseTargetLufs(bad), /not a target loudness/, bad);
+  const manifest = await levelSayItClips({ sourceDir: await reviewRun(t), outputDir: await folder(t), sourceRun: '1', target: -16, tools: fakeTools });
+  assert.equal(manifest.targetLufs, -16);
+  for (const clip of manifest.clips) assert.ok(Math.abs(clip.loudnessLufs + 16) <= 1 && clip.truePeakDbtp <= -1.5, clip.name);
+});
+
+test('the comparison is eight plain GETs of public files, deleted afterwards; a failure is named, not fatal', async () => {
+  const calls = [];
+  const seen = [];
+  const results = await measureCourseAudio({
+    fetchImpl: async (url, init) => {
+      calls.push({ url, init });
+      if (url.endsWith('/week-3-listening.mp3')) return new Response('', { status: 404 });
+      if (url.endsWith('/speaking-week-2-model.mp3')) throw new Error('network down');
+      return new Response('audio');
+    },
+    measure: async (file) => { seen.push(file); assert.equal(await readFile(file, 'utf8'), 'audio'); return { lufs: -16, peak: -1.5, seconds: 1 }; },
+  });
+  assert.deepEqual(results.map((item) => item.file), COMPARISON_FILES);
+  assert.equal(calls.length, 8);
+  for (const { url, init } of calls) {
+    assert.match(url, /^https:\/\/ebzmkhrssgnzmixfsuso\.supabase\.co\/storage\/v1\/object\/public\/course-audio\/weeks-01-04\/ai-trial\/(?:week-[1-4]-listening|speaking-week-[1-4]-model)\.mp3$/);
+    assert.equal(init.method, 'GET');
+    assert.equal(init.headers, undefined);
+    assert.equal(init.body, undefined);
+  }
+  assert.deepEqual(results.filter((item) => item.error).map(({ file, error }) => [file, error]), [['week-3-listening.mp3', 'HTTP 404'], ['speaking-week-2-model.mp3', 'network down']]);
+  assert.equal(seen.length, 6);
+  for (const file of seen) await assert.rejects(readdir(path.dirname(file)), /ENOENT/);
+});
+
+test('the report says whether the target fits the other audio', () => {
+  assert.match(comparisonAdvice([{ lufs: -17.6 }, { lufs: -18 }], -18), /fits it/);
+  assert.match(comparisonAdvice([{ lufs: -16 }, { lufs: -15.8 }, { file: 'x', error: 'HTTP 404' }], -18), /2\.1 LU louder .* A closer target is -16\./);
+  assert.match(comparisonAdvice([{ file: 'x', error: 'HTTP 404' }], -18), /could not be compared/);
 });
 
 const hasFfmpeg = spawnSync('ffmpeg', ['-version']).status === 0;
