@@ -179,6 +179,9 @@ jobs:
       # Task 44: writing feedback (single edits, spelling, paragraphs, length,
       # target words, praise, Draft 2 progress and the writing fixtures).
       - run: node --conditions=react-server --experimental-strip-types --experimental-loader ./scripts/real-model-eval/loader.mjs --test tests/unit/task44-*.test.mjs
+      # Task 48a: spoken errors in weeks 1–32, the speaking tips and Better text,
+      # and the Better text of a writing draft that needs no correction.
+      - run: node --conditions=react-server --experimental-strip-types --experimental-loader ./scripts/real-model-eval/loader.mjs --test tests/unit/task48a-*.test.mjs
       # The actual speaking/writing route and recording helper: weekly work
       # counts only when saved, while feedback survives a progress-save error.
       - run: node --test tests/unit/week-output-counting.test.mjs
