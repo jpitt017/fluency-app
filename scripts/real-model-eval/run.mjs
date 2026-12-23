@@ -185,11 +185,11 @@ for (const [id, fixture] of Object.entries({ ...task34fClauseScope, ...hotfix41c
 }
 // Task 49 · 7.9 (e): "Your answer, improved" keeps linkers, interaction and meaning.
 for (const [id, fixture] of Object.entries(IMPROVED_ANSWER_FIXTURES)) {
-  specs.push({ id, text: fixture.transcript, week: fixture.week, grammar: '', part: fixture.part, interactive: Boolean(fixture.interactive), expected: expectedPairs(fixture), improved: { mustKeep: fixture.mustKeep, mustNot: fixture.mustNot } });
+  specs.push({ id, text: fixture.transcript, week: fixture.week, grammar: '', part: fixture.part, interactive: Boolean(fixture.interactive), expected: expectedPairs(fixture), mustNotChange: fixture.mustNotChange ?? [], improved: { mustKeep: fixture.mustKeep, mustNot: fixture.mustNot } });
 }
 // Task 49 · 4.4: a misheard word is never taught, and accent is never mentioned.
 for (const [id, fixture] of Object.entries(SPEAKING_SAFEGUARD_FIXTURES)) {
-  specs.push({ id, text: fixture.transcript, week: fixture.week, grammar: '', part: fixture.part, expected: expectedPairs(fixture), safeguard: { misheard: fixture.misheard ?? null } });
+  specs.push({ id, text: fixture.transcript, week: fixture.week, grammar: '', part: fixture.part, expected: expectedPairs(fixture), mustNotChange: fixture.mustNotChange ?? [], safeguard: { misheard: fixture.misheard ?? null } });
 }
 const normalized = s => String(s ?? '').toLowerCase().replace(/[’]/g, "'").replace(/\s+/g, ' ').trim();
 const includes = (text, part) => normalized(text).includes(normalized(part));

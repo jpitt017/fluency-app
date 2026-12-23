@@ -5,7 +5,7 @@ export function speakingCorrectionDropReason(item: CorrectionLike, transcript: s
 export function minimalSpeakingCorrection(item: CorrectionLike, transcript: string): boolean;
 export function diagnoseSpeakingCorrections(transcript: string, candidates: CorrectionLike[]): { proposed: number; kept: number; dropped: number; droppedByReason: Record<string, number> };
 export function obviousSpeakingCorrections(transcript: string, options?: { weekNumber?: number | null; question?: string | null }): CorrectionLike[];
-export function checkedSpeakingCorrections<T extends CorrectionLike>(transcript: string, candidates: T[], options?: { weekNumber?: number | null; question?: string | null }): T[];
+export function checkedSpeakingCorrections<T extends CorrectionLike>(transcript: string, candidates: T[], options?: { weekNumber?: number | null; question?: string | null; misheardWords?: readonly string[] }): T[];
 export function speakingChecklist(transcript: string, forms?: string[]): Array<{ form: string; used: boolean; quote?: string }>;
 export function unusedSpeakingNextStep(candidate: string, transcript: string): string;
 export function targetGrammarChecklist(transcript: string, grammar?: string | null, weekNumber?: number | null, corrections?: Array<{ original: string; corrected_sentence: string }>): Array<{ form: string; used: boolean; quote?: string; tried?: string }>;

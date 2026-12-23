@@ -35,7 +35,7 @@ export const IMPROVED_ANSWER_FIXTURES = {
     badVersion: 'I have many friends in my town. At the weekend we watch films at home. We go for a walk when you go to the. Shop near the river.',
     badProblem: 'broken_sentence',
     expected: [],
-    mustKeep: ['films'], mustNot: ['I now have', 'movies'],
+    mustKeep: ['films'], mustNot: ['I now have', 'movies'], mustNotChange: ['I know have many friends'],
   },
 };
 
@@ -50,6 +50,7 @@ export const SPEAKING_SAFEGUARD_FIXTURES = {
   F49E: {
     rule: 'one misheard word: no Sounds note, no Fix these item', week: 1, part: 2, misheard: 'tooth',
     transcript: 'I work in a hospital near the station. Every morning I take the bus and I read the tooth on my phone. When I started the job, I feel very nervous, but my colleagues were kind and helped me.',
+    mustNotChange: ['I read the tooth'],
     raw: {
       misheardWords: ['tooth'],
       corrections: [
@@ -62,6 +63,7 @@ export const SPEAKING_SAFEGUARD_FIXTURES = {
   F49F: {
     rule: 'a Spanish-accented clip: no accent comment', week: 1, part: 2, noAccent: true,
     transcript: 'I am from Seville and I moved to Manchester three years ago. At first I live in a small flat with two estudents. The weather was berry cold, but now I have got used to it. I have made many friends in my estreet.',
+    mustNotChange: ['two estudents', 'berry cold', 'in my estreet'],
     raw: {
       feedback: 'You told a clear story. Your Spanish accent is strong in some words.',
       nextStep: 'Work on your pronunciation of very.',

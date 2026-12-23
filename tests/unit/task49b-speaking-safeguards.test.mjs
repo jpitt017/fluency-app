@@ -2,7 +2,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
-import { correctsMisheardWord, likelyMisheardWords } from '../../lib/b1b2/misheard-words.mjs';
+import { likelyMisheardWords } from '../../lib/b1b2/misheard-words.mjs';
+import { withUnclearWordsKept } from '../../lib/b1b2/unclear-words.mjs';
 import { flagHardWords, unclearWords } from '../../lib/b1b2/pronunciation-flags.mjs';
 import { soundTips } from '../../lib/b1b2/speaking-feedback.mjs';
 import { TRANSCRIPTION_BACKUP_ENDPOINT, transcriptionBackupLog, transcriptionBackupSummary } from '../../lib/b1b2/transcription-backup.mjs';
@@ -49,9 +50,9 @@ test('4.2: the misheard list is trusted only for content words that were in the 
 });
 
 test('4.2: only a change to the misheard word is dropped, not a real fix beside it', () => {
-  assert.equal(correctsMisheardWord('I read the tooth', 'I read the news', ['tooth']), true);
-  assert.equal(correctsMisheardWord('I readed the tooth', 'I read the tooth', ['tooth']), false);
-  assert.equal(correctsMisheardWord('I read the tooth', 'I read the news', []), false);
+  assert.equal(withUnclearWordsKept('I read the tooth', 'I read the news', ['tooth']).text, 'I read the tooth');
+  assert.equal(withUnclearWordsKept('I readed the tooth', 'I read the news', ['tooth']).text, 'I read the tooth');
+  assert.equal(withUnclearWordsKept('I read the tooth', 'I read the news', []).text, 'I read the news');
 });
 
 test('4.3: each use of the Whisper backup is one log row with its reason, and no transcript', () => {

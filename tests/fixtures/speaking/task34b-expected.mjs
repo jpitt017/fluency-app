@@ -510,14 +510,8 @@ const allExpected = {
       ]
     }
   ],
-  "T2": [
-    {
-      "wrong": "And for instance, safety and hygiene. If you wear protective clothing.",
-      "accepted": [
-        "For instance, safety and hygiene matter if you wear protective clothing."
-      ]
-    }
-  ],
+  // Task 48b: the old answer added a verb to the learner's fragment.
+  "T2": [],
   "T3": [
     {
       "wrong": "I am go",
