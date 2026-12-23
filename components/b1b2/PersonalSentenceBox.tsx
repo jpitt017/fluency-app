@@ -23,7 +23,7 @@ function Correction({ answer, corrected }: { answer: string; corrected: string }
       {tokens.map((token, index) => <span key={`${index}:${token.type}:${token.text}`}>
         {index > 0 && ' '}
         {token.type === 'removed'
-          ? <del className="rounded bg-rose-100 px-0.5 text-rose-800">{token.text}</del>
+          ? <del className="rounded bg-stone-200 px-0.5 text-stone-700">{token.text}</del>
           : token.type === 'added'
             ? <mark className="rounded bg-amber-200 px-0.5 text-amber-950">{token.text}</mark>
             : <span>{token.text}</span>}

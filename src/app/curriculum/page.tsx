@@ -378,9 +378,9 @@ export default async function CurriculumPage() {
 
       <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {[
-          { icon: Mic, title: 'Speaking Lab', text: 'Record a weekly answer and compare with a model.', href: '/labs' },
-          { icon: PenLine, title: 'Writing Lab', text: 'Submit the week’s 120–260 word task.', href: '/labs' },
-          { icon: Headphones, title: 'Shadowing & input', text: 'Listen, shadow and check yourself.', href: '/labs' },
+          { icon: Mic, title: 'Speaking Lab', text: 'Record a weekly answer and compare with a model.', href: '/labs/speaking' },
+          { icon: PenLine, title: 'Writing Lab', text: 'Submit the week’s 120–260 word task.', href: '/labs/writing' },
+          { icon: Headphones, title: 'Shadowing & input', text: 'Listen, shadow and check yourself.', href: '/labs/pronunciation' },
           { icon: ShieldCheck, title: 'Review queue', text: 'Practise your mistakes and course words.', href: '/review' },
         ].map((item) => (
           <Link

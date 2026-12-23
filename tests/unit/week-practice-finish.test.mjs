@@ -1,3 +1,4 @@
+import * as endScreen from '../../lib/curriculum/end-screen.mjs';
 import * as learnerMessages from '../../lib/curriculum/learner-messages.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -145,6 +146,19 @@ test('grammar and vocabulary summaries keep counts, give the matching advice, an
   );
 });
 
+function loadEndScreen(Link) {
+  const compiled = ts.transpileModule(read('components/b1b2/EndScreen.tsx'), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true },
+  }).outputText;
+  const exports = {};
+  const modules = {
+    react: React, 'react/jsx-runtime': jsxRuntime, 'next/link': Link, 'lucide-react': { Check: () => null },
+    '@/lib/curriculum/week-tasks.mjs': { ACTION_BUTTON_CLASS: '', ACTION_ROW_CLASS: '' },
+  };
+  runInNewContext(compiled, { exports, require: (name) => modules[name] });
+  return exports;
+}
+
 test('the Finish panel warns about incomplete Review and later answers', () => {
   // Render the real client component without a browser or a live database.
   const compiled = ts.transpileModule(read('components/b1b2/PracticeFeedback.tsx'), {
@@ -160,6 +174,8 @@ test('the Finish panel warns about incomplete Review and later answers', () => {
       if (name === 'next/link') return Link;
       if (name === '@/lib/curriculum/week-practice.mjs') return { practiceScoreBand };
       if (name === '@/lib/curriculum/week-tasks.mjs') return { ACTION_BUTTON_CLASS: '' };
+      if (name === '@/lib/curriculum/end-screen.mjs') return endScreen;
+      if (name === './EndScreen') return loadEndScreen(Link);
       if (name === '@/components/b1b2/LearnerFeedback') {
         return { SaveStatus: () => null };
       }

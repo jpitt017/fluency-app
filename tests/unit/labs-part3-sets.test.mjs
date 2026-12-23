@@ -86,7 +86,7 @@ test('Part 3 rotation exposes one consistent set per unlocked week, current firs
 test('the Lab conversation greeting, five options and week number use the selected discussion row', () => {
   const lab = readFileSync('components/labs/ConversationalSpeakingLab.tsx', 'utf8');
   const selector = readFileSync('components/labs/LabPart3DiscussionSelector.tsx', 'utf8');
-  const page = readFileSync('src/app/labs/page.tsx', 'utf8');
+  const page = readFileSync('src/app/labs/[tool]/page.tsx', 'utf8');
   assert.match(lab, /const initialGreeting = discussAndDecide\?\.openingLine/);
   assert.match(lab, /discussAndDecide\.options\.map/);
   assert.match(selector, /key=\{`\$\{activeDiscussion\.id\}:\$\{switched \? 'new' : 'opening'\}`\}/);

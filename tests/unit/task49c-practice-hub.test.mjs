@@ -1,0 +1,64 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { PRACTICE_TOOLS, practiceToolByKey, practiceToolHref, practiceToolHrefForHash } from '../../lib/curriculum/practice-tools.mjs';
+import { weekNeededTasksDone } from '../../lib/curriculum/week-tasks.mjs';
+import { normalizeErrorPage } from '../../lib/observability/error-labels.mjs';
+
+const read = (file) => readFileSync(new URL(`../../${file}`, import.meta.url), 'utf8');
+
+test('Practice has five tools, each with its own page that keeps the week', () => {
+  assert.deepEqual(PRACTICE_TOOLS.map((tool) => tool.key), ['writing', 'speaking', 'pronunciation', 'verb-forms', 'discuss']);
+  assert.equal(practiceToolHref('writing'), '/labs/writing');
+  assert.equal(practiceToolHref('writing', 3), '/labs/writing?week=3');
+  assert.equal(practiceToolByKey('toString'), null);
+  assert.equal(practiceToolByKey('unknown'), null);
+});
+
+test('old Practice links open the page the section moved to', () => {
+  assert.equal(practiceToolHrefForHash('#writing', 1), '/labs/writing?week=1');
+  assert.equal(practiceToolHrefForHash('#speaking', 2), '/labs/speaking?week=2');
+  assert.equal(practiceToolHrefForHash('#verb-forms'), '/labs/verb-forms');
+  assert.equal(practiceToolHrefForHash('#other', 1), null);
+  assert.equal(practiceToolHrefForHash('', 1), null);
+});
+
+test('the hub loads no tool, and each tool page draws only its own', () => {
+  const hub = read('src/app/labs/page.tsx');
+  assert.match(hub, /<OpenPracticeToolFromHash week=\{week\} \/>/);
+  assert.doesNotMatch(hub, /WritingLab|SpeakingLab|ShadowingLab|ParticipleLabs|loadDraft/);
+  const page = read('src/app/labs/[tool]/page.tsx');
+  assert.match(page, /if \(!tool\) notFound\(\);/);
+  assert.match(page, /<section id=\{tool\.anchor\}/);
+});
+
+test('both pages use the same rule for which week a viewer may open', () => {
+  for (const file of ['src/app/labs/page.tsx', 'src/app/labs/[tool]/page.tsx']) {
+    assert.match(read(file), /loadPracticeWeek\(\(await searchParams\)\.week\)/, file);
+  }
+  const rule = read('lib/curriculum/practice-week.ts');
+  assert.match(rule, /if \(weekParam && !canViewWeek\(viewer\.role, requestedWeek\)\) notFound\(\);/);
+  assert.match(rule, /clampToLearnerVisibleWeek\(requestedWeek\)/);
+});
+
+test('errors on a Practice tool page are counted under Practice', () => {
+  assert.equal(normalizeErrorPage('/labs/verb-forms?week=1'), '/labs');
+  assert.equal(normalizeErrorPage('/labs'), '/labs');
+  assert.equal(normalizeErrorPage('/labs/a/b'), '/other');
+});
+
+test('a week is finished with speaking, writing, and reading or listening', () => {
+  const done = { done: true };
+  const not = { done: false };
+  assert.equal(weekNeededTasksDone({ speaking: done, writing: done, reading: not, listening: done }), true);
+  assert.equal(weekNeededTasksDone({ speaking: done, writing: done, reading: done, listening: not }), true);
+  assert.equal(weekNeededTasksDone({ speaking: done, writing: done, reading: not, listening: not }), false);
+  assert.equal(weekNeededTasksDone({ speaking: not, writing: done, reading: done, listening: done }), false);
+  assert.equal(weekNeededTasksDone(null), false);
+});
+
+test('the week end screen says a week is open only when the server opened it', () => {
+  const page = read('src/app/week/[n]/page.tsx');
+  assert.match(page, /nextWeekOpen=\{nextWeekVisible && currentWeek > number\}/);
+  assert.match(read('components/b1b2/WeekComplete.tsx'), /nextWeekOpen && <p role="status"/);
+});

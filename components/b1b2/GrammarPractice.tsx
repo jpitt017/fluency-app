@@ -1,5 +1,6 @@
 'use client';
 
+import { endGroups } from '@/lib/curriculum/end-screen.mjs';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from 'react';
 import { useRouter } from 'next/navigation';
 import type { LearnerGrammar, LearnerGrammarItem, LearnerGrammarStep } from '@/lib/curriculum/learner-grammar';
@@ -619,6 +620,7 @@ export default function GrammarPractice({
             nextHref={next.href}
             mistakesCount={mistakeItems.length}
             unfixedCount={unfixedCount}
+            groups={endGroups(stepPlans.flatMap((plan) => plan.items.map((item) => ({ label: plan.title, correct: results[item.id] }))))}
             onOpenFix={() => setFixOpen((open) => !open)}
             onRevisit={() => changeStep(0, examplesRef)}
           />

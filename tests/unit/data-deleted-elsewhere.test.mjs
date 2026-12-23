@@ -142,7 +142,7 @@ test('the server loader reads the epoch from profiles on each render, and fails 
 });
 
 test('every page that records or saves learner work renders the server epoch', () => {
-  for (const file of ['src/app/week/[n]/page.tsx', 'src/app/week/[n]/[task]/page.tsx', 'src/app/labs/page.tsx', 'src/app/review/page.tsx', 'src/app/onboarding/placement/page.tsx']) {
+  for (const file of ['src/app/week/[n]/page.tsx', 'src/app/week/[n]/[task]/page.tsx', 'src/app/labs/page.tsx', 'src/app/labs/[tool]/page.tsx', 'src/app/review/page.tsx', 'src/app/onboarding/placement/page.tsx']) {
     const source = readFileSync(file, 'utf8');
     assert.match(source, /loadPageDeletionEpoch\(\)/, file);
     assert.match(source, /<DeletionEpochSync generation=\{deletionEpoch\?\.generation \?\? null\} completedAt=\{deletionEpoch\?\.completedAt \?\? null\} \/>/, file);

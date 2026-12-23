@@ -227,7 +227,7 @@ async function speakingTask(number: number, viewer: Viewer, details: WeekDetails
           }
           next={next}
           footer={<><WeekSavedSpeaking items={weekSavedSpeakingItems(savedWork.recordings)} />{recordingComments.length > 0 && <TeacherFeedbackCard items={recordingComments.map((item) => ({ id: item.id, comment: item.comment, teacherName: item.teacherName, age: item.age }))} />}</>}
-        /> : <div className="space-y-3"><p>{details.speakingPrompt}</p><p><strong>Your notes: </strong>{details.cueCard}</p><Link href={`/labs?week=${number}#speaking`} className={ACTION_BUTTON_CLASS}>Start speaking task</Link></div>,
+        /> : <div className="space-y-3"><p>{details.speakingPrompt}</p><p><strong>Your notes: </strong>{details.cueCard}</p><Link href={`/labs/speaking?week=${number}`} className={ACTION_BUTTON_CLASS}>Start speaking task</Link></div>,
   };
 }
 
@@ -243,7 +243,7 @@ async function writingTask(number: number, viewer: Viewer, details: WeekDetails,
   const writingComments = savedWork.writing.flatMap((item) => feedbackByTarget.get(`writing:${item.id}`) ?? []);
   const writingFooter = <>
     {writingComments.length > 0 && <TeacherFeedbackCard items={writingComments.map((item) => ({ id: item.id, comment: item.comment, teacherName: item.teacherName, age: item.age }))} />}
-        {!viewer.signedIn && <Link href={`/labs?week=${number}#writing`} className={ACTION_BUTTON_CLASS}>Start writing task</Link>}
+        {!viewer.signedIn && <Link href={`/labs/writing?week=${number}`} className={ACTION_BUTTON_CLASS}>Start writing task</Link>}
   </>;
   return {
     heading: 'Writing',

@@ -775,7 +775,7 @@ test('1e exact "TV stroke podcast" transcript cleans ASR artefacts, emits no fil
 });
 
 test('Labs targets load plain-English grammar with examples and <= 4 target words per week, empty with no week, and zero C1 terms across all weeks', () => {
-  const labsSource = read('src/app/labs/page.tsx');
+  const labsSource = read('src/app/labs/[tool]/page.tsx');
   assert.doesNotMatch(labsSource, /Hedging & concession|compelling evidence|concede a point|on balance/);
 
   const c1JargonRegex = /\b(?:hedging|concession|compelling|concede|inversion|cleft|fronting|ellipsis|subsequently|ubiquitous|narrative tenses|present continuous|conditionals)\b/i;

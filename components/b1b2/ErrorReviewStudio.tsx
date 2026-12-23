@@ -76,18 +76,8 @@ function groupDiffRuns(tokens: DiffToken[]): { type: DiffToken['type']; text: st
   return runs;
 }
 
-function WordDiffLine({
-  tokens,
-  addedTone = 'emerald',
-}: {
-  tokens: DiffToken[];
-  addedTone?: 'emerald' | 'amber';
-}) {
+function WordDiffLine({ tokens }: { tokens: DiffToken[] }) {
   const runs = groupDiffRuns(tokens);
-  const addedClass =
-    addedTone === 'amber'
-      ? 'rounded bg-amber-200 px-1.5 py-0.5 font-semibold text-amber-950'
-      : 'rounded bg-emerald-100 px-1.5 py-0.5 font-semibold text-emerald-900';
 
   return (
     <div className="leading-7">
@@ -95,11 +85,11 @@ function WordDiffLine({
         <span key={`${run.type}-${i}`}>
           {i > 0 && ' '}
           {run.type === 'removed' ? (
-            <del className="rounded bg-rose-100 px-1.5 py-0.5 text-rose-800 line-through">
+            <del className="rounded bg-stone-200 px-1.5 py-0.5 text-stone-700 line-through">
               {run.text}
             </del>
           ) : run.type === 'added' ? (
-            <mark className={addedClass}>{run.text}</mark>
+            <mark className="rounded bg-emerald-100 px-1.5 py-0.5 font-semibold text-emerald-900">{run.text}</mark>
           ) : (
             <span className="text-stone-800">{run.text}</span>
           )}
@@ -674,9 +664,9 @@ export default function ErrorReviewStudio({
                   {retryActive && (
                     <div
                       role="status"
-                      className="space-y-1 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-950"
+                      className="space-y-1 rounded-lg border border-rose-300 bg-rose-50 px-3 py-2 text-xs text-rose-900"
                     >
-                      <p className="font-semibold">{verdictSentence('wrong', { retry: true })}</p>
+                      <p className="font-semibold"><span aria-hidden="true">✗ </span>{verdictSentence('wrong', { retry: true })}</p>
                       {retryHint && <p>{retryHint}</p>}
                     </div>
                   )}
@@ -782,7 +772,7 @@ export default function ErrorReviewStudio({
                       <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wide text-stone-500">
                         The changes (original → correct answer)
                       </p>
-                      <WordDiffLine tokens={diffTokens} addedTone="emerald" />
+                      <WordDiffLine tokens={diffTokens} />
                     </div>
                   )}
                   {formBox && <FormBox formBox={formBox} />}
@@ -792,18 +782,18 @@ export default function ErrorReviewStudio({
               {card.type === 'error' && !checkResult?.fixed && (
                 <>
                   {attempt.trim() && (
-                    <div className="space-y-2 rounded-lg border border-amber-200 bg-amber-50/70 p-3 text-xs">
-                      <p className="text-[11px] font-bold uppercase tracking-wide text-amber-900">
+                    <div className="space-y-2 rounded-lg border border-rose-300 bg-rose-50 p-3 text-xs">
+                      <p className="text-[11px] font-bold uppercase tracking-wide text-rose-900">
                         Your answer → Better
                       </p>
                       <p className="text-stone-800">
-                        <span className="font-semibold">Your answer:</span> {attempt.trim()}
+                        <span aria-hidden="true" className="font-semibold text-rose-900">✗ </span><span className="font-semibold">Your answer:</span> {attempt.trim()}
                       </p>
                       <p className="font-semibold text-emerald-950">
                         Better: {displayTargetSentence}
                       </p>
                       {!isQuestion && hasRealChanges(diffTokens) && (
-                        <WordDiffLine tokens={diffTokens} addedTone="amber" />
+                        <WordDiffLine tokens={diffTokens} />
                       )}
                     </div>
                   )}
@@ -812,7 +802,7 @@ export default function ErrorReviewStudio({
                       <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wide text-stone-500">
                         The changes (original → correct answer)
                       </p>
-                      <WordDiffLine tokens={diffTokens} addedTone="emerald" />
+                      <WordDiffLine tokens={diffTokens} />
                     </div>
                   )}
                   <div className="space-y-2 rounded-lg border border-emerald-200 bg-emerald-50/60 p-3 text-sm">
@@ -909,7 +899,7 @@ export default function ErrorReviewStudio({
                     </>
                   ) : (
                     <>
-                      <p className="mb-2 text-sm font-semibold text-amber-900">
+                      <p className="mb-2 text-sm font-semibold text-stone-800">
                         Not this time. This card comes back later today.
                       </p>
                       <button

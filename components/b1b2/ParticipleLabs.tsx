@@ -51,12 +51,9 @@ export default function ParticipleLabs({ signedIn, week }: { signedIn: boolean; 
 
   return (
     <div className="space-y-4">
-      <div>
-        <h3 className="font-semibold">Verb forms</h3>
-        <p className="mt-1 text-sm text-stone-600">
-          Practise irregular past participles (gone, made, seen) in short rounds. Mistakes go to Review.
-        </p>
-      </div>
+      <p className="text-sm text-stone-600">
+        Practise irregular past participles (gone, made, seen) in short rounds. Mistakes go to Review.
+      </p>
       <div role="radiogroup" aria-label="Verb group" className="flex flex-wrap gap-2">
         {GROUPS.map((option) => (
           <button

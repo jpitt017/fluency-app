@@ -172,7 +172,7 @@ test('the writing steps keep two drafts, and the box lives in the step that appl
   // The week task is stepped; the free Lab keeps its single column.
   const page = read('src/app/week/[n]/[task]/page.tsx');
   assert.match(page, /<WritingLab\n\s+key=\{[^\n]+\n\s+weekTask=\{\{ next,/);
-  assert.doesNotMatch(read('src/app/labs/page.tsx'), /\sweekTask\b/);
+  assert.doesNotMatch(read('src/app/labs/[tool]/page.tsx'), /\sweekTask\b/);
   // Two drafts: the second only appears after Improve it, and only one writing
   // box is rendered at a time.
   assert.match(lab, /if \(editable && improving\) \{\n    writingSteps\.push\(\{\n      key: 'draft2'/);

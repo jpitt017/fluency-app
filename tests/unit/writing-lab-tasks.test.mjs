@@ -108,7 +108,7 @@ test('selecting a type and Another task each finish in under 50 ms with the real
 });
 
 test('lab uses its week for grammar without counting or saving extra work as a weekly task', () => {
-  const page = read('src/app/labs/page.tsx');
+  const page = read('src/app/labs/[tool]/page.tsx');
   const selector = read('components/labs/WritingLabTaskSelector.tsx');
   const lab = read('components/labs/WritingLab.tsx');
   const route = read('src/app/api/writing/correct/route.ts');

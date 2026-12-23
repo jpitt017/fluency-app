@@ -114,17 +114,15 @@ test('no learner-facing projection ships a key, accepted answer or reason of ano
 });
 
 test('a task opened from /week/[n] shows the way back and keeps its week for counting', () => {
-  const page = read('src/app/labs/page.tsx');
-  // "← Back to Week N" is rendered from the week param, in the page header and
-  // in both task sections, so it is on screen even after the #speaking anchor
-  // scrolls past the header.
+  const page = read('src/app/labs/[tool]/page.tsx');
+  // "← Back to Week N" is rendered from the week param at the top of the tool's
+  // own page, right above the task.
   assert.match(page, /← Back to Week \{weekNumber\}/);
   assert.match(page, /href=\{`\/week\/\$\{weekNumber\}`\}/);
-  const backLinkUses = page.match(/\{backToWeek\}/g) ?? [];
-  assert.ok(backLinkUses.length >= 2, 'the back link appears at the tasks, not only the header');
+  assert.ok(page.indexOf('← Back to Week') < page.indexOf('<section id={tool.anchor}'), 'the back link comes before the task');
   assert.match(page, /This task counts for Week \{weekNumber\}\./);
   // A visitor who signs in from a weekly task returns to that same week.
-  assert.match(page, /encodeURIComponent\(weekParam \? `\/labs\?week=\$\{weekNumber\}` : '\/labs'\)/);
+  assert.match(page, /encodeURIComponent\(practiceToolHref\(tool\.key, fromWeek \? weekNumber : null\)\)/);
   // Writing keeps its weekly context. Supported speaking weeks link to the
   // durable flow, while any other published week keeps the original lab task.
   assert.match(page, /\.\.\.\(selectedWeek \? \{ weekNumber \} : \{\}\)/);
@@ -149,9 +147,9 @@ test('a task opened from /week/[n] shows the way back and keeps its week for cou
 });
 
 test('writing lab defaults to the current week while pronunciation uses that week', () => {
-  const page = read('src/app/labs/page.tsx');
+  const page = read('src/app/labs/[tool]/page.tsx');
   assert.match(page, /const pronunciationWeek = await loadLearnerWeek\(weekNumber\)/);
-  assert.match(page, /const selectedWeek = weekParam \? pronunciationWeek : null/);
+  assert.match(page, /const selectedWeek = fromWeek \? pronunciationWeek : null/);
   assert.match(page, /<WritingLabTaskSelector/);
   assert.match(page, /prompt: pronunciationWeek\.writingPrompt/);
   assert.match(page, /labGrammarWeek: selectedWeek \? undefined : weekNumber/);
@@ -168,8 +166,8 @@ test('writing lab defaults to the current week while pronunciation uses that wee
 
 test('the week page sends learners to Start speaking/writing task, keeping the week in the URL', () => {
   const page = read('src/app/week/[n]/[task]/page.tsx');
-  assert.match(page, /href=\{`\/labs\?week=\$\{number\}#speaking`\}[^>]*>Start speaking task</);
-  assert.match(page, /href=\{`\/labs\?week=\$\{number\}#writing`\}[^>]*>Start writing task</);
+  assert.match(page, /href=\{`\/labs\/speaking\?week=\$\{number\}`\}[^>]*>Start speaking task</);
+  assert.match(page, /href=\{`\/labs\/writing\?week=\$\{number\}`\}[^>]*>Start writing task</);
   assert.match(read('src/app/week/[n]/page.tsx'), /This week&apos;s tasks aren&apos;t ready yet\. You can practise in Practice\./);
 });
 

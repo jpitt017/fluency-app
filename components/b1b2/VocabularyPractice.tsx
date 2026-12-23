@@ -1,5 +1,6 @@
 'use client';
 
+import { endGroups } from '@/lib/curriculum/end-screen.mjs';
 import { ACTION_BUTTON_CLASS, ACTION_ROW_CLASS, CHOOSE_FIRST_HINT, SECONDARY_ACTION_BUTTON_CLASS, WRITE_FIRST_HINT } from '@/lib/curriculum/week-tasks.mjs';
 import { LEARNER_MESSAGES, verdictPanelClass, verdictSentence } from '@/lib/curriculum/learner-messages.mjs';
 import { VOCABULARY_STEP_INSTRUCTIONS, instructionForStep } from '@/lib/curriculum/learner-instructions.mjs';
@@ -812,6 +813,7 @@ export default function VocabularyPractice({
           nextHref={next.href}
           mistakesCount={mistakeItems.length}
           unfixedCount={unfixedCount}
+          groups={endGroups(stepPlans.flatMap((plan) => plan.items.map((item) => ({ label: plan.title, correct: results[item.id] }))))}
           onOpenFix={() => setFixOpen((open) => !open)}
           onRevisit={() => changeStep(0, wordsRef)}
         />

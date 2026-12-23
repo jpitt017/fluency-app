@@ -35,7 +35,7 @@ test('every main action row uses the same spacing', () => {
     'components/b1b2/WeekInputTask.tsx',
     'components/b1b2/ParticipleSession.tsx',
     'components/b1b2/SentenceBox.tsx',
-    'components/b1b2/PracticeFeedback.tsx',
+    'components/b1b2/EndScreen.tsx',
   ]) {
     assert.match(read(file), /ACTION_ROW_CLASS/, `${file} does not use the shared action row`);
   }

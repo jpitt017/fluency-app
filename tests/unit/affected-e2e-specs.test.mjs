@@ -172,7 +172,7 @@ test('pilot-journey.spec.mjs runs on every PR touching any learner page or key l
     'src/app/week/[n]/page.tsx',
     'src/app/week/[n]/[task]/page.tsx',
     'src/app/review/page.tsx',
-    'src/app/labs/page.tsx',
+    'src/app/labs/page.tsx', 'src/app/labs/[tool]/page.tsx',
     'src/app/portfolio/page.tsx',
     'src/app/privacy/page.tsx',
     'src/app/terms/page.tsx',
