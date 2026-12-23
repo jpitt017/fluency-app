@@ -10,6 +10,9 @@ import { applyAllCorrections } from '../../lib/b1b2/speaking-corrections.mjs';
 import { falseCorrectionReason } from '../../lib/b1b2/false-correction-guard.mjs';
 import { collectWritingEdits } from '../../lib/b1b2/writing-edits.mjs';
 import { americanWords, CONFUSIONS, spellingFindings } from '../../lib/b1b2/spelling-check.mjs';
+import { expected } from '../fixtures/speaking/task34b-expected.mjs';
+import { knownUnnecessaryChanges, text as f21Text } from '../fixtures/writing/f21-live-essay.mjs';
+import { containsPhrase, matchExpected } from '../../scripts/real-model-eval/matcher.mjs';
 import { LEARNER_ERROR_RULES, learnerErrorRuleFor } from '../../lib/curriculum/learner-error-repairs.mjs';
 
 console.info = () => {};
@@ -153,4 +156,15 @@ test('6: can → can\'t needs the reason in the same sentence', () => {
   const correct = 'Take out the wet laundry because it smells, and then people can use the washing machine.';
   assert.equal(spoken(proven, [item], 3).length, 1);
   assert.deepEqual(spoken(correct, [item], 3), []);
+});
+
+test('eval: F4 accepts "before I relax", and F21 names its known unnecessary change', () => {
+  for (const right of ['before relaxing', 'before I relax']) {
+    const row = matchExpected(`I cook simple food ${right}.`, expected.F4).find((item) => item.wrong === 'before relax');
+    assert.equal(row.found, true, right);
+  }
+  for (const { original, corrected } of knownUnnecessaryChanges) {
+    assert.ok(containsPhrase(f21Text, original), original);
+    assert.ok(!containsPhrase(f21Text, corrected), corrected);
+  }
 });

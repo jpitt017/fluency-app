@@ -31,5 +31,11 @@ export const expectedCorrections = [
   { original: 'Alone is useful', corrected: 'Being alone is useful', explanation: 'Use the gerund phrase being alone as the subject of the sentence.', error_category: 'grammar', severity: 'moderate' },
 ];
 
+/** Correct English that a run may still rewrite. The change is not an error, but
+ * the learner did not need it, so the eval report names it (Task 48b). */
+export const knownUnnecessaryChanges = [
+  { original: 'I wait for nobody', corrected: "I don't wait for anyone" },
+];
+
 /** Must never appear in the corrected text (H1): "funnier" means amusing. */
 export const mustNotProduce = ['funnier', 'more funnier'];

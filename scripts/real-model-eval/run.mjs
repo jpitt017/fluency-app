@@ -74,7 +74,7 @@ for (const [id, f] of Object.entries({ F6, F7, F8 })) specs.push({ id, text: f.t
 specs.push({ id: 'F5', kind: 'writing', text: f5.text, week: 4, grammar: f5.targetGrammar, prompt: f5.prompt, expected: expected.F5 });
 specs.push({ id: 'F19', kind: 'writing', text: f19.text, week: 1, grammar: f19.targetGrammar, prompt: f19.prompt, expected: expected.F19, protectedNames: [] });
 
-specs.push({ id: 'F21', kind: 'writing', text: f21.text, week: 1, grammar: f21.targetGrammar, prompt: f21.prompt, expected: expected.F21, protectedNames: [], mustNotProduce: f21.mustNotProduce ?? [] });
+specs.push({ id: 'F21', kind: 'writing', text: f21.text, week: 1, grammar: f21.targetGrammar, prompt: f21.prompt, expected: expected.F21, protectedNames: [], mustNotProduce: f21.mustNotProduce ?? [], knownUnnecessary: f21.knownUnnecessaryChanges });
 
 specs.push({
   id: 'F20',
@@ -282,7 +282,8 @@ async function feedback(spec) {
     ...spec.improved.mustKeep.filter(phrase => !includes(improvedText, phrase)).map(phrase => `lost: ${phrase}`),
     ...spec.improved.mustNot.filter(phrase => includes(improvedText, phrase)).map(phrase => `must not: ${phrase}`),
   ] : null;
-  return { id: spec.id, improvedText: spec.improved ? improvedText : undefined, improvedViolations, safeguardViolations, task42: Boolean(spec.task42), zeroExtraEdits: Boolean(spec.zeroExtraEdits), fixes, duplicateFixes, checklist, trackerMissing, trackerTicked, tipWords, soundTipViolations, listedTwice, grammarScore, fallbackUsed, verification: { counts: verification.counts, failed: verification.failed, unverified: Boolean(verification.unverified), attempts: verification.attempts ?? null }, verifierDecisions, tipMatches, taskTips: validation.taskTips ?? [], proposed: diagnostics.proposed, kept: diagnostics.kept, dropped: diagnostics.dropped, droppedByReason: diagnostics.droppedByReason, found, mustNotChangeChanges, mustNotProduceChanges, protectedTextCheckCount, betterChanges, better, betterAvailable: Boolean(better), possibleFalseCorrectionsForReview: review, protectedChanges, rawCorrections: raw.corrections ?? [], validatedCorrections: validation.corrections, diagnostics };
+  const unnecessaryChanges = (spec.knownUnnecessary ?? []).filter(item => better && containsPhrase(spec.text, item.original) && containsPhrase(better, item.corrected)).map(item => `${item.original} → ${item.corrected}`);
+  return { id: spec.id, unnecessaryChanges, improvedText: spec.improved ? improvedText : undefined, improvedViolations, safeguardViolations, task42: Boolean(spec.task42), zeroExtraEdits: Boolean(spec.zeroExtraEdits), fixes, duplicateFixes, checklist, trackerMissing, trackerTicked, tipWords, soundTipViolations, listedTwice, grammarScore, fallbackUsed, verification: { counts: verification.counts, failed: verification.failed, unverified: Boolean(verification.unverified), attempts: verification.attempts ?? null }, verifierDecisions, tipMatches, taskTips: validation.taskTips ?? [], proposed: diagnostics.proposed, kept: diagnostics.kept, dropped: diagnostics.dropped, droppedByReason: diagnostics.droppedByReason, found, mustNotChangeChanges, mustNotProduceChanges, protectedTextCheckCount, betterChanges, better, betterAvailable: Boolean(better), possibleFalseCorrectionsForReview: review, protectedChanges, rawCorrections: raw.corrections ?? [], validatedCorrections: validation.corrections, diagnostics };
 }
 
 const conversationScripts = [
@@ -467,6 +468,10 @@ for (const id of [...new Set(results.filter(r => !r.id.startsWith('Part3')).map(
   lines.push('', `Duplicate fixes across every speaking fixture run: ${all.reduce((t, r) => t + r.duplicateFixes, 0)} (in ${all.filter(r => r.duplicateFixes).length} of ${all.length} runs).`);
   lines.push('', '### Task 42 outside-span edits (before → after)', '');
   for (const r of rows.filter(x => !x.error)) for (const e of r.possibleFalseCorrectionsForReview) lines.push(`- ${r.id} run ${r.run}: ${e.before || '∅'} → ${e.after || '∅'}`);
+}
+{
+  const rows = results.filter(r => r.unnecessaryChanges?.length);
+  if (rows.length) lines.push('', '## Known unnecessary changes (correct English, rewritten)', '', ...rows.flatMap(r => r.unnecessaryChanges.map(change => `- ${r.id} run ${r.run}: ${change}`)));
 }
 {
   const rows = results.filter(r => r.improvedViolations);

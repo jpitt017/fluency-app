@@ -164,7 +164,7 @@ const allExpected = {
     }
   ],
   "F4": [
-    { "wrong": "before relax", "accepted": ["before relaxing"] },
+    { "wrong": "before relax", "accepted": ["before relaxing", "before I relax"] },
     {
       "wrong": "I probably put on",
       "accepted": [
