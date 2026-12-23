@@ -491,6 +491,24 @@ Review links are 1-hour signed URLs on a private bucket with no storage
 policies, so an unapproved recording cannot be reached by guessing a path even
 if a link leaks.
 
+### Say it clips
+
+`mode: say-it-generate` records the Weeks 1–4 "Say it" lines and the quick
+checks that need their own clip (28 clips; Aisha for Weeks 1 and 3, the Host for
+Weeks 2 and 4). The result is the `say-it-review` artifact only, kept for 30
+days: MP3s, `review.md` and `say-it-review.json`. `only` re-records named clips.
+
+- Names are `say-it-w<week>-s<line>` or `say-it-w<week>-c<check>`, never the
+  words, so a name cannot give away an answer.
+- " · " and " / " become a silence. They are never sent to be read aloud.
+- A run stops at 1,000 characters.
+
+`mode: say-it-release` uploads the clips named in `only` from the run given in
+`review_run`, with the same checkbox and phrase as every other release. It
+refuses a file that is not the reviewed one, or whose line has changed since. It
+writes no database row: learners hear a clip once its URL is in
+`weeks-01-04-details.json`, which is a normal reviewed change.
+
 ### Marking
 
 Listening answers are saved but **not marked** yet: `WeekInputTask` records

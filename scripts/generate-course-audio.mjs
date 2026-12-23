@@ -14,6 +14,8 @@
  *                           ./say-it-review/ only: no Storage or database write.
  *                           --only say-it-w3-s1 re-records named clips;
  *                           --dry-run prints the plan and calls nothing
+ *   --say-it-release DIR    upload the clips named in --only from a downloaded
+ *                           review artifact, behind the two-key approval guard
  *
  * Weeks 1-4 listening (the current production path, ElevenLabs voices):
  *   --voice-check       the reviewed lines -> private review bucket: Tom's first
@@ -94,6 +96,7 @@ import {
   assertWithinCharacterLimit,
   generateSayItClips,
   readSayItPlan,
+  releaseSayItClips,
   selectSayItClips,
 } from './lib/course-audio/say-it-trial.mjs';
 
@@ -974,8 +977,23 @@ async function sayItGenerate(only) {
   console.log(`${clips.length} clips, ${charactersUsed} characters used. Artifact only: nothing uploaded or released.`);
 }
 
+/** Upload the approved Say it clips. Writes files only, never a database row. */
+async function sayItRelease(artifactDir, approved) {
+  const verdict = checkApprovalTarget({ url: supabaseUrl, bypass: isApprovalBypassRequested() });
+  if (!verdict.ok) throw new Error(verdict.reason);
+  if (!artifactDir || artifactDir.startsWith('--')) throw new Error('--say-it-release needs the review artifact folder');
+  if (!approved) throw new Error('--say-it-release needs --only with the approved clip names');
+  const client = requireSupabase();
+  const released = await releaseSayItClips({ client, url: supabaseUrl, artifactDir, approved, log: (message) => console.log(message) });
+  console.log(`${released.length} approved Say it clips uploaded to public ${AUDIO_BUCKET}. Learners hear them once their URLs are in the curriculum file.`);
+  if (process.env.GITHUB_STEP_SUMMARY) {
+    await appendSummary('# Say it clips released', '', ...released.map(({ name, url }) => `- ${name}: ${url}`));
+  }
+}
+
 async function main() {
   if (args.includes('--say-it-generate')) return sayItGenerate(nameListArg('--only'));
+  if (args.includes('--say-it-release')) return sayItRelease(args[args.indexOf('--say-it-release') + 1], nameListArg('--only'));
   if (args.includes('--speaking-voice-check')) return speakingVoiceCheck();
   if (args.includes('--speaking-generate')) return speakingGenerate();
   const speakingReleaseWeekList = listArg('--speaking-release');

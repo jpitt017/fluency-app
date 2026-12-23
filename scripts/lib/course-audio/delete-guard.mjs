@@ -150,6 +150,17 @@ export function assertSpeakingTrackKey(key, bucket = DEFAULT_REVIEW_BUCKET) {
   return key;
 }
 
+/** Say it clips: a week, then line 1–6 or quick check 1–2. Public bucket only. */
+export const SAY_IT_FILE = /^say-it-w[1-4]-(?:s[1-6]|c[12])\.mp3$/;
+
+export function assertSayItKey(key, bucket = AUDIO_BUCKET) {
+  assertTrialObjectKey(key, bucket);
+  if (bucket !== AUDIO_BUCKET || !SAY_IT_FILE.test(key.slice(TRIAL_PREFIX.length))) {
+    throw new Error(`Refusing "${bucket}/${key}": it is not a Week 1–4 Say it clip`);
+  }
+  return key;
+}
+
 /**
  * Anything the pipeline uploads to, or signs from, the review bucket: listening
  * track files, audition clips, and the exact Week 1–4 speaking model/chunk keys.

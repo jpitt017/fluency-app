@@ -20,7 +20,9 @@ import {
   silence,
   synthesiseTurn,
 } from './tts.mjs';
-import { TRIAL_PREFIX } from './delete-guard.mjs';
+import { AUDIO_BUCKET, TRIAL_PREFIX } from './delete-guard.mjs';
+import { checkApprovalTarget, isApprovalBypassRequested } from './environment.mjs';
+import { clientProjectUrl, uploadToBucket } from './publish.mjs';
 import { SPEAKING_PAUSE_SECONDS, SPEAKING_WEEK_SPEAKERS } from './speaking-trial.mjs';
 
 export const SAY_IT_CURRICULUM = 'supabase-b1-b2/content/curriculum/weeks-01-04-details.json';
@@ -169,4 +171,49 @@ export async function generateSayItClips(options) {
   const manifest = { charactersUsed: meter.sent, clips };
   await writeFile(path.join(outputDir, SAY_IT_MANIFEST), `${JSON.stringify(manifest, null, 2)}\n`, 'utf8');
   return manifest;
+}
+
+/**
+ * Uploads the approved clips, and only those, from a review artifact to the
+ * public bucket. Nothing is written to the database: a clip is heard only once
+ * its URL is in the curriculum file, which is a separate reviewed change.
+ *
+ * Every clip is checked before the first upload: it must be named, be the exact
+ * file that was reviewed, and still match the text on the page.
+ *
+ * @returns {Promise<{name: string, url: string}[]>}
+ */
+export async function releaseSayItClips(options) {
+  const { client, artifactDir, approved, curriculum, log = () => {} } = options;
+  const verdict = checkApprovalTarget({
+    url: clientProjectUrl(client, options.url),
+    productionRef: options.productionRef,
+    bypass: options.allowProductionRelease ?? isApprovalBypassRequested(),
+  });
+  if (!verdict.ok) throw new Error(verdict.reason);
+  if (!approved?.length) throw new Error('Name the approved Say it clips: nothing is released by default');
+
+  const wanted = selectSayItClips((await readSayItPlan(curriculum)).clips, approved);
+  const manifest = JSON.parse(await readFile(path.join(artifactDir, SAY_IT_MANIFEST), 'utf8'));
+  const ready = [];
+  for (const spec of wanted) {
+    const reviewed = manifest.clips.find((clip) => clip.name === spec.name);
+    if (!reviewed) throw new Error(`${spec.name} is not in this review run`);
+    if (reviewed.speaker !== spec.speaker || JSON.stringify(reviewed.parts) !== JSON.stringify(spec.parts)) {
+      throw new Error(`${spec.name} was recorded from different text or by a different voice; record it again`);
+    }
+    const body = await readFile(path.join(artifactDir, `${spec.name}.mp3`));
+    if (createHash('sha256').update(body).digest('hex') !== reviewed.sha256) {
+      throw new Error(`${spec.name} is not the file that was reviewed`);
+    }
+    ready.push({ spec, body });
+  }
+
+  const released = [];
+  for (const { spec, body } of ready) {
+    const url = await uploadToBucket(client, { bucket: AUDIO_BUCKET, key: spec.key, contentType: 'audio/mpeg', body });
+    log(`  ${spec.name}: ${url}`);
+    released.push({ name: spec.name, url });
+  }
+  return released;
 }

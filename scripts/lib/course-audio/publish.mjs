@@ -20,10 +20,12 @@ import {
   AUDIO_BUCKET,
   DEFAULT_REVIEW_BUCKET,
   PROBE_OBJECTS,
+  SAY_IT_FILE,
   TRIAL_PREFIX,
   assertDeletableKeys,
   assertProbeObject,
   assertReviewKey,
+  assertSayItKey,
   assertSpeakingTrackKey,
   assertTrialTrackKey,
   assertTrialWeek,
@@ -169,6 +171,8 @@ export async function uploadToBucket(client, target) {
   if (bucket === AUDIO_BUCKET) {
     if (/^speaking-week-[1-4]-(?:model|shadowing-[1-3])\.mp3$/.test(target.key.slice(TRIAL_PREFIX.length))) {
       assertSpeakingTrackKey(target.key, bucket);
+    } else if (SAY_IT_FILE.test(target.key.slice(TRIAL_PREFIX.length))) {
+      assertSayItKey(target.key, bucket);
     } else {
       assertTrialTrackKey(target.key, bucket);
     }
