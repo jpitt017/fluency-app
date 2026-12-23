@@ -8,7 +8,7 @@ import { unitsFor } from '@/lib/b1b2/ai-usage-costs.mjs';
 import { createGroqJsonCompletion } from '@/lib/b1b2/groq-json';
 import { logAiRequest } from '@/lib/b1b2/observability';
 import { reportProviderFailure } from '@/lib/b1b2/provider-failure-response';
-import { readWordMeaning, wordMeaningMessages } from '@/lib/b1b2/word-meaning-prompt.mjs';
+import { readWordMeaning, WORD_MEANING_MODEL, wordMeaningMessages } from '@/lib/b1b2/word-meaning-prompt.mjs';
 import { LEARNER_MESSAGES } from '@/lib/curriculum/learner-messages.mjs';
 import { readStoredCurrentWeek } from '@/lib/curriculum/stored-current-week';
 import { loadLearnerWeek } from '@/lib/curriculum/learner-week';
@@ -29,7 +29,7 @@ import { countSavedThisWeek, meaningForSavedWord, readSavedWord, removeSavedWord
 const ENDPOINT = '/api/week/saved-words';
 /** The database accepts a fixed list of usage names; this one is for short checks. */
 const QUOTA_ENDPOINT = '/api/review/check-rewrite';
-const MODEL_ID = 'openai/gpt-oss-20b';
+const MODEL_ID = WORD_MEANING_MODEL;
 
 const RequestSchema = z.discriminatedUnion('action', [
   z.strictObject({

@@ -7,7 +7,7 @@ import { DAILY_LIMIT_TEXT } from '@/lib/b1b2/usage-messages.mjs';
 import { LEARNER_MESSAGES } from '@/lib/curriculum/learner-messages.mjs';
 import { ACTION_BUTTON_CLASS, ACTION_ROW_CLASS, SECONDARY_ACTION_BUTTON_CLASS } from '@/lib/curriculum/week-tasks.mjs';
 import { isWord, nameTokens, sentenceOf, sentenceRanges, textTokens, type TextToken } from '@/lib/curriculum/word-text.mjs';
-import type { SavedWord, SavedWordsState, SaveRefusal, WordProblem } from '@/lib/curriculum/saved-words.mjs';
+import type { OnTheWayReason, SavedWord, SavedWordsState, SaveRefusal, WordProblem } from '@/lib/curriculum/saved-words.mjs';
 
 /** Mirrors the database setting, like EXTRA_WORDS_A_WEEK. */
 const SAVED_A_WEEK = 5;
@@ -65,7 +65,7 @@ export function SaveWordsProvider({ week, skill, signedIn, finished, initial, ch
       for (const word of initial.words.filter((item) => !item.meaning && !item.tried)) {
         const result = await send({ action: 'meaning', id: word.id });
         if (result?.word) keep(result.word);
-        else if (result?.problem === 'name' || result?.problem === 'in_review') drop(word.id);
+        else if (result?.problem === 'name' || result?.problem === 'in_review' || result?.problem === 'practice') drop(word.id);
         else if (result?.problem) keep({ ...word, tried: true });
         if (typeof result?.count === 'number') setCount(result.count);
       }
@@ -86,6 +86,7 @@ export function SaveWordsProvider({ week, skill, signedIn, finished, initial, ch
       {tapped && <SaveWordPanel
         key={tapped.position} week={week} skill={skill} signedIn={signedIn} tapped={tapped} count={count} opener={opener}
         saved={words.find((word) => word.start !== null && word.end !== null && word.start <= tapped.position && tapped.position <= word.end) ?? null}
+        onTheWay={initial.onTheWay.find((word) => word.start <= tapped.position && tapped.position <= word.end) ?? null}
         onKeep={keep} onDrop={drop} onCount={setCount} onClose={close}
       />}
     </SaveWordsContext.Provider>
@@ -189,17 +190,27 @@ const PROBLEMS: Record<WordProblem, string> = {
   allowance: `${DAILY_LIMIT_TEXT} Your word and its sentence are saved.`,
   name: "You can't save the names of people and places.",
   in_review: '',
+  practice: '',
 };
 
-function SaveWordPanel({ week, skill, signedIn, tapped, saved, count, opener, onKeep, onDrop, onCount, onClose }: {
+/** When a word that needs no saved place goes into Review. */
+function onTheWayText(reason: Exclude<OnTheWayReason, 'keep'>, term: string, week: number): ReactNode {
+  if (reason === 'in_review') return `“${term}” is already in Review.`;
+  if (reason === 'next_week') return `“${term}” will go into Review next week. ${NO_PLACE}`;
+  if (reason === 'finish') return `“${term}” is one of the Words to know for this text. It goes into Review when you finish the questions and see your score. ${NO_PLACE}`;
+  return <>“{term}” is a course word. It goes into Review when you answer its question in <Link href={`/week/${week}/vocabulary`} className="font-semibold text-primary underline underline-offset-2">Week {week} Vocabulary</Link>. {NO_PLACE}</>;
+}
+
+function SaveWordPanel({ week, skill, signedIn, tapped, saved, onTheWay, count, opener, onKeep, onDrop, onCount, onClose }: {
   week: number; skill: 'reading' | 'listening'; signedIn: boolean; tapped: Tapped; saved: SavedWord | null; count: number;
+  onTheWay: { term: string; reason: OnTheWayReason } | null;
   opener: { current: HTMLElement | null };
   onKeep: (word: SavedWord) => void; onDrop: (id: string) => void; onCount: (count: number) => void; onClose: () => void;
 }) {
   const [busy, setBusy] = useState<'save' | 'meaning' | 'remove' | null>(null);
   const [justSaved, setJustSaved] = useState(false);
   const [locked, setLocked] = useState(false);
-  const [notice, setNotice] = useState('');
+  const [notice, setNotice] = useState<ReactNode>('');
   const [error, setError] = useState('');
   const [reporting, setReporting] = useState(false);
   /** Saving is no use for this word (a name, already in Review, …). */
@@ -233,10 +244,10 @@ function SaveWordPanel({ week, skill, signedIn, tapped, saved, count, opener, on
 
   const stop = useCallback((reason: SaveRefusal | WordProblem, term?: string | null) => {
     setStopped(true);
-    setNotice(reason === 'in_review' ? `“${term}” is already in Review.`
+    setNotice(reason === 'in_review' || reason === 'practice' || reason === 'finish' || reason === 'next_week' ? onTheWayText(reason, term ?? '', week)
       : reason === 'reported' ? `You reported the card for “${term}”, so it can't go into Review again.`
       : reason === 'limit' ? limitText : PROBLEMS.name);
-  }, []);
+  }, [week]);
 
   const findMeaning = useCallback(async (id: string) => {
     setBusy('meaning');
@@ -247,7 +258,7 @@ function SaveWordPanel({ week, skill, signedIn, tapped, saved, count, opener, on
     if (typeof result?.count === 'number') onCount(result.count);
     if (result?.locked) setLocked(true);
     if (result?.word) onKeep(result.word);
-    if (result?.problem === 'name' || result?.problem === 'in_review') { onDrop(id); stop(result.problem, result.term); }
+    if (result?.problem === 'name' || result?.problem === 'in_review' || result?.problem === 'practice') { onDrop(id); stop(result.problem, result.term); }
     else if (!result || result.problem) setNotice(PROBLEMS[result?.problem ?? 'failed']);
   }, [onCount, onDrop, onKeep, stop]);
 
@@ -315,8 +326,11 @@ function SaveWordPanel({ week, skill, signedIn, tapped, saved, count, opener, on
     }
   }
 
-  const full = !saved && count >= SAVED_A_WEEK;
-  const title = saved?.term ?? tapped.word;
+  // A word that reaches Review by itself uses none of the five places.
+  const free = !saved && onTheWay?.reason === 'keep';
+  const coming = !saved && !stopped && onTheWay && onTheWay.reason !== 'keep' ? onTheWay : null;
+  const full = !saved && !free && count >= SAVED_A_WEEK;
+  const title = saved?.term ?? (coming || free ? onTheWay?.term : null) ?? tapped.word;
   return (
     <section ref={panel} role="dialog" aria-label={`Save “${title}”`} data-testid="save-word-panel"
       className="fixed inset-x-0 bottom-0 z-40 max-h-[80dvh] overflow-y-auto rounded-t-card border-t border-line-strong bg-white p-4 shadow-lg sm:bottom-4 sm:left-auto sm:right-4 sm:w-96 sm:rounded-card sm:border">
@@ -329,7 +343,8 @@ function SaveWordPanel({ week, skill, signedIn, tapped, saved, count, opener, on
         ) : (
           <>
             <p className="text-body text-ink-soft">“{saved?.sentence || tapped.sentence}”</p>
-            {!saved && !stopped && <p className="text-small text-ink-soft">{full ? limitText : `Save this word to practise it in Review. You have saved ${count} of ${SAVED_A_WEEK} words this week.`}</p>}
+            {coming && coming.reason !== 'keep' && <p data-testid="word-on-the-way" className="rounded-control bg-success-soft px-3 py-2 text-body">{onTheWayText(coming.reason, coming.term, week)}</p>}
+            {!saved && !stopped && !coming && <p className="text-small text-ink-soft">{full ? limitText : free ? `This is one of the Words to know for this text. ${NO_PLACE}` : `Save this word to practise it in Review. You have saved ${count} of ${SAVED_A_WEEK} words this week.`}</p>}
             {saved && <p role="status" className="text-small font-semibold text-success">{LEARNER_MESSAGES.saved}</p>}
             {saved?.status === 'waiting' && <p className="text-small text-ink-soft">You&apos;ve used this week&apos;s places for extra words. This word will go into Review next week.</p>}
             {saved?.meaning && <>
@@ -357,7 +372,7 @@ function SaveWordPanel({ week, skill, signedIn, tapped, saved, count, opener, on
         )}
         {error && <p role="alert" className="text-small text-error">{error}</p>}
         <div className={ACTION_ROW_CLASS}>
-          {signedIn && !tapped.name && !saved && !stopped && !full && <button type="button" disabled={busy !== null} onClick={() => void save()} className={ACTION_BUTTON_CLASS}>{busy === 'save' ? 'Saving…' : 'Save word'}</button>}
+          {signedIn && !tapped.name && !saved && !stopped && !coming && !full && <button type="button" disabled={busy !== null} onClick={() => void save()} className={ACTION_BUTTON_CLASS}>{busy === 'save' ? 'Saving…' : 'Save word'}</button>}
           <button type="button" onClick={onClose} className={SECONDARY_ACTION_BUTTON_CLASS}>Close</button>
           {saved && <button type="button" disabled={busy === 'remove'} onClick={() => void undo()} className={SECONDARY_ACTION_BUTTON_CLASS}>{justSaved ? 'Undo' : 'Remove word'}</button>}
         </div>
@@ -366,4 +381,5 @@ function SaveWordPanel({ week, skill, signedIn, tapped, saved, count, opener, on
   );
 }
 
+const NO_PLACE = `It doesn't use one of your ${SAVED_A_WEEK} saved words.`;
 const limitText = `You've saved ${SAVED_A_WEEK} words this week, which is the limit. You can save more next week.`;

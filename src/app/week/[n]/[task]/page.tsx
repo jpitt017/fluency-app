@@ -19,6 +19,7 @@ import { loadTeacherFeedback } from '@/lib/curriculum/teacher-feedback';
 import { recordingTargetKey } from '@/lib/b1b2/teacher-feedback.mjs';
 import { createServerSupabase } from '@/utils/supabase/server';
 import { createAdminSupabase } from '@/utils/supabase/admin';
+import { courseText } from '@/lib/curriculum/course-text';
 import { loadSavedWords } from '@/lib/curriculum/saved-words.mjs';
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
@@ -71,11 +72,11 @@ async function loadSavedReflections(week: number) {
 }
 
 /** This text's saved words; `supported` is false until 0109 is live. */
-async function loadSavedWordsState(week: number, skill: 'reading' | 'listening') {
+async function loadSavedWordsState(week: number, skill: 'reading' | 'listening', finished: boolean) {
   const client = await createServerSupabase();
-  if (!client) return { supported: false, count: 0, words: [] };
+  if (!client) return { supported: false, count: 0, words: [], onTheWay: [] };
   const userId = (await client.auth.getUser()).data.user?.id ?? null;
-  return loadSavedWords({ client, admin: createAdminSupabase(), userId, week, skill });
+  return loadSavedWords({ client, admin: createAdminSupabase(), userId, week, skill, finished, source: courseText(week, skill) });
 }
 
 async function loadSavedWork(week: number) {
@@ -139,7 +140,7 @@ async function vocabularyTask(number: number, viewer: Viewer): Promise<TaskView 
 }
 
 async function readingTask(number: number, viewer: Viewer, details: WeekDetails, next: NextTask): Promise<TaskView> {
-  const [inputAnswers, inputReflections, savedWords] = await Promise.all([loadSavedInputAnswers(number), loadSavedReflections(number), loadSavedWordsState(number, 'reading')]);
+  const [inputAnswers, inputReflections, savedWords] = await Promise.all([loadSavedInputAnswers(number), loadSavedReflections(number), loadSavedWordsState(number, 'reading', details.readingSupport.questionsAnswered)]);
   const readingText = details.readingSupport.support
     ? <ReadingText support={details.readingSupport.support} />
     : <p className="whitespace-pre-line text-body">{details.reading.text}</p>;
@@ -171,7 +172,7 @@ async function readingTask(number: number, viewer: Viewer, details: WeekDetails,
 
 async function listeningTask(number: number, viewer: Viewer, details: WeekDetails, next: NextTask): Promise<TaskView> {
   const [trialAudio, inputAnswers, inputReflections, savedWords] = await Promise.all([
-    loadPlayableTrialAudio(number), loadSavedInputAnswers(number), loadSavedReflections(number), loadSavedWordsState(number, 'listening'),
+    loadPlayableTrialAudio(number), loadSavedInputAnswers(number), loadSavedReflections(number), loadSavedWordsState(number, 'listening', details.listeningSupport.transcriptUnlocked),
   ]);
   const clips = await loadListeningClips(trialAudio, details.listening.questions.map((question) => question.id));
   const listeningReflection = inputReflections.items.find((item) => item.skill === 'listening')?.response ?? '';

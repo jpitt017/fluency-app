@@ -728,15 +728,8 @@ export default function ErrorReviewStudio({
                         <p className="mt-1 inline-block rounded-full bg-indigo-50 px-2 py-0.5 text-xs font-semibold text-indigo-800">Made with AI</p>
                       )}
                     </div>
-                    {card.example && (
-                      <div>
-                        <p className="text-[11px] font-bold uppercase tracking-wide text-stone-500">Example</p>
-                        <p className="mt-0.5 text-xs italic text-stone-800">
-                          <HighlightedCollocation sentence={card.example} target={vocabMeta?.collocation || card.term} />
-                        </p>
-                      </div>
-                    )}
-                    {vocabMeta?.extraExample && (
+                    {/* The sentence on the front stays on the screen, so it is not repeated here. */}
+                    {vocabMeta?.extraExample && normalizeSentenceForCompare(vocabMeta.extraExample) !== normalizeSentenceForCompare(card.example ?? '') && (
                       <div>
                         <p className="text-[11px] font-bold uppercase tracking-wide text-stone-500">Another example</p>
                         <p className="mt-0.5 text-xs italic text-stone-800">

@@ -118,6 +118,9 @@ test('an extra word is reviewed like any word card, and can be reported', async 
     await expect(page.getByText('a list of who works when')).toHaveCount(0);
     await page.getByRole('button', { name: 'Show the meaning' }).click();
     await expect(page.getByText('a list of who works when')).toBeVisible();
+    // The sentence on the front is not repeated under the meaning.
+    await expect(page.getByText('Check the rota on the wall.')).toHaveCount(1);
+    await expect(page.getByText('Example', { exact: true })).toHaveCount(0);
     const [graded] = await Promise.all([
       page.waitForResponse((response) => response.url().endsWith('/api/srs/review')),
       page.getByRole('button', { name: /^Good/ }).click(),
