@@ -215,7 +215,7 @@ test('the grammar phone test selects the textbox only from the open practice ste
   const phoneTest = read('tests/e2e/week-steps-phone.spec.mjs');
   assert.match(grammar, /data-practice-step=\{step\.title\}/);
   assert.match(grammar, /data-practice-step-open=\{open \? 'true' : 'false'\}/);
-  assert.match(grammar, /const open = !showVerbForms && stepIndex === index;/);
+  assert.match(grammar, /const open = stepIndex === index;/);
   assert.match(phoneTest, /grammar\.locator\('\[data-practice-step="Use it"\]\[data-practice-step-open="true"\]'\)/);
   assert.doesNotMatch(phoneTest, /grammar\.locator\('textarea'\)\.first\(\)/);
 });

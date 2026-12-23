@@ -419,10 +419,11 @@ test('feedback view shows corrected practice with small original, cue evidence a
   runInNewContext(source, { exports: exported, require(name) {
     if (name === 'react' || name === 'react/jsx-runtime') return require(name);
     if (name === './BritishAudioButton' || name === './ImprovedAnswerCard') return { __esModule: true, default: () => null };
-    // Task 37 · L3: the view hides IPA behind SoundSymbolText from
+    // Task 37 · L3: the view hides IPA behind SoundTip from
     // FeedbackBits. The harness passes the words through unchanged so these
     // assertions keep testing feedback content, not the symbol toggle.
-    if (name === './FeedbackBits') return { SoundSymbolText: ({ text }) => text };
+    if (name === './FeedbackBits') return { SoundTip: ({ text }) => text };
+    if (name === '@/lib/b1b2/sound-symbol-text.mjs') return { respelledSoundText: (text) => text };
     if (name === '@/lib/curriculum/learner-messages.mjs') return require('../../lib/curriculum/learner-messages.mjs');
     if (name === '@/components/b1b2/MoreFeedbackSection') return { __esModule: true, default: ({ children }) => children };
     if (name === '@/lib/b1b2/speaking-quality.mjs') return quality;

@@ -148,7 +148,8 @@ Storage, deletion and operational rollback explicitly as well.
 ## Choice answers are final on the first check; typed answers get two tries
 
 **Fixed-choice items are final on their first Check: show the answer, the
-authored reason and `whyNot` straight away, and count the item as answered even
+authored reason and `whyNot` straight away (as one line when both teach the same
+rule, see `lib/curriculum/feedback-lines.mjs`), and count the item as answered even
 when it is wrong. Typed items keep two tries.** This applies to grammar and
 vocabulary choices and gaps, reading/listening choices, and the gloss checks.
 

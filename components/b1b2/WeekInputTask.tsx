@@ -4,6 +4,7 @@ import { ACTION_BUTTON_CLASS, ACTION_ROW_CLASS } from '@/lib/curriculum/week-tas
 import { LEARNER_MESSAGES } from '@/lib/curriculum/learner-messages.mjs';
 import { VerdictLabel } from './LearnerFeedback';
 import { useEffect, useState } from 'react';
+import { distinctLines } from '@/lib/curriculum/feedback-lines.mjs';
 import { useRouter } from 'next/navigation';
 import type { LearnerQuestion } from '@/lib/curriculum/learner-week';
 import type { SavedInputAnswer, SavedInputAnswers } from '@/lib/curriculum/week-input-types';
@@ -165,8 +166,7 @@ function Question({
           ) : marked.correct ? (
             <div className="space-y-1">
               <p><VerdictLabel verdict="correct" withHelp={marked.withHelp} /></p>
-              {marked.reason && <p>{marked.reason}</p>}
-              {marked.sourceLine && <p className="text-sm italic text-stone-600">“{marked.sourceLine}”</p>}
+              {distinctLines([marked.reason, marked.sourceLine && `“${marked.sourceLine}”`]).map((line) => <p key={line}>{line}</p>)}
             </div>
           ) : (
             <div className="space-y-1">
@@ -190,8 +190,7 @@ function Question({
                   {marked.correctSentence && <p><span className="font-semibold">Correct: </span>{marked.correctSentence}</p>}
                 </>
               )}
-              {marked.reason && <p>{marked.reason}</p>}
-              {marked.whyNot && <p>{marked.whyNot}</p>}
+              {distinctLines([marked.reason, marked.whyNot]).map((line) => <p key={line}>{line}</p>)}
               {!typed && marked.sourceLine && <p className="text-sm italic text-stone-600">“{marked.sourceLine}”</p>}
               <NextItemButton id={question.id} />
             </div>

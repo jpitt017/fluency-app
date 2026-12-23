@@ -292,15 +292,12 @@ test('labs rounds prefer unpractised verbs once there is history', () => {
   }
 });
 
-test('the check is the final grammar step named Verb forms and marks only its menu item complete', () => {
-  const page = readFileSync(new URL('../../src/app/week/[n]/[task]/page.tsx', import.meta.url), 'utf8');
-  assert.match(page, /participleItems=\{participleCheckForWeek\(number, participleHistory\)\}/, 'the week page passes this week’s check into grammar');
-  assert.match(page, /loadParticipleHistory/, 'the page ranks the check with the learner\'s attempts');
-  const grammar = readFileSync(new URL('../../components/b1b2/GrammarPractice.tsx', import.meta.url), 'utf8');
-  assert.match(grammar, /title: 'Verb forms'/);
-  assert.match(grammar, /complete: participleCount === participleItems!\.length/);
-  assert.match(grammar, /aria-label="Verb forms"/);
-  assert.match(grammar, /onProgressChange=\{setParticipleCount\}/);
+test('Verb forms is no longer a grammar step; the full drill and its counter stay in Practice (task 49 · 7.28)', () => {
+  const at = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
+  assert.doesNotMatch(at('components/b1b2/GrammarPractice.tsx'), /Verb forms|participle/i);
+  assert.doesNotMatch(at('lib/curriculum/learner-grammar.ts'), /title: 'Verb forms'/);
+  assert.match(at('components/b1b2/ParticipleLabs.tsx'), /api\/participle\/session/);
+  assert.match(at('lib/b1b2/data.ts'), /participle/i, 'the counter still reads the saved review cards');
 });
 
 test('history is read from the learner\'s own existing attempt rows, never another learner\'s', () => {

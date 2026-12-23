@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { CheckSquare, Headphones, Mic, Play, RotateCcw, Square, Volume2 } from 'lucide-react';
+import { useSelfRecording } from './useSelfRecording';
 import { PLAYBACK_RATES } from './AudioTransportControls';
 import { resolveAudioUrl } from '@/lib/b1b2/audio';
 import { AI_VOICE_LABEL } from '@/lib/curriculum/listening-audio';
@@ -39,17 +40,10 @@ export default function ShadowingLab({
   const [playingModel, setPlayingModel] = useState(false);
   const [modelPlayCount, setModelPlayCount] = useState(0);
   const [selfReplayCount, setSelfReplayCount] = useState(0);
-  const [recording, setRecording] = useState(false);
-  const [seconds, setSeconds] = useState(0);
-  const [recordedUrl, setRecordedUrl] = useState<string | null>(null);
   const [checkedItems, setCheckedItems] = useState<Record<string, boolean>>({});
-  const [error, setError] = useState('');
   const [modelAudioFailed, setModelAudioFailed] = useState(false);
   const [recordedAudioFailed, setRecordedAudioFailed] = useState(false);
 
-  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
-  const chunksRef = useRef<Blob[]>([]);
-  const timerRef = useRef<number | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const animFrameRef = useRef<number | null>(null);
   const audioCtxRef = useRef<AudioContext | null>(null);
@@ -73,7 +67,6 @@ export default function ShadowingLab({
   useEffect(() => {
     return () => {
       stopActiveAudio();
-      if (timerRef.current !== null) window.clearInterval(timerRef.current);
       if (animFrameRef.current !== null) cancelAnimationFrame(animFrameRef.current);
       void audioCtxRef.current?.close();
     };
@@ -126,7 +119,6 @@ export default function ShadowingLab({
   }
 
   async function playModel() {
-    setError('');
     setPlayingModel(true);
     setModelPlayCount((n) => n + 1);
     try {
@@ -138,66 +130,33 @@ export default function ShadowingLab({
     }
   }
 
-  async function startShadowing() {
-    setError('');
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const mimeType = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'].find((type) =>
-        MediaRecorder.isTypeSupported(type),
-      );
-      const recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
-      chunksRef.current = [];
-      recorder.ondataavailable = (event) => {
-        if (event.data.size > 0) chunksRef.current.push(event.data);
-      };
-      recorder.onstop = () => {
-        if (animFrameRef.current !== null) {
-          cancelAnimationFrame(animFrameRef.current);
-          animFrameRef.current = null;
-        }
-        const blob = new Blob(chunksRef.current, { type: recorder.mimeType || 'audio/webm' });
-        setRecordedUrl(URL.createObjectURL(blob));
-        void renderRecordedWaveform(blob);
-        stream.getTracks().forEach((track) => track.stop());
-      };
-
-      // Live microphone waveform preview
-      const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-      if (Ctx) {
-        const audioCtx = new Ctx();
-        audioCtxRef.current = audioCtx;
-        const source = audioCtx.createMediaStreamSource(stream);
-        const analyser = audioCtx.createAnalyser();
-        analyser.fftSize = 64;
-        source.connect(analyser);
-        const freq = new Uint8Array(analyser.frequencyBinCount);
-        const tick = () => {
-          analyser.getByteFrequencyData(freq);
-          const norm = Array.from(freq.slice(0, 32)).map((v) => v / 255);
-          drawBars(norm, '#4338ca');
-          animFrameRef.current = requestAnimationFrame(tick);
-        };
-        animFrameRef.current = requestAnimationFrame(tick);
-      }
-
-      mediaRecorderRef.current = recorder;
-      recorder.start();
-      setSeconds(0);
-      setRecording(true);
-      timerRef.current = window.setInterval(() => setSeconds((s) => s + 1), 1000);
-    } catch {
-      setError('Microphone access is unavailable in this browser.');
-    }
+  /** Live microphone waveform while the learner is recording. */
+  function previewStream(stream: MediaStream) {
+    const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    if (!Ctx) return;
+    const audioCtx = new Ctx();
+    audioCtxRef.current = audioCtx;
+    const analyser = audioCtx.createAnalyser();
+    analyser.fftSize = 64;
+    audioCtx.createMediaStreamSource(stream).connect(analyser);
+    const freq = new Uint8Array(analyser.frequencyBinCount);
+    const tick = () => {
+      analyser.getByteFrequencyData(freq);
+      drawBars(Array.from(freq.slice(0, 32)).map((v) => v / 255), '#4338ca');
+      animFrameRef.current = requestAnimationFrame(tick);
+    };
+    animFrameRef.current = requestAnimationFrame(tick);
   }
 
-  function stopShadowing() {
-    mediaRecorderRef.current?.stop();
-    setRecording(false);
-    if (timerRef.current !== null) {
-      window.clearInterval(timerRef.current);
-      timerRef.current = null;
-    }
-  }
+  const { recording, seconds, url: recordedUrl, error, start: startShadowing, stop: stopShadowing, clear: clearRecording } = useSelfRecording({
+    onStream: previewStream,
+    onStopped: (blob) => {
+      if (animFrameRef.current !== null) cancelAnimationFrame(animFrameRef.current);
+      animFrameRef.current = null;
+      setRecordedAudioFailed(false);
+      void renderRecordedWaveform(blob);
+    },
+  });
 
   function toggleChecklist(id: string) {
     setCheckedItems((prev) => ({ ...prev, [id]: !prev[id] }));
@@ -247,7 +206,7 @@ export default function ShadowingLab({
               type="button"
               onClick={() => {
                 setSelectedIdx(idx);
-                setRecordedUrl(null);
+                clearRecording();
                 setModelAudioFailed(false);
                 setRecordedAudioFailed(false);
               }}
@@ -307,7 +266,7 @@ export default function ShadowingLab({
           {recordedUrl && (
             <button
               type="button"
-              onClick={() => setRecordedUrl(null)}
+              onClick={() => clearRecording()}
               className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-stone-500 hover:text-stone-800"
             >
               <RotateCcw className="h-3 w-3" />

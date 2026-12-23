@@ -1,7 +1,5 @@
 import Link from 'next/link';
 import GrammarPractice from '@/components/b1b2/GrammarPractice';
-import { participleCheckForWeek } from '@/lib/curriculum/participle-check';
-import { loadParticipleHistory } from '@/lib/curriculum/participle-history';
 import { ListeningAfterQuestions, ListeningBeforePlayer } from '@/components/b1b2/ListeningSupport';
 import { ReadingAfterQuestions, ReadingBeforeQuestions, ReadingPracticeLayout, ReadingText } from '@/components/b1b2/ReadingSupport';
 import ListeningTrialPlayer from '@/components/b1b2/ListeningTrialPlayer';
@@ -105,19 +103,14 @@ type Viewer = Awaited<ReturnType<typeof getViewer>>;
 async function grammarTask(number: number, viewer: Viewer, hasVocabulary: boolean): Promise<TaskView | null> {
   const grammar = learnerGrammar(number);
   if (!grammar) return null;
-  const [practice, sentencePractice, participleHistory] = await Promise.all([
+  const [practice, sentencePractice] = await Promise.all([
     loadWeekPracticeProgress(number),
     loadWeekSentencePractice(number),
-    // The learner's stored participle attempts pick the five check verbs, so
-    // a second session does not ask again what they got right in the last one.
-    viewer.signedIn ? loadParticipleHistory() : Promise.resolve([]),
   ]);
   return {
     heading: 'Grammar practice',
     regionLabel: 'Grammar practice',
-    // The five-item participle check is built from the same authored items, so
-    // every week with grammar practice gets one, with this week's verbs first.
-    body: <GrammarPractice key={`${number}:${viewer.user?.id ?? 'guest'}`} grammar={grammar} week={number} signedIn={viewer.signedIn} userId={viewer.user?.id ?? null} progress={practice.grammar} sentencePractice={sentencePractice} hasVocabulary={hasVocabulary} participleItems={participleCheckForWeek(number, participleHistory)} />,
+    body: <GrammarPractice key={`${number}:${viewer.user?.id ?? 'guest'}`} grammar={grammar} week={number} signedIn={viewer.signedIn} userId={viewer.user?.id ?? null} progress={practice.grammar} sentencePractice={sentencePractice} hasVocabulary={hasVocabulary} />,
   };
 }
 

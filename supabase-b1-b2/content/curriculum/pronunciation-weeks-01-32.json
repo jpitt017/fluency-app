@@ -15,7 +15,7 @@
       "week": 1,
       "focus": "Word stress",
       "focusKey": "word-stress",
-      "tip": "English word stress does not always match Spanish or Catalan. Mark the loud syllable first: COMFtuhbul, arRANGE.",
+      "tip": "English word stress does not always match Spanish or Catalan. Mark the loud syllable first: COMF-tuh-buhl, arRANGE.",
       "model": "I moved to a new city last year, and it took me a few weeks to get used to it.",
       "linking": "used_to",
       "modelStress": "I MOVED to a NEW city LAST year, and it TOOK me a FEW weeks to GET used to it.",
@@ -59,7 +59,7 @@
           "ipa": "/aɪm ˈɡəʊɪŋ tə/",
           "stress": "I'm GOING to",
           "weakForms": "“to” is weak: /tə/; “I'm” joins straight on: /aɪm/.",
-          "tip": "Say “going to” as one short group: GOING-tə."
+          "tip": "Say “going to” as one short group: GOING-tuh."
         }
       ]
     },
@@ -67,7 +67,7 @@
       "week": 3,
       "focus": "Sentence stress and have to",
       "focusKey": "weak-forms",
-      "tip": "Stress HAVE in have to (sounds like 'HAFF-tuh'): /ˈhæftə/. The to is short (a weak 'tuh' sound): /tə/. Remember: have in have to is not weak.",
+      "tip": "Stress HAVE in have to (sounds like 'HAF-tuh'): /ˈhæftə/. The to is short (a weak 'tuh' sound): /tə/. Remember: have in have to is not weak.",
       "model": "We have to clean the kitchen, and you don't have to cook for everyone.",
       "linking": "have_to",
       "modelStress": "We HAVE to CLEAN the KITCHen, and you DON'T have to COOK for EVeryone.",
@@ -78,7 +78,7 @@
           "ipa": "/ˈhæftə/",
           "stress": "HAVE to",
           "weakForms": "Have is stressed: /hæf/; only to is weak: /tə/.",
-          "tip": "One loud word: HAVE, then a short -tə."
+          "tip": "One loud word: HAVE, then a short “tuh”."
         },
         {
           "phrase": "don't have to",
@@ -197,7 +197,7 @@
       "week": 8,
       "focus": "Weak forms in a sentence",
       "focusKey": "weak-forms",
-      "tip": "Small words such as a, the, to and of can be weak. Auxiliary have can be a weak 'uv' sound: /əv/, but have in have to is not weak (sounds like 'HAFF-tuh'): /ˈhæftə/.",
+      "tip": "Small words such as a, the, to and of can be weak. Auxiliary have can be a weak 'uv' sound: /əv/, but have in have to is not weak (sounds like 'HAF-tuh'): /ˈhæftə/.",
       "model": "If it rains tomorrow, we will stay at home, so that we can relax.",
       "linking": "if_it",
       "modelStress": "IF it RAINS toMORrow, we will STAY at HOME, so that we can RElax.",
@@ -223,7 +223,7 @@
       "week": 9,
       "focus": "Weak forms in a sentence",
       "focusKey": "weak-forms",
-      "tip": "Small words such as a, the, to and of can be weak. Auxiliary have can be a weak 'uv' sound: /əv/, but have in have to is not weak (sounds like 'HAFF-tuh'): /ˈhæftə/.",
+      "tip": "Small words such as a, the, to and of can be weak. Auxiliary have can be a weak 'uv' sound: /əv/, but have in have to is not weak (sounds like 'HAF-tuh'): /ˈhæftə/.",
       "model": "You can have your eyes tested at the chemist without an appointment.",
       "linking": "without_an",
       "modelStress": "you CAN have your EYES TESTed at the CHEMist withOUT an apPOINTment.",
@@ -353,7 +353,7 @@
       "week": 14,
       "focus": "Word stress",
       "focusKey": "word-stress",
-      "tip": "English word stress does not always match Spanish or Catalan. Mark the loud syllable first: COMFtuhbul, arRANGE.",
+      "tip": "English word stress does not always match Spanish or Catalan. Mark the loud syllable first: COMF-tuh-buhl, arRANGE.",
       "model": "By next year I will have finished my course, and I will be looking for work.",
       "linking": "year_I",
       "modelStress": "by NEXT year I will have FINished my COURSE, and I will be LOOKing for WORK.",
@@ -405,7 +405,7 @@
       "week": 16,
       "focus": "Weak forms in a sentence",
       "focusKey": "weak-forms",
-      "tip": "Small words such as a, the, to and of can be weak. Auxiliary have can be a weak 'uv' sound: /əv/, but have in have to is not weak (sounds like 'HAFF-tuh'): /ˈhæftə/.",
+      "tip": "Small words such as a, the, to and of can be weak. Auxiliary have can be a weak 'uv' sound: /əv/, but have in have to is not weak (sounds like 'HAF-tuh'): /ˈhæftə/.",
       "model": "Review week: choose one point from your own mistakes and practise it again.",
       "linking": "practise_it",
       "modelStress": "REview week: CHOOSE one POINT from your OWN misTAKES and PRACtise it aGAIN.",
@@ -535,7 +535,7 @@
       "week": 21,
       "focus": "Weak forms in a sentence",
       "focusKey": "weak-forms",
-      "tip": "Small words such as a, the, to and of can be weak. Auxiliary have can be a weak 'uv' sound: /əv/, but have in have to is not weak (sounds like 'HAFF-tuh'): /ˈhæftə/.",
+      "tip": "Small words such as a, the, to and of can be weak. Auxiliary have can be a weak 'uv' sound: /əv/, but have in have to is not weak (sounds like 'HAF-tuh'): /ˈhæftə/.",
       "model": "You may park here as long as you leave before eight in the morning.",
       "linking": "long_as",
       "modelStress": "you MAY PARK here as LONG as you LEAVE beFORE EIGHT in the MORning.",
@@ -561,7 +561,7 @@
       "week": 22,
       "focus": "Word stress",
       "focusKey": "word-stress",
-      "tip": "English word stress does not always match Spanish or Catalan. Mark the loud syllable first: COMFtuhbul, arRANGE.",
+      "tip": "English word stress does not always match Spanish or Catalan. Mark the loud syllable first: COMF-tuh-buhl, arRANGE.",
       "model": "The player who scored the goal, which was his first for the club, thanked the team.",
       "linking": "thanked_the",
       "modelStress": "the PLAYer who SCORED the GOAL, which was his FIRST for the CLUB, thanked the TEAM.",
@@ -605,7 +605,7 @@
           "ipa": "/ədˈvaɪs/",
           "stress": "adVICE",
           "weakForms": "the first syllable is weak: /əd/.",
-          "tip": "Finish with your teeth on your lip for a 'v' sound, then 'ice': /v/, /aɪs/."
+          "tip": "Finish with your teeth on your lip for a 'v' sound, then 'ice'."
         }
       ]
     },
@@ -717,7 +717,7 @@
       "week": 28,
       "focus": "Weak forms in a sentence",
       "focusKey": "weak-forms",
-      "tip": "Small words such as a, the, to and of can be weak. Auxiliary have can be a weak 'uv' sound: /əv/, but have in have to is not weak (sounds like 'HAFF-tuh'): /ˈhæftə/.",
+      "tip": "Small words such as a, the, to and of can be weak. Auxiliary have can be a weak 'uv' sound: /əv/, but have in have to is not weak (sounds like 'HAF-tuh'): /ˈhæftə/.",
       "model": "The report puts forward a formal equivalent for each everyday phrasal verb.",
       "linking": "for_each",
       "modelStress": "the REport PUTS FORward a FORmal eQUIValent for EACH everyDAY PHRAsal VERB.",
@@ -743,7 +743,7 @@
       "week": 29,
       "focus": "Word stress",
       "focusKey": "word-stress",
-      "tip": "English word stress does not always match Spanish or Catalan. Mark the loud syllable first: COMFtuhbul, arRANGE.",
+      "tip": "English word stress does not always match Spanish or Catalan. Mark the loud syllable first: COMF-tuh-buhl, arRANGE.",
       "model": "I would rather learn in a small group, and it is time to start the task.",
       "linking": "learn_in",
       "modelStress": "I would RATHer LEARN in a SMALL GROUP, and it is TIME to START the TASK.",

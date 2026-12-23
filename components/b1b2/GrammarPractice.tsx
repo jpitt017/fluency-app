@@ -40,12 +40,13 @@ import { usePendingChecks } from './usePendingChecks';
 import OptionCards from './OptionCards';
 import TaskBar, { type TaskBarAction } from './TaskBar';
 import TaskStepper from './TaskStepper';
-import { DiffSentence, FormBox, SayItBox, SoundSymbolText } from './FeedbackBits';
+import { DiffSentence, FormBox, SoundSymbolText } from './FeedbackBits';
+import LearnItBoxes from './LearnItBoxes';
+import NoticeText from './NoticeText';
+import SayItPanel from './SayItPanel';
 import { LEARNER_MESSAGES, verdictPanelClass } from '@/lib/curriculum/learner-messages.mjs';
 import { VerdictLabel } from './LearnerFeedback';
 import type { PerfectFormBox } from '@/lib/curriculum/form-box';
-import ParticipleSession from './ParticipleSession';
-import type { ParticipleItem } from '@/lib/curriculum/participle-practice.mjs';
 
 type Marked = {
   correct: boolean;
@@ -317,7 +318,6 @@ export default function GrammarPractice({
   progress,
   sentencePractice,
   hasVocabulary,
-  participleItems,
 }: {
   grammar: LearnerGrammar;
   week: number;
@@ -328,13 +328,9 @@ export default function GrammarPractice({
   progress?: PracticeProgress | null;
   sentencePractice?: SentencePracticeByItem;
   hasVocabulary?: boolean;
-  participleItems?: ParticipleItem[] | null;
 }) {
   const router = useRouter();
   const steps = grammar.steps;
-  const [participleCount, setParticipleCount] = useState(0);
-  const [showVerbForms, setShowVerbForms] = useState(false);
-  const hasVerbForms = Boolean(participleItems?.length);
   const restored = useMemo<Record<string, boolean>>(() => {
     const results: Record<string, boolean> = {};
     for (const [id, saved] of Object.entries(progress?.answers ?? {})) {
@@ -566,15 +562,10 @@ export default function GrammarPractice({
     changeStep(index + 1);
   }
 
-  const stepMenuItems = useMemo<{ title: string; complete: boolean }[]>(() => {
-    const menu: { title: string; complete: boolean }[] = steps.map((step) => {
-      const required = step.items.filter((item) => !item.needsAi && item.target !== 'Extra');
-      const complete = required.length > 0 && required.every((item) => typeof results[item.id] === 'boolean');
-      return { title: step.title, complete };
-    });
-    if (hasVerbForms) menu.push({ title: 'Verb forms', complete: participleCount === participleItems!.length });
-    return menu;
-  }, [steps, results, hasVerbForms, participleCount, participleItems]);
+  const stepMenuItems = useMemo(() => steps.map((step) => {
+    const required = step.items.filter((item) => !item.needsAi && item.target !== 'Extra');
+    return { title: step.title, complete: required.length > 0 && required.every((item) => typeof results[item.id] === 'boolean') };
+  }), [steps, results]);
 
   const itemIndex = Math.max(0, currentShown.findIndex((item) => item.id === stepPositions[index]));
   const currentItem = currentShown[itemIndex];
@@ -587,12 +578,6 @@ export default function GrammarPractice({
   const nextTaskAction: TaskBarAction = { text: 'Next', label: next.label, href: next.href, primary: true };
 
   function barActions(): { back: TaskBarAction; next: TaskBarAction } {
-    if (showVerbForms) {
-      return {
-        back: { text: 'Back', label: `Back to ${steps[index].title}`, onClick: () => { setShowVerbForms(false); focusStep(); } },
-        next: nextTaskAction,
-      };
-    }
     const back: TaskBarAction = itemIndex > 0
       ? { text: 'Back', label: 'Back to the previous item', onClick: () => showItem(currentShown[itemIndex - 1].id) }
       : index > 0
@@ -602,31 +587,27 @@ export default function GrammarPractice({
       return { back, next: { text: 'Next', label: 'Next item', onClick: () => showItem(currentShown[itemIndex + 1].id), primary: answered } };
     }
     if (!lastStep) {
-      return { back, next: { text: 'Next', label: `Next step: ${steps[index + 1].title}`, onClick: tryAdvanceStep, primary: answered } };
+      return { back, next: { text: 'Next', label: `Next step: ${steps[index + 1].title}`, onClick: tryAdvanceStep, primary: answered || !currentShown.length } };
     }
     if (finished) return { back, next: nextTaskAction };
     return { back, next: { text: busy ? 'Saving…' : 'Finish', label: busy ? undefined : 'Finish grammar', onClick: finish, disabled: !mayFinish, primary: true } };
   }
 
   const bar = barActions();
-  const finishNote: ReactNode = !lastStep || !onLastItem || showVerbForms ? null
+  const finishNote: ReactNode = !lastStep || !onLastItem ? null
     : checking ? 'Checking your answers. Please wait to finish.'
       : signedIn && !summary ? finishHint(planned, results) : null;
-  const totalSteps = steps.length + Number(hasVerbForms);
 
   return (
     <section data-testid="grammar-practice" ref={(node) => { sectionRef.current = node?.closest<HTMLElement>('section[id]') ?? node; }} className="flex flex-1 scroll-mt-20 flex-col gap-4">
       <TaskStepper
         label="Grammar steps"
         steps={stepMenuItems}
-        current={showVerbForms ? steps.length : index}
+        current={index}
         headingRef={stepHeadingRef}
-        onSelect={(stepIdx) => {
-          if (hasVerbForms && stepIdx === steps.length) { setShowVerbForms(true); focusStep(); }
-          else { setShowVerbForms(false); changeStep(stepIdx); }
-        }}
+        onSelect={(stepIdx) => changeStep(stepIdx)}
       />
-      <p className="text-small text-ink-soft">{showVerbForms ? 'Practise past participles (gone, made, seen) in short sentences. Mistakes come back in your Review.' : current.instruction}</p>
+      <p className="text-small text-ink-soft">{current.instruction}</p>
       {finishError && <p role="alert" className="text-sm text-red-700">{finishError}</p>}
       {displayedSummary && (
         <div className="space-y-3">
@@ -665,19 +646,18 @@ export default function GrammarPractice({
           )}
         </div>
       )}
-      {!showVerbForms && current.title === 'See it' && (
-        <p ref={examplesRef} id="grammar-examples" tabIndex={-1} className="scroll-mt-20 whitespace-pre-line rounded-control bg-info-soft p-4 text-body leading-relaxed">{grammar.notice}</p>
+      {current.title === 'See it' && (
+        <NoticeText text={grammar.notice} forms={grammar.noticeForms} textRef={examplesRef} />
       )}
-      {!showVerbForms && current.title === 'Use it' && grammar.useItModel && (
-        <div className="rounded-xl bg-indigo-50 p-4 text-sm leading-7">
+      {current.title === 'Use it' && grammar.useItModel && (
+        <div className="rounded-control bg-info-soft p-4 text-body">
           <p className="font-semibold">An example by an imaginary learner</p>
           <p>{grammar.useItModel}</p>
         </div>
       )}
-      {!signedIn && !showVerbForms && (
-        <p className="rounded-lg bg-amber-50 p-3 text-sm">Sign in to check and save your answers.</p>
+      {!signedIn && (
+        <p className="rounded-control bg-warning-soft p-3 text-small">Sign in to check and save your answers.</p>
       )}
-      {hasVerbForms && <section aria-label="Verb forms" hidden={!showVerbForms} className="space-y-3"><ParticipleSession items={participleItems!} source="grammar" week={week} signedIn={signedIn} onProgressChange={setParticipleCount} /></section>}
       {steps.map((step, stepIndex) => {
         // The same adaptive rules and restored results decide which questions
         // exist before the pager counts or displays them.
@@ -721,7 +701,7 @@ export default function GrammarPractice({
         const selectedItemId = rememberedTitle
           ? grammarPositionItem(step.items, shown, initialAnswers, position?.items[rememberedTitle])
           : undefined;
-        const open = !showVerbForms && stepIndex === index;
+        const open = stepIndex === index;
         return <div
           key={step.number}
           hidden={!open}
@@ -744,8 +724,13 @@ export default function GrammarPractice({
           />
         </div>;
       })}
-      {!showVerbForms && current.title === 'See it' && <SayItBox entries={grammar.sayIt} />}
-      {!showVerbForms && missedNote && missedNote.stepIndex === index && (
+      {current.title === 'Learn it' && (
+        <>
+          <LearnItBoxes forms={grammar.learnIt} />
+          <SayItPanel entries={grammar.sayIt} checks={grammar.sayItChecks} week={week} signedIn={signedIn} />
+        </>
+      )}
+      {missedNote && missedNote.stepIndex === index && (
         <MissedQuestionsNote
           missed={missedNote.items}
           onGoToItem={(itemId) => jumpToItem(index, itemId)}
@@ -759,8 +744,8 @@ export default function GrammarPractice({
         label="Grammar navigation"
         back={bar.back}
         next={bar.next}
-        position={`Step ${showVerbForms ? totalSteps : index + 1} of ${totalSteps}`}
-        detail={!showVerbForms && currentShown.length > 1 ? `${itemIndex + 1} of ${currentShown.length} questions` : null}
+        position={`Step ${index + 1} of ${steps.length}`}
+        detail={currentShown.length > 1 ? `${itemIndex + 1} of ${currentShown.length} questions` : null}
       />
     </section>
   );

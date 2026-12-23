@@ -149,7 +149,45 @@
           "notice": {
             "text": "Three years ago, I moved to Bristol for work. I had never lived abroad before, so the first months were hard. One morning, while I was waiting for the bus, I started chatting to a neighbour. She invited me to a book club. We used to meet every Thursday, and we would always argue about the ending! I have lived here for three years now, and I've been going to that club ever since.",
             "targetForms": "six",
-            "markedBy": "App"
+            "markedBy": "App",
+            "forms": [
+              {
+                "text": "moved",
+                "form": "Past simple"
+              },
+              {
+                "text": "had never lived",
+                "form": "Past perfect"
+              },
+              {
+                "text": "was waiting",
+                "form": "Past continuous"
+              },
+              {
+                "text": "started",
+                "form": "Past simple"
+              },
+              {
+                "text": "invited",
+                "form": "Past simple"
+              },
+              {
+                "text": "used to meet",
+                "form": "used to / would (Light)"
+              },
+              {
+                "text": "would always argue",
+                "form": "used to / would (Light)"
+              },
+              {
+                "text": "have lived",
+                "form": "Present perfect"
+              },
+              {
+                "text": "I've been going",
+                "form": "Present perfect continuous (Light)"
+              }
+            ]
           },
           "steps": [
             {
@@ -1047,7 +1085,7 @@
           {
             "written": "moved · worked · started",
             "said": "/ˈmuːvd/ · /ˈwɜːkt/ · /ˈstɑːtɪd/",
-            "tip": "Say an extra \"id\" only after t or d: started, needed. Say worked as \"workt\"."
+            "tip": "Say an extra \"id\" only after t or d: started, needed. Say worked as \"wurkt\"."
           },
           {
             "written": "I've lived here for three years.",
@@ -1070,39 +1108,68 @@
             "form": "Past simple",
             "use": "A finished event at a finished time (ago, last year, in 2023)",
             "example": "I moved to Bristol three years ago.",
-            "forSpanishSpeakers": "Not I have moved … in 2023."
+            "forSpanishSpeakers": "Not I have moved … in 2023.",
+            "pattern": "verb + -ed, or an irregular past form (went, made)",
+            "picture": "past-finished"
           },
           {
             "form": "Past continuous",
             "use": "The background: an action in progress when something happened",
-            "example": "While I was waiting for the bus, I started chatting."
+            "example": "While I was waiting for the bus, I started chatting.",
+            "pattern": "was / were + verb + -ing",
+            "picture": "past-background"
           },
           {
             "form": "Past perfect",
             "use": "An earlier past event that explains what happened next",
-            "example": "I had never lived abroad before."
+            "example": "I had never lived abroad before.",
+            "pattern": "had + past participle",
+            "picture": "past-earlier"
           },
           {
             "form": "Present perfect",
             "use": "A change or experience up to now (since, for, ever, never)",
             "example": "I've lived here for three years.",
-            "forSpanishSpeakers": "Not I live here since three years (vivo aquí desde hace…)."
+            "forSpanishSpeakers": "Not I live here since three years (vivo aquí desde hace…).",
+            "pattern": "have / has + past participle",
+            "picture": "past-to-now"
           },
           {
             "form": "used to / would (Light)",
             "use": "Past habits; would for repeated actions only, not states",
             "example": "We used to meet every Thursday. We would argue about the ending.",
-            "forSpanishSpeakers": "Not I would live in Madrid."
+            "forSpanishSpeakers": "Not I would live in Madrid.",
+            "pattern": "used to / would + verb",
+            "picture": "past-habit"
           },
           {
             "form": "Present perfect continuous (Light)",
             "use": "An activity that started in the past and is still going on",
-            "example": "I've been going to that club ever since."
+            "example": "I've been going to that club ever since.",
+            "pattern": "have / has been + verb + -ing",
+            "picture": "past-to-now-going"
           }
         ],
         "sayItChecks": [
-          "Which do you hear: I've lived or I lived?",
-          "worked: one syllable or two?"
+          {
+            "id": "W1-S1",
+            "question": "Which do you hear?",
+            "options": [
+              "I've lived",
+              "I lived"
+            ],
+            "answer": "I've lived",
+            "audioText": "I've lived here for three years."
+          },
+          {
+            "id": "W1-S2",
+            "question": "How many syllables has worked?",
+            "options": [
+              "one",
+              "two"
+            ],
+            "answer": "one"
+          }
         ],
         "rememberPlan": "Week 1 has no earlier course grammar, so Remember recycles this week's forms in new sentences."
       },
@@ -1142,7 +1209,7 @@
         "shadowingChunks": [
           {
             "chunk": "It took me a few weeks to get used to it.",
-            "listenFor": "used to sounds like \"yoosta\"; stress on weeks and used"
+            "listenFor": "used to sounds like \"yoostuh\"; stress on weeks and used"
           },
           {
             "chunk": "I'd never run with a group before.",
@@ -1584,7 +1651,37 @@
           "notice": {
             "text": "My goal this year is to get a better job. I'm going to update my CV this weekend, and I'm meeting a careers adviser on Tuesday. The course I want starts on 3 March. I think it'll be hard, but when I finish it, I'll apply for jobs in marketing. If I don't get an interview, I'll ask for feedback. And if I had more time, I'd study full-time!",
             "targetForms": "seven",
-            "markedBy": "App"
+            "markedBy": "App",
+            "forms": [
+              {
+                "text": "I'm going to update",
+                "form": "going to"
+              },
+              {
+                "text": "I'm meeting",
+                "form": "Present continuous"
+              },
+              {
+                "text": "starts",
+                "form": "Present simple"
+              },
+              {
+                "text": "it'll be",
+                "form": "will"
+              },
+              {
+                "text": "when I finish",
+                "form": "Present simple"
+              },
+              {
+                "text": "If I don't get an interview, I'll ask",
+                "form": "Conditionals 0–2 (Light, review)"
+              },
+              {
+                "text": "if I had more time, I'd study",
+                "form": "Conditionals 0–2 (Light, review)"
+              }
+            ]
           },
           "steps": [
             {
@@ -2310,35 +2407,63 @@
           {
             "form": "going to",
             "use": "A plan or intention decided before now; a prediction from what you can see",
-            "example": "I'm going to update my CV. Look at those clouds! It's going to rain."
+            "example": "I'm going to update my CV. Look at those clouds! It's going to rain.",
+            "pattern": "am / is / are + going to + verb",
+            "picture": "future-plan"
           },
           {
             "form": "Present continuous",
             "use": "A fixed arrangement with a time and other people",
             "example": "I'm meeting a careers adviser on Tuesday.",
-            "forSpanishSpeakers": "Not I meet him on Tuesday for an arrangement."
+            "forSpanishSpeakers": "Not I meet him on Tuesday for an arrangement.",
+            "pattern": "am / is / are + verb + -ing",
+            "picture": "future-arranged"
           },
           {
             "form": "will",
             "use": "A prediction from opinion; a decision or offer made now",
-            "example": "I think it'll be hard. I'll help you."
+            "example": "I think it'll be hard. I'll help you.",
+            "pattern": "will + verb",
+            "picture": "future-now"
           },
           {
             "form": "Present simple",
             "use": "Timetables, and after when, as soon as, before, after, if",
             "example": "The course starts on 3 March. When I finish, I'll apply.",
-            "forSpanishSpeakers": "Not when I will finish (Spanish: cuando termine)."
+            "forSpanishSpeakers": "Not when I will finish (Spanish: cuando termine).",
+            "pattern": "verb, or verb + -s",
+            "picture": "future-timetable"
           },
           {
             "form": "Conditionals 0–2 (Light, review)",
             "use": "0: always true · 1: real possibility · 2: unlikely or imagined",
             "example": "If you heat ice, it melts. If it rains, we'll stay in. If I had more time, I'd study full-time.",
-            "forSpanishSpeakers": "Not If I would have…."
+            "forSpanishSpeakers": "Not If I would have….",
+            "pattern": "0: if + present, present · 1: if + present, will · 2: if + past, would",
+            "picture": "chance"
           }
         ],
         "sayItChecks": [
-          "Which do you hear: I'll pay or I pay?",
-          "won't or want?"
+          {
+            "id": "W2-S1",
+            "question": "Which do you hear?",
+            "options": [
+              "I'll pay",
+              "I pay"
+            ],
+            "answer": "I'll pay",
+            "audioText": "I'll pay."
+          },
+          {
+            "id": "W2-S2",
+            "question": "Which do you hear?",
+            "options": [
+              "won't",
+              "want"
+            ],
+            "answer": "won't",
+            "audioText": "I won't go."
+          }
         ],
         "rememberPlan": "From the learner's error cards; otherwise one Week 1 item each on the present perfect and used to, in new sentences."
       },
@@ -2814,7 +2939,41 @@
           "notice": {
             "text": "Welcome to the flat! A few things: we have to put the bins out on Thursdays, and you mustn't smoke inside. You don't have to join us for dinner, but you're always welcome. You can use the washing machine until 10 p.m. If anything breaks, you should ask Tom. He can fix almost anything! Could you tell me when you're arriving? Apart from that, just make yourself at home.",
             "targetForms": "eight",
-            "markedBy": "App"
+            "markedBy": "App",
+            "forms": [
+              {
+                "text": "have to put",
+                "form": "have to"
+              },
+              {
+                "text": "mustn't smoke",
+                "form": "mustn't"
+              },
+              {
+                "text": "don't have to join",
+                "form": "don't have to"
+              },
+              {
+                "text": "can use",
+                "form": "can / could"
+              },
+              {
+                "text": "should ask",
+                "form": "should"
+              },
+              {
+                "text": "can fix",
+                "form": "can / could"
+              },
+              {
+                "text": "Could you tell me when you're arriving?",
+                "form": "Question forms and linkers (Light)"
+              },
+              {
+                "text": "Apart from that",
+                "form": "Question forms and linkers (Light)"
+              }
+            ]
           },
           "steps": [
             {
@@ -3482,41 +3641,71 @@
             "form": "have to",
             "use": "A rule or requirement",
             "example": "You have to label your food.",
-            "forSpanishSpeakers": "has to for he/she/it."
+            "forSpanishSpeakers": "has to for he/she/it.",
+            "pattern": "have to / has to + verb",
+            "picture": "required"
           },
           {
             "form": "mustn't",
             "use": "Not allowed",
             "example": "You mustn't smoke inside.",
-            "forSpanishSpeakers": "mustn't ≠ don't have to (no deber ≠ no tener que)."
+            "forSpanishSpeakers": "mustn't ≠ don't have to (no deber ≠ no tener que).",
+            "pattern": "mustn't + verb",
+            "picture": "forbidden"
           },
           {
             "form": "don't have to",
             "use": "Not necessary (you can if you want)",
-            "example": "You don't have to join us."
+            "example": "You don't have to join us.",
+            "pattern": "don't / doesn't have to + verb",
+            "picture": "optional"
           },
           {
             "form": "should",
             "use": "Advice",
             "example": "You should ask Jack.",
-            "forSpanishSpeakers": "Not should to."
+            "forSpanishSpeakers": "Not should to.",
+            "pattern": "should + verb",
+            "picture": "advice"
           },
           {
             "form": "can / could",
             "use": "Ability (could = past) and permission (could = softer)",
             "example": "He can fix anything. Could I use your phone?",
-            "forSpanishSpeakers": "Not Can I to leave?"
+            "forSpanishSpeakers": "Not Can I to leave?",
+            "pattern": "can / could + verb",
+            "picture": "possible"
           },
           {
             "form": "Question forms and linkers (Light)",
             "use": "Auxiliary before the subject; no do when who is the subject. On the other hand, apart from that, in fact.",
             "example": "What time do you usually get home? Who takes the bins out?",
-            "forSpanishSpeakers": "Not Who does take…?"
+            "forSpanishSpeakers": "Not Who does take…?",
+            "pattern": "question word + do / does + subject + verb",
+            "picture": "question"
           }
         ],
         "sayItChecks": [
-          "Which do you hear: I can or I can't?",
-          "share or chair?"
+          {
+            "id": "W3-S1",
+            "question": "Which do you hear?",
+            "options": [
+              "I can",
+              "I can't"
+            ],
+            "answer": "I can",
+            "audioText": "I can swim."
+          },
+          {
+            "id": "W3-S2",
+            "question": "Which do you hear?",
+            "options": [
+              "share",
+              "chair"
+            ],
+            "answer": "share",
+            "audioText": "Should I share the kitchen?"
+          }
         ],
         "rememberPlan": "From error cards; otherwise one Week 2 item (time clause) and one Week 1 item (past perfect), in new sentences."
       },
@@ -4025,7 +4214,45 @@
           "notice": {
             "text": "Toledo is one of the oldest cities in Spain. Work on its cathedral was started in 1226, and today the city is visited by thousands of tourists every year. Marzipan is made in local convents and bakeries, and it is sold in shops all over the old town. The best time to go is spring, when it's quieter than in summer. There's a viewpoint where you can see the whole city.",
             "targetForms": "eight",
-            "markedBy": "App"
+            "markedBy": "App",
+            "forms": [
+              {
+                "text": "oldest",
+                "form": "Comparatives and superlatives (Light)"
+              },
+              {
+                "text": "was started",
+                "form": "Past simple passive"
+              },
+              {
+                "text": "is visited",
+                "form": "Present simple passive"
+              },
+              {
+                "text": "by thousands of tourists",
+                "form": "by + agent"
+              },
+              {
+                "text": "is made",
+                "form": "Present simple passive"
+              },
+              {
+                "text": "is sold",
+                "form": "Present simple passive"
+              },
+              {
+                "text": "best",
+                "form": "Comparatives and superlatives (Light)"
+              },
+              {
+                "text": "quieter than",
+                "form": "Comparatives and superlatives (Light)"
+              },
+              {
+                "text": "a viewpoint where",
+                "form": "Defining relative clauses (Light)"
+              }
+            ]
           },
           "steps": [
             {
@@ -4655,36 +4882,64 @@
             "form": "Present simple passive",
             "use": "Regular events and facts now (is/are + past participle)",
             "example": "The market is held every Saturday. English is spoken here.",
-            "forSpanishSpeakers": "Se habla inglés → English is spoken."
+            "forSpanishSpeakers": "Se habla inglés → English is spoken.",
+            "pattern": "is / are + past participle",
+            "picture": "now-regular"
           },
           {
             "form": "Past simple passive",
             "use": "Facts about the past (was/were + past participle)",
             "example": "The bridge was built in 1890.",
-            "forSpanishSpeakers": "Not was build."
+            "forSpanishSpeakers": "Not was build.",
+            "pattern": "was / were + past participle",
+            "picture": "past-finished"
           },
           {
             "form": "by + agent",
             "use": "Only when who did it matters",
             "example": "The photos were taken by my grandfather.",
-            "forSpanishSpeakers": "Leave it out when it adds nothing: My wallet was stolen."
+            "forSpanishSpeakers": "Leave it out when it adds nothing: My wallet was stolen.",
+            "pattern": "passive + by + person or thing",
+            "picture": "receives"
           },
           {
             "form": "Defining relative clauses (Light)",
             "use": "who (people), which/that (things), where (places)",
             "example": "It's the street where butchers used to sell meat.",
-            "forSpanishSpeakers": "Not the street which they sold meat."
+            "forSpanishSpeakers": "Not the street which they sold meat.",
+            "pattern": "noun + who / which / that / where",
+            "picture": "joins"
           },
           {
             "form": "Comparatives and superlatives (Light)",
             "use": "Compare two places; say which is the most",
             "example": "quieter than the centre · the busiest street · better, best",
-            "forSpanishSpeakers": "Not more quiet, the most big."
+            "forSpanishSpeakers": "Not more quiet, the most big.",
+            "pattern": "-er / more … than · the -est / the most …",
+            "picture": "compares"
           }
         ],
         "sayItChecks": [
-          "Which do you hear: than or then?",
-          "fill or feel?"
+          {
+            "id": "W4-S1",
+            "question": "Which do you hear?",
+            "options": [
+              "than",
+              "then"
+            ],
+            "answer": "than",
+            "audioText": "It's quieter than the centre."
+          },
+          {
+            "id": "W4-S2",
+            "question": "Which do you hear?",
+            "options": [
+              "fill",
+              "feel"
+            ],
+            "answer": "feel",
+            "audioText": "feel"
+          }
         ],
         "rememberPlan": "From error cards; otherwise one Week 3 item (don't have to, new sentence) and one Week 2 item (second conditional)."
       },
@@ -4725,7 +4980,7 @@
         "shadowingChunks": [
           {
             "chunk": "It was built in eighteen ninety.",
-            "listenFor": "was is weak (\"wuz\"); built_in links together"
+            "listenFor": "was is weak (\"wuhz\"); built_in links together"
           },
           {
             "chunk": "It's the busiest place in town.",
@@ -4733,7 +4988,7 @@
           },
           {
             "chunk": "It's quieter than the centre.",
-            "listenFor": "than is weak (\"thun\"); stress on qui- and cen-"
+            "listenFor": "than is weak (\"thuhn\"); stress on qui- and cen-"
           }
         ],
         "conversation": {

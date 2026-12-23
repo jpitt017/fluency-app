@@ -14,6 +14,7 @@ import { inputFeedback, restoreInputAnswer } from '../../lib/curriculum/input-fe
 import { markInputAnswer } from '../../lib/curriculum/input-marking.mjs';
 import * as inputUi from '../../lib/curriculum/week-input-ui.mjs';
 import * as tasks from '../../lib/curriculum/week-tasks.mjs';
+import * as feedbackLines from '../../lib/curriculum/feedback-lines.mjs';
 import * as learnerMessages from '../../lib/curriculum/learner-messages.mjs';
 import * as learnerInstructions from '../../lib/curriculum/learner-instructions.mjs';
 
@@ -35,6 +36,7 @@ function component(name) {
     if (id === 'react' || id === 'react/jsx-runtime') return require(id);
     if (id === 'next/navigation') return { useRouter: () => ({ refresh() {} }) };
     if (id.endsWith('/week-input-ui.mjs')) return inputUi;
+    if (id.endsWith('/feedback-lines.mjs')) return feedbackLines;
     if (id.endsWith('/week-tasks.mjs')) return tasks;
     if (id.endsWith('/learner-messages.mjs')) return learnerMessages;
     if (id.endsWith('/learner-instructions.mjs')) return learnerInstructions;

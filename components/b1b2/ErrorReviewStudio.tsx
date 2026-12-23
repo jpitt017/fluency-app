@@ -1,5 +1,6 @@
 'use client';
 
+import { distinctLines } from '@/lib/curriculum/feedback-lines.mjs';
 import { ACTION_BUTTON_CLASS, SECONDARY_ACTION_BUTTON_CLASS } from '@/lib/curriculum/week-tasks.mjs';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -828,7 +829,7 @@ export default function ErrorReviewStudio({
                     {displayExplanation && (
                       <p className="text-xs text-stone-800">{displayExplanation}</p>
                     )}
-                    {checkResult?.reason && checkResult.reason !== displayExplanation && (
+                    {checkResult?.reason && distinctLines([displayExplanation, checkResult.reason]).includes(checkResult.reason.trim()) && (
                       <p className="text-xs text-stone-700">{checkResult.reason}</p>
                     )}
                     {ruleExamples.length > 0 && (

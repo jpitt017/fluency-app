@@ -1,8 +1,9 @@
 'use client';
 
+import { respelledSoundText } from '@/lib/b1b2/sound-symbol-text.mjs';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import BritishAudioButton from './BritishAudioButton';
-import { SoundSymbolText } from './FeedbackBits';
+import { SoundTip } from './FeedbackBits';
 import { SHOW_SOUND_SYMBOLS_LABEL } from '@/lib/curriculum/learner-messages.mjs';
 import { cleanSpokenVersion, deterministicVerifiedPositive, hasObviousLeftoverError, specificSpeakingComment, unusedSpeakingNextStep } from '@/lib/b1b2/speaking-quality.mjs';
 import { keyPhrasesForWeek } from '@/lib/curriculum/pronunciation-support.mjs';
@@ -176,9 +177,9 @@ function SoundPractice({ word, label, tip }: { word: string; label: string; tip:
   return (
     <li className="space-y-2 rounded-lg bg-white p-3">
       <p>
-        <strong>{word}</strong> · <SoundSymbolText text={label} />
+        <strong>{word}</strong> · {respelledSoundText(label)}
       </p>
-      <p><SoundSymbolText text={tip} /></p>
+      <p><SoundTip text={tip} /></p>
       <div className="flex flex-wrap gap-2">
         <BritishAudioButton text={word} label={`Listen to ${word}`} />
         <RecordButton
@@ -574,7 +575,7 @@ export default function SpeakingFeedbackDetails({
                       <p className="font-semibold text-stone-900">&ldquo;{entry.phrase}&rdquo;</p>
                     </div>
                     {entry.stress && <p className="mt-1 text-sm text-stone-700">{entry.stress}</p>}
-                    {entry.tip && <p className="text-sm text-stone-700"><SoundSymbolText text={entry.tip} /></p>}
+                    {entry.tip && <p className="text-sm text-stone-700"><SoundTip text={entry.tip} /></p>}
                     {entry.ipa && (
                       <details className="mt-1 text-sm text-stone-600">
                         <summary className="min-h-11 cursor-pointer py-2 font-semibold text-indigo-700">{SHOW_SOUND_SYMBOLS_LABEL}</summary>
@@ -582,7 +583,7 @@ export default function SpeakingFeedbackDetails({
                         {entry.weakForms && <p className="mt-1 text-stone-700">{entry.weakForms}</p>}
                       </details>
                     )}
-                    {!entry.ipa && entry.weakForms && <p className="text-sm text-stone-700"><SoundSymbolText text={entry.weakForms} /></p>}
+                    {!entry.ipa && entry.weakForms && <p className="text-sm text-stone-700"><SoundTip text={entry.weakForms} /></p>}
                   </li>
                 ))}
               </ul>
@@ -602,7 +603,7 @@ export default function SpeakingFeedbackDetails({
             <h4 className="font-semibold text-violet-950">
               This week&apos;s pronunciation focus: {weekPronunciationFocus.focus}
             </h4>
-            <p className="text-sm text-stone-700"><SoundSymbolText text={weekPronunciationFocus.tip} /></p>
+            <p className="text-sm text-stone-700"><SoundTip text={weekPronunciationFocus.tip} /></p>
           </div>
           <div className="space-y-1 rounded-lg bg-white p-3">
             <p className="text-sm font-bold uppercase text-violet-900">Model sentence</p>

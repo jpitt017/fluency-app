@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
 const details = JSON.parse(read('supabase-b1-b2/content/curriculum/weeks-01-04-details.json'));
 
-test('the learner page offers a "Step X of 7" bar for vocabulary and "Step X of 5" normally and "Step X of 6" when Verb forms is available for grammar', () => {
+test('the learner page offers a "Step X of 7" bar for vocabulary and "Step X of 6" for grammar', () => {
   const vocabulary = read('components/b1b2/VocabularyPractice.tsx');
   const grammar = read('components/b1b2/GrammarPractice.tsx');
   assert.match(vocabulary, /Step \{current\} of \{total\}: \{label\}/);
@@ -15,11 +15,12 @@ test('the learner page offers a "Step X of 7" bar for vocabulary and "Step X of 
   assert.match(stepper, /Step \{current \+ 1\} of \{total\} · \{steps\[current\]\?\.title\}/);
   assert.match(stepper, /role="progressbar"/);
 
-  // Seven vocabulary steps, five grammar steps.
+  // Seven vocabulary steps, six grammar steps (task 49 · 7.28).
   const vocabularySteps = vocabulary.match(/const steps = \[([\s\S]*?)\];/)[1].split("',").length;
   assert.equal(vocabularySteps, 7, 'vocabulary keeps its seven steps');
-  assert.match(grammar, /totalSteps = steps\.length \+ Number\(hasVerbForms\)/);
-  assert.match(grammar, /title: 'Verb forms'/);
+  const order = [...read('lib/curriculum/learner-grammar.ts').matchAll(/\{ number: \d, title: '([^']+)'/g)].map((match) => match[1]);
+  assert.deepEqual(order, ['See it', 'Learn it', 'Practise', 'Fix it', 'Use it', 'Remember']);
+  assert.doesNotMatch(grammar, /Verb forms/);
 });
 
 test('vocabulary keeps one short B1 instruction per step', () => {
@@ -44,16 +45,16 @@ test('vocabulary keeps one short B1 instruction per step', () => {
 test('grammar instructions are one short B1 line per step and say nothing about branches', () => {
   const source = read('lib/curriculum/learner-grammar.ts');
   const catalogue = read('lib/curriculum/learner-instructions.mjs');
-  // The projection reads the shared catalogue: five steps, five instructions.
+  // The projection reads the shared catalogue: six steps, six instructions.
   assert.match(source, /GRAMMAR_STEP_INSTRUCTIONS/);
-  // No second, local copy of the five lines.
+  // No second, local copy of the six lines.
   assert.doesNotMatch(source, /title: '[^']+',\s*\n\s*instruction: '/);
   const block = catalogue.match(/GRAMMAR_STEP_INSTRUCTIONS = Object\.freeze\(\{([\s\S]*?)\}\)/)[1];
   const lines = block
     .split('\n')
     .map((line) => line.trim())
     .filter(Boolean);
-  assert.equal(lines.length, 5, 'five steps, five instructions');
+  assert.equal(lines.length, 6, 'six steps, six instructions');
   for (const line of lines) {
     // Each line is `Key: 'instruction',` — check the instruction only.
     const text = /:\s*'([^']+)'/.exec(line)?.[1];
