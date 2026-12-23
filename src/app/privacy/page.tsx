@@ -28,7 +28,7 @@ export default async function PrivacyPage() {
                 Other companies keep the app running; they are in section 3.
               </li>
               <li>
-                <strong>How long we keep it:</strong> we delete your study recordings after 12 months. You can delete them sooner.
+                <strong>How long we keep it:</strong> we delete recordings from Practice and Part 3 discussions after 12 months. Other recordings from your weekly lessons stay until you delete your learning data. You can delete everything sooner.
                 {googleFirst && ' Google may keep your audio and its text for up to 55 days to check for misuse.'}
               </li>
               <li><strong>How to delete it:</strong> use &ldquo;Delete my learning data &amp; recordings&rdquo; at the bottom of this page.</li>
@@ -99,7 +99,7 @@ export default async function PrivacyPage() {
             <h2 className="text-base font-semibold text-stone-900">4. Data storage and security</h2>
             <ul className="mt-1.5 list-disc space-y-1 pl-5">
               <li>
-                <strong>Automated 12-month purge:</strong> Each day, we delete study recordings, AI request logs and usage events older than 12 months. Issue reports and their attachments stay until you delete your learning data.
+                <strong>Automated 12-month purge:</strong> Each day, we delete recordings from Practice and Part 3 discussions, saved writing drafts, AI request logs and usage events older than 12 months. Other recordings from your weekly lessons, and your finished writing, stay until you delete your learning data. Issue reports and their attachments stay until you delete your learning data.
               </li>
               <li>
                 <strong>AI feedback cache:</strong> Cached feedback can reflect your submissions. It is deleted with your learning data and is scheduled for removal after 90 days without use.
@@ -113,7 +113,7 @@ export default async function PrivacyPage() {
           <div className="rounded-xl border border-stone-200 bg-stone-50 p-5">
             <h2 className="text-base font-semibold text-stone-900">5. Your EU / GDPR Rights &amp; Data Deletion</h2>
             <p className="mt-1.5 text-xs leading-5 text-stone-600">
-              Confirming <strong>Delete my learning data &amp; recordings</strong> below starts erasing your lesson progress, vocabulary and mistake review cards, learner error logs, writing drafts, saved reading and listening reflections, speaking transcripts, issue reports, their attachments, AI request logs, and voice recordings in Supabase Storage. If deletion is interrupted, some files may already be gone. Please retry on this device until you see the confirmation; saving new work is paused while deletion is pending. We retain a small deletion security marker with your login account to prevent late uploads from restoring deleted files; it is removed when the account closes. Your login email and any active Stripe subscription remain intact so paid access is not lost unexpectedly; to close your login account or cancel Stripe billing permanently, visit Billing or contact support.
+              Confirming <strong>Delete my learning data &amp; recordings</strong> below starts erasing your lesson progress, vocabulary and mistake review cards, learner error logs, writing drafts, saved reading and listening reflections, speaking transcripts, issue reports, their attachments, AI request logs, and voice recordings in Supabase Storage. If deletion is interrupted, some files may already be gone. Please retry on this device until you see the confirmation; saving new work is paused while deletion is pending. We retain a small deletion security marker with your login account to prevent late uploads from restoring deleted files; it is removed when the account closes. Your login email and any active Stripe subscription remain intact so paid access is not lost unexpectedly; to close your login account or cancel a payment, email <a href={`mailto:${CONTACT_EMAIL}`} className="font-semibold text-indigo-700 underline">{CONTACT_EMAIL}</a>.
             </p>
             <div className="mt-4">
               <DeleteDataButton userId={user?.id ?? null} hasSubscription={hasSubscription} />

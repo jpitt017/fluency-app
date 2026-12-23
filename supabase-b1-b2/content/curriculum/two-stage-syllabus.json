@@ -17,7 +17,7 @@
       "24-question test",
       "written paragraph"
     ],
-    "belowB1": "Learners below B1 are pointed to a foundation course first.",
+    "belowB1": "If your result is below B1, you still start at Week 1. Some tasks may feel hard at first.",
     "outcomes": [
       "Stage 1 (secure B1)",
       "Stage 2 (B1+ or Stage 1 finished)"
@@ -40,7 +40,7 @@
       "listeningReading": "2-4 min tracks; 150-350 word texts.",
       "speaking": "Part 2 talk of 60 seconds to 3 minutes; Part 3 Discuss and decide with the AI partner, Part 4 follow-up questions; AI conversation up to 10–15 min.",
       "writing": "120-220 words.",
-      "extraInput": "About 60 min a week (at least 40) from the input library.",
+      "extraInput": "About 60 min a week (at least 40) of listening and reading you choose yourself.",
       "checkpoints": [
         4,
         8,
@@ -183,7 +183,7 @@
     },
     {
       "key": "review",
-      "title": "Review: your cards, mistakes and saved words",
+      "title": "Review: your cards and mistakes",
       "time": "About 15 min a week, in short sessions",
       "requirement": "No",
       "requirementKind": "optional",
@@ -192,7 +192,7 @@
     },
     {
       "key": "extra-input",
-      "title": "Extra listening and reading from the input library",
+      "title": "Extra listening and reading you choose yourself",
       "time": "About 60 min a week, in any blocks",
       "requirement": "At least 40 min recommended",
       "requirementKind": "recommended",
@@ -202,7 +202,7 @@
   ],
   "progression": {
     "rule": "The next week opens when you have done the speaking task, the writing task, and either the listening or the reading.",
-    "details": "Do the tasks on any days, in any order; the app suggests an order that works well. The other tasks are recommended: the app shows what you have skipped.",
+    "details": "Do the tasks on any days, in any order; the app suggests an order that works well. The other tasks are recommended: the app shows which tasks you have done.",
     "target": "A good target is at least five tasks and 40 minutes of extra listening or reading each week.",
     "feedback": "Exercises are marked as you answer: choice questions once, typed answers with two tries. Speaking and writing get feedback within seconds, with a chance to try again or write a second draft."
   },
@@ -1124,7 +1124,7 @@
     {
       "after": "Stage 1 or 2",
       "condition": "You studied less than planned or progress was limited",
-      "next": "Repeat selected weeks with a study plan"
+      "next": "Repeat selected weeks"
     },
     {
       "after": "Stage 2",
@@ -1141,7 +1141,7 @@
     "You speak and write every week. Each week has a speaking task and a writing task. The next week opens when they are done, together with that week's listening or reading.",
     "Fewer words, learned properly. 8–10 new words a week, each with its key collocations, brought back at the right moments by spaced repetition.",
     "Lots of listening and reading. About an hour a week of extra material on the week's theme, at your level, counts as part of the course.",
-    "One grammar point at a time. One main point and one lighter point a week, with a grammar clinic for B1 basics such as articles and prepositions.",
+    "One grammar point at a time. One main point and one lighter point a week.",
     "Instant feedback. Every task is marked as soon as you submit it. Choice questions are marked once, so think before you check; typed answers get two tries. Feedback gives the verdict first, names the form you used, and gives one specific fix with a short quote or example.",
     "Your mistakes shape your review. Errors you make become review cards, so you practise what you personally get wrong.",
     "Honest about speaking. The app does not score your pronunciation. In Sounds, it only points out a word that was hard to understand, never your accent. You shadow British AI voices and check yourself. A teacher can assess pronunciation if you study with one."
@@ -1150,27 +1150,24 @@
     "mistakes": "Errors from your speaking, writing and exercises are saved and turned into review cards. Mistakes you repeat come back more often.",
     "ownWords": "While doing extra listening or reading, you can note up to five new words a week with the sentence you found them in. Saving them in the app, with a definition and British audio, is coming after the pilot.",
     "wordsFromTheTexts": "After each reading and listening, its Words to know go into your review cards; untick any you already know. Over the course you meet about 960 new words in cards.",
-    "spacedRepetition": "Course words, Words to know, your own words and your mistakes come back just before you are likely to forget them, in about 15 minutes of review a week.",
-    "grammarClinic": "Short refreshers on B1 basics (present tenses, articles, quantifiers, prepositions, subject-verb agreement) whenever your mistakes show you need them.",
-    "personalReviewWeeks": "Weeks 16 and 32 review the grammar you personally find hardest.",
+    "spacedRepetition": "Course words, Words to know and your mistakes come back just before you are likely to forget them, in about 15 minutes of review a week.",
     "everydayTransactions": "Two Stage 1 weeks include a practical transaction as the Part 3 role-play, so you practise dealing with services at B1: Week 9, booking or changing a doctor's appointment; Week 10, reporting a travel problem (a delayed train, a broken ticket machine) and asking for a refund.",
     "themesAndTheCefr": "The themes cover the CEFR's four domains (personal, public, occupational, educational) and move from familiar, everyday topics (Weeks 1–11, B1) to abstract and current issues (Weeks 12–16 and Stage 2, B2). Weather and sport also come into the extra listening and reading in Weeks 4 and 11."
   },
   "aiAndData": [
     "You always know when it is AI. AI feedback, AI marks, the Part 3 partner and the conversation partner are clearly labelled. The course audio uses British AI voices. If you study with a teacher, they can confirm or change the AI's feedback.",
-    "You can disagree. Tap \"I think this is right\" on any feedback and it is sent for review where a teacher is available.",
+    "You can disagree. In the mediation task, tap \"I think this is right\" and your answer is marked for a teacher to check. On corrected writing and speaking, tap \"This feedback looks wrong\" to report a change.",
     "Your accent is not a mistake. Feedback is about grammar, vocabulary and clarity; a regional or Spanish accent is never marked as an error. If the app mishears a word, that is not counted as your mistake.",
-    "Your own work. Write inside the app. Checkpoint writing is timed, and answers written by another AI tool will not help you learn and may be reviewed.",
-    "A safe conversation partner. It stays on the week's topic, declines inappropriate subjects, never asks for personal details, and has a report button if anything goes wrong.",
-    "Accessible by design. All audio has transcripts or captions. If you cannot record speech, for example because of a speech or hearing impairment, contact support for another way to complete the speaking tasks.",
-    "Taking a break. You can pause at any time. When you come back, overdue review is spread over your first few days, not given all at once.",
+    "Your own work. Write inside the app. Answers written by another AI tool will not help you learn.",
+    "An AI conversation partner. It keeps to the topic of the task. If anything goes wrong, you can report the problem in the app.",
+    "Accessible by design. The listening tracks have transcripts. If you cannot record speech, for example because of a speech or hearing impairment, contact support for another way to complete the speaking tasks.",
+    "Taking a break. You can pause at any time. When you come back, Review shows up to 20 cards a day, and you can choose to do more.",
     "Your data. Recordings, writing and progress are stored under a published privacy policy. To give feedback, the app sends your recordings and writing to two AI services: Google (Gemini, which turns your speech into text) and Groq (which writes your feedback, and turns speech into text if Gemini is not available). Google may keep this data for up to 55 days to check for misuse, then deletes it. You can delete all your data at any time on the Privacy page. If you are signed in on another device, it will tell you your data was deleted and ask you to reload."
   ],
   "teachers": [
-    "No homework to set or mark by hand. Give each student a stage; the weekly tasks are already built and marked by the app.",
-    "See what each student needs. A dashboard shows each student's progress, most frequent errors with their own sentences, saved words, checkpoint results and test results.",
-    "Review only what needs you. The review queue shows only the speaking (Part 2 and Part 3) and writing that needs a teacher's judgement: pieces where the AI is unsure, repeated errors, feedback the student disputes, checkpoint pieces, and a small random sample so you can check the AI's marking. Everything else is accepted with its instant feedback.",
-    "Confirm the next step. After each stage, the recommended next step is pre-filled for you to confirm.",
-    "Live lessons are optional. Use the dashboard to plan your own lessons around students' errors and themes; the app does not depend on them."
+    "No homework to set or mark by hand. The weekly tasks are already built and marked by the app.",
+    "See what each student needs. The teacher console shows each student's most frequent types of mistake, their recent speaking and writing, and their mediation tasks.",
+    "Review students' work. The console lists speaking and writing, newest first. You can leave a comment, change the marks, and turn up to two mistakes into review cards. If a student disagrees with their mediation feedback, it is marked for you to check.",
+    "Live lessons are optional. Use the console to plan your own lessons around students' errors and themes; the app does not depend on them."
   ]
 }

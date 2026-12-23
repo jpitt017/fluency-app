@@ -1,6 +1,7 @@
 /** Task 49, session B: wording, times and small fixes (one test per item). */
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { DAILY_CAP } from '../../lib/b1b2/review-queue.mjs';
 import { CONTACT_EMAIL } from '../../lib/contact.mjs';
 import { existsSync, readFileSync } from 'node:fs';
 import { ADULT_COURSE_TEXT } from '../../lib/auth/adult-confirmation.mjs';
@@ -117,6 +118,34 @@ test('7.5: the syllabus file matches the 20 Dec Syllabus and is B1–B2 only', (
   assert.match(doc.aiAndData.at(-1), /Google.*Groq.*55 days/);
   // Every week's grammar has an authored profile, so the checker is never blind.
   for (let n = 1; n <= 32; n += 1) assert.ok(weekGrammarBrief(n).profiles.length, `week ${n}`);
+});
+
+test('7.5: the syllabus page only describes what the app does today', () => {
+  const doc = json('supabase-b1-b2/content/curriculum/two-stage-syllabus.json');
+  const page = read('src/app/curriculum/page.tsx');
+  const shown = JSON.stringify([doc.stages.map((stage) => stage.extraInput), doc.weeklyTasks, doc.progression, doc.placement, doc.nextSteps, doc.principles, doc.adaptation, doc.aiAndData, doc.teachers]);
+  // Not built: these come back with the code that does them (list in PR 212).
+  assert.doesNotMatch(shown, /grammar clinic|input library|study plan|foundation course|spread over|random sample|pre-filled|timed|saved words|checkpoint|test results|captions|personally find hardest/i);
+  // "I think this is right" is a button in the mediation task only.
+  const disagree = doc.aiAndData.find((item) => item.includes('I think this is right'));
+  assert.match(disagree, /^You can disagree\. In the mediation task, tap/);
+  assert.match(read('components/b1b2/MediationTask.tsx'), /'I think this is right'/);
+  assert.match(disagree, /"This feedback looks wrong"/);
+  assert.match(read('components/b1b2/ReportFeedback.tsx'), />This feedback looks wrong</);
+  assert.match(doc.aiAndData.join(' '), new RegExp(`up to ${DAILY_CAP} cards a day`));
+  // Every entry left on the page is a whole sentence, and no title is orphaned.
+  for (const item of [...Object.values(doc.adaptation), ...doc.aiAndData, ...doc.teachers, ...doc.principles]) assert.match(item, /^[A-Z].*\.$/);
+  assert.equal(doc.principles.length, 7, 'the page calls them seven principles');
+  assert.doesNotMatch(page, /checkpoints\.map|eight checkpoints|save your own words/i);
+});
+
+test('7.23: the privacy page describes the real clean-up, and never points to a missing page', () => {
+  const privacy = read('src/app/privacy/page.tsx');
+  // cleanup_expired_retention_data() covers Practice and Part 3 recordings only.
+  assert.match(privacy, /we delete recordings from Practice and Part 3 discussions after 12 months/);
+  assert.match(privacy, /Other recordings from your weekly lessons stay until you delete your learning data/);
+  assert.doesNotMatch(privacy, /visit Billing|contact support/);
+  assert.doesNotMatch(read('components/b1b2/DeleteDataButton.tsx'), /in Account/);
 });
 
 test('7.6 and 7.7: Weeks 9 and 10 role-plays stay drafts and never ask for real details; extra themes', () => {

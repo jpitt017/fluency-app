@@ -120,7 +120,7 @@ export default function DeleteDataButton({ userId, hasSubscription = false }: { 
           <h3 id="delete-data-title" className="text-lg font-semibold text-stone-900">Delete all your learning data?</h3>
           <p id="delete-data-body" className="mt-2 leading-6">
             This deletes your recordings, your writing, your answers, your review cards and your feedback. You can&apos;t get them back. Your account and your pilot access stay, so you can start again.
-            {hasSubscription && <> If you pay for Fluency Studio, deleting your data doesn&apos;t cancel your payment — cancel it in Account.</>}
+            {hasSubscription && <> If you pay for Fluency Studio, deleting your data doesn&apos;t cancel your payment. To cancel it, use the email address on this page.</>}
           </p>
           <label htmlFor="delete-data-confirm" className="mt-4 block font-semibold">Type DELETE to confirm</label>
           <input

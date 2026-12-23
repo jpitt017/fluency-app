@@ -20,8 +20,6 @@ import { requireTeacherViewer } from '@/lib/auth/require-teacher';
 import {
   loadSyllabusContent,
   syllabus,
-  type SyllabusCheckpoint,
-  type SyllabusWeek,
 } from '@/lib/curriculum/syllabus';
 
 export const dynamic = 'force-dynamic';
@@ -30,7 +28,7 @@ export const metadata = {
   title: 'Curriculum · B1 → B2 in 32 weeks | Fluency Studio',
   robots: { index: false, follow: false },
   description:
-    'The full two-stage Fluency Studio syllabus: 32 weeks, eight checkpoints, weekly speaking and writing, and a skill ladder from B1 to B2.',
+    'The full two-stage Fluency Studio syllabus: 32 weeks, weekly speaking and writing, and a skill ladder from B1 to B2.',
 };
 
 function InfoCard({
@@ -73,14 +71,9 @@ const ADAPTATION_TITLES: Record<string, string> = {
   themesAndTheCefr: 'Themes and the CEFR',
 };
 
-function checkpointLabel(checkpoint: SyllabusCheckpoint, weeks: SyllabusWeek[]) {
-  const week = weeks.find((item) => item.number === checkpoint.afterWeek);
-  return week?.theme ?? `Week ${checkpoint.afterWeek}`;
-}
-
 export default async function CurriculumPage() {
   await requireTeacherViewer();
-  const { weeks, checkpoints, source } = await loadSyllabusContent();
+  const { weeks, source } = await loadSyllabusContent();
 
   return (
     <main className="mx-auto max-w-6xl space-y-12 px-4 py-8 sm:px-6 sm:py-12">
@@ -119,7 +112,7 @@ export default async function CurriculumPage() {
           <InfoCard icon={CalendarClock} label="Course length" value={`${syllabus.course.totalWeeks} weeks`} />
           <InfoCard icon={GraduationCap} label="Study time" value={`~${syllabus.course.totalHours} hours`} />
           <InfoCard icon={BookOpen} label="Structure" value="2 × 16-week stages" />
-          <InfoCard icon={Flag} label="Checkpoints" value={`${syllabus.checkpoints.length} + 3 tests`} />
+          <InfoCard icon={Flag} label="Progress tests" value={`${syllabus.externalAssessments.length} (EF SET)`} />
           <div className="col-span-2 rounded-xl bg-stone-50 p-3.5">
             <p className="text-[10px] font-bold uppercase tracking-wider text-stone-500">Who it is for</p>
             <p className="mt-1 text-xs leading-5 text-stone-700">{syllabus.course.audience}</p>
@@ -224,7 +217,7 @@ export default async function CurriculumPage() {
         </div>
       </section>
 
-      <CurriculumExplorer weeks={weeks} stages={syllabus.stages} checkpoints={checkpoints} />
+      <CurriculumExplorer weeks={weeks} stages={syllabus.stages} checkpoints={[]} />
 
       <section className="space-y-4">
         <div>
@@ -322,9 +315,9 @@ export default async function CurriculumPage() {
       <section className="space-y-4">
         <div>
           <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-indigo-700">How progress is measured</p>
-          <h2 className="mt-1 font-serif text-2xl font-semibold text-stone-900 sm:text-3xl">Checkpoints &amp; tests</h2>
+          <h2 className="mt-1 font-serif text-2xl font-semibold text-stone-900 sm:text-3xl">Tests at the start and after each stage</h2>
           <p className="mt-1 max-w-3xl text-sm leading-6 text-stone-600">
-            A checkpoint every four weeks shows what you can do now; an independent test at the start and after each stage shows how far you have come.
+            You take the EF SET online, outside the app. It shows how far you have come.
           </p>
         </div>
         <div className="grid gap-3 md:grid-cols-2">
@@ -335,25 +328,6 @@ export default async function CurriculumPage() {
                 <span className="rounded-full bg-stone-100 px-2 py-0.5 text-[10px] font-semibold text-stone-600">{test.when}</span>
               </div>
               <p className="mt-1.5 text-xs leading-5 text-stone-600">{test.description}</p>
-            </div>
-          ))}
-        </div>
-        <div className="divide-y divide-stone-100 overflow-hidden rounded-2xl border border-stone-200 bg-white">
-          {checkpoints.map((checkpoint) => (
-            <div key={checkpoint.code} className="flex flex-wrap items-start gap-3 px-4 py-3.5">
-              <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg font-mono text-xs font-bold ${checkpoint.stage === 1 ? 'bg-indigo-50 text-indigo-800' : 'bg-emerald-50 text-emerald-800'}`}>
-                {checkpoint.number}
-              </span>
-              <div className="min-w-[220px] flex-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <p className="text-sm font-semibold text-stone-900">After week {checkpoint.afterWeek}</p>
-                  <span className="text-[11px] text-stone-500">· {checkpointLabel(checkpoint, weeks)}</span>
-                </div>
-                <p className="mt-1 text-xs leading-5 text-stone-600">{checkpoint.assessed}</p>
-              </div>
-              <span className="rounded-full border border-stone-200 px-2 py-0.5 text-[10px] font-semibold text-stone-500">
-                Stage {checkpoint.stage}
-              </span>
             </div>
           ))}
         </div>
@@ -407,7 +381,7 @@ export default async function CurriculumPage() {
           { icon: Mic, title: 'Speaking Lab', text: 'Record a weekly answer and compare with a model.', href: '/labs' },
           { icon: PenLine, title: 'Writing Lab', text: 'Submit the week’s 120–260 word task.', href: '/labs' },
           { icon: Headphones, title: 'Shadowing & input', text: 'Listen, shadow and check yourself.', href: '/labs' },
-          { icon: ShieldCheck, title: 'Review queue', text: 'Repair mistakes and save your own words.', href: '/review' },
+          { icon: ShieldCheck, title: 'Review queue', text: 'Practise your mistakes and course words.', href: '/review' },
         ].map((item) => (
           <Link
             key={item.title}
