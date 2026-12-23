@@ -1077,19 +1077,19 @@
       "code": "starting-test",
       "title": "Starting test",
       "when": "When you sign up",
-      "description": "The free EF SET four-skill test (online, about 90 minutes, aligned to the CEFR) and a short vocabulary-size test (about 10 minutes)."
+      "description": "The free EF SET four-skill test (online, about 90 minutes, aligned to the CEFR). A short vocabulary-size test (about 10 minutes) is coming after the pilot."
     },
     {
       "code": "end-of-stage-1-test",
       "title": "End of Stage 1 test",
       "when": "After week 16",
-      "description": "The EF SET test and the vocabulary-size test again."
+      "description": "The EF SET test again. The vocabulary-size test is coming after the pilot."
     },
     {
       "code": "end-of-stage-2-test",
       "title": "End of Stage 2 test",
       "when": "After week 32",
-      "description": "The EF SET test and the vocabulary-size test again."
+      "description": "The EF SET test again. The vocabulary-size test is coming after the pilot."
     }
   ],
   "marking": {

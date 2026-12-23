@@ -112,7 +112,7 @@ test('7.5: the syllabus file matches the 20 Dec Syllabus and is B1–B2 only', (
   assert.equal(doc.weeklyTasks.find((task) => task.key === 'grammar').time, '20 min');
   assert.match(doc.weeklyTasks.find((task) => task.key === 'review').time, /15 min a week/);
   assert.match(doc.stages[1].vocabulary, /2–3 extra B2 words/);
-  for (const item of doc.externalAssessments) assert.match(item.description, /vocabulary-size test/);
+  for (const item of doc.externalAssessments) assert.match(item.description, /vocabulary-size test (?:\(about 10 minutes\) )?is coming after the pilot\.$/);
   for (const key of ['wordsFromTheTexts', 'everydayTransactions', 'themesAndTheCefr']) assert.ok(doc.adaptation[key], key);
   assert.match(doc.aiAndData.at(-1), /Google.*Groq.*55 days/);
   // Every week's grammar has an authored profile, so the checker is never blind.
