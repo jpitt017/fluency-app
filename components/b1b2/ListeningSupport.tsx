@@ -72,10 +72,12 @@ export function TapWord({
         onClick={() => setOpen((shown) => !shown)}
         aria-expanded={open}
         aria-controls={popupId}
+        // No padding or minimum height: the word sits in the normal line and
+        // touches the punctuation after it (task 49 · 7.70).
         className={
           kind === 'gloss'
-            ? 'min-h-11 rounded bg-amber-100 px-1 font-semibold text-amber-950 underline decoration-amber-500 decoration-dotted underline-offset-2'
-            : 'min-h-11 rounded bg-emerald-100 px-1 font-semibold text-emerald-950 underline decoration-emerald-500 decoration-dotted underline-offset-2'
+            ? 'rounded-sm bg-amber-100/70 text-left font-semibold leading-[inherit] text-amber-950 underline decoration-amber-600 decoration-dotted underline-offset-2'
+            : 'rounded-sm bg-emerald-100/70 text-left font-semibold leading-[inherit] text-emerald-950 underline decoration-emerald-600 decoration-dotted underline-offset-2'
         }
       >
         {label}

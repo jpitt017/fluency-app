@@ -249,13 +249,14 @@ for (const [placement, score, target, label] of [
   test(`placement ${placement} button routes to ${target}`, async ({ page }) => {
     await page.route('**/api/placement/score', (route) => route.fulfill({ json: { score, total: 24, placement } }));
     await page.goto('/onboarding/placement');
+    await page.getByRole('button', { name: 'Start', exact: true }).click();
     for (let i = 0; i < 24; i++) {
       await expect(page.getByRole('heading', { name: `Question ${i + 1} of 24` })).toBeVisible();
       await page.getByRole('button', { name: bank.questions[i].options[0], exact: true }).click();
       await page.getByRole('button', { name: i === 23 ? /Continue to Writing Sample/ : 'Next Question' }).click();
     }
     await page.getByRole('button', { name: 'Skip sample' }).click();
-    await expect(page.getByText(`Suggested Band: ${placement === 'foundation' ? 'Foundation' : placement === 'stage1' ? 'Stage 1' : 'Stage 2'}`)).toBeVisible();
+    await expect(page.getByText(`Your level: ${placement === 'foundation' ? 'Below B1' : placement === 'stage1' ? 'B1' : 'B1+'}`, { exact: true })).toBeVisible();
     await page.getByRole('button', { name: label }).click();
     await expect(page).toHaveURL(new RegExp(`${target.replace('/', '\\/')}(?:[?#]|$)`));
   });

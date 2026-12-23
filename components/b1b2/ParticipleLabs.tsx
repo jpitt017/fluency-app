@@ -3,15 +3,16 @@
 import { ACTION_BUTTON_CLASS, SECONDARY_ACTION_BUTTON_CLASS } from '@/lib/curriculum/week-tasks.mjs';
 import { useState } from 'react';
 import ParticipleSession from './ParticipleSession';
+import { PARTICIPLE_GROUP_LABELS } from '@/lib/curriculum/past-participles.mjs';
 import type { ParticipleItem } from '@/lib/curriculum/participle-practice.mjs';
 
 const GROUPS: { key: string; label: string; hint: string }[] = [
   { key: 'ALL', label: 'All verbs', hint: 'Every pattern mixed' },
-  { key: 'AAA', label: 'A–A–A', hint: 'cut · put · let — the verb does not change' },
-  { key: 'ABA', label: 'A–B–A', hint: 'come · become · run — the participle looks like the base' },
-  { key: 'iau', label: 'i–a–u', hint: 'begin · drink · swim — i, then a, then u' },
-  { key: 'ABB', label: 'A–B–B', hint: 'buy · keep · make — past and participle are the same' },
-  { key: 'ABC', label: 'A–B–C', hint: 'go · write · choose — all three forms are different' },
+  { key: 'AAA', label: PARTICIPLE_GROUP_LABELS.AAA, hint: 'cut · put · let: the verb does not change' },
+  { key: 'ABA', label: PARTICIPLE_GROUP_LABELS.ABA, hint: 'come · become · run: the participle looks like the base' },
+  { key: 'iau', label: PARTICIPLE_GROUP_LABELS.iau, hint: 'begin · drink · swim: i, then a, then u' },
+  { key: 'ABB', label: PARTICIPLE_GROUP_LABELS.ABB, hint: 'buy · keep · make: past and participle are the same' },
+  { key: 'ABC', label: PARTICIPLE_GROUP_LABELS.ABC, hint: 'go · write · choose: all three forms are different' },
 ];
 
 /**

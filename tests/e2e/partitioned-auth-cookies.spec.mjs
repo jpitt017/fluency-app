@@ -40,7 +40,7 @@ test('a learner with two copies of the login cookie has one cleared and stays si
     await page.getByRole('button', { name: /^Sign in$/ }).click();
     await page.waitForURL(/\/dashboard|\/labs/, { timeout: 30_000, waitUntil: 'commit' });
     await page.goto('/dashboard');
-    await expect(page.getByRole('heading', { name: 'Start this week' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /^(Start this week|Continue Week \d+ · \d of 6 done)$/ })).toBeVisible();
 
     const context = page.context();
     const session = (await context.cookies()).filter(isAuthCookie);
@@ -90,7 +90,7 @@ test('a learner with two copies of the login cookie has one cleared and stays si
     const clears = clearsByLoad.at(-1);
     expect(clears.length, 'a request with two copies must expire the Partitioned one').toBeGreaterThan(0);
     for (const cookie of session) expect(clears.some((value) => value.startsWith(`${cookie.name}=;`))).toBe(true);
-    await expect(page.getByRole('heading', { name: 'Start this week' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /^(Start this week|Continue Week \d+ · \d of 6 done)$/ })).toBeVisible();
 
     // The Partitioned copy is gone; one session remains and needs no clean-up.
     expect((await context.cookies()).filter(isAuthCookie).map((cookie) => cookie.path)).toEqual(session.map(() => '/'));
@@ -98,7 +98,7 @@ test('a learner with two copies of the login cookie has one cleared and stays si
       await page.reload();
       expect(clearsByLoad.at(-1), 'one copy needs no clean-up').toEqual([]);
       await expect(page).toHaveURL(/\/dashboard/);
-      await expect(page.getByRole('heading', { name: 'Start this week' })).toBeVisible();
+      await expect(page.getByRole('heading', { name: /^(Start this week|Continue Week \d+ · \d of 6 done)$/ })).toBeVisible();
     }
     expect((await context.cookies()).some(isAuthCookie), 'the learner is still signed in').toBe(true);
   } finally {

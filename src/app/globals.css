@@ -54,3 +54,8 @@ h1,
 .font-mono {
   font-family: var(--font-mono);
 }
+
+/* Placement test: no Sign out or report button until it is finished (7.65). */
+html[data-placement-test] [data-hide-during-placement] {
+  display: none !important;
+}

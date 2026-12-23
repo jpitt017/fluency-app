@@ -15,6 +15,10 @@ import { weekNotOpenText } from '../../lib/curriculum/dashboard-weeks.mjs';
 import { visibleItems } from '../../lib/curriculum/grammar-branch.mjs';
 import { VOCABULARY_STRESS } from '../../lib/curriculum/vocabulary-stress.mjs';
 import { PRACTISE_ANYWAY_CARDS, tomorrowLabel } from '../../lib/b1b2/review-queue.mjs';
+import { PLACEMENT_LEVELS, placementProgressKey, placementQuestionSet, readPlacementProgress, serialisePlacementProgress } from '../../lib/curriculum/placement-progress.mjs';
+import { LEARNER_STORAGE_PREFIXES } from '../../lib/b1b2/data-deleted-elsewhere.mjs';
+import { PARTICIPLE_GROUP_LABELS, participleGroupExample, PAST_PARTICIPLES } from '../../lib/curriculum/past-participles.mjs';
+import { writingLabTasksForWeek } from '../../lib/curriculum/writing-lab-tasks.mjs';
 
 const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
 const json = (path) => JSON.parse(read(path));
@@ -73,7 +77,7 @@ test('7.2, 7.21, 7.22, 7.24, 7.67: the privacy page says who does what, in B1 En
 
 test('7.3: adults-only text on registration', () => {
   assert.equal(ADULT_COURSE_TEXT, 'This course is for adults (18+).');
-  assert.match(read('src/app/login/page.tsx'), /\{?ADULT_COURSE_TEXT\}?/);
+  assert.match(read('src/app/login/LoginForm.tsx'), /\{?ADULT_COURSE_TEXT\}?/);
 });
 
 test('7.8: the delete dialog has the agreed words, accepts any capitals and starts on Cancel', () => {
@@ -259,4 +263,76 @@ test('7.64: one "Done for today", "Practise anyway (5 cards)" and tomorrow\'s co
   assert.equal(PRACTISE_ANYWAY_CARDS, 5);
   assert.equal(tomorrowLabel(1), 'Tomorrow: 1 card.');
   assert.equal(tomorrowLabel(0), 'Tomorrow: no cards.');
+});
+
+test('7.20, 7.65: placement has a start screen, saves progress and gives a plain result', () => {
+  const quiz = read('components/b1b2/PlacementQuizClient.tsx');
+  assert.match(quiz, /Placement · about 30 minutes · \{questions\.length\} questions and a short piece of writing\./);
+  assert.match(quiz, /Please don&apos;t use a dictionary or a translator\./);
+  assert.match(quiz, /Your level: \{level\.level\}/);
+  assert.deepEqual(Object.values(PLACEMENT_LEVELS).map((entry) => entry.level), ['Below B1', 'B1', 'B1+']);
+  for (const { canDo } of Object.values(PLACEMENT_LEVELS)) assert.match(canDo, /^I can .+\.$/);
+
+  const set = placementQuestionSet([{ id: 'P01' }, { id: 'P02' }]);
+  const saved = serialisePlacementProgress(set, [2, -1], 'Hello');
+  assert.deepEqual(readPlacementProgress(saved, set, 2), { answers: [2, -1], writing: 'Hello' });
+  assert.equal(readPlacementProgress(saved, 'P01,P03', 2), null, 'new questions never get old answers');
+  for (const bad of [null, '', '{', serialisePlacementProgress(set, []), serialisePlacementProgress(set, [9]), serialisePlacementProgress(set, [1, 1, 1])]) {
+    assert.equal(readPlacementProgress(bad, set, 2), null);
+  }
+  assert.notEqual(placementProgressKey('a'), placementProgressKey('b'), 'learners never share answers');
+  assert.ok(LEARNER_STORAGE_PREFIXES.some((prefix) => placementProgressKey('a').startsWith(prefix)), 'deleted with the learner data');
+
+  assert.match(read('src/app/onboarding/page.tsx'), /redirect\('\/onboarding\/placement'\)/);
+  assert.match(read('src/app/globals.css'), /html\[data-placement-test\] \[data-hide-during-placement\]/);
+  for (const file of ['AppHeader', 'IssueReporter']) assert.match(read(`components/b1b2/${file}.tsx`), /data-hide-during-placement/);
+});
+
+test('7.58: extra writing tasks use the same word range as the week', () => {
+  for (const week of details.weeks) {
+    for (const task of writingLabTasksForWeek(week.number)) assert.deepEqual(task.wordRange, week.writing.words, `${week.number} ${task.id}`);
+  }
+});
+
+test('7.60: verb groups are named by an example, and a hint never shows the answer', () => {
+  assert.deepEqual(Object.values(PARTICIPLE_GROUP_LABELS), [
+    'cut – cut – cut', 'come – came – come', 'sing – sang – sung', 'buy – bought – bought', 'go – went – gone',
+  ]);
+  for (const { base, group } of PAST_PARTICIPLES) {
+    assert.ok(!participleGroupExample(group, base).startsWith(`${base} –`), base);
+  }
+  assert.doesNotMatch(read('components/b1b2/ParticipleLabs.tsx'), /A–B|i–a–u/);
+});
+
+test('7.61: each text has one attitude question and at most one grammar question', () => {
+  for (const skill of ['reading', 'listening']) {
+    for (const { week, questions } of details[skill].weeks) {
+      assert.equal(questions.filter((question) => question.step === 'Attitude').length, 1, `${skill} ${week}`);
+      const language = questions.filter((question) => question.step === 'Language');
+      const grammar = language.filter((question) => !/^(Find the word|Complete from)/.test(question.question));
+      assert.ok(grammar.length <= 1, `${skill} ${week}`);
+    }
+  }
+});
+
+test('7.66: no price and no upgrade button during the pilot', () => {
+  const pricing = read('src/app/pricing/page.tsx');
+  assert.match(pricing, /Free during the pilot/);
+  assert.match(pricing, /Schools: contact us/);
+  assert.doesNotMatch(pricing, /£|€|Upgrade to Pro|checkout|Stripe/);
+});
+
+test('7.68: one closed sign-up message, and signed-in learners skip the form', () => {
+  const page = read('src/app/login/page.tsx');
+  const form = read('src/app/login/LoginForm.tsx');
+  assert.match(page, /viewer\.signedIn && params\.mode !== 'update-password'/);
+  assert.doesNotMatch(form, /'Sign-up is closed'/);
+  assert.match(form, /!\(isSignUp && !signupsOpen\) && \(/);
+  assert.match(read('src/app/signup/page.tsx'), /redirect\('\/login\?mode=sign-up'\)/);
+});
+
+test('7.70: highlighted words sit in the line, with no gap before punctuation', () => {
+  const chip = read('components/b1b2/ListeningSupport.tsx').match(/kind === 'gloss'\s*\? '([^']+)'\s*: '([^']+)'/);
+  for (const classes of [chip[1], chip[2]]) assert.doesNotMatch(classes, /min-h|\bp[xy]?-/);
+  for (const skill of ['reading', 'listening']) assert.doesNotMatch(JSON.stringify(details[skill].weeks), /\w [?,.!;:](?=[\s"\\])/);
 });

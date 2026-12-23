@@ -101,7 +101,7 @@ export default function IssueReporter({ signedIn, isStaff = false }: { signedIn:
   return <>
     {/* Keep the launcher in the header area at every width. A fixed pill can
         cover page actions, banners and footer links at arbitrary scroll positions. */}
-    <div className="mx-auto flex w-full max-w-6xl justify-end px-4 pb-2 sm:px-6">
+    <div data-hide-during-placement className="mx-auto flex w-full max-w-6xl justify-end px-4 pb-2 sm:px-6">
       <button type="button" onClick={() => { reportEpoch.current = browserDeletionGeneration(); setSent(false); setError(''); dialog.current?.showModal(); }} className="min-h-11 rounded-full bg-indigo-700 px-4 py-2.5 text-xs font-semibold leading-5 text-white shadow-lg hover:bg-indigo-800">Problem? Tell us</button>
     </div>
     <dialog ref={dialog} onCancel={event => { if (busy) event.preventDefault(); else finishRecording(false); }} className="m-auto max-h-[90vh] w-[min(32rem,calc(100%-2rem))] overflow-y-auto rounded-2xl bg-white p-6 shadow-xl backdrop:bg-black/50">

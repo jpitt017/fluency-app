@@ -361,7 +361,7 @@ test('a wrong first typed try returns only the group hint — no answer, no form
     assert.equal(result.correctSentence, null, type);
     assert.equal(result.formBox, null, type);
     assert.equal(result.reason, null, type);
-    assert.equal(result.hint, 'Hint: this verb is in the A–B–C group. The participle often ends in -n.');
+    assert.equal(result.hint, 'Hint: this verb changes like go – went – gone. The participle often ends in -n.');
   }
 });
 

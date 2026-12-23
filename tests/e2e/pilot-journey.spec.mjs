@@ -676,8 +676,11 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
 
     // 2. Placement (24 v2 questions + Skip sample -> Foundation -> Week 1).
     await page.goto('/onboarding/placement');
+    await page.getByRole('button', { name: 'Start', exact: true }).click();
     await expectFitsPhone(page, 'placement');
-    await expect(page.getByRole('button', { name: 'Problem? Tell us' })).toBeVisible();
+    // Task 49 (7.65): no report button or Sign out during the test.
+    await expect(page.getByRole('button', { name: 'Problem? Tell us' })).toBeHidden();
+    await expect(page.getByRole('button', { name: 'Sign out' })).toBeHidden();
     for (let i = 0; i < 24; i += 1) {
       await page.getByTestId('placement-option').first().click();
       const label = i === 23 ? /Continue to Writing Sample/i : /^Next Question$/i;
@@ -691,8 +694,8 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
     ]);
     expect(placementSave.ok(), `placement save returned HTTP ${placementSave.status()}`).toBe(true);
     expect(await placementSave.json()).toMatchObject({ saved: true, currentWeek: 1 });
-    await expect(page.getByRole('heading', { name: 'Placement Check Complete' })).toBeVisible();
-    await expect(page.getByText(/Suggested Band:\s*Foundation/i)).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Your result' })).toBeVisible();
+    await expect(page.getByText('Your level: Below B1')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Start Week 1 →' })).toBeVisible();
     const placedProfile = await admin.from('profiles').select('current_week').eq('id', learner.id).single();
     if (placedProfile.error) throw placedProfile.error;
@@ -704,7 +707,7 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
     await expectFitsPhone(page, 'dashboard-initial');
     await expect(page.getByText(/^Week 1:/)).toBeVisible();
     await expect(page.getByText('0 of 6 tasks done')).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Start this week' })).toHaveAttribute('href', '/week/1');
+    await expect(page.getByRole('link', { name: /^(Start this week|Continue Week \d+ · \d of 6 done)$/ })).toHaveAttribute('href', '/week/1');
     await expect(page.getByRole('progressbar', { name: "This week's task progress" })).toHaveAttribute('aria-valuenow', '0');
 
     // Open Week 1 from the dashboard.
@@ -1356,7 +1359,7 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
       await freshPage.goto('/dashboard');
       await expect(freshPage.getByText(/^Week 2:/)).toBeVisible();
       await expect(freshPage.getByText('0 of 6 tasks done')).toBeVisible();
-      await expect(freshPage.getByRole('link', { name: 'Start this week' })).toHaveAttribute('href', '/week/2');
+      await expect(freshPage.getByRole('link', { name: /^(Start this week|Continue Week \d+ · \d of 6 done)$/ })).toHaveAttribute('href', '/week/2');
 
       // Week 1 is not hidden now that Week 2 is current: its finished progress
       // stays on the dashboard and links to the week.

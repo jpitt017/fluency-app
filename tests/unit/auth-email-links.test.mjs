@@ -126,7 +126,7 @@ test('the callback redirects on the host the link was opened on', () => {
 });
 
 test('the login page sends single-encoded redirects and opens the sign-up tab', () => {
-  const source = readFileSync(new URL('../../src/app/login/page.tsx', import.meta.url), 'utf8');
+  const source = ['page', 'LoginForm'].map((file) => readFileSync(new URL(`../../src/app/login/${file}.tsx`, import.meta.url), 'utf8')).join('\n');
   // Every redirect goes through the helper; no hand-rolled encodeURIComponent.
   assert.doesNotMatch(source, /auth\/callback\?next=\$\{encodeURIComponent/);
   assert.equal((source.match(/buildRedirectTo\(/g) ?? []).length, 3, 'magic link, reset and sign-up');
@@ -158,7 +158,7 @@ test('email links are off unless explicitly switched on', () => {
 });
 
 test('the login page hides both email options behind the one setting', () => {
-  const source = readFileSync(new URL('../../src/app/login/page.tsx', import.meta.url), 'utf8');
+  const source = ['page', 'LoginForm'].map((file) => readFileSync(new URL(`../../src/app/login/${file}.tsx`, import.meta.url), 'utf8')).join('\n');
   // Both controls test the same flag...
   assert.equal((source.match(/!isSignUp && !isUpdatePassword && emailLinks/g) ?? []).length, 2);
   // ...the reset replacement shows only when it is off...
@@ -185,7 +185,7 @@ test('sign-up with Confirm email off goes straight to placement', () => {
 });
 
 test('the login page routes each sign-up outcome differently', () => {
-  const source = readFileSync(new URL('../../src/app/login/page.tsx', import.meta.url), 'utf8');
+  const source = ['page', 'LoginForm'].map((file) => readFileSync(new URL(`../../src/app/login/${file}.tsx`, import.meta.url), 'utf8')).join('\n');
   assert.match(source, /const outcome = signUpOutcome\(data\)/);
   assert.match(source, /outcome === SIGNUP_OUTCOMES\.existing/);
   assert.match(source, /outcome === SIGNUP_OUTCOMES\.confirmEmail/);
@@ -230,7 +230,7 @@ test('the closed message says what to do, in words a B1 learner knows', () => {
 });
 
 test('the login page refuses a closed signup and shows the message instead of GoTrue text', () => {
-  const source = readFileSync(new URL('../../src/app/login/page.tsx', import.meta.url), 'utf8');
+  const source = ['page', 'LoginForm'].map((file) => readFileSync(new URL(`../../src/app/login/${file}.tsx`, import.meta.url), 'utf8')).join('\n');
 
   // The setting is read on the server like the email-links one, not inlined.
   assert.match(source, /signupsEnabled\(process\.env\[SIGNUPS_ENABLED_ENV\]\)/);

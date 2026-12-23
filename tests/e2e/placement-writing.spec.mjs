@@ -23,6 +23,7 @@ const WRITING_PROMPT = 'Write 3–5 sentences (60–100 words). Say why you are 
 /** Answer every question, assert the button is tappable, and land on the writing step. */
 async function walkToWritingStep(page) {
   await page.goto('/onboarding/placement');
+  await page.getByRole('button', { name: 'Start', exact: true }).click();
 
   for (let index = 0; index < QUESTION_COUNT; index += 1) {
     await expect(page.getByRole('heading', { name: `Question ${index + 1} of ${QUESTION_COUNT}` })).toBeVisible();
@@ -111,9 +112,9 @@ test('placement quiz reaches the writing task and the result on a phone', async 
   await evaluate.click();
 
   // The result, reached from the writing task rather than from Skip.
-  await expect(page.getByRole('heading', { name: 'Placement Check Complete' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Your result' })).toBeVisible();
   expect(sentPrompt).toBe(WRITING_PROMPT);
-  await expect(page.getByText('Suggested Band: Stage 2')).toBeVisible();
+  await expect(page.getByText('Your level: B1+')).toBeVisible();
   await expect(page.getByText('Quiz 22/24')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Start Week 1 →' })).toHaveAttribute('type', 'button');
   await expect(page.getByRole('button', { name: 'Start Week 1 →' })).toBeVisible();
@@ -127,8 +128,8 @@ test('the writing step can be skipped and still shows the result', async ({ page
   await walkToWritingStep(page);
   await page.getByRole('button', { name: 'Skip sample' }).click();
 
-  await expect(page.getByRole('heading', { name: 'Placement Check Complete' })).toBeVisible();
-  await expect(page.getByText('Suggested Band: Stage 1')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Your result' })).toBeVisible();
+  await expect(page.getByText('Your level: B1', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Start Week 1 →' })).toBeVisible();
 });
 
@@ -161,9 +162,9 @@ test('a slow writing evaluation falls back to the quiz result', async ({ page })
   );
   await page.getByRole('button', { name: /Evaluate Sample/ }).click();
 
-  await expect(page.getByRole('heading', { name: 'Placement Check Complete' })).toBeVisible({ timeout: 35_000 });
+  await expect(page.getByRole('heading', { name: 'Your result' })).toBeVisible({ timeout: 35_000 });
   await expect(page.getByText(/We could not read your writing this time/)).toBeVisible();
-  await expect(page.getByText('Suggested Band: Stage 2')).toBeVisible();
+  await expect(page.getByText('Your level: B1+')).toBeVisible();
 });
 
 /**
@@ -176,6 +177,7 @@ test('a slow writing evaluation falls back to the quiz result', async ({ page })
 test('selecting an answer and waiting does not show the stuck warning', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 667 });
   await page.goto('/onboarding/placement');
+  await page.getByRole('button', { name: 'Start', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Question 1 of 24' })).toBeVisible();
 
   await page.getByTestId('placement-option').first().click();
@@ -192,6 +194,7 @@ test('selecting an answer and waiting does not show the stuck warning', async ({
 test('a normal Continue click advances and never shows the warning', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 667 });
   await page.goto('/onboarding/placement');
+  await page.getByRole('button', { name: 'Start', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Question 1 of 24' })).toBeVisible();
 
   await page.getByTestId('placement-option').first().click();
@@ -206,10 +209,37 @@ test('a normal Continue click advances and never shows the warning', async ({ pa
 test('the answer key never reaches the browser', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 667 });
   await page.goto('/onboarding/placement');
+  await page.getByRole('button', { name: 'Start', exact: true }).click();
   const html = await page.content();
   expect(html).not.toContain('answer_index');
   expect(html).not.toContain('"reason"');
   // Four options per card and 24 questions: the legacy series stays out.
   expect(await page.getByTestId('placement-option').count()).toBe(4);
   expect(bank.questions.length).toBe(QUESTION_COUNT);
+});
+
+test('the start screen explains the test, and a learner can stop and come back (task 49 · 7.20, 7.65)', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  await page.goto('/onboarding');
+  await expect(page).toHaveURL(/\/onboarding\/placement$/);
+  await expect(page.getByText('Placement · about 30 minutes · 24 questions and a short piece of writing.')).toBeVisible();
+  await expect(page.getByText("Please don't use a dictionary or a translator.")).toBeVisible();
+  await expect(page.getByTestId('placement-start').getByText('This course is for adults (18+).')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Problem? Tell us' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Problem? Tell us' })).toBeHidden();
+  for (const next of [2, 3]) {
+    await page.getByTestId('placement-not-sure').click();
+    await page.getByTestId('placement-continue').click();
+    await expect(page.getByRole('heading', { name: `Question ${next} of 24` })).toBeVisible();
+  }
+
+  await page.reload();
+  await page.getByRole('button', { name: 'Continue (question 3 of 24)' }).click();
+  await expect(page.getByRole('heading', { name: 'Question 3 of 24' })).toBeVisible();
+
+  await page.reload();
+  await page.getByRole('button', { name: 'Start again' }).click();
+  await expect(page.getByRole('heading', { name: 'Question 1 of 24' })).toBeVisible();
 });

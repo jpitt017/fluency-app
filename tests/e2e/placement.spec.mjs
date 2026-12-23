@@ -142,6 +142,7 @@ test.describe('placement quiz reaches the writing step', () => {
   test('each question shows only its skill, not its area', async ({ page }) => {
     test.setTimeout(120_000);
     await page.goto('/onboarding/placement');
+    await page.getByRole('button', { name: 'Start', exact: true }).click();
     await expect(page.getByText(`${bank.questions.length} questions and a writing task`, { exact: false })).toBeVisible();
     await expect(page.getByText(/\d+-questions and a writing task/)).toHaveCount(0);
 
@@ -173,6 +174,7 @@ test.describe('placement quiz reaches the writing step', () => {
   test('signed out: all 24 v2 questions continue into the writing step', async ({ page }) => {
     const problems = watchPage(page);
     const response = await page.goto('/onboarding/placement');
+    await page.getByRole('button', { name: 'Start', exact: true }).click();
     expect(response?.status()).toBe(200);
 
     await answerWholePlacementQuiz(page);
@@ -203,6 +205,7 @@ test.describe('placement quiz reaches the writing step', () => {
     const problems = watchPage(page);
     await page.setViewportSize(SMALL_SCREEN);
     await page.goto('/onboarding/placement');
+    await page.getByRole('button', { name: 'Start', exact: true }).click();
 
     const banner = page.getByText(/\d+ questions and a writing task/);
     const total = Number((await banner.evaluate((element) => element.textContent ?? '')).match(/(\d+) questions/)?.[1] ?? 24);
@@ -236,13 +239,14 @@ test.describe('placement quiz reaches the writing step', () => {
     await page.waitForURL(/\/(dashboard|labs|teacher|onboarding)/, { timeout: 30_000 });
 
     const response = await page.goto('/onboarding/placement');
+    await page.getByRole('button', { name: 'Start', exact: true }).click();
     expect(response?.status()).toBe(200);
     await answerWholePlacementQuiz(page);
 
     // Signed-in learners must still be able to finish (server scoring + save).
     await page.getByRole('button', { name: 'Skip sample' }).click();
-    await expect(page.getByRole('heading', { name: 'Placement Check Complete' })).toBeVisible({ timeout: 30_000 });
-    await expect(page.getByText(/Suggested Band: (Foundation|Stage 1|Stage 2)/)).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Your result' })).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText(/Your level: (Below B1|B1\+?)$/)).toBeVisible();
 
     expect(problems.pageErrors).toEqual([]);
     expect(problems.console.filter((text) => !/favicon|manifest/i.test(text))).toEqual([]);

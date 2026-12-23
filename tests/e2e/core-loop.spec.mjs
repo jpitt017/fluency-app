@@ -208,11 +208,12 @@ test.describe('B1 -> B2 Core Learning Loop', () => {
 
     if (!hasRealSupabase) {
       await expect(
-        page.getByText(/Question 1 of|Placement questions are currently unavailable/i),
+        page.getByText(/about 30 minutes|Placement questions are currently unavailable/i),
       ).toBeVisible();
       return;
     }
 
+    await page.getByRole('button', { name: 'Start', exact: true }).click();
     await expect(page.getByText(/Question 1 of/i)).toBeVisible();
 
     for (let i = 0; i < 30; i++) {
@@ -232,7 +233,7 @@ test.describe('B1 -> B2 Core Learning Loop', () => {
       );
     await page.getByRole('button', { name: /Evaluate Sample & Recommend Level/i }).click();
 
-    await expect(page.getByText(/Placement Check Complete/i)).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText(/Your result/i)).toBeVisible({ timeout: 30_000 });
     await expect(page.getByText(/Content 4\/5/i)).toBeVisible();
   });
 

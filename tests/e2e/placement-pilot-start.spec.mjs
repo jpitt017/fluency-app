@@ -27,7 +27,7 @@ test('a legacy Stage 2 placement stays on Week 1 until the recommendation is rea
     await signInExistingLearner(page, user);
     await page.goto('/dashboard');
     await expect(page.getByText(/^Week 1:/)).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Start this week' })).toHaveAttribute('href', '/week/1');
+    await expect(page.getByRole('link', { name: /^(Start this week|Continue Week \d+ · \d of 6 done)$/ })).toHaveAttribute('href', '/week/1');
 
     await expect.poll(async () => {
       const { data, error } = await admin.from('profiles').select('current_week').eq('id', user.id).single();

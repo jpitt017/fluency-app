@@ -93,7 +93,7 @@ export function ReadingText({ support }: { support: LearnerReadingSupport | null
         if (segment.card) {
           const card = cardByWord.get(segment.card.toLowerCase());
           if (card?.meaning) return wrap(<TapWord kind="card" label={segment.text} meaning={card.meaning} />);
-          return wrap(<span className="rounded bg-emerald-100 px-1 font-semibold text-emerald-950 underline decoration-emerald-500 decoration-dotted underline-offset-2">{segment.text}</span>);
+          return wrap(<span className="rounded-sm bg-emerald-100/70 font-semibold text-emerald-950 underline decoration-emerald-500 decoration-dotted underline-offset-2">{segment.text}</span>);
         }
         return wrap(segment.text);
       })}

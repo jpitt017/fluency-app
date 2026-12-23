@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/utils/supabase/client';
@@ -8,6 +8,14 @@ import { browserDeletionGeneration, DELETION_EPOCH_HEADER } from '@/lib/b1b2/del
 import { countWords, fetchWithTimeout, writingHint, writingWordCounter } from '@/lib/b1b2/text-utils.mjs';
 import { placementStartWeek } from '@/lib/curriculum/placement-start.mjs';
 import { PLACEMENT_NOT_SURE, PLACEMENT_NOT_SURE_LABEL } from '@/lib/b1b2/placement-scoring.mjs';
+import {
+  PLACEMENT_LEVELS,
+  placementProgressKey,
+  placementQuestionSet,
+  readPlacementProgress,
+  serialisePlacementProgress,
+} from '@/lib/curriculum/placement-progress.mjs';
+import { ADULT_COURSE_TEXT } from '@/lib/auth/adult-confirmation.mjs';
 import type { PlacementQuestionRow, PlacementTextRow } from '@/lib/b1b2/types';
 
 type Placement = 'foundation' | 'stage1' | 'stage2';
@@ -39,23 +47,31 @@ function placementRecommendation(placement: Placement) {
     startLabel,
     startHref: `/week/${startWeek}`,
     summary: placement === 'foundation'
-      ? 'Build your foundation as you begin with Week 1.'
-      : startsAtRecommendedWeek && placement === 'stage2'
-        ? 'Start with Stage 2.'
-        : startWeek === 1 && placement === 'stage2'
-          ? 'Start with Week 1 while later weeks are being prepared.'
-          : 'Start with Stage 1.',
+      ? `You start at Week ${startWeek}. Some tasks may feel hard at first, so take your time and use the help on each page.`
+      : startsAtRecommendedWeek
+        ? `You start at Week ${startWeek}.`
+        : `You start at Week ${startWeek}. Later weeks are not open yet.`,
   };
 }
 
-export default function PlacementQuizClient({ questions, texts }: { questions: PlacementQuestionRow[]; texts: PlacementTextRow[] }) {
+const noSubscription = () => () => {};
+
+function readStored(key: string): string | null {
+  try { return window.localStorage.getItem(key); } catch { return null; }
+}
+
+export default function PlacementQuizClient({ questions, texts, learnerId = null }: {
+  questions: PlacementQuestionRow[];
+  texts: PlacementTextRow[];
+  learnerId?: string | null;
+}) {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [selectedOption, setSelectedOption] = useState<number | null>(null);
   const [quizScore, setQuizScore] = useState(0);
   const [placement, setPlacement] = useState<Placement | null>(null);
   const [scoreError, setScoreError] = useState('');
   const [answers, setAnswers] = useState<number[]>([]);
-  const [stage, setStage] = useState<'quiz' | 'writing' | 'done'>('quiz');
+  const [stage, setStage] = useState<'start' | 'quiz' | 'writing' | 'done'>('start');
   const [writingSample, setWritingSample] = useState('');
   const [writingScore, setWritingScore] = useState<number | null>(null);
   const [writingAreaSummary, setWritingAreaSummary] = useState('');
@@ -75,6 +91,40 @@ export default function PlacementQuizClient({ questions, texts }: { questions: P
     if (typeof window === 'undefined') return null;
     return createClient();
   }, []);
+  const progressKey = placementProgressKey(learnerId);
+  const questionSet = placementQuestionSet(questions);
+  // The server has no saved answers, so the first render never shows them.
+  const storedProgress = useSyncExternalStore(noSubscription, () => readStored(progressKey), () => null);
+  // Start works only once the page's scripts have loaded.
+  const hydrated = useSyncExternalStore(noSubscription, () => true, () => false);
+  const savedProgress = stage === 'start' ? readPlacementProgress(storedProgress, questionSet, questions.length) : null;
+  const testRunning = stage === 'quiz' || stage === 'writing';
+
+  // During the test the header's Sign out and the report button are hidden
+  // (globals.css), so one wrong tap cannot end it.
+  useEffect(() => {
+    if (!testRunning) return;
+    document.documentElement.dataset.placementTest = 'running';
+    return () => { delete document.documentElement.dataset.placementTest; };
+  }, [testRunning]);
+
+  function saveProgress(nextAnswers: number[], writing = '') {
+    try { window.localStorage.setItem(progressKey, serialisePlacementProgress(questionSet, nextAnswers, writing)); } catch { /* storage is optional */ }
+  }
+
+  function clearProgress() {
+    try { window.localStorage.removeItem(progressKey); } catch { /* storage is optional */ }
+  }
+
+  function beginTest(from: { answers: number[]; writing: string } | null) {
+    if (!from) clearProgress();
+    const given = from?.answers ?? [];
+    setAnswers(given);
+    setWritingSample(from?.writing ?? '');
+    setCurrentIndex(Math.min(given.length, questions.length - 1));
+    setStage(given.length >= questions.length ? 'writing' : 'quiz');
+  }
+
   const question = questions[currentIndex];
   const skillLabel = question?.skill ? SKILL_LABELS[question.skill] : null;
   const missingPassage = Boolean(question?.text_id && !texts.some((text) => text.id === question.text_id));
@@ -122,7 +172,9 @@ export default function PlacementQuizClient({ questions, texts }: { questions: P
     clearStuckTimer();
     const clickedAt = currentIndex;
     stuckTimer.current = setTimeout(() => setStuckAt(clickedAt), STUCK_TIMEOUT_MS);
-    setAnswers((previous) => [...previous, selectedOption]);
+    const nextAnswers = [...answers, selectedOption];
+    setAnswers(nextAnswers);
+    saveProgress(nextAnswers);
     setSelectedOption(null);
 
     if (currentIndex + 1 < questions.length) {
@@ -256,12 +308,14 @@ export default function PlacementQuizClient({ questions, texts }: { questions: P
     } catch (err) {
       console.error('Failed to save placement result:', err);
     } finally {
+      clearProgress();
       setLoading(false);
       setStage('done');
     }
   }
 
   const recommendation = placementRecommendation(placement ?? 'foundation');
+  const level = PLACEMENT_LEVELS[placement ?? 'foundation'];
   const continueLabel = currentIndex + 1 === questions.length ? 'Continue to Writing Sample →' : 'Next Question';
 
   return (
@@ -271,7 +325,9 @@ export default function PlacementQuizClient({ questions, texts }: { questions: P
           <span className="text-xs font-semibold uppercase tracking-wider text-indigo-700">
             English B1 → B2 · {questions.length} questions and a writing task
           </span>
-          {stage === 'quiz' ? (
+          {stage === 'start' ? (
+            <h1 className="mt-2 text-2xl font-bold text-stone-900">Placement</h1>
+          ) : stage === 'quiz' ? (
             <div className="mt-2 flex items-center justify-between gap-2">
               <h1 className="text-xl font-bold text-stone-900">
                 Question {currentIndex + 1} of {questions.length}
@@ -287,9 +343,51 @@ export default function PlacementQuizClient({ questions, texts }: { questions: P
               Write a short text (optional)
             </h1>
           ) : (
-            <h1 className="mt-2 text-2xl font-bold text-stone-900">Placement Check Complete</h1>
+            <h1 className="mt-2 text-2xl font-bold text-stone-900">Your result</h1>
           )}
         </div>
+
+        {stage === 'start' && (
+          <div className="space-y-5" data-testid="placement-start">
+            <div className="space-y-2 text-sm leading-6 text-stone-700">
+              <p className="font-semibold text-stone-900">
+                Placement · about 30 minutes · {questions.length} questions and a short piece of writing.
+              </p>
+              <p>Please don&apos;t use a dictionary or a translator.</p>
+              <p>{ADULT_COURSE_TEXT}</p>
+            </div>
+            {savedProgress ? (
+              <div className="flex flex-col gap-2.5 sm:flex-row">
+                <button
+                  type="button"
+                  onClick={() => beginTest(savedProgress)}
+                  className="min-h-11 flex-1 rounded-xl bg-indigo-700 px-4 py-3 text-sm font-semibold text-white hover:bg-indigo-800"
+                >
+                  {savedProgress.answers.length >= questions.length
+                    ? 'Continue (writing)'
+                    : `Continue (question ${savedProgress.answers.length + 1} of ${questions.length})`}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => beginTest(null)}
+                  className="min-h-11 rounded-xl border border-stone-300 bg-white px-4 py-3 text-sm font-semibold text-stone-700 hover:bg-stone-50"
+                >
+                  Start again
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                disabled={!hydrated}
+                onClick={() => beginTest(null)}
+                className="min-h-11 w-full rounded-xl bg-indigo-700 px-4 py-3 text-sm font-semibold text-white hover:bg-indigo-800 disabled:opacity-50"
+              >
+                Start
+              </button>
+            )}
+            <p className="text-xs text-stone-600">Your answers are saved on this device, so you can stop and come back.</p>
+          </div>
+        )}
 
         {stage === 'quiz' && (
           <div className="space-y-5">
@@ -347,7 +445,7 @@ export default function PlacementQuizClient({ questions, texts }: { questions: P
             )}
             {missingPassage && (
               <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">
-                The reading passage for this question is unavailable, so it cannot be answered. Reload the page; if it keeps happening, use &quot;Problem? Tell us&quot;.
+                The reading passage for this question is unavailable, so it cannot be answered. Reload the page. If it keeps happening, message your teacher.
               </p>
             )}
             {stuckAt === currentIndex && (
@@ -356,7 +454,7 @@ export default function PlacementQuizClient({ questions, texts }: { questions: P
                 data-testid="placement-stuck-warning"
                 className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900"
               >
-                The page did not move to the next question. Nothing was lost — press {continueLabel} again, or use &quot;Problem? Tell us&quot; if it keeps happening.
+                The page did not move to the next question. Nothing was lost — press {continueLabel} again, or message your teacher if it keeps happening.
               </p>
             )}
 
@@ -382,7 +480,7 @@ export default function PlacementQuizClient({ questions, texts }: { questions: P
             <textarea
               rows={4}
               value={writingSample}
-              onChange={(e) => setWritingSample(e.target.value)}
+              onChange={(e) => { setWritingSample(e.target.value); saveProgress(answers, e.target.value); }}
               aria-describedby="placement-writing-counter placement-writing-hint"
               placeholder="Write your answer here, or choose Skip sample"
               className="w-full rounded-xl border border-stone-300 bg-stone-50/60 p-3 text-sm text-stone-900 focus:border-indigo-500 focus:bg-white focus:outline-none"
@@ -433,24 +531,17 @@ export default function PlacementQuizClient({ questions, texts }: { questions: P
                   : 'border-indigo-200 bg-indigo-50/70'
               }`}
             >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span
-                  className={`text-xs font-semibold uppercase tracking-wider ${
-                    recommendation.belowB1 ? 'text-amber-800' : 'text-indigo-700'
-                  }`}
-                >
-                  Suggested Band: {recommendation.band}
-                </span>
-                <span className="text-sm font-bold text-stone-900">
-                  Quiz {quizScore}/{questions.length}
-                  {writingAreaSummary
-                    ? ` · Writing (${writingAreaSummary})`
-                    : writingScore !== null
-                      ? ` · Writing ${writingScore}/100`
-                      : ''}
-                </span>
-              </div>
+              <p className="text-lg font-bold text-stone-900">Your level: {level.level}</p>
+              <p className="text-sm leading-6 text-stone-800">“{level.canDo}”</p>
               <p className="text-sm leading-6 text-stone-700">{recommendation.summary}</p>
+              <p className="text-xs text-stone-600">
+                You got {quizScore} of {questions.length} questions right.
+                {writingAreaSummary
+                  ? ` Your writing: ${writingAreaSummary}.`
+                  : writingScore !== null
+                    ? ` Your writing: ${writingScore}/100.`
+                    : ''}
+              </p>
               {writingFeedback && (
                 <p className="rounded-lg bg-white/80 p-2.5 text-xs text-stone-700">{writingFeedback}</p>
               )}

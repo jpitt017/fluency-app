@@ -28,7 +28,7 @@ test('the confirmation metadata is a dated self-declaration', () => {
 });
 
 test('sign-up needs the 18+ box and saves it with the account', () => {
-  const login = read('src/app/login/page.tsx');
+  const login = read('src/app/login/LoginForm.tsx');
   assert.match(login, /id="adult-confirmation"[\s\S]{0,200}type="checkbox"[\s\S]{0,40}required/);
   assert.match(login, /if \(!isAdult\) \{\s*setError\(ADULT_REQUIRED_MESSAGE\);\s*return;/);
   // The guard runs before the sign-up request is sent.
