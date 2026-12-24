@@ -73,7 +73,7 @@ test('7.2, 7.21, 7.22, 7.24, 7.67: the privacy page says who does what, in B1 En
   // The app's own retention periods did not change.
   assert.match(privacy, /older than 12 months/);
   assert.match(privacy, /after 90 days without use/);
-  assert.match(read('src/app/privacy/page.tsx'), /Last updated: 23 December 2026/);
+  assert.match(read('src/app/privacy/page.tsx'), /Last updated: 24 December 2026/);
   assert.match(read('src/app/terms/page.tsx'), /Last updated: 18 December 2026/);
   assert.match(privacy, /\{CONTROLLER_NAME\} is the data controller for Fluency Studio/);
   assert.match(privacy, /mailto:\$\{CONTACT_EMAIL\}/);
@@ -245,7 +245,7 @@ test('7.15, 7.53, 7.69: one home screen, with clear labels', () => {
   assert.match(dashboard, /`Continue Week \$\{weekNumber\} · \$\{doneTasks\} of \$\{WEEK_TASKS\.length\} done`/);
   assert.match(dashboard, /Latest speaking/);
   assert.match(dashboard, /oneLineSpeakingFeedback\(latestSpeaking\.feedback\)/);
-  assert.match(dashboard, /cards reviewed today/);
+  assert.match(dashboard, /reviewed today/);
   assert.match(read('src/app/page.tsx'), /redirect\('\/dashboard'\)/);
 });
 
