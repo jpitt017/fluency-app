@@ -158,5 +158,16 @@
       "tests/unit/extra-words-0109-compat.test.mjs"
     ],
     "overlap_notes": "0109 is additive: five new tables (settings, extra words, listening and reading log, review time per day, outside test results), their functions, and two trigger functions. No existing table, grant, policy or signature changes. delete_my_learning_data() gains one marked block and verify_app_schema() gains the new names, both by exact anchor; the migration aborts if an anchor has moved. Old app on new schema: it never names the new objects, and its delete-my-data call also clears them. New app on old schema: every call treats a missing table or function as not available yet, so the word box, Save word, the minutes form and the teacher numbers stay hidden while tasks, marking and Review work as before; review time is simply not recorded. Risk during overlap: re-applying 0106 after 0109 would drop the 0109 names from the schema guard only; CI re-applies 0109 last. tests/database/extra-words-0109.sql proves limits, owner-only access, private notes, numbers-only teacher access and deletion; tests/database/extra-words-concurrency.mjs proves the weekly limit and the daily limit of ten log entries with several connections. Apply it live only through the reviewed-migration workflow."
+  },
+  "0110_recording_retention.sql": {
+    "old_app_new_schema": [
+      "tests/unit/recording-retention-0110-compat.test.mjs",
+      "tests/unit/part3-turn-route.test.mjs"
+    ],
+    "new_app_old_schema": [
+      "tests/unit/recording-retention-0110-compat.test.mjs",
+      "tests/unit/part3-turn-route.test.mjs"
+    ],
+    "overlap_notes": "0110 changes two existing functions, adds two read-only ones and widens one CHECK. No table, column, policy, grant or signature is removed. Old app on new schema: the daily route calls cleanup_expired_retention_data() as before and gets the same fields; expired_audio_paths now holds only files that exist, at most 500 a run, and part3_turns_deleted is always 0. Part 3 rows and the file reference of an attempt stay, so an old page can show a player whose file is gone; the playback route answers 404. The old app takes one page a day, so 500 files that fail every day would hold back later ones; the new app pages past them. reserve_speaking_part3_turn() returns the same fields plus turnsUsed. The old app reads turnIndex as the number of turns used, which differs only when a learner has turns over 12 months old in that week, and no recording is that old before late 2027. New app on old schema: the two list functions are missing (PGRST202), so the weekly step must skip and say so in the log, and Practice and Part 3 use expired_audio_paths; without turnsUsed the app falls back to turnIndex. This PR's app step adds and tests that handling; until then the app is the old app and never names the new functions. Deletion: Delete my learning data is unchanged and is tested with 1,541 references to missing files. Undo: docs/rollouts/recording-retention-0110-undo.sql, rehearsed in CI."
   }
 }

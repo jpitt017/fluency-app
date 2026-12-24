@@ -80,7 +80,7 @@ jobs:
       - name: Check rolling migration compatibility evidence
         if: github.event_name == 'pull_request'
         run: node scripts/check-migration-compatibility.mjs "${{ github.event.pull_request.base.sha }}"
-      - run: node --test tests/unit/migration-compatibility-contract.test.mjs tests/unit/deletion-cors.test.mjs tests/unit/retryable-deletion-rollout.test.mjs tests/unit/search-path-pin-0103.test.mjs tests/unit/anon-privilege-reduction-0104.test.mjs tests/unit/live-drift-0105.test.mjs tests/unit/authenticated-revoke-0106.test.mjs tests/unit/week-input-reflections-0107-compat.test.mjs tests/unit/extra-words-0109-compat.test.mjs tests/unit/extra-words.test.mjs tests/unit/extra-practice.test.mjs tests/unit/saved-words.test.mjs
+      - run: node --test tests/unit/migration-compatibility-contract.test.mjs tests/unit/deletion-cors.test.mjs tests/unit/retryable-deletion-rollout.test.mjs tests/unit/search-path-pin-0103.test.mjs tests/unit/anon-privilege-reduction-0104.test.mjs tests/unit/live-drift-0105.test.mjs tests/unit/authenticated-revoke-0106.test.mjs tests/unit/week-input-reflections-0107-compat.test.mjs tests/unit/extra-words-0109-compat.test.mjs tests/unit/recording-retention-0110-compat.test.mjs tests/unit/extra-words.test.mjs tests/unit/extra-practice.test.mjs tests/unit/saved-words.test.mjs
       - run: npm run validate:syllabus
       - run: node --test tests/unit/week-content-status.test.mjs
       # Task 18b: the dashboard shows the current week plus every earlier week
@@ -925,6 +925,10 @@ jobs:
               # blocks were added.
               TEST_DATABASE_URL="$db" PART3_DELTA_OUT=/tmp/part3-pre-defs.json node tests/database/part3-function-delta.mjs capture
             fi
+            if [[ "$file" == */0110_recording_retention.sql ]]; then
+              # Record the two functions 0110 rewrites, to rehearse its undo.
+              TEST_DATABASE_URL="$db" node tests/database/recording-retention-0110-undo.mjs capture
+            fi
             if [[ "$file" == */0104_anon_privilege_reduction.sql ]]; then
               # 0104, before it applies: the signed-out reads the app makes with
               # the anon key must already work against the previous schema.
@@ -987,6 +991,11 @@ jobs:
           # numbers only for teachers, deletion; then two tabs saving at once.
           psql "$db" -v ON_ERROR_STOP=1 -f tests/database/extra-words-0109.sql
           TEST_DATABASE_URL="$db" node tests/database/extra-words-concurrency.mjs
+          # 0110: the 12-turn limit over 12 months, the lists of expired files,
+          # a clean-up that changes no speaking row, deletion with missing files,
+          # and its undo text (rolled back).
+          psql "$db" -v ON_ERROR_STOP=1 -f tests/database/recording-retention-0110.sql
+          TEST_DATABASE_URL="$db" node tests/database/recording-retention-0110-undo.mjs verify
           # 0100 wrote four functions out in full: prove the live definitions
           # equal the pre-0100 ones plus exactly the marked Part 3 blocks.
           TEST_DATABASE_URL="$db" PART3_DELTA_FILE=/tmp/part3-pre-defs.json node tests/database/part3-function-delta.mjs verify
@@ -1070,6 +1079,10 @@ jobs:
           # this puts the 0109 names back. Everything else must stay as it was.
           psql "$db" -v ON_ERROR_STOP=1 -q -f supabase-b1-b2/migrations/0109_extra_words.sql
           psql "$db" -v ON_ERROR_STOP=1 -f tests/database/extra-words-0109.sql
+          # 0110 again: nothing newer rewrites its two functions, so it changes nothing.
+          psql "$db" -v ON_ERROR_STOP=1 -q -f supabase-b1-b2/migrations/0110_recording_retention.sql
+          psql "$db" -v ON_ERROR_STOP=1 -f tests/database/recording-retention-0110.sql
+          TEST_DATABASE_URL="$db" node tests/database/recording-retention-0110-undo.mjs verify
           psql "$db" -v ON_ERROR_STOP=1 -f tests/database/delete-learning-data.sql
 
       - name: Stop local Supabase

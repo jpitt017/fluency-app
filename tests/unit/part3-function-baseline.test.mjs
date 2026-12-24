@@ -33,7 +33,9 @@ const BASELINE = {
     '0011', '0013', '0023', '0024', '0030', '0031', '0032', '0035', '0040',
     '0041', '0042', '0043', '0044', '0049', '0059', '0060', '0080', '0081', '0090', '0100', '0101', '0107', '0109',
   ],
-  cleanup_expired_retention_data: ['0012', '0013', '0024', '0090', '0100'],
+  // 0110 starts from 0100's definition and changes only the file section, in
+  // marked blocks: tests/unit/recording-retention-0110-compat.test.mjs.
+  cleanup_expired_retention_data: ['0012', '0013', '0024', '0090', '0100', '0110'],
 };
 
 /** Migration numbers whose SQL writes (create/replace) or patches (do-block) the function. */
@@ -75,14 +77,17 @@ test('no migration other than the pinned baseline modifies the four functions 01
 });
 
 // The only migrations after 0100 allowed to touch these functions, and only
-// through additive marked blocks or exact-anchor patches proven by tests.
-const ADDITIVE_AFTER_0100 = { delete_my_learning_data: ['0101', '0107', '0109'] };
+// through marked blocks or exact-anchor patches proven by tests.
+const APPROVED_AFTER_0100 = {
+  delete_my_learning_data: ['0101', '0107', '0109'],
+  cleanup_expired_retention_data: ['0110'],
+};
 
-test('only an approved, provably additive migration at or above 0100 rewrites those functions', () => {
+test('only an approved migration with its own proof at or above 0100 rewrites those functions', () => {
   // Anything else numbered after 0100 would replay after it and silently
   // replace 0100's definitions (or patch a body 0100 rewrote).
   for (const fn of FUNCTIONS) {
-    const allowed = ADDITIVE_AFTER_0100[fn] ?? [];
+    const allowed = APPROVED_AFTER_0100[fn] ?? [];
     const late = modifyingMigrations(fn).filter((n) => n > '0100' && !allowed.includes(n));
     assert.deepEqual(late, [], `migrations ${late.join(', ')} land after 0100 and touch ${fn}`);
   }

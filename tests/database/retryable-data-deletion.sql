@@ -159,7 +159,8 @@ begin
 
   -- Stripe and the scheduled retention job are service-role background work,
   -- not learner requests. The exemption is deliberately restricted to billing
-  -- fields, deletes in the three retention tables, and clearing an audio path.
+  -- fields and deletes in the three retention tables. (It also allows clearing an
+  -- audio path, which the clean-up did before 0110.)
   perform set_config('request.jwt.claim.sub', '', true);
   perform set_config('request.jwt.claim.role', 'service_role', true);
   perform set_config('request.jwt.claims', '{"role":"service_role"}', true);
@@ -171,10 +172,12 @@ begin
   retention_result := public.cleanup_expired_retention_data();
   if (retention_result->>'cache_deleted')::int <> 1 or (retention_result->>'logs_deleted')::int <> 1
      or (retention_result->>'usage_deleted')::int <> 1
-     or not (retention_result->'expired_audio_paths' ? (u::text||'/expired.webm')) then
+     -- 0110: this fixture has no stored file, so there is nothing to list.
+     or retention_result->'expired_audio_paths' ? (u::text||'/expired.webm') then
     raise exception 'retention did not remove the expired fixtures: %', retention_result;
   end if;
-  if not exists (select 1 from public.speaking_attempts where id=expired_attempt and audio_path is null
+  -- 0110: the attempt keeps its file reference as well as its transcript.
+  if not exists (select 1 from public.speaking_attempts where id=expired_attempt and audio_path=u::text||'/expired.webm'
         and transcript='retained until deletion')
      or not exists (select 1 from public.ai_request_logs where user_id=u and endpoint='current')
      or not exists (select 1 from public.ai_usage_events where user_id=u and endpoint='current') then
