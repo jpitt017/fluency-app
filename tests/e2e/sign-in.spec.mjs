@@ -96,7 +96,10 @@ test.describe('the login form before the page is ready', () => {
   async function fillEarly(page, form) {
     if (form.name !== 'new password') await page.locator('#email').fill(EMAIL);
     await page.locator('#password').fill(PASSWORD);
-    if (form.name === 'sign up') await page.locator('#adult-confirmation').check();
+    // A real click, without the wait for a "stable" box: that wait needs two
+    // animation frames, and WebKit can draw none while the scripts are held.
+    // check() still fails if the click does not tick the box.
+    if (form.name === 'sign up') await page.locator('#adult-confirmation').check({ force: true });
   }
 
   /** What the learner put in is still in the boxes. */
