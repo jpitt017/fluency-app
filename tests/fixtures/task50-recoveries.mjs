@@ -13,6 +13,27 @@ const plural = 'Plural subjects take the base form (places become).';
 
 export const TASK50_RECOVERIES = [
   {
+    // Task 50b: the model corrects two mistakes but explains only one.
+    id: 'half-explained-agreement',
+    // The rule is in speaking only. Writing has no code check for these wrong
+    // changes: there only the second opinion can refuse them.
+    keptSkills: ['speaking'],
+    fixed: [
+      ['Some places becomes too full because cheap flights.', [['Some places becomes too full because cheap flights.', 'Some places become too full because of cheap flights.', "Use 'because of' before a noun."]], 'Some places become too full because of cheap flights.'],
+      ['He like football and I buyed a ball.', [['He like football and I buyed a ball.', 'He likes football and I bought a ball.', 'The past of buy is bought.']], 'He likes football and I bought a ball.'],
+      ['Nobody want to walk when it rain.', [['Nobody want to walk when it rain.', 'Nobody wants to walk when it rains.', "Use 'wants' with nobody."]], 'Nobody wants to walk when it rains.'],
+      ['She work in a shop and I eated there.', [['She work in a shop and I eated there.', 'She works in a shop and I ate there.', 'The past of eat is ate.']], 'She works in a shop and I ate there.'],
+      ['My friends lives near the sea because the weather.', [['My friends lives near the sea because the weather.', 'My friends live near the sea because of the weather.', "Use 'because of' before a noun."]], 'My friends live near the sea because of the weather.'],
+    ],
+    kept: [
+      ['Does he like football at school?', 'he like', 'he likes', 'Improve this.'],
+      ['We watched it rain all day.', 'it rain', 'it rains', 'Improve this.'],
+      ['One of my friends lives near the sea.', 'friends lives', 'friends live', 'Improve this.'],
+      ['The news makes me sad.', 'news makes', 'news make', 'Improve this.'],
+      ['They suggest that he go home early.', 'he go', 'he goes', 'Improve this.'],
+    ],
+  },
+  {
     id: 'contraction-or-full-form',
     fixed: [
       ['I live in this street since then, and I like it.', [['I live in this street since then', "I've lived in this street since then", perfect], ['I live in this street since then, and I like it.', 'I have lived in this street since then, and I like it.', perfect]], 'I have lived in this street since then, and I like it.'],
