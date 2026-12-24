@@ -128,11 +128,33 @@ export function correctEnglishTables(results, total) {
   return out;
 }
 
-export function task50Report({ words, models, runs, english, sentenceTotal, budget }) {
+/** "I've lived" is the same fix as "I have lived". */
+const sameFix = (value) => letters(plain(value).replace(/\b(I|you|we|they)'ve\b/gi, '$1 have').replace(/\b(I|you|we|they|he|she|it)'ll\b/gi, '$1 will'));
+
+/** Each real mistake with what the learner would see: right, changed or left. */
+export function mistakeRows(results, wanted) {
+  return results.flatMap(({ skill, sentences, changes }) => sentences.map((text, index) => {
+    const item = wanted.find((entry) => entry.text === text);
+    const after = changes.find((change) => change.index === index && !change.fixOnly)?.after ?? text;
+    return { ...item, skill, after, result: sameFix(after) === sameFix(item.wanted) ? 'corrected' : sameFix(after) === sameFix(text) ? 'not corrected' : 'changed in another way' };
+  }));
+}
+
+export function mistakeTables(results, wanted) {
+  const rows = mistakeRows(results.filter((item) => item.status === 'checked'), wanted);
+  const count = (skill, result) => rows.filter((row) => row.skill === skill && row.result === result).length;
+  const missed = rows.filter((row) => row.result !== 'corrected');
+  return ['## 3. Real mistakes: are they still corrected? (gpt-oss-120b, one run)', '',
+    ...table(['', 'Speaking', 'Writing'], [['Real mistakes in the test', wanted.length, wanted.length],
+      ...['corrected', 'changed in another way', 'not corrected'].map((result) => [result, count('speaking', result), count('writing', result)])]), '',
+    ...(missed.length ? table(['Kind', 'Skill', 'Text', 'Wanted', 'What the learner sees', 'Result'], missed.map((row) => [row.group, row.skill, row.text, row.wanted, row.after, row.result])) : ['Every one was corrected.']), ''];
+}
+
+export function task50Report({ words, models, runs, english, mistakes, wanted, sentenceTotal, budget }) {
   const { state } = budget;
   const cost = Object.entries(state.byModel).map(([model, use]) => `${model.replace('openai/', '')}: ${use.requests} requests, $${use.usd.toFixed(3)}`).join('; ');
   return `${['# Task 50: small model test', '',
     ...(state.stopped ? [`> **${STOP_MESSAGES[state.stopped]}** The results below are not complete.`, ''] : []),
     `Cost: $${state.spentUsd.toFixed(3)} at the most, of a $${state.limitUsd.toFixed(2)} budget (${cost || 'no requests charged'}).`, '',
-    ...wordsTables(words, models, runs), ...correctEnglishTables(english, sentenceTotal)].join('\n')}\n`;
+    ...wordsTables(words, models, runs), ...correctEnglishTables(english, sentenceTotal), ...mistakeTables(mistakes, wanted)].join('\n')}\n`;
 }

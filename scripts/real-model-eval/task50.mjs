@@ -1,8 +1,8 @@
 /**
- * Task 50: the small model test. (1) 24 saved words on gpt-oss-20b and
- * gpt-oss-120b, three runs each. (2) The invented correct sentences through
- * the learner routes' own speaking and writing feedback on gpt-oss-120b, once.
- * One budget covers both. Invented and course text only: no Supabase, no cache,
+ * Task 50: the small model test, all on gpt-oss-120b. (1) 32 saved words, three
+ * runs each. (2) The invented correct sentences through the learner routes' own
+ * speaking and writing feedback, once. (3) Real mistakes, the same way: are they
+ * still corrected? One budget covers all three. Invented and course text only: no Supabase, no cache,
  * no learner text. The Groq call is passed in, so a test can run all of it offline.
  */
 import { WORD_MEANING_SETTINGS, readWordMeaning, wordMeaningMessages } from '../../lib/b1b2/word-meaning-prompt.mjs';
@@ -18,14 +18,21 @@ import syllabus from '../../supabase-b1-b2/content/curriculum/two-stage-syllabus
 import { savedWordPlace } from '../../tests/fixtures/saved-words.mjs';
 import { TASK50_WORDS } from '../../tests/fixtures/saved-words-task50.mjs';
 import { ALL_CORRECT_ENGLISH } from '../../tests/fixtures/correct-english.mjs';
+import { TASK50_RULES } from '../../tests/fixtures/task50-rules.mjs';
+import { TASK50_RECOVERIES } from '../../tests/fixtures/task50-recoveries.mjs';
 import { createBudget, safeError } from './budget.mjs';
 import { pacedCompletion } from './rate-limit.mjs';
 import { brokenJsonReason, changedSentences, correctEnglishTexts, realSuggestion, sentencesOf, task50Report } from './task50-report.mjs';
 
 export const BUDGET_USD = 2;
-export const WORD_MODELS = Object.freeze(['openai/gpt-oss-20b', 'openai/gpt-oss-120b']);
+export const WORD_MODELS = Object.freeze(['openai/gpt-oss-120b']);
 export const WORD_RUNS = 3;
 export const CORRECTION_MODEL = 'openai/gpt-oss-120b';
+/** Every real mistake from the Task 50 tests: the text and how it must end. */
+export const REAL_MISTAKES = [
+  ...TASK50_RULES.flatMap((rule) => rule.mistakes.map(([text, from, to]) => ({ group: rule.id, text, wanted: text.replace(from, to) }))),
+  ...TASK50_RECOVERIES.flatMap((rule) => rule.fixed.map(([text, , wanted]) => ({ group: rule.id, text, wanted }))),
+];
 const PROMPT = 'Write or say some sentences about your life, your plans and the place where you live.';
 
 /** The same week grammar the learner routes send. */
@@ -36,7 +43,8 @@ export async function runTask50({ create, limitUsd = BUDGET_USD, pacing = {}, lo
   const paced = pacedCompletion(budget.guard(create), { intervalMs: 2500, ...pacing });
   const words = [];
   const english = [];
-  const snapshot = () => ({ budget: budget.state, words, english });
+  const mistakes = [];
+  const snapshot = () => ({ budget: budget.state, words, english, mistakes });
 
   /** Send one request and keep all of the answer, good or broken. */
   async function send(params, calls) {
@@ -125,7 +133,11 @@ export async function runTask50({ create, limitUsd = BUDGET_USD, pacing = {}, lo
     return result;
   }
 
-  for (const text of correctEnglishTexts(ALL_CORRECT_ENGLISH)) for (const skill of ['speaking', 'writing']) {
+  const texts = [
+    ...correctEnglishTexts(ALL_CORRECT_ENGLISH).map((text) => ({ text, into: english })),
+    ...correctEnglishTexts(REAL_MISTAKES.map((item) => item.text), 9).map((text) => ({ text: { ...text, id: text.id.replace('C', 'M') }, into: mistakes })),
+  ];
+  for (const { text, into } of texts) for (const skill of ['speaking', 'writing']) {
     if (budget.state.stopped) break;
     let result = await check(text, skill);
     // A failed call is repeated once. A result we do not like never is.
@@ -134,13 +146,13 @@ export async function runTask50({ create, limitUsd = BUDGET_USD, pacing = {}, lo
       result = await check(text, skill);
       result.firstTry = first;
     }
-    english.push(result);
+    into.push(result);
     log(`${text.id} ${skill}: ${result.status}, ${result.changes.length} changed`);
     save(snapshot());
   }
 
-  const report = task50Report({ words, models: WORD_MODELS, runs: WORD_RUNS, english, sentenceTotal: ALL_CORRECT_ENGLISH.length, budget });
-  const complete = !budget.state.stopped && words.every((row) => !row.error || row.jsonReason) && english.every((item) => item.status === 'checked');
+  const report = task50Report({ words, models: WORD_MODELS, runs: WORD_RUNS, english, mistakes, wanted: REAL_MISTAKES, sentenceTotal: ALL_CORRECT_ENGLISH.length, budget });
+  const complete = !budget.state.stopped && words.every((row) => !row.error || row.jsonReason) && [...english, ...mistakes].every((item) => item.status === 'checked');
   return { ...snapshot(), report, complete };
 }
 

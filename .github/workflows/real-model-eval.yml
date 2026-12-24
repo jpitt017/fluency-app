@@ -31,7 +31,7 @@ on:
         type: boolean
         default: false
       task50:
-        description: 'Task 50: run ONLY the small model test (24 saved words on 20b and 120b, 147 correct sentences on 120b), with a $2 budget stop. Leave the other boxes empty'
+        description: 'Task 50: run ONLY the small model test (32 saved words, the correct sentences and the real mistakes, all on 120b), with a $2 budget stop. Leave the other boxes empty'
         type: boolean
         default: false
       writing_only:
