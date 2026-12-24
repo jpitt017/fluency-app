@@ -548,7 +548,7 @@ export default function PlacementQuizClient({ questions, texts, learnerId = null
                 onClick={() => void finishPlacement()}
                 className="flex-1 rounded-xl bg-indigo-700 px-4 py-3 text-sm font-semibold text-white hover:bg-indigo-800 disabled:opacity-50"
               >
-                {loading ? (skipped ? 'Finding your level…' : 'Checking your writing…') : 'Evaluate Sample & Recommend Level'}
+                {loading ? (skipped ? 'Finding your level…' : 'Checking your writing…') : 'Check my writing'}
               </button>
               <button
                 type="button"

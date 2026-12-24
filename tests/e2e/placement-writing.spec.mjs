@@ -91,7 +91,7 @@ test('placement quiz reaches the writing task and the result on a phone', async 
   // The word counter starts at zero and the hint explains the disabled button.
   const counter = page.getByTestId('writing-word-counter');
   const hint = page.getByTestId('writing-hint');
-  const evaluate = page.getByRole('button', { name: /Evaluate Sample/ });
+  const evaluate = page.getByRole('button', { name: 'Check my writing' });
 
   await expect(counter).toHaveText('0 / 60-100 words');
   await expect(hint).toHaveText('Write 60-100 words, or choose Skip sample.');
@@ -163,7 +163,7 @@ test('a slow writing evaluation falls back to the quiz result', async ({ page })
     'I am learning English because I want to speak with my colleagues in Dublin. ' +
       'I find it hard to talk about technical topics on the phone, so I practise every day.',
   );
-  await page.getByRole('button', { name: /Evaluate Sample/ }).click();
+  await page.getByRole('button', { name: 'Check my writing' }).click();
 
   await expect(page.getByRole('heading', { name: 'Your result' })).toBeVisible({ timeout: 35_000 });
   await expect(page.getByText(/We could not read your writing this time/)).toBeVisible();
@@ -178,7 +178,7 @@ test('Skip sample works while the writing check is slow', async ({ page }) => {
 
   await walkToWritingStep(page);
   await page.getByRole('textbox').fill('word '.repeat(60));
-  await page.getByRole('button', { name: /Evaluate Sample/ }).click();
+  await page.getByRole('button', { name: 'Check my writing' }).click();
   await expect(page.getByText('This can take 20 seconds. If it is slow, choose Skip sample.')).toBeVisible();
   await expect.poll(() => asked).toBe(true);
   await page.getByRole('button', { name: 'Skip sample' }).click();
