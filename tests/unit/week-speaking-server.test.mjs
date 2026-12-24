@@ -93,7 +93,8 @@ function fixture(options = {}) {
           return { error: null };
         },
         async remove(paths) { events.push(['remove', ...paths]); for (const path of paths) objects.delete(path); return { error: null }; },
-        async info(path) { events.push('info'); return objects.has(path) ? { data: { metadata: metadata.get(path) }, error: null } : { data: null, error: { message: 'missing' } }; },
+        // Like the real library, info() gives camelCase names back.
+        async info(path) { events.push('info'); return objects.has(path) ? { data: { metadata: Object.fromEntries(Object.entries(metadata.get(path) ?? {}).map(([key, value]) => [key.replace(/[-_][a-z]/gi, (part) => part[1].toUpperCase()), value])) }, error: null } : { data: null, error: { message: 'missing' } }; },
         async download(path) { events.push('download'); return { data: objects.get(path) ?? null, error: objects.has(path) ? null : { message: 'missing' } }; },
       };
     } },
