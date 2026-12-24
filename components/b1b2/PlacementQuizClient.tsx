@@ -6,6 +6,8 @@ import { useRouter } from 'next/navigation';
 import { createClient } from '@/utils/supabase/client';
 import { browserDeletionGeneration, DELETION_EPOCH_HEADER } from '@/lib/b1b2/deletion-epoch.mjs';
 import { countWords, fetchWithTimeout, writingHint, writingWordCounter } from '@/lib/b1b2/text-utils.mjs';
+import { noticeDataDeletedElsewhere } from '@/lib/b1b2/data-deleted-elsewhere.mjs';
+import { PLACEMENT_WRITING_PROMPT } from '@/lib/b1b2/placement-writing.mjs';
 import { placementStartWeek } from '@/lib/curriculum/placement-start.mjs';
 import { PLACEMENT_NOT_SURE, PLACEMENT_NOT_SURE_LABEL, placementAnswerText, type PlacementAnswer } from '@/lib/b1b2/placement-scoring.mjs';
 import {
@@ -35,6 +37,9 @@ const TARGET_WRITING_WORDS = 60;
  * is not a request to advance, and waiting on a difficult question is normal.
  */
 const STUCK_TIMEOUT_MS = 4000;
+
+/** The finished result, kept until it is saved so "Try again" sends the same one. */
+type PlacementResult = { score: number; writingScore: number | null; band: string; deletionEpoch: string };
 
 function placementRecommendation(placement: Placement) {
   const band = placement === 'foundation' ? 'Foundation' : placement === 'stage1' ? 'Stage 1' : 'Stage 2';
@@ -77,6 +82,12 @@ export default function PlacementQuizClient({ questions, texts, learnerId = null
   const [writingAreaSummary, setWritingAreaSummary] = useState('');
   const [writingFeedback, setWritingFeedback] = useState('');
   const [loading, setLoading] = useState(false);
+  // Set by Skip sample, also while the check is running: stop waiting for it.
+  const [skipped, setSkipped] = useState(false);
+  const skipRef = useRef(false);
+  const writingRequest = useRef<AbortController | null>(null);
+  // The result that could not be saved, with the answers still on this device.
+  const [unsaved, setUnsaved] = useState<PlacementResult | null>(null);
   // The index the "did not move" warning belongs to, not a bare boolean: when the
   // question changes the warning stops matching on its own, with no setState in an
   // effect (and so no cascading render).
@@ -185,7 +196,61 @@ export default function PlacementQuizClient({ questions, texts, learnerId = null
     }
   }
 
-  async function finishPlacement(skipWriting = false) {
+  /** Skip works at any time: before the check, or while it is slow. */
+  function skipSample() {
+    skipRef.current = true;
+    setSkipped(true);
+    if (loading) writingRequest.current?.abort();
+    else void finishPlacement();
+  }
+
+  async function saveResult(result: PlacementResult): Promise<boolean> {
+    try {
+      // A learner who was signed in when the page opened must hear about any
+      // failure. For anyone else there may be no account to save to.
+      const user = learnerId !== null || (supabase ? (await supabase.auth.getUser()).data.user : null);
+      if (!user) return true;
+      const response = await fetchWithTimeout('/api/placement/complete', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          [DELETION_EPOCH_HEADER]: result.deletionEpoch,
+        },
+        credentials: 'same-origin',
+        cache: 'no-store',
+        body: JSON.stringify({
+          score: result.score,
+          total: questions.length,
+          writing_score: result.writingScore,
+          band: result.band,
+          completed_at: new Date().toISOString(),
+        }),
+      }, SCORE_TIMEOUT_MS);
+      if (!response.ok) {
+        noticeDataDeletedElsewhere(response.status, await response.json().catch(() => null));
+        throw new Error(`Placement save returned HTTP ${response.status}`);
+      }
+      return true;
+    } catch (err) {
+      console.error('Failed to save placement result:', err);
+      return false;
+    }
+  }
+
+  /** The answers leave this device only once the result is saved. */
+  async function saveAndShow(result: PlacementResult) {
+    setLoading(true);
+    const saved = await saveResult(result);
+    if (saved) {
+      clearProgress();
+      router.refresh();
+    }
+    setUnsaved(saved ? null : result);
+    setLoading(false);
+    setStage('done');
+  }
+
+  async function finishPlacement() {
     // Placement may wait for scoring and writing feedback before saving. Pin
     // the epoch now, rather than adopting a newer one after a deletion.
     const deletionEpoch = browserDeletionGeneration();
@@ -214,23 +279,27 @@ export default function PlacementQuizClient({ questions, texts, learnerId = null
     } catch (error) {
       setScoreError(error instanceof Error && error.message.startsWith('We could not check your answers') ? error.message : 'We could not check your answers. Please try again.');
       setLoading(false);
+      skipRef.current = false;
+      setSkipped(false);
       return;
     }
     setPlacement(resultPlacement);
     setQuizScore(scored);
 
     const sample = writingSample.trim();
-    if (!skipWriting && countWords(sample) >= MIN_WRITING_WORDS) {
+    if (!skipRef.current && countWords(sample) >= MIN_WRITING_WORDS) {
+      const request = new AbortController();
+      writingRequest.current = request;
       try {
         const res = await fetchWithTimeout('/api/writing/correct', {
           method: 'POST',
+          signal: request.signal,
           headers: { 'Content-Type': 'application/json', [DELETION_EPOCH_HEADER]: deletionEpoch },
           body: JSON.stringify({
             text: sample,
             // The same simple prompt the learner reads on screen — the only
             // placement writing prompt there is.
-            prompt:
-              'Write 3–5 sentences (60–100 words). Say why you are learning English and what you find hard to talk about.',
+            prompt: PLACEMENT_WRITING_PROMPT,
             variety: 'British',
           }),
         }, WRITING_TIMEOUT_MS, 'We could not read your writing this time. Your quiz result still shows your level.');
@@ -268,10 +337,12 @@ export default function PlacementQuizClient({ questions, texts, learnerId = null
           feedbackText = 'We could not read your writing this time. Your quiz result still shows your level.';
         }
       } catch (error) {
-        console.error('[placement] writing check failed:', error);
-        feedbackText = error instanceof Error && error.message.startsWith('We could not read your writing')
+        if (!skipRef.current) console.error('[placement] writing check failed:', error);
+        feedbackText = skipRef.current ? '' : error instanceof Error && error.message.startsWith('We could not read your writing')
           ? error.message
           : 'We could not read your writing this time. Your quiz result still shows your level.';
+      } finally {
+        writingRequest.current = null;
       }
     }
 
@@ -279,40 +350,12 @@ export default function PlacementQuizClient({ questions, texts, learnerId = null
     setWritingAreaSummary(evaluatedAreaSummary);
     setWritingFeedback(feedbackText);
 
-    const rec = placementRecommendation(resultPlacement);
-    try {
-      if (supabase) {
-        const {
-          data: { user },
-        } = await supabase.auth.getUser();
-        if (user) {
-          const response = await fetch('/api/placement/complete', {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              [DELETION_EPOCH_HEADER]: deletionEpoch,
-            },
-            credentials: 'same-origin',
-            cache: 'no-store',
-            body: JSON.stringify({
-              score: scored,
-              total: questions.length,
-              writing_score: evaluatedScore,
-              band: rec.band,
-              completed_at: new Date().toISOString(),
-            }),
-          });
-          if (!response.ok) throw new Error(`Placement save returned HTTP ${response.status}`);
-          router.refresh();
-        }
-      }
-    } catch (err) {
-      console.error('Failed to save placement result:', err);
-    } finally {
-      clearProgress();
-      setLoading(false);
-      setStage('done');
-    }
+    await saveAndShow({
+      score: scored,
+      writingScore: evaluatedScore,
+      band: placementRecommendation(resultPlacement).band,
+      deletionEpoch,
+    });
   }
 
   const recommendation = placementRecommendation(placement ?? 'foundation');
@@ -414,6 +457,7 @@ export default function PlacementQuizClient({ questions, texts, learnerId = null
                   key={`${idx}-${option}`}
                   type="button"
                   data-testid="placement-option"
+                  aria-pressed={selectedOption === option}
                   onClick={() => selectOption(option)}
                   className={`w-full rounded-xl border px-4 py-3 text-left text-sm font-medium transition ${
                     selectedOption === option
@@ -475,8 +519,7 @@ export default function PlacementQuizClient({ questions, texts, learnerId = null
           <div className="space-y-4">
             {scoreError && <p role="alert" className="text-red-700">{scoreError}</p>}
             <p className="text-sm leading-6 text-stone-700">
-              Write 3–5 sentences (60–100 words). Say why you are learning English and
-              what you find hard to talk about.
+              {PLACEMENT_WRITING_PROMPT}
             </p>
             <textarea
               rows={4}
@@ -490,7 +533,7 @@ export default function PlacementQuizClient({ questions, texts, learnerId = null
               <span id="placement-writing-counter" data-testid="writing-word-counter" aria-live="polite" className="font-medium">
                 {counter.label}
               </span>
-              <span>{counter.overMaximum ? 'That is a little long, but you can send it.' : `Minimum ${MIN_WRITING_WORDS} words`}</span>
+              {counter.overMaximum && <span>That is a little long, but you can send it.</span>}
             </div>
             {hint && !loading && (
               <p id="placement-writing-hint" data-testid="writing-hint" className="text-xs text-stone-600">
@@ -501,21 +544,21 @@ export default function PlacementQuizClient({ questions, texts, learnerId = null
               <button
                 type="button"
                 disabled={loading || !counter.meetsMinimum}
-                onClick={() => void finishPlacement(false)}
+                onClick={() => void finishPlacement()}
                 className="flex-1 rounded-xl bg-indigo-700 px-4 py-3 text-sm font-semibold text-white hover:bg-indigo-800 disabled:opacity-50"
               >
-                {loading ? 'Checking your writing…' : 'Evaluate Sample & Recommend Level'}
+                {loading ? (skipped ? 'Finding your level…' : 'Checking your writing…') : 'Evaluate Sample & Recommend Level'}
               </button>
               <button
                 type="button"
-                disabled={loading}
-                onClick={() => void finishPlacement(true)}
-                className="rounded-xl border border-stone-300 bg-white px-4 py-3 text-sm font-semibold text-stone-700 hover:bg-stone-50"
+                disabled={skipped}
+                onClick={skipSample}
+                className="min-h-11 rounded-xl border border-stone-300 bg-white px-4 py-3 text-sm font-semibold text-stone-700 hover:bg-stone-50"
               >
                 Skip sample
               </button>
             </div>
-            {loading && (
+            {loading && !skipped && (
               <p role="status" className="text-xs text-stone-600">
                 This can take 20 seconds. If it is slow, choose Skip sample.
               </p>
@@ -525,6 +568,19 @@ export default function PlacementQuizClient({ questions, texts, learnerId = null
 
         {stage === 'done' && (
           <div className="space-y-5">
+            {unsaved && (
+              <div role="alert" data-testid="placement-not-saved" className="space-y-3 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">
+                <p>We couldn&apos;t save your result. Try again. Your answers are still on this device.</p>
+                <button
+                  type="button"
+                  disabled={loading}
+                  onClick={() => void saveAndShow(unsaved)}
+                  className="min-h-11 rounded-xl bg-indigo-700 px-4 py-2 font-semibold text-white hover:bg-indigo-800 disabled:opacity-50"
+                >
+                  {loading ? 'Saving…' : 'Try again'}
+                </button>
+              </div>
+            )}
             <div
               className={`space-y-2 rounded-xl border p-5 ${
                 recommendation.belowB1
