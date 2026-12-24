@@ -31,7 +31,7 @@ export declare function flagHardWords(params: {
   transcript: string;
   keyPhrases?: string[];
   excludeWords?: Iterable<string>;
-  ipaLookup: (word: string) => string | null;
+  ipaLookup: (word: string, text?: string) => string | null;
   /** The unclear words of try 1; without them nothing is flagged. */
   firstTryUnclear?: Iterable<string>;
   max?: number;
