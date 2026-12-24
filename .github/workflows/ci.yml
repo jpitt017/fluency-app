@@ -231,7 +231,7 @@ jobs:
       - run: node --test tests/unit/approved-review-removal.test.mjs tests/unit/review-cards-cleanup-pr117.test.mjs tests/unit/cleanup-invalid-review-cards.test.mjs
       # The explicit alias list from inflected gap answers to their cards, and
       # that every linked term resolves to an authored card (44 of 44).
-      - run: node --test tests/unit/vocabulary-review-link.test.mjs tests/unit/weekly-vocab-swaps-0108.test.mjs
+      - run: node --test tests/unit/vocabulary-review-link.test.mjs tests/unit/weekly-vocab-swaps-0108.test.mjs tests/unit/review-card-examples-0111-compat.test.mjs
       - run: node --test tests/unit/vocabulary-word-groups.test.mjs
       # Step 3: gaps inline in the text, one Check, server marking, a11y wiring.
       - run: node --test tests/unit/vocabulary-gap-text.test.mjs
@@ -1006,6 +1006,8 @@ jobs:
           TEST_DATABASE_URL="$db" node tests/database/recording-retention-0110-undo.mjs verify
           # The app's own clean-up step against the real list functions.
           TEST_DATABASE_URL="$db" node tests/database/recording-cleanup-0110.mjs
+          # 0111: five Review examples; any other text stops it; and its undo text.
+          TEST_DATABASE_URL="$db" node tests/database/review-card-examples-0111.mjs
           # 0100 wrote four functions out in full: prove the live definitions
           # equal the pre-0100 ones plus exactly the marked Part 3 blocks.
           TEST_DATABASE_URL="$db" PART3_DELTA_FILE=/tmp/part3-pre-defs.json node tests/database/part3-function-delta.mjs verify
@@ -1094,6 +1096,9 @@ jobs:
           psql "$db" -v ON_ERROR_STOP=1 -f tests/database/recording-retention-0110.sql
           TEST_DATABASE_URL="$db" node tests/database/recording-retention-0110-undo.mjs verify
           psql "$db" -v ON_ERROR_STOP=1 -f tests/database/delete-learning-data.sql
+          # 0111 again: the examples are already new, so it changes nothing.
+          psql "$db" -v ON_ERROR_STOP=1 -q -f supabase-b1-b2/migrations/0111_review_card_examples.sql
+          TEST_DATABASE_URL="$db" node tests/database/review-card-examples-0111.mjs
 
       - name: Stop local Supabase
         if: always()

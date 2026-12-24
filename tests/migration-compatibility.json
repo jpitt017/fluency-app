@@ -171,5 +171,15 @@
       "tests/unit/part3-turn-route.test.mjs"
     ],
     "overlap_notes": "0110 changes two existing functions, adds two read-only ones and widens one CHECK. No table, column, policy, grant or signature is removed. Old app on new schema: the daily route calls cleanup_expired_retention_data() as before and gets the same fields; expired_audio_paths now holds only files that exist, at most 500 a run, and part3_turns_deleted is always 0. Part 3 rows and the file reference of an attempt stay, so an old page can show a player whose file is gone; the playback route answers 404. The old app takes one page a day, so 500 files that fail every day would hold back later ones; the new app pages past them. reserve_speaking_part3_turn() returns the same fields plus turnsUsed. The old app reads turnIndex as the number of turns used, which differs only when a learner has turns over 12 months old in that week, and no recording is that old before late 2027. New app on old schema: the two list functions are missing (PGRST202), so the weekly step must skip and say so in the log, and Practice and Part 3 use expired_audio_paths; without turnsUsed the app counts the week's turns itself. The app step (task-51-app) handles and tests both; without it the app is the old app and never names the new functions. Deletion: Delete my learning data is unchanged and is tested with 1,541 references to missing files. Undo: docs/rollouts/recording-retention-0110-undo.sql, rehearsed in CI."
+  },
+  "0111_review_card_examples.sql": {
+    "old_app_new_schema": [
+      "tests/unit/review-card-examples-0111-compat.test.mjs"
+    ],
+    "new_app_old_schema": [
+      "tests/unit/review-card-examples-0111-compat.test.mjs",
+      "tests/unit/course-text-source.test.mjs"
+    ],
+    "overlap_notes": "0111 changes the example text of five vocab_items rows and nothing else: no table, column, policy, grant, function or learner row. Old app on new schema: Review shows vocab_items.example as plain text, and weekly practice finds a card by deck and term, so a shorter example works as before. New app on old schema: Review shows the old example, with its note, until 0111 applies; no other screen reads it. The app change in the same pull request (course text only from the repo) reads no vocab_items text and works on both sides; it takes only the speaking-clip addresses from syllabus_week_details_safe, which 0111 does not touch. Risk during overlap: a card opened before the change shows the old example until the page is loaded again. 0111 locks five course rows for a moment, checks every text and stops, changing nothing, when one is neither old nor new. Re-applying it changes nothing. tests/database/review-card-examples-0111.mjs proves this, the unchanged grants and policies, and the undo (docs/rollouts/review-card-examples-0111-undo.sql). Apply it live only through the reviewed-migration workflow."
   }
 }
