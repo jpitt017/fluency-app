@@ -180,4 +180,52 @@ begin
     raise exception 'Weekly take privacy policies are missing';
   end if;
 end $$;
+-- No migration: the server uses these functions, then corrects one row itself
+-- (lib/b1b2/week-speaking-checks.mjs). The database must accept both orders.
+do $$
+declare
+  u uuid := gen_random_uuid(); first_take uuid := gen_random_uuid(); check_id uuid;
+  short_try uuid := gen_random_uuid(); next_try uuid := gen_random_uuid(); after_failure uuid := gen_random_uuid();
+  f public.week_speaking_flows%rowtype; blocked boolean := false; changed integer;
+begin
+  insert into auth.users(id, email, raw_user_meta_data, raw_app_meta_data, aud, role)
+    values (u, 'speaking-give-back@example.test', '{}', '{}', 'authenticated', 'authenticated');
+  perform public.reserve_week_speaking_take(u, 1::smallint, first_take, 'first', 'webm', '[]', '[]', null);
+  perform public.finish_week_speaking_upload(u, first_take, true);
+  check_id := gen_random_uuid(); perform public.reserve_week_speaking_check(u, first_take, check_id);
+  perform public.finish_week_speaking_check(u, check_id, 'succeeded', 'I moved to a new city.', '{}');
+
+  -- A try we did not hear. Before the fix the cancelled check blocked the next try.
+  perform public.reserve_week_speaking_take(u, 1::smallint, short_try, 'retry', 'webm', '[]', '[]', null);
+  perform public.finish_week_speaking_upload(u, short_try, true);
+  check_id := gen_random_uuid(); perform public.reserve_week_speaking_check(u, short_try, check_id);
+  perform public.finish_week_speaking_check(u, check_id, 'cancelled', null, null);
+  begin perform public.reserve_week_speaking_take(u, 1::smallint, gen_random_uuid(), 'retry', 'webm', '[]', '[]', null);
+  exception when raise_exception then blocked := true; end;
+  if not blocked then raise exception 'The database no longer needs the short try set aside: simplify the server'; end if;
+  execute 'set local role service_role';
+  update public.week_speaking_takes set status = 'abandoned', feedback = '{"notHeard": true}'
+    where id = short_try and user_id = u and kind = 'retry' and status = 'ready';
+  get diagnostics changed = row_count;
+  if changed <> 1 then raise exception 'The short try was not set aside'; end if;
+  update public.week_speaking_flows set retry_count = 0 where user_id = u and week_number = 1 and retry_count = 1;
+  get diagnostics changed = row_count;
+  if changed <> 1 then raise exception 'The short try still counts'; end if;
+  execute 'reset role';
+  perform public.reserve_week_speaking_take(u, 1::smallint, next_try, 'retry', 'webm', '[]', '[]', null);
+  perform public.finish_week_speaking_upload(u, next_try, true);
+  select * into f from public.week_speaking_flows where user_id = u and week_number = 1;
+  if f.retry_count <> 1 or f.checks_used <> 1 then raise exception 'A short try used a try or a check: %', row_to_json(f); end if;
+
+  -- The AI failed: the check comes back, and the learner may record the next try.
+  check_id := gen_random_uuid(); perform public.reserve_week_speaking_check(u, next_try, check_id);
+  perform public.finish_week_speaking_check(u, check_id, 'cancelled', null, null);
+  execute 'set local role service_role';
+  update public.week_speaking_checks set status = 'failed' where id = check_id and user_id = u and status = 'cancelled';
+  execute 'reset role';
+  perform public.reserve_week_speaking_take(u, 1::smallint, after_failure, 'retry', 'webm', '[]', '[]', null);
+  perform public.finish_week_speaking_upload(u, after_failure, true);
+  select * into f from public.week_speaking_flows where user_id = u and week_number = 1;
+  if f.retry_count <> 2 or f.checks_used <> 1 then raise exception 'The given-back check was not given back once: %', row_to_json(f); end if;
+end $$;
 rollback;

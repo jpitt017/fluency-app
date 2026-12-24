@@ -32,7 +32,7 @@ import { currentLearnerWeek } from '@/lib/curriculum/current-week';
 import { validDiscussAndDecide } from '@/lib/curriculum/discuss-decide.mjs';
 import { isAgreementSummary, isLikelyNonEnglishTurn } from '@/lib/b1b2/part3-partner-behaviour.mjs';
 import { composePart3PartnerReply, partnerReplyLogLabel } from '@/lib/b1b2/part3-partner-reply.mjs';
-import { fluencyFromWhisper, isTooShortRecording } from '@/lib/b1b2/speaking-feedback.mjs';
+import { NOT_HEARD_MESSAGE, fluencyFromWhisper, isTooShortRecording } from '@/lib/b1b2/speaking-feedback.mjs';
 import { PART3_CONVERSATION_UNITS } from '@/lib/b1b2/ai-usage-costs.mjs';
 
 // One spoken Part 3 turn: the learner's recorded answer is saved to their
@@ -233,7 +233,7 @@ export async function POST(req: NextRequest) {
     if (isUnusableTranscript(transcript) || isTooShortRecording(fluencyFromWhisper(transcript, transcription))) {
       statusCode = 400;
       return NextResponse.json(
-        { error: "We didn't hear anything — try again." },
+        { error: NOT_HEARD_MESSAGE },
         { status: 400, headers: { ...NO_STORE, ...guard.headers } },
       );
     }

@@ -7,6 +7,7 @@ import { evaluateSpeakingTranscript } from '@/lib/b1b2/speaking-evaluation';
 import {
   cueChecklistFromEvidence,
   detectUsedHighlights,
+  NOT_HEARD_MESSAGE,
   fluencyFromWhisper,
   isTooShortRecording,
   soundTips,
@@ -25,6 +26,7 @@ import { learnerGrammar } from '@/lib/curriculum/learner-grammar';
 import { getWeek } from '@/lib/curriculum/syllabus';
 import { RECORDING_DELETED_MESSAGE, isRecordingDeleted } from '@/lib/b1b2/recording-retention.mjs';
 import { parseWeekSpeakingTakePath } from '@/lib/b1b2/week-speaking-recordings.mjs';
+import { finishAfterAiFailure, finishUnheard, isAiFailure } from '@/lib/b1b2/week-speaking-checks.mjs';
 import { sanitizeLearnerText } from '@/lib/b1b2/prompt-guard';
 import { providerFailureResponse } from '@/lib/b1b2/provider-failure-response';
 import { logAiRequest, logTranscriptionBackup } from '@/lib/b1b2/observability';
@@ -42,7 +44,10 @@ export async function POST(req: NextRequest) {
   const admin = createAdminSupabase();
   let userId = '';
   let checkId = '';
-  let outcome: 'cancelled' | 'failed' | null = null;
+  let takeId = '';
+  let reservedTake: { kind: string; week: number } | null = null;
+  // 'unheard' and 'ai-failed' give the weekly check back (week-speaking-checks.mjs).
+  let outcome: 'cancelled' | 'failed' | 'unheard' | 'ai-failed' | null = null;
   let statusCode = 200;
   let cacheHit = false;
   let modelUsed = 'openai/gpt-oss-120b';
@@ -72,7 +77,7 @@ export async function POST(req: NextRequest) {
     }
     userId = user.id;
     const body = (await req.json().catch(() => ({}))) as { takeId?: unknown };
-    const takeId = typeof body.takeId === 'string' ? body.takeId : '';
+    takeId = typeof body.takeId === 'string' ? body.takeId : '';
     if (!UUID.test(takeId)) {
       statusCode = 400;
       return NextResponse.json(
@@ -103,6 +108,7 @@ export async function POST(req: NextRequest) {
       attemptId: string;
       sourceTakeId: string | null;
     };
+    reservedTake = info;
     const parsed = parseWeekSpeakingTakePath(info.path);
     const config = speakingSupportConfig(info.week);
     const week = await loadLearnerWeek(info.week);
@@ -219,15 +225,14 @@ export async function POST(req: NextRequest) {
     const fluency = fluencyFromWhisper(transcript, transcription);
     seconds = fluency.seconds ?? 0;
     // E1 (task 34c): no usable transcript, or under ~2 seconds of speech, is not
-    // a take. The reservation is cancelled (so the check is not used up) and the
-    // recording is not saved as checked — the learner is asked to try again.
+    // a take. The check is given back and the recording is set aside, so the
+    // learner can record again at once and it is not one of their tries.
     if (!transcript || isTooShortRecording(fluency)) {
       statusCode = 400;
-      // Cancelling refunds the check and leaves the take unchecked.
-      outcome = 'cancelled';
+      outcome = 'unheard';
       errorMessage = transcript ? 'Recording too short' : 'No speech detected';
       return NextResponse.json(
-        { error: "We didn't hear anything — try again." },
+        { error: NOT_HEARD_MESSAGE },
         { status: statusCode, headers: { ...NO_STORE, ...guard.headers } },
       );
     }
@@ -387,6 +392,8 @@ export async function POST(req: NextRequest) {
       { headers: { ...NO_STORE, ...guard.headers } },
     );
   } catch (cause) {
+    // Only after the daily quota is charged; before that nothing was used.
+    if (outcome === 'failed' && isAiFailure(cause)) outcome = 'ai-failed';
     const failure = await providerFailureResponse({
       admin: supabase,
       endpoint: '/api/week/speaking/check',
@@ -400,15 +407,22 @@ export async function POST(req: NextRequest) {
     return failure.response;
   } finally {
     if (outcome && checkId && userId && admin) {
-      const result = await admin.rpc('finish_week_speaking_check', {
-        p_user_id: userId,
-        p_check_id: checkId,
-        p_status: outcome,
-        p_transcript: null,
-        p_feedback: null,
-      });
-      if (result.error || result.data !== true) {
-        console.error('[week-speaking] check finalisation failed:', result.error);
+      const check = { userId, checkId, takeId };
+      if (outcome === 'ai-failed') {
+        await finishAfterAiFailure(admin, check);
+      } else if (outcome === 'unheard' && reservedTake) {
+        await finishUnheard(admin, { ...check, weekNumber: reservedTake.week, kind: reservedTake.kind });
+      } else {
+        const result = await admin.rpc('finish_week_speaking_check', {
+          p_user_id: userId,
+          p_check_id: checkId,
+          p_status: outcome,
+          p_transcript: null,
+          p_feedback: null,
+        });
+        if (result.error || result.data !== true) {
+          console.error('[week-speaking] check finalisation failed:', result.error);
+        }
       }
     }
     await logAiRequest(

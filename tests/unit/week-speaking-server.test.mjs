@@ -8,6 +8,7 @@ import { randomUUID } from 'node:crypto';
 import ts from 'typescript';
 import { validSupportNotes } from '../../lib/curriculum/speaking-support.mjs';
 import { parseWeekSpeakingTakePath } from '../../lib/b1b2/week-speaking-recordings.mjs';
+import * as weekSpeakingChecks from '../../lib/b1b2/week-speaking-checks.mjs';
 import * as speakingFeedbackAll from '../../lib/b1b2/speaking-feedback.mjs';
 import { hasExplicitUploadGeneration, readDeletionGeneration, requireCurrentDeletionGeneration } from '../../lib/b1b2/deletion-generation.mjs';
 import * as deletedElsewhere from '../../lib/b1b2/data-deleted-elsewhere.mjs';
@@ -45,6 +46,23 @@ function fixture(options = {}) {
   legacyAllocator.state.insertError = Boolean(options.legacyKeyError);
   const events = []; let checksUsed = 0; let allocated = 0;
   const metadata = new Map();
+  // The rows the server corrects itself after a check, beside the takes.
+  const checkRows = []; const flow = { user_id: USER, week_number: 1, first_versions: 0, retry_count: 0 };
+  const tables = { week_speaking_checks: () => checkRows, week_speaking_flows: () => [flow], week_speaking_takes: () => [...takes.values()] };
+  /** An update with filters, as PostgREST does it: only matching rows change, and only they come back. */
+  const updateRows = (table, values) => {
+    const filters = {};
+    const run = () => {
+      if (options.updateError === table) return { data: null, error: { message: 'update failed' } };
+      if (options.moveCounterOnce && table === 'week_speaking_flows') { options.moveCounterOnce = false; flow.retry_count += 1; }
+      const rows = tables[table]().filter((row) => Object.entries(filters).every(([key, value]) => row[key] === value));
+      events.push(['update', table, values, rows.length]);
+      for (const row of rows) Object.assign(row, values);
+      return { data: rows, error: null };
+    };
+    const query = { eq(key, value) { filters[key] = value; return query; }, select: async () => run(), then: (ok, no) => Promise.resolve(run()).then(ok, no) };
+    return query;
+  };
   const auth = { auth: { getUser: async () => ({ data: { user: options.user === null ? null : { id: USER } }, error: null }) } };
   const admin = {
     async rpc(name, args) {
@@ -65,17 +83,20 @@ function fixture(options = {}) {
         if (args.p_success && options.finaliseAmbiguous) { row.status = 'ready'; return { data: null, error: { message: 'lost acknowledgement' } }; }
         if (args.p_success && options.finaliseThrows) throw new Error('lost connection');
         if (!args.p_success && options.closeAmbiguous) return { data: null, error: { message: 'lost acknowledgement' } };
+        if (args.p_success && row.kind !== 'structure') flow[row.kind === 'first' ? 'first_versions' : 'retry_count'] += 1;
         row.status = args.p_success ? 'ready' : 'upload_failed'; return { data: true, error: null };
       }
       if (name === 'reserve_week_speaking_check') {
         const row = takes.get(args.p_take_id);
         if (!row || row.user_id !== args.p_user_id || row.status !== 'ready' || checksUsed >= 5) return { data: null, error: { message: 'conflict' } };
         row.status = 'checking'; checksUsed++; checks.set(args.p_check_id, row);
+        checkRows.push({ id: args.p_check_id, take_id: row.id, user_id: row.user_id, status: 'reserved' });
         return { data: { path: row.path, kind: row.kind, week: row.week_number, attemptId: ATTEMPT, sourceTakeId: row.source_take_id }, error: null };
       }
       if (name === 'finish_week_speaking_check') {
         const row = checks.get(args.p_check_id); if (!row) return { data: false, error: null };
         if (args.p_status === 'cancelled') checksUsed--;
+        checkRows.find((item) => item.id === args.p_check_id).status = args.p_status;
         row.status = args.p_status === 'succeeded' ? 'checked' : 'ready';
         if (args.p_status === 'succeeded') { row.feedback = args.p_feedback; row.transcript = args.p_transcript; }
         checks.delete(args.p_check_id); return { data: true, error: null };
@@ -104,10 +125,19 @@ function fixture(options = {}) {
         ? { data: null, error: { code: '42703' } }
         : { data: { data_deletion_generation: '44444444-4444-4444-8444-444444444444' }, error: null } }) }) };
       if (table === 'data_deletion_safety_config') return { select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { enforce_legacy_fence: Boolean(options.fence) }, error: null }) }) }) };
+      if (table === 'week_speaking_checks' || table === 'week_speaking_flows') {
+        const filters = {};
+        const rows = () => tables[table]().filter((row) => Object.entries(filters).every(([key, value]) => row[key] === value));
+        const query = { select() { return query; }, eq(key, value) { filters[key] = value; return query; },
+          update: (values) => updateRows(table, values),
+          limit: async () => options.checkHistoryError ? { data: null, error: { message: 'offline' } } : { data: rows(), error: null },
+          maybeSingle: async () => ({ data: rows()[0] ? { ...rows()[0] } : null, error: null }) };
+        return query;
+      }
       assert.equal(table, 'week_speaking_takes');
       const filters = {}; let statuses = null;
       const matches = (row) => Object.entries(filters).every(([key, value]) => row[key] === value) && (!statuses || statuses.includes(row.status));
-      const query = { select() { return query; }, eq(key, value) { filters[key] = value; return query; },
+      const query = { update: (values) => updateRows(table, values), select() { return query; }, eq(key, value) { filters[key] = value; return query; },
         in(key, values) { assert.equal(key, 'status'); statuses = values; return query; }, order() { return query; },
         async limit(count) { return { data: [...takes.values()].filter(matches).reverse().slice(0, count), error: null }; },
         async maybeSingle() { const row = takes.get(filters.id); return { data: row && Object.entries(filters).every(([key, value]) => row[key] === value) ? row : null, error: null }; } };
@@ -117,8 +147,8 @@ function fixture(options = {}) {
   class FakeGroq {
     audio = { transcriptions: { create: async (params) => {
       events.push(['whisper', params.response_format, params.timestamp_granularities]);
-      if (options.providerError) throw new Error('private provider detail');
-      return { text: options.transcript || 'I moved to a new city, which was exciting.', duration: 12,
+      if (options.providerError) throw options.providerError === true ? new Error('private provider detail') : options.providerError;
+      return { text: options.transcript ?? 'I moved to a new city, which was exciting.', duration: options.duration ?? 12,
         segments: [{ start: 0, end: 2 }, { start: 3.5, end: 7 }] };
     } } };
   }
@@ -135,12 +165,14 @@ function fixture(options = {}) {
     '@/lib/curriculum/speaking-support.mjs': { validSupportNotes },
     '@/lib/curriculum/week-speaking-support': { speakingSupportConfig: (week) => week === 1 ? support : null },
     '@/lib/b1b2/recording-retention.mjs': recordingRetention,
+    '@/lib/b1b2/week-speaking-checks.mjs': weekSpeakingChecks,
     '@/lib/b1b2/week-speaking-recordings.mjs': { parseWeekSpeakingTakePath },
     '@/lib/b1b2/ai-guard': { enforceAiUsage: async (_client, endpoint, units) => {
       events.push(['guard', endpoint, units]);
       return options.denyQuota ? { allowed: false, response: { status: 429, body: { error: 'Daily limit' } } } : { allowed: true, userId: USER, headers: { 'X-AI-Units-Charged': String(units) } };
     } },
     '@/lib/b1b2/speaking-evaluation': { evaluateSpeakingTranscript: async (params) => {
+      if (options.evaluationError) throw options.evaluationError;
       events.push(['evaluate', params.weekNumber, params.cueLabels]);
       return {
         validated: {
@@ -181,7 +213,7 @@ function fixture(options = {}) {
     '@/lib/curriculum/learner-grammar': { learnerGrammar: () => null },
     '@/lib/curriculum/syllabus': { getWeek: () => undefined },
   };
-  return { takes, objects, events, checksUsed: () => checksUsed,
+  return { takes, objects, events, checkRows, flow, options, checksUsed: () => checksUsed,
     capture: load('src/app/api/week/speaking/capture/route.ts', modules),
     check: load('src/app/api/week/speaking/check/route.ts', modules),
   };
@@ -356,8 +388,8 @@ test('a checked weekly take requests Whisper word and segment timing and charges
   assert.equal(f.takes.get(capture.body.takeId).status, 'checked');
 });
 
-test('daily quota denial cancels a reservation; provider failure consumes it but preserves the audio', async () => {
-  for (const [options, expected] of [[{ denyQuota: true }, 0], [{ providerError: true }, 1]]) {
+test('a quota denial and an AI failure both give the weekly check back, and keep the audio', async () => {
+  for (const [options, expected] of [[{ denyQuota: true }, 0], [{ providerError: true }, 0]]) {
     const f = fixture(options); const capture = await f.capture(captureRequest());
     const response = await f.check(checkRequest(capture.body.takeId));
     assert.equal(response.status, options.denyQuota ? 429 : 503);
@@ -458,4 +490,80 @@ test('an unchecked recording over 12 months old is not checked, and a retry lets
   } finally {
     if (before === undefined) delete process.env.RECORDING_RETENTION_MODE; else process.env.RECORDING_RETENTION_MODE = before;
   }
+});
+
+const apiError = (status, body) => Object.assign(new Error(`${status} provider`), { status, error: body });
+async function savedTake(options, kind = 'first') {
+  const f = fixture(options);
+  const captured = await f.capture(captureRequest(kind));
+  assert.equal(captured.status, 200);
+  return { f, takeId: captured.body.takeId };
+}
+
+test('an AI failure gives the weekly check back once for each recording', async () => {
+  const failures = {
+    'provider down': { providerError: apiError(503) },
+    'rate limit': { providerError: apiError(429) },
+    timeout: { providerError: Object.assign(new Error('Request timed out.'), { name: 'APIConnectionTimeoutError' }) },
+    'broken answer': { evaluationError: apiError(400, { error: { code: 'json_validate_failed' } }) },
+    'answer without feedback': { evaluationError: new Error('Model returned no feedback.') },
+  };
+  for (const [name, options] of Object.entries(failures)) {
+    for (const kind of ['first', 'retry']) {
+      const { f, takeId } = await savedTake({ ...options }, kind);
+      assert.equal((await f.check(checkRequest(takeId))).status >= 429, true, name);
+      assert.equal(f.checksUsed(), 0, `${name}: the first failure is given back`);
+      // This row lets the database accept the next try, and is the "once" mark.
+      assert.deepEqual(f.checkRows.map((row) => row.status), ['failed'], name);
+      assert.equal(f.takes.get(takeId).status, 'ready', 'the recording can be checked again');
+      await f.check(checkRequest(takeId));
+      assert.equal(f.checksUsed(), 1, `${name}: the second failure counts`);
+      assert.deepEqual(f.checkRows.map((row) => row.status), ['failed', 'failed']);
+    }
+  }
+});
+
+test('a check is not given back for a refused file, or when the history cannot be read', async () => {
+  for (const options of [{ providerError: apiError(400) }, { providerError: apiError(415) }, { providerError: true, checkHistoryError: true }]) {
+    const { f, takeId } = await savedTake(options);
+    await f.check(checkRequest(takeId));
+    assert.equal(f.checksUsed(), 1);
+    assert.deepEqual(f.checkRows.map((row) => row.status), ['failed']);
+  }
+});
+
+test('a try with no speech, or a very short one, uses no check, is not a try and does not block the next one', async () => {
+  for (const [name, sound] of Object.entries({ silent: { transcript: '' }, short: { transcript: 'Hello.', duration: 1.2 } })) {
+    for (const [kind, counter] of [['first', 'first_versions'], ['retry', 'retry_count']]) {
+      const { f, takeId } = await savedTake({ ...sound }, kind);
+      assert.equal(f.flow[counter], 1);
+      const response = await f.check(checkRequest(takeId));
+      assert.equal(response.status, 400);
+      assert.equal(response.body.error, "We didn't hear enough. Please record again.");
+      assert.equal(f.checksUsed(), 0, `${name} ${kind}`);
+      assert.equal(f.flow[counter], 0, `${name} ${kind} does not count`);
+      // The database refuses a new try only while one is ready or checking.
+      assert.equal(f.takes.get(takeId).status, 'abandoned');
+      assert.equal(f.objects.size, 1, 'the audio is kept');
+      // A second tab that still shows this recording cannot take off another try.
+      assert.equal((await f.check(checkRequest(takeId))).status, 409);
+      assert.equal(f.flow[counter], 0);
+    }
+  }
+});
+
+test('a short try never leaves the learner blocked, even if a step is lost or another tab saves', async () => {
+  // The number could not be changed: the try counts, but the way is open.
+  let { f, takeId } = await savedTake({ transcript: '', updateError: 'week_speaking_flows' }, 'retry');
+  await f.check(checkRequest(takeId));
+  assert.equal(f.takes.get(takeId).status, 'abandoned');
+  assert.deepEqual([f.flow.retry_count, f.checksUsed()], [1, 0]);
+  // The recording was not set aside: no try is taken off, so nobody gains one.
+  ({ f, takeId } = await savedTake({ transcript: '', updateError: 'week_speaking_takes' }, 'retry'));
+  await f.check(checkRequest(takeId));
+  assert.deepEqual([f.takes.get(takeId).status, f.flow.retry_count, f.checksUsed()], ['ready', 1, 0]);
+  // Another tab saved a try between the read and the change: read again.
+  ({ f, takeId } = await savedTake({ transcript: '', moveCounterOnce: true }, 'retry'));
+  await f.check(checkRequest(takeId));
+  assert.equal(f.flow.retry_count, 1, 'two saved, one not heard');
 });
