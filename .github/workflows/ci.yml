@@ -194,6 +194,9 @@ jobs:
       # Task 48a: spoken errors in weeks 1–32, the speaking tips and Better text,
       # and the Better text of a writing draft that needs no correction.
       - run: node --conditions=react-server --experimental-strip-types --experimental-loader ./scripts/real-model-eval/loader.mjs --test tests/unit/task48a-*.test.mjs tests/unit/task49b-writing-not-sure.test.mjs
+      # Task 50: the small model test, offline: budget stop, spend-limit message,
+      # broken-JSON reasons and every change to correct English.
+      - run: node --conditions=react-server --experimental-strip-types --experimental-loader ./scripts/real-model-eval/loader.mjs --test tests/unit/task50-small-model-test.test.mjs
       # The actual speaking/writing route and recording helper: weekly work
       # counts only when saved, while feedback survives a progress-save error.
       - run: node --test tests/unit/week-output-counting.test.mjs

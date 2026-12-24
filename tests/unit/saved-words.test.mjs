@@ -318,8 +318,9 @@ test('ticking "words" runs the 12 requests and no other eval', () => {
   assert.equal(on.workflow_dispatch.inputs.words.default, false);
   assert.equal(jobs['saved-words'].if, "github.event_name == 'workflow_dispatch' && inputs.words");
   assert.match(jobs['fixture-eval'].if, /\(github\.event_name == 'workflow_dispatch' && [^()|]*&& !inputs\.words\)$/);
+  assert.match(jobs['small-model-test'].if, /&& !inputs\.words\b/);
   assert.match(jobs['transcription-eval'].if, /^github\.event_name == 'workflow_dispatch' && \([^()]*\) && !inputs\.words$/);
-  assert.deepEqual(Object.keys(jobs).sort(), ['fixture-eval', 'saved-words', 'transcription-eval']);
+  assert.deepEqual(Object.keys(jobs).sort(), ['fixture-eval', 'saved-words', 'small-model-test', 'transcription-eval']);
   const runs = jobs['saved-words'].steps.filter((step) => step.env);
   assert.equal(runs.length, 1);
   assert.deepEqual(runs[0].env, { GROQ_API_KEY: '${{ secrets.GROQ_API_KEY }}' });

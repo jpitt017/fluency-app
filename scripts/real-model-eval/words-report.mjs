@@ -2,7 +2,7 @@
 const cell = (value) => String(value ?? '–').replace(/\s+/g, ' ').replaceAll('|', '\\|');
 
 /** What is wrong with one answer, or '' when it passes. */
-function problem({ item, raw, read, error }) {
+export function wordProblem({ item, raw, read, error }) {
   if (error) return error;
   if (item.name) return read?.name === true ? '' : 'a name was not refused';
   if (read?.name) return 'taken for a name';
@@ -14,7 +14,7 @@ function problem({ item, raw, read, error }) {
 }
 
 export function wordsReport(rows) {
-  const problems = rows.map(problem);
+  const problems = rows.map(wordProblem);
   const failed = problems.filter(Boolean).length;
   const lines = rows.map(({ item, raw }, index) => {
     const name = raw?.name === true;
