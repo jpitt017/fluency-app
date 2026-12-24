@@ -307,6 +307,8 @@ jobs:
       - run: node --test tests/unit/listening-player-controls.test.mjs
       - run: node --test tests/unit/listening-audio-approval.test.mjs
       - run: node --conditions=react-server --experimental-strip-types --test tests/unit/issue-email.test.mjs
+      # The pilot launch promises: free pilot, Privacy wording, password link, teacher activity, report emails.
+      - run: node --test tests/unit/pilot-launch.test.mjs
       # A provider failure must never reach a learner in the provider's words.
       # classifier: fake 401, fake 429, daily-quota 429, timeout, raw-text leaks.
       - run: node --test tests/unit/provider-errors.test.mjs
