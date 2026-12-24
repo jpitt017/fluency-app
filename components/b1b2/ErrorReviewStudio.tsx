@@ -305,6 +305,9 @@ export default function ErrorReviewStudio({
   const vocabMeta = card.type === 'vocab' ? card.vocabMeta : undefined;
   const formBox = checkResult?.formBox ?? errorMeta?.formBox ?? null;
   const hasChoices = Boolean(errorMeta && errorMeta.options.length >= 2);
+  // Nobody checked this typed answer, so ours is one of the correct ones. A
+  // card with choices has only one, so it keeps the normal label.
+  const compareOnly = unchecked && !hasChoices;
   const isGapCard = Boolean(errorMeta?.kind === 'gap' || (card.type === 'error' && /_{2,}/.test(card.prompt_sentence)));
 
   /** Seconds spent on the card in front of the learner. */
@@ -825,7 +828,7 @@ export default function ErrorReviewStudio({
                   )}
                   <div className="space-y-2 rounded-lg border border-emerald-200 bg-emerald-50/60 p-3 text-sm">
                     <div>
-                      <p className="text-[11px] font-bold uppercase tracking-wide text-emerald-800">Correct answer</p>
+                      <p className="text-[11px] font-bold uppercase tracking-wide text-emerald-800">{compareOnly ? 'One correct answer' : 'Correct answer'}</p>
                       <p className="mt-0.5 font-semibold text-emerald-950">
                         {errorMeta?.collocation ? (
                           <HighlightedCollocation sentence={displayTargetSentence} target={errorMeta.collocation} />
@@ -833,6 +836,9 @@ export default function ErrorReviewStudio({
                           displayTargetSentence
                         )}
                       </p>
+                      {compareOnly && (
+                        <p className="mt-1 text-stone-800">Your answer can be different and still be correct.</p>
+                      )}
                     </div>
                     {displayExplanation && (
                       <p className="text-xs text-stone-800">{displayExplanation}</p>

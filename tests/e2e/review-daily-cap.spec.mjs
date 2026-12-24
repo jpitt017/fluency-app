@@ -143,6 +143,9 @@ test.describe('with a signed-in learner', () => {
 
       await expect(page.getByText('Your answer → Better')).toBeVisible({ timeout: 20_000 });
       await expect(page.getByText(/Not this time/i)).toBeVisible();
+      // A checked answer keeps the normal label.
+      await expect(page.getByText('Correct answer', { exact: true })).toBeVisible();
+      await expect(page.getByText(/One correct answer|can be different/)).toHaveCount(0);
       await expect(page.getByRole('button', { name: /^Again/ })).toBeVisible();
       // The upgrade path must be absent, not merely disabled.
       await expect(page.getByRole('button', { name: /^Easy/ })).toHaveCount(0);

@@ -183,6 +183,8 @@ test('Review with the AI down: never marked wrong, and the learner chooses the r
     await expect(box).toContainText('We couldn’t check your answer. Compare it with this one:');
     await expect(box).toContainText('She suggested that I take the train.');
     await expect(page.getByText('She suggested taking the train.', { exact: true })).toBeVisible();
+    await expect(page.getByText('One correct answer', { exact: true })).toBeVisible();
+    await expect(page.getByText('Your answer can be different and still be correct.', { exact: true })).toBeVisible();
     await expect(page.getByText(/Not quite|This card comes back once more/)).toHaveCount(0);
     for (const name of [/^Again/, /^Hard/, /^Good/, /^Easy/]) await expect(page.getByRole('button', { name })).toBeVisible();
     // Nothing is scheduled until the learner chooses.

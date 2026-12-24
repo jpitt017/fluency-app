@@ -112,6 +112,10 @@ test('a real "wrong" from the AI is still wrong, and a real "right" is still rig
 test('the card shows an unchecked answer without a cross and lets the learner choose the grade', () => {
   assert.match(studio, /We couldn&rsquo;t check your answer\. Compare it with this one:/);
   assert.match(studio, /attempt\.trim\(\) && !unchecked && \(/, 'the red box is only for a checked answer');
+  // Our sentence is one of several only when nobody checked a typed answer.
+  assert.match(studio, /const compareOnly = unchecked && !hasChoices;/);
+  assert.match(studio, /\{compareOnly \? 'One correct answer' : 'Correct answer'\}/);
+  assert.match(studio, /\{compareOnly && \(\s*<p[^>]*>Your answer can be different and still be correct\.<\/p>/);
   // No answer, no connection and an error status all end the same way.
   assert.equal((studio.match(/setCheckResult\(UNCHECKED\)/g) ?? []).length, 2);
   // Only a result with `fixed` sets the grade; the rest gets the four buttons.

@@ -9,6 +9,7 @@ import {
   madridMonthStartIso,
   resolveMonthlyTtsCharLimit,
 } from './improved-tts-config.mjs';
+import { isUnheardTake } from './week-speaking-checks.mjs';
 import { planQueue } from './review-queue.mjs';
 import { normalizeSentenceForCompare } from './diff';
 import { participleSecurityLabel } from '@/lib/curriculum/participle-practice.mjs';
@@ -878,6 +879,9 @@ export async function loadTeacherRoster(): Promise<{
       .order('created_at', { ascending: false }).limit(1500);
     if (takeError) console.error('teacher weekly takes failed:', takeError.message);
     else for (const row of takeRows ?? []) {
+      // A recording we did not hear has the same number as the real try, so it
+      // is left out, as on the learner's page. A try left after an AI failure stays.
+      if (isUnheardTake(row)) continue;
       const link = weekSpeakingTakeRecording(row);
       if (link) {
         const list = recordingsByUser.get(row.user_id) ?? [];
