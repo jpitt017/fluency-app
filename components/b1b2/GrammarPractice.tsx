@@ -108,7 +108,7 @@ function Item({
   });
   const [marked, setMarked] = useState<Marked | null>(() => {
     if (!saved) return null;
-    // Fixed answers retain saved feedback; gap-fill Complete items restore a
+    // Fixed answers retain saved feedback; typed items restore a
     // pending first-try retry without revealing the key. AI-marked Rewrite/Use it
     // boxes have their own two-try flow in SentenceBox and PersonalSentenceBox.
     if (saved.retry) return { ...saved, verdict: 'retry', retry: true };

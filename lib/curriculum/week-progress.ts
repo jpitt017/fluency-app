@@ -5,7 +5,7 @@ import { effectiveVocabularyMark, finalTypedVocabularyAttempts } from './vocabul
 import { createServerSupabase } from '@/utils/supabase/server';
 import { practicePlan } from './week-practice-plan';
 import { effectiveGrammarMark } from './week-grammar-saved-mark';
-import { isGrammarGapFill } from './grammar-marking.mjs';
+import { isTwoTryGrammarItem } from './grammar-marking.mjs';
 import { currentInputRows, isFinalInputAttempt } from './input-attempts.mjs';
 import { makeWeekProgress } from './week-progress-shape.mjs';
 import { weekNumberOfRow } from './week-done.mjs';
@@ -102,10 +102,10 @@ export async function loadWeekProgress(userId: string | null, week: number): Pro
       list.push({ answer: row.answer, correct: row.correct, created_at: row.created_at ?? '' });
       grammarAttempts.set(row.item_id, list);
     }
-    const grammarGapFillIds = new Set(grammarQuestions.filter(isGrammarGapFill).map((item) => item.id));
+    const typedGrammarIds = new Set(grammarQuestions.filter(isTwoTryGrammarItem).map((item) => item.id));
     const grammarIds = [...grammarAttempts]
       .filter(([id, rows]) => {
-        if (!grammarGapFillIds.has(id)) return true;
+        if (!typedGrammarIds.has(id)) return true;
         const latest = rows[rows.length - 1];
         return effectiveGrammarMark(week, id, latest.answer, latest.correct) || rows.length >= 2;
       })
@@ -114,15 +114,15 @@ export async function loadWeekProgress(userId: string | null, week: number): Pro
     for (const [id, rows] of grammarAttempts) {
       const latest = rows[rows.length - 1];
       const correct = effectiveGrammarMark(week, id, latest.answer, latest.correct);
-      if (correct || (grammarGapFillIds.has(id) && rows.length < 2)) continue;
+      if (correct || (typedGrammarIds.has(id) && rows.length < 2)) continue;
       const fix = grammarFixes.get(id);
       if (!fix || Date.parse(fix.created_at) < Date.parse(latest.created_at)) {
         grammarUnfixedMistakes += 1;
       }
     }
 
-    // Choices are final on one check; typed vocabulary recall and grammar
-    // gap fills need a correct first check or a second check before counting.
+    // Choices are final on one check; typed vocabulary recall and typed
+    // grammar need a correct first check or a second check before counting.
     // Keep dashboard totals aligned with practice and its completion gates.
     const vocabularyCountedIds = new Set(vocabularyQuestions.map((item) => item.id));
     const typedVocabulary = new Set(
