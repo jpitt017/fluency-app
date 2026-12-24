@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
+import { setBackButtonGuard } from './BackButtonGuard';
 import { clickLeavesPage, KEPT_RECORDING_LEAVE_WARNING } from '@/lib/b1b2/kept-recording.mjs';
 
 /** After "Leave", the page may still need a moment: do not ask a second time. */
@@ -32,8 +33,8 @@ export function useLeaveWarning(active: boolean) {
       event.preventDefault();
       event.stopPropagation();
     };
-    // The address has already changed when popstate arrives. This listener runs
-    // before the router's, so the page itself is still here: go forward again.
+    // The address has already changed when popstate arrives. The guard runs before
+    // the router, so the page itself is still here: go forward again.
     const onPopState = (event: PopStateEvent) => {
       if (returning) {
         returning = false;
@@ -48,11 +49,11 @@ export function useLeaveWarning(active: boolean) {
 
     window.addEventListener('beforeunload', onBeforeUnload);
     document.addEventListener('click', onClick, true);
-    window.addEventListener('popstate', onPopState, true);
+    setBackButtonGuard(onPopState);
     return () => {
       window.removeEventListener('beforeunload', onBeforeUnload);
       document.removeEventListener('click', onClick, true);
-      window.removeEventListener('popstate', onPopState, true);
+      setBackButtonGuard(null);
     };
   }, [active]);
 }

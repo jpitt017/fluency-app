@@ -11,6 +11,7 @@ import '@fontsource/jetbrains-mono/600.css';
 import './globals.css';
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import BackButtonGuard from '@/components/b1b2/BackButtonGuard';
 import AppHeader from '@/components/b1b2/AppHeader';
 import IssueReporter from '@/components/b1b2/IssueReporter';
 import ReportProblemButton from '@/components/b1b2/ReportProblemButton';
@@ -42,6 +43,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang="en" data-scroll-behavior="smooth" data-british-audio-enabled={britishAudioEnabled ? 'true' : 'false'}>
       <body className="min-h-screen bg-[#faf9f6] text-stone-900 antialiased">
+        <BackButtonGuard />
         <OfflineBanner />
         <DataDeletedElsewhereNotice />
         <AppHeader summary={summary} week={week} pricingEnabled={pricingEnabled} />

@@ -93,3 +93,11 @@ test('"Delete my learning data" removes the plan notes', () => {
   clearLearnerBrowserState({ storages: [storage], doc: null });
   assert.equal(storage.length, 0);
 });
+
+test('Back asks before the router moves on: the guard listens from the root layout', () => {
+  const source = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
+  const layout = source('src/app/layout.tsx');
+  assert.ok(layout.indexOf('<BackButtonGuard />') > 0 && layout.indexOf('<BackButtonGuard />') < layout.indexOf('{children}'));
+  assert.match(source('components/b1b2/BackButtonGuard.tsx'), /useLayoutEffect\(/);
+  assert.match(source('components/b1b2/useLeaveWarning.ts'), /setBackButtonGuard\(onPopState\)/);
+});

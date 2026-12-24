@@ -3,7 +3,7 @@ import { createClient } from '@supabase/supabase-js';
 import { assertE2ESupabaseApiTarget } from '../../scripts/assert-e2e-supabase-target.mjs';
 import { acquireTestUser, releaseTestUser } from '../../scripts/lib/e2e-user-pool.mjs';
 import { canUseReadingGateFixture, signInExistingLearnerForE2E } from './helpers/reading-gate.mjs';
-import { openStep } from './helpers/phone-steps.mjs';
+import { openStep, openStepKey } from './helpers/phone-steps.mjs';
 
 /**
  * Pilot check, finding 1: a recording is never lost because saving it failed.
@@ -12,6 +12,10 @@ import { openStep } from './helpers/phone-steps.mjs';
  * and the microphone and the partner's paid answer are stand-ins.
  */
 const expect = baseExpect.configure({ timeout: 20_000 });
+
+// WebKit sends requests through the app's service worker past page.route, so it
+// is off here. One test at the end keeps it on: it is what showed the offline page.
+test.use({ serviceWorkers: 'block' });
 
 const canUseFixture = Boolean(
   process.env.E2E_SUPABASE_URL
@@ -62,12 +66,11 @@ async function expectNothingStored(page) {
 }
 
 /** Answer the next "leave this page?" question, and return what it said. */
-function answerDialog(page, accept) {
-  return new Promise((done) => page.once('dialog', async (dialog) => {
-    const message = dialog.message();
-    if (accept) await dialog.accept(); else await dialog.dismiss();
-    done(message);
-  }));
+async function answerDialog(page, accept) {
+  const dialog = await page.waitForEvent('dialog', { timeout: 10_000 });
+  const message = dialog.message();
+  if (accept) await dialog.accept(); else await dialog.dismiss();
+  return message;
 }
 
 test.describe('a recording that could not be saved', () => {
@@ -147,7 +150,7 @@ test.describe('a recording that could not be saved', () => {
     await page.goto('/dashboard');
     await page.goto('/week/1/speaking');
     // One move inside the app, so Back is the router's and not a page load.
-    await page.getByRole('link', { name: /Back to Week 1/ }).first().click();
+    await page.getByRole('link', { name: /← Week 1/ }).first().click();
     await expect(page).toHaveURL(/\/week\/1$/);
     await page.locator('[data-task-card="speaking"]').first().click();
     await expect(page).toHaveURL(/\/week\/1\/speaking$/);
@@ -244,10 +247,29 @@ test.describe('a recording that could not be saved', () => {
     await openStep(flow, 'plan');
     await flow.getByLabel('Your notes: The change').fill('new city');
     await page.reload();
+    // The plan has key words, so the task opens at the next step.
+    await expect.poll(() => openStepKey(flow)).toBe('try1');
+    await expect(flow.getByRole('list', { name: 'Your plan' })).toContainText('The change: new city');
     await openStep(flow, 'plan');
     await expect(flow.getByLabel('Your notes: The change')).toHaveValue('new city');
     // The way to the warm-up is above the plan (finding 13).
     await flow.locator('[data-step-key="plan"]').getByRole('button', { name: 'Part 1 warm-up (optional)', exact: true }).click();
     await expect(flow.locator('[data-step-key="part1"]')).toBeVisible();
+  });
+
+  test.describe('with the service worker', () => {
+    test.use({ serviceWorkers: 'allow' });
+
+    test('losing the connection does not open the offline page', async ({ page, context }) => {
+      const flow = await openPart2(page);
+      await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+      await context.setOffline(true);
+      await record(flow, 'Record try 1');
+      await expect(flow.getByTestId('kept-recording').getByText(TITLE)).toBeVisible();
+      // Long enough for the refresh and the page load that used to follow.
+      await page.waitForTimeout(3_000);
+      await expect(page).toHaveURL(/\/week\/1\/speaking$/);
+      await expect(flow.getByTestId('kept-recording')).toBeVisible();
+    });
   });
 });
