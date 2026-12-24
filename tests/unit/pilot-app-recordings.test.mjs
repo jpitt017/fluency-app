@@ -5,7 +5,7 @@ import {
   clickLeavesPage, KEPT_RECORDING_FAILED, KEPT_RECORDING_OFFLINE, KEPT_RECORDING_SIGNED_OUT, keptRecordingMessage,
 } from '../../lib/b1b2/kept-recording.mjs';
 import { findSavedRecording, recordingSaveKey, SAVE_KEY_METADATA } from '../../lib/b1b2/saved-recording.mjs';
-import { clearPlanNotes, PLAN_NOTES_PREFIX, readPlanNotes, writePlanNotes } from '../../lib/b1b2/speaking-plan-notes.mjs';
+import { clearPlanNotes, openingPlanNotes, PLAN_NOTES_PREFIX, readPlanNotes, writePlanNotes } from '../../lib/b1b2/speaking-plan-notes.mjs';
 import { setPageDeletionGeneration } from '../../lib/b1b2/deletion-epoch.mjs';
 import { clearLearnerBrowserState, LEARNER_STORAGE_PREFIXES } from '../../lib/b1b2/data-deleted-elsewhere.mjs';
 
@@ -100,4 +100,14 @@ test('Back asks before the router moves on: the guard listens from the root layo
   assert.ok(layout.indexOf('<BackButtonGuard />') > 0 && layout.indexOf('<BackButtonGuard />') < layout.indexOf('{children}'));
   assert.match(source('components/b1b2/BackButtonGuard.tsx'), /useLayoutEffect\(/);
   assert.match(source('components/b1b2/useLeaveWarning.ts'), /setBackButtonGuard\(onPopState\)/);
+});
+
+test('8: words typed before the page is ready win over the saved notes, and the saved notes over the server', () => {
+  const shown = { Now: 'server', 'The change': 'server', Reason: 'server' };
+  assert.deepEqual(
+    openingPlanNotes({ shown, stored: { Now: 'device', 'The change': 'device' }, typedEarly: { 'The change': 'typed' } }),
+    { Now: 'device', 'The change': 'typed', Reason: 'server' },
+  );
+  // An emptied box is also the newest thing the learner did.
+  assert.deepEqual(openingPlanNotes({ shown, stored: null, typedEarly: { Now: '' } }), { ...shown, Now: '' });
 });
