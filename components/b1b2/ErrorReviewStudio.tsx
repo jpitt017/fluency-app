@@ -38,7 +38,10 @@ const SELF_GRADES: ReviewGrade[] = ['again', 'hard', 'good', 'easy'];
 type Plan = ReturnType<typeof planQueue>;
 
 interface CheckRewriteResponse {
-  fixed: boolean;
+  /** Missing when nobody could check the answer: see `unchecked`. */
+  fixed?: boolean;
+  /** The check did not work. This is not a wrong answer, and it sets no grade. */
+  unchecked?: boolean;
   nearly?: boolean;
   retry?: boolean;
   tries?: number;
@@ -46,8 +49,8 @@ interface CheckRewriteResponse {
   hint?: string | null;
   sameAsOriginal?: boolean;
   blockedByRecentReveal?: boolean;
-  mastered: boolean;
-  xpAwarded: number;
+  mastered?: boolean;
+  xpAwarded?: number;
   reason?: string | null;
   diffFromOriginal: DiffToken[];
   diffToTarget: DiffToken[];
@@ -56,6 +59,11 @@ interface CheckRewriteResponse {
   formBox?: PerfectFormBox | null;
   error?: string;
 }
+
+/** No verdict came back, for any reason: the learner compares and decides. */
+const UNCHECKED: CheckRewriteResponse = {
+  unchecked: true, diffFromOriginal: [], diffToTarget: [], correctedSentence: null, explanation: '',
+};
 
 interface GradeResponse {
   finished?: boolean;
@@ -288,6 +296,7 @@ export default function ErrorReviewStudio({
   }
 
   const card = cards[index];
+  const unchecked = Boolean(checkResult?.unchecked);
   const typedResult = Boolean(checkResult && 'fixed' in checkResult && !checkResult.retry);
   // Extra words are word cards too: they are answered by recall.
   const isVocab = card.type !== 'error';
@@ -362,7 +371,10 @@ export default function ErrorReviewStudio({
       const data = (await res.json().catch(() => ({}))) as CheckRewriteResponse;
       if (!res.ok) {
         console.error('[review] check failed:', data.error ?? res.status);
-        setError(data.error || 'We could not check your answer. Please try again.');
+        // A limit has its own reason, and that reason helps. The rest is one message.
+        if (res.status === 429 && data.error) setError(data.error);
+        setRetryActive(false);
+        setCheckResult(UNCHECKED);
         setRevealed(true);
         return;
       }
@@ -387,7 +399,8 @@ export default function ErrorReviewStudio({
       setRevealed(true);
     } catch (err) {
       console.error('[review] check failed:', err);
-      setError('We could not check your answer. Please try again.');
+      setRetryActive(false);
+      setCheckResult(UNCHECKED);
       setRevealed(true);
     } finally {
       setChecking(false);
@@ -780,7 +793,13 @@ export default function ErrorReviewStudio({
 
               {card.type === 'error' && !checkResult?.fixed && (
                 <>
-                  {attempt.trim() && (
+                  {unchecked && (
+                    <div role="status" data-testid="review-unchecked" className="space-y-2 rounded-lg border border-stone-300 bg-white p-3 text-sm text-stone-800">
+                      <p><span className="font-semibold">Your answer:</span> {attempt.trim()}</p>
+                      <p className="font-semibold">We couldn&rsquo;t check your answer. Compare it with this one:</p>
+                    </div>
+                  )}
+                  {attempt.trim() && !unchecked && (
                     <div className="space-y-2 rounded-lg border border-rose-300 bg-rose-50 p-3 text-xs">
                       <p className="text-[11px] font-bold uppercase tracking-wide text-rose-900">
                         Your answer → Better
