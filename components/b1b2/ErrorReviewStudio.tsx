@@ -517,6 +517,9 @@ export default function ErrorReviewStudio({
       : checkResult
         ? checkResult.diffFromOriginal
         : fallbackDiff;
+  // A gap has no words of its own to compare: the changes would mix the empty
+  // gap, the brackets and the answer. The full sentence is enough.
+  const showChanges = !isQuestion && !isGapCard && hasRealChanges(diffTokens);
 
   const errorPromptHeading = isQuestion
     ? 'Answer this question without hints:'
@@ -763,7 +766,7 @@ export default function ErrorReviewStudio({
                     {isQuestion && <p>Answer: {displayTargetSentence}</p>}
                     {checkResult.reason && <p className="font-normal">{checkResult.reason}</p>}
                   </div>
-                  {!isQuestion && hasRealChanges(diffTokens) && (
+                  {showChanges && (
                     <div className="rounded-lg border border-stone-200 bg-white p-3 text-xs">
                       <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wide text-stone-500">
                         The changes (original → correct answer)
@@ -788,12 +791,12 @@ export default function ErrorReviewStudio({
                       <p className="font-semibold text-emerald-950">
                         Better: {displayTargetSentence}
                       </p>
-                      {!isQuestion && hasRealChanges(diffTokens) && (
+                      {showChanges && (
                         <WordDiffLine tokens={diffTokens} />
                       )}
                     </div>
                   )}
-                  {!attempt.trim() && !isQuestion && hasRealChanges(diffTokens) && (
+                  {!attempt.trim() && showChanges && (
                     <div className="rounded-lg border border-stone-200 bg-white p-3 text-xs">
                       <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wide text-stone-500">
                         The changes (original → correct answer)
