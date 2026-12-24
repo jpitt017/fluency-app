@@ -147,6 +147,7 @@ test('week progress marks grammar/vocab done only when every mistake has been fi
 
 test('fixPracticeAttempt marks deterministically without AI and records fix:<id> without touching original score', async () => {
   const attempts = { week_grammar_attempts: [], week_vocabulary_attempts: [] };
+  const saved = { week_grammar_attempts: [], week_vocabulary_attempts: [], fails: false };
   const admin = {
     from(table) {
       return {
@@ -200,7 +201,32 @@ test('fixPracticeAttempt marks deterministically without AI and records fix:<id>
     './fixed-answer-feedback': fixedFeedback,
     './week-practice-plan': plan,
     './stored-current-week': { readStoredCurrentWeek: async () => 1 },
+    './grammar-marking.mjs': grammarMarking,
+    './week-grammar-saved-mark': { effectiveGrammarMark: (_week, _id, _answer, stored) => stored },
+    './week-practice-attempts': { readPracticeAttempts: async (_admin, table) => { return saved.fails ? { rows: [], error: { message: 'offline' } } : { rows: saved[table], error: null }; } },
   });
+
+  // A question that is still open must not be marked here: the fix answer
+  // carries the correct sentence.
+  const openTyped = await fixMod.fixPracticeAttempt({
+    admin, client: {}, userId: 'u1', week: 1, skill: 'grammar', id: 'W1-F1', answer: 'nonsense',
+  });
+  assert.equal(openTyped.ok, false);
+  assert.equal(openTyped.status, 409);
+  assert.doesNotMatch(JSON.stringify(openTyped), /correctSentence|moved/);
+  saved.week_grammar_attempts.push({ item_id: 'W1-F1', answer: 'nonsense', correct: false });
+  assert.equal((await fixMod.fixPracticeAttempt({
+    admin, client: {}, userId: 'u1', week: 1, skill: 'grammar', id: 'W1-F1', answer: 'nonsense',
+  })).status, 409, 'one wrong try is not the end of a typed question');
+  saved.fails = true;
+  assert.equal((await fixMod.fixPracticeAttempt({
+    admin, client: {}, userId: 'u1', week: 1, skill: 'grammar', id: 'W1-F1', answer: 'nonsense',
+  })).status, 503, 'when the saved tries cannot be read, nothing is revealed');
+  saved.fails = false;
+  assert.equal(attempts.week_grammar_attempts.length, 0);
+  // A choice is final on its first Check, so one saved try is enough.
+  saved.week_grammar_attempts.push({ item_id: 'W1-C1', answer: 'was moving', correct: false });
+  saved.week_vocabulary_attempts.push({ item_id: 'V1-R1', answer: 'x', correct: false }, { item_id: 'V1-R1', answer: 'y', correct: false });
 
   const rightGrammar = await fixMod.fixPracticeAttempt({
     admin, client: {}, userId: 'u1', week: 1, skill: 'grammar', id: 'W1-C1', answer: 'moved',

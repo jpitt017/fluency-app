@@ -108,7 +108,7 @@ function Item({
   });
   const [marked, setMarked] = useState<Marked | null>(() => {
     if (!saved) return null;
-    // Fixed answers retain saved feedback; gap-fill Complete items restore a
+    // Fixed answers retain saved feedback; typed items restore a
     // pending first-try retry without revealing the key. AI-marked Rewrite/Use it
     // boxes have their own two-try flow in SentenceBox and PersonalSentenceBox.
     if (saved.retry) return { ...saved, verdict: 'retry', retry: true };
@@ -380,13 +380,13 @@ export default function GrammarPractice({
     const existing = parseGrammarPosition(positionStore.getSnapshot());
     if (existing && steps.some((step) => step.title === existing.step)) return;
     const shown = visibleItems(initialStep, steps, restored) as LearnerGrammarItem[];
-    const itemId = grammarPositionItem(initialStep.items, shown, initialAnswers, undefined);
+    const itemId = grammarPositionItem(initialStep.items, shown, restored, undefined);
     if (!itemId) return;
     positionStore.update((latest) => {
       if (latest && steps.some((step) => step.title === latest.step)) return latest;
       return { step: initialStep.title, items: { [initialStep.title]: itemId } };
     });
-  }, [fallbackIndex, initialAnswers, positionStore, restored, steps]);
+  }, [fallbackIndex, positionStore, restored, steps]);
 
   const allItems = useMemo(
     () => steps.flatMap((step) => step.items),
@@ -523,7 +523,7 @@ export default function GrammarPractice({
       const items = { ...previous?.items };
       if (remembersItems(nextStep.title)) {
         const shown = visibleItems(nextStep, steps, results) as LearnerGrammarItem[];
-        const itemId = grammarPositionItem(nextStep.items, shown, initialAnswers, items[nextStep.title]);
+        const itemId = grammarPositionItem(nextStep.items, shown, restored, items[nextStep.title]);
         if (itemId) items[nextStep.title] = itemId;
       }
       return { step: nextStep.title, items };
@@ -701,7 +701,7 @@ export default function GrammarPractice({
         // pending checks and feedback survive step navigation as well.
         const rememberedTitle = remembersItems(step.title) ? step.title : null;
         const selectedItemId = rememberedTitle
-          ? grammarPositionItem(step.items, shown, initialAnswers, position?.items[rememberedTitle])
+          ? grammarPositionItem(step.items, shown, restored, position?.items[rememberedTitle])
           : undefined;
         const open = stepIndex === index;
         return <div
@@ -714,7 +714,7 @@ export default function GrammarPractice({
             label={`Grammar ${step.title}`}
             items={pages}
             visibleIds={new Set(shown.map((item) => item.id))}
-            initiallyAnswered={initialAnswers}
+            initiallyAnswered={restored}
             selectedItemId={selectedItemId}
             marks={results}
             navigation={false}

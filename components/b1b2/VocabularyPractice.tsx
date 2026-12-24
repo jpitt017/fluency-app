@@ -3,7 +3,7 @@
 import { endGroups } from '@/lib/curriculum/end-screen.mjs';
 import { ACTION_BUTTON_CLASS, ACTION_ROW_CLASS, CHOOSE_FIRST_HINT, SECONDARY_ACTION_BUTTON_CLASS, WRITE_FIRST_HINT, taskBarNextText } from '@/lib/curriculum/week-tasks.mjs';
 import { LEARNER_MESSAGES, verdictPanelClass, verdictSentence } from '@/lib/curriculum/learner-messages.mjs';
-import { VOCABULARY_STEP_INSTRUCTIONS, instructionForStep } from '@/lib/curriculum/learner-instructions.mjs';
+import { VOCABULARY_STEP_INSTRUCTIONS, WORDS_WITH_AUDIO_INSTRUCTION, instructionForStep } from '@/lib/curriculum/learner-instructions.mjs';
 import { withoutRepeats } from '@/lib/curriculum/feedback-lines.mjs';
 import { VerdictLabel } from './LearnerFeedback';
 import { useCallback, useMemo, useRef, useState, type RefObject } from 'react';
@@ -750,7 +750,9 @@ export default function VocabularyPractice({
   // One instruction per step: the authored line when this step has one,
   // otherwise the general line. The step used to show both.
   const stepInstruction = instructionForStep({
-    generic: VOCABULARY_STEP_INSTRUCTIONS[step],
+    // Listen is only promised when every word has a recording.
+    generic: step === 0 && cards.length > 0 && cards.every((card) => card.audioUrl)
+      ? WORDS_WITH_AUDIO_INSTRUCTION : VOCABULARY_STEP_INSTRUCTIONS[step],
     authored: step === 1 ? exercises.match.instruction : step === 2 ? exercises.text.instruction : '',
   });
 

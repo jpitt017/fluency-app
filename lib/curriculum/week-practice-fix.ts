@@ -2,6 +2,9 @@ import 'server-only';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import details from '../../supabase-b1-b2/content/curriculum/weeks-01-04-details.json';
 import vocabularyBank from '../../supabase-b1-b2/content/curriculum/vocabulary-exercises-weeks-01-04-v2.json';
+import { isTwoTryGrammarItem } from './grammar-marking.mjs';
+import { effectiveGrammarMark } from './week-grammar-saved-mark';
+import { readPracticeAttempts } from './week-practice-attempts';
 import { markLearnerGrammarAnswer } from './learner-grammar-marking.mjs';
 import { learnerGrammarReason } from './learner-grammar-reasons.mjs';
 import { markVocabularyAnswer } from './vocabulary-marking.mjs';
@@ -66,6 +69,20 @@ export async function fixPracticeAttempt({
   const currentWeek = await readStoredCurrentWeek(client, userId);
   if (currentWeek === null) return { ok: false, status: 503, error: 'Could not check your progress.' };
   if (week > currentWeek) return { ok: false, status: 403, error: 'This week is not open yet.' };
+
+  // This answer shows the key, so the question itself must be finished first:
+  // one check for a choice, a correct or a second check for a typed item.
+  const table = skill === 'grammar' ? 'week_grammar_attempts' : 'week_vocabulary_attempts';
+  const { rows, error: readError } = await readPracticeAttempts(admin, table, userId, week);
+  if (readError) return { ok: false, status: 503, error: 'Could not read your answers.' };
+  const tried = rows.filter((row) => row.item_id === id);
+  const twoTry = skill === 'grammar'
+    ? isTwoTryGrammarItem(planned)
+    : Boolean(planned.typedRecall || vocabularyBank.weeks
+      .find((entry) => entry.week === week)?.text.items.some((entry) => entry.id === id));
+  const finished = tried.length >= (twoTry ? 2 : 1) || tried.some((row) => row.correct
+    || (skill === 'grammar' && effectiveGrammarMark(week, id, row.answer, row.correct)));
+  if (!finished) return { ok: false, status: 409, error: 'Finish this question first, then fix it here.' };
 
   if (skill === 'grammar') {
     const item = details.weeks

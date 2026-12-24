@@ -11,7 +11,7 @@ import { practicePlan, type PracticePlan } from './week-practice-plan';
 import { readPracticeAttempts, type PracticeAttempt } from './week-practice-attempts';
 import { effectiveGrammarMark } from './week-grammar-saved-mark';
 import { finalRewriteAttempts } from './rewrite-feedback.mjs';
-import { grammarFixHint, grammarGapHint, grammarLearnerSentence, isGrammarGapFill } from './grammar-marking.mjs';
+import { grammarFixHint, grammarGapHint, grammarLearnerSentence, isTwoTryGrammarItem } from './grammar-marking.mjs';
 import { grammarReveal, vocabularyReveal, type FixedReveal } from './fixed-answer-feedback';
 import type { PerfectFormBox } from './form-box';
 import {
@@ -257,7 +257,7 @@ function progressFor({
   const fixAnswers: Record<string, FixSavedAnswer> = {};
   for (const [id, history] of byItem) {
     // Choices and ordinary fixed grammar answers show feedback immediately.
-    // Typed vocabulary recall, gap-fill grammar and AI-marked grammar use two
+    // Typed vocabulary recall, typed grammar and AI-marked grammar use two
     // tries so their keys/corrections stay hidden after the first wrong check.
     const weekBank = skill === 'vocabulary'
       ? vocabularyBank.weeks.find((entry) => entry.week === week)
@@ -274,9 +274,8 @@ function progressFor({
       ? { ...authoredGrammarItem, rule: planItem?.rule, reason: planItem?.reason }
       : planItem;
     const aiGrammarStep = skill === 'grammar' && (planItem?.step === 'Rewrite' || planItem?.step === 'Use it');
-    const grammarGapFill = skill === 'grammar' && isGrammarGapFill(planItem);
-    const grammarFix = skill === 'grammar' && planItem?.step === 'Fix' && (planItem.options?.length ?? 0) === 0;
-    const twoTry = vocabularyTwoTry || aiGrammarStep || grammarGapFill || grammarFix;
+    const typedGrammar = skill === 'grammar' && !aiGrammarStep && isTwoTryGrammarItem(planItem);
+    const twoTry = vocabularyTwoTry || aiGrammarStep || typedGrammar;
     // A single-check item shows its first saved answer after a reload, the
     // same answer it is locked to. Typed two-try items (including the gap
     // text) keep their full history, sliced to the final state.
@@ -294,7 +293,7 @@ function progressFor({
       ? effectiveGrammarMark(week, id, row.answer, row.correct)
       : row.correct;
     const retry = twoTry && !correct && attempts.length < 2;
-    const tries = (skill === 'vocabulary' || aiGrammarStep || grammarGapFill || grammarFix) ? Math.min(attempts.length, 2) : undefined;
+    const tries = (skill === 'vocabulary' || aiGrammarStep || typedGrammar) ? Math.min(attempts.length, 2) : undefined;
     // A small spelling slip is stored as correct, so reconstruct its
     // "with help" state rather than losing it on reload.
     const typedMark = typedRecall && weekBank ? (() => {
@@ -313,7 +312,7 @@ function progressFor({
     // The hint belongs to the first retry, so it is the one piece of feedback
     // that is available before the answer itself may be revealed.
     const hintReveal = revealFor?.(id, row.answer) ?? null;
-    const hint = hintReveal?.hint ?? (retry && grammarGapFill ? grammarGapHint(planItem) : retry && grammarFix ? grammarFixHint(planItem, row.answer) : null);
+    const hint = hintReveal?.hint ?? (!retry || !typedGrammar ? null : planItem?.step === 'Fix' ? grammarFixHint(planItem, row.answer) : grammarGapHint(planItem));
     const letterHint = retry ? (hintReveal?.letterHint ?? null) : null;
     const reveal = mayReveal ? hintReveal : null;
     const authoredReason = reasons?.get(id) ?? feedback?.get(id) ?? null;

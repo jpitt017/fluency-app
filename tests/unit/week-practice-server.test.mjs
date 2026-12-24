@@ -310,6 +310,68 @@ test('typed grammar gap fills withhold the answer until the second wrong try and
   assert.equal(fixture.tables.week_grammar_attempts.length, 2, 'no third attempt is saved');
 });
 
+test('every typed grammar item in every week gets two tries, and the first wrong one sends no answer', async () => {
+  const plain = (text) => String(text).toLowerCase().replace(/[’]/g, "'").replace(/[^a-z0-9']+/g, ' ').trim();
+  const steps = new Set();
+  for (const { number: week, grammar } of details.weeks) {
+    const fixture = setup({ currentWeek: week });
+    const post = (id, answer) => fixture.markGrammar({ json: async () => ({ week, id, answer }) });
+    for (const item of grammar.practice.items) {
+      if (item.step === 'Use it') continue;
+      if (item.options.length) continue;
+      steps.add(item.step);
+      const gaps = item.prompt.match(/___/g)?.length ?? 0;
+      const wrong = gaps > 1 ? Array(gaps).fill('zzz') : 'zzz';
+      const first = await post(item.id, wrong);
+      assert.equal(first.status, 200, item.id);
+      assert.equal(first.body.retry, true, `${item.id} gives a second try`);
+      assert.equal(first.body.verdict, 'retry', item.id);
+      assert.ok(first.body.hint, `${item.id} has a hint`);
+      for (const field of ['correctAnswer', 'correctSentence', 'reason']) assert.equal(first.body[field] ?? null, null, `${item.id} ${field}`);
+      // Nothing in the whole response is the answer.
+      const sent = ` ${plain(JSON.stringify({ ...first.body, answer: null, answerSentence: null }))} `;
+      const key = plain(Array.isArray(item.key) ? item.key.join(' ') : item.key);
+      if (key.includes(' ')) assert.ok(!sent.includes(` ${key} `), `${item.id} sent its answer: ${sent}`);
+      const saved = (await fixture.progress.loadWeekPracticeProgress(week)).grammar.answers[item.id];
+      assert.equal(saved.retry, true, `${item.id} is still open after a reload`);
+      assert.equal(saved.correctAnswer ?? null, null, item.id);
+      assert.equal(saved.reason ?? null, null, item.id);
+
+      const second = await post(item.id, wrong);
+      assert.equal(second.body.retry, false, item.id);
+      assert.equal(second.body.correct, false, item.id);
+      assert.ok(second.body.correctSentence || second.body.correctAnswer, `${item.id} shows the answer now`);
+      const done = (await fixture.progress.loadWeekPracticeProgress(week)).grammar.answers[item.id];
+      assert.equal(done.retry ?? false, false, `${item.id} is final after a reload`);
+    }
+  }
+  assert.deepEqual([...steps].sort(), ['Complete', 'Extra', 'Fix', 'Light', 'Review (this week)', 'Rewrite']);
+});
+
+test('a choice in the same grammar steps is still final on its first check', async () => {
+  for (const { number: week, grammar } of details.weeks) {
+    const fixture = setup({ currentWeek: week });
+    for (const item of grammar.practice.items.filter((entry) => entry.options.length && entry.step !== 'Use it')) {
+      const wrong = item.options.find((option) => item.whyNot?.[option]);
+      assert.ok(wrong, item.id);
+      const { body } = await fixture.markGrammar({ json: async () => ({ week, id: item.id, answer: wrong }) });
+      assert.equal(body.retry ?? false, false, item.id);
+      assert.equal(body.correct, false, item.id);
+      assert.ok(body.correctSentence || body.correctAnswer, item.id);
+    }
+  }
+});
+
+test('Finish waits for the second try on a typed Extra or Light item', async () => {
+  const fixture = setup({ currentWeek: 1 });
+  const post = () => fixture.markGrammar({ json: async () => ({ week: 1, id: 'W1-L5', answer: 'zzz' }) });
+  await post();
+  assert.equal((await fixture.finish(request('grammar'))).status, 400, 'one wrong try is not an answer yet');
+  await post();
+  const finished = await fixture.finish(request('grammar'));
+  assert.equal(finished.status, 200, JSON.stringify(finished.body));
+});
+
 test('a whole correct sentence in one gap is accepted on the second try', async () => {
   const fixture = setup({ currentWeek: 4 });
   const post = (answer) => fixture.markGrammar({ json: async () => ({ week: 4, id: 'W4-G5', answer }) });

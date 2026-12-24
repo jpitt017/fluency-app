@@ -2,7 +2,7 @@ import { LEARNER_MESSAGES } from '@/lib/curriculum/learner-messages.mjs';
 import { NextResponse } from 'next/server';
 import details from '@/supabase-b1-b2/content/curriculum/weeks-01-04-details.json';
 import { markLearnerGrammarAnswer, nearlyRightGrammarFeedback } from '@/lib/curriculum/learner-grammar-marking.mjs';
-import { grammarAnswerSentence, grammarFixHint, grammarGapHint, grammarLearnerSentence, isGrammarGapFill } from '@/lib/curriculum/grammar-marking.mjs';
+import { grammarAnswerSentence, grammarFixHint, grammarGapHint, grammarLearnerSentence, isTwoTryGrammarItem } from '@/lib/curriculum/grammar-marking.mjs';
 import { grammarReveal } from '@/lib/curriculum/fixed-answer-feedback';
 import { learnerGrammarPraise, learnerGrammarReason } from '@/lib/curriculum/learner-grammar-reasons.mjs';
 import { missingOrExtraWord } from '@/lib/curriculum/answer-feedback.mjs';
@@ -56,7 +56,7 @@ function payload({
     nearly: verdict === 'nearly',
     verdict,
     retry,
-    // Typed gap fills and Fix-it repairs get two checks before the answer is shown.
+    // Every typed item gets two checks before the answer is shown.
     tries,
     maxTries,
     withHelp,
@@ -100,8 +100,7 @@ export async function POST(request: Request) {
   const admin = createAdminSupabase();
   if (!admin) return NextResponse.json({ error: LEARNER_MESSAGES.saveFailed }, { status: 503 });
 
-  const gapFill = isGrammarGapFill(item);
-  const twoTry = gapFill || (item.step === 'Fix' && item.options.length === 0);
+  const twoTry = isTwoTryGrammarItem(item);
   let tryNumber = 1;
   let alreadyFinal = false;
   let previousFirstTryWasWrong = false;
@@ -164,7 +163,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Please check your answer.' }, { status: 400 });
   }
 
-  // The first gap-fill miss is saved but withholds all answer feedback. Its
+  // The first miss of a typed item is saved but withholds all answer feedback. Its
   // second check is the final answer; any later request replays that result.
   if (!alreadyFinal) {
     const { error } = await admin.from('week_grammar_attempts').insert({

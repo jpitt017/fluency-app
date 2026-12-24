@@ -10,7 +10,8 @@ test('server marking validates all reading and listening keys, including annotat
     const annotated = /^(True|False)\s*\((.+)\)$/i.exec(item.key);
     const correct = item.options.includes(item.key) ? item.key : annotated ? annotated[1] : item.key;
     assert.equal(markInputAnswer(item, correct).correct, true, item.id);
-    if (annotated) assert.equal(markInputAnswer(item, correct).reason, annotated[2], item.id);
+    // The note in the key is not a sentence, so it never stands in for the reason.
+    if (annotated) assert.equal(markInputAnswer(item, correct).reason, null, item.id);
     if (item.options.length) {
       const wrong = item.options.find(option => option !== correct);
       if (wrong) assert.equal(markInputAnswer(item, wrong).correct, false, item.id);
@@ -67,7 +68,7 @@ test('every input item has an adequate draft reason and an exact source line', (
     assert.equal(rows.length, 1, question.id);
     const item = rows[0];
     assert.ok(!ids.has(item.id)); ids.add(item.id);
-    assert.equal(item.reasonStatus, 'draft, pending teacher review');
+    assert.equal(item.reasonStatus, /^(True|False)\b/.test(item.key) ? 'reviewed by the teacher (James)' : 'draft, pending teacher review', question.id);
     assert.equal(item.question, question.question);
     assert.equal(item.key, question.key);
     assert.ok(item.reason.trim(), `${question.id} needs a reason`);
@@ -86,7 +87,10 @@ test('every input item has an adequate draft reason and an exact source line', (
       assert.ok(wordCount >= 8, `${question.id} has an adequate answer explanation`);
       assert.ok(wordCount < 25, `${question.id} stays short enough for feedback`);
     }
-    if (!isGist && (question.id.includes('-X') || /^(True|False)\b/i.test(question.key))) {
+    if (/^(True|False)\b/i.test(question.key)) {
+      // The quotation has its own line, so the reason is only the explanation.
+      assert.match(item.reason, /^\p{Lu}[^“”"]*\.$/u, `${question.id} explains the answer in a full sentence`);
+    } else if (!isGist && question.id.includes('-X')) {
       assert.ok(item.reason.length > quotePrefix.length, `${question.id} explains the rule or true/false answer`);
     }
     const safe = JSON.stringify(projectInputQuestions([{ ...question, reason: item.reason, reasonStatus: item.reasonStatus }]));

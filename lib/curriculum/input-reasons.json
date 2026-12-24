@@ -17,9 +17,9 @@
       "id": "R1-D1",
       "question": "Before she moved, Lucía had never been to the UK.",
       "key": "False (she had visited twice on holiday)",
-      "reason": "“I had visited the UK twice on holiday.” She had been before, not never.",
+      "reason": "She had been there twice before, on holiday.",
       "sourceLine": "I had visited the UK twice on holiday.",
-      "reasonStatus": "draft, pending teacher review"
+      "reasonStatus": "reviewed by the teacher (James)"
     },
     {
       "week": 1,
@@ -137,9 +137,9 @@
       "id": "R2-D3",
       "question": "Daniel has already applied for the course.",
       "key": "False (he hasn't decided yet)",
-      "reason": "“I haven't decided yet.” He has not applied yet.",
+      "reason": "He is still deciding, so he has not applied yet.",
       "sourceLine": "I haven't decided yet.",
-      "reasonStatus": "draft, pending teacher review"
+      "reasonStatus": "reviewed by the teacher (James)"
     },
     {
       "week": 2,
@@ -237,9 +237,9 @@
       "id": "R3-D3",
       "question": "Loud music is never allowed in the house.",
       "key": "False (only not after 11 p.m. on weeknights)",
-      "reason": "“you mustn't play loud music after 11 p.m. on weeknights” This rule is for weeknights, not all the time.",
+      "reason": "This rule is only for weeknights after 11 p.m., not for all the time.",
       "sourceLine": "you mustn't play loud music after 11 p.m. on weeknights",
-      "reasonStatus": "draft, pending teacher review"
+      "reasonStatus": "reviewed by the teacher (James)"
     },
     {
       "week": 3,
@@ -337,9 +337,9 @@
       "id": "R4-D3",
       "question": "Visitors can swim in the Roman Baths.",
       "key": "False (they can bathe in a modern spa nearby)",
-      "reason": "“You can't swim in the Roman Baths” You can bathe at a modern spa nearby.",
+      "reason": "Nobody can swim there, but visitors can bathe in a modern spa nearby.",
       "sourceLine": "You can't swim in the Roman Baths",
-      "reasonStatus": "draft, pending teacher review"
+      "reasonStatus": "reviewed by the teacher (James)"
     },
     {
       "week": 4,
@@ -437,9 +437,9 @@
       "id": "L1-D3",
       "question": "Ellie bought the house in Scotland.",
       "key": "False (her grandmother had left it to her)",
-      "reason": "“My grandmother had left me a small house near Inverness” She did not buy it.",
+      "reason": "She did not buy it: her grandmother left it to her.",
       "sourceLine": "My grandmother had left me a small house near Inverness",
-      "reasonStatus": "draft, pending teacher review"
+      "reasonStatus": "reviewed by the teacher (James)"
     },
     {
       "week": 1,
@@ -457,9 +457,9 @@
       "id": "L1-D5",
       "question": "The nearest supermarket is a twenty-minute walk away.",
       "key": "False (twenty minutes by car)",
-      "reason": "“the nearest supermarket is twenty minutes away by car” By car, not walking.",
+      "reason": "It takes twenty minutes by car, not on foot.",
       "sourceLine": "the nearest supermarket is twenty minutes away by car",
-      "reasonStatus": "draft, pending teacher review"
+      "reasonStatus": "reviewed by the teacher (James)"
     },
     {
       "week": 1,
@@ -541,9 +541,9 @@
       "id": "L2-D3",
       "question": "Tom is going to leave his job before the course starts.",
       "key": "False (he's going to keep working)",
-      "reason": "“I'm going to keep working here.” He will not leave before the course.",
+      "reason": "He is not leaving his job: he is going to keep working there.",
       "sourceLine": "I'm going to keep working here.",
-      "reasonStatus": "draft, pending teacher review"
+      "reasonStatus": "reviewed by the teacher (James)"
     },
     {
       "week": 2,
@@ -645,9 +645,9 @@
       "id": "L3-D3",
       "question": "Marta has to ask before inviting friends round.",
       "key": "False (she only needs to tell them if someone stays the night)",
-      "reason": "“You don't have to ask, but it's polite to tell us if someone's staying the night.” Asking is not necessary.",
+      "reason": "She does not have to ask, but it is polite to tell the others if someone stays the night.",
       "sourceLine": "You don't have to ask, but it's polite to tell us if someone's staying the night.",
-      "reasonStatus": "draft, pending teacher review"
+      "reasonStatus": "reviewed by the teacher (James)"
     },
     {
       "week": 3,
@@ -755,9 +755,9 @@
       "id": "L4-D4",
       "question": "It is noisier on the walls than in the streets below.",
       "key": "False (it's much quieter)",
-      "reason": "“It's much quieter up there than in the busy streets below.” It is quieter, not noisier.",
+      "reason": "It is quieter on the walls, not noisier.",
       "sourceLine": "It's much quieter up there than in the busy streets below.",
-      "reasonStatus": "draft, pending teacher review"
+      "reasonStatus": "reviewed by the teacher (James)"
     },
     {
       "week": 4,

@@ -23,7 +23,7 @@ import { ReadingPracticeLayout } from './ReadingSupport';
 import TaskBar, { type TaskBarAction } from './TaskBar';
 import TaskStepper from './TaskStepper';
 import { usePracticeNavigation } from './usePracticeNavigation';
-import { choiceFeedbackText } from '@/lib/curriculum/input-choice-feedback.mjs';
+import { choiceFeedbackLines } from '@/lib/curriculum/input-choice-feedback.mjs';
 import { useFeedbackScrollAfterCheck } from './useFeedbackScroll';
 
 type Marked = SavedInputAnswer;
@@ -141,7 +141,7 @@ function Question({
             <div className="space-y-1" data-testid="input-choice-feedback">
               <p><VerdictLabel verdict={marked.correct ? 'correct' : 'wrong'} /></p>
               <p><span className="font-semibold">Correct answer: </span>{marked.correctAnswer || (marked.correct ? marked.answer : '')}</p>
-              <p>{choiceFeedbackText(marked)}</p>
+              {choiceFeedbackLines(marked).map((line) => <p key={line}>{line}</p>)}
             </div>
           ) : marked.retry ? (
             <div className="space-y-1">

@@ -10,7 +10,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { projectReadingSupport } from '../../lib/curriculum/reading-support.mjs';
 import { projectSupport } from '../../lib/curriculum/listening-support.mjs';
 import { inputSupportIssues } from '../../lib/curriculum/input-support-check.mjs';
-import { choiceFeedbackText } from '../../lib/curriculum/input-choice-feedback.mjs';
+import { choiceFeedbackLines } from '../../lib/curriculum/input-choice-feedback.mjs';
 import { inputFeedback, restoreInputAnswer } from '../../lib/curriculum/input-feedback.mjs';
 import { markInputAnswer } from '../../lib/curriculum/input-marking.mjs';
 import * as inputUi from '../../lib/curriculum/week-input-ui.mjs';
@@ -53,7 +53,7 @@ function component(name) {
     if (id.endsWith('/week-tasks.mjs')) return tasks;
     if (id.endsWith('/learner-messages.mjs')) return learnerMessages;
     if (id.endsWith('/learner-instructions.mjs')) return learnerInstructions;
-    if (id.endsWith('/input-choice-feedback.mjs')) return { choiceFeedbackText };
+    if (id.endsWith('/input-choice-feedback.mjs')) return { choiceFeedbackLines };
     if (id === './PracticeItemPager') return { __esModule: true, default: ({ items }) => React.createElement('div', null, items.map((item) => React.createElement('div', { key: item.id }, item.content))) };
     if (id === './FeedbackBits') return { CorrectSentence: () => null, DiffSentence: () => null, TryLabel: () => null };
     if (id === './useFeedbackScroll') return {
@@ -164,8 +164,8 @@ test('generic projections and word validation apply to a future week, not just t
 
 test('unquoted evidence and repeated reason/whyNot do not add extra copies of a quote', () => {
   const sourceLine = 'the first challenge was the weather';
-  assert.equal(choiceFeedbackText({ reason: `The text says ${sourceLine}.`, sourceLine }), 'The text says “The first challenge was the weather”.');
+  assert.deepEqual(choiceFeedbackLines({ reason: `The text says ${sourceLine}.`, sourceLine }), ['The text says “The first challenge was the weather”.']);
   const reason = '“the first challenge was the weather”';
-  assert.equal(choiceFeedbackText({ reason, whyNot: reason, sourceLine }), '“The first challenge was the weather”');
-  assert.equal(choiceFeedbackText({ reason: `${reason} ${reason}`, sourceLine }).match(/first challenge/g).length, 1);
+  assert.deepEqual(choiceFeedbackLines({ reason, whyNot: reason, sourceLine }), ['“The first challenge was the weather”']);
+  assert.equal(choiceFeedbackLines({ reason: `${reason} ${reason}`, sourceLine }).join(' ').match(/first challenge/g).length, 1);
 });

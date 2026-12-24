@@ -63,17 +63,13 @@ function groupHunkTokens(tokens: DiffToken[]): DiffToken[] {
   return result;
 }
 
-/**
- * Word-level LCS diff. Capitals, final punctuation and contractions are
- * equivalent. Output text uses the revised wording, so the changes shown to a
- * learner are the words they need to write.
- */
-export function computeWordDiff(original: string, revised: string): DiffToken[] {
+type DiffStep = { type: DiffToken['type']; i?: number; j?: number };
+
+function diffSteps(original: string, revised: string): { a: ComparableWord[]; b: ComparableWord[]; steps: DiffStep[] } {
   const a = comparableWords(original);
   const b = comparableWords(revised);
   const n = a.length;
   const m = b.length;
-  if (!n && !m) return [];
 
   const dp: number[][] = Array.from({ length: n + 1 }, () => new Array<number>(m + 1).fill(0));
   for (let i = n - 1; i >= 0; i -= 1) {
@@ -85,7 +81,7 @@ export function computeWordDiff(original: string, revised: string): DiffToken[] 
   }
 
   // Walk the LCS once, unit by unit.
-  const steps: { type: DiffToken['type']; i?: number; j?: number }[] = [];
+  const steps: DiffStep[] = [];
   let i = 0;
   let j = 0;
   while (i < n && j < m) {
@@ -103,13 +99,44 @@ export function computeWordDiff(original: string, revised: string): DiffToken[] 
   }
   while (i < n) steps.push({ type: 'removed', i: i++ });
   while (j < m) steps.push({ type: 'added', j: j++ });
+  return { a, b, steps };
+}
+
+/**
+ * The revised sentence exactly as it is written, with the words that differ
+ * from the original marked as added. A contraction is one word here: "We're"
+ * and "It's" keep their capital letter and are never split.
+ */
+export function markChangedWords(original: string, revised: string): DiffToken[] {
+  const { b, steps } = diffSteps(original, revised);
+  const changed = new Set<number>();
+  for (const step of steps) if (step.type === 'added') changed.add(b[step.j as number].group);
+  return tokenizeWords(revised).map((text, group) => ({ type: changed.has(group) ? 'added' : 'same', text }));
+}
+
+/**
+ * Word-level LCS diff. Capitals, final punctuation and contractions are
+ * equivalent. Output text uses the revised wording, so the changes shown to a
+ * learner are the words they need to write.
+ */
+export function computeWordDiff(original: string, revised: string): DiffToken[] {
+  const { a, b, steps } = diffSteps(original, revised);
 
   // A written word whose every unit matched is shown once, exactly as the
   // revised text writes it ("It's", never "it 's"). A contraction that only
   // partly changed keeps the unit view, so "I will" → "I'm" adds just "am".
   const changedB = new Set<number>();
   for (const step of steps) if (step.type === 'added') changedB.add(b[step.j as number].group);
-  const unit = (word: ComparableWord) => (word.key === 'i' ? 'I' : word.key);
+  const unit = (word: ComparableWord, starts = false) => {
+    if (word.key === 'i') return 'I';
+    // "We're" → "We" + "are": the first part keeps the capital letter.
+    return starts && /^\p{Lu}/u.test(word.text) ? word.key.charAt(0).toUpperCase() + word.key.slice(1) : word.key;
+  };
+  const starts = (words: ComparableWord[], index: number) => index === 0 || words[index - 1].group !== words[index].group;
+  // "'s" may be is or has, so it has no full form to show: the whole word is
+  // marked instead ("It will → It's", never "it 's").
+  const wholeB = new Set<number>();
+  for (const word of b) if (changedB.has(word.group) && /^['’]/.test(word.key)) wholeB.add(word.group);
   const multiA = new Set<number>();
   const multiB = new Set<number>();
   const countGroups = (words: ComparableWord[], into: Set<number>) => {
@@ -123,19 +150,26 @@ export function computeWordDiff(original: string, revised: string): DiffToken[] 
   const shownB = new Set<number>();
   for (const step of steps) {
     if (step.type === 'removed') {
-      const word = a[step.i as number];
-      tokens.push({ type: 'removed', text: multiA.has(word.group) ? unit(word) : word.text });
-    } else if (step.type === 'added') {
-      const word = b[step.j as number];
-      tokens.push({ type: 'added', text: multiB.has(word.group) ? unit(word) : word.text });
-    } else {
-      const word = b[step.j as number];
-      if (!multiB.has(word.group)) tokens.push({ type: 'same', text: word.text });
-      else if (changedB.has(word.group)) tokens.push({ type: 'same', text: unit(word) });
-      else if (!shownB.has(word.group)) {
-        tokens.push({ type: 'same', text: word.text });
-        shownB.add(word.group);
+      const index = step.i as number;
+      const word = a[index];
+      tokens.push({ type: 'removed', text: multiA.has(word.group) ? unit(word, starts(a, index)) : word.text });
+      continue;
+    }
+    const index = step.j as number;
+    const word = b[index];
+    const { group } = word;
+    if (wholeB.has(group)) {
+      if (step.type === 'same') {
+        const old = a[step.i as number];
+        tokens.push({ type: 'removed', text: multiA.has(old.group) ? unit(old, starts(a, step.i as number)) : old.text });
       }
+      if (!shownB.has(group)) tokens.push({ type: 'added', text: word.text });
+      shownB.add(group);
+    } else if (!multiB.has(group)) tokens.push({ type: step.type, text: word.text });
+    else if (step.type === 'added' || changedB.has(group)) tokens.push({ type: step.type, text: unit(word, starts(b, index)) });
+    else if (!shownB.has(group)) {
+      tokens.push({ type: 'same', text: word.text });
+      shownB.add(group);
     }
   }
   return groupHunkTokens(tokens);
