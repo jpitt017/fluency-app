@@ -553,6 +553,8 @@ export interface VocabReviewMeta {
   meaning: string;
   es: string | null;
   extraExample: string | null;
+  /** The recorded word and example, or null when there is no clip. */
+  audioUrl: string | null;
   practiceItems: ReviewPracticeItem[];
 }
 

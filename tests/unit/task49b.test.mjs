@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { DAILY_CAP } from '../../lib/b1b2/review-queue.mjs';
 import { CONTACT_EMAIL } from '../../lib/contact.mjs';
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { ADULT_COURSE_TEXT } from '../../lib/auth/adult-confirmation.mjs';
 import { weekGrammarBrief } from '../../lib/curriculum/week-grammar.mjs';
 import { firstTalkCard, oneLineSpeakingFeedback, savedSpeakingFeedback, speakingWorkCards } from '../../lib/curriculum/portfolio-speaking.mjs';
@@ -277,9 +277,8 @@ test('7.27, 7.34: Remember counts what it shows, every item names a rule, and th
 test('7.26, 7.63: word cards are counted one way, show stress, and Listen only with a recording', () => {
   const source = read('lib/curriculum/learner-vocabulary.ts');
   assert.match(source, /words and phrases/);
-  const recorded = [...source.matchAll(/'(\/audio\/[^']+\.mp3)'/g)].map((match) => match[1]);
-  assert.ok(recorded.length >= 4);
-  for (const path of recorded) assert.ok(existsSync(new URL(`../../public${path}`, import.meta.url)), path);
+  // The clip addresses are in the card data: tests/unit/review-word-audio.test.mjs.
+  assert.match(source, /audioUrl: entry\.audioUrl \?\? null/);
   for (const week of details.weeks) {
     const cards = [...week.vocabulary.core, ...week.vocabulary.collocations, ...week.vocabulary.optional];
     for (const card of cards) {

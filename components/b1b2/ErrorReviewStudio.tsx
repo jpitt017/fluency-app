@@ -30,6 +30,7 @@ import { REVIEW_QUESTION_PREFIX, reviewCardLabel } from '@/lib/b1b2/review-card-
 import type { ReviewQueueCard } from '@/lib/b1b2/types';
 import ReviewExtraPractice, { HighlightedCollocation } from './ReviewExtraPractice';
 import { FormBox } from './FeedbackBits';
+import RecordedClipButton from './RecordedClipButton';
 import { verdictSentence } from '@/lib/curriculum/learner-messages.mjs';
 import type { PerfectFormBox } from '@/lib/curriculum/form-box';
 
@@ -605,6 +606,7 @@ export default function ErrorReviewStudio({
                   <HighlightedCollocation sentence={card.example} target={vocabMeta?.collocation || card.term} />
                 </p>
               )}
+              {vocabMeta?.audioUrl && <RecordedClipButton key={card.id} audioUrl={vocabMeta.audioUrl} word={card.term} />}
               {!revealed && (
                 <p className="text-xs text-stone-600">
                   Say or write what it means, then check yourself.
