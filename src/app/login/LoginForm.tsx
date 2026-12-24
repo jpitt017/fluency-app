@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Eye, EyeOff, Mail } from 'lucide-react';
@@ -70,6 +70,18 @@ export default function LoginForm({ emailLinks, signupsOpen }: { emailLinks: boo
   // The new-tab escape hatch is a flag, not a substring of the learner's error:
   // the B1 line no longer names the embedded preview.
   const [cookieBlocked, setCookieBlocked] = useState(false);
+  // Before React runs, a submit would be the browser's own. The button stays off
+  // until then, which also stops the Enter key.
+  const [ready, setReady] = useState(false);
+  const formRef = useRef<HTMLFormElement | null>(null);
+  useEffect(() => {
+    // Keep what the learner or autofill put in the boxes before this moment.
+    const typed = (name: string) => formRef.current?.elements.namedItem(name) as HTMLInputElement | null;
+    setEmail((current) => typed('email')?.value || current);
+    setPassword((current) => typed('password')?.value || current);
+    setIsAdult((current) => typed('adultConfirmation')?.checked || current);
+    setReady(true);
+  }, []);
 
   async function handleMagicLink() {
     const normalizedEmail = email.trim();
@@ -292,7 +304,9 @@ export default function LoginForm({ emailLinks, signupsOpen }: { emailLinks: boo
           </button>
         </div>
       ) : (
-      <form onSubmit={handleAuth} className="space-y-4">
+      // POST is a second protection: a plain submit would otherwise put the
+      // email and password in the address.
+      <form ref={formRef} method="post" onSubmit={handleAuth} className="space-y-4">
         {!isUpdatePassword && (
           <div className="space-y-1.5">
             <label htmlFor="email" className="block text-xs font-semibold uppercase tracking-wide text-stone-600">
@@ -372,7 +386,7 @@ export default function LoginForm({ emailLinks, signupsOpen }: { emailLinks: boo
 
         <button
           type="submit"
-          disabled={pendingAction !== null}
+          disabled={!ready || pendingAction !== null}
           className="min-h-11 w-full cursor-pointer rounded-xl bg-indigo-700 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-indigo-800 disabled:bg-indigo-400"
         >
           {pendingAction === 'auth'
