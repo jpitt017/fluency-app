@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { computeWordDiff } from '@/lib/b1b2/diff';
+import { markChangedWords } from '@/lib/b1b2/diff';
 import { SHOW_SOUND_SYMBOLS_LABEL } from '@/lib/curriculum/learner-messages.mjs';
 import { hasSoundSymbols, respelledSoundText, splitIpaRuns } from '@/lib/b1b2/sound-symbol-text.mjs';
 import { highlightSegments } from '@/lib/curriculum/example-highlight.mjs';
@@ -64,7 +64,7 @@ export function SoundTip({ text }: { text: string }) {
 
 /** The correct sentence with the words the learner missed highlighted. */
 export function DiffSentence({ original, corrected, className = '' }: { original: string; corrected: string; className?: string }) {
-  const tokens = computeWordDiff(original, corrected).filter((token) => token.type !== 'removed');
+  const tokens = markChangedWords(original, corrected);
   return (
     <span className={className}>
       {tokens.map((token, index) => token.type === 'added' ? (
