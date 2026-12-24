@@ -112,7 +112,7 @@ export default async function TeacherPage({ searchParams }: { searchParams: Prom
         </div>
       </header>
 
-      <nav aria-label="Teacher console" className="flex gap-2">
+      <nav aria-label="Teacher console" className="flex flex-wrap gap-2">
         <Link href="/teacher" aria-current={params.tab !== 'issues' && params.tab !== 'feedback' && params.tab !== 'errors' ? 'page' : undefined} className="rounded-lg border bg-white px-4 py-2">Learners</Link>
         <Link href="/teacher?tab=feedback" aria-current={params.tab === 'feedback' ? 'page' : undefined} className="rounded-lg border bg-white px-4 py-2">Feedback</Link>
         <Link href="/teacher?tab=issues" aria-current={params.tab === 'issues' ? 'page' : undefined} className="rounded-lg border bg-white px-4 py-2">Issues</Link>
