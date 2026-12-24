@@ -3,6 +3,7 @@ import { createClient } from '@supabase/supabase-js';
 import { assertE2ESupabaseApiTarget } from '../../scripts/assert-e2e-supabase-target.mjs';
 import { acquireTestUser, releaseTestUser } from '../../scripts/lib/e2e-user-pool.mjs';
 import { canUseReadingGateFixture, signInExistingLearnerForE2E } from './helpers/reading-gate.mjs';
+import { PLAN_NOTES_PREFIX } from '../../lib/b1b2/speaking-plan-notes.mjs';
 import { openStep, openStepKey } from './helpers/phone-steps.mjs';
 
 /**
@@ -63,6 +64,22 @@ async function expectNothingStored(page) {
   expect(stored).not.toContain('blob:');
   expect(stored).not.toContain('synthetic kept');
   expect(JSON.parse(stored).databases).toEqual([]);
+}
+
+/** The note this device keeps for one plan point. */
+async function savedPlanNote(page, label) {
+  return page.evaluate(([key, name]) => JSON.parse(localStorage.getItem(key) ?? 'null')?.notes?.[name] ?? null, [`${PLAN_NOTES_PREFIX}1`, label]);
+}
+
+/** Keep the page's scripts waiting, as on a slow connection, until release() is called. */
+async function holdScripts(page) {
+  let release;
+  const held = new Promise((resolve) => { release = resolve; });
+  await page.route('**/_next/static/**/*.js*', async (route) => {
+    await held;
+    await route.continue();
+  });
+  return release;
 }
 
 /** Answer the next "leave this page?" question, and return what it said. */
@@ -273,11 +290,81 @@ test.describe('a recording that could not be saved', () => {
     expect(transcribed).toBe(2);
   });
 
+  test('words typed in the plan before the page is ready are saved, and win over older notes', async ({ page }) => {
+    await page.goto('/week/1/speaking');
+    const flow = page.locator('[data-step-flow="week-1-speaking"]');
+    const change = flow.getByLabel('Your notes: The change');
+    const now = flow.getByLabel('Your notes: Now');
+    await openStep(flow, 'plan');
+    await change.fill('old city');
+    await now.fill('good job');
+    await expect.poll(() => savedPlanNote(page, 'Now')).toBe('good job');
+
+    const release = await holdScripts(page);
+    await page.reload({ waitUntil: 'commit' });
+    await change.fill('new city');
+    // The scripts have not run, so nothing can be saved yet.
+    expect(await savedPlanNote(page, 'The change')).toBe('old city');
+    release();
+    await expect.poll(() => savedPlanNote(page, 'The change')).toBe('new city');
+    expect(await savedPlanNote(page, 'Now')).toBe('good job');
+    await expect(change).toHaveValue('new city');
+    await expect(now).toHaveValue('good job');
+
+    await page.reload();
+    await expect.poll(() => openStepKey(flow)).toBe('try1');
+    await openStep(flow, 'plan');
+    await expect(change).toHaveValue('new city');
+    await expect(now).toHaveValue('good job');
+  });
+
+  test('plan notes from before a deletion stay away when the learner types before the page is ready', async ({ page }) => {
+    await page.goto('/week/1/speaking');
+    const flow = page.locator('[data-step-flow="week-1-speaking"]');
+    const change = flow.getByLabel('Your notes: The change');
+    const now = flow.getByLabel('Your notes: Now');
+    await openStep(flow, 'plan');
+    await now.fill('deleted job');
+    await expect.poll(() => savedPlanNote(page, 'Now')).toBe('deleted job');
+    // The data was deleted on another device: this copy belongs to an older generation.
+    await page.evaluate((key) => {
+      const copy = JSON.parse(localStorage.getItem(key));
+      localStorage.setItem(key, JSON.stringify({ ...copy, generation: '00000000-0000-4000-8000-000000000000' }));
+    }, `${PLAN_NOTES_PREFIX}1`);
+
+    const release = await holdScripts(page);
+    await page.reload({ waitUntil: 'commit' });
+    await change.fill('new city');
+    await expect(now).toHaveValue('');
+    release();
+    await expect.poll(() => savedPlanNote(page, 'The change')).toBe('new city');
+    await expect(change).toHaveValue('new city');
+    await expect(now).toHaveValue('');
+    expect(await page.evaluate((key) => localStorage.getItem(key), `${PLAN_NOTES_PREFIX}1`)).not.toContain('deleted job');
+  });
+
+  test('the Writing boxes open only when the page can save them', async ({ page }) => {
+    const release = await holdScripts(page);
+    await page.goto('/week/1/writing', { waitUntil: 'commit' });
+    await expect(page.getByText('Loading your writing…')).toBeVisible();
+    await expect(page.locator('#writing-practice textarea, #writing-practice input')).toHaveCount(0);
+    release();
+    const flow = page.locator('[data-step-flow="week-1-writing"]');
+    await openStep(flow, 'draft1');
+    const words = 'Last year I moved to a new city.';
+    await flow.locator('[data-step-key="draft1"] textarea').first().fill(words);
+    await expect(flow.getByTestId('draft-save-status').first()).toContainText('Saved ✓');
+    await page.reload();
+    await openStep(flow, 'draft1');
+    await expect(flow.locator('[data-step-key="draft1"] textarea').first()).toHaveValue(words);
+  });
+
   test('the plan notes come back after a reload', async ({ page }) => {
     await page.goto('/week/1/speaking');
     const flow = page.locator('[data-step-flow="week-1-speaking"]');
     await openStep(flow, 'plan');
     await flow.getByLabel('Your notes: The change').fill('new city');
+    await expect.poll(() => savedPlanNote(page, 'The change')).toBe('new city');
     await page.reload();
     // The plan has key words, so the task opens at the next step.
     await expect.poll(() => openStepKey(flow)).toBe('try1');

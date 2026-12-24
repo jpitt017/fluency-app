@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { ACTION_BUTTON_CLASS } from '@/lib/curriculum/week-tasks.mjs';
@@ -25,7 +25,7 @@ import type { SpeakingParts } from '@/lib/curriculum/details';
 import { browserDeletionGeneration, DELETION_EPOCH_HEADER } from '@/lib/b1b2/deletion-epoch.mjs';
 import { DATA_DELETED_ELSEWHERE_MESSAGE, noticeDataDeletedElsewhere } from '@/lib/b1b2/data-deleted-elsewhere.mjs';
 import { KEPT_RECORDING_TITLE, keptRecordingMessage, RECORD_AGAIN } from '@/lib/b1b2/kept-recording.mjs';
-import { clearPlanNotes, readPlanNotes, writePlanNotes } from '@/lib/b1b2/speaking-plan-notes.mjs';
+import { clearPlanNotes, openingPlanNotes, readPlanNotes, writePlanNotes } from '@/lib/b1b2/speaking-plan-notes.mjs';
 import KeptRecordingPanel from './KeptRecordingPanel';
 import { useKeptRecording, type KeptRecording } from './useKeptRecording';
 import type { ModelPart, WeekTake } from '@/lib/curriculum/week-speaking-support';
@@ -365,17 +365,26 @@ export default function WeekSpeakingSupport(props: Props) {
   }
 
   // Key words typed before the recording is saved are kept on this device.
-  const planLabels = planNotes.join('\n');
+  // The boxes are on the page before its scripts run, so they may already hold
+  // words that no change event ever reported (`typedEarly`).
+  const typedEarly = useRef<Record<string, string>>({});
+  const notesOpened = useRef(false);
+  function openNotes(): Record<string, string> {
+    if (notesOpened.current) return notes;
+    notesOpened.current = true;
+    const opening = openingPlanNotes({ shown: notes, stored: readPlanNotes(week, planNotes), typedEarly: typedEarly.current });
+    if (!props.model && Object.keys(typedEarly.current).length) writePlanNotes(week, opening);
+    return opening;
+  }
+  const openNotesWhenReady = useEffectEvent(() => { if (!notesOpened.current) setNotes(openNotes()); });
   useEffect(() => {
-    const frame = requestAnimationFrame(() => {
-      const stored = readPlanNotes(week, planLabels.split('\n'));
-      if (stored) setNotes((current) => ({ ...current, ...stored }));
-    });
+    // One frame later, the page also knows if the learner's data was deleted.
+    const frame = requestAnimationFrame(() => openNotesWhenReady());
     return () => cancelAnimationFrame(frame);
-  }, [week, planLabels]);
+  }, []);
 
   function changeNote(label: string, value: string) {
-    const next = { ...notes, [label]: value };
+    const next = { ...openNotes(), [label]: value };
     setNotes(next);
     if (!props.model) writePlanNotes(week, next);
   }
@@ -461,7 +470,12 @@ export default function WeekSpeakingSupport(props: Props) {
           const value = notes[label] ?? '';
           return (
             <input
+              ref={(box) => {
+                if (box && !notesOpened.current && box.value !== value) typedEarly.current[label] = box.value;
+              }}
               type="text"
+              // The browser must not put old words back after a reload: they may be deleted.
+              autoComplete="off"
               value={value}
               onChange={(event) => changeNote(label, event.target.value)}
               maxLength={PART2_NOTE_MAX_CHARS}
