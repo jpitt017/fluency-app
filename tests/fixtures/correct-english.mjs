@@ -36,6 +36,12 @@ export const CORRECT_ENGLISH = [
   'After that, I take a shower and I go to work.', 'When I arrived, I felt lost.', 'Later, I realised I had made a mistake.',
   'Since then, we have met every month.', 'Since then, she has changed jobs twice.', 'Since then, I have never missed a class.',
   'Ever since, we have been close friends.', 'In the end, we chose a flat near the park.', 'One day, I hope to open a small café.',
+  // Task 50b: the sentences the second small model test changed by mistake.
+  "I'm calling about my order last week.",
+  "I'm calling about the repair last week.",
+  'Since I moved here, I have more friends.',
+  'She has yoga every Friday morning.',
+  'My son has choir every Thursday.',
   'One day I want to live by the sea.', 'My grandmother was a teacher. She lives in Reus and we see her every Sunday.', 'I worked hard last year. I deserve a holiday.',
   'The thing I love most is the food.', 'The biggest problem we have is noise.', 'The hardest decision I made was leaving my job.',
   'They have work to do before dinner.', 'We have friends in Valladolid.', 'It has been a long day.',
@@ -49,7 +55,6 @@ export const CORRECT_ENGLISH = [
 export const SINCE = [
   'I have felt happier ever since I changed jobs.',
   'Ever since I moved to Lleida, I have slept better.',
-  'Since then, I went back twice, but I have not returned since.',
   'I have been much happier since then, and I made the right choice.',
 ];
 
