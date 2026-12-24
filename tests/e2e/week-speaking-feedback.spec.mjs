@@ -309,11 +309,13 @@ test('saved recordings recover from quota, provider and retry-check errors after
     await page.goto('/week/1');
     await openWeekTask(page, 'speaking-practice');
     const firstRecordingStep = speakingStepContent(page, 'try1');
-    const firstRecordButton = firstRecordingStep.getByRole('button', { name: 'Record try 1', exact: true });
     await record(page, 'Record try 1');
     await expect(page.getByRole('alert').filter({ hasText: LEARNER_MESSAGES.saveFailed })).toBeVisible();
-    await expect(firstRecordButton).toBeEnabled();
-    await record(page, 'Record try 1');
+    // The recording stays on the page; the learner chooses to record again.
+    const kept = firstRecordingStep.getByTestId('kept-recording');
+    await expect(kept.getByRole('button', { name: 'Try saving again' })).toBeEnabled();
+    await kept.getByRole('button', { name: 'Record again' }).click();
+    await kept.getByRole('button', { name: 'Stop recording' }).click();
     await expect(page.getByText('First recording version 1 of 3 is ready to keep.')).toBeVisible();
 
     await page.getByRole('button', { name: 'Keep and check this recording' }).click();
@@ -340,9 +342,9 @@ test('saved recordings recover from quota, provider and retry-check errors after
     await expect(retryStep.getByText('You can get feedback 3 more times today', { exact: true })).toBeVisible();
     await record(page, 'Record try 2');
     await expect(page.getByRole('alert').filter({ hasText: LEARNER_MESSAGES.saveFailed })).toBeVisible();
-    await expect(retryStep.getByRole('button', { name: 'Record try 2', exact: true })).toBeEnabled();
     responses.push('failed');
-    await record(page, 'Record try 2');
+    // The recording is still on the page, so sending it again is enough.
+    await retryStep.getByTestId('kept-recording').getByRole('button', { name: 'Try saving again' }).click();
     await expect(retryStep.getByRole('button', { name: 'Check your saved try' })).toBeVisible();
     await expect(retryStep.getByText('You can get feedback 2 more times today').first()).toBeVisible();
     await page.reload();
@@ -535,11 +537,10 @@ test('the plan card shows the week route, a skippable timer and keeps notes on s
     await expect(plan.getByLabel('After-recording checklist').getByText('☐ before and now')).toBeVisible();
     await expect(plan.getByLabel('After-recording checklist').getByText('☐ 60–90 seconds')).toBeVisible();
 
-    // The 60-second plan timer is skippable.
-    await plan.getByRole('button', { name: 'Start 60-second plan' }).click();
-    await expect(plan.getByText(/Plan time left: (1:00|0:5\d)/)).toBeVisible();
-    await plan.getByRole('button', { name: 'Skip plan timer' }).click();
-    await expect(plan.getByText("Plan timer skipped — continue when you're ready.")).toBeVisible();
+    // One optional timer. It only counts down: the notes and Record still work.
+    await expect(speakingStepContent(page, 'plan').getByRole('button', { name: /timer|60-second/ })).toHaveCount(1);
+    await plan.getByRole('button', { name: 'Start 1-minute timer' }).click();
+    await expect(plan.getByLabel(/Planning time left: 0:5\d/)).toBeVisible();
 
     // Cue-card boxes are the only Part 2 notes. They remain editable and do
     // not create a second optional-notes box or a second planning step.

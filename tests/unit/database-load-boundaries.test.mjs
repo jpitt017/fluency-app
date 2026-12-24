@@ -51,7 +51,7 @@ test('refresh_current_week runs only from explicit browser-mounted visit behavio
     'lib/curriculum/week-models.ts',
   ]) assert.doesNotMatch(read(file), /refresh_current_week/);
   const placement = read('components/b1b2/PlacementQuizClient.tsx');
-  assert.match(placement, /fetch\('\/api\/placement\/complete'/);
+  assert.match(placement, /fetchWithTimeout\('\/api\/placement\/complete'/);
   assert.doesNotMatch(placement, /rpc\('refresh_current_week'\)/);
   assert.match(read('src/app/api/placement/complete/route.ts'), /current_week:\s*1/);
 });

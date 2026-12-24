@@ -231,7 +231,7 @@ test.describe('B1 -> B2 Core Learning Loop', () => {
       .fill(
         'I want to reach B2 English so I can lead international workshops smoothly and explain technical trade-offs without pausing to translate.',
       );
-    await page.getByRole('button', { name: /Evaluate Sample & Recommend Level/i }).click();
+    await page.getByRole('button', { name: 'Check my writing' }).click();
 
     await expect(page.getByText(/Your result/i)).toBeVisible({ timeout: 30_000 });
     await expect(page.getByText(/Content 4\/5/i)).toBeVisible();

@@ -183,8 +183,8 @@ test.describe('placement quiz reaches the writing step', () => {
     // the hint explains why Evaluate is disabled.
     const counter = page.getByTestId('writing-word-counter');
     await expect(counter).toHaveText('0 / 60-100 words');
-    await expect(page.getByTestId('writing-hint')).toHaveText('Write at least 15 words, or skip');
-    const evaluate = page.getByRole('button', { name: 'Evaluate Sample & Recommend Level' });
+    await expect(page.getByTestId('writing-hint')).toHaveText('Write 60-100 words, or choose Skip sample.');
+    const evaluate = page.getByRole('button', { name: 'Check my writing' });
     await expect(evaluate).toBeDisabled();
     await page.getByRole('textbox').fill('One two three four five six seven.');
     await expect(counter).toHaveText('7 / 60-100 words');

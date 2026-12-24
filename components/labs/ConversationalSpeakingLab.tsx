@@ -8,6 +8,9 @@ import SpeakingPlanCard from '@/components/b1b2/SpeakingPlanCard';
 import { useFeedbackScroll } from '@/components/b1b2/useFeedbackScroll';
 import { DELETION_EPOCH_HEADER } from '@/lib/b1b2/deletion-epoch.mjs';
 import { noticeDataDeletedElsewhere } from '@/lib/b1b2/data-deleted-elsewhere.mjs';
+import { KEPT_RECORDING_DISCARD_WARNING, keptRecordingMessage, RECORD_AGAIN } from '@/lib/b1b2/kept-recording.mjs';
+import KeptRecordingPanel from '@/components/b1b2/KeptRecordingPanel';
+import { useKeptRecording, type KeptRecording } from '@/components/b1b2/useKeptRecording';
 import { ACTION_BUTTON_CLASS, SECONDARY_ACTION_BUTTON_CLASS } from '@/lib/curriculum/week-tasks.mjs';
 import { PART3_MAX_TURNS_PER_WEEK } from '@/lib/b1b2/speaking-part3.mjs';
 import { isAgreementSummary, isLikelyNonEnglishTurn } from '@/lib/b1b2/part3-partner-behaviour.mjs';
@@ -98,6 +101,9 @@ export default function ConversationalSpeakingLab({
   const [finished, setFinished] = useState(initialConversation?.shownFinished ?? initialConversation?.finished ?? false);
   const router = useRouter();
   const [sending, setSending] = useState(false);
+  const [recording, setRecording] = useState(false);
+  // An answer or the final report that is not saved yet, on this page only.
+  const { kept, hold, retrying, failed, drop } = useKeptRecording<'answer' | 'report'>({ recording });
   const [evaluating, setEvaluating] = useState(false);
   const [evalResult, setEvalResult] = useState<DiscussEvalResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -127,13 +133,15 @@ export default function ConversationalSpeakingLab({
   const turnsRemaining = Math.max(0, PART3_MAX_TURNS_PER_WEEK - turnsUsed);
   const hiddenPriorTurns = historyHidden ? Math.max(0, turnsUsed - userTurns.length) : 0;
 
-  async function handleTurn(blob: Blob, generation: string): Promise<boolean> {
-    if (sending || turnsRemaining <= 0) return false;
+  async function sendTurn(item: KeptRecording<'answer' | 'report'>, again = false) {
+    const { blob, generation } = item;
     setSending(true);
     setError(null);
     try {
       const form = new FormData();
       form.set('audio', blob, 'part3-turn.webm');
+      form.set('saveKey', item.saveKey);
+      if (again) form.set('again', '1');
       if (weekNumber) form.set('weekNumber', String(weekNumber));
       form.set('messages', JSON.stringify(messages.map(({ role, content }) => ({ role, content }))));
       if (discussAndDecide) {
@@ -153,11 +161,12 @@ export default function ConversationalSpeakingLab({
       });
       const data = (await res.json().catch(() => null)) as TurnResponse | null;
       if (!res.ok || !data || typeof data.transcript !== 'string') {
-        noticeDataDeletedElsewhere(res.status, data);
         console.error('[part3] turn failed:', data?.error ?? res.status);
-        setError(data?.error || 'Something went wrong. Please try again, or message your teacher.');
-        return false;
+        if (noticeDataDeletedElsewhere(res.status, data)) setError(data?.error ?? null);
+        else failed(item, keptRecordingMessage(res.status, data?.error));
+        return;
       }
+      drop();
       const next: Message[] = [
         ...messages,
         { role: 'user', content: data.transcript, turnId: data.turnId, href: data.href, countsAsEnglish: data.countsAsEnglish },
@@ -170,25 +179,59 @@ export default function ConversationalSpeakingLab({
         setFinished(false);
         router.refresh();
       }
-      return true;
+      if (item.meta === 'report') {
+        // The report turn is an ordinary speaking_part3_turns row, so the 12-turn
+        // cap and Delete my data cover it without any extra storage.
+        setReportRecorded(true);
+        setFinishStage('selfcheck');
+      }
     } catch (err: unknown) {
       console.error('[part3] turn failed:', err);
-      setError('Something went wrong. Please try again, or message your teacher.');
-      return false;
+      failed(item, keptRecordingMessage(null));
     } finally {
       setSending(false);
     }
   }
 
-  async function handleReport(blob: Blob, generation: string) {
-    // The report turn is an ordinary speaking_part3_turns row, so the 12-turn
-    // cap and Delete my data cover it without any extra storage.
-    const saved = await handleTurn(blob, generation);
-    if (saved) {
-      setReportRecorded(true);
-      setFinishStage('selfcheck');
-    }
+  function handleRecorded(kind: 'answer' | 'report', blob: Blob, generation: string) {
+    void sendTurn(hold(blob, generation, kind));
   }
+
+  function trySavingAgain() {
+    if (!kept) return;
+    retrying(kept);
+    void sendTurn(kept, true);
+  }
+
+  /** Going on without the unsaved recording is the learner's own choice. */
+  function canDiscardKept() {
+    if (!kept) return true;
+    if (!window.confirm(KEPT_RECORDING_DISCARD_WARNING)) return false;
+    drop();
+    return true;
+  }
+
+  function anotherDiscussion() {
+    if (!canDiscardKept()) return;
+    onAnotherDiscussion?.();
+  }
+
+  /** The unsaved recording takes the place of the button that made it. */
+  const keptPanel = (kind: 'answer' | 'report') => kept?.message && kept.meta === kind && (
+    <KeptRecordingPanel
+      kept={kept}
+      disabled={sending || evaluating || recording}
+      onRetry={trySavingAgain}
+      recordAgain={
+        <RecordButton
+          label={RECORD_AGAIN}
+          disabled={sending || evaluating}
+          onRecordingChange={setRecording}
+          onRecorded={(blob, generation) => handleRecorded(kind, blob, generation)}
+        />
+      }
+    />
+  );
 
   async function handleEvaluateDiscussion() {
     if (englishUserTurns.length === 0 || evaluating) return;
@@ -251,7 +294,7 @@ export default function ConversationalSpeakingLab({
   }
 
   function handleFinish() {
-    if (sending || evaluating) return;
+    if (sending || evaluating || recording || !canDiscardKept()) return;
     if (finished) {
       // A restored finished conversation was already reported and rated.
       void handleEvaluateDiscussion();
@@ -285,7 +328,7 @@ export default function ConversationalSpeakingLab({
         {onAnotherDiscussion && (
           <button
             type="button"
-            onClick={onAnotherDiscussion}
+            onClick={anotherDiscussion}
             disabled={anotherDiscussionDisabled || sending || evaluating || finishStage !== 'idle'}
             className={SECONDARY_ACTION_BUTTON_CLASS}
           >
@@ -370,11 +413,13 @@ export default function ConversationalSpeakingLab({
             You have agreed on the decision. Tap “Finish and get feedback” when you are ready.
           </p>
         )}
-        {!finished && (
+        {keptPanel('answer')}
+        {!finished && !keptPanel('answer') && (
           <RecordButton
             label={sending ? 'Saving your answer…' : englishUserTurns.length === 0 ? 'Record your first answer' : 'Record your next answer'}
-            disabled={sending || evaluating || turnsRemaining <= 0 || agreementReached}
-            onRecorded={(blob, generation) => void handleTurn(blob, generation)}
+            disabled={sending || evaluating || turnsRemaining <= 0 || agreementReached || Boolean(kept)}
+            onRecordingChange={setRecording}
+            onRecorded={(blob, generation) => handleRecorded('answer', blob, generation)}
           />
         )}
         {!finished && (
@@ -409,11 +454,14 @@ export default function ConversationalSpeakingLab({
             One more recording before your feedback
           </p>
           <p className="text-sm text-stone-800">{PART3_REPORT_PROMPT}</p>
-          <RecordButton
-            label={sending ? 'Saving your report…' : 'Record your report'}
-            disabled={sending || evaluating}
-            onRecorded={(blob, generation) => void handleReport(blob, generation)}
-          />
+          {keptPanel('report') || (
+            <RecordButton
+              label={sending ? 'Saving your report…' : 'Record your report'}
+              disabled={sending || evaluating}
+              onRecordingChange={setRecording}
+              onRecorded={(blob, generation) => handleRecorded('report', blob, generation)}
+            />
+          )}
         </section>
       )}
 

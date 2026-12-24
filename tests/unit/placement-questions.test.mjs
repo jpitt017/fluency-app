@@ -9,6 +9,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import ts from 'typescript';
 import * as textUtils from '../../lib/b1b2/text-utils.mjs';
 import * as deletionEpoch from '../../lib/b1b2/deletion-epoch.mjs';
+import * as placementWriting from '../../lib/b1b2/placement-writing.mjs';
 
 import * as placementProgress from '../../lib/curriculum/placement-progress.mjs';
 
@@ -74,6 +75,8 @@ test('every placement question renders its skill without rendering its area', ()
       if (name === '@/utils/supabase/client') return { createClient: () => { throw new Error('Not needed during server rendering'); } };
       if (name === '@/lib/b1b2/text-utils.mjs') return textUtils;
       if (name === '@/lib/b1b2/deletion-epoch.mjs') return deletionEpoch;
+      if (name === '@/lib/b1b2/data-deleted-elsewhere.mjs') return { noticeDataDeletedElsewhere: () => false };
+      if (name === '@/lib/b1b2/placement-writing.mjs') return placementWriting;
       if (name === '@/lib/curriculum/placement-start.mjs') return { placementStartWeek: () => 1 };
       if (name === '@/lib/b1b2/placement-scoring.mjs') return { PLACEMENT_NOT_SURE: -1, PLACEMENT_NOT_SURE_LABEL: "I'm not sure" };
       if (name === '@/lib/curriculum/placement-progress.mjs') return placementProgress;
@@ -115,13 +118,13 @@ test('the writing counter reads the way a learner reads it', () => {
 test('the counter and the disabled button agree on the 15-word minimum', () => {
   const fourteen = writingWordCounter('word '.repeat(14));
   assert.equal(fourteen.meetsMinimum, false);
-  assert.equal(writingHint(fourteen.words), 'Write at least 15 words, or skip');
+  assert.equal(writingHint(fourteen.words), 'Write 60-100 words, or choose Skip sample.');
 
   const fifteen = writingWordCounter('word '.repeat(15));
   assert.equal(fifteen.meetsMinimum, true);
   assert.equal(writingHint(fifteen.words), null);
 
-  assert.equal(writingHint(0), 'Write at least 15 words, or skip');
+  assert.equal(writingHint(0), 'Write 60-100 words, or choose Skip sample.');
 });
 
 test('countWords keeps contractions and hyphenated words together', () => {

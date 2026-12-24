@@ -431,7 +431,7 @@ export default function LoginForm({ emailLinks, signupsOpen }: { emailLinks: boo
             type="button"
             onClick={toggleAuthMode}
             disabled={pendingAction !== null}
-            className="cursor-pointer font-semibold text-indigo-700 underline-offset-2 hover:underline disabled:text-stone-400"
+            className="inline-flex min-h-11 cursor-pointer items-center px-1 font-semibold text-indigo-700 underline-offset-2 hover:underline disabled:text-stone-400"
           >
             {isSignUp ? 'Switch to login' : 'Sign up'}
           </button>

@@ -21,10 +21,8 @@ import {
   PART3_REPORT_PROMPT,
   PLAN_GOALS,
   PLAN_STRUCTURES,
-  PLAN_TIMER_SECONDS,
   SELF_CHECK_ITEMS,
   SELF_CHECK_RATINGS,
-  formatPlanClock,
   part3InteractionNote,
   part3PlanGoal,
   planKeyPhrases,
@@ -69,15 +67,6 @@ test('the key-phrase row always holds exactly three sayable phrases', () => {
   assert.deepEqual(planKeyPhrases('part2', ['For example']), ['For example', "I'd like to talk about", 'It happened when']);
   assert.deepEqual(planKeyPhrases('part3', ['', '  ', 'I think']), ['I think', "That's a good point, but", 'So, shall we go with']);
   for (const phrase of planKeyPhrases('part2', weekPhrases)) assert.ok(phrase.trim());
-});
-
-test('the plan timer is a skippable 60 seconds with a plain clock', () => {
-  assert.equal(PLAN_TIMER_SECONDS, 60);
-  assert.equal(formatPlanClock(60), '1:00');
-  assert.equal(formatPlanClock(59), '0:59');
-  assert.equal(formatPlanClock(125), '2:05');
-  assert.equal(formatPlanClock(0), '0:00');
-  assert.equal(formatPlanClock(-3), '0:00');
 });
 
 test('the Part 3 report prompt is the task sentence, verbatim', () => {
@@ -128,12 +117,10 @@ test('the interaction notes are B1, positive-first and never mention pronunciati
   assert.match(PART3_INTERACTION_NOTES.disagreement.notYet, /^You stayed friendly throughout\./);
 });
 
-test('Part 2 has one plan with a 60-second timer and labelled cue-card notes; Part 3 notes stay compact', () => {
+test('Part 2 has one plan with one timer and labelled cue-card notes; Part 3 notes stay compact', () => {
   const planCard = read('components/b1b2/SpeakingPlanCard.tsx');
   for (const needle of [
-    'Start 60-second plan',
-    'Skip plan timer',
-    'Plan timer skipped — continue when you',
+    '<PlanningTimer />',
     'children',
     'My notes ▾',
     '<details className="rounded-lg',
@@ -330,8 +317,13 @@ test('Part 2 has an optional 1-minute planning timer (Task 49, 1.16)', async () 
   assert.match(timer, /aria-live="polite"/);
   // It only counts down: no save, no recording gate.
   assert.doesNotMatch(timer, /fetch\(|localStorage|disabled=\{!/);
-  const weekSupport = read('components/b1b2/WeekSpeakingSupport.tsx');
-  assert.ok(weekSupport.includes('<PlanningTimer />'));
+  // One timer: the plan card has it, and nothing beside the card has another.
+  const planCard = read('components/b1b2/SpeakingPlanCard.tsx');
+  assert.equal(planCard.split('<PlanningTimer />').length, 2);
+  assert.doesNotMatch(planCard, /60-second plan|setTimeout|setInterval/);
+  for (const file of ['components/b1b2/WeekSpeakingSupport.tsx', 'components/labs/SpeakingLab.tsx']) {
+    assert.doesNotMatch(read(file), /PlanningTimer/, file);
+  }
 });
 
 test('the week surfaces use the route wording, and Part 1 stays out of the week count', () => {

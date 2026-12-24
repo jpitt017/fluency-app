@@ -83,13 +83,29 @@ async function fakeMicrophone(page) {
   });
 }
 
+/**
+ * A new page for each width, all left open until the test ends.
+ *
+ * Next prefetches the links that scroll into view, such as the footer's. Opening
+ * the next width in the same page cut those requests off, and WebKit reports a
+ * cut-off request as a page error ("due to access control checks"). It depended
+ * only on how fast the requests finished. Nothing is cut off now, so every page
+ * error left is a real one.
+ */
+async function openPhonePage(context, width, problems, prepare = async () => {}) {
+  const page = await context.newPage();
+  page.on('pageerror', (error) => problems.push(error.message));
+  await prepare(page);
+  await page.setViewportSize({ width, height: PHONE_HEIGHT });
+  return page;
+}
+
 for (const week of weeks) {
-  test(`Week ${week} at 375–430 px: the reading text is on the page, not behind a missing button`, async ({ page }, testInfo) => {
+  test(`Week ${week} at 375–430 px: the reading text is on the page, not behind a missing button`, async ({ context }, testInfo) => {
     test.skip(!phoneProject(testInfo.project.name), 'Phone layout: covered by the phone projects');
     const problems = [];
-    page.on('pageerror', (error) => problems.push(error.message));
     for (const width of PHONE_WIDTHS) {
-      await page.setViewportSize({ width, height: PHONE_HEIGHT });
+      const page = await openPhonePage(context, width, problems);
       await page.goto(`/week/${week}/reading`);
       const section = page.locator('#reading-practice');
       // The hash opened the reading task and scrolled to it, as the dashboard
@@ -136,16 +152,12 @@ for (const week of weeks) {
     expect(problems).toEqual([]);
   });
 
-  test(`Week ${week} at 375–430 px: the transcript button is visible and opens the transcript area`, async ({ page }, testInfo) => {
+  test(`Week ${week} at 375–430 px: the transcript button is visible and opens the transcript area`, async ({ context }, testInfo) => {
     test.skip(!phoneProject(testInfo.project.name), 'Phone layout: covered by the phone projects');
     const problems = [];
-    page.on('pageerror', (error) => problems.push(error.message));
     for (const width of PHONE_WIDTHS) {
-      await page.setViewportSize({ width, height: PHONE_HEIGHT });
+      const page = await openPhonePage(context, width, problems);
       await page.goto(`/week/${week}/listening`);
-      // A same-URL goto does not reload, and an opened <details> would carry
-      // the transcript across widths: reload so each width starts closed.
-      await page.reload();
       const section = page.locator('#listening-practice');
       await expect(section.locator('#listening-practice-body')).not.toHaveAttribute('hidden', '');
 
@@ -182,21 +194,19 @@ for (const week of weeks) {
     expect(problems).toEqual([]);
   });
 
-  test(`Week ${week} at 375–430 px: the Part 2 and Part 3 record controls are on the phone`, async ({ page }, testInfo) => {
+  test(`Week ${week} at 375–430 px: the Part 2 and Part 3 record controls are on the phone`, async ({ context }, testInfo) => {
     test.skip(!phoneProject(testInfo.project.name), 'Phone layout: covered by the phone projects');
-    await fakeMicrophone(page);
-    // Each width is an independent phone layout pass; the first pass advances
-    // PhoneStepFlow and persists its seen-step history, so clear that history
-    // before every reload rather than letting the 430 px pass start at Part 3.
-    await page.addInitScript((storageKey) => {
-      try { window.localStorage.removeItem(storageKey); } catch { /* storage unavailable */ }
-    }, `fluency:steps:week-${week}-speaking`);
     for (const width of PHONE_WIDTHS) {
-      await page.setViewportSize({ width, height: PHONE_HEIGHT });
+      const page = await openPhonePage(context, width, [], async (next) => {
+        await fakeMicrophone(next);
+        // Each width is an independent phone layout pass; the first pass advances
+        // the step flow and persists its seen-step history, so clear that history
+        // before the page loads rather than letting the 430 px pass start at Part 3.
+        await next.addInitScript((storageKey) => {
+          try { window.localStorage.removeItem(storageKey); } catch { /* storage unavailable */ }
+        }, `fluency:steps:week-${week}-speaking`);
+      });
       await page.goto(`/week/${week}/speaking`);
-      // A same-URL goto does not reload, and this walk leaves a recorded take
-      // in the component's state: reload so each width starts from the top.
-      await page.reload();
       const section = page.locator('#speaking-practice');
 
       // Task 27: the phone shows one step at a time, so the record control is
