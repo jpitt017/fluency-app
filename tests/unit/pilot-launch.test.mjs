@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { UPDATE_PASSWORD_PATH } from '../../lib/auth/email-links.mjs';
+import { addTeacherActivity, finishedWeeks, lastActiveText, weeksFinishedText } from '../../lib/b1b2/teacher-activity.mjs';
 
 const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
 
@@ -62,4 +63,105 @@ test('3: a signed-in learner has a "Change my password" link that opens the form
   // The login page sends signed-in people away, except to this form.
   assert.match(read('src/app/login/page.tsx'), /viewer\.signedIn && params\.mode !== 'update-password'/);
   assert.match(read('src/app/login/LoginForm.tsx'), /supabase\.auth\.updateUser\(\{ password \}\)/);
+});
+
+/** A tiny stand-in for the database client: filters, order, limit and range. */
+function fakeAdmin(tables, failing = []) {
+  const calls = [];
+  return {
+    calls,
+    from(table) {
+      calls.push(table);
+      let rows = [...(tables[table] ?? [])];
+      const result = () => (failing.includes(table) ? { data: null, error: { message: 'offline' } } : { data: rows, error: null });
+      const query = {
+        select: () => query,
+        in: (column, values) => { rows = rows.filter((row) => values.includes(row[column])); return query; },
+        eq: (column, value) => { rows = rows.filter((row) => row[column] === value); return query; },
+        not: (column) => { rows = rows.filter((row) => row[column] != null); return query; },
+        order: (column, options) => { if (options?.ascending === false) rows.sort((a, b) => String(b[column]).localeCompare(String(a[column]))); return query; },
+        limit: (count) => { rows = rows.slice(0, count); return query; },
+        range: (from, to) => { rows = rows.slice(from, to + 1); return query; },
+        then: (resolve, reject) => Promise.resolve(result()).then(resolve, reject),
+      };
+      return query;
+    },
+  };
+}
+
+test('4: a week is finished with speaking, writing, and reading or listening, in any of the 32 weeks', () => {
+  assert.deepEqual(finishedWeeks({ speaking: [32, 1, 2, 3, 1], writing: [1, 2, 32], input: [1, 3, 32, 32] }), [1, 32]);
+  assert.deepEqual(finishedWeeks({ speaking: [33], writing: [33], input: [33] }), []);
+});
+
+test('4: the teacher page gets the newest day and the finished weeks of each learner', async () => {
+  const admin = fakeAdmin({
+    // 23:30 in London on 23 December is already 24 December in Madrid.
+    week_grammar_attempts: [{ user_id: 'a', created_at: '2026-12-23T23:30:00Z' }, { user_id: 'a', created_at: '2026-12-01T10:00:00Z' }],
+    week_output_submissions: [
+      { user_id: 'a', week_number: 1, skill: 'speaking' }, { user_id: 'a', week_number: 17, skill: 'speaking' },
+      { user_id: 'b', week_number: 1, skill: 'speaking' }, { user_id: 'b', week_number: 1, skill: 'writing' },
+    ],
+    writing_submissions: [
+      { id: '1', user_id: 'a', week_number: 1, status: 'evaluated', created_at: '2026-12-02T10:00:00Z' },
+      { id: '2', user_id: 'a', week_number: 17, status: 'evaluated', created_at: '2026-12-03T10:00:00Z' },
+      { id: '3', user_id: 'b', week_number: 1, status: 'draft', created_at: '2026-12-04T10:00:00Z' },
+    ],
+    week_input_submissions: [
+      { user_id: 'a', week_number: 1, skill: 'reading' }, { user_id: 'a', week_number: 17, skill: 'listening' },
+      { user_id: 'b', week_number: 1, skill: 'reading' },
+    ],
+  });
+  const [a, b, c] = await addTeacherActivity(admin, [
+    { user_id: 'a', last_active_on: '2026-12-20' }, { user_id: 'b', last_active_on: '2026-12-22' }, { user_id: 'c', last_active_on: null },
+  ]);
+  assert.equal(a.last_active_day, '2026-12-24');
+  assert.deepEqual(a.weeks_finished, [1, 17]);
+  assert.equal(b.last_active_day, '2026-12-22', 'the profile date still counts');
+  assert.deepEqual(b.weeks_finished, [], 'a writing marker with no checked text is not a finished task');
+  assert.equal(c.last_active_day, null);
+});
+
+test('4: a quiet learner is found even when others have hundreds of newer rows', async () => {
+  const busy = Array.from({ length: 600 }, () => ({ user_id: 'busy', created_at: '2026-12-24T10:00:00Z' }));
+  const admin = fakeAdmin({ week_grammar_attempts: [...busy, { user_id: 'quiet', created_at: '2026-12-05T10:00:00Z' }] });
+  const [, quiet] = await addTeacherActivity(admin, [{ user_id: 'busy' }, { user_id: 'quiet' }]);
+  assert.equal(quiet.last_active_day, '2026-12-05');
+});
+
+test('4: rows after the first 1,000 count too', async () => {
+  const filler = Array.from({ length: 1000 }, () => ({ user_id: 'a', week_number: 2, skill: 'reading' }));
+  const admin = fakeAdmin({
+    week_output_submissions: [{ user_id: 'b', week_number: 1, skill: 'speaking' }],
+    writing_submissions: [{ id: '1', user_id: 'b', week_number: 1, status: 'evaluated', created_at: '2026-12-02T10:00:00Z' }],
+    week_input_submissions: [...filler, { user_id: 'b', week_number: 1, skill: 'reading' }],
+  });
+  const [, b] = await addTeacherActivity(admin, [{ user_id: 'a' }, { user_id: 'b' }]);
+  assert.deepEqual(b.weeks_finished, [1]);
+});
+
+test('4: a failed read says "Not available", never "None yet"', async () => {
+  const quietConsole = console.error;
+  console.error = () => {};
+  try {
+    const [learner] = await addTeacherActivity(fakeAdmin({}, ['week_speaking_takes', 'week_input_submissions']), [{ user_id: 'a', last_active_on: '2026-12-20' }]);
+    assert.equal(lastActiveText(learner.last_active_day), 'Not available');
+    assert.equal(weeksFinishedText(learner.weeks_finished), 'Not available');
+    const [noKey] = await addTeacherActivity(null, [{ user_id: 'a' }]);
+    assert.equal(weeksFinishedText(noKey.weeks_finished), 'Not available');
+  } finally { console.error = quietConsole; }
+  assert.equal(lastActiveText('2026-12-24'), '24 December 2026');
+  assert.equal(lastActiveText(null), 'No activity yet');
+  assert.equal(weeksFinishedText([1, 2, 4]), '1, 2 and 4');
+  assert.equal(weeksFinishedText([]), 'None yet');
+});
+
+test('4: the page reads this only after the teacher check, and shows both on the card and in the details', () => {
+  const page = read('src/app/teacher/page.tsx');
+  assert.ok(page.indexOf('if (!authorized)') < page.indexOf('await addTeacherActivity('));
+  const client = read('components/b1b2/TeacherConsoleClient.tsx');
+  for (const who of ['learner', 'selected']) {
+    assert.ok(client.includes(`lastActiveText(${who}.last_active_day)`));
+    assert.ok(client.includes(`weeksFinishedText(${who}.weeks_finished)`));
+  }
 });

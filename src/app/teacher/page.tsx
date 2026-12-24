@@ -3,6 +3,8 @@ import IssueList from '@/components/b1b2/IssueList';
 import TeacherConsoleClient from '@/components/b1b2/TeacherConsoleClient';
 import TeacherFeedbackComposer from '@/components/b1b2/TeacherFeedbackComposer';
 import ErrorMonitoringPanel from '@/components/b1b2/ErrorMonitoringPanel';
+import { addTeacherActivity } from '@/lib/b1b2/teacher-activity.mjs';
+import { createAdminSupabase } from '@/utils/supabase/admin';
 import { loadErrorMonitoringSummary, loadTeacherFeedbackQueue, loadTeacherRoster, loadTranscriptionBackups } from '@/lib/b1b2/data';
 
 export const dynamic = 'force-dynamic';
@@ -83,6 +85,9 @@ export default async function TeacherPage({ searchParams }: { searchParams: Prom
   const backups = params.tab === 'errors' ? await loadTranscriptionBackups() : null;
   const queue = params.tab === 'feedback' ? await loadTeacherFeedbackQueue(learners) : null;
 
+  const learnersTab = !['errors', 'issues', 'feedback'].includes(params.tab ?? '');
+  const roster = learnersTab ? await addTeacherActivity(createAdminSupabase(), learners) : learners;
+
   return (
     <main className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6 sm:py-10">
       <header className="rounded-2xl border border-stone-200 bg-white p-6 shadow-xs">
@@ -126,7 +131,7 @@ export default async function TeacherPage({ searchParams }: { searchParams: Prom
           ? <IssueList type={params.type} status={params.status} />
           : params.tab === 'feedback' && queue
             ? <TeacherFeedbackComposer items={queue.items} supported={queue.supported} loadError={queue.loadError} />
-            : <TeacherConsoleClient learners={learners} />}
+            : <TeacherConsoleClient learners={roster} />}
     </main>
   );
 }
