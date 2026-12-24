@@ -71,7 +71,8 @@ test('every Week 1–4 typed gap accepts its key with the printed subject repeat
     { id: 'W3-G2', prompt: "You ___ (not / have to / bring) anything. We've got plenty of food.", prefix: 'You' },
     { id: 'W3-G3', prompt: "Sorry, I ___ (can / not / hear) you. Can you speak up?", prefix: 'I' },
     { id: 'W3-G4', prompt: 'I think you ___ (should / talk) to your manager about it.', prefix: 'you' },
-    { id: 'W4-G4', prompt: 'Breakfast ___ (not / include) in the price.', prefix: 'Breakfast' },
+    { id: 'W3-G5', prompt: '___ I ___ (can / borrow) your charger?', prefix: 'I' },
+    { id: 'W4-G4', prompt: 'Breakfast ___ (not / include) in the price, so you have to pay extra.', prefix: 'Breakfast' },
   ]);
 });
 
@@ -164,4 +165,27 @@ test('typed grammar feedback keeps the lowercase correct code and exact Full sen
   const source = readFileSync(new URL('../../components/b1b2/GrammarPractice.tsx', import.meta.url), 'utf8');
   assert.ok(source.includes("data-verdict={marked.correct ? 'correct' : marked.nearly ? 'nearly' : 'not-quite'}"));
   assert.ok(source.includes('<p>Full sentence: {correctText}</p>'));
+});
+
+test('correct answers of Weeks 1–4 that used to be rejected are accepted; near misses are not', () => {
+  const by = new Map(details.weeks.flatMap((week) => week.grammar.practice.items).map((entry) => [entry.id, entry]));
+  const right = {
+    'W1-VF3': ['went'], 'W1-G1': ['drove'], 'W1-G5': ["didn't sleep", 'did not sleep'],
+    'W2-VF1': ["'m not going to tell", 'am not going to tell'],
+    'W2-VF2': ['will meet', "'ll meet", 'will be meeting', 'meet'], 'W2-G1': ['will move', "'ll be moving", 'move'],
+    'W2-G4': ["won't be coming", 'will not be coming'], 'W2-E1': ['will see', 'will be seeing', 'see'],
+    'W2-F2': ["I'm going to visit my parents on Saturday because we arranged it last week."],
+    'W2-F3': ["We're going to go to the cinema tonight."],
+    'W3-G1': ["'m going to have to work"], 'W3-G2': ["won't have to bring", "didn't have to bring"], 'W3-G3': ["couldn't hear"],
+    'W3-F2': ['She speaks three languages.'], 'W3-F3': ['Could I leave early today?', 'May I leave early today?'],
+    'W3-G5': [['Can', 'borrow'], ['can', 'borrow']], 'W3-E3': [['Could', 'ask']],
+    'W4-F3': ["Thousands of tourists visit the castle every year, so it's always busy."],
+  };
+  const wrong = {
+    'W1-G1': ['drive'], 'W2-G1': ['moved'], 'W3-F2': ['She speak three languages.'],
+    'W3-G5': [['Can', 'to borrow'], ['borrow', 'can']], 'W3-E1': ["mustn't", "didn't have to"], 'W3-VF2': ['have to', 'had to'],
+    'W4-VF1': ['were spoken'], 'W4-VF3': ['were made'], 'W4-G1': ['was held'], 'W4-E1': ['was grown'], 'W4-E2': ['is directed'],
+  };
+  for (const [id, answers] of Object.entries(right)) for (const answer of answers) assert.equal(markFixedGrammarAnswer(by.get(id), answer), true, `${id}: ${answer}`);
+  for (const [id, answers] of Object.entries(wrong)) for (const answer of answers) assert.equal(markFixedGrammarAnswer(by.get(id), answer), false, `${id}: ${answer}`);
 });

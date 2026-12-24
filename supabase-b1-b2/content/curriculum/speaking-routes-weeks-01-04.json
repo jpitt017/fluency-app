@@ -45,7 +45,7 @@
         { "step": "A fact", "language": "It was built in… / …is held every…" },
         { "step": "A comparison", "language": "It's quieter than… / It's the busiest…" },
         { "step": "A custom", "language": "There's a local custom:…" },
-        { "step": "A tip", "language": "I'd set off early, because…" }
+        { "step": "Who would enjoy it, and a tip", "language": "It's perfect for people who… / I'd set off early, because…" }
       ],
       "languageNote": "Use at least two of: local, custom, tradition, destination.",
       "checklist": ["a regular event or tradition", "a fact about the past", "a comparison", "who would enjoy it"]

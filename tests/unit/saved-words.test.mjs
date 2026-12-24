@@ -143,16 +143,18 @@ test('a course word that Vocabulary puts into Review is not saved and uses no pl
   assert.equal((await save(database({ add: none, reported: ['get used to'] }), usedInPhrase)).refused, 'reported');
 });
 
-test('every green word of Weeks 1–4 has a Vocabulary question, except "tradition", which can be saved', async () => {
+test('every green word of Weeks 1–4 has a Vocabulary question', async () => {
   const without = [1, 2, 3, 4].flatMap((week) => ['reading', 'listening'].flatMap((skill) => {
     const { phrases, practice } = course(skill, week);
     return phrases.filter((phrase) => phrase.card && !practice.has(extraWordKey(phrase.term))).map((phrase) => `${week} ${skill} ${phrase.term}`);
   }));
-  assert.deepEqual(without, ['4 reading tradition', '4 listening tradition']);
-  // Its written meaning stays hidden until the questions are finished.
-  const before = await save(database({ add: inserting }), 'tradition', { week: 4 });
+  assert.deepEqual(without, []);
+  // A green word without a question could still be saved. Its written meaning
+  // stays hidden until the questions are finished.
+  const practice = new Set();
+  const before = await save(database({ add: inserting }), 'tradition', { week: 4, practice });
   assert.deepEqual([before.word.term, before.word.meaning], ['tradition', null]);
-  const after = await save(database({ add: inserting }), 'tradition', { week: 4, finished: true });
+  const after = await save(database({ add: inserting }), 'tradition', { week: 4, practice, finished: true });
   assert.ok(after.word.meaning);
   assert.equal(after.word.ai, false, "the course's own meaning is not labelled as AI");
   // A gloss is open in the text all the time, so its meaning is too.

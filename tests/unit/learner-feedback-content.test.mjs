@@ -26,7 +26,7 @@ import {
   grammarItemsOfBundle,
 } from '../../lib/curriculum/learner-feedback-check.mjs';
 import { learnerGrammarPraise, LEARNER_GRAMMAR_REASONS } from '../../lib/curriculum/learner-grammar-reasons.mjs';
-import { LEARNER_GRAMMAR_ALTERNATIVES, markLearnerGrammarAnswer, nearlyRightGrammarFeedback } from '../../lib/curriculum/learner-grammar-marking.mjs';
+import { LEARNER_GRAMMAR_ALTERNATIVES, markLearnerGrammarAnswer } from '../../lib/curriculum/learner-grammar-marking.mjs';
 
 const CURRICULUM = fileURLToPath(new URL('../../supabase-b1-b2/content/curriculum/', import.meta.url));
 const bundleFiles = readdirSync(CURRICULUM).filter((name) => /^weeks-.*details\.json$/.test(name));
@@ -174,14 +174,12 @@ test('W2-E3 form box teaches the target (present simple after a time word) and n
   assert.equal(markLearnerGrammarAnswer(item, "'ve landed"), true);
 });
 
-test('drove is Nearly with the label naming the past simple; were driving is Correct', () => {
+test('drove and were driving are both Correct', () => {
   const item = byId.get('W1-G1');
   assert.ok(item, 'W1-G1 must exist');
   assert.equal(markLearnerGrammarAnswer(item, 'were driving'), true);
-  assert.equal(markLearnerGrammarAnswer(item, 'drove'), false);
-  const feedback = nearlyRightGrammarFeedback(item, 'drove');
-  assert.match(feedback, /^drove is the past simple\./);
-  assert.match(feedback, /were driving\.$/);
+  assert.equal(markLearnerGrammarAnswer(item, 'drove'), true);
+  assert.match(learnerGrammarPraise(item, 'drove'), /^The past simple is also correct after while/);
   assert.match(learnerGrammarPraise(item, 'were driving'), /^You used the past continuous: were driving — /);
 });
 
@@ -198,4 +196,18 @@ test('the past simple alternative of a past-perfect item is labelled past simple
   const feedback = learnerGrammarPraise(item, 'I knew her for years before we worked together.');
   assert.match(feedback, /^You used the past simple: knew\. Tip: /);
   assert.doesNotMatch(feedback, /You used the past perfect/);
+});
+
+test('two-gap feedback shows the words between the gaps', () => {
+  for (const [id, answer, phrase] of [
+    ['W3-G5', ['Can', 'borrow'], 'can I borrow'],
+    ['W3-E3', ['could', 'ask'], 'could I ask'],
+    ['W4-G5', ['was', 'made'], 'was your car made'],
+    ['W4-G5', ['is', 'made'], 'is your car made'],
+  ]) {
+    // The marking route passes the parts joined; a restored answer keeps them apart.
+    for (const given of [answer, answer.join(' ... ')]) {
+      assert.match(learnerGrammarPraise(byId.get(id), given), new RegExp(`^You used [^:]+: ${phrase}\\b`), `${id}: ${given}`);
+    }
+  }
 });

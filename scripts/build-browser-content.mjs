@@ -54,8 +54,11 @@ function fixedPieces(line) {
     const text = part.trim();
     if (!text) continue;
     if (!SLOT.test(text) && !text.includes('/')) pieces.push({ text, needsComma: false });
-    const opener = text.match(/^([^,…/]+),/);
-    if (opener && wordsOf(opener[1]).length <= 6) pieces.push({ text: opener[1], needsComma: true });
+    // " / " joins two starters in one line: each can open with a fixed phrase.
+    for (const starter of text.split(' / ')) {
+      const opener = starter.match(/^([^,…/]+),/);
+      if (opener && wordsOf(opener[1]).length <= 6) pieces.push({ text: opener[1], needsComma: true });
+    }
   }
   return pieces;
 }

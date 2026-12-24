@@ -2,7 +2,7 @@ import 'server-only';
 import details from '../../supabase-b1-b2/content/curriculum/weeks-01-04-details.json';
 import { projectLearnerGrammar } from './grammar-marking.mjs';
 import { grammarUseItSupport } from './week-sentence-support';
-import { GRAMMAR_STEP_INSTRUCTIONS, LEARN_IT_WITH_AUDIO_INSTRUCTION } from './learner-instructions.mjs';
+import { GRAMMAR_STEP_INSTRUCTIONS, LEARN_IT_WITH_AUDIO_INSTRUCTION, rememberInstruction } from './learner-instructions.mjs';
 import { learnerSayItChecks, sayItHasAudio, type SayItCheck, type SayItEntry } from './say-it';
 import { learnerFormName } from './notice-forms.mjs';
 
@@ -75,7 +75,7 @@ export type LearnerGrammar = {
 
 // The instruction copy lives in one shared module so the word limit and the
 // wording are checked in one place (tests/unit/learner-instructions.test.mjs).
-const INSTRUCTIONS: Record<LearnerGrammarStep['title'], string> = GRAMMAR_STEP_INSTRUCTIONS;
+const INSTRUCTIONS: Record<Exclude<LearnerGrammarStep['title'], 'Remember'>, string> = GRAMMAR_STEP_INSTRUCTIONS;
 
 const LEARNER_STEPS: { number: number; title: LearnerGrammarStep['title']; matches: RegExp }[] = [
   { number: 1, title: 'See it', matches: /^(Notice|Meaning)$/ },
@@ -133,7 +133,9 @@ export function learnerGrammar(weekNumber: number): LearnerGrammar | null {
         : definition.title === 'Fix it'
           ? 'skip-rewrite-at-90'
           : undefined;
-    return { number: definition.number, title: definition.title, instruction: definition.title === 'Learn it' && sayItHasAudio((grammar.sayIt ?? []) as SayItEntry[]) ? LEARN_IT_WITH_AUDIO_INSTRUCTION : INSTRUCTIONS[definition.title], items, adaptive };
+    const remember = definition.title === 'Remember' ? rememberInstruction(weekNumber, items.map((item) => String(item.step))) : null;
+    const instruction = remember ?? (definition.title === 'Learn it' && sayItHasAudio((grammar.sayIt ?? []) as SayItEntry[]) ? LEARN_IT_WITH_AUDIO_INSTRUCTION : INSTRUCTIONS[definition.title as keyof typeof INSTRUCTIONS]);
+    return { number: definition.number, title: definition.title, instruction, items, adaptive };
   }).filter((step) => step.items.length > 0 || (step.title === 'Learn it' && grammar.learnIt.length > 0));
 
   // Nothing may be dropped on the way from the teacher page to the learner one:

@@ -44,7 +44,8 @@ test('vocabulary keeps one short B1 instruction per step', () => {
 test('grammar instructions are one short B1 line per step and say nothing about branches', () => {
   const source = read('lib/curriculum/learner-grammar.ts');
   const catalogue = read('lib/curriculum/learner-instructions.mjs');
-  // The projection reads the shared catalogue: six steps, six instructions.
+  // The projection reads the shared catalogue: five fixed lines, and Remember is
+  // built from the week's own items (learner-instructions.test.mjs).
   assert.match(source, /GRAMMAR_STEP_INSTRUCTIONS/);
   // No second, local copy of the six lines.
   assert.doesNotMatch(source, /title: '[^']+',\s*\n\s*instruction: '/);
@@ -53,7 +54,8 @@ test('grammar instructions are one short B1 line per step and say nothing about 
     .split('\n')
     .map((line) => line.trim())
     .filter(Boolean);
-  assert.equal(lines.length, 6, 'six steps, six instructions');
+  assert.equal(lines.length, 5, 'five fixed instructions; Remember is built from the items');
+  assert.match(source, /rememberInstruction\(weekNumber, items\.map/);
   for (const line of lines) {
     // Each line is `Key: 'instruction',` — check the instruction only.
     const text = /:\s*'([^']+)'/.exec(line)?.[1];

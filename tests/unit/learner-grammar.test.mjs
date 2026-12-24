@@ -5,7 +5,7 @@ import { markFixedGrammarAnswer, matchesGrammarAnswer, grammarBranch, projectLea
 import { LEARNER_GRAMMAR_ALTERNATIVES, markLearnerGrammarAnswer, nearlyRightGrammarFeedback } from '../../lib/curriculum/learner-grammar-marking.mjs';
 import { fullSentenceFor } from '../../lib/curriculum/answer-feedback.mjs';
 import { learnerGrammarPraise } from '../../lib/curriculum/learner-grammar-reasons.mjs';
-import { grammarAnswerSentence } from '../../lib/curriculum/grammar-marking.mjs';
+import { grammarAnswerSentence, grammarLearnerSentence } from '../../lib/curriculum/grammar-marking.mjs';
 
 const details = JSON.parse(readFileSync(new URL('../../supabase-b1-b2/content/curriculum/weeks-01-04-details.json', import.meta.url)));
 
@@ -87,6 +87,11 @@ test('all weeks: gap fills accept gap words or the whole sentence in one or ever
   assert.deepEqual(week4.accepted, [['is'], []]);
   assert.equal(markLearnerGrammarAnswer(week4, ['is', 'made']), true);
   assert.equal(grammarAnswerSentence(week4, ['was', 'made']), 'Where was your car made?');
+  // The marking route passes the checked parts joined; each part keeps its gap.
+  assert.equal(grammarAnswerSentence(week4, 'was ... made'), 'Where was your car made?');
+  const week3 = details.weeks[2].grammar.practice.items;
+  assert.equal(grammarAnswerSentence(week3.find((entry) => entry.id === 'W3-G5'), 'Can ... borrow'), 'Can I borrow your charger?');
+  assert.equal(grammarLearnerSentence(week3.find((entry) => entry.id === 'W3-E3'), 'could ... ask'), 'Could I ask you a question?');
   assert.equal(grammarAnswerSentence(week4, ['Where is your car make?', 'Where is your car make?']), 'Where is your car make?');
 });
 
@@ -115,14 +120,11 @@ test('learner alternatives are explicit; the two former alternatives are Nearly 
     nearlyRightGrammarFeedback(w1c5, 'Did ... live'),
     '"Did ... live" is the past simple. "Ever" asks about experience up to now, so use the present perfect: Have you ever lived.',
   );
-  // W1-G1 (while/when + interrupted action): past simple is not the target form.
+  // W1-G1: the past simple is also correct after while, with its own note.
   const w1g1 = items.find((entry) => entry.id === 'W1-G1');
   assert.equal(markLearnerGrammarAnswer(w1g1, 'were driving'), true);
-  assert.equal(markLearnerGrammarAnswer(w1g1, 'drove'), false);
-  assert.equal(
-    nearlyRightGrammarFeedback(w1g1, 'drove'),
-    'drove is the past simple. Use the past continuous for the longer action that was happening when something else happened: were driving.',
-  );
+  assert.equal(markLearnerGrammarAnswer(w1g1, 'drove'), true);
+  assert.equal(learnerGrammarPraise(w1g1, 'drove'), 'The past simple is also correct after while: both actions happened in the same period.');
   assert.equal(learnerGrammarPraise(w1g1, 'were driving'), 'You used the past continuous: were driving — it shows what was happening when the rain interrupted it.');
   // A two-part answer can still be restored as an array as well as as an option.
   assert.equal(markLearnerGrammarAnswer(items.find((item) => item.id === 'W1-C5'), ['Have', 'lived']), true);
