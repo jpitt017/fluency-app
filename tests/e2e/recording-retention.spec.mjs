@@ -37,6 +37,11 @@ async function startServer(mode) {
   }, { timeout: 60_000 }).toBe(true);
 }
 
+/** A tap before React has the page is lost, so wait until it owns this control. */
+async function waitUntilLive(control) {
+  await expect.poll(() => control.evaluate((element) => Object.keys(element).some((name) => name.startsWith('__reactProps$')))).toBe(true);
+}
+
 /** A weekly recording made by the real functions, then dated. */
 async function weeklyTake(admin, user, week, createdAt, { kind = 'first', checked = true } = {}) {
   const takeId = randomUUID();
@@ -139,7 +144,11 @@ test.describe('recordings older than 12 months', () => {
       await signInExistingLearner(page, teacher);
       for (const [mode, origin] of Object.entries(origins)) {
         await page.goto(`${origin}/teacher`);
-        await page.locator('aside button').filter({ hasText: learner.email.split('@')[0] }).first().click();
+        const row = page.locator('aside button').filter({ hasText: learner.email.split('@')[0] }).first();
+        await waitUntilLive(row);
+        await row.click();
+        const snapshot = page.getByText('Learner Snapshot', { exact: true }).locator('xpath=../..');
+        await expect(snapshot).toContainText(learner.email);
         await expect(page.getByRole('heading', { name: /Weekly speaking recordings/i })).toBeVisible();
         await expect(page.locator(`audio[src="${recent.href}"]`)).toHaveCount(1);
         await expect(page.locator(`audio[src="${old.href}"]`)).toHaveCount(mode === 'delete' ? 0 : 1);
@@ -154,7 +163,9 @@ test.describe('recordings older than 12 months', () => {
       await page.context().clearCookies();
       await signInExistingLearner(page, waiting);
       await page.goto(`${origins.delete}/week/1/speaking`);
-      await page.getByRole('button', { name: 'Record try 3 (optional)' }).click();
+      const step = page.getByRole('button', { name: 'Record try 3 (optional)' });
+      await waitUntilLive(step);
+      await step.click();
       await expect(page.getByText(`${MESSAGE}. We cannot check it.`)).toBeVisible();
       await expect(page.getByRole('button', { name: 'Check your saved try' })).toHaveCount(0);
       await page.getByRole('button', { name: 'Go on without this recording' }).click();
