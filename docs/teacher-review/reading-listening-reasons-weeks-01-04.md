@@ -1,6 +1,6 @@
 # Reading and listening reasons — teacher review
 
-**Status: draft, pending teacher review.** Source lines are exact extracts from the authored reading texts and listening scripts. All 31 detail rewrites (including the owner fixes for L4-D1 and L2-D5) are applied; every detail row matches the current item bank.
+**Status: draft, pending teacher review**, except the nine True/False reasons (R1-D1, R2-D3, R3-D3, R4-D3, L1-D3, L1-D5, L2-D3, L3-D3, L4-D4): **reviewed by the teacher (James).** Source lines are exact extracts from the authored reading texts and listening scripts. All 31 detail rewrites (including the owner fixes for L4-D1 and L2-D5) are applied; every detail row matches the current item bank.
 
 | Week | Question ID | Question | Key | Reason | Source line |
 | --- | --- | --- | --- | --- | --- |

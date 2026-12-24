@@ -68,7 +68,7 @@ test('every input item has an adequate draft reason and an exact source line', (
     assert.equal(rows.length, 1, question.id);
     const item = rows[0];
     assert.ok(!ids.has(item.id)); ids.add(item.id);
-    assert.equal(item.reasonStatus, 'draft, pending teacher review');
+    assert.equal(item.reasonStatus, /^(True|False)\b/.test(item.key) ? 'reviewed by the teacher (James)' : 'draft, pending teacher review', question.id);
     assert.equal(item.question, question.question);
     assert.equal(item.key, question.key);
     assert.ok(item.reason.trim(), `${question.id} needs a reason`);

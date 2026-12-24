@@ -48,7 +48,7 @@ test.describe('pilot check fixes, group B', () => {
     const first = await checkGrammar(page, grammar);
     expect(first).not.toMatch(/had never seen/i);
     const panel = grammar.getByRole('status').filter({ hasText: /Try again/ });
-    await expect(panel).toContainText('Which tense shows that something had not happened before then?');
+    await expect(panel).toContainText('Which tense shows that something had not happened before a moment in the past?');
     await expect(box).toBeEnabled();
     await expect(grammar.getByText(/had never seen/)).toHaveCount(0);
 

@@ -860,7 +860,7 @@
               ],
               "reason": "The activity started two years ago and is still going on, so use the present perfect continuous: I have been going.",
               "rule": "present-perfect-continuous",
-              "hint": "The gym started two years ago and is still going on. Which tense shows an activity up to now?",
+              "hint": "You started two years ago and you still go. Which tense shows an activity up to now?",
               "acceptedWhy": {
                 "have been going": "Have been going is the full form of 've been going.",
                 "'ve gone": "The present perfect simple also works with for and a habit that continues now.",
@@ -925,9 +925,9 @@
                 "hadn't ever seen",
                 "had not ever seen"
               ],
-              "reason": "Seeing snow came after the move, so we use the past perfect with never: I had never seen snow before.",
+              "reason": "We look back from a moment in the past (when I moved). Before that, it had not happened, so we use had + never + past participle.",
               "rule": "past-perfect",
-              "hint": "The snow came after the move. Which tense shows that something had not happened before then?",
+              "hint": "Think about the time before the move. Which tense shows that something had not happened before a moment in the past?",
               "acceptedWhy": {
                 "'d never seen": "'d never seen is the short form of had never seen.",
                 "never saw": "Never saw also describes something that had not happened before you moved.",

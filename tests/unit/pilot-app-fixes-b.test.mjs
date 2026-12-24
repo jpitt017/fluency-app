@@ -86,7 +86,7 @@ test('30: a True/False reason is a full sentence, then the quotation on its own 
 test('"Use in past narrative the verb must be…" is written as a sentence', () => {
   for (const raw of ['in past narrative the verb must be in the past simple', 'Use in past narrative the verb must be in the past simple.']) {
     const fixed = normaliseExplanation(raw);
-    assert.equal(fixed, 'In past narrative the verb must be in the past simple.');
+    assert.equal(fixed, 'In a story about the past, the verb must be in the past simple.');
     assert.equal(isGoodExplanation(fixed), true);
     assert.equal(finalFixExplanation(raw, 'Then I go home', 'Then I went home'), fixed);
   }

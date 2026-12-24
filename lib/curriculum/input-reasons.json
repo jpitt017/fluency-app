@@ -19,7 +19,7 @@
       "key": "False (she had visited twice on holiday)",
       "reason": "She had been there twice before, on holiday.",
       "sourceLine": "I had visited the UK twice on holiday.",
-      "reasonStatus": "draft, pending teacher review"
+      "reasonStatus": "reviewed by the teacher (James)"
     },
     {
       "week": 1,
@@ -139,7 +139,7 @@
       "key": "False (he hasn't decided yet)",
       "reason": "He is still deciding, so he has not applied yet.",
       "sourceLine": "I haven't decided yet.",
-      "reasonStatus": "draft, pending teacher review"
+      "reasonStatus": "reviewed by the teacher (James)"
     },
     {
       "week": 2,
@@ -239,7 +239,7 @@
       "key": "False (only not after 11 p.m. on weeknights)",
       "reason": "This rule is only for weeknights after 11 p.m., not for all the time.",
       "sourceLine": "you mustn't play loud music after 11 p.m. on weeknights",
-      "reasonStatus": "draft, pending teacher review"
+      "reasonStatus": "reviewed by the teacher (James)"
     },
     {
       "week": 3,
@@ -339,7 +339,7 @@
       "key": "False (they can bathe in a modern spa nearby)",
       "reason": "Nobody can swim there, but visitors can bathe in a modern spa nearby.",
       "sourceLine": "You can't swim in the Roman Baths",
-      "reasonStatus": "draft, pending teacher review"
+      "reasonStatus": "reviewed by the teacher (James)"
     },
     {
       "week": 4,
@@ -439,7 +439,7 @@
       "key": "False (her grandmother had left it to her)",
       "reason": "She did not buy it: her grandmother left it to her.",
       "sourceLine": "My grandmother had left me a small house near Inverness",
-      "reasonStatus": "draft, pending teacher review"
+      "reasonStatus": "reviewed by the teacher (James)"
     },
     {
       "week": 1,
@@ -459,7 +459,7 @@
       "key": "False (twenty minutes by car)",
       "reason": "It takes twenty minutes by car, not on foot.",
       "sourceLine": "the nearest supermarket is twenty minutes away by car",
-      "reasonStatus": "draft, pending teacher review"
+      "reasonStatus": "reviewed by the teacher (James)"
     },
     {
       "week": 1,
@@ -543,7 +543,7 @@
       "key": "False (he's going to keep working)",
       "reason": "He is not leaving his job: he is going to keep working there.",
       "sourceLine": "I'm going to keep working here.",
-      "reasonStatus": "draft, pending teacher review"
+      "reasonStatus": "reviewed by the teacher (James)"
     },
     {
       "week": 2,
@@ -647,7 +647,7 @@
       "key": "False (she only needs to tell them if someone stays the night)",
       "reason": "She does not have to ask, but it is polite to tell the others if someone stays the night.",
       "sourceLine": "You don't have to ask, but it's polite to tell us if someone's staying the night.",
-      "reasonStatus": "draft, pending teacher review"
+      "reasonStatus": "reviewed by the teacher (James)"
     },
     {
       "week": 3,
@@ -757,7 +757,7 @@
       "key": "False (it's much quieter)",
       "reason": "It is quieter on the walls, not noisier.",
       "sourceLine": "It's much quieter up there than in the busy streets below.",
-      "reasonStatus": "draft, pending teacher review"
+      "reasonStatus": "reviewed by the teacher (James)"
     },
     {
       "week": 4,
