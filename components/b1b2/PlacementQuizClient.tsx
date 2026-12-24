@@ -8,6 +8,7 @@ import { browserDeletionGeneration, DELETION_EPOCH_HEADER } from '@/lib/b1b2/del
 import { countWords, fetchWithTimeout, writingHint, writingWordCounter } from '@/lib/b1b2/text-utils.mjs';
 import { noticeDataDeletedElsewhere } from '@/lib/b1b2/data-deleted-elsewhere.mjs';
 import { PLACEMENT_WRITING_PROMPT } from '@/lib/b1b2/placement-writing.mjs';
+import { LEARNER_MESSAGES } from '@/lib/curriculum/learner-messages.mjs';
 import { placementStartWeek } from '@/lib/curriculum/placement-start.mjs';
 import { PLACEMENT_NOT_SURE, PLACEMENT_NOT_SURE_LABEL, placementAnswerText, type PlacementAnswer } from '@/lib/b1b2/placement-scoring.mjs';
 import {
@@ -577,7 +578,7 @@ export default function PlacementQuizClient({ questions, texts, learnerId = null
                   onClick={() => void saveAndShow(unsaved)}
                   className="min-h-11 rounded-xl bg-indigo-700 px-4 py-2 font-semibold text-white hover:bg-indigo-800 disabled:opacity-50"
                 >
-                  {loading ? 'Saving…' : 'Try again'}
+                  {loading ? 'Saving…' : LEARNER_MESSAGES.tryAgain}
                 </button>
               </div>
             )}

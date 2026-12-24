@@ -41,7 +41,8 @@ test.describe('pilot check fixes', () => {
       await expect(line).toContainText(/You have answered 0 of \d+/);
       await line.getByRole('link', { name: 'Go to the questions' }).click();
       const item = area.locator('[data-answer-item]:visible').first();
-      await item.locator('input[type="radio"]').first().check({ force: true });
+      await item.locator('label').first().click();
+      await expect(item.locator('input[type="radio"]').first()).toBeChecked();
       await item.getByRole('button', { name: 'Check', exact: true }).click();
       await expect(item.getByRole('status')).toBeVisible();
       await openInputAfter(area);

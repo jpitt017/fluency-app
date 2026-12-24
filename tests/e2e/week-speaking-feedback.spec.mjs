@@ -309,11 +309,13 @@ test('saved recordings recover from quota, provider and retry-check errors after
     await page.goto('/week/1');
     await openWeekTask(page, 'speaking-practice');
     const firstRecordingStep = speakingStepContent(page, 'try1');
-    const firstRecordButton = firstRecordingStep.getByRole('button', { name: 'Record try 1', exact: true });
     await record(page, 'Record try 1');
     await expect(page.getByRole('alert').filter({ hasText: LEARNER_MESSAGES.saveFailed })).toBeVisible();
-    await expect(firstRecordButton).toBeEnabled();
-    await record(page, 'Record try 1');
+    // The recording stays on the page; the learner chooses to record again.
+    const kept = firstRecordingStep.getByTestId('kept-recording');
+    await expect(kept.getByRole('button', { name: 'Try saving again' })).toBeEnabled();
+    await kept.getByRole('button', { name: 'Record again' }).click();
+    await kept.getByRole('button', { name: 'Stop recording' }).click();
     await expect(page.getByText('First recording version 1 of 3 is ready to keep.')).toBeVisible();
 
     await page.getByRole('button', { name: 'Keep and check this recording' }).click();

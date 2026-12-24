@@ -1,3 +1,4 @@
+import * as placementWriting from '../../lib/b1b2/placement-writing.mjs';
 import * as writingEdits from '../../lib/b1b2/writing-edits.mjs';
 import * as writingLabTasks from '../../lib/curriculum/writing-lab-tasks.mjs';
 import * as deletedElsewhere from '../../lib/b1b2/data-deleted-elsewhere.mjs';
@@ -36,6 +37,7 @@ function load(path, modules, logs) {
   runInNewContext(compiled, {
     exports,
     require: (name) => {
+      if (name === '@/lib/b1b2/placement-writing.mjs') return placementWriting;
       if (name === '@/lib/curriculum/learner-messages.mjs' || name === './learner-messages.mjs') return learnerMessages;
       if (!(name in modules)) throw new Error(`Unexpected dependency: ${name}`);
       return modules[name];
