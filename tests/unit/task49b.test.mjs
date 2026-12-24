@@ -172,7 +172,7 @@ test('7.11 and 7.53: one title and one can-do per week, from the curriculum file
   for (const page of ['week/[n]', 'dashboard']) assert.match(read(`src/app/${page}/page.tsx`), /week\??\.cefr\.canDo/);
   assert.doesNotMatch(read('src/app/week/[n]/page.tsx'), /details\?\.(?:title|canDo)/);
   // An older database copy of the catalogue can never bring back a second version.
-  assert.match(read('lib/curriculum/syllabus.ts'), /if \(bundled\) return \{ \.\.\.bundled, mediation:/);
+  assert.doesNotMatch(read('lib/curriculum/syllabus.ts'), /supabase\/server|syllabus-cache/);
 });
 
 test('7.9: a discussion is one card with its turns inside; talks and practice keep one card each', () => {

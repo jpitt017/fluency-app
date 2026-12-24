@@ -1,5 +1,9 @@
 # Database-load follow-up
 
+> **Changed later:** the app no longer reads `syllabus_weeks`, and it reads only
+> the speaking-clip addresses from `syllabus_week_details_safe`. All course text
+> comes from the repo; see [`CONTENT_PIPELINE.md`](CONTENT_PIPELINE.md) §4.0.
+
 This PR applies application-side reductions only. It adds no SQL migration and does not issue database writes during investigation.
 
 ## Changes

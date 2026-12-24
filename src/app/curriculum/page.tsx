@@ -73,7 +73,7 @@ const ADAPTATION_TITLES: Record<string, string> = {
 
 export default async function CurriculumPage() {
   await requireTeacherViewer();
-  const { weeks, source } = await loadSyllabusContent();
+  const { weeks } = await loadSyllabusContent();
 
   return (
     <main className="mx-auto max-w-6xl space-y-12 px-4 py-8 sm:px-6 sm:py-12">
@@ -121,7 +121,7 @@ export default async function CurriculumPage() {
           <div className="col-span-2 flex items-center justify-between rounded-xl border border-emerald-100 bg-emerald-50/60 px-3.5 py-2.5 text-[11px] text-emerald-900">
             <span className="inline-flex items-center gap-1.5 font-semibold">
               <CheckCircle2 className="h-3.5 w-3.5" />
-              Curriculum data {source === 'supabase' ? 'synced from Supabase' : 'bundled locally'}
+              Curriculum data
             </span>
             <span className="font-mono">{weeks.length} weeks</span>
           </div>

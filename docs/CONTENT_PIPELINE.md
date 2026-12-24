@@ -199,8 +199,25 @@ that are meant to reach the live database. Do not edit `0020` by hand either.
 What the rule actually costs is small, because `0020` seeds a frozen snapshot
 and nothing re-reads it:
 
-- the app imports the JSON files directly (`lib/curriculum/details.ts`), so a
-  content edit is live on the next deploy without touching the database;
+- the app imports the JSON files directly (`lib/curriculum/learner-week.ts`,
+  `details.ts` and `syllabus.ts`), so a content edit is live on the next deploy
+  without touching the database;
+- the course texts in the database are **old copies which the app does not use**:
+  `syllabus_stages`, `syllabus_weeks`, `syllabus_checkpoints`,
+  `syllabus_week_details`, `syllabus_grammar_items`, `syllabus_vocab_items`,
+  `syllabus_input_items`, `syllabus_checkpoint_items` and
+  `syllabus_assessments`. Do not update them when a text changes. A difference
+  between them and the JSON is expected;
+- **one exception, and it is not a text:** the release step for the speaking
+  clips writes their addresses to `syllabus_week_details`
+  (`speaking.audioUrl` and `speaking.shadowingChunks[].audioUrl`) and removes
+  them when a week is revoked. `lib/curriculum/syllabus-cache.ts` reads only
+  those addresses. It plays a pronunciation clip only if the sentence in the
+  database is exactly the sentence in the JSON, and gives up after two seconds,
+  so a slow database costs a week its clips but never its text;
+- Review cards are different: the example on a card comes from
+  `vocab_items.example`, so a changed example needs a migration (0108 and 0111
+  are models);
 - `syllabus_week_details` holds the same payloads, but **only the week-detail
   sections** — `canDo`, `title`, `cefr`, `grammar`, `vocabulary`, `speaking`,
   `conversation`, `writing`, `checkpoint1`. It has no `listening` key: the
@@ -214,9 +231,7 @@ and nothing re-reads it:
   not override the current learner-facing options.
 
 So a change to a listening line reaches learners through the JSON and the
-regenerated audio, not through a migration. If a future edit changes seeded
-week-detail metadata that the database copy must match, add a **new** migration
-that updates the affected row; never rewrite the one that created it. Note also
+regenerated audio, not through a migration. Note also
 that `0020` is stale relative to its generator: regenerating from the current
 `HEAD` JSON does not reproduce the committed file (the `syllabus_week_details`
 insert would gain `cefr` blocks). That drift is a separate cleanup, not
@@ -263,8 +278,7 @@ production audio remains controlled by the separate approval process in §6.
 ## 5. Render in the app
 
 `lib/curriculum/syllabus.ts` imports the same JSON. `loadSyllabusContent()`
-reads weeks and checkpoints from Supabase (public read policies) and falls back
-to the bundled document when Supabase is not configured or unreachable. Routes:
+returns that document; it does not read Supabase. Routes:
 
 - `/curriculum` — stage overview, week explorer, weekly rhythm, ladders, checkpoints and policies
 - `/curriculum/weeks/[week]` — one week's grammar bank, speaking, listening script, reading text, full writing task, targets and checkpoint
@@ -272,7 +286,7 @@ to the bundled document when Supabase is not configured or unreachable. Routes:
 - `/assessments` — writing and speaking bands, placement rules, Checkpoint 1 speaking conditions and the filterable quiz bank
 
 The legacy `english-b1-b2` course and its learner rows are deliberately left
-untouched; the new routes read the `syllabus_*` tables instead.
+untouched.
 
 ## 6. Weeks 1–4 listening audio (AI trial recordings)
 

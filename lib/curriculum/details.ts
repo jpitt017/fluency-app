@@ -1,11 +1,10 @@
 /**
  * Detailed authoring specs for Weeks 1–4 and the assessment documents.
  *
- * The JSON files under supabase-b1-b2/content/curriculum are the canonical
- * source. Supabase holds the same payloads in `syllabus_week_details` and
- * `syllabus_assessments`; the bundled copies keep the app working offline.
+ * The JSON files under supabase-b1-b2/content/curriculum are the only source.
+ * The payloads in `syllabus_week_details` and `syllabus_assessments` are old
+ * copies that the app does not read as text.
  */
-import { createServerSupabase } from '@/utils/supabase/server';
 import type { UsefulLanguageEntry } from './week-writing-support.mjs';
 import type { SayItEntry } from './say-it';
 import type { PerfectFormBox } from './form-box';
@@ -356,7 +355,6 @@ export function allCheckpointItems(): AssessmentItem[] {
 export interface DetailedContent {
   weeks: WeekDetail[];
   assessments: AssessmentsDocument;
-  source: 'supabase' | 'bundled';
 }
 
 /**
@@ -371,6 +369,7 @@ export function redactDetailedContent(content: DetailedContent): DetailedContent
       ...week,
       grammar: {
         ...week.grammar,
+        sayItChecks: undefined,
         sampleItems: week.grammar.sampleItems.map((item) => {
         const safe = { ...item };
         delete (safe as Partial<SampleItem>).key;
@@ -384,6 +383,8 @@ export function redactDetailedContent(content: DetailedContent): DetailedContent
             const safe = { ...item };
             delete (safe as Partial<GrammarItem>).key;
             delete (safe as Partial<GrammarItem>).accepted;
+            delete (safe as Partial<GrammarItem>).acceptedWhy;
+            delete (safe as Partial<GrammarItem>).formBox;
             delete (safe as Partial<GrammarItem>).reason;
             delete (safe as Partial<GrammarItem>).whyNot;
             return safe;
@@ -413,70 +414,8 @@ export function redactDetailedContent(content: DetailedContent): DetailedContent
   };
 }
 
-function bundled(): DetailedContent {
-  return { weeks: curriculumDetails.weeks, assessments, source: 'bundled' };
-}
-
-/** Prefer the database copies; fall back to the bundled specs if unavailable. */
+/** The authored specs. Only the teachers' pages, behind requireTeacherViewer(), ask for the answers. */
 export async function loadDetailedContent({ includeAnswers = false }: { includeAnswers?: boolean } = {}): Promise<DetailedContent> {
-  const finish = (content: DetailedContent): DetailedContent =>
-    includeAnswers ? content : redactDetailedContent(content);
-
-  try {
-    const supabase = await createServerSupabase();
-    if (!supabase) return finish(bundled());
-
-    const [weeksRes, assessmentsRes] = await Promise.all([
-      supabase
-        .from('syllabus_week_details')
-        .select('week_number, payload')
-        .order('week_number', { ascending: true }),
-      supabase.from('syllabus_assessments').select('code, payload'),
-    ]);
-
-    if (
-      weeksRes.error ||
-      assessmentsRes.error ||
-      weeksRes.data?.length !== curriculumDetails.weeks.length ||
-      assessmentsRes.data?.length !== 4
-    ) {
-      return finish(bundled());
-    }
-
-    const byCode = Object.fromEntries(assessmentsRes.data.map((row) => [row.code, row.payload]));
-    const dbWriting = byCode['writing-descriptors'] as AssessmentsDocument['writingDescriptors'] | undefined;
-    const dbSpeaking = byCode['speaking-descriptors'] as DescriptorSet | undefined;
-    const hasUpdatedWriting = Boolean(dbWriting?.criteria?.[0]?.band5);
-    const hasUpdatedSpeaking = Boolean(dbSpeaking?.criteria?.[0]?.band5);
-    return finish({
-      weeks: weeksRes.data.map((row) => {
-        const payload = row.payload as unknown as WeekDetail;
-        const bundledWeek = curriculumDetails.weeks.find((item) => item.number === payload.number);
-        return {
-          ...payload,
-          cefr: payload.cefr ?? bundledWeek?.cefr ?? { canDo: '', scale: '', level: '' },
-          speaking: {
-            ...payload.speaking,
-            parts: payload.speaking?.parts ?? bundledWeek?.speaking?.parts,
-          },
-          writing: {
-            ...payload.writing,
-            inputEmail: payload.writing?.inputEmail ?? bundledWeek?.writing?.inputEmail,
-            callForArticles: payload.writing?.callForArticles ?? bundledWeek?.writing?.callForArticles,
-          },
-          conversation: bundledWeek?.conversation ?? payload.conversation,
-        };
-      }),
-      assessments: {
-        ...assessments,
-        writingDescriptors: hasUpdatedWriting ? dbWriting! : assessments.writingDescriptors,
-        speakingDescriptors: hasUpdatedSpeaking ? dbSpeaking! : assessments.speakingDescriptors,
-        placement: (byCode.placement ?? assessments.placement) as AssessmentsDocument['placement'],
-        checkpoint1: (byCode['checkpoint-1'] ?? assessments.checkpoint1) as AssessmentsDocument['checkpoint1'],
-      },
-      source: 'supabase',
-    });
-  } catch {
-    return finish(bundled());
-  }
+  const content: DetailedContent = { weeks: curriculumDetails.weeks, assessments };
+  return includeAnswers ? content : redactDetailedContent(content);
 }

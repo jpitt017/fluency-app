@@ -17,8 +17,6 @@ const SIGNED_OUT_READS = [
   ['placement_questions_safe', 'lib/b1b2/data.ts'],
   ['placement_texts_safe', 'lib/b1b2/data.ts'],
   ['syllabus_week_details_safe', 'lib/curriculum/learner-week.ts'],
-  ['syllabus_checkpoints', 'lib/curriculum/syllabus.ts'],
-  ['syllabus_weeks', 'lib/curriculum/syllabus.ts'],
   ['listening_audio_trials', 'lib/curriculum/load-listening-audio.ts'],
 ];
 

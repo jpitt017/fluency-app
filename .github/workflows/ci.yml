@@ -100,7 +100,6 @@ jobs:
       - run: npm run lint
       - run: npm run eval:prompts -- --offline
       - run: npm run test:mediation
-      - run: node --experimental-strip-types --test tests/unit/mediation-fallback.test.mjs
       - run: node --experimental-strip-types --test tests/unit/cambridge-writing-speaking.test.mjs
       - run: node --test tests/unit/writing-feedback-quality.test.mjs tests/unit/writing-revision.test.mjs tests/unit/writing-lab-copy.test.mjs tests/unit/revision-skip-route.test.mjs tests/unit/writing-save-target.test.mjs
       # Review scheduling and time: every grade on a new card and on its
@@ -236,13 +235,13 @@ jobs:
       - run: node --test tests/unit/approved-review-removal.test.mjs tests/unit/review-cards-cleanup-pr117.test.mjs tests/unit/cleanup-invalid-review-cards.test.mjs
       # The explicit alias list from inflected gap answers to their cards, and
       # that every linked term resolves to an authored card (44 of 44).
-      - run: node --test tests/unit/vocabulary-review-link.test.mjs tests/unit/weekly-vocab-swaps-0108.test.mjs
+      - run: node --test tests/unit/vocabulary-review-link.test.mjs tests/unit/weekly-vocab-swaps-0108.test.mjs tests/unit/review-card-examples-0111-compat.test.mjs
       - run: node --test tests/unit/vocabulary-word-groups.test.mjs
       # Step 3: gaps inline in the text, one Check, server marking, a11y wiring.
       - run: node --test tests/unit/vocabulary-gap-text.test.mjs
       # Task 49, session C: these unit tests were written earlier, but no step
       # ran them.
-      - run: node --experimental-strip-types --test tests/unit/authored-fix-sentence-cards.test.mjs tests/unit/deletion-replay-repair.test.mjs tests/unit/deterministic-verified-positive.test.mjs tests/unit/e2e-specs-parse.test.mjs tests/unit/e2e3-part3-feedback-display.test.mjs tests/unit/explanation-quality.test.mjs tests/unit/g-followup.test.mjs tests/unit/grammar-marking-content.test.mjs tests/unit/half-fix-leftover.test.mjs tests/unit/honest-praise-quote.test.mjs tests/unit/learner-feedback-content.test.mjs tests/unit/learner-feedback-server.test.mjs tests/unit/learner-tap-targets.test.mjs tests/unit/listening-support.test.mjs tests/unit/listening-transcript-gate.test.mjs tests/unit/mediation.test.mjs tests/unit/placement-start.test.mjs tests/unit/review-fix-feedback.test.mjs tests/unit/rewrite-feedback-evals.test.mjs tests/unit/say-it.test.mjs tests/unit/syllabus-cache.test.mjs tests/unit/target-word-form-matching.test.mjs tests/unit/task34e-live-retest.test.mjs tests/unit/task46-transcription-scoring.test.mjs tests/unit/task46-transcription-settings.test.mjs tests/unit/writing-lab-defaults.test.mjs tests/unit/writing-missing-now-part.test.mjs tests/unit/writing-paragraph-break-diff.test.mjs
+      - run: node --experimental-strip-types --test tests/unit/authored-fix-sentence-cards.test.mjs tests/unit/deletion-replay-repair.test.mjs tests/unit/deterministic-verified-positive.test.mjs tests/unit/e2e-specs-parse.test.mjs tests/unit/e2e3-part3-feedback-display.test.mjs tests/unit/explanation-quality.test.mjs tests/unit/g-followup.test.mjs tests/unit/grammar-marking-content.test.mjs tests/unit/half-fix-leftover.test.mjs tests/unit/honest-praise-quote.test.mjs tests/unit/learner-feedback-content.test.mjs tests/unit/learner-feedback-server.test.mjs tests/unit/learner-tap-targets.test.mjs tests/unit/listening-support.test.mjs tests/unit/listening-transcript-gate.test.mjs tests/unit/mediation.test.mjs tests/unit/placement-start.test.mjs tests/unit/review-fix-feedback.test.mjs tests/unit/rewrite-feedback-evals.test.mjs tests/unit/say-it.test.mjs tests/unit/syllabus-cache.test.mjs tests/unit/course-text-source.test.mjs tests/unit/target-word-form-matching.test.mjs tests/unit/task34e-live-retest.test.mjs tests/unit/task46-transcription-scoring.test.mjs tests/unit/task46-transcription-settings.test.mjs tests/unit/writing-lab-defaults.test.mjs tests/unit/writing-missing-now-part.test.mjs tests/unit/writing-paragraph-break-diff.test.mjs
       # Task 49, session C: task pages, answer cards, Learn it, end screens, the
       # Practice hub and the listening clips. Files are picked up by name.
       - run: node --experimental-strip-types --test tests/unit/task49c-*.test.mjs
@@ -1011,6 +1010,8 @@ jobs:
           TEST_DATABASE_URL="$db" node tests/database/recording-retention-0110-undo.mjs verify
           # The app's own clean-up step against the real list functions.
           TEST_DATABASE_URL="$db" node tests/database/recording-cleanup-0110.mjs
+          # 0111: five Review examples; any other text stops it; and its undo text.
+          TEST_DATABASE_URL="$db" node tests/database/review-card-examples-0111.mjs
           # 0100 wrote four functions out in full: prove the live definitions
           # equal the pre-0100 ones plus exactly the marked Part 3 blocks.
           TEST_DATABASE_URL="$db" PART3_DELTA_FILE=/tmp/part3-pre-defs.json node tests/database/part3-function-delta.mjs verify
@@ -1099,6 +1100,9 @@ jobs:
           psql "$db" -v ON_ERROR_STOP=1 -f tests/database/recording-retention-0110.sql
           TEST_DATABASE_URL="$db" node tests/database/recording-retention-0110-undo.mjs verify
           psql "$db" -v ON_ERROR_STOP=1 -f tests/database/delete-learning-data.sql
+          # 0111 again: the examples are already new, so it changes nothing.
+          psql "$db" -v ON_ERROR_STOP=1 -q -f supabase-b1-b2/migrations/0111_review_card_examples.sql
+          TEST_DATABASE_URL="$db" node tests/database/review-card-examples-0111.mjs
 
       - name: Stop local Supabase
         if: always()

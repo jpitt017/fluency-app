@@ -13,12 +13,13 @@ import type {
 import { createServerSupabase } from '@/utils/supabase/server';
 import { projectInputQuestions } from './input-marking.mjs';
 import { currentInputRows, isFinalInputAttempt } from './input-attempts.mjs';
+import type { SpeakingParts, WritingCallForArticles, WritingInputEmail } from './details';
 import {
-  getCachedSafeWeekDetails,
-  projectSafeWeekDetails,
-  type SafeSpeakingParts,
-  type SafeWritingCallForArticles,
-  type SafeWritingInputEmail,
+  getCachedWeekAudio,
+  NO_WEEK_AUDIO,
+  projectWeekAudio,
+  WEEK_AUDIO_TIMEOUT_MS,
+  type WeekAudio,
 } from './syllabus-cache';
 
 export type LearnerQuestion = { id: string; question: string; options: string[] };
@@ -89,7 +90,7 @@ export type LearnerWeek = {
   speakingPrompt: string;
   speakingLength: string | null;
   cueCard: string;
-  speakingParts: SafeSpeakingParts | null;
+  speakingParts: SpeakingParts | null;
   shadowingChunks: { text: string; note: string; audioUrl: string | null }[];
   writingPrompt: string;
   writingPlanFrame: WritingPlanParagraph[];
@@ -101,62 +102,40 @@ export type LearnerWeek = {
   writingLinkers: string[];
   writingGrammar: string;
   writingWords: [number, number];
-  writingInputEmail: SafeWritingInputEmail | null;
-  writingCallForArticles: SafeWritingCallForArticles | null;
+  writingInputEmail: WritingInputEmail | null;
+  writingCallForArticles: WritingCallForArticles | null;
   reading: Input;
   listening: Input;
   readingSupport: LearnerReading;
   listeningSupport: LearnerListening;
 };
 
+/** Clip addresses only; all text comes from the repo. No clips when the read fails. */
+async function loadWeekAudio(number: number): Promise<WeekAudio> {
+  try {
+    const cached = await getCachedWeekAudio(number);
+    if (cached) return cached;
+    // Local environments without a service-role key still use the learner's
+    // safe view, deliberately uncached rather than caching a request-scoped
+    // response across learners.
+    const client = await createServerSupabase();
+    if (!client) return NO_WEEK_AUDIO;
+    const { data, error } = await client.from('syllabus_week_details_safe')
+      .select('payload').eq('week_number', number)
+      .abortSignal(AbortSignal.timeout(WEEK_AUDIO_TIMEOUT_MS)).maybeSingle();
+    return error ? NO_WEEK_AUDIO : projectWeekAudio(data?.payload);
+  } catch {
+    return NO_WEEK_AUDIO;
+  }
+}
+
 /** Explicit allowlist: never serialize answer keys, models or listening transcripts. */
 export async function loadLearnerWeek(number: number): Promise<LearnerWeek | null> {
-  const bundledWeek = details.weeks.find((week) => week.number === number);
-  const reading = details.reading.weeks.find((week) => week.week === number);
-  const listening = details.listening.weeks.find((week) => week.week === number);
-  if (!bundledWeek || !reading || !listening) return null;
-
-  let week = bundledWeek;
-  try {
-    const client = await createServerSupabase();
-    if (client) {
-      let detail = await getCachedSafeWeekDetails(number);
-      // Local environments without a service-role key still use the signed-in
-      // safe view, but are deliberately uncached rather than caching a
-      // request-scoped authenticated response across learners.
-      if (detail === null) {
-        const { data, error } = await client.from('syllabus_week_details_safe')
-          .select('payload').eq('week_number', number).maybeSingle();
-        if (!error && data?.payload) detail = projectSafeWeekDetails(data.payload);
-      }
-      if (detail) {
-        week = {
-          ...bundledWeek,
-          speaking: {
-            ...bundledWeek.speaking,
-            ...(detail.speaking?.prompt ? { prompt: detail.speaking.prompt } : {}),
-            ...(detail.speaking?.cueCard ? { cueCard: detail.speaking.cueCard } : {}),
-            ...(detail.speaking?.parts ? { parts: detail.speaking.parts } : {}),
-            ...(detail.speaking?.audioUrl ? { audioUrl: detail.speaking.audioUrl } : {}),
-            ...(detail.speaking?.record ? {
-              flow: { ...bundledWeek.speaking.flow, record: detail.speaking.record },
-            } : {}),
-            ...(detail.speaking?.shadowingChunks ? { shadowingChunks: detail.speaking.shadowingChunks } : {}),
-          },
-          ...(detail.writing ? {
-            writing: {
-              ...bundledWeek.writing,
-              ...(detail.writing.prompt ? { prompt: detail.writing.prompt } : {}),
-              ...(detail.writing.inputEmail ? { inputEmail: detail.writing.inputEmail } : {}),
-              ...(detail.writing.callForArticles ? { callForArticles: detail.writing.callForArticles } : {}),
-            },
-          } : {}),
-        } as typeof bundledWeek;
-      }
-    }
-  } catch {
-    // The explicitly projected bundled content is safe for signed-out/offline use.
-  }
+  const week = details.weeks.find((entry) => entry.number === number);
+  const reading = details.reading.weeks.find((entry) => entry.week === number);
+  const listening = details.listening.weeks.find((entry) => entry.week === number);
+  if (!week || !reading || !listening) return null;
+  const audio = await loadWeekAudio(number);
   const questionsFor = (fallback: typeof reading.questions): LearnerQuestion[] => {
     // Week 1–4 comprehension items are bundled with the server marking keys.
     // A legacy syllabus_input_items row may contain older choices; using it here
@@ -169,22 +148,19 @@ export async function loadLearnerWeek(number: number): Promise<LearnerWeek | nul
   const readingSupport = await loadReadingSupport(number, readingQuestions, reading.text);
   const listeningSupport = await loadListeningSupport(number, listeningQuestions, listening.script);
 
-  const rawWeekWriting = week.writing as typeof bundledWeek.writing & {
-    inputEmail?: SafeWritingInputEmail;
-    callForArticles?: SafeWritingCallForArticles;
+  const rawWeekWriting = week.writing as typeof week.writing & {
+    inputEmail?: WritingInputEmail;
+    callForArticles?: WritingCallForArticles;
   };
-  const rawWeekSpeaking = week.speaking as typeof bundledWeek.speaking & {
-    parts?: SafeSpeakingParts;
+  const rawWeekSpeaking = week.speaking as typeof week.speaking & {
+    parts?: SpeakingParts;
   };
   return {
     title: week.title, canDo: week.canDo,
-    shadowingChunks: (week.speaking.shadowingChunks ?? []).map((chunk: { chunk: string; listenFor: string; audioUrl?: string }) => ({ text: chunk.chunk, note: chunk.listenFor, audioUrl: chunk.audioUrl ?? null })),
+    shadowingChunks: week.speaking.shadowingChunks.map((chunk) => ({ text: chunk.chunk, note: chunk.listenFor, audioUrl: audio.sentenceAudio[chunk.chunk] ?? null })),
     speakingPrompt: week.speaking.prompt, speakingLength: week.speaking.flow.record.match(/\b\d+[–-]\d+\s*s\b/)?.[0].replace(/\s*s$/, ' seconds') ?? null, cueCard: week.speaking.cueCard,
     speakingParts: rawWeekSpeaking.parts ?? null,
-    // Ready-week writing prompts ship with the reviewed bundle. The safe DB
-    // projection may lag behind a content-only deploy, so it must not replace
-    // the newly reviewed prompt (notably Week 4) without a migration.
-    writingPrompt: bundledWeek.writing.prompt,
+    writingPrompt: week.writing.prompt,
     writingPlanFrame: Array.isArray(week.writing.planFrame)
       ? ([...week.writing.planFrame] as WritingPlanParagraph[])
       : [],

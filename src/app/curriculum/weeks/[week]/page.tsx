@@ -61,7 +61,7 @@ export default async function WeekPage({ params }: PageProps) {
   const weekNumber = Number(weekParam);
   if (!Number.isInteger(weekNumber)) notFound();
 
-  const [{ weeks, source }, detailed] = await Promise.all([
+  const [{ weeks }, detailed] = await Promise.all([
     loadSyllabusContent(weekNumber),
     loadDetailedContent({ includeAnswers: true }),
   ]);
@@ -119,9 +119,6 @@ export default async function WeekPage({ params }: PageProps) {
           </span>
           <span className="rounded-full border border-stone-200 bg-white px-2.5 py-1 text-stone-600">
             On target: {onTargetLevelForWeek(weekNumber)}
-          </span>
-          <span className="ml-auto text-[10px] uppercase tracking-wider text-stone-400">
-            {source === 'supabase' ? 'Synced from Supabase' : 'Bundled syllabus'}
           </span>
         </div>
         <h1 className="mt-4 font-serif text-3xl font-semibold leading-tight tracking-tight text-stone-900 sm:text-4xl">

@@ -2,14 +2,10 @@
  * Two-stage B1 → B2 syllabus.
  *
  * The JSON document under supabase-b1-b2/content/curriculum is the single
- * source of truth: the same fields are seeded into Supabase and rendered by
- * the curriculum routes. `loadSyllabusContent()` prefers the database copy so
- * content edits can be published without a redeploy, and falls back to the
- * bundled document when Supabase is unavailable (local dev, CI, offline).
+ * source of truth for the learner and curriculum routes. The rows seeded into
+ * Supabase (`syllabus_weeks`, `syllabus_checkpoints`) are old copies that the
+ * app does not read, so a page never waits for them.
  */
-import { createServerSupabase } from '@/utils/supabase/server';
-import { resolveMediation } from './mediation-fallback';
-import { getCachedSyllabusWeek, projectSafeSyllabusWeek } from './syllabus-cache';
 import syllabusJson from '../../supabase-b1-b2/content/curriculum/two-stage-syllabus.json';
 
 export type RequirementKind = 'optional' | 'either' | 'required' | 'recommended';
@@ -204,104 +200,10 @@ export function checkpointForStage(stageNumber: number): SyllabusCheckpoint[] {
 export interface SyllabusContent {
   weeks: SyllabusWeek[];
   checkpoints: SyllabusCheckpoint[];
-  source: 'supabase' | 'bundled';
 }
 
-function bundledContent(reason: string): SyllabusContent {
-  console.warn(`[syllabus] Using bundled curriculum content: ${reason}`);
-  return { weeks: syllabus.weeks, checkpoints: syllabus.checkpoints, source: 'bundled' };
-}
-
-/** Read canonical curriculum rows; the shared week rows are cached by week for one hour. */
+/** The whole syllabus. The week argument is kept for the pages that name one. */
 export async function loadSyllabusContent(weekNumber?: number): Promise<SyllabusContent> {
-  try {
-    const supabase = await createServerSupabase();
-    if (!supabase) return bundledContent('Supabase client unavailable');
-    if (weekNumber !== undefined && (!Number.isInteger(weekNumber) || weekNumber < 1 || weekNumber > syllabus.course.totalWeeks)) {
-      return bundledContent(`invalid requested week ${weekNumber}`);
-    }
-
-    const requestedWeeks = weekNumber === undefined
-      ? Array.from({ length: syllabus.course.totalWeeks }, (_, index) => index + 1)
-      : [weekNumber];
-    const [cachedRows, checkpointsRes] = await Promise.all([
-      Promise.all(requestedWeeks.map((number) => getCachedSyllabusWeek(number))),
-      supabase
-        .from('syllabus_checkpoints')
-        .select('checkpoint_number, stage_number, after_week, code, assessed')
-        .order('checkpoint_number', { ascending: true }),
-    ]);
-
-    let weekRows = cachedRows.filter((row): row is NonNullable<typeof row> => row !== null);
-    let weekError: { message: string } | null = cachedRows.some((row) => row === null)
-      ? { message: 'Server cache unavailable; using request-scoped read' }
-      : null;
-    if (weekError) {
-      const query = supabase.from('syllabus_weeks')
-        .select('week_number,stage_number,phase,theme,main_grammar,secondary_grammar_label,secondary_grammar,skills_focus,cefr,grammar,mediation');
-      const response = weekNumber === undefined
-        ? await query.order('week_number', { ascending: true })
-        : await query.eq('week_number', weekNumber).maybeSingle();
-      if (response.error) {
-        weekError = response.error;
-        weekRows = [];
-      } else {
-        const rows = response.data ? (Array.isArray(response.data) ? response.data : [response.data]) : [];
-        weekRows = rows.flatMap((row) => {
-          const projected = projectSafeSyllabusWeek(row as unknown as Record<string, unknown>);
-          return projected ? [projected] : [];
-        });
-        weekError = null;
-      }
-    }
-
-    const expectedWeeks = weekNumber === undefined ? syllabus.course.totalWeeks : 1;
-    if (
-      weekError ||
-      checkpointsRes.error ||
-      weekRows.length !== expectedWeeks ||
-      checkpointsRes.data?.length !== syllabus.checkpoints.length
-    ) {
-      return bundledContent(
-        `published rows failed or incomplete (weeks=${weekRows.length}, checkpoints=${checkpointsRes.data?.length ?? 'error'})`,
-      );
-    }
-
-    const weeks: SyllabusWeek[] = weekRows.map((row) => {
-      const currentWeek = Number(row.week_number);
-      const bundled = syllabus.weeks.find((item) => item.number === currentWeek);
-      const dbMediation = row.mediation as WeekMediation | null;
-
-      // The curriculum file is the one source for a week's name, grammar and
-      // can-do (Task 49 · 7.5, 7.53). The seeded table can lag behind a content
-      // change, and learners then saw two versions of the same week.
-      if (bundled) return { ...bundled, mediation: resolveMediation(currentWeek, dbMediation, bundled.mediation) as SyllabusWeek['mediation'] };
-
-      return {
-        number: currentWeek,
-        stage: Number(row.stage_number),
-        phase: String(row.phase),
-        theme: String(row.theme),
-        mainGrammar: String(row.main_grammar),
-        secondaryGrammarLabel: String(row.secondary_grammar_label),
-        secondaryGrammar: row.secondary_grammar ? String(row.secondary_grammar) : null,
-        skillsFocus: row.skills_focus ? String(row.skills_focus) : null,
-        cefr: row.cefr as WeekCefr,
-        grammar: (row.grammar ?? undefined) as SyllabusWeek['grammar'],
-        mediation: resolveMediation(currentWeek, dbMediation, undefined) as SyllabusWeek['mediation'],
-      };
-    });
-
-    const checkpoints: SyllabusCheckpoint[] = checkpointsRes.data.map((row) => ({
-      number: Number(row.checkpoint_number),
-      stage: Number(row.stage_number),
-      afterWeek: Number(row.after_week),
-      code: String(row.code),
-      assessed: syllabus.checkpoints.find((item) => item.code === row.code)?.assessed ?? String(row.assessed),
-    }));
-
-    return { weeks, checkpoints, source: 'supabase' };
-  } catch (error) {
-    return bundledContent(`error reading published rows: ${error instanceof Error ? error.message : String(error)}`);
-  }
+  const week = weekNumber === undefined ? undefined : syllabus.weeks.find((item) => item.number === weekNumber);
+  return { weeks: week ? [week] : syllabus.weeks, checkpoints: syllabus.checkpoints };
 }
