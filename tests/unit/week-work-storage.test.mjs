@@ -33,6 +33,10 @@ writeFileSync(
   readFileSync(new URL('../../lib/b1b2/recording-retention.mjs', import.meta.url), 'utf8'),
 );
 writeFileSync(
+  join(dir, 'week-speaking-checks.mjs'),
+  readFileSync(new URL('../../lib/b1b2/week-speaking-checks.mjs', import.meta.url), 'utf8'),
+);
+writeFileSync(
   join(dir, 'week-speaking-recordings.mjs'),
   readFileSync(new URL('../../lib/b1b2/week-speaking-recordings.mjs', import.meta.url), 'utf8'),
 );
