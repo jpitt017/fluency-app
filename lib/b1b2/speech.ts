@@ -59,13 +59,16 @@ export async function playRecordedAudio(
 ): Promise<'audio' | 'unavailable'> {
   stopActiveAudio();
   if (!audioUrl || typeof window === 'undefined') return 'unavailable';
+  let audio: HTMLAudioElement | null = null;
   try {
-    const audio = new Audio(audioUrl);
+    audio = new Audio(audioUrl);
     audio.playbackRate = rate;
     activeAudioElement = audio;
     await audio.play();
     return 'audio';
   } catch {
+    // A second tap stops a clip that is still loading. That is not a broken file.
+    if (activeAudioElement !== audio) return 'audio';
     activeAudioElement = null;
     return 'unavailable';
   }

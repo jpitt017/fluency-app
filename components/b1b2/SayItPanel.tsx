@@ -5,6 +5,7 @@ import { ChevronDown, Mic, Play, Square } from 'lucide-react';
 import { SOUND_KEY, sayItHasAudio, sayItNoteParts, type SayItCheck, type SayItEntry } from '@/lib/curriculum/say-it';
 import { CHOOSE_FIRST_HINT, SECONDARY_ACTION_BUTTON_CLASS } from '@/lib/curriculum/week-tasks.mjs';
 import { SHOW_SOUND_SYMBOLS_LABEL, verdictPanelClass } from '@/lib/curriculum/learner-messages.mjs';
+import { AI_VOICE_LABEL } from '@/lib/curriculum/listening-audio';
 import { resolveAudioUrl } from '@/lib/b1b2/audio';
 import { playRecordedAudio, stopActiveAudio } from '@/lib/b1b2/speech';
 import { PLAYBACK_RATES } from './AudioTransportControls';
@@ -17,12 +18,15 @@ const SMALL_BUTTON = `${SECONDARY_ACTION_BUTTON_CLASS} gap-1.5`;
 
 function ListenButtons({ url, text }: { url: string; text: string }) {
   const [failed, setFailed] = useState(false);
-  if (failed) return <p role="status" className="text-small text-ink-soft">This audio could not play. Please try again later.</p>;
-  const play = async (rate: number) => { if (await playRecordedAudio(url, rate) === 'unavailable') setFailed(true); };
+  const play = async (rate: number) => {
+    setFailed(false);
+    setFailed(await playRecordedAudio(url, rate) === 'unavailable');
+  };
   return (
     <>
       <button type="button" onClick={() => void play(NORMAL)} aria-label={`Listen: ${text}`} className={SMALL_BUTTON}><Play aria-hidden="true" className="h-4 w-4" />Listen</button>
       <button type="button" onClick={() => void play(SLOW)} aria-label={`Slow: ${text}`} className={SMALL_BUTTON}>Slow</button>
+      {failed && <p role="status" className="order-last w-full text-small text-error">This audio could not play. Please try again later.</p>}
     </>
   );
 }
@@ -74,7 +78,8 @@ function QuickCheck({ check, week, signedIn }: { check: SayItCheck; week: number
   const [result, setResult] = useState<{ correct: boolean; correctAnswer: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const audio = resolveAudioUrl(check.audioUrl);
+  // Already an address on this site: it must not be turned into a clip address.
+  const audio = check.audioUrl;
 
   async function mark() {
     setBusy(true);
@@ -128,6 +133,7 @@ export default function SayItPanel({ entries, checks, week, signedIn }: { entrie
             <span key={sound.spelling}>{index > 0 && ' · '}“{sound.spelling}” as in {sound.word}{showSymbols && ` ${sound.ipa}`}</span>
           ))}
         </p>
+        {sayItHasAudio(entries) && <p className="text-small text-ink-soft">{AI_VOICE_LABEL}</p>}
         <button type="button" onClick={() => setShowSymbols((value) => !value)} aria-pressed={showSymbols} className="min-h-11 text-small font-semibold text-primary underline">
           {showSymbols ? 'Hide sound symbols' : SHOW_SOUND_SYMBOLS_LABEL}
         </button>

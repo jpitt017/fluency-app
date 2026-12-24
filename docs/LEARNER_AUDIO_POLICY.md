@@ -53,6 +53,13 @@ sentence) stays on screen, so the step is still usable.
 - `tests/e2e/core-loop.spec.mjs` — the free-practice lab shows the coming-soon
   line, with no Listen button and zero speech calls.
 
+## Say it clips (task 49c-audio)
+
+Weeks 1–4 play the approved clips from the public `course-audio` bucket. Three
+quick checks reuse a line's clip, and that line's words are on the page, so a
+quick check never sends the clip's own address to the browser. It sends
+`/api/week/grammar/say-it-audio?week=…&id=…`, and the server finds the clip.
+
 ## Task 32 — no device synthesis, including British device voices
 
 This supersedes the device-voice exceptions above. `useBritishVoice` is a

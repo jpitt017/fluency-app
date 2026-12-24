@@ -59,12 +59,12 @@ test('pilot and ready weeks are visible to learners; draft weeks are staff-only'
   assert.equal(canViewWeek('admin', 32), true);
 });
 
-test('the readiness audit passes completed Weeks 1–4 and reports audio as pending', () => {
+test('the readiness audit passes completed Weeks 1–4 and reports what is still pending', () => {
   const audit = auditWeekContent(data);
   assert.deepEqual(audit.errors, []);
   assert.equal(audit.missing.filter(({ week }) => week <= 4).length, 0);
-  // Task 49 (7.45): every Say it line needs its clip. Recording waits for the owner's OK.
-  assert.equal(audit.pending.filter(({ section }) => section === 'grammar sayIt audio').length, 24);
+  // Task 49 (7.45): every Say it line needs its clip, and all 24 now have one.
+  assert.equal(audit.pending.filter(({ section }) => section === 'grammar sayIt audio').length, 0);
   assert.ok(audit.missing.some((entry) => entry.week === 5 && entry.section === 'grammar sayIt' && entry.itemId === 'W5-grammar-sayit'));
   assert.equal(audit.pending.filter(({ section }) => section === 'natural-speed audio').length, 4);
   assert.equal(audit.pending.filter(({ dependency }) => dependency === 'Task 22 owner question rewrites').length, 0);
@@ -207,7 +207,7 @@ test('Say it: one respelling for a word and no symbols in the note (task 49 · 7
   const symbols = structuredClone(data);
   symbols.details.weeks[0].grammar.sayIt[0].tip = 'was is weak: /wəz/.';
   assert.equal(hasReadyWeekFailures(auditWeekContent(symbols)), true);
-  const recorded = structuredClone(data);
-  recorded.details.weeks[0].grammar.sayIt[0].audioUrl = '/audio/w1-1.mp3';
-  assert.equal(auditWeekContent(recorded).pending.filter(({ section }) => section === 'grammar sayIt audio').length, 23);
+  const silent = structuredClone(data);
+  delete silent.details.weeks[0].grammar.sayIt[0].audioUrl;
+  assert.equal(auditWeekContent(silent).pending.filter(({ section }) => section === 'grammar sayIt audio').length, 1);
 });
