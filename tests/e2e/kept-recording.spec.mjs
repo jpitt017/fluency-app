@@ -241,6 +241,38 @@ test.describe('a recording that could not be saved', () => {
     if (sizes.every(Boolean)) expect(sizes).toEqual([`${SECRET} 1`, `${SECRET} 2`]);
   });
 
+  test('Review voice message: the recording waits, and is not read twice', async ({ page }) => {
+    await page.goto('/review?week=4');
+    let transcribed = 0;
+    let checked = 0;
+    await page.route('**/api/speaking/transcribe', (route) => {
+      transcribed += 1;
+      return transcribed === 1 ? route.abort('connectionreset') : route.fulfill({ json: { transcript: 'The meeting is on Friday.' } });
+    });
+    await page.route('**/api/mediation/feedback', (route) => {
+      checked += 1;
+      return checked === 1 ? route.fulfill({ status: 503, json: { error: 'Please refresh the page.' } }) : route.fulfill({ json: {
+        attemptId: 'a', criteria: [{ label: 'Task fulfilment', note: 'You gave the day.' }],
+        readerNeed: 'Yes', feedback: 'Clear message.', suggestion: 'Add the time.',
+      } });
+    });
+    const area = page.getByRole('region', { name: 'Week 4 mediation task' });
+    await area.getByRole('button', { name: 'Record voice message', exact: true }).click();
+    await area.getByRole('button', { name: 'Start recording', exact: true }).click();
+    await area.getByRole('button', { name: 'Stop recording', exact: true }).click();
+    const kept = area.getByTestId('kept-recording');
+    await expect(kept.getByText(TITLE)).toBeVisible();
+    await expectNothingStored(page);
+    const again = kept.getByRole('button', { name: 'Try saving again' });
+    await again.click();
+    await expect.poll(() => checked).toBe(1);
+    await expect(again).toBeEnabled();
+    await again.click();
+    await expect(area.getByText('You gave the day.')).toBeVisible();
+    await expect(kept).toHaveCount(0);
+    expect(transcribed).toBe(2);
+  });
+
   test('the plan notes come back after a reload', async ({ page }) => {
     await page.goto('/week/1/speaking');
     const flow = page.locator('[data-step-flow="week-1-speaking"]');

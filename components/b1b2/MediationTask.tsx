@@ -3,6 +3,10 @@
 import { useRef, useState } from 'react';
 import { browserDeletionGeneration, DELETION_EPOCH_HEADER } from '@/lib/b1b2/deletion-epoch.mjs';
 import { noticeDataDeletedElsewhere } from '@/lib/b1b2/data-deleted-elsewhere.mjs';
+import { keptRecordingMessage, RECORD_AGAIN } from '@/lib/b1b2/kept-recording.mjs';
+import KeptRecordingPanel from './KeptRecordingPanel';
+import { RecordButton } from './SpeakingFeedbackDetails';
+import { useKeptRecording, type KeptRecording } from './useKeptRecording';
 import type { WeekMediation } from '@/lib/curriculum/syllabus';
 
 interface MediationFeedback {
@@ -31,10 +35,16 @@ export default function MediationTask({
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [recording, setRecording] = useState(false);
-  const recorderRef = useRef<MediaRecorder | null>(null);
-  const chunksRef = useRef<Blob[]>([]);
+  // Kept on this page until the voice message has its feedback.
+  const { kept, hold, retrying, failed, drop } = useKeptRecording({ recording });
+  // The words of the kept recording, so a second try does not use AI twice.
+  const heard = useRef<{ url: string; transcript: string } | null>(null);
 
-  async function requestFeedback(submission: string, submissionMode: 'voice' | 'text', generation = browserDeletionGeneration()) {
+  async function requestFeedback(submission: string, submissionMode: 'voice' | 'text', generation = browserDeletionGeneration(), voice?: KeptRecording) {
+    const notSaved = (status: number | null, message: string) => {
+      if (voice) failed(voice, keptRecordingMessage(status, message));
+      else setError(message);
+    };
     setLoading(true);
     setError(null);
     setFeedback(null);
@@ -58,13 +68,14 @@ export default function MediationTask({
       const data = (await response.json().catch(() => null)) as (MediationFeedback & { error?: string }) | null;
       if (!response.ok || !data) {
         console.error('[mediation] feedback failed:', data?.error ?? response.status);
-        setError(data?.error || 'Something went wrong. Please try again, or message your teacher.');
+        notSaved(response.status, data?.error || 'Something went wrong. Please try again, or message your teacher.');
         return;
       }
       setFeedback(data);
+      if (voice) drop();
     } catch (caught) {
       console.error('[mediation] feedback failed:', caught);
-      setError('Something went wrong. Please try again, or message your teacher.');
+      notSaved(null, 'Something went wrong. Please try again, or message your teacher.');
     } finally {
       setLoading(false);
     }
@@ -94,63 +105,51 @@ export default function MediationTask({
     }
   }
 
-  async function startRecording() {
-    const generation = browserDeletionGeneration();
+  /** Turn the recording into words, then ask for feedback. It stays here if either step fails. */
+  async function sendVoice(item: KeptRecording) {
+    setLoading(true);
     setError(null);
-    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
-      setError('Recording is not supported in this browser. Use the text option instead.');
-      return;
-    }
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const mimeType = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'].find((type) =>
-        MediaRecorder.isTypeSupported(type),
-      );
-      const recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
-      recorderRef.current = recorder;
-      chunksRef.current = [];
-      recorder.ondataavailable = (event) => {
-        if (event.data.size) chunksRef.current.push(event.data);
-      };
-      recorder.onstop = async () => {
-        stream.getTracks().forEach((track) => track.stop());
+      let transcript = heard.current?.url === item.url ? heard.current.transcript : '';
+      if (!transcript) {
         const form = new FormData();
-        form.set('audio', new Blob(chunksRef.current, { type: recorder.mimeType || 'audio/webm' }), 'mediation.webm');
+        form.set('audio', item.blob, 'mediation.webm');
         form.set('prompt', task.prompt);
         form.set('targetPhrase', `${task.scale}, ${task.level}`);
-        try {
-          // Transcription-only: 2 units, no speaking rubric or pronunciation score.
-          const transcription = await fetch('/api/speaking/transcribe', { method: 'POST', headers: { [DELETION_EPOCH_HEADER]: generation }, body: form });
-          const data = (await transcription.json().catch(() => null)) as { transcript?: string; error?: string } | null;
-          if (!transcription.ok || !data) {
-            noticeDataDeletedElsewhere(transcription.status, data);
-            console.error('[mediation] recording check failed:', data?.error ?? transcription.status);
-            setError(data?.error || 'Something went wrong. Please try again, or message your teacher.');
-            return;
-          }
-          if (!data.transcript) {
-            setError('We could not hear any words. Please try again or write your answer.');
-            return;
-          }
-          setText(data.transcript);
-          await requestFeedback(data.transcript, 'voice', generation);
-        } catch (caught) {
-          console.error('[mediation] recording check failed:', caught);
-          setError('Something went wrong. Please try again, or message your teacher.');
+        // Transcription-only: 2 units, no speaking rubric or pronunciation score.
+        const transcription = await fetch('/api/speaking/transcribe', { method: 'POST', headers: { [DELETION_EPOCH_HEADER]: item.generation }, body: form });
+        const data = (await transcription.json().catch(() => null)) as { transcript?: string; error?: string } | null;
+        if (!transcription.ok || !data) {
+          noticeDataDeletedElsewhere(transcription.status, data);
+          console.error('[mediation] recording check failed:', data?.error ?? transcription.status);
+          failed(item, keptRecordingMessage(transcription.status, data?.error));
+          return;
         }
-      };
-      recorder.start();
-      setRecording(true);
-    } catch {
-      setError('Microphone access was denied. Use the text option instead.');
+        if (!data.transcript) {
+          failed(item, 'We could not hear any words. Please try again or write your answer.');
+          return;
+        }
+        transcript = data.transcript;
+        heard.current = { url: item.url, transcript };
+        setText(transcript);
+      }
+      await requestFeedback(transcript, 'voice', item.generation, item);
+    } catch (caught) {
+      console.error('[mediation] recording check failed:', caught);
+      failed(item, keptRecordingMessage(null));
+    } finally {
+      setLoading(false);
     }
   }
 
-  function stopRecording() {
-    if (recorderRef.current?.state === 'recording') {
-      recorderRef.current.stop();
-      setRecording(false);
-    }
+  function handleRecorded(blob: Blob, generation: string) {
+    void sendVoice(hold(blob, generation, undefined));
+  }
+
+  function trySavingAgain() {
+    if (!kept) return;
+    retrying(kept);
+    void sendVoice(kept);
   }
 
   return (
@@ -176,6 +175,7 @@ export default function MediationTask({
       <div className="flex flex-wrap gap-2 text-xs">
         <button
           type="button"
+          disabled={recording}
           onClick={() => setMode('voice')}
           className={`rounded-full border px-3 py-1.5 font-semibold ${mode === 'voice' ? 'border-indigo-700 bg-indigo-700 text-white' : 'border-stone-300 bg-white text-stone-700'}`}
         >
@@ -183,6 +183,7 @@ export default function MediationTask({
         </button>
         <button
           type="button"
+          disabled={recording}
           onClick={() => setMode('text')}
           className={`rounded-full border px-3 py-1.5 font-semibold ${mode === 'text' ? 'border-indigo-700 bg-indigo-700 text-white' : 'border-stone-300 bg-white text-stone-700'}`}
         >
@@ -192,14 +193,16 @@ export default function MediationTask({
 
       {mode === 'voice' ? (
         <div className="flex flex-wrap items-center gap-3">
-          <button
-            type="button"
-            onClick={recording ? stopRecording : startRecording}
-            disabled={loading}
-            className={`rounded-xl px-4 py-2.5 text-sm font-semibold text-white ${recording ? 'bg-rose-600' : 'bg-emerald-700'} disabled:opacity-50`}
-          >
-            {recording ? 'Stop recording' : loading ? 'Checking…' : 'Start recording'}
-          </button>
+          {kept?.message ? (
+            <KeptRecordingPanel
+              kept={kept}
+              disabled={loading || recording}
+              onRetry={trySavingAgain}
+              recordAgain={<RecordButton label={RECORD_AGAIN} disabled={loading} onRecordingChange={setRecording} onRecorded={handleRecorded} />}
+            />
+          ) : (
+            <RecordButton primary label={loading ? 'Checking…' : 'Start recording'} disabled={loading} onRecordingChange={setRecording} onRecorded={handleRecorded} />
+          )}
           <span className="text-xs text-stone-600">Target length: {task.output}</span>
         </div>
       ) : (
