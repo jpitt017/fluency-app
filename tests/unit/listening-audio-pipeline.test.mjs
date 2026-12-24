@@ -984,7 +984,7 @@ test('the Week 3 sample reads three of each speaker\'s longest lines, at the cou
 test('the workflow offers a one-week voice sample and ships it as the `week-sample` artifact', () => {
   assert.match(
     workflow,
-    /options: \[speaking-voice-check, speaking-generate, speaking-release, speaking-revoke, say-it-generate, say-it-level, say-it-release, vocab-sample, voice-check, voice-sample, generate, review, release, revoke, delete, delete-probes, list\]/,
+    /options: \[speaking-voice-check, speaking-generate, speaking-release, speaking-revoke, say-it-generate, say-it-level, say-it-release, vocab-generate, voice-check, voice-sample, generate, review, release, revoke, delete, delete-probes, list\]/,
   );
   assert.match(workflow, /description: 'voice-sample: pace profile \(b1 is the course pace\)'/);
   assert.match(workflow, /options: \[b1\]/, 'the warm profile is gone');

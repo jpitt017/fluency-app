@@ -22,8 +22,10 @@
  *                           review artifact, behind the two-key approval guard
  *
  * Word card clips (ElevenLabs):
- *   --vocab-sample          eight word cards (word, pause, example sentence), to
- *                           ./vocab-sample/ only: no Storage or database write.
+ *   --vocab-generate DIR    the 58 Weeks 1-4 word cards (word, pause, example
+ *                           sentence), to ./vocab-review/ only: no Storage or
+ *                           database write. Clips in DIR, the files of
+ *                           --earlier-run N, are kept unless named in --only;
  *                           --dry-run prints the plan and calls nothing
  *
  * Weeks 1-4 listening (the current production path, ElevenLabs voices):
@@ -108,7 +110,7 @@ import {
   releaseSayItClips,
   selectSayItClips,
 } from './lib/course-audio/say-it-trial.mjs';
-import { VOCAB_CHARACTER_LIMIT, generateVocabSample, readVocabSamplePlan } from './lib/course-audio/vocab-trial.mjs';
+import { VOCAB_CHARACTER_LIMIT, generateVocabClips, planVocabRun } from './lib/course-audio/vocab-trial.mjs';
 import { SAY_IT_PEAK_DBTP, comparisonAdvice, levelSayItClips, measureCourseAudio, parseTargetLufs } from './lib/course-audio/say-it-level.mjs';
 
 /**
@@ -988,31 +990,29 @@ async function sayItGenerate(only) {
   console.log(`${clips.length} clips, ${charactersUsed} characters used. Artifact only: nothing uploaded or released.`);
 }
 
-/** Eight word card clips as a review artifact. Never opens a Supabase client. */
-async function vocabSample() {
+const vocabRows = (clips) => [...clips].sort((a, b) => (a.name < b.name ? -1 : 1));
+
+/** The 58 word card clips, as files only. Never opens a Supabase client. */
+async function vocabGenerate(earlierDir, earlierRun, only) {
+  const options = { earlierDir, earlierRun, only };
+  const { record, keep } = await planVocabRun(options);
+  const planned = assertWithinCharacterLimit(record, VOCAB_CHARACTER_LIMIT);
+  const cost = `${record.length} clips to record, ${planned} characters (limit ${VOCAB_CHARACTER_LIMIT}). ${keep.length} clips kept from run ${earlierRun}, 0 characters.`;
   if (dryRun) {
-    const plan = await readVocabSamplePlan();
-    for (const clip of plan) console.log(`${clip.name}.mp3 — ${clip.speaker}, ${clip.characters} characters: ${clip.parts.join(' | ')}`);
-    console.log(`Dry run: ${plan.length} clips, ${assertWithinCharacterLimit(plan, VOCAB_CHARACTER_LIMIT)} characters (limit ${VOCAB_CHARACTER_LIMIT}). No audio generated.`);
+    for (const clip of vocabRows(record)) console.log(`${clip.name}.mp3 — ${clip.speaker}, ${clip.characters} characters: ${clip.parts.join(' | ')}`);
+    for (const clip of vocabRows(keep)) console.log(`${clip.name}.mp3 — kept`);
+    console.log(`Dry run: ${cost} No audio generated.`);
+    if (process.env.GITHUB_STEP_SUMMARY) {
+      await appendSummary('# Word card clips — dry run', '', `${cost} No audio generated.`, '', '| File | Voice | Spoken as (\u23f8 = pause) | Characters |', '| --- | --- | --- | ---: |',
+        ...vocabRows(record).map((clip) => `| ${clip.name}.mp3 | ${clip.speaker} | ${clip.parts.join(' \u23f8 ')} | ${clip.characters} |`),
+        ...vocabRows(keep).map((clip) => `| ${clip.name}.mp3 | ${clip.speaker} | kept from run ${clip.keptFrom} | 0 |`));
+    }
     return;
   }
-  if (!elevenLabsKey) throw new Error('Set ELEVENLABS_API_KEY to record the word card sample.');
-  const outputDir = path.join(process.cwd(), 'vocab-sample');
-  const { clips, charactersUsed } = await generateVocabSample({ apiKey: elevenLabsKey, outputDir, log: (message) => console.log(message) });
-  const rows = [
-    '# Word card sample for review',
-    '',
-    'Download the `vocab-sample` artifact from this run. Nothing was uploaded to Storage, saved in the database or released. The volume is not evened out yet.',
-    '',
-    '| File | Voice | Card | Spoken as (\u23f8 = pause) | Length | Characters used | Listen for |',
-    '| --- | --- | --- | --- | ---: | ---: | --- |',
-    ...clips.map((clip) => `| ${clip.name}.mp3 | ${clip.speaker} (${clip.voice}) | ${clip.text} | ${clip.parts.join(' \u23f8 ')} | ${clip.durationSeconds}s | ${clip.charactersUsed} | ${clip.listenFor} |`),
-    '',
-    `Total: ${clips.length} clips, ${charactersUsed} characters used (limit ${VOCAB_CHARACTER_LIMIT}).`,
-  ];
-  await writeFile(path.join(outputDir, 'review.md'), `${rows.join('\n')}\n`, 'utf8');
-  if (process.env.GITHUB_STEP_SUMMARY) await appendSummary(...rows);
-  console.log(`${clips.length} clips, ${charactersUsed} characters used. Artifact only: nothing uploaded or released.`);
+  if (!elevenLabsKey) throw new Error('Set ELEVENLABS_API_KEY to record the word card clips.');
+  console.log(cost);
+  const { clips, charactersUsed } = await generateVocabClips({ ...options, apiKey: elevenLabsKey, outputDir: path.join(process.cwd(), 'vocab-review'), log: (message) => console.log(message) });
+  console.log(`${clips.length} clips, ${charactersUsed} characters used. Files only: nothing uploaded to Storage or released.`);
 }
 
 /** Same recordings, even volume. Local files only: no API key, no Supabase. */
@@ -1067,7 +1067,7 @@ async function sayItRelease(artifactDir, approved) {
 }
 
 async function main() {
-  if (args.includes('--vocab-sample')) return vocabSample();
+  if (args.includes('--vocab-generate')) return vocabGenerate(args[args.indexOf('--vocab-generate') + 1], args[args.indexOf('--earlier-run') + 1], nameListArg('--only'));
   if (args.includes('--say-it-generate')) return sayItGenerate(nameListArg('--only'));
   if (args.includes('--say-it-level')) {
     const runIdx = args.indexOf('--source-run');

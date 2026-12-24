@@ -538,14 +538,22 @@ writes no database row: learners hear a clip once its URL is in
 
 ### Word card clips
 
-`mode: vocab-sample` records eight Weeks 1–4 word cards: the word, a 0.8 s pause,
-then the card's example sentence. The voices are the Say it voices. The result is
-the `vocab-sample` artifact only, kept for 30 days: MP3s, `review.md` and
-`vocab-review.json`. A run stops at 1,000 characters, retries included.
+`mode: vocab-generate` records the 58 Weeks 1–4 word cards: the word, a 0.8 s
+pause, then the card's example sentence, with the Say it voices. Files only: the
+steps have no Supabase key, and learners hear nothing.
+
+- **`review_run` is required.** The clips of that run are kept and cost nothing.
+  Start from the approved sample, run `51683915168`. A clip is recorded only if
+  that run does not have it, its card has changed, or it is named in `only`.
+- **Use `dry_run` first.** It gives the exact number of clips and characters.
+- A run stops at 3,500 characters, retries included. If it stops early, the
+  `vocab-review` artifact still holds every finished clip: give that run as the
+  next `review_run`.
+- Names are `vocab-w<week>-<word>`, so changing a card never mixes up two clips.
 
 The voice is given "get used to something" or "put something off" where the card
 says "get used to" or "put (something) off", so no clip ends on a strong "to" or
-"of". The card keeps its own text.
+"of". The card keeps its own text (`SPOKEN_WORDS` in `vocab-trial.mjs`).
 
 ### Marking
 
