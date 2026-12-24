@@ -8,6 +8,8 @@ import { brokenJsonReason, changedSentences, correctEnglishTexts } from '../../s
 import { runTask50, WORD_MODELS } from '../../scripts/real-model-eval/task50.mjs';
 import { readWordMeaning } from '../../lib/b1b2/word-meaning-prompt.mjs';
 import { ALL_CORRECT_ENGLISH } from '../fixtures/correct-english.mjs';
+// CI runs this file, so it also runs the tests of the Task 50 fixes.
+import './task50-rules.mjs';
 import { savedWordAnswer, savedWordPlace } from '../fixtures/saved-words.mjs';
 import { EXTRA_SAVED_WORDS, TASK50_WORDS } from '../fixtures/saved-words-task50.mjs';
 
@@ -48,7 +50,7 @@ test('24 words: 12 new ones, word for word from the course texts, each with a sa
 test('each correct sentence is in exactly one text, and neighbours in the list are kept apart', () => {
   const texts = correctEnglishTexts(ALL_CORRECT_ENGLISH);
   assert.deepEqual(texts.flatMap((text) => text.sentences).sort(), [...ALL_CORRECT_ENGLISH].sort());
-  assert.equal(ALL_CORRECT_ENGLISH.length, 147);
+  assert.ok(ALL_CORRECT_ENGLISH.length >= 170);
   for (const { sentences } of texts) {
     for (let i = 1; i < sentences.length; i += 1) assert.equal(ALL_CORRECT_ENGLISH.indexOf(sentences[i]) - ALL_CORRECT_ENGLISH.indexOf(sentences[i - 1]), 14);
     // Long enough for the app's second, sentence-by-sentence check (65 words).
@@ -107,7 +109,7 @@ test('no key or account id is saved from an error', () => {
   assert.doesNotMatch(saved, /01abc|secret/);
 });
 
-test('a whole run: 144 word requests, 147 sentences in speaking and writing', async () => {
+test('a whole run: 144 word requests, every correct sentence in speaking and writing', async () => {
   const seen = { [SMALL]: 0, [LARGE]: 0 }; let words = 0; let saves = 0;
   const result = await runTask50({ pacing, save: () => { saves += 1; }, create: async (request) => {
     seen[request.model] += 1; words += request.messages[0].content.startsWith('You explain one word') ? 1 : 0; return goodGroq(request);
@@ -125,7 +127,7 @@ test('a whole run: 144 word requests, 147 sentences in speaking and writing', as
   assert.equal(result.complete, true);
   assert.ok(result.budget.spentUsd < 2);
   assert.match(result.report, /\| gpt-oss-20b \| 24 of 24 \| 72 of 72 \| 0 \| 0 \|/);
-  assert.match(result.report, /\| Fully checked \| 147 \| 147 \|/);
+  assert.ok(result.report.includes(`| Fully checked | ${ALL_CORRECT_ENGLISH.length} | ${ALL_CORRECT_ENGLISH.length} |`));
   const changed = (skill) => result.english.filter((item) => item.skill === skill).flatMap((item) => item.changes).filter((change) => change.wordsChanged).length;
   assert.ok(result.report.includes(`| **Words changed: a wrong correction** | ${changed('speaking')} | ${changed('writing')} |`));
 });

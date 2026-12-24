@@ -1,6 +1,6 @@
 /**
  * Task 50: the small model test. (1) 24 saved words on gpt-oss-20b and
- * gpt-oss-120b, three runs each. (2) The 147 invented correct sentences through
+ * gpt-oss-120b, three runs each. (2) The invented correct sentences through
  * the learner routes' own speaking and writing feedback on gpt-oss-120b, once.
  * One budget covers both. Invented and course text only: no Supabase, no cache,
  * no learner text. The Groq call is passed in, so a test can run all of it offline.

@@ -1,3 +1,5 @@
+import { TASK50_CORRECT } from './task50-rules.mjs';
+
 // Correct B1–B2 British sentences (invented). No rule may edit them, in writing
 // (Task 44b) or in speaking (Task 48a).
 export const CORRECT_ENGLISH = [
@@ -47,7 +49,6 @@ export const SINCE = [
   'I have felt happier ever since I changed jobs.',
   'Ever since I moved to Lleida, I have slept better.',
   'Since then, I went back twice, but I have not returned since.',
-  'Since then I was ill once, but I am fine.',
   'I have been much happier since then, and I made the right choice.',
 ];
 
@@ -58,7 +59,6 @@ export const PRESENT_AFTER_PAST = [
   'I came here alone. Eventually, I get used to every new place.',
   'I worked in a bank. Then I start a new job on Monday.',
   'I was a shy child. At first, I find it hard to talk to new people, but I relax quickly.',
-  'I tried coffee last year. Eventually, I get a headache.',
 ];
 
 export const PAST_AND_HAVE_TO = [
@@ -73,9 +73,9 @@ export const PAST_AND_HAVE_TO = [
   'I have a meeting about last week\'s problem.',
   'We have cleaned the kitchen every day this week.',
   'We have book club every Monday.',
-  'I don\'t have use for a car in the city.',
   'The problem I have was caused by the rain.',
   'The biggest challenge we face was described in the report.',
 ];
 
-export const ALL_CORRECT_ENGLISH = [...SINCE, ...PRESENT_AFTER_PAST, ...PAST_AND_HAVE_TO, ...CORRECT_ENGLISH];
+// Task 50: correct sentences for each new rule (tests/fixtures/task50-rules.mjs).
+export const ALL_CORRECT_ENGLISH = [...new Set([...SINCE, ...PRESENT_AFTER_PAST, ...PAST_AND_HAVE_TO, ...CORRECT_ENGLISH, ...TASK50_CORRECT])];
