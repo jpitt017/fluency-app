@@ -10,6 +10,7 @@ import { readWordMeaning } from '../../lib/b1b2/word-meaning-prompt.mjs';
 import { ALL_CORRECT_ENGLISH } from '../fixtures/correct-english.mjs';
 // CI runs this file, so it also runs the tests of the Task 50 fixes.
 import './task50-rules.mjs';
+import './task50-recoveries.mjs';
 import { savedWordAnswer, savedWordPlace } from '../fixtures/saved-words.mjs';
 import { EXTRA_SAVED_WORDS, TASK50_WORDS } from '../fixtures/saved-words-task50.mjs';
 

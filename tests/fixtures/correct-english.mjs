@@ -1,4 +1,5 @@
 import { TASK50_CORRECT } from './task50-rules.mjs';
+import { TASK50_KEPT } from './task50-recoveries.mjs';
 
 // Correct B1–B2 British sentences (invented). No rule may edit them, in writing
 // (Task 44b) or in speaking (Task 48a).
@@ -77,5 +78,5 @@ export const PAST_AND_HAVE_TO = [
   'The biggest challenge we face was described in the report.',
 ];
 
-// Task 50: correct sentences for each new rule (tests/fixtures/task50-rules.mjs).
-export const ALL_CORRECT_ENGLISH = [...new Set([...SINCE, ...PRESENT_AFTER_PAST, ...PAST_AND_HAVE_TO, ...CORRECT_ENGLISH, ...TASK50_CORRECT])];
+// Task 50: correct sentences for each new rule and each recovered fix.
+export const ALL_CORRECT_ENGLISH = [...new Set([...SINCE, ...PRESENT_AFTER_PAST, ...PAST_AND_HAVE_TO, ...CORRECT_ENGLISH, ...TASK50_CORRECT, ...TASK50_KEPT])];
