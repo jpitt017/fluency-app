@@ -5,7 +5,7 @@ import { markFixedGrammarAnswer, matchesGrammarAnswer, grammarBranch, projectLea
 import { LEARNER_GRAMMAR_ALTERNATIVES, markLearnerGrammarAnswer, nearlyRightGrammarFeedback } from '../../lib/curriculum/learner-grammar-marking.mjs';
 import { fullSentenceFor } from '../../lib/curriculum/answer-feedback.mjs';
 import { learnerGrammarPraise } from '../../lib/curriculum/learner-grammar-reasons.mjs';
-import { grammarAnswerSentence } from '../../lib/curriculum/grammar-marking.mjs';
+import { grammarAnswerSentence, grammarLearnerSentence } from '../../lib/curriculum/grammar-marking.mjs';
 
 const details = JSON.parse(readFileSync(new URL('../../supabase-b1-b2/content/curriculum/weeks-01-04-details.json', import.meta.url)));
 
@@ -87,6 +87,11 @@ test('all weeks: gap fills accept gap words or the whole sentence in one or ever
   assert.deepEqual(week4.accepted, [['is'], []]);
   assert.equal(markLearnerGrammarAnswer(week4, ['is', 'made']), true);
   assert.equal(grammarAnswerSentence(week4, ['was', 'made']), 'Where was your car made?');
+  // The marking route passes the checked parts joined; each part keeps its gap.
+  assert.equal(grammarAnswerSentence(week4, 'was ... made'), 'Where was your car made?');
+  const week3 = details.weeks[2].grammar.practice.items;
+  assert.equal(grammarAnswerSentence(week3.find((entry) => entry.id === 'W3-G5'), 'Can ... borrow'), 'Can I borrow your charger?');
+  assert.equal(grammarLearnerSentence(week3.find((entry) => entry.id === 'W3-E3'), 'could ... ask'), 'Could I ask you a question?');
   assert.equal(grammarAnswerSentence(week4, ['Where is your car make?', 'Where is your car make?']), 'Where is your car make?');
 });
 
