@@ -50,10 +50,10 @@ if (mode !== 'capture' && mode !== 'verify') throw new Error('usage: part3-funct
 function writtenBody(source, name, args) {
   const header = `create or replace function public.${name}(${args}`;
   const i = source.indexOf(header);
-  assert.notEqual(i, -1, `0100 does not define ${name}`);
+  assert.notEqual(i, -1, `the migration does not define ${name}`);
   const j = source.indexOf(' as $$', i) + ' as $$'.length;
   const k = source.indexOf('$$;', j);
-  assert.notEqual(k, -1, `0100 function ${name} has no closing $$;`);
+  assert.notEqual(k, -1, `function ${name} has no closing $$;`);
   return source.slice(j, k);
 }
 
@@ -89,6 +89,17 @@ const LATER_ADDITIONS = [
   { name: 'delete_my_learning_data', begin: '-- >>> 0107 week input reflections', end: '-- <<< 0107 week input reflections' },
   { name: 'delete_my_learning_data', begin: '-- >>> 0109 extra words and practice', end: '-- <<< 0109 extra words and practice' },
 ];
+
+// 0110 writes cleanup_expired_retention_data() out in full again: it keeps the
+// Part 3 rows that 0100 deleted. Once it is applied, the live body must be
+// 0110's, exactly. tests/unit/recording-retention-0110-compat.test.mjs proves
+// that 0110 changes nothing in it outside its marked blocks.
+const REWRITTEN_LATER = {
+  cleanup_expired_retention_data: {
+    marker: '-- >>> 0110 recording retention',
+    migration: 'supabase-b1-b2/migrations/0110_recording_retention.sql',
+  },
+};
 
 // 0100 deliberately drops the guarded `pilot_learners` delete that migration
 // 0035's runtime patch had injected into delete_my_learning_data on a fresh
@@ -168,7 +179,11 @@ try {
         liveNow = stripMarked(liveNow, addition.begin, addition.end);
         laterStripped = true;
       }
-      if (laterStripped) {
+      const rewrite = REWRITTEN_LATER[name];
+      if (rewrite && now.prosrc.includes(rewrite.marker)) {
+        assert.equal(now.prosrc, writtenBody(readFileSync(rewrite.migration, 'utf8'), name, args),
+          `${name}: live body differs from the later migration's definition`);
+      } else if (laterStripped) {
         // Removing whole lines leaves the blank lines around them behind, so the
         // byte comparison gives way to a token comparison here. Whitespace cannot
         // change SQL semantics, and the token stream is still required to be
@@ -184,7 +199,7 @@ try {
       // as the exact pinned value, not waved through.
       assert.equal(now.config, PINNED_SEARCH_PATH, `${name}: search_path is not the value pinned by 0103`);
       assert.deepEqual(now.acl, pre.acl, `${name}: function privileges changed`);
-      console.log(`${name}: pre-0100 + marked Part 3 blocks only; live matches 0100 exactly`);
+      console.log(`${name}: pre-0100 + marked Part 3 blocks only; live matches the newest written definition`);
     }
   }
 } finally {
