@@ -559,6 +559,15 @@ The voice is given "get used to something" or "put something off" where the card
 says "get used to" or "put (something) off", so no clip ends on a strong "to" or
 "of". The card keeps its own text (`SPOKEN_WORDS` in `vocab-trial.mjs`).
 
+### Week 4 talk only
+
+`mode: speaking-week-4-talk` records the Week 4 model talk again and nothing
+else: 687 characters, with a limit of 1,400 for a retry. `dry_run` shows the text
+and the count. The clip goes to the private review bucket and the run's artifact.
+Learners hear the old talk until `speaking-release` for week 4, so release it
+soon after the new text is live. "1890" is sent as "eighteen ninety"; the page
+keeps the number.
+
 ### Marking
 
 Listening answers are saved but **not marked** yet: `WeekInputTask` records

@@ -6,6 +6,8 @@
  *   --speaking-voice-check Week 1 model + two shadowing chunks, Aisha at B1;
  *                           padded and measured, with no Storage/approval writes
  *   --speaking-generate     all 16 model/chunk clips, private review upload only
+ *   --speaking-week-4-talk  only the Week 4 model talk, private review upload;
+ *                           --dry-run shows its text and characters
  *   --speaking-release 1,2  copy selected weeks to the public bucket behind the
  *                           existing production two-key approval guard
  *
@@ -104,6 +106,9 @@ import {
   generateSpeakingTrials,
   generateSpeakingVoiceCheck,
   publishSpeakingWeek,
+  WEEK_4_TALK_CHARACTER_LIMIT,
+  generateWeek4Talk,
+  readWeek4Talk,
 } from './lib/course-audio/speaking-trial.mjs';
 import {
   SAY_IT_CHARACTER_LIMIT,
@@ -845,19 +850,21 @@ async function revokeWeek(weeks) {
  * value (letters, `..`, exponents) fails with the same clean annotation as any
  * other error instead of a bare stack trace.
  */
-async function speakingGenerate() {
+async function speakingGenerate(week4TalkOnly = false) {
+  if (week4TalkOnly) {
+    const { text } = await readWeek4Talk();
+    console.log(`Week 4 talk: ${text.length} characters (limit ${WEEK_4_TALK_CHARACTER_LIMIT}).\n${text}`);
+    if (dryRun) return console.log('Dry run: no audio generated.');
+  }
   if (!elevenLabsKey) throw new Error('Set ELEVENLABS_API_KEY to generate speaking clips.');
   const client = requireSupabase();
   const outputDir = path.join(process.cwd(), 'audio-out', 'speaking-01-04');
-  const clips = await generateSpeakingTrials({
-    apiKey: elevenLabsKey,
-    client,
-    outputDir,
-    pace: 'b1',
-    log: (message) => console.log(message),
-  });
+  const options = { apiKey: elevenLabsKey, client, outputDir, pace: 'b1', log: (message) => console.log(message) };
+  const { clips, charactersUsed } = week4TalkOnly
+    ? await generateWeek4Talk(options)
+    : { clips: await generateSpeakingTrials(options), charactersUsed: null };
   const rows = [
-    '# Speaking audio review — Weeks 1–4',
+    week4TalkOnly ? '# Speaking audio review — Week 4 talk' : '# Speaking audio review — Weeks 1–4',
     '',
     'All clips are unreleased in the private `course-audio-review` bucket. No approval rows or public URLs were changed.',
     '',
@@ -866,6 +873,7 @@ async function speakingGenerate() {
     ...clips.map((clip) => `| ${clip.week} | ${clip.title} | ${clip.speaker} (${clip.voice}) | ${clip.words} | ${clip.durationSeconds}s | ${clip.wordsPerMinute} | ${clip.speakingWordsPerMinute} | \`${clip.key}\` |`),
     '',
     'ElevenLabs `eleven_multilingual_v2`; B1 speed 0.8; 0.5s silence before and after every model/chunk clip.',
+    ...(charactersUsed === null ? [] : [`${charactersUsed} characters used (limit ${WEEK_4_TALK_CHARACTER_LIMIT}).`]),
     'Nothing has been released. To publish a week later, use `speaking-release` with the existing production two-key acknowledgement when appropriate.',
   ];
   await writeFile(path.join(outputDir, 'review.md'), `${rows.join('\n')}\n`, 'utf8');
@@ -1103,6 +1111,7 @@ async function main() {
   if (args.includes('--say-it-release')) return sayItRelease(args[args.indexOf('--say-it-release') + 1], nameListArg('--only'));
   if (args.includes('--speaking-voice-check')) return speakingVoiceCheck();
   if (args.includes('--speaking-generate')) return speakingGenerate();
+  if (args.includes('--speaking-week-4-talk')) return speakingGenerate(true);
   const speakingReleaseWeekList = listArg('--speaking-release');
   if (speakingReleaseWeekList) return releaseSpeaking(speakingReleaseWeekList);
   const speakingRevokeWeekList = listArg('--speaking-revoke');

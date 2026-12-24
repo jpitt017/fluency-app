@@ -46,8 +46,10 @@ import {
 import {
   generateSpeakingTrials,
   generateSpeakingVoiceCheck,
+  generateWeek4Talk,
   publishSpeakingWeek,
   readSpeakingClipSpecs,
+  readWeek4Talk,
   SPEAKING_WEEK_SPEAKERS,
   speakingClipKey,
 } from '../../scripts/lib/course-audio/speaking-trial.mjs';
@@ -984,7 +986,7 @@ test('the Week 3 sample reads three of each speaker\'s longest lines, at the cou
 test('the workflow offers a one-week voice sample and ships it as the `week-sample` artifact', () => {
   assert.match(
     workflow,
-    /options: \[speaking-voice-check, speaking-generate, speaking-release, speaking-revoke, say-it-generate, say-it-level, say-it-release, vocab-generate, voice-check, voice-sample, generate, review, release, revoke, delete, delete-probes, list\]/,
+    /options: \[speaking-voice-check, speaking-generate, speaking-week-4-talk, speaking-release, speaking-revoke, say-it-generate, say-it-level, say-it-release, vocab-generate, voice-check, voice-sample, generate, review, release, revoke, delete, delete-probes, list\]/,
   );
   assert.match(workflow, /description: 'voice-sample: pace profile \(b1 is the course pace\)'/);
   assert.match(workflow, /options: \[b1\]/, 'the warm profile is gone');
@@ -1139,7 +1141,7 @@ test('speaking release copies only one week from private to public and does not 
 });
 
 test('the speaking mode exposes private generation and gated release, with a review artifact', () => {
-  assert.match(workflow, /options: \[speaking-voice-check, speaking-generate, speaking-release,/);
+  assert.match(workflow, /options: \[speaking-voice-check, speaking-generate, speaking-week-4-talk, speaking-release,/);
   assert.match(workflow, /name: speaking-review\n/);
   assert.match(workflow, /path: audio-out\/speaking-01-04\//);
   assert.match(workflow, /inputs\.mode == 'speaking-release'/);
@@ -1164,4 +1166,31 @@ test('the dry-run estimate covers all four weeks and lands in the reviewed pace 
     assert.ok(estimate.words > 200, `week ${spec.week} has ${estimate.words} words`);
     assert.ok(estimate.speechSeconds < estimate.seconds, 'the pauses are part of the length');
   }
+});
+
+test('the Week 4 mode records only the talk, with the new sentence, and stops at its limit', async (t) => {
+  const outputDir = await mkdtemp(path.join(tmpdir(), 'week-4-talk-'));
+  t.after(() => rm(outputDir, { recursive: true, force: true }));
+  const uploads = [];
+  const client = { storage: { from: (bucket) => ({ upload: async (key) => { uploads.push(`${bucket}/${key}`); return { error: null }; } }) } };
+  const sent = [];
+  const fetchImpl = async (url, init) => { sent.push(JSON.parse(init.body).text); return new Response(fakePcm(2)); };
+  const options = { apiKey: 'k', client, outputDir, fetchImpl, encoder: async (wav, output) => writeFile(output, wav) };
+
+  const { text } = await readWeek4Talk();
+  assert.match(text, /It's perfect for people who enjoy local food, quiet walks and a slower pace of life\.$/);
+  assert.match(text, /eighteen ninety/, 'the year is written the way it is said');
+  await assert.rejects(generateWeek4Talk({ ...options, limit: text.length - 1 }), /Stopped before recording/);
+  assert.equal(sent.length, 0);
+
+  const { clips, charactersUsed } = await generateWeek4Talk(options);
+  assert.deepEqual(sent, [text]);
+  assert.equal(charactersUsed, text.length);
+  assert.equal(clips.length, 1);
+  assert.deepEqual(uploads, [`course-audio-review/${speakingClipKey(4, 'model')}`]);
+});
+
+test('the Week 4 dry run gets no Supabase key', () => {
+  const step = workflow.slice(workflow.indexOf('- name: Generate only the Week 4 talk'));
+  assert.match(step, /SUPABASE_SERVICE_ROLE_KEY: \$\{\{ !inputs\.dry_run && secrets/);
 });

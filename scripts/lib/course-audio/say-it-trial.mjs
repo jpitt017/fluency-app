@@ -14,6 +14,7 @@ import {
   SPEAKER_VOICES,
   TTS_MODEL,
   encodeMp3,
+  meteredFetch,
   pcmDurationSeconds,
   pcmToWav,
   resolvePace,
@@ -117,23 +118,6 @@ export function assertWithinCharacterLimit(clips, limit = SAY_IT_CHARACTER_LIMIT
   const total = totalCharacters(clips);
   if (total > limit) throw new Error(`Stopped before recording: ${total} characters is over the ${limit} limit`);
   return total;
-}
-
-/**
- * Counts every character sent, retries included, and refuses the request that
- * would pass the limit. `noRetry` stops synthesiseTurn trying it again.
- */
-function meteredFetch(fetchImpl, limit) {
-  const meter = { sent: 0 };
-  meter.fetch = async (url, init) => {
-    const { length } = JSON.parse(init.body).text;
-    if (meter.sent + length > limit) {
-      throw Object.assign(new Error(`Stopped: the next request would pass the ${limit}-character limit`), { noRetry: true });
-    }
-    meter.sent += length;
-    return fetchImpl(url, init);
-  };
-  return meter;
 }
 
 /** Records the Say it clips to `outputDir`. Takes no Supabase client. */

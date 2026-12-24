@@ -8,6 +8,9 @@
 #                       only; no Storage write or approval row change.
 #   speaking-generate   generate all Weeks 1–4 speaking models and chunks into
 #                       the private review bucket, unreleased, with WPM report.
+#   speaking-week-4-talk record only the Week 4 model talk into the private review
+#                       bucket, unreleased; the other 15 clips stay as they are.
+#                       Stops at 1,400 characters. Then speaking-release, week 4.
 #   speaking-release    copy one reviewed speaking week into the public bucket; update its curriculum audio URLs.
 #   speaking-revoke     remove one week's public speaking clips and clear its curriculum audio URLs.
 #                       production requires the same two-key acknowledgement.
@@ -72,9 +75,9 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: 'speaking-voice-check | speaking-generate | speaking-release | speaking-revoke | say-it-generate | say-it-level | say-it-release | vocab-generate | voice-check | voice-sample | generate | review | release | revoke | delete | delete-probes | list'
+        description: 'speaking-voice-check | speaking-generate | speaking-week-4-talk | speaking-release | speaking-revoke | say-it-generate | say-it-level | say-it-release | vocab-generate | voice-check | voice-sample | generate | review | release | revoke | delete | delete-probes | list'
         type: choice
-        options: [speaking-voice-check, speaking-generate, speaking-release, speaking-revoke, say-it-generate, say-it-level, say-it-release, vocab-generate, voice-check, voice-sample, generate, review, release, revoke, delete, delete-probes, list]
+        options: [speaking-voice-check, speaking-generate, speaking-week-4-talk, speaking-release, speaking-revoke, say-it-generate, say-it-level, say-it-release, vocab-generate, voice-check, voice-sample, generate, review, release, revoke, delete, delete-probes, list]
         default: voice-check
       weeks:
         description: 'Weeks to act on (comma separated, 1–4; speaking-voice-check is always Week 1, the say-it modes ignore this, voice-check ignores this, one week only for voice-sample)'
@@ -86,7 +89,7 @@ on:
         options: [b1]
         default: b1
       dry_run:
-        description: 'generate / say-it-generate / vocab-generate: report the plan, generate nothing'
+        description: 'generate / say-it-generate / vocab-generate / speaking-week-4-talk: report the plan, generate nothing'
         type: boolean
         default: false
       only:
@@ -146,11 +149,11 @@ jobs:
       - run: npm ci
 
       - name: Install ffmpeg (MP3 encoding)
-        if: ${{ inputs.mode == 'generate' || inputs.mode == 'voice-check' || inputs.mode == 'voice-sample' || inputs.mode == 'speaking-voice-check' || inputs.mode == 'speaking-generate' || (inputs.mode == 'say-it-generate' && !inputs.dry_run) || (inputs.mode == 'vocab-generate' && !inputs.dry_run) || inputs.mode == 'say-it-level' }}
+        if: ${{ inputs.mode == 'generate' || inputs.mode == 'voice-check' || inputs.mode == 'voice-sample' || inputs.mode == 'speaking-voice-check' || inputs.mode == 'speaking-generate' || (inputs.mode == 'say-it-generate' && !inputs.dry_run) || (inputs.mode == 'vocab-generate' && !inputs.dry_run) || (inputs.mode == 'speaking-week-4-talk' && !inputs.dry_run) || inputs.mode == 'say-it-level' }}
         run: sudo apt-get update && sudo apt-get install -y ffmpeg
 
       - name: Check ELEVENLABS_API_KEY availability
-        if: ${{ (inputs.mode == 'generate' && !inputs.dry_run) || inputs.mode == 'voice-check' || inputs.mode == 'voice-sample' || inputs.mode == 'speaking-voice-check' || inputs.mode == 'speaking-generate' || (inputs.mode == 'say-it-generate' && !inputs.dry_run) || (inputs.mode == 'vocab-generate' && !inputs.dry_run) }}
+        if: ${{ (inputs.mode == 'generate' && !inputs.dry_run) || inputs.mode == 'voice-check' || inputs.mode == 'voice-sample' || inputs.mode == 'speaking-voice-check' || inputs.mode == 'speaking-generate' || (inputs.mode == 'say-it-generate' && !inputs.dry_run) || (inputs.mode == 'vocab-generate' && !inputs.dry_run) || (inputs.mode == 'speaking-week-4-talk' && !inputs.dry_run) }}
         env:
           ELEVENLABS_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
         run: |
@@ -174,7 +177,7 @@ jobs:
       # first. The value is never printed: only its length, so an empty secret
       # that is merely whitespace is still distinguishable from a short one.
       - name: Check SUPABASE_SERVICE_ROLE_KEY availability
-        if: ${{ (inputs.mode != 'generate' || !inputs.dry_run) && inputs.mode != 'speaking-voice-check' && inputs.mode != 'say-it-generate' && inputs.mode != 'say-it-level' && inputs.mode != 'vocab-generate' }}
+        if: ${{ ((inputs.mode != 'generate' && inputs.mode != 'speaking-week-4-talk') || !inputs.dry_run) && inputs.mode != 'speaking-voice-check' && inputs.mode != 'say-it-generate' && inputs.mode != 'say-it-level' && inputs.mode != 'vocab-generate' }}
         env:
           SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: |
@@ -322,8 +325,15 @@ jobs:
           ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
 
+      - name: Generate only the Week 4 talk, unreleased in private review storage
+        if: ${{ inputs.mode == 'speaking-week-4-talk' }}
+        run: node scripts/generate-course-audio.mjs --speaking-week-4-talk ${{ inputs.dry_run && '--dry-run' || '' }}
+        env:
+          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ !inputs.dry_run && secrets.SUPABASE_SERVICE_ROLE_KEY || '' }}
+
       - name: Speaking models and chunks for review (MP3 + WPM report)
-        if: ${{ inputs.mode == 'speaking-generate' }}
+        if: ${{ inputs.mode == 'speaking-generate' || (inputs.mode == 'speaking-week-4-talk' && !inputs.dry_run) }}
         uses: actions/upload-artifact@v7
         with:
           name: speaking-review

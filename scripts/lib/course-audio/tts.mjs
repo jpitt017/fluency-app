@@ -515,6 +515,23 @@ export async function synthesiseTurn(options) {
   throw lastError ?? new Error(`Could not synthesise ${speaker}`);
 }
 
+/**
+ * Counts every character sent, retries included, and refuses the request that
+ * would pass the limit. `noRetry` stops synthesiseTurn trying it again.
+ */
+export function meteredFetch(fetchImpl, limit) {
+  const meter = { sent: 0 };
+  meter.fetch = async (url, init) => {
+    const { length } = JSON.parse(init.body).text;
+    if (meter.sent + length > limit) {
+      throw Object.assign(new Error(`Stopped: the next request would pass the ${limit}-character limit`), { noRetry: true });
+    }
+    meter.sent += length;
+    return fetchImpl(url, init);
+  };
+  return meter;
+}
+
 function backoffMs(attempt) {
   return Math.min(30_000, 2_000 * 2 ** (attempt - 1));
 }

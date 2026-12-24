@@ -385,6 +385,13 @@
           ],
           "purpose": "Ends with a positive comparison.",
           "text": "The town isn't a famous destination, but it's one of the friendliest places I know."
+        },
+        {
+          "cuePoints": [
+            "Who would enjoy it, and a tip"
+          ],
+          "purpose": "Says who would enjoy the town.",
+          "text": "It's perfect for people who enjoy local food, quiet walks and a slower pace of life."
         }
       ]
     }
