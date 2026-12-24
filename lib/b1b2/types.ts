@@ -787,6 +787,7 @@ export interface TeacherRosterLearner {
     takeNumber: number;
     label: string;
     href: string;
+    deleted?: boolean;
   }[];
   weekly_takes?: {
     id: string;

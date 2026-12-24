@@ -29,6 +29,8 @@ interface Message {
   /** Set on the learner's recorded turns: the saved, server-authorised playback route. */
   turnId?: string;
   href?: string;
+  /** The audio was deleted after 12 months. */
+  deleted?: boolean;
   countsAsEnglish?: boolean;
 }
 
@@ -53,6 +55,7 @@ interface TurnResponse {
   href?: string;
   transcript?: string;
   reply?: string;
+  turnsUsed?: number;
   turnsRemaining?: number;
   countsAsEnglish?: boolean;
   error?: string;
@@ -87,12 +90,12 @@ export default function ConversationalSpeakingLab({
   const [messages, setMessages] = useState<Message[]>(() => [
     { role: 'assistant', content: initialGreeting },
     ...(initialConversation?.turns ?? []).flatMap((turn): Message[] => [
-      { role: 'user', content: turn.transcript, turnId: turn.turnId, href: turn.href },
+      { role: 'user', content: turn.transcript, turnId: turn.turnId, href: turn.href, deleted: turn.deleted },
       ...(turn.reply ? [{ role: 'assistant' as const, content: turn.reply }] : []),
     ]),
   ]);
   const [turnsUsed, setTurnsUsed] = useState(initialConversation?.turnsUsed ?? 0);
-  const [finished, setFinished] = useState(initialConversation?.finished ?? false);
+  const [finished, setFinished] = useState(initialConversation?.shownFinished ?? initialConversation?.finished ?? false);
   const router = useRouter();
   const [sending, setSending] = useState(false);
   const [evaluating, setEvaluating] = useState(false);
@@ -161,7 +164,7 @@ export default function ConversationalSpeakingLab({
         { role: 'assistant', content: data.reply || '' },
       ];
       setMessages(next);
-      setTurnsUsed(data.turnIndex ?? turnsUsed + 1);
+      setTurnsUsed(data.turnsUsed ?? turnsUsed + 1);
       setEvalResult(null);
       if (finished) {
         setFinished(false);
@@ -337,7 +340,7 @@ export default function ConversationalSpeakingLab({
               )}
               {msg.role === 'user' && msg.href && (
                 <div className="mt-2 rounded-lg bg-indigo-800/60 p-1.5">
-                  <SpeakingRecording recordingUrl={msg.href} label={`Your recorded answer ${i > 0 ? `(${userTurns.indexOf(msg) + 1})` : ''}`} />
+                  <SpeakingRecording recordingUrl={msg.href} deleted={msg.deleted} label={`Your recorded answer ${i > 0 ? `(${userTurns.indexOf(msg) + 1})` : ''}`} />
                 </div>
               )}
             </div>

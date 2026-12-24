@@ -610,3 +610,78 @@ test('Week 3 writing at 375 px: one plan, insert a frame, and block copied examp
     await releaseTestUser(admin, learner.id);
   }
 });
+
+/**
+ * Hold back the last animation frame that the next click asks for: the one that
+ * opens the step. A slow phone does the same by chance. Every other frame runs
+ * at once.
+ */
+async function openNextStepLate(page) {
+  await page.evaluate(() => {
+    const native = window.requestAnimationFrame.bind(window);
+    window.addEventListener('click', () => {
+      const asked = [];
+      window.requestAnimationFrame = (callback) => { asked.push(callback); return -asked.length; };
+      // This runs after the click and the render it caused.
+      setTimeout(() => {
+        window.requestAnimationFrame = native;
+        const last = asked.pop();
+        asked.forEach((callback) => native(callback));
+        window.openLateStep = () => native(last);
+      });
+    }, { capture: true, once: true });
+  });
+}
+
+test('Use a frame puts the cursor in the writing box, however late its step opens', async ({ page }) => {
+  test.skip(!canUseFixture, 'Isolated E2E Supabase admin credentials are unavailable.');
+  const target = assertE2ESupabaseApiTarget();
+  const admin = createClient(target.projectUrl, target.serviceRoleKey, { auth: { persistSession: false } });
+  const learner = await acquireTestUser(admin, 'phone-writing-late-step');
+  try {
+    await page.setViewportSize(PHONE);
+    await signInExistingLearnerForE2E(page, learner);
+    await page.goto('/week/3/writing');
+    await openWeekTask(page, 'writing-practice');
+    const flow = page.locator('[data-step-flow="week-3-writing"]');
+    const heading = stepHeading(flow);
+    const box = flow.getByTestId('writing-box');
+    const open = flow.locator('[data-step-open="true"]');
+    const caret = () => box.evaluate((element) => element.selectionStart);
+    const frame = flow.getByRole('button', { name: 'Use We have to…', exact: true, includeHidden: true });
+    await flow.getByRole('button', { name: 'We have to…', exact: true }).click();
+
+    // The step opens long after the click, and only then does the focus move.
+    await openNextStepLate(page);
+    await frame.click();
+    await page.waitForFunction(() => typeof window.openLateStep === 'function');
+    await page.evaluate(() => new Promise((done) => {
+      requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(done)));
+    }));
+    await expect(open).toHaveAttribute('data-step-key', 'plan');
+    await expect(box).toBeHidden();
+    await page.evaluate(() => window.openLateStep());
+    await expect(open).toHaveAttribute('data-step-key', 'draft1');
+    await expect(box).toBeFocused();
+    expect(await caret()).toBe('We have to '.length);
+    await page.keyboard.type('clean');
+    await expect(box).toHaveValue('We have to clean');
+
+    // Every other way to open a step still moves the focus to its heading.
+    await backButton(flow).click();
+    await expect(open).toHaveAttribute('data-step-key', 'plan');
+    await expect(heading).toBeFocused();
+    await flow.getByRole('button', { name: /^Next: / }).click();
+    await expect(open).toHaveAttribute('data-step-key', 'draft1');
+    await expect(heading).toBeFocused();
+
+    // The step is already open, and the cursor is in the middle of the text.
+    await box.evaluate((element) => element.setSelectionRange(0, 0));
+    await frame.dispatchEvent('click');
+    await expect(box).toHaveValue('We have to We have to clean');
+    await expect(box).toBeFocused();
+    expect(await caret()).toBe('We have to '.length);
+  } finally {
+    await releaseTestUser(admin, learner.id);
+  }
+});

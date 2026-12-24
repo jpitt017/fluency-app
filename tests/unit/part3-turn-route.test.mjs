@@ -58,9 +58,10 @@ function fixture(options = {}) {
         if (options.reserveError) return { data: null, error: { message: 'limit reached' } };
         const path = `${args.p_user_id}/part3/${args.p_week_number}/${args.p_turn_id}.${args.p_extension}`;
         const row = { id: args.p_turn_id, user_id: args.p_user_id, week_number: args.p_week_number,
-          turn_index: turns.size + 1, recording_path: path, extension: args.p_extension, status: 'uploading' };
+          turn_index: options.nextIndex ?? turns.size + 1, recording_path: path, extension: args.p_extension, status: 'uploading' };
         turns.set(args.p_turn_id, row);
-        return { data: { turnId: args.p_turn_id, weekNumber: args.p_week_number, turnIndex: row.turn_index, path }, error: null };
+        return { data: { turnId: args.p_turn_id, weekNumber: args.p_week_number, turnIndex: row.turn_index, path,
+          ...(options.turnsUsed ? { turnsUsed: options.turnsUsed } : {}) }, error: null };
       }
       if (name === 'finish_speaking_part3_upload') {
         const row = turns.get(args.p_turn_id);
@@ -84,6 +85,10 @@ function fixture(options = {}) {
       };
     } },
     from(table) {
+      if (table === 'speaking_part3_turns') {
+        const query = { select: () => query, eq: () => query, then: (resolve) => resolve({ data: [...turns.values()], error: null }) };
+        return query;
+      }
       assert.equal(table, 'profiles');
       return { select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { data_deletion_generation: GEN, data_deletion_completed_at: null }, error: null }) }) }) };
     },
@@ -406,4 +411,13 @@ test('provider gemini: a bare <noise> answer falls back to Whisper for the partn
   assert.equal(res.body.transcript, 'I think the first option is best because it is cheap.');
   const log = events.find((e) => e[0] === 'transcription-log')[1];
   assert.deepEqual([log.provider, log.reason], ['whisper', 'bare_tag']);
+});
+
+test('a repeated week: turn 13 is the first of 12, not the last', async () => {
+  // 0110 counts the turns itself.
+  const counted = await fixture({ nextIndex: 13, turnsUsed: 1 }).POST(turnRequest());
+  assert.deepEqual([counted.body.turnIndex, counted.body.turnsUsed, counted.body.turnsRemaining], [13, 1, 11]);
+  // An older schema does not, so the route counts this week's turns.
+  const older = await fixture({ nextIndex: 5 }).POST(turnRequest());
+  assert.deepEqual([older.body.turnIndex, older.body.turnsUsed, older.body.turnsRemaining], [5, 1, 11]);
 });

@@ -4,7 +4,7 @@ import speakingSupport from '../../supabase-b1-b2/content/curriculum/speaking-su
 import { createServerSupabase } from '@/utils/supabase/server';
 import { publicSpeakingSupport } from './speaking-support.mjs';
 import { getCachedSafeWeekDetails } from './syllabus-cache';
-import { weekSpeakingAttemptRecordings, weekSpeakingTakeRecording } from '@/lib/b1b2/week-speaking-recordings.mjs';
+import { deletedWeekRecordings, weekSpeakingAttemptRecordings, weekSpeakingTakeRecording } from '@/lib/b1b2/week-speaking-recordings.mjs';
 import {
   cueChecklistFromEvidence,
   isShortOrOffTopicTranscript,
@@ -37,6 +37,7 @@ type SavedAttempt = {
   second_recording_path: string | null;
   second_transcript: string | null;
   second_feedback: Record<string, unknown> | null;
+  created_at?: string;
 };
 type Flow = {
   attempt_id: string;
@@ -62,6 +63,7 @@ type Take = {
   transcript: string | null;
   feedback: Record<string, unknown> | null;
   selected_phrases: string[] | null;
+  created_at?: string;
 };
 
 export type WeekTake = {
@@ -72,6 +74,8 @@ export type WeekTake = {
   feedback: ShortSpeakingFeedback | null;
   selectedPhrases: string[];
   href: string | null;
+  /** The audio was deleted after 12 months. */
+  deleted?: boolean;
   canMoveOn: boolean;
   practice: { id: string; status: string; transcript: string | null; used: boolean | null } | null;
 };
@@ -140,6 +144,7 @@ export async function loadWeekSpeakingSupport(weekNumber: number) {
   let failedTakeIds = new Set<string>();
   let weekRecorded: boolean | null = null;
   let available = true;
+  let deleted = new Set<string>();
   try {
     const client = await createServerSupabase();
     const user = client ? (await client.auth.getUser()).data.user : null;
@@ -168,7 +173,7 @@ export async function loadWeekSpeakingSupport(weekNumber: number) {
           client
             .from('week_speaking_attempts')
             .select(
-              'id,user_id,week_number,notes,first_recording_path,first_transcript,first_feedback,second_recording_path,second_transcript,second_feedback',
+              'id,user_id,week_number,notes,first_recording_path,first_transcript,first_feedback,second_recording_path,second_transcript,second_feedback,created_at',
             )
             .eq('id', flow.attempt_id)
             .eq('user_id', user.id)
@@ -176,7 +181,7 @@ export async function loadWeekSpeakingSupport(weekNumber: number) {
           client
             .from('week_speaking_takes')
             .select(
-              'id,user_id,week_number,attempt_id,kind,sequence,source_take_id,recording_path,status,transcript,feedback,selected_phrases',
+              'id,user_id,week_number,attempt_id,kind,sequence,source_take_id,recording_path,status,transcript,feedback,selected_phrases,created_at',
             )
             .eq('user_id', user.id)
             .eq('week_number', weekNumber)
@@ -199,7 +204,7 @@ export async function loadWeekSpeakingSupport(weekNumber: number) {
         const legacy = await client
           .from('week_speaking_attempts')
           .select(
-            'id,user_id,week_number,notes,first_recording_path,first_transcript,first_feedback,second_recording_path,second_transcript,second_feedback',
+            'id,user_id,week_number,notes,first_recording_path,first_transcript,first_feedback,second_recording_path,second_transcript,second_feedback,created_at',
           )
           .eq('user_id', user.id)
           .eq('week_number', weekNumber)
@@ -234,6 +239,7 @@ export async function loadWeekSpeakingSupport(weekNumber: number) {
           }
         }
       }
+      deleted = await deletedWeekRecordings(client, attempt ? [attempt] : [], takes);
     } else if (!client) available = false;
   } catch {
     available = false;
@@ -260,7 +266,8 @@ export async function loadWeekSpeakingSupport(weekNumber: number) {
       transcript: take.transcript,
       feedback: feedbackFor(take.feedback, take.transcript, weekNumber, config!.planNotes),
       selectedPhrases: take.selected_phrases ?? [],
-      href: weekSpeakingTakeRecording(take)?.href ?? null,
+      href: deleted.has(take.id) ? null : weekSpeakingTakeRecording(take)?.href ?? null,
+      deleted: deleted.has(take.id),
       canMoveOn: take.kind === 'retry' && take.status === 'ready' && failedTakeIds.has(take.id),
       practice: practice
         ? {
@@ -288,7 +295,8 @@ export async function loadWeekSpeakingSupport(weekNumber: number) {
             true,
           ),
           selectedPhrases: [],
-          href: weekSpeakingAttemptRecordings(attempt)[0]?.href ?? null,
+          href: deleted.has(`${attempt.id}:1`) ? null : weekSpeakingAttemptRecordings(attempt)[0]?.href ?? null,
+          deleted: deleted.has(`${attempt.id}:1`),
           canMoveOn: false,
           practice: null,
         }
@@ -309,9 +317,11 @@ export async function loadWeekSpeakingSupport(weekNumber: number) {
               true,
             ),
             selectedPhrases: [],
-            href:
-              weekSpeakingAttemptRecordings(attempt).find((recording) => recording.takeNumber === 2)
+            href: deleted.has(`${attempt.id}:2`)
+              ? null
+              : weekSpeakingAttemptRecordings(attempt).find((recording) => recording.takeNumber === 2)
                 ?.href ?? null,
+            deleted: deleted.has(`${attempt.id}:2`),
             canMoveOn: false,
             practice: null,
           },
@@ -322,7 +332,7 @@ export async function loadWeekSpeakingSupport(weekNumber: number) {
     ...visibleTakes
       .map(weekSpeakingTakeRecording)
       .filter((recording): recording is NonNullable<typeof recording> => Boolean(recording)),
-  ];
+  ].map((recording) => (deleted.has(recording.id) ? { ...recording, deleted: true } : recording));
   return {
     ...projection,
     available,

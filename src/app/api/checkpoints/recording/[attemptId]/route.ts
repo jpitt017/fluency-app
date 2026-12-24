@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { createServerClient } from '@supabase/ssr';
+import { RECORDING_DELETED_MESSAGE, isRecordingDeleted } from '@/lib/b1b2/recording-retention.mjs';
 
 export const dynamic = 'force-dynamic';
 const NO_STORE = { 'Cache-Control': 'private, no-store, max-age=0' };
@@ -32,13 +33,16 @@ export async function GET(_request: Request, { params }: { params: Promise<{ att
 
     const { data: attempt, error } = await supabase
       .from('speaking_attempts')
-      .select('audio_path')
+      .select('audio_path,created_at')
       .eq('id', attemptId)
       .eq('user_id', user.id)
       .single();
 
     if (error || !attempt?.audio_path || !attempt.audio_path.startsWith(`${user.id}/`)) {
       return NextResponse.json({ error: 'Recording not found.' }, { status: 404, headers: NO_STORE });
+    }
+    if (await isRecordingDeleted(supabase, { path: attempt.audio_path, createdAt: attempt.created_at })) {
+      return NextResponse.json({ error: RECORDING_DELETED_MESSAGE }, { status: 410, headers: NO_STORE });
     }
     const { data: signed, error: signError } = await supabase.storage
       .from('speaking-recordings')

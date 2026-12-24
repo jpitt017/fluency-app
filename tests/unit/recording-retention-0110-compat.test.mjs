@@ -3,6 +3,8 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import test from 'node:test';
 import ts from 'typescript';
+import * as recordingRetention from '../../lib/b1b2/recording-retention.mjs';
+import * as recordingCleanup from '../../lib/b1b2/recording-cleanup.mjs';
 import { validateEvidence } from '../../scripts/check-migration-compatibility.mjs';
 
 const read = (path) => readFileSync(path, 'utf8');
@@ -66,12 +68,23 @@ test('0110 only lists files, and removes nothing', () => {
   }
 });
 
+const LISTS = ['list_expired_practice_files', 'list_expired_week_speaking_files'];
+
 /** Run the real daily route with a fake database and fake Storage. */
-async function runRoute(cleanup) {
+async function runRoute(cleanup, { lists = null } = {}) {
   const calls = { rpc: [], removed: [] };
   const query = { select: () => query, eq: () => query, is: () => query, order: () => query, limit: async () => ({ data: [], error: null }) };
   const admin = {
-    rpc: async (name) => { calls.rpc.push(name); return name === 'cleanup_expired_retention_data' ? { data: cleanup, error: null } : { data: 0, error: null }; },
+    rpc: async (name) => {
+      calls.rpc.push(name);
+      if (LISTS.includes(name)) {
+        if (!lists) return { data: null, error: { code: 'PGRST202', message: 'not found' } };
+        const data = lists[name] ?? [];
+        lists[name] = [];
+        return { data, error: null };
+      }
+      return name === 'cleanup_expired_retention_data' ? { data: cleanup, error: null } : { data: 0, error: null };
+    },
     from: () => query,
     storage: { from: (bucket) => ({ remove: async (paths) => { assert.equal(bucket, 'speaking-recordings'); calls.removed.push(...paths); return { data: paths.map((name) => ({ name })), error: null }; } }) },
   };
@@ -82,6 +95,8 @@ async function runRoute(cleanup) {
     '@supabase/supabase-js': { createClient: () => admin },
     '@/lib/issues/email': { sendIssueAlert: async () => {} },
     '@/lib/observability/server': { recordOperationalError: async () => {} },
+    '@/lib/b1b2/recording-retention.mjs': recordingRetention,
+    '@/lib/b1b2/recording-cleanup.mjs': recordingCleanup,
   };
   runInNewContext(compiled, {
     exports, console: { error() {}, log() {} },
@@ -92,18 +107,25 @@ async function runRoute(cleanup) {
   return { response, calls };
 }
 
-for (const [label, extra] of [
-  ['old app + new schema: the 0110 result', { part3_turns_deleted: 0 }],
-  ['app + old schema: the 0100 result', { part3_turns_deleted: 2 }],
-]) {
-  test(`${label} works in the daily route`, async () => {
-    const paths = ['fake/part3/1/a.webm', 'fake/practice.webm'];
-    const { response, calls } = await runRoute({ cache_deleted: 1, logs_deleted: 2, usage_deleted: 3, drafts_deleted: 0, ...extra, expired_audio_paths: paths });
-    assert.equal(response.status, 200);
-    assert.deepEqual(calls.removed, paths);
-    assert.equal(response.body.storageFilesRemoved, 2);
+test('new app + new schema: the daily route deletes from the lists, not from the clean-up', async () => {
+  const path = `${'1'.repeat(8)}-1111-4111-8111-${'1'.repeat(12)}/part3/1/a.webm`;
+  const { response, calls } = await runRoute({ cache_deleted: 1, part3_turns_deleted: 0, expired_audio_paths: [path] }, {
+    lists: { list_expired_practice_files: [{ object_name: path, file_created_at: '2020-01-01T00:00:00.123456+00:00' }] },
   });
-}
+  assert.equal(response.status, 200);
+  assert.deepEqual(calls.removed, [path], 'deleted once');
+  assert.equal(response.body.storageFilesRemoved, 1);
+  assert.equal(response.body.recordings.mode, 'count');
+});
+
+test('new app + old schema: files named by the 0100 clean-up are deleted, weekly lessons are skipped', async () => {
+  const paths = ['fake/part3/1/a.webm', 'fake/practice.webm'];
+  const { response, calls } = await runRoute({ cache_deleted: 1, logs_deleted: 2, usage_deleted: 3, drafts_deleted: 0, part3_turns_deleted: 2, expired_audio_paths: paths });
+  assert.equal(response.status, 200);
+  assert.deepEqual(calls.removed, paths);
+  assert.equal(response.body.storageFilesRemoved, 2);
+  assert.match(response.body.recordings.weekly, /skipped/);
+});
 
 test('0110 registers evidence for both rolling directions', () => {
   validateEvidence([{ status: 'A', path: 'supabase-b1-b2/migrations/0110_recording_retention.sql' }], JSON.parse(read('tests/migration-compatibility.json')), (path) => {

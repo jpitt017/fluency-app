@@ -2,6 +2,7 @@ import 'server-only';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { isMissingColumn } from '@/lib/b1b2/schema-compat.mjs';
 import { part3TurnRecording } from '@/lib/b1b2/speaking-part3.mjs';
+import { deletedRecordings } from '@/lib/b1b2/recording-retention.mjs';
 import { weekSpeakingAttemptRecordings } from '@/lib/b1b2/week-speaking-recordings.mjs';
 
 /**
@@ -392,6 +393,10 @@ export async function writingDoneForWeek(
 export type SavedRecording = {
   /** App route that authorises playback and mints a short-lived signed URL. */
   recordingUrl: string;
+  /** The row a teacher's comment is on. It does not need the audio. */
+  targetKey: string | null;
+  /** The audio was deleted after 12 months. The rest of the work is still here. */
+  deleted?: boolean;
   weekNumber: number | null;
   source: string;
   kind: 'take' | 'attempt' | 'part3';
@@ -411,6 +416,7 @@ type TakeRow = {
   status: string;
   transcript: string | null;
   feedback: Record<string, unknown> | null;
+  recording_path: string;
   created_at: string;
 };
 
@@ -429,10 +435,12 @@ export async function loadRecordings(
   if (!client || !userId) return [];
   const limit = Math.min(Math.max(options.limit ?? 100, 1), 200);
   const out: SavedRecording[] = [];
+  // Storage keys stay in this function; they are never part of the result.
+  const files: { item: SavedRecording; path: string; weekly?: boolean; checkFileDate?: boolean }[] = [];
   try {
     let takes = client
       .from('week_speaking_takes')
-      .select('id,week_number,kind,status,transcript,feedback,created_at')
+      .select('id,week_number,kind,status,transcript,feedback,recording_path,created_at')
       .eq('user_id', userId)
       .in('status', ['ready', 'checking', 'checked'])
       .order('created_at', { ascending: false })
@@ -447,6 +455,7 @@ export async function loadRecordings(
       for (const row of (takeRows ?? []) as unknown as TakeRow[]) {
         out.push({
           recordingUrl: `/api/week/speaking/take/${row.id}`,
+          targetKey: `take:${row.id}`,
           weekNumber: Number(row.week_number),
           source: 'week',
           kind: 'take',
@@ -455,6 +464,7 @@ export async function loadRecordings(
           feedback: row.feedback,
           createdAt: row.created_at,
         });
+        files.push({ item: out[out.length - 1], path: row.recording_path, weekly: true });
       }
     }
 
@@ -484,6 +494,7 @@ export async function loadRecordings(
           const isFirst = link.takeNumber === 1;
           out.push({
             recordingUrl: link.href,
+            targetKey: null,
             weekNumber: link.weekNumber,
             source: 'week',
             kind: 'attempt',
@@ -493,6 +504,12 @@ export async function loadRecordings(
               ? (attempt.first_feedback as Record<string, unknown>)
               : null,
             createdAt,
+          });
+          files.push({
+            item: out[out.length - 1],
+            path: String(isFirst ? attempt.first_recording_path : attempt.second_recording_path),
+            weekly: true,
+            checkFileDate: true,
           });
         }
       }
@@ -516,6 +533,7 @@ export async function loadRecordings(
           recordingUrl: audioPath.startsWith(`${userId}/`)
             ? `/api/checkpoints/recording/${String(attempt.id)}`
             : '',
+          targetKey: `attempt:${String(attempt.id)}`,
           weekNumber: typeof attempt.week_number === 'number' ? attempt.week_number : null,
           source: typeof attempt.source === 'string' && attempt.source ? attempt.source : 'labs',
           kind: 'attempt',
@@ -526,6 +544,7 @@ export async function loadRecordings(
             : null) as Record<string, unknown> | null,
           createdAt: typeof attempt.created_at === 'string' ? attempt.created_at : new Date(0).toISOString(),
         });
+        if (audioPath.startsWith(`${userId}/`)) files.push({ item: out[out.length - 1], path: audioPath });
       }
     }
 
@@ -547,6 +566,7 @@ export async function loadRecordings(
         if (!turn) continue;
         out.push({
           recordingUrl: turn.href,
+          targetKey: `part3:${turn.id}`,
           weekNumber: turn.weekNumber,
           source: 'labs',
           kind: 'part3',
@@ -561,12 +581,20 @@ export async function loadRecordings(
             ? String((row as Record<string, unknown>).created_at)
             : new Date(0).toISOString(),
         });
+        files.push({ item: out[out.length - 1], path: String((row as Record<string, unknown>).recording_path) });
       }
     }
   } catch (error) {
     console.error('[work-storage] Could not load recordings:', error);
   }
-  return out.sort((a, b) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0)).slice(0, limit);
+  const kept = out.sort((a, b) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0)).slice(0, limit);
+  const keptItems = new Set(kept);
+  const wanted = files.filter((file) => keptItems.has(file.item));
+  const deleted = await deletedRecordings(client, wanted.map((file, index) => ({
+    key: String(index), path: file.path, createdAt: file.item.createdAt, weekly: file.weekly, checkFileDate: file.checkFileDate,
+  })));
+  wanted.forEach((file, index) => { if (deleted.has(String(index))) file.item.deleted = true; });
+  return kept;
 }
 
 /**

@@ -3,7 +3,7 @@ import { isAdultConfirmed } from '@/lib/auth/adult-confirmation.mjs';
 import { createAdminSupabase } from '@/utils/supabase/admin';
 import { reviewSchemaSupports0070 } from './schema-compat.mjs';
 import { ERROR_CATEGORY_LABELS } from './feedback-schema';
-import { weekSpeakingAttemptRecordings, weekSpeakingTakeRecording } from './week-speaking-recordings.mjs';
+import { deletedWeekRecordings, weekSpeakingAttemptRecordings, weekSpeakingTakeRecording } from './week-speaking-recordings.mjs';
 import {
   IMPROVED_TTS_ENDPOINT,
   madridMonthStartIso,
@@ -900,7 +900,10 @@ export async function loadTeacherRoster(): Promise<{
         }
       }
     }
+    // Audio deleted after 12 months: say so, never "ask the learner to re-record".
+    const deleted = await deletedWeekRecordings(recordingClient, recordingRows ?? [], takeRows ?? []);
     for (const list of recordingsByUser.values()) {
+      for (const recording of list) if (deleted.has(recording.id)) Object.assign(recording, { deleted: true });
       list.sort((a, b) => a.weekNumber - b.weekNumber || a.takeNumber - b.takeNumber);
     }
   }

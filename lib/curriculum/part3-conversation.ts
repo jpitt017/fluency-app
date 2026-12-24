@@ -1,12 +1,16 @@
 import 'server-only';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { isPart3ConversationFinished, projectPart3Conversation } from '@/lib/b1b2/speaking-part3.mjs';
+import { isPart3ConversationFinished, lastPart3Turns, part3TurnsUsed, projectPart3Conversation } from '@/lib/b1b2/speaking-part3.mjs';
+import { deletedRecordings, retentionCutoff } from '@/lib/b1b2/recording-retention.mjs';
 import { createServerSupabase } from '@/utils/supabase/server';
 
 export type SavedPart3Conversation = {
-  turns: { turnId: string; turnIndex: number; href: string; transcript: string; reply: string }[];
+  turns: { turnId: string; turnIndex: number; href: string; transcript: string; reply: string; deleted?: boolean }[];
   turnsUsed: number;
+  /** This week's Part 3 counts as done, now or in an earlier year. */
   finished: boolean;
+  /** The discussion shown in `turns` is finished. */
+  shownFinished?: boolean;
 };
 
 const EMPTY_PART3_CONVERSATION: SavedPart3Conversation = { turns: [], turnsUsed: 0, finished: false };
@@ -16,32 +20,45 @@ export async function readPart3Conversation(
   client: SupabaseClient | null,
   userId: string | null,
   week: number,
+  /** Progress counts need no look at the audio files. */
+  { withAudioState = true }: { withAudioState?: boolean } = {},
 ): Promise<SavedPart3Conversation> {
   const empty: SavedPart3Conversation = { ...EMPTY_PART3_CONVERSATION };
   if (!client || !userId || !Number.isInteger(week) || week < 1 || week > 32) return empty;
   try {
     const { data, error } = await client.from('speaking_part3_turns')
-      .select('id,user_id,week_number,turn_index,status,recording_path,transcript,reply')
+      .select('id,user_id,week_number,turn_index,status,recording_path,transcript,reply,created_at')
       .eq('user_id', userId)
       .eq('week_number', week)
       .order('turn_index', { ascending: true });
     // The old schema has no Part 3 table. Fail closed without exposing keys.
     if (error || !data) return empty;
     const projected = projectPart3Conversation(data, userId, week);
-    const lastTurn = projected.turns.at(-1);
-    const lastRow = data.find((row) => row.id === lastTurn?.turnId);
-    if (!lastRow) return { ...projected, finished: false };
+    const lastPaths = lastPart3Turns(data, userId, week).map((row) => String(row.recording_path));
+    if (!lastPaths.length) return { ...projected, finished: false, shownFinished: false };
+    const rowById = new Map(data.map((row) => [String(row.id), row]));
+    const deleted = withAudioState
+      ? await deletedRecordings(client, projected.turns.map((turn) => ({
+        key: turn.turnId,
+        path: rowById.get(turn.turnId)?.recording_path ?? '',
+        createdAt: rowById.get(turn.turnId)?.created_at,
+      })))
+      : new Set<string>();
+    const turns = projected.turns.map((turn) => (deleted.has(turn.turnId) ? { ...turn, deleted: true } : turn));
     const attempts = await client.from('speaking_attempts')
       .select('audio_path,feedback,status')
       .eq('user_id', userId)
       .eq('week_number', week)
-      .eq('audio_path', lastRow.recording_path)
+      .in('audio_path', lastPaths)
       .eq('status', 'evaluated')
-      .contains('feedback', { partType: 'discuss_and_decide' })
-      .limit(1);
+      .contains('feedback', { partType: 'discuss_and_decide' });
+    const finished = !attempts.error && isPart3ConversationFinished(data, attempts.data ?? [], userId, week);
+    const shownPath = rowById.get(String(turns.at(-1)?.turnId))?.recording_path;
     return {
       ...projected,
-      finished: !attempts.error && isPart3ConversationFinished(data, attempts.data ?? [], userId, week),
+      turns,
+      finished,
+      shownFinished: finished && (attempts.data ?? []).some((attempt) => attempt.audio_path === shownPath),
     };
   } catch (error) {
     console.error('[speaking-part3] Could not load saved conversation:', error);
@@ -75,17 +92,13 @@ export async function readPart3TurnCounts(
   if (!client || !userId || unlocked.length === 0) return counts;
   try {
     const { data, error } = await client.from('speaking_part3_turns')
-      .select('week_number,turn_index')
+      .select('week_number,created_at')
       .eq('user_id', userId)
-      .in('week_number', unlocked);
+      .in('week_number', unlocked)
+      .gte('created_at', retentionCutoff().toISOString());
     if (error || !data) return counts;
-    for (const row of data as { week_number: number; turn_index: number }[]) {
-      const week = Number(row.week_number);
-      const turn = Number(row.turn_index);
-      if (unlocked.includes(week) && Number.isInteger(turn) && turn >= 1 && turn <= 12) {
-        counts[week] = Math.max(counts[week] ?? 0, turn);
-      }
-    }
+    const rows = data as { week_number: number; created_at: string }[];
+    for (const week of unlocked) counts[week] = part3TurnsUsed(rows.filter((row) => Number(row.week_number) === week));
     return counts;
   } catch (error) {
     console.error('[speaking-part3] Could not load turn counts:', error);

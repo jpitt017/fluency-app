@@ -64,7 +64,7 @@ export async function loadWeekProgress(userId: string | null, week: number): Pro
     // owner-scoped Part 3 conversation (including its evaluation) separately.
     const [writingRows, conversation] = await Promise.all([
       loadWritings(client, userId, { weekNumber: week, limit: 50 }),
-      readPart3Conversation(client, userId, week),
+      readPart3Conversation(client, userId, week, { withAudioState: false }),
     ]);
     const writingForWeek = writingRows.filter((row) => weekNumberOfRow(row) === week).length;
 

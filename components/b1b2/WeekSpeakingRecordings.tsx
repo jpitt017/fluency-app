@@ -4,6 +4,7 @@ export type WeekSpeakingRecordingLink = {
   id: string;
   label: string;
   href: string;
+  deleted?: boolean;
 };
 
 /**
@@ -30,6 +31,7 @@ export default function WeekSpeakingRecordings({
           <p className="text-sm font-medium text-stone-700">{recording.label}</p>
           <SpeakingRecording
             recordingUrl={recording.href}
+            deleted={recording.deleted}
             label={recording.label}
             dataTestId={`week-speaking-recording-${recording.id}`}
           />

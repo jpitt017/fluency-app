@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
 import { publicSpeakingSupport } from '../../lib/curriculum/speaking-support.mjs';
-import { weekSpeakingAttemptRecordings, weekSpeakingTakeRecording } from '../../lib/b1b2/week-speaking-recordings.mjs';
+import * as weekRecordings from '../../lib/b1b2/week-speaking-recordings.mjs';
 import * as speakingFeedback from '../../lib/b1b2/speaking-feedback.mjs';
 
 const support = JSON.parse(readFileSync('supabase-b1-b2/content/curriculum/speaking-support-weeks-01-04.json'));
@@ -44,7 +44,7 @@ function load(rows, { cap = Infinity, flowError = false, publishedAudioUrl = nul
     './syllabus-cache': {
       getCachedSafeWeekDetails: async () => (publishedAudioUrl ? { speaking: { audioUrl: publishedAudioUrl } } : null),
     },
-    '@/lib/b1b2/week-speaking-recordings.mjs': { weekSpeakingAttemptRecordings, weekSpeakingTakeRecording },
+    '@/lib/b1b2/week-speaking-recordings.mjs': weekRecordings,
     '@/lib/b1b2/speaking-feedback.mjs': speakingFeedback,
   };
   const compiled = ts.transpileModule(readFileSync('lib/curriculum/week-speaking-support.ts', 'utf8'), {

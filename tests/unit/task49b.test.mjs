@@ -177,10 +177,10 @@ test('7.11 and 7.53: one title and one can-do per week, from the curriculum file
 
 test('7.9: a discussion is one card with its turns inside; talks and practice keep one card each', () => {
   const at = (n) => `2026-12-19T10:0${n}:00.000Z`;
-  const turn = (n) => ({ kind: 'part3', weekNumber: 1, source: 'labs', takeKind: null, recordingUrl: `/api/speaking/part3/recording/${n}`, transcript: `turn ${n}`, reply: `reply ${n}`, turnIndex: n, feedback: null, createdAt: at(n) });
+  const turn = (n) => ({ kind: 'part3', weekNumber: 1, source: 'labs', takeKind: null, recordingUrl: `/api/speaking/part3/recording/${n}`, targetKey: `part3:${n}`, transcript: `turn ${n}`, reply: `reply ${n}`, turnIndex: n, feedback: null, createdAt: at(n) });
   const cards = speakingWorkCards([
     turn(3), turn(1), turn(2),
-    { kind: 'attempt', weekNumber: 1, source: 'labs', takeKind: null, recordingUrl: '/api/checkpoints/recording/a', transcript: 'all turns', feedback: { partType: 'discuss_and_decide', summary: 'Good.' }, createdAt: at(4) },
+    { kind: 'attempt', weekNumber: 1, source: 'labs', takeKind: null, recordingUrl: '/api/checkpoints/recording/a', targetKey: 'attempt:a', transcript: 'all turns', feedback: { partType: 'discuss_and_decide', summary: 'Good.' }, createdAt: at(4) },
     { kind: 'take', weekNumber: 1, source: 'week', takeKind: 'first', recordingUrl: '/api/week/speaking/take/1', transcript: 'one', feedback: null, createdAt: at(5) },
     { kind: 'take', weekNumber: 1, source: 'week', takeKind: 'retry', recordingUrl: '/api/week/speaking/take/2', transcript: 'two', feedback: null, createdAt: at(6) },
     { kind: 'attempt', weekNumber: null, source: 'labs', takeKind: null, recordingUrl: '', transcript: 'free', feedback: {}, createdAt: at(7) },
