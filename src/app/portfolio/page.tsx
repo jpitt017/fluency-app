@@ -10,7 +10,6 @@ import { filterWritingAdvice, learnerFacingText, specificWritingNextStep } from 
 import { createServerSupabase } from '@/utils/supabase/server';
 import { loadPortfolio, loadInputReflections, type SavedInputReflection, type SavedWriting } from '@/lib/curriculum/work-storage';
 import { loadTeacherFeedback, type LearnerTeacherFeedback } from '@/lib/curriculum/teacher-feedback';
-import { recordingTargetKey } from '@/lib/b1b2/teacher-feedback.mjs';
 import TeacherFeedbackCard from '@/components/b1b2/TeacherFeedbackCard';
 import SavedWordsList from '@/components/b1b2/SavedWordsList';
 import { loadAllSavedWords } from '@/lib/curriculum/saved-words.mjs';
@@ -136,7 +135,7 @@ function SpeakingCard({ item, comments, compareHref }: { item: SpeakingWorkCard;
       </div>
 
       {/* Private: the route re-checks ownership (or staff status) before signing. */}
-      {item.recordingUrl && <MyRecording src={item.recordingUrl} label={`${item.name}${item.tryNumber ? `, try ${item.tryNumber}` : ''}`} />}
+      {item.recordingUrl && <MyRecording src={item.recordingUrl} deleted={item.deleted} label={`${item.name}${item.tryNumber ? `, try ${item.tryNumber}` : ''}`} />}
       {compareHref && (
         <a href={compareHref} className="inline-flex min-h-11 items-center text-sm font-semibold text-indigo-700 underline">
           Compare with your first recording
@@ -158,7 +157,7 @@ function SpeakingCard({ item, comments, compareHref }: { item: SpeakingWorkCard;
             {item.turns.map((turn, index) => (
               <li key={turn.recordingUrl} className="space-y-2 text-sm leading-6">
                 <p><strong>You:</strong> {turn.transcript}</p>
-                <MyRecording src={turn.recordingUrl} label={`${item.name}, turn ${turn.turnIndex ?? index + 1}`} />
+                <MyRecording src={turn.recordingUrl} deleted={turn.deleted} label={`${item.name}, turn ${turn.turnIndex ?? index + 1}`} />
                 {turn.reply && <p className="rounded-lg bg-stone-50 p-2 text-stone-700"><strong>AI partner:</strong> {turn.reply}</p>}
               </li>
             ))}
@@ -483,8 +482,8 @@ export default async function PortfolioPage() {
   ]);
   const speakingCards = speakingWorkCards(recordings);
   const firstTalk = firstTalkCard(speakingCards);
-  // Comments keyed the same way the cards already identify their work: a
-  // writing's id, or a recording's playback route (which names its own row).
+  // Comments are matched by the ID of the row they are on, so they stay when a
+  // recording's audio is deleted.
   const commentsByTarget = new Map<string, LearnerTeacherFeedback[]>();
   for (const comment of feedback.items) {
     const list = commentsByTarget.get(comment.targetKey) ?? [];
@@ -538,7 +537,7 @@ export default async function PortfolioPage() {
               <SpeakingCard
                 key={item.id}
                 item={item}
-                comments={item.targets.flatMap((target) => commentsFor(commentsByTarget, recordingTargetKey(target)))}
+                comments={item.targets.flatMap((target) => commentsFor(commentsByTarget, target))}
                 compareHref={item.weekNumber === 4 && item.recordingUrl && firstTalk ? `#${workCardAnchor(firstTalk)}` : null}
               />
             ))

@@ -17,6 +17,8 @@ import {
   projectPart3Conversation,
   isPart3ConversationFinished,
 } from '../../lib/b1b2/speaking-part3.mjs';
+import * as speakingPart3 from '../../lib/b1b2/speaking-part3.mjs';
+import * as recordingRetention from '../../lib/b1b2/recording-retention.mjs';
 import { discussAndDecideForWeek, labDiscussAndDecideForWeek, validDiscussAndDecide } from '../../lib/curriculum/discuss-decide.mjs';
 import { buildPartnerSystemPrompt, discussBlock, UNTRUSTED_DATA_SYSTEM_RULE } from '../../lib/b1b2/partner-prompt.mjs';
 const syllabus = JSON.parse(readFileSync('supabase-b1-b2/content/curriculum/two-stage-syllabus.json', 'utf8'));
@@ -350,12 +352,13 @@ test('the Part 3 loader scopes turns and evaluation to the same owner, week and 
       const chain = {
         select() { return chain; },
         eq(key, value) { filters[key] = value; return chain; },
+        in(key, values) { filters[key] = values; return chain; },
         order() { return chain; },
         contains(_column, value) { partType = value.partType; return chain; },
         limit() { return chain; },
         then(resolve, reject) {
           const error = (table === 'speaking_attempts' && failAttempts) || (table === 'speaking_part3_turns' && failTurns);
-          const data = tables[table].filter((row) => Object.entries(filters).every(([key, value]) => row[key] === value)
+          const data = tables[table].filter((row) => Object.entries(filters).every(([key, value]) => (Array.isArray(value) ? value.includes(row[key]) : row[key] === value))
             && (!partType || row.feedback?.partType === partType));
           return Promise.resolve(error ? { data: null, error: { message: 'private failure' } } : { data, error: null }).then(resolve, reject);
         },
@@ -368,7 +371,8 @@ test('the Part 3 loader scopes turns and evaluation to the same owner, week and 
   }).outputText;
   const modules = {
     'server-only': {},
-    '@/lib/b1b2/speaking-part3.mjs': { isPart3ConversationFinished, projectPart3Conversation },
+    '@/lib/b1b2/speaking-part3.mjs': speakingPart3,
+    '@/lib/b1b2/recording-retention.mjs': recordingRetention,
     '@/utils/supabase/server': { createServerSupabase: async () => client },
   };
   const exports = {};
@@ -385,7 +389,7 @@ test('the Part 3 loader scopes turns and evaluation to the same owner, week and 
   assert.equal(queries[0].filters.week_number, 1);
   assert.equal(queries[1].filters.user_id, USER);
   assert.equal(queries[1].filters.week_number, 1);
-  assert.equal(queries[1].filters.audio_path, latest.recording_path);
+  assert.deepEqual([...queries[1].filters.audio_path], [latest.recording_path]);
   tables.speaking_attempts.push({ user_id: USER, week_number: 1, status: 'evaluated', audio_path: latest.recording_path, feedback: { partType: 'discuss_and_decide' } });
   assert.equal((await readPart3Conversation(client, USER, 1)).finished, true);
   failAttempts = true;
@@ -429,6 +433,7 @@ test('the restored Part 3 playback route signs only owner or staff recordings, n
       '@/utils/supabase/server': { createServerSupabase: async () => server },
       '@/utils/supabase/admin': { createAdminSupabase: () => server },
       '@/lib/b1b2/speaking-part3.mjs': { PART3_BUCKET, PART3_SIGNED_URL_SECONDS, parsePart3TurnPath },
+      '@/lib/b1b2/recording-retention.mjs': recordingRetention,
     };
     const exports = {};
     runInNewContext(compiled, { exports, require: (name) => modules[name] ?? (() => { throw new Error(`Unexpected dependency ${name}`); })(), Response, console });

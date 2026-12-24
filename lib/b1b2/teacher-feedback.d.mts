@@ -62,5 +62,3 @@ export function unseenTeacherFeedbackCount(
 export function groupFeedbackByTarget(
   feedback: TeacherFeedbackRow[],
 ): Map<string, TeacherFeedbackRow[]>;
-
-export function recordingTargetKey(recordingUrl: string | null | undefined): string | null;

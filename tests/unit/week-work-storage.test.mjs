@@ -29,6 +29,10 @@ writeFileSync(
   readFileSync(new URL('../../lib/b1b2/speaking-part3.mjs', import.meta.url), 'utf8'),
 );
 writeFileSync(
+  join(dir, 'recording-retention.mjs'),
+  readFileSync(new URL('../../lib/b1b2/recording-retention.mjs', import.meta.url), 'utf8'),
+);
+writeFileSync(
   join(dir, 'week-speaking-recordings.mjs'),
   readFileSync(new URL('../../lib/b1b2/week-speaking-recordings.mjs', import.meta.url), 'utf8'),
 );
@@ -42,6 +46,7 @@ const written = ts.transpileModule(
     .replace("import 'server-only';", '')
     .replace("from '@/lib/b1b2/schema-compat.mjs'", "from './schema-compat.mjs'")
     .replace("from '@/lib/b1b2/speaking-part3.mjs'", "from './speaking-part3.mjs'")
+    .replace("from '@/lib/b1b2/recording-retention.mjs'", "from './recording-retention.mjs'")
     .replace("from '@/lib/b1b2/week-speaking-recordings.mjs'", "from './week-speaking-recordings.mjs'"),
   { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022, verbatimModuleSyntax: false } },
   );

@@ -6,6 +6,7 @@ import {
   PART3_SIGNED_URL_SECONDS,
   parsePart3TurnPath,
 } from '@/lib/b1b2/speaking-part3.mjs';
+import { RECORDING_DELETED_MESSAGE, isRecordingDeleted } from '@/lib/b1b2/recording-retention.mjs';
 
 export const dynamic = 'force-dynamic';
 const NO_STORE = { 'cache-control': 'private, no-store, max-age=0' };
@@ -25,7 +26,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ tur
     const isStaff = profile?.role === 'teacher' || profile?.role === 'admin';
     const readClient = isStaff ? (createAdminSupabase() ?? supabase) : supabase;
     let query = readClient.from('speaking_part3_turns')
-      .select('id,user_id,week_number,turn_index,recording_path,status')
+      .select('id,user_id,week_number,turn_index,recording_path,status,created_at')
       .eq('id', turnId.toLowerCase());
     if (!isStaff) query = query.eq('user_id', user.id);
     const { data: turn, error: queryError } = await query.maybeSingle();
@@ -33,6 +34,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ tur
     const parsed = parsePart3TurnPath(turn.recording_path);
     if (!parsed || parsed.userId !== turn.user_id || parsed.weekNumber !== Number(turn.week_number)
       || parsed.turnId !== turn.id) return error(404, 'Recording not found.');
+    if (await isRecordingDeleted(readClient, { path: turn.recording_path, createdAt: turn.created_at })) return error(410, RECORDING_DELETED_MESSAGE);
     const { data: signed, error: signError } = await readClient.storage
       .from(PART3_BUCKET)
       .createSignedUrl(turn.recording_path, PART3_SIGNED_URL_SECONDS);

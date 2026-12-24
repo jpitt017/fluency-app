@@ -5,6 +5,7 @@ import {
   createWeekSpeakingSignedUrl,
   parseWeekSpeakingRecordingPath,
 } from '@/lib/b1b2/week-speaking-recordings.mjs';
+import { RECORDING_DELETED_MESSAGE, isRecordingDeleted } from '@/lib/b1b2/recording-retention.mjs';
 
 export const dynamic = 'force-dynamic';
 
@@ -52,12 +53,12 @@ export async function GET(
     const { data: attempt, error: attemptError } = isStaff
       ? await readClient
         .from('week_speaking_attempts')
-        .select('id,user_id,week_number,first_recording_path,second_recording_path')
+        .select('id,user_id,week_number,first_recording_path,second_recording_path,created_at')
         .eq('id', attemptId)
         .maybeSingle()
       : await readClient
         .from('week_speaking_attempts')
-        .select('id,user_id,week_number,first_recording_path,second_recording_path')
+        .select('id,user_id,week_number,first_recording_path,second_recording_path,created_at')
         .eq('id', attemptId)
         .eq('user_id', user.id)
         .maybeSingle();
@@ -73,6 +74,9 @@ export async function GET(
       return error(404, 'Recording not found.');
     }
 
+    if (await isRecordingDeleted(readClient, { path, createdAt: attempt.created_at, weekly: true, checkFileDate: true })) {
+      return error(410, RECORDING_DELETED_MESSAGE);
+    }
     const signed = await createWeekSpeakingSignedUrl(readClient, path);
     if (!signed.signedUrl) return error(404, 'Recording not found.');
 

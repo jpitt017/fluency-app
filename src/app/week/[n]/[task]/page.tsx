@@ -16,7 +16,6 @@ import { getViewer } from '@/lib/b1b2/data';
 import { loadDraft, loadWritings, loadRecordings, loadInputReflections } from '@/lib/curriculum/work-storage';
 import { restorableWeeklyDrafts } from '@/lib/b1b2/writing-revision.mjs';
 import { loadTeacherFeedback } from '@/lib/curriculum/teacher-feedback';
-import { recordingTargetKey } from '@/lib/b1b2/teacher-feedback.mjs';
 import { createServerSupabase } from '@/utils/supabase/server';
 import { createAdminSupabase } from '@/utils/supabase/admin';
 import { courseText } from '@/lib/curriculum/course-text';
@@ -94,9 +93,8 @@ async function loadSavedWork(week: number) {
 }
 
 /**
- * Teacher comments keyed by the piece of work they are about: a writing's own
- * id, or a recording's `/api/...` playback route, which names exactly the row
- * the comment sits on.
+ * Teacher comments keyed by the row they are on: a writing or a recording. The
+ * recording's audio does not have to exist any more.
  */
 function feedbackByWork(feedback: Awaited<ReturnType<typeof loadTeacherFeedback>>['items']) {
   const map = new Map<string, typeof feedback>();
@@ -214,7 +212,7 @@ async function speakingTask(number: number, viewer: Viewer, details: WeekDetails
   // comment with nowhere to show here is still reachable from /portfolio.
   const feedbackByTarget = feedbackByWork(savedWork.feedback);
   const recordingComments = savedWork.recordings.flatMap(
-    (item) => (recordingTargetKey(item.recordingUrl) ? feedbackByTarget.get(recordingTargetKey(item.recordingUrl) as string) ?? [] : []),
+    (item) => (item.targetKey ? feedbackByTarget.get(item.targetKey) ?? [] : []),
   );
   return {
     heading: 'Speaking',

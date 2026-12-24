@@ -62,7 +62,7 @@ function rosterFixture(generationResult) {
       countExtraCardsDue() { throw new Error('Unexpected extra words in teacher roster'); },
     },
     './feedback-schema': { ERROR_CATEGORY_LABELS: {} },
-    './week-speaking-recordings.mjs': { weekSpeakingAttemptRecordings: () => [], weekSpeakingTakeRecording: () => null },
+    './week-speaking-recordings.mjs': { weekSpeakingAttemptRecordings: () => [], weekSpeakingTakeRecording: () => null, deletedWeekRecordings: async () => new Set() },
     './improved-tts-config.mjs': ttsConfig,
     './transcription-backup.mjs': transcriptionBackup,
     './review-queue.mjs': { orderQueue() {}, planQueue() {} },

@@ -18,6 +18,7 @@ import {
   part3TurnHref,
   parsePart3TurnPath,
   PART3_MAX_TURNS_PER_WEEK,
+  part3TurnsUsed,
 } from '@/lib/b1b2/speaking-part3.mjs';
 import { buildPartnerSystemPrompt } from '@/lib/b1b2/partner-prompt.mjs';
 import { PARTNER_MODEL, PARTNER_FALLBACK_MODEL, requestPartnerWithFallback } from '@/lib/b1b2/partner-completion.mjs';
@@ -49,6 +50,22 @@ const NO_STORE = { 'cache-control': 'private, no-store' };
 interface ChatMessage {
   role: 'user' | 'assistant';
   content: string;
+}
+
+/**
+ * How many of the 12 turns are used, with this one. The database counts them
+ * (0110). An older schema does not say, so count this week's turns here.
+ */
+async function reservedTurnsUsed(
+  admin: NonNullable<ReturnType<typeof createAdminSupabase>>,
+  userId: string,
+  weekNumber: number,
+  reserved: { turnIndex: number; turnsUsed?: unknown },
+): Promise<number> {
+  if (typeof reserved.turnsUsed === 'number') return reserved.turnsUsed;
+  const { data, error } = await admin.from('speaking_part3_turns')
+    .select('created_at').eq('user_id', userId).eq('week_number', weekNumber);
+  return error || !data ? reserved.turnIndex : part3TurnsUsed(data);
 }
 
 export async function POST(req: NextRequest) {
@@ -174,6 +191,7 @@ export async function POST(req: NextRequest) {
       );
     }
     reservation = { turnId, path: reserved.path };
+    const turnsUsed = await reservedTurnsUsed(admin, user.id, weekNumber, reserved);
     const parsed = parsePart3TurnPath(reserved.path);
     if (!parsed || parsed.userId !== user.id || parsed.weekNumber !== weekNumber || parsed.turnId !== turnId) {
       throw new Error('Invalid reserved Part 3 recording key');
@@ -296,8 +314,8 @@ export async function POST(req: NextRequest) {
         transcript,
         reply,
         countsAsEnglish,
-        turnsUsed: Number(reserved.turnIndex),
-        turnsRemaining: Math.max(0, PART3_MAX_TURNS_PER_WEEK - Number(reserved.turnIndex)),
+        turnsUsed,
+        turnsRemaining: Math.max(0, PART3_MAX_TURNS_PER_WEEK - turnsUsed),
       },
       { headers: { ...NO_STORE, ...guard.headers } },
     );

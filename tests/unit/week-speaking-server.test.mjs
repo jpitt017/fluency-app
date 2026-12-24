@@ -1,3 +1,4 @@
+import * as recordingRetention from '../../lib/b1b2/recording-retention.mjs';
 import * as learnerMessages from '../../lib/curriculum/learner-messages.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -125,6 +126,7 @@ function fixture(options = {}) {
     '@/lib/b1b2/recording-key.mjs': { freshRecordingKeyId },
     '@/lib/curriculum/speaking-support.mjs': { validSupportNotes },
     '@/lib/curriculum/week-speaking-support': { speakingSupportConfig: (week) => week === 1 ? support : null },
+    '@/lib/b1b2/recording-retention.mjs': recordingRetention,
     '@/lib/b1b2/week-speaking-recordings.mjs': { parseWeekSpeakingTakePath },
     '@/lib/b1b2/ai-guard': { enforceAiUsage: async (_client, endpoint, units) => {
       events.push(['guard', endpoint, units]);
@@ -394,4 +396,33 @@ test('upload finalisation distinguishes a rejection from an uncertain acknowledg
   row.user_id = OTHER;
   assert.equal((await f.capture(captureRequest('retry', { sourceTakeId: row.id, phrases: ['a new beginning'] }))).status, 400);
   assert.equal((await f.capture(captureRequest('retry', { phrases: [support.noticePhrases[0]] }))).status, 200);
+});
+
+test('an unchecked recording over 12 months old is not checked, and a retry lets the learner go on', async () => {
+  const before = process.env.RECORDING_RETENTION_MODE;
+  const old = new Date(Date.now() - 400 * 86_400_000).toISOString();
+  try {
+    for (const [mode, kind, status, checksUsed] of [
+      ['delete', 'retry', 410, 1], // counts as a failed check, which unlocks the next try
+      ['delete', 'first', 410, 0], // nothing is used: the learner records again
+      ['count', 'first', 200, 1], // the file is still there, so it is checked as usual
+    ]) {
+      process.env.RECORDING_RETENTION_MODE = mode;
+      const f = fixture();
+      const captured = await f.capture(captureRequest());
+      assert.equal(captured.status, 200);
+      const take = [...f.takes.values()][0];
+      Object.assign(take, { created_at: old, kind });
+      f.events.length = 0;
+      const response = await f.check(checkRequest(take.id));
+      assert.equal(response.status, status, `${mode} ${kind}`);
+      assert.equal(f.checksUsed(), checksUsed, `${mode} ${kind}`);
+      if (status === 410) {
+        assert.equal(response.body.error, 'Recording deleted after 12 months');
+        assert.equal(f.events.some((event) => ['guard', 'whisper'].includes(event[0]) || event === 'download'), false, 'no AI use, no download');
+      }
+    }
+  } finally {
+    if (before === undefined) delete process.env.RECORDING_RETENTION_MODE; else process.env.RECORDING_RETENTION_MODE = before;
+  }
 });
