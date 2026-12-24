@@ -80,7 +80,7 @@ test('gap fill blanks the participle in the verb\'s own example and cues the bas
   assert.doesNotMatch(item.prompt, /\beaten\b/);
 });
 
-test('choose offers the verb\'s distinct forms, rotated deterministically', () => {
+test('choose offers the verb\'s distinct forms, with the right one at the given place', () => {
   const first = buildParticipleItem(entry('go'), 'choose', 0);
   const again = buildParticipleItem(entry('go'), 'choose', 0);
   assert.deepEqual(first, again);
@@ -89,6 +89,9 @@ test('choose offers the verb\'s distinct forms, rotated deterministically', () =
   const rotated = buildParticipleItem(entry('go'), 'choose', 1);
   assert.notDeepEqual(rotated.options, first.options);
   assert.deepEqual([...rotated.options].sort(), ['go', 'gone', 'went']);
+  for (const place of [0, 1, 2]) {
+    assert.equal(buildParticipleItem(entry('go'), 'choose', 0, place).options.indexOf('gone'), place);
+  }
 });
 
 test('fix it plants the wrong form in the example sentence', () => {

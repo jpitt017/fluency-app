@@ -749,7 +749,7 @@ export async function loadPlacementTexts(): Promise<PlacementTextRow[]> {
 }
 
 /** Server-only answer key for placement scoring; never sent to the browser. */
-export async function loadPlacementAnswerKey(): Promise<number[]> {
+export async function loadPlacementAnswerKey(): Promise<{ options: string[]; answer: string }[]> {
   const admin = createAdminSupabase();
   if (!admin) {
     console.error('[placement] Answer key client is not configured');
@@ -757,7 +757,7 @@ export async function loadPlacementAnswerKey(): Promise<number[]> {
   }
   const { data, error } = await admin
     .from('placement_questions')
-    .select('answer_index')
+    .select('options, answer_index')
     .eq('active', true)
     .eq('version', 'v2')
     .order('sort_order', { ascending: true });
@@ -765,7 +765,10 @@ export async function loadPlacementAnswerKey(): Promise<number[]> {
     console.error('[placement] Could not load answer key:', error ?? 'no data');
     return [];
   }
-  return data.map((row) => Number(row.answer_index));
+  return data.map((row) => {
+    const options = Array.isArray(row.options) ? row.options.map(String) : [];
+    return { options, answer: options[Number(row.answer_index)] };
+  });
 }
 
 export async function loadTeacherRoster(): Promise<{

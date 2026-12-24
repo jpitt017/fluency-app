@@ -2,10 +2,10 @@ import { NextResponse } from 'next/server';
 import { loadPlacementAnswerKey } from '@/lib/b1b2/data';
 import { scorePlacement } from '@/lib/b1b2/placement-scoring.mjs';
 
-/** Scores the placement quiz on the server so answer indices never reach the browser. */
+/** Scores the placement quiz on the server so the right answers never reach the browser. */
 export async function POST(request: Request) {
   const body = await request.json().catch(() => null) as { answers?: unknown } | null;
-  let answerKey: number[] | null = null;
+  let answerKey: Awaited<ReturnType<typeof loadPlacementAnswerKey>> | null = null;
   try {
     answerKey = await loadPlacementAnswerKey();
     return NextResponse.json(scorePlacement(body?.answers, answerKey));

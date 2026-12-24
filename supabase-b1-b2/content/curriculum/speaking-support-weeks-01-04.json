@@ -21,11 +21,11 @@
       "focusQuestion": {
         "question": "What helped the speaker feel at home in the new city?",
         "options": [
-          "a running group",
+          "her new colleagues",
           "a cooking class",
-          "her new colleagues"
+          "a running group"
         ],
-        "answerIndex": 0,
+        "answerIndex": 2,
         "feedback": "She joined a running group and made friends there."
       },
       "noticePhrases": [
@@ -206,11 +206,11 @@
       "focusQuestion": {
         "question": "When do the flatmates usually eat together?",
         "options": [
-          "on Fridays",
           "every evening",
+          "on Fridays",
           "at weekends"
         ],
-        "answerIndex": 0,
+        "answerIndex": 1,
         "feedback": "\"We usually eat together on Fridays.\""
       },
       "noticePhrases": [
@@ -304,11 +304,11 @@
       "focusQuestion": {
         "question": "Why does the speaker say to set off early on Saturday?",
         "options": [
-          "the market is very busy then",
           "the shops close at lunchtime",
-          "the river walk is long"
+          "the river walk is long",
+          "the market is very busy then"
         ],
-        "answerIndex": 0,
+        "answerIndex": 2,
         "feedback": "\"It's the busiest place in town on a Saturday morning, so I'd set off early.\""
       },
       "noticePhrases": [

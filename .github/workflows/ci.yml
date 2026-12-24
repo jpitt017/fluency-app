@@ -115,6 +115,8 @@ jobs:
       # still builds the queue, and never writes a column that is not there.
       - run: node --test tests/unit/review-schedule-compat.test.mjs
       - run: node --test tests/unit/placement.test.mjs
+      # Task 49e: the right answer is spread evenly over the options in every set.
+      - run: node --test tests/unit/answer-order.test.mjs
       - run: node --test tests/unit/learner-wording.test.mjs
       - run: node --test tests/unit/learner-messages.test.mjs
       # Task 49, session B: one check per item (times, wording, small fixes).

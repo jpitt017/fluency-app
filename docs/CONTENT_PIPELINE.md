@@ -50,6 +50,11 @@ supabase link --project-ref <project-ref>
 supabase db push
 ```
 
+**Choice questions (task 49e).** After adding or changing questions with options,
+run `node scripts/mix-answer-order.mjs`. It puts the right answer in each place
+equally often. `tests/unit/answer-order.test.mjs` fails if a set is uneven, or if a
+new kind of exercise is missing from `lib/curriculum/answer-sets.mjs`.
+
 ### 3.1 Applying a migration to live with a numeric history row
 
 **Live target:** `ebzmkhrssgnzmixfsuso`. **Live migrations go through the

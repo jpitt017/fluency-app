@@ -9,7 +9,7 @@ import { useRouter } from 'next/navigation';
 import type { LearnerQuestion } from '@/lib/curriculum/learner-week';
 import type { SavedInputAnswer, SavedInputAnswers } from '@/lib/curriculum/week-input-types';
 import PracticeItemPager from './PracticeItemPager';
-import { inputSummary, isInputQuestionResolved, seededOptionRandom, shuffleInputOptions } from '@/lib/curriculum/week-input-ui.mjs';
+import { inputSummary, isInputQuestionResolved } from '@/lib/curriculum/week-input-ui.mjs';
 import type { PlayableTrial } from '@/lib/curriculum/listening-audio';
 import { endGroups, inputGroupLabel, wellAndReview } from '@/lib/curriculum/end-screen.mjs';
 import EndScreen from './EndScreen';
@@ -55,7 +55,6 @@ function Question({
   const [tries, setTries] = useState(initialAnswer?.tries ?? 0);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const [displayOptions] = useState(() => shuffleInputOptions(question.options, seededOptionRandom(question.id)));
   const typed = question.options.length === 0;
   const resolved = isInputQuestionResolved(marked, typed);
   const needsAnswer = signedIn && !answer.trim();
@@ -113,7 +112,7 @@ function Question({
       ) : (
         <OptionCards
           name={question.id}
-          options={displayOptions}
+          options={question.options}
           value={answer}
           labelledBy={`${question.id}-question`}
           disabled={busy || finishing || resolved}

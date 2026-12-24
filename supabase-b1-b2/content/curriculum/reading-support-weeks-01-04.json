@@ -111,33 +111,33 @@
           "stem": "\"Don't give up!\" This means:",
           "target": "give up",
           "options": [
-            "don't stop trying",
             "don't start",
+            "don't stop trying",
             "don't be late"
           ],
-          "answerIndex": 0,
+          "answerIndex": 1,
           "feedback": "Give up = stop trying. Lucía is proud that she didn't give up."
         },
         {
           "stem": "\"It rained nearly every day.\" Did it rain every day?",
           "target": "nearly",
           "options": [
-            "almost, but not every day",
             "yes, every day",
-            "no, it never rained"
+            "no, it never rained",
+            "almost, but not every day"
           ],
-          "answerIndex": 0,
+          "answerIndex": 2,
           "feedback": "Nearly = casi: almost, but not completely. In Manchester it rained on most days, but not all of them."
         },
         {
           "stem": "\"Gradually, I made new friends.\" Gradually means:",
           "target": "Gradually",
           "options": [
+            "never",
             "slowly, over time",
-            "suddenly",
-            "never"
+            "suddenly"
           ],
-          "answerIndex": 0,
+          "answerIndex": 1,
           "feedback": "Gradually = poco a poco, a little at a time. Manchester slowly felt like home.",
           "cardWord": true
         }
@@ -273,11 +273,11 @@
           "stem": "\"Send your application by Friday.\" An application is:",
           "target": "application",
           "options": [
-            "the form you send to ask for a place",
             "the money you pay",
-            "a phone app"
+            "a phone app",
+            "the form you send to ask for a place"
           ],
-          "answerIndex": 0,
+          "answerIndex": 2,
           "feedback": "Application = solicitud, not 'aplicación' (that's an app). Volunteering looks great on your application."
         },
         {
@@ -285,8 +285,8 @@
           "target": "in their sixties",
           "options": [
             "aged 60–69",
-            "married for 60 years",
-            "born in the 1960s"
+            "born in the 1960s",
+            "married for 60 years"
           ],
           "answerIndex": 0,
           "feedback": "In their sixties = sesenta y tantos años."
@@ -295,11 +295,11 @@
           "stem": "\"I've set a goal: run 5 km.\" This means I've:",
           "target": "set a goal",
           "options": [
+            "forgotten it",
             "decided on something to achieve",
-            "finished it",
-            "forgotten it"
+            "finished it"
           ],
-          "answerIndex": 0,
+          "answerIndex": 1,
           "feedback": "Set a goal = fijarse una meta: decide what you want to achieve.",
           "cardWord": true
         }
@@ -433,33 +433,33 @@
           "stem": "\"I see my grandparents once a fortnight.\" This means:",
           "target": "a fortnight",
           "options": [
-            "every two weeks",
             "every weekend",
-            "twice a year"
+            "twice a year",
+            "every two weeks"
           ],
-          "answerIndex": 0,
+          "answerIndex": 2,
           "feedback": "A fortnight = two weeks (quince días). This word is very common in British English."
         },
         {
           "stem": "\"Nobody minds if you're late.\" This means:",
           "target": "nobody minds",
           "options": [
-            "nobody is unhappy about it",
             "nobody knows",
+            "nobody is unhappy about it",
             "nobody comes"
           ],
-          "answerIndex": 0,
+          "answerIndex": 1,
           "feedback": "Nobody minds = a nadie le importa. Nobody minds a bit of noise at weekends."
         },
         {
           "stem": "\"We have a lot in common.\" This means we:",
           "target": "have a lot in common",
           "options": [
-            "like the same things",
             "live together",
-            "have a lot of money"
+            "have a lot of money",
+            "like the same things"
           ],
-          "answerIndex": 0,
+          "answerIndex": 2,
           "feedback": "Have a lot in common = tener mucho en común.",
           "cardWord": true
         }
@@ -587,8 +587,8 @@
           "target": "row",
           "options": [
             "in a line, next to each other",
-            "in a circle",
-            "on a hill"
+            "on a hill",
+            "in a circle"
           ],
           "answerIndex": 0,
           "feedback": "Row = hilera, fila. The Royal Crescent is a curved row of thirty houses."
@@ -597,33 +597,33 @@
           "stem": "\"Don't miss the museum!\" This means:",
           "target": "don't miss",
           "options": [
-            "make sure you see it",
             "don't go there",
-            "it's closed"
+            "it's closed",
+            "make sure you see it"
           ],
-          "answerIndex": 0,
+          "answerIndex": 2,
           "feedback": "Don't miss = no te pierdas. Don't miss the Christmas market in December."
         },
         {
           "stem": "\"My brothers often argue.\" They:",
           "target": "argue",
           "options": [
-            "disagree, often angrily",
             "play together",
+            "disagree, often angrily",
             "talk on the phone"
           ],
-          "answerIndex": 0,
+          "answerIndex": 1,
           "feedback": "Argue = discutir, not 'argüir'. People argue about putting jam or cream first."
         },
         {
           "stem": "\"Our train was delayed by an hour.\" This means it:",
           "target": "be delayed",
           "options": [
-            "arrived later than planned",
             "was cancelled",
+            "arrived later than planned",
             "arrived early"
           ],
-          "answerIndex": 0,
+          "answerIndex": 1,
           "feedback": "Be delayed = llegar con retraso: later than planned. Check the trains before you set off for Bath.",
           "cardWord": true
         }
