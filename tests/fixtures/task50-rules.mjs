@@ -10,6 +10,8 @@ const presentToPast = 'Use the past simple because the action is finished in the
 const optionalThat = "The clause needs the conjunction 'that' to link it.";
 const than = "A comparative needs a verb after 'than'.";
 const continuous = 'For repeated actions over a period up to now, use the present perfect continuous (have been + -ing).';
+const stop = 'Use a full stop between two complete sentences.';
+const join = 'This is a fragment. Join it to the main clause.';
 const article = 'Singular countable nouns need an article (a/an).';
 
 export const TASK50_RULES = [
@@ -31,6 +33,61 @@ export const TASK50_RULES = [
       ['Thanks for your email yesterday. Last night I read it and then I go to bed.', 'I go', 'I went', past],
       ['I go to the party last night.', 'I go', 'I went', past],
       ['We have our last exam yesterday.', 'We have', 'We had', past],
+    ],
+  },
+  {
+    // The grammar decides, not a list of nouns: none of these is in the code.
+    id: 'noun-time-any-noun',
+    correct: [
+      ['I am writing about your advert last month. I want to apply for the job.', 'I am writing', 'I was writing', past],
+      ['I am writing about your advert last month. I want to apply for the job.', 'I am writing', 'I wrote', past],
+      ['I am writing about your advert last month. I want to apply for the job.', 'I want', 'I wanted', past],
+      ['After our meeting yesterday, I have a better idea of the plan.', 'I have', 'I had', past],
+      ['I am writing about the visit last week. There are two things I want to say.', 'There are', 'There were', past],
+      ["I have a question about our lesson yesterday. I don't understand the homework.", 'I have', 'I had', past],
+      ['After my interview last week, I feel more confident.', 'I feel', 'I felt', past],
+      ["I'm calling about my order last week. I have a problem with it.", 'I have', 'I had', past],
+      ['I am worried about the delivery yesterday. There is a box missing.', 'I am worried', 'I was worried', past],
+      ['Since my appointment last month, I feel much better.', 'I feel', 'I felt', past],
+      ['I want to ask you about your talk last night. I am very interested in the topic.', 'I want', 'I wanted', past],
+      ['I am replying to your post yesterday. I agree with you.', 'I agree', 'I agreed', past],
+      ['Following your offer last week, I have some questions.', 'I have', 'I had', past],
+      ['Because of the strike yesterday, there are no trains this morning.', 'there are', 'there were', past],
+      ['I am interested in your seminar last month. Is there another one?', 'I am interested', 'I was interested', past],
+      ["I'm calling about the repair last week. The heating still doesn't work.", "I'm calling", 'I called', past],
+      ['I feel better after our picnic yesterday.', 'I feel', 'I felt', past],
+      ['Your blog last week says that the museum is free.', 'says', 'said', past],
+    ],
+    mistakes: [
+      ['Last week I go to Girona. There are many people there.', 'Last week I go to Girona. There are many people there.', 'Last week I went to Girona. There were many people there.', past],
+      ['Yesterday I meet my friend and we have dinner.', 'I meet my friend and we have', 'I met my friend and we had', past],
+      ['I go to your party last week.', 'I go', 'I went', past],
+      ['At my old school there are thirty students in my class.', 'there are', 'there were', past],
+      ['After our meeting yesterday, I go home.', 'I go', 'I went', past],
+      ['We talk about our trip last week.', 'We talk', 'We talked', past],
+      ['I hear about your offer last week.', 'I hear', 'I heard', past],
+      ['I have my interview last week.', 'I have', 'I had', past],
+      ['I see your post yesterday.', 'I see', 'I saw', past],
+      ['Before the interview yesterday, I am nervous.', 'I am', 'I was', past],
+    ],
+  },
+  {
+    // The wrong full stop. TASK50_SENTENCE_ENDS has the real mistakes.
+    id: 'opening-clause',
+    correct: [
+      ['Ever since I moved to Lleida, I have slept better.', 'Lleida, I', 'Lleida. I', stop],
+      ['Since I moved here, I have more friends.', 'here, I', 'here. I', stop],
+      ['Now that I live in Girona, I walk to work.', 'Girona, I', 'Girona. I', stop],
+      ['As soon as I arrived, I called my mother.', 'arrived, I', 'arrived. I', stop],
+      ['Even though I was tired, I went to the party.', 'Even though I was tired, I went to the party.', 'Even though I was tired. I went to the party.', stop],
+      ['The day I moved here, I felt lonely.', 'here, I', 'here. I', stop],
+      ['In case it rains, we have a tent.', 'rains, we', 'rains. We', stop],
+      ['Since I moved here and I found a job, I have been happier.', 'job, I', 'job. I', stop],
+    ],
+    mistakes: [
+      ['Since I move here, I have slept better.', 'I move', 'I moved', past],
+      ['As soon as I arrived, I call my mother.', 'I call', 'I called', past],
+      ['Even though I was tired, I go to the party last night.', 'I go', 'I went', past],
     ],
   },
   {
@@ -136,3 +193,23 @@ export const TASK50_RULES = [
 
 /** The new correct sentences, each once, for the correct-English list. */
 export const TASK50_CORRECT = [...new Set(TASK50_RULES.flatMap((rule) => rule.correct.map(([text]) => text)))];
+
+/** Full stops, writing only: speaking never corrects punctuation. */
+export const TASK50_SENTENCE_ENDS = {
+  fragments: [
+    ['Ever since I moved to Lleida. I have slept better.', 'Lleida. I', 'Lleida, I', join],
+    ['Since I moved here. I have more friends.', 'here. I', 'here, I', join],
+    ['Now that I live in Girona. I walk to work.', 'Girona. I', 'Girona, I', join],
+    ['As soon as I arrived. I called my mother.', 'arrived. I', 'arrived, I', join],
+    ['Even though I was tired. I went to the party.', 'tired. I', 'tired, I', join],
+    ['I went to the party. Even though I was tired.', 'party. Even', 'party even', join],
+    ['I walk to work. Now that I live in Girona.', 'work. Now', 'work now', join],
+  ],
+  // Two full sentences with only a comma: our own rule corrects these.
+  runOns: [
+    ['I moved to Lleida, I have slept better.', 'Lleida, I', 'Lleida. I', stop],
+    ['I have lived here since May, I like it.', 'May, I', 'May. I', stop],
+    ['I feel better now that I live in Girona, I walk to work.', 'Girona, I', 'Girona. I', stop],
+    ['The day was long, I was tired.', 'long, I', 'long. I', stop],
+  ],
+};
