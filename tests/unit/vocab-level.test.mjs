@@ -1,12 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { decodeClip } from '../../scripts/lib/course-audio/say-it-level.mjs';
-import { findSound, silenceAround, trimSilence } from '../../scripts/lib/course-audio/vocab-level.mjs';
-import { pcmToWav } from '../../scripts/lib/course-audio/tts.mjs';
+import { findSound, finishVocabClips, silenceAround, trimSilence } from '../../scripts/lib/course-audio/vocab-level.mjs';
+import { encodeMp3, pcmToWav } from '../../scripts/lib/course-audio/tts.mjs';
+import { recordClips } from '../../scripts/lib/course-audio/say-it-trial.mjs';
+import { readVocabPlan } from '../../scripts/lib/course-audio/vocab-trial.mjs';
 
 const RATE = 48_000;
 const skip = spawnSync('ffmpeg', ['-version']).status !== 0 && 'ffmpeg is not installed';
@@ -63,4 +65,36 @@ test('a clip that starts at once is not cut', { skip }, async (t) => {
   await writeFile(input, wav(samples(1.2, [[0, 1, 8_000]])));
   await trimSilence(input, output);
   assert.equal((await decodeClip(output)).length, 1.2 * RATE);
+});
+
+test('every MP3 ends at the Say it volume with the short silences, and a missing clip stops it', { skip }, async (t) => {
+  // Two real cards from each week: the rules are the same for all 58.
+  const curriculum = path.join(await folder(t), 'cards.json');
+  const { weeks } = JSON.parse(await readFile('supabase-b1-b2/content/curriculum/weeks-01-04-details.json', 'utf8'));
+  await writeFile(curriculum, JSON.stringify({ weeks: weeks.map(({ number, vocabulary }) => ({ number, vocabulary: { core: vocabulary.core.slice(0, 2) } })) }));
+  const plan = await readVocabPlan(curriculum);
+  const sourceDir = await folder(t);
+  const outputDir = await folder(t);
+  let request = 0;
+  // A voice whose volume changes from line to line, with its own silent end.
+  const fetchImpl = async () => {
+    request += 1;
+    const pcm = Buffer.alloc(24_000 * 2 * 1.2);
+    for (let i = 0; i < 24_000 * 0.8; i += 1) pcm.writeInt16LE(Math.round((1_500 + (request % 7) * 2_000) * Math.sin(i / 11)), i * 2);
+    return new Response(pcm);
+  };
+  const record = (clips) => recordClips({ apiKey: 'k', plan: clips, limit: 5_000, manifestFile: 'vocab-review.json', outputDir: sourceDir, encoder: encodeMp3, fetchImpl });
+  await record(plan.slice(1));
+  await assert.rejects(finishVocabClips({ sourceDir, outputDir, sourceRun: '5', curriculum }), /Not recorded yet: vocab-w1-lonely/);
+  assert.deepEqual(await readdir(outputDir), []);
+  await record(plan);
+  const { manifest, silences } = await finishVocabClips({ sourceDir, outputDir, sourceRun: '5', curriculum });
+  assert.equal(manifest.clips.length, 8);
+  for (const clip of manifest.clips) {
+    assert.ok(Math.abs(clip.loudnessLufs + 18) <= 1 && clip.truePeakDbtp <= -1.5, `${clip.name}: ${clip.loudnessLufs} LUFS, ${clip.truePeakDbtp} dBTP`);
+    const { lead, tail } = silences[clip.name];
+    assert.ok(Math.abs(lead - 0.1) <= 0.02 && Math.abs(tail - 0.3) <= 0.03, `${clip.name}: ${lead} / ${tail}`);
+    assert.equal(clip.source.run, '5');
+  }
+  assert.deepEqual(JSON.parse(await readFile(path.join(outputDir, 'vocab-review.json'), 'utf8')), manifest);
 });

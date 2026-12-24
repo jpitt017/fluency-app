@@ -30,7 +30,8 @@
 #                       write. Clips of the run in `review_run` are kept and cost
 #                       nothing; name a clip in `only` to record it again. Stops
 #                       at 3,500 characters, retries included. `dry_run` shows
-#                       the exact cost first.
+#                       the exact cost first. Then the silence is shortened and
+#                       the volume evened out: listen to `vocab-levelled`.
 #   voice-check  synthesise the lines a review asks for by name (one clip per
 #                request), upload them to the private review bucket and attach
 #                them as the `voice-check` artifact, so the voices and their
@@ -97,7 +98,7 @@ on:
         type: string
         default: ''
       target_lufs:
-        description: 'say-it-level: target loudness in LUFS, from -24 to -14'
+        description: 'say-it-level / vocab-generate: target loudness in LUFS, from -24 to -14'
         type: string
         default: '-18'
       confirm:
@@ -294,6 +295,23 @@ jobs:
         with:
           name: vocab-review
           path: vocab-review/
+          if-no-files-found: error
+          retention-days: 30
+
+      # No API key here. If this step fails, nothing is lost: run the mode again
+      # with this run as review_run, and it records nothing.
+      - name: Shorten the silence and even out the volume of the word card clips
+        if: ${{ inputs.mode == 'vocab-generate' && !inputs.dry_run }}
+        env:
+          TARGET_LUFS: ${{ inputs.target_lufs }}
+        run: node scripts/generate-course-audio.mjs --vocab-level vocab-review --source-run "$GITHUB_RUN_ID" --target "$TARGET_LUFS"
+
+      - name: Word card clips for a listen (MP3 + report)
+        if: ${{ inputs.mode == 'vocab-generate' && !inputs.dry_run }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: vocab-levelled
+          path: vocab-levelled/
           if-no-files-found: error
           retention-days: 30
 

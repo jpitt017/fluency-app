@@ -549,6 +549,10 @@ steps have no Supabase key, and learners hear nothing.
 - A run stops at 3,500 characters, retries included. If it stops early, the
   `vocab-review` artifact still holds every finished clip: give that run as the
   next `review_run`.
+- The same run then makes the clips to listen to, the `vocab-levelled` artifact:
+  0.1 s of silence before the first word, 0.3 s after the last, and the Say it
+  volume (`target_lufs`, default -18 LUFS; within 1 LU, true peak at or below
+  -1.5 dBTP). `vocab-review` keeps the originals for the next run.
 - Names are `vocab-w<week>-<word>`, so changing a card never mixes up two clips.
 
 The voice is given "get used to something" or "put something off" where the card

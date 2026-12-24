@@ -27,6 +27,9 @@
  *                           database write. Clips in DIR, the files of
  *                           --earlier-run N, are kept unless named in --only;
  *                           --dry-run prints the plan and calls nothing
+ *   --vocab-level DIR       shorten the silence and even out the volume of those
+ *                           clips into ./vocab-levelled/ (--source-run N,
+ *                           --target -18): no key, Storage or database write
  *
  * Weeks 1-4 listening (the current production path, ElevenLabs voices):
  *   --voice-check       the reviewed lines -> private review bucket: Tom's first
@@ -111,6 +114,7 @@ import {
   selectSayItClips,
 } from './lib/course-audio/say-it-trial.mjs';
 import { VOCAB_CHARACTER_LIMIT, generateVocabClips, planVocabRun } from './lib/course-audio/vocab-trial.mjs';
+import { finishVocabClips } from './lib/course-audio/vocab-level.mjs';
 import { SAY_IT_PEAK_DBTP, comparisonAdvice, levelSayItClips, measureCourseAudio, parseTargetLufs } from './lib/course-audio/say-it-level.mjs';
 
 /**
@@ -1015,6 +1019,27 @@ async function vocabGenerate(earlierDir, earlierRun, only) {
   console.log(`${clips.length} clips, ${charactersUsed} characters used. Files only: nothing uploaded to Storage or released.`);
 }
 
+/** Shorter silence and even volume for the word cards. No API key, no Supabase. */
+async function vocabLevel(sourceDir, sourceRun, target) {
+  const outputDir = path.join(process.cwd(), 'vocab-levelled');
+  const { manifest, silences } = await finishVocabClips({ sourceDir, outputDir, sourceRun, target, log: (message) => console.log(message) });
+  const clips = vocabRows(manifest.clips);
+  const loudness = clips.map((clip) => clip.loudnessLufs);
+  const total = `${clips.length} clips, ${Math.min(...loudness)} to ${Math.max(...loudness)} LUFS (target ${target}).`;
+  const rows = [
+    '# Word card clips for review — Weeks 1–4',
+    '',
+    `${total} Download the \`vocab-levelled\` artifact from this run and listen to every clip. Nothing was uploaded to Storage, saved in the database or released.`,
+    '',
+    '| File | Card | Spoken as (\u23f8 = pause) | Listen for | New or kept | Length | LUFS | Peak | Silence before / after |',
+    '| --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |',
+    ...clips.map((clip) => `| ${clip.name}.mp3 | ${clip.text} | ${clip.parts.join(' \u23f8 ')} | ${clip.listenFor} | ${clip.keptFrom ? `kept from run ${clip.keptFrom}` : 'new'} | ${clip.durationSeconds}s | ${clip.loudnessLufs} | ${clip.truePeakDbtp} | ${silences[clip.name].lead}s / ${silences[clip.name].tail}s |`),
+  ];
+  await writeFile(path.join(outputDir, 'review.md'), `${rows.join('\n')}\n`, 'utf8');
+  if (process.env.GITHUB_STEP_SUMMARY) await appendSummary(...rows);
+  console.log(`${total} Files only: nothing uploaded to Storage or released.`);
+}
+
 /** Same recordings, even volume. Local files only: no API key, no Supabase. */
 async function sayItLevel(sourceDir, sourceRun, target) {
   if (!sourceDir || sourceDir.startsWith('--')) throw new Error('--say-it-level needs the review artifact folder');
@@ -1068,6 +1093,7 @@ async function sayItRelease(artifactDir, approved) {
 
 async function main() {
   if (args.includes('--vocab-generate')) return vocabGenerate(args[args.indexOf('--vocab-generate') + 1], args[args.indexOf('--earlier-run') + 1], nameListArg('--only'));
+  if (args.includes('--vocab-level')) return vocabLevel(args[args.indexOf('--vocab-level') + 1], args[args.indexOf('--source-run') + 1], parseTargetLufs(args[args.indexOf('--target') + 1]));
   if (args.includes('--say-it-generate')) return sayItGenerate(nameListArg('--only'));
   if (args.includes('--say-it-level')) {
     const runIdx = args.indexOf('--source-run');

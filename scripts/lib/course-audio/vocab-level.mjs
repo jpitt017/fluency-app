@@ -1,10 +1,13 @@
 /**
  * Finishes the word card clips without recording again: shortens the silence at
- * the start and the end of each clip.
+ * the start and the end of each clip, then brings it to the Say it volume.
  */
-import { writeFile } from 'node:fs/promises';
-import { decodeClip, measureClip } from './say-it-level.mjs';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { decodeClip, levelReviewedClips, measureClip } from './say-it-level.mjs';
 import { pcmToWav } from './tts.mjs';
+import { VOCAB_FILE, VOCAB_MANIFEST, readVocabPlan } from './vocab-trial.mjs';
 
 export const LEAD_SECONDS = 0.1;
 export const TAIL_SECONDS = 0.3;
@@ -51,4 +54,29 @@ export async function trimSilence(input, output) {
   const to = Math.min(samples.length, end + TAIL_SECONDS * RATE);
   const kept = samples.subarray(from, to);
   await writeFile(output, pcmToWav(Buffer.from(kept.buffer, kept.byteOffset, kept.byteLength), RATE));
+}
+
+/**
+ * Every word card clip, trimmed and levelled into `outputDir`. All cards must be
+ * there: a run that stopped early is completed first. Returns the manifest, with
+ * the silence measured in each finished MP3.
+ */
+export async function finishVocabClips({ sourceDir, outputDir, sourceRun, curriculum, target, log }) {
+  const recorded = JSON.parse(await readFile(path.join(sourceDir, VOCAB_MANIFEST), 'utf8')).clips;
+  const missing = (await readVocabPlan(curriculum)).filter((spec) => !recorded.some((clip) => clip.name === spec.name));
+  if (missing.length) throw new Error(`Not recorded yet: ${missing.map((spec) => spec.name).join(', ')}`);
+  const work = await mkdtemp(path.join(tmpdir(), 'vocab-trim-'));
+  try {
+    const prepare = async (input) => {
+      const output = path.join(work, 'trimmed.wav');
+      await trimSilence(input, output);
+      return output;
+    };
+    const manifest = await levelReviewedClips({ sourceDir, outputDir, sourceRun, target, log, prepare, label: 'word card', manifestFile: VOCAB_MANIFEST, filePattern: VOCAB_FILE });
+    const silences = {};
+    for (const { name } of manifest.clips) silences[name] = await silenceAround(path.join(outputDir, `${name}.mp3`));
+    return { manifest, silences };
+  } finally {
+    await rm(work, { recursive: true, force: true });
+  }
 }
