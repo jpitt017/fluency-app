@@ -921,14 +921,18 @@
               "key": "had never seen",
               "accepted": [
                 "'d never seen",
-                "never saw"
+                "never saw",
+                "hadn't ever seen",
+                "had not ever seen"
               ],
               "reason": "Seeing snow came after the move, so we use the past perfect with never: I had never seen snow before.",
               "rule": "past-perfect",
               "hint": "The snow came after the move. Which tense shows that something had not happened before then?",
               "acceptedWhy": {
                 "'d never seen": "'d never seen is the short form of had never seen.",
-                "never saw": "Never saw also describes something that had not happened before you moved."
+                "never saw": "Never saw also describes something that had not happened before you moved.",
+                "hadn't ever seen": "Hadn't ever is also correct: it means the same as had never.",
+                "had not ever seen": "Hadn't ever is also correct: it means the same as had never."
               },
               "formBox": {
                 "verb": "see",
@@ -1846,7 +1850,9 @@
               "accepted": [
                 "will not tell",
                 "'m not going to tell",
-                "am not going to tell"
+                "am not going to tell",
+                "'m not telling",
+                "am not telling"
               ],
               "reason": "A promise is a decision made now, so we use will; the negative short form is won't.",
               "rule": "will-offer-opinion",
@@ -1855,7 +1861,9 @@
               "acceptedWhy": {
                 "will not tell": "Will not tell is the full form of won't tell.",
                 "'m not going to tell": "Going to is also correct: it says you have already decided to keep the secret.",
-                "am not going to tell": "Going to is also correct: it says you have already decided to keep the secret."
+                "am not going to tell": "Going to is also correct: it says you have already decided to keep the secret.",
+                "'m not telling": "The present continuous is also correct: in conversation, it shows you are sure you won't do it.",
+                "am not telling": "The present continuous is also correct: in conversation, it shows you are sure you won't do it."
               }
             },
             {
@@ -2150,7 +2158,11 @@
                 "I am going to visit my parents on Saturday because we arranged it last week.",
                 "going to visit",
                 "I'm going to visit",
-                "I am going to visit"
+                "I am going to visit",
+                "I'll be visiting my parents on Saturday because we arranged it last week.",
+                "I will be visiting my parents on Saturday because we arranged it last week.",
+                "I'll be visiting",
+                "I will be visiting"
               ],
               "reason": "Use the present continuous (am/is/are + -ing) for a fixed arrangement.",
               "rule": "present-continuous-arrangement",
@@ -2160,7 +2172,11 @@
                 "I am going to visit my parents on Saturday because we arranged it last week.": "Going to is also correct: it describes a plan you have already made.",
                 "going to visit": "Going to is also correct: it describes a plan you have already made.",
                 "I'm going to visit": "Going to is also correct: it describes a plan you have already made.",
-                "I am going to visit": "Going to is also correct: it describes a plan you have already made."
+                "I am going to visit": "Going to is also correct: it describes a plan you have already made.",
+                "I'll be visiting my parents on Saturday because we arranged it last week.": "Will be + -ing is also correct: it describes something that is already planned.",
+                "I will be visiting my parents on Saturday because we arranged it last week.": "Will be + -ing is also correct: it describes something that is already planned.",
+                "I'll be visiting": "Will be + -ing is also correct: it describes something that is already planned.",
+                "I will be visiting": "Will be + -ing is also correct: it describes something that is already planned."
               },
               "hint": "The visit was arranged last week. What form follows 'I'm' for a fixed arrangement?"
             },
@@ -3479,12 +3495,16 @@
               "options": [],
               "key": "You must show your ticket.",
               "accepted": [
-                "You have to show your ticket."
+                "You have to show your ticket.",
+                "You need to show your ticket.",
+                "You need to show"
               ],
               "reason": "Modals are followed by the verb without to. Have to also works here because showing your ticket is a rule.",
               "rule": "obligation-have-to-must",
               "acceptedWhy": {
-                "You have to show your ticket.": "Have to also shows that showing the ticket is a rule."
+                "You have to show your ticket.": "Have to also shows that showing the ticket is a rule.",
+                "You need to show your ticket.": "Need to is also correct: it says that showing your ticket is necessary.",
+                "You need to show": "Need to is also correct: it says that showing your ticket is necessary."
               },
               "hint": "Must is followed by a base verb. Remove the extra word."
             },
@@ -3497,14 +3517,16 @@
               "key": "She can speak three languages.",
               "accepted": [
                 "She speaks three languages.",
-                "She speaks"
+                "She speaks",
+                "She can speak 3 languages."
               ],
               "reason": "After a modal (can, must, should), use the base verb: no -s and no \"to\".",
               "rule": "ability-can-could",
               "hint": "Can is followed by a base verb. Check the ending of the second verb.",
               "acceptedWhy": {
                 "She speaks three languages.": "The present simple is also correct: without can, the verb needs -s after she.",
-                "She speaks": "The present simple is also correct: without can, the verb needs -s after she."
+                "She speaks": "The present simple is also correct: without can, the verb needs -s after she.",
+                "She can speak 3 languages.": "The number 3 is also correct, but in a text we usually write small numbers as words."
               }
             },
             {
@@ -4731,10 +4753,15 @@
               "prompt": "The letters ___ (deliver) yesterday afternoon.",
               "options": [],
               "key": "were delivered",
-              "accepted": [],
+              "accepted": [
+                "were being delivered"
+              ],
               "reason": "\"Yesterday\" is past and \"letters\" is plural, so use were + past participle.",
               "rule": "past-simple-passive",
-              "hint": "Is this about now or about the past? Use the right form of be + the past participle of the verb in brackets."
+              "hint": "Is this about now or about the past? Use the right form of be + the past participle of the verb in brackets.",
+              "acceptedWhy": {
+                "were being delivered": "Were being delivered is also correct: it describes an action in progress at that time."
+              }
             },
             {
               "id": "W4-G3",
@@ -4802,11 +4829,19 @@
               "options": [],
               "key": "The windows are washed every week, so they're always clean.",
               "accepted": [
-                "The windows are washed every week"
+                "The windows are washed every week",
+                "They wash the windows every week, so they're always clean.",
+                "They wash the windows every week",
+                "They wash the windows"
               ],
               "reason": "The present passive is are + past participle: are washed, not are wash.",
               "rule": "present-simple-passive",
-              "hint": "This is the present passive. What form of wash comes after are?"
+              "hint": "This is the present passive. What form of wash comes after are?",
+              "acceptedWhy": {
+                "They wash the windows every week, so they're always clean.": "The active form is also correct: here they is the subject, so the verb is wash.",
+                "They wash the windows every week": "The active form is also correct: here they is the subject, so the verb is wash.",
+                "They wash the windows": "The active form is also correct: here they is the subject, so the verb is wash."
+              }
             },
             {
               "id": "W4-F3",
@@ -4995,10 +5030,15 @@
               "prompt": "Today, coffee ___ (grow) in many parts of Colombia.",
               "options": [],
               "key": "is grown",
-              "accepted": [],
+              "accepted": [
+                "grows"
+              ],
               "reason": "Use the present passive for a general fact: coffee is grown.",
               "rule": "present-simple-passive",
-              "hint": "This is a fact now, and coffee is singular. Which form of be, and what is the participle of grow?"
+              "hint": "This is a fact now, and coffee is singular. Which form of be, and what is the participle of grow?",
+              "acceptedWhy": {
+                "grows": "The active form is also correct: grow can also mean that a plant lives in a place."
+              }
             },
             {
               "id": "W4-E2",
@@ -5016,7 +5056,7 @@
               "id": "W4-E3",
               "step": "Extra",
               "target": "Extra",
-              "prompt": "The old station ___ (turn) into a museum in 2005.",
+              "prompt": "The old station ___ (turn) into a museum by the city council in 2005.",
               "options": [],
               "key": "was turned",
               "accepted": [],
