@@ -1,0 +1,121 @@
+#!/usr/bin/env node
+/**
+ * Writes the small lists that browser code uses in place of the course files:
+ *
+ * - lib/b1b2/week-vocabulary-words.json: every word each week teaches, in
+ *   alphabetical order, for the level checks in lib/b1b2/level-guard.mjs.
+ * - lib/b1b2/plan-phrases.json: the plan phrases and step names that
+ *   lib/b1b2/plan-phrase-guard.mjs protects.
+ * - lib/curriculum/pronunciation-focus.json: each week's pronunciation focus
+ *   and key phrases.
+ *
+ * Reading the course files in the browser put answer keys and model answers into
+ * a script anyone can open. These lists give nothing away. Run this again after
+ * changing the content: tests/unit/answer-bundle.test.mjs fails until they are
+ * up to date.
+ */
+import { readFileSync, writeFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
+import { C1_BLOCKED_WORDS, tokenizeWords } from '../lib/b1b2/level-guard.mjs';
+import { DISCOURSE_MARKERS, FUNCTION_WORDS, wordsOf } from '../lib/b1b2/plan-phrase-guard.mjs';
+
+const read = (file) => JSON.parse(readFileSync(new URL(`../supabase-b1-b2/content/curriculum/${file}`, import.meta.url), 'utf8'));
+
+function collectWords(value, into) {
+  if (typeof value === 'string') {
+    for (const token of tokenizeWords(value)) {
+      const word = token.toLowerCase();
+      if (!C1_BLOCKED_WORDS.has(word)) into.add(word);
+    }
+  } else if (value && typeof value === 'object') {
+    for (const item of Object.values(value)) collectWords(item, into);
+  }
+}
+
+export function weekVocabularyWords() {
+  const exercises = read('vocabulary-exercises-weeks-01-04-v2.json').weeks;
+  return Object.fromEntries(read('weeks-01-04-details.json').weeks.map((week) => {
+    const words = new Set();
+    collectWords([week.vocabulary, week.linkers, week.speaking?.usefulPhrases, week.writing?.usefulLanguage], words);
+    collectWords(exercises.find((entry) => entry.week === week.number), words);
+    return [week.number, [...words].sort()];
+  }));
+}
+
+const LABEL_START = new Set(['the', 'a', 'an', 'my', 'your', 'our', 'one', 'something', 'another', 'next', 'first']);
+const SLOT = /…|\.\.\./;
+
+/** Fixed pieces of one plan line: the whole line when it has no slot, and
+ * every comma-ended opener of up to six words ("All in all," "Every year,"),
+ * which counts only where the learner also follows it with a comma. */
+function fixedPieces(line) {
+  const pieces = [];
+  for (const part of String(line ?? '').split('·')) {
+    const text = part.trim();
+    if (!text) continue;
+    if (!SLOT.test(text) && !text.includes('/')) pieces.push({ text, needsComma: false });
+    const opener = text.match(/^([^,…/]+),/);
+    if (opener && wordsOf(opener[1]).length <= 6) pieces.push({ text: opener[1], needsComma: true });
+  }
+  return pieces;
+}
+
+function planChunks(routesJson, labTopicsJson, writingBankJson) {
+  const labels = [];
+  const lines = [];
+  for (const week of routesJson.weeks ?? []) for (const step of week.route ?? []) { labels.push(step.step); lines.push(step.language); }
+  for (const week of labTopicsJson.weeks ?? []) for (const topic of week.topics ?? []) {
+    for (const step of topic.plan ?? []) { labels.push(step.step); lines.push(step.language); }
+    lines.push(...(topic.phrases ?? []));
+  }
+  for (const task of writingBankJson.tasks ?? []) for (const step of task.plan ?? []) {
+    // A bare starter ("I hope") is a frame the learner continues: a slot.
+    lines.push(`${step.starter ?? ''}…`);
+    for (const starter of step.starters ?? []) lines.push(starter.phrase);
+  }
+  const seen = new Map();
+  const add = (words, needsComma) => {
+    if (words.length < 2 || !words.some((w) => !FUNCTION_WORDS.has(w))) return;
+    const key = words.join(' ');
+    // A phrase that is also a slot-free line or a label needs no comma.
+    seen.set(key, { words, needsComma: needsComma && (seen.get(key)?.needsComma ?? true) });
+  };
+  // Only labels that name a thing ("Something optional", "A comparison", "My
+  // advice"); question labels ("What I would like", "Used for") are clause
+  // fragments a learner's sentence can contain alongside a real error.
+  for (const label of labels) if (LABEL_START.has(wordsOf(label)[0])) add(wordsOf(label), false);
+  for (const line of lines) for (const piece of fixedPieces(line)) add(wordsOf(piece.text), piece.needsComma);
+  for (const marker of DISCOURSE_MARKERS) if (!seen.has(wordsOf(marker).join(' '))) seen.set(wordsOf(marker).join(' '), { words: wordsOf(marker), needsComma: true });
+  return [...seen.values()].map(({ words, needsComma }) => ({ text: words.join(' '), needsComma }));
+}
+
+function planStepWords(routesJson, labTopicsJson) {
+  const labels = [];
+  for (const week of routesJson.weeks ?? []) for (const step of week.route ?? []) labels.push(step.step);
+  for (const week of labTopicsJson.weeks ?? []) for (const topic of week.topics ?? []) for (const step of topic.plan ?? []) labels.push(step.step);
+  return [...new Set(labels.flatMap(wordsOf).filter((w) => !FUNCTION_WORDS.has(w) && w.length > 2))];
+}
+
+export function planPhrases() {
+  const routes = read('speaking-routes-weeks-01-04.json');
+  const topics = read('lab-topics.json');
+  return { chunks: planChunks(routes, topics, read('writing-lab-bank-draft.json')), stepWords: planStepWords(routes, topics) };
+}
+
+export function pronunciationFocus() {
+  return Object.fromEntries(read('pronunciation-weeks-01-32.json').weeks
+    .map((week) => [week.week, { focus: week.focus, keyPhrases: (week.keyPhrases ?? []).map((item) => item.phrase).filter(Boolean) }]));
+}
+
+/** Each generated file, from the repository root, and what belongs in it. */
+export const BROWSER_CONTENT = {
+  'lib/b1b2/week-vocabulary-words.json': weekVocabularyWords,
+  'lib/b1b2/plan-phrases.json': planPhrases,
+  'lib/curriculum/pronunciation-focus.json': pronunciationFocus,
+};
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  for (const [file, build] of Object.entries(BROWSER_CONTENT)) {
+    writeFileSync(new URL(`../${file}`, import.meta.url), `${JSON.stringify(build())}\n`);
+  }
+}
