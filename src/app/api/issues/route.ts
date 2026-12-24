@@ -105,6 +105,6 @@ export async function POST(request: NextRequest) {
     console.error('[issues] Could not save report:', error);
     return NextResponse.json({ error: 'Could not send. Please try again.' }, { status: 503 });
   }
-  if (type === 'broken') await sendIssueAlert(admin, id);
+  await sendIssueAlert(admin, id);
   return NextResponse.json({ ok: true }, { status: 201 });
 }

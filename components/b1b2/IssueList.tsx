@@ -1,8 +1,9 @@
 import Link from 'next/link';
 import IssueStatus from './IssueStatus';
+import { ISSUE_TYPE_LABELS, issueEmailWaiting } from '@/lib/issues/types.mjs';
 import { createServerSupabase } from '@/utils/supabase/server';
 
-const typeLabels: Record<string, string> = { broken: 'Something is broken', unclear: "I don't understand", feedback: 'The feedback is wrong', idea: 'An idea' };
+const typeLabels: Record<string, string> = ISSUE_TYPE_LABELS;
 const statuses = ['New', 'Investigating', 'Fixed', "Won't fix"];
 export default async function IssueList({ type, status }: { type?: string; status?: string }) {
   const client = await createServerSupabase();
@@ -40,7 +41,7 @@ export default async function IssueList({ type, status }: { type?: string; statu
       <details className="text-sm text-stone-700"><summary className="cursor-pointer font-semibold">Report details</summary>
         <p className="mt-2 break-all">Page: {issue.page_url}</p><p>Week: {issue.current_week ?? '—'}</p><p>Screen: {issue.screen_size}</p><p>Device: {issue.device}</p><p className="break-all">Browser: {issue.browser}</p><p>Version: {issue.app_version}</p><p>User: {issue.user_id}</p>
         {issue.last_answer && <div className="mt-2"><strong>Last answer (shared by the user):</strong><p className="whitespace-pre-wrap">{issue.last_answer}</p></div>}
-        {issue.type === 'broken' && !issue.email_sent_at && <p className="mt-2 text-amber-800">Admin email is waiting to send.</p>}
+        {issueEmailWaiting(issue) && <p className="mt-2 text-amber-800">Admin email is waiting to send.</p>}
       </details>
       {issue.audio_path && <audio controls preload="none" src={`/api/issues/${issue.id}/attachment?kind=audio`} />}
       {issue.screenshot_path && <Link href={`/api/issues/${issue.id}/attachment?kind=screenshot`} target="_blank" className="block text-indigo-700 underline">Open screenshot</Link>}

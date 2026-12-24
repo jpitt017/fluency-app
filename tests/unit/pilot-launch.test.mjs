@@ -165,3 +165,11 @@ test('4: the page reads this only after the teacher check, and shows both on the
     assert.ok(client.includes(`weeksFinishedText(${who}.weeks_finished)`));
   }
 });
+
+test('5: Privacy describes the report email as it really is', () => {
+  assert.match(privacy, /Sends us an email when someone sends a report\. The email has only the type of report, the page it is about and a link to our private list of reports\./);
+  assert.match(privacy, /It does not have your message, your writing, your transcripts or your email address\./);
+  const email = read('lib/issues/email.ts');
+  assert.match(email, /text: `Type: \$\{label\}\\nPage: \$\{page\}\\n\\nView issues: \$\{url\}`/);
+  assert.doesNotMatch(email, /report\.(?:message|last_answer|user_id)/);
+});

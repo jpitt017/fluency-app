@@ -6,6 +6,7 @@ import { createAdminSupabase } from '@/utils/supabase/admin';
 import { readDeletionGeneration } from '@/lib/b1b2/deletion-generation.mjs';
 import { freshRecordingKeyId } from '@/lib/b1b2/recording-key.mjs';
 import { currentLearnerWeek } from '@/lib/curriculum/current-week';
+import { sendIssueAlert } from '@/lib/issues/email';
 
 const ReportCardSchema = z.object({
   cardId: z.string().uuid(),
@@ -167,5 +168,6 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: LEARNER_MESSAGES.saveFailed }, { status: 503 });
   }
 
+  await sendIssueAlert(admin, reportId);
   return NextResponse.json({ ok: true, hidden: true, cardId }, { status: 201 });
 }
