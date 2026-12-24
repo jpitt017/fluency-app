@@ -87,8 +87,8 @@ test('learner input options come from the same bundled questions used by the mar
   const question = details.reading.weeks[0].questions.find((item) => item.id === 'R1-G1');
   assert.deepEqual(question.options, [
     'Life in Manchester was hard at first, but it slowly became home.',
-    'The weather in Manchester is the worst thing about living in the UK.',
     'Working in a hotel is the best way to improve your English.',
+    'The weather in Manchester is the worst thing about living in the UK.',
   ]);
 });
 

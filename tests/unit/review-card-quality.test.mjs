@@ -360,8 +360,8 @@ test('Teacher check: ruleExamples never repeat a same-week practice item prompt 
 
   // Spot-check Section A distractors do not contain secondary valid answers.
   const byId = new Map(vocabPractice.items.map((item) => [item.id, item]));
-  assert.deepEqual(byId.get('VR-W1-make-a-big-decision-1').options, ['made', 'did', 'put']);
-  assert.deepEqual(byId.get('VR-W1-make-friends-1').options, ['make', 'do', 'get']);
-  assert.deepEqual(byId.get('VR-W2-intend-1').options, ['intend', 'pretend', 'catch']);
-  assert.deepEqual(byId.get('VR-W3-arrange-1').options, ['arrange', 'repair', 'mend']);
+  assert.deepEqual(byId.get('VR-W1-make-a-big-decision-1').options.toSorted(), ['did', 'made', 'put']);
+  assert.deepEqual(byId.get('VR-W1-make-friends-1').options.toSorted(), ['do', 'get', 'make']);
+  assert.deepEqual(byId.get('VR-W2-intend-1').options.toSorted(), ['catch', 'intend', 'pretend']);
+  assert.deepEqual(byId.get('VR-W3-arrange-1').options.toSorted(), ['arrange', 'mend', 'repair']);
 });

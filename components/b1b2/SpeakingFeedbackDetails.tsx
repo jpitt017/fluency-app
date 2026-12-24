@@ -7,7 +7,7 @@ import BritishAudioButton from './BritishAudioButton';
 import { SoundTip } from './FeedbackBits';
 import { SHOW_SOUND_SYMBOLS_LABEL } from '@/lib/curriculum/learner-messages.mjs';
 import { cleanSpokenVersion, deterministicVerifiedPositive, hasObviousLeftoverError, specificSpeakingComment, unusedSpeakingNextStep } from '@/lib/b1b2/speaking-quality.mjs';
-import { keyPhrasesForWeek } from '@/lib/curriculum/pronunciation-support.mjs';
+import { keyPhrasesForWeek } from '@/lib/curriculum/pronunciation-focus.mjs';
 import ImprovedAnswerCard from './ImprovedAnswerCard';
 import { pickPracticeSentence } from '@/lib/b1b2/speaking-corrections.mjs';
 import { browserDeletionGeneration } from '@/lib/b1b2/deletion-epoch.mjs';

@@ -436,7 +436,7 @@ test('feedback view shows corrected practice with small original, cue evidence a
     if (name === '@/lib/b1b2/spoken-display.mjs') return require('../../lib/b1b2/spoken-display.mjs');
     if (name === '@/lib/b1b2/deletion-epoch.mjs') return {};
     if (name === '@/lib/b1b2/speaking-plan.mjs') return require('../../lib/b1b2/speaking-plan.mjs');
-    if (name === '@/lib/curriculum/pronunciation-support.mjs') return require('../../lib/curriculum/pronunciation-support.mjs');
+    if (name === '@/lib/curriculum/pronunciation-focus.mjs') return require('../../lib/curriculum/pronunciation-focus.mjs');
     throw new Error(`Unexpected view dependency ${name}`);
   } });
   const feedback = { ...checkedFixture(T1, T1_CORRECTIONS), transcript: T1,

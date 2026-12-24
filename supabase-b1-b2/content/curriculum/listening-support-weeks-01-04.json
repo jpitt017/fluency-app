@@ -90,44 +90,44 @@
           "stem": "\"I realised I had forgotten my phone.\" Realised means:",
           "target": "realised",
           "options": [
+            "remembered to do",
             "suddenly understood",
-            "made something happen",
-            "remembered to do"
+            "made something happen"
           ],
-          "answerIndex": 0,
+          "answerIndex": 1,
           "feedback": "Realise = darse cuenta. Realizar = carry out."
         },
         {
           "stem": "\"My friend introduced me to her brother.\" This means she:",
           "target": "introduced me to",
           "options": [
+            "told me about him",
             "put me inside his house",
-            "helped me meet him for the first time",
-            "told me about him"
+            "helped me meet him for the first time"
           ],
-          "answerIndex": 1,
+          "answerIndex": 2,
           "feedback": "Introduce someone = presentar. Introducir = put in."
         },
         {
           "stem": "\"I nearly missed the bus.\" Did I miss it?",
           "target": "nearly",
           "options": [
-            "yes",
             "no, but almost",
-            "we don't know"
+            "we don't know",
+            "yes"
           ],
-          "answerIndex": 1,
+          "answerIndex": 0,
           "feedback": "Nearly = casi: it almost happened, but it didn't. Ellie nearly went back to London."
         },
         {
           "stem": "\"It took me weeks to get used to the cold.\" At the end, the cold:",
           "target": "get used to",
           "options": [
-            "felt normal",
             "stopped",
-            "felt worse"
+            "felt worse",
+            "felt normal"
           ],
-          "answerIndex": 0,
+          "answerIndex": 2,
           "feedback": "Get used to = start to feel something new is normal.",
           "cardWord": true
         }
@@ -248,33 +248,33 @@
           "stem": "\"I booked a table for Friday.\" Booked means:",
           "target": "booked",
           "options": [
+            "paid for it later",
             "arranged to have it",
-            "read about it",
-            "paid for it later"
+            "read about it"
           ],
-          "answerIndex": 0,
+          "answerIndex": 1,
           "feedback": "Book (verb) = reservar. Tom has just booked his place on a course."
         },
         {
           "stem": "\"She got a scholarship to study in Leeds.\" A scholarship is:",
           "target": "scholarship",
           "options": [
-            "money to help pay for studying",
             "a place to live",
-            "a prize for sport"
+            "a prize for sport",
+            "money to help pay for studying"
           ],
-          "answerIndex": 0,
+          "answerIndex": 2,
           "feedback": "Scholarship = beca: money to pay for your studies. Tom's cousin got one."
         },
         {
           "stem": "\"Thanks for helping me move. You're a star!\" This means:",
           "target": "You're a star",
           "options": [
-            "you're famous",
             "you're very kind",
+            "you're famous",
             "you're very late"
           ],
-          "answerIndex": 1,
+          "answerIndex": 0,
           "feedback": "You're a star = eres un sol. We say it to thank someone who's very kind."
         },
         {
@@ -397,11 +397,11 @@
           "stem": "\"Please label your bags with your name.\" Label means:",
           "target": "label",
           "options": [
-            "write your name on them",
             "carry them",
+            "write your name on them",
             "open them"
           ],
-          "answerIndex": 0,
+          "answerIndex": 1,
           "feedback": "Label = write a name on something. They label their food so Jack doesn't eat it."
         },
         {
@@ -419,22 +419,22 @@
           "stem": "\"Can my brother stay the night?\" This means:",
           "target": "stay the night",
           "options": [
-            "sleep at your home until morning",
             "stay for dinner",
+            "sleep at your home until morning",
             "stay up late"
           ],
-          "answerIndex": 0,
+          "answerIndex": 1,
           "feedback": "Stay the night = quedarse a dormir. It's polite to tell the others first."
         },
         {
           "stem": "\"I get on with my flatmates.\" This means:",
           "target": "get on with",
           "options": [
-            "I have a friendly relationship with them",
+            "I argue with them",
             "I live with them",
-            "I argue with them"
+            "I have a friendly relationship with them"
           ],
-          "answerIndex": 0,
+          "answerIndex": 2,
           "feedback": "Get on with = have a friendly relationship.",
           "cardWord": true
         }
@@ -548,11 +548,11 @@
           "stem": "\"The road is very narrow, so drive slowly.\" Narrow means:",
           "target": "narrow",
           "options": [
-            "not wide",
             "very long",
+            "not wide",
             "very busy"
           ],
-          "answerIndex": 0,
+          "answerIndex": 1,
           "feedback": "Narrow = estrecho, not wide. The Shambles is a narrow street with old shops."
         },
         {
@@ -560,8 +560,8 @@
           "target": "gift shop",
           "options": [
             "presents and souvenirs",
-            "train tickets",
-            "fresh food"
+            "fresh food",
+            "train tickets"
           ],
           "answerIndex": 0,
           "feedback": "Gift shop = tienda de regalos. In the Shambles, the old shops are now cafés and gift shops."
@@ -571,8 +571,8 @@
           "target": "uneven",
           "options": [
             "not flat",
-            "closed",
-            "new"
+            "new",
+            "closed"
           ],
           "answerIndex": 0,
           "feedback": "Uneven = not flat or smooth, so you can trip. Be careful where you walk."
@@ -581,11 +581,11 @@
           "stem": "\"We set off at seven in the morning.\" Set off means:",
           "target": "set off",
           "options": [
-            "started our journey",
             "arrived",
-            "woke up"
+            "woke up",
+            "started our journey"
           ],
-          "answerIndex": 0,
+          "answerIndex": 2,
           "feedback": "Set off = start a journey. Joanne says the group will set off in five minutes.",
           "cardWord": true
         }
