@@ -17,6 +17,8 @@ export interface VocabularyEntry {
   type?: string;
   cefr?: string;
   use?: string;
+  /** A card chosen from the word bank; Weeks 17–32 only (task 49 · 5.9). */
+  source?: 'bank';
   example: string;
 }
 

@@ -126,7 +126,7 @@ test('the gloss-check route enforces the question gate and saves only deletable 
 
 test('the page uses the shared, keyboard-operable gloss and gloss-check components', () => {
   const component = read('components/b1b2/ReadingSupport.tsx');
-  assert.match(component, /import \{ GlossCheck, TapWord \} from '@\/components\/b1b2\/ListeningSupport'/);
+  assert.match(component, /import \{ GlossCheck, (?:placedSegments, )?TapWord \} from '@\/components\/b1b2\/ListeningSupport'/);
   assert.match(component, /endpoint="\/api\/week\/reading\/gloss"/);
   assert.match(component, /Go further \(2–3 min\)/);
   assert.match(component, /card\?\.meaning/);

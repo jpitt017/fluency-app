@@ -2,6 +2,8 @@ import Link from 'next/link';
 import { WeeklyPaceSelector } from '@/components/b1b2/DashboardControls';
 import WeekTaskCards from '@/components/b1b2/WeekTaskCards';
 import { loadDashboard, loadHeaderSummary, loadObservabilitySummary, loadParticipleSecurity, loadReviewQueue } from '@/lib/b1b2/data';
+import ExtraInputCard from '@/components/b1b2/ExtraInputCard';
+import { loadExtraInput } from '@/lib/curriculum/extra-input.mjs';
 import AiUsageDisclosure from '@/components/b1b2/AiUsageDisclosure';
 import RefreshCurrentWeekOnVisit from '@/components/b1b2/RefreshCurrentWeekOnVisit';
 import { currentLearnerWeek } from '@/lib/curriculum/current-week';
@@ -91,7 +93,7 @@ export default async function DashboardPage({ searchParams }: DashboardProps) {
   const historyWeeks = openedWeeks.includes(weekNumber) ? openedWeeks : [weekNumber];
   const syllabus = await loadSyllabusContent(weekNumber);
   if (data.userId) await ensureWeeklyPracticeSummary(weekNumber);
-  const [review, weekProgress, participleSecurity, unseenFeedback, latestSpeaking] = await Promise.all([
+  const [review, weekProgress, participleSecurity, unseenFeedback, latestSpeaking, extraInput] = await Promise.all([
     loadReviewQueue(), loadWeekProgress(data.userId, weekNumber), loadParticipleSecurity(),
     // New teacher feedback since the learner last looked at any of it. One
     // marker on their profile, so this is a comparison and not a read flag.
@@ -104,6 +106,10 @@ export default async function DashboardPage({ searchParams }: DashboardProps) {
       const client = data.userId ? await createServerSupabase() : null;
       if (!client || !data.userId) return null;
       return speakingWorkCards(await loadRecordings(client, data.userId, { limit: 20 })).find((card) => card.feedback) ?? null;
+    })(),
+    (async () => {
+      const client = data.userId ? await createServerSupabase() : null;
+      return client && data.userId ? loadExtraInput(client, data.userId) : null;
     })(),
   ]);
   // Each opened week keeps its own line, so an earlier week's progress is still
@@ -198,6 +204,7 @@ export default async function DashboardPage({ searchParams }: DashboardProps) {
         <Link href="/portfolio" className="mt-3 inline-block font-semibold text-indigo-700">See it in My work →</Link>
       </> : <p className="mt-2 text-sm">Your latest checked speaking shows here after you record a talk.</p>}
     </section>
+    {extraInput?.supported && <ExtraInputCard minutes={extraInput.minutes} entries={extraInput.entries} />}
     <OpenedWeeks weeks={historyWeeks} weekNumber={weekNumber} currentWeek={currentWeek} progressByWeek={historyCounts} themes={historyThemes} />
     <WeeklyPaceSelector currentHours={data.weeklyGoalHours} />
     {staff && obs && <details className="rounded-xl border border-stone-200 bg-white p-5"><summary>Service statistics</summary>

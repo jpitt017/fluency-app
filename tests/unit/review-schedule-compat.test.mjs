@@ -103,6 +103,7 @@ function reviewRoute({ schema, rpcError = null }) {
     // The real scheduler, which needs the FSRS library the app depends on.
     '@/lib/b1b2/fsrs': loadTs('lib/b1b2/fsrs.ts', { 'ts-fsrs': require('ts-fsrs') }),
     '@/lib/b1b2/schema-compat.mjs': { isMissingFunction, reviewSchemaSupports0070 },
+    '@/lib/curriculum/extra-words.mjs': { recordReviewTime: async () => {} },
   });
   return { POST, calls };
 }

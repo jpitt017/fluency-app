@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { createServerSupabase } from '@/utils/supabase/server';
 import { scheduleFsrsReview, type ReviewGrade } from '@/lib/b1b2/fsrs';
+import { recordReviewTime } from '@/lib/curriculum/extra-words.mjs';
 import { isMissingFunction, reviewSchemaSupports0070 } from '@/lib/b1b2/schema-compat.mjs';
 
 /**
@@ -16,7 +17,7 @@ import { isMissingFunction, reviewSchemaSupports0070 } from '@/lib/b1b2/schema-c
  */
 const ReviewRequestSchema = z.object({
   cardId: z.string().uuid(),
-  cardType: z.enum(['vocab', 'error']).default('vocab'),
+  cardType: z.enum(['vocab', 'error', 'extra']).default('vocab'),
   grade: z.enum(['again', 'hard', 'good', 'easy']),
   /** Wall-clock seconds on this card. Bounded here and again in the function. */
   seconds: z.number().finite().min(0).max(3600).optional(),
@@ -44,13 +45,14 @@ export async function POST(request: NextRequest) {
     }
 
     const { cardId, cardType, grade, seconds } = parsed.data;
-    const table = cardType === 'error' ? 'error_review_cards' : 'vocab_cards';
+    const table = cardType === 'error' ? 'error_review_cards' : cardType === 'extra' ? 'learner_extra_words' : 'vocab_cards';
 
     // 0080 has apply_fsrs_review but neither apply_review_grade nor the new
     // columns. A rolling deployment can serve this app against that schema, so
     // the grade has to keep working there: the same FSRS state is written, only
     // the one-more check, "finished" and the per-card seconds are unavailable.
-    const hasReviewSchedule = await reviewSchemaSupports0070(supabase);
+    // Extra words (0109) came later, so their table always has these columns.
+    const hasReviewSchedule = cardType === 'extra' || await reviewSchemaSupports0070(supabase);
     const { data: cardRow, error: fetchError } = await supabase
       .from(table)
       // The cast is type-only: the select string depends on the schema at
@@ -93,8 +95,34 @@ export async function POST(request: NextRequest) {
         console.error('[review] could not save on the old schema:', error.message);
         return NextResponse.json({ error: 'We could not check your answer. Please try again.' }, { status: 500 });
       }
+      await recordReviewTime(supabase, seconds);
       return NextResponse.json({ fsrs: nextFsrs, finished: false, repeatInSession: nextFsrs.repeat_in_session });
     };
+
+    if (cardType === 'extra') {
+      const { data: saved, error } = await supabase.rpc('apply_extra_word_review', {
+        p_card_id: cardId,
+        p_grade: grade,
+        p_due_at: nextFsrs.due_at,
+        p_interval_days: nextFsrs.interval_days,
+        p_stability: nextFsrs.stability,
+        p_difficulty: nextFsrs.difficulty,
+        p_fsrs_state: nextFsrs.fsrs_state,
+        p_learning_steps: nextFsrs.learning_steps,
+        p_reps: nextFsrs.reps,
+        p_lapses: nextFsrs.lapses,
+        p_check_due_at: nextFsrs.check_due_at,
+        p_finished: nextFsrs.finished,
+      });
+      if (error) {
+        console.error('[review] could not save an extra word:', error.message);
+        return NextResponse.json({ error: 'We could not check your answer. Please try again.' }, { status: 500 });
+      }
+      await recordReviewTime(supabase, seconds);
+      return NextResponse.json({
+        ...(saved as Record<string, unknown>), fsrs: nextFsrs, finished: nextFsrs.finished, repeatInSession: nextFsrs.repeat_in_session,
+      });
+    }
 
     if (!hasReviewSchedule) return applyOnOldSchema();
 
@@ -123,6 +151,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'We could not check your answer. Please try again.' }, { status: 500 });
     }
 
+    await recordReviewTime(supabase, seconds);
     return NextResponse.json({
       ...(applied as Record<string, unknown>),
       fsrs: nextFsrs,

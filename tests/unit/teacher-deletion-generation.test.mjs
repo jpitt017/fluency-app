@@ -47,6 +47,7 @@ function rosterFixture(generationResult) {
       events.push(`rpc:${name}`);
       if (name === 'teacher_get_data_deletion_generations') return generationResult;
       if (name === 'teacher_get_roster') return Promise.resolve({ data: [{ user_id: LEARNER }], error: null });
+      if (name === 'teacher_get_extra_practice') return Promise.resolve({ data: null, error: { code: 'PGRST202' } });
       throw new Error(`Unexpected RPC ${name}`);
     },
   };
@@ -55,6 +56,11 @@ function rosterFixture(generationResult) {
     '@/utils/supabase/admin': { createAdminSupabase: () => null },
     // Task 47: the header reads the 18+ confirmation from auth metadata.
     '@/lib/auth/adult-confirmation.mjs': { isAdultConfirmed: () => true },
+    // The roster reads no learner's words.
+    '@/lib/curriculum/extra-words.mjs': {
+      loadExtraReviewCards() { throw new Error('Unexpected extra words in teacher roster'); },
+      countExtraCardsDue() { throw new Error('Unexpected extra words in teacher roster'); },
+    },
     './feedback-schema': { ERROR_CATEGORY_LABELS: {} },
     './week-speaking-recordings.mjs': { weekSpeakingAttemptRecordings: () => [], weekSpeakingTakeRecording: () => null },
     './improved-tts-config.mjs': ttsConfig,

@@ -288,7 +288,8 @@ export default function ErrorReviewStudio({
 
   const card = cards[index];
   const typedResult = Boolean(checkResult && 'fixed' in checkResult && !checkResult.retry);
-  const isVocab = card.type === 'vocab';
+  // Extra words are word cards too: they are answered by recall.
+  const isVocab = card.type !== 'error';
   const isQuestion = card.type === 'error' && card.prompt_sentence.startsWith(REVIEW_QUESTION_PREFIX);
   const errorMeta = card.type === 'error' ? card.reviewMeta : undefined;
   const vocabMeta = card.type === 'vocab' ? card.vocabMeta : undefined;
@@ -525,7 +526,7 @@ export default function ErrorReviewStudio({
         : 'Fix this sentence without hints:';
 
   const cardLabel = reviewCardLabel({
-    type: card.type,
+    type: isVocab ? 'vocab' : 'error',
     category: card.type === 'error' ? card.category : 'collocation',
     cardFormat: card.type === 'error' ? card.card_format : 'fix_sentence',
     isQuestion,
@@ -719,18 +720,16 @@ export default function ErrorReviewStudio({
                     <div>
                       <p className="text-[11px] font-bold uppercase tracking-wide text-emerald-800">Meaning</p>
                       <p className="mt-0.5 font-semibold text-emerald-950">
-                        {vocabMeta?.meaning || card.definition}
+                        {vocabMeta?.meaning || card.definition || (card.type === 'extra' && <>
+                          This word has no meaning yet. <a href={`/week/${card.week_number}/${card.skill}`} className="underline">Open the text</a> and tap the word to see it.
+                        </>)}
                       </p>
+                      {card.type === 'extra' && card.meaning_source === 'ai' && (
+                        <p className="mt-1 inline-block rounded-full bg-indigo-50 px-2 py-0.5 text-xs font-semibold text-indigo-800">Made with AI</p>
+                      )}
                     </div>
-                    {card.example && (
-                      <div>
-                        <p className="text-[11px] font-bold uppercase tracking-wide text-stone-500">Example</p>
-                        <p className="mt-0.5 text-xs italic text-stone-800">
-                          <HighlightedCollocation sentence={card.example} target={vocabMeta?.collocation || card.term} />
-                        </p>
-                      </div>
-                    )}
-                    {vocabMeta?.extraExample && (
+                    {/* The sentence on the front stays on the screen, so it is not repeated here. */}
+                    {vocabMeta?.extraExample && normalizeSentenceForCompare(vocabMeta.extraExample) !== normalizeSentenceForCompare(card.example ?? '') && (
                       <div>
                         <p className="text-[11px] font-bold uppercase tracking-wide text-stone-500">Another example</p>
                         <p className="mt-0.5 text-xs italic text-stone-800">

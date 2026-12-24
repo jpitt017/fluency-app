@@ -96,6 +96,16 @@ begin
     execute 'insert into public.week_input_reflections(user_id,week,skill,response) values ($1,1,''reading'',''a private reflection'')' using u;
     execute 'insert into public.week_input_reflections(user_id,week,skill,response) values ($1,1,''reading'',''another learner keeps this'')' using other_user;
   end if;
+  -- 0109: extra words, the listening and reading log, review time and outside
+  -- test results all belong to the learner. The other learner keeps theirs.
+  if to_regclass('public.learner_extra_words') is not null then
+    for t in select unnest(array[u, other_user]) as owner loop
+      execute 'insert into public.learner_extra_words(user_id,source,week_number,skill,word_key,term,status) values ($1,''personal'',1,''reading'',''quiet'',''quiet'',''waiting'')' using t.owner;
+      execute 'insert into public.extra_input_log(user_id,skill,minutes,note) values ($1,''listening'',20,''a private note'')' using t.owner;
+      execute 'insert into public.review_time_daily(user_id,review_date,seconds,cards) values ($1,current_date,60,3)' using t.owner;
+      execute 'insert into public.external_test_results(user_id,test_kind,test_point,score,taken_on) values ($1,''vocabulary_size'',''sign_up'',4000,current_date)' using t.owner;
+    end loop;
+  end if;
   -- 0090: a draft belongs to the account like any other learner row. Without a
   -- fixture here the coverage sweep below would reject the new table, which is
   -- the point: every learner-owned table must be exercised by this test.
@@ -159,6 +169,14 @@ begin
   if to_regclass('public.week_input_reflections') is not null
      and not exists (select 1 from public.week_input_reflections where user_id=other_user and response='another learner keeps this') then
     raise exception 'Deleting one learner removed another learner’s reflection';
+  end if;
+  if to_regclass('public.learner_extra_words') is not null and (
+    not exists (select 1 from public.learner_extra_words where user_id=other_user)
+    or not exists (select 1 from public.extra_input_log where user_id=other_user)
+    or not exists (select 1 from public.review_time_daily where user_id=other_user)
+    or not exists (select 1 from public.external_test_results where user_id=other_user)
+  ) then
+    raise exception 'Deleting one learner removed another learner’s words, minutes, review time or test results';
   end if;
   if to_regclass('public.writing_drafts') is not null
      and not exists (select 1 from public.writing_drafts where user_id=other_user and text='another learner keeps this') then

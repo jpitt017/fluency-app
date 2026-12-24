@@ -31,7 +31,7 @@ const BASELINE = {
   // and nothing 0100 wrote is silently replaced.
   delete_my_learning_data: [
     '0011', '0013', '0023', '0024', '0030', '0031', '0032', '0035', '0040',
-    '0041', '0042', '0043', '0044', '0049', '0059', '0060', '0080', '0081', '0090', '0100', '0101', '0107',
+    '0041', '0042', '0043', '0044', '0049', '0059', '0060', '0080', '0081', '0090', '0100', '0101', '0107', '0109',
   ],
   cleanup_expired_retention_data: ['0012', '0013', '0024', '0090', '0100'],
 };
@@ -76,7 +76,7 @@ test('no migration other than the pinned baseline modifies the four functions 01
 
 // The only migrations after 0100 allowed to touch these functions, and only
 // through additive marked blocks or exact-anchor patches proven by tests.
-const ADDITIVE_AFTER_0100 = { delete_my_learning_data: ['0101', '0107'] };
+const ADDITIVE_AFTER_0100 = { delete_my_learning_data: ['0101', '0107', '0109'] };
 
 test('only an approved, provably additive migration at or above 0100 rewrites those functions', () => {
   // Anything else numbered after 0100 would replay after it and silently

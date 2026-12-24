@@ -45,6 +45,7 @@ order by 1;
 --   module-1 · turning point and module-3 · get around.
 --   None in the weeks-01-04 deck.
 -- Decision: the deletion is not needed. Migration 0109 is cancelled and will
--- not be written. The two cards stay as they are; Review still opens and marks
+-- not be written. (The number 0109 was later reused by task 49, session D, for
+-- 0109_extra_words.sql, which is unrelated.) The two cards stay as they are; Review still opens and marks
 -- an old card for a replaced word (tests/unit/review-replaced-word-cards.test.mjs,
 -- tests/e2e/review-replaced-word-card.spec.mjs).

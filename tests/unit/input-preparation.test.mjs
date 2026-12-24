@@ -1,3 +1,4 @@
+import * as extraWords from '../../lib/curriculum/extra-words.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -18,6 +19,7 @@ import * as optionState from '../../lib/curriculum/option-state.mjs';
 import * as tasks from '../../lib/curriculum/week-tasks.mjs';
 import * as feedbackLines from '../../lib/curriculum/feedback-lines.mjs';
 import * as learnerMessages from '../../lib/curriculum/learner-messages.mjs';
+import * as wordText from '../../lib/curriculum/word-text.mjs';
 import * as learnerInstructions from '../../lib/curriculum/learner-instructions.mjs';
 
 const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
@@ -40,9 +42,13 @@ function component(name) {
     if (id === 'next/link' || id === 'lucide-react') return require(id);
     if (id.endsWith('/option-state.mjs')) return optionState;
     if (id.endsWith('/end-screen.mjs')) return endScreen;
+    if (id.endsWith('/extra-words.mjs')) return extraWords;
+    if (id.endsWith('/deletion-epoch.mjs')) return { DELETION_EPOCH_HEADER: 'x-epoch', browserDeletionGeneration: () => '' };
     if (id === './usePracticeNavigation') return { usePracticeNavigation: () => ({ sectionRef: { current: null }, stepHeadingRef: { current: null }, focusStep() {} }) };
     if (id === './ListeningTrialPlayer') return { __esModule: true, default: ({ children }) => children };
     if (id.endsWith('/week-input-ui.mjs')) return inputUi;
+    if (id.endsWith('/word-text.mjs')) return wordText;
+    if (id.endsWith('/usage-messages.mjs')) return { DAILY_LIMIT_TEXT: '' };
     if (id.endsWith('/feedback-lines.mjs')) return feedbackLines;
     if (id.endsWith('/week-tasks.mjs')) return tasks;
     if (id.endsWith('/learner-messages.mjs')) return learnerMessages;

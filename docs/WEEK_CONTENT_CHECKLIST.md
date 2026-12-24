@@ -90,7 +90,7 @@ when a ready-week failure stops the job.
 
 `scripts/check-week-content.mjs` applies these to every syllabus week, using
 `lib/curriculum/content-rules.mjs` (tests: `tests/unit/content-rules.test.mjs`).
-On a ready week rules 2.1, 2.2, 2.3 and 2.5 are failures. On a draft week they
+On a ready week rules 2.1, 2.2, 2.3, 2.5 and 5.9 are failures. On a draft week they
 do not fail CI; the report lists them under **To fix before release**.
 
 - **2.1** A listening gloss or a gloss-check `target` must not repeat a Word to
@@ -107,6 +107,9 @@ do not fail CI; the report lists them under **To fix before release**.
   mostly B2.
 - **2.5** No content tagged `stretch: true`, C1, C2 or B2+. B2 words in fields
   such as `stretchWords` are inside the range.
+- **5.9** At most 17 new cards a week. Weeks 17–32 may add 2 or 3 cards from
+  the word bank (`"source": "bank"` on the card), up to 19 new cards. Earlier
+  weeks have no bank cards.
 
 ## Gist-item rule
 

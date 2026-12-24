@@ -9,7 +9,7 @@ import { currentLearnerWeek } from '@/lib/curriculum/current-week';
 
 const ReportCardSchema = z.object({
   cardId: z.string().uuid(),
-  cardType: z.enum(['error', 'vocab']),
+  cardType: z.enum(['error', 'vocab', 'extra']),
   reason: z.string().trim().min(1, 'Please tell us briefly why you are reporting this card.').max(500),
   learnerAnswer: z.string().trim().max(600).optional(),
 });
@@ -70,6 +70,33 @@ export async function POST(request: NextRequest) {
       `Corrected: ${card.corrected_sentence}`,
       card.context_sentence ? `Context: ${card.context_sentence}` : null,
       card.explanation ? `Card reason: ${card.explanation}` : null,
+      `Learner reason: ${reason}`,
+    ]
+      .filter(Boolean)
+      .join('\n');
+  } else if (cardType === 'extra') {
+    const { data: word, error: hideErr } = await admin
+      .from('learner_extra_words')
+      .update({ status: 'reported' })
+      .eq('id', cardId)
+      .eq('user_id', user.id)
+      .in('status', ['active', 'waiting'])
+      .select('id, source, week_number, skill, term, sentence, meaning, meaning_es, meaning_source')
+      .maybeSingle();
+    if (hideErr) {
+      console.error('[review/report] could not hide extra word:', hideErr.message);
+      return NextResponse.json({ error: 'Could not hide this card. Please try again.' }, { status: 503 });
+    }
+    if (!word) return NextResponse.json({ error: 'We could not find this card.' }, { status: 404 });
+
+    cardDetails = [
+      `${REPORTED_CARD_PREFIX}`,
+      `Card type: ${word.source === 'personal' ? 'saved word' : 'Words to know'} (Week ${word.week_number}, ${word.skill})`,
+      `Card ID: ${word.id}`,
+      `Word: ${word.term}`,
+      word.meaning ? `Meaning${word.meaning_source === 'ai' ? ' (made with AI)' : ''}: ${word.meaning}` : null,
+      word.meaning_es ? `Spanish: ${word.meaning_es}` : null,
+      word.sentence ? `Example: ${word.sentence}` : null,
       `Learner reason: ${reason}`,
     ]
       .filter(Boolean)

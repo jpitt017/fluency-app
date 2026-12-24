@@ -14,7 +14,7 @@
 // re-flowed across two lines; the SQL token stream is unchanged.
 //
 // A later migration may add to one of these functions again, but only in its own
-// marked blocks (0101 and 0107 do this for delete_my_learning_data). Those blocks
+// marked blocks (0101, 0107 and 0109 do this for delete_my_learning_data). Those blocks
 // are stripped from the live definition before comparison, so this proof still
 // says exactly what it is for: after 0100, the function is the pre-0100 one plus
 // the Part 3 additions and nothing else.
@@ -87,6 +87,7 @@ const PINNED_SEARCH_PATH = '{"search_path=pg_catalog, public, pg_temp"}';
 const LATER_ADDITIONS = [
   { name: 'delete_my_learning_data', begin: '-- >>> 0101 teacher feedback', end: '-- <<< 0101 teacher feedback' },
   { name: 'delete_my_learning_data', begin: '-- >>> 0107 week input reflections', end: '-- <<< 0107 week input reflections' },
+  { name: 'delete_my_learning_data', begin: '-- >>> 0109 extra words and practice', end: '-- <<< 0109 extra words and practice' },
 ];
 
 // 0100 deliberately drops the guarded `pilot_learners` delete that migration

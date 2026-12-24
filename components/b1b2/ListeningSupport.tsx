@@ -10,6 +10,7 @@ import PracticeItemPager from './PracticeItemPager';
 import { glossCheckScore } from '@/lib/curriculum/week-input-ui.mjs';
 import { dedupeHighlights } from '@/lib/curriculum/highlight-dedupe.mjs';
 import { GLOSS_CHECK_INSTRUCTION, TRANSCRIPT_INSTRUCTION, WORD_LEGEND_INSTRUCTION } from '@/lib/curriculum/learner-instructions.mjs';
+import { SavableText, SaveWordButton, SaveWordHint } from './SaveWords';
 import { useFeedbackScroll } from './useFeedbackScroll';
 
 /** Preparation is optional and never blocks playback. */
@@ -43,11 +44,14 @@ export function TapWord({
   meaning,
   spanish,
   kind,
+  position = null,
 }: {
   label: string;
   meaning: string;
   spanish?: string;
   kind: 'gloss' | 'card';
+  /** The number of its first word in the text, so it can be saved for Review. */
+  position?: number | null;
 }) {
   const [open, setOpen] = useState(false);
   const popupId = useId();
@@ -66,7 +70,7 @@ export function TapWord({
   }, [open]);
 
   return (
-    <span className="relative inline">
+    <span className="relative inline" data-tap-word>
       <button
         ref={triggerRef}
         type="button"
@@ -96,10 +100,21 @@ export function TapWord({
               {spanish}
             </span>
           )}
+          <SaveWordButton position={position} onOpen={() => setOpen(false)} />
         </span>
       )}
     </span>
   );
+}
+
+/** Each part of a text with the place where it starts. */
+export function placedSegments<Segment extends { text: string }>(segments: Segment[]): (Segment & { offset: number })[] {
+  let offset = 0;
+  return segments.map((segment) => {
+    const placed = { ...segment, offset };
+    offset += segment.text.length;
+    return placed;
+  });
 }
 
 /**
@@ -110,11 +125,13 @@ export function TapWord({
  * key below the text names the colours for anyone who cannot see them.
  */
 export function Transcript({ support }: { support: LearnerListeningSupport }) {
+  const segments = placedSegments(dedupeHighlights(support.transcript ?? []));
   return (
     <div className="space-y-3">
       <p className="text-sm text-stone-700">{WORD_LEGEND_INSTRUCTION}</p>
-      <div className="whitespace-pre-line rounded-control border border-line bg-white p-4 text-body">
-        {dedupeHighlights(support.transcript ?? []).map((segment, index) =>
+      <SaveWordHint />
+      <SavableText text={segments.map((segment) => segment.text).join('')} className="whitespace-pre-line rounded-control border border-line bg-white p-4 text-body">
+        {({ words, position }) => segments.map((segment, index) =>
           segment.gloss ? (
             <TapWord
               key={index}
@@ -122,6 +139,7 @@ export function Transcript({ support }: { support: LearnerListeningSupport }) {
               label={segment.text}
               meaning={support.glosses?.find((gloss) => gloss.tap === segment.gloss)?.meaning ?? ''}
               spanish={support.glosses?.find((gloss) => gloss.tap === segment.gloss)?.es}
+              position={position(segment.offset)}
             />
           ) : segment.card ? (
             <TapWord
@@ -129,12 +147,13 @@ export function Transcript({ support }: { support: LearnerListeningSupport }) {
               kind="card"
               label={segment.text}
               meaning={support.cardWords.find((word) => word.word === segment.card)?.meaning ?? ''}
+              position={position(segment.offset)}
             />
           ) : (
-            <span key={index}>{segment.text}</span>
+            <span key={index}>{words(segment.text, segment.offset)}</span>
           ),
         )}
-      </div>
+      </SavableText>
       <TranscriptNoticing task={support.noticing} />
     </div>
   );

@@ -16,6 +16,7 @@ import { supportLevelProblems } from '../lib/curriculum/support-level.mjs';
 import {
   cefrBalanceWarnings,
   glossOverlapIssues,
+  newCardIssues,
   stretchIssues,
   wordsToKnowCardIssues,
   writingRangeIssues,
@@ -62,6 +63,7 @@ const CHECKLIST_SECTIONS = [
   'content rule 2.2: Words to know are not card words',
   'content rule 2.3: writing range matches the syllabus',
   'content rule 2.5: B1–B2 only (no stretch or C1 tags)',
+  'content rule 5.9: new cards a week and bank cards',
 ];
 
 /** Sections whose content covers every syllabus week, not only weeks that
@@ -81,6 +83,7 @@ export const RELEASE_RULE_SECTIONS = Object.freeze({
   '2.2': 'content rule 2.2: Words to know are not card words',
   '2.3': 'content rule 2.3: writing range matches the syllabus',
   '2.5': 'content rule 2.5: B1–B2 only (no stretch or C1 tags)',
+  '5.9': 'content rule 5.9: new cards a week and bank cards',
 });
 
 function addMissing(missing, week, section, itemId, detail) {
@@ -261,6 +264,7 @@ export function auditWeekContent({ syllabus, statuses, details, vocabulary, read
     if (detail) {
       for (const issue of glossOverlapIssues({ week, detail, reading: readingSupport, listening: listeningSupport })) addRule(week, issue);
       for (const issue of wordsToKnowCardIssues({ week, detail, reading: readingSupport, listening: listeningSupport })) addRule(week, issue);
+      for (const issue of newCardIssues({ week, detail })) addRule(week, issue);
       const cards = ['core', 'collocations', 'optional'].flatMap((group) => detail.vocabulary?.[group] ?? []);
       for (const warning of cefrBalanceWarnings({ week, cards })) warnings.push({ week, ...warning });
     }

@@ -26,6 +26,10 @@ on:
         description: 'Task 39: optional comma list (e.g. F9,F14) to diagnose one fixture without spending on all 25'
         type: string
         default: ''
+      words:
+        description: 'Task 49: run ONLY the 12 saved-word requests (word, card, meaning, Spanish in the run summary); nothing else runs'
+        type: boolean
+        default: false
       writing_only:
         description: 'Task 44: run only the writing fixtures (W1–W3, stages, writing types) through the learner route code'
         type: boolean
@@ -81,7 +85,7 @@ jobs:
        github.event.pull_request.head.repo.full_name == github.repository) ||
       (github.event_name == 'issue_comment' && github.event.issue.pull_request &&
        github.event.comment.body == '/eval' && github.actor == github.repository_owner) ||
-      (github.event_name == 'workflow_dispatch' && !inputs.transcription_eval && !inputs.transcription_e2e && !inputs.transcription_webm)
+      (github.event_name == 'workflow_dispatch' && !inputs.transcription_eval && !inputs.transcription_e2e && !inputs.transcription_webm && !inputs.words)
     runs-on: ubuntu-latest
     timeout-minutes: 300
     steps:
@@ -208,13 +212,34 @@ jobs:
           PY
           for f in /tmp/eval-diagnostic-*.md; do gh pr comment "$PR_NUMBER" --body-file "$f"; done
 
+  # Task 49 · 6.2: the prompt for a saved word's meaning. Twelve sentences from
+  # the course texts, one request each, and no learner data. The other two jobs
+  # are skipped whatever else is ticked.
+  saved-words:
+    if: github.event_name == 'workflow_dispatch' && inputs.words
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Ask for the 12 saved-word meanings
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+        run: node --conditions=react-server --experimental-strip-types --experimental-loader ./scripts/real-model-eval/loader.mjs scripts/real-model-eval/run-words.mjs
+
   # Task 42 · items 2–3: Whisper with the old and the new verbatim prompt on
   # the owner's readings of the S1–S4 scripts. The recordings live only in a
   # DRAFT release (visible to collaborators, never in git: the repository is
   # public), so this job needs contents: write to list drafts; it runs only
   # from a manual dispatch. Without recordings it uses espeak-ng.
   transcription-eval:
-    if: github.event_name == 'workflow_dispatch' && (inputs.transcription_eval || inputs.transcription_e2e || inputs.transcription_webm)
+    if: github.event_name == 'workflow_dispatch' && (inputs.transcription_eval || inputs.transcription_e2e || inputs.transcription_webm) && !inputs.words
     runs-on: ubuntu-latest
     timeout-minutes: 75
     permissions:
