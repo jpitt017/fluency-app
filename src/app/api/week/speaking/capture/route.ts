@@ -8,6 +8,7 @@ import { freshRecordingKeyId } from '@/lib/b1b2/recording-key.mjs';
 import { validSupportNotes } from '@/lib/curriculum/speaking-support.mjs';
 import { speakingSupportConfig } from '@/lib/curriculum/week-speaking-support';
 import { parseWeekSpeakingTakePath } from '@/lib/b1b2/week-speaking-recordings.mjs';
+import { findSavedRecording, recordingSaveKey, SAVE_KEY_METADATA } from '@/lib/b1b2/saved-recording.mjs';
 
 const MAX_AUDIO_BYTES = 10 * 1024 * 1024;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -56,6 +57,15 @@ export async function POST(req: NextRequest) {
     const mime = String(audio.type || '').toLowerCase().split(';')[0];
     const extension = mime === 'audio/mp4' || mime === 'audio/x-m4a' ? 'm4a' : mime === 'audio/ogg' ? 'ogg' : mime === 'audio/webm' ? 'webm' : null;
     if (!extension) return NextResponse.json({ error: 'This audio format is not supported.' }, { status: 400, headers: NO_STORE });
+    // A second try of the same recording: the first one may already be saved.
+    const saveKey = recordingSaveKey(form.get('saveKey'));
+    if (saveKey && form.get('again') === '1') {
+      const recent = await admin.from('week_speaking_takes').select('id,sequence,recording_path')
+        .eq('user_id', user.id).eq('week_number', week).eq('kind', kind).in('status', ['ready', 'checking', 'checked'])
+        .order('created_at', { ascending: false }).limit(3);
+      const saved = await findSavedRecording(admin, recent.data, saveKey);
+      if (saved) return NextResponse.json({ takeId: saved.id, sequence: Number(saved.sequence), href: `/api/week/speaking/take/${saved.id}` }, { headers: NO_STORE });
+    }
     let parsedNotes: unknown = [];
     let parsedPhrases: unknown = [];
     try { parsedNotes = JSON.parse(String(form.get('notes') || '[]')); } catch { /* rejected below */ }
@@ -99,6 +109,7 @@ export async function POST(req: NextRequest) {
       contentType, upsert: false, ...(generation ? { metadata: {
         data_deletion_generation: generation,
         data_deletion_client: hasExplicitUploadGeneration(req.headers, user.id) ? 'v1' : 'legacy',
+        ...(saveKey ? { [SAVE_KEY_METADATA]: saveKey } : {}),
       } } : {}),
     });
     if (uploaded.error) {

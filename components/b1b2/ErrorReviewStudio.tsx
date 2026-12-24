@@ -23,6 +23,7 @@ import {
   requeueAfterAgain,
   tomorrowLabel,
   type planQueue,
+  reviewCountLine,
 } from '@/lib/b1b2/review-queue.mjs';
 import { cardSeconds as clockCardSeconds, hasSessionEnded, nowMs, secondsSince } from '@/lib/b1b2/review-clock.mjs';
 import { REVIEW_QUESTION_PREFIX, reviewCardLabel } from '@/lib/b1b2/review-card-format.mjs';
@@ -558,13 +559,9 @@ export default function ErrorReviewStudio({
       {sessionTotal > 0 && (
         <div className="space-y-0.5 rounded-xl bg-stone-100 px-4 py-2.5 text-stone-800">
           <p className="text-sm font-semibold">
-            Today: {sessionTotal} {sessionTotal === 1 ? 'card' : 'cards'} · {minutesLabel(sessionEstimatedSeconds)}
+            <span data-testid="review-count">{reviewCountLine(sessionTotal, reviewMore ? 0 : plan.remaining)}</span>
           </p>
-          {!reviewMore && plan.remaining > 0 && (
-            <p className="text-xs text-stone-600">
-              {plan.remaining} more {plan.remaining === 1 ? 'is' : 'are'} waiting for tomorrow.
-            </p>
-          )}
+          <p className="text-xs text-stone-600">{minutesLabel(sessionEstimatedSeconds)}</p>
         </div>
       )}
 
@@ -952,7 +949,7 @@ export default function ErrorReviewStudio({
                 setReporting(true);
                 setError('');
               }}
-              className="text-xs font-medium text-stone-500 underline-offset-2 hover:text-stone-800 hover:underline disabled:opacity-50"
+              className="inline-flex min-h-11 items-center text-xs font-medium text-stone-600 underline-offset-2 hover:text-stone-800 hover:underline disabled:opacity-50"
             >
               Report this card
             </button>

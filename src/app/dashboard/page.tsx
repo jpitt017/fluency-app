@@ -3,6 +3,7 @@ import { WeeklyPaceSelector } from '@/components/b1b2/DashboardControls';
 import WeekTaskCards from '@/components/b1b2/WeekTaskCards';
 import { loadDashboard, loadHeaderSummary, loadObservabilitySummary, loadParticipleSecurity, loadReviewQueue } from '@/lib/b1b2/data';
 import ExtraInputCard from '@/components/b1b2/ExtraInputCard';
+import { reviewCountLine } from '@/lib/b1b2/review-queue.mjs';
 import { loadExtraInput } from '@/lib/curriculum/extra-input.mjs';
 import AiUsageDisclosure from '@/components/b1b2/AiUsageDisclosure';
 import RefreshCurrentWeekOnVisit from '@/components/b1b2/RefreshCurrentWeekOnVisit';
@@ -21,8 +22,9 @@ import { createServerSupabase } from '@/utils/supabase/server';
 import { ensureWeeklyPracticeSummary } from '@/lib/curriculum/week-practice-auto-finish';
 
 /** "Review · about 8 minutes", or an honest line when nothing is due. */
-function reviewLabel(review: { totalDue: number; queue: { minutes: number } }) {
+function reviewLabel(review: { totalDue: number; queue: { minutes: number; shown: number } }) {
   if (review.totalDue === 0) return 'Review · nothing due';
+  if (review.queue.shown === 0) return 'Review · done for today';
   const minutes = Math.max(1, review.queue.minutes || 1);
   return `Review · about ${minutes} ${minutes === 1 ? 'minute' : 'minutes'}`;
 }
@@ -165,10 +167,12 @@ export default async function DashboardPage({ searchParams }: DashboardProps) {
         {reviewLabel(review)}
       </p>
       <p className="mt-1 text-sm">
-        {review.totalDue} cards due today · {review.reviewedToday} cards reviewed today
+        {review.totalDue > 0 && <span data-testid="review-count">{reviewCountLine(review.queue.shown, review.queue.remaining)}</span>}
+        {review.totalDue > 0 && <br />}
+        {review.reviewedToday} {review.reviewedToday === 1 ? 'card' : 'cards'} reviewed today
       </p>
       <p className="mt-1 text-sm font-semibold" data-testid="dashboard-verb-forms">{participleSecurity}</p>
-      <Link href="/review" className="mt-3 inline-block font-semibold text-indigo-700">Practise your mistakes →</Link>
+      <Link href="/review" className="mt-1 inline-flex min-h-11 items-center font-semibold text-indigo-700">Practise your mistakes →</Link>
     </section>
     {unseenFeedback > 0 && (
       <section
@@ -181,7 +185,7 @@ export default async function DashboardPage({ searchParams }: DashboardProps) {
           </span>
           New teacher feedback {unseenFeedback === 1 ? 'is' : 'are'} waiting on your work.
         </p>
-        <Link href="/portfolio" className="text-sm font-semibold text-indigo-800 underline">
+        <Link href="/portfolio" className="inline-flex min-h-11 items-center text-sm font-semibold text-indigo-800 underline">
           Read it →
         </Link>
       </section>
@@ -201,7 +205,7 @@ export default async function DashboardPage({ searchParams }: DashboardProps) {
         <p className="mt-2 font-semibold">{latestSpeaking.name}</p>
         <p className="text-sm text-stone-600"><LocalDateTime iso={latestSpeaking.createdAt} /></p>
         <p className="mt-2 text-sm">{oneLineSpeakingFeedback(latestSpeaking.feedback)}</p>
-        <Link href="/portfolio" className="mt-3 inline-block font-semibold text-indigo-700">See it in My work →</Link>
+        <Link href="/portfolio" className="mt-1 inline-flex min-h-11 items-center font-semibold text-indigo-700">See it in My work →</Link>
       </> : <p className="mt-2 text-sm">Your latest checked speaking shows here after you record a talk.</p>}
     </section>
     {extraInput?.supported && <ExtraInputCard minutes={extraInput.minutes} entries={extraInput.entries} />}

@@ -13,6 +13,9 @@ import { SECONDARY_ACTION_BUTTON_CLASS } from '@/lib/curriculum/week-tasks.mjs';
 import type { ShortSpeakingFeedback } from '@/lib/b1b2/speaking-feedback.mjs';
 import { browserDeletionGeneration, DELETION_EPOCH_HEADER } from '@/lib/b1b2/deletion-epoch.mjs';
 import { noticeDataDeletedElsewhere } from '@/lib/b1b2/data-deleted-elsewhere.mjs';
+import { KEPT_RECORDING_DISCARD_WARNING, keptRecordingMessage, RECORD_AGAIN } from '@/lib/b1b2/kept-recording.mjs';
+import KeptRecordingPanel from '@/components/b1b2/KeptRecordingPanel';
+import { useKeptRecording, type KeptRecording } from '@/components/b1b2/useKeptRecording';
 import { speakForMinutesLabel } from '@/lib/curriculum/learner-messages.mjs';
 
 interface SpeakingFeedback extends ShortSpeakingFeedback {
@@ -61,6 +64,8 @@ export default function SpeakingLab({
 }: SpeakingLabProps) {
   const [isRecording, setIsRecording] = useState(false);
   useAnnounceRecording(isRecording);
+  // Until it is checked, the recording exists only on this page.
+  const { kept, hold, retrying, failed, drop } = useKeptRecording({ recording: isRecording });
   const [isStarting, setIsStarting] = useState(false);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [feedback, setFeedback] = useState<SpeakingFeedback | null>(null);
@@ -145,7 +150,8 @@ export default function SpeakingLab({
     audioContextRef.current = null;
   }
 
-  async function evaluateAudio(blob: Blob, generation: string) {
+  async function evaluateAudio(item: KeptRecording) {
+    const { blob, generation } = item;
     setIsAnalyzing(true);
     setError(null);
     try {
@@ -164,17 +170,19 @@ export default function SpeakingLab({
       if (!response.ok || !data) {
         // Deleted on another device: clear this page's stored state and show
         // the page-wide reload notice; the message below says the same.
-        noticeDataDeletedElsewhere(response.status, data);
         console.error('[speaking] evaluation failed:', data?.error ?? response.status);
-        setError(data?.error || 'We could not check your work. Please try again.');
+        if (noticeDataDeletedElsewhere(response.status, data)) setError(data?.error ?? null);
+        else failed(item, keptRecordingMessage(response.status, data?.error));
         return;
       }
+      drop();
+      setRecordingUrl(URL.createObjectURL(blob));
       setFeedback(data);
       setHasSeenFeedback(true);
       lessonContext?.onComplete?.({ transcript: data.transcript, passed: data.passed });
     } catch (caught) {
       console.error('[speaking] evaluation failed:', caught);
-      setError('We could not check your work. Please try again.');
+      failed(item, keptRecordingMessage(null));
     } finally {
       setIsAnalyzing(false);
     }
@@ -224,10 +232,12 @@ export default function SpeakingLab({
         const recordedBlob = new Blob(chunksRef.current, {
           type: recorder.mimeType || 'audio/webm',
         });
-        if (typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {
-          setRecordingUrl(URL.createObjectURL(recordedBlob));
+        if (!recordedBlob.size) {
+          setIsAnalyzing(false);
+          setError('No recording was made. Please try again.');
+          return;
         }
-        await evaluateAudio(recordedBlob, deletionEpoch);
+        await evaluateAudio(hold(recordedBlob, deletionEpoch, undefined));
       };
       recorder.start();
       setIsRecording(true);
@@ -253,6 +263,18 @@ export default function SpeakingLab({
     }
   }
 
+  function trySavingAgain() {
+    if (!kept) return;
+    retrying(kept);
+    void evaluateAudio(kept);
+  }
+
+  function anotherTopic() {
+    if (kept && !window.confirm(KEPT_RECORDING_DISCARD_WARNING)) return;
+    onAnotherTopic?.();
+  }
+
+  const showKept = Boolean(kept?.message) && !isRecording && !isStarting;
   const exampleText = feedback?.modelAnswer || unlockedModel;
   const showExampleFirst = Boolean(feedback?.showExampleFirst && exampleText);
 
@@ -272,7 +294,7 @@ export default function SpeakingLab({
               {onAnotherTopic && (
                 <button
                   type="button"
-                  onClick={onAnotherTopic}
+                  onClick={anotherTopic}
                   disabled={anotherTopicDisabled || isRecording || isStarting || isAnalyzing}
                   className={SECONDARY_ACTION_BUTTON_CLASS}
                 >
@@ -339,7 +361,16 @@ export default function SpeakingLab({
         </div>
       )}
 
-      {(!feedback || isRecording || isAnalyzing || isStarting) && (
+      {kept && showKept && (
+        <KeptRecordingPanel
+          kept={kept}
+          onRetry={trySavingAgain}
+          recordAgain={
+            <button type="button" onClick={startRecording} className={SECONDARY_ACTION_BUTTON_CLASS}>{RECORD_AGAIN}</button>
+          }
+        />
+      )}
+      {!showKept && (!feedback || isRecording || isAnalyzing || isStarting) && (
         <div className="flex flex-wrap items-center gap-4">
           {!isRecording ? (
             <button

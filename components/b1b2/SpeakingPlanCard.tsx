@@ -1,10 +1,7 @@
 'use client';
 
-import { useEffect, useState, type ReactNode } from 'react';
-import {
-  PLAN_TIMER_SECONDS,
-  formatPlanClock,
-} from '@/lib/b1b2/speaking-plan.mjs';
+import { useState, type ReactNode } from 'react';
+import PlanningTimer from './PlanningTimer';
 import type { SpeakingRoute } from '@/lib/curriculum/speaking-route.mjs';
 import { showsPlanPoints, speakingStarterMode, type SupportLevel } from '@/lib/curriculum/support-level.mjs';
 
@@ -28,16 +25,6 @@ export default function SpeakingPlanCard({
   part, goal, prompt = '', phrases = [], route = null, supportLevel = 'full', planCopy = '', noteLabels = [], renderNote, children,
 }: Props) {
   const [notes, setNotes] = useState('');
-  const [timer, setTimer] = useState<{ phase: 'idle' | 'running' | 'done' | 'skipped'; seconds: number }>({
-    phase: 'idle', seconds: PLAN_TIMER_SECONDS,
-  });
-  useEffect(() => {
-    if (timer.phase !== 'running' || timer.seconds <= 0) return;
-    const id = setTimeout(() => setTimer((current) => current.phase !== 'running'
-      ? current
-      : current.seconds <= 1 ? { phase: 'done', seconds: 0 } : { ...current, seconds: current.seconds - 1 }), 1000);
-    return () => clearTimeout(id);
-  }, [timer]);
 
   if (part === 'part3') {
     return (
@@ -58,7 +45,6 @@ export default function SpeakingPlanCard({
     );
   }
 
-  const startTimer = () => setTimer({ phase: 'running', seconds: PLAN_TIMER_SECONDS });
   return (
     <section
       data-testid="speaking-plan-card"
@@ -68,6 +54,7 @@ export default function SpeakingPlanCard({
       <h3 className="text-sm font-bold text-indigo-900">Plan before your talk</h3>
       {(route?.prompt || prompt) && <p className="text-sm text-stone-800"><strong>Prompt:</strong> {route?.prompt || prompt}</p>}
       {planCopy && <p className="text-sm text-stone-700">{planCopy}</p>}
+      <PlanningTimer />
       {route && showsPlanPoints(supportLevel) ? (
         <>
           <ol aria-label="Speaking plan" className="list-none space-y-1.5 pl-0 text-sm text-stone-800">
@@ -107,20 +94,6 @@ export default function SpeakingPlanCard({
           </ul>
         </div>
       )}
-      <div className="flex flex-wrap items-center gap-2 text-sm">
-        {timer.phase === 'running' ? (
-          <>
-            <span aria-live="polite" className="font-mono font-semibold text-indigo-900">Plan time left: {formatPlanClock(timer.seconds)}</span>
-            <button type="button" onClick={() => setTimer({ phase: 'skipped', seconds: 0 })} className="min-h-11 rounded-lg border border-indigo-300 bg-white px-3 py-2 font-semibold text-indigo-900">Skip plan timer</button>
-          </>
-        ) : timer.phase === 'skipped' ? (
-          <p aria-live="polite" className="text-stone-600">Plan timer skipped — continue when you&apos;re ready.</p>
-        ) : timer.phase === 'done' ? (
-          <p aria-live="polite" className="font-semibold text-emerald-800">Plan time finished — you&apos;re ready to record.</p>
-        ) : (
-          <button type="button" onClick={startTimer} className="min-h-11 rounded-lg border border-indigo-300 bg-white px-3 py-2 font-semibold text-indigo-900">Start 60-second plan</button>
-        )}
-      </div>
     </section>
   );
 }

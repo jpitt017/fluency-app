@@ -132,7 +132,7 @@ test('the labelled "Record try N" retry button is shown on a phone, with no phon
   assert.match(component, /const nextTryNumber = props\.first \? props\.retryCount \+ 2 : 1/);
   assert.equal((component.match(/label=\{`Record try \$\{nextTryNumber\}`\}/g) ?? []).length, 2, 'both retry states use the labelled button');
   assert.match(component, /label="Record try 1"/);
-  assert.equal((component.match(/<RecordButton/g) ?? []).length, 3, 'the first recording, and both retry branches');
+  assert.equal((component.match(/<RecordButton/g) ?? []).length, 4, 'the first recording, both retry branches, and Record again beside an unsaved recording');
   // Checks-left is shown on both the first-recording and retry steps.
   assert.equal((component.match(/checksRemainingMessage\(checksRemaining\)/g) ?? []).length, 4);
   const retryStep = component.slice(component.indexOf("key: 'try2'"), component.indexOf('if (speakingParts)'));

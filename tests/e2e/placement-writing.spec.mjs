@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 const bank = JSON.parse(readFileSync(new URL('../fixtures/placement-questions-v2.json', import.meta.url)));
 
 const QUESTION_COUNT = 24;
-const WRITING_PROMPT = 'Write 3–5 sentences (60–100 words). Say why you are learning English and what you find hard to talk about.';
+const WRITING_PROMPT = 'Write 60-100 words. Say why you are learning English and what you find hard to talk about.';
 
 /**
  * The placement quiz regression cover.
@@ -46,6 +46,9 @@ async function walkToWritingStep(page) {
     }
 
     await options.first().click();
+    // The chosen answer is announced too, not only shown in colour.
+    await expect(options.first()).toHaveAttribute('aria-pressed', 'true');
+    await expect(options.nth(1)).toHaveAttribute('aria-pressed', 'false');
     await expect(notSure).toHaveAttribute('aria-pressed', 'false');
     await expect(next).toBeEnabled();
 
@@ -88,10 +91,10 @@ test('placement quiz reaches the writing task and the result on a phone', async 
   // The word counter starts at zero and the hint explains the disabled button.
   const counter = page.getByTestId('writing-word-counter');
   const hint = page.getByTestId('writing-hint');
-  const evaluate = page.getByRole('button', { name: /Evaluate Sample/ });
+  const evaluate = page.getByRole('button', { name: 'Check my writing' });
 
   await expect(counter).toHaveText('0 / 60-100 words');
-  await expect(hint).toHaveText('Write at least 15 words, or skip');
+  await expect(hint).toHaveText('Write 60-100 words, or choose Skip sample.');
   await expect(evaluate).toBeDisabled();
 
   // A few words is still too few.
@@ -160,11 +163,30 @@ test('a slow writing evaluation falls back to the quiz result', async ({ page })
     'I am learning English because I want to speak with my colleagues in Dublin. ' +
       'I find it hard to talk about technical topics on the phone, so I practise every day.',
   );
-  await page.getByRole('button', { name: /Evaluate Sample/ }).click();
+  await page.getByRole('button', { name: 'Check my writing' }).click();
 
   await expect(page.getByRole('heading', { name: 'Your result' })).toBeVisible({ timeout: 35_000 });
   await expect(page.getByText(/We could not read your writing this time/)).toBeVisible();
   await expect(page.getByText('Your level: B1+')).toBeVisible();
+});
+
+test('Skip sample works while the writing check is slow', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.route('**/api/placement/score', (route) => route.fulfill({ json: { score: 20, total: 24, placement: 'stage2' } }));
+  let asked = false;
+  await page.route('**/api/writing/correct', () => { asked = true; });
+
+  await walkToWritingStep(page);
+  await page.getByRole('textbox').fill('word '.repeat(60));
+  await page.getByRole('button', { name: 'Check my writing' }).click();
+  await expect(page.getByText('This can take 20 seconds. If it is slow, choose Skip sample.')).toBeVisible();
+  await expect.poll(() => asked).toBe(true);
+  await page.getByRole('button', { name: 'Skip sample' }).click();
+
+  // Well before the 20-second limit, and with no message about the writing.
+  await expect(page.getByRole('heading', { name: 'Your result' })).toBeVisible({ timeout: 5_000 });
+  await expect(page.getByText('Your level: B1+')).toBeVisible();
+  await expect(page.getByText(/We could not read your writing/)).toHaveCount(0);
 });
 
 /**

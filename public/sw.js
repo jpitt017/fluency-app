@@ -18,7 +18,7 @@
  * activate handler deletes every cache whose name is not the current one.
  */
 
-const CACHE_NAME = 'fluency-studio-v2';
+const CACHE_NAME = 'fluency-studio-v3';
 
 /** Public, static, and safe to serve from cache. Every entry must return 200. */
 const PRECACHE_URLS = [

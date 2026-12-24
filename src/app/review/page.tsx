@@ -84,8 +84,8 @@ export default async function AdaptiveReviewPage({ searchParams }: ReviewProps) 
         </div>
       </div>
 
-      {/* What is waiting lives in the studio below: one count line only
-          ("Today: 10 cards · about 8 minutes" plus what is left for tomorrow). */}
+      {/* What is waiting lives in the studio below: one count line
+          ("10 cards today · 64 more waiting", the same as on the dashboard). */}
 
       <ErrorReviewStudio initialCards={queue.cards} plan={queue} />
 
