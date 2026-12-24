@@ -853,8 +853,10 @@ export async function POST(request: Request) {
   });
 
   // A clear omission or an obviously active clause in a passive task is
-  // deterministic. The full answer stays hidden until the second check.
-  if (!onTarget && !near && !omission && !activeNotPassive) {
+  // deterministic, and so is one missing word. One extra word is not proof of
+  // a mistake ("I'm definitely going to…"), so the AI checks that answer. The
+  // full answer stays hidden until the second check.
+  if (!onTarget && near?.kind !== 'missing' && !omission && !activeNotPassive) {
     // Do not charge a learner or invent a wrong mark if there is no checker.
     if (!process.env.GROQ_API_KEY) {
       await logAiRequest(client, {

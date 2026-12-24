@@ -710,6 +710,22 @@ test('a one-word content omission names the missing word on both tries', async (
   assert.doesNotMatch(JSON.stringify(second.body), /Good job|Good English/i);
 });
 
+test('one extra word in a Rewrite is not proof of a mistake: the AI decides', async () => {
+  const answer = 'You really mustn\'t smoke here.';
+  const right = setup({ currentWeek: 3, result: feedback(true, answer) });
+  const accepted = await right.post('W3-R2', answer, 1, 3);
+  assert.equal(accepted.body.onTarget, true);
+  assert.equal(accepted.body.verdict, 'correct');
+  assert.deepEqual(right.counts(), { guardCalls: 1, modelCalls: 1 });
+
+  const wrong = setup({ currentWeek: 3, result: feedback(false, "You mustn't smoke here.") });
+  const refused = await wrong.post('W3-R2', "You mustn't to smoke here.", 1, 3);
+  assert.equal(refused.body.onTarget, false);
+  assert.equal(refused.body.retry, true);
+  assert.equal(refused.body.corrected, '', 'the first wrong check never shows the answer');
+  assert.deepEqual(wrong.counts(), { guardCalls: 1, modelCalls: 1 });
+});
+
 test('W4 Rewrite names only missing content first, then counts a correct second try with help', async () => {
   const fixture = setup({ currentWeek: 4, hasKey: false });
   const first = await fixture.post('W4-R3', 'My wallet was stolen', 1, 4);
