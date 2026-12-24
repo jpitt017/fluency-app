@@ -2,7 +2,8 @@
 
 import type { ReactNode } from 'react';
 import { WordsToKnow, PersonalResponse } from './InputPreparation';
-import { GlossCheck, TapWord } from '@/components/b1b2/ListeningSupport';
+import { GlossCheck, placedSegments, TapWord } from '@/components/b1b2/ListeningSupport';
+import { SavableText, SaveWordHint } from '@/components/b1b2/SaveWords';
 import type { LearnerReadingSupport, LearnerReading } from '@/lib/curriculum/learner-week';
 import { GLOSS_CHECK_INSTRUCTION, WORD_LEGEND_INSTRUCTION } from '@/lib/curriculum/learner-instructions.mjs';
 import { dedupeHighlights } from '@/lib/curriculum/highlight-dedupe.mjs';
@@ -65,26 +66,27 @@ export function ReadingText({ support }: { support: LearnerReadingSupport | null
   if (!support) return null;
   const glossByWord = new Map(support.glosses.map((gloss) => [gloss.tap.toLowerCase(), gloss]));
   const cardByWord = new Map(support.cardWords.map((card) => [card.word.toLowerCase(), card]));
-  const text = dedupeHighlights(support.text);
-  return (
-    <p className="whitespace-pre-line text-body">
-      {text.map((segment, index) => {
+  const text = placedSegments(dedupeHighlights(support.text));
+  return (<>
+    <SaveWordHint />
+    <SavableText text={text.map((segment) => segment.text).join('')} className="whitespace-pre-line text-body">
+      {({ words, position }) => text.map((segment, index) => {
         const wrap = (node: ReactNode) => segment.known
           ? <u key={index} className="underline-offset-4" data-word-to-know>{node}</u>
           : <span key={index}>{node}</span>;
         if (segment.gloss) {
           const gloss = glossByWord.get(segment.gloss.toLowerCase());
-          return wrap(<TapWord kind="gloss" label={segment.text} meaning={gloss?.meaning ?? ''} spanish={gloss?.es} />);
+          return wrap(<TapWord kind="gloss" label={segment.text} meaning={gloss?.meaning ?? ''} spanish={gloss?.es} position={position(segment.offset)} />);
         }
         if (segment.card) {
           const card = cardByWord.get(segment.card.toLowerCase());
-          if (card?.meaning) return wrap(<TapWord kind="card" label={segment.text} meaning={card.meaning} />);
-          return wrap(<span className="rounded-sm bg-word-known/70 font-semibold underline decoration-emerald-500 decoration-dotted underline-offset-2">{segment.text}</span>);
+          if (card?.meaning) return wrap(<TapWord kind="card" label={segment.text} meaning={card.meaning} position={position(segment.offset)} />);
+          return wrap(<span className="rounded-sm bg-word-known/70 font-semibold underline decoration-emerald-500 decoration-dotted underline-offset-2">{words(segment.text, segment.offset)}</span>);
         }
-        return wrap(segment.text);
+        return wrap(words(segment.text, segment.offset));
       })}
-    </p>
-  );
+    </SavableText>
+  </>);
 }
 
 export function ReadingAfterQuestions({

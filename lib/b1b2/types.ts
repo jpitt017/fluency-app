@@ -592,6 +592,32 @@ export type ReviewQueueCard =
       first_reviewed_on?: string | null;
       hasTypedAnswer: false;
       vocabMeta?: VocabReviewMeta;
+    }
+  /** An extra word: a Word to know or a saved word (task 49). */
+  | {
+      type: 'extra';
+      id: string;
+      source: 'words_to_know' | 'personal';
+      week_number: number;
+      skill: 'reading' | 'listening';
+      term: string;
+      definition: string;
+      example: string;
+      translation_es: string | null;
+      meaning_source: 'course' | 'ai' | null;
+      due_at: string;
+      interval_days: number | null;
+      stability: number | null;
+      difficulty: number | null;
+      fsrs_state: number | null;
+      learning_steps: number | null;
+      reps: number | null;
+      lapses: number | null;
+      last_review_at: string | null;
+      last_reviewed_on: string | null;
+      check_due_at?: string | null;
+      first_reviewed_on?: string | null;
+      hasTypedAnswer: false;
     };
 
 export type PlacementSkill = 'grammar' | 'vocabulary' | 'reading';
@@ -669,6 +695,16 @@ export interface TeacherRosterLearner {
   pilot: boolean | null;
   /** Review load, so staff can see who is falling behind (requirement 3e). */
   review?: { due: number; waiting: number; finished_today: number };
+  /** Counts and minutes only (task 49 · 5.6): never a word, sentence or note. Absent before 0109. */
+  extra_practice?: {
+    words_kept: number;
+    words_unticked: number;
+    words_saved: number;
+    words_waiting: number;
+    words_this_week: number;
+    review_minutes_a_week: number | null;
+    extra_minutes_this_week: number;
+  } | null;
   /** Opaque target version captured before loading the roster; absent on 0080. */
   deletion_generation?: string | null;
   user_id: string;

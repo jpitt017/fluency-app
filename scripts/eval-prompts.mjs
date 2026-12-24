@@ -23,6 +23,8 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { LENGTH_CAP_FIXTURES } from '../tests/fixtures/writing/length-cap.mjs';
 import { accentComments, IMPROVED_ANSWER_FIXTURES, SPEAKING_SAFEGUARD_FIXTURES } from '../tests/fixtures/speaking/task49.mjs';
+import { SAVED_WORD_FIXTURES, savedWordAnswer, savedWordPlace } from '../tests/fixtures/saved-words.mjs';
+import { readWordMeaning, wordMeaningMessages } from '../lib/b1b2/word-meaning-prompt.mjs';
 import { MISHEARD_WORD_RULES } from '../lib/b1b2/misheard-words.mjs';
 import { IMPROVED_ANSWER_RULES, improvedAnswerProblems } from '../lib/b1b2/improved-answer.mjs';
 import { safeChatReply, sentencesWithinLimit } from '../lib/b1b2/chat-language.mjs';
@@ -975,13 +977,29 @@ async function checkImprovedAnswer() {
   return failures;
 }
 
+/** Task 49 · 6.2: the phrase, a name, and answers that do not fit the sentence. */
+function checkSavedWords() {
+  let failures = 0;
+  const fail = (line) => { failures++; console.error(`FAIL ${line}`); };
+  for (const item of SAVED_WORD_FIXTURES) {
+    const { sentence, word } = savedWordPlace(item);
+    if (!wordMeaningMessages(sentence, word)[1].content.includes(`[[${item.tap}]]`)) fail(`[${item.id}] the tapped word is not marked`);
+    const read = readWordMeaning(savedWordAnswer(item), sentence, word);
+    if (item.name ? read?.name !== true : read?.card !== item.cards[0]) fail(`[${item.id}] a good answer was refused`);
+    if (item.kind === 'verb' && readWordMeaning({ ...savedWordAnswer(item), meaning: 'when this happens' }, sentence, word)) fail(`[${item.id}] a verb got a meaning that is not a verb`);
+    if (!item.name && readWordMeaning({ ...savedWordAnswer(item), text: 'not in this sentence' }, sentence, word)) fail(`[${item.id}] a phrase from outside the sentence was accepted`);
+  }
+  console.log(`Saved words: ${SAVED_WORD_FIXTURES.length} cases (${failures} failures).`);
+  return failures;
+}
+
 const isDirectCliRun =
   Boolean(process.argv[1]) &&
   import.meta.url === pathToFileURL(resolve(process.argv[1])).href;
 
 if (isDirectCliRun) {
   const args = new Set(process.argv.slice(2));
-  const offlineFailures = checkOfflineSuite() + (await checkWritingLengthCap()) + (await checkImprovedAnswer());
+  const offlineFailures = checkOfflineSuite() + (await checkWritingLengthCap()) + (await checkImprovedAnswer()) + checkSavedWords();
   let liveFailures = 0;
   if (!args.has('--offline') && (args.has('--live') || process.env.GROQ_API_KEY)) {
     try {

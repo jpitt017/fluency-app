@@ -12,6 +12,8 @@ import { loadPortfolio, loadInputReflections, type SavedInputReflection, type Sa
 import { loadTeacherFeedback, type LearnerTeacherFeedback } from '@/lib/curriculum/teacher-feedback';
 import { recordingTargetKey } from '@/lib/b1b2/teacher-feedback.mjs';
 import TeacherFeedbackCard from '@/components/b1b2/TeacherFeedbackCard';
+import SavedWordsList from '@/components/b1b2/SavedWordsList';
+import { loadAllSavedWords } from '@/lib/curriculum/saved-words.mjs';
 
 export const dynamic = 'force-dynamic';
 
@@ -473,10 +475,11 @@ export default async function PortfolioPage() {
 
   // Every submitted writing and every kept recording, from all weeks and Labs,
   // read only through the learner's own rows (RLS) — recordings stay private.
-  const [{ writing, recordings }, feedback, reflections] = await Promise.all([
+  const [{ writing, recordings }, feedback, reflections, savedWords] = await Promise.all([
     loadPortfolio(supabase, user.id, 100),
     loadTeacherFeedback(supabase, user.id, { limit: 200 }),
     loadInputReflections(supabase, user.id, { limit: 200 }),
+    loadAllSavedWords(supabase, user.id),
   ]);
   const speakingCards = speakingWorkCards(recordings);
   const firstTalk = firstTalkCard(speakingCards);
@@ -560,6 +563,8 @@ export default async function PortfolioPage() {
           )}
         </section>
       </div>
+
+      {savedWords.supported && <SavedWordsList words={savedWords.words} />}
 
       <section className="space-y-4" data-testid="portfolio-reflections">
         <div>

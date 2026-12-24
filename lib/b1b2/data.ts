@@ -12,6 +12,7 @@ import {
 import { planQueue } from './review-queue.mjs';
 import { normalizeSentenceForCompare } from './diff';
 import { participleSecurityLabel } from '@/lib/curriculum/participle-practice.mjs';
+import { countExtraCardsDue, loadExtraReviewCards } from '@/lib/curriculum/extra-words.mjs';
 import { enrichErrorReviewCard, enrichVocabReviewCard } from '@/lib/curriculum/review-enrichment';
 import type {
   AiObservabilitySummary,
@@ -445,7 +446,7 @@ export async function loadReviewQueue(options: { ignoreCap?: boolean; ahead?: nu
       .eq('suspended', false)
       .eq('mastered', false)
       .order('due_at', { ascending: true });
-  const [errorResult, vocabResult, errorToday, vocabToday, newErrorToday, newVocabToday] = await Promise.all([
+  const [errorResult, vocabResult, errorToday, vocabToday, newErrorToday, newVocabToday, extraWords] = await Promise.all([
     // "Practise anyway" (7.64) brings forward the next cards to come due.
     ahead
       ? activeErrorCards().gt('due_at', now.toISOString()).limit(ahead)
@@ -480,6 +481,7 @@ export async function loadReviewQueue(options: { ignoreCap?: boolean; ahead?: nu
         .eq('user_id', user.id)
         .eq('first_reviewed_on', today)
       : Promise.resolve({ count: 0, error: null }),
+    loadExtraReviewCards(supabase, user.id, { now, ahead }),
   ]);
 
   const errorRows = (errorResult.data as (ErrorReviewCardRow & { normalized_key?: string | null })[] | null) ?? [];
@@ -551,13 +553,14 @@ export async function loadReviewQueue(options: { ignoreCap?: boolean; ahead?: nu
         vocabMeta,
       };
     }),
+    ...extraWords.cards,
   ];
 
   const cards = ahead
-    ? [...allCards].sort((a, b) => String(a.due_at).localeCompare(String(b.due_at))).slice(0, ahead)
+    ? [...allCards].sort((a, b) => Number(a.type === 'extra') - Number(b.type === 'extra') || String(a.due_at).localeCompare(String(b.due_at))).slice(0, ahead)
     : allCards;
-  const reviewedToday = (errorToday.count ?? 0) + (vocabToday.count ?? 0);
-  const newToday = (newErrorToday.count ?? 0) + (newVocabToday.count ?? 0);
+  const reviewedToday = (errorToday.count ?? 0) + (vocabToday.count ?? 0) + extraWords.reviewedToday;
+  const newToday = (newErrorToday.count ?? 0) + (newVocabToday.count ?? 0) + extraWords.newToday;
   // "Review more" lifts the card cap for this sitting; the 15 minutes stay.
   const plan = planQueue(cards, { reviewedToday, newToday, wantMore: options.ignoreCap || ahead > 0 });
   // planQueue decided both the order and which cards fit; take exactly its list
@@ -588,14 +591,15 @@ export async function loadTomorrowCount(): Promise<number | null> {
   if (!supabase || !user) return null;
   const tomorrow = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
   const end = `${tomorrow}T23:59:59.999Z`;
-  const [errors, words] = await Promise.all([
+  const [errors, words, extra] = await Promise.all([
     supabase.from('error_review_cards').select('id', { count: 'exact', head: true })
       .eq('user_id', user.id).eq('suspended', false).eq('mastered', false).lte('due_at', end),
     supabase.from('vocab_cards').select('id', { count: 'exact', head: true })
       .eq('user_id', user.id).eq('suspended', false).lte('due_at', end),
+    countExtraCardsDue(supabase, user.id, end),
   ]);
   if (errors.error || words.error) return null;
-  return (errors.count ?? 0) + (words.count ?? 0);
+  return (errors.count ?? 0) + (words.count ?? 0) + extra;
 }
 
 /**
@@ -806,7 +810,7 @@ export async function loadTeacherRoster(): Promise<{
   const generations = generationRes.data && typeof generationRes.data === 'object' && !Array.isArray(generationRes.data)
     ? generationRes.data as Record<string, unknown> : {};
 
-  const [{ data, error }, attemptsRes, pilotRes] = await Promise.all([
+  const [{ data, error }, attemptsRes, pilotRes, extraRes] = await Promise.all([
     supabase.rpc('teacher_get_roster'),
     supabase
       .from('mediation_attempts')
@@ -814,11 +818,15 @@ export async function loadTeacherRoster(): Promise<{
       .order('created_at', { ascending: false })
       .limit(200),
     supabase.from('pilot_learners').select('user_id'),
+    // Numbers only, and only for staff (0109). Absent before it is live.
+    supabase.rpc('teacher_get_extra_practice'),
   ]);
   if (error) {
     console.error('teacher_get_roster failed:', error.message);
     return { signedIn: true, authorized: true, learners: [] };
   }
+
+  const extraPractice = (extraRes.error ? {} : extraRes.data ?? {}) as Record<string, TeacherRosterLearner['extra_practice']>;
 
   const attemptsByUser = new Map<string, TeacherRosterLearner['mediation_attempts']>();
   for (const row of attemptsRes.data ?? []) {
@@ -964,6 +972,7 @@ export async function loadTeacherRoster(): Promise<{
     weekly_recordings: recordingsByUser.get(learner.user_id) ?? [],
     weekly_takes: weeklyTakesByUser.get(learner.user_id) ?? [],
     review: reviewByUser.get(learner.user_id) ?? { due: 0, waiting: 0, finished_today: 0 },
+    extra_practice: extraPractice[learner.user_id] ?? null,
   }));
 
   return { signedIn: true, authorized: true, learners };

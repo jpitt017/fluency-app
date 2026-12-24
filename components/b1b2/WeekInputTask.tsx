@@ -13,6 +13,7 @@ import { inputSummary, isInputQuestionResolved } from '@/lib/curriculum/week-inp
 import type { PlayableTrial } from '@/lib/curriculum/listening-audio';
 import { endGroups, inputGroupLabel, wellAndReview } from '@/lib/curriculum/end-screen.mjs';
 import EndScreen from './EndScreen';
+import ReviewWordsBox from './ReviewWordsBox';
 import { CorrectSentence, TryLabel } from './FeedbackBits';
 import ListeningClip from './ListeningClip';
 import ListeningTrialPlayer from './ListeningTrialPlayer';
@@ -192,6 +193,7 @@ export default function WeekInputTask({
   audioUrl = null,
   clips = {},
   next = null,
+  hasReviewWords = false,
 }: {
   week: number;
   skill: 'reading' | 'listening';
@@ -211,6 +213,8 @@ export default function WeekInputTask({
   /** Times of the short clips for the language questions. */
   clips?: Record<string, { start: number; end: number }>;
   next?: { href: string; label: string } | null;
+  /** This text has Words to know, so the last step offers them to Review. */
+  hasReviewWords?: boolean;
 }) {
   const [results, setResults] = useState<Record<string, boolean>>(() =>
     Object.fromEntries(questions.flatMap((question) => {
@@ -376,6 +380,7 @@ export default function WeekInputTask({
           next={next}
         />
       )}
+      {complete && step === 2 && signedIn && hasReviewWords && <ReviewWordsBox week={week} skill={skill} />}
       {after}
     </div>
   );

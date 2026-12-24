@@ -241,6 +241,10 @@ test('Requirement 3: vocabulary cards highlight full collocations, show conditio
   const span2 = findCollocationSpan(s2, 'put (something) off');
   assert.equal(s2.slice(span2.start, span2.end), 'put the meeting off');
 
+  // A saved word in its dictionary form marks the whole word in the text.
+  assert.equal(findCollocationSpan('It rained nearly every day.', 'rain').match, 'rained');
+  assert.equal(findCollocationSpan('We took the train.', 'rain'), null);
+
   // Spanish mismatch included for "make friends" (hacer amigos), omitted for transparent cognate "ambition".
   const riskMeta = enricher.enrichVocabReviewCard({ term: 'make friends', definition: 'old', translation_es: 'old' });
   assert.equal(riskMeta.collocation, 'make friends');

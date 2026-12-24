@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { ADULT_TEACHER_LABEL } from '@/lib/auth/adult-confirmation.mjs';
 import { useRouter } from 'next/navigation';
 import { Award, CheckCircle2, Mic, PenLine, UserCheck } from 'lucide-react';
+import { EXTRA_WORDS_A_WEEK } from '@/lib/curriculum/extra-words.mjs';
 import WeekSpeakingRecordings from './WeekSpeakingRecordings';
 import type { TeacherRosterLearner } from '@/lib/b1b2/types';
 
@@ -258,6 +259,24 @@ export default function TeacherConsoleClient({ learners }: { learners: TeacherRo
               <p className="mt-0.5 text-xs text-stone-600">
                 {selected.review?.finished_today ?? 0} finished today
               </p>
+              {selected.extra_practice && (
+                <dl data-testid="teacher-extra-practice" className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-sm sm:grid-cols-3">
+                  {([
+                    ['Extra words this week', `${selected.extra_practice.words_this_week} of ${EXTRA_WORDS_A_WEEK}`],
+                    ['Words to know kept', selected.extra_practice.words_kept],
+                    ['Words to know unticked', selected.extra_practice.words_unticked],
+                    ['Saved words', selected.extra_practice.words_saved],
+                    ['Words waiting', selected.extra_practice.words_waiting],
+                    ['Review time a week (average)', selected.extra_practice.review_minutes_a_week === null ? 'No reviews yet' : `${selected.extra_practice.review_minutes_a_week} min`],
+                    ['Extra listening and reading this week', `${selected.extra_practice.extra_minutes_this_week} min`],
+                  ] as const).map(([label, value]) => (
+                    <div key={label}>
+                      <dt className="text-xs text-stone-600">{label}</dt>
+                      <dd className="font-semibold">{value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              )}
             </div>
 
             <div className="mt-5 border-t border-stone-100 pt-4">
