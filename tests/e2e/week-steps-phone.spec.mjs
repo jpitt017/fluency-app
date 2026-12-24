@@ -364,6 +364,18 @@ test('speaking at 375 px: every step with Next, a reload back to the first unfin
     const retryBox = await retry.boundingBox();
     expect(retryBox.height).toBeGreaterThanOrEqual(44);
     await captureStep(page, 'speaking-5-try2');
+    // The history must be stored by the time the page shows the step as done;
+    // storing it later is what made the check below unsteady. The observer
+    // reads it in the same moment that the ✓ appears.
+    await page.evaluate(() => {
+      const steps = document.querySelector('nav[aria-label="Speaking steps"]');
+      const isDone = () => [...steps.querySelectorAll('button')].some((button) => /Record try 3.*, done$/.test(button.getAttribute('aria-label') ?? button.textContent));
+      new MutationObserver((_changes, observer) => {
+        if (!isDone()) return;
+        observer.disconnect();
+        window.historyWhenDone = localStorage.getItem('fluency:steps:week-1-speaking');
+      }).observe(steps, { subtree: true, childList: true, characterData: true, attributes: true });
+    });
     await retry.click();
     await try2.getByRole('button', { name: 'Stop recording', exact: true }).click();
     // A saved try gives the step its ✓ and its label names the next try. The
@@ -372,6 +384,7 @@ test('speaking at 375 px: every step with Next, a reload back to the first unfin
     await expect(retryRow).toHaveAccessibleName(/, done$/);
     const seen = await page.evaluate(() => JSON.parse(localStorage.getItem('fluency:steps:week-1-speaking') ?? '[]'));
     expect(seen).toContain('try2');
+    expect(JSON.parse(await page.evaluate(() => window.historyWhenDone))).toContain('try2');
     expect(await openStepKey(flow)).toBe('try2');
     await expect(try2.getByRole('heading', { name: 'Try 1', exact: true })).toBeVisible();
     await captureStep(page, 'speaking-5b-try2-saved');

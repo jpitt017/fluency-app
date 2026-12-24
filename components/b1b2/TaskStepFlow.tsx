@@ -155,7 +155,9 @@ export default function TaskStepFlow({
   // relying only on an explicit Next tap loses this history for saved work.
   // Only a step whose result is in the next step (`opensNext`) moves the
   // learner; any other finished step stays open and Next takes the main colour.
-  useEffect(() => {
+  // A layout effect: the history is stored in the same commit that shows the
+  // step as done. A passive effect ran later, so a reload in between lost it.
+  useLayoutEffect(() => {
     const current = stepsRef.current;
     const previousDone = previousDoneRef.current;
     previousDoneRef.current = new Map<string, boolean>(current.map((step) => [step.key, step.done]));
