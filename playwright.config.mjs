@@ -24,9 +24,10 @@ export default defineConfig({
       use: { ...devices['Pixel 7'] },
     },
     {
-      // Keep the real password sign-in smoke in WebKit as well as Chromium.
+      // The real password sign-in, and the questions Safari asks before a learner
+      // leaves an unsaved recording, run in WebKit as well as Chromium.
       name: 'iphone-webkit',
-      testMatch: /week-mobile-text\.spec\.mjs|week-steps-phone\.spec\.mjs|sign-in\.spec\.mjs/,
+      testMatch: /week-mobile-text\.spec\.mjs|week-steps-phone\.spec\.mjs|sign-in\.spec\.mjs|kept-recording\.spec\.mjs/,
       use: { ...devices['iPhone 13'] },
     },
     {

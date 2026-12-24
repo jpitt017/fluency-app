@@ -27,6 +27,7 @@ import { saveDraft } from '@/lib/curriculum/work-storage';
 import { isSyllabusWeek } from '@/lib/curriculum/week-done.mjs';
 import { sanitizeLearnerText } from '@/lib/b1b2/prompt-guard';
 import { submissionSaveTarget } from '@/lib/b1b2/writing-save-target.mjs';
+import { isPlacementWritingPrompt } from '@/lib/b1b2/placement-writing.mjs';
 import { targetWordFeedback } from '@/lib/b1b2/writing-feedback-quality.mjs';
 import { findWeekGrammarCandidates } from '@/lib/b1b2/week-grammar-candidates.mjs';
 import { draftProgress } from '@/lib/b1b2/writing-edits.mjs';
@@ -197,7 +198,7 @@ export async function POST(req: NextRequest) {
     }
 
     const weekGoals = weeklyTask ? buildWeekWritingGoals(weekNumber, weekTask) : undefined;
-    const isPlacementSample = prompt.startsWith('Write 3–5 sentences (60–100 words)');
+    const isPlacementSample = isPlacementWritingPrompt(prompt);
     // This week's target language ranks the main points and the B2 upgrades.
     const targetGrammar = weekNumber
       ? weekGoals?.grammar ?? getWeek(weekNumber)?.mainGrammar ?? ''

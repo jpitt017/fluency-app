@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { createClient } from '@/utils/supabase/client';
 import { browserDeletionGeneration, DELETION_EPOCH_HEADER } from '@/lib/b1b2/deletion-epoch.mjs';
 import { LEARNER_MESSAGES } from '@/lib/curriculum/learner-messages.mjs';
-import { PACE_OPTIONS, studyPaceHours, weeklyGoalText } from '@/lib/curriculum/study-pace.mjs';
+import { PACE_OPTIONS, STUDY_PACE_INCLUDES, studyPaceHours, weeklyGoalText } from '@/lib/curriculum/study-pace.mjs';
 
 export function WeeklyPaceSelector({
   currentHours,
@@ -57,6 +57,7 @@ export function WeeklyPaceSelector({
               · about {dailyMinutes} minutes a day
             </span>
           </h2>
+          <p className="mt-1 text-sm text-stone-600">{STUDY_PACE_INCLUDES}</p>
         </div>
         {status && <span role="status" className="text-xs font-semibold text-emerald-700">{status}</span>}
       </div>

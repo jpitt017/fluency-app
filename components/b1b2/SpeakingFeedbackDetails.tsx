@@ -1,6 +1,7 @@
 'use client';
 
 import { useAnnounceRecording } from './useRecordingSignal';
+import { useLocalRecordingUrl } from './useLocalRecordingUrl';
 import { respelledSoundText } from '@/lib/b1b2/sound-symbol-text.mjs';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import BritishAudioButton from './BritishAudioButton';
@@ -169,13 +170,7 @@ export function RecordButton({ label, disabled, onRecorded, onRecordingChange, p
 }
 
 function SoundPractice({ word, label, tip }: { word: string; label: string; tip: string }) {
-  const [url, setUrl] = useState<string | null>(null);
-  useEffect(
-    () => () => {
-      if (url) URL.revokeObjectURL(url);
-    },
-    [url],
-  );
+  const { url, keep } = useLocalRecordingUrl();
   return (
     <li className="space-y-2 rounded-lg bg-white p-3">
       <p>
@@ -186,7 +181,7 @@ function SoundPractice({ word, label, tip }: { word: string; label: string; tip:
         <BritishAudioButton text={word} label={`Listen to ${word}`} />
         <RecordButton
           label={`Record ${word}`}
-          onRecorded={(blob) => setUrl(URL.createObjectURL(blob))}
+          onRecorded={keep}
         />
       </div>
       {url && (
@@ -203,20 +198,14 @@ function SoundPractice({ word, label, tip }: { word: string; label: string; tip:
 
 /** Task 30 · (c): listen to the model, record it, compare — never marked. */
 function WeekFocusPractice({ focus }: { focus: WeekPronunciationFocus }) {
-  const [url, setUrl] = useState<string | null>(null);
-  useEffect(
-    () => () => {
-      if (url) URL.revokeObjectURL(url);
-    },
-    [url],
-  );
+  const { url, keep } = useLocalRecordingUrl();
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap gap-2">
         <BritishAudioButton text={focus.model} audioUrl={focus.modelAudioUrl} label="Listen to the model" />
         <RecordButton
           label="Record this sentence"
-          onRecorded={(blob) => setUrl(URL.createObjectURL(blob))}
+          onRecorded={keep}
         />
       </div>
       {url && (
@@ -248,13 +237,7 @@ function ReRecordSentence({
   originalSentence?: string | null;
   originalHref?: string | null;
 }) {
-  const [url, setUrl] = useState<string | null>(null);
-  useEffect(
-    () => () => {
-      if (url) URL.revokeObjectURL(url);
-    },
-    [url],
-  );
+  const { url, keep } = useLocalRecordingUrl();
   return (
     <section
       aria-label="Record this sentence again"
@@ -272,7 +255,7 @@ function ReRecordSentence({
       </div>
       <RecordButton
         label="Record this sentence"
-        onRecorded={(blob) => setUrl(URL.createObjectURL(blob))}
+        onRecorded={keep}
       />
       {(url || originalHref?.trim()) && (
         <div className="grid gap-2 sm:grid-cols-2">

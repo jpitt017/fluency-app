@@ -6,7 +6,7 @@ export function writingWordCounter(
   target?: number,
 ): { words: number; label: string; minimum: number; maximum: number; target: number; meetsMinimum: boolean; overMaximum: boolean };
 
-export function writingHint(words: number, minimum?: number): string | null;
+export function writingHint(words: number, minimum?: number, maximum?: number, target?: number): string | null;
 
 export function writingTaskStatus(
   text: string | null | undefined,

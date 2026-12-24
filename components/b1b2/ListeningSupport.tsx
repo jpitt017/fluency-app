@@ -5,6 +5,7 @@ import { verdictPanelClass, verdictSentence } from '@/lib/curriculum/learner-mes
 import { useEffect, useId, useRef, useState } from 'react';
 import type { LearnerListening, LearnerListeningSupport } from '@/lib/curriculum/learner-week';
 import { WordsToKnow, PersonalResponse } from './InputPreparation';
+import { useAnsweredCount } from './AnsweredCount';
 import OptionCards from './OptionCards';
 import PracticeItemPager from './PracticeItemPager';
 import { glossCheckScore } from '@/lib/curriculum/week-input-ui.mjs';
@@ -328,7 +329,8 @@ export function ListeningAfterQuestions({
   reflectionSupported: boolean;
   initialReflection: string;
 }) {
-  const { support, answered, total, transcriptUnlocked } = listening;
+  const { support, total, transcriptUnlocked } = listening;
+  const answered = useAnsweredCount(listening.answered);
   if (!support) return null;
 
   return (

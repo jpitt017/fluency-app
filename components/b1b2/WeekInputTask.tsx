@@ -18,6 +18,7 @@ import { CorrectSentence, TryLabel } from './FeedbackBits';
 import ListeningClip from './ListeningClip';
 import ListeningTrialPlayer from './ListeningTrialPlayer';
 import OptionCards from './OptionCards';
+import { AnsweredCount } from './AnsweredCount';
 import { ReadingPracticeLayout } from './ReadingSupport';
 import TaskBar, { type TaskBarAction } from './TaskBar';
 import TaskStepper from './TaskStepper';
@@ -381,7 +382,7 @@ export default function WeekInputTask({
         />
       )}
       {complete && step === 2 && signedIn && hasReviewWords && <ReviewWordsBox week={week} skill={skill} />}
-      {after}
+      <AnsweredCount.Provider value={answered}>{after}</AnsweredCount.Provider>
     </div>
   );
 

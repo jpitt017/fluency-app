@@ -17,7 +17,8 @@ export default function OfflinePage() {
           connection, so they will work again when you are back online.
         </p>
         <p className="text-xs text-stone-500">
-          Your answers are saved in this browser and sent when you reconnect.
+          Your writing is saved in this browser and sent when you reconnect. Recordings are
+          not saved in this browser.
         </p>
         <Link
           href="/dashboard"

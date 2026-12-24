@@ -89,7 +89,8 @@ test('the long instruction copy this pass shortened stays shortened', () => {
   // The placement writing prompt is the task itself, not an instruction: both
   // halves stay, and the marker receives the same words the learner reads.
   const placement = read('components/b1b2/PlacementQuizClient.tsx');
-  assert.match(placement, /Write 3–5 sentences \(60–100 words\)\. Say why you are learning English and what you find hard to talk about\./);
+  assert.equal(placement.split('{PLACEMENT_WRITING_PROMPT}').length, 2);
+  assert.match(placement, /prompt: PLACEMENT_WRITING_PROMPT/);
 });
 
 test('the Use it line defers to the task instead of promising its own sentence count', () => {

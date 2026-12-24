@@ -227,9 +227,13 @@ test.describe('with a signed-in learner', () => {
       await signIn(page, user);
       await page.goto('/review');
 
-      await expect(page.getByText(/^Today: \d+ cards · about \d+ minutes?$/)).toBeVisible();
-      await expect(page.getByText(/^\d+ more (?:is|are) waiting for tomorrow\.$/)).toBeVisible();
-      const heading = await page.getByText(/^Today: \d+ cards/).innerText();
+      const countLine = page.getByTestId('review-count');
+      await expect(countLine).toHaveText(/^\d+ cards today · \d+ more waiting$/);
+      const heading = await countLine.innerText();
+      // The dashboard says the same numbers (pilot check, finding 28).
+      await page.goto('/dashboard');
+      await expect(page.getByTestId('review-count')).toHaveText(heading);
+      await page.goto('/review');
       // Plain JS, so no non-null assertion: .mjs is parsed by Node, not tsc.
       const shownMatch = heading.match(/(\d+) cards/);
       expect(shownMatch, `no card count in "${heading}"`).not.toBeNull();

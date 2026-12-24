@@ -6,6 +6,7 @@ import { Trash2 } from 'lucide-react';
 import { clearGrammarPositions } from '@/lib/curriculum/grammar-practice-position.mjs';
 import { clearImprovedAnswerTtsCache } from '@/lib/b1b2/speech';
 import { clearLearnerBrowserState } from '@/lib/b1b2/data-deleted-elsewhere.mjs';
+import { announceLearningDataDeleted } from '@/lib/b1b2/learning-data-deleted.mjs';
 
 export default function DeleteDataButton({ userId, hasSubscription = false }: { userId: string | null; hasSubscription?: boolean }) {
   const [confirming, setConfirming] = useState(false);
@@ -80,6 +81,8 @@ export default function DeleteDataButton({ userId, hasSubscription = false }: { 
           clearLearnerBrowserState();
           clearGrammarPositions(window.localStorage, userId);
           clearImprovedAnswerTtsCache();
+          // Recordings that are not saved yet, on any open page of this browser.
+          announceLearningDataDeleted();
         } catch {
           // Server deletion is complete even if browser storage is unavailable.
         }

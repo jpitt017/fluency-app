@@ -1,6 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
+import { useAnsweredCount } from './AnsweredCount';
 import { WordsToKnow, PersonalResponse } from './InputPreparation';
 import { GlossCheck, placedSegments, TapWord } from '@/components/b1b2/ListeningSupport';
 import { SavableText, SaveWordHint } from '@/components/b1b2/SaveWords';
@@ -103,6 +104,7 @@ export function ReadingAfterQuestions({
   initialReflection: string;
 }) {
   const support = reading.support;
+  const answered = useAnsweredCount(reading.answered);
   if (!support) return null;
   return (
     <div className="space-y-5">
@@ -134,7 +136,7 @@ export function ReadingAfterQuestions({
             </section>
           </>
         ) : (
-          <p className="text-sm text-stone-700">Answer the reading questions first to open the card-word meanings and gloss check. You have answered <strong>{reading.answered} of {reading.total}</strong>. <a href="#reading-questions" className="text-indigo-700 underline">Go to the questions</a></p>
+          <p className="text-sm text-stone-700">Answer the reading questions first to open the card-word meanings and gloss check. You have answered <strong>{answered} of {reading.total}</strong>. <a href="#reading-questions" className="text-indigo-700 underline">Go to the questions</a></p>
         )}
       </div>
     </details>

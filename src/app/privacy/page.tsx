@@ -13,7 +13,7 @@ export default async function PrivacyPage() {
     <main className="mx-auto max-w-3xl px-4 py-12 text-stone-800 sm:px-6">
       <div className="rounded-2xl border border-stone-200 bg-white p-8 shadow-xs">
         <h1 className="text-3xl font-bold text-stone-900">Privacy Policy &amp; Data Controls</h1>
-        <p className="mt-2 mb-8 text-xs text-stone-500">Last updated: 23 December 2026</p>
+        <p className="mt-2 mb-8 text-xs text-stone-500">Last updated: 24 December 2026</p>
 
         <section className="space-y-6 text-sm leading-relaxed text-stone-700">
           <div className="rounded-xl border border-indigo-200 bg-indigo-50/60 p-4">
@@ -26,6 +26,9 @@ export default async function PrivacyPage() {
                   ? 'Google turns your speech into text. Groq writes your feedback, and is the backup for turning speech into text.'
                   : 'Groq writes your feedback and turns your speech into text.'}{' '}
                 Other companies keep the app running; they are in section 3.
+              </li>
+              <li>
+                <strong>What your teacher sees:</strong> Your teacher can read your writing and transcripts, and listen to your recordings. They can also see your feedback and your progress. For your saved words and your extra minutes, they see numbers only.
               </li>
               <li>
                 <strong>How long we keep it:</strong> we delete recordings from Practice and Part 3 discussions after 12 months. Other recordings from your weekly lessons stay until you delete your learning data. You can delete everything sooner.
@@ -53,7 +56,7 @@ export default async function PrivacyPage() {
           <div>
             <h2 className="text-base font-semibold text-stone-900">1. Information We Collect</h2>
             <p className="mt-1.5">
-              We collect information you provide directly when creating an account, such as your email address and authentication credentials via Supabase. When you use our speaking and writing studios, we process your voice audio and text submissions to store your progress and generate AI-driven feedback. You may also choose to save optional, unmarked reading and listening reflections to your account; these are not sent for AI feedback. We also save the words you put into Review and the sentences they come from, your extra listening and reading (the minutes, the type and your note), how long you spend in Review each day, and, if you take one, your vocabulary-size test results. Only you can read your saved words and your notes. Teachers see numbers only, for example how many words and how many minutes. If you report a card, the report includes that card. Issue reports include your message and device details. You may choose to add a screenshot, recording or last saved answer.
+              We collect information you provide directly when creating an account, such as your email address and authentication credentials via Supabase. When you use our speaking and writing studios, we process your voice audio and text submissions to store your progress and generate AI-driven feedback. You may also choose to save optional, unmarked reading and listening reflections to your account; these are not sent for AI feedback. We also save the words you put into Review and the sentences they come from, your extra listening and reading (the minutes, the type and your note), how long you spend in Review each day, and, if you take one, your vocabulary-size test results. Your teacher can read your writing and transcripts, and listen to your recordings. For your saved words and your extra listening and reading, your teacher sees numbers only: how many words and how many minutes. Only you can read the words you saved and the notes you wrote about your extra listening and reading. If you report a card, the report includes that card. Issue reports include your message and device details. You may choose to add a screenshot, recording or last saved answer.
             </p>
           </div>
 

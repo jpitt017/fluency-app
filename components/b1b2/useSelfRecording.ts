@@ -2,6 +2,7 @@
 
 import { useAnnounceRecording } from './useRecordingSignal';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useLocalRecordingUrl } from './useLocalRecordingUrl';
 
 /**
  * Record yourself and listen back, on this device only: nothing is uploaded.
@@ -14,18 +15,11 @@ export function useSelfRecording({ onStream, onStopped }: {
   const [recording, setRecording] = useState(false);
   useAnnounceRecording(recording);
   const [seconds, setSeconds] = useState(0);
-  const [url, setUrl] = useState<string | null>(null);
+  const { url, keep } = useLocalRecordingUrl();
   const [error, setError] = useState('');
   const recorderRef = useRef<MediaRecorder | null>(null);
   const timerRef = useRef<number | null>(null);
-  const urlRef = useRef<string | null>(null);
   const mounted = useRef(true);
-
-  const replaceUrl = useCallback((next: string | null) => {
-    if (urlRef.current) URL.revokeObjectURL(urlRef.current);
-    urlRef.current = next;
-    setUrl(next);
-  }, []);
 
   const stop = useCallback(() => {
     if (recorderRef.current?.state === 'recording') recorderRef.current.stop();
@@ -41,8 +35,6 @@ export function useSelfRecording({ onStream, onStopped }: {
       mounted.current = false;
       if (recorderRef.current?.state === 'recording') recorderRef.current.stop();
       if (timerRef.current !== null) window.clearInterval(timerRef.current);
-      if (urlRef.current) URL.revokeObjectURL(urlRef.current);
-      urlRef.current = null;
     };
   }, []);
 
@@ -62,7 +54,12 @@ export function useSelfRecording({ onStream, onStopped }: {
         stream.getTracks().forEach((track) => track.stop());
         if (!mounted.current) return;
         const blob = new Blob(chunks, { type: recorder.mimeType || 'audio/webm' });
-        replaceUrl(URL.createObjectURL(blob));
+        // An empty recording must not replace the one the learner already has.
+        if (!blob.size) {
+          setError('No recording was made. Please try again.');
+          return;
+        }
+        keep(blob);
         onStopped?.(blob);
       };
       onStream?.(stream);
@@ -74,8 +71,8 @@ export function useSelfRecording({ onStream, onStopped }: {
     } catch {
       setError('Microphone access is unavailable in this browser.');
     }
-  }, [onStream, onStopped, replaceUrl]);
+  }, [onStream, onStopped, keep]);
 
-  const clear = useCallback(() => replaceUrl(null), [replaceUrl]);
+  const clear = useCallback(() => keep(null), [keep]);
   return { recording, seconds, url, error, start, stop, clear };
 }

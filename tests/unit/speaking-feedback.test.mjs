@@ -425,6 +425,7 @@ test('feedback view shows corrected practice with small original, cue evidence a
     // FeedbackBits. The harness passes the words through unchanged so these
     // assertions keep testing feedback content, not the symbol toggle.
     if (name === './useRecordingSignal') return { useAnnounceRecording() {} };
+    if (name === './useLocalRecordingUrl') return { useLocalRecordingUrl: () => ({ url: null, keep() {} }) };
     if (name === './FeedbackBits') return { SoundTip: ({ text }) => text };
     if (name === '@/lib/b1b2/sound-symbol-text.mjs') return { respelledSoundText: (text) => text };
     if (name === '@/lib/curriculum/learner-messages.mjs') return require('../../lib/curriculum/learner-messages.mjs');

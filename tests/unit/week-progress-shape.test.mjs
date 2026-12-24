@@ -92,8 +92,8 @@ test('dashboard and week overview share the new loader instead of legacy lesson 
   for (const source of [dashboard, home, data]) {
     assert.doesNotMatch(source, /get_learner_dashboard|lesson_progress|skill_levels|weekly_reports/);
   }
-  assert.match(dashboard, /cards due today/);
-  assert.match(dashboard, /cards reviewed today/);
+  assert.match(dashboard, /reviewCountLine\(review\.queue\.shown, review\.queue\.remaining\)/);
+  assert.match(dashboard, /reviewed today/);
 });
 
 test('partial progress is not marked complete and minutes are prorated estimates', () => {

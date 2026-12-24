@@ -337,8 +337,7 @@ test('the review page passes the daily slice and plan from the same source', () 
   assert.match(page, /initialCards=\{queue\.cards\}/, 'the plan slice is what the studio shows');
   assert.match(page, /plan=\{queue\}/);
   const studio = read('components/b1b2/ErrorReviewStudio.tsx');
-  assert.match(studio, /Today: \{sessionTotal\}/);
-  assert.match(studio, /waiting for tomorrow/);
+  assert.match(studio, /reviewCountLine\(sessionTotal, reviewMore \? 0 : plan\.remaining\)/);
 });
 
 test('the dashboard says how many minutes review is, from the plan', () => {
