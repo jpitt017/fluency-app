@@ -122,13 +122,15 @@ test.describe('with a signed-in learner', () => {
     const user = await acquireTestUser(admin, 'review-wrong');
     try {
       await seedErrorCard(admin, user.id, {
-        prompt: 'I have moved to Leeds in 2023.',
-        corrected: 'I moved to Leeds in 2023.',
+        prompt: 'Yesterday I go to work by bus.',
+        corrected: 'Yesterday I went to work by bus.',
       });
       await signIn(page, user);
       await page.goto('/review');
 
-      await page.getByLabel('Your corrected sentence').fill('I have moved to Leeds in 2023, yesterday.');
+      // The card itself knows this is wrong: it is the mistake again. Without an AI
+      // (as here), any other wrong sentence is "could not check", never "wrong".
+      await page.getByLabel('Your corrected sentence').fill('go');
       await checkInReview(page);
 
       // 1st wrong try on a typed card: retry hint, no answer revealed yet.
@@ -136,7 +138,7 @@ test.describe('with a signed-in learner', () => {
       await expect(page.getByRole('button', { name: /^Again/ })).toHaveCount(0);
 
       // 2nd wrong try: Your answer -> Better, reason, and Again.
-      await page.getByLabel('Your corrected sentence').fill('I was moving to Leeds in 2023.');
+      await page.getByLabel('Your corrected sentence').fill('Go');
       await checkInReview(page);
 
       await expect(page.getByText('Your answer → Better')).toBeVisible({ timeout: 20_000 });
