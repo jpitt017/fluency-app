@@ -44,6 +44,12 @@ function runFfmpeg(args) {
   });
 }
 
+/** The sound itself: 16-bit mono samples at 48 kHz. */
+export async function decodeClip(file) {
+  const { out } = await runFfmpeg(['-i', file, '-f', 's16le', '-ac', '1', '-ar', '48000', 'pipe:1']);
+  return new Int16Array(out.buffer.slice(out.byteOffset, out.byteOffset + out.length - (out.length % 2)));
+}
+
 /** Integrated loudness (EBU R128), true peak and decoded length of a file. */
 export async function measureClip(file) {
   const { log, out } = await runFfmpeg(['-i', file, '-af', 'ebur128=peak=true', '-f', 's16le', '-ac', '1', '-ar', '48000', 'pipe:1']);
