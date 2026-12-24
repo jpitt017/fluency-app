@@ -1231,7 +1231,7 @@
           "conversation": "Any time in the week (recommended); 15 min; 3-4 learner turns with the AI partner, then feedback and one retried turn; AI.",
           "unlocking": "The speaking task counts once the first recording is submitted; the retry is encouraged, not required."
         },
-        "prompt": "Tell me about a change in your life. What was life like before? What changed, what was difficult, what helped, and what is different now?",
+        "prompt": "Tell me about a change in your life: what life was like before, what changed, what was difficult, what helped, and how things are now.",
         "cueCard": "Before · The change · What was hard · What helped · Now",
         "phraseBank": [
           "In my old town, I used to... / we would...",
@@ -2621,7 +2621,7 @@
           "conversation": "Any time in the week (recommended); 15 min; 3-4 learner turns with the AI partner, then feedback and one retried turn; AI.",
           "unlocking": "The speaking task counts once the first recording is submitted; the retry is encouraged, not required."
         },
-        "prompt": "Tell me about a goal you have. What have you already arranged, what will you do when that step is complete, and what will you do if the plan changes?",
+        "prompt": "Tell me about a goal you have: what you've already arranged, what you'll do when that step is finished, and what you'll do if the plan changes.",
         "cueCard": "My goal · Already arranged · Next step · Back-up plan · How I feel",
         "phraseBank": [
           "My goal is to...",
@@ -3944,7 +3944,7 @@
           "conversation": "Any time in the week (recommended); 15 min; 3-4 learner turns with the AI partner, then feedback and one retried turn; AI.",
           "unlocking": "The speaking task counts once the first recording is submitted; the retry is encouraged, not required."
         },
-        "prompt": "A new flatmate arrives tomorrow. Record a welcome: explain one shared responsibility, one rule and one optional routine, give one piece of advice, and end with a question for them.",
+        "prompt": "A new flatmate arrives tomorrow. Record a welcome: one job everyone shares, one rule, one thing that's optional, one piece of advice — and end with a question for them.",
         "cueCard": "Welcome · Something we have to do · A rule · Something optional · Advice and a question",
         "phraseBank": [
           "We have to...",

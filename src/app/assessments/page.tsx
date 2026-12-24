@@ -38,7 +38,7 @@ function Card({
 
 export default async function AssessmentsPage() {
   await requireTeacherViewer();
-  const { assessments: doc, source } = await loadDetailedContent({ includeAnswers: true });
+  const { assessments: doc } = await loadDetailedContent({ includeAnswers: true });
   const items = [...doc.checkpoint1.items, ...doc.checkpoint1.reserves];
   const descriptor = doc.writingDescriptors;
 
@@ -90,7 +90,6 @@ export default async function AssessmentsPage() {
           </p>
           <p>{doc.note}</p>
           <p className="border-t border-amber-200/80 pt-2">
-            Specs {source === 'supabase' ? 'synced from Supabase' : 'bundled locally'} ·{' '}
             <Link href="/curriculum" className="font-semibold underline">
               Back to the 32-week syllabus
             </Link>

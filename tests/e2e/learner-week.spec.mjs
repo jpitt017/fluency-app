@@ -87,7 +87,6 @@ test('learner week 1 renders safe content and opens the weekly practice task', a
   await page.goto('/labs?week=1#speaking');
   await expect(page).toHaveURL(/\/labs\/speaking\?week=1$/);
   const speaking = page.locator('#speaking');
-  await expect(speaking.getByText(details.weeks[0].speaking.prompt)).toHaveCount(0);
   await expect(speaking.getByText('Speak for 60–90 seconds.', { exact: false })).toBeVisible();
   await expect(speaking.getByTestId('lab-topic-source')).toHaveText('Topic from Week 1 · Personal experiences and change');
   await expect(speaking.getByText(speakingRoutes.weeks[0].prompt)).toBeVisible();

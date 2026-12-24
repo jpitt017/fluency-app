@@ -42,7 +42,7 @@ function load(rows, { cap = Infinity, flowError = false, publishedAudioUrl = nul
     // The published week row is where the recorded model URL lives; the bundled
     // curriculum JSON has no audio URLs at all.
     './syllabus-cache': {
-      getCachedSafeWeekDetails: async () => (publishedAudioUrl ? { speaking: { audioUrl: publishedAudioUrl } } : null),
+      getCachedWeekAudio: async () => ({ modelAudioUrl: publishedAudioUrl ?? null, sentenceAudio: {} }),
     },
     '@/lib/b1b2/week-speaking-recordings.mjs': weekRecordings,
     '@/lib/b1b2/speaking-feedback.mjs': speakingFeedback,
