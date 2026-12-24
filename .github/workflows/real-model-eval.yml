@@ -30,6 +30,10 @@ on:
         description: 'Task 49: run ONLY the 12 saved-word requests (word, card, meaning, Spanish in the run summary); nothing else runs'
         type: boolean
         default: false
+      task50:
+        description: 'Task 50: run ONLY the small model test (32 saved words, the correct sentences and the real mistakes, all on 120b), with a $2 budget stop. Leave the other boxes empty'
+        type: boolean
+        default: false
       writing_only:
         description: 'Task 44: run only the writing fixtures (W1–W3, stages, writing types) through the learner route code'
         type: boolean
@@ -85,7 +89,7 @@ jobs:
        github.event.pull_request.head.repo.full_name == github.repository) ||
       (github.event_name == 'issue_comment' && github.event.issue.pull_request &&
        github.event.comment.body == '/eval' && github.actor == github.repository_owner) ||
-      (github.event_name == 'workflow_dispatch' && !inputs.transcription_eval && !inputs.transcription_e2e && !inputs.transcription_webm && !inputs.words)
+      (github.event_name == 'workflow_dispatch' && !inputs.transcription_eval && !inputs.transcription_e2e && !inputs.transcription_webm && !inputs.task50 && !inputs.words)
     runs-on: ubuntu-latest
     timeout-minutes: 300
     steps:
@@ -232,6 +236,36 @@ jobs:
         env:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
         run: node --conditions=react-server --experimental-strip-types --experimental-loader ./scripts/real-model-eval/loader.mjs scripts/real-model-eval/run-words.mjs
+
+  # Task 50: the small model test. Course and invented text only, one budget for
+  # everything, started by the repository owner by hand. It uses the live app's
+  # Groq key until there is a separate account, so it stops at any Groq limit.
+  small-model-test:
+    if: >-
+      github.event_name == 'workflow_dispatch' && inputs.task50 && github.actor == github.repository_owner &&
+      !inputs.words && !inputs.transcription_eval && !inputs.transcription_e2e && !inputs.transcription_webm
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Run the small model test (task 50)
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+        run: node --conditions=react-server --experimental-strip-types --experimental-loader ./scripts/real-model-eval/loader.mjs scripts/real-model-eval/run-task50.mjs
+      - name: Upload the raw suggestions and the report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: task50-${{ github.run_id }}-${{ github.run_attempt }}
+          path: real-model-eval-results/
+          if-no-files-found: warn
 
   # Task 42 · items 2–3: Whisper with the old and the new verbatim prompt on
   # the owner's readings of the S1–S4 scripts. The recordings live only in a

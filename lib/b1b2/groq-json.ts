@@ -70,6 +70,10 @@ export async function createGroqJsonCompletion(
   params: {
     model?: string;
     fallbackModel?: string;
+    /** Ask these models in this order until one answer is good (task 50). */
+    models?: readonly string[];
+    /** With `models`: is this answer good enough? If not, the next one is asked. */
+    accept?: (parsed: Record<string, unknown>) => boolean;
     messages: ChatCompletionMessageParam[];
     temperature?: number;
     maxCompletionTokens?: number;
@@ -83,6 +87,42 @@ export async function createGroqJsonCompletion(
 
   let promptTokens = 0;
   let completionTokens = 0;
+
+  if (params.models?.length) {
+    const { models, accept } = params;
+    let refused: GroqJsonResult | null = null;
+    let failure: unknown;
+    let down: string | null = null;
+    for (const [index, model] of models.entries()) {
+      // A model that is busy or down is not asked again at once.
+      if (model === down) continue;
+      let res;
+      try {
+        // The same question at temperature 0 gives the same bad answer.
+        res = await groq.chat.completions.create({ model, messages: params.messages, temperature: index ? Math.max(temperature, 0.3) : temperature,
+          max_completion_tokens: maxCompletionTokens, reasoning_effort: reasoningEffort,
+          include_reasoning: false, response_format: { type: 'json_object' } });
+      } catch (err: unknown) {
+        // Keep the first real provider error: it says what is wrong.
+        if (!(failure as { status?: number } | undefined)?.status) failure = err;
+        if (!isJsonValidateError(err)) down = model;
+        continue;
+      }
+      promptTokens += res.usage?.prompt_tokens ?? 0;
+      completionTokens += res.usage?.completion_tokens ?? 0;
+      try {
+        const parsed = parseJsonObjectFromText(res.choices[0]?.message?.content);
+        const result = { parsed, promptTokens, completionTokens, modelUsed: model, fallbackUsed: model !== models[0] };
+        if (!accept || accept(parsed)) return result;
+        refused = result;
+      } catch (err: unknown) {
+        failure ??= err;
+      }
+    }
+    // An answer that was refused is still an answer: the caller says so.
+    if (refused) return { ...refused, promptTokens, completionTokens };
+    throw failure;
+  }
 
   // Feedback requests use the chosen model and fall back to 20B on a provider
   // or malformed-response error. Do not route these requests to a third model.

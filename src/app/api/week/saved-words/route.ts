@@ -68,7 +68,9 @@ async function askForMeaning(client: Client, sentence: string, word: number) {
     if (!apiKey) throw Object.assign(new Error('GROQ_API_KEY is not configured'), { status: 401 });
     const completion = await createGroqJsonCompletion(new Groq({ apiKey }), {
       ...WORD_MEANING_SETTINGS, messages: wordMeaningMessages(sentence, word),
+      accept: (parsed) => readWordMeaning(parsed, sentence, word) !== null,
     });
+    log.model = completion.modelUsed;
     log.promptTokens = completion.promptTokens;
     log.completionTokens = completion.completionTokens;
     const answer = readWordMeaning(completion.parsed, sentence, word);

@@ -178,8 +178,8 @@ for (const [id, { pairs, stay }] of Object.entries(RULES)) {
   });
 }
 
-test('48a · the 147 correct sentences of Task 44b get no rule edit, in speaking or in writing', () => {
-  assert.equal(ALL_CORRECT_ENGLISH.length, 147);
+test('48a · the correct sentences (Task 44b, Task 50) get no rule edit, in speaking or in writing', () => {
+  assert.ok(ALL_CORRECT_ENGLISH.length >= 147);
   for (const sentence of ALL_CORRECT_ENGLISH) {
     for (const week of WEEKS) {
       assert.deepEqual(ruleEdits(sentence, week), [], `week ${week}: ${sentence}`);
