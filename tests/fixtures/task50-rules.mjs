@@ -57,6 +57,7 @@ export const TASK50_RULES = [
       ['The flat is more expensive than two years ago.', 'than two years ago', 'than it was two years ago', than],
       ['I feel much happier than before.', 'happier than before', 'happier than I was before', than],
       ['The buses are fuller than last month.', 'fuller than last month', 'fuller than they were last month', than],
+      ['Our street is quieter than ten years ago.', 'than ten years ago', 'than it was ten years ago', than],
     ],
     mistakes: [
       ['She is more tall than last year.', 'more tall', 'taller', "Use the short comparative form: taller, not 'more tall'."],
@@ -88,6 +89,7 @@ export const TASK50_RULES = [
       ['I have English class on Tuesdays.', 'I have English class', 'I have an English class', article],
       ['My son has choir every Thursday.', 'has choir', 'has a choir', article],
       ['We have band practice after school.', 'We have band practice', 'We have a band practice', article],
+      ['She has yoga every Friday morning.', 'has yoga', 'has a yoga', article],
     ],
     mistakes: [
       ['I have bike and I use it every day.', 'I have bike', 'I have a bike', article],
@@ -104,6 +106,8 @@ export const TASK50_RULES = [
       ['I came to Leeds alone. At first, I feel nervous with new people, but I soon enjoy the conversation.', 'I feel', 'I felt', presentToPast],
       ['At first, she finds new songs boring, but then she loves them.', 'she finds', 'she found', presentToPast],
       ['At first, we usually get lost, but we find the way.', 'we usually get', 'we usually got', presentToPast],
+      ['At first, I feel shy when I meet people, but I soon relax.', 'I feel', 'I felt', presentToPast],
+      ['At first, he always finds other countries strange, but then he enjoys them.', 'he always finds', 'he always found', presentToPast],
     ],
     mistakes: [
       ['At first, I find the job hard, but then I got used to it.', 'I find', 'I found', presentToPast],
@@ -120,6 +124,7 @@ export const TASK50_RULES = [
       ['I like my job. In the end, I need to earn more money.', 'I need to earn', 'I will need to earn', "Use 'will need to' for the future."],
       ['The car is old. Eventually, she has to buy another one.', 'she has to buy', 'she will have to buy', "Use 'will have to' for a future obligation."],
       ['The rent was high. Eventually, they have to leave.', 'they have to leave', 'they had to leave', presentToPast],
+      ['We love this house. Eventually, we need to fix the roof.', 'we need to fix', 'we will need to fix', "Use 'will need to' for the future."],
     ],
     mistakes: [
       ['We missed the last bus. Eventually, we walk home.', 'we walk', 'we walked', presentToPast],
