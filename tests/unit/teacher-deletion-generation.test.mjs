@@ -6,7 +6,6 @@ import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
 import * as epoch from '../../lib/b1b2/deletion-epoch.mjs';
 import * as transcriptionBackup from '../../lib/b1b2/transcription-backup.mjs';
-import * as weekSpeakingChecks from '../../lib/b1b2/week-speaking-checks.mjs';
 import { weekSpeakingTakeRecording } from '../../lib/b1b2/week-speaking-recordings.mjs';
 import * as ttsConfig from '../../lib/b1b2/improved-tts-config.mjs';
 
@@ -26,11 +25,11 @@ function loadTs(file, modules) {
   return exports;
 }
 
-function rosterFixture(generationResult, takes = null) {
+function rosterFixture(generationResult, takes = []) {
   const events = [];
   const query = (table) => {
     const result = table === 'profiles' ? { data: { role: 'teacher' }, error: null }
-      : { data: table === 'week_speaking_takes' && takes ? takes : [], error: null };
+      : { data: table === 'week_speaking_takes' ? takes : [], error: null };
     const builder = {
       select: () => builder, eq: () => builder, order: () => builder,
       limit: () => builder, in: () => builder,
@@ -64,8 +63,7 @@ function rosterFixture(generationResult, takes = null) {
       countExtraCardsDue() { throw new Error('Unexpected extra words in teacher roster'); },
     },
     './feedback-schema': { ERROR_CATEGORY_LABELS: {} },
-    './week-speaking-recordings.mjs': { weekSpeakingAttemptRecordings: () => [], weekSpeakingTakeRecording: takes ? weekSpeakingTakeRecording : () => null, deletedWeekRecordings: async () => new Set() },
-    './week-speaking-checks.mjs': weekSpeakingChecks,
+    './week-speaking-recordings.mjs': { weekSpeakingAttemptRecordings: () => [], weekSpeakingTakeRecording, deletedWeekRecordings: async () => new Set() },
     './improved-tts-config.mjs': ttsConfig,
     './transcription-backup.mjs': transcriptionBackup,
     './review-queue.mjs': { orderQueue() {}, planQueue() {} },
@@ -108,22 +106,28 @@ test('staff pins each target generation before reading the roster, and 0080 rema
   assert.match(readFileSync('components/b1b2/TeacherConsoleClient.tsx', 'utf8'), /deletionGeneration: selected\?\.deletion_generation/);
 });
 
-test('the teacher list leaves out a recording we did not hear, and keeps a try left after an AI failure', async () => {
-  const ATTEMPT = '44444444-4444-4444-8444-444444444444';
+test('a recording we did not hear is never a try on the teacher page', async () => {
+  const attempt = '44444444-4444-4444-8444-444444444444';
   const take = (digit, extra) => {
-    const id = `${String(digit).repeat(8)}-5555-4555-8555-555555555555`;
-    return { id, user_id: LEARNER, week_number: 1, attempt_id: ATTEMPT, kind: 'retry', sequence: 1, transcript: null, feedback: null,
-      status: 'checked', recording_path: `${LEARNER}/week-speaking/1/${ATTEMPT}/recording-${id}.webm`, created_at: '2026-12-01T10:00:00Z', ...extra };
+    const id = `${digit.repeat(8)}-5555-4555-8555-555555555555`;
+    return { id, user_id: LEARNER, week_number: 1, attempt_id: attempt, kind: 'retry', sequence: 1, transcript: null, feedback: null,
+      recording_path: `${LEARNER}/week-speaking/1/${attempt}/recording-${id}.webm`, created_at: '2026-12-24T10:00:00Z', ...extra };
   };
-  const unheard = take(5, { status: 'abandoned', feedback: { notHeard: true } });
-  const real = take(6, { transcript: 'I moved to a new city.', feedback: {} });
-  const leftAfterFailure = take(7, { status: 'abandoned', sequence: 2 });
-  const { loadTeacherRoster } = rosterFixture(Promise.resolve({ data: {}, error: null }), [unheard, real, leftAfterFailure]);
+  const heard = take('a', { status: 'checked', transcript: 'I moved to a new city.', feedback: { summary: 'Good.' } });
+  const unheard = take('b', { status: 'abandoned', feedback: { notHeard: true } });
+  // Left behind after a failed check: a real try, so the teacher can still play it.
+  const leftBehind = take('c', { status: 'abandoned', sequence: 2 });
+  const { loadTeacherRoster } = rosterFixture(Promise.resolve({ data: {}, error: null }), [leftBehind, heard, unheard]);
   const [learner] = (await loadTeacherRoster()).learners;
-  assert.deepEqual(Array.from(learner.weekly_recordings, (item) => [item.id, item.label]), [
-    [real.id, 'Week 1 · Try 1'],
-    [leftAfterFailure.id, 'Week 1 · Try 2'],
-  ]);
+  assert.deepEqual(Array.from(learner.weekly_recordings, (item) => [item.id, item.label]),
+    [[heard.id, 'Week 1 · Try 1'], [leftBehind.id, 'Week 1 · Try 2']]);
+  assert.deepEqual(Array.from(learner.weekly_takes, (item) => item.id), [heard.id]);
+
+  // Only an unheard recording: the page says there are none, with no empty feedback.
+  const only = rosterFixture(Promise.resolve({ data: {}, error: null }), [unheard]);
+  const [alone] = (await only.loadTeacherRoster()).learners;
+  assert.equal(alone.weekly_recordings?.length ?? 0, 0);
+  assert.equal(alone.weekly_takes?.length ?? 0, 0);
 });
 
 function pilotRoute(rpcError = null, signedIn = true, { role = 'teacher', admin = true, confirmError = null } = {}) {
