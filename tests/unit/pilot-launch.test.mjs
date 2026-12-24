@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { UPDATE_PASSWORD_PATH } from '../../lib/auth/email-links.mjs';
 
 const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
 
@@ -50,4 +51,15 @@ test('2: Privacy has the right to complain and the private backups, with no inve
   assert.match(backups, /may also keep private backups of the app&apos;s data for safety/);
   assert.doesNotMatch(backups, /\d|days|weeks|months|year/);
   assert.doesNotMatch(privacy, /legal basis|legitimate interest|lawful basis/i);
+});
+
+test('3: a signed-in learner has a "Change my password" link that opens the form', () => {
+  assert.match(
+    read('components/b1b2/AppHeader.tsx'),
+    /\{summary\.signedIn && \(\s*<Link href=\{UPDATE_PASSWORD_PATH\}[^>]*>\s*Change my password\s*<\/Link>/,
+  );
+  assert.equal(UPDATE_PASSWORD_PATH, '/login?mode=update-password');
+  // The login page sends signed-in people away, except to this form.
+  assert.match(read('src/app/login/page.tsx'), /viewer\.signedIn && params\.mode !== 'update-password'/);
+  assert.match(read('src/app/login/LoginForm.tsx'), /supabase\.auth\.updateUser\(\{ password \}\)/);
 });
