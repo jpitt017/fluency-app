@@ -63,7 +63,7 @@ export const PARTICIPLE_CHECK_LENGTH: number;
 export const LABS_PARTICIPLE_ROUND_LENGTH: number;
 export const PARTICIPLE_SESSION_GAP_MS: number;
 
-export function buildParticipleItem(entry: ParticipleEntry, type: ParticipleCardType, index?: number): ParticipleItem | null;
+export function buildParticipleItem(entry: ParticipleEntry, type: ParticipleCardType, index?: number, position?: number): ParticipleItem | null;
 export function assignParticipleTypes(entries: ParticipleEntry[]): ParticipleCardType[];
 export function participleCheckPool(week: number, weekBases: string[]): ParticipleEntry[];
 export function summariseParticipleAttempts(attempts?: ParticipleAttempt[], options?: { now?: number }): ParticipleHistorySummary;

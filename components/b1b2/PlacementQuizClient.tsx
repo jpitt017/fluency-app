@@ -7,7 +7,7 @@ import { createClient } from '@/utils/supabase/client';
 import { browserDeletionGeneration, DELETION_EPOCH_HEADER } from '@/lib/b1b2/deletion-epoch.mjs';
 import { countWords, fetchWithTimeout, writingHint, writingWordCounter } from '@/lib/b1b2/text-utils.mjs';
 import { placementStartWeek } from '@/lib/curriculum/placement-start.mjs';
-import { PLACEMENT_NOT_SURE, PLACEMENT_NOT_SURE_LABEL } from '@/lib/b1b2/placement-scoring.mjs';
+import { PLACEMENT_NOT_SURE, PLACEMENT_NOT_SURE_LABEL, placementAnswerText, type PlacementAnswer } from '@/lib/b1b2/placement-scoring.mjs';
 import {
   PLACEMENT_LEVELS,
   placementProgressKey,
@@ -66,11 +66,11 @@ export default function PlacementQuizClient({ questions, texts, learnerId = null
   learnerId?: string | null;
 }) {
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [selectedOption, setSelectedOption] = useState<number | null>(null);
+  const [selectedOption, setSelectedOption] = useState<PlacementAnswer | null>(null);
   const [quizScore, setQuizScore] = useState(0);
   const [placement, setPlacement] = useState<Placement | null>(null);
   const [scoreError, setScoreError] = useState('');
-  const [answers, setAnswers] = useState<number[]>([]);
+  const [answers, setAnswers] = useState<PlacementAnswer[]>([]);
   const [stage, setStage] = useState<'start' | 'quiz' | 'writing' | 'done'>('start');
   const [writingSample, setWritingSample] = useState('');
   const [writingScore, setWritingScore] = useState<number | null>(null);
@@ -108,7 +108,7 @@ export default function PlacementQuizClient({ questions, texts, learnerId = null
     return () => { delete document.documentElement.dataset.placementTest; };
   }, [testRunning]);
 
-  function saveProgress(nextAnswers: number[], writing = '') {
+  function saveProgress(nextAnswers: PlacementAnswer[], writing = '') {
     try { window.localStorage.setItem(progressKey, serialisePlacementProgress(questionSet, nextAnswers, writing)); } catch { /* storage is optional */ }
   }
 
@@ -116,9 +116,10 @@ export default function PlacementQuizClient({ questions, texts, learnerId = null
     try { window.localStorage.removeItem(progressKey); } catch { /* storage is optional */ }
   }
 
-  function beginTest(from: { answers: number[]; writing: string } | null) {
+  function beginTest(from: { answers: (string | number)[]; writing: string } | null) {
     if (!from) clearProgress();
-    const given = from?.answers ?? [];
+    // Answers saved before task 49e are places in the list: read them as text.
+    const given = (from?.answers ?? []).map((answer, index) => placementAnswerText(answer, questions[index].options) ?? PLACEMENT_NOT_SURE);
     setAnswers(given);
     setWritingSample(from?.writing ?? '');
     setCurrentIndex(Math.min(given.length, questions.length - 1));
@@ -156,11 +157,11 @@ export default function PlacementQuizClient({ questions, texts, learnerId = null
     );
   }
 
-  function selectOption(index: number) {
+  function selectOption(option: PlacementAnswer) {
     // Choosing an answer is not a request to advance, so it does not arm the
     // watchdog; it only clears a warning left over from an earlier click.
     setStuckAt(null);
-    setSelectedOption(index);
+    setSelectedOption(option);
   }
 
   function handleNextQuestion() {
@@ -197,7 +198,7 @@ export default function PlacementQuizClient({ questions, texts, learnerId = null
     setScoreError('');
 
     // The last answer may still be held in the click's state update.
-    const submittedAnswers = answers.length === questions.length ? answers : [...answers, selectedOption].filter((answer): answer is number => typeof answer === 'number');
+    const submittedAnswers = answers.length === questions.length ? answers : [...answers, selectedOption].filter((answer): answer is PlacementAnswer => answer !== null);
 
     try {
       const scoreRes = await fetchWithTimeout('/api/placement/score', {
@@ -413,9 +414,9 @@ export default function PlacementQuizClient({ questions, texts, learnerId = null
                   key={`${idx}-${option}`}
                   type="button"
                   data-testid="placement-option"
-                  onClick={() => selectOption(idx)}
+                  onClick={() => selectOption(option)}
                   className={`w-full rounded-xl border px-4 py-3 text-left text-sm font-medium transition ${
-                    selectedOption === idx
+                    selectedOption === option
                       ? 'border-indigo-600 bg-indigo-50 text-indigo-950 shadow-2xs'
                       : 'border-stone-200 bg-white text-stone-700 hover:border-stone-300 hover:bg-stone-50'
                   }`}

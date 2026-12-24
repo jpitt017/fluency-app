@@ -6,7 +6,7 @@ import { highlightChanges, NOT_SURE_MESSAGE, writingFeedbackDisplay } from '@/li
 import { learnerFacingText, orderedStrengths, praisablePhrases, specificWritingNextStep } from '@/lib/b1b2/writing-feedback-quality.mjs';
 import { WRITING_FEEDBACK_INSTRUCTION } from '@/lib/curriculum/learner-instructions.mjs';
 import { deterministicVerifiedPositive } from '@/lib/b1b2/speaking-quality.mjs';
-import { keyPhrasesForWeek } from '@/lib/curriculum/pronunciation-support.mjs';
+import { keyPhrasesForWeek } from '@/lib/curriculum/pronunciation-focus.mjs';
 
 /** What the writing check returns for one draft (see /api/writing/correct). */
 export interface WritingCorrectionItem {

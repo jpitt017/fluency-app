@@ -236,8 +236,8 @@
         "target": "Main: past to now",
         "prompt": "My brother ___ three different jobs since he left university.",
         "options": [
-          "had",
-          "has had"
+          "has had",
+          "had"
         ],
         "key": "has had",
         "reason": "'Since he left' connects the past to now.",
@@ -306,8 +306,8 @@
         "target": "Main: intention",
         "prompt": "A: Any plans for the summer? B: I ___ visit my cousins in Ireland, but I haven't booked anything yet.",
         "options": [
-          "'m going to",
-          "'m visiting"
+          "'m visiting",
+          "'m going to"
         ],
         "key": "'m going to",
         "reason": "This is an intention for the future, with nothing arranged yet."
@@ -327,8 +327,8 @@
         "target": "Main: time clause",
         "prompt": "I'll send you the photos when I ___ home.",
         "options": [
-          "get",
-          "'ll get"
+          "'ll get",
+          "get"
         ],
         "key": "get",
         "reason": "After 'when', use the present simple for the future."
@@ -360,8 +360,8 @@
         "target": "Main: obligation",
         "prompt": "In the UK, you ___ drive on the left.",
         "options": [
-          "have to",
-          "don't have to"
+          "don't have to",
+          "have to"
         ],
         "key": "have to",
         "reason": "Driving on the left is a rule (the law), so use have to."
@@ -372,8 +372,8 @@
         "target": "Main: advice",
         "prompt": "If you want to improve your English, you ___ read a little every day.",
         "options": [
-          "should",
-          "mustn't"
+          "mustn't",
+          "should"
         ],
         "key": "should",
         "reason": "This is advice, not a rule, so use should + verb."
@@ -423,8 +423,8 @@
         "target": "Main: present passive",
         "prompt": "Most of the city's buses ___ by electricity now.",
         "options": [
-          "are powered",
-          "power"
+          "power",
+          "are powered"
         ],
         "key": "are powered",
         "reason": "The buses don't power themselves; electricity powers them. Present passive: are + past participle."
@@ -444,8 +444,8 @@
         "target": "Main: past passive",
         "prompt": "Our flight ___ because of the snow.",
         "options": [
-          "was cancelled",
-          "cancelled"
+          "cancelled",
+          "was cancelled"
         ],
         "key": "was cancelled",
         "reason": "The flight didn't cancel itself; the airline cancelled it. Past passive: was cancelled."

@@ -21,9 +21,9 @@
       "skill": "reading",
       "question": "What did Lucía use to do in Seville in the evenings?",
       "options": [
-        "eat outside with friends",
         "work in a hotel",
-        "study English"
+        "study English",
+        "eat outside with friends"
       ],
       "key": "eat outside with friends",
       "needsText": true,
@@ -51,9 +51,9 @@
       "skill": "reading",
       "question": "Why was work difficult at first?",
       "options": [
-        "She couldn't understand people or answer their questions.",
+        "She missed eating outside with her friends.",
         "It was dark by five o'clock.",
-        "She missed eating outside with her friends."
+        "She couldn't understand people or answer their questions."
       ],
       "key": "She couldn't understand people or answer their questions.",
       "needsText": true,
@@ -66,9 +66,9 @@
       "skill": "reading",
       "question": "Who invited her to the conversation group?",
       "options": [
+        "her manager",
         "a colleague",
-        "a hotel guest",
-        "her manager"
+        "a hotel guest"
       ],
       "key": "a colleague",
       "needsText": true,
@@ -82,8 +82,8 @@
       "question": "How long has she been going to the group?",
       "options": [
         "for nine months",
-        "since last October",
-        "for a year"
+        "for a year",
+        "since last October"
       ],
       "key": "for nine months",
       "needsText": true,
@@ -111,9 +111,9 @@
       "skill": "reading",
       "question": "What job does Daniel want?",
       "options": [
-        "a primary school teacher",
         "a job in a call centre",
-        "a job at a college"
+        "a job at a college",
+        "a primary school teacher"
       ],
       "key": "a primary school teacher",
       "needsText": true,
@@ -140,9 +140,9 @@
       "skill": "reading",
       "question": "What does Sam tell him to do first?",
       "options": [
-        "check what the course needs",
         "volunteer at a school",
-        "talk to teachers"
+        "talk to teachers",
+        "check what the course needs"
       ],
       "key": "check what the course needs",
       "needsText": true,
@@ -155,8 +155,8 @@
       "skill": "reading",
       "question": "Why does Sam suggest volunteering?",
       "options": [
-        "to find out if he really enjoys it",
         "to get the right qualifications",
+        "to find out if he really enjoys it",
         "to meet teachers and talk about their job"
       ],
       "key": "to find out if he really enjoys it",
@@ -170,9 +170,9 @@
       "skill": "reading",
       "question": "What does Sam say about not getting a place this year?",
       "options": [
-        "He'll still learn a lot, and he can apply again next year.",
         "It means he's too old to start a new career.",
-        "He should wait until he has volunteered for a year."
+        "He should wait until he has volunteered for a year.",
+        "He'll still learn a lot, and he can apply again next year."
       ],
       "key": "He'll still learn a lot, and he can apply again next year.",
       "needsText": true,
@@ -186,8 +186,8 @@
       "question": "When does Jess have to pay her share of the bills?",
       "options": [
         "by the first of each month",
-        "every Sunday",
-        "when she arrives"
+        "when she arrives",
+        "every Sunday"
       ],
       "key": "by the first of each month",
       "needsText": true,
@@ -201,8 +201,8 @@
       "question": "How often does everyone clean the kitchen and bathroom?",
       "options": [
         "once a fortnight",
-        "once a month",
-        "twice a week"
+        "twice a week",
+        "once a month"
       ],
       "key": "once a fortnight",
       "needsText": true,
@@ -229,9 +229,9 @@
       "skill": "reading",
       "question": "When should Jess ask the others before having a guest?",
       "options": [
-        "if someone is staying more than two nights",
         "if her friends want to play music after 11 p.m.",
-        "if her guests want to use the pans and plates"
+        "if her guests want to use the pans and plates",
+        "if someone is staying more than two nights"
       ],
       "key": "if someone is staying more than two nights",
       "needsText": true,
@@ -244,9 +244,9 @@
       "skill": "reading",
       "question": "Why should Jess label her food?",
       "options": [
-        "because Sam often \"borrows\" things",
         "because everyone cooks together on Sundays",
-        "because they split the bills equally"
+        "because they split the bills equally",
+        "because Sam often \"borrows\" things"
       ],
       "key": "because Sam often \"borrows\" things",
       "needsText": true,
@@ -259,9 +259,9 @@
       "skill": "reading",
       "question": "What does Priya want to know?",
       "options": [
+        "when Jess works",
         "what time Jess is arriving",
-        "whether Jess can cook",
-        "when Jess works"
+        "whether Jess can cook"
       ],
       "key": "what time Jess is arriving",
       "needsText": true,
@@ -289,9 +289,9 @@
       "skill": "reading",
       "question": "When were the Roman Baths built?",
       "options": [
-        "nearly 2,000 years ago",
         "between 1767 and 1774",
-        "in 1987"
+        "in 1987",
+        "nearly 2,000 years ago"
       ],
       "key": "nearly 2,000 years ago",
       "needsText": true,
@@ -318,8 +318,8 @@
       "skill": "reading",
       "question": "How many houses are there in the Royal Crescent?",
       "options": [
-        "thirty",
         "forty-eight",
+        "thirty",
         "ninety"
       ],
       "key": "thirty",
@@ -333,9 +333,9 @@
       "skill": "reading",
       "question": "What is special about Pulteney Bridge?",
       "options": [
-        "It has shops along both sides.",
+        "The Christmas market is held on it.",
         "You can bathe in natural hot water next to it.",
-        "The Christmas market is held on it."
+        "It has shops along both sides."
       ],
       "key": "It has shops along both sides.",
       "needsText": true,
@@ -348,9 +348,9 @@
       "skill": "reading",
       "question": "Where is the Christmas market held?",
       "options": [
+        "at the Roman Baths",
         "in the streets around the Abbey",
-        "by the river",
-        "at the Roman Baths"
+        "by the river"
       ],
       "key": "in the streets around the Abbey",
       "needsText": true,
@@ -363,9 +363,9 @@
       "skill": "listening",
       "question": "Where did Ellie use to work?",
       "options": [
+        "in her own online business",
         "in a bank in the city",
-        "from home",
-        "in her own online business"
+        "from home"
       ],
       "key": "in a bank in the city",
       "needsText": true,
@@ -379,8 +379,8 @@
       "question": "Why did Ellie realise she could leave London?",
       "options": [
         "She started working from home.",
-        "She couldn't sleep because of the noise.",
-        "She had always wanted to live in a village."
+        "She had always wanted to live in a village.",
+        "She couldn't sleep because of the noise."
       ],
       "key": "She started working from home.",
       "needsText": true,
@@ -407,9 +407,9 @@
       "skill": "listening",
       "question": "What was Ellie's biggest challenge?",
       "options": [
-        "the quiet",
         "the noise",
-        "driving twenty minutes to the supermarket"
+        "driving twenty minutes to the supermarket",
+        "the quiet"
       ],
       "key": "the quiet",
       "needsText": true,
@@ -436,8 +436,8 @@
       "skill": "listening",
       "question": "How did Ellie meet her neighbour?",
       "options": [
-        "He came over to help her fix a broken window.",
         "His wife introduced them.",
+        "He came over to help her fix a broken window.",
         "He fixed his own window and she went to help."
       ],
       "key": "He came over to help her fix a broken window.",
@@ -451,9 +451,9 @@
       "skill": "listening",
       "question": "When does Tom's course start?",
       "options": [
+        "in the summer",
         "on the fifth of March",
-        "on Thursday",
-        "in the summer"
+        "on Thursday"
       ],
       "key": "on the fifth of March",
       "needsText": true,
@@ -466,9 +466,9 @@
       "skill": "listening",
       "question": "Why does Tom want to change career?",
       "options": [
-        "He wants to do something more creative.",
+        "He wants to work fewer hours.",
         "He doesn't enjoy his job.",
-        "He wants to work fewer hours."
+        "He wants to do something more creative."
       ],
       "key": "He wants to do something more creative.",
       "needsText": true,
@@ -495,9 +495,9 @@
       "skill": "listening",
       "question": "What will Tom do when he finishes the course?",
       "options": [
-        "start building a portfolio",
+        "ask to change his hours",
         "leave his job",
-        "ask to change his hours"
+        "start building a portfolio"
       ],
       "key": "start building a portfolio",
       "needsText": true,
@@ -510,8 +510,8 @@
       "skill": "listening",
       "question": "Who is Tom meeting on Thursday?",
       "options": [
-        "Sarah from HR",
         "his cousin",
+        "Sarah from HR",
         "Aisha"
       ],
       "key": "Sarah from HR",
@@ -526,8 +526,8 @@
       "question": "Why isn't Aisha applying for a master's this year?",
       "options": [
         "It's too expensive, so she's saving first.",
-        "She thinks the deadline has already passed.",
-        "She's going to do a web design course first."
+        "She's going to do a web design course first.",
+        "She thinks the deadline has already passed."
       ],
       "key": "It's too expensive, so she's saving first.",
       "needsText": true,
@@ -538,10 +538,10 @@
       "id": "L3-D1",
       "week": 3,
       "skill": "listening",
-      "question": "How often do they change turns on the cleaning rota?",
+      "question": "How often do they change who does the cleaning?",
       "options": [
-        "every week",
         "on Wednesday nights",
+        "every week",
         "on Fridays"
       ],
       "key": "every week",
@@ -555,9 +555,9 @@
       "skill": "listening",
       "question": "When do the bins go out?",
       "options": [
-        "on Wednesday night",
         "on Friday night",
-        "after ten in the evening"
+        "after ten in the evening",
+        "on Wednesday night"
       ],
       "key": "on Wednesday night",
       "needsText": true,
@@ -584,9 +584,9 @@
       "skill": "listening",
       "question": "Until what time can Marta use the washing machine?",
       "options": [
+        "until Jack gets home from work",
         "until ten",
-        "any time, if she tells the others first",
-        "until Jack gets home from work"
+        "any time, if she tells the others first"
       ],
       "key": "until ten",
       "needsText": true,
@@ -600,8 +600,8 @@
       "question": "What happens if you put glass in the green bin?",
       "options": [
         "The council won't collect it.",
-        "Jack has to take it out again.",
-        "The neighbours complain."
+        "The neighbours complain.",
+        "Jack has to take it out again."
       ],
       "key": "The council won't collect it.",
       "needsText": true,
@@ -614,9 +614,9 @@
       "skill": "listening",
       "question": "Who will show Marta how the heating works?",
       "options": [
-        "Jack",
+        "the neighbours",
         "Dan",
-        "the neighbours"
+        "Jack"
       ],
       "key": "Jack",
       "needsText": true,
@@ -629,9 +629,9 @@
       "skill": "listening",
       "question": "When was York Minster finished?",
       "options": [
-        "in 1472",
         "in the thirteenth century",
-        "when the Romans built the city walls"
+        "when the Romans built the city walls",
+        "in 1472"
       ],
       "key": "in 1472",
       "needsText": true,
@@ -644,8 +644,8 @@
       "skill": "listening",
       "question": "How long did it take to build York Minster?",
       "options": [
-        "more than 250 years",
         "about thirteen years",
+        "more than 250 years",
         "since 1472"
       ],
       "key": "more than 250 years",
@@ -659,8 +659,8 @@
       "skill": "listening",
       "question": "Why does Joanne recommend the city walls?",
       "options": [
-        "You get the best views of the city.",
         "The streets below are safer to walk on.",
+        "You get the best views of the city.",
         "They're the oldest part of York Minster."
       ],
       "key": "You get the best views of the city.",

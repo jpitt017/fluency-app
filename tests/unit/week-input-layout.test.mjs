@@ -11,8 +11,6 @@ import {
   isInputQuestionResolved,
   isListeningPlayerPastViewport,
   isShortOptionSet,
-  seededOptionRandom,
-  shuffleInputOptions,
   questionPositionLabel,
   wordPositionLabel,
 } from '../../lib/curriculum/week-input-ui.mjs';
@@ -21,20 +19,6 @@ import { projectReadingSupport } from '../../lib/curriculum/reading-support.mjs'
 const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
 const details = JSON.parse(read('supabase-b1-b2/content/curriculum/weeks-01-04-details.json'));
 const readingContent = JSON.parse(read('supabase-b1-b2/content/curriculum/reading-support-weeks-01-04.json'));
-
-test('multiple-choice options are shuffled without changing their values', () => {
-  const original = ['key', 'real detail one', 'real detail two'];
-  const shuffled = shuffleInputOptions(original, () => 0);
-  assert.deepEqual(shuffled, ['real detail one', 'real detail two', 'key']);
-  assert.deepEqual(original, ['key', 'real detail one', 'real detail two'], 'shuffle does not mutate authored options');
-  const forQuestion = shuffleInputOptions(original, seededOptionRandom('R1-G1'));
-  assert.notDeepEqual(forQuestion, original, 'the authored key-first order is not shown for this gist');
-  assert.deepEqual(forQuestion, shuffleInputOptions(original, seededOptionRandom('R1-G1')), 'server and browser use the same per-question order');
-  for (const week of [...details.reading.weeks, ...details.listening.weeks]) {
-    const gist = week.questions.find((question) => question.step === 'Gist');
-    assert.notDeepEqual(shuffleInputOptions(gist.options, seededOptionRandom(gist.id)), gist.options, `${gist.id} gets a shuffled order`);
-  }
-});
 
 test('choice questions lock after one check; typed gaps keep the two-try policy', () => {
   assert.equal(isInputQuestionResolved(null, false), false);

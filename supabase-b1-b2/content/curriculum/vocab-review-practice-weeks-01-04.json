@@ -9,9 +9,9 @@
       "term": "lonely",
       "prompt": "I didn't know anyone in the city, so I felt ___ at first.",
       "options": [
+        "determined",
         "lonely",
-        "reliable",
-        "determined"
+        "reliable"
       ],
       "key": "lonely",
       "accepted": [],
@@ -33,8 +33,8 @@
       "term": "experience",
       "prompt": "Working abroad for a year was a great ___.",
       "options": [
-        "experience",
         "experienced",
+        "experience",
         "experiencing"
       ],
       "key": "experience",
@@ -58,8 +58,8 @@
       "prompt": "We ___ several challenges in our first year abroad.",
       "options": [
         "faced",
-        "did",
-        "made"
+        "made",
+        "did"
       ],
       "key": "faced",
       "accepted": [],
@@ -71,9 +71,9 @@
       "term": "challenge",
       "prompt": "Learning a language as an adult is a rewarding ___.",
       "options": [
-        "challenge",
+        "ambition",
         "custom",
-        "ambition"
+        "challenge"
       ],
       "key": "challenge",
       "accepted": [],
@@ -109,9 +109,9 @@
       "term": "look back on",
       "prompt": "When I ___ my university years, I smile.",
       "options": [
+        "get on with",
         "look back on",
-        "look forward to",
-        "get on with"
+        "look forward to"
       ],
       "key": "look back on",
       "accepted": [],
@@ -123,9 +123,9 @@
       "term": "look back on",
       "prompt": "We often look back ___ our first trip together.",
       "options": [
+        "at",
         "on",
-        "for",
-        "at"
+        "for"
       ],
       "key": "on",
       "accepted": [],
@@ -137,8 +137,8 @@
       "term": "regret",
       "prompt": "I've never regretted ___ my old job.",
       "options": [
-        "leaving",
         "to leave",
+        "leaving",
         "of leaving"
       ],
       "key": "leaving",
@@ -164,8 +164,8 @@
       "prompt": "The city ___ began to feel like home.",
       "options": [
         "gradually",
-        "politely",
-        "traditionally"
+        "traditionally",
+        "politely"
       ],
       "key": "gradually",
       "accepted": [],
@@ -211,9 +211,9 @@
       "term": "make a big decision",
       "prompt": "She ___ a big decision to change career.",
       "options": [
-        "made",
+        "put",
         "did",
-        "put"
+        "made"
       ],
       "key": "made",
       "accepted": [],
@@ -235,9 +235,9 @@
       "term": "make friends",
       "prompt": "Joining a choir is a good way to ___ friends in a new town.",
       "options": [
-        "make",
         "do",
-        "get"
+        "get",
+        "make"
       ],
       "key": "make",
       "accepted": [],
@@ -260,8 +260,8 @@
       "prompt": "After a few weeks in the new flat, we started to ___ down.",
       "options": [
         "settle",
-        "sit",
-        "lie"
+        "lie",
+        "sit"
       ],
       "key": "settle",
       "accepted": [],
@@ -283,9 +283,9 @@
       "term": "keep in touch",
       "prompt": "I still ___ in touch with my college friends.",
       "options": [
-        "keep",
         "hold",
-        "maintain"
+        "maintain",
+        "keep"
       ],
       "key": "keep",
       "accepted": [],
@@ -307,9 +307,9 @@
       "term": "make progress",
       "prompt": "You're ___ great progress with your English.",
       "options": [
-        "making",
+        "having",
         "doing",
-        "having"
+        "making"
       ],
       "key": "making",
       "accepted": [],
@@ -334,9 +334,9 @@
       "term": "take up",
       "prompt": "She ___ painting after she retired.",
       "options": [
+        "set off",
         "took up",
-        "put off",
-        "set off"
+        "put off"
       ],
       "key": "took up",
       "accepted": [],
@@ -359,8 +359,8 @@
       "prompt": "His main ___ is to open a small bakery.",
       "options": [
         "ambition",
-        "deadline",
-        "custom"
+        "custom",
+        "deadline"
       ],
       "key": "ambition",
       "accepted": [],
@@ -382,9 +382,9 @@
       "term": "goal",
       "prompt": "Our ___ is to finish the house before winter.",
       "options": [
+        "tradition",
         "goal",
-        "routine",
-        "tradition"
+        "routine"
       ],
       "key": "goal",
       "accepted": [],
@@ -406,9 +406,9 @@
       "term": "achieve",
       "prompt": "If you practise every day, you'll ___ your goal.",
       "options": [
-        "achieve",
+        "arrange",
         "arrive",
-        "arrange"
+        "achieve"
       ],
       "key": "achieve",
       "accepted": [],
@@ -430,8 +430,8 @@
       "term": "intend",
       "prompt": "We ___ to move closer to the coast next year.",
       "options": [
-        "intend",
         "pretend",
+        "intend",
         "catch"
       ],
       "key": "intend",
@@ -454,9 +454,9 @@
       "term": "career",
       "prompt": "She built a successful ___ in nursing.",
       "options": [
-        "career",
         "degree",
-        "course"
+        "course",
+        "career"
       ],
       "key": "career",
       "accepted": [],
@@ -480,9 +480,9 @@
       "term": "deadline",
       "prompt": "The ___ for sending the form is Friday at 5 p.m.",
       "options": [
-        "deadline",
         "destination",
-        "routine"
+        "routine",
+        "deadline"
       ],
       "key": "deadline",
       "accepted": [],
@@ -505,8 +505,8 @@
       "prompt": "He's going to apply ___ a job at the library.",
       "options": [
         "for",
-        "to",
-        "at"
+        "at",
+        "to"
       ],
       "key": "for",
       "accepted": [],
@@ -528,8 +528,8 @@
       "term": "look forward to",
       "prompt": "I'm really looking forward to ___ you on Saturday.",
       "options": [
-        "seeing",
         "see",
+        "seeing",
         "saw"
       ],
       "key": "seeing",
@@ -553,8 +553,8 @@
       "prompt": "She's ___ to pass her driving test this year.",
       "options": [
         "determined",
-        "awkward",
-        "unfamiliar"
+        "unfamiliar",
+        "awkward"
       ],
       "key": "determined",
       "accepted": [],
@@ -576,9 +576,9 @@
       "term": "aim to",
       "prompt": "We ___ to finish the course by the end of June.",
       "options": [
+        "look forward",
         "aim",
-        "intend for",
-        "look forward"
+        "intend for"
       ],
       "key": "aim",
       "accepted": [],
@@ -600,9 +600,9 @@
       "term": "plan to",
       "prompt": "I'm planning ___ retrain as a nurse next year.",
       "options": [
-        "to",
         "for",
-        "of"
+        "of",
+        "to"
       ],
       "key": "to",
       "accepted": [],
@@ -651,9 +651,9 @@
       "term": "put (something) off",
       "prompt": "I keep ___ off calling the dentist.",
       "options": [
+        "making",
         "putting",
-        "taking",
-        "making"
+        "taking"
       ],
       "key": "putting",
       "accepted": [],
@@ -679,9 +679,9 @@
       "term": "set a goal",
       "prompt": "It helps to ___ a clear goal at the start of the month.",
       "options": [
-        "set",
+        "do",
         "put",
-        "do"
+        "set"
       ],
       "key": "set",
       "accepted": [],
@@ -704,8 +704,8 @@
       "prompt": "If you ___ the deadline, you'll have to apply again next year.",
       "options": [
         "miss",
-        "lose",
-        "fail"
+        "fail",
+        "lose"
       ],
       "key": "miss",
       "accepted": [],
@@ -727,9 +727,9 @@
       "term": "success",
       "prompt": "The new café has been a huge ___.",
       "options": [
-        "success",
         "succeed",
-        "successful"
+        "successful",
+        "success"
       ],
       "key": "success",
       "accepted": [],
@@ -751,8 +751,8 @@
       "term": "get on with",
       "prompt": "She ___ really well with her new flatmates.",
       "options": [
-        "gets on",
         "sets off",
+        "gets on",
         "puts off"
       ],
       "key": "gets on",
@@ -768,8 +768,8 @@
       "prompt": "Do you get on ___ your neighbours?",
       "options": [
         "with",
-        "to",
-        "for"
+        "for",
+        "to"
       ],
       "key": "with",
       "accepted": [],
@@ -781,9 +781,9 @@
       "term": "catch up (with)",
       "prompt": "Let's meet for coffee on Friday and ___.",
       "options": [
-        "catch up",
+        "take up",
         "put off",
-        "take up"
+        "catch up"
       ],
       "key": "catch up",
       "accepted": [],
@@ -805,9 +805,9 @@
       "term": "arrange",
       "prompt": "We should ___ a time to meet next week.",
       "options": [
-        "arrange",
         "repair",
-        "mend"
+        "mend",
+        "arrange"
       ],
       "key": "arrange",
       "accepted": [],
@@ -830,8 +830,8 @@
       "prompt": "Try to stick to a ___ during busy weeks.",
       "options": [
         "routine",
-        "deadline",
-        "destination"
+        "destination",
+        "deadline"
       ],
       "key": "routine",
       "accepted": [],
@@ -853,9 +853,9 @@
       "term": "reliable",
       "prompt": "We need a ___ person to look after the keys.",
       "options": [
-        "reliable",
         "awkward",
-        "unfamiliar"
+        "unfamiliar",
+        "reliable"
       ],
       "key": "reliable",
       "accepted": [],
@@ -878,8 +878,8 @@
       "prompt": "Let's talk and clear up this ___.",
       "options": [
         "misunderstanding",
-        "ambition",
-        "tradition"
+        "tradition",
+        "ambition"
       ],
       "key": "misunderstanding",
       "accepted": [],
@@ -901,8 +901,8 @@
       "term": "fall out (with)",
       "prompt": "Flatmates often ___ out over the washing-up.",
       "options": [
-        "fall",
         "drop",
+        "fall",
         "go"
       ],
       "key": "fall",
@@ -925,9 +925,9 @@
       "term": "awkward (situation)",
       "prompt": "There was an ___ silence when nobody spoke.",
       "options": [
+        "politely",
         "awkward",
-        "unfamiliar",
-        "politely"
+        "unfamiliar"
       ],
       "key": "awkward",
       "accepted": [],
@@ -950,8 +950,8 @@
       "prompt": "He ___ asked if we could turn the music down.",
       "options": [
         "politely",
-        "gradually",
-        "traditionally"
+        "traditionally",
+        "gradually"
       ],
       "key": "politely",
       "accepted": [],
@@ -973,9 +973,9 @@
       "term": "make an effort",
       "prompt": "She always ___ an effort to learn her neighbours' names.",
       "options": [
-        "makes",
+        "takes",
         "does",
-        "takes"
+        "makes"
       ],
       "key": "makes",
       "accepted": [],
@@ -997,8 +997,8 @@
       "term": "have a lot in common",
       "prompt": "We ___ a lot in common: we both love hiking.",
       "options": [
-        "have",
         "do",
+        "have",
         "make"
       ],
       "key": "have",
@@ -1045,9 +1045,9 @@
       "term": "come over",
       "prompt": "Why don't you ___ for dinner on Sunday?",
       "options": [
-        "come over",
         "set off",
-        "put off"
+        "put off",
+        "come over"
       ],
       "key": "come over",
       "accepted": [],
@@ -1069,9 +1069,9 @@
       "term": "move in",
       "prompt": "Our new flatmate is ___ in on Saturday, so let's clean the kitchen.",
       "options": [
+        "making",
         "moving",
-        "putting",
-        "making"
+        "putting"
       ],
       "key": "moving",
       "accepted": [],
@@ -1094,8 +1094,8 @@
       "prompt": "I'll ___ later to return your book.",
       "options": [
         "pop round",
-        "set off",
-        "take up"
+        "take up",
+        "set off"
       ],
       "key": "pop round",
       "accepted": [],
@@ -1117,8 +1117,8 @@
       "term": "friend",
       "prompt": "A good ___ lasts for many years.",
       "options": [
-        "friendship",
         "unfriendly",
+        "friendship",
         "friendly"
       ],
       "key": "friendship",
@@ -1141,9 +1141,9 @@
       "term": "tradition",
       "prompt": "Eating twelve grapes at midnight is a famous Spanish ___.",
       "options": [
-        "tradition",
         "destination",
-        "connection"
+        "connection",
+        "tradition"
       ],
       "key": "tradition",
       "accepted": [],
@@ -1189,9 +1189,9 @@
       "term": "destination",
       "prompt": "Bath is a popular ___ for a weekend away.",
       "options": [
-        "destination",
         "tradition",
-        "routine"
+        "routine",
+        "destination"
       ],
       "key": "destination",
       "accepted": [],
@@ -1213,9 +1213,9 @@
       "term": "set off",
       "prompt": "We ___ early to avoid the traffic.",
       "options": [
-        "set off",
         "put off",
-        "took up"
+        "took up",
+        "set off"
       ],
       "key": "set off",
       "accepted": [],
@@ -1261,8 +1261,8 @@
       "term": "unfamiliar",
       "prompt": "We were ___ with the bus ticket machine.",
       "options": [
-        "unfamiliar",
         "reliable",
+        "unfamiliar",
         "determined"
       ],
       "key": "unfamiliar",
@@ -1285,9 +1285,9 @@
       "term": "souvenir",
       "prompt": "I bought a small ___ at the castle shop to remember the visit.",
       "options": [
+        "tradition",
         "souvenir",
-        "custom",
-        "tradition"
+        "custom"
       ],
       "key": "souvenir",
       "accepted": [],
@@ -1309,9 +1309,9 @@
       "term": "local",
       "prompt": "Ask a ___ baker for the freshest bread.",
       "options": [
+        "gradual",
         "local",
-        "awkward",
-        "gradual"
+        "awkward"
       ],
       "key": "local",
       "accepted": [],
@@ -1333,9 +1333,9 @@
       "term": "be delayed",
       "prompt": "Our train was ___ by an hour because of the snow.",
       "options": [
-        "delayed",
+        "cancelled",
         "missed",
-        "cancelled"
+        "delayed"
       ],
       "key": "delayed",
       "accepted": [],
@@ -1359,9 +1359,9 @@
       "term": "try the local food",
       "prompt": "Don't leave without ___ the local food.",
       "options": [
+        "doing",
         "trying",
-        "proving",
-        "doing"
+        "proving"
       ],
       "key": "trying",
       "accepted": [],
@@ -1383,9 +1383,9 @@
       "term": "plan a trip",
       "prompt": "We're ___ a trip to Scotland in May.",
       "options": [
-        "planning",
+        "putting",
         "doing",
-        "putting"
+        "planning"
       ],
       "key": "planning",
       "accepted": [],
@@ -1408,8 +1408,8 @@
       "prompt": "We decided to ___ overnight in York.",
       "options": [
         "stop",
-        "keep",
-        "put"
+        "put",
+        "keep"
       ],
       "key": "stop",
       "accepted": [
@@ -1433,8 +1433,8 @@
       "term": "miss a connection",
       "prompt": "Because the train was delayed, we ___ our connection.",
       "options": [
-        "missed",
         "lost",
+        "missed",
         "left"
       ],
       "key": "missed",
@@ -1458,8 +1458,8 @@
       "prompt": "It's a long drive, so let's ___ our journey in Zaragoza.",
       "options": [
         "break",
-        "cut",
-        "stop"
+        "stop",
+        "cut"
       ],
       "key": "break",
       "accepted": [],
@@ -1482,8 +1482,8 @@
       "prompt": "The city is famous for its lively ___ events.",
       "options": [
         "cultural",
-        "culture",
-        "culturally"
+        "culturally",
+        "culture"
       ],
       "key": "cultural",
       "accepted": [],
