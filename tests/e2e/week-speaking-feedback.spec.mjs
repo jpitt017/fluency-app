@@ -342,9 +342,9 @@ test('saved recordings recover from quota, provider and retry-check errors after
     await expect(retryStep.getByText('You can get feedback 3 more times today', { exact: true })).toBeVisible();
     await record(page, 'Record try 2');
     await expect(page.getByRole('alert').filter({ hasText: LEARNER_MESSAGES.saveFailed })).toBeVisible();
-    await expect(retryStep.getByRole('button', { name: 'Record try 2', exact: true })).toBeEnabled();
     responses.push('failed');
-    await record(page, 'Record try 2');
+    // The recording is still on the page, so sending it again is enough.
+    await retryStep.getByTestId('kept-recording').getByRole('button', { name: 'Try saving again' }).click();
     await expect(retryStep.getByRole('button', { name: 'Check your saved try' })).toBeVisible();
     await expect(retryStep.getByText('You can get feedback 2 more times today').first()).toBeVisible();
     await page.reload();
