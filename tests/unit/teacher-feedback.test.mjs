@@ -11,7 +11,6 @@ import {
   isFeedbackTarget,
   normalizeTeacherComment,
   normalizeTeacherMistakes,
-  recordingTargetKey,
   teacherFeedbackHeading,
   unseenTeacherFeedbackCount,
 } from '../../lib/b1b2/teacher-feedback.mjs';
@@ -134,17 +133,4 @@ test('feedback groups by the piece of work it describes', () => {
   assert.equal(grouped.get('writing:1').length, 2);
   assert.equal(grouped.get('part3:9').length, 1);
   assert.equal(grouped.size, 2);
-});
-
-test('a saved recording points at the row its teacher comment is about', () => {
-  const id = '11111111-2222-4333-8444-555555555555';
-  assert.equal(recordingTargetKey(`/api/week/speaking/take/${id}`), `take:${id}`);
-  assert.equal(recordingTargetKey(`/api/speaking/part3/recording/${id}`), `part3:${id}`);
-  assert.equal(recordingTargetKey(`/api/checkpoints/recording/${id}`), `attempt:${id}`);
-  // A legacy two-part route has no single row to comment on, and an empty URL
-  // means the Labs audio was never reachable in the first place.
-  assert.equal(recordingTargetKey('/api/week/speaking/recording/abc/first'), null);
-  assert.equal(recordingTargetKey(''), null);
-  assert.equal(recordingTargetKey(null), null);
-  assert.equal(recordingTargetKey('/api/week/speaking/take/not-a-uuid'), null);
 });

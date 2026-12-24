@@ -43,6 +43,7 @@ export async function GET() {
         transcript: item.transcript,
         feedback: item.feedback,
         recordingUrl: item.recordingUrl || null,
+        recordingDeleted: item.deleted === true,
         weekNumber: item.weekNumber,
         source: item.source,
         created_at: item.createdAt,

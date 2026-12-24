@@ -2,14 +2,16 @@
 
 import { useRef, useState } from 'react';
 import { Pause, Play } from 'lucide-react';
+import { RECORDING_DELETED_MESSAGE } from '@/lib/b1b2/recording-retention.mjs';
 
 /** A clear play button for one of the learner's own recordings (Task 49 · 7.9). */
-export default function MyRecording({ src, label }: { src: string; label: string }) {
+export default function MyRecording({ src, label, deleted = false }: { src: string; label: string; deleted?: boolean }) {
   const audio = useRef<HTMLAudioElement | null>(null);
   const [playing, setPlaying] = useState(false);
   const [used, setUsed] = useState(false);
   const [failed, setFailed] = useState(false);
-  if (!src || failed) return <p className="text-sm text-stone-600">This recording is not available any more.</p>;
+  if (deleted) return <p className="text-sm text-stone-600" data-testid="recording-deleted">{RECORDING_DELETED_MESSAGE}</p>;
+  if (!src || failed) return <p className="text-sm text-stone-600">We could not play this recording. Please refresh the page, or message your teacher.</p>;
   return (
     <div className="space-y-2">
       <button

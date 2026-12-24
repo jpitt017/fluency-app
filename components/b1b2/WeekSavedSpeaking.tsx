@@ -11,7 +11,7 @@ export default function WeekSavedSpeaking({ items }: { items: WeekSavedSpeakingI
       {items.map((item) => <li key={item.id} className="space-y-1">
         <p className="text-sm font-medium text-stone-700">{item.label}{item.createdAt && <span className="font-normal text-stone-500"> · {new Date(item.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</span>}</p>
         {item.transcript && <p className="text-sm text-stone-700">“{item.transcript}”</p>}
-        {item.href && <SpeakingRecording recordingUrl={item.href} label={item.label} />}
+        {item.href && <SpeakingRecording recordingUrl={item.href} deleted={item.deleted} label={item.label} />}
       </li>)}
     </ul>
   </section>;

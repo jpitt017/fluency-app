@@ -354,6 +354,7 @@ test('the device that deletes clears its own stored state, only after the server
 // The epoch only changes on a real deletion.
 // ---------------------------------------------------------------------------
 import { readdirSync } from 'node:fs';
+import * as recordingRetention from '../../lib/b1b2/recording-retention.mjs';
 import * as speakingPart3 from '../../lib/b1b2/speaking-part3.mjs';
 import * as weekSpeakingRecordings from '../../lib/b1b2/week-speaking-recordings.mjs';
 import * as schemaCompat from '../../lib/b1b2/schema-compat.mjs';
@@ -490,7 +491,7 @@ test('delete on device A → device B reload → week page shows server state an
   });
   const { loadRecordings } = loadTs('lib/curriculum/work-storage.ts', {
     'server-only': {}, '@/lib/b1b2/schema-compat.mjs': schemaCompat,
-    '@/lib/b1b2/speaking-part3.mjs': speakingPart3, '@/lib/b1b2/week-speaking-recordings.mjs': weekSpeakingRecordings,
+    '@/lib/b1b2/recording-retention.mjs': recordingRetention, '@/lib/b1b2/speaking-part3.mjs': speakingPart3, '@/lib/b1b2/week-speaking-recordings.mjs': weekSpeakingRecordings,
   });
   let routeReachedAudio = false;
   let reachedQuota = 0;

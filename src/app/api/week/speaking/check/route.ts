@@ -23,6 +23,7 @@ import {
 } from '@/lib/curriculum/pronunciation-support.mjs';
 import { learnerGrammar } from '@/lib/curriculum/learner-grammar';
 import { getWeek } from '@/lib/curriculum/syllabus';
+import { RECORDING_DELETED_MESSAGE, isRecordingDeleted } from '@/lib/b1b2/recording-retention.mjs';
 import { parseWeekSpeakingTakePath } from '@/lib/b1b2/week-speaking-recordings.mjs';
 import { sanitizeLearnerText } from '@/lib/b1b2/prompt-guard';
 import { providerFailureResponse } from '@/lib/b1b2/provider-failure-response';
@@ -118,11 +119,17 @@ export async function POST(req: NextRequest) {
     }
     const { data: take, error: takeError } = await admin
       .from('week_speaking_takes')
-      .select('selected_phrases')
+      .select('selected_phrases,created_at')
       .eq('id', takeId)
       .eq('user_id', user.id)
       .maybeSingle();
     if (takeError || !take) throw new Error('Weekly recording not found');
+    if (await isRecordingDeleted(admin, { path: info.path, createdAt: take.created_at, weekly: true })) {
+      // An unchecked retry blocks the next try until a check of it has failed.
+      if (info.kind === 'retry') outcome = 'failed';
+      statusCode = 410;
+      return NextResponse.json({ error: RECORDING_DELETED_MESSAGE }, { status: statusCode, headers: NO_STORE });
+    }
 
     let targetStructure = '';
     let sourceHighlights: Array<{ substring: string; label?: string }> = [];

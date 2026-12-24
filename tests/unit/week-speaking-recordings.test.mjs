@@ -1,3 +1,4 @@
+import * as recordingRetention from '../../lib/b1b2/recording-retention.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
@@ -326,6 +327,7 @@ test('checkpoint recording responses are private and no-store on redirects and e
       } },
       'next/headers': { cookies: async () => { if (throws) throw new Error('private failure'); return { getAll: () => [], set() {} }; } },
       '@supabase/ssr': { createServerClient: () => client },
+      '@/lib/b1b2/recording-retention.mjs': recordingRetention,
     };
     const exports = {};
     runInNewContext(compiled, {

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { createServerSupabase } from '@/utils/supabase/server';
 import { createAdminSupabase } from '@/utils/supabase/admin';
 import { createWeekSpeakingSignedUrl, parseWeekSpeakingTakePath } from '@/lib/b1b2/week-speaking-recordings.mjs';
+import { RECORDING_DELETED_MESSAGE, isRecordingDeleted } from '@/lib/b1b2/recording-retention.mjs';
 
 export const dynamic = 'force-dynamic';
 const NO_STORE = { 'cache-control': 'private, no-store, max-age=0' };
@@ -20,13 +21,14 @@ export async function GET(_request: Request, { params }: { params: Promise<{ tak
     const { data: profile } = await supabase.from('profiles').select('role').eq('id', user.id).maybeSingle();
     const isStaff = profile?.role === 'teacher' || profile?.role === 'admin';
     const readClient = isStaff ? (createAdminSupabase() ?? supabase) : supabase;
-    let query = readClient.from('week_speaking_takes').select('id,user_id,week_number,attempt_id,recording_path,status').eq('id', takeId);
+    let query = readClient.from('week_speaking_takes').select('id,user_id,week_number,attempt_id,recording_path,status,created_at').eq('id', takeId);
     if (!isStaff) query = query.eq('user_id', user.id);
     const { data: take, error: queryError } = await query.maybeSingle();
     if (queryError || !take || !['ready', 'checking', 'checked', 'abandoned'].includes(take.status)) return error(404, 'Recording not found.');
     const parsed = parseWeekSpeakingTakePath(take.recording_path);
     if (!parsed || parsed.userId !== take.user_id || parsed.weekNumber !== Number(take.week_number)
       || parsed.attemptId !== take.attempt_id || parsed.takeId !== take.id) return error(404, 'Recording not found.');
+    if (await isRecordingDeleted(readClient, { path: take.recording_path, createdAt: take.created_at, weekly: true })) return error(410, RECORDING_DELETED_MESSAGE);
     const signed = await createWeekSpeakingSignedUrl(readClient, take.recording_path);
     if (!signed.signedUrl) return error(404, 'Recording not found.');
     return new Response(null, { status: 302, headers: { ...NO_STORE, location: signed.signedUrl } });

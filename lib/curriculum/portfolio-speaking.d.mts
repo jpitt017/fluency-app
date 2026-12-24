@@ -9,8 +9,11 @@ export type SpeakingWorkCard = {
   transcript: string | null;
   feedback: Record<string, unknown> | null;
   recordingUrl: string;
+  /** The audio was deleted after 12 months. */
+  deleted: boolean;
+  /** Teacher-comment keys, such as `take:<id>`. */
   targets: string[];
-  turns: { turnIndex: number | null; recordingUrl: string; transcript: string; reply: string }[];
+  turns: { turnIndex: number | null; recordingUrl: string; transcript: string; reply: string; deleted: boolean }[];
 };
 export function speakingTaskName(item: Pick<SavedRecording, 'kind' | 'weekNumber' | 'source' | 'feedback'>): string;
 export function speakingWorkCards(recordings: SavedRecording[]): SpeakingWorkCard[];

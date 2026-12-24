@@ -16,6 +16,7 @@ import PlanningTimer from './PlanningTimer';
 import { PART2_HEADER, PART2_LISTEN_COPY, PART2_NOTE_MAX_CHARS, PART2_PLAN_COPY, PART2_RECORD_COPY, PLAN_GOALS, SPEAKING_HEADER } from '@/lib/b1b2/speaking-plan.mjs';
 import { supportLevelForWeek } from '@/lib/curriculum/support-level.mjs';
 import { speakingRouteForWeek } from '@/lib/curriculum/speaking-route.mjs';
+import { RECORDING_DELETED_MESSAGE } from '@/lib/b1b2/recording-retention.mjs';
 import { OptionalPart1Questions, SpeakingPart3And4 } from './WeekSpeakingParts';
 import WeekSpeakingRecordings, { type WeekSpeakingRecordingLink } from './WeekSpeakingRecordings';
 import EndScreen from './EndScreen';
@@ -456,9 +457,9 @@ export default function WeekSpeakingSupport(props: Props) {
               label="Record try 1"
               disabled={blocked || props.firstVersions >= 3 || !checksRemaining}
               onRecorded={(blob, generation) => void save(blob, 'first', undefined, generation)}
-              primary={!(first?.id && ['ready', 'checking'].includes(first.status))}
+              primary={!(first?.id && !first.deleted && ['ready', 'checking'].includes(first.status))}
             />
-            {first?.id && ['ready', 'checking'].includes(first.status) && (
+            {first?.id && !first.deleted && ['ready', 'checking'].includes(first.status) && (
               <button
                 type="button"
                 disabled={blocked || !checksRemaining}
@@ -472,7 +473,9 @@ export default function WeekSpeakingSupport(props: Props) {
         )}
         {!model && first && (
           <p className="text-sm">
-            First recording version {props.firstVersions} of 3 is ready to keep.
+            {first.deleted
+              ? `${RECORDING_DELETED_MESSAGE}.${props.firstVersions < 3 ? ' You can record your answer again.' : ''}`
+              : `First recording version ${props.firstVersions} of 3 is ready to keep.`}
           </p>
         )}
         {!model && checksRemaining === 0 && (
@@ -558,19 +561,20 @@ export default function WeekSpeakingSupport(props: Props) {
         )}
           {needsCheck && lastTry?.id ? (
             <div className="space-y-2">
-              <button
+              {lastTry.deleted && <p className="text-sm">{RECORDING_DELETED_MESSAGE}. We cannot check it.</p>}
+              {!(lastTry.deleted && lastTry.canMoveOn) && <button
                 type="button"
                 disabled={blocked || !checksRemaining}
                 onClick={() => void checkMain(lastTry.id!)}
                 className={ACTION_BUTTON_CLASS}
               >
-                Check your saved try
-              </button>
+                {lastTry.deleted ? 'Go on without this recording' : 'Check your saved try'}
+              </button>}
               {lastTry.canMoveOn && props.retryCount < 3 && checksRemaining > 0 && (
                 <>
-                  <p className="text-sm">
+                  {!lastTry.deleted && <p className="text-sm">
                     The check failed. You can check this recording again, or record the next try. The unchecked recording stays saved.
-                  </p>
+                  </p>}
                   <RecordButton
                     label={`Record try ${nextTryNumber}`}
                     disabled={blocked}
@@ -643,7 +647,7 @@ export default function WeekSpeakingSupport(props: Props) {
           {tries.map((take, index) => (
             <article key={take.id ?? `legacy-${index}`} className="space-y-3 border-t border-line pt-4">
               <h4 className="font-semibold">Try {take.sequence}</h4>
-              {take.status !== 'checked' && (
+              {take.status !== 'checked' && !take.deleted && (
                 <p className="text-sm">This saved recording has not been checked yet.</p>
               )}
               {take.feedback && <div ref={latestFeedbackKey === take.id ? feedbackRef : undefined} tabIndex={-1} className="scroll-mt-20 outline-none">{
