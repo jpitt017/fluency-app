@@ -118,6 +118,8 @@ export function useWorkDraft({
   const [state, setState] = useState<SaveState>(
     signedIn ? (initialDraft ? 'saved' : 'idle') : 'signed-out',
   );
+  // The words the server confirmed, so a message never claims newer ones are saved.
+  const [savedText, setSavedText] = useState<string | null>(signedIn ? initialDraft?.text ?? null : null);
   const [savedAt, setSavedAt] = useState<string | null>(initialDraft?.updatedAt ?? null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const latest = useRef({ text, planNotes });
@@ -171,6 +173,7 @@ export function useWorkDraft({
           if (latest.current.text === nextText && latest.current.planNotes === nextNotes) {
             dirty.current = false;
             setState('saved');
+            setSavedText(nextText);
             setSavedAt(data?.updatedAt ?? new Date().toISOString());
           }
           return;
@@ -263,7 +266,9 @@ export function useWorkDraft({
     setSavedAt(new Date().toISOString());
   }, [focus, signedIn, weekNumber]);
 
-  return { text, setText, planNotes, setPlanNotes, state, savedAt, restored, beginSubmission, endSubmission, markSubmitted, push };
+  const textSaved = state === 'saved' && savedText === text;
+
+  return { text, setText, planNotes, setPlanNotes, state, savedAt, textSaved, restored, beginSubmission, endSubmission, markSubmitted, push };
 }
 
 export function saveLabel(state: SaveState, savedAt: string | null): string {

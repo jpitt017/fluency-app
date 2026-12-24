@@ -45,6 +45,7 @@ import { WRITING_TEXTAREA_CLASS, useAutoGrowTextarea } from '@/components/b1b2/u
 import { WRITING_STEP_LABELS } from '@/lib/curriculum/learner-steps.mjs';
 import type { LessonLabContext } from './LessonLabContext';
 import type { SavedWriting } from '@/lib/curriculum/work-storage';
+import { PROVIDER_FAILURE_CODES, PROVIDER_FAILURE_MESSAGES } from '@/lib/b1b2/provider-errors.mjs';
 import { useWorkDraft, saveLabel, type ServerDraft } from './useWorkDraft';
 import { HOW_YOU_DID_ESTIMATE_LABEL, LEARNER_MESSAGES, WRITING_OWN_WORDS } from '@/lib/curriculum/learner-messages.mjs';
 import MoreFeedbackSection from '@/components/b1b2/MoreFeedbackSection';
@@ -405,6 +406,8 @@ function WritingLabContent({
   );
   const [activeModelIdx, setActiveModelIdx] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Feedback is down: whether the text is safe is read from the save state below.
+  const [feedbackDown, setFeedbackDown] = useState(false);
   const [loading, setLoading] = useState(false);
   const [requestedStep, setRequestedStep] = useState<RequestedStep | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
@@ -574,6 +577,7 @@ function WritingLabContent({
     }
     setLoading(true);
     setError(null);
+    setFeedbackDown(false);
     let submitted = false;
     try {
       // The check clears the account's working draft after saving the version.
@@ -598,11 +602,12 @@ function WritingLabContent({
         }),
       });
       const data = (await response.json().catch(() => null)) as
-        | (WritingFeedbackResponse & { error?: string })
+        | (WritingFeedbackResponse & { error?: string; code?: string })
         | null;
       if (!response.ok || !data) {
         console.error('[writing] check failed:', data?.error ?? response.status);
         setError(data?.error || 'We could not check your work. Please try again.');
+        setFeedbackDown(data?.code === PROVIDER_FAILURE_CODES.unsaved);
         return;
       }
       const checked: CheckedDraft = { text, result: data };
@@ -798,7 +803,7 @@ function WritingLabContent({
           )}
           {wordCount > 0 && wordCount < CONTENT_CAP_WORDS && (
             <span className="text-stone-600">
-              Write at least {CONTENT_CAP_WORDS} words so Content is not capped at 3.
+              Write at least {CONTENT_CAP_WORDS} words to get a better mark for Content.
             </span>
           )}
           {!wordStatus.meetsMinimum && text.trim() && wordCount >= CONTENT_CAP_WORDS && (
@@ -899,7 +904,7 @@ function WritingLabContent({
           )}
           {wordCount > 0 && wordCount < CONTENT_CAP_WORDS && (
             <span className="text-stone-600">
-              Write at least {CONTENT_CAP_WORDS} words so Content is not capped at 3.
+              Write at least {CONTENT_CAP_WORDS} words to get a better mark for Content.
             </span>
           )}
           {!wordStatus.meetsMinimum && text.trim() && wordCount >= CONTENT_CAP_WORDS && (
@@ -1503,7 +1508,7 @@ function WritingLabContent({
       )}
       {error && error !== WRITING_OWN_WORDS && (
         <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">
-          {error}
+          {feedbackDown && draft.textSaved ? PROVIDER_FAILURE_MESSAGES.savedText : error}
         </p>
       )}
     </>
