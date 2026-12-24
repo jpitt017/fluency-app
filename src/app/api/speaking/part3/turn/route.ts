@@ -10,6 +10,7 @@ import {
 } from '@/lib/b1b2/deletion-generation.mjs';
 import { uploadEpochFailure } from '@/lib/b1b2/data-deleted-elsewhere.mjs';
 import { freshRecordingKeyId } from '@/lib/b1b2/recording-key.mjs';
+import { findSavedRecording, recordingSaveKey, SAVE_KEY_METADATA } from '@/lib/b1b2/saved-recording.mjs';
 import { enforceAiUsage } from '@/lib/b1b2/ai-guard';
 import {
   PART3_BUCKET,
@@ -120,6 +121,24 @@ export async function POST(req: NextRequest) {
     if (!extension) {
       statusCode = 400;
       return NextResponse.json({ error: 'This audio format is not supported.' }, { status: 400, headers: NO_STORE });
+    }
+    // A second try of the same recording: the first one may already be saved
+    // and answered. Give that answer back, with no new turn and no new AI call.
+    const saveKey = recordingSaveKey(form.get('saveKey'));
+    if (saveKey && form.get('again') === '1') {
+      const recent = await admin.from('speaking_part3_turns').select('id,turn_index,recording_path,transcript,reply')
+        .eq('user_id', user.id).eq('week_number', weekNumber).eq('status', 'ready')
+        .order('created_at', { ascending: false }).limit(3);
+      const saved = await findSavedRecording(admin, recent.data, saveKey);
+      if (saved) {
+        const turnsUsed = await reservedTurnsUsed(admin, user.id, weekNumber, { turnIndex: Number(saved.turn_index) });
+        return NextResponse.json({
+          turnId: saved.id, turnIndex: Number(saved.turn_index), weekNumber, href: part3TurnHref(saved.id),
+          transcript: saved.transcript ?? '', reply: saved.reply ?? '',
+          countsAsEnglish: !isLikelyNonEnglishTurn(saved.transcript ?? ''),
+          turnsUsed, turnsRemaining: Math.max(0, PART3_MAX_TURNS_PER_WEEK - turnsUsed),
+        }, { headers: NO_STORE });
+      }
     }
     let rawMessages: unknown = [];
     try { rawMessages = JSON.parse(String(form.get('messages') || '[]')); } catch { /* rejected below */ }
@@ -270,6 +289,7 @@ export async function POST(req: NextRequest) {
       ...(generation ? { metadata: {
         data_deletion_generation: generation,
         data_deletion_client: hasExplicitUploadGeneration(req.headers, user.id) ? 'v1' : 'legacy',
+        ...(saveKey ? { [SAVE_KEY_METADATA]: saveKey } : {}),
       } } : {}),
     });
     if (uploaded.error) {

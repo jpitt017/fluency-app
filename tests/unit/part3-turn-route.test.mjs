@@ -8,6 +8,7 @@ import * as learnerMessages from '../../lib/curriculum/learner-messages.mjs';
 import * as deletionGeneration from '../../lib/b1b2/deletion-generation.mjs';
 import * as deletedElsewhere from '../../lib/b1b2/data-deleted-elsewhere.mjs';
 import { freshRecordingKeyId } from '../../lib/b1b2/recording-key.mjs';
+import * as savedRecording from '../../lib/b1b2/saved-recording.mjs';
 import * as part3 from '../../lib/b1b2/speaking-part3.mjs';
 import { buildPartnerSystemPrompt } from '../../lib/b1b2/partner-prompt.mjs';
 import { requestPartnerCompletion, requestPartnerWithFallback, PARTNER_MODEL, PARTNER_FALLBACK_MODEL } from '../../lib/b1b2/partner-completion.mjs';
@@ -42,6 +43,7 @@ function load(path, modules) {
 function fixture(options = {}) {
   const turns = new Map();
   const objects = new Map();
+  const metadata = new Map();
   const events = [];
   let allocated = 0;
   const serverClient = {
@@ -78,15 +80,17 @@ function fixture(options = {}) {
         async upload(path, file, opts) {
           events.push(['upload', path, opts]);
           if (options.uploadError) return { error: { message: 'lost acknowledgement', status: 500 } };
-          objects.set(path, file);
+          objects.set(path, file); metadata.set(path, opts.metadata);
           return { error: null };
         },
+        async info(path) { return { data: { metadata: metadata.get(path) }, error: null }; },
         async remove(paths) { events.push(['remove', ...paths]); for (const path of paths) objects.delete(path); return { error: null }; },
       };
     } },
     from(table) {
       if (table === 'speaking_part3_turns') {
-        const query = { select: () => query, eq: () => query, then: (resolve) => resolve({ data: [...turns.values()], error: null }) };
+        const query = { select: () => query, eq: () => query, order: () => query,
+          limit: async () => ({ data: [...turns.values()].filter((row) => row.status === 'ready').reverse(), error: null }), then: (resolve) => resolve({ data: [...turns.values()], error: null }) };
         return query;
       }
       assert.equal(table, 'profiles');
@@ -113,6 +117,7 @@ function fixture(options = {}) {
     '@/lib/b1b2/deletion-generation.mjs': deletionGeneration,
     '@/lib/b1b2/data-deleted-elsewhere.mjs': deletedElsewhere,
     '@/lib/b1b2/recording-key.mjs': { freshRecordingKeyId },
+    '@/lib/b1b2/saved-recording.mjs': savedRecording,
     '@/lib/b1b2/speaking-part3.mjs': part3,
     '@/lib/b1b2/partner-prompt.mjs': { buildPartnerSystemPrompt },
     '@/lib/b1b2/partner-completion.mjs': { requestPartnerCompletion, requestPartnerWithFallback, PARTNER_MODEL, PARTNER_FALLBACK_MODEL },
@@ -169,6 +174,7 @@ function turnRequest(extras = {}) {
       decisionTask: 'Agree on the best way to spend free time.',
     })],
     ['targetPhrase', ''],
+    ['saveKey', extras.saveKey ?? null], ['again', extras.again ? '1' : null],
   ]);
   if (extras.noAudio) values.delete('audio');
   return {
@@ -222,6 +228,20 @@ test('a spoken turn is reserved, transcribed, answered, uploaded and finalised i
   assert.ok(objects.has(`${USER}/part3/7/${TURN}.webm`));
   assert.match(res.headers['cache-control'], /no-store/);
   assert.equal(res.headers['X-AI-Units-Charged'], '4');
+});
+
+test('trying to save a turn again gives back the saved turn, with no second turn and no new AI call', async () => {
+  const f = fixture();
+  const saveKey = randomUUID();
+  const first = await f.POST(turnRequest({ saveKey }));
+  const callsBefore = f.events.filter(([name]) => ['guard', 'whisper', 'chat', 'upload'].includes(name)).length;
+  const again = await f.POST(turnRequest({ saveKey, again: true }));
+  assert.equal(again.status, 200);
+  for (const field of ['turnId', 'transcript', 'reply', 'href', 'turnsUsed']) assert.equal(again.body[field], first.body[field], field);
+  assert.equal(f.turns.size, 1);
+  assert.equal(f.events.filter(([name]) => ['guard', 'whisper', 'chat', 'upload'].includes(name)).length, callsBefore);
+  // A different recording is a new turn.
+  assert.notEqual((await f.POST(turnRequest({ saveKey: randomUUID(), again: true }))).body.turnId, first.body.turnId);
 });
 
 test('the partner prompt carries the sanitized discuss-and-decide block', async () => {

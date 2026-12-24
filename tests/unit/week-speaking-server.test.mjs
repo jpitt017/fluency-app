@@ -12,6 +12,7 @@ import * as speakingFeedbackAll from '../../lib/b1b2/speaking-feedback.mjs';
 import { hasExplicitUploadGeneration, readDeletionGeneration, requireCurrentDeletionGeneration } from '../../lib/b1b2/deletion-generation.mjs';
 import * as deletedElsewhere from '../../lib/b1b2/data-deleted-elsewhere.mjs';
 import { freshRecordingKeyId } from '../../lib/b1b2/recording-key.mjs';
+import * as savedRecording from '../../lib/b1b2/saved-recording.mjs';
 import { legacyRecordingKeyFixture } from '../helpers/legacy-recording-key-fixture.mjs';
 import * as verbatimTranscription from '../../lib/b1b2/verbatim-transcription.mjs';
 import * as learnerTranscription from '../../lib/b1b2/learner-transcription.mjs';
@@ -43,6 +44,7 @@ function fixture(options = {}) {
   const legacyAllocator = legacyRecordingKeyFixture();
   legacyAllocator.state.insertError = Boolean(options.legacyKeyError);
   const events = []; let checksUsed = 0; let allocated = 0;
+  const metadata = new Map();
   const auth = { auth: { getUser: async () => ({ data: { user: options.user === null ? null : { id: USER } }, error: null }) } };
   const admin = {
     async rpc(name, args) {
@@ -54,7 +56,7 @@ function fixture(options = {}) {
       if (name === 'reserve_week_speaking_take') {
         const path = `${args.p_user_id}/week-speaking/${args.p_week_number}/${ATTEMPT}/recording-${args.p_take_id}.${args.p_extension}`;
         takes.set(args.p_take_id, { id: args.p_take_id, user_id: args.p_user_id, week_number: args.p_week_number,
-          kind: args.p_kind, source_take_id: args.p_source_take_id, selected_phrases: args.p_phrases, path, status: 'uploading' });
+          kind: args.p_kind, source_take_id: args.p_source_take_id, selected_phrases: args.p_phrases, path, recording_path: path, sequence: 1, status: 'uploading' });
         return { data: { path, attemptId: ATTEMPT, sequence: 1 }, error: null };
       }
       if (name === 'finish_week_speaking_upload') {
@@ -86,11 +88,12 @@ function fixture(options = {}) {
         async upload(path, file, opts) {
           events.push(['upload', path, opts]);
           if (options.conflictError) { objects.set(path, 'pre-existing recording'); return { error: options.conflictError }; }
-          objects.set(path, file);
+          objects.set(path, file); metadata.set(path, opts.metadata);
           if (options.uploadError) return { error: { message: 'lost acknowledgement' } };
           return { error: null };
         },
         async remove(paths) { events.push(['remove', ...paths]); for (const path of paths) objects.delete(path); return { error: null }; },
+        async info(path) { events.push('info'); return objects.has(path) ? { data: { metadata: metadata.get(path) }, error: null } : { data: null, error: { message: 'missing' } }; },
         async download(path) { events.push('download'); return { data: objects.get(path) ?? null, error: objects.has(path) ? null : { message: 'missing' } }; },
       };
     } },
@@ -101,8 +104,11 @@ function fixture(options = {}) {
         : { data: { data_deletion_generation: '44444444-4444-4444-8444-444444444444' }, error: null } }) }) };
       if (table === 'data_deletion_safety_config') return { select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { enforce_legacy_fence: Boolean(options.fence) }, error: null }) }) }) };
       assert.equal(table, 'week_speaking_takes');
-      const filters = {};
+      const filters = {}; let statuses = null;
+      const matches = (row) => Object.entries(filters).every(([key, value]) => row[key] === value) && (!statuses || statuses.includes(row.status));
       const query = { select() { return query; }, eq(key, value) { filters[key] = value; return query; },
+        in(key, values) { assert.equal(key, 'status'); statuses = values; return query; }, order() { return query; },
+        async limit(count) { return { data: [...takes.values()].filter(matches).reverse().slice(0, count), error: null }; },
         async maybeSingle() { const row = takes.get(filters.id); return { data: row && Object.entries(filters).every(([key, value]) => row[key] === value) ? row : null, error: null }; } };
       return query;
     },
@@ -124,6 +130,7 @@ function fixture(options = {}) {
     '@/lib/b1b2/deletion-generation.mjs': { hasExplicitUploadGeneration, readDeletionGeneration, requireCurrentDeletionGeneration },
     '@/lib/b1b2/data-deleted-elsewhere.mjs': deletedElsewhere,
     '@/lib/b1b2/recording-key.mjs': { freshRecordingKeyId },
+    '@/lib/b1b2/saved-recording.mjs': savedRecording,
     '@/lib/curriculum/speaking-support.mjs': { validSupportNotes },
     '@/lib/curriculum/week-speaking-support': { speakingSupportConfig: (week) => week === 1 ? support : null },
     '@/lib/b1b2/recording-retention.mjs': recordingRetention,
@@ -183,6 +190,7 @@ function captureRequest(kind = 'first', extras = {}) {
     ['audio', new File(['not real audio'], 'audio.webm', { type: 'audio/webm' })], ['weekNumber', '1'], ['kind', kind],
     ['notes', JSON.stringify(kind === 'first' ? support.planNotes.map((label) => ({ label, note: '' })) : [])],
     ['phrases', JSON.stringify(extras.phrases || [])], ['sourceTakeId', extras.sourceTakeId || ''],
+    ['saveKey', extras.saveKey ?? null], ['again', extras.again ? '1' : null],
   ]);
   return { headers: extras.headers ?? new Headers({ 'x-fluency-data-owner': USER,
     'x-fluency-data-generation': '44444444-4444-4444-8444-444444444444', 'x-fluency-upload-epoch-explicit': '1' }),
@@ -205,6 +213,30 @@ test('first capture reserves an immutable private key, saves it, and spends no A
   assert.equal(options.metadata.data_deletion_generation, '44444444-4444-4444-8444-444444444444');
   assert.equal(options.metadata.data_deletion_client, 'v1');
   assert.equal(JSON.stringify(response.body).includes('week-speaking/'), false);
+});
+
+test('trying to save again finds a recording whose first answer was lost, and saves it only once', async () => {
+  const f = fixture();
+  const saveKey = randomUUID();
+  const first = await f.capture(captureRequest('first', { saveKey }));
+  const again = await f.capture(captureRequest('first', { saveKey, again: true }));
+  assert.equal(again.status, 200);
+  assert.equal(again.body.takeId, first.body.takeId);
+  assert.equal(f.takes.size, 1);
+  assert.equal(f.events.filter((item) => Array.isArray(item) && item[0] === 'upload').length, 1);
+});
+
+test('trying again after a failed upload saves the recording, and another recording is never taken for it', async () => {
+  const f = fixture();
+  await f.capture(captureRequest('first', { saveKey: randomUUID() }));
+  const other = await f.capture(captureRequest('first', { saveKey: randomUUID(), again: true }));
+  assert.equal(other.status, 200);
+  assert.equal(f.takes.size, 2);
+  const failing = fixture({ uploadError: true });
+  const saveKey = randomUUID();
+  assert.equal((await failing.capture(captureRequest('first', { saveKey }))).status, 503);
+  assert.equal((await failing.capture(captureRequest('first', { saveKey, again: true }))).status, 503);
+  assert.equal(failing.takes.size, 2, 'an upload_failed row is not a saved recording');
 });
 
 test('separate captures use fresh, non-overwriting recording keys', async () => {

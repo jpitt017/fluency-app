@@ -4,7 +4,6 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { ACTION_BUTTON_CLASS } from '@/lib/curriculum/week-tasks.mjs';
-import { LEARNER_MESSAGES } from '@/lib/curriculum/learner-messages.mjs';
 import SpeakingModelPlayer from './SpeakingModelPlayer';
 import SpeakingFeedbackDetails, {
   RecordButton,
@@ -26,6 +25,10 @@ import { phrasesUsed, splitHighlightedText } from '@/lib/curriculum/speaking-sup
 import type { SpeakingParts } from '@/lib/curriculum/details';
 import { browserDeletionGeneration, DELETION_EPOCH_HEADER } from '@/lib/b1b2/deletion-epoch.mjs';
 import { DATA_DELETED_ELSEWHERE_MESSAGE, noticeDataDeletedElsewhere } from '@/lib/b1b2/data-deleted-elsewhere.mjs';
+import { KEPT_RECORDING_TITLE, keptRecordingMessage, RECORD_AGAIN } from '@/lib/b1b2/kept-recording.mjs';
+import { clearPlanNotes, readPlanNotes, writePlanNotes } from '@/lib/b1b2/speaking-plan-notes.mjs';
+import KeptRecordingPanel from './KeptRecordingPanel';
+import { useKeptRecording, type KeptRecording } from './useKeptRecording';
 import type { ModelPart, WeekTake } from '@/lib/curriculum/week-speaking-support';
 import type { SavedPart3Conversation } from '@/lib/curriculum/part3-conversation';
 import { useFeedbackScroll } from './useFeedbackScroll';
@@ -58,7 +61,11 @@ type Props = {
   /** Saved recordings and teacher comments, under every step. */
   footer?: ReactNode;
 };
-type PracticeResult = { transcript: string; used: boolean };
+/** What the unsaved recording is: a first recording, or a later try. */
+type TakeToSave = { kind: 'first' | 'retry'; sourceTakeId?: string };
+/** No answer came back, so a refresh would only open the offline screen. */
+class ConnectionLost extends Error {}
+const CHECK_CONNECTION_LOST = "Your recording is saved, but we couldn't check it because the connection dropped. Please try again.";
 type CheckResponse = NonNullable<WeekTake['feedback']> & {
   error?: string;
   takeId?: string;
@@ -237,6 +244,11 @@ export default function WeekSpeakingSupport(props: Props) {
     return [saved[0] ?? '', saved[1] ?? ''];
   });
   const [busy, setBusy] = useState(false);
+  const [recording, setRecording] = useState(false);
+  // Until it is saved, a recording exists only on this page.
+  const { kept, hold, retrying, failed, drop } = useKeptRecording<TakeToSave>({ recording });
+  // Saved, but its check never answered: the page still shows the state before it.
+  const [uncheckedTakeId, setUncheckedTakeId] = useState<string | null>(null);
   const [error, setError] = useState('');
   const router = useRouter();
   const latestChecked = [...tries].reverse().find((take) => take.feedback) ?? (first?.feedback ? first : null);
@@ -266,25 +278,25 @@ export default function WeekSpeakingSupport(props: Props) {
       method: 'POST',
       headers: { 'content-type': 'application/json', [DELETION_EPOCH_HEADER]: generation },
       body: JSON.stringify({ takeId }),
-    });
-    const data = (await response.json()) as CheckResponse;
-    if (!response.ok) throw new Error(data.error || 'We could not check your recording.');
+    }).catch(() => { throw new ConnectionLost(CHECK_CONNECTION_LOST); });
+    const data = (await response.json().catch(() => null)) as CheckResponse | null;
+    if (!response.ok || !data) throw new Error(data?.error || 'We could not check your recording.');
     return { ...data, takeId: data.takeId ?? takeId };
   }
 
-  async function save(
-    blob: Blob,
-    kind: 'first' | 'retry' | 'structure',
-    sourceTakeId: string | undefined,
-    generation: string,
-  ): Promise<PracticeResult | null> {
+  /** Save one recording. Whatever goes wrong, it stays on this page and the page stays open. */
+  async function save(item: KeptRecording<TakeToSave>, again = false) {
+    const { kind, sourceTakeId } = item.meta;
     setBusy(true);
     setError('');
+    let takeId: string;
     try {
       const form = new FormData();
-      form.set('audio', blob, `week-${week}.webm`);
+      form.set('audio', item.blob, `week-${week}.webm`);
       form.set('weekNumber', String(week));
       form.set('kind', kind);
+      form.set('saveKey', item.saveKey);
+      if (again) form.set('again', '1');
       form.set(
         'notes',
         JSON.stringify(
@@ -295,56 +307,95 @@ export default function WeekSpeakingSupport(props: Props) {
       );
       form.set('phrases', JSON.stringify(kind === 'retry' ? selected.filter(Boolean) : []));
       if (sourceTakeId) form.set('sourceTakeId', sourceTakeId);
-      const response = await fetch('/api/week/speaking/capture', { method: 'POST', headers: { [DELETION_EPOCH_HEADER]: generation }, body: form });
+      const response = await fetch('/api/week/speaking/capture', { method: 'POST', headers: { [DELETION_EPOCH_HEADER]: item.generation }, body: form });
       const data = (await response.json().catch(() => ({}))) as { takeId?: string; error?: string; code?: string };
       if (!response.ok || !data.takeId) {
-        if (noticeDataDeletedElsewhere(response.status, data)) throw new Error(DATA_DELETED_ELSEWHERE_MESSAGE);
-        throw new Error(LEARNER_MESSAGES.saveFailed);
+        if (noticeDataDeletedElsewhere(response.status, data)) setError(DATA_DELETED_ELSEWHERE_MESSAGE);
+        else failed(item, keptRecordingMessage(response.status, data.error));
+        setBusy(false);
+        return;
       }
-      if (kind !== 'first') {
-        const checked = await check(data.takeId, generation);
-        if (kind === 'retry') {
-          setLocalChecks((current) => ({ ...current, [data.takeId!]: checked }));
-        }
-        if (kind === 'structure' && checked.transcript && typeof checked.used === 'boolean') {
-          return { transcript: checked.transcript, used: checked.used };
-        }
-      }
-      return null;
-    } catch (cause) {
-      const message = cause instanceof Error ? cause.message : LEARNER_MESSAGES.saveFailed;
-      if (kind === 'structure') throw new Error(message);
-      setError(message);
-      return null;
-    } finally {
+      takeId = data.takeId;
+    } catch {
+      failed(item, keptRecordingMessage(null));
+      setBusy(false);
+      return;
+    }
+    drop();
+    if (kind === 'first') {
+      // The key words are saved with the recording now.
+      clearPlanNotes(week);
       setBusy(false);
       router.refresh();
+      return;
     }
+    await checkMain(takeId, item.generation);
   }
 
-  async function checkSaved(takeId: string): Promise<PracticeResult> {
+  function handleRecorded(meta: TakeToSave, blob: Blob, generation: string) {
+    void save(hold(blob, generation, meta));
+  }
+
+  function trySavingAgain() {
+    if (!kept) return;
+    retrying(kept);
+    void save(kept, true);
+  }
+
+  async function checkMain(takeId: string, generation?: string) {
     setBusy(true);
     setError('');
     try {
-      const result = await check(takeId);
+      const result = await check(takeId, generation);
       setLocalChecks((current) => ({ ...current, [takeId]: result }));
       if (takeId === props.first?.id && typeof result.weekRecorded === 'boolean') {
         setLocalWeekRecorded(result.weekRecorded);
       }
-      return { transcript: result.transcript ?? '', used: result.used === true };
-    } finally {
-      setBusy(false);
-      router.refresh();
-    }
-  }
-
-  async function checkMain(takeId: string) {
-    try {
-      await checkSaved(takeId);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'We could not check your recording.');
+      if (cause instanceof ConnectionLost) {
+        setUncheckedTakeId(takeId);
+        setBusy(false);
+        return;
+      }
     }
+    setUncheckedTakeId(null);
+    setBusy(false);
+    router.refresh();
   }
+
+  // Key words typed before the recording is saved are kept on this device.
+  const planLabels = planNotes.join('\n');
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => {
+      const stored = readPlanNotes(week, planLabels.split('\n'));
+      if (stored) setNotes((current) => ({ ...current, ...stored }));
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [week, planLabels]);
+
+  function changeNote(label: string, value: string) {
+    const next = { ...notes, [label]: value };
+    setNotes(next);
+    if (!props.model) writePlanNotes(week, next);
+  }
+
+  /** The unsaved recording takes the place of the button that made it. */
+  const keptPanel = (kind: TakeToSave['kind']) => kept?.message && kept.meta.kind === kind && (
+    <KeptRecordingPanel
+      kept={kept}
+      disabled={busy || recording}
+      onRetry={trySavingAgain}
+      recordAgain={
+        <RecordButton
+          label={RECORD_AGAIN}
+          disabled={busy}
+          onRecordingChange={setRecording}
+          onRecorded={(blob, generation) => handleRecorded(kept.meta, blob, generation)}
+        />
+      }
+    />
+  );
 
   const details = (take: WeekTake, showImprovedInline = true, tryNumber = 1, comparison?: import('react').ReactNode) =>
     take.feedback && (
@@ -408,7 +459,7 @@ export default function WeekSpeakingSupport(props: Props) {
             <input
               type="text"
               value={value}
-              onChange={(event) => setNotes((current) => ({ ...current, [label]: event.target.value }))}
+              onChange={(event) => changeNote(label, event.target.value)}
               maxLength={PART2_NOTE_MAX_CHARS}
               placeholder="1–2 key words"
               className="mt-1 min-h-10 w-full rounded-md border border-indigo-200 bg-white px-2 text-base font-normal sm:text-sm"
@@ -451,12 +502,14 @@ export default function WeekSpeakingSupport(props: Props) {
           {PART2_RECORD_COPY}
         </p>
         {!model && planReminder}
-        {!model && (
+        {!model && keptPanel('first')}
+        {!model && !keptPanel('first') && (
           <div className="flex flex-wrap gap-2">
             <RecordButton
               label="Record try 1"
               disabled={blocked || props.firstVersions >= 3 || !checksRemaining}
-              onRecorded={(blob, generation) => void save(blob, 'first', undefined, generation)}
+              onRecordingChange={setRecording}
+              onRecorded={(blob, generation) => handleRecorded({ kind: 'first' }, blob, generation)}
               primary={!(first?.id && !first.deleted && ['ready', 'checking'].includes(first.status))}
             />
             {first?.id && !first.deleted && ['ready', 'checking'].includes(first.status) && (
@@ -559,7 +612,7 @@ export default function WeekSpeakingSupport(props: Props) {
           {checksRemainingMessage(checksRemaining) && (
           <p className="text-sm font-medium text-stone-700">{checksRemainingMessage(checksRemaining)}</p>
         )}
-          {needsCheck && lastTry?.id ? (
+          {keptPanel('retry') || (needsCheck && lastTry?.id ? (
             <div className="space-y-2">
               {lastTry.deleted && <p className="text-sm">{RECORDING_DELETED_MESSAGE}. We cannot check it.</p>}
               {!(lastTry.deleted && lastTry.canMoveOn) && <button
@@ -578,7 +631,8 @@ export default function WeekSpeakingSupport(props: Props) {
                   <RecordButton
                     label={`Record try ${nextTryNumber}`}
                     disabled={blocked}
-                    onRecorded={(blob, generation) => void save(blob, 'retry', first?.id ?? undefined, generation)}
+                    onRecordingChange={setRecording}
+                    onRecorded={(blob, generation) => handleRecorded({ kind: 'retry', sourceTakeId: first?.id ?? undefined }, blob, generation)}
                   />
                 </>
               )}
@@ -592,7 +646,8 @@ export default function WeekSpeakingSupport(props: Props) {
               disabled={blocked}
               // Once a retry is checked, Next is the main button.
               primary={!retryChecked}
-              onRecorded={(blob, generation) => void save(blob, 'retry', first?.id ?? undefined, generation)}
+              onRecordingChange={setRecording}
+              onRecorded={(blob, generation) => handleRecorded({ kind: 'retry', sourceTakeId: first?.id ?? undefined }, blob, generation)}
             />
           ) : (
             <p className="text-sm">
@@ -600,7 +655,7 @@ export default function WeekSpeakingSupport(props: Props) {
                 ? 'You have used all five checks for this task.'
                 : 'You have recorded all three tries.'}
             </p>
-          )}
+          ))}
           {takeWithYouChoices.length > 0 && (
             <div className="space-y-2">
               <p className="text-sm font-semibold text-stone-900">Choose a useful sentence to keep (optional)</p>
@@ -728,7 +783,8 @@ export default function WeekSpeakingSupport(props: Props) {
 
   // One set of messages, above the open step, so a save failure is visible
   // whatever step the learner is on.
-  const intro = (
+  const keptStep = kept?.meta.kind === 'retry' ? 'try2' : 'try1';
+  const intro = (step: { key: string }) => (
     <>
       <p className="text-small text-ink-soft">{SPEAKING_HEADER}</p>
       {!signedIn && (
@@ -752,6 +808,16 @@ export default function WeekSpeakingSupport(props: Props) {
       {error && (
         <p role="alert" className="rounded-lg border border-error-line bg-error-soft p-3 text-small text-error">
           {error}
+        </p>
+      )}
+      {uncheckedTakeId && ![first, ...tries].some((take) => take?.id === uncheckedTakeId) && (
+        <button type="button" disabled={busy} onClick={() => void checkMain(uncheckedTakeId)} className={ACTION_BUTTON_CLASS}>
+          {busy ? 'Checking…' : 'Check your saved try'}
+        </button>
+      )}
+      {kept?.message && step.key !== keptStep && (
+        <p role="status" className="rounded-lg bg-warning-soft p-3 text-small">
+          {KEPT_RECORDING_TITLE}. Go back to “{steps.find(({ key }) => key === keptStep)?.label}” to save it.
         </p>
       )}
     </>

@@ -10,17 +10,21 @@ import * as speakingRoute from '../../lib/curriculum/speaking-route.mjs';
 import * as speakingQuality from '../../lib/b1b2/speaking-quality.mjs';
 import * as speakingCorrections from '../../lib/b1b2/speaking-corrections.mjs';
 import * as spokenDisplay from '../../lib/b1b2/spoken-display.mjs';
+import * as keptRecording from '../../lib/b1b2/kept-recording.mjs';
 
 // Exercise the real component handlers with lightweight hooks and media fakes.
 // Permission promises can resolve after a user leaves; no browser or remote
 // service is needed to test that privacy-sensitive lifecycle.
-function fixture(kind, { constructorFails = false } = {}) {
+function fixture(kind, { constructorFails = false, answers = [] } = {}) {
   let resolvePermission;
   const permission = new Promise((resolve) => { resolvePermission = resolve; });
   let requests = 0;
   let stoppedTracks = 0;
   let submitted = 0;
   let audioContexts = 0;
+  let warning = false;
+  let deleteData = () => {};
+  const revoked = [];
   const recorders = [];
   const stream = { getTracks: () => [{ stop() { stoppedTracks++; } }] };
   class Recorder {
@@ -42,6 +46,7 @@ function fixture(kind, { constructorFails = false } = {}) {
     createMediaStreamSource() { return { connect() {} }; }
     close() { this.state = 'closed'; return Promise.resolve(); }
   }
+  const bodies = [];
   const slots = [];
   let index = 0;
   let pendingEffects = [];
@@ -85,6 +90,11 @@ function fixture(kind, { constructorFails = false } = {}) {
     // Task 37 · L3: SpeakingFeedbackDetails hides IPA behind SoundTip
     // from FeedbackBits; RecordButton never renders it, so a stub is enough.
     './useRecordingSignal': { useAnnounceRecording() {} },
+    './useLocalRecordingUrl': { useLocalRecordingUrl: () => ({ url: null, keep() {} }) },
+    './useLeaveWarning': { useLeaveWarning(active) { warning = active; } },
+    '@/lib/b1b2/kept-recording.mjs': keptRecording,
+    '@/lib/b1b2/learning-data-deleted.mjs': { onLearningDataDeleted(callback) { deleteData = callback; return () => {}; } },
+    '@/components/b1b2/KeptRecordingPanel': { __esModule: true, default: 'KeptRecordingPanel' },
     '@/components/b1b2/useRecordingSignal': { useAnnounceRecording() {} },
     './FeedbackBits': { SoundTip: () => null },
     '@/lib/b1b2/sound-symbol-text.mjs': { respelledSoundText: (text) => text },
@@ -100,17 +110,41 @@ function fixture(kind, { constructorFails = false } = {}) {
     './ImprovedAnswerCard': { __esModule: true, default() {} },
     '@/components/labs/LessonLabContext': { LessonLabContext: {} },
   };
-  const file = kind === 'weekly' ? 'components/b1b2/SpeakingFeedbackDetails.tsx' : 'components/labs/SpeakingLab.tsx';
-  const compiled = ts.transpileModule(readFileSync(file, 'utf8'), { compilerOptions: {
+  react.useCallback = (callback, deps) => {
+    const i = index++;
+    const previous = slots[i];
+    if (!previous || !deps || deps.some((dep, n) => !Object.is(dep, previous.deps[n]))) slots[i] = { callback, deps: deps ?? [] };
+    return slots[i].callback;
+  };
+  class FakeUrl extends URL {
+    static createObjectURL() { return `blob:${++urls}`; }
+    static revokeObjectURL(url) { revoked.push(url); }
+  }
+  let urls = 0;
+  // The real hook that keeps an unsaved recording, on the same fake React.
+  const compile = (path) => ts.transpileModule(readFileSync(path, 'utf8'), { compilerOptions: {
     module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true,
   } }).outputText;
+  const keptHook = {};
+  runInNewContext(compile('components/b1b2/useKeptRecording.ts'), {
+    exports: keptHook, require: (name) => modules[name], URL: FakeUrl, crypto: globalThis.crypto,
+  });
+  modules['@/components/b1b2/useKeptRecording'] = keptHook;
+  const file = kind === 'weekly' ? 'components/b1b2/SpeakingFeedbackDetails.tsx' : 'components/labs/SpeakingLab.tsx';
+  const compiled = compile(file);
   const exports = {};
   runInNewContext(compiled, {
     exports, require(name) { if (!(name in modules)) throw new Error(`Unexpected import ${name}`); return modules[name]; },
     navigator: { mediaDevices: { getUserMedia() { requests++; return permission; } } },
-    MediaRecorder: Recorder, AudioContext: Audio, Blob, FormData, console,
+    MediaRecorder: Recorder, AudioContext: Audio, Blob, FormData, URL: FakeUrl, console: { ...console, error() {} },
     requestAnimationFrame: () => 1, cancelAnimationFrame() {},
-    fetch: async () => { submitted++; return { ok: true, json: async () => ({ transcript: 'Test.' }) }; },
+    fetch: async (_url, init) => {
+      submitted++; bodies.push(init.body);
+      const answer = answers.shift();
+      if (answer === 'offline') throw new TypeError('Failed to fetch');
+      if (answer) return { ok: false, status: answer.status, json: async () => answer.body };
+      return { ok: true, json: async () => ({ transcript: 'Test.' }) };
+    },
   });
   const component = kind === 'weekly' ? exports.RecordButton : exports.default;
   function render(props = {}) {
@@ -122,7 +156,8 @@ function fixture(kind, { constructorFails = false } = {}) {
   }
   function unmount() { for (const slot of slots) if (slot?.effect) slot.cleanup?.(); }
   return { render, unmount, resolvePermission: () => resolvePermission(stream), recorders,
-    requests: () => requests, stoppedTracks: () => stoppedTracks, submitted: () => submitted, audioContexts: () => audioContexts };
+    requests: () => requests, stoppedTracks: () => stoppedTracks, warning: () => warning, deleteData: () => deleteData(), revoked, bodies,
+    submitted: () => submitted, audioContexts: () => audioContexts };
 }
 
 function findButton(node, text) {
@@ -200,5 +235,52 @@ test('weekly: a changed callback is used when recording stops', async () => {
   stop.props.onClick();
   assert.equal(oldCalls, 0);
   assert.equal(newCalls, 1);
+  f.unmount();
+});
+
+function findPanel(node) {
+  if (!node || typeof node !== 'object') return null;
+  if (node.type === 'KeptRecordingPanel') return node.props;
+  for (const child of [node.props?.children].flat(Infinity)) {
+    const found = findPanel(child);
+    if (found) return found;
+  }
+  return null;
+}
+
+async function recordOnce(f) {
+  findButton(f.render(), 'Start recording').props.onClick();
+  f.resolvePermission(); await flush();
+  findButton(f.render(), 'Stop recording').props.onClick(); await flush();
+}
+
+test('Practice: a recording that cannot be sent stays on the page, and the same recording is sent again', async () => {
+  const f = fixture('lab', { answers: ['offline', { status: 503, body: { error: 'Please refresh the page.' } }] });
+  await recordOnce(f);
+  let panel = findPanel(f.render());
+  assert.equal(panel.kept.message, keptRecording.KEPT_RECORDING_OFFLINE);
+  f.render(); assert.equal(f.warning(), true, 'leaving now would lose it');
+
+  panel.onRetry(); await flush();
+  panel = findPanel(f.render());
+  assert.equal(panel.kept.message, keptRecording.KEPT_RECORDING_FAILED, 'never tells the learner to refresh');
+
+  panel.onRetry(); await flush();
+  assert.equal(findPanel(f.render()), null);
+  assert.equal(f.warning(), false);
+  assert.equal(f.submitted(), 3);
+  const sizes = f.bodies.map((body) => body.get('audio').size);
+  assert.deepEqual(sizes, [sizes[0], sizes[0], sizes[0]]);
+  f.unmount();
+});
+
+test('Practice: deleting the data drops the unsaved recording', async () => {
+  const f = fixture('lab', { answers: ['offline'] });
+  await recordOnce(f);
+  const { kept } = findPanel(f.render());
+  f.deleteData();
+  assert.equal(findPanel(f.render()), null);
+  assert.ok(f.revoked.includes(kept.url));
+  assert.equal(f.warning(), false);
   f.unmount();
 });
