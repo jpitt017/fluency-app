@@ -11,7 +11,6 @@ import SpeakingFeedbackDetails, {
   type WeekPronunciationFocus,
 } from './SpeakingFeedbackDetails';
 import SpeakingPlanCard from './SpeakingPlanCard';
-import PlanningTimer from './PlanningTimer';
 import { PART2_HEADER, PART2_LISTEN_COPY, PART2_NOTE_MAX_CHARS, PART2_PLAN_COPY, PART2_RECORD_COPY, PLAN_GOALS, SPEAKING_HEADER } from '@/lib/b1b2/speaking-plan.mjs';
 import { supportLevelForWeek } from '@/lib/curriculum/support-level.mjs';
 import { speakingRouteForWeek } from '@/lib/curriculum/speaking-route.mjs';
@@ -19,7 +18,7 @@ import { RECORDING_DELETED_MESSAGE } from '@/lib/b1b2/recording-retention.mjs';
 import { OptionalPart1Questions, SpeakingPart3And4 } from './WeekSpeakingParts';
 import WeekSpeakingRecordings, { type WeekSpeakingRecordingLink } from './WeekSpeakingRecordings';
 import EndScreen from './EndScreen';
-import TaskStepFlow, { type FlowStep } from './TaskStepFlow';
+import TaskStepFlow, { type FlowStep, type RequestedStep } from './TaskStepFlow';
 import { SPEAKING_STEP_LABELS } from '@/lib/curriculum/learner-steps.mjs';
 import { phrasesUsed, splitHighlightedText } from '@/lib/curriculum/speaking-support.mjs';
 import type { SpeakingParts } from '@/lib/curriculum/details';
@@ -245,6 +244,7 @@ export default function WeekSpeakingSupport(props: Props) {
   });
   const [busy, setBusy] = useState(false);
   const [recording, setRecording] = useState(false);
+  const [requestedStep, setRequestedStep] = useState<RequestedStep | null>(null);
   // Until it is saved, a recording exists only on this page.
   const { kept, hold, retrying, failed, drop } = useKeptRecording<TakeToSave>({ recording });
   // Saved, but its check never answered: the page still shows the state before it.
@@ -444,7 +444,11 @@ export default function WeekSpeakingSupport(props: Props) {
     content: (
       <div className="space-y-3">
       <p className="text-xs font-bold uppercase tracking-wider text-indigo-800">{PART2_HEADER(week)}</p>
-      <PlanningTimer />
+      {part1Questions.length > 0 && (
+        <button type="button" onClick={() => setRequestedStep({ key: 'part1' })} className="inline-flex min-h-11 items-center text-sm font-semibold text-indigo-700 underline underline-offset-2">
+          Part 1 warm-up (optional)
+        </button>
+      )}
       <SpeakingPlanCard
         part="part2"
         goal={PLAN_GOALS.part2}
@@ -831,6 +835,7 @@ export default function WeekSpeakingSupport(props: Props) {
       week={week}
       next={props.next}
       steps={steps}
+      requestedStep={requestedStep}
       intro={intro}
       footer={props.footer}
     />

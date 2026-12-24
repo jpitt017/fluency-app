@@ -535,11 +535,10 @@ test('the plan card shows the week route, a skippable timer and keeps notes on s
     await expect(plan.getByLabel('After-recording checklist').getByText('☐ before and now')).toBeVisible();
     await expect(plan.getByLabel('After-recording checklist').getByText('☐ 60–90 seconds')).toBeVisible();
 
-    // The 60-second plan timer is skippable.
-    await plan.getByRole('button', { name: 'Start 60-second plan' }).click();
-    await expect(plan.getByText(/Plan time left: (1:00|0:5\d)/)).toBeVisible();
-    await plan.getByRole('button', { name: 'Skip plan timer' }).click();
-    await expect(plan.getByText("Plan timer skipped — continue when you're ready.")).toBeVisible();
+    // One optional timer. It only counts down: the notes and Record still work.
+    await expect(speakingStepContent(page, 'plan').getByRole('button', { name: /timer|60-second/ })).toHaveCount(1);
+    await plan.getByRole('button', { name: 'Start 1-minute timer' }).click();
+    await expect(plan.getByLabel(/Planning time left: 0:5\d/)).toBeVisible();
 
     // Cue-card boxes are the only Part 2 notes. They remain editable and do
     // not create a second optional-notes box or a second planning step.
