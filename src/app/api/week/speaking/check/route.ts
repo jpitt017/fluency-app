@@ -3,6 +3,7 @@ import Groq from 'groq-sdk';
 import { createServerSupabase } from '@/utils/supabase/server';
 import { createAdminSupabase } from '@/utils/supabase/admin';
 import { enforceAiUsage } from '@/lib/b1b2/ai-guard';
+import { NoFeedbackError } from '@/lib/b1b2/model-marks.mjs';
 import { evaluateSpeakingTranscript } from '@/lib/b1b2/speaking-evaluation';
 import {
   cueChecklistFromEvidence,
@@ -260,6 +261,7 @@ export async function POST(req: NextRequest) {
         partLabel: 'Part 2: Long turn (60–90 seconds)',
       });
       cacheHit = evaluation.cacheHit;
+      if (evaluation.marked === false) throw new NoFeedbackError();
       modelUsed = evaluation.fallbackUsed ? 'openai/gpt-oss-20b' : 'openai/gpt-oss-120b';
       promptTokens = evaluation.promptTokens;
       completionTokens = evaluation.completionTokens;

@@ -8,6 +8,7 @@ import { randomUUID } from 'node:crypto';
 import ts from 'typescript';
 import { validSupportNotes } from '../../lib/curriculum/speaking-support.mjs';
 import { parseWeekSpeakingTakePath } from '../../lib/b1b2/week-speaking-recordings.mjs';
+import * as modelMarks from '../../lib/b1b2/model-marks.mjs';
 import * as weekSpeakingChecks from '../../lib/b1b2/week-speaking-checks.mjs';
 import * as speakingFeedbackAll from '../../lib/b1b2/speaking-feedback.mjs';
 import { hasExplicitUploadGeneration, readDeletionGeneration, requireCurrentDeletionGeneration } from '../../lib/b1b2/deletion-generation.mjs';
@@ -165,6 +166,7 @@ function fixture(options = {}) {
     '@/lib/curriculum/speaking-support.mjs': { validSupportNotes },
     '@/lib/curriculum/week-speaking-support': { speakingSupportConfig: (week) => week === 1 ? support : null },
     '@/lib/b1b2/recording-retention.mjs': recordingRetention,
+    '@/lib/b1b2/model-marks.mjs': modelMarks,
     '@/lib/b1b2/week-speaking-checks.mjs': weekSpeakingChecks,
     '@/lib/b1b2/week-speaking-recordings.mjs': { parseWeekSpeakingTakePath },
     '@/lib/b1b2/ai-guard': { enforceAiUsage: async (_client, endpoint, units) => {
@@ -196,6 +198,7 @@ function fixture(options = {}) {
         structure: { original: 'I moved to a new city, which was exciting.', upgraded: 'Although I was nervous, I moved.', explanation: 'Use although for a contrast.', structure: 'although' },
         cuePoints: [{ label: 'The change', quote: 'I moved' }],
         cacheHit: false,
+        marked: !options.noMarks,
         promptTokens: 1,
         completionTokens: 2,
       };
@@ -506,7 +509,7 @@ test('an AI failure gives the weekly check back once for each recording', async 
     'rate limit': { providerError: apiError(429) },
     timeout: { providerError: Object.assign(new Error('Request timed out.'), { name: 'APIConnectionTimeoutError' }) },
     'broken answer': { evaluationError: apiError(400, { error: { code: 'json_validate_failed' } }) },
-    'answer without feedback': { evaluationError: new Error('Model returned no feedback.') },
+    'answer without marks': { noMarks: true },
   };
   for (const [name, options] of Object.entries(failures)) {
     for (const kind of ['first', 'retry']) {

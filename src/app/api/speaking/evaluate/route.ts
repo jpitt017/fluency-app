@@ -6,6 +6,7 @@ import { requireUploadEpochForFencedRequest } from '@/lib/b1b2/deletion-generati
 import { uploadEpochFailure } from '@/lib/b1b2/data-deleted-elsewhere.mjs';
 import { enforceAiUsage } from '@/lib/b1b2/ai-guard';
 import { persistLearnerErrors } from '@/lib/b1b2/feedback-schema';
+import { NoFeedbackError } from '@/lib/b1b2/model-marks.mjs';
 import { evaluateSpeakingTranscript } from '@/lib/b1b2/speaking-evaluation';
 import { buildPart3Feedback, guardPart3Better } from '@/lib/b1b2/part3-feedback.mjs';
 import { NOT_HEARD_MESSAGE, fluencyFromWhisper, soundTips } from '@/lib/b1b2/speaking-feedback.mjs';
@@ -272,6 +273,7 @@ export async function POST(req: NextRequest) {
       decisionTask: decisionTask || undefined,
       conversation: includeInteractive && conversation.length ? conversation : null,
     });
+    if (evaluation.marked === false) throw new NoFeedbackError();
     const { validated, structure, cuePoints, cueChecklist } = evaluation;
     // Task 41 · item 5: Part 3 Better never turns a mishearing into a new
     // error ("beet going" → "being going") and leaves a word Whisper heard

@@ -9,7 +9,7 @@ import {
   persistLearnerErrors,
   type CorrectionItem,
 } from '@/lib/b1b2/feedback-schema';
-import { MEDIATION_FEEDBACK_UNITS, buildMediationAttempt } from '@/lib/b1b2/mediation';
+import { MEDIATION_FEEDBACK_UNITS, buildMediationAttempt, mediationNotes, type MediationNotes } from '@/lib/b1b2/mediation';
 import { getWeek } from '@/lib/curriculum/syllabus';
 import { logAiRequest } from '@/lib/b1b2/observability';
 import { providerFailureResponse, reportProviderFailure } from '@/lib/b1b2/provider-failure-response';
@@ -75,10 +75,6 @@ interface FeedbackBody {
   week?: number;
   taskKey?: string;
   mode?: 'voice' | 'text';
-}
-
-function asNote(value: unknown): string {
-  return typeof value === 'string' ? value.trim() : '';
 }
 
 function parseConfidence(value: unknown): number | null {
@@ -172,7 +168,7 @@ export async function POST(req: NextRequest) {
       wrapLearnerSubmission(submission),
     ].join('\n');
 
-    let parsed: Record<string, unknown> = {};
+    let notes: MediationNotes | null = null;
     let confidence: number | null = null;
     let corrections: CorrectionItem[] = [];
     try {
@@ -185,9 +181,11 @@ export async function POST(req: NextRequest) {
         temperature: 0.25,
         maxCompletionTokens: 1536,
       });
-      parsed = completion.parsed;
-      confidence = parseConfidence(parsed.confidence);
-      corrections = parseCorrections(parsed.corrections);
+      notes = mediationNotes(completion.parsed);
+      // An answer without notes is a broken answer, not a low mark.
+      if (!notes) throw new Error('Model returned no mediation notes.');
+      confidence = parseConfidence(completion.parsed.confidence);
+      corrections = parseCorrections(completion.parsed.corrections);
     } catch (error) {
       // An unavailable assessor is a low-confidence signal, never a lost submission:
       // the attempt is still inserted below and the learner keeps their work, so
@@ -202,8 +200,7 @@ export async function POST(req: NextRequest) {
       });
       errorMessage = reported.errorMessage;
       // Zero confidence already routes this attempt to a teacher through
-      // decideMediationReview (low_ai_confidence), which is exactly right when the
-      // criteria below are placeholders rather than real feedback.
+      // decideMediationReview (low_ai_confidence): there is no other feedback.
       confidence = 0;
     }
 
@@ -244,21 +241,28 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const rawCriteria = Array.isArray(parsed.criteria) ? parsed.criteria : [];
-    const fallbackLabels = ['Task fulfilment', 'Clarity for the reader', 'Language accuracy', 'Organisation'];
-    const criteria = fallbackLabels.map((label, index) => {
-      const item = rawCriteria[index] as Record<string, unknown> | undefined;
-      return {
-        label: asNote(item?.label) || label,
-        note: asNote(item?.note) || 'No specific note was returned for this criterion.',
-      };
-    });
+    // No feedback came back. Say so: the answer is saved, and zero confidence
+    // has put it in the teacher's list. The empty parts keep an older open page
+    // working while a new version is released.
+    if (!notes) {
+      return NextResponse.json(
+        {
+          unavailable: true,
+          criteria: [],
+          readerNeed: '',
+          feedback: '',
+          suggestion: '',
+          attemptId: inserted.id,
+          saved: true,
+          needsReview: inserted.needs_review,
+          reviewReason: inserted.review_reason,
+        },
+        { headers: guard.headers },
+      );
+    }
 
     const feedback = {
-      criteria,
-      readerNeed: asNote(parsed.readerNeed) || 'Partly — check whether your reader has all the key information.',
-      feedback: asNote(parsed.feedback) || 'Good attempt at relaying the information clearly.',
-      suggestion: asNote(parsed.suggestion) || 'Add one concrete detail from the source next time.',
+      ...notes,
       corrections: corrections.map((item) => ({
         original: item.original,
         correctedSentence: item.corrected_sentence,
