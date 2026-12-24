@@ -326,7 +326,7 @@
         "A fact",
         "A comparison",
         "A custom",
-        "A tip"
+        "Who would enjoy it, and a tip"
       ],
       "modelParts": [
         {
@@ -353,7 +353,7 @@
         {
           "cuePoints": [
             "A comparison",
-            "A tip"
+            "Who would enjoy it, and a tip"
           ],
           "purpose": "Explains when to go.",
           "text": "It's the busiest place in town on a Saturday morning, so I'd set off early."
@@ -367,7 +367,7 @@
         },
         {
           "cuePoints": [
-            "A tip"
+            "Who would enjoy it, and a tip"
           ],
           "purpose": "Recommends another activity.",
           "text": "Afterwards, take a walk by the river."

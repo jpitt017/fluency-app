@@ -363,14 +363,16 @@
               "options": [],
               "key": "has gone",
               "accepted": [
-                "'s gone"
+                "'s gone",
+                "went"
               ],
               "reason": "She left and is still away, so use the present perfect: has + gone (go – went – gone).",
               "rule": "present-perfect-experience",
               "group": "Verb forms",
               "hint": "She is still in Australia. Which tense joins the past and now, and what is the participle of go?",
               "acceptedWhy": {
-                "'s gone": "'s gone is the short form of has gone."
+                "'s gone": "'s gone is the short form of has gone.",
+                "went": "The past simple is also correct: it tells us about the moment she left."
               },
               "formBox": {
                 "verb": "go",
@@ -547,10 +549,15 @@
               "prompt": "While we ___ (drive) to the coast, it started to rain.",
               "options": [],
               "key": "were driving",
-              "accepted": [],
+              "accepted": [
+                "drove"
+              ],
               "reason": "Use the past continuous (was/were + -ing) for the longer background action; the rain is the shorter action that interrupted it.",
               "rule": "past-continuous",
-              "hint": "The rain interrupted a longer action. Which past tense describes an action in progress?"
+              "hint": "The rain interrupted a longer action. Which past tense describes an action in progress?",
+              "acceptedWhy": {
+                "drove": "The past simple is also correct after while: both actions happened in the same period."
+              }
             },
             {
               "id": "W1-G2",
@@ -629,9 +636,11 @@
               "options": [],
               "key": "hadn't slept",
               "accepted": [
-                "had not slept"
+                "had not slept",
+                "didn't sleep",
+                "did not sleep"
               ],
-              "reason": "She was tired because she had not slept the night before.",
+              "reason": "First she didn't sleep, and then she was tired. For the earlier action, use the past perfect: had + past participle (sleep – slept – slept).",
               "rule": "past-perfect",
               "formBox": {
                 "verb": "sleep",
@@ -647,7 +656,11 @@
                 },
                 "like": "buy → bought → bought"
               },
-              "hint": "The lack of sleep came before the tiredness. Which past tense shows the earlier action?"
+              "hint": "The lack of sleep came before the tiredness. Which past tense shows the earlier action?",
+              "acceptedWhy": {
+                "didn't sleep": "The past simple is also correct here, because \"the night before\" already shows which action came first.",
+                "did not sleep": "The past simple is also correct here, because \"the night before\" already shows which action came first."
+              }
             },
             {
               "id": "W1-F1",
@@ -800,7 +813,7 @@
               "accepted": [
                 "lived"
               ],
-              "reason": "Live is a state, so would is not possible.",
+              "reason": "Live is a state, so we say used to live, not would live.",
               "rule": "used-to-would",
               "acceptedWhy": {
                 "lived": "The past simple also describes a finished period in the past."
@@ -1427,7 +1440,7 @@
         "onTarget": "covers every required point; uses the past perfect or past continuous once and the present perfect once; uses two featured items; organises the story in a clear order.",
         "correctionPriority": "1) past simple vs present perfect with time words (I have moved in 2020); 2) would with states (would live); 3) the -ing form after get used to.",
         "reviseAndRetryFocus": "Add one sentence with the past perfect or past continuous to set the scene, and check every finished time (last year, in 2020) uses the past simple.",
-        "modelAnswer": "When I finished university, I moved from a small village to the city for my first job. I had never lived alone before, and at first everything felt strange. In the village, I used to know everyone, and my neighbours would often stop to chat. In the city, nobody said hello.\n\nThe biggest challenge I faced was cooking for myself. For the first few weeks, I ate takeaways almost every night! Then my flatmate’s mum gave me a simple recipe book, and I started to try one new dish every weekend.\n\nEventually, I got used to my new routine. Since then, I’ve learnt to cook about twenty dishes, and I’ve been inviting friends round for dinner every month. Now the city feels like home, and I’m proud of how much I’ve changed.",
+        "modelAnswer": "When I finished university, I moved from a small village to the city for my first job. I had never lived away from home before, and at first everything felt strange. In the village, I used to know everyone, and my neighbours would often stop to chat. In the city, nobody said hello.\n\nThe biggest challenge I faced was cooking for myself. For the first few weeks, I ate takeaways almost every night! Then my flatmate’s mum gave me a simple recipe book, and I started to try one new dish every weekend.\n\nEventually, I got used to my new routine. Since then, I’ve learnt to cook about twenty dishes, and I’ve been inviting friends round for dinner every month. Now the city feels like home, and I’m proud of how much I’ve changed.",
         "delayedRecall": "Tell me about a new routine that felt strange at first. What helped it feel normal?",
         "pairedReading": "\"A year in Manchester\" (blog post)"
       },
@@ -1831,14 +1844,18 @@
               "options": [],
               "key": "won't tell",
               "accepted": [
-                "will not tell"
+                "will not tell",
+                "'m not going to tell",
+                "am not going to tell"
               ],
               "reason": "A promise is a decision made now, so we use will; the negative short form is won't.",
               "rule": "will-offer-opinion",
               "group": "Verb forms",
               "hint": "A promise is a decision made now. What is the negative of will?",
               "acceptedWhy": {
-                "will not tell": "Will not tell is the full form of won't tell."
+                "will not tell": "Will not tell is the full form of won't tell.",
+                "'m not going to tell": "Going to is also correct: it says you have already decided to keep the secret.",
+                "am not going to tell": "Going to is also correct: it says you have already decided to keep the secret."
               }
             },
             {
@@ -1851,7 +1868,12 @@
               "accepted": [
                 "are meeting",
                 "'re going to meet",
-                "are going to meet"
+                "are going to meet",
+                "will meet",
+                "'ll meet",
+                "will be meeting",
+                "'ll be meeting",
+                "meet"
               ],
               "reason": "An arrangement with a time uses the present continuous: we're meeting (short form of we are).",
               "rule": "present-continuous-arrangement",
@@ -1860,7 +1882,12 @@
               "acceptedWhy": {
                 "are meeting": "Are meeting is the full form of 're meeting.",
                 "'re going to meet": "Going to also describes an arrangement that is already planned.",
-                "are going to meet": "Going to also describes an arrangement that is already planned."
+                "are going to meet": "Going to also describes an arrangement that is already planned.",
+                "will meet": "Will is also correct: it says what is going to happen at that time.",
+                "'ll meet": "Will is also correct: it says what is going to happen at that time.",
+                "will be meeting": "Will be + -ing is also correct: it describes something that is already planned.",
+                "'ll be meeting": "Will be + -ing is also correct: it describes something that is already planned.",
+                "meet": "The present simple is also correct: we use it for fixed plans with a date or time."
               }
             },
             {
@@ -1985,14 +2012,14 @@
               "prompt": "I ___ start my own business one day. That's my plan.",
               "options": [
                 "'m going to",
-                "'m starting"
+                "'m going"
               ],
               "key": "'m going to",
               "accepted": [],
-              "reason": "This is an intention for the future, with no fixed arrangement yet.",
+              "reason": "This is a plan for the future, so use be going to + verb.",
               "rule": "going-to-plan-prediction",
               "whyNot": {
-                "'m starting": "\"I'm starting\" needs a fixed arrangement with a date. \"One day\" is just an intention."
+                "'m going": "Going needs to before the next verb: I'm going to start."
               }
             },
             {
@@ -2004,13 +2031,23 @@
               "key": "'re moving",
               "accepted": [
                 "are moving",
-                "are going to move"
+                "are going to move",
+                "will move",
+                "'ll move",
+                "will be moving",
+                "'ll be moving",
+                "move"
               ],
               "reason": "The contract is signed, so it's a fixed arrangement: use the present continuous.",
               "rule": "present-continuous-arrangement",
               "acceptedWhy": {
                 "are moving": "Are moving is the full form of 're moving and describes the same fixed arrangement.",
-                "are going to move": "Going to also describes a plan that is already decided."
+                "are going to move": "Going to also describes a plan that is already decided.",
+                "will move": "Will is also correct: it says what is going to happen at that time.",
+                "'ll move": "Will is also correct: it says what is going to happen at that time.",
+                "will be moving": "Will be + -ing is also correct: it describes something that is already planned.",
+                "'ll be moving": "Will be + -ing is also correct: it describes something that is already planned.",
+                "move": "The present simple is also correct: we use it for fixed plans with a date or time."
               },
               "hint": "The contract is signed, so this is an arrangement. Which tense shows a future arrangement?"
             },
@@ -2025,7 +2062,7 @@
                 "will enjoy",
                 "are going to enjoy"
               ],
-              "reason": "\"I'm sure\" shows an opinion about the future, so we use will (not going to or the present).",
+              "reason": "\"I'm sure\" shows an opinion about the future. Will is the usual choice here; going to is also possible.",
               "rule": "will-offer-opinion",
               "acceptedWhy": {
                 "will enjoy": "Will enjoy is the full form of 'll enjoy and gives an opinion about the future.",
@@ -2057,7 +2094,9 @@
                 "am not going to come",
                 "won't come",
                 "will not come",
-                "'m not going to come"
+                "'m not going to come",
+                "won't be coming",
+                "will not be coming"
               ],
               "reason": "The dentist appointment is arranged, so use the present continuous negative: I'm not coming.",
               "rule": "present-continuous-arrangement",
@@ -2066,7 +2105,9 @@
                 "am not going to come": "Going to also describes an arrangement that is already decided.",
                 "won't come": "Will also works for a decision about the future.",
                 "will not come": "Will not come is the full form of won't come.",
-                "'m not going to come": "Going to also describes an arrangement that is already decided."
+                "'m not going to come": "Going to also describes an arrangement that is already decided.",
+                "won't be coming": "Won't be + -ing is also correct: it says what is not planned for that day.",
+                "will not be coming": "Won't be + -ing is also correct: it says what is not planned for that day."
               },
               "hint": "The appointment is already arranged. Make the future arrangement negative."
             },
@@ -2104,12 +2145,22 @@
               "options": [],
               "key": "I'm visiting my parents on Saturday because we arranged it last week.",
               "accepted": [
-                "I am visiting my parents on Saturday because we arranged it last week."
+                "I am visiting my parents on Saturday because we arranged it last week.",
+                "I'm going to visit my parents on Saturday because we arranged it last week.",
+                "I am going to visit my parents on Saturday because we arranged it last week.",
+                "going to visit",
+                "I'm going to visit",
+                "I am going to visit"
               ],
               "reason": "Use the present continuous (am/is/are + -ing) for a fixed arrangement.",
               "rule": "present-continuous-arrangement",
               "acceptedWhy": {
-                "I am visiting my parents on Saturday because we arranged it last week.": "I am visiting is the full form of I'm visiting."
+                "I am visiting my parents on Saturday because we arranged it last week.": "I am visiting is the full form of I'm visiting.",
+                "I'm going to visit my parents on Saturday because we arranged it last week.": "Going to is also correct: it describes a plan you have already made.",
+                "I am going to visit my parents on Saturday because we arranged it last week.": "Going to is also correct: it describes a plan you have already made.",
+                "going to visit": "Going to is also correct: it describes a plan you have already made.",
+                "I'm going to visit": "Going to is also correct: it describes a plan you have already made.",
+                "I am going to visit": "Going to is also correct: it describes a plan you have already made."
               },
               "hint": "The visit was arranged last week. What form follows 'I'm' for a fixed arrangement?"
             },
@@ -2120,10 +2171,21 @@
               "prompt": "We're go to the cinema tonight.",
               "options": [],
               "key": "We're going to the cinema tonight.",
-              "accepted": [],
+              "accepted": [
+                "We're going to go to the cinema tonight.",
+                "We are going to go to the cinema tonight.",
+                "We're going to go",
+                "We are going to go"
+              ],
               "reason": "The present continuous needs be plus the -ing form: are going.",
               "rule": "present-continuous-arrangement",
-              "hint": "The cinema plan is already in progress. Repair the present continuous form after we."
+              "hint": "This is a plan for tonight. Which form of go comes after we're?",
+              "acceptedWhy": {
+                "We're going to go to the cinema tonight.": "Going to go is also correct: it describes a plan you already have.",
+                "We are going to go to the cinema tonight.": "Going to go is also correct: it describes a plan you already have.",
+                "We're going to go": "Going to go is also correct: it describes a plan you already have.",
+                "We are going to go": "Going to go is also correct: it describes a plan you already have."
+              }
             },
             {
               "id": "W2-R1",
@@ -2301,13 +2363,23 @@
               "key": "'m seeing",
               "accepted": [
                 "am seeing",
-                "'m going to see"
+                "'m going to see",
+                "will see",
+                "'ll see",
+                "will be seeing",
+                "'ll be seeing",
+                "see"
               ],
               "reason": "\"It's booked\" shows a fixed arrangement, so use the present continuous: I'm seeing the doctor.",
               "rule": "present-continuous-arrangement",
               "acceptedWhy": {
                 "am seeing": "Am seeing is the full form of 'm seeing and describes the same fixed arrangement.",
-                "'m going to see": "Going to also describes a plan that is already decided."
+                "'m going to see": "Going to also describes a plan that is already decided.",
+                "will see": "Will is also correct: it says what is going to happen at that time.",
+                "'ll see": "Will is also correct: it says what is going to happen at that time.",
+                "will be seeing": "Will be + -ing is also correct: it describes something that is already planned.",
+                "'ll be seeing": "Will be + -ing is also correct: it describes something that is already planned.",
+                "see": "The present simple is also correct: we use it for fixed plans with a date or time."
               },
               "hint": "The appointment is booked. Which tense describes this future arrangement?"
             },
@@ -2886,7 +2958,7 @@
             "type": "phr. v.",
             "cefr": "B1",
             "use": "P",
-            "example": "Don't put off booking the course. With a pronoun: put it off.",
+            "example": "Don't put off booking the course.",
             "collocation": "put (something) off",
             "es": "posponer / dejar para más tarde = put off",
             "extraExample": "I keep putting off calling the dentist."
@@ -3159,7 +3231,7 @@
               "id": "W3-VF2",
               "step": "Complete",
               "target": "Main",
-              "prompt": "My brother ___ (have to) start work at six every morning.",
+              "prompt": "These days, my brother ___ (have to) start work at six every morning.",
               "options": [],
               "key": "has to",
               "accepted": [],
@@ -3314,11 +3386,17 @@
               "options": [],
               "key": "have to work",
               "accepted": [
-                "'ll have to work"
+                "'ll have to work",
+                "'m going to have to work",
+                "am going to have to work"
               ],
               "reason": "It's something your job requires, so use have to + verb.",
               "rule": "obligation-have-to-must",
-              "hint": "Tomorrow brings an obligation. Use have to with the base form of the second verb."
+              "hint": "Tomorrow brings an obligation. Use have to with the base form of the second verb.",
+              "acceptedWhy": {
+                "'m going to have to work": "Going to have to is also correct: it describes something you already know you must do tomorrow.",
+                "am going to have to work": "Going to have to is also correct: it describes something you already know you must do tomorrow."
+              }
             },
             {
               "id": "W3-G2",
@@ -3327,10 +3405,21 @@
               "prompt": "You ___ (not / have to / bring) anything. We've got plenty of food.",
               "options": [],
               "key": "don't have to bring",
-              "accepted": [],
+              "accepted": [
+                "won't have to bring",
+                "will not have to bring",
+                "didn't have to bring",
+                "did not have to bring"
+              ],
               "reason": "\"Don't have to\" means it isn't necessary: you can bring something, but you don't need to. Remember \"don't\": You don't have to…",
               "rule": "no-obligation-dont-have-to",
-              "hint": "There is plenty of food, so bringing is unnecessary. Make that idea negative."
+              "hint": "There is plenty of food, so bringing is unnecessary. Make that idea negative.",
+              "acceptedWhy": {
+                "won't have to bring": "Won't have to is also correct: it says something won't be necessary in the future.",
+                "will not have to bring": "Won't have to is also correct: it says something won't be necessary in the future.",
+                "didn't have to bring": "Didn't have to is also correct: we can say this when the person has already brought something.",
+                "did not have to bring": "Didn't have to is also correct: we can say this when the person has already brought something."
+              }
             },
             {
               "id": "W3-G3",
@@ -3340,11 +3429,17 @@
               "options": [],
               "key": "can't hear",
               "accepted": [
-                "cannot hear"
+                "cannot hear",
+                "couldn't hear",
+                "could not hear"
               ],
               "reason": "The negative of can is can't (cannot) + verb, with no \"to\": I can't hear you.",
               "rule": "ability-can-could",
-              "hint": "The speaker cannot hear now. Join can and not with the base verb."
+              "hint": "The speaker is not able to hear now. What is the negative form of can, and which verb form comes after it?",
+              "acceptedWhy": {
+                "couldn't hear": "Couldn't is also correct: it is about what the person said a moment ago.",
+                "could not hear": "Couldn't is also correct: it is about what the person said a moment ago."
+              }
             },
             {
               "id": "W3-G4",
@@ -3364,11 +3459,17 @@
               "target": "Main",
               "prompt": "___ I ___ (can / borrow) your charger?",
               "options": [],
-              "key": "Can I borrow",
-              "accepted": [],
+              "key": [
+                "Can",
+                "borrow"
+              ],
+              "accepted": [
+                [],
+                []
+              ],
               "reason": "This is a permission question: put can before the subject.",
               "rule": "permission-can-could",
-              "hint": "This is a polite request. Put the modal first, then the subject and base verb."
+              "hint": "There are two gaps. Which word comes before I in this question, and which verb comes after it?"
             },
             {
               "id": "W3-F1",
@@ -3394,10 +3495,17 @@
               "prompt": "She can speaks three languages.",
               "options": [],
               "key": "She can speak three languages.",
-              "accepted": [],
+              "accepted": [
+                "She speaks three languages.",
+                "She speaks"
+              ],
               "reason": "After a modal (can, must, should), use the base verb: no -s and no \"to\".",
               "rule": "ability-can-could",
-              "hint": "Can is followed by a base verb. Check the ending of the second verb."
+              "hint": "Can is followed by a base verb. Check the ending of the second verb.",
+              "acceptedWhy": {
+                "She speaks three languages.": "The present simple is also correct: without can, the verb needs -s after she.",
+                "She speaks": "The present simple is also correct: without can, the verb needs -s after she."
+              }
             },
             {
               "id": "W3-F3",
@@ -3406,10 +3514,20 @@
               "prompt": "Can I to leave early today?",
               "options": [],
               "key": "Can I leave early today?",
-              "accepted": [],
+              "accepted": [
+                "Could I leave early today?",
+                "May I leave early today?",
+                "Could I leave",
+                "May I leave"
+              ],
               "reason": "After a modal like can, use the base verb without to.",
               "rule": "permission-can-could",
-              "acceptedWhy": {},
+              "acceptedWhy": {
+                "Could I leave early today?": "Could I is also correct: it is a more polite way to ask for permission.",
+                "May I leave early today?": "May I is also correct: it is a formal way to ask for permission.",
+                "Could I leave": "Could I is also correct: it is a more polite way to ask for permission.",
+                "May I leave": "May I is also correct: it is a formal way to ask for permission."
+              },
               "hint": "Can is followed by the base verb. Remove the extra word."
             },
             {
@@ -3576,13 +3694,13 @@
               "id": "W3-E1",
               "step": "Extra",
               "target": "Extra",
-              "prompt": "Students ___ (not / have to) wear a uniform at this school.",
+              "prompt": "Students ___ (not / have to) wear a uniform at this school, so they can wear jeans.",
               "options": [],
               "key": "don't have to",
               "accepted": [],
               "reason": "Uniforms aren't required at this school, so use don't have to (not mustn't).",
               "rule": "no-obligation-dont-have-to",
-              "hint": "A uniform is not necessary at this school. Use the negative obligation phrase."
+              "hint": "Jeans are allowed. How do we say that something isn't necessary?"
             },
             {
               "id": "W3-E2",
@@ -3602,11 +3720,17 @@
               "target": "Extra",
               "prompt": "___ I ___ (could / ask) you a question?",
               "options": [],
-              "key": "Could I ask",
-              "accepted": [],
+              "key": [
+                "Could",
+                "ask"
+              ],
+              "accepted": [
+                [],
+                []
+              ],
               "reason": "Could I + verb is a polite way to ask for permission.",
               "rule": "permission-can-could",
-              "hint": "This is a polite request with could. Put the modal first, then the subject and base verb."
+              "hint": "There are two gaps, one before I and one after it. Which word starts this polite question?"
             }
           ]
         },
@@ -4015,7 +4139,7 @@
         "onTarget": "covers every required point; uses have to, mustn’t and don’t have to correctly between them; gives advice with should; uses one of the week’s linkers; uses two featured items.",
         "correctionPriority": "1) mustn’t vs don’t have to; 2) to after a modal (you must to); 3) -s after a modal (she can speaks).",
         "reviseAndRetryFocus": "Check that each rule uses the right modal for its meaning (required, forbidden, optional), and add a linker where two ideas contrast.",
-        "modelAnswer": "Hi Alex,\n\nWelcome to the flat, and we're really pleased you're moving in on Saturday. Here are a few things to know.\n\nWe have to take the bins out on Thursday evenings, so check the list on the kitchen door. You mustn't leave food in the living room, because we've had mice!\n\nOn the other hand, you don't have to come to the Friday dinners. They're fun, but everyone has different routines. Apart from that, make yourself at home. We all get on with each other really well, and we often help each other out.\n\nFor your first week, you should get a bus pass, because the bus stop is right outside. What time are you arriving on Saturday?\n\nSee you soon!\nElena",
+        "modelAnswer": "Hi Alex,\n\nWelcome to the flat, and we're really pleased you're moving in on Saturday. Here are a few things to know.\n\nWe have to take the bins out on Thursday evenings, so check the list on the kitchen door. You mustn't leave food in the living room, because we've had mice!\n\nOn the other hand, you don't have to come to the Friday dinners. They're fun, but everyone has different routines. Apart from that, make yourself at home. We all get on with each other really well, and we often help each other out.\n\nFor the kitchen, just bring your favourite mug. For your first week, you should get a bus pass, because the bus stop is right outside. What time are you arriving on Saturday?\n\nSee you soon!\nElena",
         "delayedRecall": "Tell a new colleague one thing they need to do, one thing they mustn't do and one thing that's optional.",
         "pairedReading": "\"Welcome to 14 Park Road!\" (email)",
         "inputEmail": {
@@ -4062,7 +4186,7 @@
             "type": "phr. v.",
             "cefr": "B1",
             "use": "P",
-            "example": "Can we meet after work and catch up? Here: exchange news.",
+            "example": "Can we meet after work and catch up?",
             "collocation": "catch up (with)",
             "es": "ponerse al día = catch up (with someone)",
             "extraExample": "We met for tea to catch up after the holidays."
@@ -4219,7 +4343,7 @@
         "optional": [
           {
             "target": "pop round",
-            "example": "Can I pop round after work? Informal BrE; short visit.",
+            "example": "Can I pop round after work?",
             "collocation": "pop round",
             "extraExample": "I'll pop round later to drop off your keys."
           }
@@ -4446,7 +4570,7 @@
               "id": "W4-VF1",
               "step": "Complete",
               "target": "Main",
-              "prompt": "Spanish and Catalan ___ (speak) in Barcelona.",
+              "prompt": "Today, Spanish and Catalan ___ (speak) in Barcelona.",
               "options": [],
               "key": "are spoken",
               "accepted": [],
@@ -4472,14 +4596,14 @@
               "id": "W4-VF3",
               "step": "Complete",
               "target": "Main",
-              "prompt": "These chairs ___ (make) by hand in a small village.",
+              "prompt": "Even today, these chairs ___ (make) by hand in a small village.",
               "options": [],
               "key": "are made",
               "accepted": [],
               "reason": "A fact now with a plural subject: are + past participle. make – made – made.",
               "rule": "present-simple-passive",
               "group": "Verb forms",
-              "hint": "The chairs are made now, by people we do not name. Which form of be, and what is the participle of make?"
+              "hint": "This is a fact now, and chairs is plural. Which form of be, and what is the participle of make?"
             },
             {
               "id": "W4-C1",
@@ -4592,13 +4716,13 @@
               "id": "W4-G1",
               "step": "Complete",
               "target": "Main",
-              "prompt": "The festival ___ (hold) every August.",
+              "prompt": "The festival ___ (hold) every August, and this year's starts on Friday.",
               "options": [],
               "key": "is held",
               "accepted": [],
               "reason": "It happens every year, and the festival is the focus, so use the present passive. Hold changes to held.",
               "rule": "present-simple-passive",
-              "hint": "The festival happens every August. Use the present passive with the given participle."
+              "hint": "It happens every August. Use is or are + the past participle of the verb in brackets."
             },
             {
               "id": "W4-G2",
@@ -4610,7 +4734,7 @@
               "accepted": [],
               "reason": "\"Yesterday\" is past and \"letters\" is plural, so use were + past participle.",
               "rule": "past-simple-passive",
-              "hint": "The letters were delivered at a finished past time. Use the past passive."
+              "hint": "Is this about now or about the past? Use the right form of be + the past participle of the verb in brackets."
             },
             {
               "id": "W4-G3",
@@ -4622,13 +4746,13 @@
               "accepted": [],
               "reason": "The subject is plural, so use were + past participle: were taken (take, took, taken).",
               "rule": "past-simple-passive",
-              "hint": "Someone took the photos in 1975. Use the past passive with the given participle."
+              "hint": "The photos are from 1975. Use was or were + the past participle of the verb in brackets."
             },
             {
               "id": "W4-G4",
               "step": "Complete",
               "target": "Main",
-              "prompt": "Breakfast ___ (not / include) in the price.",
+              "prompt": "Breakfast ___ (not / include) in the price, so you have to pay extra.",
               "options": [],
               "key": "isn't included",
               "accepted": [
@@ -4674,10 +4798,12 @@
               "id": "W4-F4",
               "step": "Fix",
               "target": "Main",
-              "prompt": "The windows are wash every week.",
+              "prompt": "The windows are wash every week, so they're always clean.",
               "options": [],
-              "key": "The windows are washed every week.",
-              "accepted": [],
+              "key": "The windows are washed every week, so they're always clean.",
+              "accepted": [
+                "The windows are washed every week"
+              ],
               "reason": "The present passive is are + past participle: are washed, not are wash.",
               "rule": "present-simple-passive",
               "hint": "This is the present passive. What form of wash comes after are?"
@@ -4686,13 +4812,23 @@
               "id": "W4-F3",
               "step": "Fix",
               "target": "Main",
-              "prompt": "The castle visited by thousands of tourists every year.",
+              "prompt": "The castle visited by thousands of tourists every year, so it's always busy.",
               "options": [],
-              "key": "The castle is visited by thousands of tourists every year.",
-              "accepted": [],
+              "key": "The castle is visited by thousands of tourists every year, so it's always busy.",
+              "accepted": [
+                "Thousands of tourists visit the castle every year, so it's always busy.",
+                "Thousands of tourists visit",
+                "Thousands of tourists visit the castle every year",
+                "The castle is visited by thousands of tourists every year"
+              ],
               "reason": "The passive needs be + past participle: is visited.",
               "rule": "present-simple-passive",
-              "hint": "Tourists visit the castle every year. Add the missing present passive auxiliary."
+              "hint": "One word is missing before visited. Which form of be goes with the castle?",
+              "acceptedWhy": {
+                "Thousands of tourists visit the castle every year, so it's always busy.": "The active form is also correct: here the tourists are the subject, so the verb is visit.",
+                "Thousands of tourists visit": "The active form is also correct: here the tourists are the subject, so the verb is visit.",
+                "Thousands of tourists visit the castle every year": "The active form is also correct: here the tourists are the subject, so the verb is visit."
+              }
             },
             {
               "id": "W4-R1",
@@ -4856,25 +4992,25 @@
               "id": "W4-E1",
               "step": "Extra",
               "target": "Extra",
-              "prompt": "Coffee ___ (grow) in Colombia.",
+              "prompt": "Today, coffee ___ (grow) in many parts of Colombia.",
               "options": [],
               "key": "is grown",
               "accepted": [],
               "reason": "Use the present passive for a general fact: coffee is grown.",
               "rule": "present-simple-passive",
-              "hint": "Coffee grows in Colombia as a general fact. Use the present passive."
+              "hint": "This is a fact now, and coffee is singular. Which form of be, and what is the participle of grow?"
             },
             {
               "id": "W4-E2",
               "step": "Extra",
               "target": "Extra",
-              "prompt": "The film ___ (direct) by a young Spanish director.",
+              "prompt": "The film ___ (direct) by a young Spanish director in 2019.",
               "options": [],
               "key": "was directed",
               "accepted": [],
               "reason": "Past passive with by: was directed by + the person who did it.",
               "rule": "past-simple-passive",
-              "hint": "A director directed the film in the past. Use the past passive."
+              "hint": "The film is from 2019. Use was or were + the past participle of the verb in brackets."
             },
             {
               "id": "W4-E3",
@@ -4886,7 +5022,7 @@
               "accepted": [],
               "reason": "Past passive: the station didn't change itself; someone turned it into a museum in 2005.",
               "rule": "past-simple-passive",
-              "hint": "The station became a museum in 2005. Use the past passive with the given participle."
+              "hint": "This happened in 2005. Use was or were + the past participle of the verb in brackets."
             }
           ]
         },
@@ -5061,7 +5197,7 @@
           "unlocking": "The speaking task counts once the first recording is submitted; the retry is encouraged, not required."
         },
         "prompt": "Make a short guide to your town for a first-time visitor. Talk about: a regular event or tradition, a fact about the past, a comparison, and who would enjoy it.",
-        "cueCard": "Where to start · A fact · A comparison · A custom · A tip",
+        "cueCard": "Where to start · A fact · A comparison · A custom · Who would enjoy it, and a tip",
         "phraseBank": [
           "It was built in...",
           "... is held every...",
@@ -5283,7 +5419,7 @@
         "pairedReading": "\"48 hours in Bath\" (travel guide); model set in Edinburgh to avoid repeating Bath",
         "callForArticles": {
           "heading": "Articles wanted — A place worth visiting",
-          "body": "Tell our readers about a town, park, or area you know well. What makes it special, what can visitors do there, and who would enjoy it most? We'll publish the best articles next month."
+          "body": "Tell our readers about a place you have visited. What makes it special, what can visitors do there, and who would enjoy it most? We'll publish the best articles next month."
         }
       },
       "conversation": {
@@ -5466,7 +5602,7 @@
         "optional": [
           {
             "target": "break your journey",
-            "example": "We broke our journey with an overnight stay in York. Mainly BrE.",
+            "example": "We broke our journey with an overnight stay in York.",
             "collocation": "break your journey",
             "extraExample": "It's a six-hour drive, so we'll break our journey in Zaragoza."
           }
@@ -5580,7 +5716,7 @@
     "unlocking": "Completing the listening task (steps 2-4) or the reading task counts towards opening the next week.",
     "support": "Speed control (0.8 and 1.0) from the second listen; captions only after step 3. Wrong answers show the line of the transcript where the answer is.",
     "accents": "Across weeks 1-4 learners hear seven British speakers with different regional accents, so they meet the range of British English they will hear in the UK. Each track lists its speakers' accents in the audio metadata.",
-    "length": "Each script is 230-300 words, about 2 minutes at a natural pace (the syllabus range for weeks 1-4).",
+    "length": "Each script is 230-300 words, about 1.5 minutes at a natural pace (the syllabus range for weeks 1-4).",
     "extensive": {
       "intro": "Most of the course's listening comes from the extensive-input library: about 60 minutes a week of graded B1 material with transcripts or captions, tagged to the week's theme (40 minutes recommended). This is the brief for stocking weeks 1-4.",
       "stock": [
@@ -5641,7 +5777,7 @@
         "title": "\"Fresh Starts\" podcast",
         "description": "",
         "speakers": "Host (southern English accent); Ellie (Scottish accent).",
-        "length": "about 300 words, 2 minutes.",
+        "length": "about 300 words, about 1.5 minutes.",
         "predict": "Title: \"Starting over\". Caption: \"Ellie left the city for a quiet village.\" What might she find difficult?",
         "script": "Host: Welcome back to Fresh Starts, the podcast about big changes. Today I'm talking to Ellie, who moved from London to a small village in Scotland three years ago. Ellie, what was your life like before?\n\nEllie: Busy! I used to work in a bank in the city, and I'd leave home at seven every morning. I'd never really thought about living anywhere else.\n\nHost: So what changed?\n\nEllie: Well, I started working from home, and I realised I didn't need to live in London any more. My grandmother had left me a small house near Inverness, so I decided to try it for a year.\n\nHost: Was it difficult at first?\n\nEllie: Very. The biggest challenge I faced was the quiet. In London there was always noise, and at first I couldn't sleep without it. It took me months to get used to the silence. And the nearest supermarket is twenty minutes away by car, so I had to plan everything.\n\nHost: What helped?\n\nEllie: The neighbours, definitely. One evening, while I was trying to fix a broken window, the man from the next house came over to help. Since then, he and his wife have become good friends. They've introduced me to almost everyone in the village.\n\nHost: And how are things now?\n\nEllie: I've been living here for three years now, and I've started a small online business. Gradually, the village has become home. When I look back on that first winter, I can't believe I nearly went back to London!\n\nHost: Ellie, thank you.",
         "questions": [
@@ -5758,7 +5894,7 @@
         "title": "Plans in the office kitchen",
         "description": "",
         "speakers": "Aisha (London accent); Tom (northern English accent).",
-        "length": "about 280 words, 2 minutes.",
+        "length": "about 280 words, about 1.5 minutes.",
         "predict": "Title: \"Big plans\". Caption: \"Tom has just booked something important.\" What could it be?",
         "script": "Aisha: Morning, Tom! You look happy.\n\nTom: I am! I've just booked my place on a web design course. It starts on the fifth of March.\n\nAisha: Oh, that's great. Is it something you've wanted to do for a while?\n\nTom: Yeah. My goal is to change career in the next two years. I enjoy this job, but I want to do something more creative.\n\nAisha: So are you going to leave?\n\nTom: Not yet. The course is in the evenings, so I'm going to keep working here. I intend to finish it by the summer, and when I finish, I'll start building a portfolio.\n\nAisha: Sounds like a good plan. What if it's too much with work?\n\nTom: If it gets too busy, I'll ask to change my hours. Actually, I'm meeting Sarah from HR on Thursday to talk about it.\n\nAisha: Good idea. I think it'll be hard work, though.\n\nTom: I know. But I'm really looking forward to learning something new. What about you? Any plans?\n\nAisha: Well, I'd love to do a master's. If I had the money, I'd apply this year. But it's really expensive, so I'm saving first.\n\nTom: You should look for a scholarship. My cousin got one last year.\n\nAisha: Really? Maybe I will. The deadline's probably soon, though.\n\nTom: Then look tonight! As soon as you find one, send it to me. I'll help you with the application.\n\nAisha: Thanks, Tom. You're a star.",
         "questions": [
@@ -5875,7 +6011,7 @@
         "title": "A new flatmate's first day",
         "description": "",
         "speakers": "Dan (Welsh accent); Marta (West Midlands accent).",
-        "length": "about 280 words, 2 minutes.",
+        "length": "about 280 words, about 1.5 minutes.",
         "predict": "Title: \"House rules\". Caption: \"Marta moved in yesterday.\" What questions might she ask?",
         "script": "Dan: So this is the kitchen. We have to label our food in the fridge, otherwise Jack eats everything!\n\nMarta: Oh no! OK. Is there a cleaning rota?\n\nDan: Yes, it's on the fridge door. We take turns every week. When it's your turn, you have to do the bathroom and the kitchen.\n\nMarta: That's fine. What about the bins?\n\nDan: They go out on Wednesday night. Oh, and you mustn't put glass in the green bin. The council won't collect it.\n\nMarta: Good to know. Can I have friends round?\n\nDan: Of course. You don't have to ask, but it's polite to tell us if someone's staying the night.\n\nMarta: Sure. And can I use the washing machine in the evening?\n\nDan: You can use it until ten. After that the neighbours can hear it, so we try not to. If you really need it later, just ask them politely.\n\nMarta: Right. Do you all eat together?\n\nDan: Not really. Everyone has a different routine. I start work early and Jack works late. Apart from that, we all get on with each other really well. We usually go to the pub on Fridays, if you'd like to come.\n\nMarta: I'd love to. Could you tell me how the heating works? I couldn't turn it on last night.\n\nDan: Ah, it's a bit strange. You should ask Jack. He can fix anything. I'll arrange a time for him to show you.\n\nMarta: Perfect. Thanks, Dan.",
         "questions": [
@@ -5994,7 +6130,7 @@
         "title": "A walking tour of York",
         "description": "",
         "speakers": "Joanne, tour guide (Yorkshire accent).",
-        "length": "about 270 words, 2 minutes.",
+        "length": "about 270 words, about 1.5 minutes.",
         "predict": "Title: \"Welcome to York\". Caption: \"A group of visitors is about to start a tour.\" What places might they see?",
         "script": "Joanne: Good morning, everyone, and welcome to York! My name's Joanne, and I'll be your guide this morning. York is one of the oldest cities in England, and it's a really popular destination. It's visited by millions of tourists every year. We'll set off in five minutes, so get your coats on.\n\nOur first stop is York Minster. Work on the cathedral was started in the thirteenth century, and it was finished in 1472, so it took more than two hundred and fifty years to build. It's one of the largest medieval cathedrals in northern Europe.\n\nAfter that, we'll walk along the city walls. They were first built by the Romans, and you get the best views of the city from the top. It's much quieter up there than in the busy streets below.\n\nThen we'll visit the Shambles, a narrow street where butchers used to sell meat. Today the old shops are used as cafés and gift shops, and it's one of the most famous streets in the city.\n\nAnd a local custom you might enjoy: every winter, a Christmas market is held in the city centre. It's become a real tradition, and people travel from all over the country to visit it.\n\nOne more thing. The streets are very old and uneven, so please be careful where you walk. Right, has everyone got their tickets? Let's go!",
         "questions": [

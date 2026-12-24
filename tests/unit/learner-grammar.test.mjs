@@ -115,14 +115,11 @@ test('learner alternatives are explicit; the two former alternatives are Nearly 
     nearlyRightGrammarFeedback(w1c5, 'Did ... live'),
     '"Did ... live" is the past simple. "Ever" asks about experience up to now, so use the present perfect: Have you ever lived.',
   );
-  // W1-G1 (while/when + interrupted action): past simple is not the target form.
+  // W1-G1: the past simple is also correct after while, with its own note.
   const w1g1 = items.find((entry) => entry.id === 'W1-G1');
   assert.equal(markLearnerGrammarAnswer(w1g1, 'were driving'), true);
-  assert.equal(markLearnerGrammarAnswer(w1g1, 'drove'), false);
-  assert.equal(
-    nearlyRightGrammarFeedback(w1g1, 'drove'),
-    'drove is the past simple. Use the past continuous for the longer action that was happening when something else happened: were driving.',
-  );
+  assert.equal(markLearnerGrammarAnswer(w1g1, 'drove'), true);
+  assert.equal(learnerGrammarPraise(w1g1, 'drove'), 'The past simple is also correct after while: both actions happened in the same period.');
   assert.equal(learnerGrammarPraise(w1g1, 'were driving'), 'You used the past continuous: were driving — it shows what was happening when the rain interrupted it.');
   // A two-part answer can still be restored as an array as well as as an option.
   assert.equal(markLearnerGrammarAnswer(items.find((item) => item.id === 'W1-C5'), ['Have', 'lived']), true);

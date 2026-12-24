@@ -10,6 +10,7 @@ import {
   WORD_LEGEND_INSTRUCTION,
   instructionForStep,
   instructionWordCount,
+  rememberInstruction,
 } from '../../lib/curriculum/learner-instructions.mjs';
 
 const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
@@ -99,4 +100,20 @@ test('the Use it line defers to the task instead of promising its own sentence c
   assert.equal(line, 'Write the number of sentences the task asks for.');
   assert.doesNotMatch(line, /\d/, 'the general line does not restate a count');
   assert.ok(instructionWordCount(line) <= INSTRUCTION_MAX_WORDS);
+});
+
+test('the Remember line is built from the items of each week, for all 32 weeks', () => {
+  const details = JSON.parse(read('supabase-b1-b2/content/curriculum/weeks-01-04-details.json'));
+  assert.deepEqual(details.weeks.map((week) => rememberInstruction(week.number, week.grammar.practice.items.map((item) => item.step))), [
+    'Try two more items from this week.',
+    'Try two items from Week 1.',
+    'Try one item from Week 2 and one from Week 1.',
+    'Try one item from Week 3 and one from Week 2.',
+  ]);
+  for (let week = 1; week <= 32; week += 1) {
+    const labels = week === 1 ? ['Review (this week)', 'Extra'] : ['Review (this week)', `Review (Week ${week - 1})`, 'Extra'];
+    const line = rememberInstruction(week, labels);
+    assert.ok(instructionWordCount(line) <= INSTRUCTION_MAX_WORDS, line);
+    assert.match(line, week === 1 ? /^Try one more item from this week\.$/ : new RegExp(`from this week and one from Week ${week - 1}\\.$`));
+  }
 });

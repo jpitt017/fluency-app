@@ -5,7 +5,7 @@
   "source": "Fluency Studio: Vocabulary Exercises, Weeks 1-4 (22 Dec 2026), revised for the level-order and EVP card changes",
   "rules": {
     "minutes": 15,
-    "markedItemsPerWeek": 18,
+    "markedItemsPerWeek": "18 (Week 4: 19)",
     "affectsUnlocking": false,
     "aiUnitsPerSentence": 2,
     "typeTheWord": "accept the key case-insensitively, ignoring extra spaces; one or two wrong letters inside words count as right with help unless they form a different English word; one missing word or space still counts with help; show the key after two wrong tries",
@@ -202,16 +202,15 @@
           {
             "id": "V1-R3",
             "meaning": "get better at something, step by step",
-            "hint": "m___ p_______",
-            "key": "make progress",
+            "hint": "m_____ p_______",
+            "key": "making progress",
             "accept": [
-              "make progress",
               "making progress"
             ],
             "example": "Your speaking is much better — you've made a lot of progress this month.",
             "pattern": "make progress (not do progress); progress has no plural",
             "sentence": "My English is getting better every week. I'm m_____ p_______. (= get better at something, step by step)",
-            "reason": "We say make progress (not do progress) when we get better step by step."
+            "reason": "After I'm, use make + -ing: making progress. We say make progress, not do progress."
           }
         ]
       },
@@ -404,7 +403,7 @@
             ],
             "example": "I've applied for three jobs this week.",
             "pattern": "apply for a job / course; apply to a company / university",
-            "sentence": "I'm going to a_____ for a job at the new hotel. (= ask formally for a job, a course or a place)",
+            "sentence": "I'm going to a____ for a job at the new hotel. (= ask formally for a job, a course or a place)",
             "reason": "Apply means ask formally for a job, a course or a place: I applied for three jobs."
           },
           {
@@ -695,6 +694,12 @@
             "word": "be delayed",
             "meaning": "happen later than planned",
             "example": "Our flight was delayed, so we waited at the airport for three hours."
+          },
+          {
+            "id": "V4-M4",
+            "word": "tradition",
+            "meaning": "something people in a place have done for a long time",
+            "example": "The spring parade is an old tradition: people in the town have watched it since 1880."
           }
         ]
       },

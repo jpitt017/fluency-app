@@ -7,7 +7,7 @@ const bank = JSON.parse(readFileSync(new URL('../../supabase-b1-b2/content/curri
 
 test('v2 exercises have the requested item counts and valid private keys', () => {
   assert.equal(bank.version, 'v2');
-  assert.equal(bank.rules.markedItemsPerWeek, 18);
+  assert.equal(bank.rules.markedItemsPerWeek, '18 (Week 4: 19)');
   assert.equal(bank.rules.aiUnitsPerSentence, 2);
   assert.equal(bank.rules.affectsUnlocking, false);
   assert.match(bank.rules.typeTheWord, /one or two wrong letters/);
@@ -15,7 +15,9 @@ test('v2 exercises have the requested item counts and valid private keys', () =>
   assert.deepEqual(bank.weeks.map(w => w.week), [1, 2, 3, 4]);
   const allIds = new Set();
   for (const week of bank.weeks) {
-    assert.deepEqual([week.match.items.length, week.text.items.length, week.chooseVerb.length, week.wordForms.length, week.typeTheWord.items.length, week.yourSentence.length], [3, 5, 3, 2, 3, 2]);
+    assert.deepEqual([week.match.items.length, week.text.items.length, week.chooseVerb.length, week.wordForms.length, week.typeTheWord.items.length, week.yourSentence.length],
+      // Week 4 has one more match item: "tradition".
+      [week.week === 4 ? 4 : 3, 5, 3, 2, 3, 2]);
     for (const item of [...week.match.items, ...week.text.items, ...week.chooseVerb, ...week.wordForms, ...week.typeTheWord.items, ...week.yourSentence]) {
       assert.ok(!allIds.has(item.id), item.id); allIds.add(item.id);
       assert.match(item.id, new RegExp(`^V${week.week}-`));
