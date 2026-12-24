@@ -43,6 +43,12 @@ export type FlowStep = {
   content: ReactNode;
 };
 
+/**
+ * A step that a control inside another step opens. `focus` runs once the step is
+ * really open, instead of the usual focus on its heading.
+ */
+export type RequestedStep = { key: string; focus?: () => void };
+
 /** Steps this browser has already moved past, for this flow. */
 const SEEN_LIMIT = 40;
 
@@ -84,7 +90,7 @@ export default function TaskStepFlow({
   ariaLabel: string;
   steps: FlowStep[];
   /** A control inside a step may open another step (for example, Use a frame). */
-  requestedStep?: { key: string } | null;
+  requestedStep?: RequestedStep | null;
   /** "Speaking" or "Writing", for the names of the stepper and the bar. */
   label: string;
   week: number;
@@ -182,7 +188,7 @@ export default function TaskStepFlow({
   const open = steps.find((step) => step.key === openKey) ?? steps[0] ?? null;
   const currentIndex = open ? Math.max(0, steps.findIndex((step) => step.key === open.key)) : 0;
 
-  const goTo = useCallback((key: string | null, markSeen?: FlowStep) => {
+  const goTo = useCallback((key: string | null, markSeen?: FlowStep, focus?: () => void) => {
     if (!key) return;
     if (markSeen && !doneNow(markSeen)) {
       const next = Array.from(new Set([...seenRef.current, markSeen.key]));
@@ -191,7 +197,7 @@ export default function TaskStepFlow({
       setSeen(next);
     }
     setOpenKey(key);
-    focusStep();
+    focusStep(focus);
     // A writing box in the step that just opened measured itself while it had
     // no layout box; ask it to measure again now.
     requestAnimationFrame(() => window.dispatchEvent(new CustomEvent('learner-step:open')));
@@ -200,7 +206,7 @@ export default function TaskStepFlow({
 
   useEffect(() => {
     if (!requestedStep || !stepsRef.current.some(({ key }) => key === requestedStep.key)) return;
-    const frame = requestAnimationFrame(() => goTo(requestedStep.key));
+    const frame = requestAnimationFrame(() => goTo(requestedStep.key, undefined, requestedStep.focus));
     return () => cancelAnimationFrame(frame);
   }, [requestedStep, goTo]);
 

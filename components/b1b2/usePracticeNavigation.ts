@@ -18,17 +18,25 @@ function focusAndScroll(section: HTMLElement | null, heading: HTMLElement | null
   });
 }
 
+/** An element to focus and scroll to, or the caller's own way to place the focus. */
+type FocusTarget = RefObject<HTMLElement | null> | (() => void);
+
 /** Used only after a learner action, never on the initial page load. */
 export function usePracticeNavigation() {
   const sectionRef = useRef<HTMLElement>(null);
   const stepHeadingRef = useRef<HTMLHeadingElement>(null);
-  const targetRef = useRef<RefObject<HTMLElement | null> | null>(null);
+  const targetRef = useRef<FocusTarget | null>(null);
   const [navigation, setNavigation] = useState(0);
 
   useEffect(() => {
     if (!navigation) return;
     // A step's content may not exist until after navigation has rendered it.
-    const target = targetRef.current?.current;
+    const requested = targetRef.current;
+    if (typeof requested === 'function') {
+      requested();
+      return;
+    }
+    const target = requested?.current;
     if (target) focusAndScroll(target, target);
     else focusAndScroll(sectionRef.current, stepHeadingRef.current);
   }, [navigation]);
@@ -37,7 +45,7 @@ export function usePracticeNavigation() {
     sectionRef,
     stepHeadingRef,
     // The effect runs after React has rendered the new step or word page.
-    focusStep: (target?: RefObject<HTMLElement | null>) => {
+    focusStep: (target?: FocusTarget) => {
       targetRef.current = target ?? null;
       setNavigation((value) => value + 1);
     },

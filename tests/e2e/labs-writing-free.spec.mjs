@@ -142,3 +142,28 @@ test('a free Labs row is accepted by the database and a skipped second draft is 
     await releaseTestUser(admin, user.id);
   }
 });
+
+test('Use a frame puts the cursor after the new words in the free Lab', async ({ page }) => {
+  test.skip(!url || !key, 'the isolated E2E project is required');
+  const admin = createClient(url, key, { auth: { persistSession: false } });
+  const user = await acquireTestUser(admin, 'labs-writing-frame');
+  try {
+    await signIn(page, user);
+    await page.goto('/labs/writing');
+    const body = page.locator('#writing');
+    const box = body.getByTestId('writing-box');
+    const frame = body.getByRole('button', { name: /^Use / }).first();
+    await expect(frame).toBeVisible();
+    await box.fill('End.');
+    await box.evaluate((element) => element.setSelectionRange(0, 0));
+    await frame.click();
+    await expect(box).toBeFocused();
+    const inserted = (await box.inputValue()).slice(0, -'End.'.length);
+    expect(inserted.length).toBeGreaterThan(0);
+    expect(await box.evaluate((element) => [element.selectionStart, element.selectionEnd])).toEqual([inserted.length, inserted.length]);
+    await page.keyboard.type('x');
+    await expect(box).toHaveValue(`${inserted}xEnd.`);
+  } finally {
+    await releaseTestUser(admin, user.id);
+  }
+});

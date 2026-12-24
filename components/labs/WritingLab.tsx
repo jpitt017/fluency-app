@@ -40,7 +40,7 @@ import WritingFeedbackView, {
   type WritingFeedbackData,
 } from './WritingFeedbackView';
 import EndScreen from '@/components/b1b2/EndScreen';
-import TaskStepFlow, { type FlowStep } from '@/components/b1b2/TaskStepFlow';
+import TaskStepFlow, { type FlowStep, type RequestedStep } from '@/components/b1b2/TaskStepFlow';
 import { WRITING_TEXTAREA_CLASS, useAutoGrowTextarea } from '@/components/b1b2/useAutoGrow';
 import { WRITING_STEP_LABELS } from '@/lib/curriculum/learner-steps.mjs';
 import type { LessonLabContext } from './LessonLabContext';
@@ -406,8 +406,14 @@ function WritingLabContent({
   const [activeModelIdx, setActiveModelIdx] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const [requestedStep, setRequestedStep] = useState<{ key: string } | null>(null);
+  const [requestedStep, setRequestedStep] = useState<RequestedStep | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  // The free Lab has no steps, so its box is already open: move the focus as soon
+  // as the new text is in it. In a week task the step flow does this.
+  const stepped = Boolean(weekTask);
+  useEffect(() => {
+    if (!stepped) requestedStep?.focus?.();
+  }, [stepped, requestedStep]);
   // Eight lines on a phone, and it grows as the learner writes; a desktop keeps
   // the box it has always had.
   useAutoGrowTextarea(textareaRef, text, { minRows: 8 });
@@ -482,11 +488,13 @@ function WritingLabContent({
     const spacer = !before || /\s$/.test(before) ? '' : startNewParagraph && start === text.length ? '\n\n' : ' ';
     const insertion = before + spacer + snippet;
     setText(insertion + text.slice(end));
-    setRequestedStep({ key: improving ? 'draft2' : 'draft1' });
-    window.requestAnimationFrame(() => window.requestAnimationFrame(() => {
-      textareaRef.current?.focus();
-      textareaRef.current?.setSelectionRange(insertion.length, insertion.length);
-    }));
+    setRequestedStep({
+      key: improving ? 'draft2' : 'draft1',
+      focus: () => {
+        textareaRef.current?.focus();
+        textareaRef.current?.setSelectionRange(insertion.length, insertion.length);
+      },
+    });
   }
 
   function toggleNoticing(id: string) {
