@@ -12,6 +12,11 @@ const than = "A comparative needs a verb after 'than'.";
 const continuous = 'For repeated actions over a period up to now, use the present perfect continuous (have been + -ing).';
 const stop = 'Use a full stop between two complete sentences.';
 const join = 'This is a fragment. Join it to the main clause.';
+const from = "Use 'from' to link the noun to its time.";
+const then = "After 'ever since' add 'then' to complete the expression.";
+const perfectSince = 'Use the present perfect with since.';
+const perfectFor = 'Use the present perfect with for and a period of time.';
+const activity = 'Add a noun to say what kind of activity it is.';
 const article = 'Singular countable nouns need an article (a/an).';
 
 export const TASK50_RULES = [
@@ -88,6 +93,104 @@ export const TASK50_RULES = [
       ['Since I move here, I have slept better.', 'I move', 'I moved', past],
       ['As soon as I arrived, I call my mother.', 'I call', 'I called', past],
       ['Even though I was tired, I go to the party last night.', 'I go', 'I went', past],
+    ],
+  },
+  {
+    id: 'noun-time-no-from',
+    correct: [
+      ["I'm calling about my order last week.", 'my order last week', 'my order from last week', from],
+      ["I'm calling about the repair last week. The heating is still cold.", 'the repair last week', 'the repair from last week', from],
+      ['I have a question about the lesson yesterday.', 'the lesson yesterday', 'the lesson from yesterday', from],
+      ['Thanks for your message last night.', 'your message last night', 'your message from last night', from],
+      ['I am writing about your advert last month.', 'your advert last month', 'your advert of last month', from],
+      ['After our talk yesterday, I feel better.', 'our talk yesterday', 'our talk of yesterday', from],
+    ],
+    mistakes: [
+      ['This photo is last summer.', 'is last summer', 'is from last summer', "Use 'from' to say when the photo was taken."],
+      ['These pictures are last week.', 'are last week', 'are from last week', "Use 'from' to say when the pictures were taken."],
+      ['I come Lleida.', 'come Lleida', 'come from Lleida', "Use 'from' with come and a place."],
+    ],
+  },
+  {
+    id: 'ever-since',
+    correct: [
+      ['Ever since, we have been close friends.', 'Ever since, we', 'Ever since then, we', then],
+      ['We met at school. Ever since, she has helped me.', 'Ever since, she', 'Since then, she', then],
+      ['I moved here in 2019. Ever since, I have walked to work.', 'Ever since, I have walked to work.', 'Ever since then, I have walked to work.', then],
+      ['He tried yoga once. Ever since, he has loved it.', 'Ever since,', 'Ever since then,', then],
+      ['The shop closed in May. Ever since, the street has been quiet.', 'Ever since', 'Ever since then', then],
+    ],
+    mistakes: [
+      ['Ever since then, I live alone.', 'I live', 'I have lived', "Use 'have lived' with since for a time up to now."],
+      ['Ever since, she works at home.', 'she works', 'she has worked', "Use 'has worked' with since for a time up to now."],
+      ['I am here since May.', 'I am here', 'I have been here', perfectSince],
+    ],
+  },
+  {
+    id: 'since-comparison',
+    correct: [
+      ['Since I moved here, I have more friends.', 'I have more friends', 'I have had more friends', perfectSince],
+      ['Since she changed jobs, she has less free time.', 'she has less', 'she has had less', perfectSince],
+      ['Since we got a dog, we are happier.', 'we are happier', 'we have been happier', perfectSince],
+      ['Since I started the course, my English is better.', 'is better', 'has been better', perfectSince],
+      ['Since they opened the park, the area has fewer cars.', 'has fewer cars', 'has had fewer cars', perfectSince],
+      ['Since he stopped smoking, he feels healthier.', 'he feels', 'he has felt', perfectSince],
+    ],
+    mistakes: [
+      ['I have this job since 2019.', 'I have this job', 'I have had this job', "Use 'have had' with since for a time up to now."],
+      ['Since 2020 I have the same phone.', 'I have the same phone', 'I have had the same phone', perfectSince],
+      ['I have this car since I moved here.', 'I have this car', 'I have had this car', "Use 'have had' with since for a time up to now."],
+    ],
+  },
+  {
+    id: 'has-yoga',
+    correct: [
+      ['She has yoga every Friday morning.', 'has yoga', 'does yoga', 'Make the verb agree with its subject: use does, not has.'],
+      ['My son has choir every Thursday.', 'has choir', 'has choir practice', activity],
+      ['My son has choir every Thursday.', 'has choir every', 'has choir lessons every', activity],
+      ['I have guitar on Mondays.', 'have guitar', 'have guitar lessons', activity],
+      ['We have pilates twice a week.', 'We have pilates', 'We do pilates', 'Use do with sports.'],
+      ['He has football every Saturday.', 'has football', 'has football practice', activity],
+      ['They have drama after school.', 'They have drama', 'They have drama class', activity],
+    ],
+    mistakes: [
+      ['She have yoga every Friday.', 'She have', 'She has', 'Use has with she.'],
+      ['He make yoga every Monday.', 'He make', 'He does', 'Use do with yoga.'],
+      ['I have shopping every Saturday.', 'have shopping', 'go shopping', 'Use go with shopping.'],
+    ],
+  },
+  {
+    id: 'there-is-a-bus-that',
+    correct: [
+      ['I went to Girona last week. There is a bus that goes to the beach.', 'There is', 'There was', past],
+      ['I heard about your offer last week. There is a bus that goes to the office.', 'There is', 'There was', past],
+      ['We visited Bath last year. There are many people who speak Spanish.', 'There are', 'There were', past],
+      ['I moved last month. There is a woman who helps me.', 'There is', 'There was', past],
+      ['Yesterday I found a good gym. There is a teacher who speaks Catalan.', 'There is', 'There was', past],
+    ],
+    mistakes: [
+      ['There is a bus goes to the beach.', 'a bus goes', 'a bus that goes', 'Add a word to join the two parts.'],
+      ['I heard about your offer last week. There is a bus goes to the beach.', 'a bus goes', 'a bus that goes', "Use 'that' as the subject of the relative clause."],
+      ['There is a woman helps me with my English.', 'a woman helps', 'a woman who helps', 'Join the sentence.'],
+      ['There are people live in the old houses.', 'people live', 'people who live', 'Join the sentence.'],
+      ['Last week I go to Leeds. There are many people in the street.', 'Last week I go to Leeds. There are', 'Last week I went to Leeds. There were', past],
+    ],
+  },
+  {
+    id: 'finished-for-a-time',
+    correct: [
+      ['I looked for a flat for three months.', 'I looked', 'I have looked', perfectFor],
+      ['I looked for a flat for three months. Eventually, I found a small one.', 'I looked for a flat for three months.', 'I have looked for a flat for three months.', perfectFor],
+      ['She lived in Paris for two years.', 'She lived', 'She has lived', perfectFor],
+      ['We waited for an hour, and then we went home.', 'We waited', 'We have waited', perfectFor],
+      ['He worked in a bank for ten years.', 'He worked', 'He has been working', perfectFor],
+      ['They stayed with us for a week.', 'They stayed', "They've stayed", perfectFor],
+    ],
+    mistakes: [
+      ['I looked for a flat for three months. Eventually, I find a small one.', 'I find', 'I found', presentToPast],
+      ['I lived here for three years and I still like it.', 'I lived', 'I have lived', "Use 'have lived' because you still live there."],
+      ['I worked here for two years now.', 'I worked', 'I have worked', "Use 'have worked' with now."],
+      ['I studied English since 2019.', 'I studied', 'I have studied', "Use 'have studied' with since."],
     ],
   },
   {

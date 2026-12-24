@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createGroqJsonCompletion } from '../../lib/b1b2/groq-json.ts';
-import { cardFitsText, readWordMeaning, spanishFitsKind, WORD_MEANING_SETTINGS, wordMeaningMessages } from '../../lib/b1b2/word-meaning-prompt.mjs';
+import { cardFitsText, meaningIsPast, readWordMeaning, spanishFitsKind, spanishNamesPart, WORD_MEANING_SETTINGS, wordMeaningMessages } from '../../lib/b1b2/word-meaning-prompt.mjs';
 import { savedWordAnswer, savedWordPlace } from '../fixtures/saved-words.mjs';
 import { TASK50_WORDS } from '../fixtures/saved-words-task50.mjs';
 
@@ -76,4 +76,32 @@ test('task 50 · the card: no extra words, and "take turns" stays plural', () =>
   assert.equal(cardFitsText('verb', 'split the bill', 'split the bills'), true);
   assert.equal(cardFitsText('verb', 'look forward to', 'looking forward to'), true);
   assert.equal(cardFitsText('noun', 'row of', 'row of'), true);
+});
+
+test('task 50b · a base verb gets a base verb, not the past', () => {
+  for (const meaning of ['dealt with', 'had to deal with']) assert.equal(read('W1-faced', { meaning }), null, meaning);
+  assert.ok(read('W1-faced', { meaning: 'deal with' }));
+  assert.ok(read('W1-faced', { meaning: 'to deal with' }));
+  for (const meaning of ['dealt with', 'fell as water from the sky', 'given to eat with', 'presented as food', 'worked at night', 'stopped something', 'tried hard']) assert.equal(meaningIsPast(meaning), true, meaning);
+  for (const meaning of ['put money aside for later', 'need something', 'feed an animal', 'become familiar with something', 'read again', 'let someone in', 'succeed', 'cut into parts', 'come up', 'be excited about something', 'agree', 'set a time', 'proceed']) assert.equal(meaningIsPast(meaning), false, meaning);
+  // Only verbs: an adjective may look like a past form.
+  assert.ok(read('W4-uneven', { meaning: 'broken in some places' }));
+});
+
+test('task 50b · a rota is not a "turno", but a turn is', () => {
+  for (const spanish of ['turno', 'el turno', 'turnos']) assert.equal(read('W3-rota', { meaning: 'a list of who does each job', spanish }), null, spanish);
+  for (const spanish of ['cuadro de turnos', 'calendario de turnos', 'lista de tareas']) assert.ok(read('W3-rota', { meaning: 'a list of who does each job', spanish }), spanish);
+  assert.equal(spanishNamesPart('the time when you must do something', 'turno'), false);
+  assert.equal(spanishNamesPart('a list of train times', 'horario'), false);
+});
+
+test('task 50b · "work nights" is one phrase', () => {
+  assert.equal(read('NEW-work-nights', { text: 'nights', card: 'night', kind: 'noun', meaning: 'the dark part of the day', spanish: 'noche' }), null);
+  assert.ok(read('NEW-work-nights'));
+  // Another "nights" is only a night, and "work" alone is only work.
+  const at = (sentence, tap) => sentence.replace(/[.,]/g, '').split(' ').indexOf(tap);
+  const night = { text: 'nights', card: 'night', kind: 'noun', meaning: 'the dark part of the day', spanish: 'noche' };
+  const stay = 'We stayed three nights in Bath.', work = 'I work in a hotel.';
+  assert.ok(readWordMeaning(night, stay, at(stay, 'nights')));
+  assert.ok(readWordMeaning({ text: 'work', card: 'work', kind: 'verb', meaning: 'have a job', spanish: 'trabajar' }, work, at(work, 'work')));
 });
