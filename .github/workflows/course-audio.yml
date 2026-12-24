@@ -25,6 +25,10 @@
 #                       the say-it-level (or say-it-generate) run given in
 #                       `review_run`, to the
 #                       public bucket. No database write; same two-key approval.
+#   vocab-sample        record eight Weeks 1–4 word cards (word, pause, example
+#                       sentence) as the `vocab-sample` artifact only; no Storage
+#                       or database write. Every other input except `dry_run` is
+#                       ignored. Stops over 1,000 characters.
 #   voice-check  synthesise the lines a review asks for by name (one clip per
 #                request), upload them to the private review bucket and attach
 #                them as the `voice-check` artifact, so the voices and their
@@ -65,9 +69,9 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: 'speaking-voice-check | speaking-generate | speaking-release | speaking-revoke | say-it-generate | say-it-level | say-it-release | voice-check | voice-sample | generate | review | release | revoke | delete | delete-probes | list'
+        description: 'speaking-voice-check | speaking-generate | speaking-release | speaking-revoke | say-it-generate | say-it-level | say-it-release | vocab-sample | voice-check | voice-sample | generate | review | release | revoke | delete | delete-probes | list'
         type: choice
-        options: [speaking-voice-check, speaking-generate, speaking-release, speaking-revoke, say-it-generate, say-it-level, say-it-release, voice-check, voice-sample, generate, review, release, revoke, delete, delete-probes, list]
+        options: [speaking-voice-check, speaking-generate, speaking-release, speaking-revoke, say-it-generate, say-it-level, say-it-release, vocab-sample, voice-check, voice-sample, generate, review, release, revoke, delete, delete-probes, list]
         default: voice-check
       weeks:
         description: 'Weeks to act on (comma separated, 1–4; speaking-voice-check is always Week 1, the say-it modes ignore this, voice-check ignores this, one week only for voice-sample)'
@@ -79,7 +83,7 @@ on:
         options: [b1]
         default: b1
       dry_run:
-        description: 'generate / say-it-generate: report the plan, generate nothing'
+        description: 'generate / say-it-generate / vocab-sample: report the plan, generate nothing'
         type: boolean
         default: false
       only:
@@ -139,11 +143,11 @@ jobs:
       - run: npm ci
 
       - name: Install ffmpeg (MP3 encoding)
-        if: ${{ inputs.mode == 'generate' || inputs.mode == 'voice-check' || inputs.mode == 'voice-sample' || inputs.mode == 'speaking-voice-check' || inputs.mode == 'speaking-generate' || (inputs.mode == 'say-it-generate' && !inputs.dry_run) || inputs.mode == 'say-it-level' }}
+        if: ${{ inputs.mode == 'generate' || inputs.mode == 'voice-check' || inputs.mode == 'voice-sample' || inputs.mode == 'speaking-voice-check' || inputs.mode == 'speaking-generate' || (inputs.mode == 'say-it-generate' && !inputs.dry_run) || (inputs.mode == 'vocab-sample' && !inputs.dry_run) || inputs.mode == 'say-it-level' }}
         run: sudo apt-get update && sudo apt-get install -y ffmpeg
 
       - name: Check ELEVENLABS_API_KEY availability
-        if: ${{ (inputs.mode == 'generate' && !inputs.dry_run) || inputs.mode == 'voice-check' || inputs.mode == 'voice-sample' || inputs.mode == 'speaking-voice-check' || inputs.mode == 'speaking-generate' || (inputs.mode == 'say-it-generate' && !inputs.dry_run) }}
+        if: ${{ (inputs.mode == 'generate' && !inputs.dry_run) || inputs.mode == 'voice-check' || inputs.mode == 'voice-sample' || inputs.mode == 'speaking-voice-check' || inputs.mode == 'speaking-generate' || (inputs.mode == 'say-it-generate' && !inputs.dry_run) || (inputs.mode == 'vocab-sample' && !inputs.dry_run) }}
         env:
           ELEVENLABS_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
         run: |
@@ -163,11 +167,11 @@ jobs:
         run: echo "::warning::Learner-facing audio is being written to the production project. This is only legitimate as a deliberate, human-reviewed release - never as a test."
 
       # Every mode except a generate dry-run and the artifact-only modes
-      # (speaking voice check, say-it-generate, say-it-level) reads or writes Supabase, so a missing secret is fatal here
+      # (speaking voice check, say-it-generate, say-it-level, vocab-sample) reads or writes Supabase, so a missing secret is fatal here
       # first. The value is never printed: only its length, so an empty secret
       # that is merely whitespace is still distinguishable from a short one.
       - name: Check SUPABASE_SERVICE_ROLE_KEY availability
-        if: ${{ (inputs.mode != 'generate' || !inputs.dry_run) && inputs.mode != 'speaking-voice-check' && inputs.mode != 'say-it-generate' && inputs.mode != 'say-it-level' }}
+        if: ${{ (inputs.mode != 'generate' || !inputs.dry_run) && inputs.mode != 'speaking-voice-check' && inputs.mode != 'say-it-generate' && inputs.mode != 'say-it-level' && inputs.mode != 'vocab-sample' }}
         env:
           SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: |
@@ -237,6 +241,26 @@ jobs:
         with:
           name: say-it-review
           path: say-it-review/
+          if-no-files-found: error
+          retention-days: 30
+
+      # Artifact only: no Supabase key here either.
+      - name: Record the word card sample
+        if: ${{ inputs.mode == 'vocab-sample' }}
+        env:
+          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          options=(--vocab-sample)
+          if [ "$DRY_RUN" = "true" ]; then options+=(--dry-run); fi
+          node scripts/generate-course-audio.mjs "${options[@]}"
+
+      - name: Word card sample for a listen (MP3 + report)
+        if: ${{ inputs.mode == 'vocab-sample' && !inputs.dry_run }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: vocab-sample
+          path: vocab-sample/
           if-no-files-found: error
           retention-days: 30
 
@@ -422,7 +446,7 @@ jobs:
       - name: Run the audio pipeline tests
         run: |
           env -u ALLOW_PRODUCTION_RELEASE -u SUPABASE_SERVICE_ROLE_KEY \
-            node --test tests/unit/listening-audio-pipeline.test.mjs tests/unit/listening-trial.test.mjs tests/unit/listening-audio-delete.test.mjs tests/unit/listening-audio-approval.test.mjs tests/unit/say-it-audio.test.mjs tests/unit/say-it-level.test.mjs
+            node --test tests/unit/listening-audio-pipeline.test.mjs tests/unit/listening-trial.test.mjs tests/unit/listening-audio-delete.test.mjs tests/unit/listening-audio-approval.test.mjs tests/unit/say-it-audio.test.mjs tests/unit/say-it-level.test.mjs tests/unit/vocab-audio.test.mjs
 
       # MP3 + WebVTT for each generated week, so a week can be listened to (with
       # captions) before anyone approves it.

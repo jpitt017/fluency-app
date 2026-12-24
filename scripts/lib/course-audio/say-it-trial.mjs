@@ -136,11 +136,20 @@ function meteredFetch(fetchImpl, limit) {
   return meter;
 }
 
-/** Records the clips to `outputDir` with a manifest. Takes no Supabase client. */
+/** Records the Say it clips to `outputDir`. Takes no Supabase client. */
 export async function generateSayItClips(options) {
-  const { apiKey, outputDir, only = null, curriculum, pace = 'b1', encoder = encodeMp3, fetchImpl = globalThis.fetch, limit = SAY_IT_CHARACTER_LIMIT, log = () => {} } = options;
+  if (!options.apiKey) throw new Error('ELEVENLABS_API_KEY is not set');
+  const plan = selectSayItClips((await readSayItPlan(options.curriculum)).clips, options.only);
+  return recordClips({ limit: SAY_IT_CHARACTER_LIMIT, ...options, plan, manifestFile: SAY_IT_MANIFEST });
+}
+
+/**
+ * Records planned clips to `outputDir` with a manifest: every part is its own
+ * request, with 0.8 s of silence between parts. Files only, no Supabase client.
+ */
+export async function recordClips(options) {
+  const { apiKey, plan, manifestFile, limit, outputDir, pace = 'b1', encoder = encodeMp3, fetchImpl = globalThis.fetch, log = () => {} } = options;
   if (!apiKey) throw new Error('ELEVENLABS_API_KEY is not set');
-  const plan = selectSayItClips((await readSayItPlan(curriculum)).clips, only);
   assertWithinCharacterLimit(plan, limit);
   const resolvedPace = resolvePace(pace);
   const meter = meteredFetch(fetchImpl, limit);
@@ -169,7 +178,7 @@ export async function generateSayItClips(options) {
     });
   }
   const manifest = { charactersUsed: meter.sent, clips };
-  await writeFile(path.join(outputDir, SAY_IT_MANIFEST), `${JSON.stringify(manifest, null, 2)}\n`, 'utf8');
+  await writeFile(path.join(outputDir, manifestFile), `${JSON.stringify(manifest, null, 2)}\n`, 'utf8');
   return manifest;
 }
 

@@ -536,6 +536,17 @@ refuses a file that is not the reviewed one, or whose line has changed since. It
 writes no database row: learners hear a clip once its URL is in
 `weeks-01-04-details.json`, which is a normal reviewed change.
 
+### Word card clips
+
+`mode: vocab-sample` records eight Weeks 1–4 word cards: the word, a 0.8 s pause,
+then the card's example sentence. The voices are the Say it voices. The result is
+the `vocab-sample` artifact only, kept for 30 days: MP3s, `review.md` and
+`vocab-review.json`. A run stops at 1,000 characters, retries included.
+
+The voice is given "get used to something" or "put something off" where the card
+says "get used to" or "put (something) off", so no clip ends on a strong "to" or
+"of". The card keeps its own text.
+
 ### Marking
 
 Listening answers are saved but **not marked** yet: `WeekInputTask` records
