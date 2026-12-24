@@ -197,3 +197,17 @@ test('the past simple alternative of a past-perfect item is labelled past simple
   assert.match(feedback, /^You used the past simple: knew\. Tip: /);
   assert.doesNotMatch(feedback, /You used the past perfect/);
 });
+
+test('two-gap feedback shows the words between the gaps', () => {
+  for (const [id, answer, phrase] of [
+    ['W3-G5', ['Can', 'borrow'], 'can I borrow'],
+    ['W3-E3', ['could', 'ask'], 'could I ask'],
+    ['W4-G5', ['was', 'made'], 'was your car made'],
+    ['W4-G5', ['is', 'made'], 'is your car made'],
+  ]) {
+    // The marking route passes the parts joined; a restored answer keeps them apart.
+    for (const given of [answer, answer.join(' ... ')]) {
+      assert.match(learnerGrammarPraise(byId.get(id), given), new RegExp(`^You used [^:]+: ${phrase}\\b`), `${id}: ${given}`);
+    }
+  }
+});

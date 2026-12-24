@@ -4838,9 +4838,9 @@
               "rule": "present-simple-passive",
               "hint": "This is the present passive. What form of wash comes after are?",
               "acceptedWhy": {
-                "They wash the windows every week, so they're always clean.": "The active form is also correct: here they is the subject, so the verb is wash.",
-                "They wash the windows every week": "The active form is also correct: here they is the subject, so the verb is wash.",
-                "They wash the windows": "The active form is also correct: here they is the subject, so the verb is wash."
+                "They wash the windows every week, so they're always clean.": "The active form is also correct: here \"they\" is the subject, so the verb is wash.",
+                "They wash the windows every week": "The active form is also correct: here \"they\" is the subject, so the verb is wash.",
+                "They wash the windows": "The active form is also correct: here \"they\" is the subject, so the verb is wash."
               }
             },
             {
