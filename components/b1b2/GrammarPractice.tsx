@@ -1,5 +1,6 @@
 'use client';
 
+import { itemInstruction } from '@/lib/curriculum/learner-instructions.mjs';
 import { endGroups } from '@/lib/curriculum/end-screen.mjs';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from 'react';
 import { useRouter } from 'next/navigation';
@@ -640,7 +641,7 @@ export default function GrammarPractice({
         headingRef={stepHeadingRef}
         onSelect={(stepIdx) => changeStep(stepIdx)}
       />
-      <p className="text-small text-ink-soft">{current.instruction}</p>
+      <p className="text-small text-ink-soft">{itemInstruction(current.instruction, currentItem)}</p>
       {finishError && <p role="alert" className="text-sm text-red-700">{finishError}</p>}
       {displayedSummary && (
         <div className="space-y-3">

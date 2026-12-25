@@ -77,6 +77,10 @@ test('a status is always in words, and the needed tasks match the unlock rule', 
   assert.equal(weekUnlockLead({ week: 1, currentWeek: 1, nextWeekVisible: true }), 'To open Week 2,');
   assert.equal(weekUnlockLead({ week: 4, currentWeek: 4, nextWeekVisible: false }), 'To finish Week 4,');
   assert.equal(weekUnlockLead({ week: 1, currentWeek: 2, nextWeekVisible: true }), null, 'Week 2 is already open');
+  const did = { done: true };
+  const needed = { speaking: did, writing: did, reading: did, listening: { done: false } };
+  assert.equal(weekUnlockLead({ week: 4, currentWeek: 4, nextWeekVisible: false, progress: needed }), null, 'the page says it is done');
+  assert.equal(weekUnlockLead({ week: 4, currentWeek: 4, nextWeekVisible: false, progress: { ...needed, writing: { done: false } } }), 'To finish Week 4,');
 });
 
 test('the week page is a short hub that reads the shared saved-progress loader', () => {

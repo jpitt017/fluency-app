@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { evaluateAiCorrectionForCard } from '../../lib/b1b2/ai-review-card-filter.mjs';
 import { normalizeAiReviewCard, toBritishEnglish } from '../../lib/b1b2/british-english.mjs';
 import { createReviewEnricher } from '../../lib/curriculum/review-card-enrichment.mjs';
-import { reviewCardLabel, reviewRetryHint } from '../../lib/b1b2/review-card-format.mjs';
+import { isTrueFalseCard, reviewCardLabel, reviewRetryHint } from '../../lib/b1b2/review-card-format.mjs';
 import { computeWordDiff, normalizeSentenceForCompare } from '../../lib/b1b2/diff.ts';
 import { reviewCardFor } from '../../lib/curriculum/free-text-marking.mjs';
 
@@ -212,4 +212,17 @@ test('2 & 8. Review studio & report route satisfy wording, 2-try finality, confi
   assert.match(reportRoute, /suspended:\s*true/);
   assert.match(reportRoute, /from\('issue_reports'\)/);
   assert.match(reportRoute, /\[Reported Review card\]/);
+});
+
+test('a statement card says "True or false?", for new and older cards', () => {
+  assert.equal(isTrueFalseCard('True'), true);
+  assert.equal(isTrueFalseCard('false'), true);
+  assert.equal(isTrueFalseCard('True, he moved.'), false);
+  assert.equal(isTrueFalseCard('She moved in May.'), false);
+  assert.equal(isTrueFalseCard(null), false);
+  assert.equal(reviewCardLabel({ category: 'word_choice', isQuestion: true, isTrueFalse: true }), 'Word choice · True or false?');
+  assert.equal(reviewCardLabel({ category: 'word_choice', isQuestion: true }), 'Word choice · Answer the question');
+  assert.equal(reviewCardLabel({ category: 'tense', isRewrite: true }), 'Verb tenses · Rewrite the sentence');
+  const studio = read('components/b1b2/ErrorReviewStudio.tsx');
+  assert.match(studio, /isTrueFalse = isQuestion && isTrueFalseCard\(card\.corrected_sentence\)/);
 });

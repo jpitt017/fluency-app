@@ -124,11 +124,11 @@ test('missed-question notes, missing-items lists, and Review mistake tails forma
 
   assert.match(
     summarySentence({ answered: 10, correct: 5, total: 10, skill: 'grammar' }),
-    /Your 5 mistakes are now in Review\. You'll see them again in a few days\.$/,
+    /Your 5 mistakes are now in Review\. You can practise them from today\.$/,
   );
   assert.match(
     summarySentence({ answered: 10, correct: 9, total: 10, skill: 'vocabulary' }),
-    /Your 1 mistake is now in Review\. You'll see it again in a few days\.$/,
+    /Your 1 mistake is now in Review\. You can practise it from today\.$/,
   );
 });
 

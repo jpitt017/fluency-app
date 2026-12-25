@@ -470,12 +470,12 @@ test('real finish route counts seven checked questions, adds only the wrong one,
     { total: 25, answered: 7, correct: 5, wrong: 2 });
   assert.equal(
     summary.sentence,
-    "You answered 7 of 25. 5 were right. Good effort! You can come back and finish the other questions. Your 2 mistakes are now in Review. You'll see them again in a few days.",
+    "You answered 7 of 25. 5 were right. Good effort! You can come back and finish the other questions. Your 2 mistakes are now in Review. You can practise them from today.",
   );
   assert.equal(fixture.tables.error_review_cards.length, 2);
   assert.deepEqual(
     [...fixture.tables.error_review_cards.map((row) => row.prompt_sentence)].sort(),
-    ['___ you ever ___ in another country?', 'I ___ to Bristol three years ago.'].sort(),
+    ['"___ you ever ___ in another country?" "No, not yet."', 'I ___ to Bristol three years ago.'].sort(),
     'both mistakes make a Review card',
   );
   assert.deepEqual(plain(fixture.tables.week_skill_completions[0]).answered, 7);
@@ -615,7 +615,7 @@ test('old false grammar marks are corrected on read except the Nearly past-simpl
   assert.deepEqual(plain({ answered: finished.body.summary.answered, correct: finished.body.summary.correct, wrong: finished.body.summary.wrong }),
     { answered: 2, correct: 1, wrong: 1 });
   assert.equal(fixture.tables.error_review_cards.length, 1);
-  assert.equal(fixture.tables.error_review_cards[0].prompt_sentence, '___ you ever ___ in another country?');
+  assert.equal(fixture.tables.error_review_cards[0].prompt_sentence, '"___ you ever ___ in another country?" "No, not yet."');
   assert.equal((await fixture.progress.loadWeekPracticeProgress(1)).grammar.summary.scoreNeedsRefresh, false);
 });
 
@@ -1091,6 +1091,37 @@ test('the other modal in a permission gap is correct English: no mark, no try, n
   const fixture = setup({ currentWeek: 3 });
   assert.ok((await ask(fixture, 'W3-G5', ['Could I borrow your charger?', 'Could I borrow your charger?'], 3)).body.notice);
   assert.equal((await ask(fixture, 'W3-G5', ['Could', 'to borrow'], 3)).body.retry, true);
+});
+
+test('pilot: another correct form in a gap gets its message and hint: no mark, no try, no AI', async () => {
+  for (const [id, week, other, right, sentence] of [
+    ['W1-G2', 1, 'were going', 'had gone', 'By the time I got to the party, most people had gone home.'],
+    ['W2-G2', 2, 'would enjoy', "'ll enjoy", "I'm sure you'll enjoy the course."],
+    ['W3-VF1', 3, 'used to have to', 'had to', 'Last year I had to work every Saturday.'],
+    ['W3-VF2', 3, 'has got to', 'has to', 'These days, my brother has to start work at six every morning.'],
+    ['W3-G1', 3, "'ve got to work", 'have to work', "I have to work late tomorrow, so I can't come."],
+    ['W3-G2', 3, "needn't bring", "don't have to bring", "You don't have to bring anything. We've got plenty of food."],
+    ['W3-G2', 3, "don't need to bring", "don't have to bring", "You don't have to bring anything. We've got plenty of food."],
+    ['W3-G4', 3, 'ought to talk', 'should talk', 'I think you should talk to your manager about it.'],
+    ['W4-VF2', 4, 'got stolen', 'were stolen', 'Two paintings were stolen from the museum in 1990.'],
+    ['W4-G2', 4, 'got delivered', 'were delivered', 'The letters were delivered yesterday afternoon.'],
+  ]) {
+    const item = details.weeks[week - 1].grammar.practice.items.find((entry) => entry.id === id);
+    const fixture = setup({ currentWeek: week, ai: { verdict: AI_RIGHT } });
+    const { notice } = (await ask(fixture, id, other, week)).body;
+    assert.deepEqual([notice.message, notice.hint, notice.done, notice.correctSentence],
+      ['This is correct English, but we practise another form here.', item.hint, false, null], id);
+    // A real mistake after it still has both tries, and the practised form is right.
+    const wrong = await ask(fixture, id, 'zzz', week);
+    assert.deepEqual([wrong.body.retry, wrong.body.tries], [true, 1], id);
+    assert.equal((await ask(fixture, id, right, week)).body.correct, true, id);
+    // The second time the learner can go on, with one full correct sentence.
+    const twice = setup({ currentWeek: week, ai: { verdict: AI_RIGHT } });
+    await ask(twice, id, other, week);
+    const second = (await ask(twice, id, other, week)).body.notice;
+    assert.deepEqual([second.done, second.correctSentence], [true, sentence], id);
+    assert.equal(fixture.ai.charged + twice.ai.charged, 0, id);
+  }
 });
 
 test('the other correct gap answers the teacher chose are right', async () => {

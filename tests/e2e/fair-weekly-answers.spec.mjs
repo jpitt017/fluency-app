@@ -37,6 +37,11 @@ async function withLearner(page, name, body) {
   try { await body(admin, user); } finally { await removeReadingLearner(admin, user); }
 }
 
+async function openWeek(admin, user, week) {
+  const moved = await admin.from('profiles').update({ current_week: week }).eq('id', user.id).select('current_week').single();
+  expect(moved.data?.current_week).toBe(week);
+}
+
 async function openFixIt(page) {
   await page.goto('/week/1/grammar');
   const grammar = page.getByTestId('grammar-practice');
@@ -116,8 +121,7 @@ test('the other modal in a two-gap question is correct English and uses no try',
       }
       await expect(question).toBeVisible();
       // Opening a page works out the week again, so Week 3 is opened after it.
-      const moved = await admin.from('profiles').update({ current_week: 3 }).eq('id', user.id).select('current_week').single();
-      expect(moved.data?.current_week).toBe(3);
+      await openWeek(admin, user, 3);
       return grammar.locator('#practice-item-W3-G5');
     };
     let item = await open();
@@ -173,6 +177,12 @@ test('Review extra practice: a sentence nobody can check is not a mistake', asyn
     await page.getByRole('button', { name: /^Practise this rule/ }).click();
     const item = page.getByText(/Finish work, then phone you\. \(as soon as\)/).locator('..');
     await item.getByRole('textbox').fill("As soon as I leave the office, I'll give you a call.");
+    // The same card, but its week is closed again: no answer comes back.
+    await openWeek(admin, user, 1);
+    expect(await check(page, item, '/api/review/practice-check')).toEqual({ error: 'This week is not open yet.' });
+    await expect(item).toContainText('This week is not open yet.');
+    await shot(page, '7-week-not-open');
+    await openWeek(admin, user, 2);
     await check(page, item, '/api/review/practice-check');
     await expect(notice(item)).toContainText("One correct answer: I'll phone you as soon as I finish work.");
     await expect(item.getByText(/Not quite/)).toHaveCount(0);
@@ -195,6 +205,8 @@ test('Review extra practice: a one-word gap names the word it practises, without
     await page.getByRole('button', { name: /^Practise this/ }).click();
     const item = page.getByText(/Write down one realistic ___ \(1 word\)/).locator('..');
     await item.getByRole('textbox').fill('plan');
+    // "goal" is a Week 2 word. Opening a page works out the week again, so this comes after it.
+    await openWeek(admin, user, 2);
     await check(page, item, '/api/review/practice-check');
     await expect(item.getByRole('status')).toContainText('The word we practise here is: goal.');
     await expect(item.getByText(/Not quite/)).toHaveCount(0);
