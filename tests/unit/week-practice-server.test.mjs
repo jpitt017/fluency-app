@@ -470,7 +470,7 @@ test('real finish route counts seven checked questions, adds only the wrong one,
     { total: 25, answered: 7, correct: 5, wrong: 2 });
   assert.equal(
     summary.sentence,
-    "You answered 7 of 25. 5 were right. Good effort! You can come back and finish the other questions. Your 2 mistakes are now in Review. You'll see them again in a few days.",
+    "You answered 7 of 25. 5 were right. Good effort! You can come back and finish the other questions. Your 2 mistakes are now in Review. You can practise them from today.",
   );
   assert.equal(fixture.tables.error_review_cards.length, 2);
   assert.deepEqual(

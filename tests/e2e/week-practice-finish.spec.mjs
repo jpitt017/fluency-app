@@ -179,7 +179,7 @@ test.describe('with a signed-in learner', () => {
       await page.goto('/week/1/grammar');
       const grammar = page.getByTestId('grammar-practice');
       const expectedGrammarSentence =
-        "You answered 25 of 25. 24 were right. Great work! You know this grammar well. Your 1 mistake is now in Review. You'll see it again in a few days.";
+        "You answered 25 of 25. 24 were right. Great work! You know this grammar well. Your 1 mistake is now in Review. You can practise it from today.";
       await expect(grammar.getByRole('status').filter({ hasText: 'You answered' })).toHaveText(expectedGrammarSentence);
       const automatic = await admin.from('week_skill_completions').select('answered,correct,total,review_count')
         .eq('user_id', user.id).eq('week_number', 1).eq('skill', 'grammar').single();
@@ -445,7 +445,7 @@ test.describe('with a signed-in learner', () => {
       const finishGrammar = grammar.getByRole('button', { name: 'Finish grammar' });
       await expect(finishGrammar).toBeEnabled();
       await finishFromUi(page, finishGrammar, true);
-      const grammarSummary = "You answered 7 of 25. 5 were right. Good effort! You can come back and finish the other questions. Your 2 mistakes are now in Review. You'll see them again in a few days.";
+      const grammarSummary = "You answered 7 of 25. 5 were right. Good effort! You can come back and finish the other questions. Your 2 mistakes are now in Review. You can practise them from today.";
       await expect(grammar.getByRole('status').filter({ hasText: 'You answered' })).toHaveText(grammarSummary);
       await expect(grammar.getByRole('heading', { name: 'Step 6 of 6 · Remember' })).toBeFocused();
       // The scroll target is the task panel, not the component inside it.
@@ -505,7 +505,7 @@ test.describe('with a signed-in learner', () => {
       const finishVocabulary = vocabulary.getByRole('button', { name: 'Finish vocabulary' });
       await expect(finishVocabulary).toBeEnabled();
       await finishFromUi(page, finishVocabulary, true);
-      const vocabularySummary = "You answered 3 of 16. 2 were right. Good effort! You can come back and finish the other questions. Your 1 mistake is now in Review. You'll see it again in a few days.";
+      const vocabularySummary = "You answered 3 of 16. 2 were right. Good effort! You can come back and finish the other questions. Your 1 mistake is now in Review. You can practise it from today.";
       await expect(vocabulary.getByRole('status').filter({ hasText: 'You answered' })).toHaveText(vocabularySummary);
       await expect(vocabulary.getByRole('heading', { name: 'Step 7 of 7 · Your sentences' })).toBeFocused();
       await expect.poll(async () => {
