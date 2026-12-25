@@ -473,7 +473,7 @@ test.describe('with a signed-in learner', () => {
       await page.reload();
       await expect(grammar.getByRole('heading', { name: 'Step 6 of 6 · Remember' })).toBeVisible();
       await expect(grammar.getByRole('status').filter({ hasText: 'You answered' })).toHaveText(grammarSummary);
-      await expect(grammar.getByText('After checking more answers, press Finish again to update your score.')).toBeVisible();
+      await expect(grammar.getByText('When you check more answers, a Finish again button appears here. Press it to update your score.')).toBeVisible();
       for (let step = 6; step > 3; step -= 1) {
         await goBackOneStep(grammar);
       }
@@ -533,6 +533,12 @@ test.describe('with a signed-in learner', () => {
         'You answered 8 of 25. 6 were right. Good effort! Press Finish again to add your mistakes to Review. You can come back and finish the other questions.',
       );
       await expect(grammar.getByText('Your latest answers may not match this score. Press Finish again to update it.')).toBeVisible();
+      // Step 3 has no Finish in the bar, so the message brings its own button.
+      await expect(grammar.getByRole('button', { name: 'Finish grammar' })).toHaveCount(0);
+      const finishAgain = grammar.getByRole('button', { name: 'Finish again', exact: true });
+      await postFromUi(page, finishAgain, '/api/week/practice/finish');
+      await expect(grammar.getByText(/Press Finish again to/)).toHaveCount(0);
+      await expect(finishAgain).toHaveCount(0);
       await openWeekTask(page, 'vocabulary-practice');
       await vocabulary.getByTestId('end-screen').getByRole('link', { name: 'Next: Reading →' }).click();
       await expect(page.locator('#reading-practice h1')).toBeFocused();

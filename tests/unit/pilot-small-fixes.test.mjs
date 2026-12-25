@@ -2,6 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { grammarApostropheReason, grammarFixHint, grammarGapHint, isTwoTryGrammarItem } from '../../lib/curriculum/grammar-marking.mjs';
+import { buildLabTopics } from '../../lib/curriculum/lab-topics.mjs';
+import { pronunciationFocusForWeek } from '../../lib/curriculum/pronunciation-focus.mjs';
+import { WRITING_TYPES, writingLabTasksForWeek } from '../../lib/curriculum/writing-lab-tasks.mjs';
+import { buildWritingTaskIndex, nextWritingTaskId } from '../../lib/curriculum/writing-lab-rotation.mjs';
 import { APOSTROPHE_HINT, onlyApostropheWrong } from '../../lib/curriculum/missing-apostrophe.mjs';
 
 const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
@@ -74,4 +78,53 @@ test('row 18: right answers and good English are never sent to the apostrophe', 
 test('row 18: the page after a reload and Review use the same hint', () => {
   assert.match(read('lib/curriculum/fixed-answer-feedback.ts'), /hint: apostrophe \? grammarGapHint\(item, answer\) : item\.hint \?\? null/);
   assert.match(read('src/app/api/review/check-rewrite/route.ts'), /apostropheOnly \? APOSTROPHE_HINT : reviewRetryHint\(/);
+});
+
+const allWeeks = Array.from({ length: 32 }, (_, index) => index + 1);
+
+test('row 20: Practice names the same pronunciation focus as the weekly task, in all 32 weeks', () => {
+  const authored = JSON.parse(read('supabase-b1-b2/content/curriculum/pronunciation-weeks-01-32.json')).weeks;
+  const { pool } = buildLabTopics({ unlockedWeeks: allWeeks, currentWeek: 1 });
+  for (const week of allWeeks) {
+    const { focus } = authored.find((row) => row.week === week);
+    assert.equal(pronunciationFocusForWeek(week)?.focus, focus, `week ${week}`);
+    const topics = pool.filter((topic) => topic.week === week);
+    assert.ok(topics.length, `week ${week} has speaking topics`);
+    for (const topic of topics) assert.equal(topic.pronunciationTip, focus, topic.id);
+  }
+  const page = read('src/app/labs/[tool]/page.tsx');
+  assert.match(page, /pronunciationFocus = pronunciationFocusForWeek\(weekNumber\)\?\.focus/);
+  assert.doesNotMatch(page, /phaseForWeek/);
+});
+
+test('row 21: choosing a writing type always finds a task of that type, in all 32 weeks', () => {
+  for (const week of allWeeks) {
+    const tasks = writingLabTasksForWeek(week);
+    const index = buildWritingTaskIndex(tasks);
+    for (const type of WRITING_TYPES) {
+      const id = nextWritingTaskId(index, type, '', []);
+      assert.equal(tasks.find((task) => task.id === id)?.type, type, `week ${week}: ${type}`);
+    }
+  }
+  const selector = read('components/labs/WritingLabTaskSelector.tsx');
+  assert.match(selector, /else showTaskOfType\(nextType\)/);
+  assert.match(selector, /<option value="">Week \{week\} task<\/option>/, 'the week\'s own task can be chosen again');
+});
+
+test('row 22: the small buttons are at least 44 px high', () => {
+  const buttons = (path) => read(path).match(/<button\b[\s\S]*?<\/button>/g) ?? [];
+  const shadowing = buttons('components/b1b2/ShadowingLab.tsx');
+  assert.equal(shadowing.length, 6);
+  for (const button of shadowing) assert.match(button, /\bmin-h-11\b/, button.slice(0, 200));
+  assert.match(buttons('components/b1b2/GapText.tsx').find((button) => button.includes('gap-button-')), /\bmin-h-11\b/);
+  assert.match(buttons('components/labs/WritingLab.tsx').find((button) => button.includes('Skip the second draft')), /\bmin-h-11\b/);
+});
+
+test('row 23: every "Press Finish again" has a Finish again button beside it', () => {
+  const summary = read('components/b1b2/PracticeFeedback.tsx');
+  assert.match(summary, /needsFinish = Boolean\(summary\.scoreNeedsRefresh\) \|\| summary\.reviewMistakes < summary\.wrong/);
+  assert.match(summary, /\{needsFinish && \(\s*<button type="button" onClick=\{onFinishAgain\} disabled=\{finishDisabled\}[^>]*>\s*Finish again\s*<\/button>/);
+  for (const name of ['Grammar', 'Vocabulary']) {
+    assert.match(read(`components/b1b2/${name}Practice.tsx`), /onFinishAgain=\{finish\}\s*finishDisabled=\{busy \|\| checking\}/, name);
+  }
 });
