@@ -4,9 +4,9 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
-import * as fixFeedback from '../../lib/curriculum/fix-feedback.mjs';
 import { createReviewEnricher } from '../../lib/curriculum/review-card-enrichment.mjs';
 import { keepTimePosition } from '../../lib/curriculum/word-proof.mjs';
+import { fakeRewriteCheck } from '../helpers/fake-rewrite-check.mjs';
 import { RIGHT_ANSWERS, WRONG_ANSWERS } from '../fixtures/fair-review-answers.mjs';
 
 const require = createRequire(import.meta.url);
@@ -47,7 +47,7 @@ test('the card never keys the marking branch off a field the route does not send
 });
 
 /** The real route, with a fake card, a fake provider and the real card marking. */
-function loadRoute({ card, answer, apiKey = 'fake-key', guard, marking, rewrite = 'I moved to Leeds back in 2023.' }) {
+async function loadRoute({ card, answer, apiKey = 'fake-key', guard, marking, rewrite = 'I moved to Leeds back in 2023.' }) {
   const state = { asked: 0, updates: [], logs: [] };
   const compiled = ts.transpileModule(route, {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true },
@@ -59,21 +59,19 @@ function loadRoute({ card, answer, apiKey = 'fake-key', guard, marking, rewrite 
   };
   const modules = {
     'next/server': { NextResponse: { json: (body, init = {}) => ({ body, status: init.status ?? 200 }) } },
-    'groq-sdk': class {}, zod: require('zod'),
+    zod: require('zod'),
     '@/utils/supabase/server': { createServerSupabase: async () => ({ auth: { getUser: async () => ({ data: { user: { id: 'learner' } } }) }, from: () => table }) },
     '@/lib/b1b2/ai-guard': { enforceAiUsage: async () => guard ?? { allowed: true, headers: {} } },
     '@/lib/b1b2/diff': { computeWordDiff: () => [{ text: 'diff' }], normalizeSentenceForCompare: (value) => value.toLowerCase() },
     // Not one of the card's own answers, so only the AI can say if it is right.
     '@/lib/curriculum/review-enrichment': marking ?? { checkReviewCardAnswer: () => ({ matched: false }), enrichErrorReviewCard: () => ({ options: [], hint: 'Look at the verb.' }) },
-    '@/lib/curriculum/fix-feedback.mjs': fixFeedback,
     '@/lib/curriculum/word-proof.mjs': { keepTimePosition },
     '@/lib/curriculum/participle-practice.mjs': { participleCardBase: () => null },
     '@/lib/b1b2/review-card-format.mjs': { reviewRetryHint: () => 'Look at the verb.' },
-    '@/lib/b1b2/groq-json': { createGroqJsonCompletion: async () => { state.asked += 1; return { parsed: answer(), promptTokens: 1, completionTokens: 1 }; } },
-    '@/lib/b1b2/level-guard.mjs': { MAX_B1B2_SENTENCE_WORDS: 20, simplifyToB1B2: (value) => value },
+    '@/lib/b1b2/rewrite-ai-check': await fakeRewriteCheck(() => { state.asked += 1; return answer(); }),
     '@/lib/b1b2/observability': { logAiRequest: async (_client, row) => { state.logs.push(row); } },
     '@/lib/b1b2/provider-failure-response': { providerFailureResponse: async () => { throw new Error('not expected'); } },
-    '@/lib/b1b2/prompt-guard': { sanitizeLearnerText: (text) => ({ text }), UNTRUSTED_DATA_SYSTEM_RULE: '', wrapLearnerSubmission: (text) => text },
+    '@/lib/b1b2/prompt-guard': { sanitizeLearnerText: (text) => ({ text }) },
   };
   const exports = {};
   runInNewContext(compiled, { exports, process: { env: apiKey ? { GROQ_API_KEY: apiKey } : {} }, console: { error() {} }, Date,
@@ -91,7 +89,7 @@ test('when the AI cannot check an answer, the route never says it is wrong', asy
   };
   for (const [name, options] of Object.entries(failures)) {
     for (const attempt of [1, 2]) {
-      const { post, state } = loadRoute({ card: CARD, ...options });
+      const { post, state } = await loadRoute({ card: CARD, ...options });
       const response = await post(attempt);
       assert.equal(response.status, 200, name);
       assert.equal(response.body.unchecked, true, name);
@@ -105,21 +103,21 @@ test('when the AI cannot check an answer, the route never says it is wrong', asy
 });
 
 test('a real "wrong" from the AI is still wrong, and a real "right" is still right', async () => {
-  const wrong = loadRoute({ card: CARD, answer: () => ({ fixed: false, reason: 'Use the past simple here.' }) });
+  const wrong = await loadRoute({ card: CARD, answer: () => ({ fixed: false, reason: 'Use the past simple here.' }) });
   assert.equal((await wrong.post(1)).body.retry, true);
   const second = (await wrong.post(2)).body;
   assert.deepEqual([second.fixed, second.retry, second.unchecked], [false, false, undefined]);
-  const right = await loadRoute({ card: CARD, answer: () => ({ fixed: true, reason: 'Good past simple.' }) }).post(1);
+  const right = await (await loadRoute({ card: CARD, answer: () => ({ fixed: true, reason: 'Good past simple.' }) })).post(1);
   assert.deepEqual([right.body.fixed, right.body.unchecked], [true, undefined]);
 });
 
 test('with the AI down, the real word rules never turn a correct answer into a wrong one', async () => {
   // Cards that are not in the course, so no content is needed.
   const marking = createReviewEnricher({});
-  const check = ([, prompt, corrected, rewrite], attempt) => loadRoute({
+  const check = async ([, prompt, corrected, rewrite], attempt) => (await loadRoute({
     card: { ...CARD, prompt_sentence: prompt, corrected_sentence: corrected, explanation: '' },
     marking, rewrite, answer: () => { throw new Error('down'); },
-  }).post(attempt);
+  })).post(attempt);
   for (const row of RIGHT_ANSWERS) {
     for (const attempt of [1, 2]) {
       const { body } = await check(row, attempt);

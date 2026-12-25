@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { fakeRewriteCheck } from '../helpers/fake-rewrite-check.mjs';
 import { RIGHT_ANSWERS, WRONG_ANSWERS } from '../fixtures/fair-review-answers.mjs';
 import {
   bareFixMatches,
@@ -193,5 +195,46 @@ test('extra practice in Review accepts what the weekly exercise accepts', () => 
   ]) {
     assert.equal(enricher.checkReviewPracticeItem(id, answer).correct, expected, `${id}: ${answer}`);
     assert.equal(markLearnerGrammarAnswer(item(id), answer), expected, `${id}: ${answer}`);
+  }
+});
+
+// ---- The shared AI check (lib/b1b2/rewrite-ai-check.ts) ----
+
+const REVIEW_INPUT = {
+  original: 'She have two cats.', reference: 'She has two cats.', category: 'subject_verb', rewrite: 'She owns two cats.',
+};
+const EXERCISE_INPUT = { ...REVIEW_INPUT, exercise: { task: 'fix', practises: 'the present simple' } };
+
+test('Review sends the same words to the AI as before the check was shared', async () => {
+  const check = await fakeRewriteCheck(() => ({ fixed: true, reason: 'This is good English.' }));
+  assert.equal((await check.checkRewriteWithAi(REVIEW_INPUT)).fixed, true);
+  const [{ messages, model, temperature }] = check.asked;
+  assert.deepEqual([model, temperature], ['openai/gpt-oss-20b', 0]);
+  // Change this only with a new real-model test: it is the prompt that was tested.
+  assert.equal(createHash('sha256').update(JSON.stringify(messages)).digest('hex'), 'cd1f1bb90be6760f3bfbee19b15705248712c171d74067b616892b71f7af4b8d');
+});
+
+test('an exercise tells the AI what it practises, and never accepts the target mistake', async () => {
+  const check = await fakeRewriteCheck(() => ({ fixed: false, correctEnglish: true, reason: 'This changes the meaning.' }));
+  const verdict = await check.checkRewriteWithAi(EXERCISE_INPUT);
+  assert.deepEqual([verdict.fixed, verdict.correctEnglish], [false, true]);
+  const [system, user] = check.asked[0].messages.map((message) => message.content);
+  assert.match(user, /What the exercise practises: the present simple/);
+  assert.match(system, /still has that mistake is never fixed/);
+  assert.match(system, /Another correct structure with the same meaning is fixed/);
+});
+
+test('an unusable AI answer is no verdict, never "wrong"', async () => {
+  const none = async (answer, input) => (await fakeRewriteCheck(() => answer)).checkRewriteWithAi(input);
+  assert.equal(await none({ reason: 'No mark.' }, REVIEW_INPUT), null);
+  assert.equal(await none({ fixed: 'no', reason: 'Text, not a mark.' }, REVIEW_INPUT), null);
+  assert.equal(await none({ fixed: false, reason: 'No second mark.' }, EXERCISE_INPUT), null);
+  assert.equal(await (await fakeRewriteCheck(() => ({}), { hasKey: false })).checkRewriteWithAi(REVIEW_INPUT), null);
+});
+
+test('capital letters and full stops alone never make an answer wrong', async () => {
+  for (const input of [REVIEW_INPUT, EXERCISE_INPUT]) {
+    const check = await fakeRewriteCheck(() => ({ fixed: false, correctEnglish: false, reason: 'Start with a capital letter.' }));
+    assert.equal((await check.checkRewriteWithAi(input)).fixed, true);
   }
 });
