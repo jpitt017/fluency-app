@@ -425,8 +425,7 @@
             "hint": "p___ t_",
             "key": "plan to",
             "accept": [
-              "plan to",
-              "planning to"
+              "plan to"
             ],
             "example": "They're planning to move to the coast when they retire.",
             "pattern": "plan to + verb (not plan + -ing)",

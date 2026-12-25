@@ -6,6 +6,8 @@ import { withoutRepeats } from '@/lib/curriculum/feedback-lines.mjs';
 import { verdictTextClass } from '@/lib/curriculum/learner-messages.mjs';
 import { ACTION_BUTTON_CLASS, ACTION_ROW_CLASS } from '@/lib/curriculum/week-tasks.mjs';
 import { VerdictLabel } from './LearnerFeedback';
+import type { OpenAnswerNotice } from '@/lib/curriculum/open-answer.mjs';
+import OpenAnswerPanel from './OpenAnswerPanel';
 import OptionCards from './OptionCards';
 import type { ParticipleItem, ParticipleMark } from '@/lib/curriculum/participle-practice.mjs';
 
@@ -42,6 +44,9 @@ function ParticipleItemCard({
 }) {
   const [answer, setAnswer] = useState('');
   const [result, setResult] = useState<MarkResponse | null>(null);
+  /** The last answer has no mark; it did not use a try. */
+  const [notice, setNotice] = useState<OpenAnswerNotice | null>(null);
+  const [hadNotice, setHadNotice] = useState<'other' | 'done' | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -63,14 +68,22 @@ function ParticipleItemCard({
           week,
           source,
           sessionNewCards,
+          again: hadNotice !== null,
         }),
       });
-      const data = (await response.json().catch(() => null)) as (MarkResponse & { error?: string }) | null;
+      const data = (await response.json().catch(() => null)) as (MarkResponse & { notice?: OpenAnswerNotice; error?: string }) | null;
       if (!response.ok || !data) {
         setError(data?.error || 'We could not check your answer. Please try again.');
         return;
       }
-      setResult(data);
+      setNotice(data.notice ?? null);
+      if (data.notice) {
+        setHadNotice((before) => (data.notice?.done || before === 'done' ? 'done' : 'other'));
+        // Done, so the session can end, but the learner may still try again.
+        if (data.notice.done) onFinal();
+        return;
+      }
+      setResult({ ...data, withHelp: data.withHelp || (data.correct && hadNotice === 'done') });
       if (data.cardCreated) onCardCreated();
       if (data.final) onFinal();
     } catch {
@@ -103,7 +116,10 @@ function ParticipleItemCard({
           maxLength={500}
           aria-label="Your answer"
           disabled={final || busy}
-          onChange={(event) => setAnswer(event.target.value)}
+          onChange={(event) => {
+            setAnswer(event.target.value);
+            setNotice(null);
+          }}
           onKeyDown={(event) => {
             if (event.key === 'Enter' && canCheck) void check();
           }}
@@ -123,7 +139,8 @@ function ParticipleItemCard({
           <span className="text-sm text-stone-600">Try {result.tries} of {result.maxTries}</span>
         )}
       </div>
-      {result && (
+      {notice && <div role="status"><OpenAnswerPanel notice={notice} /></div>}
+      {result && !notice && (
         <div role="status" data-verdict={result.correct ? 'correct' : 'not-quite'} className={`space-y-1 ${verdictTextClass(result.correct ? 'correct' : 'wrong')}`}>
           {result.retry ? (
             <>

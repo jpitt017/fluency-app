@@ -1,6 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { AI_OTHER, AI_RIGHT, fakeOpenAnswerCheck, fakeRewriteCheck } from '../helpers/fake-rewrite-check.mjs';
+import { loadAppModule } from '../helpers/load-app-module.mjs';
 import { RIGHT_ANSWERS, WRONG_ANSWERS } from '../fixtures/fair-review-answers.mjs';
 import {
   bareFixMatches,
@@ -194,4 +197,135 @@ test('extra practice in Review accepts what the weekly exercise accepts', () => 
     assert.equal(enricher.checkReviewPracticeItem(id, answer).correct, expected, `${id}: ${answer}`);
     assert.equal(markLearnerGrammarAnswer(item(id), answer), expected, `${id}: ${answer}`);
   }
+});
+
+// ---- The shared AI check (lib/b1b2/rewrite-ai-check.ts) ----
+
+const REVIEW_INPUT = {
+  original: 'She have two cats.', reference: 'She has two cats.', category: 'subject_verb', rewrite: 'She owns two cats.',
+};
+const EXERCISE_INPUT = { ...REVIEW_INPUT, exercise: { task: 'fix', practises: 'the present simple' } };
+
+test('Review sends the same words to the AI as before the check was shared', async () => {
+  const check = await fakeRewriteCheck(() => ({ fixed: true, reason: 'This is good English.' }));
+  assert.equal((await check.checkRewriteWithAi(REVIEW_INPUT)).fixed, true);
+  const [{ messages, model, temperature }] = check.asked;
+  assert.deepEqual([model, temperature], ['openai/gpt-oss-20b', 0]);
+  // Change this only with a new real-model test: it is the prompt that was tested.
+  assert.equal(createHash('sha256').update(JSON.stringify(messages)).digest('hex'), 'cd1f1bb90be6760f3bfbee19b15705248712c171d74067b616892b71f7af4b8d');
+});
+
+test('an exercise tells the AI what it practises, and never accepts the target mistake', async () => {
+  const check = await fakeRewriteCheck(() => ({ fixed: false, correctEnglish: true, reason: 'This changes the meaning.' }));
+  const verdict = await check.checkRewriteWithAi(EXERCISE_INPUT);
+  assert.deepEqual([verdict.fixed, verdict.correctEnglish], [false, true]);
+  const [system, user] = check.asked[0].messages.map((message) => message.content);
+  assert.match(user, /What the exercise practises: the present simple/);
+  assert.match(system, /still has that mistake is never fixed/);
+  assert.match(system, /Another correct structure with the same meaning is fixed/);
+});
+
+test('an unusable AI answer is no verdict, never "wrong"', async () => {
+  const none = async (answer, input) => (await fakeRewriteCheck(() => answer)).checkRewriteWithAi(input);
+  assert.equal(await none({ reason: 'No mark.' }, REVIEW_INPUT), null);
+  assert.equal(await none({ fixed: 'no', reason: 'Text, not a mark.' }, REVIEW_INPUT), null);
+  assert.equal(await none({ fixed: false, reason: 'No second mark.' }, EXERCISE_INPUT), null);
+  assert.equal(await (await fakeRewriteCheck(() => ({}), { hasKey: false })).checkRewriteWithAi(REVIEW_INPUT), null);
+});
+
+test('capital letters and full stops alone never make an answer wrong', async () => {
+  for (const input of [REVIEW_INPUT, EXERCISE_INPUT]) {
+    const check = await fakeRewriteCheck(() => ({ fixed: false, correctEnglish: false, reason: 'Start with a capital letter.' }));
+    assert.equal((await check.checkRewriteWithAi(input)).fixed, true);
+  }
+});
+
+// ---- Extra practice inside a Review card ----
+
+async function practiceRoute(ai = {}) {
+  const check = fakeOpenAnswerCheck(ai);
+  const { POST } = await loadAppModule('src/app/api/review/practice-check/route.ts', {
+    'next/server': { NextResponse: { json: (body, init = {}) => ({ body, status: init.status ?? 200 }) } },
+    '@/utils/supabase/server': { createServerSupabase: async () => ({ auth: { getUser: async () => ({ data: { user: { id: 'learner' } } }) } }) },
+    './open-answer-check': check.module,
+  });
+  return { ai: check.calls, post: async (itemId, answer, extra = {}) => POST({ json: async () => ({ itemId, answer, ...extra }) }) };
+}
+
+test('extra practice accepts a correct sentence that is not our model answer', async () => {
+  const { post, ai } = await practiceRoute({ verdict: AI_RIGHT });
+  const own = 'I went to live in Leeds in 2023.';
+  const { body } = await post('W1-F1', own);
+  assert.deepEqual([body.correct, body.correctSentence], [true, own]);
+  assert.equal(ai.charged, 1);
+  assert.equal((await post('W1-F1', 'I have moved to Leeds in 2023.')).body.correct, false);
+  assert.equal(ai.charged, 1, 'a proven mistake needs no AI');
+});
+
+test('extra practice never calls an unchecked or good English answer wrong', async () => {
+  for (const ai of [{ verdict: () => { throw new Error('down'); } }, { limit: 'day' }, { hasKey: false }]) {
+    const { body } = await (await practiceRoute(ai)).post('W1-F1', 'I went to live in Leeds in 2023.');
+    assert.deepEqual(Object.keys(body), ['notice']);
+    assert.deepEqual([body.notice.message, body.notice.correctSentence], ["We couldn't check your answer.", 'I moved to Leeds in 2023.']);
+  }
+  const { post } = await practiceRoute({ verdict: AI_OTHER });
+  const first = (await post('W3-R1', "You needn't book a table.")).body.notice;
+  assert.deepEqual([first.message, first.correctSentence], ['This is correct English, but use the words in brackets.', null]);
+  assert.equal((await post('W3-R1', "You needn't book a table.", { again: true })).body.notice.correctSentence, "You don't have to book a table.");
+  const busy = await (await practiceRoute({ limit: 'minute' })).post('W1-F1', 'I went to live in Leeds in 2023.');
+  assert.equal(busy.status, 429);
+});
+
+test('a "(1 word)" gap keeps its one answer, names the word and never says "Not quite"', async () => {
+  const gaps = read('supabase-b1-b2/content/curriculum/vocab-review-practice-weeks-01-04.json').items.filter((entry) => entry.prompt.includes('(1 word)'));
+  assert.equal(gaps.length, 14);
+  const { post, ai } = await practiceRoute({ verdict: AI_RIGHT });
+  for (const gap of gaps) {
+    const { body } = await post(gap.id, 'plan');
+    assert.deepEqual([body.fixedWord, body.feedback], [true, `The word we practise here is: ${gap.key}.`], gap.id);
+    assert.equal((await post(gap.id, gap.key)).body.correct, true, gap.id);
+  }
+  assert.equal(ai.charged, 0);
+  assert.match(readFileSync('components/b1b2/ReviewExtraPractice.tsx', 'utf8'), /result\.fixedWord \? '' : result\.correct/);
+});
+
+test('extra practice accepts the other gap answers the teacher chose, and no others', async () => {
+  const { post, ai } = await practiceRoute({ verdict: AI_RIGHT });
+  const chosen = {
+    'VR-W1-regret-2': ['will regret', "'ll regret"],
+    'VR-W1-settle-down-2': ['have settled', 'had settled', 'are settling', 'will settle', "'ll settle"],
+    'VR-W1-keep-in-touch-2': ['been keeping'],
+    'VR-W1-make-progress-2': ['is making', "'s making", 'had made', "'d made"],
+    'VR-W2-intend-2': ['intended', "'m intending", 'am intending'],
+    'VR-W2-plan-to-2': ['planned', 'have planned', "'ve planned", 'were planning'],
+    'VR-W3-make-an-effort-2': ['have made', 'be making'],
+    'VR-W3-get-in-touch-2': ['be getting'],
+    'VR-W4-be-delayed-2': ['has been delayed', "'s been delayed", 'had been delayed', 'will be delayed', "'ll be delayed"],
+    'VR-W4-stop-overnight-2': ['stop', 'have stopped', 'had stopped', 'are stopping', 'will stop', "'ll stop"],
+    'VR-W4-break-your-journey-2': ['break', 'have broken', "'ve broken", 'had broken', 'are breaking', 'will break', "'ll break"],
+    'W4-VF3': ['are still made'],
+  };
+  for (const [id, answers] of Object.entries(chosen)) for (const answer of answers) {
+    const { body } = await post(id, answer);
+    assert.equal(body.correct, true, `${id}: ${answer}`);
+    // "Past simple of break is broke" would not explain "'ll break".
+    if (id.startsWith('VR-')) assert.equal(body.feedback, 'That is right.', `${id}: ${answer}`);
+  }
+  assert.match((await post('VR-W4-break-your-journey-2', 'broke')).body.feedback, /broke/);
+  for (const [id, answer] of [['VR-W3-fall-out-with-2', 'had fallen'], ['VR-W4-break-your-journey-2', 'have broke'], ['VR-W4-be-delayed-2', 'delayed']]) {
+    assert.equal((await post(id, answer)).body.correct, false, `${id}: ${answer}`);
+  }
+  assert.equal(ai.charged, 0);
+});
+
+test('extra practice: the other modal is correct English, not a mistake', async () => {
+  const { post, ai } = await practiceRoute({ verdict: AI_RIGHT });
+  for (const answer of ['Could ... borrow', 'could borrow', 'Could I borrow your charger?']) {
+    const { body } = await post('W3-G5', answer);
+    assert.equal(body.notice?.message, 'This is correct English, but use the words in brackets.', answer);
+  }
+  assert.equal((await post('W3-G5', 'Could borrow', { again: true })).body.notice.correctSentence, 'Can I borrow your charger?');
+  assert.ok((await post('W3-E3', 'Can ask')).body.notice);
+  assert.equal((await post('W3-G5', 'Must borrow')).body.correct, false);
+  assert.equal(ai.charged, 0);
 });

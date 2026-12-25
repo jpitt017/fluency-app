@@ -16,6 +16,8 @@ import * as contractions from '../../lib/b1b2/contractions.mjs';
 import * as vocabularyTarget from '../../lib/curriculum/vocabulary-target-check.mjs';
 import * as grammarPriority from '../../lib/curriculum/grammar-use-it-priority.mjs';
 import * as grammarTargetChecks from '../../lib/curriculum/grammar-use-it-target-check.mjs';
+import * as openAnswer from '../../lib/curriculum/open-answer.mjs';
+import { AI_OTHER, AI_RIGHT, AI_WRONG, fakeOpenAnswerCheck } from '../helpers/fake-rewrite-check.mjs';
 import * as levelGuard from '../../lib/b1b2/level-guard.mjs';
 
 const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
@@ -53,7 +55,12 @@ function supportFor(week, id) {
 }
 
 /** In-memory analogue of the service-only claim/finish/release SQL RPCs. */
-function setup({ result = null, hasKey = true, failure = false, signedIn = true, currentWeek = 1, denyUsage = false, claimFails = false, finishFails = false, historyFails = false, model } = {}) {
+function setup({ result = null, hasKey = true, failure = false, signedIn = true, currentWeek = 1, denyUsage = false, claimFails = false, finishFails = false, historyFails = false, model, ai = {} } = {}) {
+  const aiOptions = { hasKey, ...ai };
+  const { verdict = AI_WRONG } = aiOptions;
+  let said = verdict;
+  aiOptions.verdict = (input) => (typeof said === 'function' ? said(input) : said);
+  const openAnswerCheck = fakeOpenAnswerCheck(aiOptions);
   const tables = { week_grammar_attempts: [], week_vocabulary_attempts: [], error_review_cards: [] };
   const rows = new Map();
   const calls = { guard: [], model: [], rpc: [], log: [], providerFailure: [] };
@@ -95,15 +102,18 @@ function setup({ result = null, hasKey = true, failure = false, signedIn = true,
     },
     from(table) {
       const filters = {};
+      const oneOf = {};
       const ordering = [];
       const chain = {
         select() { return chain; },
         eq(field, value) { filters[field] = value; return chain; },
+        in(field, values) { oneOf[field] = values; return chain; },
         order(field) { ordering.push(field); return chain; },
         then(resolve, reject) {
           if (historyFails) return Promise.resolve({ data: null, error: { message: 'private history failure' } }).then(resolve, reject);
           const rows = (tables[table] ?? []).filter((row) =>
-            Object.entries(filters).every(([field, value]) => row[field] === value));
+            Object.entries(filters).every(([field, value]) => row[field] === value)
+            && Object.entries(oneOf).every(([field, values]) => values.includes(row[field])));
           rows.sort((a, b) => {
             for (const field of ordering) {
               const comparison = String(a[field] ?? '').localeCompare(String(b[field] ?? ''));
@@ -169,9 +179,11 @@ function setup({ result = null, hasKey = true, failure = false, signedIn = true,
     '@/lib/curriculum/fix-feedback.mjs': fixFeedback,
     '@/lib/b1b2/contractions.mjs': contractions,
     '@/lib/curriculum/vocabulary-target-check.mjs': vocabularyTarget,
+    '@/lib/curriculum/open-answer.mjs': openAnswer,
+    '@/lib/curriculum/open-answer-check': openAnswerCheck.module,
   }, hasKey);
   const post = (id, answer, version, week = 1) => route.POST({ json: async () => ({ week, id, answer, version }) });
-  return { post, tables, rows, calls, counts: () => ({ guardCalls: calls.guard.length, modelCalls: calls.model.length }) };
+  return { ai: openAnswerCheck.calls, setVerdict: (next) => { said = next; }, post, tables, rows, calls, counts: () => ({ guardCalls: calls.guard.length, modelCalls: calls.model.length }) };
 }
 
 const feedback = (onTarget, corrected, tip = "Use 'used to' for past habits.") => ({
@@ -690,72 +702,108 @@ test('a first wrong Rewrite is retry-only and leaves no answer in Review', async
   assert.equal(fixture.tables.error_review_cards.length, 1);
 });
 
-test('a one-word content omission names the missing word on both tries', async () => {
+test('the right grammar with words missing is not a mistake: it asks for the rest and uses no try', async () => {
   const fixture = setup({ currentWeek: 3 });
   const answer = "you mustn't smoke";
   const first = await fixture.post('W3-R2', answer, 1, 3);
-  assert.equal(first.body.retry, true);
-  assert.equal(first.body.verdict, 'nearly');
-  assert.match(first.body.good, /add the rest of the sentence: here/);
-  assert.equal(first.body.corrected, '');
-  assert.deepEqual(fixture.counts(), { guardCalls: 0, modelCalls: 0 });
-
+  assert.deepEqual([first.body.notice.verdict, first.body.notice.done, first.body.notice.correctSentence], ['other', false, null]);
+  assert.match(first.body.notice.message, /add the rest of the sentence: here/);
+  assert.equal('correct' in first.body || 'onTarget' in first.body, false);
+  // The same answer again: show one correct answer, so the learner is not stuck.
   const second = await fixture.post('W3-R2', answer, 1, 3);
-  assert.equal(second.status, 200);
-  assert.equal(second.body.verdict, 'nearly');
-  assert.match(second.body.good, /add the rest of the sentence: here/);
-  assert.equal(second.body.corrected, "You mustn't smoke here.");
-  assert.equal(second.body.reason, `"Not allowed" means it is forbidden, so use mustn't + the base form.`);
-  assert.equal(second.body.tip, '');
-  assert.doesNotMatch(JSON.stringify(second.body), /Good job|Good English/i);
+  assert.deepEqual([second.body.notice.done, second.body.notice.correctSentence], [true, "You mustn't smoke here."]);
+  assert.equal(fixture.ai.charged, 0);
+  assert.equal(fixture.tables.error_review_cards.length, 0);
+  assert.deepEqual(fixture.tables.week_grammar_attempts.map((row) => [row.item_id, row.correct]), [['other:W3-R2', true], ['other:W3-R2', true]]);
 });
 
 test('one extra word in a Rewrite is not proof of a mistake: the AI decides', async () => {
   const answer = 'You really mustn\'t smoke here.';
-  const right = setup({ currentWeek: 3, result: feedback(true, answer) });
+  const right = setup({ currentWeek: 3, ai: { verdict: AI_RIGHT } });
   const accepted = await right.post('W3-R2', answer, 1, 3);
   assert.equal(accepted.body.onTarget, true);
   assert.equal(accepted.body.verdict, 'correct');
-  assert.deepEqual(right.counts(), { guardCalls: 1, modelCalls: 1 });
+  assert.equal(accepted.body.corrected, answer, 'their own sentence, not our model answer');
+  assert.equal(right.ai.charged, 1);
+  assert.equal(right.ai.asked[0].exercise.task, 'rewrite');
+  assert.match(right.ai.asked[0].exercise.practises, /mustn't/);
+  const replay = await right.post('W3-R2', 'something else', 1, 3);
+  assert.deepEqual([replay.body.answer, replay.body.corrected, replay.body.onTarget], [answer, answer, true]);
 
-  const wrong = setup({ currentWeek: 3, result: feedback(false, "You mustn't smoke here.") });
+  const wrong = setup({ currentWeek: 3 });
   const refused = await wrong.post('W3-R2', "You mustn't to smoke here.", 1, 3);
   assert.equal(refused.body.onTarget, false);
   assert.equal(refused.body.retry, true);
   assert.equal(refused.body.corrected, '', 'the first wrong check never shows the answer');
-  assert.deepEqual(wrong.counts(), { guardCalls: 1, modelCalls: 1 });
 });
 
-test('W4 Rewrite names only missing content first, then counts a correct second try with help', async () => {
-  const fixture = setup({ currentWeek: 4, hasKey: false });
-  const first = await fixture.post('W4-R3', 'My wallet was stolen', 1, 4);
-  assert.equal(first.status, 200);
-  assert.equal(first.body.verdict, 'nearly');
-  assert.equal(first.body.retry, true);
-  assert.equal(first.body.good, 'Your passive is right: was stolen ✓. Now add the rest of the sentence: on the train.');
-  assert.equal(first.body.corrected, '');
-  assert.equal(first.body.reason, null);
-  assert.equal(first.body.addedToReview, false);
-  assert.doesNotMatch(JSON.stringify(first.body), /My wallet was stolen on the train/i);
-  const second = await fixture.post('W4-R3', 'My wallet was stolen on the train', 1, 4);
-  assert.equal(second.body.onTarget, true);
-  assert.equal(second.body.withHelp, true);
-  assert.equal(second.body.tries, 2);
-  const replay = await fixture.post('W4-R3', 'My wallet is gone.', 1, 4);
-  assert.equal(replay.body.answer, 'My wallet was stolen on the train');
-  assert.equal(replay.body.withHelp, true);
-  assert.equal(fixture.tables.week_grammar_attempts.length, 2);
+test('good English without the words in brackets is never wrong and gets another try', async () => {
+  const message = 'This is correct English, but use the words in brackets.';
+  for (const [week, id, answer] of [
+    [1, 'W1-R1', 'I began learning English in 2020 and I am still doing it.'],
+    [1, 'W1-R3', 'I was walking home when I saw an accident.'],
+    [2, 'W2-R2', "When I finish work, I'll phone you."],
+    [3, 'W3-R1', "You needn't book a table."],
+    [3, 'W3-R2', "You aren't allowed to smoke here."],
+    [3, 'W3-R3', 'Can I sit here?'],
+    [4, 'W4-R3', 'Someone has stolen my wallet on the train.'],
+  ]) {
+    // Whatever the AI says about it, as long as it is good English.
+    for (const verdict of [AI_RIGHT, AI_OTHER]) {
+      const fixture = setup({ currentWeek: week, ai: { verdict } });
+      const { status, body } = await fixture.post(id, answer, 1, week);
+      assert.equal(status, 200, id);
+      assert.deepEqual([body.notice?.message, body.notice?.done, body.notice?.correctSentence], [message, false, null], id);
+      assert.equal('correct' in body, false, id);
+      // The try is not used: a wrong answer now is still the first one.
+      const next = await setupWrongAfter(fixture, id, week);
+      assert.deepEqual([next.retry, next.tries], [true, 1], id);
+      assert.equal(fixture.tables.error_review_cards.length, 0, id);
+    }
+  }
 });
 
-test('an active sentence on a passive Rewrite is Not quite with a hint, not praised', async () => {
-  const fixture = setup({ currentWeek: 4, hasKey: false });
-  const first = await fixture.post('W4-R3', 'Someone has stolen my wallet', 1, 4);
-  assert.equal(first.status, 200);
-  assert.equal(first.body.verdict, 'retry');
-  assert.match(first.body.hint, /past passive/i);
-  assert.equal(first.body.corrected, '');
-  assert.equal(first.body.reason, null);
-  assert.doesNotMatch(first.body.good, /right|correct/i);
+async function setupWrongAfter(fixture, id, week) {
+  fixture.setVerdict({ fixed: false, correctEnglish: false, reason: 'One word is not right here.' });
+  return (await fixture.post(id, 'This have not good grammar.', 1, week)).body;
+}
+
+test('the question copied back needs no AI and is not called good English', async () => {
+  const fixture = setup({ currentWeek: 4 });
+  const { body } = await fixture.post('W4-R2', 'People grow oranges in this region.', 1, 4);
+  assert.equal(body.notice.message, 'This is the same as the question. Use the words in brackets.');
+  assert.equal(fixture.ai.charged, 0);
+});
+
+test('with the AI down or no allowance left, a Rewrite is unchecked: one correct answer, no try, no Review card', async () => {
+  const answer = "You really mustn't smoke here.";
+  for (const [name, ai] of Object.entries({
+    down: { verdict: () => { throw new Error('private provider failure'); } },
+    'no verdict': { verdict: () => null },
+    'no key': { hasKey: false },
+    'daily limit': { limit: 'day' },
+  })) {
+    const fixture = setup({ currentWeek: 3, ai });
+    const { status, body } = await fixture.post('W3-R2', answer, 1, 3);
+    assert.equal(status, 200, name);
+    assert.deepEqual(Object.keys(body), ['notice'], name);
+    assert.deepEqual(body.notice, {
+      verdict: 'unchecked', done: true, message: "We couldn't check your answer.", answer, correctSentence: "You mustn't smoke here.", hint: null,
+    }, name);
+    assert.deepEqual(fixture.tables.week_grammar_attempts.map((row) => [row.item_id, row.correct]), [['unchecked:W3-R2', true]], name);
+    assert.equal(fixture.tables.error_review_cards.length, 0, name);
+    // The learner can still get it right, or finish both tries.
+    const right = await fixture.post('W3-R2', "You mustn't smoke here.", 1, 3);
+    assert.deepEqual([right.body.onTarget, right.body.withHelp], [true, true], name);
+  }
+});
+
+test('too many checks in one minute asks the learner to wait and saves nothing', async () => {
+  const fixture = setup({ currentWeek: 3, ai: { limit: 'minute' } });
+  const response = await fixture.post('W3-R2', "You really mustn't smoke here.", 1, 3);
+  assert.equal(response.status, 429);
+  assert.match(response.body.error, /wait a few seconds/);
+  assert.equal(fixture.tables.week_grammar_attempts.length, 0);
 });
 
 test('Rewrite history read failure cannot create a fresh try', async () => {
@@ -829,8 +877,7 @@ test('wrong Rewrite feedback never shows Good job or another praise line', async
   assert.equal(second.body.correct, false);
   assert.doesNotMatch(second.body.good, /good job/i);
   assert.doesNotMatch(second.body.tip, /good job/i);
-  assert.equal(second.body.good, 'Your sentence needs one change.');
-  assert.equal(second.body.tip, 'Your sentence needs one change.');
+  assert.equal(second.body.whyNot, 'One word is not right here.', 'the AI says what is wrong in this sentence');
 });
 
 test('every yourSentence item is decided by its target check before AI when the target is missing', async () => {

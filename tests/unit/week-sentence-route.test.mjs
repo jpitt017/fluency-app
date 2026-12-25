@@ -58,7 +58,7 @@ test('the route requires an authenticated learner before invoking either checker
   const post = route.slice(route.indexOf('export async function POST'));
   const authIndex = post.indexOf('await client.auth.getUser()');
   const personalIndex = post.indexOf('return checkPersonalSentence(');
-  const rewriteIndex = post.indexOf('await enforceAiUsage(');
+  const rewriteIndex = post.indexOf('await decideOpenAnswer(');
   assert.ok(authIndex > 0 && personalIndex > authIndex && rewriteIndex > authIndex);
   assert.match(post, /status: 401/);
 });

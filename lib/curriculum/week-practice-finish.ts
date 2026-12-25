@@ -13,7 +13,8 @@ import { updateReviewFromWeeklyPractice } from '@/lib/b1b2/week-vocab-review';
 import { practiceErrorCard } from './week-practice-review.mjs';
 import { participleMistakeEntry } from './participle-practice.mjs';
 import { ensureParticipleReviewCard } from './participle-review-card.mjs';
-import { canFinish, practiceCounts, summarySentence, unmarkedRequired } from './week-practice.mjs';
+import { answeredWithoutMark } from './open-answer.mjs';
+import { UNSCORED, canFinish, practiceCounts, summarySentence, unmarkedRequired } from './week-practice.mjs';
 
 /**
  * Finish from saved server marks, never from numbers supplied by the browser.
@@ -69,7 +70,7 @@ async function addMistakesToReview({
   userId: string;
   skill: FinishSkill;
   plan: PracticePlan;
-  results: Record<string, boolean>;
+  results: Record<string, boolean | typeof UNSCORED>;
   answers: Record<string, unknown>;
   /** First wrong answer for items that were later correct with help. */
   reviewAnswers: Record<string, unknown>;
@@ -158,7 +159,7 @@ export async function finishPractice({
   if (error) return { ok: false, status: 503, error: 'Could not read your answers.' };
 
   const known = new Set(plan.items.map((item) => item.id));
-  const results: Record<string, boolean> = {};
+  const results: Record<string, boolean | typeof UNSCORED> = {};
   const answers: Record<string, unknown> = {};
   const reviewAnswers: Record<string, unknown> = {};
   const helped = new Set<string>();
@@ -220,6 +221,11 @@ export async function finishPractice({
       helped.add(id);
       reviewAnswers[id] = first.answer;
     }
+  }
+
+  // Done without a mark: it never blocks the week, and it is not a mistake.
+  for (const id of answeredWithoutMark(rows)) {
+    if (known.has(id) && results[id] === undefined) results[id] = UNSCORED;
   }
 
   if (!canFinish(plan.items, results)) {

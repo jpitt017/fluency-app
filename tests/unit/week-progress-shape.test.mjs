@@ -1,3 +1,4 @@
+import { loadAppModule } from '../helpers/load-app-module.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -112,4 +113,34 @@ test('speaking needs both the long turn and a finished discussion, in either ord
   assert.deepEqual(makeWeekProgress({ speakingPart3Finished: true }).speaking, { done: false, itemsAnswered: 1, total: 2, minutes: 8 });
   assert.deepEqual(makeWeekProgress({ speakingPart2: true, speakingPart3Finished: true }).speaking, { done: true, itemsAnswered: 2, total: 2, minutes: 15 });
   assert.equal(makeWeekProgress({ outputSubmissions: [{ skill: 'speaking' }] }).speaking.done, false, 'a stale marker alone cannot complete speaking');
+});
+
+test('the dashboard counts an unchecked Fix as answered and never as a mistake', async () => {
+  const details = JSON.parse(readFileSync('supabase-b1-b2/content/curriculum/weeks-01-04-details.json', 'utf8'));
+  const items = details.weeks[0].grammar.practice.items.filter((item) => item.step !== 'Use it');
+  const right = items.filter((item) => item.id !== 'W1-F1').map((item, index) => ({ item_id: item.id, answer: item.key, correct: true, created_at: new Date(index).toISOString() }));
+  const load = async (rows) => {
+    const query = (data) => {
+      const chain = new Proxy({}, { get: (_target, key) => (key === 'then' ? (resolve) => resolve({ data, error: null }) : () => chain) });
+      return chain;
+    };
+    const client = {
+      auth: { getUser: async () => ({ data: { user: { id: 'learner' } } }) },
+      from: (table) => query(table === 'week_grammar_attempts' ? [...right, ...rows] : []),
+    };
+    const { loadWeekProgress } = await loadAppModule('lib/curriculum/week-progress.ts', {
+      '@/utils/supabase/server': { createServerSupabase: async () => client },
+    });
+    return (await loadWeekProgress('learner', 1)).grammar;
+  };
+  const row = (item_id, correct = true, answer = 'I went to live in Leeds in 2023.') => ({ item_id, answer, correct, created_at: new Date(1e6).toISOString() });
+  const open = await load([]);
+  assert.equal(open.done, false);
+  const unchecked = await load([row('unchecked:W1-F1')]);
+  assert.deepEqual([unchecked.done, unchecked.itemsAnswered], [true, unchecked.total]);
+  assert.equal((await load([row('other:W1-F1')])).done, false, 'one more try is offered first');
+  // A real mistake is still open until it goes through "Fix your mistakes", checked or not.
+  const wrong = [row('W1-F1', false, 'I moved at Leeds.'), row('W1-F1', false, 'I moved at Leeds.')];
+  assert.equal((await load(wrong)).done, false);
+  assert.equal((await load([...wrong, row('unchecked:fix:W1-F1')])).done, true);
 });

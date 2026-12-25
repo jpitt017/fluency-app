@@ -5,6 +5,7 @@ import { effectiveVocabularyMark, finalTypedVocabularyAttempts } from './vocabul
 import { createServerSupabase } from '@/utils/supabase/server';
 import { practicePlan } from './week-practice-plan';
 import { effectiveGrammarMark } from './week-grammar-saved-mark';
+import { answeredWithoutMark } from './open-answer.mjs';
 import { isTwoTryGrammarItem } from './grammar-marking.mjs';
 import { currentInputRows, isFinalInputAttempt } from './input-attempts.mjs';
 import { makeWeekProgress } from './week-progress-shape.mjs';
@@ -110,11 +111,15 @@ export async function loadWeekProgress(userId: string | null, week: number): Pro
         return effectiveGrammarMark(week, id, latest.answer, latest.correct) || rows.length >= 2;
       })
       .map(([id]) => id);
+    // Done without a mark: answered, and never a mistake to fix.
+    const grammarUnmarked = answeredWithoutMark(grammarRows);
+    for (const id of grammarUnmarked) if (grammarCountedIds.has(id)) grammarIds.push(id);
     let grammarUnfixedMistakes = 0;
     for (const [id, rows] of grammarAttempts) {
       const latest = rows[rows.length - 1];
       const correct = effectiveGrammarMark(week, id, latest.answer, latest.correct);
       if (correct || (typedGrammarIds.has(id) && rows.length < 2)) continue;
+      if (grammarUnmarked.has(`fix:${id}`)) continue;
       const fix = grammarFixes.get(id);
       if (!fix || Date.parse(fix.created_at) < Date.parse(latest.created_at)) {
         grammarUnfixedMistakes += 1;

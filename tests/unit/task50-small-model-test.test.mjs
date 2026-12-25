@@ -12,6 +12,8 @@ import { ALL_CORRECT_ENGLISH } from '../fixtures/correct-english.mjs';
 import './task50-rules.mjs';
 import './task50-recoveries.mjs';
 import './task50-saved-words.mjs';
+// The next real-model test uses the same budget, so it is tested here too.
+import './fair-answers-eval.mjs';
 import { savedWordAnswer, savedWordPlace } from '../fixtures/saved-words.mjs';
 import { EXTRA_SAVED_WORDS, TASK50_WORDS } from '../fixtures/saved-words-task50.mjs';
 
