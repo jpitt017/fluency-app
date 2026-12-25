@@ -361,7 +361,7 @@ test('undetected speech is a 400 and still closes the reservation', async () => 
   const res = await POST(turnRequest());
   assert.equal(res.status, 400);
   // Task 34 B2: no-speech message is explicit and B1-B2 friendly.
-  assert.match(res.body.error, /didn't hear anything/i);
+  assert.match(res.body.error, /didn't hear enough/i);
   assert.equal(events.some((e) => e[0] === 'upload'), false, 'nothing is stored when there is no speech');
   const finish = events.filter((e) => e[0] === 'finish_speaking_part3_upload').map((e) => e[1]);
   assert.deepEqual(finish.map((f) => f.p_success), [false]);
@@ -372,7 +372,7 @@ test('a prompt-echo transcript is rejected as no speech and creates no turn', as
   const { POST, events, turns } = fixture({ transcript: 'Do not add commentary.' });
   const res = await POST(turnRequest());
   assert.equal(res.status, 400);
-  assert.match(res.body.error, /didn't hear anything/i);
+  assert.match(res.body.error, /didn't hear enough/i);
   assert.equal(events.some((e) => e[0] === 'upload'), false, 'nothing is stored for a prompt echo');
   assert.equal(events.some((e) => e[0] === 'chat.completions.create'), false, 'echo is never sent to the partner');
   const finish = events.filter((e) => e[0] === 'finish_speaking_part3_upload').map((e) => e[1]);

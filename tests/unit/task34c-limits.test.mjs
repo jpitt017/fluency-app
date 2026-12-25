@@ -13,7 +13,7 @@ import {
   weekWorstCaseUnits,
 } from '../../lib/b1b2/ai-usage-costs.mjs';
 import { dailyLimitMessage } from '../../lib/b1b2/usage-messages.mjs';
-import { MIN_USABLE_SPEECH_SECONDS, isTooShortRecording } from '../../lib/b1b2/speaking-feedback.mjs';
+import { MIN_USABLE_SPEECH_SECONDS, NOT_HEARD_MESSAGE, isTooShortRecording } from '../../lib/b1b2/speaking-feedback.mjs';
 
 /**
  * Task 34c · E1 and E2.
@@ -116,11 +116,14 @@ test('E1: a recording under two seconds is not a take', () => {
 test('E1: both saved-recording routes refuse an unusable recording and say the same thing', () => {
   const week = read('src/app/api/week/speaking/check/route.ts');
   assert.match(week, /isTooShortRecording\(fluency\)/);
-  assert.match(week, /We didn't hear anything — try again\./);
-  // The check is refunded and the take is left unchecked.
-  assert.match(week, /outcome = 'cancelled';/);
+  assert.equal(NOT_HEARD_MESSAGE, "We didn't hear enough. Please record again.");
+  assert.match(week, /NOT_HEARD_MESSAGE/);
+  // The check is given back (behaviour: week-speaking-server.test.mjs).
+  assert.match(week, /outcome = 'unheard';/);
 
   const part3 = read('src/app/api/speaking/part3/turn/route.ts');
   assert.match(part3, /isTooShortRecording\(fluencyFromWhisper\(transcript, transcription\)\)/);
-  assert.match(part3, /We didn't hear anything — try again\./);
+  assert.match(part3, /NOT_HEARD_MESSAGE/);
+  assert.match(read('src/app/api/speaking/evaluate/route.ts'), /NOT_HEARD_MESSAGE/);
+  assert.match(read('src/app/api/speaking/transcribe/route.ts'), /NOT_HEARD_MESSAGE/);
 });

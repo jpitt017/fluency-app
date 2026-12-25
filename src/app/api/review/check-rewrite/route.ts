@@ -190,6 +190,8 @@ export async function POST(request: NextRequest) {
 
     // Step 1: Deterministic match (0 AI usage units) — handles contractions,
     // authored accepted variants, choice options, gap answers, and nearly-right notes.
+    // True when nobody could say if the answer is right: that is never "wrong".
+    let unchecked = false;
     let fixed = deterministic.matched ? Boolean(deterministic.fixed) : false;
     const nearly = deterministic.matched ? Boolean(deterministic.nearly) : false;
     let reason = deterministic.matched
@@ -231,17 +233,19 @@ export async function POST(request: NextRequest) {
             fallback: displayExplanation || card.explanation || '',
           });
         } else {
+          unchecked = true;
           statusCode = 503;
           errorMessage = 'Semantic checker returned no verdict';
         }
       } catch {
-        /* Fall back to deterministic result if semantic check fails. */
+        // The card's own answers did not match, but another answer can be right too.
+        unchecked = true;
         statusCode = 503;
         errorMessage = 'Semantic checker failed';
       }
     } else if (!deterministic.matched && !fixed) {
-      // Keep the deterministic result but record that the requested semantic
-      // check could not run because the provider is not configured.
+      // The semantic check could not run because the provider is not configured.
+      unchecked = true;
       usedLlm = true;
       statusCode = 503;
       errorMessage = 'Semantic checker is not configured';
@@ -257,6 +261,27 @@ export async function POST(request: NextRequest) {
       .update({ last_attempt_text: rawRewrite })
       .eq('id', card.id)
       .eq('user_id', user.id);
+
+    // No verdict: no `fixed` field, no used try and no grade. The learner
+    // compares the two sentences and chooses the result.
+    if (unchecked) {
+      return NextResponse.json(
+        {
+          cardId: card.id,
+          unchecked: true,
+          retry: false,
+          mastered: Boolean(card.mastered),
+          xpAwarded: 0,
+          reason: null,
+          diffFromOriginal: [],
+          diffToTarget: [],
+          correctedSentence: effectiveTarget,
+          explanation: displayExplanation,
+          formBox: enriched.formBox ?? null,
+        },
+        { headers: responseHeaders },
+      );
+    }
 
     // Whether the card is finished is the grade's decision, so these describe
     // the card as it stands: not mastered by marking.

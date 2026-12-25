@@ -5,6 +5,7 @@ import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
 import { publicSpeakingSupport } from '../../lib/curriculum/speaking-support.mjs';
 import * as weekRecordings from '../../lib/b1b2/week-speaking-recordings.mjs';
+import * as weekSpeakingChecks from '../../lib/b1b2/week-speaking-checks.mjs';
 import * as speakingFeedback from '../../lib/b1b2/speaking-feedback.mjs';
 
 const support = JSON.parse(readFileSync('supabase-b1-b2/content/curriculum/speaking-support-weeks-01-04.json'));
@@ -44,6 +45,7 @@ function load(rows, { cap = Infinity, flowError = false, publishedAudioUrl = nul
     './syllabus-cache': {
       getCachedWeekAudio: async () => ({ modelAudioUrl: publishedAudioUrl ?? null, sentenceAudio: {} }),
     },
+    '@/lib/b1b2/week-speaking-checks.mjs': weekSpeakingChecks,
     '@/lib/b1b2/week-speaking-recordings.mjs': weekRecordings,
     '@/lib/b1b2/speaking-feedback.mjs': speakingFeedback,
   };
@@ -144,4 +146,22 @@ test('a late legacy attempt remains visible without falsely claiming credit or r
   assert.equal(result.first.feedback.rubric, undefined);
   assert.equal(result.recordings.length, 1);
   assert.equal(JSON.stringify(result).includes(path), false);
+});
+
+test('a recording we did not hear is not one of the tries, and a try left after a failed check still is', async () => {
+  const checked = { ...first, status: 'checked', transcript: 'I moved to a new city.', feedback: {} };
+  const aside = (id, extra) => ({ ...first, id, kind: 'retry', status: 'abandoned', recording_path: key(id), ...extra });
+  const base = {
+    week_speaking_flows: [{ ...flow, model_unlocked: true, checks_used: 1 }],
+    week_speaking_attempts: [{ ...attempt, first_recording_path: key(FIRST), first_transcript: checked.transcript }],
+  };
+  const unheard = await load({ ...base, week_speaking_takes: [checked, aside(RETRY, { feedback: { notHeard: true } })] });
+  assert.equal(unheard.tries.length, 0);
+  assert.equal(unheard.recordings.some((item) => item.id === RETRY), false);
+  const left = await load({ ...base, week_speaking_takes: [checked, aside(RETRY, {})] });
+  assert.equal(left.tries.length, 1);
+  // A first recording we did not hear leaves "Record try 1" as the only button.
+  const none = await load({ week_speaking_flows: [{ ...flow, first_versions: 0 }], week_speaking_attempts: [attempt],
+    week_speaking_takes: [{ ...first, status: 'abandoned', feedback: { notHeard: true } }] });
+  assert.equal(none.first, null);
 });
