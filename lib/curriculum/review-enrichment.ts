@@ -30,6 +30,7 @@ export function enrichErrorReviewCard(card: {
 export function enrichVocabReviewCard(card: {
   term?: string | null;
   definition?: string | null;
+  example?: string | null;
   translation_es?: string | null;
 }): VocabReviewMeta {
   return enricher.enrichVocabReviewCard(card) as VocabReviewMeta;

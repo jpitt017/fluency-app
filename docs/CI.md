@@ -82,7 +82,8 @@ pushes, the schedule, and manual dispatch. Store
 GitHub Actions environment `live-schema-check`, and restrict that environment's
 deployment branches to `main`. The secret is passed to the `verify_app_schema()`
 RPC only; placement safe-view row counts continue to use the read-only anon key.
-This environment secret is not available to pull-request or E2E jobs, and the
+Both settings accept the new key types (publishable and secret); see
+[`SUPABASE_KEYS.md`](SUPABASE_KEYS.md). This environment secret is not available to pull-request or E2E jobs, and the
 script fails closed if it is missing. Migration 0071 revokes `verify_app_schema()`
 from `PUBLIC`, `anon` and `authenticated`, leaving `service_role` as the only
 client role that can execute the operational RPC. Fresh migration replay tests

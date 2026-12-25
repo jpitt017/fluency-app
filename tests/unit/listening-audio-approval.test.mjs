@@ -227,7 +227,7 @@ test('the workflow cannot release on production without an explicit override', (
 });
 
 test('the approval modes list matches the workflow modes', () => {
-  assert.deepEqual(APPROVAL_MODES, ['release', 'revoke', 'speaking-release', 'speaking-revoke', 'say-it-release']);
+  assert.deepEqual(APPROVAL_MODES, ['release', 'revoke', 'speaking-release', 'speaking-revoke', 'say-it-release', 'vocab-release', 'speaking-week-4-release']);
   const workflow = readFileSync(new URL('../../.github/workflows/course-audio.yml', import.meta.url), 'utf8');
   for (const mode of APPROVAL_MODES) {
     assert.match(workflow, new RegExp(`inputs\\.mode == '${mode}'`));
@@ -405,5 +405,5 @@ test('the workflow keeps the release override off every other step', () => {
   const overrideSteps = steps
     .filter((step) => /^\s*ALLOW_PRODUCTION_RELEASE:/m.test(step))
     .map((step) => step.split('\n')[0].trim());
-  assert.deepEqual(overrideSteps.sort(), ['Release approved Say it clips', 'Release approved speaking clips', 'Release approved weeks', 'Revoke a track', 'Revoke speaking clips']);
+  assert.deepEqual(overrideSteps.sort(), ['Release approved Say it clips', 'Release approved speaking clips', 'Release approved weeks', 'Release the approved Week 4 talk', 'Release the approved word card clips', 'Revoke a track', 'Revoke speaking clips']);
 });

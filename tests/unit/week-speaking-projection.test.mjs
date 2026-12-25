@@ -1,3 +1,4 @@
+import { modelTalkUrl } from '../../lib/curriculum/word-clips.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -45,6 +46,7 @@ function load(rows, { cap = Infinity, flowError = false, publishedAudioUrl = nul
     './syllabus-cache': {
       getCachedWeekAudio: async () => ({ modelAudioUrl: publishedAudioUrl ?? null, sentenceAudio: {} }),
     },
+    './word-clips.mjs': { modelTalkUrl },
     '@/lib/b1b2/week-speaking-checks.mjs': weekSpeakingChecks,
     '@/lib/b1b2/week-speaking-recordings.mjs': weekRecordings,
     '@/lib/b1b2/speaking-feedback.mjs': speakingFeedback,

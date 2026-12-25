@@ -1493,6 +1493,7 @@
             "cefr": "B1",
             "use": "P",
             "example": "I faced several challenges while I was studying abroad.",
+            "ipa": "/ˈtʃælɪndʒ/",
             "collocation": "face a challenge",
             "extraExample": "Everyone has to face a challenge when they start a new job."
           },
@@ -1502,6 +1503,8 @@
             "cefr": "B1",
             "use": "P",
             "example": "It took me a month to get used to living alone.",
+            "ipa": "/ˌɡet ˈjuːstə/",
+            "audioUrl": "/audio/module-1/get-used-to.mp3",
             "collocation": "get used to",
             "es": "acostumbrarse a + infinitivo = get used to + -ing (not get used to live)",
             "extraExample": "She soon got used to driving on the left."
@@ -1512,6 +1515,8 @@
             "cefr": "B2",
             "use": "B",
             "example": "When I look back on my first year abroad, I remember the people I met.",
+            "ipa": "/ˌlʊk ˈbæk ɒn/",
+            "audioUrl": "/audio/module-1/look-back-on.mp3",
             "collocation": "look back on",
             "extraExample": "We often look back on that summer and laugh."
           },
@@ -1521,6 +1526,7 @@
             "cefr": "B1",
             "use": "P",
             "example": "I've never regretted leaving my old job.",
+            "ipa": "/rɪˈɡret/",
             "collocation": "regret",
             "es": "arrepentirse de = regret + -ing (no preposition: not regret of)",
             "extraExample": "He regretted leaving his job without a plan."
@@ -1531,6 +1537,7 @@
             "cefr": "B2",
             "use": "B",
             "example": "My English gradually improved while I was living in York.",
+            "ipa": "/ˈɡrædʒuəli/",
             "extraExample": "The noise gradually faded as we walked into the park."
           },
           {
@@ -1553,6 +1560,7 @@
             "cefr": "B1*",
             "use": "P",
             "example": "I made a big decision about my future.",
+            "ipa": "/ˌmeɪk ə ˌbɪɡ dɪˈsɪʒn/",
             "collocation": "make a big decision",
             "es": "tomar una decisión = make a decision (you may also hear take a decision in British English)",
             "extraExample": "She made a big decision to move closer to her family."
@@ -1579,6 +1587,7 @@
             "extraExample": "The children settled down quickly at their new school.",
             "es": "adaptarse, instalarse en un sitio nuevo = settle down",
             "ipa": "/ˌsetl ˈdaʊn/",
+            "audioUrl": "/audio/module-1/settle-down.mp3",
             "stress": "settle DOWN"
           },
           {
@@ -1587,6 +1596,7 @@
             "cefr": "B1",
             "use": "P",
             "example": "I've kept in touch with my old school friends.",
+            "ipa": "/ˌkiːp ɪn ˈtʌtʃ/",
             "collocation": "keep in touch",
             "es": "mantener el contacto = keep in touch (more natural than maintain contact)",
             "extraExample": "Let's keep in touch after the course finishes."
@@ -1597,6 +1607,7 @@
             "cefr": "B1*",
             "use": "P",
             "example": "I've been making good progress since September.",
+            "ipa": "/ˌmeɪk ˈprəʊɡres/",
             "collocation": "make progress",
             "es": "hacer progresos = make progress, not do progress",
             "extraExample": "You've made real progress with your speaking this month."
@@ -1607,6 +1618,7 @@
             "cefr": "B1",
             "use": "P",
             "example": "I took up photography after I moved.",
+            "ipa": "/ˌteɪk ˈʌp/",
             "collocation": "take up",
             "es": "empezar una afición = take up (a hobby)",
             "extraExample": "He took up running to get fit."
@@ -2858,6 +2870,7 @@
             "cefr": "B1",
             "use": "P",
             "example": "Her ambition is to run her own restaurant.",
+            "ipa": "/æmˈbɪʃn/",
             "extraExample": "His main ambition is to write a novel."
           },
           {
@@ -2866,6 +2879,7 @@
             "cefr": "B1",
             "use": "P",
             "example": "My goal is to start a career in design.",
+            "ipa": "/ˈɡəʊl/",
             "extraExample": "Our goal is to finish the project by June."
           },
           {
@@ -2874,6 +2888,7 @@
             "cefr": "B1",
             "use": "P",
             "example": "If you practise regularly, you'll achieve your goal.",
+            "ipa": "/əˈtʃiːv/",
             "collocation": "achieve a goal",
             "extraExample": "She worked hard and achieved her goal."
           },
@@ -2883,6 +2898,7 @@
             "cefr": "B1",
             "use": "P",
             "example": "We intend to move to the coast next year.",
+            "ipa": "/ɪnˈtend/",
             "es": "tener intención de = intend; intentar = try (not intend to call)",
             "extraExample": "I intend to finish the report before Friday."
           },
@@ -2892,6 +2908,7 @@
             "cefr": "B1",
             "use": "P",
             "example": "She's going to start a career in engineering.",
+            "ipa": "/kəˈrɪə/",
             "es": "carrera profesional = career; carrera universitaria = degree",
             "extraExample": "He spent twenty years building a career in architecture."
           },
@@ -2901,6 +2918,7 @@
             "cefr": "B2",
             "use": "B",
             "example": "The deadline for applications is 30 April.",
+            "ipa": "/ˈdedlaɪn/",
             "extraExample": "They moved the deadline to next Wednesday."
           },
           {
@@ -2909,6 +2927,7 @@
             "cefr": "B1",
             "use": "P",
             "example": "She's going to apply for a job at the museum.",
+            "ipa": "/əˈplaɪ/",
             "collocation": "apply for a job",
             "es": "solicitar un trabajo = apply for a job (not apply a job)",
             "extraExample": "Over fifty people applied for the job."
@@ -2919,6 +2938,7 @@
             "cefr": "B1",
             "use": "P",
             "example": "I'm looking forward to starting my new course.",
+            "ipa": "/ˌlʊk ˈfɔːwəd tə/",
             "collocation": "look forward to",
             "es": "tener ganas de = look forward to + -ing (not look forward to start)",
             "extraExample": "I'm looking forward to seeing you next week."
@@ -2929,6 +2949,7 @@
             "cefr": "B2",
             "use": "B",
             "example": "He's determined to pass, so he's going to practise every day.",
+            "ipa": "/dɪˈtɜːmɪnd/",
             "extraExample": "She was determined to learn French before moving to Lyon."
           }
         ],
@@ -2975,6 +2996,7 @@
             "cefr": "B1",
             "use": "P",
             "example": "Don't put off booking the course.",
+            "ipa": "/ˌpʊt ˌsʌmθɪŋ ˈɒf/",
             "collocation": "put (something) off",
             "es": "posponer / dejar para más tarde = put off",
             "extraExample": "I keep putting off calling the dentist."
@@ -2985,6 +3007,7 @@
             "cefr": "B1*",
             "use": "P",
             "example": "I'm going to set myself a goal of reading one book a month.",
+            "ipa": "/ˌset ə ˈɡəʊl/",
             "collocation": "set a goal",
             "es": "marcarse un objetivo = set (yourself) a goal",
             "extraExample": "It helps to set a clear goal at the start of the year."
@@ -4199,6 +4222,8 @@
             "cefr": "B1",
             "use": "P",
             "example": "You don't have to be close friends to get on with your colleagues.",
+            "ipa": "/ˌɡet ˈɒn wɪð/",
+            "audioUrl": "/audio/module-1/get-on-with.mp3",
             "collocation": "get on with",
             "es": "llevarse bien con = get on with",
             "extraExample": "She gets on really well with her new flatmates."
@@ -4209,6 +4234,7 @@
             "cefr": "B1",
             "use": "P",
             "example": "Can we meet after work and catch up?",
+            "ipa": "/ˌkætʃ ˈʌp/",
             "collocation": "catch up (with)",
             "es": "ponerse al día = catch up (with someone)",
             "extraExample": "We met for tea to catch up after the holidays."
@@ -4219,6 +4245,7 @@
             "cefr": "B1",
             "use": "P",
             "example": "We should arrange to meet outside the station.",
+            "ipa": "/əˈreɪndʒ/",
             "es": "organizar / quedar = arrange; arreglar = fix or repair (not arrange my bike)",
             "extraExample": "I've arranged a meeting with the landlord for Tuesday."
           },
@@ -4228,6 +4255,7 @@
             "cefr": "B1",
             "use": "P",
             "example": "Try to stick to a routine during busy weeks.",
+            "ipa": "/ruːˈtiːn/",
             "collocation": "stick to a routine",
             "extraExample": "I try to stick to a routine even when work gets busy."
           },
@@ -4248,6 +4276,7 @@
             "cefr": "B2",
             "use": "B",
             "example": "We should talk and clear up the misunderstanding.",
+            "ipa": "/ˌmɪsʌndəˈstændɪŋ/",
             "collocation": "clear up a misunderstanding",
             "extraExample": "A quick phone call helped us clear up a misunderstanding."
           },
@@ -4269,6 +4298,7 @@
             "cefr": "B2",
             "use": "B",
             "example": "It was an awkward situation, but we managed to talk it through.",
+            "ipa": "/ˈɔːkwəd/",
             "collocation": "an awkward situation",
             "es": "incómodo / violento = awkward (for social moments)",
             "extraExample": "Forgetting my boss's name put me in an awkward situation."
@@ -4279,6 +4309,7 @@
             "cefr": "B1",
             "use": "P",
             "example": "You can disagree politely.",
+            "ipa": "/pəˈlaɪtli/",
             "extraExample": "He politely asked if he could open the window."
           }
         ],
@@ -4289,6 +4320,7 @@
             "cefr": "B1*",
             "use": "P",
             "example": "We should make an effort to welcome new colleagues.",
+            "ipa": "/ˌmeɪk ən ˈefət/",
             "collocation": "make an effort",
             "es": "hacer un esfuerzo = make an effort, not do an effort",
             "extraExample": "She always makes an effort to remember people's names."
@@ -4299,6 +4331,7 @@
             "cefr": "B1",
             "use": "P",
             "example": "We have a lot in common: we both love cycling.",
+            "ipa": "/ˌhæv ə ˌlɒt ɪn ˈkɒmən/",
             "collocation": "have a lot in common",
             "extraExample": "Even though we're different ages, we have a lot in common.",
             "es": "tener mucho en común. It's the same idea in Spanish, but remember: have, not \"be\", a lot in common."
@@ -4309,6 +4342,7 @@
             "cefr": "B1",
             "use": "P",
             "example": "You should get in touch with the organiser.",
+            "ipa": "/ˌɡet ɪn ˈtʌtʃ/",
             "collocation": "get in touch",
             "es": "ponerse en contacto = get in touch (not put in contact)",
             "extraExample": "Please get in touch if you need any help."
@@ -4319,6 +4353,7 @@
             "cefr": "B1*",
             "use": "P",
             "example": "Can you come over for coffee on Saturday?",
+            "ipa": "/ˌkʌm ˈəʊvə/",
             "collocation": "come over",
             "es": "pasarse por casa = come over",
             "extraExample": "Why don't you come over after work?"
@@ -4366,6 +4401,7 @@
           {
             "target": "pop round",
             "example": "Can I pop round after work?",
+            "ipa": "/ˌpɒp ˈraʊnd/",
             "collocation": "pop round",
             "extraExample": "I'll pop round later to drop off your keys."
           }
@@ -5248,7 +5284,7 @@
           "If you visit, I'd recommend...",
           "I'd set off early to..."
         ],
-        "model": "> If you visit this town, start at the market hall. It was built in 1890, and the food market is held there every Saturday. It's a local tradition, and you can try food from nearby farms. It's the busiest place in town on a Saturday morning, so I'd set off early. There's also a local custom that surprises visitors: most shops are closed on Wednesday afternoons, so plan your shopping for another day. Afterwards, take a walk by the river. It's quieter than the centre, and it's the spot where I go to relax. The town isn't a famous destination, but it's one of the friendliest places I know.",
+        "model": "> If you visit this town, start at the market hall. It was built in 1890, and the food market is held there every Saturday. It's a local tradition, and you can try food from nearby farms. It's the busiest place in town on a Saturday morning, so I'd set off early. There's also a local custom that surprises visitors: most shops are closed on Wednesday afternoons, so plan your shopping for another day. Afterwards, take a walk by the river. It's quieter than the centre, and it's the spot where I go to relax. The town isn't a famous destination, but it's one of the friendliest places I know. It's perfect for people who enjoy local food, quiet walks and a slower pace of life.",
         "onTarget": "covers all four cue points; uses at least one present passive and one past passive correctly; uses a comparative or superlative; uses two featured items. Do not require a set number of passives.",
         "correctionPriority": "1) be + past participle (was build, is visit); 2) irregular participles (held, built, taken); 3) comparative forms (more quiet, the most big).",
         "shadowingChunks": [
@@ -5485,6 +5521,7 @@
             "cefr": "B2",
             "use": "B",
             "example": "Visitors are invited to take part in a local tradition.",
+            "ipa": "/trəˈdɪʃn/",
             "collocation": "a local tradition",
             "extraExample": "Lighting lanterns by the river is a local tradition every summer."
           },
@@ -5494,6 +5531,7 @@
             "cefr": "B1",
             "use": "P",
             "example": "The guide explained a local custom: visitors are asked to take off their shoes before they go inside.",
+            "ipa": "/ˈkʌstəm/",
             "es": "costumbre = custom; aduana = customs (with -s)",
             "extraExample": "Leaving a tip is a common custom in many restaurants."
           },
@@ -5503,6 +5541,7 @@
             "cefr": "B1",
             "use": "P",
             "example": "It's one of the most popular holiday destinations on the coast.",
+            "ipa": "/ˌdestɪˈneɪʃn/",
             "extraExample": "Lisbon is a popular destination for a short break."
           },
           {
@@ -5511,6 +5550,7 @@
             "cefr": "B1",
             "use": "P",
             "example": "We set off early to avoid the heavy traffic.",
+            "ipa": "/ˌset ˈɒf/",
             "collocation": "set off",
             "es": "salir de viaje = set off",
             "extraExample": "We set off at dawn to catch the first ferry."
@@ -5532,6 +5572,7 @@
             "cefr": "B2",
             "use": "B",
             "example": "We were unfamiliar with the ticket system.",
+            "ipa": "/ˌʌnfəˈmɪliə/",
             "collocation": "unfamiliar with",
             "extraExample": "I was unfamiliar with the ticket machines at first."
           },
@@ -5552,6 +5593,7 @@
             "cefr": "B1",
             "use": "P",
             "example": "Local food is served in the hotel restaurant.",
+            "ipa": "/ˈləʊkl/",
             "collocation": "local food",
             "extraExample": "We always try local food instead of eating at chain restaurants."
           }
@@ -5575,6 +5617,7 @@
             "cefr": "B1*",
             "use": "P",
             "example": "We were encouraged to try the local food.",
+            "ipa": "/ˌtraɪ ðə ˌləʊkl ˈfuːd/",
             "collocation": "try the local food",
             "es": "probar la comida local = try the local food, not prove the local food",
             "extraExample": "Whenever we travel, we love trying the local food."
@@ -5597,6 +5640,7 @@
             "cefr": "B1*",
             "use": "P",
             "example": "We stopped overnight in York before driving on.",
+            "ipa": "/ˌstɒp ˌəʊvəˈnaɪt/",
             "collocation": "stop overnight",
             "extraExample": "We stopped overnight in a small guesthouse near the coast.",
             "es": "hacer noche, pasar la noche en un sitio. Careful: not \"parar la noche\". We stopped overnight in Lyon."
@@ -5607,6 +5651,7 @@
             "cefr": "B2*",
             "use": "B",
             "example": "Our flight was delayed, so we missed our connection.",
+            "ipa": "/ˌmɪs ə kəˈnekʃn/",
             "collocation": "miss a connection",
             "es": "perder una conexión / un enlace = miss a connection, not lose a connection",
             "extraExample": "Because the first train was late, we missed our connection."
@@ -5643,6 +5688,7 @@
           {
             "target": "break your journey",
             "example": "We broke our journey with an overnight stay in York.",
+            "ipa": "/ˌbreɪk jə ˈdʒɜːni/",
             "collocation": "break your journey",
             "extraExample": "It's a six-hour drive, so we'll break our journey in Zaragoza."
           }
