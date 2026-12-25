@@ -1,6 +1,6 @@
 # Week 5 plan: Technology and digital life
 
-Status: **plan agreed by the teacher** (decisions in section 9). The word levels are checked. This is a plan, not the exercises. No code, tests, migrations or audio
+Status: **plan agreed by the teacher** (decisions in section 9). The word levels were checked in the English Vocabulary Profile (British English) on 25 December 2026. This is a plan, not the exercises. No code, tests, migrations or audio
 were changed. Week 5 stays `draft`, so learners can't see it.
 
 | | |
@@ -116,7 +116,7 @@ all three are accepted. Light items must follow the marking rule for reported st
 **15 cards: 9 words and 6 collocations or phrasal verbs.** None is taught in Weeks 1–4 (checked with a script against the cards,
 word families, linkers, "Words to know" and explained words).
 
-**Levels:** checked by the teacher in the English Vocabulary Profile (EVP, British English) on 25 December 2026.
+**Levels:** checked in the English Vocabulary Profile (British English) on 25 December 2026 (EVP for short below).
 
 - **12 words are B1 and 3 count as B2** (*log in, turn out, scam*). That is 80% B1. The course rule for Weeks 5–8 is at least 70% B1 and no more than 3 B2 words.
 - *Scam* is **not listed** in the EVP, so we count it as B2.
@@ -224,7 +224,7 @@ Speaking is the most important part of the week, so the grammar, words and texts
 | --- | --- |
 | 1 | use a different password for each account |
 | 2 | block unknown callers |
-| 3 | install an app that warns her about scams |
+| 3 | install a security app from the official app store |
 | 4 | call the family before she pays for anything |
 | 5 | go to a free phone class at the library |
 
@@ -384,7 +384,7 @@ again before choosing a number.
 | 2 | Deduction about the past (*must have gone*) | Recognise it only this week. Practise it in Week 17. |
 | 3 | Level of the grammar | Keep it at B1: present forms and simple reported statements only. |
 | 4 | Tenses in reported statements | Teach the change. If it isn't clear whether something is still true, accept present and past. Never mark *She said she is tired* wrong only because of the tense. |
-| 5 | Word levels | Checked in the EVP on 25 December 2026. Seven B2 words were replaced with B1 words. Final list: 12 B1 words, 2 B2 words (*log in, turn out*) and *scam*, which is not listed and counts as B2. |
+| 5 | Word levels | Checked in the English Vocabulary Profile (British English) on 25 December 2026. Seven B2 words were replaced with B1 words. Final list: 12 B1 words, 2 B2 words (*log in, turn out*) and *scam*, which is not listed and counts as B2. |
 | 6 | Scams as a topic | Yes. The listening is light, and learners can invent their story. |
 | 7 | The v sound | Use *I've saved every video on my new device*, with new key phrases, stress and linking (section 5). The app is not changed yet. |
 | 8 | Writing task | Forum post. |

@@ -7,7 +7,7 @@ database changes. Weeks 5–32 stay hidden from learners.
   [`two-stage-syllabus.json`](../../supabase-b1-b2/content/curriculum/two-stage-syllabus.json) and are not changed.
 - **Words:** 334 main items: all 15 cards for Week 5, then 10–12 a week. No item is repeated in another week, and none is a
   card, linker, "Word to know" or explained word in Weeks 1–4 (checked with a script).
-- **Levels:** the teacher checked the Week 5 words in the English Vocabulary Profile (EVP) on 25 December 2026. I had no source to check
+- **Levels:** the Week 5 words were checked in the English Vocabulary Profile (British English) on 25 December 2026. I had no source to check
   Weeks 6–32, so they are marked "to check". The few levels shown in those weeks come
   from the word bank already in the repo (`*` is copied from it). The 12 bank words are all used in Weeks 9–16.
 - R = reading, L = listening, W3 = Week 3. All texts will be original.
