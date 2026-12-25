@@ -8,7 +8,6 @@ export type Part3Correction = {
 };
 export type Part3Feedback = {
   questionsAsked: number;
-  optionsIntroduced: number;
   mentionedOptions: string[];
   decisionChecked: boolean;
   partnerDisagreed: boolean;

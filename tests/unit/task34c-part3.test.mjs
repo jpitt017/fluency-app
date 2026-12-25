@@ -82,7 +82,7 @@ test('C3: the option counter is tolerant of word forms, -ing, and gym≈club / c
   ];
   for (const [turn, options, expected] of cases) {
     const feedback = buildPart3Feedback({ conversation: [{ role: 'user', content: turn }], options });
-    assert.equal(feedback.optionsIntroduced, expected, turn);
+    assert.equal(feedback.mentionedOptions.length, expected, turn);
   }
 });
 
@@ -102,16 +102,11 @@ test('C3: an option that was already discussed is never suggested again', () => 
   }
 });
 
-test('C3: the count text says "1 option" and "2 options", never "1 options"', () => {
-  const one = buildPart3Feedback({ conversation: [{ role: 'user', content: 'I like the museum.' }], options: OPTIONS });
-  assert.match(one.discourseTip, /You mentioned 1 option \(museum\)/);
-  // With two options the tip compares them by name instead of counting, and no
-  // sentence anywhere says "1 options".
-  const two = buildPart3Feedback({ conversation: [{ role: 'user', content: 'I like the museum and the beach.' }], options: OPTIONS });
-  assert.equal(two.optionsIntroduced, 2);
-  assert.match(two.discourseTip, /museum/);
-  assert.match(two.discourseTip, /beach/);
-  assert.doesNotMatch(JSON.stringify(two), /1 options/);
+test('C3: the tip names the options the learner said, and never counts them', () => {
+  const tip = (content) => buildPart3Feedback({ conversation: [{ role: 'user', content }], options: OPTIONS }).discourseTip;
+  assert.equal(tip('I like the museum.'), 'You talked about the museum. Next time, compare it with another option and say which one is better.');
+  assert.match(tip('I like the museum and the beach.'), /^You talked about the (?:museum|beach) and the (?:museum|beach)\. Next time/);
+  assert.equal(tip('I like going out.'), 'Next time, compare two of the options and say which one is better.');
 });
 
 /* --------------------------------------------------------------- D1/D3 --- */

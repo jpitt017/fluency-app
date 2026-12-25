@@ -207,7 +207,6 @@ test('item 9: the feedback counts only options the learner named', () => {
   const text = JSON.stringify(feedback);
   assert.doesNotMatch(text, /mountain walk/i, 'the learner never said "mountain walk"; "we can walk around" is a verb');
   assert.deepEqual(feedback.mentionedOptions, ['beach', 'museum', 'food market', 'historic town']);
-  assert.equal(feedback.optionsIntroduced, 4);
   // A verb use never counts; a noun use does.
   assert.equal(optionMentioned('We can walk around the old streets.', 'mountain walk'), false);
   assert.equal(optionMentioned('I want to shop for food.', 'food market'), false);

@@ -53,7 +53,6 @@ test('feedback checks fixture claims from learner turns and does not invent miss
     corrections: fixture.corrections,
   });
   assert.equal(feedback.questionsAsked, 8);
-  assert.equal(feedback.optionsIntroduced, 3);
   assert.deepEqual(feedback.mentionedOptions, ['street market', 'museum', 'coastal walk']);
   assert.equal(feedback.decisionChecked, true);
   assert.deepEqual(feedback.keyPhrases, [
