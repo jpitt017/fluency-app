@@ -391,6 +391,10 @@ function WritingLabContent({
   const [selfChecked, setSelfChecked] = useState<string[]>([]);
   const result = drafts[activeDraft]?.result ?? null;
   const checkedWordsLeft = weeklyWritingWordsLeft(drafts[activeDraft]?.text ?? '', minWords);
+  // A checked weekly text that is too short: saved, with feedback, not counted.
+  const tooShortText = result?.weekRecorded === false && !result.savingFailed && result.saved !== false && checkedWordsLeft > 0
+    ? `This does not count for Week ${lessonContext?.weekNumber} yet. Write ${moreWords(checkedWordsLeft)}, then check it again.`
+    : null;
   const feedbackRef = useRef<HTMLDivElement>(null);
   const { scrollFeedbackIntoView } = useFeedbackScroll();
   // After Check, scroll the writing feedback into view so a phone learner sees
@@ -840,6 +844,7 @@ function WritingLabContent({
           {loading ? 'Checking…' : stage === 'revise' ? 'Check and save Draft 2' : 'Check and save Draft 1'}
         </button>
       </div>
+      {tooShortText && !loading && <p role="alert" className="text-sm font-semibold text-amber-800">Your feedback is ready, but this does not count for Week {lessonContext?.weekNumber} yet.</p>}
     </>
   );
 
@@ -1128,9 +1133,7 @@ function WritingLabContent({
           )}
           {result.weekRecorded === false && !result.savingFailed && result.saved !== false && (
             <p role="alert" className="font-semibold text-rose-700">
-              {checkedWordsLeft > 0
-                ? `This does not count for Week ${lessonContext?.weekNumber} yet. Write ${moreWords(checkedWordsLeft)}, then check it again.`
-                : `We could not count this for Week ${lessonContext?.weekNumber}. Please try again.`}
+              {tooShortText ?? `We could not count this for Week ${lessonContext?.weekNumber}. Please try again.`}
             </p>
           )}
           {typeof result.passed === 'boolean' && (
