@@ -209,14 +209,14 @@ test('pilot: another correct form is not right and not a mistake; a real mistake
   const other = {
     'W1-G2': ['were going'], 'W2-G2': ['would enjoy', "'d enjoy", "you'd enjoy"], 'W3-VF1': ['used to have to'],
     'W3-VF2': ['has got to', "'s got to"], 'W3-G1': ["'ve got to work", 'have got to work', "I've got to work"],
-    'W3-G2': ["needn't bring", 'need not bring', "You needn't bring anything. We've got plenty of food."],
+    'W3-G2': ["needn't bring", 'need not bring', "don't need to bring", 'do not need to bring', "You needn't bring anything. We've got plenty of food."],
     'W3-G4': ['ought to talk'], 'W4-VF2': ['got stolen'], 'W4-G2': ['got delivered'],
   };
   for (const [id, answers] of Object.entries(other)) for (const answer of answers) {
     assert.equal(markFixedGrammarAnswer(item(id), answer), false, `${id}: ${answer}`);
     assert.equal(usesOtherForm(item(id), answer), true, `${id}: ${answer}`);
   }
-  for (const [id, answer] of [['W1-G2', 'was going'], ['W3-G1', "'ve got work"], ['W3-G4', 'ought talk'], ['W4-VF2', 'got stole'], ['W4-G3', 'got taken'], ['W3-G2', "needn't to bring"]]) {
+  for (const [id, answer] of [['W1-G2', 'was going'], ['W3-G1', "'ve got work"], ['W3-G4', 'ought talk'], ['W4-VF2', 'got stole'], ['W4-G3', 'got taken'], ['W3-G2', "don't need bring"], ['W3-G2', "needn't to bring"]]) {
     assert.equal(usesOtherForm(item(id), answer), false, `${id}: ${answer}`);
   }
 });

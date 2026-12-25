@@ -1101,6 +1101,7 @@ test('pilot: another correct form in a gap gets its message and hint: no mark, n
     ['W3-VF2', 3, 'has got to', 'has to', 'These days, my brother has to start work at six every morning.'],
     ['W3-G1', 3, "'ve got to work", 'have to work', "I have to work late tomorrow, so I can't come."],
     ['W3-G2', 3, "needn't bring", "don't have to bring", "You don't have to bring anything. We've got plenty of food."],
+    ['W3-G2', 3, "don't need to bring", "don't have to bring", "You don't have to bring anything. We've got plenty of food."],
     ['W3-G4', 3, 'ought to talk', 'should talk', 'I think you should talk to your manager about it.'],
     ['W4-VF2', 4, 'got stolen', 'were stolen', 'Two paintings were stolen from the museum in 1990.'],
     ['W4-G2', 4, 'got delivered', 'were delivered', 'The letters were delivered yesterday afternoon.'],
