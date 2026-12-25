@@ -247,7 +247,7 @@ test('the command line plans without a key, and refuses a production release bef
   assert.match(refused.stdout, /Refusing to change approval state on production/);
 });
 
-const CLIP = `https://${PRODUCTION_PROJECT_REF}.supabase.co/storage/v1/object/public/course-audio/`;
+const CLIP = COURSE_AUDIO;
 
 test('all 24 lines and the 7 quick checks that use audio point at their own released clip', () => {
   let lines = 0;
@@ -271,7 +271,8 @@ test('all 24 lines and the 7 quick checks that use audio point at their own rele
 });
 
 test('a learner gets the full address of each clip, and the address is written in one place only', () => {
-  assert.equal(COURSE_AUDIO, CLIP);
+  // Any project will do: after a move, only the line in course-audio-address.mjs changes.
+  const [, project] = /^https:\/\/([a-z0-9]{20})\.supabase\.co\/storage\/v1\/object\/public\/course-audio\/$/.exec(COURSE_AUDIO);
   for (const week of details.weeks) {
     assert.deepEqual(learnerSayItLines(week.grammar.sayIt).map((entry) => entry.audioUrl), week.grammar.sayIt.map((entry) => `${CLIP}${entry.audioUrl}`));
   }
@@ -280,7 +281,7 @@ test('a learner gets the full address of each clip, and the address is written i
   const repo = (file) => readFileSync(new URL(`../../${file}`, import.meta.url), 'utf8');
   assert.match(repo('lib/curriculum/learner-grammar.ts'), /sayIt: learnerSayItLines\(grammar\.sayIt\)/);
   assert.match(repo('src/app/api/week/grammar/say-it-audio/route.ts'), /courseAudioUrl\(check\.audioUrl\)/);
-  const found = spawnSync('git', ['grep', '-lF', PRODUCTION_PROJECT_REF, '--', 'src', 'lib', 'components', 'utils', 'public', 'supabase-b1-b2/content'], { cwd: new URL('../..', import.meta.url), encoding: 'utf8' });
+  const found = spawnSync('git', ['grep', '-lF', project, '--', 'src', 'lib', 'components', 'utils', 'public', 'supabase-b1-b2/content'], { cwd: new URL('../..', import.meta.url), encoding: 'utf8' });
   assert.deepEqual(found.stdout.trim().split('\n'), ['lib/curriculum/course-audio-address.mjs']);
 });
 

@@ -14,7 +14,9 @@ import { NOT_NEEDED } from '../../scripts/private-backup/lib/inspect.mjs';
 import { assertBackupKey, liveTarget, readStoredFile } from '../../scripts/private-backup/lib/live-read.mjs';
 import { assertPrivateFolder, finishBackupFolder, listBackups, startBackupFolder } from '../../scripts/private-backup/lib/places.mjs';
 import { programEnv } from '../../scripts/private-backup/lib/programs.mjs';
-import { adaptStructure, assertLocalKey, assertLocalTarget, LOCAL, restoreLocal } from '../../scripts/private-backup/lib/restore-local.mjs';
+import { finishDeletions } from '../../scripts/private-backup/lib/restore-ask.mjs';
+import { assertKey, assertLocalTarget, assertRightBackup, assertTarget, LOCAL, newProjectId, onlineTarget } from '../../scripts/private-backup/lib/restore-target.mjs';
+import { adaptStructure, assertEmpty, assertNewProject, deleteAgain, restoreBackup } from '../../scripts/private-backup/lib/restore.mjs';
 import { deriveKey, newBackupSalt, openFromFile, sealToFile } from '../../scripts/private-backup/lib/seal.mjs';
 
 const TOOLS = fileURLToPath(new URL('../../scripts/private-backup/', import.meta.url));
@@ -22,6 +24,9 @@ const REPO = path.resolve(TOOLS, '../..');
 const ANNA = '11111111-1111-4111-8111-111111111111';
 const BEN = '22222222-2222-4222-8222-222222222222';
 const WORDS = 'river candle seven orange desk';
+const NEW = 'abcdefghijklmnopqrst';
+const HOST = 'aws-0-eu-west-1.pooler.supabase.com';
+const jwt = (body) => `eyJh.${Buffer.from(JSON.stringify(body)).toString('base64url')}.sig`;
 const quiet = { say() {}, tick() {} };
 function temporary(t) {
   const dir = mkdtempSync(path.join(os.tmpdir(), 'private-backup-'));
@@ -73,7 +78,7 @@ test('an option that is not known stops the tool and is not repeated', () => {
 test('the tools refuse GitHub Actions and other online services', () => {
   refuseOnlineRunner({});
   for (const name of ['CI', 'GITHUB_ACTIONS', 'VERCEL', 'CODESPACES']) assert.throws(() => refuseOnlineRunner({ [name]: 'true' }), /only on your own computer/);
-  for (const tool of ['backup', 'check', 'restore-local', 'deleted']) {
+  for (const tool of ['backup', 'check', 'restore-local', 'restore-online', 'deleted']) {
     const run = spawnSync(process.execPath, [path.join(TOOLS, `${tool}.mjs`)], { env: { ...process.env, CI: 'true' }, encoding: 'utf8' });
     assert.equal(run.status, 1, tool);
     assert.match(run.stderr, /never on GitHub Actions/, tool);
@@ -182,24 +187,104 @@ test("only a new-style temporary key is accepted, so the app's old key is not us
   assert.throws(() => assertBackupKey('sb_publishable_abcdefghijklmnopqrstuvwxyz'), /not a secret key/);
 });
 
-test('a restore refuses the live project and every other online project', async () => {
+test('a local restore refuses the live project and every other online project', async () => {
   assertLocalTarget(LOCAL);
   assert.ok(Object.isFrozen(LOCAL) && Object.isFrozen(LOCAL.db));
   const live = liveTarget('aws-0-eu-west-1.pooler.supabase.com');
   for (const target of [live, { ...LOCAL, api: live.api }, { ...LOCAL, db: live.db }, { ...LOCAL, db: { ...LOCAL.db, user: `postgres.${LIVE_PROJECT_REF}` } }]) {
     assert.throws(() => assertLocalTarget(target), /LIVE project/);
-    await assert.rejects(restoreLocal({ folder: '/none', passphrase: WORDS, psql: 'psql', localKey: 'x', progress: quiet, target }), /LIVE project/);
+    await assert.rejects(restoreBackup({ folder: '/none', passphrase: WORDS, psql: 'psql', key: 'x', progress: quiet, target }), /LIVE project/);
   }
   for (const target of [{ ...LOCAL, api: 'https://other.supabase.co' }, { ...LOCAL, api: 'http://127.0.0.1:54321@evil.com' }, { ...LOCAL, db: { ...LOCAL.db, host: '10.0.0.1' } }, { ...LOCAL, db: { ...LOCAL.db, port: 5432 } }]) {
     assert.throws(() => assertLocalTarget(target), /only on the Supabase test setup/);
   }
-  const jwt = (body) => `eyJh.${Buffer.from(JSON.stringify(body)).toString('base64url')}.sig`;
-  assertLocalKey(jwt({ role: 'service_role', iss: 'supabase-demo' }));
-  assert.throws(() => assertLocalKey(jwt({ ref: LIVE_PROJECT_REF })), /online project/);
+  assertKey(LOCAL, jwt({ role: 'service_role', iss: 'supabase-demo' }));
+  assert.throws(() => assertKey(LOCAL, jwt({ ref: LIVE_PROJECT_REF })), /LIVE project/);
+  assert.throws(() => assertKey(LOCAL, jwt({ ref: NEW })), /online project/);
   const env = { ...process.env }; delete env.CI; delete env.GITHUB_ACTIONS;
   const run = spawnSync(process.execPath, [path.join(TOOLS, 'restore-local.mjs'), '--url', `https://${LIVE_PROJECT_REF}.supabase.co`], { env, encoding: 'utf8' });
   assert.equal(run.status, 1);
   assert.match(run.stderr, /not allowed/);
+});
+
+test('the live project cannot be chosen: not by ID, address, host, user or key', async (t) => {
+  const requests = [];
+  t.mock.method(globalThis, 'fetch', async (url) => { requests.push(String(url)); return new Response('no', { status: 401 }); });
+  const live = LIVE_PROJECT_REF;
+  for (const typed of [live, ` ${live}\n`, live.toUpperCase(), `https://${live}.supabase.co`, `https://supabase.com/dashboard/project/${live}`, `db.${live}.supabase.co`, `postgres.${live}`]) {
+    assert.throws(() => newProjectId(typed), /LIVE project/, typed);
+    assert.throws(() => onlineTarget(typed, HOST), /LIVE project/, typed);
+    assert.throws(() => onlineTarget(NEW, typed), /LIVE project/, typed);
+  }
+  for (const typed of ['', 'abc', `${NEW}x`, `https://${NEW}.supabase.co`, '\u0435bzmkhrssgnzmixfsuso']) assert.throws(() => newProjectId(typed), /not a project ID/, typed);
+  for (const typed of ['', 'evil.com', `${HOST}.evil.com`, `db.${NEW}.supabase.co`, `postgresql://postgres.${NEW}:x@${HOST}:5432/postgres`]) assert.throws(() => onlineTarget(NEW, typed), /not a session pooler host/, typed);
+
+  const target = onlineTarget(` ${NEW.toUpperCase()} `, HOST);
+  assert.equal(target.api, `https://${NEW}.supabase.co`);
+  assert.deepEqual({ ...target.db }, { host: HOST, port: 5432, user: `postgres.${NEW}`, tls: true });
+  assert.ok(Object.isFrozen(target) && Object.isFrozen(target.db));
+  assert.throws(() => assertKey(target, jwt({ ref: live })), /LIVE project/);
+  for (const key of ['', jwt({ ref: NEW }), 'sb_publishable_abcdefghijklmnopqrstuvwxyz']) assert.throws(() => assertKey(target, key), /not a secret key/);
+
+  // A changed target is refused at every step that could write, with no request sent.
+  const key = 'sb_secret_abcdefghijklmnopqrstuvwxyz';
+  const changed = [
+    [{ ...target, api: `https://${live}.supabase.co` }, /LIVE project/], [{ ...target, db: { ...target.db, user: `postgres.${live}` } }, /LIVE project/],
+    [{ ...target, api: 'https://bcdefghijklmnopqrstu.supabase.co' }, /do not belong together/], [{ ...target, db: { ...target.db, user: 'postgres' } }, /do not belong together/],
+    [{ ...target, db: { ...target.db, tls: false } }, /do not belong together/], [{ ...target, kind: 'other' }, /only on the Supabase test setup/],
+  ];
+  for (const [bad, reason] of changed) {
+    assert.throws(() => assertTarget(bad), reason);
+    await assert.rejects(assertEmpty(bad), reason);
+    await assert.rejects(assertNewProject(bad, key), reason);
+    await assert.rejects(restoreBackup({ folder: '/none', passphrase: WORDS, psql: 'psql', key, progress: quiet, target: bad }), reason);
+    await assert.rejects(deleteAgain({ people: [{ userId: ANNA }], key, progress: quiet, target: bad }), reason);
+  }
+  assert.deepEqual(requests, []);
+
+  // A new secret key does not name its project. A key of the live project goes
+  // only to the NEW project, which refuses it before anything is written.
+  await assert.rejects(assertNewProject(target, key), /does not belong to the new project \(401\)/);
+  assert.deepEqual(requests, [`https://${NEW}.supabase.co/storage/v1/bucket`]);
+});
+
+test('a project with files is never written to, and its answer is not trusted blindly', async (t) => {
+  const target = onlineTarget(NEW, HOST);
+  let answer;
+  t.mock.method(globalThis, 'fetch', async () => new Response(JSON.stringify(answer)));
+  answer = [{ id: 'speaking-recordings' }];
+  await assert.rejects(assertNewProject(target, 'sb_secret_abcdefghijklmnopqrstuvwxyz'), /NOT EMPTY/);
+  answer = { message: 'hello' };
+  await assert.rejects(assertNewProject(target, 'sb_secret_abcdefghijklmnopqrstuvwxyz'), /does not belong/);
+  // The transaction that writes checks again, before its first change.
+  const source = readFileSync(path.join(TOOLS, 'lib/restore.mjs'), 'utf8');
+  assert.match(source, /const SAFE_START = `\nbegin;\ndo \$\$ begin if \$\{USED\} <> 0 then raise exception/);
+});
+
+test('a real backup and practice never mix, and a backup never goes back into its own project', () => {
+  const target = onlineTarget(NEW, HOST);
+  assertRightBackup(target, { project: LIVE_PROJECT_REF });
+  assertRightBackup(target, { project: 'local-practice' }, { practice: true });
+  assertRightBackup(LOCAL, { project: LIVE_PROJECT_REF });
+  assert.throws(() => assertRightBackup(target, { project: LIVE_PROJECT_REF }, { practice: true }), /REAL backup/);
+  assert.throws(() => assertRightBackup(target, { project: 'local-practice' }), /only a practice backup/);
+  // This lock does not need the live ID in this repo to be up to date.
+  assert.throws(() => assertRightBackup(target, { project: NEW }), /came from that project/);
+});
+
+test('without YES, deleted data that came back means NOT COMPLETE', async () => {
+  const target = onlineTarget(NEW, HOST);
+  const common = { progress: quiet, key: 'sb_secret_abcdefghijklmnopqrstuvwxyz', target };
+  await finishDeletions({ ...common, ask: answers(), people: [] });
+  await assert.rejects(finishDeletions({ ...common, ask: answers('no'), people: [{ userId: ANNA, accountToo: false }] }), new RegExp(`NOT COMPLETE.*BACK in the new project ${NEW}`));
+});
+
+test('the help page says first: do not hurry, and lists every file with the live address', () => {
+  const page = readFileSync(path.join(REPO, 'docs/RESTORE_ONLINE.md'), 'utf8');
+  assert.match(page, /^# .+\n\n\*\*Don't hurry\. Make a new backup first, if you can\.\*\*\n/);
+  const found = spawnSync('git', ['grep', '-lF', LIVE_PROJECT_REF, '--', '.', ':!docs', ':!tests', ':!*.md', ':!supabase-b1-b2/migrations'], { cwd: REPO, encoding: 'utf8' });
+  assert.equal(found.status, 0, found.stderr);
+  for (const file of found.stdout.trim().split('\n')) assert.ok(page.includes(`\`${file}\``), `docs/RESTORE_ONLINE.md does not name ${file}`);
 });
 
 test('the structure is adapted only where Supabase needs it', () => {

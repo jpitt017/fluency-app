@@ -1,7 +1,6 @@
-import { readFileSync } from 'node:fs';
 import pg from 'pg';
 import { BackupProblem, LIVE_PROJECT_NAME, LIVE_PROJECT_REF } from './common.mjs';
-import { programEnv, startProgram, SUPABASE_CA } from './programs.mjs';
+import { connection, programEnv, startProgram } from './programs.mjs';
 
 /**
  * Everything the backup tool can do to a project. There is no write function:
@@ -31,11 +30,7 @@ export function assertBackupKey(key) {
 }
 
 export async function openReadOnly(target, password) {
-  const client = new pg.Client({
-    host: target.db.host, port: target.db.port, user: target.db.user, password, database: 'postgres',
-    connectionTimeoutMillis: 30_000, keepAlive: true,
-    ssl: target.db.tls ? { ca: readFileSync(SUPABASE_CA, 'utf8'), rejectUnauthorized: true, servername: target.db.host } : false,
-  });
+  const client = new pg.Client(connection(target.db, password));
   client.on('error', () => {}); // the next query reports it
   try { await client.connect(); } catch (error) {
     const wrong = error.code === '28P01' || /password|SASL/i.test(error.message);
