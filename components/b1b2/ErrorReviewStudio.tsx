@@ -26,7 +26,7 @@ import {
   reviewCountLine,
 } from '@/lib/b1b2/review-queue.mjs';
 import { cardSeconds as clockCardSeconds, hasSessionEnded, nowMs, secondsSince } from '@/lib/b1b2/review-clock.mjs';
-import { REVIEW_QUESTION_PREFIX, reviewCardLabel } from '@/lib/b1b2/review-card-format.mjs';
+import { REVIEW_QUESTION_PREFIX, reviewCardLabel, typedOnlyPart } from '@/lib/b1b2/review-card-format.mjs';
 import type { ReviewQueueCard } from '@/lib/b1b2/types';
 import ReviewExtraPractice, { HighlightedCollocation } from './ReviewExtraPractice';
 import { FormBox } from './FeedbackBits';
@@ -778,7 +778,7 @@ export default function ErrorReviewStudio({
                       <Sparkles className="h-3.5 w-3.5 text-emerald-700" />
                       <span>{verdictSentence('correct')}</span>
                     </p>
-                    {!isQuestion && <p>Full sentence: {displayTargetSentence}</p>}
+                    {!isQuestion && typedOnlyPart(attempt, displayTargetSentence, card.prompt_sentence) && <p>Full sentence: {displayTargetSentence}</p>}
                     {isQuestion && <p>Answer: {displayTargetSentence}</p>}
                     {checkResult.reason && <p className="font-normal">{checkResult.reason}</p>}
                   </div>
@@ -841,7 +841,10 @@ export default function ErrorReviewStudio({
                       )}
                     </div>
                     {displayExplanation && (
-                      <p className="text-xs text-stone-800">{displayExplanation}</p>
+                      <p className="text-xs text-stone-800">
+                        {unchecked && <span className="font-semibold">About this answer: </span>}
+                        {displayExplanation}
+                      </p>
                     )}
                     {checkResult?.reason && distinctLines([displayExplanation, checkResult.reason]).includes(checkResult.reason.trim()) && (
                       <p className="text-xs text-stone-700">{checkResult.reason}</p>
