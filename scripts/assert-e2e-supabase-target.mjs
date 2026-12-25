@@ -15,6 +15,8 @@ function required(env, name) {
   return value;
 }
 
+// Only the old key type names its project. A new key (sb_...) does not, so for
+// those the exact loopback URL check below is what keeps E2E off the live project.
 function jwtProjectRef(value) {
   const parts = value.split('.');
   if (parts.length !== 3) return null;

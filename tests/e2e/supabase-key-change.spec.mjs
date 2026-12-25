@@ -49,7 +49,7 @@ test.describe('Supabase key change', () => {
       expect(job.status, 'the daily safety job runs with this key type').toBe(200);
     }
 
-    const learner = await acquireTestUser(admin, 'key-change');
+    const learner = await acquireTestUser(admin, 'retry-delete-key-change');
     try {
       await signInExistingLearner(page, learner);
       const send = (origin, data) => page.request.post(`${origin}/api/account/delete-data`, { data: { confirm: 'DELETE', ...data } });

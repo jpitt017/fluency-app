@@ -177,16 +177,21 @@ on only after custom SMTP is configured and the templates in
 
 ### Create a pilot learner
 
-Prerequisites: the production service-role key and project URL. The address must
+Prerequisites: a Supabase secret key (or the old service-role key, until it is
+turned off) and the project URL. See [`docs/SUPABASE_KEYS.md`](docs/SUPABASE_KEYS.md). The address must
 be one the learner actually owns; a temporary password is handed over out of band
 and changed on first sign-in.
 
 ```bash
 export SUPABASE_URL="https://ebzmkhrssgnzmixfsuso.supabase.co"
-export SERVICE_ROLE_KEY="…"   # Supabase → Settings → API → service_role
+export SERVICE_ROLE_KEY="…"   # Supabase → Settings → API Keys → a secret key
 export LEARNER_EMAIL="learner@example.com"
 export TEMP_PASSWORD="Pilot-$(openssl rand -hex 6)"
 ```
+
+The commands send the key in both headers on purpose: the old key type needs both
+for Auth, and Supabase accepts a new key in `Authorization` only when `apikey` has
+the same value.
 
 1. **Create the user, confirmed, so no email is queued:**
 
