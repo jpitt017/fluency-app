@@ -25,10 +25,10 @@ export default defineConfig({
     },
     {
       // The real password sign-in, the questions Safari asks before a learner
-      // leaves an unsaved recording, and typing before the page is ready run in
-      // WebKit as well as Chromium.
+      // leaves an unsaved recording, typing before the page is ready, and the
+      // Listen button in Review run in WebKit as well as Chromium.
       name: 'iphone-webkit',
-      testMatch: /week-mobile-text\.spec\.mjs|week-steps-phone\.spec\.mjs|sign-in\.spec\.mjs|kept-recording\.spec\.mjs|early-typing\.spec\.mjs/,
+      testMatch: /week-mobile-text\.spec\.mjs|week-steps-phone\.spec\.mjs|sign-in\.spec\.mjs|kept-recording\.spec\.mjs|early-typing\.spec\.mjs|review-word-audio\.spec\.mjs/,
       use: { ...devices['iPhone 13'] },
     },
     {

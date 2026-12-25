@@ -44,6 +44,12 @@ function runFfmpeg(args) {
   });
 }
 
+/** The sound itself: 16-bit mono samples at 48 kHz. */
+export async function decodeClip(file) {
+  const { out } = await runFfmpeg(['-i', file, '-f', 's16le', '-ac', '1', '-ar', '48000', 'pipe:1']);
+  return new Int16Array(out.buffer.slice(out.byteOffset, out.byteOffset + out.length - (out.length % 2)));
+}
+
 /** Integrated loudness (EBU R128), true peak and decoded length of a file. */
 export async function measureClip(file) {
   const { log, out } = await runFfmpeg(['-i', file, '-af', 'ebur128=peak=true', '-f', 's16le', '-ac', '1', '-ar', '48000', 'pipe:1']);
@@ -94,20 +100,25 @@ export async function levelClip(input, output, tools = {}, target = SAY_IT_TARGE
   return { before, after, gainDb: Number(gain.toFixed(2)), peakLimited: ceiling !== null };
 }
 
+/** Levels the Say it clips of a downloaded review artifact. */
+export function levelSayItClips(options) {
+  return levelReviewedClips({ ...options, label: 'Say it', manifestFile: SAY_IT_MANIFEST, filePattern: SAY_IT_FILE });
+}
+
 /**
  * Levels every clip of a downloaded review artifact into `outputDir`, with a
- * manifest that say-it-release reads like any other. Files only: takes no
- * Supabase client and no API key.
+ * manifest that a release reads like any other. `prepare` may first turn an
+ * original into another file. Files only: takes no Supabase client and no API key.
  */
-export async function levelSayItClips({ sourceDir, outputDir, sourceRun, target = SAY_IT_TARGET_LUFS, tools, log = () => {} }) {
+export async function levelReviewedClips({ sourceDir, outputDir, sourceRun, label, manifestFile, filePattern, prepare = async (file) => file, target = SAY_IT_TARGET_LUFS, tools, log = () => {} }) {
   if (!/^\d+$/.test(String(sourceRun ?? ''))) throw new Error('Give the number of the reviewed run the clips come from');
-  const reviewed = JSON.parse(await readFile(path.join(sourceDir, SAY_IT_MANIFEST), 'utf8'));
-  if (!reviewed.clips?.length) throw new Error('The reviewed run has no Say it clips');
-  if (reviewed.clips.some((clip) => clip.source)) throw new Error('These clips are already levelled; use the original say-it-generate run');
+  const reviewed = JSON.parse(await readFile(path.join(sourceDir, manifestFile), 'utf8'));
+  if (!reviewed.clips?.length) throw new Error(`The reviewed run has no ${label} clips`);
+  if (reviewed.clips.some((clip) => clip.source)) throw new Error('These clips are already levelled; use the original recordings');
   const sha256 = async (file) => createHash('sha256').update(await readFile(file)).digest('hex');
   // Check every original before the first one is processed.
   for (const clip of reviewed.clips) {
-    if (!SAY_IT_FILE.test(`${clip.name}.mp3`)) throw new Error(`Refusing "${clip.name}": it is not a Say it clip`);
+    if (!filePattern.test(`${clip.name}.mp3`)) throw new Error(`Refusing "${clip.name}": it is not a ${label} clip`);
     if (await sha256(path.join(sourceDir, `${clip.name}.mp3`)) !== clip.sha256) throw new Error(`${clip.name} is not the file that was reviewed`);
   }
   const listed = new Set(reviewed.clips.map((clip) => `${clip.name}.mp3`));
@@ -118,7 +129,7 @@ export async function levelSayItClips({ sourceDir, outputDir, sourceRun, target 
   for (const clip of reviewed.clips) {
     const file = `${clip.name}.mp3`;
     const output = path.join(outputDir, file);
-    const { before, after, gainDb, peakLimited } = await levelClip(path.join(sourceDir, file), output, tools, target);
+    const { before, after, gainDb, peakLimited } = await levelClip(await prepare(path.join(sourceDir, file)), output, tools, target);
     log(`  ${file}: ${before.lufs} -> ${after.lufs} LUFS, peak ${after.peak} dBTP`);
     clips.push({
       ...clip,
@@ -133,7 +144,7 @@ export async function levelSayItClips({ sourceDir, outputDir, sourceRun, target 
     });
   }
   const manifest = { sourceRun: String(sourceRun), targetLufs: target, charactersUsed: 0, clips };
-  await writeFile(path.join(outputDir, SAY_IT_MANIFEST), `${JSON.stringify(manifest, null, 2)}\n`, 'utf8');
+  await writeFile(path.join(outputDir, manifestFile), `${JSON.stringify(manifest, null, 2)}\n`, 'utf8');
   return manifest;
 }
 
