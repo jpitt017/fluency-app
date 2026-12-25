@@ -139,11 +139,15 @@ const CHECKS = [
   'Should we choose the museum or the beach?', "I agree, let's go with the beach.", 'I think we should choose the museum.', 'Shall we visit the museum?',
   'We can choose the museum if you agree.', 'Do you agree that the museum is best?', 'Is that OK with you?', 'Does that sound good?', 'Is the museum our final choice?',
   'So we agree on the museum?', 'Agreed?', "Why don't we go for the museum?", 'No let\'s choose the beach', 'Shall we go with that one?',
+  'Are you agree?', 'So are you agree with the museum', 'Are we agree?', 'Are we going with the museum?', 'Are we going to choose the museum?',
+  'I suggest we go to the museum.', 'I suggest going to the museum.', 'What about choosing the museum?', 'What about going to the museum?', 'How about choosing the museum?',
 ];
 const NOT_CHECKS = [
   'I agree.', 'Yes, I agree with you.', 'We agree.', 'We agree on the museum.', 'Agreed.', 'We agreed.', 'Our decision is the museum.', 'This is our final choice.', 'We need to decide together.',
   'I am happy with that.', 'What should we choose?', 'Which museum should we choose for the trip?', "Let's talk about the museum.", 'Shall we compare the museum with the beach?',
   "Let's go for the next option.", "Let's choose one.", "I don't think we should choose the museum.", 'Why do you agree?', 'Do you agree that museums are boring?', 'I think the museum is fun.',
+  'I am agree.', "I'm agree with you.", 'We are agree with the museum.', 'Are we going to talk about the museum?', 'What about the museum?', 'How about the museum?',
+  'Why are you agree?', 'Are you agree that museums are boring?', 'What are we going to choose?', 'I suggest we talk about the museum.', 'What about talking about the museum?', 'What about choosing one?',
 ];
 
 test('the decision is checked only by a question or a suggestion to the partner', () => {

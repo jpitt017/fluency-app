@@ -74,6 +74,7 @@ export default function TaskStepper({ label, steps, current, onSelect, headingRe
             >
               <span>{name}</span>
               {step.complete && <span aria-hidden="true" className={active ? 'text-white' : 'text-success'}>✓</span>}
+              {step.later && <span className="shrink-0 text-small font-normal">Opens later</span>}
             </button>
           );
         })}

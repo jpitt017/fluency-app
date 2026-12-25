@@ -242,5 +242,6 @@ test('row 25: Speaking counts its final steps from the start', () => {
   assert.match(flow, /const steps = allSteps\.filter\(\(step\) => !step\.later\);/, 'a later step can never be opened');
   assert.match(flow, /const counted = allSteps\.filter\(\(step\) => !step\.optional\);/);
   assert.match(read('components/b1b2/TaskStepper.tsx'), /disabled=\{step\.later \|\| /);
+  assert.match(read('components/b1b2/TaskStepper.tsx'), /\{step\.later && <span[^>]*>Opens later<\/span>\}/, 'the words, not only a colour');
   assert.doesNotMatch(read('lib/b1b2/speaking-plan.mjs'), /SPEAKING_HEADER = '[^']*\d parts/);
 });

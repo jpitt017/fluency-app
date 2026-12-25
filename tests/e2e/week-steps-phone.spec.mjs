@@ -288,7 +288,9 @@ test('speaking at 375 px: every step with Next, a reload back to the first unfin
     // The steps that come later are listed, but they cannot be opened yet.
     await flow.getByRole('button', { name: 'All steps', exact: true }).click();
     for (const name of ['3. Feedback, opens later', '5. Compare with the model, opens later', '6. Finish, opens later']) {
-      await expect(flow.getByRole('button', { name, exact: true })).toBeDisabled();
+      const step = flow.getByRole('button', { name, exact: true });
+      await expect(step).toBeDisabled();
+      await expect(step.getByText('Opens later', { exact: true })).toBeVisible();
     }
     await flow.getByRole('button', { name: 'All steps', exact: true }).click();
     expect(await openStepKey(flow)).toBe('plan');
@@ -318,6 +320,11 @@ test('speaking at 375 px: every step with Next, a reload back to the first unfin
     // is never inserted between the plan and the recording step.
     await flow.getByRole('button', { name: `Next: ${SPEAKING_STEP_LABELS.plan}` }).click();
     await expect.poll(() => openStepKey(flow)).toBe('plan');
+    // The link back to the week is in full below the top bar, not half under it.
+    await expect.poll(async () => {
+      const [link, header] = await Promise.all([page.getByRole('link', { name: /^← Week 1: / }).boundingBox(), page.getByRole('banner').boundingBox()]);
+      return link.y >= header.y + header.height;
+    }).toBe(true);
     await flow.getByRole('button', { name: `Next: ${SPEAKING_STEP_LABELS.try1}` }).click();
     await expect.poll(() => openStepKey(flow)).toBe('try1');
     const record = flow.locator('#week-1-speaking-step-try1').getByRole('button', { name: 'Record try 1', exact: true });
