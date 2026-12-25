@@ -559,13 +559,42 @@ The voice is given "get used to something" or "put something off" where the card
 says "get used to" or "put (something) off", so no clip ends on a strong "to" or
 "of". The card keeps its own text (`SPOKEN_WORDS` in `vocab-trial.mjs`).
 
+#### Release
+
+The approved files are fixed in `lib/curriculum/word-clips.json`: the run, and the
+SHA-256 of its `vocab-levelled` download. `released` in that file is the switch.
+While it is `false`, no card points at a new clip.
+
+1. Run `mode: vocab-release` with `dry_run`, from the branch of the PR. It checks
+   the download, and then every file and its text. It uploads nothing.
+2. Run it again without `dry_run`, with the same checkbox and phrase as every other
+   release. It uploads all 58 files, then downloads each one as a learner would and
+   compares it. It records nothing and writes no database row. If it fails, run it
+   again: learners notice nothing.
+3. Only after it is green, set `released` to `true` in the PR. CI runs
+   `scripts/check-word-clips.mjs`, which fails while any of the 58 is not online.
+4. Merge. The Listen buttons appear with the deployment.
+
+#### Undo
+
+1. Set `released` to `false` in a small PR and merge it. When it is deployed, the
+   new Listen buttons are gone, and four words have their older clip again. For a
+   faster undo, first go back to the last deployment in Vercel.
+2. Leave the files in Storage. Nothing points at them, and a page that is still open
+   keeps working. Never delete them while the switch is on.
+
+If a card's word or sentence changes later, `tests/unit/vocab-release.test.mjs`
+fails until the clip is recorded, approved and released again.
+
 ### Week 4 talk only
 
 `mode: speaking-week-4-talk` records the Week 4 model talk again and nothing
 else: 687 characters, with a limit of 1,400 for a retry. `dry_run` shows the text
 and the count. The clip goes to the private review bucket and the run's artifact.
-Learners hear the old talk until `speaking-release` for week 4, so release it
-soon after the new text is live. "1890" is sent as "eighteen ninety"; the page
+The new text goes live with a merge, so make the PR ready and green first, run
+`speaking-release` for week 4, and merge straight after. For those minutes the talk
+has one sentence more than the page. The other order shows a sentence that nobody
+hears. A browser that has just played the old talk can keep it for up to an hour. "1890" is sent as "eighteen ninety"; the page
 keeps the number.
 
 ### Marking

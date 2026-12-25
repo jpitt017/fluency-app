@@ -4,8 +4,8 @@ import { acquireTestUser, releaseTestUser } from '../../scripts/lib/e2e-user-poo
 
 /**
  * The Listen button on a word card in Review. It also runs in the iPhone engine,
- * where sound starts only inside the tap. play() is replaced, so the test needs
- * no speaker and no MP3 support.
+ * where sound starts only inside the tap. Audio is fake, so the test needs no
+ * MP3 support and downloads nothing, from the live site or anywhere else.
  */
 const url = process.env.E2E_SUPABASE_URL;
 const key = process.env.E2E_SUPABASE_SERVICE_ROLE_KEY;
@@ -30,9 +30,10 @@ test.describe('Listen in Review', () => {
       try {
         await page.addInitScript(() => {
           window.played = [];
-          HTMLMediaElement.prototype.play = function play() {
-            window.played.push({ src: this.src, tap: navigator.userActivation?.isActive ?? true });
-            return Promise.resolve();
+          window.Audio = class {
+            constructor(src) { this.src = src; this.currentTime = 0; }
+            pause() {}
+            async play() { window.played.push({ src: this.src, tap: navigator.userActivation?.isActive ?? true }); }
           };
         });
         const items = await admin.from('vocab_items').select('id, vocab_decks!inner(slug)').eq('term', term);

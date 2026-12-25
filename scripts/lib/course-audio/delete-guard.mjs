@@ -161,6 +161,17 @@ export function assertSayItKey(key, bucket = AUDIO_BUCKET) {
   return key;
 }
 
+/** Word card clips: a week, then the word. Public bucket only. */
+export const VOCAB_FILE = /^vocab-w[1-4]-[a-z]+(?:-[a-z]+)*\.mp3$/;
+
+export function assertVocabKey(key, bucket = AUDIO_BUCKET) {
+  assertTrialObjectKey(key, bucket);
+  if (bucket !== AUDIO_BUCKET || !VOCAB_FILE.test(key.slice(TRIAL_PREFIX.length))) {
+    throw new Error(`Refusing "${bucket}/${key}": it is not a Week 1–4 word card clip`);
+  }
+  return key;
+}
+
 /**
  * Anything the pipeline uploads to, or signs from, the review bucket: listening
  * track files, audition clips, and the exact Week 1–4 speaking model/chunk keys.

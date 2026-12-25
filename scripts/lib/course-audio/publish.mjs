@@ -22,6 +22,7 @@ import {
   PROBE_OBJECTS,
   SAY_IT_FILE,
   TRIAL_PREFIX,
+  VOCAB_FILE,
   assertDeletableKeys,
   assertProbeObject,
   assertReviewKey,
@@ -29,6 +30,7 @@ import {
   assertSpeakingTrackKey,
   assertTrialTrackKey,
   assertTrialWeek,
+  assertVocabKey,
   isTrialFileName,
   reviewObjectKeys,
   trialObjectKeys,
@@ -173,6 +175,8 @@ export async function uploadToBucket(client, target) {
       assertSpeakingTrackKey(target.key, bucket);
     } else if (SAY_IT_FILE.test(target.key.slice(TRIAL_PREFIX.length))) {
       assertSayItKey(target.key, bucket);
+    } else if (VOCAB_FILE.test(target.key.slice(TRIAL_PREFIX.length))) {
+      assertVocabKey(target.key, bucket);
     } else {
       assertTrialTrackKey(target.key, bucket);
     }

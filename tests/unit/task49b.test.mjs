@@ -278,7 +278,7 @@ test('7.26, 7.63: word cards are counted one way, show stress, and Listen only w
   const source = read('lib/curriculum/learner-vocabulary.ts');
   assert.match(source, /words and phrases/);
   // The clip addresses are in the card data: tests/unit/review-word-audio.test.mjs.
-  assert.match(source, /audioUrl: entry\.audioUrl \?\? null/);
+  assert.match(source, /audioUrl: wordClipUrl\(weekNumber, entry\)/);
   for (const week of details.weeks) {
     const cards = [...week.vocabulary.core, ...week.vocabulary.collocations, ...week.vocabulary.optional];
     for (const card of cards) {

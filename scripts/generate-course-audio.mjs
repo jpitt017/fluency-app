@@ -33,6 +33,10 @@
  *                           clips into ./vocab-levelled/ (--source-run N,
  *                           --target -18): no key, Storage or database write
  *
+ *   --vocab-release DIR     upload the approved word card clips in DIR to the
+ *                           public bucket (production needs the release
+ *                           override); --dry-run only checks the files
+ *
  * Weeks 1-4 listening (the current production path, ElevenLabs voices):
  *   --voice-check       the reviewed lines -> private review bucket: Tom's first
  *                       two Week 2 lines, Marta's three longest Week 3 turns and
@@ -120,6 +124,7 @@ import {
 } from './lib/course-audio/say-it-trial.mjs';
 import { VOCAB_CHARACTER_LIMIT, generateVocabClips, planVocabRun } from './lib/course-audio/vocab-trial.mjs';
 import { finishVocabClips } from './lib/course-audio/vocab-level.mjs';
+import { readApprovedVocabClips, releaseVocabClips } from './lib/course-audio/vocab-release.mjs';
 import { SAY_IT_PEAK_DBTP, comparisonAdvice, levelSayItClips, measureCourseAudio, parseTargetLufs } from './lib/course-audio/say-it-level.mjs';
 
 /**
@@ -1099,8 +1104,30 @@ async function sayItRelease(artifactDir, approved) {
   }
 }
 
+/** Uploads the approved word card clips. --dry-run checks every file and uploads nothing. */
+async function vocabRelease(artifactDir) {
+  if (!artifactDir || artifactDir.startsWith('--')) throw new Error('--vocab-release needs the folder of the approved clips');
+  let clips;
+  if (dryRun) {
+    clips = await readApprovedVocabClips({ artifactDir });
+    for (const { name, sha256 } of clips) console.log(`  ${name}: ${sha256}`);
+  } else {
+    const verdict = checkApprovalTarget({ url: supabaseUrl, bypass: isApprovalBypassRequested() });
+    if (!verdict.ok) throw new Error(verdict.reason);
+    clips = await releaseVocabClips({ client: requireSupabase(), url: supabaseUrl, artifactDir, log: (message) => console.log(message) });
+  }
+  const result = dryRun
+    ? `Dry run: all ${clips.length} files are the approved ones. Nothing was uploaded.`
+    : `All ${clips.length} approved clips are online and correct. Learners hear them once "released" is on in lib/curriculum/word-clips.json.`;
+  console.log(result);
+  if (process.env.GITHUB_STEP_SUMMARY) {
+    await appendSummary(`# Word card clips ${dryRun ? '— release dry run' : 'uploaded'}`, '', result, '', '| File | SHA-256 |', '| --- | --- |', ...clips.map(({ name, sha256 }) => `| ${name}.mp3 | ${sha256} |`));
+  }
+}
+
 async function main() {
   if (args.includes('--vocab-generate')) return vocabGenerate(args[args.indexOf('--vocab-generate') + 1], args[args.indexOf('--earlier-run') + 1], nameListArg('--only'));
+  if (args.includes('--vocab-release')) return vocabRelease(args[args.indexOf('--vocab-release') + 1]);
   if (args.includes('--vocab-level')) return vocabLevel(args[args.indexOf('--vocab-level') + 1], args[args.indexOf('--source-run') + 1], parseTargetLufs(args[args.indexOf('--target') + 1]));
   if (args.includes('--say-it-generate')) return sayItGenerate(nameListArg('--only'));
   if (args.includes('--say-it-level')) {

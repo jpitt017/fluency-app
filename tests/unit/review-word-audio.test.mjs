@@ -2,13 +2,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { ipaNotationIssues, RHOTIC_OR_AME } from '../../lib/curriculum/ipa-notation.mjs';
+import { wordClipUrl } from '../../lib/curriculum/word-clips.mjs';
 import { createReviewEnricher } from '../../lib/curriculum/review-card-enrichment.mjs';
 
 const file = (path) => new URL(`../../${path}`, import.meta.url);
 const read = (path) => readFileSync(file(path), 'utf8');
 const json = (path) => JSON.parse(read(path));
 const details = json('supabase-b1-b2/content/curriculum/weeks-01-04-details.json');
-const cards = details.weeks.flatMap(({ vocabulary }) => [...vocabulary.core, ...vocabulary.collocations, ...vocabulary.optional]);
+const cards = details.weeks.flatMap(({ number, vocabulary }) => [...vocabulary.core, ...vocabulary.collocations, ...vocabulary.optional]
+  .map((card) => ({ ...card, audioUrl: wordClipUrl(number, card) })));
 const { enrichVocabReviewCard } = createReviewEnricher({
   details,
   vocabularyBank: json('supabase-b1-b2/content/curriculum/vocabulary-exercises-weeks-01-04-v2.json'),

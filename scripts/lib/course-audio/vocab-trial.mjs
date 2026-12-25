@@ -3,18 +3,21 @@
  * then the card's example sentence.
  *
  * Clips are recorded to a local folder that the workflow hands over as an
- * artifact: nothing here reaches Storage, the database or a learner page.
+ * artifact: nothing here reaches Storage, the database or a learner page. The
+ * release is in ./vocab-release.mjs.
  */
 import { createHash } from 'node:crypto';
 import { copyFile, mkdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { VOCABULARY_STRESS } from '../../../lib/curriculum/vocabulary-stress.mjs';
+import { wordClipName } from '../../../lib/curriculum/word-clips.mjs';
+import { VOCAB_FILE } from './delete-guard.mjs';
 import { SAY_IT_CURRICULUM, SAY_IT_WEEK_SPEAKERS, recordClips, spokenParts } from './say-it-trial.mjs';
 
 /** All 58 cards are 3,497 characters. Retries count, and nothing passes this. */
 export const VOCAB_CHARACTER_LIMIT = 3_500;
 export const VOCAB_MANIFEST = 'vocab-review.json';
-export const VOCAB_FILE = /^vocab-w[1-4]-[a-z]+(?:-[a-z]+)*\.mp3$/;
+export { VOCAB_FILE };
 /** The run whose eight clips the owner approved on 24 December 2026. */
 export const APPROVED_SAMPLE_RUN = '51683915168';
 
@@ -54,18 +57,13 @@ const LISTEN_FOR = {
   'awkward (situation)': 'the strongest stress in the phrase may fall on "situAtion"',
 };
 
-/** "put (something) off" in Week 2 is vocab-w2-put-something-off. */
-export function vocabClipName(week, target) {
-  return `vocab-w${week}-${target.toLowerCase().replace(/[^a-z]+/g, '-').replace(/^-|-$/g, '')}`;
-}
-
 /** Every word card with its clip, in the order of the cards. */
 export function vocabPlan(document) {
   const plan = (document?.weeks ?? []).filter((week) => SAY_IT_WEEK_SPEAKERS[week.number]).flatMap((week) =>
     ['core', 'collocations', 'optional'].flatMap((group) => week.vocabulary?.[group] ?? []).map((card) => {
       const parts = [SPOKEN_WORDS[card.target] ?? card.target, spokenSentence(card.example)].flatMap(spokenParts);
       return {
-        name: vocabClipName(week.number, card.target),
+        name: wordClipName(week.number, card.target),
         week: week.number,
         speaker: SAY_IT_WEEK_SPEAKERS[week.number],
         text: card.target,

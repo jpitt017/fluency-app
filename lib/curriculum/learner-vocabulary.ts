@@ -2,6 +2,7 @@ import 'server-only';
 import details from '../../supabase-b1-b2/content/curriculum/weeks-01-04-details.json';
 import vocabularyMeanings from './vocabulary-meanings.json';
 import { VOCABULARY_STRESS } from './vocabulary-stress.mjs';
+import { wordClipUrl } from './word-clips.mjs';
 
 const typeNames: Record<string, string> = { 'v.': 'verb', 'n.': 'noun', 'n. phr.': 'noun phrase', 'v. phr.': 'verb phrase', 'mw. v.': 'multi-word verb', 'phr. v.': 'phrasal verb', 'adv.': 'adverb', 'adj.': 'adjective' };
 /**
@@ -23,7 +24,7 @@ export function learnerVocabulary(weekNumber: number): LearnerVocabularyCard[] |
     const meaning = definitions?.find(definition => definition.target === entry.target)?.definition;
     if (!meaning) throw new Error(`Missing vocabulary meaning for ${entry.target}`);
     return { word: entry.target, type: typeNames[entry.type ?? ''] ?? 'phrase', meaning, example: entry.example,
-      use: entry.use === 'P' ? 'P' : 'B', audioUrl: entry.audioUrl ?? null, ipa: entry.ipa ?? null, stress: VOCABULARY_STRESS[entry.target] ?? null };
+      use: entry.use === 'P' ? 'P' : 'B', audioUrl: wordClipUrl(weekNumber, entry), ipa: entry.ipa ?? null, stress: VOCABULARY_STRESS[entry.target] ?? null };
   });
 }
 
