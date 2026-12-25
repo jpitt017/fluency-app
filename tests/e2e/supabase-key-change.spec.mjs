@@ -15,7 +15,10 @@ const url = process.env.E2E_SUPABASE_URL;
 const key = process.env.E2E_SUPABASE_SERVICE_ROLE_KEY;
 const otherKey = process.env.E2E_SUPABASE_OTHER_SERVICE_ROLE_KEY;
 const canUseFixture = Boolean(url && key && otherKey) && canUseReadingGateFixture;
-const SERVERS = [{ port: 3161, serverKey: key }, { port: 3162, serverKey: otherKey }];
+// Test files run at the same time, so each needs its own ports. Taken: 3000 (the
+// main server), 3151-3152 (recording-retention), 3160 and up, one for each
+// worker (sign-in), 3171-3172 (here).
+const SERVERS = [{ port: 3171, serverKey: key }, { port: 3172, serverKey: otherKey }];
 const cronSecret = randomUUID();
 const children = [];
 
