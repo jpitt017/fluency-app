@@ -157,6 +157,7 @@ import {
   REVIEW_LINK_SECONDS,
   deleteProbeObjects,
   deleteReleasedFiles,
+  deleteReleasedSpeakingFiles,
   releaseTrial,
   revokeTrial,
   signReviewUrl,
@@ -919,10 +920,10 @@ async function revokeSpeaking(weeks) {
   const verdict = checkApprovalTarget({ url: supabaseUrl, bypass: isApprovalBypassRequested() });
   if (!verdict.ok) throw new Error(verdict.reason);
   const client = requireSupabase();
-  const { deleteReleasedFiles } = await import('./lib/course-audio/publish.mjs');
-  const removed = await deleteReleasedFiles(client, week);
+  // The addresses go first: if that fails, every file is still there to play.
   await setSpeakingWeekPublished(client, week, false);
-  console.log(`Week ${week}: speaking clips revoked; removed ${removed.length} public object(s), learner audio URLs cleared.`);
+  const removed = await deleteReleasedSpeakingFiles(client, week);
+  console.log(`Week ${week}: speaking clips revoked; removed ${removed.length} public object(s), learner audio URLs cleared. A page can keep the old ones for up to an hour.`);
 }
 
 /** Persist learner playback URLs in the existing syllabus-week JSON payload. */

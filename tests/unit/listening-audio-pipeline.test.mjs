@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
+import { createServer } from 'node:http';
+import { execFile } from 'node:child_process';
 import path from 'node:path';
 import {
   B1_SPEECH_RATE,
@@ -1138,6 +1140,73 @@ test('speaking release copies only one week from private to public and does not 
     ['upload', 'course-audio', key],
   ]));
   assert.throws(() => speakingClipKey(5, 'model'), /Refusing speaking audio/);
+});
+
+/** A fake Supabase on this computer. It keeps the public files and one week's payload, and lists every write. */
+async function fakeSupabase(t, { files, saveFails = false }) {
+  const state = { files: new Set(files), writes: [], payload: { listening: { title: 'kept' }, speaking: {
+    audioUrl: 'https://example.test/model.mp3',
+    shadowingChunks: [1, 2, 3].map((index) => ({ chunk: `Sentence ${index}`, audioUrl: `https://example.test/${index}.mp3` })),
+  } } };
+  const server = createServer(async (request, response) => {
+    let text = '';
+    for await (const part of request) text += part;
+    const body = text ? JSON.parse(text) : null;
+    const send = (status, value) => { response.writeHead(status, { 'content-type': 'application/json' }); response.end(JSON.stringify(value)); };
+    if (request.url.startsWith('/rest/v1/syllabus_week_details')) {
+      if (request.method === 'GET') return send(200, [{ payload: state.payload }]);
+      if (saveFails) return send(400, { message: 'no' });
+      state.writes.push('addresses');
+      state.payload = body.payload;
+      return send(200, []);
+    }
+    if (request.method === 'DELETE' && request.url === '/storage/v1/object/course-audio') {
+      const removed = body.prefixes.filter((key) => state.files.delete(key));
+      state.writes.push('files');
+      return send(200, removed.map((name) => ({ name })));
+    }
+    state.writes.push(`${request.method} ${request.url}`);
+    return send(404, { message: 'unexpected' });
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => { server.closeAllConnections(); server.close(); });
+  const run = (week) => new Promise((resolve) => {
+    execFile(process.execPath, ['scripts/generate-course-audio.mjs', '--speaking-revoke', String(week)], {
+      cwd: new URL('../..', import.meta.url),
+      env: { PATH: process.env.PATH, NEXT_PUBLIC_SUPABASE_URL: `http://127.0.0.1:${server.address().port}`, SUPABASE_SERVICE_ROLE_KEY: 'fake' },
+    }, (error, stdout, stderr) => resolve({ status: error ? error.code : 0, output: stdout + stderr }));
+  });
+  return { state, run };
+}
+const PUBLIC_AUDIO = [
+  ...[1, 2, 3, 4].flatMap((week) => [
+    `week-${week}-listening.mp3`, `week-${week}-listening.vtt`, `speaking-week-${week}-model.mp3`,
+    ...[1, 2, 3].map((index) => `speaking-week-${week}-shadowing-${index}.mp3`),
+  ]),
+  'speaking-week-4-model-2.mp3', 'say-it-w2-s1.mp3', 'say-it-w4-s1.mp3', 'vocab-w2-goal.mp3', 'vocab-w4-local.mp3',
+].map((name) => `weeks-01-04/ai-trial/${name}`);
+
+test("speaking-revoke removes only that week's speaking clips, and never a listening file", async (t) => {
+  for (const week of [1, 2, 3, 4]) {
+    const { state, run } = await fakeSupabase(t, { files: PUBLIC_AUDIO });
+    const { status, output } = await run(week);
+    assert.equal(status, 0, output);
+    const removed = PUBLIC_AUDIO.filter((key) => !state.files.has(key));
+    assert.deepEqual(removed, PUBLIC_AUDIO.filter((key) => key.includes(`/speaking-week-${week}-`)), `week ${week}`);
+    // The page loses the addresses first, so it never points to a missing file.
+    assert.deepEqual(state.writes, ['addresses', 'files']);
+    assert.deepEqual(state.payload, { listening: { title: 'kept' }, speaking: {
+      shadowingChunks: [1, 2, 3].map((index) => ({ chunk: `Sentence ${index}` })),
+    } });
+  }
+});
+
+test('speaking-revoke keeps every file when the addresses cannot be cleared', async (t) => {
+  const { state, run } = await fakeSupabase(t, { files: PUBLIC_AUDIO, saveFails: true });
+  const { status, output } = await run(2);
+  assert.equal(status, 1);
+  assert.match(output, /Could not update Week 2 speaking URLs/);
+  assert.equal(state.files.size, PUBLIC_AUDIO.length);
 });
 
 test('the speaking mode exposes private generation and gated release, with a review artifact', () => {

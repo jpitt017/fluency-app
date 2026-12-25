@@ -615,6 +615,18 @@ in the same PR. The older talk is still in its place. Leave the new file in Stor
 `speaking-release` refuses Week 4, because it would copy the newer talk over the
 older one.
 
+### Taking a week's speaking clips away
+
+`mode: speaking-revoke` clears the week's speaking addresses in the database, and then
+deletes that week's public speaking clips: the talk and the three pronunciation clips.
+It never touches the listening files. A page can keep the old addresses for up to an
+hour, so a player can be silent for that time.
+
+Week 4 also loses `speaking-week-4-model-2.mp3`, and no mode can put Week 4 back
+afterwards: `speaking-release` refuses it. CI fails until `released` is `false` in
+`lib/curriculum/week-4-talk.json`. To go back to the older talk, use the undo above
+instead.
+
 ### Marking
 
 Listening answers are saved but **not marked** yet: `WeekInputTask` records
