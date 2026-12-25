@@ -211,7 +211,7 @@ export default async function DashboardPage({ searchParams }: DashboardProps) {
       {latestSpeaking ? <>
         <p className="mt-2 font-semibold">{latestSpeaking.name}</p>
         <p className="text-sm text-stone-600"><LocalDateTime iso={latestSpeaking.createdAt} /></p>
-        <p className="mt-2 text-sm">{oneLineSpeakingFeedback(latestSpeaking.feedback)}</p>
+        <p className="mt-2 text-sm">{oneLineSpeakingFeedback(latestSpeaking.feedback, latestSpeaking.turns)}</p>
         <Link href="/portfolio" className="mt-1 inline-flex min-h-11 items-center font-semibold text-indigo-700">See it in My work →</Link>
       </> : <p className="mt-2 text-sm">Your latest checked speaking shows here after you record a talk.</p>}
     </section>

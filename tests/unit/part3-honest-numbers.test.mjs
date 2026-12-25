@@ -133,3 +133,57 @@ test('teacher pages show British dates in Madrid time', () => {
     assert.doesNotMatch(source, /toLocale(?:Date|Time)?String/, file);
   }
 });
+
+const CHECKS = [
+  'Shall we go with the museum?', 'So shall we go with the museum because it is cheap', 'Do you agree?', 'Are you happy with that?', "Let's choose the museum.", 'Let’s choose the museum',
+  'Should we choose the museum or the beach?', "I agree, let's go with the beach.", 'I think we should choose the museum.', 'Shall we visit the museum?',
+  'We can choose the museum if you agree.', 'Do you agree that the museum is best?', 'Is that OK with you?', 'Does that sound good?', 'Is the museum our final choice?',
+  'So we agree on the museum?', 'Agreed?', "Why don't we go for the museum?", 'No let\'s choose the beach', 'Shall we go with that one?',
+];
+const NOT_CHECKS = [
+  'I agree.', 'Yes, I agree with you.', 'We agree.', 'We agree on the museum.', 'Agreed.', 'We agreed.', 'Our decision is the museum.', 'This is our final choice.', 'We need to decide together.',
+  'I am happy with that.', 'What should we choose?', 'Which museum should we choose for the trip?', "Let's talk about the museum.", 'Shall we compare the museum with the beach?',
+  "Let's go for the next option.", "Let's choose one.", "I don't think we should choose the museum.", 'Why do you agree?', 'Do you agree that museums are boring?', 'I think the museum is fun.',
+];
+
+test('the decision is checked only by a question or a suggestion to the partner', () => {
+  const options = ['museum', 'beach', 'a food market'];
+  const feedbackFor = (...turns) => buildPart3Feedback({ conversation: say('What do you think?', ...turns), options });
+  for (const turn of CHECKS) {
+    const feedback = feedbackFor(turn);
+    assert.equal(feedback.decisionChecked, true, turn);
+    assert.equal(feedback.strength, 'You asked your partner for opinions and checked the decision.', turn);
+    assert.match(part3PartnerLines(feedback).facts, /You checked the decision with your partner\.$/, turn);
+    assert.doesNotMatch(feedback.nextStep, /check that your partner agrees/, turn);
+  }
+  for (const turn of NOT_CHECKS) {
+    const feedback = feedbackFor(turn);
+    assert.equal(feedback.decisionChecked, false, turn);
+    assert.doesNotMatch(feedback.strength, /checked the decision/, turn);
+    assert.match(part3PartnerLines(feedback).facts, /Next time, check the decision with your partner\.$/, turn);
+    assert.match(feedback.nextStep, /check that your partner agrees/, turn);
+  }
+  const partnerOnly = [...say('I agree.'), { role: 'assistant', content: 'Shall we go with the museum? Do you agree?' }];
+  assert.equal(buildPart3Feedback({ conversation: partnerOnly, options }).decisionChecked, false, 'the partner\'s question is not the learner\'s');
+});
+
+test('the decision rule works with the options of every week', () => {
+  for (const week of syllabus.weeks) {
+    const { options } = discussAndDecideForWeek(week);
+    for (const option of options) {
+      const phrase = knownOptionPhrase(option);
+      const checked = (turn) => buildPart3Feedback({ conversation: say(turn), options }).decisionChecked;
+      for (const turn of [`Shall we go with ${phrase}?`, `Let's choose ${phrase}.`]) assert.equal(checked(turn), true, `week ${week.number}: ${turn}`);
+      for (const turn of [`I agree, ${phrase} is good.`, `We agree on ${phrase}.`, `Our decision is ${phrase}.`]) assert.equal(checked(turn), false, `week ${week.number}: ${turn}`);
+    }
+  }
+});
+
+test('saved "checked the decision" is shown only when the saved turns did it', () => {
+  const feedback = Object.freeze({ summary: 'You asked your partner for opinions and checked the decision.', part3Feedback: { mentionedOptions: ['museum'] } });
+  const turns = (...said) => said.map((transcript) => ({ transcript }));
+  assert.equal(savedSpeakingSummary(feedback, turns('What do you think?', 'I agree.')), 'You asked your partner for opinions.');
+  assert.equal(oneLineSpeakingFeedback(feedback, turns('What do you think?', 'I agree.')), 'You asked your partner for opinions.');
+  assert.equal(savedSpeakingSummary(feedback, turns('What do you think?', 'Shall we visit the museum?')), feedback.summary);
+  assert.equal(savedSpeakingSummary(feedback), feedback.summary, 'no saved turns: nothing to judge it by');
+});
