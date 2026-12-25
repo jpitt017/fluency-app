@@ -125,7 +125,7 @@ export default function ConversationalSpeakingLab({
   const feedbackRef = useRef<HTMLDivElement>(null);
   const { scrollFeedbackIntoView } = useFeedbackScroll();
   useEffect(() => {
-    if (evalResult) scrollFeedbackIntoView(feedbackRef);
+    if (evalResult) scrollFeedbackIntoView(feedbackRef, { always: true });
   }, [evalResult, scrollFeedbackIntoView]);
 
   const userTurns = messages.filter((m) => m.role === 'user');

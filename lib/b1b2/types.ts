@@ -380,7 +380,8 @@ export interface XpEventRow {
 
 export interface HeaderSummary {
   signedIn: boolean;
-  band: LearnerBand;
+  /** The level test result in the test's own words; null before the test. */
+  level: string | null;
   role?: UserRole;
   /** Task 47: the account has confirmed it is 18 or over (auth metadata). */
   adultConfirmed?: boolean;

@@ -430,10 +430,14 @@ export default function WeekSpeakingSupport(props: Props) {
   const hasCheckedTry = Boolean(first?.feedback) || tries.some((take) => take.feedback);
   const part1Questions = speakingParts?.questionsAboutYou ?? [];
 
-  // One step at a time, in this order. A step only exists when
-  // it has something to show: the feedback arrives with the first check, the
-  // retry and the model with the unlock, and Part 3 with the authored parts.
+  // One step at a time, in this order. A step opens when it has something to
+  // show: the feedback arrives with the first check, the retry and the model
+  // with the unlock, and Part 3 with the authored parts. The steps that always
+  // come are counted from the start, so "Step 1 of 6" stays "of 6".
   const steps: FlowStep[] = [];
+  const later = (key: 'feedback' | 'model' | 'finish'): FlowStep => (
+    { key, label: SPEAKING_STEP_LABELS[key], later: true, done: false, content: null }
+  );
 
   if (part1Questions.length > 0) {
     steps.push({
@@ -600,6 +604,8 @@ export default function WeekSpeakingSupport(props: Props) {
         </section>
       ),
     });
+  } else {
+    steps.push(later('feedback'));
   }
 
   if (model) {
@@ -780,6 +786,8 @@ export default function WeekSpeakingSupport(props: Props) {
         </section>
       ),
     });
+  } else {
+    steps.push(later('model'));
   }
 
   // The task counts from the first checked recording, so the end screen comes
@@ -801,6 +809,8 @@ export default function WeekSpeakingSupport(props: Props) {
         />
       ),
     });
+  } else if (!hasCheckedTry || weekRecorded !== false) {
+    steps.push(later('finish'));
   }
 
   // One set of messages, above the open step, so a save failure is visible

@@ -1,6 +1,6 @@
 /**
  * Task 34 / F5 (W4 Writing Draft 1, "A place you really liked").
- * Real failing case: feedback invented a boundary correction inside a fixed
+ * The owner's own test text, not a learner's. Failing case: feedback invented a boundary correction inside a fixed
  * task-frame ("To begin with, we" -> "To begin with. We") and missed most real
  * errors. The draft also ends on a bare frame ("All in all") with no final
  * sentence.

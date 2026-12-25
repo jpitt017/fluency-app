@@ -1,7 +1,7 @@
 /**
  * Task 39 · A4 (13 Dec 2026): F22, a Week 4 Part 2-style answer about Girona.
  *
- * The same real learner answer was benchmarked manually on 13 Dec: Gemini,
+ * This is the owner's own test text, not a learner's. It was benchmarked manually on 13 Dec: Gemini,
  * ChatGPT and Claude each found the 13 errors in one run. ChatGPT also made
  * unnecessary edits ("the two areas", "large tour groups"); only Claude
  * flagged the I/you switch. This fixture keeps both comparisons honest:

@@ -244,7 +244,7 @@ test('7.15, 7.53, 7.69: one home screen, with clear labels', () => {
   const dashboard = read('src/app/dashboard/page.tsx');
   assert.match(dashboard, /`Continue Week \$\{weekNumber\} · \$\{doneTasks\} of \$\{WEEK_TASKS\.length\} done`/);
   assert.match(dashboard, /Latest speaking/);
-  assert.match(dashboard, /oneLineSpeakingFeedback\(latestSpeaking\.feedback\)/);
+  assert.match(dashboard, /oneLineSpeakingFeedback\(latestSpeaking\.feedback, latestSpeaking\.turns\)/);
   assert.match(dashboard, /reviewed today/);
   assert.match(read('src/app/page.tsx'), /redirect\('\/dashboard'\)/);
 });
