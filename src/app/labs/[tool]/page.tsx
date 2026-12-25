@@ -18,7 +18,7 @@ import { loadWeekSpeakingSupport, speakingSupportConfig } from '@/lib/curriculum
 import { loadPart3LabState } from '@/lib/curriculum/part3-conversation';
 import { loadLearnerWeek } from '@/lib/curriculum/learner-week';
 import { pronunciationWeek as pronunciationEntry } from '@/lib/curriculum/pronunciation-support.mjs';
-import { phaseForWeek } from '@/lib/curriculum/syllabus';
+import { pronunciationFocusForWeek } from '@/lib/curriculum/pronunciation-focus.mjs';
 import { discussAndDecidePool } from '@/lib/curriculum/discuss-decide.mjs';
 import { buildLabTopics } from '@/lib/curriculum/lab-topics.mjs';
 import { canViewWeek } from '@/lib/curriculum/week-content-status';
@@ -144,7 +144,8 @@ async function speakingTool({ viewer, weekNumber, fromWeek }: PracticeWeek) {
 
 async function pronunciationTool({ weekNumber }: PracticeWeek) {
   const pronunciationWeek = await loadLearnerWeek(weekNumber);
-  const pronunciationFocus = phaseForWeek(weekNumber)?.pronunciationFocus;
+  // The same focus as the weekly speaking task, never the four-week phase.
+  const pronunciationFocus = pronunciationFocusForWeek(weekNumber)?.focus;
   return (
     <ShadowingLab
       title="Pronunciation practice"
