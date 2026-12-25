@@ -32,14 +32,16 @@ const USED = `(select count(*) from pg_catalog.pg_class c where c.relnamespace =
   + (select count(*) from pg_catalog.pg_proc p where p.pronamespace = 'public'::regnamespace and not exists (select 1 from pg_catalog.pg_depend d where d.objid = p.oid and d.classid = 'pg_catalog.pg_proc'::regclass and d.deptype = 'e'))
   + (select count(*) from auth.users) + (select count(*) from storage.buckets)`;
 
+const notEmpty = (target) => new BackupProblem(target.kind === 'local'
+  ? 'The local test setup is NOT EMPTY. To clear it, run "supabase stop --no-backup" and then "supabase start".'
+  : 'This project is NOT EMPTY, so nothing was changed. Is it the right project? Use a new one, and do not turn on "automatic RLS" when you make it.');
+
 /** A restore never writes over anything: the place must be new and empty. */
 export async function assertEmpty(target) {
   await withDatabase(target, async (read) => {
     const [{ used, version }] = await read(`select ${USED} as used, current_setting('server_version_num')::int as version`);
     if (version < 170000) throw new BackupProblem('This project has an old PostgreSQL version. Make a new project with version 17.');
-    if (Number(used) !== 0) throw new BackupProblem(target.kind === 'local'
-      ? 'The local test setup is not empty. To clear it, run "supabase stop --no-backup" and then "supabase start".'
-      : 'This project is NOT EMPTY, so nothing was changed. Is it the right project? Use a new one, and do not turn on "automatic RLS" when you make it.');
+    if (Number(used) !== 0) throw notEmpty(target);
   });
 }
 
@@ -48,10 +50,10 @@ export async function assertNewProject(target, key) {
   assertTarget(target);
   assertKey(target, key);
   let response;
-  try { response = await fetch(`${target.api}/storage/v1/bucket`, { headers: { apikey: key }, redirect: 'error', signal: AbortSignal.timeout(60_000) }); } catch { throw new BackupProblem('Could not reach the new project. Check the project ID and the internet. A new project needs a few minutes.'); }
+  try { response = await fetch(`${target.api}/storage/v1/bucket`, { headers: { apikey: key }, redirect: 'error', signal: AbortSignal.timeout(60_000) }); } catch { throw new BackupProblem(target.kind === 'local' ? 'The local test setup does not answer. Start it with: supabase start' : 'Could not reach the new project. Check the project ID and the internet. A new project needs a few minutes.'); }
   const buckets = response.ok ? await response.json() : null;
-  if (!Array.isArray(buckets)) throw new BackupProblem(`This key does not belong to the new project (${response.status}). Nothing was changed.`);
-  if (buckets.length) throw new BackupProblem('This project is NOT EMPTY, so nothing was changed. Is it the right project?');
+  if (!Array.isArray(buckets)) throw new BackupProblem(`This key does not belong to ${target.label} (${response.status}). Nothing was changed.`);
+  if (buckets.length) throw notEmpty(target);
   await assertEmpty(target);
 }
 

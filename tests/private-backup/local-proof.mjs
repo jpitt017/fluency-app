@@ -175,7 +175,7 @@ async function after() {
   await assertEmpty(LOCAL);
   const old = await restoreBackup({ folder: state.old, passphrase, psql: findProgram('psql'), key: secret, progress });
   ok('restored backup 1 into a new, empty local setup');
-  await assert.rejects(restoreBackup({ folder: state.old, passphrase, psql: findProgram('psql'), key: secret, progress: quiet }), /not empty/);
+  await assert.rejects(restoreBackup({ folder: state.old, passphrase, psql: findProgram('psql'), key: secret, progress: quiet }), /NOT EMPTY/);
   ok('a second restore is refused, because the setup is not empty');
 
   const admin = api(secret);

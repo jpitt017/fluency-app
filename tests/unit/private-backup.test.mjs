@@ -244,7 +244,7 @@ test('the live project cannot be chosen: not by ID, address, host, user or key',
 
   // A new secret key does not name its project. A key of the live project goes
   // only to the NEW project, which refuses it before anything is written.
-  await assert.rejects(assertNewProject(target, key), /does not belong to the new project \(401\)/);
+  await assert.rejects(assertNewProject(target, key), new RegExp(`does not belong to the new project ${NEW} \\(401\\)`));
   assert.deepEqual(requests, [`https://${NEW}.supabase.co/storage/v1/bucket`]);
 });
 
