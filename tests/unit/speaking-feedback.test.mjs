@@ -427,6 +427,7 @@ test('feedback view shows corrected practice with small original, cue evidence a
     if (name === './useRecordingSignal') return { useAnnounceRecording() {} };
     if (name === './useLocalRecordingUrl') return { useLocalRecordingUrl: () => ({ url: null, keep() {} }) };
     if (name === './FeedbackBits') return { SoundTip: ({ text }) => text };
+    if (name === './TalkTimer') return { __esModule: true, default: () => null };
     if (name === '@/lib/b1b2/sound-symbol-text.mjs') return { respelledSoundText: (text) => text };
     if (name === '@/lib/curriculum/learner-messages.mjs') return require('../../lib/curriculum/learner-messages.mjs');
     if (name === '@/components/b1b2/MoreFeedbackSection') return { __esModule: true, default: ({ children }) => children };
