@@ -8,7 +8,8 @@ import {
   participleErrorFeedback,
   provenMistakeFeedback,
 } from '../../lib/curriculum/fix-feedback.mjs';
-import { onlyTimePhraseMoved } from '../../lib/curriculum/word-proof.mjs';
+import { typedOnlyPart } from '../../lib/b1b2/review-card-format.mjs';
+import { keepTimePosition, onlyTimePhraseMoved } from '../../lib/curriculum/word-proof.mjs';
 import { createReviewEnricher } from '../../lib/curriculum/review-card-enrichment.mjs';
 import { markLearnerGrammarAnswer } from '../../lib/curriculum/learner-grammar-marking.mjs';
 import { practiceErrorCard } from '../../lib/curriculum/week-practice-review.mjs';
@@ -49,6 +50,38 @@ for (const [grammar, prompt, corrected, answer, expected] of WRONG_ANSWERS) {
     if (expected === 'refuse') assert.ok(result.reason.trim());
   });
 }
+
+test('a correction keeps the learner’s time phrase where it was, only when that is certain', () => {
+  const kept = [
+    ['Yesterday I have seen Ana.', 'Yesterday I saw Ana.', 'I have seen Ana, yesterday.', 'I saw Ana yesterday.'],
+    ['Last week, my brother has bought a car.', 'Last week, my brother bought a car.', 'My brother has bought a car last week.', 'My brother bought a car last week.'],
+    ['I have seen Ana yesterday.', 'I saw Ana yesterday.', 'Yesterday I have seen Ana.', 'Yesterday I saw Ana.'],
+    ['She has moved here in 2023.', 'She moved here in 2023.', 'In 2023, she has moved here.', 'In 2023, she moved here.'],
+    ['My sister goed to Leeds on Monday.', 'My sister went to Leeds on Monday.', 'On Monday my sister goed to Leeds.', 'On Monday my sister went to Leeds.'],
+  ];
+  for (const [prompt, corrected, attempt, better] of kept) assert.equal(keepTimePosition(prompt, corrected, attempt), better);
+  const left = [
+    // A first word that may be a name; same place already; another time; the time belongs to what was said; a word-order card; a second clause.
+    ['Yesterday I have seen Ana.', 'Yesterday I saw Ana.', 'Yesterday I have saw Ana.'],
+    ['Fresh bread is selled here every morning.', 'Fresh bread is sold here every morning.', 'Every morning Fresh bread is selled here.'],
+    ['Yesterday I have seen Ana.', 'Yesterday I saw Ana.', 'I have seen Ana last week.'],
+    ['Yesterday he say he was ill.', 'Yesterday he said he was ill.', 'He say he was ill yesterday.'],
+    ['Yesterday saw I Ana.', 'Yesterday I saw Ana.', 'Saw I Ana yesterday.'],
+    ['Yesterday I have cooked because Ana came.', 'Yesterday I cooked because Ana came.', 'I have cooked because Ana came yesterday.'],
+    ['He is more tall than me.', 'He is taller than me.', 'He is more tall than I am.'],
+  ];
+  for (const row of left) assert.equal(keepTimePosition(...row), null, row[2]);
+});
+
+test('"Full sentence:" is only for an answer that is a part of the sentence', () => {
+  const saw = 'Yesterday I saw Ana.';
+  for (const part of ['saw', 'I saw', 'saw Ana.']) assert.equal(typedOnlyPart(part, saw), true, part);
+  for (const full of ['I saw Ana yesterday.', 'yesterday, i saw ana', 'Yesterday I saw Ana.', 'I met Ana yesterday.']) assert.equal(typedOnlyPart(full, saw), false, full);
+  assert.equal(typedOnlyPart('He is taller than I am.', 'He is taller than me.'), false);
+  const gap = ['I promise I won\'t tell anyone your secret.', 'I promise I ___ (not / tell) anyone your secret.'];
+  for (const part of ["won't tell", 'will not tell', 'am not going to tell']) assert.equal(typedOnlyPart(part, ...gap), true, part);
+  assert.equal(typedOnlyPart('I promise I will not tell anyone your secret.', ...gap), false);
+});
 
 test('"You fixed part of it" appears only when one mistake is fixed and another is still there', () => {
   const two = card('I must to finish my homeworks today.', 'I must finish my homework today.');

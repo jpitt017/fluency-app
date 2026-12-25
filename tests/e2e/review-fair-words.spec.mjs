@@ -54,7 +54,17 @@ test('the same sentence with its time phrase moved is correct, with no AI', asyn
     await check(page, 'I saw Ana yesterday.');
     await expect(page.getByText('Correct.', { exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: /^Good/ })).toBeVisible();
+    // The learner typed a whole sentence, so no other one is shown as the full one.
+    await expect(page.getByText(/Full sentence:/)).toHaveCount(0);
     await shot(page, '1-time-phrase-moved');
+  });
+});
+
+test('a typed part of the sentence is correct and shows the full sentence', async ({ page }) => {
+  await withCard(page, 'fair-words-bare', SEEN, async () => {
+    await check(page, 'saw');
+    await expect(page.getByText('Full sentence: Yesterday I saw Ana.', { exact: true })).toBeVisible();
+    await shot(page, '6-typed-only-a-part');
   });
 });
 
@@ -66,6 +76,7 @@ test('another correct wording is never called wrong when the AI is down', async 
     expect('fixed' in body).toBe(false);
     await expect(page.getByTestId('review-unchecked')).toContainText('We couldn’t check your answer.');
     await expect(page.getByText(/Not quite|Not this time|You fixed/)).toHaveCount(0);
+    await expect(page.getByText('About this answer: Add -er to a short adjective: tall → taller.', { exact: true })).toBeVisible();
     await shot(page, '2-ai-down-not-wrong');
   });
 });
@@ -84,6 +95,9 @@ test('the original mistake is refused with no AI, and the answer stays hidden un
     // The explanation is on the card once; the other line names the mistake.
     await expect(page.getByText("Not yet. 'have seen' is still wrong here.", { exact: true })).toBeVisible();
     await expect(page.getByText(/Yesterday is a finished time/)).toHaveCount(1);
+    // A minimal edit: "yesterday" stays where the learner put it.
+    await expect(page.getByText('Better: I saw Ana yesterday.', { exact: true })).toBeVisible();
+    await expect(page.locator('del')).toHaveText(['have seen']);
     await shot(page, '4-mistake-still-there-second-try');
   });
 });

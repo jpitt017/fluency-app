@@ -6,6 +6,7 @@ import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
 import * as fixFeedback from '../../lib/curriculum/fix-feedback.mjs';
 import { createReviewEnricher } from '../../lib/curriculum/review-card-enrichment.mjs';
+import { keepTimePosition } from '../../lib/curriculum/word-proof.mjs';
 import { RIGHT_ANSWERS, WRONG_ANSWERS } from '../fixtures/fair-review-answers.mjs';
 
 const require = createRequire(import.meta.url);
@@ -65,6 +66,7 @@ function loadRoute({ card, answer, apiKey = 'fake-key', guard, marking, rewrite 
     // Not one of the card's own answers, so only the AI can say if it is right.
     '@/lib/curriculum/review-enrichment': marking ?? { checkReviewCardAnswer: () => ({ matched: false }), enrichErrorReviewCard: () => ({ options: [], hint: 'Look at the verb.' }) },
     '@/lib/curriculum/fix-feedback.mjs': fixFeedback,
+    '@/lib/curriculum/word-proof.mjs': { keepTimePosition },
     '@/lib/curriculum/participle-practice.mjs': { participleCardBase: () => null },
     '@/lib/b1b2/review-card-format.mjs': { reviewRetryHint: () => 'Look at the verb.' },
     '@/lib/b1b2/groq-json': { createGroqJsonCompletion: async () => { state.asked += 1; return { parsed: answer(), promptTokens: 1, completionTokens: 1 }; } },
@@ -131,7 +133,7 @@ test('with the AI down, the real word rules never turn a correct answer into a w
     if (row[4] !== 'refuse') { assert.equal(body.unchecked, true, row[3]); continue; }
     // A proven mistake needs no AI, and the first wrong try never shows the answer.
     assert.deepEqual([body.fixed, body.retry, body.correctedSentence, body.reason], [false, true, null, null], row[3]);
-    assert.equal((await check(row, 2)).body.correctedSentence, row[2], row[3]);
+    assert.equal((await check(row, 2)).body.correctedSentence, keepTimePosition(row[1], row[2], row[3]) ?? row[2], row[3]);
   }
 });
 
