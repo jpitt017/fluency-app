@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { LEARNER_MESSAGES } from '../../lib/curriculum/learner-messages.mjs';
-import {
+import { weeklyWritingDraft, weeklyWritingState, weeklyWritingWordsNeeded,
   isSyllabusWeek,
   weekNumberOfRow,
   writingBelongsToWeek,
@@ -63,18 +63,44 @@ test('a done flag with no submission behind it does not count (the false ✓)', 
   assert.equal(writingDone([{ writing_tasks: { modules: { module_number: 4 } } }], 4), true);
 });
 
+test('a weekly text counts from half of the minimum; older done work stays done', () => {
+  const text = (count) => Array.from({ length: count }, () => 'word').join(' ');
+  assert.equal(weeklyWritingWordsNeeded(100), 50);
+  assert.equal(weeklyWritingWordsNeeded(120), 60);
+  const row = (count, week = 1) => ({ week_number: week, body: text(count) });
+  const task = { minWords: 120 };
+  assert.deepEqual(weeklyWritingState([row(4)], 1, task), { done: false, wordsLeft: 56 });
+  assert.deepEqual(weeklyWritingState([row(59)], 1, task), { done: false, wordsLeft: 1 });
+  assert.deepEqual(weeklyWritingState([row(60)], 1, task), { done: true, wordsLeft: 0 });
+  assert.deepEqual(weeklyWritingState([row(4), row(80)], 1, task), { done: true, wordsLeft: 0 }, 'one long text is enough');
+  assert.deepEqual(weeklyWritingState([row(80, 2)], 1, task), { done: false, wordsLeft: 0 }, 'another week does not count');
+  assert.deepEqual(weeklyWritingState([row(4)], 1, { ...task, marked: true }), { done: true, wordsLeft: 0 }, 'it was done before the rule');
+  assert.deepEqual(weeklyWritingState([], 1, { ...task, marked: true }), { done: false, wordsLeft: 0 }, 'a marker alone is not work');
+});
+
+test('a short checked text goes back into the box, and a newer draft is never replaced', () => {
+  const saved = [{ weekNumber: 1, body: 'I like my city.', createdAt: '2026-12-20T10:00:00.000Z' }];
+  const task = { minWords: 120 };
+  assert.deepEqual(weeklyWritingDraft(null, saved, 1, task),
+    { text: 'I like my city.', planNotes: [], updatedAt: '2026-12-20T10:00:00.000Z' });
+  const draft = { text: 'Newer words.', planNotes: ['a'], updatedAt: '2026-12-21T10:00:00.000Z' };
+  assert.equal(weeklyWritingDraft(draft, saved, 1, task), draft);
+  assert.equal(weeklyWritingDraft(null, saved, 1, { ...task, marked: true }), null, 'a finished task shows its feedback instead');
+  assert.equal(weeklyWritingDraft(null, [], 1, task), null);
+});
+
 test('writing and speaking completion ignore a marker and follow saved work', () => {
   const week4 = makeWeekProgress({
     grammarTotal: 1,
     vocabularyTotal: 1,
-    writingSubmissions: 0,
+    writingDone: false,
     speakingPart2: false,
     speakingPart3Finished: false,
   });
   assert.equal(week4.writing.done, false, 'no saved writing means not done');
   assert.equal(week4.speaking.done, false, 'no saved recording means not done');
 
-  const done = makeWeekProgress({ writingSubmissions: 1, speakingPart2: true, speakingPart3Finished: true });
+  const done = makeWeekProgress({ writingDone: true, speakingPart2: true, speakingPart3Finished: true });
   assert.equal(done.writing.done, true);
   assert.equal(done.speaking.done, true);
 });

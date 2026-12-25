@@ -15,6 +15,7 @@ import { weekSavedSpeakingItems } from '@/lib/curriculum/week-saved-speaking.mjs
 import { getViewer } from '@/lib/b1b2/data';
 import { loadDraft, loadWritings, loadRecordings, loadInputReflections } from '@/lib/curriculum/work-storage';
 import { restorableWeeklyDrafts } from '@/lib/b1b2/writing-revision.mjs';
+import { weeklyWritingDraft } from '@/lib/curriculum/week-done.mjs';
 import { loadTeacherFeedback } from '@/lib/curriculum/teacher-feedback';
 import { createServerSupabase } from '@/utils/supabase/server';
 import { createAdminSupabase } from '@/utils/supabase/admin';
@@ -265,7 +266,9 @@ async function writingTask(number: number, viewer: Viewer, details: WeekDetails,
     body: <WritingLab
           key={`${number}:${viewer.user?.id ?? 'guest'}`}
           weekTask={{ next, footer: writingFooter }}
-          initialDraft={writingDraft}
+          initialDraft={weeklyWritingDraft(writingDraft, savedWork.writing, number, {
+            minWords: details.writingWords[0], marked: Boolean(unlockedModels?.writing),
+          })}
           savedCount={savedWork.writing.length}
           savedDrafts={restorableWeeklyDrafts(savedWork.writing, number, Boolean(unlockedModels?.writing))}
           signedIn={viewer.signedIn}

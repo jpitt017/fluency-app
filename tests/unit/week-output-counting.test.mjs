@@ -18,6 +18,7 @@ import { submissionSaveTarget } from '../../lib/b1b2/writing-save-target.mjs';
 import * as verbatimTranscription from '../../lib/b1b2/verbatim-transcription.mjs';
 import * as learnerTranscription from '../../lib/b1b2/learner-transcription.mjs';
 import * as pronunciationFlags from '../../lib/b1b2/pronunciation-flags.mjs';
+import * as weekDone from '../../lib/curriculum/week-done.mjs';
 import * as pronunciationSupport from '../../lib/curriculum/pronunciation-support.mjs';
 
 const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
@@ -40,6 +41,7 @@ function load(path, modules, logs) {
     require: (name) => {
       if (name === '@/lib/b1b2/placement-writing.mjs') return placementWriting;
       if (name === '@/lib/curriculum/learner-messages.mjs' || name === './learner-messages.mjs') return learnerMessages;
+      if (name === './week-done.mjs') return weekDone;
       if (!(name in modules)) throw new Error(`Unexpected dependency: ${name}`);
       return modules[name];
     },
@@ -51,7 +53,7 @@ function load(path, modules, logs) {
 
 function setup({ noAdmin = false, failWrite = false, throwWrite = false, failRefresh = false, duration = null,
   failSave = false, failSpeakingSave = false, part3Turn = null, part3User = 'learner-1',
-  writingModelAnswer = 'A fresh Labs model with clear paragraphs and linking words.', role = 'learner' } = {}) {
+  writingModelAnswer = 'A fresh Labs model with clear paragraphs and linking words.', role = 'learner', marked = false, failRead = false } = {}) {
   const rows = [];
   const supportRows = [];
   // 0090: weekly writing and Labs speaking are saved to the account now. This
@@ -110,7 +112,15 @@ function setup({ noAdmin = false, failWrite = false, throwWrite = false, failRef
       };
     } },
     from(table) {
-      if (table === 'week_output_submissions') return { async upsert(row, options) {
+      // The server reads the saved texts and the marker back before it counts.
+      const reads = (data) => {
+        const query = {};
+        for (const step of ['select', 'eq', 'order']) query[step] = () => query;
+        query.limit = async () => (failRead ? { data: null, error: { message: 'private read failure' } } : { data: data(), error: null });
+        return query;
+      };
+      if (table === 'writing_submissions') return reads(() => saved.filter((entry) => entry.table === table).map((entry) => entry.row));
+      if (table === 'week_output_submissions') return { ...reads(() => (marked || rows.length ? [{ skill: 'writing' }] : [])), async upsert(row, options) {
         assert.equal(options.onConflict, 'user_id,week_number,skill');
         if (throwWrite) throw new Error('private write exception');
         if (failWrite) return { error: { message: 'private write failure' } };
@@ -228,7 +238,7 @@ function setup({ noAdmin = false, failWrite = false, throwWrite = false, failRef
       loadRecordings: async () => [],
       workSupport: async () => ({ drafts: true, weekColumns: true }),
     },
-    '@/lib/curriculum/week-done.mjs': { isSyllabusWeek: (value) => Number.isInteger(value) && value >= 1 && value <= 32 },
+    '@/lib/curriculum/week-done.mjs': weekDone,
     '@/lib/b1b2/verbatim-transcription.mjs': verbatimTranscription,
     '@/lib/b1b2/learner-transcription.mjs': learnerTranscription,
     '@/lib/b1b2/writing-feedback-quality.mjs': { targetWordFeedback: () => null },
@@ -255,8 +265,10 @@ function setup({ noAdmin = false, failWrite = false, throwWrite = false, failRef
   return { rows, supportRows, attempts, part3Queries, uploads, saved, logs, writing, speaking, refreshes: () => refreshes };
 }
 
-function writingRequest(prompt = week1.writing.prompt, weekNumber = 1) {
-  return { json: async () => ({ text: 'I wrote about a change in my life.', prompt, weekNumber }) };
+const words = (count) => Array.from({ length: count }, (_, index) => `word${index}`).join(' ');
+
+function writingRequest(prompt = week1.writing.prompt, weekNumber = 1, text = words(60)) {
+  return { json: async () => ({ text, prompt, weekNumber }) };
 }
 
 function speakingRequest(prompt = week1.speaking.prompt, weekNumber = 1, isAudio = true, support = null, taskId = '') {
@@ -418,6 +430,37 @@ test('other prompts, missing weeks and typed speaking do not count as a weekly t
   }
   assert.equal(fixture.rows.length, 0);
   assert.equal(fixture.refreshes(), 0);
+});
+
+test('a weekly text counts only from half of the minimum, and the server checks it', async () => {
+  const fixture = setup();
+  for (const text of ['I like my city.', words(59)]) {
+    const short = await fixture.writing(writingRequest(undefined, 1, text));
+    assert.equal(short.status, 200);
+    assert.equal(short.body.corrected, 'A clearer sentence.', 'the learner still gets feedback');
+    assert.equal(short.body.weekRecorded, false);
+    assert.equal(short.body.modelAnswer, null, 'the example answer stays locked');
+  }
+  assert.equal(fixture.rows.length, 0);
+  assert.equal(fixture.saved.length, 2, 'the short texts are kept');
+
+  const enough = await fixture.writing(writingRequest(undefined, 1, words(60)));
+  assert.equal(enough.body.weekRecorded, true);
+  assert.equal(enough.body.modelAnswer, week1.writing.modelAnswer);
+  assert.equal(fixture.rows.length, 1);
+
+  const shortAgain = await fixture.writing(writingRequest(undefined, 1, 'I like my city.'));
+  assert.equal(shortAgain.body.weekRecorded, true, 'done work stays done');
+});
+
+test('writing that was already done stays done, and a failed read never counts a text', async () => {
+  const old = await setup({ marked: true }).writing(writingRequest(undefined, 1, 'I like my city.'));
+  assert.equal(old.body.weekRecorded, true);
+  const failed = setup({ failRead: true });
+  const response = await failed.writing(writingRequest());
+  assert.equal(response.status, 200);
+  assert.equal(response.body.weekRecorded, false);
+  assert.equal(failed.rows.length, 0);
 });
 
 test('a failed writing progress save preserves feedback and reports that the task did not count', async () => {
