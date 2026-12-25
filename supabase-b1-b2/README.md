@@ -256,7 +256,7 @@ Local values are in `supabase-b1-b2/.env.local` (git-ignored). Committed example
 |---|---|
 | `SUPABASE_B1B2_URL` | Browser + server client |
 | `SUPABASE_B1B2_PUBLISHABLE_KEY` | Browser client |
-| `SUPABASE_B1B2_SERVICE_ROLE_KEY` | Server-only admin/seeding — copy from the dashboard |
+| `SUPABASE_B1B2_SERVICE_ROLE_KEY` | Server-only admin/seeding — a secret key from Settings → API Keys |
 | `SUPABASE_B1B2_DB_URL` | Direct Postgres connection for migration tooling (contains the DB password) |
 
 The DB password was generated at creation. If it is ever exposed, reset it in
@@ -305,7 +305,7 @@ Set these in `.env.local` and in Vercel (Preview + Production):
 ```
 NEXT_PUBLIC_SUPABASE_URL=https://ebzmkhrssgnzmixfsuso.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=sb_publishable_...
-SUPABASE_SERVICE_ROLE_KEY=...        # Stripe webhook + admin paths only
+SUPABASE_SERVICE_ROLE_KEY=sb_secret_...   # server only; never in a NEXT_PUBLIC_ setting
 ```
 
 Until the Vercel values change, deployments keep talking to the old project and

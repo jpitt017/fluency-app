@@ -386,9 +386,12 @@ test('a stale deletion receipt requires a new explicit confirmation', async ({ p
     await page.getByRole('button', { name: 'Delete my learning data & recordings' }).click();
     await page.getByLabel('Type DELETE to confirm').fill('DELETE');
     await page.getByRole('button', { name: 'Delete my data', exact: true }).click();
-    await expect(page.getByText('This saved request could not be verified. Confirm again to start or resume deletion of your current data.')).toBeVisible();
+    await expect(page.getByText("We can't check your earlier request. It may already be finished, so look at your work first. If you confirm again, we'll delete everything you have now.")).toBeVisible();
     expect(phases).toEqual(['finish']);
     expect(await page.evaluate((item) => localStorage.getItem(item), key)).toBeNull();
+    // One more tap must not delete anything: the learner types DELETE again.
+    await expect(page.getByRole('button', { name: 'Delete my data', exact: true })).toBeDisabled();
+    await page.getByLabel('Type DELETE to confirm').fill('DELETE');
     await page.getByRole('button', { name: 'Delete my data', exact: true }).click();
     await expect(page.getByText('Your data has been deleted.')).toBeVisible();
     expect(phases).toEqual(['finish', 'begin', 'finish']);

@@ -162,13 +162,12 @@ class FakeAdmin {
   }
 }
 
-function route({ expanded = true, strict = false, user = USER, source = 'new', objects } = {}) {
-  const admin = new FakeAdmin({ expanded, strict, objects });
+function route({ expanded = true, strict = false, user = USER, source = 'new', objects, secret = 'synthetic-test-secret', admin = new FakeAdmin({ expanded, strict, objects }) } = {}) {
   const client = { auth: { getUser: async () => ({ data: { user: user ? { id: user } : null }, error: null }) } };
   const file = source === 'old' ? 'tests/fixtures/delete-data-0080.route.txt' : 'src/app/api/account/delete-data/route.ts';
   const compiled = ts.transpileModule(readFileSync(file, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
   const exports = {};
-  runInNewContext(compiled, { exports, crypto, Buffer, process: { env: { SUPABASE_SERVICE_ROLE_KEY: 'synthetic-test-secret' } }, console: { error() {} }, require(name) {
+  runInNewContext(compiled, { exports, crypto, Buffer, process: { env: { SUPABASE_SERVICE_ROLE_KEY: secret } }, console: { error() {} }, require(name) {
     if (name === 'node:crypto') return crypto;
     if (name === 'next/server') return { NextResponse: { json: (body, init = {}) => ({ body, status: init.status ?? 200, headers: init.headers }) } };
     if (name === '@/lib/b1b2/retryable-data-deletion.mjs') return deletion;
@@ -398,6 +397,43 @@ test('an ambiguous worker claim removes nothing and remains recoverable', async 
   // Simulate the worker lease becoming reclaimable; the durable barrier stays.
   f.admin.lock.expires_at = IDLE;
   assert.equal((await finish(f, receipt)).status, 200);
+});
+
+// The Supabase key change: the same database, a server with another key.
+for (const [change, before, after] of [['old key to new key', 'synthetic-old-key', 'synthetic-new-key'], ['back to the old key', 'synthetic-new-key', 'synthetic-old-key']]) {
+  test(`a deletion that starts before a key change finishes after it (${change})`, async () => {
+    const first = route({ secret: before });
+    const receipt = await begin(first);
+    first.admin.fault.partialStorage = true;
+    assert.equal((await finish(first, receipt)).status, 503, 'the first try stops half-way');
+    const second = route({ secret: after, admin: first.admin });
+    const result = await finish(second, receipt);
+    assert.equal(result.status, 200);
+    assert.equal(result.body.deleted, true);
+    assert.equal(result.body.alreadyCompleted, false);
+    assert.equal(first.admin.completed, 1);
+    assert.equal(first.admin.objects.get('speaking-recordings').has(`${OTHER}/other.webm`), true);
+  });
+}
+
+test('after a key change, a receipt with no pending job deletes nothing and never says "deleted"', async () => {
+  const first = route({ secret: 'synthetic-old-key' });
+  const receipt = await begin(first);
+  assert.equal((await finish(first, receipt)).status, 200);
+  first.admin.learningRows = 1;
+  first.admin.objects.get('speaking-recordings').add(`${USER}/new-work.webm`);
+  const calls = first.admin.calls.filter((call) => call[0] === 'remove').length;
+  const second = route({ secret: 'synthetic-new-key', admin: first.admin });
+  const refused = await finish(second, receipt);
+  assert.equal(refused.status, 400);
+  assert.equal(refused.body.code, 'stale_receipt');
+  assert.equal(refused.body.deleted, undefined);
+  // Nor may it act on a different job, or on another learner's job.
+  const newer = await begin(second);
+  assert.equal((await finish(second, receipt)).status, 400);
+  assert.equal((await finish(route({ secret: 'synthetic-other-key', user: OTHER, admin: first.admin }), newer)).status, 400);
+  assert.equal(first.admin.learningRows, 1);
+  assert.equal(first.admin.calls.filter((call) => call[0] === 'remove').length, calls);
 });
 
 test('invalid receipts, unauthenticated users and unavailable 0080 RPC fail before Storage', async () => {
