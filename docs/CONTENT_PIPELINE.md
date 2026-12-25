@@ -639,6 +639,17 @@ artifact.
 - Fast speech can be low without any background sound. Then the quietest 0.1 s is
   still far below the loud speech. Listen before you decide.
 
+#### Clean a recording that failed
+
+`mode: clean-audio` with the file name in `only`, such as `week-4-listening.mp3`. It
+downloads the public file, checks that it really fails, and makes the `cleaned-audio`
+artifact with the settings of the approved Week 4 sample (`CLEAN_SETTINGS` in
+`clean-audio.mjs`). A recording that passes or only has a warning is refused. No key is
+given to the step, nothing is recorded, and the file on the site is not touched.
+
+The length and the timing stay the same, to 5 ms, or the run fails. So the captions
+and the short clips cut from them still match.
+
 ### Taking a week's speaking clips away
 
 `mode: speaking-revoke` clears the week's speaking addresses in the database, and then

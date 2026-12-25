@@ -46,6 +46,10 @@
 #   background-check    measure the background sound in all the public Weeks 1–4
 #                       listening tracks (each speaker), talks, phrases and word
 #                       cards. Reads and reports only: no key, no change.
+#   clean-audio         clean the one public recording named in `only`, such as
+#                       week-4-listening.mp3, if it failed the background check.
+#                       The `cleaned-audio` artifact only: no key, no upload, and
+#                       the recording on the site is unchanged.
 #   voice-check  synthesise the lines a review asks for by name (one clip per
 #                request), upload them to the private review bucket and attach
 #                them as the `voice-check` artifact, so the voices and their
@@ -86,9 +90,9 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: 'speaking-voice-check | speaking-generate | speaking-week-4-talk | speaking-week-4-release | speaking-release | speaking-revoke | say-it-generate | say-it-level | say-it-release | vocab-generate | vocab-release | background-check | voice-check | voice-sample | generate | review | release | revoke | delete | delete-probes | list'
+        description: 'speaking-voice-check | speaking-generate | speaking-week-4-talk | speaking-week-4-release | speaking-release | speaking-revoke | say-it-generate | say-it-level | say-it-release | vocab-generate | vocab-release | background-check | clean-audio | voice-check | voice-sample | generate | review | release | revoke | delete | delete-probes | list'
         type: choice
-        options: [speaking-voice-check, speaking-generate, speaking-week-4-talk, speaking-week-4-release, speaking-release, speaking-revoke, say-it-generate, say-it-level, say-it-release, vocab-generate, vocab-release, background-check, voice-check, voice-sample, generate, review, release, revoke, delete, delete-probes, list]
+        options: [speaking-voice-check, speaking-generate, speaking-week-4-talk, speaking-week-4-release, speaking-release, speaking-revoke, say-it-generate, say-it-level, say-it-release, vocab-generate, vocab-release, background-check, clean-audio, voice-check, voice-sample, generate, review, release, revoke, delete, delete-probes, list]
         default: voice-check
       weeks:
         description: 'Weeks to act on (comma separated, 1–4; speaking-voice-check is always Week 1, the say-it modes ignore this, voice-check ignores this, one week only for voice-sample)'
@@ -104,7 +108,7 @@ on:
         type: boolean
         default: false
       only:
-        description: 'voice-check / say-it-generate: named clips to re-record (e.g. tom-two-lines or say-it-w3-s1,say-it-w2-c1); empty = all of them. vocab-generate: clips to record again. say-it-release: the approved clips (required)'
+        description: 'voice-check / say-it-generate: named clips to re-record (e.g. tom-two-lines or say-it-w3-s1,say-it-w2-c1); empty = all of them. vocab-generate: clips to record again. say-it-release: the approved clips (required). clean-audio: one file, such as week-4-listening.mp3'
         type: string
         default: ''
       review_run:
@@ -160,7 +164,7 @@ jobs:
       - run: npm ci
 
       - name: Install ffmpeg (MP3 encoding)
-        if: ${{ inputs.mode == 'generate' || inputs.mode == 'voice-check' || inputs.mode == 'voice-sample' || inputs.mode == 'speaking-voice-check' || inputs.mode == 'speaking-generate' || (inputs.mode == 'say-it-generate' && !inputs.dry_run) || (inputs.mode == 'vocab-generate' && !inputs.dry_run) || (inputs.mode == 'speaking-week-4-talk' && !inputs.dry_run) || inputs.mode == 'say-it-level' || inputs.mode == 'background-check' }}
+        if: ${{ inputs.mode == 'generate' || inputs.mode == 'voice-check' || inputs.mode == 'voice-sample' || inputs.mode == 'speaking-voice-check' || inputs.mode == 'speaking-generate' || (inputs.mode == 'say-it-generate' && !inputs.dry_run) || (inputs.mode == 'vocab-generate' && !inputs.dry_run) || (inputs.mode == 'speaking-week-4-talk' && !inputs.dry_run) || inputs.mode == 'say-it-level' || inputs.mode == 'background-check' || inputs.mode == 'clean-audio' }}
         run: sudo apt-get update && sudo apt-get install -y ffmpeg
 
       - name: Check ELEVENLABS_API_KEY availability
@@ -185,11 +189,11 @@ jobs:
 
       # Every mode except a generate dry-run and the artifact-only modes
       # (speaking voice check, say-it-generate, say-it-level, vocab-generate,
-      # background-check) reads or writes Supabase, so a missing secret is fatal here
+      # background-check, clean-audio) reads or writes Supabase, so a missing secret is fatal here
       # first. The value is never printed: only its length, so an empty secret
       # that is merely whitespace is still distinguishable from a short one.
       - name: Check SUPABASE_SERVICE_ROLE_KEY availability
-        if: ${{ ((inputs.mode != 'generate' && inputs.mode != 'speaking-week-4-talk') || !inputs.dry_run) && inputs.mode != 'speaking-voice-check' && inputs.mode != 'say-it-generate' && inputs.mode != 'say-it-level' && inputs.mode != 'vocab-generate' && inputs.mode != 'background-check' && ((inputs.mode != 'vocab-release' && inputs.mode != 'speaking-week-4-release') || !inputs.dry_run) }}
+        if: ${{ ((inputs.mode != 'generate' && inputs.mode != 'speaking-week-4-talk') || !inputs.dry_run) && inputs.mode != 'speaking-voice-check' && inputs.mode != 'say-it-generate' && inputs.mode != 'say-it-level' && inputs.mode != 'vocab-generate' && inputs.mode != 'background-check' && inputs.mode != 'clean-audio' && ((inputs.mode != 'vocab-release' && inputs.mode != 'speaking-week-4-release') || !inputs.dry_run) }}
         env:
           SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: |
@@ -341,6 +345,23 @@ jobs:
         with:
           name: background-check
           path: background-check/
+          retention-days: 30
+
+      # Public audio in, one file out. No key of any kind is given to this step.
+      - name: Clean one public recording
+        if: ${{ inputs.mode == 'clean-audio' }}
+        env:
+          ONLY: ${{ inputs.only }}
+        run: node scripts/generate-course-audio.mjs --clean-audio "$ONLY"
+
+      # Kept for 30 days: clean-release uploads this exact file, by run.
+      - name: Cleaned recording for a listen (MP3 + report)
+        if: ${{ inputs.mode == 'clean-audio' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: cleaned-audio
+          path: cleaned-audio/
+          if-no-files-found: error
           retention-days: 30
 
       - name: Generate all speaking clips, unreleased in private review storage
@@ -554,7 +575,7 @@ jobs:
       - name: Run the audio pipeline tests
         run: |
           env -u ALLOW_PRODUCTION_RELEASE -u SUPABASE_SERVICE_ROLE_KEY \
-            node --test tests/unit/listening-audio-pipeline.test.mjs tests/unit/listening-trial.test.mjs tests/unit/listening-audio-delete.test.mjs tests/unit/listening-audio-approval.test.mjs tests/unit/say-it-audio.test.mjs tests/unit/say-it-level.test.mjs tests/unit/vocab-audio.test.mjs tests/unit/vocab-level.test.mjs tests/unit/vocab-release.test.mjs tests/unit/week-4-talk-release.test.mjs tests/unit/background-check.test.mjs tests/unit/public-background.test.mjs
+            node --test tests/unit/listening-audio-pipeline.test.mjs tests/unit/listening-trial.test.mjs tests/unit/listening-audio-delete.test.mjs tests/unit/listening-audio-approval.test.mjs tests/unit/say-it-audio.test.mjs tests/unit/say-it-level.test.mjs tests/unit/vocab-audio.test.mjs tests/unit/vocab-level.test.mjs tests/unit/vocab-release.test.mjs tests/unit/week-4-talk-release.test.mjs tests/unit/background-check.test.mjs tests/unit/public-background.test.mjs tests/unit/clean-audio.test.mjs
 
       # MP3 + WebVTT for each generated week, so a week can be listened to (with
       # captions) before anyone approves it.

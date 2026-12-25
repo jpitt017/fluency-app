@@ -43,6 +43,9 @@
  *   --background-check      measure all the public Weeks 1-4 listening tracks,
  *                           talks, phrases and word cards, and write
  *                           ./background-check/: reads only, no key
+ *   --clean-audio NAME      a cleaned copy of one public recording that failed,
+ *                           such as week-4-listening.mp3, in ./cleaned-audio/
+ *                           only: no key, Storage or database write
  *
  * Weeks 1-4 listening (the current production path, ElevenLabs voices):
  *   --voice-check       the reviewed lines -> private review bucket: Tom's first
@@ -133,6 +136,7 @@ import { VOCAB_CHARACTER_LIMIT, generateVocabClips, planVocabRun } from './lib/c
 import { finishVocabClips } from './lib/course-audio/vocab-level.mjs';
 import { readApprovedTalk, releaseWeek4Talk } from './lib/course-audio/week-4-talk-release.mjs';
 import { checkPublicAudio, reportLines, reportNotice } from './lib/course-audio/public-background.mjs';
+import { cleanPublicRecording, cleanReportLines } from './lib/course-audio/clean-audio.mjs';
 import { readApprovedVocabClips, releaseVocabClips } from './lib/course-audio/vocab-release.mjs';
 import { SAY_IT_PEAK_DBTP, comparisonAdvice, levelSayItClips, measureCourseAudio, parseTargetLufs } from './lib/course-audio/say-it-level.mjs';
 
@@ -1172,7 +1176,20 @@ async function backgroundCheck() {
   if (unread) throw new Error(`${unread} recordings could not be read, so the report is not complete`);
 }
 
+/** Cleans one failed public recording into ./cleaned-audio/. No key, no upload. */
+async function cleanAudio(name) {
+  if (!name || name.startsWith('--')) throw new Error('Give only: one file name, such as week-4-listening.mp3');
+  const outputDir = path.join(process.cwd(), 'cleaned-audio');
+  const result = await cleanPublicRecording({ name, outputDir });
+  const lines = cleanReportLines(result);
+  await writeFile(path.join(outputDir, 'review.md'), `${lines.join('\n')}\n`, 'utf8');
+  console.log(lines.join('\n'));
+  console.log(`::notice title=Cleaned copy::${result.file}: ${result.before.gapDb} dB before, ${result.after.gapDb} dB after, ${result.seconds.toFixed(3)} s, original ${result.sourceSha256}, cleaned ${result.sha256}`);
+  if (process.env.GITHUB_STEP_SUMMARY) await appendSummary(...lines);
+}
+
 async function main() {
+  if (args.includes('--clean-audio')) return cleanAudio(args[args.indexOf('--clean-audio') + 1]);
   if (args.includes('--background-check')) return backgroundCheck();
   if (args.includes('--vocab-generate')) return vocabGenerate(args[args.indexOf('--vocab-generate') + 1], args[args.indexOf('--earlier-run') + 1], nameListArg('--only'));
   if (args.includes('--speaking-week-4-release')) return week4TalkRelease(args[args.indexOf('--speaking-week-4-release') + 1]);
