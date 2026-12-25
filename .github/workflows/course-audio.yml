@@ -537,12 +537,14 @@ jobs:
       - name: Run the audio pipeline tests
         run: |
           env -u ALLOW_PRODUCTION_RELEASE -u SUPABASE_SERVICE_ROLE_KEY \
-            node --test tests/unit/listening-audio-pipeline.test.mjs tests/unit/listening-trial.test.mjs tests/unit/listening-audio-delete.test.mjs tests/unit/listening-audio-approval.test.mjs tests/unit/say-it-audio.test.mjs tests/unit/say-it-level.test.mjs tests/unit/vocab-audio.test.mjs tests/unit/vocab-level.test.mjs tests/unit/vocab-release.test.mjs tests/unit/week-4-talk-release.test.mjs
+            node --test tests/unit/listening-audio-pipeline.test.mjs tests/unit/listening-trial.test.mjs tests/unit/listening-audio-delete.test.mjs tests/unit/listening-audio-approval.test.mjs tests/unit/say-it-audio.test.mjs tests/unit/say-it-level.test.mjs tests/unit/vocab-audio.test.mjs tests/unit/vocab-level.test.mjs tests/unit/vocab-release.test.mjs tests/unit/week-4-talk-release.test.mjs tests/unit/background-check.test.mjs
 
       # MP3 + WebVTT for each generated week, so a week can be listened to (with
       # captions) before anyone approves it.
+      # Also when the background sound check stops a track: nothing was uploaded to
+      # Storage, but the track is paid for and a person can listen to it here.
       - name: Tracks for a listen (MP3 + captions)
-        if: ${{ inputs.mode == 'generate' && !inputs.dry_run }}
+        if: ${{ !cancelled() && inputs.mode == 'generate' && !inputs.dry_run && hashFiles('audio-out/weeks-01-04/*.mp3') != '' }}
         uses: actions/upload-artifact@v7
         with:
           name: review

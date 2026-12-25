@@ -402,6 +402,12 @@ any track depends on it.
    number), and each cue is one sentence;
 4. encodes one MP3 and one WebVTT file per track, with one caption cue per
    sentence timed to the audio;
+   The MP3 is then checked for a **background sound**, before that track is uploaded
+   (`background-check.mjs`): quiet moments against loud speech, for the whole track and
+   for each speaker, without the complete silence. Below 30 dB the run stops and names the
+   speaker and the times; from 30 to 35 dB it only warns. The `review` artifact is still
+   made, so a stopped track can be listened to. Under 20 s of speech there is no verdict,
+   because short clean speech often has too few quiet moments;
 5. uploads both to the **private** `course-audio-review` bucket under
    `weeks-01-04/ai-trial/` and writes the row **unreleased** with
    `source: "ai-trial"` and no `audio_url`;

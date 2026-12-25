@@ -310,6 +310,8 @@ jobs:
       - run: node --test tests/unit/vocabulary-listen-line.test.mjs
       # Say it clips: neutral names, no symbols voiced, artifact only, approved-only release.
       - run: node --test tests/unit/say-it-audio.test.mjs tests/unit/say-it-level.test.mjs tests/unit/vocab-audio.test.mjs tests/unit/vocab-level.test.mjs tests/unit/vocab-release.test.mjs tests/unit/week-4-talk-release.test.mjs tests/unit/review-word-audio.test.mjs tests/unit/answer-bundle.test.mjs
+      # Background sound in a recording: the limits, each speaker, and the stop before an upload.
+      - run: node --test tests/unit/background-check.test.mjs
       - run: node --test tests/unit/listening-audio-delete.test.mjs
       # The player's controls: progress bar, ±5 s, keyboard, touch targets, and
       # that the two-play limit stays gone.

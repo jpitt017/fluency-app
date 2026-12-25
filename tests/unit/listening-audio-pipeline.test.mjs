@@ -548,7 +548,8 @@ test('the voice-check clips travel as a `voice-check` artifact, on the Node 24 a
 test('a generate run attaches the tracks (MP3 + captions) as the `review` artifact for 3 days', () => {
   const block = workflow.split('- name: Tracks for a listen (MP3 + captions)')[1]?.split('- name:')[0];
   assert.ok(block, 'generate has an artifact step');
-  assert.match(block, /if: \$\{\{ inputs\.mode == 'generate' && !inputs\.dry_run \}\}/);
+  // Also after a failed background sound check: the track is paid for, and a person can listen to it.
+  assert.match(block, /if: \$\{\{ !cancelled\(\) && inputs\.mode == 'generate' && !inputs\.dry_run && hashFiles\('audio-out\/weeks-01-04\/\*\.mp3'\) != '' \}\}/);
   assert.match(block, /uses: actions\/upload-artifact@v7/);
   assert.match(block, /name: review\n/);
   assert.match(block, /audio-out\/weeks-01-04\/\*\.mp3/);
@@ -633,6 +634,12 @@ test('a full week generates MP3 + WebVTT and uploads them to the private review 
       encoded = { wav, outFile };
       // Stand in for ffmpeg: the pipeline reads the MP3 back to upload it.
       await writeFile(outFile, wav.subarray(0, 64));
+    },
+    checkBackground: async (file, cues) => {
+      assert.equal(uploaded.length, 0, 'the background sound is checked before anything is uploaded');
+      assert.equal(file, encoded.outFile);
+      assert.deepEqual([...new Set(cues.map((cue) => cue.speaker))], ['Host', 'Ellie']);
+      return { verdict: 'pass' };
     },
   });
 

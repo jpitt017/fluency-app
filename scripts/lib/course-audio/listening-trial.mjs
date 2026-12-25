@@ -52,6 +52,7 @@ import {
   uploadToBucket,
 } from './publish.mjs';
 import { DEFAULT_REVIEW_BUCKET, TRIAL_PREFIX, AUDIO_BUCKET } from './delete-guard.mjs';
+import { assertQuietBackground } from './background-check.mjs';
 
 export const DEFAULT_CURRICULUM = 'supabase-b1-b2/content/curriculum/weeks-01-04-details.json';
 
@@ -356,6 +357,7 @@ export async function generateListeningTrial(options) {
     pace = options.rate != null ? { ...resolvePace(DEFAULT_PACE), speed: options.rate } : DEFAULT_PACE,
     model = TTS_MODEL,
     encoder = encodeMp3,
+    checkBackground = assertQuietBackground,
     reviewBucket = DEFAULT_REVIEW_BUCKET,
     log = () => {},
   } = options;
@@ -426,10 +428,12 @@ export async function generateListeningTrial(options) {
     captionsUrl: null,
   };
 
+  // Encode and check before uploading: a track with a background sound stops here.
+  await encoder(wav, mp3Path);
+  result.background = await checkBackground(mp3Path, timing.cues, { log });
+
   if (upload) {
     if (!client) throw new Error('Uploading needs a Supabase service-role client');
-    // Encode before uploading: the MP3 is the artefact that must exist.
-    await encoder(wav, mp3Path);
     const mp3 = await readFile(mp3Path);
     const captions = Buffer.from(vtt, 'utf8');
     await uploadToBucket(client, { bucket: reviewBucket, key: result.audioKey, contentType: 'audio/mpeg', body: mp3 });
@@ -449,8 +453,6 @@ export async function generateListeningTrial(options) {
       generatedAt: new Date().toISOString(),
     });
     result.uploaded = true;
-  } else {
-    await encoder(wav, mp3Path);
   }
 
   return result;
