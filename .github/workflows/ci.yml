@@ -290,6 +290,8 @@ jobs:
       - run: node --test tests/unit/ci-changes.test.mjs
       # Task 45b: supabase start is retried only on a port clash, 3 tries in all.
       - run: node --test tests/unit/supabase-start-retry.test.mjs
+      # The private backup tools, with invented data only. A backup itself never runs on GitHub.
+      - run: node --test tests/unit/private-backup.test.mjs
       # The cross-branch E2E lock library, PR spec selection, stale-fixture
       # cleanup and the workflow shape that keeps one branch from cancelling
       # another (the lock itself is gone: each job owns a local stack).

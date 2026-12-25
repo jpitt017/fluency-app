@@ -34,10 +34,10 @@ const api = (key) => createClient(LOCAL.api, key, { auth: { persistSession: fals
 const must = (result) => { if (result.error) throw result.error; return result.data; };
 const ok = (text) => console.log(`ok  ${text}`);
 
-async function sql(use) {
+async function sql(work) {
   const client = new pg.Client({ ...LOCAL.db, database: 'postgres', password: LOCAL.password });
   await client.connect();
-  try { return await use((text, values) => client.query(text, values)); } finally { await client.end(); }
+  try { return await work((text, values) => client.query(text, values)); } finally { await client.end(); }
 }
 
 /** One hash of every row in the app, login and file tables. */

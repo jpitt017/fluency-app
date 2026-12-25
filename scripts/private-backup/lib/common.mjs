@@ -6,9 +6,12 @@ export const LIVE_PROJECT_NAME = 'Fluency Studio (the live app)';
 export class BackupProblem extends Error {}
 
 const secrets = new Set();
-/** Remember a typed secret, only so that it can be taken out of any message. */
+/**
+ * Remember a typed secret, only so that it can be taken out of any message.
+ * A very short one is refused anyway, and hiding it would show where it was.
+ */
 export function guardSecret(value) {
-  if (typeof value === 'string' && value.length >= 4) secrets.add(value);
+  if (typeof value === 'string' && value.length >= 8) secrets.add(value);
   return value;
 }
 export function withoutSecrets(text) {
@@ -48,8 +51,9 @@ export function megabytes(bytes) {
 
 export function makeProgress(out = process.stdout) {
   let last = 0;
+  let open = false; // is there a changing line on the screen?
   return {
-    say(text) { out.write(`${withoutSecrets(text)}\n`); },
+    say(text) { out.write(`${open ? '\r\x1b[K' : ''}${withoutSecrets(text)}\n`); open = false; },
     /** One line that keeps changing, at most four times a second. */
     tick(text, { force = false } = {}) {
       const now = Date.now();
@@ -57,6 +61,7 @@ export function makeProgress(out = process.stdout) {
       last = now;
       out.write(out.isTTY ? `\r\x1b[K  ${text}` : (force ? `  ${text}\n` : ''));
       if (force && out.isTTY) out.write('\n');
+      open = Boolean(out.isTTY) && !force;
     },
   };
 }

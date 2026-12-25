@@ -6,7 +6,7 @@ const SUPABASE_SCHEMAS = ['auth', 'storage', 'extensions', 'graphql', 'graphql_p
   '_analytics', '_supavisor', 'vault', 'pgbouncer', 'pgsodium', 'pgsodium_masks', 'net', 'cron', 'pgmq', 'pgtle', 'information_schema'];
 const ACCOUNT_TABLES = ['"auth"."users"', '"auth"."identities"', '"auth"."mfa_factors"', '"storage"."buckets"', '"storage"."objects"'];
 // Sign-in sessions, one-time codes, logs and Supabase's own version lists.
-const NOT_NEEDED = /^"(auth"\."(sessions|refresh_tokens|one_time_tokens|flow_state|mfa_amr_claims|mfa_challenges|webauthn_challenges|oauth_client_states|saml_relay_states|audit_log_entries|schema_migrations|instances)|storage"\."(migrations|bucket_lifecycle_states|s3_multipart_uploads|s3_multipart_uploads_parts|lifecycle_abandoned_artifacts)|supabase_functions"\."migrations|_?realtime"\..*|_supavisor"\..*|_analytics"\..*)$/;
+export const NOT_NEEDED = /^"(auth"\."(sessions|refresh_tokens|one_time_tokens|flow_state|mfa_amr_claims|mfa_challenges|webauthn_challenges|oauth_client_states|saml_relay_states|audit_log_entries|schema_migrations|instances)|storage"\."(migrations|bucket_lifecycle_states|s3_multipart_uploads|s3_multipart_uploads_parts|lifecycle_abandoned_artifacts)|supabase_functions"\."migrations|_?realtime"\..*|_supavisor"\..*|_analytics"\..*)"$/;
 
 /** What is in the database, from one read-only moment. */
 export async function inspectDatabase(read, onTable = () => {}) {

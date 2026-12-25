@@ -81,13 +81,13 @@ export async function checkStorageKey(target, key, fetchImpl = fetch) {
 }
 
 /** Gives the open response of one file. Tries again when the internet is slow. */
-export async function readStoredFile(target, key, { bucket, path }, use, { fetchImpl = fetch, wait = 1000 } = {}) {
+export async function readStoredFile(target, key, { bucket, path }, work, { fetchImpl = fetch, wait = 1000 } = {}) {
   const place = `object/authenticated/${encodeURIComponent(bucket)}/${path.split('/').map(encodeURIComponent).join('/')}`;
   for (let attempt = 1; ; attempt += 1) {
     let status = 'connection problem';
     try {
       const response = await storageGet(target, key, place, fetchImpl);
-      if (response.ok) return await use(response);
+      if (response.ok) return await work(response);
       status = response.status;
       await response.body?.cancel();
     } catch (error) { if (error instanceof BackupProblem || ['ENOSPC', 'EACCES', 'EIO'].includes(error.code)) throw error; }

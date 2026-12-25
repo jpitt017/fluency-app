@@ -35,13 +35,13 @@ export function assertLocalKey(key) {
   if (key.startsWith('eyJ') && JSON.parse(Buffer.from(key.split('.')[1], 'base64url').toString('utf8')).ref) throw new BackupProblem('Refused: this key is from an online project.');
 }
 
-async function withDatabase(target, use) {
+async function withDatabase(target, work) {
   assertLocalTarget(target);
   const client = new pg.Client({ ...target.db, database: 'postgres', password: target.password, ssl: false });
   try { await client.connect(); } catch { throw new BackupProblem('The local test setup is not running. Start it with: supabase start'); }
   try {
     await client.query("set search_path = ''"); // full names, as when the backup was made
-    return await use(async (sql, values) => (await client.query(sql, values)).rows);
+    return await work(async (sql, values) => (await client.query(sql, values)).rows);
   } finally { await client.end(); }
 }
 
