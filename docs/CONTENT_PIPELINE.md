@@ -536,6 +536,85 @@ refuses a file that is not the reviewed one, or whose line has changed since. It
 writes no database row: learners hear a clip once its URL is in
 `weeks-01-04-details.json`, which is a normal reviewed change.
 
+### Word card clips
+
+`mode: vocab-generate` records the 58 Weeks 1–4 word cards: the word, a 0.8 s
+pause, then the card's example sentence, with the Say it voices. Files only: the
+steps have no Supabase key, and learners hear nothing.
+
+- **`review_run` is required.** The clips of that run are kept and cost nothing.
+  Start from the approved sample, run `51683915168`. A clip is recorded only if
+  that run does not have it, its card has changed, or it is named in `only`.
+- **Use `dry_run` first.** It gives the exact number of clips and characters.
+- A run stops at 3,500 characters, retries included. If it stops early, the
+  `vocab-review` artifact still holds every finished clip: give that run as the
+  next `review_run`.
+- The same run then makes the clips to listen to, the `vocab-levelled` artifact:
+  0.1 s of silence before the first word, 0.3 s after the last, and the Say it
+  volume (`target_lufs`, default -18 LUFS; within 1 LU, true peak at or below
+  -1.5 dBTP). `vocab-review` keeps the originals for the next run.
+- Names are `vocab-w<week>-<word>`, so changing a card never mixes up two clips.
+
+The voice is given "get used to something" or "put something off" where the card
+says "get used to" or "put (something) off", so no clip ends on a strong "to" or
+"of". The card keeps its own text (`SPOKEN_WORDS` in `vocab-trial.mjs`).
+
+#### Release
+
+The approved files are fixed in `lib/curriculum/word-clips.json`: the run, and the
+SHA-256 of its `vocab-levelled` download. `released` in that file is the switch.
+While it is `false`, no card points at a new clip.
+
+1. Run `mode: vocab-release` with `dry_run`, from the branch of the PR. It checks
+   the download, and then every file and its text. It uploads nothing.
+2. Run it again without `dry_run`, with the same checkbox and phrase as every other
+   release. It uploads all 58 files, then downloads each one as a learner would and
+   compares it. It records nothing and writes no database row. If it fails, run it
+   again: learners notice nothing.
+3. Only after it is green, set `released` to `true` in the PR. CI runs
+   `scripts/check-word-clips.mjs`, which fails while any of the 58 is not online.
+4. Merge. The Listen buttons appear with the deployment.
+
+#### Undo
+
+1. Set `released` to `false` in a small PR and merge it. When it is deployed, the
+   new Listen buttons are gone, and four words have their older clip again. For a
+   faster undo, first go back to the last deployment in Vercel.
+2. Leave the files in Storage. Nothing points at them, and a page that is still open
+   keeps working. Never delete them while the switch is on.
+
+While a switch is on, a unit test fails if a card's word or sentence, or the Week 4
+talk, no longer matches its approved clip.
+
+### Week 4 talk only
+
+`mode: speaking-week-4-talk` records the Week 4 model talk again and nothing
+else: 687 characters, with a limit of 1,400 for a retry. `dry_run` shows the text
+and the count. The clip goes to the private review bucket and the run's artifact.
+"1890" is sent as "eighteen ninety"; the page
+keeps the number.
+
+#### Release and undo
+
+The new text and the new talk go live in the same merge, so there is no time
+between them. `speaking-week-4-release` uploads the approved talk under a new name,
+`speaking-week-4-model-2.mp3`, which no page uses yet. The older talk and the three
+pronunciation clips are never written, and no database row changes.
+
+1. Run `mode: speaking-week-4-release` with `dry_run`, then without it, with the
+   usual checkbox and phrase. The approved run, the SHA-256 of its download and the
+   hash of its text are fixed in `lib/curriculum/week-4-talk.json`. The real run also
+   compares the file with the one in the private review bucket, and with the one
+   online after the upload. The run's artifact is kept for 3 days only.
+2. When it is green, set `released` to `true` in that file, in the PR with the new
+   text. CI fails if the talk is not online. Then merge.
+
+To undo it, set `released` to `false` **and** take the new sentence out of the model
+in the same PR. The older talk is still in its place. Leave the new file in Storage.
+
+`speaking-release` refuses Week 4, because it would copy the newer talk over the
+older one.
+
 ### Marking
 
 Listening answers are saved but **not marked** yet: `WeekInputTask` records

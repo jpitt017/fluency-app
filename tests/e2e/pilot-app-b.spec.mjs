@@ -1,5 +1,6 @@
 import { expect as baseExpect, test } from './helpers/isolated-test.mjs';
 import { createClient } from '@supabase/supabase-js';
+import { WORD_CLIPS } from '../../lib/curriculum/word-clips.mjs';
 import { assertE2ESupabaseApiTarget } from '../../scripts/assert-e2e-supabase-target.mjs';
 import { acquireTestUser, releaseTestUser } from '../../scripts/lib/e2e-user-pool.mjs';
 import { canUseReadingGateFixture, signInExistingLearnerForE2E } from './helpers/reading-gate.mjs';
@@ -64,11 +65,19 @@ test.describe('pilot check fixes, group B', () => {
     await expect(box).toBeDisabled();
   });
 
-  test('6: the words step does not promise Listen when words have no recording', async ({ page }) => {
+  test('6: the words step promises Listen only when every word has a recording', async ({ page }) => {
     await page.goto('/week/1/vocabulary');
     const vocabulary = page.getByRole('region', { name: 'Vocabulary practice', exact: true });
-    await expect(vocabulary.getByText('Read the new words for this week.', { exact: true })).toBeVisible();
-    await expect(vocabulary.getByText(/Tap Listen/)).toHaveCount(0);
+    // Week 1 has a few older recordings, and all of them once the switch is on.
+    const line = WORD_CLIPS.released ? 'Read the new words for this week. Tap Listen to hear each one.' : 'Read the new words for this week.';
+    await expect(vocabulary.getByText(line, { exact: true })).toBeVisible();
+    if (WORD_CLIPS.released) {
+      const words = vocabulary.getByRole('article');
+      expect(await words.count()).toBeGreaterThan(0);
+      await expect(words.getByRole('button', { name: 'Listen', exact: true })).toHaveCount(await words.count());
+    } else {
+      await expect(vocabulary.getByText(/Tap Listen/)).toHaveCount(0);
+    }
   });
 
   test('7: a gap card in Review shows the full sentence and no changes line', async ({ page }) => {

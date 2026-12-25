@@ -28,7 +28,8 @@ function collectWords(value, into) {
       if (!C1_BLOCKED_WORDS.has(word)) into.add(word);
     }
   } else if (value && typeof value === 'object') {
-    for (const item of Object.values(value)) collectWords(item, into);
+    // A clip address ("/audio/….mp3") teaches no words.
+    for (const [key, item] of Object.entries(value)) if (key !== 'audioUrl') collectWords(item, into);
   }
 }
 

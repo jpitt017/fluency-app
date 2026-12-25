@@ -183,7 +183,7 @@ jobs:
       # Task 30: verbatim transcription settings, the fully corrected "Your
       # words → Better" version with ranked try-2 fixes, and pronunciation
       # flags plus the authored all-week pronunciation support.
-      - run: node --test tests/unit/speaking-verbatim.test.mjs tests/unit/task47-gemini-transcription.test.mjs tests/unit/task47-adults-only.test.mjs tests/unit/speaking-corrections.test.mjs tests/unit/speaking-pronunciation.test.mjs tests/unit/task34b-coverage.test.mjs tests/unit/task34b-atomic-repairs.test.mjs tests/unit/correction-edits.test.mjs tests/unit/false-correction-guard.test.mjs tests/unit/feedback-report.test.mjs tests/unit/edit-verifier.test.mjs tests/unit/partner-completion.test.mjs tests/unit/task34b-lab-gate.test.mjs tests/unit/task34b-update.test.mjs tests/unit/real-model-eval.test.mjs tests/unit/task34b-fixtures.test.mjs tests/unit/task39_f22_girona.test.mjs tests/unit/task39-provider-adapters.test.mjs tests/unit/task39-ledger.test.mjs tests/unit/task39-report.test.mjs tests/unit/task39-review.test.mjs tests/unit/task39-report-rebuild.test.mjs tests/unit/task39-decode.test.mjs
+      - run: node --test tests/unit/speaking-verbatim.test.mjs tests/unit/task47-gemini-transcription.test.mjs tests/unit/task47-adults-only.test.mjs tests/unit/speaking-corrections.test.mjs tests/unit/speaking-pronunciation.test.mjs tests/unit/used-to-pronunciation.test.mjs tests/unit/task34b-coverage.test.mjs tests/unit/task34b-atomic-repairs.test.mjs tests/unit/correction-edits.test.mjs tests/unit/false-correction-guard.test.mjs tests/unit/feedback-report.test.mjs tests/unit/edit-verifier.test.mjs tests/unit/partner-completion.test.mjs tests/unit/task34b-lab-gate.test.mjs tests/unit/task34b-update.test.mjs tests/unit/real-model-eval.test.mjs tests/unit/task34b-fixtures.test.mjs tests/unit/task39_f22_girona.test.mjs tests/unit/task39-provider-adapters.test.mjs tests/unit/task39-ledger.test.mjs tests/unit/task39-report.test.mjs tests/unit/task39-review.test.mjs tests/unit/task39-report-rebuild.test.mjs tests/unit/task39-decode.test.mjs
       - run: node --conditions=react-server --experimental-strip-types --experimental-loader ./scripts/real-model-eval/loader.mjs --test tests/unit/task34b-second-pass.test.mjs tests/unit/groq-feedback-fallback.test.mjs tests/unit/verify-writing-feedback.test.mjs tests/unit/task39-pipeline-wiring.test.mjs
       # Task 34c: week-grammar recall (A), the Part 3 counters and partner
       # guardrails (C/D), the daily limits and unit costs (E1/E2), the fix-list
@@ -304,8 +304,11 @@ jobs:
       - run: node --test tests/unit/local-supabase-env.test.mjs tests/unit/e2e-learner-tables-cache.test.mjs
       - run: node --test tests/unit/listening-gloss-save.test.mjs
       - run: node --test tests/unit/listening-audio-pipeline.test.mjs
+      # Listen shows on every word card once the clips are switched on, so all of
+      # them must be online first. Switched off, this asks for nothing.
+      - run: node scripts/check-word-clips.mjs
       # Say it clips: neutral names, no symbols voiced, artifact only, approved-only release.
-      - run: node --test tests/unit/say-it-audio.test.mjs tests/unit/say-it-level.test.mjs tests/unit/answer-bundle.test.mjs
+      - run: node --test tests/unit/say-it-audio.test.mjs tests/unit/say-it-level.test.mjs tests/unit/vocab-audio.test.mjs tests/unit/vocab-level.test.mjs tests/unit/vocab-release.test.mjs tests/unit/week-4-talk-release.test.mjs tests/unit/review-word-audio.test.mjs tests/unit/answer-bundle.test.mjs
       - run: node --test tests/unit/listening-audio-delete.test.mjs
       # The player's controls: progress bar, ±5 s, keyboard, touch targets, and
       # that the two-play limit stays gone.

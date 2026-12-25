@@ -1,6 +1,6 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
-import { beginOrResumeDeletion, DeletionProblem, finishDeletion } from '@/lib/b1b2/retryable-data-deletion.mjs';
+import { beginOrResumeDeletion, DeletionProblem, finishDeletion, isPendingDeletion } from '@/lib/b1b2/retryable-data-deletion.mjs';
 import { createAdminSupabase } from '@/utils/supabase/admin';
 import { createServerSupabase } from '@/utils/supabase/server';
 
@@ -12,13 +12,13 @@ const NO_STORE = { 'cache-control': 'private, no-store' };
 function signature(userId: string, jobId: string, secret: string) {
   return createHmac('sha256', secret).update(`learning-data-deletion\0${userId}\0${jobId}`).digest('base64url');
 }
-function verifyReceipt(value: unknown, userId: string, secret: string) {
+function readReceipt(value: unknown, userId: string, secret: string) {
   if (typeof value !== 'string') return null;
   const parts = value.split('.');
   if (parts.length !== 2 || !UUID.test(parts[0]) || !/^[A-Za-z0-9_-]{43}$/.test(parts[1])) return null;
   const expected = Buffer.from(signature(userId, parts[0], secret));
   const supplied = Buffer.from(parts[1]);
-  return supplied.length === expected.length && timingSafeEqual(supplied, expected) ? parts[0] : null;
+  return { jobId: parts[0], signed: supplied.length === expected.length && timingSafeEqual(supplied, expected) };
 }
 
 export async function POST(request: NextRequest) {
@@ -37,7 +37,10 @@ export async function POST(request: NextRequest) {
     if (!admin || !secret) return NextResponse.json({ error: 'Data deletion is temporarily unavailable.' }, { status: 503, headers: NO_STORE });
 
     if (body.phase === 'finish') {
-      const jobId = verifyReceipt(body.receipt, user.id, secret);
+      // The signature uses the service key. After that key changes (or changes
+      // back), a receipt still finishes the job the database holds as pending.
+      const receipt = readReceipt(body.receipt, user.id, secret);
+      const jobId = receipt && (receipt.signed || await isPendingDeletion(admin, user.id, receipt.jobId)) ? receipt.jobId : null;
       if (!jobId) return NextResponse.json({ error: 'This saved request could not be verified. Please start again.', code: 'stale_receipt' }, { status: 400, headers: NO_STORE });
       const result = await finishDeletion(admin, user.id, jobId);
       return NextResponse.json(result, { headers: NO_STORE });

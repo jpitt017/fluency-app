@@ -14,6 +14,7 @@ import {
   SPEAKER_VOICES,
   TTS_MODEL,
   encodeMp3,
+  meteredFetch,
   pcmDurationSeconds,
   pcmToWav,
   resolvePace,
@@ -119,57 +120,55 @@ export function assertWithinCharacterLimit(clips, limit = SAY_IT_CHARACTER_LIMIT
   return total;
 }
 
-/**
- * Counts every character sent, retries included, and refuses the request that
- * would pass the limit. `noRetry` stops synthesiseTurn trying it again.
- */
-function meteredFetch(fetchImpl, limit) {
-  const meter = { sent: 0 };
-  meter.fetch = async (url, init) => {
-    const { length } = JSON.parse(init.body).text;
-    if (meter.sent + length > limit) {
-      throw Object.assign(new Error(`Stopped: the next request would pass the ${limit}-character limit`), { noRetry: true });
-    }
-    meter.sent += length;
-    return fetchImpl(url, init);
-  };
-  return meter;
+/** Records the Say it clips to `outputDir`. Takes no Supabase client. */
+export async function generateSayItClips(options) {
+  if (!options.apiKey) throw new Error('ELEVENLABS_API_KEY is not set');
+  const plan = selectSayItClips((await readSayItPlan(options.curriculum)).clips, options.only);
+  return recordClips({ limit: SAY_IT_CHARACTER_LIMIT, ...options, plan, manifestFile: SAY_IT_MANIFEST });
 }
 
-/** Records the clips to `outputDir` with a manifest. Takes no Supabase client. */
-export async function generateSayItClips(options) {
-  const { apiKey, outputDir, only = null, curriculum, pace = 'b1', encoder = encodeMp3, fetchImpl = globalThis.fetch, limit = SAY_IT_CHARACTER_LIMIT, log = () => {} } = options;
+/**
+ * Records planned clips to `outputDir` with a manifest: every part is its own
+ * request, with 0.8 s of silence between parts. Files only, no Supabase client.
+ *
+ * `kept` holds clips that are already in the folder. The manifest is written even
+ * when a run stops early, so clips that were paid for can be used again.
+ */
+export async function recordClips(options) {
+  const { apiKey, plan, kept = [], manifestFile, limit, outputDir, pace = 'b1', encoder = encodeMp3, fetchImpl = globalThis.fetch, log = () => {} } = options;
   if (!apiKey) throw new Error('ELEVENLABS_API_KEY is not set');
-  const plan = selectSayItClips((await readSayItPlan(curriculum)).clips, only);
   assertWithinCharacterLimit(plan, limit);
   const resolvedPace = resolvePace(pace);
   const meter = meteredFetch(fetchImpl, limit);
   await mkdir(outputDir, { recursive: true });
-  const clips = [];
-  for (const spec of plan) {
-    log(`  ${spec.name} — ${spec.speaker}: ${spec.parts.join(' | ')}`);
-    const before = meter.sent;
-    const audio = [silence(SPEAKING_PAUSE_SECONDS)];
-    for (const [index, text] of spec.parts.entries()) {
-      if (index) audio.push(silence(resolvedPace.paragraphPauseSeconds));
-      const turn = await synthesiseTurn({ speaker: spec.speaker, text, apiKey, rate: resolvedPace.speed, fetchImpl: meter.fetch, log });
-      audio.push(turn.pcm);
+  const manifest = { charactersUsed: 0, clips: [...kept] };
+  try {
+    for (const spec of plan) {
+      log(`  ${spec.name} — ${spec.speaker}: ${spec.parts.join(' | ')}`);
+      const before = meter.sent;
+      const audio = [silence(SPEAKING_PAUSE_SECONDS)];
+      for (const [index, text] of spec.parts.entries()) {
+        if (index) audio.push(silence(resolvedPace.paragraphPauseSeconds));
+        const turn = await synthesiseTurn({ speaker: spec.speaker, text, apiKey, rate: resolvedPace.speed, fetchImpl: meter.fetch, log });
+        audio.push(turn.pcm);
+      }
+      audio.push(silence(SPEAKING_PAUSE_SECONDS));
+      const pcm = Buffer.concat(audio);
+      const mp3Path = path.join(outputDir, `${spec.name}.mp3`);
+      await encoder(pcmToWav(pcm), mp3Path);
+      manifest.clips.push({
+        ...spec,
+        voice: SPEAKER_VOICES[spec.speaker].name,
+        model: TTS_MODEL,
+        durationSeconds: Number(pcmDurationSeconds(pcm).toFixed(2)),
+        charactersUsed: meter.sent - before,
+        sha256: createHash('sha256').update(await readFile(mp3Path)).digest('hex'),
+      });
     }
-    audio.push(silence(SPEAKING_PAUSE_SECONDS));
-    const pcm = Buffer.concat(audio);
-    const mp3Path = path.join(outputDir, `${spec.name}.mp3`);
-    await encoder(pcmToWav(pcm), mp3Path);
-    clips.push({
-      ...spec,
-      voice: SPEAKER_VOICES[spec.speaker].name,
-      model: TTS_MODEL,
-      durationSeconds: Number(pcmDurationSeconds(pcm).toFixed(2)),
-      charactersUsed: meter.sent - before,
-      sha256: createHash('sha256').update(await readFile(mp3Path)).digest('hex'),
-    });
+  } finally {
+    manifest.charactersUsed = meter.sent;
+    await writeFile(path.join(outputDir, manifestFile), `${JSON.stringify(manifest, null, 2)}\n`, 'utf8');
   }
-  const manifest = { charactersUsed: meter.sent, clips };
-  await writeFile(path.join(outputDir, SAY_IT_MANIFEST), `${JSON.stringify(manifest, null, 2)}\n`, 'utf8');
   return manifest;
 }
 

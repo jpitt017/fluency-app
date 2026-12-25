@@ -6,6 +6,8 @@
  *   --speaking-voice-check Week 1 model + two shadowing chunks, Aisha at B1;
  *                           padded and measured, with no Storage/approval writes
  *   --speaking-generate     all 16 model/chunk clips, private review upload only
+ *   --speaking-week-4-talk  only the Week 4 model talk, private review upload;
+ *                           --dry-run shows its text and characters
  *   --speaking-release 1,2  copy selected weeks to the public bucket behind the
  *                           existing production two-key approval guard
  *
@@ -20,6 +22,22 @@
  *                           comparison: no key, Storage or database write
  *   --say-it-release DIR    upload the clips named in --only from a downloaded
  *                           review artifact, behind the two-key approval guard
+ *
+ * Word card clips (ElevenLabs):
+ *   --vocab-generate DIR    the 58 Weeks 1-4 word cards (word, pause, example
+ *                           sentence), to ./vocab-review/ only: no Storage or
+ *                           database write. Clips in DIR, the files of
+ *                           --earlier-run N, are kept unless named in --only;
+ *                           --dry-run prints the plan and calls nothing
+ *   --vocab-level DIR       shorten the silence and even out the volume of those
+ *                           clips into ./vocab-levelled/ (--source-run N,
+ *                           --target -18): no key, Storage or database write
+ *
+ *   --speaking-week-4-release DIR  upload the approved Week 4 talk in DIR under
+ *                           its new name; same override and --dry-run
+ *   --vocab-release DIR     upload the approved word card clips in DIR to the
+ *                           public bucket (production needs the release
+ *                           override); --dry-run only checks the files
  *
  * Weeks 1-4 listening (the current production path, ElevenLabs voices):
  *   --voice-check       the reviewed lines -> private review bucket: Tom's first
@@ -94,6 +112,9 @@ import {
   generateSpeakingTrials,
   generateSpeakingVoiceCheck,
   publishSpeakingWeek,
+  WEEK_4_TALK_CHARACTER_LIMIT,
+  generateWeek4Talk,
+  readWeek4Talk,
 } from './lib/course-audio/speaking-trial.mjs';
 import {
   SAY_IT_CHARACTER_LIMIT,
@@ -103,6 +124,10 @@ import {
   releaseSayItClips,
   selectSayItClips,
 } from './lib/course-audio/say-it-trial.mjs';
+import { VOCAB_CHARACTER_LIMIT, generateVocabClips, planVocabRun } from './lib/course-audio/vocab-trial.mjs';
+import { finishVocabClips } from './lib/course-audio/vocab-level.mjs';
+import { readApprovedTalk, releaseWeek4Talk } from './lib/course-audio/week-4-talk-release.mjs';
+import { readApprovedVocabClips, releaseVocabClips } from './lib/course-audio/vocab-release.mjs';
 import { SAY_IT_PEAK_DBTP, comparisonAdvice, levelSayItClips, measureCourseAudio, parseTargetLufs } from './lib/course-audio/say-it-level.mjs';
 
 /**
@@ -833,19 +858,21 @@ async function revokeWeek(weeks) {
  * value (letters, `..`, exponents) fails with the same clean annotation as any
  * other error instead of a bare stack trace.
  */
-async function speakingGenerate() {
+async function speakingGenerate(week4TalkOnly = false) {
+  if (week4TalkOnly) {
+    const { text } = await readWeek4Talk();
+    console.log(`Week 4 talk: ${text.length} characters (limit ${WEEK_4_TALK_CHARACTER_LIMIT}).\n${text}`);
+    if (dryRun) return console.log('Dry run: no audio generated.');
+  }
   if (!elevenLabsKey) throw new Error('Set ELEVENLABS_API_KEY to generate speaking clips.');
   const client = requireSupabase();
   const outputDir = path.join(process.cwd(), 'audio-out', 'speaking-01-04');
-  const clips = await generateSpeakingTrials({
-    apiKey: elevenLabsKey,
-    client,
-    outputDir,
-    pace: 'b1',
-    log: (message) => console.log(message),
-  });
+  const options = { apiKey: elevenLabsKey, client, outputDir, pace: 'b1', log: (message) => console.log(message) };
+  const { clips, charactersUsed } = week4TalkOnly
+    ? await generateWeek4Talk(options)
+    : { clips: await generateSpeakingTrials(options), charactersUsed: null };
   const rows = [
-    '# Speaking audio review — Weeks 1–4',
+    week4TalkOnly ? '# Speaking audio review — Week 4 talk' : '# Speaking audio review — Weeks 1–4',
     '',
     'All clips are unreleased in the private `course-audio-review` bucket. No approval rows or public URLs were changed.',
     '',
@@ -854,6 +881,7 @@ async function speakingGenerate() {
     ...clips.map((clip) => `| ${clip.week} | ${clip.title} | ${clip.speaker} (${clip.voice}) | ${clip.words} | ${clip.durationSeconds}s | ${clip.wordsPerMinute} | ${clip.speakingWordsPerMinute} | \`${clip.key}\` |`),
     '',
     'ElevenLabs `eleven_multilingual_v2`; B1 speed 0.8; 0.5s silence before and after every model/chunk clip.',
+    ...(charactersUsed === null ? [] : [`${charactersUsed} characters used (limit ${WEEK_4_TALK_CHARACTER_LIMIT}).`]),
     'Nothing has been released. To publish a week later, use `speaking-release` with the existing production two-key acknowledgement when appropriate.',
   ];
   await writeFile(path.join(outputDir, 'review.md'), `${rows.join('\n')}\n`, 'utf8');
@@ -871,6 +899,9 @@ async function speakingGenerate() {
 async function releaseSpeaking(weeks) {
   if (weeks.length !== 1) throw new Error('--speaking-release requires exactly one week per run');
   weeks.forEach((week) => assertTrialWeek(week));
+  // It copies all four clips over the ones that learners hear. For Week 4 that
+  // would put the newer talk in the older one's place, and leave no way back.
+  if (weeks.includes(4)) throw new Error('The Week 4 talk has its own release: use speaking-week-4-release');
   const verdict = checkApprovalTarget({ url: supabaseUrl, bypass: isApprovalBypassRequested() });
   if (!verdict.ok) throw new Error(verdict.reason);
   const client = requireSupabase();
@@ -982,6 +1013,52 @@ async function sayItGenerate(only) {
   console.log(`${clips.length} clips, ${charactersUsed} characters used. Artifact only: nothing uploaded or released.`);
 }
 
+const vocabRows = (clips) => [...clips].sort((a, b) => (a.name < b.name ? -1 : 1));
+
+/** The 58 word card clips, as files only. Never opens a Supabase client. */
+async function vocabGenerate(earlierDir, earlierRun, only) {
+  const options = { earlierDir, earlierRun, only };
+  const { record, keep } = await planVocabRun(options);
+  const planned = assertWithinCharacterLimit(record, VOCAB_CHARACTER_LIMIT);
+  const cost = `${record.length} clips to record, ${planned} characters (limit ${VOCAB_CHARACTER_LIMIT}). ${keep.length} clips kept from run ${earlierRun}, 0 characters.`;
+  if (dryRun) {
+    for (const clip of vocabRows(record)) console.log(`${clip.name}.mp3 — ${clip.speaker}, ${clip.characters} characters: ${clip.parts.join(' | ')}`);
+    for (const clip of vocabRows(keep)) console.log(`${clip.name}.mp3 — kept`);
+    console.log(`Dry run: ${cost} No audio generated.`);
+    if (process.env.GITHUB_STEP_SUMMARY) {
+      await appendSummary('# Word card clips — dry run', '', `${cost} No audio generated.`, '', '| File | Voice | Spoken as (\u23f8 = pause) | Characters |', '| --- | --- | --- | ---: |',
+        ...vocabRows(record).map((clip) => `| ${clip.name}.mp3 | ${clip.speaker} | ${clip.parts.join(' \u23f8 ')} | ${clip.characters} |`),
+        ...vocabRows(keep).map((clip) => `| ${clip.name}.mp3 | ${clip.speaker} | kept from run ${clip.keptFrom} | 0 |`));
+    }
+    return;
+  }
+  if (!elevenLabsKey) throw new Error('Set ELEVENLABS_API_KEY to record the word card clips.');
+  console.log(cost);
+  const { clips, charactersUsed } = await generateVocabClips({ ...options, apiKey: elevenLabsKey, outputDir: path.join(process.cwd(), 'vocab-review'), log: (message) => console.log(message) });
+  console.log(`${clips.length} clips, ${charactersUsed} characters used. Files only: nothing uploaded to Storage or released.`);
+}
+
+/** Shorter silence and even volume for the word cards. No API key, no Supabase. */
+async function vocabLevel(sourceDir, sourceRun, target) {
+  const outputDir = path.join(process.cwd(), 'vocab-levelled');
+  const { manifest, silences } = await finishVocabClips({ sourceDir, outputDir, sourceRun, target, log: (message) => console.log(message) });
+  const clips = vocabRows(manifest.clips);
+  const loudness = clips.map((clip) => clip.loudnessLufs);
+  const total = `${clips.length} clips, ${Math.min(...loudness)} to ${Math.max(...loudness)} LUFS (target ${target}).`;
+  const rows = [
+    '# Word card clips for review — Weeks 1–4',
+    '',
+    `${total} Download the \`vocab-levelled\` artifact from this run and listen to every clip. Nothing was uploaded to Storage, saved in the database or released.`,
+    '',
+    '| File | Card | Spoken as (\u23f8 = pause) | Listen for | New or kept | Length | LUFS | Peak | Silence before / after |',
+    '| --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |',
+    ...clips.map((clip) => `| ${clip.name}.mp3 | ${clip.text} | ${clip.parts.join(' \u23f8 ')} | ${clip.listenFor} | ${clip.keptFrom ? `kept from run ${clip.keptFrom}` : 'new'} | ${clip.durationSeconds}s | ${clip.loudnessLufs} | ${clip.truePeakDbtp} | ${silences[clip.name].lead}s / ${silences[clip.name].tail}s |`),
+  ];
+  await writeFile(path.join(outputDir, 'review.md'), `${rows.join('\n')}\n`, 'utf8');
+  if (process.env.GITHUB_STEP_SUMMARY) await appendSummary(...rows);
+  console.log(`${total} Files only: nothing uploaded to Storage or released.`);
+}
+
 /** Same recordings, even volume. Local files only: no API key, no Supabase. */
 async function sayItLevel(sourceDir, sourceRun, target) {
   if (!sourceDir || sourceDir.startsWith('--')) throw new Error('--say-it-level needs the review artifact folder');
@@ -1033,7 +1110,50 @@ async function sayItRelease(artifactDir, approved) {
   }
 }
 
+/** Uploads the approved word card clips. --dry-run checks every file and uploads nothing. */
+async function vocabRelease(artifactDir) {
+  if (!artifactDir || artifactDir.startsWith('--')) throw new Error('--vocab-release needs the folder of the approved clips');
+  let clips;
+  if (dryRun) {
+    clips = await readApprovedVocabClips({ artifactDir });
+    for (const { name, sha256 } of clips) console.log(`  ${name}: ${sha256}`);
+  } else {
+    const verdict = checkApprovalTarget({ url: supabaseUrl, bypass: isApprovalBypassRequested() });
+    if (!verdict.ok) throw new Error(verdict.reason);
+    clips = await releaseVocabClips({ client: requireSupabase(), url: supabaseUrl, artifactDir, log: (message) => console.log(message) });
+  }
+  const result = dryRun
+    ? `Dry run: all ${clips.length} files are the approved ones. Nothing was uploaded.`
+    : `All ${clips.length} approved clips are online and correct. Learners hear them once "released" is on in lib/curriculum/word-clips.json.`;
+  console.log(result);
+  if (process.env.GITHUB_STEP_SUMMARY) {
+    await appendSummary(`# Word card clips ${dryRun ? '— release dry run' : 'uploaded'}`, '', result, '', '| File | SHA-256 |', '| --- | --- |', ...clips.map(({ name, sha256 }) => `| ${name}.mp3 | ${sha256} |`));
+  }
+}
+
+/** Uploads the approved Week 4 talk under its new name. --dry-run only checks the file. */
+async function week4TalkRelease(artifactDir) {
+  if (!artifactDir || artifactDir.startsWith('--')) throw new Error('--speaking-week-4-release needs the folder of the approved talk');
+  let clip;
+  if (dryRun) {
+    clip = await readApprovedTalk({ artifactDir });
+  } else {
+    const verdict = checkApprovalTarget({ url: supabaseUrl, bypass: isApprovalBypassRequested() });
+    if (!verdict.ok) throw new Error(verdict.reason);
+    clip = await releaseWeek4Talk({ client: requireSupabase(), url: supabaseUrl, artifactDir });
+  }
+  const result = dryRun
+    ? 'Dry run: this is the approved Week 4 talk. Nothing was uploaded.'
+    : 'The approved Week 4 talk is online and correct. Learners hear it once "released" is on in lib/curriculum/week-4-talk.json.';
+  console.log(`${result}\n  ${clip.name}: ${clip.sha256}`);
+  if (process.env.GITHUB_STEP_SUMMARY) await appendSummary(`# Week 4 talk ${dryRun ? '— release dry run' : 'uploaded'}`, '', result, '', `${clip.name}: ${clip.sha256}`);
+}
+
 async function main() {
+  if (args.includes('--vocab-generate')) return vocabGenerate(args[args.indexOf('--vocab-generate') + 1], args[args.indexOf('--earlier-run') + 1], nameListArg('--only'));
+  if (args.includes('--speaking-week-4-release')) return week4TalkRelease(args[args.indexOf('--speaking-week-4-release') + 1]);
+  if (args.includes('--vocab-release')) return vocabRelease(args[args.indexOf('--vocab-release') + 1]);
+  if (args.includes('--vocab-level')) return vocabLevel(args[args.indexOf('--vocab-level') + 1], args[args.indexOf('--source-run') + 1], parseTargetLufs(args[args.indexOf('--target') + 1]));
   if (args.includes('--say-it-generate')) return sayItGenerate(nameListArg('--only'));
   if (args.includes('--say-it-level')) {
     const runIdx = args.indexOf('--source-run');
@@ -1043,6 +1163,7 @@ async function main() {
   if (args.includes('--say-it-release')) return sayItRelease(args[args.indexOf('--say-it-release') + 1], nameListArg('--only'));
   if (args.includes('--speaking-voice-check')) return speakingVoiceCheck();
   if (args.includes('--speaking-generate')) return speakingGenerate();
+  if (args.includes('--speaking-week-4-talk')) return speakingGenerate(true);
   const speakingReleaseWeekList = listArg('--speaking-release');
   if (speakingReleaseWeekList) return releaseSpeaking(speakingReleaseWeekList);
   const speakingRevokeWeekList = listArg('--speaking-revoke');

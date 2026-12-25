@@ -8,6 +8,7 @@ import {
   SPEAKER_VOICES,
   TTS_MODEL,
   encodeMp3,
+  meteredFetch,
   pcmToWav,
   resolvePace,
   silence,
@@ -110,12 +111,31 @@ async function synthesizeClip(spec, options) {
   };
 }
 
-/** Generate all 16 clips; the private bucket is the only Storage destination. */
+/** The Week 4 talk once, and once more if the service fails. Nothing passes this. */
+export const WEEK_4_TALK_CHARACTER_LIMIT = 1_400;
+
+/** Only the Week 4 model talk, with its year written the way it is said. */
+export async function readWeek4Talk(curriculum = SPEAKING_CURRICULUM) {
+  const talk = (await readSpeakingClipSpecs(curriculum)).find((clip) => clip.week === 4 && clip.kind === 'model');
+  return { ...talk, text: talk.text.replace(/\b1890\b/g, 'eighteen ninety') };
+}
+
+/** Records the Week 4 talk to private review; the other 15 clips stay as they are. */
+export async function generateWeek4Talk(options) {
+  const { fetchImpl = globalThis.fetch, limit = WEEK_4_TALK_CHARACTER_LIMIT } = options;
+  const talk = await readWeek4Talk(options.curriculum);
+  if (talk.text.length > limit) throw new Error(`Stopped before recording: ${talk.text.length} characters is over the ${limit} limit`);
+  const meter = meteredFetch(fetchImpl, limit);
+  const clips = await generateSpeakingTrials({ ...options, fetchImpl: meter.fetch, specs: [talk] });
+  return { clips, charactersUsed: meter.sent };
+}
+
+/** Generate all 16 clips, or the given ones; the private bucket is the only Storage destination. */
 export async function generateSpeakingTrials(options) {
   const { apiKey, outputDir, client, curriculum = SPEAKING_CURRICULUM, pace = 'b1', log = () => {} } = options;
   if (!apiKey) throw new Error('ELEVENLABS_API_KEY is not set');
   if (!client) throw new Error('Generating speaking trials requires a Supabase client for private review upload');
-  const specs = await readSpeakingClipSpecs(curriculum);
+  const specs = options.specs ?? await readSpeakingClipSpecs(curriculum);
   await mkdir(outputDir, { recursive: true });
   const results = [];
   for (const spec of specs) {

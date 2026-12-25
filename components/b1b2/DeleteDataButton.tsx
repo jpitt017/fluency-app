@@ -62,11 +62,12 @@ export default function DeleteDataButton({ userId, hasSubscription = false }: { 
       const data = (await res.json().catch(() => null)) as { error?: string; code?: string; deleted?: boolean; alreadyCompleted?: boolean } | null;
       if (!res.ok || !data?.deleted) {
         if (data?.code === 'stale_receipt') {
-          // A key rotation or a different job makes this receipt unusable.
-          // Do not automatically start a new destructive request: the learner
-          // must explicitly confirm again after seeing the explanation.
+          // A different job, or a finished job from before a key change, makes
+          // this receipt unusable. A new request would delete newer work, so the
+          // learner must read the explanation and type DELETE again.
           try { window.localStorage.removeItem(receiptKey); } catch { /* allow retry if storage recovers */ }
-          setStatus('This saved request could not be verified. Confirm again to start or resume deletion of your current data.');
+          setTyped('');
+          setStatus("We can't check your earlier request. It may already be finished, so look at your work first. If you confirm again, we'll delete everything you have now.");
         } else {
           setStatus(data?.error || 'Deletion is pending. Some files may already be gone. Please try again.');
         }
