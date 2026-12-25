@@ -7,6 +7,7 @@ import ts from 'typescript';
 import * as epoch from '../../lib/b1b2/deletion-epoch.mjs';
 import * as transcriptionBackup from '../../lib/b1b2/transcription-backup.mjs';
 import { weekSpeakingTakeRecording } from '../../lib/b1b2/week-speaking-recordings.mjs';
+import * as teacherPart3 from '../../lib/b1b2/teacher-part3.mjs';
 import * as ttsConfig from '../../lib/b1b2/improved-tts-config.mjs';
 
 const STAFF = '11111111-1111-4111-8111-111111111111';
@@ -25,11 +26,11 @@ function loadTs(file, modules) {
   return exports;
 }
 
-function rosterFixture(generationResult, takes = []) {
+function rosterFixture(generationResult, takes = [], { recentSpeaking, tables = {} } = {}) {
   const events = [];
   const query = (table) => {
     const result = table === 'profiles' ? { data: { role: 'teacher' }, error: null }
-      : { data: table === 'week_speaking_takes' ? takes : [], error: null };
+      : { data: tables[table] ?? (table === 'week_speaking_takes' ? takes : []), error: null };
     const builder = {
       select: () => builder, eq: () => builder, order: () => builder,
       limit: () => builder, in: () => builder,
@@ -47,7 +48,7 @@ function rosterFixture(generationResult, takes = []) {
     rpc(name) {
       events.push(`rpc:${name}`);
       if (name === 'teacher_get_data_deletion_generations') return generationResult;
-      if (name === 'teacher_get_roster') return Promise.resolve({ data: [{ user_id: LEARNER }], error: null });
+      if (name === 'teacher_get_roster') return Promise.resolve({ data: [{ user_id: LEARNER, ...(recentSpeaking ? { recent_speaking: recentSpeaking } : {}) }], error: null });
       if (name === 'teacher_get_extra_practice') return Promise.resolve({ data: null, error: { code: 'PGRST202' } });
       throw new Error(`Unexpected RPC ${name}`);
     },
@@ -66,6 +67,7 @@ function rosterFixture(generationResult, takes = []) {
     './week-speaking-recordings.mjs': { weekSpeakingAttemptRecordings: () => [], weekSpeakingTakeRecording, deletedWeekRecordings: async () => new Set() },
     './improved-tts-config.mjs': ttsConfig,
     './transcription-backup.mjs': transcriptionBackup,
+    './teacher-part3.mjs': teacherPart3,
     './review-queue.mjs': { orderQueue() {}, planQueue() {} },
     './diff': { normalizeSentenceForCompare: (text) => String(text ?? '').trim().toLowerCase() },
     // The roster asks whether 0070's columns exist. This fixture is the schema
@@ -128,6 +130,42 @@ test('a recording we did not hear is never a try on the teacher page', async () 
   const [alone] = (await only.loadTeacherRoster()).learners;
   assert.equal(alone.weekly_recordings?.length ?? 0, 0);
   assert.equal(alone.weekly_takes?.length ?? 0, 0);
+});
+
+test('a Part 3 submission shows its week and a player for each turn, with no Storage key', async () => {
+  const turn = (digit, index, extra = {}) => {
+    const id = `${digit.repeat(8)}-6666-4666-8666-666666666666`;
+    return { id, user_id: LEARNER, week_number: 12, turn_index: index, status: 'ready',
+      recording_path: `${LEARNER}/part3/12/${id}.webm`, created_at: '2026-12-24T10:00:00Z', ...extra };
+  };
+  const [one, two, later] = [turn('a', 1), turn('b', 2), turn('c', 3)];
+  const recentSpeaking = [{ id: 'p3', task_title: null }, { id: 'talk', task_title: null }];
+  const speaking_attempts = [
+    { id: 'p3', user_id: LEARNER, week_number: 12, audio_path: two.recording_path, feedback: { partType: 'discuss_and_decide' } },
+    { id: 'talk', user_id: LEARNER, week_number: 9, audio_path: null, feedback: { partType: 'long_turn' } },
+  ];
+  const { loadTeacherRoster } = rosterFixture(Promise.resolve({ data: {}, error: null }), [],
+    { recentSpeaking, tables: { speaking_attempts, speaking_part3_turns: [later, two, one] } });
+  const [learner] = (await loadTeacherRoster()).learners;
+  const [part3, talk] = JSON.parse(JSON.stringify(learner.recent_speaking));
+  assert.deepEqual([part3.week_number, part3.part3, talk.week_number, talk.part3], [12, true, 9, false]);
+  assert.deepEqual(part3.recordings.map((item) => [item.label, item.href]), [
+    ['Week 12 · Discussion turn 1', `/api/speaking/part3/recording/${one.id}`],
+    ['Week 12 · Discussion turn 2', `/api/speaking/part3/recording/${two.id}`],
+  ]);
+  assert.deepEqual(talk.recordings, []);
+  assert.doesNotMatch(JSON.stringify(learner), /\.webm|token=/);
+
+  const { part3AttemptRecordings, teacherPart3Recordings } = teacherPart3;
+  const recordings = await teacherPart3Recordings({}, [one, two, { ...later, status: 'failed' }]);
+  assert.equal(recordings.size, 2);
+  // No saved recording, or another learner's key: no player, never a guess.
+  assert.deepEqual(part3AttemptRecordings({ ...speaking_attempts[0], audio_path: null }, [one, two], recordings), []);
+  assert.deepEqual(part3AttemptRecordings({ ...speaking_attempts[0], user_id: STAFF }, [one, two], recordings), []);
+  // Audio over 12 months old whose file is gone says so.
+  const old = { ...one, created_at: '2020-01-01T00:00:00Z' };
+  const storage = { from: () => ({ createSignedUrls: async (paths) => ({ data: paths.map((path) => ({ path, error: 'Object not found', signedUrl: null })), error: null }) }) };
+  assert.equal((await teacherPart3Recordings({ storage }, [old])).get(old.id).deleted, true);
 });
 
 function pilotRoute(rpcError = null, signedIn = true, { role = 'teacher', admin = true, confirmError = null } = {}) {

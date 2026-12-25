@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { Award, CheckCircle2, Mic, PenLine, UserCheck } from 'lucide-react';
 import { lastActiveText, weeksFinishedText } from '@/lib/b1b2/teacher-activity.mjs';
 import { EXTRA_WORDS_A_WEEK } from '@/lib/curriculum/extra-words.mjs';
+import Part3Recordings from './Part3Recordings';
 import WeekSpeakingRecordings from './WeekSpeakingRecordings';
 import type { TeacherRosterLearner } from '@/lib/b1b2/types';
 
@@ -505,12 +506,15 @@ export default function TeacherConsoleClient({ learners }: { learners: TeacherRo
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="font-bold text-stone-900">
-                          {spk.task_title ?? 'Speaking recording'}
+                          {spk.part3 && spk.week_number
+                            ? `Week ${spk.week_number} · Part 3 discussion`
+                            : [spk.week_number ? `Week ${spk.week_number}` : null, spk.task_title ?? 'Speaking recording'].filter(Boolean).join(' · ')}
                         </span>
                         <span className="rounded-full bg-white px-2.5 py-0.5 font-semibold text-indigo-800 ring-1 ring-stone-200">
                           {spk.teacher_status}
                         </span>
                       </div>
+                      <Part3Recordings recordings={spk.recordings ?? []} />
                       {spk.transcript && (
                         <p className="rounded-lg bg-white p-2.5 italic text-stone-700">
                           &ldquo;{spk.transcript}&rdquo;

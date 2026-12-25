@@ -391,6 +391,8 @@ test('the speaking lab shows recording, improved answer, one next step, Record a
     await expect(lab.getByLabel('Live audio waveform')).toBeHidden();
     await lab.getByRole('button', { name: 'Start recording' }).click();
     await expect(lab.getByLabel('Live audio waveform')).toBeVisible();
+    await expect(lab.getByTestId('talk-timer')).toContainText('Target: 60–90 seconds');
+    await expect(lab.getByRole('timer')).toHaveText(/^[1-9] seconds?$/);
     await lab.getByRole('button', { name: 'Stop recording' }).click();
     await expect(lab.getByLabel('Live audio waveform')).toBeHidden();
     await expect(lab.getByLabel('Your recording')).toBeVisible();
@@ -552,6 +554,10 @@ test('the plan card shows the week route, a skippable timer and keeps notes on s
     const firstRecordingStep = speakingStepContent(page, 'try1');
     const planReminder = firstRecordingStep.getByRole('list', { name: 'Your plan' });
     await firstRecordingStep.getByRole('button', { name: 'Record try 1', exact: true }).click();
+    // The seconds run while recording, beside the target.
+    const timer = firstRecordingStep.getByTestId('talk-timer');
+    await expect(timer).toContainText('Target: 60–90 seconds');
+    await expect(timer.getByRole('timer')).toHaveText(/^[2-9] seconds$/);
     // The plan's points and the learner's key words stay on screen with Stop.
     await expect(planReminder).toBeInViewport();
     await expect(planReminder).toContainText('The change: new city, alone');
@@ -559,6 +565,7 @@ test('the plan card shows the week route, a skippable timer and keeps notes on s
     await firstRecordingStep.getByRole('button', { name: 'Stop recording', exact: true }).click();
 
     await expect(page.getByText('First recording version 1 of 3 is ready to keep.')).toBeVisible();
+    await expect(timer).toHaveCount(0);
     await expect(planReminder).toBeVisible();
     await openStep(page, 'plan');
     await expect(plan.getByRole('list', { name: 'Speaking plan' })).toBeVisible();

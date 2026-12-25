@@ -761,6 +761,10 @@ export interface TeacherRosterLearner {
     teacher_notes: string | null;
     teacher_pronunciation_note: string | null;
     created_at: string;
+    /** Read beside the roster RPC; absent if that read failed. */
+    week_number?: number | null;
+    part3?: boolean;
+    recordings?: import('./teacher-part3.mjs').Part3Recording[];
   }[];
   recent_writing: {
     id: string;

@@ -2,6 +2,8 @@
 
 import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import Part3Recordings from './Part3Recordings';
+import type { Part3Recording } from '@/lib/b1b2/teacher-part3.mjs';
 import {
   FEEDBACK_ERROR_CATEGORIES,
   FEEDBACK_ERROR_CATEGORY_LABELS,
@@ -24,6 +26,7 @@ export type FeedbackTargetItem = {
   }[];
   reviewState: 'not_reviewed' | 'reviewed';
   feedback: { comment: string; teacherName: string; createdAt: string } | null;
+  recordings?: Part3Recording[];
 };
 
 /**
@@ -189,6 +192,8 @@ function FeedbackRow({ item, supported }: { item: FeedbackTargetItem; supported:
           {item.reviewState === 'reviewed' ? 'Reviewed' : 'Not reviewed'}
         </span>
       </div>
+
+      <Part3Recordings recordings={item.recordings ?? []} />
 
       {item.preview && (
         <p className="max-h-40 overflow-y-auto whitespace-pre-line rounded-xl bg-stone-50 p-3 text-sm leading-6 text-stone-700">

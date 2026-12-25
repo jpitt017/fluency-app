@@ -1,5 +1,6 @@
 import { expect, test } from './helpers/isolated-test.mjs';
 import { createClient } from '@supabase/supabase-js';
+import { readFileSync } from 'node:fs';
 import { releaseTestUser } from '../../scripts/lib/e2e-user-pool.mjs';
 
 /**
@@ -84,6 +85,7 @@ test('teacher comments on writing and a Part 3 turn, and the learner sees them',
   await admin.from('learner_errors').delete().eq('user_id', learner.id);
   await admin.from('writing_submissions').delete().eq('user_id', learner.id);
   await admin.from('speaking_part3_turns').delete().eq('user_id', learner.id);
+  await admin.from('speaking_attempts').delete().eq('user_id', learner.id);
 
   // 0101 pieces: one evaluated writing, one saved Part 3 turn. Both are rows
   // the page loads through the learner's own RLS.
@@ -128,6 +130,16 @@ test('teacher comments on writing and a Part 3 turn, and the learner sees them',
     .select('id')
     .single();
   if (finished.error) throw finished.error;
+  const turnPath = `${learner.id}/part3/4/${turnId}.webm`;
+  // A playable file, so the player is tested with real sound.
+  const uploaded = await admin.storage.from('speaking-recordings')
+    .upload(turnPath, readFileSync(new URL('./fixtures/one-second.webm', import.meta.url)), { contentType: 'audio/webm', upsert: true });
+  if (uploaded.error) throw uploaded.error;
+  const discussion = await admin.from('speaking_attempts').insert({
+    user_id: learner.id, week_number: 4, source: 'labs', status: 'evaluated', audio_path: turnPath, mime_type: 'audio/webm',
+    transcript: 'I think we should go by train.', feedback: { partType: 'discuss_and_decide' },
+  }).select('id').single();
+  if (discussion.error) throw discussion.error;
 
   let teacherCookie;
   try {
@@ -136,7 +148,26 @@ test('teacher comments on writing and a Part 3 turn, and the learner sees them',
     teacherCookie = await tokenCookie(page);
     const recordId = (await page.context().cookies())
       .find((item) => /^sb-.*-auth-token$/.test(item.name)).name;
+    // Part 3 on the learner's card: the week number and a player.
+    await page.goto('/teacher');
+    await page.locator('aside button').filter({ hasText: 'E2E Learner' }).first().click();
+    await expect(page.getByText('Week 4 · Part 3 discussion', { exact: true })).toBeVisible();
+    await expect(page.getByTestId(`part3-recording-${turnId}`)).toBeVisible();
+
     await page.goto('/teacher?tab=feedback');
+    // …and on the turn in the queue. The page holds no Storage key and no
+    // signed link: the 60-second link is made when the teacher presses Play.
+    const turnRow = page.getByTestId('teacher-feedback-item').filter({ hasText: 'Week 4 · Part 3 turn 1' });
+    const player = turnRow.getByTestId(`part3-recording-${turnId}`);
+    await expect(player).toHaveAttribute('src', `/api/speaking/part3/recording/${turnId}`);
+    const html = await page.content();
+    expect(html).not.toContain(turnPath);
+    expect(html).not.toContain('token=');
+    const playback = await page.request.get(`/api/speaking/part3/recording/${turnId}`, { maxRedirects: 0 });
+    expect(playback.status()).toBe(302);
+    expect(playback.headers()['cache-control']).toContain('no-store');
+    const played = await player.evaluate(async (audio) => { audio.muted = true; await audio.play(); audio.pause(); return audio.error === null; });
+    expect(played).toBe(true);
     await expect(page.getByTestId('teacher-feedback-queue')).toBeVisible();
     const writingRow = page.getByTestId('teacher-feedback-item').filter({ hasText: 'Week 4 writing' }).first();
     await expect(writingRow).toContainText('Not reviewed');
@@ -255,6 +286,7 @@ test('teacher comments on writing and a Part 3 turn, and the learner sees them',
     await admin.from('teacher_feedback').delete().eq('owner_id', teacher.id);
     await admin.from('error_review_cards').delete().eq('user_id', learner.id);
     await admin.from('learner_errors').delete().eq('user_id', learner.id);
+    await admin.storage.from('speaking-recordings').remove([turnPath]);
     await releaseTestUser(admin, learner.id);
     await releaseTestUser(admin, teacher.id);
   }
