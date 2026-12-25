@@ -10,8 +10,11 @@ import { ChevronDown } from 'lucide-react';
 export default function TaskStepper({ label, steps, current, onSelect, headingRef, disabled = false }: {
   /** Name of the step list, e.g. "Grammar steps". */
   label: string;
-  /** An optional step has no number: it never counts towards the task. */
-  steps: { title: string; complete?: boolean; optional?: boolean }[];
+  /**
+   * An optional step has no number: it never counts towards the task. A `later`
+   * step counts from the start, but opens only after an earlier step.
+   */
+  steps: { title: string; complete?: boolean; optional?: boolean; later?: boolean }[];
   current: number;
   onSelect: (index: number) => void;
   headingRef?: RefObject<HTMLHeadingElement | null>;
@@ -61,11 +64,12 @@ export default function TaskStepper({ label, steps, current, onSelect, headingRe
               key={step.title}
               type="button"
               aria-current={active ? 'step' : undefined}
-              aria-label={`${name}${step.complete ? ', done' : ''}`}
-              disabled={disabled && !active}
+              data-later={step.later || undefined}
+              aria-label={`${name}${step.complete ? ', done' : step.later ? ', opens later' : ''}`}
+              disabled={step.later || (disabled && !active)}
               onClick={() => { setOpen(false); onSelect(index); }}
               className={`flex min-h-11 items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left text-small font-semibold ${
-                active ? 'border-primary bg-primary text-white' : 'border-line bg-white text-ink hover:border-primary hover:bg-primary-soft'
+                active ? 'border-primary bg-primary text-white' : step.later ? 'border-line bg-stone-50 text-ink-soft' : 'border-line bg-white text-ink hover:border-primary hover:bg-primary-soft'
               }`}
             >
               <span>{name}</span>

@@ -12,6 +12,7 @@ import { buildLabTopics } from '../../lib/curriculum/lab-topics.mjs';
 import { pronunciationFocusForWeek } from '../../lib/curriculum/pronunciation-focus.mjs';
 import { WRITING_TYPES, writingLabTasksForWeek } from '../../lib/curriculum/writing-lab-tasks.mjs';
 import { buildWritingTaskIndex, nextWritingTaskId } from '../../lib/curriculum/writing-lab-rotation.mjs';
+import { PLACEMENT_LEVELS, savedLevelTestResult } from '../../lib/curriculum/placement-progress.mjs';
 import { APOSTROPHE_HINT, onlyApostropheWrong } from '../../lib/curriculum/missing-apostrophe.mjs';
 
 const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
@@ -219,4 +220,27 @@ test('row 23: every "Press Finish again" has a Finish again button beside it', (
   for (const name of ['Grammar', 'Vocabulary']) {
     assert.match(read(`components/b1b2/${name}Practice.tsx`), /onFinishAgain=\{finish\}\s*finishDisabled=\{busy \|\| checking\}/, name);
   }
+});
+
+test('row 24: one name for the level: the menu says what the level test said, and nothing before it', () => {
+  assert.equal(savedLevelTestResult({ band: 'Foundation' }), 'Below B1');
+  assert.equal(savedLevelTestResult({ band: 'Stage 1' }), 'B1');
+  assert.equal(savedLevelTestResult({ band: 'Stage 2', score: 22 }), PLACEMENT_LEVELS.stage2.level);
+  for (const none of [null, undefined, {}, { band: null }, { band: 'toString' }, { band: 'B1_low' }]) assert.equal(savedLevelTestResult(none), null);
+  // The names above are the ones the finished test may save.
+  assert.match(read('src/app/api/placement/complete/route.ts'), /BANDS = new Set\(\['Foundation', 'Stage 1', 'Stage 2'\]\)/);
+  const header = read('components/b1b2/AppHeader.tsx');
+  assert.equal(header.match(/summary\.level &&/g)?.length, 2);
+  assert.equal(header.match(/Your level: \{summary\.level\}/g)?.length, 2);
+  for (const file of ['components/b1b2/AppHeader.tsx', 'lib/b1b2/data.ts']) assert.doesNotMatch(read(file), /B1 Low|learner_band/, file);
+});
+
+test('row 25: Speaking counts its final steps from the start', () => {
+  const speaking = read('components/b1b2/WeekSpeakingSupport.tsx');
+  for (const key of ['feedback', 'model', 'finish']) assert.match(speaking, new RegExp(`later\\('${key}'\\);`), key);
+  const flow = read('components/b1b2/TaskStepFlow.tsx');
+  assert.match(flow, /const steps = allSteps\.filter\(\(step\) => !step\.later\);/, 'a later step can never be opened');
+  assert.match(flow, /const counted = allSteps\.filter\(\(step\) => !step\.optional\);/);
+  assert.match(read('components/b1b2/TaskStepper.tsx'), /disabled=\{step\.later \|\| /);
+  assert.doesNotMatch(read('lib/b1b2/speaking-plan.mjs'), /SPEAKING_HEADER = '[^']*\d parts/);
 });

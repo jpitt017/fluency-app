@@ -281,9 +281,16 @@ test('speaking at 375 px: every step with Next, a reload back to the first unfin
 
     // One step at a time: step 1 is open, everything else is closed.
     await expect(flow.locator('[data-step-open="true"]')).toHaveCount(1);
-    await expect(stepHeading(flow)).toHaveText(/^Step 1 of \d+ · /);
-    await expect(stepHeading(flow)).toContainText(SPEAKING_STEP_LABELS.plan);
-    await expect(page.getByRole('progressbar', { name: /^Step 1 of \d+$/ })).toBeVisible();
+    // The total is the final one from the start, and nothing else on the page counts parts.
+    await expect(stepHeading(flow)).toHaveText(`Step 1 of 6 · ${SPEAKING_STEP_LABELS.plan}`);
+    await expect(page.getByRole('progressbar', { name: 'Step 1 of 6', exact: true })).toBeVisible();
+    await expect(flow.getByText(/\d parts/)).toHaveCount(0);
+    // The steps that come later are listed, but they cannot be opened yet.
+    await flow.getByRole('button', { name: 'All steps', exact: true }).click();
+    for (const name of ['3. Feedback, opens later', '5. Compare with the model, opens later', '6. Finish, opens later']) {
+      await expect(flow.getByRole('button', { name, exact: true })).toBeDisabled();
+    }
+    await flow.getByRole('button', { name: 'All steps', exact: true }).click();
     expect(await openStepKey(flow)).toBe('plan');
     const routePhrase = flow.getByRole('list', { name: 'Speaking plan' }).getByText("When I moved / started…, I'd never… before.");
     await expect(routePhrase).toBeVisible();
@@ -334,6 +341,7 @@ test('speaking at 375 px: every step with Next, a reload back to the first unfin
     const checkBody = await checkResponse.json().catch(() => null);
     expect(checkResponse.ok(), `speaking check failed: HTTP ${checkResponse.status()} (${checkBody?.error ?? 'no error detail'})`).toBe(true);
     await expect.poll(() => openStepKey(flow), { timeout: 60_000 }).toBe('feedback');
+    await expect(stepHeading(flow)).toHaveText(`Step 3 of 6 · ${SPEAKING_STEP_LABELS.feedback}`);
     // A1/A2 (Task 37): first screen shows ① positive, ② fixes, ③ next action;
     // "More feedback" is collapsed by default at 375 px.
     const moreFeedback = flow.getByRole('button', { name: 'More feedback' }).first();
@@ -391,10 +399,12 @@ test('speaking at 375 px: every step with Next, a reload back to the first unfin
 
     // Part 3, then the model: every remaining step is one tap away.
     await goToStep(flow, 'part3');
+    await expect(stepHeading(flow)).toHaveText(`Step 4 of 6 · ${SPEAKING_STEP_LABELS.part3}`);
     await captureStep(page, 'speaking-6-part3');
     await goToStep(flow, 'model');
     await captureStep(page, 'speaking-7-model');
     await goToStep(flow, 'finish');
+    await expect(stepHeading(flow)).toHaveText(`Step 6 of 6 · ${SPEAKING_STEP_LABELS.finish}`);
     await expect(flow.locator('[data-step-open="true"]').getByTestId('end-screen')).toBeVisible();
     // The last step leads out of the task, to Writing or back to the week.
     await expect(flow.getByRole('button', { name: /^Next: / })).toHaveCount(0);

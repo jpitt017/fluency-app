@@ -40,6 +40,12 @@ export type FlowStep = {
    * the learner stays, and moves on with Next.
    */
   opensNext?: boolean;
+  /**
+   * This step is part of the task but is not open yet, for example Feedback
+   * before a recording. It is counted and listed, so the total never changes,
+   * but nothing can open it.
+   */
+  later?: boolean;
   content: ReactNode;
 };
 
@@ -78,7 +84,7 @@ export default function TaskStepFlow({
   flow,
   ariaLabel,
   label,
-  steps,
+  steps: allSteps,
   requestedStep,
   week,
   next: nextTask,
@@ -101,6 +107,7 @@ export default function TaskStepFlow({
   footer?: ReactNode;
 }) {
   const storageKey = `fluency:steps:${flow}`;
+  const steps = allSteps.filter((step) => !step.later);
   const [seen, setSeen] = useState<string[]>([]);
   // The effect below reads this browser's history; every calculation during a
   // render uses the same value as the server, so hydration stays identical.
@@ -188,7 +195,7 @@ export default function TaskStepFlow({
   }, [completionState, storageKey]);
 
   const open = steps.find((step) => step.key === openKey) ?? steps[0] ?? null;
-  const currentIndex = open ? Math.max(0, steps.findIndex((step) => step.key === open.key)) : 0;
+  const currentIndex = open ? Math.max(0, allSteps.findIndex((step) => step.key === open.key)) : 0;
 
   const goTo = useCallback((key: string | null, markSeen?: FlowStep, focus?: () => void) => {
     if (!key) return;
@@ -216,7 +223,7 @@ export default function TaskStepFlow({
 
   const previous = neighbouringStep(steps, open.key, -1);
   const following = neighbouringStep(steps, open.key, 1);
-  const counted = steps.filter((step) => !step.optional);
+  const counted = allSteps.filter((step) => !step.optional);
   const back: TaskBarAction = previous
     ? { text: 'Back', label: `Back to ${previous.label}`, onClick: () => goTo(previous.key), disabled: recording }
     : { text: 'Back', label: `Back to Week ${week}`, href: `/week/${week}` };
@@ -237,11 +244,11 @@ export default function TaskStepFlow({
     >
       <TaskStepper
         label={`${label} steps`}
-        steps={steps.map((step) => ({ title: step.label, complete: isDone(step), optional: step.optional }))}
+        steps={allSteps.map((step) => ({ title: step.label, complete: !step.later && isDone(step), optional: step.optional, later: step.later }))}
         current={currentIndex}
         headingRef={stepHeadingRef}
         disabled={recording}
-        onSelect={(index) => goTo(steps[index].key)}
+        onSelect={(index) => goTo(allSteps[index].key)}
       />
       {typeof intro === 'function' ? intro({ key: open.key, first: !previous }) : intro}
       {steps.map((step) => (

@@ -526,7 +526,7 @@ test('the plan card shows the week route, a skippable timer and keeps notes on s
     // The replaced "unlocks" line is gone until a first recording exists.
     await expect(page.getByText(/Your improved answer unlocks/)).toHaveCount(0);
     await expect(page.getByText(/Listen to yourself, then read your feedback\./)).toHaveCount(0);
-    await expect(page.getByText('Speaking · 4 parts · Parts 2 and 3 count for the week', { exact: true })).toBeVisible();
+    await expect(page.getByText('Speaking · Parts 2 and 3 count for the week', { exact: true })).toBeVisible();
 
     const plan = page.getByTestId('speaking-plan-card').first();
     await expect(plan).toBeVisible();
