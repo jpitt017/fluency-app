@@ -435,9 +435,9 @@ export default function WeekSpeakingSupport(props: Props) {
   // with the unlock, and Part 3 with the authored parts. The steps that always
   // come are counted from the start, so "Step 1 of 6" stays "of 6".
   const steps: FlowStep[] = [];
-  const later = (key: 'feedback' | 'model' | 'finish') => {
-    steps.push({ key, label: SPEAKING_STEP_LABELS[key], later: true, done: false, content: null });
-  };
+  const later = (key: 'feedback' | 'model' | 'finish'): FlowStep => (
+    { key, label: SPEAKING_STEP_LABELS[key], later: true, done: false, content: null }
+  );
 
   if (part1Questions.length > 0) {
     steps.push({
@@ -605,7 +605,7 @@ export default function WeekSpeakingSupport(props: Props) {
       ),
     });
   } else {
-    later('feedback');
+    steps.push(later('feedback'));
   }
 
   if (model) {
@@ -787,7 +787,7 @@ export default function WeekSpeakingSupport(props: Props) {
       ),
     });
   } else {
-    later('model');
+    steps.push(later('model'));
   }
 
   // The task counts from the first checked recording, so the end screen comes
@@ -810,7 +810,7 @@ export default function WeekSpeakingSupport(props: Props) {
       ),
     });
   } else if (!hasCheckedTry || weekRecorded !== false) {
-    later('finish');
+    steps.push(later('finish'));
   }
 
   // One set of messages, above the open step, so a save failure is visible

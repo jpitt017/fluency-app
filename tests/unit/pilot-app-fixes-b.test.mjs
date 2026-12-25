@@ -237,7 +237,7 @@ test('row 24: one name for the level: the menu says what the level test said, an
 
 test('row 25: Speaking counts its final steps from the start', () => {
   const speaking = read('components/b1b2/WeekSpeakingSupport.tsx');
-  for (const key of ['feedback', 'model', 'finish']) assert.match(speaking, new RegExp(`later\\('${key}'\\);`), key);
+  for (const key of ['feedback', 'model', 'finish']) assert.match(speaking, new RegExp(`steps\\.push\\(later\\('${key}'\\)\\);`), key);
   const flow = read('components/b1b2/TaskStepFlow.tsx');
   assert.match(flow, /const steps = allSteps\.filter\(\(step\) => !step\.later\);/, 'a later step can never be opened');
   assert.match(flow, /const counted = allSteps\.filter\(\(step\) => !step\.optional\);/);
