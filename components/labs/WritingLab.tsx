@@ -1,10 +1,11 @@
 'use client';
 
 import { DELETION_EPOCH_HEADER, pageDeletionGeneration } from '@/lib/b1b2/deletion-epoch.mjs';
-import { ACTION_BUTTON_CLASS, SECONDARY_ACTION_BUTTON_CLASS } from '@/lib/curriculum/week-tasks.mjs';
+import { ACTION_BUTTON_CLASS, SECONDARY_ACTION_BUTTON_CLASS, moreWords } from '@/lib/curriculum/week-tasks.mjs';
 import { memo, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { showsPlanPoints, supportLevelForWeek, writingStartersPerParagraph, type SupportLevel } from '@/lib/curriculum/support-level.mjs';
 import { useFeedbackScroll } from '@/components/b1b2/useFeedbackScroll';
+import { weeklyWritingWordsLeft } from '@/lib/curriculum/week-done.mjs';
 import { countWords, writingTaskStatus } from '@/lib/b1b2/text-utils.mjs';
 import { filterWritingAdvice, learnerFacingText } from '@/lib/b1b2/writing-feedback-quality.mjs';
 import {
@@ -389,6 +390,11 @@ function WritingLabContent({
   const [noticing, setNoticing] = useState<string[]>([]);
   const [selfChecked, setSelfChecked] = useState<string[]>([]);
   const result = drafts[activeDraft]?.result ?? null;
+  const checkedWordsLeft = weeklyWritingWordsLeft(drafts[activeDraft]?.text ?? '', minWords);
+  // A checked weekly text that is too short: saved, with feedback, not counted.
+  const tooShortText = result?.weekRecorded === false && !result.savingFailed && result.saved !== false && checkedWordsLeft > 0
+    ? `This does not count for Week ${lessonContext?.weekNumber} yet. Write ${moreWords(checkedWordsLeft)}, then check it again.`
+    : null;
   const feedbackRef = useRef<HTMLDivElement>(null);
   const { scrollFeedbackIntoView } = useFeedbackScroll();
   // After Check, scroll the writing feedback into view so a phone learner sees
@@ -423,6 +429,9 @@ function WritingLabContent({
 
   const isWeeklyTask = Boolean(weekNum);
   const wordCount = countWords(text);
+  // The weekly text counts from half of the minimum. Once a text has counted,
+  // a shorter second draft changes nothing.
+  const wordsToCount = isWeeklyTask && countedDrafts.length === 0 && !unlockedModel ? weeklyWritingWordsLeft(text, minWords) : 0;
   const wordStatus = writingTaskStatus(text, 20, wordRange ? minWords : 60);
 
   const level: SupportLevel = supportLevel ?? (weekNum ? supportLevelForWeek(weekNum) : 'full');
@@ -801,7 +810,12 @@ function WritingLabContent({
               Try to keep to {minWords}–{maxWords} words.
             </span>
           )}
-          {wordCount > 0 && wordCount < CONTENT_CAP_WORDS && (
+          {wordCount > 0 && wordsToCount > 0 && (
+            <span className="font-semibold text-amber-800">
+              Write {moreWords(wordsToCount)} to finish this task.
+            </span>
+          )}
+          {wordCount > 0 && !wordsToCount && wordCount < CONTENT_CAP_WORDS && (
             <span className="text-stone-600">
               Write at least {CONTENT_CAP_WORDS} words to get a better mark for Content.
             </span>
@@ -830,6 +844,8 @@ function WritingLabContent({
           {loading ? 'Checking…' : stage === 'revise' ? 'Check and save Draft 2' : 'Check and save Draft 1'}
         </button>
       </div>
+      {/* The week page shows one step at a time, so the feedback is not on this screen. */}
+      {weekTask && tooShortText && !loading && <p role="status" className="text-sm font-semibold text-amber-800">Your feedback is ready, but this does not count for Week {lessonContext?.weekNumber} yet.</p>}
     </>
   );
 
@@ -1118,7 +1134,7 @@ function WritingLabContent({
           )}
           {result.weekRecorded === false && !result.savingFailed && result.saved !== false && (
             <p role="alert" className="font-semibold text-rose-700">
-              We could not count this for Week {lessonContext?.weekNumber}. Please try again.
+              {tooShortText ?? `We could not count this for Week ${lessonContext?.weekNumber}. Please try again.`}
             </p>
           )}
           {typeof result.passed === 'boolean' && (

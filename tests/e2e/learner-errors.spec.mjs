@@ -42,6 +42,11 @@ test('weekly writing keeps feedback but reports whether it counted', async ({ pa
   const writing = page.locator('#writing');
   await writing.locator('textarea').fill('Last year I moved to a new city and found a job. It was a big change for me.');
   await writing.getByRole('button', { name: 'Check and save Draft 1' }).click();
+  await expect(writing.getByRole('alert')).toHaveText('This does not count for Week 1 yet. Write 41 more words, then check it again.');
+
+  // Long enough, but the server could not record it.
+  await writing.locator('textarea').fill('Last year I moved to a new city and found a job. It was a big change for me. '.repeat(4));
+  await writing.getByRole('button', { name: 'Check and save Draft 1' }).click();
   await expect(writing.getByRole('alert')).toHaveText('We could not count this for Week 1. Please try again.');
   await expect(writing.getByText('A clearer sentence.')).toBeVisible();
 

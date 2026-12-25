@@ -159,6 +159,13 @@ export default async function DashboardPage({ searchParams }: DashboardProps) {
         {startLabel}
       </Link>
     </section>
+    {!staff && !data.telemetry.placementRecommendation && (
+      <section className="rounded-2xl border border-indigo-200 bg-indigo-50 p-6" data-testid="dashboard-level-test">
+        <h2 className="font-serif text-2xl font-semibold">Level test</h2>
+        <p className="mt-2">You haven&apos;t done the level test yet. It takes about 30 minutes and shows your level.</p>
+        <Link href="/onboarding/placement" className="mt-1 inline-flex min-h-11 items-center font-semibold text-indigo-700 underline">Do the level test →</Link>
+      </section>
+    )}
     <section className="rounded-2xl border border-stone-200 bg-white p-6">
       <h2 className="font-serif text-2xl font-semibold">Review</h2>
       {/* The dashboard promise (requirement 3d): how long today's review is,
@@ -195,7 +202,7 @@ export default async function DashboardPage({ searchParams }: DashboardProps) {
       <div className="mt-4"><WeekTaskCards
         week={weekNumber}
         progress={weekProgress}
-        unlockLead={weekUnlockLead({ week: weekNumber, currentWeek, nextWeekVisible: weekNumber < 32 && canViewWeek(null, weekNumber + 1) })}
+        unlockLead={weekUnlockLead({ week: weekNumber, currentWeek, nextWeekVisible: weekNumber < 32 && canViewWeek(null, weekNumber + 1), progress: weekProgress })}
       /></div>
       <AiUsageDisclosure />
     </section>

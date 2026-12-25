@@ -5,11 +5,14 @@ import {
   GLOSS_CHECK_INSTRUCTION,
   GRAMMAR_STEP_INSTRUCTIONS,
   INSTRUCTION_MAX_WORDS,
+  REWRITE_INSTRUCTION,
   TRANSCRIPT_INSTRUCTION,
   VOCABULARY_STEP_INSTRUCTIONS,
   WORD_LEGEND_INSTRUCTION,
   instructionForStep,
   instructionWordCount,
+  isRewritePrompt,
+  itemInstruction,
   rememberInstruction,
 } from '../../lib/curriculum/learner-instructions.mjs';
 
@@ -21,6 +24,7 @@ const catalogue = {
   'word legend': WORD_LEGEND_INSTRUCTION,
   'gloss check': GLOSS_CHECK_INSTRUCTION,
   'transcript': TRANSCRIPT_INSTRUCTION,
+  rewrite: REWRITE_INSTRUCTION,
 };
 
 test('every learner instruction is B1 and 15 words or fewer', () => {
@@ -33,6 +37,35 @@ test('every learner instruction is B1 and 15 words or fewer', () => {
     assert.match(line, /[.!?]$/, `${name} ends a sentence`);
     assert.doesNotMatch(line, jargon, `${name} uses metalanguage`);
   }
+});
+
+test('a rewrite item with brackets has no mistake to find, so it says to rewrite', () => {
+  const general = GRAMMAR_STEP_INSTRUCTIONS['Fix it'];
+  const details = JSON.parse(read('supabase-b1-b2/content/curriculum/weeks-01-04-details.json'));
+  const items = details.weeks.flatMap((week) => week.grammar.practice.items);
+  const rewrites = items.filter((item) => item.step === 'Rewrite');
+  assert.equal(rewrites.length, 12);
+  for (const item of rewrites) {
+    // W1-R2 is the one with a real mistake: "the film already started".
+    assert.equal(itemInstruction(general, item), item.id === 'W1-R2' ? general : REWRITE_INSTRUCTION, item.id);
+  }
+  for (const item of items.filter((entry) => entry.step === 'Fix')) {
+    assert.equal(itemInstruction(general, item), general, item.id);
+  }
+  assert.equal(itemInstruction(general, undefined), general);
+  assert.equal(isRewritePrompt('She ___ here. (work)'), false, 'a gap is not a rewrite');
+  assert.match(read('components/b1b2/GrammarPractice.tsx'), /\{itemInstruction\(current\.instruction, currentItem\)\}/);
+});
+
+test('the offline page and banner do not promise pages that are not kept', () => {
+  for (const file of ['src/app/offline/page.tsx', 'components/b1b2/OfflineBanner.tsx']) {
+    assert.doesNotMatch(read(file), /already opened|previously opened|remain available|still here/i, file);
+  }
+});
+
+test('the dashboard links to the level test until it is done', () => {
+  const dashboard = read('src/app/dashboard/page.tsx');
+  assert.match(dashboard, /!staff && !data\.telemetry\.placementRecommendation && \([\s\S]{0,600}href="\/onboarding\/placement"/);
 });
 
 test('a step shows one instruction, not the general line and the authored line', () => {

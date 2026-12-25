@@ -9,13 +9,14 @@ import { answeredWithoutMark } from './open-answer.mjs';
 import { isTwoTryGrammarItem } from './grammar-marking.mjs';
 import { currentInputRows, isFinalInputAttempt } from './input-attempts.mjs';
 import { makeWeekProgress } from './week-progress-shape.mjs';
-import { weekNumberOfRow } from './week-done.mjs';
+import { weeklyWritingState } from './week-done.mjs';
+import { weeklyWritingMinimum } from './week-models';
 import { loadWritings } from './work-storage';
 import { readPart3Conversation } from './part3-conversation';
 import { weekSpeakingAttemptRecordings, weekSpeakingTakeRecording } from '@/lib/b1b2/week-speaking-recordings.mjs';
 
 export type WeekTaskKey = 'grammar' | 'vocabulary' | 'reading' | 'listening' | 'speaking' | 'writing';
-export type WeekTaskProgress = { done: boolean; itemsAnswered: number; total: number; minutes: number };
+export type WeekTaskProgress = { done: boolean; itemsAnswered: number; total: number; minutes: number; mistakesLeft?: number; wordsLeft?: number };
 export type WeekProgress = Record<WeekTaskKey, WeekTaskProgress>;
 
 const EMPTY_PROGRESS: WeekProgress = makeWeekProgress({}) as WeekProgress;
@@ -41,6 +42,7 @@ export async function loadWeekProgress(userId: string | null, week: number): Pro
       speakingTakeResult,
       speakingAttemptResult,
       speakingLabResult,
+      writingMarkerResult,
     ] = await Promise.all([
       client.from('week_grammar_attempts')
         .select('item_id,answer,correct,created_at')
@@ -59,6 +61,7 @@ export async function loadWeekProgress(userId: string | null, week: number): Pro
       client.from('week_speaking_takes').select('id,user_id,week_number,attempt_id,kind,status,sequence,recording_path,transcript').eq('user_id', userId).eq('week_number', week),
       client.from('week_speaking_attempts').select('id,user_id,week_number,first_recording_path,first_transcript,second_recording_path,second_transcript').eq('user_id', userId).eq('week_number', week),
       client.from('speaking_attempts').select('feedback,status,transcript').eq('user_id', userId).eq('week_number', week),
+      client.from('week_output_submissions').select('skill').eq('user_id', userId).eq('week_number', week).eq('skill', 'writing'),
     ]);
 
     // A marker on its own is not completion. Read saved writing and the
@@ -67,7 +70,9 @@ export async function loadWeekProgress(userId: string | null, week: number): Pro
       loadWritings(client, userId, { weekNumber: week, limit: 50 }),
       readPart3Conversation(client, userId, week, { withAudioState: false }),
     ]);
-    const writingForWeek = writingRows.filter((row) => weekNumberOfRow(row) === week).length;
+    const writing = weeklyWritingState(writingRows, week, {
+      minWords: weeklyWritingMinimum(week), marked: (writingMarkerResult.data ?? []).length > 0,
+    });
 
     const content = details as unknown as {
       reading: { weeks: { week: number; questions: { id: string; options: string[]; answerKey?: string }[] }[] };
@@ -225,7 +230,8 @@ export async function loadWeekProgress(userId: string | null, week: number): Pro
       inputAnswers,
       speakingPart2: part2FromTakes || part2FromLegacy || part2FromLabs,
       speakingPart3Finished: conversation.finished,
-      writingSubmissions: writingForWeek,
+      writingDone: writing.done,
+      writingWordsLeft: writing.wordsLeft,
       readingQuestionIds: readingDetails?.questions.map((question) => question.id) ?? [],
       listeningQuestionIds: listeningDetails?.questions.map((question) => question.id) ?? [],
       readingTotal: readingDetails?.questions.length ?? 0,

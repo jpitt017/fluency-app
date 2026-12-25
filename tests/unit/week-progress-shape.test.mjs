@@ -2,6 +2,7 @@ import { loadAppModule } from '../helpers/load-app-module.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { weekTaskLeftText, weekTaskStatus } from '../../lib/curriculum/week-tasks.mjs';
 import { makeWeekProgress } from '../../lib/curriculum/week-progress-shape.mjs';
 
 const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
@@ -31,7 +32,7 @@ test('all six task types report saved counts, completion and estimated minutes',
     outputSubmissions: [{ skill: 'speaking' }],
     speakingPart2: true,
     speakingPart3Finished: true,
-    writingSubmissions: 1,
+    writingDone: true,
     readingQuestionIds: Array.from({ length: 10 }, (_, index) => `r${index + 1}`),
     listeningQuestionIds: Array.from({ length: 10 }, (_, index) => `l${index + 1}`),
     readingTotal: 10,
@@ -77,6 +78,23 @@ test('grammar and vocabulary become done from every required saved item without 
   });
   assert.equal(partial.grammar.done, false);
   assert.equal(partial.vocabulary.done, false);
+});
+
+test('an open task says what is still to do when every question has an answer', () => {
+  const all = { grammarItemIds: ['g1', 'g2'], grammarQuestionIds: ['g1', 'g2'], grammarTotal: 2, vocabularyTotal: 1 };
+  const mistakes = makeWeekProgress({ ...all, grammarUnfixedMistakes: 2 }).grammar;
+  assert.deepEqual(mistakes, { done: false, itemsAnswered: 2, total: 2, minutes: 20, mistakesLeft: 2 });
+  assert.equal(weekTaskLeftText(mistakes), 'Fix 2 mistakes to finish');
+  assert.equal(weekTaskLeftText({ ...mistakes, mistakesLeft: 1 }), 'Fix 1 mistake to finish');
+  assert.equal(weekTaskLeftText(makeWeekProgress(all).grammar), null, 'done');
+  const open = makeWeekProgress({ ...all, grammarItemIds: ['g1'], grammarUnfixedMistakes: 1 }).grammar;
+  assert.equal(weekTaskLeftText(open), '1 of 2 done', 'questions first, then the mistakes');
+
+  const short = makeWeekProgress({ writingWordsLeft: 56 }).writing;
+  assert.equal(short.done, false);
+  assert.equal(weekTaskStatus(short).label, 'In progress');
+  assert.equal(weekTaskLeftText(short), 'Write 56 more words to finish');
+  assert.equal(weekTaskLeftText({ wordsLeft: 1 }), 'Write 1 more word to finish');
 });
 
 test('dashboard and week overview share the new loader instead of legacy lesson progress', () => {

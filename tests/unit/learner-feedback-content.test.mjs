@@ -25,7 +25,7 @@ import {
   countSentences,
   grammarItemsOfBundle,
 } from '../../lib/curriculum/learner-feedback-check.mjs';
-import { learnerGrammarPraise, LEARNER_GRAMMAR_REASONS } from '../../lib/curriculum/learner-grammar-reasons.mjs';
+import { learnerGrammarPraise, LEARNER_GRAMMAR_REASONS, practisedForm } from '../../lib/curriculum/learner-grammar-reasons.mjs';
 import { LEARNER_GRAMMAR_ALTERNATIVES, markLearnerGrammarAnswer } from '../../lib/curriculum/learner-grammar-marking.mjs';
 
 const CURRICULUM = fileURLToPath(new URL('../../supabase-b1-b2/content/curriculum/', import.meta.url));
@@ -209,5 +209,50 @@ test('two-gap feedback shows the words between the gaps', () => {
     for (const given of [answer, answer.join(' ... ')]) {
       assert.match(learnerGrammarPraise(byId.get(id), given), new RegExp(`^You used [^:]+: ${phrase}\\b`), `${id}: ${given}`);
     }
+  }
+});
+
+// Pilot: W4-V2 praised "the past perfect" for "If I had more money", and W4-G4
+// praised the present perfect for "Breakfast's not included".
+const PRAISED_AS = [
+  ['W4-V2', 'had', 'a conditional sentence: had'],
+  ['W4-G4', "'s not included", "the present passive: 's not included"],
+  ['W4-G4', "isn't included", "the present passive: isn't included"],
+  ['W4-G1', "'s held", "the present passive: 's held"],
+  ['W4-E1', "'s grown", "the present passive: 's grown"],
+  ['W1-V4', "'s worked", "the present perfect: 's worked"],
+  ['W2-V3', "didn't use to", "a form for past habits and states: didn't use to"],
+  ['W2-F1', "I'll tell you when I know the results.", 'the present simple after a time word: when I know'],
+  ['W2-R2', "I'll phone you as soon as I finish work.", 'the present simple after a time word: as soon as I finish'],
+  ['W2-F3', "We're going to the cinema tonight.", "the present continuous: We're going"],
+  ['W2-G4', "won't come", "will: won't come"],
+  ['W3-L2', 'Who takes', 'the correct word order in a question: who takes'],
+  ['W3-C2', "don't have to", "don’t have to when something is not necessary: don't have to"],
+  ['W3-G2', "don't have to bring", "don’t have to when something is not necessary: don't have to bring"],
+  ['W4-L6', 'the busiest', 'a superlative to compare one thing with all the others: the busiest'],
+];
+// Meaning questions, and answers whose own note already names the form.
+const NOT_LABELLED = [['W3-M2', 'not allowed'], ['W4-M4', "No: who started it doesn't matter here"], ['W3-C6', "can't"], ['W3-C6', "aren't allowed to"], ['W3-VF3', "wasn't able to"]];
+
+const grammarItemsOf = () => JSON.parse(readFileSync(new URL('../../supabase-b1-b2/content/curriculum/weeks-01-04-details.json', import.meta.url), 'utf8'))
+  .weeks.flatMap((week) => week.grammar.practice.items);
+
+test('praise names the grammar the learner used', () => {
+  for (const [id, answer, form] of PRAISED_AS) {
+    assert.ok(learnerGrammarPraise(byId.get(id), answer).startsWith(`You used ${form}`), `${id}: ${learnerGrammarPraise(byId.get(id), answer)}`);
+  }
+  const all = grammarItemsOf(); // Meaning items have no rule, so byId leaves them out.
+  for (const [id, answer] of NOT_LABELLED) assert.doesNotMatch(learnerGrammarPraise(all.find((item) => item.id === id), answer), /^You used/, id);
+});
+
+test('our own model answer is always praised with the rule of its item', () => {
+  for (const item of grammarItemsOf()) {
+    if (item.step === 'Use it') continue;
+    const line = learnerGrammarPraise(item, item.key);
+    const named = /^You used (.+?): /.exec(line ?? '')?.[1];
+    if (!item.rule) { assert.equal(named, undefined, item.id); continue; }
+    if (item.rule === 'comparatives') continue;
+    // "going to" and "the present continuous" are the short names in praise.
+    assert.ok(named && practisedForm(item.rule).startsWith(named), `${item.id}: ${line}`);
   }
 });

@@ -110,7 +110,7 @@ test('learner alternatives are explicit; the two former alternatives are Nearly 
   assert.equal(markLearnerGrammarAnswer(w1c7, 'had ... left'), true);
   assert.equal(markLearnerGrammarAnswer(w1c7, 'has ... left'), false);
   assert.equal(markLearnerGrammarAnswer(w1c7, ['had', 'left']), true);
-  // W1-C5 "Did ... live" (past simple): "ever" needs the present perfect, so it is Nearly.
+  // W1-C5 "Did ... live" (past simple): "No, not yet" needs the present perfect, so it is Nearly.
   const w1c5 = items.find((entry) => entry.id === 'W1-C5');
   assert.equal(markLearnerGrammarAnswer(w1c5, ['Have', 'lived']), true);
   assert.equal(markLearnerGrammarAnswer(w1c5, 'Have ... lived'), true);
@@ -118,7 +118,7 @@ test('learner alternatives are explicit; the two former alternatives are Nearly 
   assert.equal(markLearnerGrammarAnswer(w1c5, ['Did', 'live']), false);
   assert.equal(
     nearlyRightGrammarFeedback(w1c5, 'Did ... live'),
-    '"Did ... live" is the past simple. "Ever" asks about experience up to now, so use the present perfect: Have you ever lived.',
+    '"Did ... live" asks about a finished time. "Not yet" means up to now, so use the present perfect: Have you ever lived.',
   );
   // W1-G1: the past simple is also correct after while, with its own note.
   const w1g1 = items.find((entry) => entry.id === 'W1-G1');
