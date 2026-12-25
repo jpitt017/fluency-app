@@ -4,6 +4,8 @@ import { useState } from 'react';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import { findCollocationSpan } from '@/lib/b1b2/collocation-highlight.mjs';
 import { verdictSentence } from '@/lib/curriculum/learner-messages.mjs';
+import type { OpenAnswerNotice } from '@/lib/curriculum/open-answer.mjs';
+import OpenAnswerPanel from './OpenAnswerPanel';
 import type { ReviewPracticeItem } from '@/lib/b1b2/types';
 
 interface PracticeCheckResult {
@@ -11,6 +13,8 @@ interface PracticeCheckResult {
   nearly: boolean;
   feedback: string;
   correctSentence: string;
+  /** Another good word may fit this gap, so it is not called a mistake. */
+  fixedWord?: boolean;
 }
 
 /**
@@ -43,8 +47,8 @@ export function HighlightedCollocation({
 
 /**
  * Optional collapsible extra practice inside a Review card ("Practise this rule"
- * or "Practise this"). Instant deterministic checking — zero AI, never changes
- * card scheduling or daily counts.
+ * or "Practise this"). Only a whole sentence that the word rules cannot decide
+ * uses an AI check. Never changes card scheduling.
  */
 export default function ReviewExtraPractice({
   label,
@@ -56,6 +60,9 @@ export default function ReviewExtraPractice({
   const [open, setOpen] = useState(false);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [results, setResults] = useState<Record<string, PracticeCheckResult>>({});
+  /** Answers without a mark: unchecked, or good English for another task. */
+  const [notices, setNotices] = useState<Record<string, OpenAnswerNotice | null>>({});
+  const [hadNotice, setHadNotice] = useState<Record<string, boolean>>({});
   const [busyId, setBusyId] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
@@ -70,9 +77,15 @@ export default function ReviewExtraPractice({
       const res = await fetch('/api/review/practice-check', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ itemId: item.id, answer: value }),
+        body: JSON.stringify({ itemId: item.id, answer: value, again: Boolean(hadNotice[item.id]) }),
       });
-      const data = (await res.json().catch(() => null)) as (PracticeCheckResult & { error?: string }) | null;
+      const data = (await res.json().catch(() => null)) as (PracticeCheckResult & { notice?: OpenAnswerNotice; error?: string }) | null;
+      const notice = res.ok ? data?.notice ?? null : null;
+      setNotices((prev) => ({ ...prev, [item.id]: notice }));
+      if (notice) {
+        setHadNotice((prev) => ({ ...prev, [item.id]: true }));
+        return;
+      }
       if (!res.ok || !data || typeof data.correct !== 'boolean') {
         setErrors((prev) => ({
           ...prev,
@@ -160,6 +173,7 @@ export default function ReviewExtraPractice({
                     disabled={isBusy}
                     onChange={(e) => {
                       setAnswers((prev) => ({ ...prev, [item.id]: e.target.value }));
+                      setNotices((prev) => ({ ...prev, [item.id]: null }));
                       if (result) {
                         setResults((prev) => {
                           const next = { ...prev };
@@ -188,11 +202,14 @@ export default function ReviewExtraPractice({
                   {isBusy ? 'Checking…' : 'Check'}
                 </button>
 
-                {result && (
+                {notices[item.id] && <div role="status"><OpenAnswerPanel notice={notices[item.id]!} /></div>}
+                {result && !notices[item.id] && (
                   <div
                     role="status"
                     className={`rounded-md border p-2 text-xs ${
-                      result.correct
+                      result.fixedWord
+                        ? 'border-stone-300 bg-white text-stone-800'
+                        : result.correct
                         ? 'border-emerald-300 bg-emerald-50 text-emerald-900'
                         : result.nearly
                           ? 'border-amber-300 bg-amber-50 text-amber-900'
@@ -200,12 +217,12 @@ export default function ReviewExtraPractice({
                     }`}
                   >
                     <p className="font-semibold">
-                      {result.correct ? `${verdictSentence('correct')} ` : result.nearly ? `${verdictSentence('nearly')} ` : `${verdictSentence('wrong')} `}
+                      {result.fixedWord ? '' : result.correct ? `${verdictSentence('correct')} ` : result.nearly ? `${verdictSentence('nearly')} ` : `${verdictSentence('wrong')} `}
                       <span className="font-normal">{result.feedback}</span>
                     </p>
                     {!result.correct && (
                       <p className="mt-1 font-medium text-emerald-900">
-                        Correct: {result.correctSentence}
+                        {result.fixedWord ? 'Full sentence: ' : 'Correct: '}{result.correctSentence}
                       </p>
                     )}
                   </div>

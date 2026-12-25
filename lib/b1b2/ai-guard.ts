@@ -15,6 +15,8 @@ export interface AiGuardResult {
   tier?: 'free' | 'pilot' | 'pro' | 'staff';
   headers: Record<string, string>;
   response?: NextResponse;
+  /** Which limit refused the request: today's allowance, or too many in a minute. */
+  limit?: 'day' | 'minute';
 }
 
 /**
@@ -131,6 +133,7 @@ export async function enforceAiUsage(
       userId: user.id,
       tier,
       headers,
+      limit: data.reason === 'daily_limit' ? 'day' : 'minute',
       response: NextResponse.json(
         {
           error:

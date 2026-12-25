@@ -32,6 +32,8 @@ import * as vocabularyMarking from '../../lib/curriculum/vocabulary-marking.mjs'
 import * as vocabularyProjection from '../../lib/curriculum/vocabulary-exercise-projection.mjs';
 import * as vocabularyLinks from '../../lib/curriculum/vocabulary-review-link.mjs';
 import * as answerFeedback from '../../lib/curriculum/answer-feedback.mjs';
+import * as openAnswer from '../../lib/curriculum/open-answer.mjs';
+import { AI_RIGHT, fakeOpenAnswerCheck } from '../helpers/fake-rewrite-check.mjs';
 import * as rules from '../../lib/curriculum/week-practice.mjs';
 
 const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
@@ -155,6 +157,11 @@ test('fixPracticeAttempt marks deterministically without AI and records fix:<id>
           attempts[table].push(row);
           return { error: null };
         },
+        select() { return this; },
+        eq() { return this; },
+        in(_field, ids) { this.ids = ids; return this; },
+        order() { return this; },
+        then(resolve) { resolve({ data: attempts[table].filter((row) => this.ids.includes(row.item_id)), error: null }); },
       };
     },
   };
@@ -191,6 +198,8 @@ test('fixPracticeAttempt marks deterministically without AI and records fix:<id>
     './answer-feedback.mjs': answerFeedback,
     './vocabulary-hint.mjs': { extractSentenceMask, fillTypeWordSentence, matchingTargetForSentence, revealOneLetterHint },
   });
+  const aiOptions = { verdict: () => aiOptions.next(), next: () => AI_RIGHT };
+  const ai = fakeOpenAnswerCheck(aiOptions);
   const fixMod = loadTs('lib/curriculum/week-practice-fix.ts', {
     'server-only': {},
     '../../supabase-b1-b2/content/curriculum/weeks-01-04-details.json': details,
@@ -199,6 +208,8 @@ test('fixPracticeAttempt marks deterministically without AI and records fix:<id>
     './learner-grammar-reasons.mjs': learnerReasons,
     './vocabulary-marking.mjs': vocabularyMarking,
     './fixed-answer-feedback': fixedFeedback,
+    './open-answer.mjs': openAnswer,
+    './open-answer-check': ai.module,
     './week-practice-plan': plan,
     './stored-current-week': { readStoredCurrentWeek: async () => 1 },
     './grammar-marking.mjs': grammarMarking,
@@ -243,6 +254,26 @@ test('fixPracticeAttempt marks deterministically without AI and records fix:<id>
   assert.equal(wrongVocab.result.correct, false);
   assert.match(wrongVocab.result.correctSentence, /take up/);
   assert.equal(attempts.week_vocabulary_attempts[0].item_id, 'fix:V1-R1');
+  assert.equal(ai.calls.charged, 0, 'choices, gaps and words never use the AI');
+
+  // A whole sentence has more than one right answer, here too.
+  saved.week_grammar_attempts.push({ item_id: 'W1-F1', answer: 'nonsense', correct: false });
+  const fixSentence = async (answer) => (await fixMod.fixPracticeAttempt({
+    admin, client: {}, userId: 'u1', week: 1, skill: 'grammar', id: 'W1-F1', answer,
+  })).result;
+  const own = 'I went to live in Leeds in 2023.';
+  const accepted = await fixSentence(own);
+  assert.deepEqual([accepted.correct, accepted.correctSentence, accepted.correctAnswer], [true, own, null]);
+  assert.equal((await fixSentence('I have moved to Leeds in 2023.')).correct, false);
+  assert.equal(ai.calls.charged, 1, 'a proven mistake needs no AI');
+
+  aiOptions.next = () => { throw new Error('down'); };
+  const before = attempts.week_grammar_attempts.length;
+  const unchecked = await fixSentence('I changed my home to Leeds in 2023.');
+  assert.equal('correct' in unchecked, false, 'never a mark');
+  assert.equal(unchecked.notice.message, "We couldn't check your answer.");
+  assert.equal(unchecked.notice.correctSentence, 'I moved to Leeds in 2023.');
+  assert.deepEqual(attempts.week_grammar_attempts.slice(before).map((row) => [row.item_id, row.correct]), [['unchecked:fix:W1-F1', true]]);
 });
 
 test('Type the word uses one instruction across all weeks and removes week unlocking copy', () => {

@@ -2,7 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { fakeRewriteCheck } from '../helpers/fake-rewrite-check.mjs';
+import { AI_OTHER, AI_RIGHT, fakeOpenAnswerCheck, fakeRewriteCheck } from '../helpers/fake-rewrite-check.mjs';
+import { loadAppModule } from '../helpers/load-app-module.mjs';
 import { RIGHT_ANSWERS, WRONG_ANSWERS } from '../fixtures/fair-review-answers.mjs';
 import {
   bareFixMatches,
@@ -237,4 +238,53 @@ test('capital letters and full stops alone never make an answer wrong', async ()
     const check = await fakeRewriteCheck(() => ({ fixed: false, correctEnglish: false, reason: 'Start with a capital letter.' }));
     assert.equal((await check.checkRewriteWithAi(input)).fixed, true);
   }
+});
+
+// ---- Extra practice inside a Review card ----
+
+async function practiceRoute(ai = {}) {
+  const check = fakeOpenAnswerCheck(ai);
+  const { POST } = await loadAppModule('src/app/api/review/practice-check/route.ts', {
+    'next/server': { NextResponse: { json: (body, init = {}) => ({ body, status: init.status ?? 200 }) } },
+    '@/utils/supabase/server': { createServerSupabase: async () => ({ auth: { getUser: async () => ({ data: { user: { id: 'learner' } } }) } }) },
+    './open-answer-check': check.module,
+  });
+  return { ai: check.calls, post: async (itemId, answer, extra = {}) => POST({ json: async () => ({ itemId, answer, ...extra }) }) };
+}
+
+test('extra practice accepts a correct sentence that is not our model answer', async () => {
+  const { post, ai } = await practiceRoute({ verdict: AI_RIGHT });
+  const own = 'I went to live in Leeds in 2023.';
+  const { body } = await post('W1-F1', own);
+  assert.deepEqual([body.correct, body.correctSentence], [true, own]);
+  assert.equal(ai.charged, 1);
+  assert.equal((await post('W1-F1', 'I have moved to Leeds in 2023.')).body.correct, false);
+  assert.equal(ai.charged, 1, 'a proven mistake needs no AI');
+});
+
+test('extra practice never calls an unchecked or good English answer wrong', async () => {
+  for (const ai of [{ verdict: () => { throw new Error('down'); } }, { limit: 'day' }, { hasKey: false }]) {
+    const { body } = await (await practiceRoute(ai)).post('W1-F1', 'I went to live in Leeds in 2023.');
+    assert.deepEqual(Object.keys(body), ['notice']);
+    assert.deepEqual([body.notice.message, body.notice.correctSentence], ["We couldn't check your answer.", 'I moved to Leeds in 2023.']);
+  }
+  const { post } = await practiceRoute({ verdict: AI_OTHER });
+  const first = (await post('W3-R1', "You needn't book a table.")).body.notice;
+  assert.deepEqual([first.message, first.correctSentence], ['This is correct English, but use the words in brackets.', null]);
+  assert.equal((await post('W3-R1', "You needn't book a table.", { again: true })).body.notice.correctSentence, "You don't have to book a table.");
+  const busy = await (await practiceRoute({ limit: 'minute' })).post('W1-F1', 'I went to live in Leeds in 2023.');
+  assert.equal(busy.status, 429);
+});
+
+test('a "(1 word)" gap keeps its one answer, names the word and never says "Not quite"', async () => {
+  const gaps = read('supabase-b1-b2/content/curriculum/vocab-review-practice-weeks-01-04.json').items.filter((entry) => entry.prompt.includes('(1 word)'));
+  assert.equal(gaps.length, 14);
+  const { post, ai } = await practiceRoute({ verdict: AI_RIGHT });
+  for (const gap of gaps) {
+    const { body } = await post(gap.id, 'plan');
+    assert.deepEqual([body.fixedWord, body.feedback], [true, `The word we practise here is: ${gap.key}.`], gap.id);
+    assert.equal((await post(gap.id, gap.key)).body.correct, true, gap.id);
+  }
+  assert.equal(ai.charged, 0);
+  assert.match(readFileSync('components/b1b2/ReviewExtraPractice.tsx', 'utf8'), /result\.fixedWord \? '' : result\.correct/);
 });

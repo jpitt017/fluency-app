@@ -1,12 +1,14 @@
 import { NextResponse } from 'next/server';
 import { createServerSupabase } from '@/utils/supabase/server';
 import { checkReviewPracticeItem } from '@/lib/curriculum/review-enrichment';
+import { reviewPracticeAnswer } from '@/lib/curriculum/review-practice-answer';
 
 const NO_STORE = { 'Cache-Control': 'no-store' };
 
 /**
- * Deterministic (zero-AI) checker for extra practice items shown inside Review
- * ("Practise this rule" and "Practise this"). Never changes card scheduling or
+ * Checker for extra practice items shown inside Review ("Practise this rule"
+ * and "Practise this"). Choices and gaps use no AI; a whole sentence that is
+ * not proven right or wrong goes to the same AI check as the card. Never changes card scheduling or
  * writes to the database.
  */
 export async function POST(request: Request) {
@@ -21,7 +23,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Sign in to practise.' }, { status: 401, headers: NO_STORE });
   }
 
-  const body = (await request.json().catch(() => null)) as { itemId?: unknown; answer?: unknown } | null;
+  const body = (await request.json().catch(() => null)) as { itemId?: unknown; answer?: unknown; again?: unknown } | null;
   if (
     !body ||
     typeof body.itemId !== 'string' ||
@@ -41,5 +43,13 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: result.error }, { status: 400, headers: NO_STORE });
   }
 
-  return NextResponse.json(result, { headers: NO_STORE });
+  const checked = await reviewPracticeAnswer({
+    client: supabase,
+    itemId: body.itemId.trim(),
+    answer: body.answer.trim(),
+    marked: result,
+    again: body.again === true,
+  });
+  if ('response' in checked) return checked.response;
+  return NextResponse.json(checked.result, { headers: { ...checked.headers, ...NO_STORE } });
 }

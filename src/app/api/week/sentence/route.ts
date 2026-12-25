@@ -9,7 +9,7 @@ import { enforceAiUsage } from '@/lib/b1b2/ai-guard';
 import { logAiRequest } from '@/lib/b1b2/observability';
 import { providerFailureResponse } from '@/lib/b1b2/provider-failure-response';
 import { sentenceFeedback, SENTENCE_MODEL_ID, type SentenceContext, type SentenceFeedback } from '@/lib/b1b2/week-sentence-feedback';
-import { normaliseFeedback, praiseFor, reviewCardFor } from '@/lib/curriculum/free-text-marking.mjs';
+import { praiseFor, reviewCardFor } from '@/lib/curriculum/free-text-marking.mjs';
 import {
   capitalisationNote,
   missingOrExtraWord,
@@ -21,11 +21,11 @@ import {
 } from '@/lib/curriculum/answer-feedback.mjs';
 import { requiredFormFor } from '@/lib/curriculum/rewrite-requirements.mjs';
 import { answersEquivalent } from '@/lib/b1b2/contractions.mjs';
-import { participleErrorFeedback } from '@/lib/curriculum/fix-feedback.mjs';
 import type { PerfectFormBox } from '@/lib/curriculum/form-box';
+import { isOpenAnswerItem, provenWrongAnswer, savedOpenAnswerNotice, type OpenItem } from '@/lib/curriculum/open-answer.mjs';
+import { decideOpenAnswer, readOpenAnswers } from '@/lib/curriculum/open-answer-check';
 import {
   clearlyActiveForPassive,
-  correctionMatchesKey,
   correctSentenceFor,
   finalRewriteAttempts,
   matchesRewriteAnswer,
@@ -52,7 +52,8 @@ import type { SupabaseClient } from '@supabase/supabase-js';
  *   vocabulary step 7 sentences      id "V<n>-S<n>" in the vocabulary bank
  *
  * The target comes from the private item bank and a miss can create a Review
- * card. Fix it keeps its existing deterministic check and attempt table.
+ * card. Fix it rewrites use the shared open-answer rules (open-answer.mjs):
+ * an answer that is not proven wrong goes to the same AI check as Review.
  * Personal items reject copied examples and atomically save up to two checked
  * versions alongside their attempts. Delete my data clears every version.
  *
@@ -81,6 +82,8 @@ type Resolved = {
   whyNot?: Record<string, string>;
   hint?: string;
   formBox?: PerfectFormBox;
+  /** The whole authored Rewrite item, for the shared open-answer rules. */
+  openItem?: OpenItem;
   /** Authored model sentence for a vocabulary item, used for target checks. */
   model?: string;
 };
@@ -133,6 +136,7 @@ function resolveItem(week: number, id: string): Resolved | null {
         targetCheck,
       },
       category: 'tense',
+      openItem: grammarItem.step === 'Rewrite' ? grammarItem as OpenItem : undefined,
       accepted: concrete,
       key: grammarItem.step === 'Rewrite' ? key : undefined,
       reason: typeof grammarItem.reason === 'string' ? grammarItem.reason : undefined,
@@ -668,7 +672,6 @@ function firstTryPayload(
   item: Resolved,
   answer: string,
   addedToReview: boolean,
-  omission: ReturnType<typeof rewriteContentOmission>,
   activeNotPassive: boolean,
 ) {
   const hint = activeNotPassive
@@ -679,7 +682,7 @@ function firstTryPayload(
   return {
     onTarget: false,
     correct: false,
-    verdict: omission ? 'nearly' : 'retry',
+    verdict: 'retry',
     retry: true,
     tries: 1,
     maxTries: MAX_TRIES,
@@ -689,11 +692,11 @@ function firstTryPayload(
     reason: null,
     whyNot: null,
     note: null,
-    good: omission?.message ?? '',
+    good: '',
     tip: '',
     addedToReview,
     checkedWith: 'target-form',
-    hint: omission ? null : hint,
+    hint,
     formBox: null,
   };
 }
@@ -780,8 +783,16 @@ export async function POST(request: Request) {
   const priorTries = attempts.length;
   const tries = Math.min(priorTries + 1, MAX_TRIES);
   const firstWasWrong = attempts[0]?.correct === false;
-  const withHelp = tries === 2 && firstWasWrong;
   const authoredCorrect = correctSentenceFor(item);
+  const openItem = item.openItem;
+  if (!openItem || !isOpenAnswerItem(openItem)) {
+    return NextResponse.json({ error: 'This sentence is not available.' }, { status: 404 });
+  }
+  const saved = await readOpenAnswers(admin, { userId: user.id, week, id: body.id });
+  if (!saved) return NextResponse.json({ error: 'Could not load your saved answer. Please try again.' }, { status: 503 });
+  // One correct answer was already on the page: a right answer now is "with help".
+  const sawAnswer = savedOpenAnswerNotice(openItem, saved)?.done === true;
+  const withHelp = tries === 2 && firstWasWrong;
 
   // The first correct answer or the second check is final. Older clients could
   // have written later rows; replay the actual final row, not a later attempt.
@@ -790,18 +801,19 @@ export async function POST(request: Request) {
     const last = attempts[finalTries - 1];
     const lastAnswer = answerText(last?.answer) || answer;
     const lastCorrect = last?.correct === true;
+    const ownWording = !matchesRewriteAnswer(candidates, lastAnswer);
     if (lastCorrect) {
       return NextResponse.json(baseRewritePayload({
         item,
         answer: lastAnswer,
         tries: finalTries,
-        withHelp: finalTries === 2 && firstWasWrong,
+        withHelp: sawAnswer || (finalTries === 2 && firstWasWrong),
         verdict: 'correct',
-        corrected: authoredCorrect || lastAnswer,
+        corrected: ownWording ? lastAnswer : authoredCorrect || lastAnswer,
         reason: null,
         whyNot: null,
         note: null,
-        good: praiseFor(item.context.target, true) ?? 'You wrote a clear sentence.',
+        good: (ownWording ? null : praiseFor(item.context.target, true)) ?? 'You wrote a clear sentence.',
         tip: '',
         addedToReview: false,
         checkedWith: 'target-form',
@@ -839,107 +851,34 @@ export async function POST(request: Request) {
   let corrected = matchedCandidate ?? authoredCorrect;
   let note = matchedCandidate ? capitalisationNote(answer, matchedCandidate) : null;
   const near = onTarget ? null : missingOrExtraWord(answer, candidates);
-  const omission = onTarget ? null : rewriteContentOmission({ answer, candidates, requiredForm: item.context.requiredForm });
   const activeNotPassive = !onTarget && clearlyActiveForPassive(answer, item.context.requiredForm);
 
-  let usedLlm = false;
-  let promptTokens = 0;
-  let completionTokens = 0;
   let headers: Record<string, string> = {};
-  let modelFeedback = normaliseFeedback(null, {
-    good: praiseFor(item.context.target, true) ?? 'You wrote a clear sentence.',
-    corrected: authoredCorrect || answer,
-    tip: 'Check the word order once more before you send it.',
-  });
+  let checkedWith = 'target-form';
+  let checkReason: string | null = null;
+  const proven = onTarget ? null : provenWrongAnswer(openItem, answer);
 
-  // A clear omission or an obviously active clause in a passive task is
-  // deterministic, and so is one missing word. One extra word is not proof of
-  // a mistake ("I'm definitely going to…"), so the AI checks that answer. The
-  // full answer stays hidden until the second check.
-  if (!onTarget && near?.kind !== 'missing' && !omission && !activeNotPassive) {
-    // Do not charge a learner or invent a wrong mark if there is no checker.
-    if (!process.env.GROQ_API_KEY) {
-      await logAiRequest(client, {
-        endpoint: LOG_ENDPOINT,
-        model: MODEL_ID,
-        statusCode: 503,
-        latencyMs: Date.now() - startedAt,
-        inputChars: answer.length,
-        errorMessage: 'AI checker is not configured',
-      }, true);
-      return NextResponse.json({ error: 'We could not check your sentence. Please try again.' }, { status: 503 });
+  // An authored answer is right and a proven mistake is wrong, with no AI. Every
+  // other sentence goes to the same check that Review uses, so a good answer
+  // that is not in our list is never marked wrong only for being different.
+  if (!onTarget) {
+    const decision = await decideOpenAnswer({
+      client, admin, endpoint: LOG_ENDPOINT, userId: user.id, week, item: openItem, answer, saved,
+    });
+    if (decision.kind === 'response') return decision.response;
+    if (decision.kind === 'save-failed') return NextResponse.json({ error: LEARNER_MESSAGES.saveFailed }, { status: 503 });
+    headers = decision.headers;
+    if (decision.kind === 'notice') {
+      return NextResponse.json({ notice: decision.notice }, { headers: { ...headers, 'Cache-Control': 'no-store' } });
     }
-    const guard = await enforceAiUsage(client, '/api/review/check-rewrite', 1);
-    headers = guard.headers;
-    if (!guard.allowed && guard.response) return guard.response;
-
-    try {
-      const result = await sentenceFeedback(item.context, answer);
-      if (!result) {
-        // No verdict is not a mistake. Leave the text in the learner's box and
-        // do not save a false mark or make a Review card for an unknown result.
-        await logAiRequest(client, {
-          endpoint: LOG_ENDPOINT,
-          model: MODEL_ID,
-          statusCode: 503,
-          latencyMs: Date.now() - startedAt,
-          inputChars: answer.length,
-          errorMessage: 'AI checker returned no verdict',
-        }, true);
-        return NextResponse.json({ error: 'We could not check your sentence. Please try again.' }, { status: 503, headers });
-      }
-      usedLlm = true;
-      promptTokens = result.promptTokens;
-      completionTokens = result.completionTokens;
-      onTarget = result.onTarget;
-      modelFeedback = result.feedback;
-      if (!onTarget) {
-        // The model may reject a sentence, but it may not invent a new answer
-        // form. Keep its correction only when it matches the key or an
-        // authored equivalent; otherwise fall back to the teacher's answer.
-        if (!correctionMatchesKey(item, modelFeedback.corrected)) {
-          console.error('[week-sentence] Rejected off-key AI correction:', JSON.stringify({
-            itemId: body.id,
-            answer,
-            corrected: modelFeedback.corrected,
-          }));
-          corrected = authoredCorrect || answer;
-        } else {
-          corrected = modelFeedback.corrected;
-        }
-      } else {
-        corrected = modelFeedback.corrected || authoredCorrect;
-        note = capitalisationNote(answer, corrected);
-      }
-      await logAiRequest(client, {
-        endpoint: LOG_ENDPOINT,
-        model: MODEL_ID,
-        statusCode: 200,
-        latencyMs: Date.now() - startedAt,
-        inputChars: answer.length,
-        promptTokens,
-        completionTokens,
-      }, true);
-    } catch (err) {
-      // The attempt is stored below either way, so the work is saved; the B1
-      // wording for that lives in provider-errors, never the provider's words.
-      const failure = await providerFailureResponse({
-        admin: client,
-        endpoint: LOG_ENDPOINT,
-        model: MODEL_ID,
-        error: err,
-        workSaved: false,
-      });
-      await logAiRequest(client, {
-        endpoint: LOG_ENDPOINT,
-        model: MODEL_ID,
-        statusCode: failure.status,
-        latencyMs: Date.now() - startedAt,
-        inputChars: answer.length,
-        errorMessage: failure.errorMessage,
-      }, true);
-      return failure.response;
+    if (decision.kind === 'right') {
+      onTarget = true;
+      corrected = answer;
+      note = null;
+    } else {
+      checkReason = decision.reason;
     }
+    if (!proven) checkedWith = 'model';
   }
 
   const { error: attemptError } = await admin.from(table).insert({
@@ -963,7 +902,7 @@ export async function POST(request: Request) {
       userId: user.id,
       item,
       answer,
-      corrected: corrected || authoredCorrect || answer,
+      corrected: authoredCorrect || answer,
     });
   } else if (onTarget && withHelp && firstWasWrong) {
     // A second-try success still leaves the first wrong answer worth reviewing.
@@ -986,7 +925,7 @@ export async function POST(request: Request) {
   };
 
   if (!onTarget && tries === 1) {
-    return NextResponse.json(firstTryPayload(item, answer, addedToReview, omission, activeNotPassive), { headers: responseHeaders });
+    return NextResponse.json(firstTryPayload(item, answer, addedToReview, activeNotPassive), { headers: responseHeaders });
   }
 
   if (onTarget) {
@@ -994,42 +933,35 @@ export async function POST(request: Request) {
       item,
       answer,
       tries,
-      withHelp,
+      withHelp: withHelp || sawAnswer,
       verdict: 'correct',
       corrected: corrected || authoredCorrect || answer,
       reason: null,
       whyNot: null,
       note,
-      good: praiseFor(item.context.target, true) ?? 'You wrote a clear sentence.',
+      good: (checkedWith === 'model' ? null : praiseFor(item.context.target, true)) ?? 'You wrote a clear sentence.',
       tip: '',
       addedToReview,
-      checkedWith: usedLlm ? 'model' : 'target-form',
+      checkedWith,
       formBox: item.formBox ?? null,
     }), { headers: responseHeaders });
   }
 
-  const participle = item.formBox
-    ? participleErrorFeedback({ verb: item.formBox.verb, tense: item.formBox.tense, attempt: answer })
-    : null;
-  const reason = participle ?? item.reason ?? modelFeedback.tip;
-  const whyNot = item.whyNot?.[answer] ?? null;
   return NextResponse.json(baseRewritePayload({
     item,
     answer,
     tries,
     withHelp: false,
-    verdict: participle || near || omission ? 'nearly' : 'wrong',
-    corrected: corrected || authoredCorrect || answer,
-    reason,
-    whyNot,
+    verdict: proven?.nearly || near ? 'nearly' : 'wrong',
+    corrected: authoredCorrect || answer,
+    reason: (proven?.nearly ? proven.message : null) ?? item.reason ?? null,
+    whyNot: item.whyNot?.[answer] ?? checkReason,
     note: null,
-    good: omission?.message ?? (activeNotPassive ? 'This sentence is not passive yet.' : near || participle ? '' : neutralWrongFeedback(modelFeedback.good)),
-    // A tip is teaching, not praise: strip any congratulatory wording before
-    // it appears beside a correction.
-    tip: near || participle || omission || activeNotPassive ? '' : neutralWrongFeedback(modelFeedback.tip),
+    good: activeNotPassive ? 'This sentence is not passive yet.' : '',
+    tip: '',
     addedToReview,
-    checkedWith: usedLlm ? 'model' : 'target-form',
-    missingWord: !omission && near?.kind === 'missing' ? near.word : undefined,
+    checkedWith,
+    missingWord: near?.kind === 'missing' ? near.word : undefined,
     extraWord: near?.kind === 'extra' ? near.word : undefined,
     formBox: item.formBox ?? null,
   }), { headers: responseHeaders });

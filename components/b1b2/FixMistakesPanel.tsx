@@ -2,9 +2,11 @@
 
 import { useState } from 'react';
 import { ACTION_BUTTON_CLASS, SECONDARY_ACTION_BUTTON_CLASS } from '@/lib/curriculum/week-tasks.mjs';
+import type { OpenAnswerNotice } from '@/lib/curriculum/open-answer.mjs';
 import type { FixSavedAnswer } from '@/lib/curriculum/week-practice-progress';
 import { distinctLines } from '@/lib/curriculum/feedback-lines.mjs';
 import { FormBox } from './FeedbackBits';
+import OpenAnswerPanel from './OpenAnswerPanel';
 import OptionCards from './OptionCards';
 import { verdictSentence } from '@/lib/curriculum/learner-messages.mjs';
 import { useFeedbackScrollAfterCheck } from './useFeedbackScroll';
@@ -28,7 +30,8 @@ type FixResult = FixSavedAnswer & {
 /**
  * Sequential "Fix your mistakes" panel inside the Finish step.
  * Each mistake starts with a blank input/selection (not the old wrong answer),
- * checks deterministically against `/api/week/practice/fix` (zero AI), and
+ * checks against `/api/week/practice/fix` (which asks the AI only about a whole
+ * sentence it cannot mark itself), and
  * updates `fixAnswers` so the task ✓ only lights up once every mistake has
  * been through this flow.
  */
@@ -60,7 +63,10 @@ export default function FixMistakesPanel({
   const [error, setError] = useState('');
   const currentItem = items.length > 0 ? items[Math.min(index, items.length - 1)] : null;
   const savedFix = currentItem ? fixAnswers[currentItem.id] as FixResult | undefined : undefined;
-  const { feedbackRef, requestFeedbackScroll } = useFeedbackScrollAfterCheck(savedFix);
+  /** Good English for another task: not checked off yet, and not a mistake. */
+  const [openNotice, setOpenNotice] = useState<{ id: string; notice: OpenAnswerNotice } | null>(null);
+  const notice = currentItem && openNotice?.id === currentItem.id ? openNotice.notice : savedFix?.notice ?? null;
+  const { feedbackRef, requestFeedbackScroll } = useFeedbackScrollAfterCheck(notice ?? savedFix);
 
   if (!items.length || !currentItem) return null;
 
@@ -92,13 +98,20 @@ export default function FixMistakesPanel({
           answer: answerPayload,
         }),
       });
-      const data = (await response.json().catch(() => null)) as (FixResult & { error?: string }) | null;
+      const data = (await response.json().catch(() => null)) as (Omit<FixResult, 'notice'> & { notice?: OpenAnswerNotice; error?: string }) | null;
+      if (response.ok && data?.notice) {
+        requestFeedbackScroll();
+        setOpenNotice({ id: current.id, notice: data.notice });
+        if (data.notice.done) onFixed(current.id, { answer: data.notice.answer, correct: null, notice: data.notice });
+        return;
+      }
       if (!response.ok || !data || typeof data.correct !== 'boolean') {
         setError(data?.error ?? 'Could not check your answer. Please try again.');
         return;
       }
       requestFeedbackScroll();
       setMarkedChoice(current.id);
+      setOpenNotice(null);
       onFixed(current.id, data);
     } catch {
       setError('Could not check your answer. Please try again.');
@@ -162,7 +175,7 @@ export default function FixMistakesPanel({
               setDrafts((prev) => ({ ...prev, [current.id]: option }));
               setMarkedChoice(null);
             }}
-            result={savedFix && markedChoice === current.id ? { correct: savedFix.correct, correctAnswer: savedFix.correctAnswer } : null}
+            result={savedFix && savedFix.correct !== null && markedChoice === current.id ? { correct: savedFix.correct, correctAnswer: savedFix.correctAnswer } : null}
           />
         )}
 
@@ -251,7 +264,12 @@ export default function FixMistakesPanel({
           </p>
         )}
 
-        {savedFix && (
+        {notice && (
+          <div ref={feedbackRef} role="status" data-testid="fix-mistake-feedback">
+            <OpenAnswerPanel notice={notice} />
+          </div>
+        )}
+        {savedFix && !notice && (
           <div
             ref={feedbackRef}
             aria-live="polite"

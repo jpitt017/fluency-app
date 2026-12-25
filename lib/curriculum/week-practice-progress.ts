@@ -12,9 +12,11 @@ import { readPracticeAttempts, type PracticeAttempt } from './week-practice-atte
 import { effectiveGrammarMark } from './week-grammar-saved-mark';
 import { finalRewriteAttempts } from './rewrite-feedback.mjs';
 import { grammarFixHint, grammarGapHint, grammarLearnerSentence, isTwoTryGrammarItem } from './grammar-marking.mjs';
+import { isOpenAnswerItem, openAnswerRow, savedOpenAnswerNotice, type OpenAnswerNotice } from './open-answer.mjs';
 import { grammarReveal, vocabularyReveal, type FixedReveal } from './fixed-answer-feedback';
 import type { PerfectFormBox } from './form-box';
 import {
+  UNSCORED,
   canFinish,
   completionCounts,
   practiceCounts,
@@ -62,6 +64,8 @@ export type SavedAnswer = {
   unfinished?: boolean;
   word?: string | null;
   collocation?: string | null;
+  /** The latest answer has no mark: it was not checked, or it is good English for another task. */
+  notice?: OpenAnswerNotice | null;
   hint?: string | null;
   letterHint?: string | null;
   formBox?: PerfectFormBox | null;
@@ -69,7 +73,9 @@ export type SavedAnswer = {
 
 export type FixSavedAnswer = {
   answer: string;
-  correct: boolean;
+  /** Null when the answer has no mark; then `notice` says why. */
+  correct: boolean | null;
+  notice?: OpenAnswerNotice | null;
   message?: string;
   reason?: string | null;
   correctAnswer?: string | null;
@@ -140,6 +146,10 @@ type CompletionRow = {
 function grammarReasons(week: number): Map<string, string | null> {
   const items = details.weeks.find((entry) => entry.number === week)?.grammar.practice.items ?? [];
   return new Map(items.map((item) => [item.id, learnerGrammarReason(item)]));
+}
+
+function grammarItemFor(week: number, id: string) {
+  return details.weeks.find((entry) => entry.number === week)?.grammar.practice.items.find((entry) => entry.id === id) ?? null;
 }
 
 export async function loadWeekPracticeProgress(week: number): Promise<WeekPracticeProgress> {
@@ -236,8 +246,15 @@ function progressFor({
   const byItem = new Map<string, PracticeAttempt[]>();
   const fixByItem = new Map<string, PracticeAttempt>();
   const helpByItem = new Set<string>();
+  // Answers without a mark, by item or by "fix:<item>" (see open-answer.mjs).
+  const openByItem = new Map<string, PracticeAttempt[]>();
   for (const row of rows) {
     if (typeof row.correct !== 'boolean') continue;
+    const open = openAnswerRow(row.item_id);
+    if (open) {
+      openByItem.set(open.id, [...(openByItem.get(open.id) ?? []), row]);
+      continue;
+    }
     if (row.item_id.startsWith('fix:')) {
       const targetId = row.item_id.slice(4);
       if (known.has(targetId)) fixByItem.set(targetId, row);
@@ -292,6 +309,10 @@ function progressFor({
     const correct = skill === 'grammar'
       ? effectiveGrammarMark(week, id, row.answer, row.correct)
       : row.correct;
+    // The AI can accept a sentence that is not our model answer: show the
+    // learner's own words, and do not name a form they may not have used.
+    const ownWording = correct && Boolean(authoredGrammarItem && isOpenAnswerItem(authoredGrammarItem))
+      && !effectiveGrammarMark(week, id, row.answer, false);
     const retry = twoTry && !correct && attempts.length < 2;
     const tries = (skill === 'vocabulary' || aiGrammarStep || typedGrammar) ? Math.min(attempts.length, 2) : undefined;
     // A small spelling slip is stored as correct, so reconstruct its
@@ -323,7 +344,7 @@ function progressFor({
       // Never send an explanation or the key while a typed retry is pending.
       reason: mayReveal
         ? spellingReason ?? (skill === 'grammar' && correct
-          ? learnerGrammarPraise(grammarFeedbackItem, answer)
+          ? (ownWording ? null : learnerGrammarPraise(grammarFeedbackItem, answer))
           : reveal?.reason ?? authoredReason)
         : null,
       tries,
@@ -336,7 +357,7 @@ function progressFor({
       // keys and explanations for a wrong answer wait for the final check.
       correctSentence: mayReveal
         ? (correct
-          ? grammarLearnerSentence(authoredGrammarItem ?? planItem, row.answer) ?? reveal?.correctSentence ?? null
+          ? grammarLearnerSentence(authoredGrammarItem ?? planItem, row.answer) ?? (ownWording ? null : reveal?.correctSentence) ?? null
           : reveal?.correctSentence ?? null)
         : null,
       answerSentence: reveal?.answerSentence ?? null,
@@ -367,7 +388,9 @@ function progressFor({
           message: fixCorrect ? verdictSentence('correct') : undefined,
           reason: reasons?.get(id) ?? feedback?.get(id) ?? fixReveal?.reason ?? null,
           correctAnswer: fixCorrect ? null : fixReveal?.correctAnswer ?? null,
-          correctSentence: fixReveal?.correctSentence ?? null,
+          correctSentence: fixCorrect && grammarItemFor(week, id) && isOpenAnswerItem(grammarItemFor(week, id))
+            ? fixAnswer
+            : fixReveal?.correctSentence ?? null,
           answerSentence: fixReveal?.answerSentence ?? null,
           whyNot: fixCorrect ? null : fixReveal?.whyNot ?? null,
           meaning: fixReveal?.meaning ?? null,
@@ -379,13 +402,40 @@ function progressFor({
       }
     }
   }
+  for (const [rowId, openRows] of openByItem) {
+    const fixing = rowId.startsWith('fix:');
+    const id = fixing ? rowId.slice(4) : rowId;
+    const item = grammarItemFor(week, id);
+    const saved = answers[id];
+    if (skill !== 'grammar' || !known.has(id) || !item || !isOpenAnswerItem(item)) continue;
+    const notice = savedOpenAnswerNotice(item, openRows);
+    if (!notice) continue;
+    if (fixing) {
+      // A later real check of the same mistake wins.
+      const fixRow = fixByItem.get(id);
+      const later = fixRow && Date.parse(fixRow.created_at) >= Date.parse(openRows[openRows.length - 1].created_at);
+      if (notice.done && !later) fixAnswers[id] = { answer: notice.answer, correct: null, notice };
+      continue;
+    }
+    const final = saved && !saved.retry;
+    if (final) {
+      // One correct answer was on the page before this one: right, with help.
+      if (saved.correct && notice.done) saved.withHelp = true;
+      continue;
+    }
+    // `retry` keeps the question open: the learner can still change the answer.
+    const openTries = saved?.tries ?? 0;
+    const lastTry = byItem.get(id)?.at(-1);
+    if (lastTry && Date.parse(lastTry.created_at) > Date.parse(openRows[openRows.length - 1].created_at) && !notice.done) continue;
+    answers[id] = { answer: notice.answer, correct: false, reason: null, retry: true, tries: openTries, notice };
+  }
   // A checked non-typed answer counts even when it is wrong. Only a typed
   // recall first try is waiting for its retry before it becomes an answer.
   const results = Object.fromEntries(
     Object.entries(answers)
-      .filter(([, saved]) => !saved.retry)
-      .map(([id, saved]) => [id, saved.correct]),
-  ) as Record<string, boolean>;
+      .filter(([, saved]) => !saved.retry || saved.notice?.done)
+      .map(([id, saved]) => [id, saved.notice?.done ? UNSCORED : saved.correct]),
+  ) as Record<string, boolean | typeof UNSCORED>;
   const remaining = unmarkedRequired(plan.items, results).length;
   const currentCounts = practiceCounts(plan.items, results);
   const counts = completion ? completionCounts(completion, currentCounts.total) : null;

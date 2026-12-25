@@ -12,6 +12,9 @@ import {
   provenMistakeFeedback,
   wrongPhraseFeedback,
 } from '@/lib/curriculum/fix-feedback.mjs';
+import { isOpenAnswerItem, savedOpenAnswerNotice } from '@/lib/curriculum/open-answer.mjs';
+import { decideOpenAnswer, readOpenAnswers } from '@/lib/curriculum/open-answer-check';
+import { effectiveGrammarMark } from '@/lib/curriculum/week-grammar-saved-mark';
 import { createServerSupabase } from '@/utils/supabase/server';
 import { readStoredCurrentWeek } from '@/lib/curriculum/stored-current-week';
 import { createAdminSupabase } from '@/utils/supabase/admin';
@@ -35,6 +38,8 @@ function payload({
   nearlyMessage,
   formBox,
   answerSentence,
+  otherWording = false,
+  checkReason = null,
 }: {
   item: { id: string; reason?: string; whyNot?: Record<string, string | undefined>; hint?: string };
   answer: string;
@@ -50,6 +55,10 @@ function payload({
   nearlyMessage?: string | null;
   formBox?: PerfectFormBox | null;
   answerSentence?: string | null;
+  /** Right, but not our model answer: never show ours as if it were theirs. */
+  otherWording?: boolean;
+  /** What the AI found wrong in this learner's own sentence. */
+  checkReason?: string | null;
 }) {
   return {
     correct,
@@ -63,11 +72,11 @@ function payload({
     answer,
     answerSentence: answerSentence ?? null,
     correctAnswer: correct ? null : reveal?.correctAnswer ?? null,
-    correctSentence: correct ? (grammarLearnerSentence(item, answer) ?? reveal?.correctSentence ?? null) : (reveal?.correctSentence ?? null),
+    correctSentence: correct ? (grammarLearnerSentence(item, answer) ?? (otherWording ? null : reveal?.correctSentence) ?? null) : (reveal?.correctSentence ?? null),
     reason: correct
-      ? learnerGrammarPraise(item, answer)
+      ? (otherWording ? null : learnerGrammarPraise(item, answer))
       : nearlyMessage ?? reveal?.reason ?? learnerGrammarReason(item),
-    whyNot: correct ? null : reveal?.whyNot ?? null,
+    whyNot: correct ? null : reveal?.whyNot ?? checkReason,
     missingWord: missingWord ?? null,
     extraWord: extraWord ?? null,
     hint: item.hint ?? null,
@@ -104,6 +113,7 @@ export async function POST(request: Request) {
   let tryNumber = 1;
   let alreadyFinal = false;
   let previousFirstTryWasWrong = false;
+  let savedCorrect = false;
   if (!twoTry) {
     // A choice (or any other single-check) item is final on the first check,
     // on the server as well as in the UI. A later request replays the first
@@ -128,6 +138,7 @@ export async function POST(request: Request) {
       alreadyFinal = true;
       tryNumber = 1;
       answer = previous[0].answer;
+      savedCorrect = previous[0].correct;
     }
   } else {
     let previous: { answer: unknown; correct: boolean }[];
@@ -153,14 +164,39 @@ export async function POST(request: Request) {
     if (alreadyFinal) {
       tryNumber = Math.min(previous.length, 2);
       answer = previous[0].answer;
+      savedCorrect = previous[0].correct;
     }
   }
 
-  let correct: boolean;
+  let matched: boolean;
   try {
-    correct = markLearnerGrammarAnswer(item, answer);
+    matched = markLearnerGrammarAnswer(item, answer);
   } catch {
     return NextResponse.json({ error: 'Please check your answer.' }, { status: 400 });
+  }
+  // A saved right answer stays right: the AI may have accepted other wording.
+  let correct = alreadyFinal ? effectiveGrammarMark(week.number, item.id, answer, savedCorrect) : matched;
+  let checkReason: string | null = null;
+  let sawAnswer = false;
+  let headers: Record<string, string> = { 'Cache-Control': 'no-store' };
+
+  // Fix and word-order questions have more than one correct answer. The word
+  // rules refuse only a proven mistake; the shared AI check decides the rest.
+  if (isOpenAnswerItem(item)) {
+    const saved = await readOpenAnswers(admin, { userId: user.id, week: week.number, id: item.id });
+    if (!saved) return NextResponse.json({ error: LEARNER_MESSAGES.saveFailed }, { status: 503 });
+    sawAnswer = savedOpenAnswerNotice(item, saved)?.done === true;
+    if (!alreadyFinal && !correct) {
+      const decision = await decideOpenAnswer({
+        client, admin, endpoint: '/api/week/grammar/mark', userId: user.id, week: week.number, item, answer: answerText(answer), saved,
+      });
+      if (decision.kind === 'response') return decision.response;
+      if (decision.kind === 'save-failed') return NextResponse.json({ error: LEARNER_MESSAGES.saveFailed }, { status: 503 });
+      headers = { ...decision.headers, ...headers };
+      if (decision.kind === 'notice') return NextResponse.json({ notice: decision.notice }, { headers });
+      correct = decision.kind === 'right';
+      checkReason = decision.kind === 'wrong' ? decision.reason : null;
+    }
   }
 
   // The first miss of a typed item is saved but withholds all answer feedback. Its
@@ -193,7 +229,7 @@ export async function POST(request: Request) {
       reason: null,
       whyNot: null,
       hint: fixHint ?? grammarGapHint(item),
-    }, { headers: { 'Cache-Control': 'no-store' } });
+    }, { headers });
   }
   if (correct) {
     return NextResponse.json(payload({
@@ -204,10 +240,11 @@ export async function POST(request: Request) {
       reveal,
       tries: twoTry ? tryNumber : 1,
       maxTries: twoTry ? 2 : 1,
-      withHelp: twoTry && tryNumber === 2 && previousFirstTryWasWrong,
+      withHelp: sawAnswer || (twoTry && tryNumber === 2 && previousFirstTryWasWrong),
       formBox,
       answerSentence,
-    }), { headers: { 'Cache-Control': 'no-store' } });
+      otherWording: !matched,
+    }), { headers });
   }
 
   const nearlyFeedback = nearlyRightGrammarFeedback(item, answer);
@@ -251,5 +288,6 @@ export async function POST(request: Request) {
     maxTries: twoTry ? 2 : 1,
     formBox,
     answerSentence,
-  }), { headers: { 'Cache-Control': 'no-store' } });
+    checkReason: feedbackMessage ? null : checkReason,
+  }), { headers });
 }

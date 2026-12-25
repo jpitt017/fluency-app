@@ -1,5 +1,6 @@
 'use client';
 
+import { UNSCORED } from '@/lib/curriculum/week-practice.mjs';
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { ACTION_BUTTON_CLASS } from '@/lib/curriculum/week-tasks.mjs';
 
@@ -41,7 +42,7 @@ export default function PracticeItemPager({
   nextLabel?: string;
   showPrevious?: boolean;
   /** Right or not, by item id: shows numbered chips with ✓ and ✗ (7.48). */
-  marks?: Record<string, boolean>;
+  marks?: Record<string, boolean | typeof UNSCORED>;
   /** False when the task bar at the bottom of the screen moves the items. */
   navigation?: boolean;
 }) {
@@ -166,7 +167,7 @@ export default function PracticeItemPager({
                   type="button"
                   role="tab"
                   id={`${baseId}-tab-${panelIndex}`}
-                  aria-label={`Go to ${unitLower} ${index + 1} of ${total}${mark === undefined ? '' : mark ? ', right' : ', not right'}`}
+                  aria-label={`Go to ${unitLower} ${index + 1} of ${total}${mark === undefined ? '' : mark === UNSCORED ? ', done' : mark ? ', right' : ', not right'}`}
                   aria-selected={index === selectedIndex}
                   aria-controls={`${baseId}-panel-${panelIndex}`}
                   tabIndex={index === selectedIndex ? 0 : -1}
@@ -174,11 +175,11 @@ export default function PracticeItemPager({
                   onKeyDown={(event) => onTabKeyDown(event, index)}
                   className={marks
                     ? `inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-1 rounded-full border px-3 text-small font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${selected ? 'ring-2 ring-primary ring-offset-1' : ''} ${
-                      mark === undefined ? (selected ? 'border-primary bg-primary-soft text-primary' : 'border-line-strong bg-white text-ink')
+                      mark === undefined || mark === UNSCORED ? (selected ? 'border-primary bg-primary-soft text-primary' : 'border-line-strong bg-white text-ink')
                         : mark ? 'border-success bg-success-soft text-success' : 'border-error bg-error-soft text-error'}`
                     : 'flex min-h-11 min-w-6 items-center rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-700'}
                 >
-                  {marks ? <><span>{index + 1}</span>{mark !== undefined && <span aria-hidden="true">{mark ? '✓' : '✗'}</span>}</> :
+                  {marks ? <><span>{index + 1}</span>{mark !== undefined && <span aria-hidden="true">{mark === UNSCORED ? '–' : mark ? '✓' : '✗'}</span>}</> :
                   <span aria-hidden="true" className={`block h-2 w-full rounded-full ${index <= selectedIndex ? 'bg-indigo-600' : 'bg-stone-200'}`} />}
                 </button>
               );

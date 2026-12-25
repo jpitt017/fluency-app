@@ -12,8 +12,10 @@ import {
   parseGrammarPosition,
 } from '@/lib/curriculum/grammar-practice-position.mjs';
 import {
+  UNSCORED,
   canFinish as canFinishRule,
   finishHint,
+  isAnswered,
   missedInStep,
   missingItemsByStep,
   nextTaskAfter,
@@ -48,6 +50,8 @@ import NoticeText from './NoticeText';
 import SayItPanel from './SayItPanel';
 import { LEARNER_MESSAGES, verdictPanelClass } from '@/lib/curriculum/learner-messages.mjs';
 import { VerdictLabel } from './LearnerFeedback';
+import type { OpenAnswerNotice } from '@/lib/curriculum/open-answer.mjs';
+import OpenAnswerPanel from './OpenAnswerPanel';
 import type { PerfectFormBox } from '@/lib/curriculum/form-box';
 
 type Marked = {
@@ -71,10 +75,17 @@ type Marked = {
 };
 
 const GAP_BOX_CLASS = 'min-h-12 min-w-40 flex-1 rounded-control border border-line-strong bg-white px-3 py-2 text-body';
+/** A question is right, wrong, or done without a mark (see open-answer.mjs). */
+type Results = Record<string, boolean | typeof UNSCORED>;
 const NO_ANSWERS: Record<string, SavedAnswer> = {};
 
 function remembersItems(title: LearnerGrammarStep['title']): title is 'Practise' | 'Fix it' {
   return title === 'Practise' || title === 'Fix it';
+}
+
+/** An answer without a mark, in the shape the page keeps for each question. */
+function noticeAnswer(notice: OpenAnswerNotice, before?: SavedAnswer): SavedAnswer {
+  return { answer: notice.answer, correct: false, reason: null, retry: true, tries: before?.tries ?? 0, notice };
 }
 
 function Item({
@@ -109,7 +120,7 @@ function Item({
     return [saved.answer];
   });
   const [marked, setMarked] = useState<Marked | null>(() => {
-    if (!saved) return null;
+    if (!saved || saved.notice) return null;
     // Fixed answers retain saved feedback; typed items restore a
     // pending first-try retry without revealing the key. AI-marked Rewrite/Use it
     // boxes have their own two-try flow in SentenceBox and PersonalSentenceBox.
@@ -117,10 +128,11 @@ function Item({
     if (saved.correct) return { ...saved, verdict: 'correct' };
     return { ...saved, verdict: 'wrong' };
   });
+  const [notice, setNotice] = useState<OpenAnswerNotice | null>(saved?.notice ?? null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [savedAt, setSavedAt] = useState(false);
-  const { feedbackRef, requestFeedbackScroll } = useFeedbackScrollAfterCheck(marked);
+  const { feedbackRef, requestFeedbackScroll } = useFeedbackScrollAfterCheck(notice ?? marked);
   const ready = usePageReady();
 
   // Personal Use it writing has its own guidance and two saved versions.
@@ -142,7 +154,9 @@ function Item({
         rows={item.step === 'Use it' ? 3 : 2}
         initialAnswer={saved?.answer}
         initialTries={saved?.tries ?? 0}
+        initialNotice={saved?.notice}
         freezeWhileChecking
+        onNotice={(notice) => onMarked(item.id, noticeAnswer(notice, saved))}
         onChecked={(onTarget, answer, feedback) => {
           setSavedAt(true);
           onMarked(item.id, {
@@ -176,13 +190,20 @@ function Item({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ week, id: item.id, answer: value }),
       });
-      const data = (await response.json()) as Marked & { error?: string };
+      const data = (await response.json()) as Marked & { notice?: OpenAnswerNotice; error?: string };
       if (!response.ok) {
         console.error('[grammar] check failed:', data.error ?? response.status);
-        setError(LEARNER_MESSAGES.saveFailed);
+        // "Too quickly" is about waiting, not about saving.
+        setError(response.status === 429 && data.error ? data.error : LEARNER_MESSAGES.saveFailed);
         return;
       }
       requestFeedbackScroll();
+      setNotice(data.notice ?? null);
+      if (data.notice) {
+        setSavedAt(true);
+        onMarked(item.id, noticeAnswer(data.notice, saved));
+        return;
+      }
       setMarked(data);
       setSavedAt(true);
       onMarked(item.id, {
@@ -249,6 +270,7 @@ function Item({
                   next[index] = event.target.value;
                   setAnswer(next);
                   setMarked(null);
+                  setNotice(null);
                   setSavedAt(false);
                 }}
                 className={GAP_BOX_CLASS}
@@ -270,7 +292,12 @@ function Item({
         {needsAnswer && <span id={`${item.id}-hint`} className="text-small text-ink-soft">{isChoice ? CHOOSE_FIRST_HINT : WRITE_FIRST_HINT}</span>}
         <SavedTick saved={savedAt} error={error || undefined} saving={busy} />
       </div>
-      {marked && (
+      {notice && (
+        <div ref={feedbackRef} role="status" className="scroll-mt-20">
+          <OpenAnswerPanel notice={notice} />
+        </div>
+      )}
+      {marked && !notice && (
         <div
           ref={feedbackRef}
           role="status"
@@ -336,10 +363,11 @@ export default function GrammarPractice({
 }) {
   const router = useRouter();
   const steps = grammar.steps;
-  const restored = useMemo<Record<string, boolean>>(() => {
-    const results: Record<string, boolean> = {};
+  const restored = useMemo<Results>(() => {
+    const results: Results = {};
     for (const [id, saved] of Object.entries(progress?.answers ?? {})) {
-      if (!saved.retry) results[id] = saved.correct;
+      if (saved.notice?.done) results[id] = UNSCORED;
+      else if (!saved.retry) results[id] = saved.correct;
     }
     return results;
   }, [progress]);
@@ -353,7 +381,7 @@ export default function GrammarPractice({
   ));
   const rememberedIndex = position ? steps.findIndex((step) => step.title === position.step) : -1;
   const index = rememberedIndex >= 0 ? rememberedIndex : fallbackIndex;
-  const [results, setResults] = useState<Record<string, boolean>>(restored);
+  const [results, setResults] = useState<Results>(restored);
   // Preserve checked answers when a learner goes back to an earlier step.
   const [savedAnswers, setSavedAnswers] = useState<Record<string, SavedAnswer>>(initialAnswers);
   const [fixAnswers, setFixAnswers] = useState<Record<string, FixSavedAnswer>>(progress?.fixAnswers ?? {});
@@ -569,13 +597,13 @@ export default function GrammarPractice({
 
   const stepMenuItems = useMemo(() => steps.map((step) => {
     const required = step.items.filter((item) => !item.needsAi && item.target !== 'Extra');
-    return { title: step.title, complete: required.length > 0 && required.every((item) => typeof results[item.id] === 'boolean') };
+    return { title: step.title, complete: required.length > 0 && required.every((item) => isAnswered(results[item.id])) };
   }), [steps, results]);
 
   const itemIndex = Math.max(0, currentShown.findIndex((item) => item.id === stepPositions[index]));
   const currentItem = currentShown[itemIndex];
   const onLastItem = itemIndex >= currentShown.length - 1;
-  const answered = Boolean(currentItem) && typeof results[currentItem.id] === 'boolean';
+  const answered = Boolean(currentItem) && isAnswered(results[currentItem.id]);
   const mayFinish = signedIn && !busy && !checking && canFinishRule(planned, results);
   // A finished section offers the next task, unless Finish still has work to do:
   // a newer score, or mistakes that did not reach Review.
@@ -682,12 +710,14 @@ export default function GrammarPractice({
             onMarked={(id, saved) => {
               setResults((prev) => {
                 const next = { ...prev };
-                if (saved.retry) delete next[id];
+                if (saved.notice?.done) next[id] = UNSCORED;
+                // A question that is done stays done while the learner tries again.
+                else if (saved.retry) { if (next[id] !== UNSCORED) delete next[id]; }
                 else next[id] = saved.correct;
                 return next;
               });
               setSavedAnswers((prev) => ({ ...prev, [id]: saved }));
-              if (!saved.retry) {
+              if (!saved.retry || saved.notice?.done) {
                 setMissedNote((prev) => (prev && prev.stepIndex === stepIndex
                   ? (() => {
                       const remaining = prev.items.filter((entry) => entry.id !== id);

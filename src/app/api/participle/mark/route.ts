@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { markParticipleAnswer, PARTICIPLE_CARD_TYPES } from '@/lib/curriculum/participle-practice.mjs';
 import type { ParticipleCardType } from '@/lib/curriculum/participle-practice.mjs';
 import { ensureParticipleReviewCard } from '@/lib/curriculum/participle-review-card.mjs';
+import { markParticipleFix } from '@/lib/curriculum/participle-open-answer';
 import { participleFor } from '@/lib/curriculum/past-participles.mjs';
 import { createServerSupabase } from '@/utils/supabase/server';
 import { createAdminSupabase } from '@/utils/supabase/admin';
@@ -13,7 +14,8 @@ import { createAdminSupabase } from '@/utils/supabase/admin';
  * The browser sends only the verb, the card type and the learner's answer;
  * the accepted forms, the feedback templates and the reveal all stay here.
  * Choose is final on the first check; gap fill and fix it get two tries
- * (see markParticipleAnswer).
+ * (see markParticipleAnswer). A fix has more than one right answer, so one
+ * the word rules cannot decide goes to the shared AI check (markParticipleFix).
  *
  * Signed-in learners get each check saved like any other grammar attempt
  * (weeks 1–4, the existing table — no new schema), and a final wrong answer
@@ -29,6 +31,7 @@ export async function POST(request: Request) {
     attempt?: unknown;
     week?: unknown;
     sessionNewCards?: unknown;
+    again?: unknown;
   } | null;
 
   const entry = typeof body?.base === 'string' ? participleFor(body.base) : null;
@@ -46,14 +49,31 @@ export async function POST(request: Request) {
     ? Math.max(0, Number(body.sessionNewCards))
     : 0;
 
-  const result = markParticipleAnswer(entry, type, answer, attempt);
+  let client: Awaited<ReturnType<typeof createServerSupabase>> = null;
+  let user: { id: string } | null = null;
+  try {
+    client = await createServerSupabase();
+    user = client ? (await client.auth.getUser()).data.user : null;
+  } catch (err) {
+    // Labs works signed out too: the mark does not need an account.
+    console.error('[participle] could not read the sign-in:', err);
+  }
+
+  let result = markParticipleAnswer(entry, type, answer, attempt);
+  let headers: Record<string, string> = { 'Cache-Control': 'no-store' };
+  if (type === 'fix' && !result.correct) {
+    const checked = await markParticipleFix({ client: user ? client : null, entry, answer, attempt, again: body.again === true });
+    if ('response' in checked) return checked.response;
+    headers = { ...checked.headers, ...headers };
+    // Not a mark and not a try: nothing to save, and no Review card.
+    if ('notice' in checked) return NextResponse.json({ notice: checked.notice }, { headers });
+    result = checked.mark;
+  }
 
   let saved = false;
   let cardCreated = false;
   let cardExisting = false;
   try {
-    const client = await createServerSupabase();
-    const user = client ? (await client.auth.getUser()).data.user : null;
     const admin = user ? createAdminSupabase() : null;
     if (user && admin) {
       // week_grammar_attempts only accepts weeks 1–4 (its check constraint);
@@ -89,6 +109,6 @@ export async function POST(request: Request) {
 
   return NextResponse.json(
     { ...result, saved, cardCreated, cardExisting },
-    { headers: { 'Cache-Control': 'no-store' } },
+    { headers },
   );
 }

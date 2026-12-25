@@ -22,6 +22,8 @@ import * as participlePractice from '../../lib/curriculum/participle-practice.mj
 import * as feedbackLines from '../../lib/curriculum/feedback-lines.mjs';
 import * as noticeForms from '../../lib/curriculum/notice-forms.mjs';
 import * as sayIt from '../../lib/curriculum/say-it.ts';
+import * as openAnswer from '../../lib/curriculum/open-answer.mjs';
+import { AI_OTHER, AI_RIGHT, AI_WRONG, fakeOpenAnswerCheck } from '../helpers/fake-rewrite-check.mjs';
 import * as participleReviewCard from '../../lib/curriculum/participle-review-card.mjs';
 
 const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
@@ -45,6 +47,7 @@ function load(path, modules, logs) {
       if (name === './feedback-lines.mjs') return feedbackLines;
       if (name === './notice-forms.mjs') return noticeForms;
       if (name === './say-it') return sayIt;
+      if (name === '@/lib/curriculum/open-answer.mjs' || name === './open-answer.mjs') return openAnswer;
       if (!(name in modules)) throw new Error(`Unexpected dependency: ${name}`);
       return modules[name];
     },
@@ -53,7 +56,8 @@ function load(path, modules, logs) {
   return exports;
 }
 
-function setup({ failReview = false, failCard = false, failCompletion = false, failRead = false, currentWeek = 1 } = {}) {
+function setup({ failReview = false, failCard = false, failCompletion = false, failRead = false, currentWeek = 1, ai = {} } = {}) {
+  const openAnswerCheck = fakeOpenAnswerCheck(ai);
   const tables = { week_grammar_attempts: [], week_vocabulary_attempts: [], week_skill_completions: [], error_review_cards: [] };
   const logs = [];
   const reviewUpdates = [];
@@ -71,10 +75,12 @@ function setup({ failReview = false, failCard = false, failCompletion = false, f
     from(table) {
       if (!(table in tables)) throw new Error(`Unexpected table ${table}`);
       const filters = {};
+      const oneOf = {};
       let orderBy = null;
       let rowLimit = Infinity;
       const selectRows = () => {
-        let rows = tables[table].filter((row) => Object.entries(filters).every(([key, value]) => row[key] === value));
+        let rows = tables[table].filter((row) => Object.entries(filters).every(([key, value]) => row[key] === value)
+          && Object.entries(oneOf).every(([key, values]) => values.includes(row[key])));
         if (orderBy) rows.sort((left, right) => {
           const comparison = String(left[orderBy.key] ?? '').localeCompare(String(right[orderBy.key] ?? ''));
           return orderBy.ascending ? comparison : -comparison;
@@ -84,6 +90,7 @@ function setup({ failReview = false, failCard = false, failCompletion = false, f
       const builder = {
         select() { return this; },
         eq(key, value) { filters[key] = value; return this; },
+        in(key, values) { oneOf[key] = values; return this; },
         order(key, options = {}) { orderBy = { key, ascending: options.ascending !== false }; return this; },
         limit(count) { rowLimit = count; return this; },
         range(start, end) {
@@ -200,6 +207,8 @@ function setup({ failReview = false, failCard = false, failCompletion = false, f
     '@/utils/supabase/server': { createServerSupabase: async () => db },
     '@/lib/curriculum/stored-current-week': { readStoredCurrentWeek: async () => currentWeek },
     '@/utils/supabase/admin': { createAdminSupabase: () => db },
+    '@/lib/curriculum/week-grammar-saved-mark': savedMark,
+    '@/lib/curriculum/open-answer-check': openAnswerCheck.module,
   }, logs);
   const progress = load('lib/curriculum/week-practice-progress.ts', {
     'server-only': {}, '../../supabase-b1-b2/content/curriculum/weeks-01-04-details.json': details,
@@ -220,7 +229,7 @@ function setup({ failReview = false, failCard = false, failCompletion = false, f
     '@/utils/supabase/admin': { createAdminSupabase: () => db },
     '@/lib/curriculum/week-practice-finish': finish,
   }, logs);
-  return { tables, addAttempt, reviewUpdates, logs, plan, progress, markGrammar: grammarMarkRoute.POST, finish: route.POST };
+  return { ai: openAnswerCheck.calls, tables, addAttempt, reviewUpdates, logs, plan, progress, markGrammar: grammarMarkRoute.POST, finish: route.POST };
 }
 const request = (skill, extra = {}) => ({ json: async () => ({ week: 1, skill, ...extra }) });
 
@@ -909,4 +918,146 @@ test('correct typed grammar feedback shows the learner’s own full sentence and
   assert.equal(response.body.reason, 'You used the present perfect: have landed. It shows the landing is finished first. Tip: we often use the present simple after after, when and as soon as: Call me after you land.');
   const restored = await timeClause.progress.loadWeekPracticeProgress(2);
   assert.equal(restored.grammar.answers['W2-E3'].correctSentence, 'Call me after you have landed.');
+});
+
+// ---- Fix and word-order questions: more than one correct answer ----
+
+const OWN = 'I went to live in Leeds in 2023.';
+const ask = (fixture, id, answer, week = 1) => fixture.markGrammar({ json: async () => ({ week, id, answer }) });
+const DOWN = () => { throw new Error('private provider failure'); };
+
+/** Give every counted question except `skip` its authored answer. */
+function answerAllBut(fixture, week, skip) {
+  const bank = details.weeks.find((entry) => entry.number === week).grammar.practice.items;
+  for (const item of fixture.plan.practicePlan('grammar', week).items) {
+    if (item.counted && !skip.includes(item.id)) {
+      fixture.addAttempt('week_grammar_attempts', item.id, bank.find((entry) => entry.id === item.id).key, true, 'learner', week);
+    }
+  }
+}
+
+test('a correct Fix that is not our model answer is right, here and after a reload', async () => {
+  const fixture = setup({ ai: { verdict: AI_RIGHT } });
+  const { body } = await ask(fixture, 'W1-F1', OWN);
+  assert.deepEqual([body.correct, body.verdict, body.correctSentence, body.withHelp], [true, 'correct', OWN, false]);
+  assert.doesNotMatch(String(body.reason), /You used/, 'no praise for a form they may not have used');
+  assert.equal(fixture.ai.charged, 1);
+  assert.deepEqual(plain(fixture.ai.asked[0].exercise), { task: 'fix', practises: 'the past simple' });
+  const saved = (await fixture.progress.loadWeekPracticeProgress(1)).grammar.answers['W1-F1'];
+  assert.deepEqual([saved.correct, saved.correctSentence, saved.reason], [true, OWN, null]);
+  // Sending it again replays the saved mark and asks no AI.
+  const replay = await ask(fixture, 'W1-F1', 'zzz');
+  assert.deepEqual([replay.body.correct, replay.body.answer, fixture.ai.charged], [true, OWN, 1]);
+});
+
+test('an authored answer or a proven mistake costs no AI check', async () => {
+  const fixture = setup({ ai: { verdict: AI_RIGHT } });
+  assert.equal((await ask(fixture, 'W1-F1', 'In 2023, I moved to Leeds.')).body.correct, true);
+  const first = await ask(fixture, 'W1-F3', 'I was knowing her for years before we worked together.');
+  assert.equal(first.body.retry, true);
+  const second = await ask(fixture, 'W1-F3', 'I had knew her for years before we worked together.');
+  assert.deepEqual([second.body.correct, second.body.retry, second.body.verdict], [false, false, 'nearly']);
+  assert.equal(fixture.ai.charged, 0);
+});
+
+test('a wrong Fix from the AI hides the answer on the first try and says what is wrong on the second', async () => {
+  const fixture = setup();
+  const first = await ask(fixture, 'W1-F1', 'I moved at Leeds in 2023.');
+  assert.deepEqual([first.body.retry, first.body.correctSentence, first.body.whyNot], [true, null, null]);
+  assert.doesNotMatch(JSON.stringify(first.body), /One word is not right/);
+  const second = await ask(fixture, 'W1-F1', 'I moved at Leeds in 2023.');
+  assert.deepEqual([second.body.correct, second.body.correctSentence, second.body.whyNot], [false, 'I moved to Leeds in 2023.', AI_WRONG.reason]);
+});
+
+test('the word-order question accepts another natural order, and good English with other words is not wrong', async () => {
+  const right = setup({ currentWeek: 3, ai: { verdict: AI_RIGHT } });
+  assert.equal((await ask(right, 'W3-L1', 'What time do you get home usually?', 3)).body.correct, true);
+  assert.equal(right.ai.asked[0].exercise.task, 'order');
+  const { body } = await ask(setup({ currentWeek: 3, ai: { verdict: AI_RIGHT } }), 'W3-L1', 'When do you usually get home?', 3);
+  assert.equal(body.notice.message, 'This is correct English, but use the words in the question.');
+  assert.equal('correct' in body, false);
+});
+
+test('good English with another meaning is not a mistake; the second time shows one correct answer', async () => {
+  const fixture = setup({ ai: { verdict: AI_OTHER } });
+  const first = await ask(fixture, 'W1-F1', 'I visited Leeds in 2023.');
+  assert.deepEqual([first.body.notice.message, first.body.notice.done, first.body.notice.correctSentence],
+    ['This is correct English, but keep the meaning of the sentence above.', false, null]);
+  assert.ok(first.body.notice.hint);
+  let grammar = (await fixture.progress.loadWeekPracticeProgress(1)).grammar;
+  assert.equal(grammar.answers['W1-F1'].notice.verdict, 'other');
+  assert.equal(grammar.canFinish, false, 'the question is still open');
+  const second = await ask(fixture, 'W1-F1', 'I visited Leeds in 2023.');
+  assert.deepEqual([second.body.notice.done, second.body.notice.correctSentence], [true, 'I moved to Leeds in 2023.']);
+  grammar = (await fixture.progress.loadWeekPracticeProgress(1)).grammar;
+  assert.equal(grammar.canFinish, true);
+});
+
+for (const [name, ai] of Object.entries({
+  'the AI is down': { verdict: DOWN },
+  'the AI gives no verdict': { verdict: () => null },
+  'there is no AI key': { hasKey: false },
+  'the daily limit is reached': { limit: 'day' },
+})) {
+  test(`when ${name}, a Fix is unchecked and the learner still finishes the week`, async () => {
+    const fixture = setup({ ai });
+    answerAllBut(fixture, 1, ['W1-F1']);
+    const { status, body } = await ask(fixture, 'W1-F1', OWN);
+    assert.equal(status, 200);
+    assert.deepEqual(Object.keys(body), ['notice'], 'no mark of any kind');
+    assert.deepEqual(plain(body.notice), {
+      verdict: 'unchecked', done: true, message: "We couldn't check your answer.", answer: OWN, correctSentence: 'I moved to Leeds in 2023.', hint: null,
+    });
+    // No row that a report could read as a mistake.
+    assert.ok(fixture.tables.week_grammar_attempts.every((row) => row.correct === true));
+
+    // Reload: the same panel, nothing left to answer.
+    const { grammar } = await fixture.progress.loadWeekPracticeProgress(1);
+    assert.deepEqual(plain(grammar.answers['W1-F1'].notice), plain(body.notice));
+    assert.deepEqual([grammar.remaining, grammar.canFinish], [0, true]);
+
+    // Finish: the question is not in the score and not in Review.
+    const finished = await fixture.finish(request('grammar'));
+    assert.equal(finished.status, 200, JSON.stringify(finished.body));
+    const total = fixture.plan.practicePlan('grammar', 1).items.filter((item) => item.counted).length;
+    assert.deepEqual([finished.body.summary.total, finished.body.summary.correct, finished.body.summary.wrong], [total - 1, total - 1, 0]);
+    assert.doesNotMatch(finished.body.summary.sentence, /mistake|finish the other/);
+    assert.equal(fixture.tables.error_review_cards.length, 0);
+  });
+}
+
+test('an unchecked answer uses no try: two real tries are still there, and a right one counts with help', async () => {
+  let down = true;
+  const fixture = setup({ ai: { verdict: () => (down ? DOWN() : AI_WRONG) } });
+  await ask(fixture, 'W1-F1', OWN);
+  down = false;
+  const first = await ask(fixture, 'W1-F1', 'I moved at Leeds in 2023.');
+  assert.deepEqual([first.body.retry, first.body.tries], [true, 1]);
+  let grammar = (await fixture.progress.loadWeekPracticeProgress(1)).grammar;
+  assert.equal(grammar.canFinish, true, 'a question that is done stays done');
+  const right = await ask(fixture, 'W1-F1', 'I moved to Leeds in 2023.');
+  assert.deepEqual([right.body.correct, right.body.withHelp], [true, true]);
+  grammar = (await fixture.progress.loadWeekPracticeProgress(1)).grammar;
+  assert.deepEqual([grammar.answers['W1-F1'].correct, grammar.answers['W1-F1'].notice ?? null], [true, null]);
+});
+
+test('too many checks in one minute saves nothing and asks the learner to wait', async () => {
+  const fixture = setup({ ai: { limit: 'minute' } });
+  const { status, body } = await ask(fixture, 'W1-F1', OWN);
+  assert.equal(status, 429);
+  assert.match(body.error, /wait a few seconds/);
+  assert.equal(fixture.tables.week_grammar_attempts.length, 0);
+});
+
+test('gaps keep their fixed answers and never reach the AI', async () => {
+  for (const { number: week, grammar } of details.weeks) {
+    const fixture = setup({ currentWeek: week, ai: { verdict: AI_RIGHT } });
+    for (const item of grammar.practice.items) {
+      if (item.options.length || item.step === 'Use it' || !item.prompt.includes('___')) continue;
+      const gaps = item.prompt.match(/___/g).length;
+      const { body } = await ask(fixture, item.id, gaps > 1 ? Array(gaps).fill('zzz') : 'zzz', week);
+      assert.equal(body.retry, true, item.id);
+    }
+    assert.equal(fixture.ai.charged, 0);
+  }
 });

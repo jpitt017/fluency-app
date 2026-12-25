@@ -14,7 +14,7 @@ import {
 
 const read = (path) => readFileSync(resolve(path), 'utf8');
 
-// The six messages are the whole learner-facing vocabulary for these states.
+// Six messages for a mark and a save, and the ones for an answer without a mark.
 test('the shared module holds exactly the one set of messages', () => {
   assert.deepEqual(LEARNER_MESSAGES, {
     correct: 'Correct',
@@ -23,6 +23,13 @@ test('the shared module holds exactly the one set of messages', () => {
     tryAgain: 'Try again',
     saved: 'Saved ✓',
     saveFailed: "Sorry, we couldn't save — please try again.",
+    unchecked: "We couldn't check your answer.",
+    sameAsQuestion: 'This is the same as the question. Use the words in brackets.',
+    otherWords: 'This is correct English, but use the words in brackets.',
+    otherWordsOrMeaning: 'This is correct English, but use the words in brackets and keep the meaning.',
+    otherOrder: 'This is correct English, but use the words in the question.',
+    otherMeaning: 'This is correct English, but keep the meaning of the sentence above.',
+    otherParticiple: 'This is correct English, but use the past participle here.',
   });
 });
 

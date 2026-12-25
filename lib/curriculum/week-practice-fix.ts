@@ -7,6 +7,8 @@ import { effectiveGrammarMark } from './week-grammar-saved-mark';
 import { readPracticeAttempts } from './week-practice-attempts';
 import { markLearnerGrammarAnswer } from './learner-grammar-marking.mjs';
 import { learnerGrammarReason } from './learner-grammar-reasons.mjs';
+import { isOpenAnswerItem, type OpenAnswerNotice } from './open-answer.mjs';
+import { decideOpenAnswer, readOpenAnswers } from './open-answer-check';
 import { markVocabularyAnswer } from './vocabulary-marking.mjs';
 import { grammarReveal, vocabularyReveal } from './fixed-answer-feedback';
 import { verdictSentence } from './learner-messages.mjs';
@@ -34,12 +36,15 @@ export type FixMistakeResponse = {
 };
 
 export type FixMistakeResult =
-  | { ok: true; result: FixMistakeResponse }
-  | { ok: false; status: number; error: string };
+  | { ok: true; result: FixMistakeResponse | { notice: OpenAnswerNotice } }
+  | { ok: false; status: number; error: string }
+  /** Too many checks in one minute: send this as it is. */
+  | { ok: false; response: Response };
 
 /**
- * Deterministic one-more-try check inside "Fix your mistakes".
- * No AI is used (choice and typed fixed items alike). Records a `fix:<id>`
+ * One-more-try check inside "Fix your mistakes". Choices, gaps and words are
+ * marked with no AI; a whole sentence that is not proven right or wrong goes to
+ * the same shared AI check as the exercise itself. Records a `fix:<id>`
  * attempt so original score and Review cards remain intact while completion (✓)
  * knows every mistake has been through "Fix your mistakes".
  */
@@ -104,6 +109,23 @@ export async function fixPracticeAttempt({
       return { ok: false, status: 400, error: 'Please check your answer.' };
     }
 
+    const text = Array.isArray(answer) ? answer.join(' ... ') : (answer as string);
+    const matched = correct;
+    let checkReason: string | null = null;
+    if (!correct && isOpenAnswerItem(item)) {
+      const rowId = `fix:${id}`;
+      const saved = await readOpenAnswers(admin, { userId, week, id: rowId });
+      if (!saved) return { ok: false, status: 503, error: LEARNER_MESSAGES.saveFailed };
+      const decision = await decideOpenAnswer({
+        client, admin, endpoint: '/api/week/practice/fix', userId, week, item, answer: text, saved, rowId,
+      });
+      if (decision.kind === 'response') return { ok: false, response: decision.response };
+      if (decision.kind === 'save-failed') return { ok: false, status: 503, error: LEARNER_MESSAGES.saveFailed };
+      if (decision.kind === 'notice') return { ok: true, result: { notice: decision.notice } };
+      correct = decision.kind === 'right';
+      checkReason = decision.kind === 'wrong' ? decision.reason : null;
+    }
+
     const { error } = await admin.from('week_grammar_attempts').insert({
       user_id: userId,
       week_number: week,
@@ -115,7 +137,6 @@ export async function fixPracticeAttempt({
       return { ok: false, status: 503, error: LEARNER_MESSAGES.saveFailed };
     }
 
-    const text = Array.isArray(answer) ? answer.join(' ... ') : (answer as string);
     const reveal = grammarReveal(week, id, text);
     const reason = learnerGrammarReason(item) ?? reveal?.reason ?? null;
 
@@ -126,9 +147,10 @@ export async function fixPracticeAttempt({
           correct: true,
           message: verdictSentence('correct'),
           answer: text,
-          correctAnswer: reveal?.correctAnswer ?? null,
-          correctSentence: reveal?.correctSentence ?? null,
-          reason,
+          // Right in other words: never show our sentence as if it were theirs.
+          correctAnswer: matched ? reveal?.correctAnswer ?? null : null,
+          correctSentence: matched ? reveal?.correctSentence ?? null : text,
+          reason: matched ? reason : null,
           whyNot: null,
           formBox: reveal?.formBox ?? null,
         },
@@ -144,7 +166,7 @@ export async function fixPracticeAttempt({
         correctAnswer: reveal?.correctAnswer ?? null,
         correctSentence: reveal?.correctSentence ?? null,
         reason,
-        whyNot: reveal?.whyNot ?? null,
+        whyNot: reveal?.whyNot ?? checkReason,
         formBox: reveal?.formBox ?? null,
       },
     };

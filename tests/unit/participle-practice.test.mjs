@@ -1,3 +1,5 @@
+import { AI_RIGHT, fakeOpenAnswerCheck } from '../helpers/fake-rewrite-check.mjs';
+import { loadAppModule } from '../helpers/load-app-module.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -531,4 +533,62 @@ test('every verb\'s example round-trips through its three shapes', () => {
     assert.match(shapes.choose, /___/);
     assert.ok(shapes.fix.length > 0);
   }
+});
+
+// ---- "Fix the sentence": more than one correct answer ----
+
+async function participleRoute({ signedIn = true, ...ai } = {}) {
+  const check = fakeOpenAnswerCheck(ai);
+  const inserted = [];
+  const db = {
+    auth: { getUser: async () => ({ data: { user: signedIn ? { id: 'learner' } : null } }) },
+    from: (table) => ({ insert: async (row) => { inserted.push([table, row]); return { error: null }; } }),
+  };
+  const { POST } = await loadAppModule('src/app/api/participle/mark/route.ts', {
+    'next/server': { NextResponse: { json: (body, init = {}) => ({ body, status: init.status ?? 200 }) } },
+    '@/utils/supabase/server': { createServerSupabase: async () => db },
+    '@/utils/supabase/admin': { createAdminSupabase: () => db },
+    '@/lib/curriculum/participle-review-card.mjs': { ensureParticipleReviewCard: async () => { inserted.push(['card']); return { created: true, existing: false }; } },
+    './open-answer-check': check.module,
+  });
+  const post = async (answer, extra = {}) => (await POST({ json: async () => ({ base: 'cut', type: 'fix', week: 1, answer, ...extra }) }));
+  return { post, inserted, ai: check.calls };
+}
+
+test('a participle Fix accepts other correct wording, and the AI knows what the item practises', async () => {
+  const { post, inserted, ai } = await participleRoute({ verdict: AI_RIGHT });
+  const { body } = await post("I've just cut my finger on this paper.");
+  assert.deepEqual([body.correct, body.final, body.correctSentence], [true, true, null]);
+  assert.equal(inserted[0][1].correct, true);
+  assert.equal(ai.asked[0].exercise.practises, 'the past participle of "cut": cut');
+});
+
+test('good English without the participle is never wrong and uses no try', async () => {
+  const { post, inserted } = await participleRoute({ verdict: AI_RIGHT });
+  const { body } = await post('There is a small wound on my finger from this paper.');
+  assert.equal(body.notice.message, 'This is correct English, but use the past participle here.');
+  assert.deepEqual([body.notice.done, body.notice.correctSentence, 'correct' in body], [false, null, false]);
+  assert.equal((await post('There is a small wound on my finger from this paper.', { again: true })).body.notice.done, true);
+  assert.equal(inserted.length, 0);
+});
+
+test('a participle Fix nobody can check is unchecked: signed out, AI down or daily limit', async () => {
+  for (const options of [{ signedIn: false }, { verdict: () => { throw new Error('down'); } }, { limit: 'day' }, { hasKey: false }]) {
+    const { post, inserted, ai } = await participleRoute(options);
+    const { status, body } = await post("I've just cut my finger on this paper.", { attempt: 2 });
+    assert.equal(status, 200);
+    assert.deepEqual([body.notice.message, body.notice.done, body.notice.correctSentence],
+      ["We couldn't check your answer.", true, "I've cut my finger on this paper."]);
+    assert.equal(inserted.length, 0, 'no mark, no Review card');
+    if (options.signedIn === false) assert.equal(ai.charged, 0);
+  }
+});
+
+test('every participle Fix sentence copied back is still wrong, with no AI', async () => {
+  const { post, ai } = await participleRoute({ verdict: AI_RIGHT });
+  for (const entry of PAST_PARTICIPLES) {
+    const { body } = await post(participleExampleShapes(entry).fix, { base: entry.base });
+    assert.equal(body.correct, false, entry.base);
+  }
+  assert.equal(ai.charged, 0);
 });
