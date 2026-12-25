@@ -2,8 +2,8 @@
   "week-4-listening.mp3": {
     "released": false,
     "sourceSha256": "ddb792ff40adb681180149d5ddd3de33201ea817c0391fc77741693e7a75784f",
-    "run": null,
-    "artifactSha256": null,
-    "sha256": null
+    "run": "51856893769",
+    "artifactSha256": "934388e258e641d77785ac7fdf351a0d6ed750c76d62a743c2dd292d96e8fa7f",
+    "sha256": "506e911eaea9db27970909eb296d467a3c0771034c88d2dea52df119298fe378"
   }
 }
